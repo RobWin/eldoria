@@ -3,7 +3,7 @@
 -- WeaponConditionState and WeaponConditionClient, UiKit (loaded with a small fake Instance), the whole grid module over
 -- that UiKit, the decoration block of the grid and the render block of the hotbar run with fakes, and source pins.
 -- Lune only: nothing is rendered.
--- subject = { view, state, protocol, theme, layout, instances, weaponDefs, inventoryProtocol, read, load }.
+-- subject = { view, state, protocol, theme, layout, instances, weaponDefs, shieldDefs, inventoryProtocol, read, load }.
 type Case = { name: string, run: (any) -> () }
 
 local GRID = "src/client/EldoriaInventoryGrid.luau"
@@ -138,7 +138,7 @@ local function loadKit(s: any): (any, any, any)
 	local modules: any = {
 		UiTheme = s.theme,
 		UiLayout = s.layout,
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
 		ItemIcons = {
 			get = function(): any
 				return { archetype = "generic", tint = { 1, 1, 1 }, accent = { 2, 2, 2 } }
@@ -242,12 +242,15 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 		InventoryProtocol = s.inventoryProtocol,
 		UiLayout = s.layout,
 		UiTheme = s.theme,
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
 		WeaponConditionView = s.view,
 	}
 	local client = {
 		get = function(itemId: string): any
 			return p.records[itemId] or {}
+		end,
+		getStack = function(): (any, boolean)
+			return nil, false -- a server without stacks: the rule per itemId
 		end,
 		onChanged = function(fn: any): any
 			table.insert(p.listeners, fn)
@@ -284,7 +287,11 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 			FindFirstChild = function(): any
 				return nil
 			end,
-			WaitForChild = function(): any
+			-- Only the condition client is awaited (and may pause); the optional sibling panels are absent here.
+			WaitForChild = function(_: any, name: string): any
+				if name ~= "WeaponConditionClient" then
+					return nil
+				end
 				if pause == "wait" then
 					coroutine.yield()
 				end
@@ -345,7 +352,8 @@ local function newPanel(s: any, pause: string?, missing: boolean?): any
 	return p
 end
 
--- The decoration block of the grid with a recording kit. g.records[itemId] is what the client knows.
+-- The decoration block of the grid with a recording kit. g.records[itemId] is what the client knows; g.stacks[stackId]
+-- likewise, nil = a server without stacks.
 local function newGrid(s: any): any
 	local g: any = { records = {}, log = {}, bars = {}, warnings = 0, fail = false, info = nil }
 	g.model = { hasSnapshot = true, selectedId = nil, stacks = {} }
@@ -362,7 +370,7 @@ return {
 }]]
 	g.api = s.load(block, {
 		model = g.model,
-		isRolled = s.weaponDefs.isRolled,
+		isRolled = s.shieldDefs.isConditioned,
 		ConditionView = s.view,
 		ConditionClient = {
 			get = function(itemId: string): any
@@ -370,6 +378,12 @@ return {
 					error("no data")
 				end
 				return g.records[itemId] or {}
+			end,
+			getStack = function(stackId: string): (any, boolean)
+				if g.stacks == nil then
+					return nil, false
+				end
+				return g.stacks[stackId], true
 			end,
 		},
 		kit = {
@@ -421,7 +435,11 @@ local function newHotbar(s: any, realSlots: any): any
 	local h: any = { records = nil, items = {}, draws = {}, bars = {}, tip = nil }
 	local block = [[
 local conditionClient, conditionView = nil, nil
-]] .. slice(s.read(HOTBAR), "-- Rarity and wear of the best owned record", "local function moveTooltip()") .. [[
+]] .. slice(
+		s.read(HOTBAR),
+		"-- Rarity and wear of the worn piece in a slot",
+		"local function moveTooltip()"
+	) .. [[
 return {
 	render = render,
 	load = function(client, view) conditionClient, conditionView = client, view end,
@@ -441,10 +459,12 @@ return {
 		kitReady = true,
 		slots = realSlots or slots,
 		shownItem = {},
-		current = { selected = 1 },
+		current = { selected = 1, ids = { "g1", "g2" } },
+		kindIcons = {},
+		SlotKinds = { HEAL_SLOT = 4 },
 		hovered = 1,
 		nameLabel = {},
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
 		ItemData = {
 			Get = function(id: string): any
 				return { Name = id }
@@ -471,8 +491,8 @@ return {
 	function h.load()
 		h.records = {}
 		h.api.load({
-			get = function(itemId: string): any
-				return h.records[itemId] or {}
+			getStack = function(id: string): (any, boolean)
+				return h.records[id], true
 			end,
 		}, s.view)
 	end
@@ -504,15 +524,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon condition view: isRolled is exactly the WeaponDefs rows",
+		name = "weapon condition view: isRolled is exactly the WeaponDefs rows, isConditioned adds the shields",
 		run = function(s)
 			for _, row in ipairs(s.weaponDefs.rows) do
 				eq(s.weaponDefs.isRolled(row.id), true, row.id)
+				eq(s.shieldDefs.isConditioned(row.id), true, row.id)
 			end
-			for _, id in ipairs({ LEGACY, "Wood", "" }) do
+			for _, id in ipairs({ LEGACY, "Wood", "LeatherCap", "" }) do
 				eq(s.weaponDefs.isRolled(id), false, id)
+				eq(s.shieldDefs.isConditioned(id), false, id)
 			end
+			eq(s.weaponDefs.isRolled("WoodenShield"), false, "a shield is no weapon row")
+			eq(s.shieldDefs.isConditioned("WoodenShield"), true, "but has a condition")
 			eq(s.weaponDefs.isRolled(nil), false, "an empty slot")
+			eq(s.shieldDefs.isConditioned(nil), false, "an empty slot")
 		end,
 	},
 	{
@@ -559,21 +584,17 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon condition view: heldView is the first record and is labelled Best",
+		name = "weapon condition view: heldView is the look of one record",
 		run = function(s)
-			local function held(records: any): string
-				local v = s.view.heldView(records)
+			local function held(own: any): string
+				local v = s.view.heldView(own)
 				return if v then show(v) .. " / " .. table.concat(v.lines, "; ") else "nil"
 			end
-			eq(held({}), "nil", "nothing known")
-			eq(
-				held({ rec("Rare", 20, 100), rec("Epic", 0, 100, true) }),
-				"Rare 0.2 worn / Best: Rare, 20/100 (worn)",
-				"entry 1, not the higher rarity"
-			)
-			eq(held({ rec("Epic", 0, 80, true) }), "Epic 0 broken / Best: Epic, 0/80 (broken)", "broken")
-			eq(held({ rec("Rare", 0, 0) }), "Rare - / Best: Rare", "no maximum")
-			eq(held({ rec("Mythic", 0, 0) }), "- - / ", "nothing to say")
+			eq(held(nil), "nil", "nothing known")
+			eq(held(rec("Rare", 20, 100)), "Rare 0.2 worn / Rare, 20/100 (worn)", "worn")
+			eq(held(rec("Epic", 0, 80, true)), "Epic 0 broken / Epic, 0/80 (broken)", "broken")
+			eq(held(rec("Rare", 0, 0)), "Rare - / Rare", "no maximum")
+			eq(held(rec("Mythic", 0, 0)), "- - / ", "nothing to say")
 		end,
 	},
 	{
@@ -808,7 +829,7 @@ local cases: { Case } = {
 			eq(looks(), "?, Uncommon", "before the modules are loaded")
 			h.load()
 			eq(looks(), "?, Uncommon", "loaded, no record")
-			h.records[DAGGER] = { rec("Rare", 50, 100) }
+			h.records.g1 = rec("Rare", 50, 100)
 			eq(looks(), "Rare, Uncommon", "late data")
 			h.records = {}
 			eq(looks(), "?, Uncommon", "record gone")
@@ -909,6 +930,70 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapon condition grid: with stacks each cell shows its own record, ? without one, no stale cell",
+		run = function(s)
+			local g = newGrid(s)
+			g.records = { [DAGGER] = { rec("Epic", 9, 10), rec("Common", 2, 10) } }
+			g.stacks = { a = rec("Common", 2, 10), b = rec("Epic", 9, 10), gone = rec("Rare", 1, 4) }
+			local drawn: { { any } } =
+				{ { "a", DAGGER }, { "b", DAGGER }, { "c", DAGGER }, { "d", "Wood", 7 }, { "e", LEGACY } }
+			g.draw(drawn)
+			eq(g.log.a, "Common normal", "a")
+			eq(g.log.b, "Epic normal", "b")
+			eq(g.log.c, "mixed normal", "a rolled weapon that the message does not name")
+			eq(g.log.d, "Common normal", "not rolled: the definition")
+			eq(g.log.e, "Common normal", "legacy: the definition")
+			eq(g.bars.a, "0.2 worn", "a bar although there are several units")
+			eq(g.bars.b, "0.9 new", "bar of b")
+			check(not g.bars.c and not g.bars.d and not g.bars.e, "no other bars")
+			g.stacks = nil
+			g.api.refresh()
+			eq(g.log.a, "mixed normal", "without stacks: the rule per itemId")
+			eq(g.bars.a, nil, "and no bar")
+			eq(g.warnings, 0, "no error")
+		end,
+	},
+	{
+		name = "weapon condition grid: the info text is about the selected stack only",
+		run = function(s)
+			local stacks: any = { a = rec("Common", 2, 10), b = rec("Epic", 9, 10) }
+			local model: any = {
+				stacks = {
+					{ instanceId = "a", itemId = DAGGER, quantity = 1 },
+					{ instanceId = "b", itemId = DAGGER, quantity = 1 },
+				},
+			}
+			local perStack = true
+			local source = s.read(GRID)
+			local text = s.load(
+				slice(source, "local function conditionText(stack)", "\tlocal function infoForSelection()")
+					.. "\nreturn conditionText",
+				{
+					model = model,
+					ConditionView = s.view,
+					ConditionClient = {
+						get = function(): any
+							return { rec("Epic", 9, 10), rec("Common", 2, 10) }
+						end,
+						getStack = function(id: string): (any, boolean)
+							return if perStack then stacks[id] else nil, perStack
+						end,
+					},
+				}
+			)
+			local a, b = model.stacks[1], model.stacks[2]
+			eq(text(a), " - Common, Condition 2/10 (worn)", "the worn one")
+			eq(text(b), " - Epic, Condition 9/10 (new)", "the best one, still two units")
+			stacks.a = nil
+			eq(text(a), "", "no record: nothing is claimed")
+			perStack = false
+			eq(text(a), " - Epic x1, Common x1", "without stacks: the counts of the itemId")
+			perStack = true
+			table.remove(model.stacks, 1)
+			eq(text(b), " - Epic, Condition 9/10 (new)", "a single unit")
+		end,
+	},
+	{
 		name = "weapon condition grid: refresh is a no-op without snapshot or layer; an error is contained",
 		run = function(s)
 			local g = newGrid(s)
@@ -926,7 +1011,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon condition hotbar: best record per slot, redrawn only on a change, cleared when empty",
+		name = "weapon condition hotbar: the own record per slot, redrawn only on a change, cleared when empty",
 		run = function(s)
 			local h = newHotbar(s)
 			h.items = { DAGGER, "Wood" }
@@ -937,17 +1022,17 @@ local cases: { Case } = {
 			h.load()
 			h.api.render()
 			eq(#h.draws[1], 1, "no records: nothing changes")
-			h.records[DAGGER] = { rec("Rare", 50, 100), rec("Common", 1, 100) }
+			h.records.g1 = rec("Rare", 50, 100)
 			h.api.render()
 			h.api.render()
 			eq(#h.draws[1], 2, "one redraw")
 			eq(h.draws[1][2], DAGGER .. " Rare", "override")
 			eq(h.bars[1], "0.5 used", "bar")
-			eq(h.tip, DAGGER .. " / Best: Rare, 50/100 (used) / Rare", "tooltip")
-			h.records[DAGGER][1] = rec("Rare", 49, 100)
+			eq(h.tip, DAGGER .. " / Rare, 50/100 (used) / Rare", "tooltip")
+			h.records.g1 = rec("Rare", 49, 100)
 			h.api.render()
 			eq(h.bars[1], "0.49 used", "wear alone redraws")
-			h.records[DAGGER][1] = rec("Epic", 49, 100)
+			h.records.g1 = rec("Epic", 49, 100)
 			h.api.render()
 			eq(h.draws[1][4], DAGGER .. " Epic", "rarity alone redraws")
 			eq(#h.draws[2], 1, "the other slot is not redrawn")
@@ -987,15 +1072,15 @@ local cases: { Case } = {
 			end
 			local before = slice(grid, "local LOAD_TIMEOUT", "function Grid.init(opts)")
 			check(not has(before, '"WeaponCondition'), "requiring the grid does not wait for the condition")
-			check(has(before, 'pcall(loadShared, "WeaponDefs")'), "the predicate does not wait for it either")
+			check(has(before, 'pcall(loadShared, "ShieldDefs")'), "the predicate does not wait for it either")
 			check(
 				not has(grid, "byId") and not has(s.read(HOTBAR), "byId"),
-				"one predicate: WeaponDefs.isRolled"
+				"one predicate: ShieldDefs.isConditioned"
 			)
 			local destroy = slice(grid, "function controller.destroy()", "\n\tend\n")
 			check(has(destroy, "ipairs(connections)") and has(destroy, "c:Disconnect()"), "teardown")
 			local info = slice(grid, "\tlocal function infoForSelection()", "\n\tend\n")
-			check(has(info, "conditionText(sel.itemId) .. hint"), "the condition comes before the hint")
+			check(has(info, "conditionText(sel) .. hint"), "the condition comes before the hint")
 			check(has(grid, "ConditionView.tooltipLines("), "info text from the view")
 		end,
 	},
@@ -1004,7 +1089,7 @@ local cases: { Case } = {
 		run = function(s)
 			local hotbar = s.read(HOTBAR)
 			local _, threads = string.gsub(hotbar, "task%.spawn%(", "")
-			eq(threads, 2, "UiKit and the condition, one thread each")
+			eq(threads, 3, "UiKit, the condition and the quick heal, one thread each")
 			local own = slice(hotbar, "-- Weapon condition: optional, in its own thread", "\nend)\n")
 			local at = 1
 			for _, needle in ipairs({

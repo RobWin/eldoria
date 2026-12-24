@@ -21,6 +21,7 @@ local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
+local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local StarterTools = require(Eldoria:WaitForChild("SurvivorCoreAdapter")).STARTER_TOOLS
 local WorldGrantRules = require(Eldoria:WaitForChild("WorldGrantRules"))
 local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by EldoriaServer
@@ -71,6 +72,16 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 			)
 		end)
 	end,
+	-- Only items with a rolled record, so that moving other stacks does not redraw the panel.
+	stackIds = function(player)
+		local ids = Port.stackIds(player)
+		for itemId in pairs(ids) do
+			if not ShieldDefs.isConditioned(itemId) then
+				ids[itemId] = nil
+			end
+		end
+		return ids
+	end,
 	order = Port.addOrder,
 	worn = Port.wornItems,
 	detachWorn = Port.detachWorn,
@@ -78,17 +89,6 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	exportWeapons = Port.exportWeapons,
 	importWeapons = Port.importWeapons,
 	clearWeapons = Port.clearWeapons,
-	destroyTools = function(player, itemId)
-		local function sweep(container)
-			for _, child in ipairs(if container then container:GetChildren() else {}) do
-				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
-					child:Destroy()
-				end
-			end
-		end
-		sweep(player.Character)
-		sweep(player:FindFirstChildOfClass("Backpack"))
-	end,
 	isLoaded = Port.isLoaded,
 	alive = function(player)
 		local character = player.Character
@@ -135,11 +135,34 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 -- [player] = { view = last state sent, queued }; created only by the prompt.
 local watched = {}
 
+-- Shown numbers follow the inventory. The event can fire inside a running withdraw, so this only marks the
+-- player; the view is read later.
+local function queueView(player)
+	local entry = watched[player]
+	if entry == nil or entry.queued then
+		return
+	end
+	entry.queued = true
+	task.delay(REFRESH_DELAY, function()
+		if watched[player] ~= entry then
+			return -- left, or opened the chest again
+		end
+		entry.queued = false
+		local view = session.view(player)
+		if view == nil or SettlementSession.sameView(entry.view, view) then
+			return
+		end
+		entry.view = view
+		updateRemote:FireClient(player, { kind = "state", state = view })
+	end)
+end
+
 local function watch(player)
 	session.join(player)
 	for _, attribute in ipairs({ "EldoriaStarterKit", "EldoriaLoadState" }) do
 		player:GetAttributeChangedSignal(attribute):Connect(function()
 			session.deliverLoot(player)
+			queueView(player)
 		end)
 	end
 end
@@ -156,12 +179,16 @@ end
 if placeBoot.transit then
 	require(script.Parent.TransitWorld).get().setHolder({
 		freeze = session.freeze,
-		release = session.release,
+		release = function(player, travelled)
+			session.release(player, travelled)
+			queueView(player)
+		end,
 		import = function(player, stash, id, extras)
 			if player.Parent ~= Players then
 				return false
 			end
 			session.join(player)
+			queueView(player)
 			return session.import(player, stash, id, extras)
 		end,
 	})
@@ -176,29 +203,9 @@ requestRemote.OnServerEvent:Connect(function(player, request)
 	updateRemote:FireClient(player, result)
 end)
 
--- Shown numbers follow the inventory. The event can fire inside a running withdraw, so the handler
--- only marks the player; the view is read later.
 local inventoryChanged = ServerStorage:WaitForChild("EldoriaInventoryChanged", 30)
 if inventoryChanged then
-	inventoryChanged.Event:Connect(function(player)
-		local entry = watched[player]
-		if entry == nil or entry.queued then
-			return
-		end
-		entry.queued = true
-		task.delay(REFRESH_DELAY, function()
-			if watched[player] ~= entry then
-				return -- left, or opened the chest again
-			end
-			entry.queued = false
-			local view = session.view(player)
-			if view == nil or SettlementSession.sameView(entry.view, view) then
-				return
-			end
-			entry.view = view
-			updateRemote:FireClient(player, { kind = "state", state = view })
-		end)
-	end)
+	inventoryChanged.Event:Connect(queueView)
 else
 	warn("[Eldoria] settlement: EldoriaInventoryChanged missing; the panel updates on actions only.")
 end

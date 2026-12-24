@@ -1,8 +1,8 @@
 --!strict
 -- Tests for src/shared/Eldoria/WeaponDefs.luau (hammer, spear, dagger, sword, axe rows) and their ItemData merge.
 -- subject = { defs, registry (DefinitionRegistry), items (ItemData), adapter (SurvivorCoreAdapter), grips
--- (WeaponGrips), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
--- All weapon stats are placeholders; these tests pin the data shape and the interim wiring, not balance.
+-- (WeaponGrips), stats (WeaponStats), animations (MeleeAnimations), poses (MeleePoseData), visual (CodeWeaponVisual) }.
+-- All weapon stats are placeholders; these tests pin the data shape and the wiring, not balance.
 type Case = { name: string, run: (any) -> () }
 
 local TWO_HANDED: { [string]: boolean } = {
@@ -153,7 +153,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs ItemData has every row with the interim damage and a footprint that fits the 10x6 grid",
+		name = "weapondefs ItemData has every row with the class-scaled damage and a footprint that fits the 10x6 grid",
 		run = function(s)
 			local seenNames: { [string]: string } = {}
 			for id, def in pairs(s.items.Items) do
@@ -164,7 +164,7 @@ local cases: { Case } = {
 			for _, row in ipairs(s.defs.rows) do
 				local def = s.items.Items[row.id]
 				check(def ~= nil, "ItemData missing " .. row.id)
-				check(def.Damage == row.damage, "Damage " .. row.id)
+				check(def.Damage == s.stats.meleeDamage(row), "Damage " .. row.id)
 				check(def.Type == "Tool", "Type " .. row.id)
 				check(def.weaponType == row.weaponType, "weaponType " .. row.id)
 				check(def.Name == row.name, "Name " .. row.id)
@@ -209,17 +209,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapondefs adapter maps every row to melee with the interim damage, range 9 and cooldown 0.6",
+		name = "weapondefs adapter maps every row to melee with its own damage, reach and cooldown",
 		run = function(s)
-			-- Per-weapon cooldown and reach (row.cooldown, row.reach) are deliberately NOT applied yet: the server
-			-- still uses the flat Adapter.MELEE_RANGE 9 and MELEE_COOLDOWN 0.6 for every tool.
 			for _, row in ipairs(s.defs.rows) do
 				local fields, reason = s.adapter.weaponFields(s.items.Items[row.id], s.items.Items)
 				check(fields ~= nil, "weaponFields " .. row.id .. " " .. tostring(reason))
 				check(fields.weaponKind == "melee", "melee " .. row.id)
-				check(fields.weaponDamage == row.damage, "weaponDamage " .. row.id)
-				check(fields.weaponRange == 9, "range " .. row.id)
-				check(fields.weaponCooldown == 0.6, "cooldown " .. row.id)
+				check(fields.weaponDamage == s.stats.meleeDamage(row), "weaponDamage " .. row.id)
+				check(fields.weaponRange == row.reach, "range " .. row.id)
+				check(fields.weaponCooldown == row.cooldown, "cooldown " .. row.id)
 			end
 		end,
 	},
@@ -382,6 +380,91 @@ local cases: { Case } = {
 				end
 			end
 			check(s.defs.prototypeParts({ weaponType = "sword", lengthStuds = 5 }) == nil, "other types nil")
+		end,
+	},
+	{
+		name = "weapondefs swordPrototype: default numbers, row-length scaling, connected, bounded, monotone, clamped",
+		run = function(s)
+			local function near(a: number, b: number, msg: string)
+				check(math.abs(a - b) < 1e-9, string.format("%s (%.6f vs %.6f)", msg, a, b))
+			end
+			local d = s.defs.swordPrototype(nil)
+			check(
+				d.handle.size.x == 0.4 and d.handle.size.y == 0.4 and d.handle.size.z == 1.4,
+				"default handle"
+			)
+			check(d.handle.z == 0, "default handle at origin")
+			check(d.guard.size.x == 0.25 and d.guard.size.y == 1.6 and d.guard.size.z == 0.3, "default guard")
+			check(d.guard.z == -0.85, "default guard z")
+			check(d.blade.size.x == 0.12 and d.blade.size.y == 0.3 and d.blade.size.z == 3.4, "default blade")
+			check(d.blade.z == -2.7, "default blade z")
+			for _, bad in ipairs({ 0, -1, 0 / 0, math.huge, -math.huge, "2.4" :: any, true :: any }) do
+				local g = s.defs.swordPrototype(bad :: any)
+				check(
+					g.handle.size.z == 1.4
+						and g.guard.size.y == 1.6
+						and g.guard.size.z == 0.3
+						and g.guard.z == -0.85
+						and g.blade.size.z == 3.4
+						and g.blade.z == -2.7,
+					"garbage input gives the default: " .. tostring(bad)
+				)
+			end
+			check(s.defs.swordPrototype(5.1).blade.z == -2.7, "5.1 is the default build")
+			check(s.defs.swordPrototype(9).blade.size.z == 3.4, "clamped to 5.1 above")
+
+			local function extent(g: any)
+				local butt = g.handle.size.z / 2
+				local tip = g.blade.z - g.blade.size.z / 2
+				return butt, tip
+			end
+			local butt, tip = extent(s.defs.swordPrototype(2.4))
+			near(butt - tip, 2.4, "total length along z")
+			check(
+				math.abs(butt - 0.329) < 0.001 and math.abs(-tip - 2.071) < 0.001,
+				"hand check 0.33 behind, 2.07 ahead"
+			)
+			local lastTotal, lastBlade = 0, 0
+			for i = 0, 51 do
+				local length = 1.0 + (5.1 - 1.0) * i / 51
+				local g = s.defs.swordPrototype(length)
+				local b, t = extent(g)
+				near(b - t, length, "total length")
+				-- connected: handle front = guard back, guard front = blade back
+				near(
+					g.guard.z + g.guard.size.z / 2,
+					-g.handle.size.z / 2,
+					"guard back meets the handle front"
+				)
+				near(
+					g.blade.z + g.blade.size.z / 2,
+					g.guard.z - g.guard.size.z / 2,
+					"blade back meets the guard front"
+				)
+				check(
+					g.handle.size.z <= 1.4
+						and g.guard.size.y <= 1.6
+						and g.guard.size.z <= 0.3
+						and g.blade.size.z <= 3.4
+						and g.guard.size.y >= 0.5
+						and g.handle.size.x == 0.4
+						and g.blade.size.x == 0.12
+						and g.blade.size.y == 0.3,
+					"bounded by the default"
+				)
+				check(b - t >= lastTotal and g.blade.size.z >= lastBlade, "monotone in length")
+				lastTotal, lastBlade = b - t, g.blade.size.z
+			end
+			near(
+				select(1, extent(s.defs.swordPrototype(0.2))) - select(2, extent(s.defs.swordPrototype(0.2))),
+				1.0,
+				"clamps at 1.0"
+			)
+			near(
+				select(1, extent(s.defs.swordPrototype(7))) - select(2, extent(s.defs.swordPrototype(7))),
+				5.1,
+				"clamps at 5.1"
+			)
 		end,
 	},
 	{

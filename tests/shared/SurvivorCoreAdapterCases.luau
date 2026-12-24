@@ -141,7 +141,7 @@ end
 
 local cases: { Case } = {
 	{
-		name = "SC adapter turns the eight ItemData recipes into strict hand-station recipe defs",
+		name = "SC adapter turns the nine ItemData recipes into strict hand-station recipe defs",
 		run = function(ctx)
 			local A = ctx.adapter
 			local snapshot = {}
@@ -151,7 +151,7 @@ local cases: { Case } = {
 			end
 			local defs, rejected = A.toRecipeDefs(ctx.recipes, ctx.items)
 			assert(#rejected == 0, "an ItemData recipe was rejected")
-			assert(#defs == 8, "expected eight recipe defs, got " .. #defs)
+			assert(#defs == 9, "expected nine recipe defs, got " .. #defs)
 			local itemDefs = A.toItemDefs(ctx.items)
 			local known: { [string]: boolean } = {}
 			for _, d in ipairs(itemDefs) do
@@ -448,8 +448,17 @@ local cases: { Case } = {
 					tools += 1
 					assert(def.weaponKind == "melee", def.id .. " is not melee")
 					assert(def.weaponDamage == (source.Damage or A.DEFAULT_TOOL_DAMAGE), def.id .. " damage")
-					assert(def.weaponRange == 9 and def.weaponRange == A.MELEE_RANGE, def.id .. " range")
-					assert(def.weaponCooldown == 0.6, def.id .. " cooldown")
+					if source.weaponId == nil then -- hand-made tools have no own values and keep the defaults
+						assert(
+							source.weaponRange == nil and source.weaponCooldown == nil,
+							def.id .. " source"
+						)
+						assert(def.weaponRange == 9 and def.weaponRange == A.MELEE_RANGE, def.id .. " range")
+						assert(def.weaponCooldown == 0.6, def.id .. " cooldown")
+					else
+						assert(def.weaponRange == source.weaponRange, def.id .. " own range")
+						assert(def.weaponCooldown == source.weaponCooldown, def.id .. " own cooldown")
+					end
 					assert(
 						def.weaponDrawTime == nil and def.weaponMaxRange == nil and def.weaponAmmo == nil,
 						def.id .. " melee def carries bow fields"
@@ -466,6 +475,10 @@ local cases: { Case } = {
 			assert(tools >= 6, "expected the Eldoria tools (swords, axe, pickaxe, staff)")
 			assert(A.weaponFields({ Type = "Tool" }).weaponDamage == 5, "default tool damage")
 			assert(A.weaponFields({ Type = "Tool", Damage = 0 / 0 }).weaponDamage == 5, "NaN damage")
+			for _, bad in ipairs({ 0 / 0, math.huge, 0, -1, "9" } :: { any }) do
+				local fields = A.weaponFields({ Type = "Tool", weaponRange = bad, weaponCooldown = bad })
+				assert(fields.weaponRange == 9 and fields.weaponCooldown == 0.6, "junk keeps the defaults")
+			end
 			assert(A.weaponFields({ Type = "Material", Damage = 9 }) == nil, "non-tool")
 			assert(A.weaponFields(nil) == nil, "nil def")
 		end,
@@ -717,6 +730,12 @@ local cases: { Case } = {
 					model.stamped = userId
 					table.insert(log, "stamp")
 				end,
+				defence = function()
+					return nil
+				end,
+				mitigate = function(amount)
+					return amount
+				end,
 			}
 			local function raw(model, amount, source)
 				table.insert(log, "raw")
@@ -776,6 +795,12 @@ local cases: { Case } = {
 					return true
 				end,
 				stamp = function() end,
+				defence = function()
+					return nil
+				end,
+				mitigate = function(amount)
+					return amount
+				end,
 			}
 			local received = nil
 			local function raw(_model, amount)

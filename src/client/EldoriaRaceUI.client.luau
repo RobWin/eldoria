@@ -24,6 +24,14 @@ local Remotes = ReplicatedStorage.Eldoria.Remotes
 local player = Players.LocalPlayer
 local hub = role == "hub"
 
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local function t(key: string, args: any?): string
+	return Loc.format(key, args, player.LocaleId) or key
+end
+local function raceText(raceId: string, field: string, fallback: string): string
+	return Loc.format("race." .. raceId .. "." .. field, nil, player.LocaleId) or fallback
+end
+
 local BG = Color3.fromRGB(25, 22, 18)
 local PANEL = Color3.fromRGB(40, 35, 28)
 local ACCENT = Color3.fromRGB(200, 170, 90)
@@ -66,6 +74,7 @@ local function dressPreview(rig, raceId)
 		return
 	end
 	local remove = {}
+	local placedAny = false
 	for _, template in outfit:GetChildren() do
 		local placed = pcall(function()
 			local handle = template:FindFirstChild("Handle")
@@ -111,6 +120,7 @@ local function dressPreview(rig, raceId)
 			end
 			clone.Parent = rig
 		end)
+		placedAny = placedAny or placed
 		local names = template:GetAttribute("RemoveParts")
 		if placed and type(names) == "string" then
 			for name in string.gmatch(names, "[^,]+") do
@@ -131,6 +141,7 @@ local function dressPreview(rig, raceId)
 			child.Transparency = 1
 		end
 	end
+	return placedAny
 end
 
 local gui = Instance.new("ScreenGui")
@@ -147,27 +158,40 @@ overlay.Visible = false
 overlay.Parent = gui
 CollectionService:AddTag(overlay, "EldoriaCursorPanel") -- frees the cursor (EldoriaMovement)
 
+-- All content lives in one fixed-size container that a UIScale (never above 1) shrinks to small screens;
+-- the tagged overlay itself stays unscaled and full-screen.
+local CONTENT_W, CONTENT_H = 1290, 610
+local content = Instance.new("Frame")
+content.Name = "Content"
+content.AnchorPoint = Vector2.new(0.5, 0.5)
+content.Position = UDim2.fromScale(0.5, 0.5)
+content.Size = UDim2.fromOffset(CONTENT_W, CONTENT_H)
+content.BackgroundTransparency = 1
+content.Parent = overlay
+local contentScale = Instance.new("UIScale")
+contentScale.Parent = content
+
 local title = Instance.new("TextLabel")
 title.AnchorPoint = Vector2.new(0.5, 0)
-title.Position = UDim2.new(0.5, 0, 0, 40)
+title.Position = UDim2.fromScale(0.5, 0)
 title.Size = UDim2.fromOffset(600, 50)
 title.BackgroundTransparency = 1
-title.Text = "Choose Your Path"
+title.Text = t("race.title")
 title.TextColor3 = ACCENT
 title.Font = Enum.Font.GothamBold
 title.TextSize = 36
-title.Parent = overlay
+title.Parent = content
 
 local subtitle = Instance.new("TextLabel")
 subtitle.AnchorPoint = Vector2.new(0.5, 0)
-subtitle.Position = UDim2.new(0.5, 0, 0, 92)
+subtitle.Position = UDim2.new(0.5, 0, 0, 52)
 subtitle.Size = UDim2.fromOffset(600, 24)
 subtitle.BackgroundTransparency = 1
-subtitle.Text = "Who walks the realms of Eldoria?"
+subtitle.Text = t("race.subtitle")
 subtitle.TextColor3 = TEXT_DIM
 subtitle.Font = Enum.Font.Gotham
 subtitle.TextSize = 16
-subtitle.Parent = overlay
+subtitle.Parent = content
 
 local chosen = false -- sandbox: the one choice was made
 local dismissed = false -- hub: closed until the player leaves the zone
@@ -182,7 +206,9 @@ local raceColors = {
 }
 
 local order = { "Elf", "Human", "Dwarf", "Orc" }
-local buttonWidth = 200
+local buttonWidth = 290
+local cardHeight = 460
+local cardTop = 84
 local spacing = 30
 
 for i, raceId in ipairs(order) do
@@ -191,12 +217,12 @@ for i, raceId in ipairs(order) do
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- center the cards around the middle of the screen using pixel offsets
 	local offset = (i - (#order + 1) / 2) * (buttonWidth + spacing)
-	card.Position = UDim2.new(0.5, offset, 0.5, 20)
-	card.Size = UDim2.fromOffset(buttonWidth, 330)
+	card.Position = UDim2.new(0.5, offset, 0, cardTop + cardHeight / 2)
+	card.Size = UDim2.fromOffset(buttonWidth, cardHeight)
 	card.BackgroundColor3 = PANEL
 	card.Text = ""
 	card.AutoButtonColor = true
-	card.Parent = overlay
+	card.Parent = content
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 12)
 	corner.Parent = card
@@ -210,8 +236,8 @@ for i, raceId in ipairs(order) do
 	local preview = Instance.new("ViewportFrame")
 	preview.Name = "Preview"
 	preview.AnchorPoint = Vector2.new(0.5, 0)
-	preview.Position = UDim2.new(0.5, 0, 0, 14)
-	preview.Size = UDim2.fromOffset(172, 200)
+	preview.Position = UDim2.new(0.5, 0, 0, 10)
+	preview.Size = UDim2.fromOffset(266, 340)
 	preview.BackgroundColor3 = Color3.fromRGB(30, 27, 22)
 	preview.BackgroundTransparency = 0.2
 	preview.Parent = card
@@ -226,46 +252,71 @@ for i, raceId in ipairs(order) do
 
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
-
 	cam.Parent = preview
+	-- Explicit lighting: the default viewport light leaves the models flat and dark.
+	preview.Ambient = Color3.fromRGB(150, 145, 138)
+	preview.LightColor = Color3.fromRGB(255, 244, 224)
+	preview.LightDirection = Vector3.new(-0.5, -0.6, 1) -- shines from the camera side onto the front
 	preview.CurrentCamera = cam
 
+	local placeholder = Instance.new("TextLabel")
+	placeholder.Name = "Placeholder"
+	placeholder.Size = UDim2.fromScale(1, 1)
+	placeholder.BackgroundTransparency = 1
+	placeholder.Text = t("race.preview_loading")
+	placeholder.TextColor3 = TEXT_DIM
+	placeholder.Font = Enum.Font.Gotham
+	placeholder.TextSize = 14
+	placeholder.Parent = preview
+
 	task.spawn(function()
+		local dressed = false
 		local ok, rig = pcall(function()
 			local desc = Instance.new("HumanoidDescription")
 			local r = Players:CreateHumanoidModelFromDescriptionAsync(desc, Enum.HumanoidRigType.R15)
 			CreatureFactory.ApplyRaceAppearance(r, raceId)
-			pcall(dressPreview, r, raceId)
+			local dressOk, placed = pcall(dressPreview, r, raceId)
+			dressed = dressOk and placed == true
 			return r
 		end)
-		if ok and rig and preview.Parent then
+		if not preview.Parent then
+			return
+		end
+		if ok and rig and dressed then
 			rig:PivotTo(CFrame.new(0, 0, 0))
 			local bounds, size = rig:GetBoundingBox()
 			local center = bounds.Position
-			local distance = math.max(size.Y, size.X * 1.18)
-				/ (2 * math.tan(math.rad(cam.FieldOfView / 2)))
-				* 1.16
+			-- Fill the frame: the model height (feet to head, 8% margin) or its width, whichever is tighter.
+			local aspect = preview.Size.X.Offset / preview.Size.Y.Offset
+			local distance = math.max(size.Y * 1.08, size.X * 1.12 / aspect)
+					/ (2 * math.tan(math.rad(cam.FieldOfView / 2)))
+				+ size.Z / 2
 			cam.CFrame =
 				CFrame.lookAt(center + Vector3.new(distance * 0.18, distance * 0.05, -distance), center)
 			rig.Parent = preview
+			placeholder:Destroy()
+		else
+			-- One task per card, so this warns once per race. The card stays selectable.
+			placeholder.Text = t("race.preview_unavailable")
+			warn("[RaceUI] preview unavailable for " .. raceId .. (if ok then "" else ": " .. tostring(rig)))
 		end
 	end)
 
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Position = UDim2.fromOffset(10, 224)
+	nameLabel.Position = UDim2.fromOffset(10, 356)
 	nameLabel.Size = UDim2.new(1, -20, 0, 26)
 	nameLabel.BackgroundTransparency = 1
-	nameLabel.Text = race.Name
+	nameLabel.Text = raceText(raceId, "name", race.Name)
 	nameLabel.TextColor3 = TEXT
 	nameLabel.Font = Enum.Font.GothamBold
-	nameLabel.TextSize = 18
+	nameLabel.TextSize = 20
 	nameLabel.Parent = card
 
 	local descLabel = Instance.new("TextLabel")
-	descLabel.Position = UDim2.fromOffset(12, 252)
-	descLabel.Size = UDim2.new(1, -24, 0, 41)
+	descLabel.Position = UDim2.fromOffset(12, 384)
+	descLabel.Size = UDim2.new(1, -24, 0, 40)
 	descLabel.BackgroundTransparency = 1
-	descLabel.Text = race.Description
+	descLabel.Text = raceText(raceId, "description", race.Description)
 	descLabel.TextColor3 = TEXT_DIM
 	descLabel.Font = Enum.Font.Gotham
 	descLabel.TextSize = 13
@@ -274,10 +325,10 @@ for i, raceId in ipairs(order) do
 
 	local pickLabel = Instance.new("TextLabel")
 	pickLabel.AnchorPoint = Vector2.new(0.5, 1)
-	pickLabel.Position = UDim2.new(0.5, 0, 1, -14)
+	pickLabel.Position = UDim2.new(0.5, 0, 1, -10)
 	pickLabel.Size = UDim2.new(1, -20, 0, 20)
 	pickLabel.BackgroundTransparency = 1
-	pickLabel.Text = "Choose"
+	pickLabel.Text = t("race.choose")
 	pickLabel.TextColor3 = ACCENT
 	pickLabel.Font = Enum.Font.GothamBold
 	pickLabel.TextSize = 13
@@ -309,14 +360,14 @@ end
 
 local keep = Instance.new("TextButton")
 keep.AnchorPoint = Vector2.new(0.5, 0)
-keep.Position = UDim2.new(0.5, 0, 0.5, 205)
+keep.Position = UDim2.new(0.5, 0, 0, cardTop + cardHeight + 16)
 keep.Size = UDim2.fromOffset(260, 40)
 keep.BackgroundColor3 = PANEL
 keep.TextColor3 = ACCENT
 keep.Font = Enum.Font.GothamBold
 keep.TextSize = 16
 keep.Visible = false
-keep.Parent = overlay
+keep.Parent = content
 local keepCorner = Instance.new("UICorner")
 keepCorner.CornerRadius = UDim.new(0, 10)
 keepCorner.Parent = keep
@@ -329,13 +380,13 @@ local function markCurrent()
 	local current = player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)
 	for raceId, card in cards do
 		local isCurrent = raceId == current
-		card.label.Text = if isCurrent then "Current" else "Choose"
+		card.label.Text = if isCurrent then t("race.current") else t("race.choose")
 		card.stroke.Thickness = if isCurrent then 5 else 2
 		card.stroke.Transparency = if isCurrent then 0 else 0.4
 	end
 	keep.Visible = hub and current ~= nil
 	if current ~= nil then
-		keep.Text = "Keep " .. RaceData.Get(current).Name
+		keep.Text = t("race.keep", { name = raceText(current, "name", RaceData.Get(current).Name) })
 	end
 end
 
@@ -351,7 +402,8 @@ local function refresh()
 		player:GetAttribute(LoadReadiness.ATTRIBUTE),
 		player:GetAttribute("HasSavedRace"),
 		player:GetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE),
-		atGate
+		atGate,
+		player:GetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE)
 	)
 	markCurrent()
 	overlay.Visible = action == "show" and not dismissed
@@ -360,7 +412,31 @@ local function refresh()
 	end
 end
 
+local function fitContent()
+	local camera = workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(1920, 1080)
+	contentScale.Scale = math.clamp(math.min(view.X * 0.98 / CONTENT_W, view.Y * 0.96 / CONTENT_H), 0.3, 1)
+end
+local viewportConnection: RBXScriptConnection? = nil
+local function watchViewport()
+	if viewportConnection then
+		viewportConnection:Disconnect()
+		viewportConnection = nil
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		viewportConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(fitContent)
+	end
+	fitContent()
+end
+watchViewport()
+local cameraConnection = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchViewport)
+
 gui.Destroying:Connect(function()
+	cameraConnection:Disconnect()
+	if viewportConnection then
+		viewportConnection:Disconnect()
+	end
 	for _, connection in connections do
 		connection:Disconnect()
 	end
@@ -369,6 +445,10 @@ for _, name in { LoadReadiness.ATTRIBUTE, "HasSavedRace", LoadReadiness.ARRIVAL_
 	table.insert(connections, player:GetAttributeChangedSignal(name):Connect(refresh))
 end
 table.insert(connections, player:GetAttributeChangedSignal(LoadReadiness.RACE_ATTRIBUTE):Connect(refresh))
+table.insert(
+	connections,
+	player:GetAttributeChangedSignal(LoadReadiness.CHEST_PANEL_ATTRIBUTE):Connect(refresh)
+)
 refresh()
 
 if not hub then

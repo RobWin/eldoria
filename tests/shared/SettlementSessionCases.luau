@@ -21,7 +21,6 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		warnings = {},
 		removes = 0,
 		grants = 0,
-		destroyed = {},
 		hooks = {},
 		slots = {}, -- worn equipment { [slot] = itemId }, nil = unreadable
 		ops = 0,
@@ -73,9 +72,6 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			w.add(id, -1)
 			w.slots[slot] = id
 		end,
-		destroyTools = function(_, id: string)
-			table.insert(w.destroyed, id)
-		end,
 		isLoaded = function()
 			return w.loaded
 		end,
@@ -87,6 +83,12 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		end,
 		isStudio = function()
 			return w.studio
+		end,
+		stackIds = function()
+			if w.stackIds == "raise" then
+				error("no stack ids")
+			end
+			return w.stackIds
 		end,
 		lootReady = function()
 			return w.lootReady == true
@@ -476,6 +478,44 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: stack ids are a sorted, bounded and optional part of the inventory list",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local plain = w.session.view(PLAYER)
+			for _, bad in
+				ipairs(
+					{ false, "raise", "junk", { Wood = {} }, { Wood = "s1" }, { Wood = { "" } } } :: { any }
+				)
+			do
+				w.stackIds = bad
+				eq(same(plain, w.session.view(PLAYER)), true, "left out: " .. tostring(bad))
+			end
+			w.stackIds = { Wood = { 7 }, Stone = { string.rep("x", 65) } }
+			eq(same(plain, w.session.view(PLAYER)), true, "bad ids")
+			w.stackIds = { Wood = table.create(65, "s") }
+			eq(same(plain, w.session.view(PLAYER)), true, "too many ids")
+
+			local ids = { "s3", "s1", "s2" }
+			w.stackIds = { Wood = ids, Herb = { "s9" } }
+			local view = w.session.view(PLAYER)
+			eq(view.depositable[2].itemId, "Wood", "second row")
+			eq(table.concat(view.depositable[2].stackIds, " "), "s1 s2 s3", "sorted")
+			eq(table.concat(ids, " "), "s3 s1 s2", "the list of the port is not changed")
+			eq(view.depositable[1].stackIds, nil, "Stone has none")
+			w.stackIds = { Wood = { "s2", "s3", "s1" } }
+			eq(same(view, w.session.view(PLAYER)), true, "another order is no change")
+			w.stackIds = { Wood = { "s1", "s2", "s4" } }
+			eq(same(view, w.session.view(PLAYER)), false, "another stack is one")
+			w.send("deposit", "Wood", 1)
+			eq(w.session.view(PLAYER).stash[1].stackIds, nil, "never on the chest side")
+
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			assert(string.find(server, "Port.stackIds(player)", 1, true), "from the live grid")
+			assert(string.find(server, "not ShieldDefs.isConditioned(itemId)", 1, true), "rolled items only")
+		end,
+	},
+	{
 		name = "settlement session: delivered loot, a departure and its failure change the view",
 		run = function(ctx)
 			local same = ctx.sessionModule.sameView
@@ -530,13 +570,36 @@ local cases: { Case } = {
 			at("Players.PlayerRemoving:Connect(function(player)\n\twatched[player] = nil\nend)")
 
 			-- The event fires inside the grants of a delivery: mark now, read the view later.
-			local handlerAt = at("inventoryChanged.Event:Connect(function(player)")
-			local handler = string.sub(server, handlerAt, at("\n\tend)\n", handlerAt))
-			local delayAt = string.find(handler, "task.delay(REFRESH_DELAY, function()", 1, true)
-			local viewAt = string.find(handler, "session.view(player)", 1, true)
+			local queueAt = at("local function queueView(player)\n")
+			local queueBody = string.sub(server, queueAt, at("\nend\n", queueAt))
+			local delayAt = string.find(queueBody, "task.delay(REFRESH_DELAY, function()", 1, true)
+			local viewAt = string.find(queueBody, "session.view(player)", 1, true)
 			assert(delayAt and viewAt and delayAt < viewAt, "the view is read after the delay")
-			local _, calls = string.gsub(handler, "session%.", "")
-			eq(calls, 1, "session.view is the only session call in the handler")
+			local _, calls = string.gsub(queueBody, "session%.", "")
+			eq(calls, 1, "session.view is the only session call in queueView")
+			for _, needle in ipairs({
+				"entry.queued",
+				"watched[player] ~= entry",
+				"sameView(entry.view, view)",
+			}) do
+				assert(string.find(queueBody, needle, 1, true), "queueView lacks " .. needle)
+			end
+			assert(
+				string.find(queueBody, '{ kind = "state", state = view }', 1, true),
+				"sends a state update"
+			)
+			assert(
+				at("local watched = {}") < queueAt and queueAt < watchAt,
+				"declared between watched and watch"
+			)
+			at("inventoryChanged.Event:Connect(queueView)")
+			assert(
+				string.find(watchBody, "session.deliverLoot(player)\n\t\t\tqueueView(player)", 1, true),
+				"loot queues"
+			)
+			at("session.release(player, travelled)\n\t\t\tqueueView(player)")
+			local importAt = at("session.join(player)\n\t\t\tqueueView(player)\n\t\t\treturn session.import(")
+			assert(importAt > at(".setHolder({"), "import queues inside the holder")
 
 			-- A departure before the holder is set answers not_ready, so it must not wait 30 s.
 			assert(
@@ -595,19 +658,6 @@ local cases: { Case } = {
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
-		end,
-	},
-	{
-		name = "settlement session: the Tool of an item goes when deposit or departure takes the last unit",
-		run = function(ctx)
-			local w = world(ctx, { Wood = 30 })
-			w.send("deposit", "Wood", 29)
-			eq(#w.destroyed, 0, "one unit is left")
-			w.send("deposit", "Wood", 1)
-			eq(table.concat(w.destroyed, " "), "Wood", "deposit")
-			w = world(ctx, { Stone = 2 })
-			assert(w.session.freeze(PLAYER), "departure")
-			eq(table.concat(w.destroyed, " "), "Stone", "departure")
 		end,
 	},
 	{

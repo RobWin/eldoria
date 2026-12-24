@@ -4,7 +4,7 @@ type: "building-block"
 title: "Melee animation controller"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-22"
+updated: "2026-12-23"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
@@ -12,7 +12,7 @@ parent: "[[BB-002-roblox-client-presentation]]"
 drivers: ["[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[QR-016-responsive-combat-feedback]]"]
 decisions: ["[[DR-015-survivorcore-adopted-as-eldoria-code]]","[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]"]
 uses: ["[[BB-045-adopted-melee-and-mob-simulation]]","[[BB-046-combat-hit-feedback]]"]
-location: "src/client/MeleeAnimator.luau; EldoriaCombat.client.luau; src/shared/Eldoria/MeleeCombo.luau; MeleeAnimations.luau"
+location: "src/client/MeleeAnimator.luau; EldoriaCombat.client.luau; src/shared/Eldoria/MeleeCombo.luau; MeleeAnimations.luau; src/client/EldoriaSwingObserver.client.luau; src/shared/Eldoria/SwingObserver.luau"
 state: "current"
 superseded-by: 
 ---
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Presentation and input timing; server cooldown remains authority. PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, played by src/client/EldoriaBow.client.luau through the same joint writer; not run in Studio). EldoriaCombat ignores ranged Tools (RangedWeapon.isRanged): no swing, no slash.
+Presentation and input timing; server cooldown remains authority. The send gate fixes the earliest next send at each send, with the cooldown of the weapon that swung (Lune-tested, not run in Studio). PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, played by src/client/EldoriaBow.client.luau through the same joint writer; not run in Studio). EldoriaCombat ignores ranged Tools (RangedWeapon.isRanged): no swing, no slash.
 
 ## Evidence and location
 

@@ -11,7 +11,7 @@ def registry():
     R = {}
     import veg_trees
     R.update(veg_trees.registry())
-    for mod in ("veg_shrubs", "veg_ground", "veg_realm"):
+    for mod in ("veg_shrubs", "veg_ground", "veg_realm", "veg_war", "veg_bldg"):
         try:
             m = __import__(mod)
         except ModuleNotFoundError:
@@ -45,6 +45,9 @@ def main():
         except SystemExit as e:
             print("FAILED", id_, e)
             failed.append(id_)
+    for r in VL.ANCHOR_REPORT:
+        if r[1]:
+            print("ANCHOR", *r)
     print("DONE", len(ids) - len(failed), "ok", "FAILED:", failed)
     if failed:
         sys.exit(1)

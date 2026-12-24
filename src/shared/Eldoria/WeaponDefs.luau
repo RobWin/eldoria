@@ -9,11 +9,12 @@
 	checking the design table.
 
 	ALL STATS ARE PLACEHOLDERS (statsStatus = "placeholder-playtest-pending"):
-	  damage           interim server Damage (ItemData.Damage): 16 * people quality, rounded (halberd x1.10 extra).
-	                   Every class uses ratio 1.0 for now because per-weapon reach and cooldown are not applied.
+	  damage           sword-equivalent base damage: 16 * people quality, rounded (halberd x1.10 extra). toItem
+	                   multiplies it by the class damage index (WeaponStats) to get ItemData.Damage.
 	  damageMin/Max    per-hit design range round(16 * quality * classDamageMult * [0.85, 1.15]); DATA ONLY.
-	  cooldown, reach, minRange, guard, bonusArmor: design section 7.3 values; DATA ONLY, not applied.
-	                   The server still uses reach 9 and cooldown 0.6 for every tool (SurvivorCoreAdapter.weaponFields).
+	  cooldown, reach  design section 7.3 values, applied: toItem clamps them through WeaponStats into weaponCooldown
+	                   and weaponRange (server: SurvivorCoreAdapter.weaponFields, client: the MeleeCombo send gate).
+	  minRange, guard, bonusArmor: design section 7.3 values; DATA ONLY, not applied.
 	  meshId           only on rows whose mesh is uploaded (catalog: assets/catalog/roblox-landscape-asset-ids.md),
 	                   nil elsewhere. A row with a meshId yields a CodeWeaponMeshes-style entry.
 	  meshSizeStuds    the manifest expectedMeshSizeStuds (x thickness, y width axis, z length). The raw loaded
@@ -1400,7 +1401,7 @@ for _, row in ipairs(WeaponDefs.rows) do
 end
 
 -- True when the units of the item are rolled (WeaponInstances): their rarity is independent of the definition, so
--- without a condition record no rarity may be shown. The one predicate of the inventory grid and the hotbar.
+-- without a condition record no rarity may be shown. The displays ask ShieldDefs.isConditioned, which adds the shields.
 function WeaponDefs.isRolled(itemId: string?): boolean
 	return itemId ~= nil and WeaponDefs.byId[itemId] ~= nil
 end
@@ -1455,12 +1456,18 @@ WeaponDefs.REGISTRY_SPEC = {
 }
 
 -- ItemData-shaped definition WITHOUT Color (ItemData adds Color and Placement; no Roblox types here).
-function WeaponDefs.toItem(row: Row): { [string]: any }
+-- `stats` is the WeaponStats module, injected because this module has no requires.
+function WeaponDefs.toItem(row: Row, stats: any): { [string]: any }
+	local range = stats.meleeReach(row)
+	local cooldown = stats.meleeCooldown(row)
 	local item: { [string]: any } = {
 		Name = row.name,
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = row.weaponType,
-		Damage = row.damage,
+		Damage = stats.meleeDamage(row),
+		weaponRange = range,
+		weaponCooldown = cooldown,
 		Description = string.format("%s (%s). Placeholder stats.", row.name, row.people),
 		weaponId = row.id,
 		weaponAsset = row.assetKey,
@@ -1487,12 +1494,43 @@ end
 
 export type PrototypePart = { name: string, size: Vec3, z: number, tint: string }
 
+export type SwordPart = { size: { x: number, y: number, z: number }, z: number }
+export type SwordPrototype = { handle: SwordPart, guard: SwordPart, blade: SwordPart }
+
+local SWORD_DEFAULT_LENGTH = 5.1
+local SWORD_MIN_LENGTH = 1.0
+local SWORD_MIN_GUARD_WIDTH = 0.5
+
+-- Meshless prototype sword geometry (z = part centre along Handle Z, blade to -Z, grip at the handle centre).
+-- nil, non-number, non-finite or <= 0: the fixed 5.1 build (the player sword). A valid length is clamped to
+-- [1.0, 5.1] and scales every z size/offset and the guard width by k = L / 5.1; the handle and blade x/y stay.
+function WeaponDefs.swordPrototype(lengthStuds: number?): SwordPrototype
+	local k = 1
+	if
+		type(lengthStuds) == "number"
+		and lengthStuds == lengthStuds
+		and lengthStuds > 0
+		and lengthStuds < math.huge
+	then
+		k = math.clamp(lengthStuds, SWORD_MIN_LENGTH, SWORD_DEFAULT_LENGTH) / SWORD_DEFAULT_LENGTH
+	end
+	return {
+		handle = { size = { x = 0.4, y = 0.4, z = 1.4 * k }, z = 0 },
+		guard = {
+			size = { x = 0.25, y = math.max(1.6 * k, SWORD_MIN_GUARD_WIDTH), z = 0.3 * k },
+			z = -0.85 * k,
+		},
+		blade = { size = { x = 0.12, y = 0.3, z = 3.4 * k }, z = -2.7 * k },
+	}
+end
+
 local PROTOTYPE_HAFT = 1.7 -- hammer haft, as the prototype axe handle (WeaponGrips hammer gripPosZ 0.55)
 
 -- Placeholder part geometry while a row has no mesh, for EldoriaServer.makeToolInstance. Part 1 is the Handle at z = 0;
 -- z is the part centre along Handle Z (the weapon points to -Z), x = thickness, y = width/edge axis. tint: "people" |
 -- "wood" | "metal". The hold comes from WeaponGrips.byType, never from gripOffsetStuds. nil for
--- sword and axe: makeToolInstance keeps its fixed inline builds for them (sword 5.1 studs, axe 2.7), whatever lengthStuds is.
+-- sword and axe: the sword comes from WeaponDefs.swordPrototype (fixed 5.1 studs for the player, scaled to the row
+-- length for enemies); the axe keeps its fixed inline build (2.7) in makeToolInstance, whatever lengthStuds is.
 function WeaponDefs.prototypeParts(row: Row): { PrototypePart }?
 	local length = row.lengthStuds
 	if row.weaponType == "spear" then

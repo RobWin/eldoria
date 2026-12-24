@@ -178,7 +178,7 @@ local BASELINE: { [number]: { [string]: { number } } } = {
 
 local cases: { Case } = {
 	{
-		name = "rangedpose data: every sequence validates; bow only, crossbow has none",
+		name = "rangedpose data: every sequence validates; bow and crossbow only, every other type has none",
 		run = function(s)
 			local count = 0
 			for weaponType, data in pairs(s.data.sequences) do
@@ -186,15 +186,23 @@ local cases: { Case } = {
 				local errors = s.data.validate(weaponType, data)
 				assert(#errors == 0, table.concat(errors, "; "))
 			end
-			assert(count == 1 and s.data.get("bow") ~= nil and s.data.get("crossbow") == nil, "bow only")
-			for _, keyframe in ipairs(s.data.get("bow").draw.keyframes) do
-				for part in pairs(keyframe.poses) do
-					assert(
-						not string.find(part, "Leg")
-							and not string.find(part, "Foot")
-							and part ~= "LowerTorso",
-						"the walk cycle keeps " .. part
-					)
+			assert(
+				count == 2
+					and s.data.get("bow") ~= nil
+					and s.data.get("crossbow") ~= nil
+					and s.data.get("dagger") == nil,
+				"bow and crossbow only"
+			)
+			for _, weaponType in ipairs({ "bow", "crossbow" }) do
+				for _, keyframe in ipairs(s.data.get(weaponType).draw.keyframes) do
+					for part in pairs(keyframe.poses) do
+						assert(
+							not string.find(part, "Leg")
+								and not string.find(part, "Foot")
+								and part ~= "LowerTorso",
+							"the walk cycle keeps " .. part
+						)
+					end
 				end
 			end
 		end,
@@ -459,7 +467,7 @@ local cases: { Case } = {
 			assert(settle("bow", "releasing", 0.25, 1) == "idle", "recoil over")
 			assert(settle("bow", "idle", 9, 1) == "idle", "idle")
 			assert(settle("bow", "drawing", 0 / 0, 1) == "drawing", "NaN elapsed is 0")
-			assert(settle("crossbow", "releasing", 0, 1) == "idle", "no data: never stuck")
+			assert(settle("dagger", "releasing", 0, 1) == "idle", "no data: never stuck")
 		end,
 	},
 	{
@@ -557,7 +565,9 @@ local cases: { Case } = {
 			assert(markers.Release == 0 and markers.End == 0.25, "markers")
 			markers.Release = 9
 			assert(s.data.get("bow").release.markers.Release == 0, "markers() returns a copy")
-			assert(s.pose.markers("crossbow") == nil, "no data")
+			assert(s.pose.markers("dagger") == nil, "no data")
+			local crossbow = s.pose.markers("crossbow")
+			assert(crossbow.Release == 0 and crossbow.End == 0.25, "crossbow markers")
 			for _, at in ipairs({ 0.01, 0.03, 0.2, 0.5, 0.8, 1 }) do
 				local before = s.pose.evaluate("bow", "drawing", at, 1)
 				local from = s.pose.snapshot(before)
@@ -640,9 +650,42 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "rangedpose unsupported: crossbow, melee and invalid types answer supported = false in every state",
+		name = "rangedpose crossbow: no raise segment is shorter than 0.45 of the draw (pop guard at the 0.05 s floor)",
 		run = function(s)
-			for _, weaponType in ipairs({ "crossbow", "sword", "", 5, {} } :: { any }) do
+			local keys = s.data.get("crossbow").draw.keyframes
+			for index = 2, #keys do
+				local span = keys[index].time - keys[index - 1].time
+				local biggest = 0
+				for part, pose in pairs(keys[index].poses) do
+					local before = s.sample.fullPose(keys[index - 1].poses[part])
+					local after = s.sample.fullPose(pose)
+					for _, field in ipairs(s.sample.FIELDS) do
+						biggest = math.max(biggest, math.abs((after :: any)[field] - (before :: any)[field]))
+					end
+				end
+				assert(biggest >= 40, string.format("the segment really turns a joint: %.1f", biggest))
+				-- 3 frames at 60 fps in the 0.05 s floor, 60 degrees per frame: 180 degrees per unit of draw
+				assert(
+					span >= biggest / 180 - 1e-9 and span >= 0.45,
+					"segment " .. index .. " is slow enough"
+				)
+			end
+			-- a too fast raise is rejected, so the guard cannot be loosened by accident
+			local fast = s.data.expand(table.clone(s.data.get("crossbow")))
+			fast = { draw = { keyframes = table.clone(fast.draw.keyframes) }, release = fast.release }
+			fast.draw.keyframes[2] = table.clone(fast.draw.keyframes[2])
+			fast.draw.keyframes[2].time = 0.3
+			local errors = s.data.validate("crossbow", fast)
+			assert(
+				#errors > 0 and string.find(table.concat(errors, ";"), "per frame", 1, true),
+				"fast raise rejected"
+			)
+		end,
+	},
+	{
+		name = "rangedpose unsupported: dagger, sword and invalid types answer supported = false in every state",
+		run = function(s)
+			for _, weaponType in ipairs({ "dagger", "sword", "", 5, {} } :: { any }) do
 				for _, state in ipairs(s.pose.STATES) do
 					local result = s.pose.evaluate(weaponType, state, 0.1, 1)
 					assert(
@@ -653,6 +696,7 @@ local cases: { Case } = {
 			end
 			assert(s.pose.evaluate(nil, "drawing", 0.1, 1).supported == false, "nil type")
 			assert(s.pose.evaluate("bow", "drawing", 0.1, 1).supported == true, "bow supported")
+			assert(s.pose.evaluate("crossbow", "drawing", 0.1, 2).supported == true, "crossbow supported")
 		end,
 	},
 	{

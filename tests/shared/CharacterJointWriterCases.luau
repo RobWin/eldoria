@@ -189,6 +189,7 @@ local function fakeGame(s: any, signal: any): any
 				MeleeCombo = s.combo,
 				TrailMarkers = s.trail,
 				MeleePoseDriver = s.driver,
+				MeleePathReport = s.pathReport,
 			},
 		},
 	}
@@ -441,7 +442,7 @@ local function newRefactored(s: any, world: any): any
 	local writerModule = loadWriterModule(s, world.signal)
 	local animatorModule = s.load(
 		"src/client/MeleeAnimator.luau",
-		{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame }
+		{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame, print = function() end }
 	)
 	animatorModule.setClock(function()
 		return world.time
@@ -676,13 +677,69 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "jointwriter melee swing gates on the cooldown of the weapon that swung, also for a buffered click after it",
+		run = function(s)
+			local world = newWorld(s.CFrame, "motor")
+			local now = 10
+			local delayed: { { at: number, run: () -> () } } = {}
+			local module = s.load("src/client/MeleeAnimator.luau", {
+				game = fakeGame(s, world.signal),
+				require = passThrough,
+				CFrame = s.CFrame,
+				print = function() end,
+				os = {
+					clock = function()
+						return now
+					end,
+				},
+				task = {
+					delay = function(seconds: number, run: () -> ())
+						table.insert(delayed, { at = now + seconds, run = run })
+					end,
+				},
+			})
+			local function advance(to: number)
+				now = to
+				for i = #delayed, 1, -1 do
+					if delayed[i].at <= now + 1e-9 then
+						(table.remove(delayed, i) :: any).run()
+					end
+				end
+			end
+			local writer = loadWriterModule(s, world.signal).new(world.character)
+			local animator = module.new(world.character, world.fireSwing, world.playDefault, writer)
+			assert(animator:swing(world.tool, "hammer", 0.95), "hammer swing handled") -- sent at 10.15
+			advance(10.15)
+			assert(world.fired == 1, "hammer sent")
+			animator:cancel() -- unequip
+			assert(animator:swing(world.tool, "dagger", 0.45), "dagger click handled")
+			advance(10.8)
+			assert(world.fired == 1, "the dagger waits for the hammer cooldown")
+			animator:swing(world.tool, "dagger", 0.45) -- buffered: the send is due at 10.15 + 0.95 + 0.05
+			advance(11.05)
+			advance(11.14)
+			assert(world.fired == 1, "not before 11.15")
+			advance(11.16)
+			assert(world.fired == 2, "dagger sent once ready")
+			assert(
+				math.abs(s.combo.nextReadyAt(animator.state) - 11.65) < 1e-6,
+				"now the dagger cooldown counts"
+			)
+			animator:recordSend(0.95) -- another tool swung at 11.16
+			assert(math.abs(s.combo.nextReadyAt(animator.state) - 12.16) < 1e-6, "recorded with its cooldown")
+			animator:destroy()
+		end,
+	},
+	{
 		name = "jointwriter melee with a nil writer soft-fails: no procedural swing, no error",
 		run = function(s)
 			local world = newWorld(s.CFrame, "motor")
-			local module = s.load(
-				"src/client/MeleeAnimator.luau",
-				{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame }
-			)
+			local module = s.load("src/client/MeleeAnimator.luau", {
+				game = fakeGame(s, world.signal),
+				require = passThrough,
+				CFrame = s.CFrame,
+				print = function() end,
+			})
 			local animator = module.new(world.character, world.fireSwing, world.playDefault)
 			assert(
 				animator:swing(world.tool, "sword") == false,

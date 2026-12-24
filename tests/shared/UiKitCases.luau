@@ -29,7 +29,7 @@ local cases: { Case } = {
 			for id in pairs(s.icons.specs) do
 				assert(s.items[id] ~= nil, "icon for unknown item " .. id)
 			end
-			assert(count(s.icons.specs) == 97, "expected 97 icon specs, got " .. count(s.icons.specs))
+			assert(count(s.icons.specs) == 98, "expected 98 icon specs, got " .. count(s.icons.specs))
 		end,
 	},
 	{
@@ -584,6 +584,32 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "uikit top stack: notifications start below the panel that shows",
+		run = function(s)
+			local L = s.layout
+			assert(L.notificationTop(false, false) == L.NOTIFY_TOP, "idle: at the top")
+			assert(
+				L.notificationTop(true, false) >= L.RUN_PANEL_TOP + L.RUN_PANEL_HEIGHT,
+				"below the run panel"
+			)
+			assert(
+				L.EXIT_PROGRESS_TOP >= L.RUN_PANEL_TOP + L.RUN_PANEL_HEIGHT - 1,
+				"progress below the panel"
+			)
+			assert(
+				L.notificationTop(true, true) >= L.EXIT_PROGRESS_TOP + L.EXIT_PROGRESS_HEIGHT,
+				"below both"
+			)
+			for path, needle in pairs({
+				["src/client/EldoriaExpeditionHud.client.luau"] = "UiLayout.RUN_PANEL_TOP)",
+				["src/client/EldoriaRealmExit.client.luau"] = "UiLayout.EXIT_PROGRESS_TOP)",
+				["src/client/EldoriaClient.client.luau"] = "UiLayout.notificationTop(",
+			}) do
+				assert(has(s.read(path), needle), path)
+			end
+		end,
+	},
+	{
 		name = "uikit hud source guards: HUD files load UiKit safely and add no remotes",
 		run = function(s)
 			local hotbar = s.read("src/client/EldoriaHotbar.client.luau")
@@ -606,7 +632,10 @@ local cases: { Case } = {
 			end
 			assert(has(hotbar, "task.spawn("), "hotbar loads UiKit asynchronously")
 			assert(has(hotbar, 'Instance.new("TextButton")'), "hotbar slot has a TextButton overlay")
-			assert(has(hotbar, "selectRemote:FireServer(i)"), "overlay keeps the select intent")
+			assert(
+				has(hotbar, "pressSlot(i)") and has(hotbar, "selectRemote:FireServer(index)"),
+				"overlay keeps the select intent (through pressSlot)"
+			)
 			assert(has(hotbar, "kitFailed"), "hotbar has a fallback flag")
 			assert(has(hotbar, "Enum.CoreGuiType.Backpack, true"), "fallback re-enables the Backpack")
 			assert(has(hotbar, "if not kitFailed then"), "Backpack hiding and 1-9 keys honour kitFailed")

@@ -3,7 +3,7 @@
 	Opened by the server when the SettlementChest prompt is used. Sends intents only; every number
 	shown comes from the server state, and every request is checked again on the server.
 	Rarity: a rolled weapon in the chest shows "?" (its record is not sent); the inventory list names a rarity only when
-	it holds for every unit (WeaponConditionView.resolve). No wear bars.
+	the records of all carried stacks agree (WeaponConditionView.resolveStacks; without stack ids resolve). No wear bars.
 	Buttons use Activated, so mouse, touch and gamepad selection all work.
 ]]
 
@@ -20,9 +20,10 @@ if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.Game
 	return
 end
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
-local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
+local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
@@ -211,13 +212,15 @@ end
 -- Weapon condition modules; nil until loaded (or for good when they fail).
 local conditionClient = nil
 local conditionView = nil
-local heldSlots = {} -- { slot, itemId, count } per row of the inventory list; rebuilt by fill
+local heldSlots = {} -- { slot, itemId, count, stackIds } per row of the inventory list; rebuilt by fill
 
 -- Rarity argument of slot.setItem for `count` held units. Never throws: the panel works without the condition.
-local function heldRarity(itemId, count)
+local function heldRarity(itemId, count, stackIds)
 	if conditionClient and conditionView then
 		local ok, view = pcall(function()
-			return conditionView.resolve(conditionClient.get(itemId), count, WeaponDefs.isRolled(itemId))
+			local isRolled = ShieldDefs.isConditioned(itemId)
+			return conditionView.resolveStacks(stackIds, count, isRolled, conditionClient.getStack)
+				or conditionView.resolve(conditionClient.get(itemId), count, isRolled)
 		end)
 		if ok then
 			return view.rarity or (if view.mixed then false else nil)
@@ -232,7 +235,7 @@ local function refreshHeld()
 		return -- the next open renders
 	end
 	for _, held in ipairs(heldSlots) do
-		held.slot.setItem(held.itemId, heldRarity(held.itemId, held.count))
+		held.slot.setItem(held.itemId, heldRarity(held.itemId, held.count, held.stackIds))
 	end
 end
 
@@ -259,8 +262,11 @@ local function fill(frame, entries, actionLabel, kind, emptyText)
 		local slot =
 			UiKit.slot({ parent = row, size = UDim2.fromOffset(44, 44), position = UDim2.fromOffset(2, 2) })
 		if isHeld then
-			slot.setItem(entry.itemId, heldRarity(entry.itemId, entry.count))
-			table.insert(heldSlots, { slot = slot, itemId = entry.itemId, count = entry.count })
+			slot.setItem(entry.itemId, heldRarity(entry.itemId, entry.count, entry.stackIds))
+			table.insert(
+				heldSlots,
+				{ slot = slot, itemId = entry.itemId, count = entry.count, stackIds = entry.stackIds }
+			)
 		else
 			slot.setItem(entry.itemId, UiKit.shownRarity(entry.itemId))
 		end
@@ -323,8 +329,14 @@ local function render()
 	applyEnabled()
 end
 
+-- The one place that shows or hides the panel; the hub race overlay reads the attribute.
+local function setOpen(open)
+	panel.Visible = open
+	player:SetAttribute(LoadReadiness.CHEST_PANEL_ATTRIBUTE, open)
+end
+
 local function close()
-	panel.Visible = false
+	setOpen(false)
 end
 
 -- The grid destroys and recreates its frame on a resize, so it is looked up by name every time.
@@ -402,7 +414,7 @@ updateRemote.OnClientEvent:Connect(function(update)
 		fit()
 		render()
 		showMessage(if state then "" else "Your inventory is not loaded yet.", false)
-		panel.Visible = true
+		setOpen(true)
 		chestPosition, chestRange = update.position, update.range
 		watch()
 	elseif update.kind == "state" then

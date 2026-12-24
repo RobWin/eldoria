@@ -1,0 +1,702 @@
+{
+  "id": "eldoria-weapon-staff-human-archmage-v1",
+  "kind": "WEAPON",
+  "name": "Human archmage staff v1 (boss)",
+  "category": "weapon",
+  "weaponType": "staff",
+  "class": "mage",
+  "people": "human",
+  "tags": [
+    "boss",
+    "archmage",
+    "staff",
+    "weapon",
+    "human"
+  ],
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-staff-human-archmage-v1.blend",
+  "sourceSha256": "35cddfd1382f63dd6cd356fb702dba6e4c3741f5162aa49a9299ed8e04a48df8",
+  "generator": "tools/gen/build_staff_archmage.py",
+  "generatorParams": "PARAMS['eldoria-weapon-staff-human-archmage-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design (no film or book staff copied); no external mesh, texture or concept-board pixels read",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "origin": "grip (centre of the grip at the Blender origin)",
+  "triangles": 2598,
+  "vertexCount": 1335,
+  "maxTriangles": 3000,
+  "dimensions": {
+    "sizeM": [
+      0.2774,
+      0.3103,
+      1.82
+    ],
+    "sizeStuds": [
+      0.991,
+      1.108,
+      6.5
+    ]
+  },
+  "meshSha256": "54bb08192e7ce1df948cd64decb3f94e5da8f58ba0f042339f3bbdfbc57953f4",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "lengthM": 1.82,
+  "lengthStuds": 6.5,
+  "designLengthStuds": 6.5,
+  "scaleNote": "no rescaling in the generator; a boss is scaled uniformly in Studio together with the body",
+  "hands": "one or two (staff)",
+  "gripOffsetStuds": [
+    0.0,
+    -0.01,
+    0.821
+  ],
+  "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "edge": "none",
+  "edgeNote": "a staff is a blunt focus; the iron butt spike is decorative; damage values are not part of the model",
+  "wearOverlay": "none authored; wear is only the painted vertex-colour variation",
+  "expectedMeshSizeStuds": {
+    "exportedAxes": [
+      0.991,
+      1.108,
+      6.5
+    ],
+    "axisOrder": "FBX raw (x, y, z) = (width, bend plane, staff length)",
+    "predictedRenderedAxes": [
+      0.991,
+      1.108,
+      6.5
+    ],
+    "unscaledImportWouldBeStuds": [
+      27.74,
+      31.03,
+      182.0
+    ]
+  },
+  "fbxUnitNote": "FBX units are cm (UnitScaleFactor 1, 1 stud = 28 cm). An unscaled import is 28x too large; expect expectedMeshSizeStuds after a 1/28 scale.",
+  "bbox": {
+    "buildMinM": [
+      -0.1387,
+      -0.1523,
+      -0.68
+    ],
+    "buildMaxM": [
+      0.1387,
+      0.158,
+      1.14
+    ],
+    "sizeM": [
+      0.2774,
+      0.3103,
+      1.82
+    ]
+  },
+  "orientation": {
+    "build": "staff along Z (head +Z), bend in the Y-Z plane, three-fold head, origin = grip",
+    "raw": "raw FBX = build (x, y, z) in cm: head +Z (asserted on the file: iron spike lowest, orb centre above the middle)",
+    "predictedRendered": "(-x, y, -z): working end (orb head) on part-local -Z. PREDICTED - not measured in Studio",
+    "status": "PREDICTED - not measured in Studio"
+  },
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inFbx": false,
+    "inBlend": true,
+    "note": "a MeshPart pivots on its bbox centre, so use fromBboxCentre for Attachment.Position. SpellOrigin is the centre of the crystal orb; it lies on the staff axis, off the bbox centre.",
+    "SpellOrigin": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.985
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.518
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          0.0,
+          -0.0028,
+          -0.755
+        ],
+        "studs": [
+          0.0,
+          -0.01,
+          -2.696
+        ]
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres (x 100 = file values)",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            -0.23
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            -0.821
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0016,
+            0.0293,
+            0.2
+          ],
+          "studs": [
+            0.006,
+            0.104,
+            0.714
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0264,
+            -0.03
+          ],
+          "studs": [
+            0.006,
+            0.094,
+            -0.107
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.006,
+            -0.0038,
+            -0.2
+          ],
+          "studs": [
+            0.021,
+            -0.014,
+            -0.714
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.006,
+            -0.0067,
+            -0.43
+          ],
+          "studs": [
+            0.021,
+            -0.024,
+            -1.536
+          ]
+        }
+      },
+      "buttTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.68
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -2.429
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            -0.91
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            -3.25
+          ]
+        }
+      },
+      "SpellOrigin": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.985
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            3.518
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            0.755
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            2.696
+          ]
+        }
+      },
+      "orbTop": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            1.081
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            3.861
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            0.851
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            3.039
+          ]
+        }
+      },
+      "orbBottom": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.889
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            3.175
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            0.659
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            2.354
+          ]
+        }
+      },
+      "prongTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.066,
+            1.14
+          ],
+          "studs": [
+            0.0,
+            0.236,
+            4.071
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0632,
+            0.91
+          ],
+          "studs": [
+            0.0,
+            0.226,
+            3.25
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            0.23
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            0.821
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            -0.0016,
+            0.0293,
+            -0.2
+          ],
+          "studs": [
+            -0.006,
+            0.104,
+            -0.714
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0264,
+            0.03
+          ],
+          "studs": [
+            -0.006,
+            0.094,
+            0.107
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            -0.006,
+            -0.0038,
+            0.2
+          ],
+          "studs": [
+            -0.021,
+            -0.014,
+            0.714
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.006,
+            -0.0067,
+            0.43
+          ],
+          "studs": [
+            -0.021,
+            -0.024,
+            1.536
+          ]
+        }
+      },
+      "buttTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.68
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            2.429
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            0.91
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            3.25
+          ]
+        }
+      },
+      "SpellOrigin": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.985
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -3.518
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            -0.755
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            -2.696
+          ]
+        }
+      },
+      "orbTop": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -1.081
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -3.861
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            -0.851
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            -3.039
+          ]
+        }
+      },
+      "orbBottom": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.889
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -3.175
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            -0.0028,
+            -0.659
+          ],
+          "studs": [
+            0.0,
+            -0.01,
+            -2.354
+          ]
+        }
+      },
+      "prongTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.066,
+            -1.14
+          ],
+          "studs": [
+            0.0,
+            0.236,
+            -4.071
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0,
+            0.0632,
+            -0.91
+          ],
+          "studs": [
+            0.0,
+            0.226,
+            -3.25
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Archmage | blackened ebony",
+      "baseColour": "#1D1916",
+      "roughness": 0.55,
+      "metalness": 0.0
+    },
+    {
+      "name": "Archmage | tarnished gold",
+      "baseColour": "#8F7330",
+      "roughness": 0.45,
+      "metalness": 1.0
+    },
+    {
+      "name": "Archmage | dark iron",
+      "baseColour": "#4A5058",
+      "roughness": 0.5,
+      "metalness": 1.0
+    },
+    {
+      "name": "Archmage | cold crystal",
+      "baseColour": "#9FE8FF",
+      "roughness": 0.2,
+      "metalness": 0.0
+    },
+    {
+      "name": "Archmage | inner glow",
+      "baseColour": "#EAFDFF",
+      "roughness": 0.2,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB",
+    "glowNote": "orb glow is only brighter vertex colour toward the middle with a violet hint toward the edges; no Neon material, no particles"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-staff-human-archmage-v1/eldoria-weapon-staff-human-archmage-v1.fbx",
+      "sha256": "6a4afd4b7d4803e459a23e28927c1fce323b93b0ad2407947b9a3a26f1d9ea01",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Handle"
+        ],
+        "geometries": 1,
+        "lclTransforms": "absent (identity)",
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "rawBboxMinCm": [
+          -13.872,
+          -15.231,
+          -68.0
+        ],
+        "rawBboxMaxCm": [
+          13.868,
+          15.8,
+          114.0
+        ],
+        "rawSizeCm": [
+          27.74,
+          31.031,
+          182.0
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 2598,
+        "rawVertexCount": 1335,
+        "materials": [
+          "Archmage | blackened ebony",
+          "Archmage | dark iron",
+          "Archmage | tarnished gold",
+          "Archmage | cold crystal",
+          "Archmage | inner glow"
+        ],
+        "colourLayers": 1,
+        "distinctColours": 193,
+        "meanVertexColourSrgb": [
+          0.351,
+          0.3255,
+          0.2331
+        ],
+        "headOnRawPlusZ": true,
+        "lowestVertexIsIronSpike": true,
+        "orbCentreRawM": [
+          0.0,
+          0.0,
+          0.985
+        ],
+        "orbCentreDeviationFromSpellOriginM": 2.98e-08,
+        "rawVertexSha256": "b3172441c5cfef589d5cd0d1b4e09dff2fb66a23adfa9f34cbb025481a9f9019"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/front.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/side.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/rear.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/detail-head.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/detail-head-front.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/detail-grip.png",
+      "assets/previews/eldoria-weapon-staff-human-archmage-v1/contact-sheet.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering)",
+    "note": "front looks along +Y, side along -X, rear along -Y; detail-head-front looks straight at the head"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "WeaponDefs row, Grip data or item",
+    "docs/WEAPON-ITEMS.md model table row",
+    "collision geometry",
+    "separate or animated rings"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours in Roblox (incl. how the glow reads)",
+    "head facing (PREDICTED, not measured)",
+    "grip fit in the hand",
+    "fit against the archmage boss body (only the local mage-kit preview showed it)"
+  ],
+  "weaknesses": [
+    "flat colours and vertex colours only: no UVs, no texture; in the Workbench previews the orb is shaded by the studio light and reads grey-blue rather than glowing; how it reads in Roblox is unknown and no Neon is used by design",
+    "the orb is a simple 10-sided faceted shape (about 120 triangles) and the inner core is hidden inside an opaque shell, so it contributes nothing visible; at game distance the head reads as a gold ring cage with a pale ball",
+    "the ebony shaft is near black; against a dark scene the silhouette may rely on the gold rings and the wire wrap, and the gnarl (about 3 mm knots, about 5 cm bend) is subtle at a distance",
+    "rings touch only the prongs they were aligned with (two of three); the third prong holds nothing, and the glow ring floats free of everything",
+    "the tarnish and ebony grain are noise-painted per vertex, not authored; wear is not tied to the geometry",
+    "the barbs are plain thin cones, not carved; the prongs are smooth tubes, not hand-bent iron",
+    "the head is about 0.27 m wide and 0.30 m tall on a 1.82 m staff: slim for a boss prop and may need a Studio-side uniform scale-up with the body",
+    "all shells overlap instead of being welded; the mesh is not a single manifold shell"
+  ]
+}

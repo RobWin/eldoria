@@ -73,7 +73,10 @@ function LoadReadiness.starterKitAction(state: any, alreadyGranted: any): Action
 	return "grant"
 end
 
-export type RaceSelectorState = "never" | "wait" | "show"
+export type RaceSelectorState = "never" | "wait" | "show" | "hide"
+
+-- Local player attribute set by the settlement chest panel while it is open.
+LoadReadiness.CHEST_PANEL_ATTRIBUTE = "EldoriaChestPanelOpen"
 
 -- Race selection screen. The race is chosen in the hub (or the sandbox) before a gate is used, so a
 -- realm never offers it ("never"). The sandbox asks once, while no race is known. The hub asks in front
@@ -84,10 +87,14 @@ function LoadReadiness.raceSelector(
 	state: any,
 	hasSavedRace: any,
 	arrivalPending: any,
-	atGate: any
+	atGate: any,
+	chestOpen: any
 ): RaceSelectorState
 	if role == "realm" or (role ~= "hub" and hasSavedRace == true) then
 		return "never"
+	end
+	if role == "hub" and chestOpen == true then
+		return "hide" -- the settlement chest panel is open; the selector returns after it closes
 	end
 	if not LoadReadiness.isReady(state) or arrivalPending == true or (role == "hub" and atGate ~= true) then
 		return "wait"

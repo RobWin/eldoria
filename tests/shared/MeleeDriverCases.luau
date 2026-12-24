@@ -311,6 +311,7 @@ local cases: { Case } = {
 				axe = 2,
 				hammer = 2,
 				dagger = 3,
+				staff = 1,
 				spear = 3,
 				axe2h = 2,
 				hammer2h = 2,
@@ -461,7 +462,7 @@ local cases: { Case } = {
 				"stop removes the layer (writer restores)"
 			)
 			local swingBody =
-				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType%).-\nend")
+				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType, cooldown%).-\nend")
 			assert(
 				swingBody and contains(swingBody, "_playable(weaponType, config)"),
 				"soft fail before the combo"
@@ -471,9 +472,9 @@ local cases: { Case } = {
 			assert(
 				contains(
 					combat,
-					"local animationType =\n\t\t\tMeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)\n\t\tif animator and animator:swing(tool, animationType) then"
+					"local animationType =\n\t\t\tMeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)\n\t\tif animator and animator:swing(tool, animationType, cooldown) then"
 				),
-				"combat still delegates to swing, with the item-aware animation type"
+				"combat still delegates to swing, with the item-aware animation type and the item cooldown"
 			)
 			assert(
 				contains(combat, "playDefaultSlash(tool)\n\t\tif animator then"),
@@ -505,10 +506,11 @@ local cases: { Case } = {
 				"exactly the sword, the spear/hammer/dagger and the gated melee prototype set the grip"
 			)
 			-- Deliberate: a fourth write is the INTERIM code-mesh branch (CodeWeaponVisual, IronSword v3). It reads the
-			-- pitch from WeaponGrips and is pinned in CodeWeaponVisualCases; approved templates still keep their grip.
+			-- pitch from WeaponGrips and is pinned in CodeWeaponVisualCases. A fifth write turns the Grip of an approved
+			-- OldSword/IronSword template authored with Rx(+90) (WeaponGripCases); other templates keep their grip.
 			assert(
-				select(2, string.gsub(server, "tool%.Grip =", "")) == 4,
-				"no other Grip write (approved templates keep their authored grip; code-mesh branch is the fourth)"
+				select(2, string.gsub(server, "tool%.Grip =", "")) == 5,
+				"no other Grip write (code-mesh branch is the fourth, the gated sword template turn the fifth)"
 			)
 			assert(
 				contains(server, "gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))"),
@@ -581,6 +583,7 @@ table.insert(cases, {
 		for weaponType in pairs(a.weapons) do
 			assert(a.typeFor(weaponType, "IronSword") == weaponType, weaponType .. " unchanged")
 		end
+		assert(a.typeFor("staff", "ElderStaff", true) == "staff", "two-handed staff has no 2h variant")
 		assert(a.typeFor(nil, "Staff") == nil and a.typeFor("sword") == "sword", "nil type / nil item id")
 		local overrides = { Cleaver = "axe", Odd = "whip", Bad = 5 }
 		assert(a.typeFor("sword", "Cleaver", nil, overrides) == "axe", "alias applies")
