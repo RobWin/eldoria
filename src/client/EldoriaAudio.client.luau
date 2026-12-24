@@ -91,6 +91,7 @@ connect(player:GetAttributeChangedSignal("ExpeditionChannelEndsAt"), onRunChange
 
 -- ---------- enemies and chests ----------
 local lastThreat = nil
+local lastTaunt = nil
 local attackedAt = setmetatable({}, { __mode = "k" }) -- [enemy] = os.clock() of its last attack start
 
 local function voice(enemy, kind)
@@ -145,8 +146,14 @@ eachChild("Enemies", function(enemy)
 		sounds:play(voice(enemy, "Death"), rootPosition(enemy))
 		local ownKill = enemy:GetAttribute("LastDamagerUserId") == player.UserId
 		task.delay(TAUNT_DELAY, function()
-			if SoundDirector.mayTaunt(ownKill, os.clock(), lastThreat, #livingEnemies(THREAT_STUDS)) then
-				sounds:play("heroTaunt")
+			local now = os.clock()
+			if SoundDirector.mayTaunt(ownKill, now, lastThreat, #livingEnemies(THREAT_STUDS), lastTaunt) then
+				local cue = SoundDirector.tauntCue(player.LocaleId, random:NextNumber(), function(id)
+					return #cues[id].ids > 0
+				end)
+				if sounds:play(cue) then
+					lastTaunt = now
+				end
 			end
 		end)
 	end)
