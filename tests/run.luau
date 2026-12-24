@@ -161,6 +161,11 @@ local rangedPose = loadWith("src/shared/Eldoria/RangedPose.luau", "RangedPose", 
 	PoseSample = poseSample,
 	RangedPoseData = rangedPoseData,
 })
+local throwPoseData = loadWith(
+	"src/shared/Eldoria/ThrowPoseData.luau",
+	"ThrowPoseData",
+	{ MeleePoseData = meleePoseSubject.poses, PoseSample = poseSample }
+)
 local rangedParts = loadPure("src/shared/Eldoria/RangedWeaponParts.luau", "RangedWeaponParts")
 for _, case in ipairs(require("./shared/RangedPoseCases")) do
 	table.insert(suites, {
@@ -521,6 +526,8 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				SpellCastContexts = spellCastContexts,
 				SpellCastRules = spellCastRules,
 				SpellCatalog = spellCatalog,
+				ThrowPoseData = throwPoseData,
+				WeaponGrips = weaponGrips,
 				SwingObserver = { -- only the counter name and the distance rule are used
 					SEQ_ATTRIBUTE = "EldoriaSwingSeq",
 					inRange = function(distance: number): boolean
@@ -701,6 +708,15 @@ local raceSubject: any = {
 }
 for _, case in ipairs(require("./shared/RaceGuardCases")) do
 	table.insert(suites, { case = case, subject = raceSubject })
+end
+-- The spear throw pose from every race guard, on the same offline model.
+local throwSubject = table.clone(raceSubject)
+throwSubject.throw = throwPoseData
+throwSubject.ranged = rangedPose
+throwSubject.sample = poseSample
+throwSubject.kit = (require("./shared/RaceGuardCases") :: any).kit
+for _, case in ipairs(require("./shared/ThrowPoseCases")) do
+	table.insert(suites, { case = case, subject = throwSubject })
 end
 -- Combat legs per race: the foot IK of MovementPose with the real movement, guard and swing scripts together.
 local fighterSubject: any = {

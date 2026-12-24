@@ -189,6 +189,7 @@ local function bodyFrames(
 		local shoulder = if side == "Right" then m.RIG.rightShoulder else m.LEFT_SHOULDER
 		local arm = joint(f.upper, shoulder, rigid(pose[side .. "UpperArm"]))
 		local fore = joint(arm, m.RIG.rightElbow, rigid(pose[side .. "LowerArm"]))
+		f[side .. "LowerArm"] = fore
 		f[side .. "Hand"] = joint(fore, m.RIG.rightWrist, rigid(pose[side .. "Hand"]))
 	end
 	local grip = s.grips.get(TWO_BASE[weaponType] or weaponType)
