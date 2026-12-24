@@ -41,6 +41,7 @@ Values are multipliers relative to Human (1.0) unless noted. `lean` is degrees, 
 | Follow-through lean / twist, degrees (`followLeanDeg`, `followTwistDeg`) | 0 / 0 | -5 / 5 | 7 / -4 | 9 / 11 |
 | Weapon guard | upright, weapon forward, off-hand forward | upright, side-on, blade light | bent low, weapon close | hunched, wide, weapon raised |
 | Combat legs (standing, weapon drawn) | one foot ahead | narrow, rear foot turned side-on | wide, square, low | wide, long, low, rear heel up |
+| Guard with shield (one-handed) | shield forward | light, beside the body | hunched behind it | shield to the side, weapon high |
 | Hit reaction (future) | not designed | not designed | not designed | not designed |
 
 Jump values are JumpPower at the shipped base 50 before any clamp (factor clamp 0.5..1.2, so at most 60).
@@ -63,7 +64,7 @@ Needs a real animation (authored keyframes, PR3 uploads):
 
 ## PR2 ownership rule (runtime joint writer)
 
-Implemented for the weapon guard and the swing lean as layers 40 and 105 of `CharacterJointWriter` (see
+Implemented for the weapon guard and the swing lean as layers 40 and 105 (with a worn shield also 120) of `CharacterJointWriter` (see
 [MELEE-ANIMATION](MELEE-ANIMATION.md), Race guard); idle, walk, run and landing offsets are still planned. The original rule:
 there must be ONE shared joint writer on the client: the Animator pose first, then the
 race additive offset, then the melee pose on top, in one `PreSimulation` connection, upper body only. No Root or
@@ -104,6 +105,7 @@ unverified. Uploads go to a disposable test place only; rights and moderation ar
 | `RaceData.JumpMult` + `EldoriaJumpMult` attribute + vendor `desiredJumpPower` | implemented; Lune tests and source guards pass |
 | Weapon-drawn guard per race (`RaceGuard.luau`, `EldoriaRaceGuard.client.luau`) and swing lean (`RaceMotion.swingOffset`) | implemented (#68 PR2b); Lune tests pass; NOT verified in Studio |
 | Combat legs per race (`RaceGuard.stances`, solved in `MovementPose.solveCrouch`) | implemented; Lune tests pass; NOT verified in Studio |
+| Shield arm and shield block per race (`RaceGuard.shields`, `RaceGuard.blocks`, `ShieldWatch.luau`) | implemented; Lune tests pass; NOT verified in Studio. See [MELEE-ANIMATION](MELEE-ANIMATION.md), Shield arm and shield block |
 | Client use of the idle, walk, run and land profiles and of `swingAmplitudeMult` | NOT implemented |
 | Animate swap, uploaded animations, mobs, hit reactions, swing timeScale | NOT implemented |
 | Anything verified in Studio | PARTIAL: Jump readback and standing jump heights were observed at commit 0ae9524 in a scratch place (Human 7.27, Elf 9.59, Dwarf 5.27, Orc 6.56 studs, mean of 3; ratios 1.32 / 0.725 / 0.903 against JumpPower-squared ratios 1.3225 / 0.7225 / 0.9025). Method: ServerStorage.EldoriaSetRace, not the real SelectRace remote; one player re-assigned per race; standing jumps only. Sprint, Energy, the WalkSpeed/JumpPower readback tolerance and everything else are NOT verified; the tolerance change was not re-measured |

@@ -818,7 +818,7 @@ local function newWorld(s: any): any
 			error(text)
 		end,
 	}
-	for _, name in ipairs({ "CharacterJointWriter", "MeleeAnimator" }) do
+	for _, name in ipairs({ "CharacterJointWriter", "MeleeAnimator", "ShieldWatch" }) do
 		local node = attach(newInstance(s, "ModuleScript", name), scripts)
 		node.module = s.load("src/client/" .. name .. ".luau", environment)
 		world[name] = node.module
@@ -1117,7 +1117,7 @@ case("client: leaving disconnects everything", function(s)
 	eq(player.CharacterAdded:connectionCount() + player.CharacterRemoving:connectionCount(), 0, "player")
 end)
 
--- The weapon model for other case files (LegStanceCases); the runner only iterates the list part.
+-- The weapon model for other case files (LegStanceCases, ShieldPoseCases); the runner only iterates the list part.
 local exported: any = cases
 exported.kit = {
 	RACES = RACES,
@@ -1125,6 +1125,11 @@ exported.kit = {
 	DEFAULT_SCALE = DEFAULT_SCALE,
 	ORC_SCALE = ORC_SCALE,
 	guardFrames = guardFrames,
+	swingFrames = swingFrames,
+	-- Sample points { p, r } of the longest weapon of a type in its handle frame.
+	envelope = function(s: any, weaponType: string, gripZ: number): { any }
+		return s.model.envelopeSamples(s.model.TWO_HANDED[weaponType] or ONE_HANDED[weaponType], gripZ)
+	end,
 	bodyFrames = bodyFrames,
 	clearance = clearance,
 	angleBetween = angleBetween,

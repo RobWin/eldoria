@@ -8,6 +8,8 @@
 	A guard has only UpperTorso, Head, arms and hands. The legs are foot targets (stances, legs), not joint angles:
 	MovementPose solves them with its foot IK and lowers the pelvis to match.
 
+	With a worn shield the left arm of a one-handed guard is the one of `shields`, and a shield block the one of `blocks`.
+
 	The torso and head turns are ADDED to the Animator pose (idle breathing and the run keep showing); the arms are
 	absolute, so the weapon points where it was solved for. While running, a free left arm gives most of its weight back
 	to the run cycle and the torso part of it (partWeight); a left hand on a two-handed haft never lets go.
@@ -15,16 +17,18 @@
 	The numbers are ORIGINAL poses from an offline solver (not in the repository) on the R15 model of
 	tests/shared/WeaponGripCases.luau with the grips of WeaponGrips. Every arm depends on its torso key, and the two arms of
 	a two-handed guard on each other: do not change one alone. The Orc rows are a compromise between the default body and
-	the Orc body scales. Checked by tests/shared/RaceGuardCases.luau (Lune); not seen in Studio.
+	the Orc body scales. Checked by tests/shared/RaceGuardCases.luau and ShieldPoseCases.luau (Lune); not seen in Studio.
 ]]
 
-export type Pose = { rx: number?, ry: number?, rz: number? }
+-- twist: turn about the limb's own length after the other three (MovementPose.limb), shield arm only.
+export type Pose = { rx: number?, ry: number?, rz: number?, twist: number? }
 export type Guard = { [string]: Pose }
 
 local RaceGuard = {}
 
 RaceGuard.ORDER = 40 -- under the crouch (50), melee (100), block (150) and roll (200)
 RaceGuard.CHARACTER_ORDER = 105 -- the race lean of a swing: over the melee pose, under the crouch legs (110)
+RaceGuard.SHIELD_ORDER = 120 -- the shield arm: over the melee swing, under the shield block (150)
 RaceGuard.FALLBACK_RACE = "Human"
 
 -- Driven parts. additive: turned on top of the Animator pose. moving: share of the weight kept while running, for a
@@ -58,6 +62,13 @@ RaceGuard.BOUNDS = {
 	LeftUpperArm = { rx = 200, ry = 120, rz = 90 },
 	LeftLowerArm = { rx = 145, ry = 0, rz = 0 },
 	LeftHand = { rx = 85, ry = 70, rz = 50 },
+} :: { [string]: { [string]: number } }
+
+-- The same for the shield arm. Wider: it holds the disc, not a weapon, and its forearm twists.
+RaceGuard.SHIELD_BOUNDS = {
+	LeftUpperArm = { rx = 90, ry = 140, rz = 80 },
+	LeftLowerArm = { rx = 130, twist = 165 },
+	LeftHand = {},
 } :: { [string]: { [string]: number } }
 
 RaceGuard.guards = {
@@ -435,6 +446,95 @@ RaceGuard.guards = {
 	},
 } :: { [string]: { [string]: Guard } }
 
+-- Left arm with a worn shield, instead of the one of the guard, per race and one-handed type. Relative to the guard's own
+-- torso key, like every arm here: the disc was solved in root space, so an arm depends on that key. The disc sits in front
+-- of the forearm (EquipmentVisualDefs, -Z of LeftLowerArm); `twist` turns the forearm, and the disc, about its length.
+-- `default` serves the types without a row of their own (their guards share one torso key).
+RaceGuard.shields = {
+	-- shield straight ahead of the left half of the chest
+	Human = {
+		default = {
+			LeftUpperArm = { rx = -4.3, ry = -93.5, rz = -42.1 },
+			LeftLowerArm = { rx = 56.9, twist = 137 },
+			LeftHand = {},
+		},
+	},
+	-- light: elbow out, disc beside the body; with a spear the shield shoulder is ahead
+	Elf = {
+		default = {
+			LeftUpperArm = { rx = -68.4, ry = -132.6, rz = 8.5 },
+			LeftLowerArm = { rx = 64.2, twist = 105.6 },
+			LeftHand = {},
+		},
+		spear = {
+			LeftUpperArm = { rx = 48.1, ry = 101.8, rz = 3 },
+			LeftLowerArm = { rx = 120.7, twist = -130.3 },
+			LeftHand = {},
+		},
+	},
+	-- close in front of the bent body; one pose per weapon, because the weapon lies across the chest next to the disc
+	Dwarf = {
+		sword = {
+			LeftUpperArm = { rx = -22.7, ry = -94.6, rz = -46.8 },
+			LeftLowerArm = { rx = 72, twist = 102.5 },
+			LeftHand = {},
+		},
+		dagger = {
+			LeftUpperArm = { rx = -12.9, ry = -75.5, rz = -69 },
+			LeftLowerArm = { rx = 107.6, twist = 118.7 },
+			LeftHand = {},
+		},
+		axe = {
+			LeftUpperArm = { rx = 21.7, ry = -103.4, rz = -65.6 },
+			LeftLowerArm = { rx = 98.7, twist = 126.4 },
+			LeftHand = {},
+		},
+		hammer = {
+			LeftUpperArm = { rx = -10.1, ry = -94.5, rz = -44.7 },
+			LeftLowerArm = { rx = 63.8, twist = 96.6 },
+			LeftHand = {},
+		},
+		spear = {
+			LeftUpperArm = { rx = 7.6, ry = -91.9, rz = -59.5 },
+			LeftLowerArm = { rx = 78.7, twist = 107.9 },
+			LeftHand = {},
+		},
+	},
+	-- shield held wide to the side and turned outward, the raised weapon arm stays open
+	Orc = {
+		default = {
+			LeftUpperArm = { rx = 50.8, ry = 115.6, rz = 42.9 },
+			LeftLowerArm = { rx = 123.2, twist = -137.1 },
+			LeftHand = {},
+		},
+	},
+} :: { [string]: { [string]: Guard } }
+
+-- Left arm of a shield block per race. LeftUpperArm is the direction in ROOT space (MovementPose.shieldBlock takes the
+-- composed torso out of it), so the disc faces forward whatever the guard, the crouch or the run do to the torso.
+RaceGuard.blocks = {
+	Human = {
+		LeftUpperArm = { rx = 39.4, ry = -82.3, rz = -14.3 },
+		LeftLowerArm = { rx = 110.1, twist = 107.1 },
+		LeftHand = {},
+	},
+	Elf = {
+		LeftUpperArm = { rx = 24, ry = -69.1, rz = -62.3 },
+		LeftLowerArm = { rx = 108.9, twist = 162.2 },
+		LeftHand = {},
+	},
+	Dwarf = {
+		LeftUpperArm = { rx = -50.9, ry = -75, rz = -37.5 },
+		LeftLowerArm = { rx = 117, twist = 118.1 },
+		LeftHand = {},
+	},
+	Orc = {
+		LeftUpperArm = { rx = 12.3, ry = -68.1, rz = -28.4 },
+		LeftLowerArm = { rx = 119.7, twist = 123 },
+		LeftHand = {},
+	},
+} :: { [string]: Guard }
+
 -- Combat legs per race, standing. drop: the pelvis, studs; x: a foot out from its standing place, z: ahead (negative) or
 -- behind, studs, both for the reference leg of MovementPose (1.748) and scaled with the measured one; turn: toes outward,
 -- heel: raised over the toes, degrees. Own starting values, not seen in Studio.
@@ -474,6 +574,22 @@ function RaceGuard.get(raceId: any, weaponType: any): Guard?
 	return (race or RaceGuard.guards[RaceGuard.FALLBACK_RACE])[weaponType]
 end
 
+-- Shield arm of a race for a one-handed type; nil for two-handed types and types without a guard.
+function RaceGuard.shield(raceId: any, weaponType: any): Guard?
+	if not RaceGuard.get(raceId, weaponType) or RaceGuard.TWO_HANDED[weaponType] then
+		return nil
+	end
+	local race = (if type(raceId) == "string" then RaceGuard.shields[raceId] else nil)
+		or RaceGuard.shields[RaceGuard.FALLBACK_RACE]
+	return race[weaponType] or race.default
+end
+
+-- Shield block of a race, with any weapon or none.
+function RaceGuard.block(raceId: any): Guard
+	return (if type(raceId) == "string" then RaceGuard.blocks[raceId] else nil)
+		or RaceGuard.blocks[RaceGuard.FALLBACK_RACE]
+end
+
 -- Combat legs of a race for MovementPose (left foot, right foot; radians), nil without a guard. The foot under the
 -- shoulder that the guard's torso turns forward is ahead: turned left (ry > 0) means the right one.
 function RaceGuard.legs(raceId: any, weaponType: any): any?
@@ -510,6 +626,35 @@ function RaceGuard.isAdditive(key: string): boolean
 	return part ~= nil and part.additive
 end
 
+local function checkPose(out: { string }, path: string, pose: Pose, bounds: { [string]: number })
+	for axis, value in pairs(pose :: any) do
+		local limit = bounds[axis]
+		-- `not (<=)` also rejects NaN.
+		if type(value) ~= "number" or not limit or not (math.abs(value) <= limit) then
+			table.insert(out, "out-of-range:" .. path .. "." .. tostring(axis))
+		end
+	end
+end
+
+-- The same for one shield arm (a value of RaceGuard.shields or RaceGuard.blocks): exactly the three parts, in bounds.
+function RaceGuard.validateShieldArm(path: string, arm: any): { string }
+	local out: { string } = {}
+	for key, bounds in pairs(RaceGuard.SHIELD_BOUNDS) do
+		if type(arm[key]) ~= "table" then
+			table.insert(out, "missing-part:" .. path .. "." .. key)
+		else
+			checkPose(out, path .. "." .. key, arm[key], bounds)
+		end
+	end
+	for key in pairs(arm) do
+		if not RaceGuard.SHIELD_BOUNDS[key] then
+			table.insert(out, "unknown-part:" .. path .. "." .. key)
+		end
+	end
+	table.sort(out)
+	return out
+end
+
 -- Sorted list of problems, empty = valid. weaponTypes: the types every race must have.
 function RaceGuard.validate(raceIds: { string }, weaponTypes: { string }, guards: any?): { string }
 	local source: any = guards or RaceGuard.guards
@@ -533,13 +678,7 @@ function RaceGuard.validate(raceIds: { string }, weaponTypes: { string }, guards
 					table.insert(out, "unknown-part:" .. path .. "." .. key)
 					continue
 				end
-				for axis, value in pairs(pose) do
-					local limit = bounds[axis]
-					-- `not (<=)` also rejects NaN.
-					if type(value) ~= "number" or not limit or not (math.abs(value) <= limit) then
-						table.insert(out, "out-of-range:" .. path .. "." .. key .. "." .. tostring(axis))
-					end
-				end
+				checkPose(out, path .. "." .. key, pose, bounds)
 			end
 		end
 		if count ~= #weaponTypes then

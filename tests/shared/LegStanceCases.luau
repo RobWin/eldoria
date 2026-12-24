@@ -85,7 +85,6 @@ end
 
 local function newFighter(s: any, race: string, body: any): any
 	local character = kit.newCharacter(s, body)
-	character.ChildAdded, character.ChildRemoved = kit.newSignal(), kit.newSignal()
 	character.attributes.RaceId = race
 	character.root.Position = s.Vector3.new(0, 3, 0)
 	character.humanoid.Sit = false
@@ -122,7 +121,7 @@ local function newWorld(s: any, characters: { any }): any
 		table.insert(players, kit.newPlayer(character))
 	end
 	local modules = table.clone(s.race.modules)
-	modules.MovementPose = nil -- already there
+	modules.MovementPose, modules.RaceGuard = nil, nil -- already there
 	return kit.newClient(s, players, {
 		modules = modules,
 		services = { Workspace = { CurrentCamera = { CFrame = { Position = s.Vector3.new(0, 5, 10) } } } },
@@ -637,4 +636,8 @@ case("source guards: one leg solver, the guard script never writes legs", functi
 	end
 end)
 
-return cases
+-- The race bodies and the client world for ShieldPoseCases; the runner only iterates the list part.
+local exported: any = cases
+exported.kit = { BODIES = BODIES, bodyOf = bodyOf, newFighter = newFighter, newWorld = newWorld, play = play }
+
+return exported

@@ -23,8 +23,9 @@
 	roll(rig, t, dir, crouch) one full turn about up x dir around the tucked-ball centre above the pelvis. The centre
 	                 is lowered so that the lowest body point (forward kinematics of the part boxes) stays at the
 	                 standing sole height. Identity at t = 0 and t = 1.
-	applyBlock(w, key, below) the left arm holding the shield in front of the chest, blended over the value below. The
-	                 target is relative to the upper torso, so it follows a crouched torso.
+	applyBlock(w, key, below) the left arm raised in front of the chest, blended over the value below. The target is
+	                 relative to the upper torso, so it follows a crouched torso. With a worn shield the race's block
+	                 (RaceGuard.blocks) takes its place through shieldBlock, which keeps the disc forward in root space.
 	The feet are exact over an unanimated body and at w = 1 (a melee root pitch or lunge still moves them with the
 	pelvis); at partial weight one foot floats a little.
 ]]
@@ -146,6 +147,13 @@ local TUCK_IN, TUCK_OUT = 0.2, 0.62
 
 local function pitch(degrees: number): CFrame
 	return CFrame.fromEulerAnglesYXZ(math.rad(degrees), 0, 0)
+end
+
+-- Joint rotation of a RaceGuard pose: Euler YXZ in degrees, then the twist about the limb's own length.
+function MovementPose.limb(pose: any): CFrame
+	local turn =
+		CFrame.fromEulerAnglesYXZ(math.rad(pose.rx or 0), math.rad(pose.ry or 0), math.rad(pose.rz or 0))
+	return if pose.twist then turn * CFrame.fromEulerAnglesYXZ(0, math.rad(pose.twist), 0) else turn
 end
 
 local CROUCH_UPPER: { [string]: number } = {
@@ -732,9 +740,29 @@ function MovementPose.isBlockPart(key: string): boolean
 	return BLOCK[key] ~= nil
 end
 
-function MovementPose.applyBlock(weight: number, key: string, below: CFrame): CFrame
+-- Joint target of a shield block. arm: the race's block (RaceGuard.block) as joint rotations, its upper arm in root space;
+-- torso: orientation of the UpperTorso in root space in this frame (Root and Waist composed).
+function MovementPose.shieldBlock(arm: { [string]: CFrame }, torso: CFrame, key: string): CFrame
+	local turn = arm[key]
+	return if key == "LeftUpperArm" then torso.Rotation:Inverse() * turn else turn
+end
+
+-- shield: the target with a worn shield (shieldBlock), nil = none; share: how far it replaces the plain raised arm.
+function MovementPose.applyBlock(
+	weight: number,
+	key: string,
+	below: CFrame,
+	shield: CFrame?,
+	share: number?
+): CFrame
 	local target = BLOCK[key]
-	return if target then below:Lerp(target, clamp01(weight)) else below
+	if not target then
+		return below
+	end
+	if shield then
+		target = target:Lerp(shield, clamp01(share or 1))
+	end
+	return below:Lerp(target, clamp01(weight))
 end
 
 -- ===== direction =====
