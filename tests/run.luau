@@ -1805,6 +1805,60 @@ for _, case in ipairs(require("./shared/SpellFxCases")) do
 	table.insert(suites, { case = case, subject = spellFxSubject })
 end
 
+-- The 13 spell visuals: pure catalogue, layout and budget rules, then the REAL client modules against a fake world.
+local spellSetSubject = {
+	catalog = loadPure("src/shared/Eldoria/SpellCatalog.luau", "SpellCatalog"),
+	layout = loadPure("src/shared/Eldoria/SpellLayout.luau", "SpellLayout"),
+	budget = loadPure("src/shared/Eldoria/SpellBudget.luau", "SpellBudget"),
+	defs = spellFxSubject.defs,
+	logic = spellFxSubject.logic,
+	makeWorld = function()
+		return require("./shared/SpellFxWorld").new({
+			roblox = roblox,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+		})
+	end,
+}
+for _, case in ipairs(require("./shared/SpellSetCases")) do
+	table.insert(suites, { case = case, subject = spellSetSubject })
+end
+
+-- The ember_lance visual: pure data and screen-effect rules, source guards and the REAL ScreenFx/SpellFxEmber in the fake world.
+local emberSubject = {
+	ember = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
+	bolts = loadPure("src/shared/Eldoria/SpellBoltDefs.luau", "SpellBoltDefs"),
+	ground = loadPure("src/shared/Eldoria/SpellGroundDefs.luau", "SpellGroundDefs"),
+	wards = loadPure("src/shared/Eldoria/SpellWardDefs.luau", "SpellWardDefs"),
+	heals = loadPure("src/shared/Eldoria/SpellHealDefs.luau", "SpellHealDefs"),
+	staff = loadPure("src/shared/Eldoria/SpellStaffDefs.luau", "SpellStaffDefs"),
+
+	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
+	hitFeedback = hitFeedback,
+	catalog = spellSetSubject.catalog,
+	defs = spellSetSubject.defs,
+	makeWorld = spellSetSubject.makeWorld,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SpellEmberCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellGroundCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellWardCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellHealCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellStaffCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellBoltCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",

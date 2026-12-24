@@ -52,10 +52,14 @@ end
 
 -- Defs ---------------------------------------------------------------------------------------------------------
 
-add("defs validate clean and cover four elements x four kinds", function(s)
+add("defs validate clean and cover six elements x four kinds", function(s)
 	local problems = s.defs.validate()
 	expect(#problems == 0, "validate: " .. tostring(problems[1]))
-	expect(#s.defs.ELEMENTS == 4 and #s.defs.KINDS == 4, "four elements, four kinds")
+	expect(
+		#s.defs.ELEMENTS == 6 and #s.defs.KINDS == 4,
+		"six elements (arcane fire frost nature moon storm), four kinds"
+	)
+	expect(s.defs.elements.moon ~= nil and s.defs.elements.storm ~= nil, "moon and storm have palettes")
 	expect(s.defs.DEFAULT_ELEMENT == "arcane", "arcane is the default")
 	for _, element in ipairs(s.defs.ELEMENTS) do
 		expect(s.defs.elements[element] ~= nil, "palette " .. element)
@@ -104,7 +108,7 @@ add("defs: every layer exists (layered emitters, trails, lights)", function(s)
 end)
 
 add(
-	"defs: elements differ visibly and arcane is purple-blue, fire warm, frost cold, nature green",
+	"defs: elements differ visibly: arcane purple-blue, fire warm, frost cold, nature green, moon silver, storm yellow",
 	function(s)
 		local seen: { [string]: boolean } = {}
 		for _, element in ipairs(s.defs.ELEMENTS) do
@@ -121,6 +125,17 @@ add(
 		expect(frost.b > frost.r, "frost is cold")
 		expect(nature.g > nature.r and nature.g > nature.b, "nature is green")
 		expect(arcane.b > arcane.g, "arcane is violet-blue")
+		local moon = s.defs.elements.moon.glow
+		local storm = s.defs.elements.storm.glow
+		expect(moon.b > moon.r and moon.r > 0.6 and moon.g > 0.6, "moon is pale silver-blue")
+		expect(storm.r > storm.b and storm.g > storm.b and storm.g > 0.7, "storm is electric yellow")
+		for _, element in ipairs({ "moon", "storm" }) do
+			local palette = s.defs.elements[element]
+			expect(
+				palette.core.r + palette.core.g + palette.core.b <= 2.95,
+				element .. " core is not pure white"
+			)
+		end
 	end
 )
 
@@ -282,6 +297,42 @@ add("defs: validate catches broken data", function(s)
 			"effects.fire missing"
 		),
 		"missing element"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.effects.moon = nil
+			end),
+			"effects.moon missing"
+		),
+		"missing moon effects"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.effects.storm.projectile.sparks.rate = 0 / 0
+			end),
+			"effects.storm.projectile.sparks"
+		),
+		"broken storm data"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.elements.moon.glow.g = -1
+			end),
+			"0..1"
+		),
+		"moon colour channel"
+	)
+	expect(
+		has(
+			mutate(function(d)
+				d.virtualCap = 0
+			end),
+			"virtualCap"
+		),
+		"virtual cap"
 	)
 	expect(
 		has(
@@ -464,7 +515,13 @@ end)
 -- Source guards ------------------------------------------------------------------------------------------------
 
 add("source: the pure spell modules have no requires and no engine access", function(s)
-	for _, path in ipairs({ "src/shared/Eldoria/SpellFxDefs.luau", "src/shared/Eldoria/SpellFxLogic.luau" }) do
+	for _, path in ipairs({
+		"src/shared/Eldoria/SpellFxDefs.luau",
+		"src/shared/Eldoria/SpellFxLogic.luau",
+		"src/shared/Eldoria/SpellCatalog.luau",
+		"src/shared/Eldoria/SpellLayout.luau",
+		"src/shared/Eldoria/SpellBudget.luau",
+	}) do
 		local code = strip(s.read(path))
 		for _, needle in ipairs({
 			"require(",
@@ -483,9 +540,27 @@ add("source: the pure spell modules have no requires and no engine access", func
 	end
 end)
 
-add("source: SpellFx is presentation only, in its own folder, with one frame connection", function(s)
-	local code = strip(s.read("src/client/SpellFx.luau"))
-	expect(string.find(s.read("src/client/SpellFx.luau"), "--!strict", 1, true) == 1, "strict")
+local FORBIDDEN = {
+	"RemoteEvent",
+	"RemoteFunction",
+	"FireServer",
+	"InvokeServer",
+	"UserInputService",
+	"ContextActionService",
+	"Humanoid",
+	"TakeDamage",
+	"Touched",
+	"Raycast",
+	"WorldRoot",
+	"Mana",
+	"Cooldown",
+	"Damage",
+}
+
+add("source: SpellFxCore owns the folder, the registry and the ONE frame connection", function(s)
+	local raw = s.read("src/client/SpellFxCore.luau")
+	local code = strip(raw)
+	expect(string.find(raw, "--!strict", 1, true) == 1, "strict")
 	expect(string.find(code, "EldoriaFxLocal", 1, true) == nil, "must not use the EldoriaFx kit folder")
 	expect(string.find(code, "FOLDER_NAME", 1, true) ~= nil, "folder name comes from the defs")
 	expect(count(code, 'Instance%.new%("Folder"%)') == 1, "one folder creation site")
@@ -508,28 +583,65 @@ add("source: SpellFx is presentation only, in its own folder, with one frame con
 		"tip"
 	)
 	expect(string.find(code, "stopAll", 1, true) ~= nil, "stopAll exists")
-	for _, needle in ipairs({
-		"RemoteEvent",
-		"RemoteFunction",
-		"FireServer",
-		"InvokeServer",
-		"UserInputService",
-		"ContextActionService",
-		"Humanoid",
-		"TakeDamage",
-		"Touched",
-		"Raycast",
-		"WorldRoot",
-		"Mana",
-		"Cooldown",
-		"Damage",
+	for _, needle in ipairs(FORBIDDEN) do
+		expect(string.find(code, needle, 1, true) == nil, "SpellFxCore must not contain " .. needle)
+	end
+end)
+
+add("source: SpellFx and SpellFxSpells own no connection, no folder and create no instance", function(s)
+	for _, path in ipairs({
+		"src/client/SpellFx.luau",
+		"src/client/SpellFxSpells.luau",
+		"src/client/SpellFxKit.luau",
+		"src/client/SpellFxStaff.luau",
 	}) do
-		expect(string.find(code, needle, 1, true) == nil, "SpellFx must not contain " .. needle)
+		local raw = s.read(path)
+		local code = strip(raw)
+		expect(string.find(raw, "--!strict", 1, true) == 1, path .. " is strict")
+		expect(
+			count(code, "Heartbeat") == 0 and count(code, ":Connect") == 0,
+			path .. " has zero frame connections"
+		)
+		expect(string.find(code, "RunService", 1, true) == nil, path .. " does not touch RunService")
+		expect(string.find(code, "Instance.new", 1, true) == nil, path .. " creates no instance itself")
+		expect(string.find(code, "FOLDER_NAME", 1, true) == nil, path .. " does not own the folder")
+		expect(string.find(code, ":Destroy()", 1, true) == nil, path .. " destroys through the core")
+		expect(string.find(code, "task.", 1, true) == nil, path .. " has no tasks or threads")
+		expect(string.find(code, "while ", 1, true) == nil, path .. " has no polling loops")
+		expect(string.find(code, "SpellFxCore", 1, true) ~= nil, path .. " uses the shared core")
+		-- The kit and the staff rig hold helpers/rigs only: the registry (SpellFxCore) and SpellFx own stopAll.
+		expect(
+			path == "src/client/SpellFxKit.luau"
+				or path == "src/client/SpellFxStaff.luau"
+				or string.find(code, "stopAll", 1, true) ~= nil,
+			path .. " has stopAll"
+		)
+		expect(
+			string.find(code, "RenderStepped", 1, true) == nil and string.find(code, "Tween", 1, true) == nil,
+			path .. " has no render step and no tweens"
+		)
+		for _, needle in ipairs(FORBIDDEN) do
+			expect(string.find(code, needle, 1, true) == nil, path .. " must not contain " .. needle)
+		end
+	end
+	local spells = strip(s.read("src/client/SpellFxSpells.luau"))
+	expect(
+		string.find(spells, "SpellFx.play", 1, true) == nil
+			and string.find(spells, 'require(script.Parent:WaitForChild("SpellFx"))', 1, true) == nil,
+		"spells never call the public SpellFx.play functions"
+	)
+	expect(string.find(spells, "playSpell", 1, true) ~= nil, "playSpell exists")
+	local kit = strip(s.read("src/client/SpellFxKit.luau"))
+	for _, name in ipairs({ "SpellFxSpells", "SpellFxEmber", "SpellFx" }) do
+		expect(
+			string.find(kit, 'WaitForChild("' .. name .. '")', 1, true) == nil,
+			"Kit requires neither Spells, Ember nor SpellFx: " .. name
+		)
 	end
 end)
 
 add("source: rings are flat beams and every new part lives in the effect's container", function(s)
-	local code = strip(s.read("src/client/SpellFx.luau"))
+	local code = strip(s.read("src/client/SpellFxCore.luau"))
 	expect(string.find(code, 'Instance.new("Beam")', 1, true) ~= nil, "rings are built from Beams")
 	expect(string.find(code, "FaceCamera = false", 1, true) ~= nil, "ring beams do not face the camera")
 	expect(string.find(code, "LightEmission = 1", 1, true) ~= nil, "ring beams glow")
@@ -539,35 +651,53 @@ add("source: rings are flat beams and every new part lives in the effect's conta
 		string.find(code, "TweenService", 1, true) == nil and string.find(code, "Tween", 1, true) == nil,
 		"no tweens"
 	)
-	expect(count(code, "addPart%(") >= 6, "balls and rings are made by addPart (FxCommon.newPart)")
-	expect(count(code, "Instance%.new%(") == 6, "only folder, ring/trail attachments, beam and trail")
+	expect(count(code, "addPart%(") >= 3, "balls and rings are made by addPart (FxCommon.newPart)")
+	expect(
+		count(code, "Instance%.new%(") == 9,
+		"only folder, ring attachment/beam, beam-line attachments/beam, trail attachments and trail"
+	)
 end)
 
-add("source: nothing is created or started when the module is required", function(s)
-	local code = strip(s.read("src/client/SpellFx.luau"))
-	-- Top-level statements are tab-free. Only local declarations, function definitions and the return may appear.
-	for line in string.gmatch(code, "[^\n]+") do
-		local first = string.sub(line, 1, 1)
-		if first ~= "\t" and first ~= " " and first ~= "}" and first ~= ")" then
-			local ok = string.find(line, "^local ") ~= nil
-				or string.find(line, "^function ") ~= nil
-				or string.find(line, "^export type ") ~= nil
-				or string.find(line, "^type ") ~= nil
-				or string.find(line, "^end") ~= nil
-				or string.find(line, "^return SpellFx") ~= nil
-				or string.find(line, "^onHeartbeat = function") ~= nil
-				or string.find(line, "^%-%-!strict") ~= nil
-			expect(ok, "unexpected top-level statement: " .. line)
-			expect(
-				string.find(line, "^local .*Instance%.new") == nil
-					and string.find(line, "^local .*:Connect") == nil,
-				"top-level local must not create instances or connections: " .. line
-			)
+add("source: nothing is created or started when a spell module is required", function(s)
+	for _, entry in ipairs({
+		{ "src/client/SpellFxCore.luau", "Core" },
+		{ "src/client/SpellFx.luau", "SpellFx" },
+		{ "src/client/SpellFxSpells.luau", "SpellFxSpells" },
+		{ "src/client/SpellFxKit.luau", "Kit" },
+		{ "src/client/SpellFxBolts.luau", "SpellFxBolts" },
+		{ "src/client/SpellFxGround.luau", "SpellFxGround" },
+		{ "src/client/SpellFxWards.luau", "SpellFxWards" },
+		{ "src/client/SpellFxHeals.luau", "SpellFxHeals" },
+		{ "src/client/SpellFxStaff.luau", "SpellFxStaff" },
+		{ "src/client/SpellFxEmber.luau", "SpellFxEmber" },
+	}) do
+		local path, name = entry[1], entry[2]
+		local code = strip(s.read(path))
+		-- Top-level statements are tab-free. Only local declarations, function definitions and the return may appear.
+		for line in string.gmatch(code, "[^\n]+") do
+			local first = string.sub(line, 1, 1)
+			if first ~= "\t" and first ~= " " and first ~= "}" and first ~= ")" then
+				local ok = string.find(line, "^local ") ~= nil
+					or string.find(line, "^function ") ~= nil
+					or string.find(line, "^export type ") ~= nil
+					or string.find(line, "^type ") ~= nil
+					or string.find(line, "^end") ~= nil
+					or string.find(line, "^return " .. name .. "$") ~= nil
+					or string.find(line, "^onHeartbeat = function") ~= nil
+					or string.find(line, "^%-%-!strict") ~= nil
+				expect(ok, path .. ": unexpected top-level statement: " .. line)
+				expect(
+					string.find(line, "^local .*Instance%.new") == nil
+						and string.find(line, "^local .*:Connect") == nil,
+					"top-level local must not create instances or connections: " .. line
+				)
+			end
 		end
 	end
-	expect(string.find(code, "local folder: Folder? = nil", 1, true) ~= nil, "the folder starts empty")
+	local core = strip(s.read("src/client/SpellFxCore.luau"))
+	expect(string.find(core, "local folder: Folder? = nil", 1, true) ~= nil, "the folder starts empty")
 	expect(
-		string.find(code, "local heartbeat: RBXScriptConnection? = nil", 1, true) ~= nil,
+		string.find(core, "local heartbeat: RBXScriptConnection? = nil", 1, true) ~= nil,
 		"no connection yet"
 	)
 end)
@@ -577,8 +707,17 @@ add("source: files are registered and the effect set is documented", function(s)
 	for _, path in ipairs({
 		"src/shared/Eldoria/SpellFxDefs.luau",
 		"src/shared/Eldoria/SpellFxLogic.luau",
+		"src/shared/Eldoria/SpellCatalog.luau",
+		"src/shared/Eldoria/SpellLayout.luau",
+		"src/shared/Eldoria/SpellBudget.luau",
 		"src/client/SpellFx.luau",
+		"src/client/SpellFxCore.luau",
+		"src/client/SpellFxSpells.luau",
+		"src/client/SpellFxKit.luau",
+		"src/client/SpellFxStaff.luau",
 		"tests/shared/SpellFxCases.luau",
+		"tests/shared/SpellSetCases.luau",
+		"tests/shared/SpellFxWorld.luau",
 	}) do
 		expect(
 			string.find(inventory, '"' .. path .. '"', 1, true) ~= nil,
@@ -594,8 +733,17 @@ add("source: files are registered and the effect set is documented", function(s)
 		"playAura",
 		"FR-022",
 		"BB-034",
+		"playSpell",
+		"SpellFxCore",
+		"moon",
+		"storm",
+		"FR-134",
 	}) do
 		expect(string.find(doc, needle, 1, true) ~= nil, "docs/FX-KIT.md mentions " .. needle)
+	end
+	local catalog = s.read("src/shared/Eldoria/SpellCatalog.luau")
+	for id in string.gmatch(catalog, '\n\t"([a-z_]+)",') do
+		expect(string.find(doc, id, 1, true) ~= nil, "docs/FX-KIT.md documents the spell " .. id)
 	end
 end)
 
