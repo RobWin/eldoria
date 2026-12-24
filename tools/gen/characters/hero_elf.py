@@ -37,54 +37,55 @@ PALETTE = {
 }
 
 # --------------------------------------------------------------------------- body
-# X/Z at final size, height through bodyScale (long legs), as the dwarf row. Arms and legs are cloth-coloured body ("sleeves", "hose"),
-# there is no trouser garment.
+# X/Z at final size, height through bodyScale, as the dwarf row. Arms and legs are cloth-coloured body ("sleeves", "hose"),
+# there is no trouser garment. Proportions follow a tall human (final studs above the sole): hip joint 2.95 (0.51 of the height),
+# knee 1.67, shoulder joint 4.54, open finger tips 2.0 (mid thigh). The joint knobs of the stretched limbs are authored shorter.
 ELF_M = {
     "skin": ob.SKIN, "dark": ob.DARK, "nail": ob.NAIL,
     "hunch": 0.0,  # upright
-    "chest": {"pecs": (-0.034, 0.33, 0.27, 0.24, 0.17), "sternum": (0.018, 0.0, 0.26, 0.055, 0.20),
-              "underChest": (0.012, 0.32, 0.03, 0.25, 0.06), "lineaAlba": (0.008, 0.0, -0.32, 0.035, 0.32)},
-    "underlayer": ("OrcV_Cloth_Dark", 0.66), "sleeves": "OrcV_Cloth_Dark", "hose": "OrcV_Cloth_Dark",
+    "chest": {"pecs": (-0.034, 0.33, 0.36, 0.24, 0.19), "sternum": (0.018, 0.0, 0.34, 0.055, 0.20),
+              "underChest": (0.012, 0.32, 0.10, 0.25, 0.07), "lineaAlba": (0.008, 0.0, -0.32, 0.035, 0.32)},
+    "underlayer": ("OrcV_Cloth_Dark", 0.80), "sleeves": "OrcV_Cloth_Dark", "hose": "OrcV_Cloth_Dark",
     "pivots": {
-        ("UpperTorso", "LeftShoulderRigAttachment"): (0.232, -0.178, 0.0),       # shoulder at x -0.74, y 0.42
+        ("UpperTorso", "LeftShoulderRigAttachment"): (0.272, -0.023, 0.0),       # shoulder at x -0.70, y 0.575
         ("LeftUpperArm", "LeftShoulderRigAttachment"): (-0.421, -0.029, 0.0),    # local (0.08, 0.39)
-        ("LeftUpperArm", "LeftElbowRigAttachment"): (-0.13, -0.115, 0.0),        # local (-0.13, -0.47)
+        ("LeftUpperArm", "LeftElbowRigAttachment"): (-0.18, -0.115, 0.0),        # local (-0.18, -0.47)
         ("LeftLowerArm", "LeftElbowRigAttachment"): (0.0, 0.113, 0.0),           # local (0, 0.388)
         ("LowerTorso", "LeftHipRigAttachment"): (0.138, 0.0, 0.0),               # hip at x -0.36
     },
-    "shoulder": (0.08, 0.39), "elbow": (-0.13, -0.47),
-    "waistScale": (0.84, 0.90, 0.90),
+    "shoulder": (0.08, 0.39), "elbow": (-0.18, -0.47),
+    "waistScale": (0.79, 0.87, 0.87),
     "torsoUpper": dict(segs=26, e=2.15, dense=0.15, bottom=-1.02, top=0.935, rows=[
-        (0.90, 0.250, 0.205, 0.225), (0.849, 0.285, 0.220, 0.245), (0.76, 0.350, 0.235, 0.290),
-        (0.70, 0.440, 0.255, 0.335), (0.645, 0.565, 0.280, 0.375), (0.59, 0.685, 0.310, 0.405),
-        (0.53, 0.755, 0.340, 0.430), (0.45, 0.785, 0.370, 0.445), (0.34, 0.775, 0.390, 0.440),
-        (0.22, 0.720, 0.395, 0.430),
-        (0.08, 0.665, 0.385, 0.415), (-0.14, 0.605, 0.360, 0.385), (-0.36, 0.565, 0.340, 0.360),
-        (-0.58, 0.550, 0.330, 0.345)], sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
+        (0.90, 0.245, 0.205, 0.225), (0.849, 0.290, 0.215, 0.245), (0.80, 0.440, 0.235, 0.290),
+        (0.76, 0.585, 0.260, 0.325), (0.715, 0.712, 0.285, 0.360), (0.66, 0.745, 0.315, 0.395),
+        (0.58, 0.750, 0.345, 0.420), (0.47, 0.742, 0.372, 0.432), (0.34, 0.720, 0.385, 0.430),
+        (0.20, 0.675, 0.383, 0.412),
+        (0.04, 0.622, 0.368, 0.395), (-0.16, 0.568, 0.343, 0.366), (-0.36, 0.532, 0.327, 0.346),
+        (-0.58, 0.517, 0.318, 0.333)], sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
     "torsoLower": dict(segs=26, e=2.15, dense=0.15, bottom=-0.285, top=0.33, rows=[
-        (0.315, 0.460, 0.260, 0.270), (-0.275, 0.490, 0.270, 0.300), (-0.23, 0.570, 0.320, 0.350),
-        (-0.17, 0.620, 0.350, 0.385), (-0.10, 0.650, 0.370, 0.405)]),
-    "upperArm": dict(segs=20, e=2.05, top=0.80, bottom=-0.79, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], rows=[
-        (0.76, 0.120, 0.120, 0.120), (0.66, 0.235, 0.240, 0.240), (0.52, 0.285, 0.290, 0.290),
+        (0.315, 0.430, 0.250, 0.260), (-0.275, 0.490, 0.270, 0.300), (-0.23, 0.560, 0.320, 0.350),
+        (-0.17, 0.605, 0.350, 0.385), (-0.10, 0.625, 0.365, 0.400)]),
+    "upperArm": dict(segs=20, e=2.05, top=0.60, bottom=-0.768, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], rows=[
+        (0.575, 0.120, 0.120, 0.120), (0.535, 0.200, 0.205, 0.205), (0.475, 0.260, 0.265, 0.265),
         (0.39, 0.295, 0.300, 0.300), (0.22, 0.280, 0.285, 0.285), (0.0, 0.248, 0.250, 0.255),
         (-0.20, 0.220, 0.228, 0.225), (-0.35, 0.200, 0.208, 0.208), (-0.47, 0.195, 0.203, 0.203),
-        (-0.60, 0.168, 0.174, 0.174), (-0.70, 0.115, 0.120, 0.120), (-0.755, 0.070, 0.070, 0.070)]),
-    "lowerArm": dict(segs=20, e=2.05, top=0.70, bottom=-0.585, sub=[0, 0, 0, 1, 1, 1, 1, 0, 0], rows=[
-        (0.665, 0.070, 0.070, 0.070), (0.61, 0.118, 0.122, 0.122), (0.51, 0.170, 0.178, 0.178),
+        (-0.591, 0.168, 0.174, 0.174), (-0.684, 0.115, 0.120, 0.120), (-0.735, 0.070, 0.070, 0.070)]),
+    "lowerArm": dict(segs=20, e=2.05, top=0.755, bottom=-0.585, sub=[0, 0, 0, 1, 1, 1, 1, 0, 0], rows=[
+        (0.715, 0.070, 0.070, 0.070), (0.65, 0.118, 0.122, 0.122), (0.535, 0.170, 0.178, 0.178),
         (0.388, 0.198, 0.206, 0.206), (0.20, 0.218, 0.226, 0.226), (0.0, 0.212, 0.220, 0.220),
         (-0.18, 0.190, 0.200, 0.200), (-0.36, 0.162, 0.176, 0.176), (-0.46, 0.148, 0.162, 0.162),
         (-0.56, 0.140, 0.156, 0.156)]),
-    "upperLeg": dict(segs=20, e=2.05, top=0.79, bottom=-0.675, sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], rows=[
-        (0.75, 0.120, 0.120, 0.125), (0.68, 0.200, 0.205, 0.210), (0.58, 0.265, 0.275, 0.280),
+    "upperLeg": dict(segs=20, e=2.05, top=0.738, bottom=-0.638, sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], rows=[
+        (0.704, 0.120, 0.120, 0.125), (0.645, 0.200, 0.205, 0.210), (0.565, 0.265, 0.275, 0.280),
         (0.45, 0.292, 0.315, 0.320),
         (0.20, 0.285, 0.305, 0.310), (-0.05, 0.260, 0.270, 0.275), (-0.25, 0.235, 0.250, 0.250),
-        (-0.449, 0.212, 0.225, 0.225), (-0.55, 0.178, 0.188, 0.188),
-        (-0.61, 0.120, 0.126, 0.126), (-0.65, 0.060, 0.063, 0.063)]),
-    "lowerLeg": dict(segs=20, e=2.05, top=0.765, bottom=-0.665, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0], rows=[
-        (0.715, 0.080, 0.082, 0.082), (0.635, 0.140, 0.146, 0.146), (0.53, 0.190, 0.200, 0.200),
+        (-0.449, 0.212, 0.225, 0.225), (-0.533, 0.178, 0.188, 0.188),
+        (-0.584, 0.120, 0.126, 0.126), (-0.617, 0.060, 0.063, 0.063)]),
+    "lowerLeg": dict(segs=20, e=2.05, top=0.707, bottom=-0.654, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0], rows=[
+        (0.665, 0.080, 0.082, 0.082), (0.598, 0.140, 0.146, 0.146), (0.511, 0.190, 0.200, 0.200),
         (0.413, 0.208, 0.220, 0.220), (0.30, 0.212, 0.222, 0.226), (0.12, 0.226, 0.226, 0.272),
         (-0.10, 0.206, 0.206, 0.238), (-0.30, 0.168, 0.176, 0.184), (-0.50, 0.146, 0.160, 0.160),
-        (-0.596, 0.146, 0.164, 0.160), (-0.64, 0.120, 0.136, 0.130)]),
+        (-0.596, 0.146, 0.164, 0.160), (-0.633, 0.120, 0.136, 0.130)]),
     "foot": dict(segs=22, e=2.3, dense=0.0, bottom=-0.156, top=0.19, sub=1, rows=[
         (0.15, 0.105, 0.115, 0.115), (0.106, 0.135, 0.152, 0.152), (0.03, 0.168, 0.320, 0.230),
         (-0.04, 0.196, 0.500, 0.285), (-0.11, 0.206, 0.555, 0.310), (-0.15, 0.182, 0.520, 0.290)],
@@ -97,8 +98,8 @@ ELF_M = {
         ("thighTop", "UpperLeg", 0.45, 0.584, 0.64), ("thighMid", "UpperLeg", -0.05, 0.52, 0.57),
         ("knee", "LowerLeg", 0.413, 0.416, 0.44), ("calf", "LowerLeg", 0.12, 0.452, 0.515),
         ("ankle", "LowerLeg", -0.596, 0.292, 0.325),
-        ("chest", "UpperTorso", 0.30, 1.51, 0.83), ("hips", "LowerTorso", -0.10, 1.30, 0.80)],
-    "waistTarget": (1.12, 0.71),
+        ("chest", "UpperTorso", 0.30, 1.415, 0.805), ("hips", "LowerTorso", -0.10, 1.25, 0.765)],
+    "waistTarget": (1.055, 0.675),
     "collar": ("LowerArm", -0.56, -0.40, 0.275, 0.305),  # the elf hand's own collar is 0.19 x 0.22
     "neckMin": 0.55,
     "footBox": (0.43, 0.915),
@@ -106,12 +107,12 @@ ELF_M = {
         "UpperArm": [("Shoulder", 0.17, "full"), ("Elbow", 0.15, "full")], "LowerArm": [("Elbow", 0.15, "full")],
         "UpperLeg": [("Hip", 0.17, "full"), ("Knee", 0.165, "full")],
         "LowerLeg": [("Knee", 0.165, "full"), ("Ankle", 0.12, "half+Y")], "Foot": [("Ankle", 0.11, "half-Y")],
-        "UpperTorso": [("Waist", 0.20, "half+Y"), ("Neck", 0.16, "half-Y"), ("Shoulder", 0.13, "half+X")],
+        "UpperTorso": [("Waist", 0.20, "half+Y"), ("Neck", 0.16, "half-Y"), ("Shoulder", 0.12, "half+X")],
         "LowerTorso": [("Hip", 0.17, "half+Y"), ("Waist", 0.20, "half-Y")], "Head": [("Neck", 0.16, "half+Y")]},
     "ballsAtScale": True,
-    "bodyScale": {"Head": (0.85, 0.93, 0.91), "UpperTorso": (1.0, 1.06, 1.0), "LowerTorso": (1.0, 1.06, 1.0),
-                  "UpperArm": (1.0, 1.06, 1.0), "LowerArm": (1.0, 1.06, 1.0),
-                  "UpperLeg": (1.0, 1.16, 1.0), "LowerLeg": (1.0, 1.16, 1.0)},
+    "bodyScale": {"Head": (0.81, 0.885, 0.866), "UpperTorso": (1.0, 0.87, 1.0), "LowerTorso": (1.0, 0.87, 1.0),
+                  "UpperArm": (1.0, 1.14, 1.0), "LowerArm": (1.0, 0.85, 1.0),
+                  "UpperLeg": (1.0, 1.395, 1.0), "LowerLeg": (1.0, 1.395, 1.0)},
 }
 
 
@@ -219,7 +220,7 @@ def _ear(g, s):
 # --------------------------------------------------------------------------- hair
 HEM = [(0, 0.415), (30, 0.385), (48, 0.315), (62, 0.225), (76, 0.185), (104, 0.185), (120, 0.06), (150, -0.12), (180, -0.16)]
 # hanging hair: height, half width, depth in the middle, how much the edges lie further forward
-FALL = [(-1.22, 0.33, 0.745, 0.05), (-0.90, 0.37, 0.720, 0.06), (-0.60, 0.395, 0.660, 0.09), (-0.30, 0.405, 0.590, 0.15),
+FALL = [(-1.22, 0.34, 0.755, 0.05), (-0.80, 0.38, 0.735, 0.06), (-0.52, 0.40, 0.675, 0.09), (-0.28, 0.405, 0.600, 0.15),
         (0.0, 0.415, 0.560, 0.22), (0.20, 0.430, 0.590, 0.28), (0.34, 0.400, 0.575, 0.28)]
 
 
@@ -310,21 +311,23 @@ def elf_cuirass(H, c, fit):
     """Slim breast and back plate with a leaf-point lower edge, gold rims and a raised leaf-vein ornament in front."""
     I, D = M("Iron"), M("Gold")
     low, dip, rim0, rim1, vein0 = fit["cuirass"]
+    edge, side, neck0, neck1 = fit["cuirassTop"]
+    k, up = fit["leaf"]
     for cen in (0, 180):
         arc = (cen - 80, cen + 80)
         hem = lambda a, cen=cen: -dip * _tip(a, cen, 62)  # noqa: E731
-        top = lambda a: -0.17 * H._sin2(a)  # noqa: E731
-        H.curved_wrap(c, I, low, 0.50, rows=7, cols=12, arc=arc, t=0.060, emb=0.05, hem=hem, top=top, dilate=1)
+        top = lambda a: -side * H._sin2(a)  # noqa: E731
+        H.curved_wrap(c, I, low, edge, rows=7, cols=12, arc=arc, t=0.060, emb=0.05, hem=hem, top=top, dilate=1)
         c.wrap(D, rim0, rim1, rows=2, cols=12, arc=arc, t=0.082, emb=0.05, hem=hem, top=hem, check=False)
-        c.wrap(D, 0.455, 0.515, rows=2, cols=12, arc=arc, t=0.082, emb=0.02, hem=top, top=top, check=False)
+        c.wrap(D, neck0, neck1, rows=2, cols=12, arc=arc, t=0.082, emb=0.02, hem=top, top=top, check=False)
     surf = vc.Surface(c.geo)
 
     def vein(ctrl, w):
         n = 6
-        vc.strip(c.geo, surf, D, vc.front_rays(ctrl, n), height=0.022, emb=0.03,
+        vc.strip(c.geo, surf, D, vc.front_rays([(x, y * k + up) for x, y in ctrl], n), height=0.022, emb=0.03,
                  widths=[w * (1 - 0.72 * k / (n - 1)) for k in range(n)])
 
-    vein([(0.0, vein0), (0.0, 0.34)], 0.070)
+    vein([(0.0, vein0), (0.0, 0.34)], 0.070)  # the rows of `leaf` stretch and lift the whole ornament
     for s in (1, -1):  # a large leaf: outline and two pairs of veins
         vein([(0.0, vein0 + 0.14), (0.15 * s, -0.56), (0.27 * s, -0.30), (0.29 * s, -0.06), (0.20 * s, 0.14), (0.0, 0.34)], 0.055)
         for y in (-0.46, -0.20):
@@ -332,16 +335,24 @@ def elf_cuirass(H, c, fit):
 
 
 FIT_M = {  # garments with their own shape (not taken from the body surface); hero_elf_f.FIT_F has the same keys
-    "gorgetWide": [(0.36, 0.62), (0.59, 0.57), (0.69, 0.49), (0.84, 0.34)],
-    "gorgetDeep": {1: [(0.36, 0.480), (0.52, 0.445), (0.62, 0.350), (0.70, 0.300), (0.84, 0.265)],
-                   -1: [(0.50, 0.500), (0.59, 0.460), (0.69, 0.375), (0.84, 0.290)]},
+    "gorgetWide": [(0.44, 0.60), (0.64, 0.57), (0.735, 0.49), (0.88, 0.33)],
+    "gorgetDeep": {1: [(0.44, 0.505), (0.58, 0.470), (0.67, 0.385), (0.745, 0.325), (0.88, 0.280)],
+                   -1: [(0.55, 0.520), (0.64, 0.485), (0.735, 0.405), (0.88, 0.315)]},
+    "gorget": (0.735, 0.870, 0.25, 0.12),  # lower and upper edge, depth of the leaf point in front and behind
+    "gorgetRims": ((0.720, 0.768), (0.843, 0.892)),
     "pauldron": (0.312, 0.330),  # radius of the lower and of the upper leaf
-    "skirt": (0.70, 0.44, -0.60),  # half width, depth, hem height at the sides
+    "pauldronTop": (0.665, 0.32, 0.36),  # top of the upper leaf, height of its dome, where the dome starts
+    "pauldronLeaves": ((0.10, 0.44, 0.31), (0.29, 0.24)),  # lower leaf: from, to, leaf point; upper leaf: from, leaf point
+    "pauldronVein": 0.58,
+    "skirt": (0.70, 0.44, -0.92),  # half width, depth, hem height at the sides
+    "tassets": (-0.82, -0.12),  # lower and upper end
     "circletTight": 0.0,
     # lower edge at the sides, depth of the leaf point, gold rim from/to, lowest point of the middle vein
-    "cuirass": (-0.74, 0.20, -0.765, -0.700, -0.86),
-    "pauldronTop": (0.90, 0.48),  # top of the upper leaf, height of its dome
-    "beltSlit": 0.0,  # belt padding over the open sides of the skirt, so that it does not step in there
+    "cuirass": (-0.73, 0.21, -0.758, -0.685, -0.85),
+    "cuirassTop": (0.62, 0.17, 0.570, 0.637),  # upper edge, drop at the sides, gold rim from/to
+    "leaf": (1.05, 0.045),  # height factor and lift of the vein ornament
+    "beltHalf": 0.10, "clasp": ((0.160, 0.165), (0.064, 0.065)),  # half height of the belt; clasp and gem: half height, half width
+    "beltSlit": 0.015,  # belt padding over the open sides of the skirt, so that it does not step in there
 }
 
 
@@ -349,16 +360,18 @@ def elf_gorget(H, c, fit):
     """Small collar with a leaf point on breast and back and a gold rim; its sides end under the pauldrons."""
     I, D = M("Iron"), M("Gold")
     wide, deep = fit["gorgetWide"], fit["gorgetDeep"]
+    y0, y1, tip, back = fit["gorget"]
+    (lo0, lo1), (hi0, hi1) = fit["gorgetRims"]
 
     def shape(y, a, r):  # smooth own ellipse: the body surface jumps at the shoulder and would kink the rim
         si, co = math.sin(math.radians(a)), math.cos(math.radians(a))
         return 1 / math.sqrt((si / hp.interp(wide, y)) ** 2 + (co / hp.interp(deep[1 if co >= 0 else -1], y)) ** 2)
 
-    hem = lambda a: -0.30 * _tip(a, 0, 56) - 0.13 * _tip(a, 180, 56)  # noqa: E731
-    reg = c.wrap(I, 0.69, 0.83, hem=hem, rows=5, cols=26, t=0.070, emb=0.07, dilate=1, shape=shape)
-    reg["mask"] = lambda y, a: y >= 0.69 + hem(a) and abs(math.cos(math.radians(a))) > 0.55  # the sides belong to the pauldrons
-    c.wrap(D, 0.675, 0.720, rows=2, cols=26, t=0.092, emb=0.07, hem=hem, top=hem, dilate=1, shape=shape, check=False)
-    c.wrap(D, 0.805, 0.850, rows=2, cols=26, t=0.086, emb=0.06, dilate=1, shape=shape, check=False)
+    hem = lambda a: -tip * _tip(a, 0, 56) - back * _tip(a, 180, 56)  # noqa: E731
+    reg = c.wrap(I, y0, y1, hem=hem, rows=5, cols=26, t=0.070, emb=0.07, dilate=1, shape=shape)
+    reg["mask"] = lambda y, a: y >= y0 + hem(a) and abs(math.cos(math.radians(a))) > 0.55  # the sides belong to the pauldrons
+    c.wrap(D, lo0, lo1, rows=2, cols=26, t=0.092, emb=0.07, hem=hem, top=hem, dilate=1, shape=shape, check=False)
+    c.wrap(D, hi0, hi1, rows=2, cols=26, t=0.086, emb=0.06, dilate=1, shape=shape, check=False)
 
 
 def elf_pauldron(H, c, fit):
@@ -366,18 +379,19 @@ def elf_pauldron(H, c, fit):
     I, L, D = M("Iron"), LEAF, M("Gold")
     out, cx = 90.0 * c.outx, -0.075 * c.outx  # the axis of the leaning upper arm at the shoulder
     r_low, r_top = fit["pauldron"]
-    crown_y, dome_h = fit["pauldronTop"]
-    for mat, yb, yt, rad, dip, crown in ((L, 0.12, 0.50, r_low, 0.32, False), (I, 0.33, crown_y, r_top, 0.25, True)):
+    crown_y, dome_h, dome_y = fit["pauldronTop"]
+    (l0, l1, l_dip), (u0, u_dip) = fit["pauldronLeaves"]
+    for mat, yb, yt, rad, dip, crown in ((L, l0, l1, r_low, l_dip, False), (I, u0, crown_y, r_top, u_dip, True)):
         hem = lambda a, dip=dip: -dip * _tip(a, out, 95)  # noqa: E731
 
         def dome(y, a, r, rad=rad):
-            up = max(0.0, (y - 0.44) / dome_h)
-            return rad * math.sqrt(max(0.05, 1 - up * up)) + 0.05 * vc.smoothstep(0.44, 0.0, y)
+            up = max(0.0, (y - dome_y) / dome_h)
+            return rad * math.sqrt(max(0.05, 1 - up * up)) + 0.05 * vc.smoothstep(dome_y, 0.0, y)
 
         reg = c.wrap(mat, yb, yt, rows=8 if crown else 4, cols=16, t=0.045, emb=0.05, cx=cx, hem=hem, cap_top=crown, shape=dome)
         reg["mask"] = lambda y, a, yb=yb, hem=hem: y >= yb + hem(a) and abs(ov.adiff(a, -out)) > 50.0
         c.wrap(D, yb - 0.012, yb + 0.036, rows=2, cols=16, t=0.064, emb=0.06, cx=cx, hem=hem, top=hem, shape=dome, check=False)
-    vc.strip(c.geo, vc.Surface(c.geo), D, vc.cyl_rays([(0.72, out), (0.12, out)], 8, cx=cx), height=0.022, emb=0.03,
+    vc.strip(c.geo, vc.Surface(c.geo), D, vc.cyl_rays([(fit["pauldronVein"], out), (0.12, out)], 8, cx=cx), height=0.022, emb=0.03,
              widths=[0.030, 0.042, 0.050, 0.052, 0.050, 0.044, 0.034, 0.022])
 
 
@@ -386,18 +400,19 @@ def elf_belt(c, fit):
     L, G = M("Leather"), M("Gold")
     pad = fit["beltSlit"]
     over = (lambda y, a, r: r + pad * (abs(abs(ov.adiff(a, 0)) - 90) < 24.0)) if pad else None
-    c.wrap(L, -0.085, 0.085, rows=3, cols=28, t=0.050, emb=0.05, dilate=0, shape=over)
+    half = fit["beltHalf"]
+    c.wrap(L, -half, half, rows=3, cols=28, t=0.050, emb=0.05, dilate=0, shape=over)
     h = ov.front_hit(c, 0.0, 0.0)
     if h:
-        ov.pad(c.geo, h[0] + Vector((0, 0, -0.05)), Vector((0, 0, -1)), 0.125, 0.165, 0.05, 0.07, G, segs=12)
-        ov.pad(c.geo, h[0] + Vector((0, 0, -0.095)), Vector((0, 0, -1)), 0.050, 0.065, 0.035, 0.03, GEM, segs=8)
+        ov.pad(c.geo, h[0] + Vector((0, 0, -0.05)), Vector((0, 0, -1)), *fit["clasp"][0], 0.05, 0.07, G, segs=12)
+        ov.pad(c.geo, h[0] + Vector((0, 0, -0.095)), Vector((0, 0, -1)), *fit["clasp"][1], 0.035, 0.03, GEM, segs=8)
 
 
-def elf_tassets(H, c):
+def elf_tassets(H, c, fit):
     """Leaf-shaped silver hip plates with a gold edge, one over each thigh."""
     flare = lambda y, a, r: 0.02 + 0.03 * vc.smoothstep(-0.2, -0.7, y)  # noqa: E731
     for cen in (-50, 50):
-        H.tapered_plate(c, M("Iron"), -0.60, -0.11, lambda v: 22 * (0.10 + 0.90 * math.sin(math.pi * (0.02 + 0.62 * v))),
+        H.tapered_plate(c, M("Iron"), *fit["tassets"], lambda v: 22 * (0.10 + 0.90 * math.sin(math.pi * (0.02 + 0.62 * v))),
                         centre=cen, rows=8, cols=4, t=0.045, emb=0.04, shape=flare, lining=M("Gold"))
 
 
@@ -483,7 +498,7 @@ def register(H, row):
     S("elf_skirt", "clothes", "shell", "green tunic skirt with side slits and a gold leaf-point hem",
       [("LowerTorso", "cloth", lambda c: elf_skirt(H, c, fit))])
     S("elf_tassets", "armour", "shell", "leaf-shaped silver hip plates",
-      [("LowerTorso", "armour", lambda c: elf_tassets(H, c))])
+      [("LowerTorso", "armour", lambda c: elf_tassets(H, c, fit))])
     S("elf_bracers", "armour", "shell", "slim silver vambraces with a leaf point at the elbow",
       [("LowerArm", "armour", elf_bracer)])
     S("elf_greaves", "armour", "shell", "leaf-shaped silver shin plates with a gold edge",
@@ -510,15 +525,14 @@ SLOTS = [
 ]
 _RIGID = "rigid pieces without joint relief or cloth simulation"
 CROSS_OK = {  # same rules as heroes.CROSS_OK: measured overlaps, capped; unlisted, exceeded or stale entries are errors
-    ("elf_gorget", "elf_pauldrons"): (134, "the sides of the collar end under the pauldrons; more in the bent pose"),
-    ("elf_cuirass", "elf_pauldrons"): (258, f"the pauldrons overlap the cuirass top at the arm hole by design ({_RIGID})"),
-    ("elf_cuirass", "elf_skirt"): (80, "the skirt waist lies under the lower edge of the cuirass"),
-    ("elf_belt", "elf_cuirass"): (21, "the leaf point of the breastplate hangs over the belt clasp"),
+    ("elf_gorget", "elf_pauldrons"): (200, "the sides of the collar end under the pauldrons; more with a raised arm (bent pose)"),
+    ("elf_cuirass", "elf_pauldrons"): (251, f"the pauldrons overlap the cuirass top at the arm hole by design ({_RIGID})"),
+    ("elf_cuirass", "elf_skirt"): (32, "the skirt waist lies under the lower edge of the cuirass"),
 }
 KIT_PAIR_OK = {
-    ("elf_boots", "elf_greaves", "same"): (130, "shin plate over the boot shaft: both are seated in the leg, so their buried "
+    ("elf_boots", "elf_greaves", "same"): (127, "shin plate over the boot shaft: both are seated in the leg, so their buried "
                                                 "walls and rims cross inside the solid"),
-    ("elf_boots", "elf_boots", "cross"): (64, "the boot shaft ends inside the shoe of the same boot"),
+    ("elf_boots", "elf_boots", "cross"): (62, "the boot shaft ends inside the shoe of the same boot"),
 }
 _WRIST = ("elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check "
           "contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf "
@@ -570,7 +584,7 @@ ROW_M = {
     "presetId": "hero_elf_m_v1", "presetName": "Elf blade lord", "meshPrefix": "ElfH_",
     "hands": hands.ELF, "slots": SLOTS, "crossOk": CROSS_OK, "kitPairOk": KIT_PAIR_OK, "accepted": ACCEPTED,
     "sexWord": "male", "files": "hero_elf.py", "rowFile": "hero_elf.py",
-    "scaleWords": "torso and arms 1.06, legs 1.16, head 0.85 x 0.93 x 0.91",
+    "scaleWords": "torso 0.87, upper arms 1.14, forearms 0.85, legs 1.395, head 0.81 x 0.885 x 0.866",
 }
 
 
