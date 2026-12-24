@@ -31,6 +31,34 @@ KITS = {
     "dwarf": ("env-dwarfkit-",),
     "peak": ("env-peak-",),
 }
+# Wave 2 selector mode (--select): explicit ids, exact stem equality, no prefix matching.
+SELECT = {
+    "town": (
+        "env-townkit-banner-pole-blue", "env-townkit-banner-pole-red", "env-townkit-banner-wall-blue",
+        "env-townkit-banner-wall-red", "env-townkit-bollard", "env-townkit-bunting", "env-townkit-clock-tower-base",
+        "env-townkit-clock-tower-clock", "env-townkit-clock-tower-shaft", "env-townkit-clock-tower-spire",
+        "env-townkit-fountain", "env-townkit-handcart", "env-townkit-house-ground-l", "env-townkit-house-ground-m",
+        "env-townkit-house-ground-s", "env-townkit-house-roof-l", "env-townkit-house-roof-m",
+        "env-townkit-house-roof-s", "env-townkit-house-upper-l", "env-townkit-house-upper-m",
+        "env-townkit-house-upper-s", "env-townkit-ladder", "env-townkit-lamp-post", "env-townkit-low-wall",
+        "env-townkit-paving-tile", "env-townkit-pier-deck", "env-townkit-pile", "env-townkit-sign-hanging",
+        "env-townkit-stall-cloth", "env-townkit-stall-produce", "env-townkit-stilt-platform",
+    ),
+    "fort": (
+        "env-ashlands-fortress-corner-tower", "env-ashlands-fortress-gatehouse-broken",
+        "env-ashlands-fortress-gatehouse", "env-ashlands-fortress-palisade-corner",
+        "env-ashlands-fortress-palisade-end", "env-ashlands-fortress-spike-row", "env-ashlands-fortress-wall-broken",
+        "env-ashlands-fortress-wall-stair", "env-ashlands-fortress-wall",
+    ),
+    "mark": (
+        "env-markkit-cliff-niche", "env-markkit-plinth-a", "env-markkit-plinth-b", "env-markkit-warden-shield-body",
+        "env-markkit-warden-shield-head", "env-markkit-warden-shield-robe", "env-markkit-warden-shield-shield",
+        "env-markkit-warden-spear-body", "env-markkit-warden-spear-head", "env-markkit-warden-spear-lantern",
+        "env-markkit-warden-spear-robe", "env-markkit-warden-spear-spear",
+    ),
+}
+SELECT_MODE = False
+OLD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest.luau"
 MAX_BYTES, SPLIT_BYTES = 20_000_000, 17_000_000
 MAX_MESHES, MARKERS, MAX_STUDS = 250, 4, 2048
 LEAF = re.compile(r"^(leaves|strands|foliage)")
@@ -109,16 +137,27 @@ def base_colors(path):
 def mesh_name(module, node):
     if " | MOD " not in node:
         fail(f"{module}: unexpected node name {node}")
-    return f"{slug(module.removeprefix('env-'))}__{slug(node.split(' | MOD ', 1)[1])}"
+    part = node.split(" | MOD ", 1)[1]
+    if SELECT_MODE:                      # "cheek -1" and "cheek 1" must stay apart (wave 2 only: old names stay as they are)
+        part = re.sub(r"(?<!\w)-(?=\d)", "neg ", part)
+    return f"{slug(module.removeprefix('env-'))}__{slug(part)}"
 
 
-def load_kit(prefixes):
-    """Import the visual GLBs; return part records with geometry in module space (pivot = origin)."""
-    files = sorted(p for p in (ROOT / "assets/export").glob("env-*.glb") if p.stem.startswith(prefixes))
-    files = [p for p in files if not re.search(r"-(collision|lod\d*)$", p.stem, re.I)]
-    sources = {p.stem for p in (ROOT / "assets/source").glob("env-*.blend") if p.stem.startswith(prefixes)}
-    if {p.stem for p in files} != sources:
-        fail(f"exports and sources differ: {sorted(sources ^ {p.stem for p in files})}")
+def load_kit(prefixes, ids=None):
+    """Import the visual GLBs; return part records with geometry in module space (pivot = origin).
+    With ids: exactly those modules (collision and LOD files are never listed, so never loaded)."""
+    if ids is None:
+        files = sorted(p for p in (ROOT / "assets/export").glob("env-*.glb") if p.stem.startswith(prefixes))
+        files = [p for p in files if not re.search(r"-(collision|lod\d*)$", p.stem, re.I)]
+        sources = {p.stem for p in (ROOT / "assets/source").glob("env-*.blend") if p.stem.startswith(prefixes)}
+        if {p.stem for p in files} != sources:
+            fail(f"exports and sources differ: {sorted(sources ^ {p.stem for p in files})}")
+    else:
+        files = [ROOT / "assets/export" / f"{i}.glb" for i in sorted(ids)]
+        lacking = [i for i in ids if not (ROOT / "assets/export" / f"{i}.glb").is_file()
+                   or not (ROOT / "assets/source" / f"{i}.blend").is_file()]
+        if lacking:
+            fail(f"listed ids without export or .blend: {lacking}")
     parts = []
     for path in files:
         module = path.stem
@@ -470,12 +509,50 @@ def build(manifest, out_dir):
     write_manifest(manifest, records)
 
 
+def build_select(manifest, out_dir):
+    if manifest.resolve() == OLD_MANIFEST.resolve():
+        fail("refusing to write the old manifest path")
+    if out_dir.resolve() == (Path.home() / "Documents/EldoriaUpload").resolve():
+        fail("refusing the old bundle folder as --out")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    existing = sorted(p.name for p in out_dir.glob("eldoria-kit-*.glb"))
+    if existing:
+        fail(f"{out_dir} already holds {existing}; nothing written (choose another --out)")
+    reset()
+    kits = {kit: load_kit(None, ids) for kit, ids in SELECT.items()}
+    names = [p["name"] for parts in kits.values() for p in parts]
+    if len(set(names)) != len(names):
+        fail(f"mesh names are not unique across kits: {sorted({n for n in names if names.count(n) > 1})}")
+    ids = json.loads((ROOT / "assets/studio/trim-sheet-ids.json").read_text(encoding="utf8"))
+    missing = sorted({p["sheet"] for parts in kits.values() for p in parts if p["sheet"] and p["sheet"] not in ids})
+    print("TRIM SHEETS NOT IN trim-sheet-ids.json:", missing or "none")
+    for parts in kits.values():
+        for p in parts:
+            p["mesh"].use_fake_user = True
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj)
+    for i, p in enumerate(p for parts in kits.values() for p in parts):
+        p["mesh"].name = f"source {i}"
+    for i, material in enumerate(list(bpy.data.materials)):
+        material.name = f"source {i}"
+    with tempfile.TemporaryDirectory() as temp:
+        records = [
+            export_bundle(f"eldoria-kit-{kit}-{n}.glb", kit, group, out_dir, temp)
+            for kit, parts in kits.items() for n, group in enumerate(split(parts), 1)
+        ]
+    write_manifest(manifest, records)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="bundle_kit.py")
     parser.add_argument("--out", type=Path, default=Path.home() / "Documents/EldoriaUpload")
     parser.add_argument("--manifest", type=Path, default=ROOT / "tools/studio/vr_kit_manifest.luau")
     parser.add_argument("--verify", action="store_true")
+    parser.add_argument("--select", action="store_true", help="wave 2: town, fort and mark bundles from explicit ids")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    SELECT_MODE = args.select
+    if args.select and args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
+        args.manifest = ROOT / "tools/studio/vr_kit_manifest2.luau"
     if not args.verify:
-        build(args.manifest, args.out)
+        (build_select if args.select else build)(args.manifest, args.out)
     verify(args.manifest, args.out)
