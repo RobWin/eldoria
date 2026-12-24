@@ -1,7 +1,8 @@
 --!strict
 -- Pure place-role lookup (no Roblox services): which systems a server or client boots in this place.
--- Roles: "hub" (Zentrum), "realm" (one of the four realm places) and "sandbox" (every other place, also
--- every unknown universe and an unsaved Studio file). The sandbox boots exactly what it always did.
+-- Roles: "hub" (Zentrum), "realm" (one of the four realm places or the combined place "four", which
+-- holds all four realms on one map) and "sandbox" (every other place, also every unknown universe and an
+-- unsaved Studio file). The sandbox boots exactly what it always did.
 -- Place ids are public. REALMS is also the allowlist for realm destinations: an id that is not listed
 -- here is never a realm.
 
@@ -30,6 +31,7 @@ PlaceConfig.REALMS = table.freeze({
 	Elves = 125591122962083,
 	Dwarves = 116380495773514,
 	Orcs = 70528221358250,
+	four = 76842038277632, -- combined place, no hub gate; no single people, so no weapon people below
 })
 
 local BOOT: { [Role]: Boot } = {
@@ -90,7 +92,8 @@ end
 local WEAPON_PEOPLE: { [string]: string } =
 	table.freeze({ Humans = "human", Elves = "elf", Dwarves = "dwarf", Orcs = "orc" })
 
--- People (WeaponDefs row.people) whose weapons a realm place favours, or nil outside the four realms.
+-- People (WeaponDefs row.people) whose weapons a realm place favours, or nil outside the four single-people
+-- realms (also nil in the combined place).
 function PlaceConfig.weaponPeopleOf(placeId: any): string?
 	local realm = PlaceConfig.realmOf(placeId)
 	return if realm ~= nil then WEAPON_PEOPLE[realm] else nil
