@@ -25,7 +25,7 @@ Record screenshots and the exact output lines. Mark each as PASS, FAIL or NOT RU
 |---|------|----------|
 | 1 | Join. Output shows no error from `ExpeditionWorld`, `RunController` or `EldoriaExpedition`. | No warning like "staying off" |
 | 2 | Walk to the blue part, use "Start run" while holding Wood/Herb/HealingSalve. | Refused: "Drop everything except your starter kit", no run |
-| 3 | Drop or use the extras, start again. | "Run started"; HUD shows run time and "test stash, not saved" |
+| 3 | Drop or use the extras, start again. | "Run started"; HUD chip at the right edge shows the exit arrow and distance, and the time left |
 | 4 | Collect loot (chest or pickup). Start the extract prompt away from the green part. | "Move into the extraction zone" |
 | 5 | Stand in the green zone, extract; leave the zone after 2 s. | "Extraction cancelled: you left the zone", loot unchanged |
 | 6 | Extract again and stay 5 s. | "Extracted to the TEST stash", loot gone from the grid, starter tools still there, HUD gone |
@@ -64,7 +64,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 - Hub place `88476492267325` and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
 - Both saved to the cloud. A teleport loads the cloud version of the target place, not the open Studio file, so expect to need File > Publish to Roblox. Publishing is Robert's decision. Nothing in the repo publishes. [DEPLOYMENT.md](DEPLOYMENT.md) says never to publish unfinished changes to production, so decide first that these places are not live for players.
 - The hub has `RealmGate` parts with a prompt. The Humans realm has `LootContainer`, `ExtractionPoint` (`Kind = "Free"`) and `SpawnZone` markers.
-- Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only as a coarse 32 x 32 mosaic.
+- Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only through the Frame fallback (up to 128 x 128 cells merged into runs, height in 8 shades, 64 x 64 when a noisy map needs more than 4096 Frames); it is coarser than the image.
 - Game Settings > Security > Studio access to API services: probably needed for the profile load and MemoryStore. With it, Studio can read the universe's real DataStores (saves are OFF). Use a test account.
 
 ### Bow test kit (Studio only)
@@ -74,7 +74,7 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 - The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
 - With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
 - Death and "Abort run" lose the kit. Stop and play again for a new one.
-- **Testing the spear throw in the Humans realm (Studio only, UNVERIFIED):** go through the Humans gate (step 1), or open the realm place directly if the Studio teleport does not work (kit is granted there too; caveats in "Only the realm place, opened directly" below). Press `B` to open the backpack, right-click the `SpearHuman` and choose "Equip", close the backpack (the cursor must be locked: `X` is ignored while it is free), draw the spear with `1` or `2` (the hotbar slot of the worn piece), aim at an enemy within about 60 studs and press `X`. Expected: the spear flies on a short arc, damages the target through the normal damage rules and lies as a bag on the ground; take it back from the bag (it lands in the backpack, equip and draw it again). The bag, and the spear in it, disappears after 120 s. A second throw within 1.5 s does nothing, and a spear that is only in the backpack (not equipped and drawn) cannot be thrown. A refused throw shows no message and there is no animation yet. In the Roblox client (not Studio) the throw does not exist.
+- **Testing the spear throw in the Humans realm (Studio only, UNVERIFIED):** go through the Humans gate (step 1), or open the realm place directly if the Studio teleport does not work (kit is granted there too; caveats in "Only the realm place, opened directly" below). Press `B` to open the backpack, right-click the `SpearHuman` and choose "Equip", close the backpack (the cursor must be locked: `X` is ignored while it is free), draw the spear with `1` or `2` (the hotbar slot of the worn piece), aim at an enemy within about 60 studs and press `X`. Expected: a spear flies visibly on a short arc (plain prototype parts, also for other players nearby; damage and bag come at the throw, before it lands) and ends with a hit sound; it damages the target through the normal damage rules and lies as a bag on the ground; take it back from the bag (it lands in the backpack, equip and draw it again). The bag, and the spear in it, disappears after 120 s. A second throw within 1.5 s does nothing, and a spear that is only in the backpack (not equipped and drawn) cannot be thrown. A refused throw shows no message and flies nothing, and there is no throw animation yet. In the Roblox client (not Studio) the throw does not exist.
 
 ### Steps
 
@@ -87,14 +87,15 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 5 | Leave the zone, enter again, choose another race. | The window opens again. The new race is applied and no parts of the old one remain. The starter kit is not granted twice. |
 | 6 | Leave, enter again, press "Keep <race>". | The window closes, the race is unchanged. |
 | 7 | Put on a shield and a piece of armor, then hold the gate prompt "Enter (solo)" for 1 s. Items may stay in the backpack. | You travel to an own Humans realm server; the backpack goes along, and the equipment is worn again in the realm (equipment panel, visible armor, the shield blocks). Without a race: "Choose your race in front of the gate first". |
-| 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. |
-| 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a light beam with a disc there, and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
+| 8 | Arrive. Note the server output. | You stand on dry terrain at one of up to 20 starts, with the chosen race, and a run starts. No enemy within 60 studs. One line `[RealmLayout] N starts, N camps (N boss), N extraction points, N problems in N s`, plus one warning per problem. Record the line and all warnings. With guard markers a second line lists the guard camps; compare it with "Guarded sites of the Humans realm" below. |
+| 9 | Look at the HUD and turn the camera. | Arrow and distance to the nearest extraction point, a thin light beam there with a ring of neon segments on the ground (radius 12 studs, following the terrain; ground hits more than 8 studs from the point height are ignored, so segments on very steep slopes stay flat), four wooden posts with cyan pennants and the label "Extraction", and the run time (60:00). The arrow updates every 0.5 s. The arrow shows the nearest exit by straight line, so water may be in between; then use another way or report the start. |
 | 9a | Open the map with M, close it, open it with Tab. Note the server output line `[NavigationSurvey] ...` and any warning about an extraction point outside the map. | The cursor is free while the map is open. The terrain appears (parchment first if the survey is still running). Every extraction point of the run is a ring labelled "Exit" inside the map. |
-| 9b | Left click on an exit that is not the nearest one, close the map, turn the camera. In Normal mode also look at the compass. | The compass shows the waypoint dot (Normal only) and distance; the HUD arrow, distance, beam and disc now show that exit. No second beam when `EldoriaNavBeam` is on. |
+| 9b | Left click on an exit that is not the nearest one, close the map, turn the camera. In Normal mode also look at the compass. | The compass shows the waypoint dot (Normal only) and distance; the HUD arrow, distance and ring marker now show that exit. No second beam when `EldoriaNavBeam` is on. |
 | 9c | Open the map, right click (or "Clear waypoint"), close it. | The HUD goes back to the nearest exit. |
 | 9d | Check for overlaps at the top of the screen while a notification shows: compass, notification, run panel; and the progress of "Abort run" / extraction. | Record what covers what. Notifications can cover the compass while shown; the run panel stays readable. |
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
-| 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It opens even while guards live, and refills after 180 s. |
+| 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It refills after 180 s. At a camp without `GuardSite` it opens even while the enemies live; for guarded sites see step 11a. |
+| 11a | At a shipwreck or burial mound with guards, try the chest before the fight, after killing some guards, and after killing all of them. Then go more than 500 studs away and come back within 10 minutes. Also open a chest at a well or hidden cellar. | "Die Wachen leben noch. Besiege sie zuerst!" until the last guard is dead (up to 1 s later), then the chest opens. On an early return it is still open (or empty until its refill). More than 600 s after the kills the guards are back when you come from outside 500 studs, and the chest is locked again. Wells and cellars open at once. |
 | 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
 | 12a | Keep the equipment on for the extraction of step 12. In another run extract with nothing but worn equipment. | The extraction is accepted. Back in the hub the same pieces are worn, none of them is also in the backpack or the chest. |
 | 12b | Note the notice of a looted weapon ("Rare Dagger, damage 21, 78/102"). Right after "Extracted", open a chest, walk into a bag and take from it, and harvest. | Nothing is taken: the chest stays closed with its content, bags and nodes keep theirs. |
@@ -106,6 +107,10 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 17 | Hit enemies with it, many times, then extract. | Its durability sinks by one per landed hit (seen in the notice on return); at 25 % "badly worn", at 0 "broken" and half damage. It is never destroyed. |
 | 18 | Take a looted weapon into a run and die. | It is lost; the chest content from before the departure is unchanged. |
 | 19 | Drop a weapon in the hub and take it again. Then go through the gate and find a new one of the same kind in a chest in the realm (the hub has no loot chests). | The retaken one has its old values; the new find has its own. |
+
+### Guarded sites of the Humans realm
+
+Expected at boot with the markers the realm-building session reported (counted in Studio Edit mode, not seen in a server log): 25 guard camps, and 39 containers in 26 sites. `Shipwreck_61_v1` has containers but no guard marker (no ground for enemies), so its loot is open and the `[RealmLayout]` line does not count it: the number of linked containers there is 39 minus those of `Shipwreck_61_v1`. The exact site names include their suffixes, for example `Shipwreck_53_v1` or `Burial mound_8_v1`; `GuardSite` must match them exactly. No guard camp may show `(0)`. The markers were not saved when this was written; save the place first. Warnings about other camps within 180 studs of a guard camp are information only: record them.
 
 ### Equipment and values
 
@@ -129,7 +134,7 @@ Health does not refill by itself in a realm or in the sandbox (the scratch place
 | # | Step | Expected |
 |---|------|----------|
 | H1 | Enter a realm without bandages. | Three bandages in the backpack once the run has started, and a notice that names `G`. With two you get one, with three or more none. |
-| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand. |
+| H2 | Lose some health, wait 30 s without healing. | Health stays where it is. Stamina refills while you stand (14/s) and more slowly while you walk (6/s). |
 | H3 | Press `G`, keep walking, hold Shift. | A bar with the item name and the time left; half walk speed, no sprint. After the time the health rises, one item is gone, "Used Bandage.". Sprint works again with Shift still held. |
 | H4 | Press `G` again at once. | "You can heal again in N s." (10 s after a completed use). |
 | H5 | Start a use and take a hit; attack; roll (`V`); raise the shield. One use each. | "Healing stopped: ..." with the reason, the item is still there, no cooldown. |
@@ -147,5 +152,5 @@ This works for everything except travel: start, camps, chests, HUD, extraction a
 
 - The Humans map extents (8000 studs from the origin) are assumed; record the `[NavigationSurvey]` line so they can be corrected.
 - Saves are off. Leaving the game or a server crash loses the chest content.
-- The layout was tested against fake terrain only. Check that starts, camps and extraction points are reachable. To move them, run `tools/studio/realm-layout-bake.luau` in the realm place in Edit mode and move the markers in `workspace.RunLayout`.
+- The layout was tested against fake terrain only. Check that starts, camps and extraction points are reachable. To move them, run `tools/studio/realm-layout-bake.luau` in the realm place in Edit mode and move the markers in `workspace.RunLayout`. Never delete that whole folder: it also holds the hand-placed guard markers (attribute `GuardSite`).
 - Record commit, date, Studio build, steps run, output lines and deviations, as in "Record" above.

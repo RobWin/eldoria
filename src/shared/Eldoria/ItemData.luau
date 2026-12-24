@@ -7,7 +7,8 @@ local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (all five also come from
---   WeaponDefs rows at the end of the Items definition) (client melee animation selection only, see MeleeAnimations)
+--   WeaponDefs rows at the end of the Items definition) | "staff" (ElderStaff, set in this table, generic staff cast pose)
+--   (client melee animation selection only, see MeleeAnimations)
 --   | "bow" | "crossbow" (ranged, RangedWeapon.isRanged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow"
 --   for both, never melee). Bow fields, all
 --   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
@@ -190,6 +191,7 @@ ItemData.Items = {
 		rarity = "Rare",
 		Name = "Elder Staff",
 		Type = "Tool",
+		weaponType = "staff", -- presentation only: the generic staff cast pose (MeleeAnimations, MeleePoseData, WeaponGrips)
 		equipSlot = "weapon",
 		Color = Color3.fromRGB(110, 90, 160),
 		Damage = 26,

@@ -13,6 +13,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
@@ -48,6 +50,16 @@ notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
 notifyLayout.Padding = UDim.new(0, 6)
 notifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 notifyLayout.Parent = notifyFrame
+
+-- Below the run panel or the abort progress while one of them shows.
+local function placeNotifications()
+	local runActive = type(player:GetAttribute("ExpeditionState")) == "string"
+	local aborting = type(player:GetAttribute("ExpeditionAbortEndsAt")) == "number"
+	notifyFrame.Position = UDim2.new(0.5, 0, 0, UiLayout.notificationTop(runActive, aborting))
+end
+player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeNotifications)
+player:GetAttributeChangedSignal("ExpeditionAbortEndsAt"):Connect(placeNotifications)
+placeNotifications()
 
 local COLOR_MAP = {
 	green = Color3.fromRGB(120, 200, 110),
@@ -87,8 +99,14 @@ local function pushNotification(message, colorName)
 	end)
 end
 
+local unknownKeys: { [string]: boolean } = {}
 Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
-	pushNotification(message, colorName)
+	local shown, unknown = Loc.resolve(message, player.LocaleId)
+	if unknown and not unknownKeys[unknown] then
+		unknownKeys[unknown] = true
+		warn("[Loc] unknown message key: " .. unknown)
+	end
+	pushNotification(shown, colorName)
 end)
 
 -- ========================= PANEL HELPERS =========================

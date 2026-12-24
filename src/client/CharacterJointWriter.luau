@@ -136,7 +136,7 @@ function CharacterJointWriter:_disconnect()
 end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
--- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())? }. Returns the layer handle, or nil after destroy.
+-- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -148,6 +148,7 @@ function CharacterJointWriter:addLayer(spec)
 		apply = spec.apply,
 		skip = spec.skip,
 		step = spec.step,
+		swing = spec.swing,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -179,6 +180,16 @@ function CharacterJointWriter:addLayer(spec)
 		end)
 	end
 	return layer
+end
+
+-- The `swing` of the topmost layer that has one (the running melee swing), or nil. Lets a layer below adapt to it.
+function CharacterJointWriter:swing()
+	for index = #self.layers, 1, -1 do
+		if self.layers[index].swing then
+			return self.layers[index].swing
+		end
+	end
+	return nil
 end
 
 local function isDead(character)

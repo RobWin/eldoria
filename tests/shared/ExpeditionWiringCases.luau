@@ -203,7 +203,10 @@ local cases: { Case } = {
 					and has(hud, "ExpeditionEndsAt")
 					and has(hud, "ExpeditionChannelEndsAt")
 			)
-			expect(has(hud, "test stash, not saved"), "the HUD never calls the stash durable")
+			expect(
+				not has(hud, "Stash saved") and not has(hud, "Loot saved"),
+				"the HUD never calls the stash durable"
+			)
 			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
 			local fnAt = string.find(port, "function Port.wornCount(player)", 1, true)
 			expect(fnAt ~= nil)
@@ -432,8 +435,27 @@ local cases: { Case } = {
 			local body = string.sub(server, at, (string.find(server, "\nend)\n", at, true)))
 			expect(has(body, "syncInventory(p, true)"), "forced: the projection is unchanged")
 			expect(has(body, "queueOrSpill(p, limbo, nil, nil)"), "no unit is dropped")
-			-- Death and abort never pack: only the stash grantor and the hub departure take pieces off.
+			-- Only the stash grantor and the hub departure take pieces off. A death reaches it through RealmReturn,
+			-- with the run id; an abort and "Return to hub" pass none.
 			expect(count(world, "deps.detachWorn") == 1, "one user in a realm")
+			expect(has(world, 'returns.runEnded(player, if kind == "dead" then data.runId else nil)'))
+			expect(has(world, 'return if stash then stash.grantor(key, payload) else "rejected"'))
+			expect(has(world, 'ending = "run.dead_lost_worn_kept"'), "the player is told")
+			expect(has(world, "pcall(deps.mode)"), "the text cannot stop the return")
+			expect(has(world, "mode = deps.mode,"), "the mode decides")
+			expect(
+				count(server, "mode = currentMode,") == 2,
+				"one mode source for the drain and the way home"
+			)
+			expect(has(server, "local function currentMode()\n\treturn GameMode.CURRENT\nend"))
+			local exit = s.read("src/server/RealmExit.luau")
+			expect(has(exit, "ports.goHome(player)\n"), "a request to go home names no run")
+			local home = s.read("src/server/RealmReturn.luau")
+			local travelAt = string.find(home, "if not ports.canTravel(player) then", 1, true)
+			local packAt = string.find(home, "packWorn(player, deadRunId)", 1, true)
+			local closedAt = string.find(home, "returning[player] = entry\n", 1, true)
+			expect(travelAt ~= nil and packAt ~= nil and closedAt ~= nil)
+			expect(travelAt < packAt and packAt < closedAt, "after the guards, while grants are still open")
 			expect(not has(s.read("src/server/HubGates.luau"), "worn("), "the gate does not ask")
 			local transit = s.read("src/server/TransitWorld.luau")
 			expect(has(transit, "EquipmentCore.canEquip("), "the slot rule is the one of the equipment core")

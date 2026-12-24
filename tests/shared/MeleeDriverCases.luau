@@ -311,6 +311,7 @@ local cases: { Case } = {
 				axe = 2,
 				hammer = 2,
 				dagger = 3,
+				staff = 1,
 				spear = 3,
 				axe2h = 2,
 				hammer2h = 2,
@@ -582,6 +583,7 @@ table.insert(cases, {
 		for weaponType in pairs(a.weapons) do
 			assert(a.typeFor(weaponType, "IronSword") == weaponType, weaponType .. " unchanged")
 		end
+		assert(a.typeFor("staff", "ElderStaff", true) == "staff", "two-handed staff has no 2h variant")
 		assert(a.typeFor(nil, "Staff") == nil and a.typeFor("sword") == "sword", "nil type / nil item id")
 		local overrides = { Cleaver = "axe", Odd = "whip", Bad = 5 }
 		assert(a.typeFor("sword", "Cleaver", nil, overrides) == "axe", "alias applies")
