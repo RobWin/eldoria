@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-talan-bed",
+  "summary": "Round moss bed on a wooden dais under a drape canopy with a moon lamp (talan interior story prop).",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116221555081367",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

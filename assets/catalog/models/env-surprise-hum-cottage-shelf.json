@@ -1,0 +1,27 @@
+{
+  "id": "env-surprise-hum-cottage-shelf",
+  "summary": "Four-shelf wall unit with jars, books, a crock and a sack (cottage/study dressing; back at +Y).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114995090295687",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  },
+  "notes": "duplicate of env-hum-int-cupboard (Greenvale house session); uploaded but not to be placed"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-terrace-ledge",
+  "summary": "Two-step carved terrace with crenellated parapets, end stairs, runes and a brazier.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "95521705999754",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 22,
+    "density": "1 per site"
+  }
+}

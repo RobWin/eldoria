@@ -127,3 +127,25 @@ New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
 |---|---|
 | env-veg-alpine-willow-a-snow | 82488730356073 |
 | env-veg-alpine-willow-b-snow | 114386524534455 |
+
+## Building growth set (uploaded 2026-12-23, private, revision 1, Approved/Active)
+
+| name | assetId |
+|---|---|
+| env-veg-bldg-ivy-wall-a | 80548994796869 |
+| env-veg-bldg-ivy-wall-b | 74852410400250 |
+| env-veg-bldg-rose-wall | 131348202295569 |
+| env-veg-bldg-vine-curtain | 133324617106095 |
+| env-veg-bldg-moss-strip-a | 99895197813458 |
+| env-veg-bldg-moss-strip-b | 102837051730954 |
+| env-veg-bldg-grass-fringe | 132517485622093 |
+| env-veg-bldg-shrub-row | 92475491262366 |
+| env-veg-bldg-roof-moss-a | 128380764240157 |
+| env-veg-bldg-roof-moss-b | 117955900697634 |
+| env-veg-bldg-wall-weeds | 128596615897994 |
+| env-veg-bldg-starvine-wall-large | 99371503773074 |
+| env-veg-bldg-moss-strip-elf | 132399364930902 |
+| env-veg-bldg-frost-creeper-wall | 98565237763771 |
+| env-veg-bldg-frost-moss-strip | 95731388298095 |
+| env-veg-bldg-ash-creeper-wall | 83133287818276 |
+| env-veg-bldg-ash-weeds-strip | 133289681482804 |

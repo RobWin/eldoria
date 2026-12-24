@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-forge-pit",
+  "summary": "Crude open forge: coal pit, hide bellows, anvil on a stump, quench barrel and rusted blades.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "129826573951719",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 12,
+    "density": "1 per site"
+  }
+}

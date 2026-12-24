@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-frost-creeper-wall",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "wall-mounted"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "98565237763771",
+      "state": "current"
+    }
+  ]
+}

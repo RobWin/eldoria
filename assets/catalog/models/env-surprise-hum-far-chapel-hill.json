@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-far-chapel-hill",
+  "summary": "Far-LOD horizon silhouette of a ruined chapel with bell gable on a grassy hill with one oak, no collision (use beyond 400 studs).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "far",
+    "far-lod",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72112339300074",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "beyond 400 studs on the horizon, CanCollide=false",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0,
+    "density": "1 per horizon view",
+    "avoidWith": [
+      "env-surprise-hum-ruin-chapel"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-war-brazier",
+  "summary": "Spiked iron tripod brazier with flames and skulls (co-op extraction brazier).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116189074005922",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

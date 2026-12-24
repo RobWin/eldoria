@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-spirit-totem",
+  "summary": "Stag statue on an octagonal plinth with ring stones and glow stone (ELF-07).",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "127811480225847",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 10,
+    "density": "1 per site"
+  }
+}

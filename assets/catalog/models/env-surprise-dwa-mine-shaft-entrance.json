@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-mine-shaft-entrance",
+  "summary": "Timber-framed mine mouth in a rock face with rails, sleepers, lantern and sign (DWA-01).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "80959707750931",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 20,
+    "density": "1 per site"
+  }
+}

@@ -1,0 +1,2960 @@
+{
+ "realm": "dwarves",
+ "schema": 1,
+ "generator": "tools/gen/surprise_manifest.py (deterministic; do not hand-edit, regenerate)",
+ "source": "docs/maps/dwarves.json (discovery POIs, positions unchanged)",
+ "coordinates": "studs, same frame as docs/maps/<realm>.json; yawDeg is a suggestion (0-359), snap = terrain hint, see SURPRISES-CONCEPT.md section 4",
+ "core": {
+  "name": "IRONHEART FORGE",
+  "x": 0,
+  "z": -240
+ },
+ "tierCounts": {
+  "1": 45,
+  "2": 30,
+  "3": 15
+ },
+ "archetypes": [
+  {
+   "id": "DWA-01",
+   "name": "Collapsed Mine",
+   "baseKinds": [
+    "Collapsed shaft"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 4,
+   "snap": "cliff",
+   "pieces": [
+    "dwa-mine-shaft-entrance",
+    "dwa-collapsed-rubble"
+   ],
+   "variants": [
+    "A clear the rubble",
+    "B side tunnel",
+    "C cave-in trap"
+   ],
+   "mechanics": [
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "reward": "T1-2 ore + chest",
+   "risk": 2,
+   "sites": {
+    "count": 12,
+    "tiers": {
+     "1": 6,
+     "2": 5,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "DWA-02",
+   "name": "Frozen Wreck",
+   "baseKinds": [
+    "Frozen wreck"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 4,
+   "snap": "snow",
+   "pieces": [
+    "dwa-frozen-wreck"
+   ],
+   "variants": [
+    "A frozen longship",
+    "B ice-locked hull",
+    "C blizzard exposure"
+   ],
+   "mechanics": [
+    "LootContainer",
+    "EventZone"
+   ],
+   "reward": "T2 cargo, risk: cold",
+   "risk": 1,
+   "sites": {
+    "count": 14,
+    "tiers": {
+     "1": 6,
+     "2": 5,
+     "3": 3
+    }
+   }
+  },
+  {
+   "id": "DWA-03",
+   "name": "Rune Stone Gate",
+   "baseKinds": [
+    "Rune stone"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 4,
+   "snap": "flat",
+   "pieces": [
+    "dwa-rune-stone",
+    "dwa-vault-door",
+    "dwa-rune-chest",
+    "dwa-vault-hoard"
+   ],
+   "variants": [
+    "A three-rune sequence",
+    "B hidden vault",
+    "C echo (timed)"
+   ],
+   "mechanics": [
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "reward": "T2-3 vault",
+   "risk": 0,
+   "sites": {
+    "count": 14,
+    "tiers": {
+     "1": 8,
+     "2": 4,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "DWA-04",
+   "name": "Cliff Hut",
+   "baseKinds": [
+    "Cliff hut"
+   ],
+   "tiers": [
+    1,
+    2
+   ],
+   "weight": 3,
+   "snap": "cliff",
+   "pieces": [
+    "dwa-cliff-hut"
+   ],
+   "variants": [
+    "A prospector",
+    "B ledge route",
+    "C abandoned"
+   ],
+   "mechanics": [
+    "Npc",
+    "LootContainer"
+   ],
+   "reward": "T1 tools, map note",
+   "risk": 1,
+   "sites": {
+    "count": 10,
+    "tiers": {
+     "1": 5,
+     "2": 4,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "DWA-05",
+   "name": "Abandoned Forge",
+   "baseKinds": [
+    "Abandoned forge"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "cliff",
+   "pieces": [
+    "dwa-forge-ruin",
+    "dwa-vent-face"
+   ],
+   "variants": [
+    "A relight the forge",
+    "B embers",
+    "C ember golem (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "reward": "T2 smithing items; T3 golem core",
+   "risk": 2,
+   "sites": {
+    "count": 11,
+    "tiers": {
+     "1": 6,
+     "2": 2,
+     "3": 3
+    }
+   }
+  },
+  {
+   "id": "DWA-06",
+   "name": "Ore Outcrop",
+   "baseKinds": [
+    "Ore vein"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 5,
+   "snap": "cliff",
+   "pieces": [
+    "dwa-ore-outcrop",
+    "dwa-mine-cart",
+    "dwa-ore-crates"
+   ],
+   "variants": [
+    "A surface vein",
+    "B cart on rails",
+    "C guarded vein"
+   ],
+   "mechanics": [
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "reward": "T1-2 ore (rare gem T3)",
+   "risk": 1,
+   "sites": {
+    "count": 17,
+    "tiers": {
+     "1": 8,
+     "2": 7,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "DWA-07",
+   "name": "Ice Cave",
+   "baseKinds": [
+    "Ice cave"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "snow",
+   "pieces": [
+    "dwa-ice-cave-mouth"
+   ],
+   "variants": [
+    "A frozen hollow",
+    "B slick gallery",
+    "C frost beast (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "reward": "T2 frozen chest",
+   "risk": 2,
+   "sites": {
+    "count": 9,
+    "tiers": {
+     "1": 5,
+     "2": 2,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "DWA-08",
+   "name": "Waterfall Grotto",
+   "baseKinds": [],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 0,
+   "snap": "waterfall",
+   "pieces": [
+    "dwa-ice-cave-mouth",
+    "dwa-vault-door",
+    "dwa-rune-chest"
+   ],
+   "variants": [
+    "A behind the falls"
+   ],
+   "mechanics": [
+    "Hidden",
+    "LootContainer"
+   ],
+   "reward": "T2 secret grotto",
+   "risk": 0,
+   "sites": {
+    "count": 3,
+    "tiers": {
+     "1": 1,
+     "2": 1,
+     "3": 1
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "EVT-DWA-AVALANCHE",
+   "name": "Avalanche",
+   "note": "closes a pass segment 90 s, exposes ore"
+  },
+  {
+   "id": "EVT-DWA-CARTS",
+   "name": "Runaway ore cart",
+   "note": "cart rolls down rails, damage and loot spill"
+  },
+  {
+   "id": "EVT-DWA-BLIZZARD",
+   "name": "Blizzard",
+   "note": "visibility and cold damage outside shelter"
+  }
+ ],
+ "interiorProps": [
+  {
+   "id": "env-surprise-dwa-barrel",
+   "lootContainer": {
+    "container": "barrel",
+    "tier": 1,
+    "defaultTable": "provisions"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-bunk",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "lower",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-hall-corner",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "corner",
+     "kind": "corner"
+    },
+    {
+     "name": "wall A end",
+     "kind": "wall"
+    },
+    {
+     "name": "wall B end",
+     "kind": "wall"
+    },
+    {
+     "name": "brazier",
+     "kind": "light"
+    },
+    {
+     "name": "bench",
+     "kind": "prop-slot"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-kitchen-hearth",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "fire",
+     "kind": "light"
+    },
+    {
+     "name": "table",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-dwa-tool-locker",
+   "lootContainer": {
+    "container": "locker",
+    "tier": 2,
+    "defaultTable": "tools and ore"
+   },
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  }
+ ],
+ "sites": [
+  {
+   "index": 1,
+   "baseName": "Collapsed shaft",
+   "x": -4879.5,
+   "z": -3558.6,
+   "dCore": 5901,
+   "dSpawn": 3440,
+   "nearestSite": 563,
+   "tier": 2,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 263,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS01",
+   "spacingWarning": false
+  },
+  {
+   "index": 2,
+   "baseName": "Frozen wreck",
+   "x": -1773.9,
+   "z": -7425.8,
+   "dCore": 7402,
+   "dSpawn": 4864,
+   "nearestSite": 1473,
+   "tier": 1,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 24,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS02",
+   "spacingWarning": false
+  },
+  {
+   "index": 3,
+   "baseName": "Collapsed shaft",
+   "x": -7415.0,
+   "z": 3828.1,
+   "dCore": 8458,
+   "dSpawn": 2863,
+   "nearestSite": 727,
+   "tier": 1,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 161,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS03",
+   "spacingWarning": false
+  },
+  {
+   "index": 4,
+   "baseName": "Rune stone",
+   "x": 2836.4,
+   "z": -3619.3,
+   "dCore": 4412,
+   "dSpawn": 4745,
+   "nearestSite": 780,
+   "tier": 2,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 233,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS04",
+   "spacingWarning": false
+  },
+  {
+   "index": 5,
+   "baseName": "Rune stone",
+   "x": -3178.9,
+   "z": 7420.0,
+   "dCore": 8293,
+   "dSpawn": 3489,
+   "nearestSite": 849,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 63,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS05",
+   "spacingWarning": false
+  },
+  {
+   "index": 6,
+   "baseName": "Frozen wreck",
+   "x": 4053.9,
+   "z": 3807.4,
+   "dCore": 5728,
+   "dSpawn": 3723,
+   "nearestSite": 630,
+   "tier": 2,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 321,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS06",
+   "spacingWarning": false
+  },
+  {
+   "index": 7,
+   "baseName": "Cliff hut",
+   "x": 992.5,
+   "z": 754.9,
+   "dCore": 1405,
+   "dSpawn": 8043,
+   "nearestSite": 1414,
+   "tier": 3,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 298,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS07",
+   "spacingWarning": false
+  },
+  {
+   "index": 8,
+   "baseName": "Abandoned forge",
+   "x": -1118.7,
+   "z": -3333.2,
+   "dCore": 3289,
+   "dSpawn": 6326,
+   "nearestSite": 562,
+   "tier": 3,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 132,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS08",
+   "spacingWarning": false
+  },
+  {
+   "index": 9,
+   "baseName": "Rune stone",
+   "x": -2302.9,
+   "z": -5679.6,
+   "dCore": 5907,
+   "dSpawn": 4347,
+   "nearestSite": 572,
+   "tier": 1,
+   "conversion": {
+    "fall": "Frostmelt Falls",
+    "fallX": -2000,
+    "fallZ": -5120,
+    "distToFall": 636,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "DWA-08",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest"
+   ],
+   "yawDeg": 9,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS09",
+   "spacingWarning": false
+  },
+  {
+   "index": 10,
+   "baseName": "Abandoned forge",
+   "x": 12.1,
+   "z": 3314.6,
+   "dCore": 3555,
+   "dSpawn": 7308,
+   "nearestSite": 912,
+   "tier": 3,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 236,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS10",
+   "spacingWarning": false
+  },
+  {
+   "index": 11,
+   "baseName": "Ore vein",
+   "x": -6744.0,
+   "z": 4107.5,
+   "dCore": 8024,
+   "dSpawn": 2459,
+   "nearestSite": 727,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 236,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS11",
+   "spacingWarning": false
+  },
+  {
+   "index": 12,
+   "baseName": "Ore vein",
+   "x": 2019.0,
+   "z": 5870.5,
+   "dCore": 6435,
+   "dSpawn": 4593,
+   "nearestSite": 684,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 73,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS12",
+   "spacingWarning": false
+  },
+  {
+   "index": 13,
+   "baseName": "Cliff hut",
+   "x": -2822.5,
+   "z": -5441.2,
+   "dCore": 5918,
+   "dSpawn": 3901,
+   "nearestSite": 572,
+   "tier": 1,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 78,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS13",
+   "spacingWarning": false
+  },
+  {
+   "index": 14,
+   "baseName": "Ore vein",
+   "x": 4831.7,
+   "z": 3.6,
+   "dCore": 4838,
+   "dSpawn": 6780,
+   "nearestSite": 1829,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 70,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS14",
+   "spacingWarning": false
+  },
+  {
+   "index": 15,
+   "baseName": "Collapsed shaft",
+   "x": -1952.4,
+   "z": 5681.6,
+   "dCore": 6235,
+   "dSpawn": 4691,
+   "nearestSite": 1110,
+   "tier": 1,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 186,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS15",
+   "spacingWarning": false
+  },
+  {
+   "index": 16,
+   "baseName": "Collapsed shaft",
+   "x": 6792.5,
+   "z": 852.9,
+   "dCore": 6880,
+   "dSpawn": 5712,
+   "nearestSite": 1130,
+   "tier": 1,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 330,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS16",
+   "spacingWarning": false
+  },
+  {
+   "index": 17,
+   "baseName": "Ice cave",
+   "x": 3092.7,
+   "z": -562.3,
+   "dCore": 3109,
+   "dSpawn": 6928,
+   "nearestSite": 843,
+   "tier": 3,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 157,
+   "snap": "snow",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS17",
+   "spacingWarning": false
+  },
+  {
+   "index": 18,
+   "baseName": "Abandoned forge",
+   "x": 6529.1,
+   "z": 1952.2,
+   "dCore": 6887,
+   "dSpawn": 4608,
+   "nearestSite": 1130,
+   "tier": 1,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 219,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS18",
+   "spacingWarning": false
+  },
+  {
+   "index": 19,
+   "baseName": "Ore vein",
+   "x": 3617.7,
+   "z": 4262.0,
+   "dCore": 5775,
+   "dSpawn": 3733,
+   "nearestSite": 630,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 271,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS19",
+   "spacingWarning": false
+  },
+  {
+   "index": 20,
+   "baseName": "Ice cave",
+   "x": 4717.9,
+   "z": -7479.4,
+   "dCore": 8641,
+   "dSpawn": 2059,
+   "nearestSite": 1728,
+   "tier": 1,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 16,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS20",
+   "spacingWarning": false
+  },
+  {
+   "index": 21,
+   "baseName": "Frozen wreck",
+   "x": -2947.9,
+   "z": -4675.5,
+   "dCore": 5326,
+   "dSpawn": 4074,
+   "nearestSite": 768,
+   "tier": 2,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 26,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS21",
+   "spacingWarning": false
+  },
+  {
+   "index": 22,
+   "baseName": "Ice cave",
+   "x": 1598.0,
+   "z": 7477.8,
+   "dCore": 7882,
+   "dSpawn": 5046,
+   "nearestSite": 1662,
+   "tier": 1,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 272,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS22",
+   "spacingWarning": false
+  },
+  {
+   "index": 23,
+   "baseName": "Frozen wreck",
+   "x": -1142.4,
+   "z": 2382.4,
+   "dCore": 2860,
+   "dSpawn": 6841,
+   "nearestSite": 731,
+   "tier": 3,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 204,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS23",
+   "spacingWarning": false
+  },
+  {
+   "index": 24,
+   "baseName": "Rune stone",
+   "x": 6221.7,
+   "z": -3548.8,
+   "dCore": 7047,
+   "dSpawn": 3030,
+   "nearestSite": 1337,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 161,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS24",
+   "spacingWarning": false
+  },
+  {
+   "index": 25,
+   "baseName": "Ice cave",
+   "x": 2388.4,
+   "z": 978.8,
+   "dCore": 2681,
+   "dSpawn": 6968,
+   "nearestSite": 1410,
+   "tier": 3,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 316,
+   "snap": "snow",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS25",
+   "spacingWarning": false
+  },
+  {
+   "index": 26,
+   "baseName": "Rune stone",
+   "x": 1748.8,
+   "z": -1474.9,
+   "dCore": 2141,
+   "dSpawn": 7000,
+   "nearestSite": 942,
+   "tier": 3,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 227,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS26",
+   "spacingWarning": false
+  },
+  {
+   "index": 27,
+   "baseName": "Ore vein",
+   "x": -894.4,
+   "z": 3214.9,
+   "dCore": 3569,
+   "dSpawn": 6579,
+   "nearestSite": 869,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 268,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS27",
+   "spacingWarning": false
+  },
+  {
+   "index": 28,
+   "baseName": "Rune stone",
+   "x": 2007.1,
+   "z": 3847.2,
+   "dCore": 4553,
+   "dSpawn": 5300,
+   "nearestSite": 1060,
+   "tier": 2,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 95,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS28",
+   "spacingWarning": false
+  },
+  {
+   "index": 29,
+   "baseName": "Abandoned forge",
+   "x": -2013.7,
+   "z": 1322.5,
+   "dCore": 2549,
+   "dSpawn": 6935,
+   "nearestSite": 1322,
+   "tier": 3,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 254,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS29",
+   "spacingWarning": false
+  },
+  {
+   "index": 30,
+   "baseName": "Collapsed shaft",
+   "x": 6436.2,
+   "z": -7296.5,
+   "dCore": 9551,
+   "dSpawn": 747,
+   "nearestSite": 1728,
+   "tier": 1,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 256,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS30",
+   "spacingWarning": false
+  },
+  {
+   "index": 31,
+   "baseName": "Ore vein",
+   "x": -418.9,
+   "z": 2483.6,
+   "dCore": 2756,
+   "dSpawn": 7371,
+   "nearestSite": 731,
+   "tier": 3,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 355,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS31",
+   "spacingWarning": false
+  },
+  {
+   "index": 32,
+   "baseName": "Rune stone",
+   "x": 5032.7,
+   "z": -4197.1,
+   "dCore": 6402,
+   "dSpawn": 2813,
+   "nearestSite": 1354,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 142,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS32",
+   "spacingWarning": false
+  },
+  {
+   "index": 33,
+   "baseName": "Ore vein",
+   "x": -3489.1,
+   "z": -5966.1,
+   "dCore": 6705,
+   "dSpawn": 3128,
+   "nearestSite": 848,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 268,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS33",
+   "spacingWarning": false
+  },
+  {
+   "index": 34,
+   "baseName": "Frozen wreck",
+   "x": -4938.7,
+   "z": -5889.8,
+   "dCore": 7504,
+   "dSpawn": 1754,
+   "nearestSite": 1227,
+   "tier": 1,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 343,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS34",
+   "spacingWarning": false
+  },
+  {
+   "index": 35,
+   "baseName": "Collapsed shaft",
+   "x": 4609.1,
+   "z": -2297.9,
+   "dCore": 5048,
+   "dSpawn": 4687,
+   "nearestSite": 1942,
+   "tier": 2,
+   "conversion": {
+    "fall": "Ironbrook Cascade",
+    "fallX": 5600,
+    "fallZ": -1440,
+    "distToFall": 1311,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "DWA-08",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest"
+   ],
+   "yawDeg": 334,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS35",
+   "spacingWarning": false
+  },
+  {
+   "index": 36,
+   "baseName": "Collapsed shaft",
+   "x": 2260.8,
+   "z": -425.3,
+   "dCore": 2268,
+   "dSpawn": 7491,
+   "nearestSite": 843,
+   "tier": 3,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 290,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS36",
+   "spacingWarning": false
+  },
+  {
+   "index": 37,
+   "baseName": "Ore vein",
+   "x": 6960.8,
+   "z": -2434.9,
+   "dCore": 7299,
+   "dSpawn": 4145,
+   "nearestSite": 801,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 261,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS37",
+   "spacingWarning": false
+  },
+  {
+   "index": 38,
+   "baseName": "Ore vein",
+   "x": -5914.4,
+   "z": -3400.3,
+   "dCore": 6706,
+   "dSpawn": 3225,
+   "nearestSite": 1047,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 4,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS38",
+   "spacingWarning": false
+  },
+  {
+   "index": 39,
+   "baseName": "Rune stone",
+   "x": -7610.9,
+   "z": -2515.6,
+   "dCore": 7944,
+   "dSpawn": 4179,
+   "nearestSite": 1636,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 70,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS39",
+   "spacingWarning": false
+  },
+  {
+   "index": 40,
+   "baseName": "Cliff hut",
+   "x": -6324.7,
+   "z": -1504.4,
+   "dCore": 6450,
+   "dSpawn": 5061,
+   "nearestSite": 1225,
+   "tier": 1,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 178,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS40",
+   "spacingWarning": false
+  },
+  {
+   "index": 41,
+   "baseName": "Ore vein",
+   "x": -5028.4,
+   "z": 6862.1,
+   "dCore": 8702,
+   "dSpawn": 1561,
+   "nearestSite": 843,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 330,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS41",
+   "spacingWarning": false
+  },
+  {
+   "index": 42,
+   "baseName": "Frozen wreck",
+   "x": -577.1,
+   "z": -3181.3,
+   "dCore": 2997,
+   "dSpawn": 6871,
+   "nearestSite": 562,
+   "tier": 3,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 8,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS42",
+   "spacingWarning": false
+  },
+  {
+   "index": 43,
+   "baseName": "Rune stone",
+   "x": 7113.6,
+   "z": 4279.6,
+   "dCore": 8428,
+   "dSpawn": 2347,
+   "nearestSite": 706,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 177,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS43",
+   "spacingWarning": false
+  },
+  {
+   "index": 44,
+   "baseName": "Cliff hut",
+   "x": 5268.0,
+   "z": 1791.6,
+   "dCore": 5646,
+   "dSpawn": 4940,
+   "nearestSite": 942,
+   "tier": 2,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 215,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS44",
+   "spacingWarning": false
+  },
+  {
+   "index": 45,
+   "baseName": "Cliff hut",
+   "x": 1958.9,
+   "z": -4411.6,
+   "dCore": 4609,
+   "dSpawn": 5078,
+   "nearestSite": 1045,
+   "tier": 2,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 164,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS45",
+   "spacingWarning": false
+  },
+  {
+   "index": 46,
+   "baseName": "Collapsed shaft",
+   "x": 2830.9,
+   "z": 4515.0,
+   "dCore": 5534,
+   "dSpawn": 4253,
+   "nearestSite": 826,
+   "tier": 2,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 260,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS46",
+   "spacingWarning": false
+  },
+  {
+   "index": 47,
+   "baseName": "Rune stone",
+   "x": -3326.4,
+   "z": 1478.4,
+   "dCore": 3744,
+   "dSpawn": 6023,
+   "nearestSite": 961,
+   "tier": 2,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 269,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS47",
+   "spacingWarning": false
+  },
+  {
+   "index": 48,
+   "baseName": "Ore vein",
+   "x": 4675.2,
+   "z": 2524.1,
+   "dCore": 5431,
+   "dSpawn": 4454,
+   "nearestSite": 942,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 38,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS48",
+   "spacingWarning": false
+  },
+  {
+   "index": 49,
+   "baseName": "Frozen wreck",
+   "x": -2632.5,
+   "z": -1489.3,
+   "dCore": 2914,
+   "dSpawn": 6414,
+   "nearestSite": 967,
+   "tier": 3,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 195,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS49",
+   "spacingWarning": false
+  },
+  {
+   "index": 50,
+   "baseName": "Collapsed shaft",
+   "x": 17.1,
+   "z": 6073.8,
+   "dCore": 6314,
+   "dSpawn": 6561,
+   "nearestSite": 936,
+   "tier": 1,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 349,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS50",
+   "spacingWarning": false
+  },
+  {
+   "index": 51,
+   "baseName": "Ore vein",
+   "x": 6629.7,
+   "z": 3765.1,
+   "dCore": 7746,
+   "dSpawn": 2796,
+   "nearestSite": 592,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 347,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS51",
+   "spacingWarning": false
+  },
+  {
+   "index": 52,
+   "baseName": "Ore vein",
+   "x": -5470.7,
+   "z": 4337.1,
+   "dCore": 7133,
+   "dSpawn": 2475,
+   "nearestSite": 701,
+   "tier": 1,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 253,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS52",
+   "spacingWarning": false
+  },
+  {
+   "index": 53,
+   "baseName": "Collapsed shaft",
+   "x": 1031.4,
+   "z": -4892.8,
+   "dCore": 4766,
+   "dSpawn": 5775,
+   "nearestSite": 608,
+   "tier": 2,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 125,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS53",
+   "spacingWarning": false
+  },
+  {
+   "index": 54,
+   "baseName": "Frozen wreck",
+   "x": -6967.8,
+   "z": -5257.3,
+   "dCore": 8586,
+   "dSpawn": 1365,
+   "nearestSite": 903,
+   "tier": 1,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 57,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS54",
+   "spacingWarning": false
+  },
+  {
+   "index": 55,
+   "baseName": "Ice cave",
+   "x": 6407.3,
+   "z": 4313.3,
+   "dCore": 7860,
+   "dSpawn": 2252,
+   "nearestSite": 592,
+   "tier": 1,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 194,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS55",
+   "spacingWarning": false
+  },
+  {
+   "index": 56,
+   "baseName": "Rune stone",
+   "x": 612.0,
+   "z": -1247.0,
+   "dCore": 1178,
+   "dSpawn": 7975,
+   "nearestSite": 1086,
+   "tier": 3,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 285,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS56",
+   "spacingWarning": false
+  },
+  {
+   "index": 57,
+   "baseName": "Abandoned forge",
+   "x": -4896.4,
+   "z": 3935.0,
+   "dCore": 6435,
+   "dSpawn": 3108,
+   "nearestSite": 701,
+   "tier": 1,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 355,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS57",
+   "spacingWarning": false
+  },
+  {
+   "index": 58,
+   "baseName": "Collapsed shaft",
+   "x": -4846.4,
+   "z": -4120.9,
+   "dCore": 6209,
+   "dSpawn": 2981,
+   "nearestSite": 563,
+   "tier": 1,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 317,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS58",
+   "spacingWarning": false
+  },
+  {
+   "index": 59,
+   "baseName": "Abandoned forge",
+   "x": -5667.8,
+   "z": 3350.6,
+   "dCore": 6709,
+   "dSpawn": 3331,
+   "nearestSite": 968,
+   "tier": 1,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 262,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS59",
+   "spacingWarning": false
+  },
+  {
+   "index": 60,
+   "baseName": "Frozen wreck",
+   "x": -6886.3,
+   "z": 5906.6,
+   "dCore": 9230,
+   "dSpawn": 730,
+   "nearestSite": 1392,
+   "tier": 1,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 63,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS60",
+   "spacingWarning": false
+  },
+  {
+   "index": 61,
+   "baseName": "Rune stone",
+   "x": 190.1,
+   "z": 4395.7,
+   "dCore": 4640,
+   "dSpawn": 6728,
+   "nearestSite": 892,
+   "tier": 2,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 329,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS61",
+   "spacingWarning": false
+  },
+  {
+   "index": 62,
+   "baseName": "Ice cave",
+   "x": -3648.7,
+   "z": 4890.8,
+   "dCore": 6296,
+   "dSpawn": 3356,
+   "nearestSite": 890,
+   "tier": 1,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 119,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS62",
+   "spacingWarning": false
+  },
+  {
+   "index": 63,
+   "baseName": "Frozen wreck",
+   "x": 2389.7,
+   "z": 5295.8,
+   "dCore": 6030,
+   "dSpawn": 4358,
+   "nearestSite": 684,
+   "tier": 2,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 332,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS63",
+   "spacingWarning": false
+  },
+  {
+   "index": 64,
+   "baseName": "Frozen wreck",
+   "x": 1588.3,
+   "z": 2773.2,
+   "dCore": 3406,
+   "dSpawn": 6250,
+   "nearestSite": 1145,
+   "tier": 2,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 2,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS64",
+   "spacingWarning": false
+  },
+  {
+   "index": 65,
+   "baseName": "Abandoned forge",
+   "x": -242.8,
+   "z": 6973.0,
+   "dCore": 7217,
+   "dSpawn": 6331,
+   "nearestSite": 936,
+   "tier": 1,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 38,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS65",
+   "spacingWarning": false
+  },
+  {
+   "index": 66,
+   "baseName": "Ice cave",
+   "x": 854.0,
+   "z": 3800.1,
+   "dCore": 4129,
+   "dSpawn": 6338,
+   "nearestSite": 892,
+   "tier": 2,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 259,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS66",
+   "spacingWarning": false
+  },
+  {
+   "index": 67,
+   "baseName": "Cliff hut",
+   "x": 4183.7,
+   "z": 4969.5,
+   "dCore": 6681,
+   "dSpawn": 2859,
+   "nearestSite": 906,
+   "tier": 1,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 186,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS67",
+   "spacingWarning": false
+  },
+  {
+   "index": 68,
+   "baseName": "Ore vein",
+   "x": 623.1,
+   "z": -4442.4,
+   "dCore": 4248,
+   "dSpawn": 6303,
+   "nearestSite": 608,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 126,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS68",
+   "spacingWarning": false
+  },
+  {
+   "index": 69,
+   "baseName": "Cliff hut",
+   "x": -4812.6,
+   "z": -1026.5,
+   "dCore": 4876,
+   "dSpawn": 5803,
+   "nearestSite": 1008,
+   "tier": 2,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 158,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS69",
+   "spacingWarning": false
+  },
+  {
+   "index": 70,
+   "baseName": "Ore vein",
+   "x": 2474.0,
+   "z": -2076.7,
+   "dCore": 3081,
+   "dSpawn": 6066,
+   "nearestSite": 815,
+   "tier": 3,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 112,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS70",
+   "spacingWarning": false
+  },
+  {
+   "index": 71,
+   "baseName": "Rune stone",
+   "x": -5520.6,
+   "z": 6177.8,
+   "dCore": 8465,
+   "dSpawn": 1107,
+   "nearestSite": 843,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 310,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS71",
+   "spacingWarning": false
+  },
+  {
+   "index": 72,
+   "baseName": "Ore vein",
+   "x": 2703.0,
+   "z": 2511.6,
+   "dCore": 3857,
+   "dSpawn": 5592,
+   "nearestSite": 1145,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 308,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS72",
+   "spacingWarning": false
+  },
+  {
+   "index": 73,
+   "baseName": "Ice cave",
+   "x": -2423.0,
+   "z": 3161.8,
+   "dCore": 4177,
+   "dSpawn": 5354,
+   "nearestSite": 1499,
+   "tier": 2,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 192,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS73",
+   "spacingWarning": false
+  },
+  {
+   "index": 74,
+   "baseName": "Frozen wreck",
+   "x": -3364.4,
+   "z": 6591.2,
+   "dCore": 7615,
+   "dSpawn": 3196,
+   "nearestSite": 849,
+   "tier": 1,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 270,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS74",
+   "spacingWarning": false
+  },
+  {
+   "index": 75,
+   "baseName": "Abandoned forge",
+   "x": 2745.5,
+   "z": -2844.9,
+   "dCore": 3785,
+   "dSpawn": 5325,
+   "nearestSite": 780,
+   "tier": 2,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 66,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS75",
+   "spacingWarning": false
+  },
+  {
+   "index": 76,
+   "baseName": "Cliff hut",
+   "x": -903.4,
+   "z": 5317.9,
+   "dCore": 5631,
+   "dSpawn": 5791,
+   "nearestSite": 1110,
+   "tier": 1,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 132,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS76",
+   "spacingWarning": false
+  },
+  {
+   "index": 77,
+   "baseName": "Rune stone",
+   "x": -4458.5,
+   "z": 4522.3,
+   "dCore": 6524,
+   "dSpawn": 2927,
+   "nearestSite": 733,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 332,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS77",
+   "spacingWarning": false
+  },
+  {
+   "index": 78,
+   "baseName": "Ice cave",
+   "x": 6015.1,
+   "z": 5822.5,
+   "dCore": 8540,
+   "dSpawn": 917,
+   "nearestSite": 1559,
+   "tier": 1,
+   "archetype": "DWA-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth"
+   ],
+   "yawDeg": 280,
+   "snap": "snow",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Trap",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS78",
+   "spacingWarning": false
+  },
+  {
+   "index": 79,
+   "baseName": "Abandoned forge",
+   "x": -1363.6,
+   "z": -6011.5,
+   "dCore": 5930,
+   "dSpawn": 5225,
+   "nearestSite": 996,
+   "tier": 2,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 292,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS79",
+   "spacingWarning": false
+  },
+  {
+   "index": 80,
+   "baseName": "Cliff hut",
+   "x": -6087.8,
+   "z": -5460.2,
+   "dCore": 8019,
+   "dSpawn": 1197,
+   "nearestSite": 903,
+   "tier": 1,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 80,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS80",
+   "spacingWarning": false
+  },
+  {
+   "index": 81,
+   "baseName": "Frozen wreck",
+   "x": 7133.7,
+   "z": 7015.7,
+   "dCore": 10175,
+   "dSpawn": 733,
+   "nearestSite": 1636,
+   "tier": 1,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 357,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS81",
+   "spacingWarning": false
+  },
+  {
+   "index": 82,
+   "baseName": "Cliff hut",
+   "x": -3683.0,
+   "z": -4453.5,
+   "dCore": 5596,
+   "dSpawn": 3566,
+   "nearestSite": 768,
+   "tier": 2,
+   "archetype": "DWA-04",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-dwa-cliff-hut"
+   ],
+   "yawDeg": 137,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Npc",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS82",
+   "spacingWarning": false
+  },
+  {
+   "index": 83,
+   "baseName": "Abandoned forge",
+   "x": 7322.5,
+   "z": 3209.9,
+   "dCore": 8094,
+   "dSpawn": 3436,
+   "nearestSite": 888,
+   "tier": 1,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 324,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS83",
+   "spacingWarning": false
+  },
+  {
+   "index": 84,
+   "baseName": "Collapsed shaft",
+   "x": -3577.3,
+   "z": -1284.8,
+   "dCore": 3727,
+   "dSpawn": 6060,
+   "nearestSite": 967,
+   "tier": 2,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 285,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS84",
+   "spacingWarning": false
+  },
+  {
+   "index": 85,
+   "baseName": "Collapsed shaft",
+   "x": 464.1,
+   "z": -2322.5,
+   "dCore": 2134,
+   "dSpawn": 7424,
+   "nearestSite": 1086,
+   "tier": 3,
+   "conversion": {
+    "fall": "Highfall",
+    "fallX": 1160,
+    "fallZ": -2640,
+    "distToFall": 765,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "DWA-08",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ice-cave-mouth",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest"
+   ],
+   "yawDeg": 171,
+   "snap": "waterfall",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS85",
+   "spacingWarning": false
+  },
+  {
+   "index": 86,
+   "baseName": "Rune stone",
+   "x": 7544.0,
+   "z": -4357.5,
+   "dCore": 8594,
+   "dSpawn": 2412,
+   "nearestSite": 1550,
+   "tier": 1,
+   "archetype": "DWA-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-rune-stone",
+    "env-surprise-dwa-vault-door",
+    "env-surprise-dwa-rune-chest",
+    "env-surprise-dwa-vault-hoard"
+   ],
+   "yawDeg": 213,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "KeyRequired",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS86",
+   "spacingWarning": false
+  },
+  {
+   "index": 87,
+   "baseName": "Ore vein",
+   "x": -5187.9,
+   "z": -1961.9,
+   "dCore": 5466,
+   "dSpawn": 4798,
+   "nearestSite": 1000,
+   "tier": 2,
+   "archetype": "DWA-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-ore-outcrop",
+    "env-surprise-dwa-mine-cart",
+    "env-surprise-dwa-ore-crates"
+   ],
+   "yawDeg": 172,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Harvest",
+    "Lever",
+    "Ambush"
+   ],
+   "siteId": "DWA-DS87",
+   "spacingWarning": false
+  },
+  {
+   "index": 88,
+   "baseName": "Frozen wreck",
+   "x": -4409.5,
+   "z": -2589.5,
+   "dCore": 4996,
+   "dSpawn": 4515,
+   "nearestSite": 1000,
+   "tier": 2,
+   "archetype": "DWA-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-dwa-frozen-wreck"
+   ],
+   "yawDeg": 263,
+   "snap": "snow",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "EventZone"
+   ],
+   "siteId": "DWA-DS88",
+   "spacingWarning": false
+  },
+  {
+   "index": 89,
+   "baseName": "Collapsed shaft",
+   "x": -3796.0,
+   "z": 640.0,
+   "dCore": 3897,
+   "dSpawn": 6533,
+   "nearestSite": 961,
+   "tier": 2,
+   "archetype": "DWA-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-mine-shaft-entrance",
+    "env-surprise-dwa-collapsed-rubble"
+   ],
+   "yawDeg": 245,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "Trap",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS89",
+   "spacingWarning": false
+  },
+  {
+   "index": 90,
+   "baseName": "Abandoned forge",
+   "x": 7485.8,
+   "z": -1829.9,
+   "dCore": 7653,
+   "dSpawn": 4820,
+   "nearestSite": 801,
+   "tier": 1,
+   "archetype": "DWA-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-dwa-forge-ruin",
+    "env-surprise-dwa-vent-face"
+   ],
+   "yawDeg": 329,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Interact",
+    "MiniBossSpawn",
+    "LootContainer"
+   ],
+   "siteId": "DWA-DS90",
+   "spacingWarning": false
+  }
+ ]
+}

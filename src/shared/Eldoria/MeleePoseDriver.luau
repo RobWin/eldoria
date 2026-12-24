@@ -29,6 +29,7 @@ local MeleePoseDriver = {}
 
 MeleePoseDriver.FADE_IN = 0.05
 MeleePoseDriver.FADE_OUT = 0.08
+MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV -- shown in the swing path log (MeleePathReport)
 
 -- The sampling and easing maths is shared with RangedPose (PoseSample.luau).
 MeleePoseDriver.ease = PoseSample.ease

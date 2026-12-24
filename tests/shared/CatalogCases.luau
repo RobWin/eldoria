@@ -17,8 +17,16 @@ type Catalog = {
 }
 type Case = { name: string, run: (Catalog) -> () }
 
-local WEAPON_TYPES: { [string]: boolean } =
-	{ sword = true, axe = true, bow = true, crossbow = true, hammer = true, spear = true, dagger = true }
+local WEAPON_TYPES: { [string]: boolean } = {
+	sword = true,
+	axe = true,
+	bow = true,
+	crossbow = true,
+	hammer = true,
+	spear = true,
+	dagger = true,
+	staff = true,
+}
 
 local cases: { Case } = {
 	{
@@ -79,7 +87,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponType is only sword, axe, bow, crossbow, hammer, spear or dagger, on tools only, and absent on pickaxe and staff",
+		name = "weaponType is only sword, axe, bow, crossbow, hammer, spear, dagger or staff, on tools only, and absent on pickaxe",
 		run = function(catalog)
 			for id, item in pairs(catalog.Items) do
 				if item.weaponType ~= nil then
@@ -93,7 +101,7 @@ local cases: { Case } = {
 			assert(catalog.Items.Shortbow.weaponType == "bow", "Shortbow is a bow")
 			assert(catalog.Items.HuntingCrossbow.weaponType == "crossbow", "HuntingCrossbow is a crossbow")
 			assert(catalog.Items.StonePickaxe.weaponType == nil, "pickaxe keeps toolslash")
-			assert(catalog.Items.ElderStaff.weaponType == nil, "staff keeps toolslash")
+			assert(catalog.Items.ElderStaff.weaponType == "staff", "elder staff uses the staff cast pose")
 		end,
 	},
 	{

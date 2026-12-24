@@ -292,11 +292,10 @@ local cases: { Case } = {
 			)
 			check(not string.find(server, "addItem(killer", 1, true), "enemy loot no longer uses addItem")
 
-			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
-			local ledger =
-				string.find(tool, "(SurvivorCorePort.projection(player)[itemId] or 0) >= 1", 1, true)
-			local weapon = string.find(tool, "VisualAssets.GetWeapon(itemId)", 1, true)
-			check(ledger and weapon and ledger < weapon, "ledger check before GetWeapon")
+			local tool = slice(server, "local function wearFromGrid(player, itemId)", "\nend\n")
+			check(string.find(tool, "SurvivorCorePort.stackIds(player)[itemId]", 1, true), "grid units only")
+			local _, makes = string.gsub(server, "makeToolInstance", "")
+			check(makes == 3, "only the reconcile deps make Tools (definition, use, one comment)")
 
 			check(
 				string.find(
