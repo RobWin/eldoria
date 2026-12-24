@@ -3,7 +3,7 @@
 Used only by heroes.py (orc_variants.py and the enemy kit never import it). Pure geometry plus tables: no bpy
 scene access beyond mathutils. Everything is authored at FINAL size in part-local studs of the REFERENCE part frame
 (origin = centre of the reference part box, front -Z, character's left = -X, left limbs have the torso on +X), so the
-body-type X/Z scales are 1.0 (the dwarf row also shortens Y through bodyScale) and the kit's fit transform is bypassed (ov.PREFITTED). Hands are NOT part of this
+body-type X/Z scales are 1.0 (lengths, Y, come from bodyScale) and the kit's fit transform is bypassed (ov.PREFITTED). Hands are NOT part of this
 module (hands.py, scale 1). The head stays the race head.
 
 A race row (PROPORTIONS[race]) holds: pivots (offsets on top of the reference rig, Left side, Right is mirrored),
@@ -42,11 +42,13 @@ def _up(rows, sub):
     return list(reversed(rows)), list(reversed(sub))
 
 
+# Length comes from bodyScale (Y only), as in the dwarf row: long legs, a shorter torso, slightly shorter arms.
 ORC = {
+    # Final studs above the sole: hip joint 2.53, knee 1.45, shoulder joint 4.00, elbow 3.16, finger tips 1.70, skull top 5.50.
     "skin": orc.SKIN, "dark": orc.DARK, "nail": orc.NAIL,
     # Left-side offsets on top of the reference rig (studs); right = (-x, y, z). Wrist and grip stay untouched.
     "pivots": {
-        ("UpperTorso", "LeftShoulderRigAttachment"): (-0.108, -0.178, 0.0),      # shoulder at x -1.08, y 0.42
+        ("UpperTorso", "LeftShoulderRigAttachment"): (-0.108, -0.093, 0.0),      # shoulder at x -1.08, y 0.505
         ("LeftUpperArm", "LeftShoulderRigAttachment"): (-0.411, -0.029, 0.0),    # local (0.09, 0.39)
         ("LeftUpperArm", "LeftElbowRigAttachment"): (-0.09, -0.115, 0.0),        # local (-0.09, -0.47): 0.86 long
         ("LeftLowerArm", "LeftElbowRigAttachment"): (0.0, 0.113, 0.0),           # local (0, 0.388): wrist stays -0.532
@@ -56,22 +58,22 @@ ORC = {
     # waist profile (human_body.WAIST) scaled per axis: half width, front, back
     "waistScale": (1.018, 1.122, 1.192),
     "torsoUpper": dict(segs=26, e=2.15, dense=0.15, bottom=-1.02, top=0.935, rows=[
-        (0.90, 0.355, 0.250, 0.285), (0.849, 0.400, 0.268, 0.305), (0.76, 0.480, 0.290, 0.380),
-        (0.70, 0.600, 0.315, 0.440), (0.645, 0.780, 0.350, 0.495), (0.59, 1.000, 0.385, 0.545),
-        (0.53, 1.090, 0.440, 0.585), (0.45, 1.120, 0.490, 0.610), (0.37, 1.090, 0.520, 0.590),
-        (0.30, 0.950, 0.530, 0.570),
-        (0.12, 0.900, 0.510, 0.560), (-0.12, 0.800, 0.480, 0.520), (-0.36, 0.720, 0.450, 0.470),
-        (-0.58, 0.690, 0.430, 0.450)], sub=[0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]),
+        (0.90, 0.355, 0.250, 0.285), (0.849, 0.410, 0.268, 0.310), (0.805, 0.520, 0.300, 0.390),
+        (0.775, 0.710, 0.335, 0.450), (0.735, 0.960, 0.370, 0.505), (0.69, 1.090, 0.410, 0.550),
+        (0.62, 1.105, 0.450, 0.585), (0.52, 1.130, 0.495, 0.610), (0.42, 1.120, 0.520, 0.600),
+        (0.33, 1.085, 0.530, 0.585),
+        (0.22, 0.950, 0.520, 0.565), (0.10, 0.890, 0.510, 0.555), (-0.12, 0.810, 0.480, 0.520), (-0.36, 0.725, 0.450, 0.470),
+        (-0.58, 0.690, 0.430, 0.450)], sub=[0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
     "torsoLower": dict(segs=26, e=2.15, dense=0.15, bottom=-0.285, top=0.33, rows=[
         (0.315, 0.560, 0.330, 0.330), (-0.275, 0.600, 0.330, 0.350), (-0.23, 0.690, 0.390, 0.410),
         (-0.17, 0.765, 0.430, 0.455), (-0.10, 0.820, 0.460, 0.490)]),
-    "upperArm": dict(segs=20, e=2.05, top=0.80, bottom=-0.73, sub=[0, 0, 1, 1, 1, 1, 1, 1, 0, 0], rows=[
-        (0.76, 0.150, 0.150, 0.150), (0.66, 0.320, 0.320, 0.320), (0.52, 0.380, 0.385, 0.385),
+    "upperArm": dict(segs=20, e=2.05, top=0.70, bottom=-0.73, sub=[0, 0, 1, 1, 1, 1, 1, 1, 0, 0], rows=[
+        (0.67, 0.160, 0.160, 0.160), (0.60, 0.290, 0.290, 0.290), (0.50, 0.365, 0.370, 0.370),
         (0.39, 0.390, 0.390, 0.390), (0.22, 0.375, 0.380, 0.380), (0.0, 0.330, 0.320, 0.335),
         (-0.20, 0.300, 0.310, 0.305), (-0.35, 0.270, 0.280, 0.280), (-0.47, 0.270, 0.280, 0.280),
         (-0.58, 0.215, 0.225, 0.225), (-0.66, 0.140, 0.145, 0.145)]),
-    "lowerArm": dict(segs=20, e=2.05, top=0.60, bottom=-0.585, sub=[1, 1, 1, 1, 1, 1, 1], rows=[
-        (0.56, 0.205, 0.215, 0.215), (0.388, 0.270, 0.280, 0.280), (0.20, 0.320, 0.335, 0.335),
+    "lowerArm": dict(segs=20, e=2.05, top=0.64, bottom=-0.585, sub=[0, 1, 1, 1, 1, 1, 1, 0], rows=[
+        (0.60, 0.165, 0.170, 0.170), (0.53, 0.235, 0.245, 0.245), (0.388, 0.270, 0.280, 0.280), (0.20, 0.320, 0.335, 0.335),
         (0.0, 0.330, 0.334, 0.334), (-0.18, 0.305, 0.325, 0.325), (-0.36, 0.270, 0.305, 0.305),
         (-0.46, 0.258, 0.302, 0.302), (-0.56, 0.256, 0.302, 0.302)]),
     "upperLeg": dict(segs=20, e=2.05, top=0.69, bottom=-0.675, sub=[0, 0, 1, 1, 1, 1, 1, 1, 0, 0], rows=[
@@ -98,7 +100,7 @@ ORC = {
         ("thighTop", "UpperLeg", 0.45, 0.72, 0.76), ("thighMid", "UpperLeg", -0.05, 0.62, 0.66),
         ("aboveKnee", "UpperLeg", -0.38, 0.54, 0.56), ("knee", "LowerLeg", 0.413, 0.52, 0.54),
         ("calf", "LowerLeg", 0.12, 0.60, 0.66), ("ankle", "LowerLeg", -0.596, 0.34, 0.38),
-        ("chest", "UpperTorso", 0.30, 1.90, 1.10), ("hips", "LowerTorso", -0.10, 1.64, 0.95)],
+        ("chest", "UpperTorso", 0.22, 1.90, 1.10), ("hips", "LowerTorso", -0.10, 1.64, 0.95)],
     "waistTarget": (1.36, 0.90),
     "collar": ("LowerArm", -0.56, -0.40, 0.50, 0.60),   # width/depth must stay >= these over the y range
     "neckMin": 0.76,
@@ -112,7 +114,10 @@ ORC = {
                        ("Shoulder", 0.15, "half+X")],  # expanded Left (half+X) / Right (half-X), the kit's 0.15
         "LowerTorso": [("Hip", 0.19, "half+Y"), ("Waist", 0.20, "half-Y")],
         "Head": [("Neck", 0.20, "half+Y")]},
-    "bodyScale": {"Head": (1.04, 1.04, 1.04)},  # every other part 1.0 (authored at final size); hands are not scaled
+    "ballsAtScale": True,
+    "bodyScale": {"Head": (1.04, 1.04, 1.04), "UpperTorso": (1.0, 0.838, 1.0), "LowerTorso": (1.0, 0.838, 1.0),
+                  "UpperArm": (1.0, 0.98, 1.0), "LowerArm": (1.0, 0.91, 1.0),
+                  "UpperLeg": (1.0, 1.176, 1.0), "LowerLeg": (1.0, 1.176, 1.0)},  # foot 1.0; hands are not scaled
 }
 # Same reference part frames as every race; the shorter dwarf comes from bodyScale (Y only on torso and limbs), which
 # scales meshes, garments AND rig attachments of a part together, so knee, ankle, elbow, waist and neck pivots are the
@@ -163,7 +168,11 @@ DWARF = {
         (0.413, 0.285, 0.295, 0.295), (0.30, 0.295, 0.305, 0.310), (0.12, 0.315, 0.315, 0.370),
         (-0.10, 0.290, 0.285, 0.325), (-0.30, 0.245, 0.250, 0.260), (-0.50, 0.235, 0.255, 0.250),
         (-0.596, 0.235, 0.265, 0.250), (-0.64, 0.190, 0.215, 0.200)]),
-    "foot": ORC["foot"],
+    "foot": dict(segs=22, e=2.3, dense=0.0, bottom=-0.156, top=0.19, sub=1, rows=[
+        (0.15, 0.140, 0.150, 0.150), (0.106, 0.170, 0.190, 0.190), (0.03, 0.225, 0.360, 0.280),
+        (-0.04, 0.270, 0.560, 0.340), (-0.11, 0.285, 0.620, 0.370), (-0.15, 0.250, 0.580, 0.345)],
+        toes=((0.220, 0.105, 0.066), (0.075, 0.076, 0.058), (-0.050, 0.070, 0.054), (-0.165, 0.064, 0.050),
+              (-0.255, 0.060, 0.046)), toeSink=0.45, toeRz=0.100),
     "targets": [
         ("deltoid", "UpperArm", 0.39, 0.81, 0.81), ("biceps", "UpperArm", 0.0, 0.72, 0.76),
         ("aboveElbow", "UpperArm", -0.35, 0.59, 0.61), ("forearmBulge", "LowerArm", 0.0, 0.65, 0.68),
@@ -175,8 +184,17 @@ DWARF = {
     "waistTarget": (1.44, 1.04),
     "collar": ("LowerArm", -0.56, -0.40, 0.44, 0.50),  # the dwarf hand's own collar is 0.22 x 0.26
     "neckMin": 0.82,
-    "footBox": ORC["footBox"],
-    "balls": ORC["balls"], "ballsAtScale": True,
+    "footBox": (0.62, 1.05),
+    "balls": {  # (part, attachment, radius, mode); X stretch 1.0 everywhere
+        "UpperArm": [("Shoulder", 0.22, "full"), ("Elbow", 0.20, "full")], "LowerArm": [("Elbow", 0.20, "full")],
+        "UpperLeg": [("Hip", 0.19, "full"), ("Knee", 0.21, "full")], "LowerLeg": [("Knee", 0.21, "full"),
+                                                                                   ("Ankle", 0.15, "half+Y")],
+        "Foot": [("Ankle", 0.14, "half-Y")],
+        "UpperTorso": [("Waist", 0.20, "half+Y"), ("Neck", 0.20, "half-Y"),
+                       ("Shoulder", 0.15, "half+X")],  # expanded Left (half+X) / Right (half-X), the kit's 0.15
+        "LowerTorso": [("Hip", 0.19, "half+Y"), ("Waist", 0.20, "half-Y")],
+        "Head": [("Neck", 0.20, "half+Y")]},
+    "ballsAtScale": True,
     "bodyScale": {"Head": (0.938, 0.938, 0.938), "UpperTorso": (1.0, 0.74, 1.0), "LowerTorso": (1.0, 0.74, 1.0),
                   "UpperArm": (1.0, 0.76, 1.0), "LowerArm": (1.0, 0.64, 1.0),
                   "UpperLeg": (1.0, 0.878, 1.0), "LowerLeg": (1.0, 0.878, 1.0),
