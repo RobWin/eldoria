@@ -1,19 +1,20 @@
-"""Selectable HERO presets (Eldoria), race-table driven: ORC (row below) and DWARF (row in hero_dwarf.py).
+"""Selectable HERO presets (Eldoria), race-table driven: ORC (row below), DWARF (hero_dwarf.py), male ELF (hero_elf.py).
 
 Run with Blender's bundled Python (trusted script, writes files):
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/characters/heroes.py -- \
     [--out FILE.blend] [--specs assets/specs] \
-    [--render assets/previews/race-heroes-v1] [--race orc|dwarf] [--no-render] [--threads N] [--report-only]
+    [--render assets/previews/race-heroes-v1] [--race orc|dwarf|elf_m] [--no-render] [--threads N] [--report-only]
 
 One race per process (the rig, style and palette hooks are process-global): every race has its own .blend, spec and
 sidecar (race row: kitId, source). What it does: reuses the orc variant assembly (orc_variants.py: module library, joint-chain instantiate, QA) and
 the parametric hands (hands.py). A hero is one recipe of the variant kit plus
   - role "hero", weaponClass, weaponId (src/shared/Eldoria/WeaponDefs.luau); the weapon is NOT in the model,
   - hands from hands.py in the "grip" pose at scale 1: the RIGHT hand is hand_geo output unchanged, the LEFT hand is
-    its mirror (both hold the two-handed weapon); hands bypass the per-part Fit and the Hand entry is omitted from
-    the body-type scale table,
+    its mirror (both hold the two-handed weapon); a race row may name one pose per side instead (hand_poses), the left
+    hand is then the mirror of its own pose. Hands bypass the per-part Fit and the Hand entry is omitted from the
+    body-type scale table,
   - hero-only styles registered here, a few modules come from the variant kit,
   - the SLOT TABLE (ORC_SLOTS): one row per character slot with its options. Open slots (more than one option: shins and
     footwear) are built once per option by HeroLibrary and checked in every combination by kit_qa,
@@ -24,6 +25,7 @@ QA is strict: orc_variants_baseline.txt (accepted findings of the enemy kit) is 
 a named, capped entry of ACCEPTED_FINDINGS / UNRESOLVED_FAILURES (heroes.py) is an error. Deterministic; refuses to overwrite an existing .blend. Studio fit is UNVERIFIED.
 """
 import argparse
+import importlib
 import itertools
 import math
 import os
@@ -628,8 +630,20 @@ def hero_cross_qa(insts, kit_styles, report=False):
 
 def hero_hand_builder(right):
     """Builder for ov.BODY_STYLES['Hand']['hero_grip']: returns the LEFT raw geo (ov.raw_geo mirrors it for the
-    right hand), so Right = hand_geo output exactly and Left = mirrored_x of it."""
+    right hand), so Right = hand_geo output exactly and Left = mirrored_x of it. With one pose per side the same builder
+    makes the 'hero_open' style from the left hand's pose."""
     return lambda: vc.Geo.adopt(right).mirrored_x()
+
+
+def hand_poses(race):
+    """(pose of the right hand, pose of the left hand). handPose is one pose name (both hands, the default) or
+    {"Right": pose, "Left": pose}."""
+    p = race["handPose"]
+    return (p, p) if isinstance(p, str) else (p["Right"], p["Left"])
+
+
+def hand_style(pose):
+    return f"hero_{pose}"
 
 
 # --------------------------------------------------------------------------- slot table (the modular kit)
@@ -957,7 +971,9 @@ def kit_skin_qa(insts):
             if it.mod.kind != "body" or it.mod.part.endswith("UpperLeg"):
                 continue
             n_vis, ys = 0, []
-            for f in it.faces:
+            for f, mat in zip(it.faces, it.mod.geo.mats):
+                if mat.startswith("OrcV_Cloth"):
+                    continue  # cloth-coloured leg (body row "hose"), not skin
                 vs = [it.verts[i] for i in f]
                 c = sum(vs, Vector((0, 0, 0))) / len(vs)
                 n = (vs[1] - vs[0]).cross(vs[2] - vs[0])
@@ -1145,7 +1161,7 @@ def render_kit(insts, out_dir, threads, prefix=""):
     return written
 
 
-# --------------------------------------------------------------------------- race table (dwarf: hero_dwarf.py)
+# --------------------------------------------------------------------------- race table (others: RACE_MODULES)
 RACES = {
     "orc": {
         "skinZoneStyle": "hero_pauldron",
@@ -1205,14 +1221,17 @@ UNRESOLVED_FAILURES = [
 ]
 
 
+RACE_MODULES = {"dwarf": ("hero_dwarf", ()), "elf_m": ("hero_elf", ("m",)), "elf_f": ("hero_elf", ("f",))}  # module, race_row args
+
+
 def activate_race(key):
     """The race row; for every race but the orc the module-level tables are REPLACED (one race per process), so no orc
     exception or overlap cap can carry over."""
     global KIT_ID, SOURCE_REL, CROSS_OK, KIT_PAIR_OK, ACCEPTED_FINDINGS, UNRESOLVED_FAILURES, ACCEPTED_NOTE
     if key == "orc":
         return RACES["orc"]
-    import hero_dwarf
-    race = hero_dwarf.race_row(SimpleNamespace(**globals()))
+    name, args = RACE_MODULES[key]
+    race = importlib.import_module(name).race_row(SimpleNamespace(**globals()), *args)
     KIT_ID, SOURCE_REL = race["kitId"], race["source"]
     CROSS_OK = {frozenset(k): v for k, v in race["crossOk"].items()}
     KIT_PAIR_OK = race["kitPairOk"]
@@ -1332,7 +1351,8 @@ def kit_relaxation_report(lib, race_key):
     st = hbd.style_name(race_key)
     relaxed, added = hbd.kit_relaxations(race_key, ob.JOINT_BALLS)
     for r in relaxed:
-        m = next(m for m in lib.modules.values() if m.kind == "body" and m.part == r["part"] and m.style == st)
+        m = next(m for m in lib.modules.values() if m.kind == "body" and m.part == r["part"] and
+                 (m.style == st or m.part == "Head"))
         res = check_balls(race_key, m, [(r["part"], r["attachment"], r["kit"][0], r["kit"][1], r["kitMode"])])[0]
         r["kitValuesMeasured"] = {"outside": res["outside"], "samples": res["samples"]}
     return relaxed, added
@@ -1343,13 +1363,14 @@ SKIN_ZONE_REACH = 0.30  # studs from the pauldron shell surface
 SKIN_RIM_BAND = 0.12    # studs above the pauldron's lowest edge that are not judged (the bare arm continues there)
 
 
-def hero_skin_qa(insts, zone_style):
+def hero_skin_qa(insts, zone_style, covered_arms=False):
     """No skin may be VISIBLE in the shoulder zone: every skin face of a body part (head and hands excepted) whose
     centre lies within SKIN_ZONE_REACH studs of a pauldron module's shell and at least SKIN_RIM_BAND above its lowest edge
     (arm top, arm sides, torso side under the arm; the open rim band is where the bare arm continues) must be hidden: no
     ray from the face centre along any of 160 lattice directions on its outer side that are not steeper than 12 degrees
     below the horizon (every camera the previews use sits level or above) may leave the assembled character. Looking up
-    from below under the flared lower rim is NOT judged. Returns (report, errors)."""
+    from below under the flared lower rim is NOT judged. covered_arms: the race's arms are cloth (body row "sleeves"), so
+    having no skin face to test is the expected result. Returns (report, errors)."""
     rep, errors = {}, []
     dirs = [d for d in ob.sphere_points(160) if d.y >= -0.2]
     for inst in insts:
@@ -1388,7 +1409,7 @@ def hero_skin_qa(insts, zone_style):
                 if row["visibleFaces"]:
                     errors.append(f"{inst.id}: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} are "
                                   f"visible in the {zone.key} zone (e.g. {row['visibleAt'][:3]})")
-        if not zones or not rows:
+        if not zones or not (rows or covered_arms):
             errors.append(f"{inst.id}: skin visibility check had no pauldron zone or no skin face to test")
         rep[inst.id] = rows
     return rep, errors
@@ -1417,18 +1438,20 @@ def rgb(name):
     return [int(v) for v in cc.PALETTE[name][0]]
 
 
-def hand_checks(lib, right_hand, report_hash):
-    """Right module == hand_geo output, left module == its mirror; hands carry no Fit."""
+def hand_checks(lib, hand_rig, hand_report, poses):
+    """Right module == hand_geo output, left module == the mirror of its own pose; hands carry no Fit."""
     errs = []
-    r = lib.modules["body.RightHand.hero_grip"].geo
-    left = lib.modules["body.LeftHand.hero_grip"].geo
-    if hands.geo_hash(right_hand) != report_hash:
-        errs.append("hand_geo output hash differs from the QA build")
+    right_hand, left_src = hand_rig[poses[0]], hand_rig[poses[1]]
+    r = lib.modules[f"body.RightHand.{hand_style(poses[0])}"].geo
+    left = lib.modules[f"body.LeftHand.{hand_style(poses[1])}"].geo
+    for pose in dict.fromkeys(poses):
+        if hands.geo_hash(hand_rig[pose]) != hand_report["poses"][pose]["info"]["hash"]:
+            errs.append(f"hand_geo output hash differs from the QA build ({pose})")
     if [tuple(v) for v in r.verts] != [tuple(v) for v in right_hand.verts] or r.faces != right_hand.faces:
         errs.append("right hand module is not hand_geo output unchanged")
-    mir = right_hand.mirrored_x()
+    mir = left_src.mirrored_x()
     if [tuple(v) for v in left.verts] != [tuple(v) for v in mir.verts] or left.faces != mir.faces:
-        errs.append("left hand module is not mirrored_x of the right hand")
+        errs.append(f"left hand module is not mirrored_x of the {poses[1]} hand")
     return errs
 
 
@@ -1511,7 +1534,7 @@ def parse_args():
     p.add_argument("--out", default=None, help="default: the race's own source file")
     p.add_argument("--specs", default=str(REPO / "assets" / "specs"))
     p.add_argument("--render", default=None, help="preview directory")
-    p.add_argument("--race", "--races", dest="race", default="orc", choices=["orc", "dwarf"])
+    p.add_argument("--race", "--races", dest="race", default="orc", choices=["orc", *RACE_MODULES])
     p.add_argument("--bare-body", action="store_true",
                    help="render the BARE body (body + head + hands, no garments) standing and bent to --render "
                         "(default assets/previews/race-heroes-v1) as body-*.png; saves nothing")
@@ -1533,9 +1556,9 @@ def main():
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
     scene.render.filepath = "//"
-    # ---- hands (QA build once; the grip pose is hand_geo(P, "grip"))
+    # ---- hands (QA build once; a pose is hand_geo(P, pose), always a right hand)
     hand_rig, hand_report = hands.build_race(race["hands"])
-    right_hand = hand_rig[race["handPose"]]
+    poses = hand_poses(race)
     errors = [f"hands: {e}" for e in hand_report["errors"]]
     # ---- kit hooks (default-preserving in orc_variants): hero tables replace the enemy tables in this process only
     race["register"]()
@@ -1544,8 +1567,9 @@ def main():
     ov.BODY_TYPES.clear()
     ov.BODY_TYPES[race["bodyType"]] = race["bodyTable"]
     assert "Hand" not in race["bodyTable"]
-    ov.BODY_STYLES["Hand"]["hero_grip"] = hero_hand_builder(right_hand)
-    ov.PREFITTED.add(("Hand", "hero_grip"))
+    for pose in dict.fromkeys(poses):
+        ov.BODY_STYLES["Hand"][hand_style(pose)] = hero_hand_builder(hand_rig[pose])
+        ov.PREFITTED.add(("Hand", hand_style(pose)))
     ov.KIT_ID, ov.SOURCE_REL = KIT_ID, SOURCE_REL
     ov.LIB_NAME, ov.VAR_NAME = "Eldoria | Race Heroes Modules", "Eldoria | Race Heroes"
     ov.MESH_PREFIX = race.get("meshPrefix", ov.MESH_PREFIX)
@@ -1561,15 +1585,16 @@ def main():
         raise SystemExit("kit validation failed:\n" + "\n".join(kit_errs))
     for rc in recipes + kit_rcs:
         ov.resolve(rc, lib)
-    errors += hand_checks(lib, right_hand, hand_report["poses"][race["handPose"]]["info"]["hash"])
+    errors += hand_checks(lib, hand_rig, hand_report, poses)
     ov.create_library_objects(lib)
     errors += ov.module_qa(lib)
     balls, ball_errors, accepted, unresolved = hero_joint_ball_qa(lib, race["proportions"])
     errors += ball_errors
-    own_wrist = hand_report["poses"][race["handPose"]]["wristBall"]
-    if own_wrist["outside"]:
-        errors.append(f"hands.py own wrist ball {own_wrist['radius']} not contained ({own_wrist['outside']}): the "
-                      "accepted wrist findings would lose their reason")
+    own_wrists = {pose: hand_report["poses"][pose]["wristBall"] for pose in dict.fromkeys(poses)}
+    for pose, w in own_wrists.items():
+        if w["outside"]:
+            errors.append(f"hands.py own wrist ball {w['radius']} ({pose}) not contained ({w['outside']}): the "
+                          "accepted wrist findings would lose their reason")
     relaxed, added = kit_relaxation_report(lib, race["proportions"])
     body_errs, body_rows = hero_body_qa(lib, race["proportions"])
     errors += body_errs
@@ -1596,7 +1621,7 @@ def main():
     errors += cross_errs
     kit_errs, kit_rec, kit_insts = kit_qa(lib, race, race["presets"][0], report=args.report_only)
     errors += kit_errs
-    skin_rep, skin_errs = hero_skin_qa(insts, race["skinZoneStyle"])
+    skin_rep, skin_errs = hero_skin_qa(insts, race["skinZoneStyle"], race.get("coveredArms", False))
     errors += skin_errs
     shape_errs, _rows = ov.module_shape_qa(lib)
     errors += shape_errs
@@ -1625,8 +1650,9 @@ def main():
           "pokeToleranceStuds": vc.POKE_TOL, "jointBalls": balls,
           "jointBallRelaxationsVsKit": relaxed, "jointBallsAddedByHero": added,
           "handQa": {"race": race["hands"]["race"], "pose": race["handPose"], "errors": hand_report["errors"],
-                     "warnings": hand_report["warnings"], "ownWristBall": own_wrist,
-                     "gripEnclosure": hand_report["poses"][race["handPose"]].get("gripEnclosure")},
+                     "warnings": hand_report["warnings"],
+                     "ownWristBall": own_wrists[poses[0]] if poses[0] == poses[1] else own_wrists,
+                     "gripEnclosure": hand_report["poses"][poses[0]].get("gripEnclosure")},
           "triangleTotals": {i.id: i.tris for i in insts}}
     if errors and not args.report_only:
         raise SystemExit(f"QA failed: {len(errors)} errors")
@@ -1738,7 +1764,8 @@ def build_spec(lib, fits, recipes, insts, qa, race, hand_rig):
             "twoHanded": preset["twoHanded"], "weaponInModel": False,
             "hands": {"pose": race["handPose"], "generator": "hands.py hand_geo", "scaleApplied": [1, 1, 1],
                       "fit": "bypassed (orc_variants.PREFITTED)", "right": "hand_geo output unchanged",
-                      "left": "mirrored_x of the right hand", "skinMaterial": "Orc_Body_Skin (mapped to the preset skin tone)"},
+                      "left": "mirrored_x of the right hand" if len(set(hand_poses(race))) == 1 else
+                      f"mirrored_x of the hand_geo {hand_poses(race)[1]} pose", "skinMaterial": "Orc_Body_Skin (mapped to the preset skin tone)"},
             "attachments": {"weaponGrip": rig_grip, "weaponGripNote": "WeaponGrips axe grip, hand-local; the weapon "
                             "is attached at runtime", "moduleAttachments": {m.id: m.attach for m in inst.mods if m.attach}},
             "sizes": {"heightStuds": rec["heightStuds"], "bboxSizeStuds": vc.r4((hi - lo) / cc.STUD_M),
