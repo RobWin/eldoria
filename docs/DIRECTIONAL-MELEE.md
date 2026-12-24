@@ -69,8 +69,10 @@ before and `BlockIntent` carries one argument.
 **Direction.** `DirectionInput` sums the mouse movement of the last 0.15 s (`DirectionIntent`): left, right, up =
 `overhead`, down = `thrust`. Without new movement the last direction stays; it starts with `right`. It works only while the
 mouse is locked for aiming, and forgets the direction on a free cursor, an open panel, focus loss, death and respawn. Four
-small marks around the screen centre show the direction while a one-handed sword is held. They hide while the block button
-is held with a worn shield, because a shield stops every direction.
+outlined chevrons around the screen centre show the direction while a one-handed sword is held: the chosen one gold and
+larger, the others 65 % transparent. The ring radius is 11 % of the window height, between 70 and 130 pixels, so that it
+stays clear of the own character. It hides while the block button is held with a worn shield, because a shield stops every
+direction.
 
 **Attack.** A click with a one-handed sword sends `MeleeIntent(direction)` and never `CombatSwing`. With a free cursor or
 inside the swing time the click does nothing and is not buffered.
@@ -78,18 +80,32 @@ inside the swing time the click does nothing and is not buffered.
 **Guard.** The direction goes out when the block button is pressed and again when it changes, at most every 0.1 s. The last
 change is always sent; releasing the button drops a waiting one.
 
-**Animation** (`DirectionalSwing`, `MeleeAnimator:playDirectional`). The existing sword clips are used: `right` =
-`sword_1`, `left` = `sword_2`, `overhead` = `sword_3`. The clip starts at the click, holds at the end of its wind-up and
-strikes at normal speed, so its `Hit` marker falls on 0.6 s. The swing sound plays with the strike, for the own swing only.
-If `EldoriaDirSwing` goes away more than 0.05 s before the end of the wind-up, the swing was cancelled and the animation
-stops; later than that the follow-through finishes.
+**Animation** (`DirectionalPoseData`, `DirectionalSwing`, `MeleeAnimator:playDirectional`). Each direction has a clip of its
+own, played 1:1 from the click under the pose type `swordDirectional`; the combo clips `sword_1` to `sword_3` are not used.
+
+| Time | Part of the clip |
+| --- | --- |
+| 0 - 0.20 s | About 70 % of the way back, linear, torso ahead of the arm |
+| 0.20 - 0.48 s | The rest, linear and slower: the sword never stops |
+| 0.48 - 0.60 s | Strike (`TrailOn` to `Hit`), at least 3 times as fast as the wind-up; the swing sound (own swing only) starts it |
+| 0.60 - 0.72 s | Follow-through (`TrailOff`) |
+| 0.72 - 0.87 s | Back to the guard (`End`); the fade-out ends at 0.95 s, the shortest swing interval |
+
+Wind-ups: `right` sword out to the right beside the shoulder, `left` arm across the chest and sword out to the left,
+`overhead` blade tilted back behind the head, `thrust` fist beside the hip and point forward. In the offline R15 model the
+sword tips are at least 4 studs apart at 0.48 s and at least 2 at 0.25 s.
+
+If `EldoriaDirSwing` goes away more than 0.05 s before the end of the wind-up, the swing was cancelled and the pose fades out
+over 0.1 s; later than that the follow-through finishes. A raised guard, unequipping and an action lock fade it too.
+
+The clips have their own `POSE_REV` and checksum (`DirectionalPoseCases`); the ones of `MeleePoseData` do not cover them.
 
 Other players see the swing through `EldoriaSwingObserver`, which starts it at the server time that has already passed. A
 swing that was already running when a character is first seen is not shown.
 
 ## Known limits
 
-- `thrust` has no clip of its own yet and shows the overhead cut.
+- The four clips and the chevron ring were checked in Lune only (offline body model), not in Studio.
 - The sword guard shows the raised left arm of the shield block, the same for every direction.
 - Gamepad and touch cannot attack with a one-handed sword in this mode. They can block; the server then keeps the last
   direction.
@@ -103,9 +119,9 @@ swing that was already running when a character is first seen is not shown.
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
-(mouse direction), `DirectionalSwing.luau` (clips and their timing), `src/client/DirectionInput.luau` (sampler and marker),
+(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `DirectionalPoseData.luau` (the clips), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
-`DirectionalClientCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
+`DirectionalClientCases`, `DirectionalPoseCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.

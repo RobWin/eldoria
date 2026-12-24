@@ -136,6 +136,7 @@ local VELOCITY_TIME = 0.1
 -- depth (tests/shared/MovementPoseCases.luau).
 local SWING_RAISE: { [string]: { still: number, moving: number } } = {
 	sword = { still = 0.3, moving = 0.2 },
+	swordDirectional = { still = 0.3, moving = 0.2 },
 	axe = { still = 0.6, moving = 0 },
 }
 local RAISE_UP, RAISE_DOWN, RAISE_HOLD = 0.08, 0.25, 0.4 -- seconds; up before the earliest contact (0.10)

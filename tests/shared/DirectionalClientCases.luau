@@ -92,32 +92,33 @@ end
 
 local cases: { Case } = {
 	{
-		name = "directional swing: the clip starts at once, holds strictly before TrailOn and hits at the end of the wind-up",
+		name = "directional swing: every direction has a clip of its own that runs 1:1 with the time since the click",
 		run = function(s)
 			local D, driver = s.modules.DirectionalSwing, s.modules.MeleePoseDriver
-			local windup = s.modules.DirectionalMeleeRules.WINDUP
+			local seen = {}
 			for _, direction in ipairs(s.modules.DirectionalMeleeRules.DIRECTIONS) do
-				local markers = driver.markers(D.WEAPON_TYPE, D.STEPS[direction])
-				local function at(t: number): number
-					return D.warp(t, windup, markers)
-				end
-				eq(at(0), 0, direction .. " start")
-				eq(at(0.03), 0.03, direction .. " normal speed")
-				local strike = windup - markers.Hit + markers.TrailOn
-				for _, t in ipairs({ 0.1, 0.3, strike - 0.002 }) do
-					assert(at(t) < markers.TrailOn and at(t) > markers.TrailOn - 0.01, direction .. " holds")
-				end
-				assert(at(strike + 1e-6) >= markers.TrailOn, direction .. " strike")
-				assert(math.abs(at(windup) - markers.Hit) < 1e-9, direction .. " hit")
-				assert(math.abs(at(windup + 0.1) - markers.Hit - 0.1) < 1e-9, direction .. " follow-through")
-				local last = 0
-				for frame = 0, 90 do
-					local now = at(frame / 60)
-					assert(now >= last, direction .. " never runs back")
-					last = now
-				end
+				local step = D.STEPS[direction]
+				assert(step and not seen[step], direction .. " shares no clip")
+				seen[step] = true
+				eq(
+					driver.markers(D.WEAPON_TYPE, step).Hit,
+					s.modules.DirectionalMeleeRules.WINDUP,
+					direction .. " hits at the end of the wind-up"
+				)
 			end
-			eq(D.warp(0.3, 0, { TrailOn = 0.07, Hit = 0.12 }), 0.3, "no wind-up: the clip as it is")
+			eq((D :: any).warp, nil, "no time warp")
+			local world, character, tool = fighting(s, "IronSword")
+			world.move(0, 60)
+			tool.Activated:Fire()
+			local previous =
+				character:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder").Transform
+			for frame = 1, 28 do -- until the strike at 0.48 s
+				world.frame()
+				local now =
+					character:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder").Transform
+				assert(now ~= previous, "still in frame " .. frame)
+				previous = now
+			end
 		end,
 	},
 	{
@@ -218,10 +219,38 @@ local cases: { Case } = {
 			tool.Parent = character
 			world.move(-60, 0)
 			eq(gui.Enabled, true, "sword")
-			eq(#gui:GetChildren(), 4, "four marks")
-			for _, mark in ipairs(gui:GetChildren()) do
-				eq(mark.BackgroundTransparency == 0, mark.Name == "left", mark.Name)
+			-- 600 pixels high: 0.11 of it is below the smallest radius.
+			local function ring(radius: number, chosen: string)
+				eq(#gui:GetChildren(), 4, "four marks")
+				local sides: { [string]: { number } } =
+					{ left = { -1, 0 }, right = { 1, 0 }, overhead = { 0, -1 }, thrust = { 0, 1 } }
+				for _, mark in ipairs(gui:GetChildren()) do
+					local label = mark.Name .. " at " .. radius
+					local position, side = mark.Position, sides[mark.Name]
+					eq(position.X.Scale, 0.5, label .. " centred")
+					assert(math.abs(position.X.Offset - side[1] * radius) <= 1, label .. " x")
+					assert(math.abs(position.Y.Offset - side[2] * radius) <= 1, label .. " y")
+					local isChosen = mark.Name == chosen
+					eq(mark.Size.X.Offset, if isChosen then 26 else 18, label .. " size")
+					eq(#mark:GetChildren(), 4, label .. ": two arms with outline")
+					for _, name in ipairs({ "Left", "Right" }) do
+						local bar = mark:FindFirstChild(name)
+						eq(bar.BackgroundTransparency, if isChosen then 0 else 0.65, label)
+						eq(bar.BackgroundColor3.B < 0.5, isChosen, label .. ": gold only when chosen")
+						assert(
+							mark:FindFirstChild("Outline" .. name).ZIndex < bar.ZIndex,
+							label .. " outline"
+						)
+					end
+				end
 			end
+			ring(70, "left")
+			world.workspace.CurrentCamera.ViewportSize = { X = 1920, Y = 1080 }
+			world.frame()
+			ring(118.8, "left")
+			world.workspace.CurrentCamera.ViewportSize = { X = 3840, Y = 2160 }
+			world.move(60, 0, 0.2)
+			ring(130, "right")
 			input.setGuarding(true)
 			world.frame()
 			eq(gui.Enabled, true, "the sword guard has a direction")
@@ -313,11 +342,11 @@ local cases: { Case } = {
 			swing()
 			world.frames(6)
 			assert(world.posed(character), "the wind-up shows at once")
-			world.frames(26) -- 0.53 s
+			world.frames(22) -- 0.467 s
 			eq(#world.sounds, 0, "silent wind-up")
-			world.frames(2) -- 0.567 s
+			world.frames(2) -- 0.5 s
 			eq(#world.sounds, 1, "strike")
-			world.frames(3)
+			world.frames(6)
 			character:SetAttribute(SWING, nil)
 			assert(world.posed(character), "landed: goes on")
 			world.frames(60)
@@ -327,12 +356,19 @@ local cases: { Case } = {
 			swing()
 			world.frames(12)
 			character:SetAttribute(SWING, nil)
+			local arm = character:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder")
+			local before = arm.Transform
+			world.frame()
+			local _, turn = (before:Inverse() * arm.Transform):ToAxisAngle()
+			assert(world.posed(character) and turn > 0 and turn < math.rad(40), "fades, no snap")
+			world.frames(6) -- 0.117 s
 			eq(world.posed(character), false, "cancelled by the server")
 			world.frames(60)
 			eq(#world.sounds, 1, "no strike, no sound")
 			swing()
 			world.frames(12)
 			character:SetAttribute(GUARD, "left")
+			world.frames(7)
 			eq(world.posed(character), false, "a raised sword guard ends it")
 			world.frames(70)
 			world.log()

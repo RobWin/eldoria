@@ -391,6 +391,17 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Directional swing: a raising CombatResult does not lose the damage of the landing",
+		run = function(s)
+			local t = setup(s)
+			t.rec.raiseOn = "CombatResult"
+			t.intent("left")
+			t.rec.advance(0.61)
+			eq(#t.rec.damaged, 1, "the blow still hurts")
+			eq(t.attribute(), nil, "and the swing is over")
+		end,
+	},
+	{
 		name = "Directional swing: a player victim gets the direction through the incoming-damage hook; legacy hits do not",
 		run = function(s)
 			local t = setup(s)

@@ -3482,7 +3482,7 @@ table.insert(cases, {
 	end,
 })
 
--- The offline model for other case files (RaceGuardCases); the runner only iterates the list part.
+-- The offline model for other case files (RaceGuardCases, DirectionalPoseCases); the runner only iterates the list part.
 local exported: any = cases
 exported.model = {
 	T = T,
@@ -3492,6 +3492,13 @@ exported.model = {
 	point = point,
 	rotX = rotX,
 	handleTurn = handleTurn,
+	rollPerFrame = rollPerFrame,
+	frames = frames,
+	cutFrames = cutFrames,
+	cutClearance = cutClearance,
+	cutMetrics = cutMetrics,
+	CUT_PROTOTYPE = CUT_PROTOTYPE,
+	SWORD_TIP_Z = SWORD_TIP_Z,
 	boxDistance = boxDistance,
 	envelopeSamples = envelopeSamples,
 	RIG = RIG,

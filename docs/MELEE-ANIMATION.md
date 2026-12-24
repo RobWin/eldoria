@@ -32,7 +32,8 @@ Magic staff (cast gesture): ElderStaff has `weaponType "staff"` with a generic c
   `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Read by the driver at runtime and by the Studio builder.
 - `src/shared/Eldoria/MeleePoseDriver.luau`: pure sampler `evaluate(weaponType, stepIndex, elapsed)`,
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
-  `tests/shared/MeleeDriverCases.luau`).
+  `tests/shared/MeleeDriverCases.luau`). The type `swordDirectional` plays the four clips of `DirectionalPoseData.luau`
+  instead ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md#client), tested in `tests/shared/DirectionalPoseCases.luau`).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/shared/Eldoria/WeaponGrips.luau`: prototype held-weapon grip numbers per `weaponType`, read by the server's
   `makeToolInstance` (tested in `tests/shared/WeaponGripCases.luau`; see Held-weapon grip below).
@@ -1114,7 +1115,8 @@ combo step, never per frame; the weapon type is not part of the change key):
 
 - `category` is `procedural`, `authored-track` or `default-slash (<reason>)`.
 - `poseRev` is `MeleePoseData.POSE_REV`. A test pins it to a checksum of the sword, axe, hammer, dagger, spear and staff pose
-  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated.
+  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated. `swordDirectional` swings
+  show `DirectionalPoseData.POSE_REV`, pinned the same way.
 - `visual` is the tool attribute `EldoriaVisualStatus`, `gripPitch` the rotation about X of `Tool.Grip` in degrees.
 - Reasons of a default slash: `no-animator-module` (MeleeAnimator did not load), `no-writer` (no joint writer),
   `no-pose-data` (step without pose data), `joint-missing:<part>` (first missing required part), `layer-refused`

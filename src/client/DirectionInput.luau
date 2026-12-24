@@ -11,7 +11,8 @@
 	GetMouseDelta only reports a locked mouse, so the sampler runs only under the cursor-lock rule of EldoriaMovement
 	(MouseAim.shouldLockCursor), which stays the only owner of MouseBehavior. The first frame after a relock is skipped:
 	its delta still belongs to the free cursor. Every loss of the lock and every new character forgets the direction.
-	The marker shows while a one-handed sword is held. A worn shield stops every direction, so it hides while blocking then.
+	The marker is a ring of four chevrons around the screen centre, wide enough to stay clear of the own character; its
+	radius follows the height of the window. It shows while a one-handed sword is held. A worn shield stops every direction, so it hides while blocking then.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local DirectionIntent = require(Eldoria:WaitForChild("DirectionIntent"))
@@ -28,11 +30,20 @@ local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 local ShieldWatch = require(script.Parent:WaitForChild("ShieldWatch"))
 
 local CURSOR_TAG = "EldoriaCursorPanel"
-local MARK_OFFSET = 26 -- pixels from the screen centre
-local MARK_SIZE = 8
-local MARKS = { left = { -1, 0 }, right = { 1, 0 }, overhead = { 0, -1 }, thrust = { 0, 1 } }
+local RING_SHARE, RING_MIN, RING_MAX = 0.11, 70, 130 -- ring radius: share of the window height, limits in pixels
+local IDLE_SIZE, CHOSEN_SIZE = 18, 26 -- pixels
+local IDLE_TRANSPARENCY = 0.65
+local OUTLINE = 3 -- pixels the dark bar is longer and thicker than the bright one
+-- Side of the screen and rotation of a chevron that points outward.
+local MARKS = {
+	left = { -1, 0, 270 },
+	right = { 1, 0, 90 },
+	overhead = { 0, -1, 0 },
+	thrust = { 0, 1, 180 },
+}
 local CHOSEN_COLOR = Color3.fromRGB(255, 205, 90)
 local IDLE_COLOR = Color3.fromRGB(255, 255, 255)
+local OUTLINE_COLOR = Color3.fromRGB(20, 16, 12)
 
 local DirectionInput = {}
 
@@ -44,7 +55,8 @@ local aiming = false -- the mouse was locked in the last frame
 local guarding = false
 local lastCharacter = nil
 local gui = nil
-local marks = {} -- [direction] = Frame
+local marks = {} -- [direction] = { frame, bars = { bright }, outlines = { dark } }
+local shownHeight, shownDirection = nil, nil -- what the ring was last laid out for
 
 local function cursorLocked()
 	local last = UserInputService:GetLastInputType()
@@ -82,6 +94,32 @@ local function release()
 	DirectionIntent.reset(sampler)
 end
 
+-- Lays the ring out for the window height and the chosen direction; nothing to do while both stay the same.
+local function showRing(chosen)
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 0
+	if height == shownHeight and chosen == shownDirection then
+		return
+	end
+	shownHeight, shownDirection = height, chosen
+	local radius = math.clamp(RING_SHARE * height, RING_MIN, RING_MAX)
+	for direction, mark in pairs(marks) do
+		local side = MARKS[direction]
+		local isChosen = direction == chosen
+		local size = if isChosen then CHOSEN_SIZE else IDLE_SIZE
+		mark.frame.Position = UDim2.new(0.5, side[1] * radius, 0.5, side[2] * radius)
+		mark.frame.Size = UDim2.fromOffset(size, size)
+		mark.frame.ZIndex = if isChosen then 2 else 1
+		for _, bar in ipairs(mark.bars) do
+			bar.BackgroundColor3 = if isChosen then CHOSEN_COLOR else IDLE_COLOR
+			bar.BackgroundTransparency = if isChosen then 0 else IDLE_TRANSPARENCY
+		end
+		for _, bar in ipairs(mark.outlines) do
+			bar.BackgroundTransparency = if isChosen then 0 else IDLE_TRANSPARENCY
+		end
+	end
+end
+
 local function step()
 	local character = player.Character
 	if character ~= lastCharacter then
@@ -100,12 +138,23 @@ local function step()
 	aiming = true
 	gui.Enabled = markerWanted(character)
 	if gui.Enabled then
-		local chosen = DirectionIntent.current(sampler, os.clock())
-		for direction, mark in pairs(marks) do
-			mark.BackgroundColor3 = if direction == chosen then CHOSEN_COLOR else IDLE_COLOR
-			mark.BackgroundTransparency = if direction == chosen then 0 else 0.7
-		end
+		showRing(DirectionIntent.current(sampler, os.clock()))
 	end
+end
+
+-- One arm of a chevron that points up: x = its centre, rotation = its slope. `grow` pixels longer and thicker.
+local function newBar(parent, name, x, rotation, grow, zIndex)
+	local bar = Instance.new("Frame")
+	bar.Name = name
+	bar.AnchorPoint = Vector2.new(0.5, 0.5)
+	bar.Position = UDim2.fromScale(x, 0.5)
+	bar.Size = UDim2.new(0.85, grow, 0.22, grow)
+	bar.Rotation = rotation
+	bar.BorderSizePixel = 0
+	bar.BackgroundColor3 = OUTLINE_COLOR
+	bar.ZIndex = zIndex
+	bar.Parent = parent
+	return bar
 end
 
 local function createMarker()
@@ -114,17 +163,24 @@ local function createMarker()
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 4
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Enabled = false
-	for direction, offset in pairs(MARKS) do
+	for direction, side in pairs(MARKS) do
 		local mark = Instance.new("Frame")
 		mark.Name = direction
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
-		mark.Position = UDim2.new(0.5, offset[1] * MARK_OFFSET, 0.5, offset[2] * MARK_OFFSET)
-		mark.Size = UDim2.fromOffset(MARK_SIZE, MARK_SIZE)
-		mark.Rotation = 45
-		mark.BorderSizePixel = 0
+		mark.BackgroundTransparency = 1
+		mark.Rotation = side[3]
 		mark.Parent = gui
-		marks[direction] = mark
+		-- Both dark bars lie under both bright ones, so the outline does not cross the tip.
+		marks[direction] = {
+			frame = mark,
+			outlines = {
+				newBar(mark, "OutlineLeft", 0.25, -45, OUTLINE, 1),
+				newBar(mark, "OutlineRight", 0.75, 45, OUTLINE, 1),
+			},
+			bars = { newBar(mark, "Left", 0.25, -45, 0, 2), newBar(mark, "Right", 0.75, 45, 0, 2) },
+		}
 	end
 	gui.Parent = player:WaitForChild("PlayerGui")
 end

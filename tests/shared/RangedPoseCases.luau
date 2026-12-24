@@ -799,7 +799,12 @@ local cases: { Case } = {
 		run = function(s)
 			local allowed = {
 				["src/shared/Eldoria/PoseSample.luau"] = {},
-				["src/shared/Eldoria/MeleePoseDriver.luau"] = { "MeleePoseData", "PoseSample" },
+				["src/shared/Eldoria/MeleePoseDriver.luau"] = {
+					"DirectionalPoseData",
+					"MeleePoseData",
+					"PoseSample",
+				},
+				["src/shared/Eldoria/DirectionalPoseData.luau"] = { "DirectionalMeleeRules", "MeleePoseData" },
 				["src/shared/Eldoria/RangedPoseData.luau"] = { "MeleePoseData", "PoseSample" },
 				["src/shared/Eldoria/RangedPose.luau"] = { "MeleePoseData", "PoseSample", "RangedPoseData" },
 			}

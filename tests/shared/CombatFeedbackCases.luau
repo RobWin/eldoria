@@ -264,6 +264,18 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat feedback server: a raising CombatResult does not lose the damage of a melee hit",
+		run = function(s)
+			local t = duel(s)
+			t.rec.raiseOn = "CombatResult"
+			t.attacker.hold(SWORD)
+			t.rec.advance(1)
+			t.rec.handlers.CombatSwing[1](t.attacker.player)
+			eq(t.body.humanoid.Health, 90, "the blow still hurts")
+			eq(#t.order, 1, "once")
+		end,
+	},
+	{
 		name = "Combat feedback server: tellVictim reaches only the living victim, clamped, 0 behind a ForceField",
 		run = function(s)
 			local t = duel(s)

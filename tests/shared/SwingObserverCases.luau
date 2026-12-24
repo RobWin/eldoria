@@ -684,12 +684,13 @@ local cases: { Case } = {
 				return writer:swing().markers[name]
 			end
 			intent(1, "left", 0.2)
-			eq(writer:swing().stepIndex, 2, "left = sword_2")
+			eq(writer:swing().weaponType, "swordDirectional", "a clip of its own")
+			eq(writer:swing().stepIndex, 2, "the left one")
 			world.frames(1)
 			assert(character.posed(), "moves at once")
 			assert(writer:swing().weight < 0.5, "no jump into the wind-up")
 			world.frames(17) -- 0.5 s
-			assert(writer:swing().elapsed < marker("TrailOn"), "holds")
+			assert(math.abs(writer:swing().elapsed - 0.5) < 1e-6, "clip time = server time")
 			eq(writer:swing().weight, 1, "faded in")
 			world.frames(7) -- 0.617 s
 			assert(
@@ -704,10 +705,14 @@ local cases: { Case } = {
 			intent(2, "right", 0)
 			world.frames(12)
 			character.set("EldoriaDirSwing", nil)
+			world.frames(3)
+			assert(character.posed() and writer:swing().weight < 0.6, "fading")
+			world.frames(4)
 			eq(character.posed(), false, "cancelled in the wind-up")
 			intent(3, "thrust", 0)
 			world.frames(6)
 			character.set("EldoriaGuardDir", "left")
+			world.frames(7)
 			eq(character.posed(), false, "a raised sword guard ends it")
 			intent(4, "right", 0)
 			eq(writer:swing(), nil, "none while guarding")

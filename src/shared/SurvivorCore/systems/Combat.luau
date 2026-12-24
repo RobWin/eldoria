@@ -328,6 +328,14 @@ local function fireResult(player: Player, payload: { [string]: any })
 	Remotes.event("CombatResult"):FireClient(player, payload)
 end
 
+-- Messages about an attack are feedback only: one that raises must not lose the damage decided before it.
+local function tryFeedback(send: (...any) -> (), ...: any)
+	local ok, err = pcall(send, ...)
+	if not ok then
+		warn("[Combat] feedback failed: " .. tostring(err))
+	end
+end
+
 -- Tells a living victim what became of a hit (IncomingDamage outcome) and where the attacker stands: feedback only. The
 -- Port's IncomingDamage hook calls it, so it covers the hits of players and mobs. A ForceField takes no damage.
 function Combat.tellVictim(player: Player, raw: number, dealt: number, outcome: string, from: Vector3?)
@@ -431,7 +439,7 @@ local function onMeleeSwing(player: Player)
 	local damage = resolveMeleeDamage(player, tool, def, itemId)
 	local hum, model = findMeleeTarget(player, range)
 	local hit = if hum and model then decideHit(player, model, hum, damage, "melee") else nil
-	fireResult(player, attackResult("melee", hit))
+	tryFeedback(fireResult, player, attackResult("melee", hit))
 	if hit then
 		landHit(player, hit, itemId :: string, "melee")
 	end
@@ -491,7 +499,7 @@ local function landSwing(player: Player, swing: Swing)
 		return directional.rules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
 	end)
 	local hit = if hum and model then decideHit(player, model, hum, damage, "melee", swing.direction) else nil
-	fireResult(player, attackResult("melee", hit))
+	tryFeedback(fireResult, player, attackResult("melee", hit))
 	if hit then
 		landHit(player, hit, swing.itemId, "melee")
 	end
@@ -628,14 +636,6 @@ local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, sp
 	local radius = ShotBroadcast.radius(CombatConfig.get().Bow.ShotBroadcastRadius)
 	for _, player in ShotBroadcast.recipients(candidates, payload.path, radius, shooter) do
 		remote:FireClient(player, payload)
-	end
-end
-
--- Shot messages are feedback only: one that raises must not lose the damage decided before it.
-local function tryFeedback(send: (...any) -> (), ...: any)
-	local ok, err = pcall(send, ...)
-	if not ok then
-		warn("[Combat] shot feedback failed: " .. tostring(err))
 	end
 end
 

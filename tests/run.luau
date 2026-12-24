@@ -102,21 +102,62 @@ for _, case in ipairs(require("./shared/MeleePoseDataCases")) do
 	table.insert(suites, { case = case, subject = meleePoseSubject })
 end
 
--- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData (its require of
--- script.Parent.MeleePoseData and PoseSample are served from the environment), plus MeleeAnimations rules and source
--- guards. The require allow-list of the driver is exact.
+-- Rules and clips of the directional melee prototype: the driver below needs the clips.
+local blockRulesPure = loadPure("src/shared/Eldoria/BlockRules.luau", "BlockRules")
+local directionalMeleeRules = luau.load(fs.readFile("src/shared/Eldoria/DirectionalMeleeRules.luau"), {
+	debugName = "DirectionalMeleeRules",
+	environment = {
+		script = { Parent = { BlockRules = blockRulesPure } },
+		require = function(module: any): any
+			assert(module == blockRulesPure, "DirectionalMeleeRules may only require BlockRules")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+local directionalPoseData = luau.load(fs.readFile("src/shared/Eldoria/DirectionalPoseData.luau"), {
+	debugName = "DirectionalPoseData",
+	environment = {
+		script = {
+			Parent = { DirectionalMeleeRules = directionalMeleeRules, MeleePoseData = meleePoseSubject.poses },
+		},
+		require = function(module: any): any
+			assert(
+				module == directionalMeleeRules or module == meleePoseSubject.poses,
+				"DirectionalPoseData may only require DirectionalMeleeRules and MeleePoseData"
+			)
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+
+-- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData and DirectionalPoseData (its requires are
+-- served from the environment), plus MeleeAnimations rules and source guards. The require allow-list of the driver is
+-- exact.
 local poseDataMarker = {}
 local poseSampleMarker = {}
 local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
-		script = { Parent = { MeleePoseData = poseDataMarker, PoseSample = poseSampleMarker } },
+		script = {
+			Parent = {
+				DirectionalPoseData = directionalPoseData,
+				MeleePoseData = poseDataMarker,
+				PoseSample = poseSampleMarker,
+			},
+		},
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
+			elseif target == directionalPoseData then
+				return directionalPoseData
 			end
-			assert(target == poseDataMarker, "MeleePoseDriver may only require MeleePoseData and PoseSample")
+			assert(
+				target == poseDataMarker,
+				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData and PoseSample"
+			)
 			return meleePoseSubject.poses
 		end,
 	},
@@ -457,6 +498,7 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			shieldDefs = shieldDefs,
 			dash = dodgeDash,
 			driver = meleePoseDriver,
+			directional = directionalPoseData,
 			melee = meleePoseSubject.poses,
 			animations = meleePoseSubject.animations,
 			trail = meleePoseSubject.trail,
@@ -488,14 +530,6 @@ end
 local spellCastRules = loadSpellCast("SpellCastRules")
 local spellCastContexts = loadSpellCast("SpellCastContexts")
 -- Directional melee prototype, slice 1 (pure): config switch, rules with the real BlockRules, direction sampler.
-local blockRulesPure = loadPure("src/shared/Eldoria/BlockRules.luau", "BlockRules")
-local directionalMeleeRules = jointWriterSubject.load("src/shared/Eldoria/DirectionalMeleeRules.luau", {
-	script = { Parent = { BlockRules = blockRulesPure } },
-	require = function(module: any): any
-		assert(module == blockRulesPure, "DirectionalMeleeRules may only require BlockRules")
-		return module
-	end,
-})
 local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/DirectionalSwing.luau", {
 	script = { Parent = { DirectionalMeleeRules = directionalMeleeRules } },
 	require = function(module: any): any
@@ -741,6 +775,14 @@ local raceSubject: any = {
 }
 for _, case in ipairs(require("./shared/RaceGuardCases")) do
 	table.insert(suites, { case = case, subject = raceSubject })
+end
+-- The four clips of the directional melee prototype on the same model and stances.
+local directionalPoseSubject = table.clone(raceSubject)
+directionalPoseSubject.directional = directionalPoseData
+directionalPoseSubject.rules = directionalMeleeRules
+directionalPoseSubject.swing = directionalSwing
+for _, case in ipairs(require("./shared/DirectionalPoseCases")) do
+	table.insert(suites, { case = case, subject = directionalPoseSubject })
 end
 -- Combat legs per race: the foot IK of MovementPose with the real movement, guard and swing scripts together.
 local fighterSubject: any = {

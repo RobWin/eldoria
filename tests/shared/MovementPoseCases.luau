@@ -411,7 +411,8 @@ local function calibratedBody(s: any, scale: any?): any
 end
 
 -- Longest reach, butt and half width over every weapon row a pose set is played for, plus the 4.4 prototype sword.
-local function weaponEnvelope(s: any, weaponType: string): any
+local function weaponEnvelope(s: any, playedType: string): any
+	local weaponType = if playedType == "swordDirectional" then "sword" else playedType
 	local out = { tip = 0.5, butt = -0.3, half = 0.1 }
 	if string.find(weaponType, "sword", 1, true) then
 		out = { tip = 4.4, butt = -0.8, half = 0.15 }
@@ -449,7 +450,7 @@ local function crouchedSwing(
 	client.frames(90)
 
 	local envelope = weaponEnvelope(s, weaponType)
-	local base = string.gsub(weaponType, "2h", "")
+	local base = if weaponType == "swordDirectional" then "sword" else string.gsub(weaponType, "2h", "")
 	local grip = s.CFrame.new(0, -0.15, 0)
 		* s.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
 		* s.CFrame.fromEulerAnglesYXZ(-math.rad(s.grips.get(base).gripPitchDeg), 0, 0)
@@ -506,7 +507,7 @@ local function crouchedSwing(
 	)
 	-- At weight 1 the root height is the crouch alone (the melee height is replaced), so it shows the course of the raise.
 	local rising, previous = true, height()
-	for _ = 1, math.floor(1.6 * fps) do
+	for _ = 1, math.floor((1.1 + s.driver.stepDuration(weaponType, step)) * fps) do
 		client.frames(1, 1 / fps)
 		local value = clearance()
 		if value < out.low then
@@ -1398,9 +1399,11 @@ local cases: { Case } = {
 		name = "EldoriaMovementPose client: held weapon and every swing stay above the floor while crouched, local rate and 30 fps",
 		run = function(s)
 			local swings = 0
+			local animations = table.clone(s.melee.animations)
+			animations.swordDirectional = s.directional.clips
 			for _, model in ipairs({ "calibrated", 0.9, 1, 1.1 } :: { any }) do
 				for _, fps in ipairs(if model == "calibrated" then { 60, 30 } else { 60 }) do
-					for weaponType, steps in pairs(s.melee.animations) do
+					for weaponType, steps in pairs(animations) do
 						for step in ipairs(steps) do
 							for _, moving in ipairs({ false, true }) do
 								local run = crouchedSwing(s, model, weaponType, step, moving, fps)
@@ -1420,7 +1423,9 @@ local cases: { Case } = {
 								-- One rise, one plateau, one descent; other weapons stay at full depth.
 								expect(run.turns <= 1, label .. ": oscillates, turns " .. run.turns)
 								expect(near(run.after, run.before, 1e-3), label .. ": full depth again")
-								local deep = weaponType == "sword" or weaponType == "axe"
+								local deep = weaponType == "sword"
+									or weaponType == "axe"
+									or weaponType == "swordDirectional"
 								expect(deep or near(run.highest, run.before, 1e-3), label .. ": not raised")
 								swings += 1
 							end

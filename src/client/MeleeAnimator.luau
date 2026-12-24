@@ -244,7 +244,7 @@ function MeleeAnimator:_report(tool, weaponType, category)
 		character = self.character,
 		category = category,
 		weaponType = weaponType,
-		poseRev = MeleePoseDriver.POSE_REV,
+		poseRev = MeleePoseDriver.poseRev(weaponType),
 		visual = visual,
 		gripPitch = MeleePathReport.gripPitch(if tool then tool.Grip else nil),
 	})
@@ -359,11 +359,16 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	end
 	local now = clock()
 	local elapsed = now - run.startedAt
-	if run.windup then
-		elapsed = DirectionalSwing.warp(elapsed, run.windup, run.markers) -- clip time, also what other layers read
-	end
 	local recoilWeight = 1
-	if run.recoil then
+	if run.fading then
+		-- Cancelled: the pose stays where it was and gives way to the one below; no markers any more.
+		elapsed = run.elapsed
+		run.fade = math.clamp(1 - (now - run.fading.at) / MeleePoseDriver.CANCEL_FADE, 0, 1)
+		if run.fade <= 0 then
+			self:_stopProcedural()
+			return
+		end
+	elseif run.recoil then
 		-- Blocked: the clip runs back; no markers any more, the end is the end of the recoil.
 		elapsed, recoilWeight =
 			MeleePoseDriver.recoil(run.recoil.from, run.markers.TrailOn, now - run.recoil.at)
@@ -389,7 +394,9 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	end
 	run.weight =
 		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
-	if run.recoil then
+	if run.fading then
+		run.weight = run.fading.weight * run.fade
+	elseif run.recoil then
 		run.weight = run.recoil.weight * recoilWeight -- from the weight it had: no jump in the fade-out
 	elseif run.windup then
 		-- A swing joined in the middle (other players: replication delay) still fades in from its first frame here.
@@ -434,7 +441,7 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 		stepIndex = stepIndex,
 		startedAt = now - (if directional then directional.elapsed else 0),
 		shownAt = now,
-		windup = if directional then directional.windup else nil, -- set = directional swing with warped clip time
+		windup = if directional then directional.windup else nil, -- set = directional swing
 		onStrike = if directional then directional.onStrike else nil,
 		duration = MeleePoseDriver.stepDuration(weaponType, stepIndex),
 		markers = markers,
@@ -588,8 +595,8 @@ function MeleeAnimator:playRemote(tool, weaponType, stepIndex, jointWriter)
 	return self:_startProcedural(weaponType, stepIndex)
 end
 
--- Directional melee prototype: plays the sword clip of `direction` with the wind-up stretched so that its Hit falls on
--- `windup` seconds (DirectionalSwing.warp), replacing a running swing. elapsed: seconds of the wind-up already over.
+-- Directional melee prototype: plays the clip of `direction` (DirectionalPoseData, Hit at the end of the wind-up of
+-- `windup` seconds), replacing a running swing. elapsed: seconds of the wind-up already over.
 -- Sends nothing and asks no MeleeCombo; onStrike() (optional) runs when the blade starts to fall. Returns false when
 -- the clip cannot run on this body.
 function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWriter, onStrike)
@@ -621,11 +628,18 @@ function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWr
 	return started
 end
 
--- The server ended the wind-up: drops a running directional swing and nothing else.
+-- The server ended the wind-up: fades a running directional swing out (CANCEL_FADE) and touches nothing else. Returns
+-- whether one was running.
 function MeleeAnimator:cancelDirectional()
-	if self.procedural and self.procedural.windup then
-		self:_stopProcedural()
+	local run = self.procedural
+	if not (run and run.windup) then
+		return false
 	end
+	if not run.fading then
+		run.fading = { weight = run.weight, at = clock() }
+		self:_setTrail(false)
+	end
+	return true
 end
 
 -- The server reported this swing as blocked: the running procedural swing bounces back (MeleePoseDriver.recoil). Only
@@ -633,7 +647,7 @@ end
 -- recoil. Returns whether one started. Presentation only: neither the combo nor the swing time changes.
 function MeleeAnimator:recoil()
 	local run = self.procedural
-	if not run or run.recoil or not run.fired.Hit then
+	if not run or run.recoil or run.fading or not run.fired.Hit then
 		return false
 	end
 	run.recoil = { from = run.elapsed, weight = run.weight, at = clock() }
@@ -646,7 +660,7 @@ function MeleeAnimator:recordSend(cooldown)
 	MeleeCombo.recordSend(self.state, os.clock(), cooldown)
 end
 
--- Unequip / death: drop the buffered click, the pending send, the playing track and the procedural swing.
+-- Unequip / death: drop the buffered click, the pending send, the playing track and the procedural swing (a directional one fades).
 function MeleeAnimator:cancel()
 	self.generation += 1
 	MeleeCombo.cancel(self.state)
@@ -654,12 +668,15 @@ function MeleeAnimator:cancel()
 		self.currentTrack:Stop(0.1)
 		self.currentTrack = nil
 	end
-	self:_stopProcedural()
+	if not self:cancelDirectional() then
+		self:_stopProcedural()
+	end
 end
 
 -- Character removal: cancel and release caches and connections.
 function MeleeAnimator:destroy()
 	self:cancel()
+	self:_stopProcedural()
 	self.destroyed = true
 	for _, connection in ipairs(self.trackConnections) do
 		connection:Disconnect()
