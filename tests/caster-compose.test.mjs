@@ -172,3 +172,16 @@ test('variety is counted from the manifest, not claimed', () => {
   assert.ok(s.distinctGeometry <= c.geometry);
   assert.ok(s.maxTriangles <= 24000);
 });
+
+test('simple robe front (2e): arch opening and front shading are in the spec on the passing bodies', () => {
+  for (const body of ['tall', 'thin']) {
+    const q = spec.qa[body];
+    assert.equal(q.pass, true);
+    assert.equal(q.errors.length, 0);
+    const f = q.flowSimpleRobe;
+    assert.equal(f.arch.monotonic, true);
+    assert.ok(f.arch.riseM >= 0.04, `${body}: the arch centre stands at least 40 mm over the corners (2d had 5 mm)`);
+    assert.ok(f.shadeSpreadDeg.front_centre >= 50, `${body}: front centre shading (2d had 40)`);
+    assert.ok(f.seamNormalDeg <= 1 && f.seamStepM <= 0.002);
+  }
+});

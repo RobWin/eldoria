@@ -59,7 +59,7 @@ REPO = HERE.parents[2]
 SOURCE_REL = f"assets/source/eldoria-{KIT_ID}.blend"
 PREFIX = "Mage_"
 MAX_PIECE_TRIS = 4000
-MAX_MAGE_TRIS = 9800  # all mage pieces together (beard, hair and brows included); 8,800 before slice 2b, 9,200 in 2b, 9,700 with the deeper folds (2c: 40 columns, Under_Plain up the shin), 9,800 in 2d (narrow lower opening, +156 skirt triangles)
+MAX_MAGE_TRIS = 9800  # all mage pieces together (beard, hair and brows included); 8,800 before slice 2b, 9,200 in 2b, 9,700 with the deeper folds (2c: 40 columns, Under_Plain up the shin), 9,800 in 2d and 2e (narrow lower opening, +156 skirt triangles)
 # body (12,940 with the plain head since the rounder #261 body; it was 11,068) + all mage pieces, assembled. The old
 # limit of 20,000 no longer held (21,642); 24,000 is the human kit limit of the people manifest (maxTriangles), the
 # mage pieces stay under MAX_MAGE_TRIS. Project target, not a verified Roblox limit.
@@ -481,8 +481,12 @@ PL_TORSO_TH = [0.004, 0.012, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026]  # cloth 
 PL_SKIRT_TS = [0, 0.16, 0.32, 0.48, 0.64, 0.80, 0.90, 0.93, 0.96, 1.0]  # t = 0 hem .. 1 seam
 PL_SKIRT_TH = 0.024
 PL_HEM_LOW = -2.215  # lowest edge of the skirt (lower-torso frame): 0.055 studs above the old lowest edge, margin for the hem gate
-PL_SLIT_CLOSED = 8  # rows between the seam and the top of the front opening (the opening starts at about y -1.30 to -1.42, below the knee at -0.92)
-PL_SLIT_K = 2  # the front opens 4 columns wide (2 * PL_SLIT_K) down from the top of the opening (the sash tails hang free in the opening)
+PL_SLIT_CLOSED = 8  # rows between the seam and the top row of the opening cells; the visible top edge is row nv - PL_SLIT_CLOSED + 1 = 2, an arch (PL_ARCH_*)
+PL_ARCH_CENTRE = -1.20  # lower-torso frame, studs: height of the opening's top edge at the centre (None: the 2d edge, no arch); the lower under-robe shows from -1.15 on tall, the Under_Plain band reaches -1.11 tall and -1.06 thin
+PL_ARCH_CORNER = -1.40  # the two corners of the opening (the edge falls from the centre to them, k squared)
+PL_FRONT_MIX = 1.0  # share of the undamped fold amplitude the SHADING normals use in the front, from dd 0.24 (ramp 0.5), capped below
+PL_FRONT_SHADE_CAP = 4.0  # shading amplitude at most this many times the geometric (damped) one
+PL_SLIT_K = 2  # the front cut is 4 columns wide (2 * PL_SLIT_K, 5 edge nodes), from the arch down to the hem (the sash tails hang free in it)
 
 PL_FLARE = 0.26  # studs of A-line flare at the hem on top of the leg clearance
 _ENV = {}  # host -> envelope of the pieces being built (make_pieces); the skirt needs the torso's too
@@ -582,6 +586,20 @@ def plain_data():
     nv = ws.nv
     y_collar = WAIST_LIFT + ys_t[1]
     s_out, s_in, s_sho, s_shi = [], [], [], []
+    c_f = ws.col(FRONT)
+    ar = nv - PL_SLIT_CLOSED + 1  # the row of the visible top edge of the opening
+    if PL_ARCH_CENTRE is not None:  # the edge nodes form an arch: highest at the centre, lowest at the corners; radius resampled with Wrap's own window
+        for k in range(-PL_SLIT_K, PL_SLIT_K + 1):
+            i = (c_f + k) % nu
+            a = ws.angles[i]
+            yn = PL_ARCH_CORNER + (PL_ARCH_CENTRE - PL_ARCH_CORNER) * (1.0 - (k / PL_SLIT_K) ** 2)
+            assert ws.ys[i][ar - 1] < yn < ws.ys[i][ar + 1], (i, yn)
+            ws.ys[i][ar] = yn
+            dyw = (SEAM_YL - skirt_hem(a)) / nv
+            r_arch = max(el.radius(yn, a, dyw, TAU / nu, -0.5), 0.0, ws.rad[i][ar + 1])  # never below the row above (hang)
+            ws.rad[i][ar] = r_arch
+            for jj in range(ar - 1, -1, -1):
+                ws.rad[i][jj] = max(ws.rad[i][jj], ws.rad[i][jj + 1])
     belt_skin = [el.radius(BELT_Y, a, 0.08, TAU / 20) for a in ws.angles]  # the same sample the sash ring uses
     for i, a in enumerate(ws.angles):
         r0, r1 = t_plain[i][0], t_plain[i][1]  # the torso radius without its folds (the skirt adds the same folds)
@@ -608,14 +626,17 @@ def plain_data():
             th = 0.004 + (PL_SKIRT_TH - 0.004) * smooth(dd / 0.6)
             side = math.cos(a) ** 2  # the hips and hands at the sides: shallow ridges there (the bell sleeves hang beside them)
             amp *= 1.0 - 0.75 * side * smooth((dd - 0.16) / 0.3) * (1.0 - smooth((dd - 0.8) / 0.8))
+            amp_free = amp
             if dd < 1.2:  # the front apron stays smooth (the sash tails hang in front of it); the seam row keeps its folds
                 amp *= 1.0 - PL_FRONT_DAMP * math.exp(-(front_d(a) / 0.6) ** 2) * smooth(dd / 0.15) * (1.0 - smooth((dd - 0.9) / 0.3))
             ro = r + plain_fold(a, y, amp, smooth(dd / 0.5))  # same fold function as the torso: equal at the seam
             outer.append(el.point(y, a, ro))
             inner.append(el.point(y, a, ro - th))
             kk = 1.0 + (PL_SHADE - 1.0) * smooth((dd - 0.24) / 0.5)  # 1 at the seam and the sash: the seam normals stay as they were
-            shade_o.append(el.point(y, a, r + kk * (ro - r)))
-            shade_i.append(el.point(y, a, r + kk * (ro - r) - th))
+            amp_s = min(amp + PL_FRONT_MIX * (amp_free - amp) * smooth((dd - 0.24) / 0.5), PL_FRONT_SHADE_CAP * amp)  # the front shading is less damped than the geometry
+            fold_s = ro - r if amp_s == amp else plain_fold(a, y, amp_s, smooth(dd / 0.5))
+            shade_o.append(el.point(y, a, r + kk * fold_s))
+            shade_i.append(el.point(y, a, r + kk * fold_s - th))
         # collar row: inside the torso, below its inner surface (torso row 1)
         rc = r_t(i, 1) - PL_TORSO_TH[1] - 0.002
         outer.append(el.point(y_collar, a, rc))
@@ -686,7 +707,9 @@ def plain_skirt(e, fat):
                lambda i, j: not open_cell(i, j), CHARCOAL)
     attach_normals(g, d["s_out"], d["s_in"], d["s_nout"], d["s_nin"])
     idx = {pos_key(v): k for k, v in enumerate(g.verts)}
-    PLAIN_SEAM["skirt"] = {"seam": [idx[pos_key(d["s_out"][i][nv])] for i in range(nu)],
+    ce = ws.col(FRONT)
+    PLAIN_SEAM["skirt"] = {"edge": [idx[pos_key(d["s_out"][(ce + k) % nu][nv - PL_SLIT_CLOSED + 1])] for k in range(-PL_SLIT_K, PL_SLIT_K + 1)],
+                           "seam": [idx[pos_key(d["s_out"][i][nv])] for i in range(nu)],
                            "below": [idx[pos_key(d["s_out"][i][nv - 1])] for i in range(nu)]}
     return g
 
@@ -1470,6 +1493,59 @@ def front_bare_rays(items, pose=None):
     return n
 
 
+OPEN_STEP = 0.005  # m: ray pitch of the opening probe
+
+
+def opening_rays(items):
+    """Rays from the front (Blender -y, standing, pitch 0, OPEN_STEP m pitch) over the opened area of the simple skirt, from the bottom of Under_Plain (under it only the feet show) up to the top edge (linear between the edge nodes), inset 4 mm at the sides and 3 mm under the edge. Allowed first hits: Under_Plain_* and the
+    skirt's inner back (y > 0). Anything else (the under-robe, a body part, a belt) or a miss is counted as forbidden."""
+    placed, _cf = world_pieces(items, None)
+    trees, names, worlds, skirt = [], [], [], None
+    for name, m, verts, _s in placed:
+        world = [orc.to_blender(m @ v) for v in verts]
+        worlds.append(world)
+        trees.append(BVHTree.FromPolygons(world, items[name]["geo"].faces))
+        names.append(name[len(PREFIX):] if name.startswith(PREFIX) else name)
+        if name == PREFIX + "Robe_Plain_Skirt":
+            skirt = world
+    edge = [skirt[k] for k in PLAIN_SEAM["skirt"]["edge"]]
+    xs = [v.x for v in edge]
+    x0, x1 = min(xs) + 0.004, max(xs) - 0.004
+    order = sorted(edge, key=lambda v: v.x)
+    z_lo = max(min(v.z for v in skirt), min(min(v.z for v in w) for n, w in zip(names, worlds) if n.startswith("Under_Plain")))  # under the Under_Plain bottom only the feet show, by design
+    out = {"pitchM": OPEN_STEP, "underPlain": 0, "skirtInner": 0, "forbidden": 0, "miss": 0, "forbiddenPieces": []}
+    ix = 0
+    while x0 + ix * OPEN_STEP <= x1:
+        x = x0 + ix * OPEN_STEP
+        ix += 1
+        for a, b in zip(order, order[1:]):
+            if a.x <= x <= b.x:
+                z_top = (a.z + (b.z - a.z) * (x - a.x) / max(b.x - a.x, 1e-9)) - 0.003
+                break
+        else:
+            continue
+        iz = 0
+        while z_lo + iz * OPEN_STEP <= z_top:
+            o = Vector((x, -3.0, z_lo + iz * OPEN_STEP))
+            iz += 1
+            best = None
+            for tree, nm in zip(trees, names):
+                loc, _n, _f, dist = tree.ray_cast(o, Vector((0.0, 1.0, 0.0)), 8.0)
+                if loc is not None and (best is None or dist < best[0]):
+                    best = (dist, nm, loc)
+            if best is None:
+                out["miss"] += 1
+            elif best[1].startswith("Under_Plain"):
+                out["underPlain"] += 1
+            elif best[1] == "Robe_Plain_Skirt" and best[2].y > 0.0:
+                out["skirtInner"] += 1
+            else:
+                out["forbidden"] += 1
+                if best[1] not in out["forbiddenPieces"]:
+                    out["forbiddenPieces"].append(best[1])
+    return out
+
+
 def coverage_sample(items, pose):
     """Bare-ray counts per body area for the showcase character: rays from outside at the windows the kit claims
     to cover; a ray whose first hit is bare body counts."""
@@ -1964,6 +2040,13 @@ def body_gates(items, body, worn):
                 b = fl["bands"][band]
                 if b["depthM"] < depth:
                     r["errors"].append(f"skirt {band} band: fold amplitude {b['depthM'] * 1000:.1f} mm (need >= {depth * 1000:.0f} mm)")
+            if not fl["arch"]["monotonic"]:
+                r["errors"].append("opening top edge is not an arch (the height does not fall monotonically from the centre to both corners)")
+            if fl["arch"]["riseM"] < ARCH_RISE_MIN_M:
+                r["errors"].append(f"opening arch rises only {fl['arch']['riseM'] * 1000:.1f} mm over the corners (need >= {ARCH_RISE_MIN_M * 1000:.0f} mm)")
+            r["openingRays"] = opening_rays(items)
+            if r["openingRays"]["forbidden"] or r["openingRays"]["miss"]:
+                r["errors"].append(f"opening rays ({OPEN_STEP * 1000:.0f} mm): {r['openingRays']['forbidden']} hit {r['openingRays']['forbiddenPieces']}, {r['openingRays']['miss']} missed")
             for key, lim in SHADE_LIMITS.items():
                 if fl["shadeSpreadDeg"][key] < lim:
                     r["errors"].append(f"skirt shading {key}: normals differ only {fl['shadeSpreadDeg'][key]} degrees between columns (need >= {lim})")
@@ -2046,8 +2129,12 @@ def flow_metrics(items):
         nb = world_normal(gs.vnormals[seam_s["seam"][k]][1], scale["Robe_Plain_Skirt"], ms)
         normals.append(math.degrees(na.angle(nb)))
     bands = skirt_bands(wsk, gs.faces)
+    zs = [wsk[k].z for k in seam_s["edge"]]
+    mid = len(zs) // 2
+    arch = {"riseM": round(min(zs[mid] - zs[0], zs[mid] - zs[-1]), 4),
+            "monotonic": all(zs[k] < zs[k + 1] for k in range(mid)) and all(zs[k] > zs[k + 1] for k in range(mid, len(zs) - 1))}
     return {"seamStepM": round(max(steps), 5), "seamTangentDeg": round(max(tangents), 1),
-            "seamNormalDeg": round(max(normals), 2), "bands": bands, "shadeSpreadDeg": shade_spread()}
+            "seamNormalDeg": round(max(normals), 2), "bands": bands, "shadeSpreadDeg": shade_spread(), "arch": arch}
 
 
 def shade_spread(d=None):
@@ -2066,13 +2153,16 @@ def shade_spread(d=None):
                 a, b = d["s_nout"][i][j], d["s_nout"][(i + 1) % nu][j]
                 ang.append(math.degrees(a.angle(b)))
             out[f"{arc}_{label}"] = round(math.sqrt(sum(x * x for x in ang) / len(ang)), 2)
+    ang = [math.degrees(d["s_nout"][i % nu][4].angle(d["s_nout"][(i + 1) % nu][4])) for i in range(c - 4, c + 4)]  # row 4 (dd about 0.8) in front of the sash tails
+    out["front_centre"] = round(math.sqrt(sum(x * x for x in ang) / len(ang)), 2)
     return out
 
 
 FLOW_BANDS = (("upper", 0.25), ("mid", 0.55), ("lower", 0.85))  # fraction of the skirt height below the seam
 FLOW_LIMITS = {"seamStepM": 0.002, "seamTangentDeg": None, "seamNormalDeg": 1.0,
                "upper": 0.0075, "mid": 0.0150, "lower": 0.0215}  # bands: min Fourier amplitude (m); the fold count is recorded only
-SHADE_LIMITS = {"back_upper": 30.0, "back_mid": 48.0, "back_lower": 50.0, "front_mid": 44.0, "front_lower": 48.0}  # RMS degrees between the shading normals of adjacent columns (2c robe: 17.9 / 24.4 / 23.9 back, 21.7 / 25.7 front; 2d: 34.6 / 54.6 / 56.7 back, 49.3 / 54.1 front)
+SHADE_LIMITS = {"back_upper": 30.0, "back_mid": 48.0, "back_lower": 50.0, "front_centre": 50.0, "front_mid": 44.0, "front_lower": 48.0}  # RMS degrees between the shading normals of adjacent columns (2c robe: 17.9 / 24.4 / 23.9 back, 21.7 / 25.7 front; 2d: 34.6 / 54.6 / 56.7 back, 49.3 / 54.1 front)
+ARCH_RISE_MIN_M = 0.04  # m: the arch centre stands at least this far over both corners (2d: 0.0054 tall, 0.0049 thin; 2e: 0.0616 tall, 0.056 thin)
 HEM_MIN_M = 0.0268  # cloth hem above the soles (the thin body's old minimum, now enforced)
 HAT_BRIM_WIDTH_MAX = 0.70  # m: the brim of the pointed hat; the measured nearest cloth is the cloak collar (docs/CASTER-KIT.md)
 GATE_CACHE = {"dir": None}  # --gate-cache DIR: per body type, the loadout results of an earlier identical build (scratch only)
@@ -2272,13 +2362,14 @@ KNOWN_WEAKNESSES = [
     "of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs "
     "a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as"
     " step B).",
-    "Wizard pieces (slice 2d): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap "
+    "Wizard pieces (slice 2e): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap "
     "collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 24 "
     "degrees there (recorded only). The folds are Fourier amplitude 8.6 to 10.3 mm (upper), 17.8 to 21.3 mm (mid), 23.9 to 28.6 mm (lower) on thin and tall over 40 columns "
     "(6 to 8 dominant ridges). Since 2d the shading normals follow a surface with 5 times deeper folds below the sash (the geometry is unchanged, so the shading exaggerates the pleats; "
-    "per-vertex smooth normals, no hard creases): in the renders the pleats read as soft shading, not as sharp creases, and the front apron below the sash is still smoother than the back "
-    "(its folds are damped by 85 percent down to 0.9 studs under the seam because the sash tails hang there). The front opening is only 4 columns wide and starts 8 rows under the seam; "
-    "the opening starts below the knee (top at y -1.30 to -1.42, knee -0.92) and the Under_Plain shin band (robe colour, top at y -1.11 tall, -1.06 thin) lies above the opening top, so standing rays through the opening hit only Under_Plain (0 trousers); the grey and dark strip still seen in some renders is probably shaded robe-coloured cloth, not trousers. The opening is closed cloth above, so walking or a bent knee can push the legs through the "
+    "per-vertex smooth normals, no hard creases). Since 2e the front shading is also less damped (up to 4 times the geometric amplitude from 0.24 studs under the seam, ramp 0.5): the front pleats read as soft shading in the renders, still weaker than the back, and the geometry of the front apron stays damped by 85 percent down to 0.9 studs under the seam because the sash tails hang there. "
+    "The front cut is 4 columns wide and its top edge is an arch since 2e: centre at y -1.20, the two corners at -1.40 (centre over corners by 0.062 m tall, 0.056 m thin; gate at least 0.04 m and a monotonic fall), below the knee (-0.92), "
+    "with the Under_Plain shin band (robe colour, top at y -1.11 tall, -1.06 thin) above the whole arch (the centre is 0.09 studs under the tall top, 0.14 under the thin top), so the probe of 5 mm rays over the whole opening (standing) is allowed to hit Under_Plain and the skirt inner back only (0 forbidden, 0 missed on tall and thin; a variant with the centre above the Under_Plain top is red on tall, not on thin); under the Under_Plain bottom only the feet show and are not probed. "
+    "The arch is small and low (the opening is a notch with a curved top, not a wide flowing split); the rows under it were not resampled between columns. The opening is closed cloth above, so walking or a bent knee can push the legs through the "
     "closed front (recorded, not gated: the skirt vs legs gate covers five straight-leg poses). The thin body's lowest hem (robe-long) is 0.026775 m above the soles and passes "
     "the 0.0268 m minimum only by the rounding of the report; the simple robe's exact hem is 0.062614 m tall and 0.045614 m thin. "
     "Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent "
@@ -2364,6 +2455,7 @@ def specs(pieces, report, specs_dir, staff_info):
                         "fit and clipping in real animations (walk, run, jump, attack)",
                         "uniform boss scale in Studio (hitbox, welds, joint offsets)",
                         "vertex colours of the exported FBX in Studio (glow reads as bright colour only)",
+                        "the arch-shaped front opening of the simple robe in Studio (shape, clipping when walking or bending)",
                         "custom shading normals of the simple-robe skirt in Studio (the fold shading depends on them; an FBX round trip keeps them)",
                         "layered-clothing or accessory behaviour", "Roblox limits and moderation",
                         "staff attachment in a real Tool/Motor6D chain (previews use the rig JSON frames)"],
@@ -2392,7 +2484,7 @@ def casters_spec(items, pieces, objs, report, specs_dir):
     failing = {b: report["bodies"][b]["errors"] for b in BODY_ORDER if not report["bodies"][b]["pass"]}
     cc.write_json(Path(specs_dir) / f"{CASTERS_ID}.json", {
         "id": CASTERS_ID, "category": "character-body", "race": "Human",
-        "description": "Caster kit (human men, slice 2b): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
+        "description": "Caster kit (human men, slices 2b to 2e): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
                        "composer (robes, cloak with over-sleeves, cowl, hats, belt, slippers, white beard with or without "
                        "moustache, side hair, recolours) on the plain head, on the male body types that pass the mage "
                        "gates. DRAFT generator output, unverified in Studio.",
@@ -2412,7 +2504,8 @@ def casters_spec(items, pieces, objs, report, specs_dir):
                        for n in COMPOSITES},
         "meshSha256": report["meshSha256"],
         "unverified": ["Studio import", "body-type scaling in Studio", "animations",
-                       "clipping in motion (rigid cloth on rigid parts)", "vertex colours of the exported FBX in Studio", "custom shading normals of the simple-robe skirt in Studio",
+                       "clipping in motion (rigid cloth on rigid parts)", "vertex colours of the exported FBX in Studio", "the arch-shaped front opening of the simple robe in Studio (shape, clipping when walking or bending)",
+                        "custom shading normals of the simple-robe skirt in Studio",
                        "Roblox limits and moderation",
                        *[f"body type {b} fails the gates: {'; '.join(e[:3])}" + (" ..." if len(e) > 3 else "")
                          for b, e in failing.items()]],
