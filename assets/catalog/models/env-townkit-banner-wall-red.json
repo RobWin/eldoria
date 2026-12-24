@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-banner-wall-red",
+  "summary": "Wall banner on an iron arm, red, 10 studs long.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "banner",
+    "kit",
+    "modular",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: wall plane at y = 0, arm towards -Y, bottom of the batten at z = 0. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

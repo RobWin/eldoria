@@ -1,0 +1,137 @@
+{
+  "id": "env-markkit-warden-spear-lantern",
+  "category": "environment",
+  "description": "The warden's hanging lantern 44 high: ring and chain from the left fist, iron cage with gold caps, a glow core (glow mesh needs the Neon material).",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 2 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    20.0,
+    20.0,
+    51.8
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "warden origin: ground centre of the plinth top; place every module of the warden at the same point",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 640 studs (checked); colossal by design",
+  "modules": [
+    {
+      "name": "metal and masonry",
+      "role": "structure",
+      "triangles": 564,
+      "materials": [
+        "Ironpeak | trim sheet"
+      ],
+      "note": "chain and cage",
+      "extentStuds": [
+        20.0,
+        20.0,
+        51.8
+      ]
+    },
+    {
+      "name": "glow",
+      "role": "structure",
+      "triangles": 60,
+      "materials": [
+        "Ironpeak | ember_Neon"
+      ],
+      "note": "light core",
+      "extentStuds": [
+        11.5,
+        11.5,
+        16.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-markkit-warden-spear-lantern-collision.glb",
+    "proxies": [
+      {
+        "name": "COL lantern",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | trim sheet",
+    "Ironpeak | ember_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png"
+    ],
+    "surfaces": {
+      "glow": {
+        "material": "Neon"
+      },
+      "gold plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          780,
+          300,
+          1010,
+          340
+        ],
+        "maxTexelsPerStud": 10.0
+      },
+      "iron plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          140,
+          560,
+          250,
+          605
+        ],
+        "maxTexelsPerStud": 8.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-markkit-warden-spear-lantern.blend",
+  "generator": "tools/gen/mark_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs, shared warden origin; the cliff pieces use the cliff frame (wall face y = 0). Visual only: use the box proxies for collision.",
+  "collisionSpec": {
+    "rule": "Visual meshes CanCollide = false; use these boxes (a warden is ornamental, the plinth and cliff are the walkable mass).",
+    "proxies": [
+      {
+        "name": "COL lantern",
+        "fidelity": "Box",
+        "centerStuds": [
+          59,
+          -56,
+          162.0
+        ],
+        "sizeStuds": [
+          22,
+          22,
+          52
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief, crest, bands"
+    ],
+    "farLod": false
+  }
+}

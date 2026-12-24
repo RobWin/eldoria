@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-paving-tile",
+  "summary": "Cobble paving tile 16 x 16 studs, 4 x 4 stone cobbles on a mortar bed, tiles in any grid.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "paving",
+    "tile",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, ground z = 0 (walking surface of the finished square), front at -Y (glTF +Z); top 0.8. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

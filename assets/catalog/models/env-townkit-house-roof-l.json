@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-house-roof-l",
+  "summary": "Steep gable roof for the 28-stud house, gable to the street: red tiles in rows, carved barge boards, framed gables with attic window, ridge cap, stone chimney with two pots.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "house",
+    "kit",
+    "modular",
+    "roof",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the ground footprint, z = 0 is the ground: same x/y as the ground storey, the module starts at z = 24. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

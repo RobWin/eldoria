@@ -1,0 +1,18 @@
+{
+  "id": "env-townkit-stilt-platform",
+  "summary": "Stilt platform 16 x 16 studs for a stilt house: plank deck 9 above the water on four legs with cross braces, rails on three sides, open front for a ladder.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "pier",
+    "stilt",
+    "townkit",
+    "water"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, z = 0 is the water surface (piles reach below it), front at -Y (glTF +Z). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

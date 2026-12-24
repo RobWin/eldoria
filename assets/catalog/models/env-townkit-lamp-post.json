@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-lamp-post",
+  "summary": "Iron street lamp 14 studs with bracket arm and an amber lit lantern (flat Neon mesh).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "lamp",
+    "modular",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot of the post, lantern towards +X. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

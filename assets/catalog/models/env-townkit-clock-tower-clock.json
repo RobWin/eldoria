@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-clock-tower-clock",
+  "summary": "Clock tower stage 3: jettied 18 x 18 half-timbered clock stage with a dial on each face.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "clock",
+    "kit",
+    "modular",
+    "tower",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint; the module's own z = 0 is its bottom: stack by adding the heights of the stages below (place at z = 60). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}
