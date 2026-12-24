@@ -1,0 +1,31 @@
+{
+  "id": "env-surprise-hum-barrel",
+  "summary": "Hooped oak barrel with lid and ladle: loot container variant 'barrel', tier low.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "loot-container",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88358448063486",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-crate-stack",
+      "env-surprise-hum-cottage-shelf"
+    ]
+  }
+}

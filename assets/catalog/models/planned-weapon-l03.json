@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-l03",
+  "summary": "Frostbite axe: crystalline edge, pale blue steel (Frost)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "axe",
+    "legendary"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "L03"
+  }
+}

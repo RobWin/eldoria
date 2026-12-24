@@ -1,0 +1,17 @@
+{
+  "id": "planned-weapon-d10",
+  "summary": "Great bearded axe: oversized head, long haft",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "axe",
+    "dwarf"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "D10"
+  }
+}

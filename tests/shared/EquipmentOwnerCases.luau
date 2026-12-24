@@ -256,8 +256,8 @@ local cases: { Case } = {
 			rejects(a, b, "bad_request", "long id")
 			a, b = eq.equip(p, "nope")
 			rejects(a, b, "not_found", "unknown id")
-			a, b = eq.equip(p, sword)
-			rejects(a, b, "not_allowed", "Tool is not armor")
+			a, b = eq.equip(p, sword, "tool")
+			rejects(a, b, "not_allowed", "a weapon is no tool")
 			a, b = eq.equip(p, cap, "chest")
 			rejects(a, b, "not_allowed", "wrong slot")
 			a, b = eq.equip(p, cap, "tail")
@@ -293,6 +293,128 @@ local cases: { Case } = {
 			e.check("dead")
 			expect(e.slot("feet") == boots and e.slot("head") == nil, "state unchanged")
 			expect(e.gate.stackOf(p, cap) ~= nil, "cap still in the grid")
+		end,
+	},
+	{
+		name = "equipArrived: works without a living character, only while loaded and only into an empty slot",
+		run = function(s)
+			local e = env(s)
+			local p, eq, world = e.p, e.eq, e.world
+			local cap = e.add("LeatherCap")
+			world.alive = false
+			world.loaded = false
+			local a, b = eq.equipArrived(p, cap, "head")
+			expect(a == false and b == "unavailable", "not loaded, got " .. tostring(b))
+			world.loaded = true
+			expect(eq.equip(p, cap, "head") == false, "the player command still needs a living character")
+			a, b = eq.equipArrived(p, cap, nil)
+			expect(a == false and b == "bad_request", "a slot is required, got " .. tostring(b))
+			a, b = eq.equipArrived(p, cap, "chest")
+			expect(a == false and b == "not_allowed", "wrong slot, got " .. tostring(b))
+			e.check("refusals")
+			expect(eq.equipArrived(p, cap, "head") == true and e.slot("head") == cap, "worn")
+			e.check("equipped")
+			local helm = e.add("IronHelm")
+			a, b = eq.equipArrived(p, helm, "head")
+			expect(a == false and b == "not_allowed", "occupied, got " .. tostring(b))
+			expect(e.slot("head") == cap and e.gate.stackOf(p, helm) ~= nil, "nothing is displaced")
+			world.held = "ElderStaff"
+			local shield = e.add("WoodenShield")
+			expect(eq.equipArrived(p, shield, "offhand") == false, "the two-handed rule holds")
+			expect(e.gate.stackOf(p, shield) ~= nil, "the shield stays in the backpack")
+			e.check("end")
+		end,
+	},
+	{
+		name = "equipArrived: a starter piece makes room and goes into the grid; reconcileReplace can keep slots",
+		run = function(s)
+			local e = env(s)
+			local p, eq = e.p, e.eq
+			local sword, dagger = e.add("OldSword"), e.add("DaggerBanditBoot")
+			expect(eq.equip(p, sword, "weapon1") == true, "starter worn")
+			local ok, code = eq.equipArrived(p, dagger, "weapon1")
+			expect(ok == false and code == "not_allowed", "no starter: nothing is displaced")
+			e.world.starters.OldSword = true
+			expect(eq.equipArrived(p, dagger, "weapon1") == true and e.slot("weapon1") == dagger, "swapped")
+			expect(e.gate.stackOf(p, sword) ~= nil, "same id in the grid")
+			e.check("swap")
+			expect(eq.equip(p, sword, "weapon2") == true, "second slot")
+			local out = eq.reconcileReplace(p, { weapon2 = true })
+			expect(#out == 1 and out[1].instanceId == dagger, "only the other one leaves")
+			expect(e.slot("weapon2") == sword and e.slot("weapon1") == nil, "kept")
+			local changes = e.changes.n
+			expect(#eq.reconcileReplace(p, { weapon2 = true }) == 0 and e.changes.n == changes, "no change")
+			expect(eq.unequip(p, "weapon2") == true and e.gate.stackOf(p, sword) ~= nil, "still one item")
+			e.check("end")
+		end,
+	},
+	{
+		name = "takeWorn: exactly one worn piece leaves with a basket; refusals change nothing",
+		run = function(s)
+			local e = env(s)
+			local p, eq, world = e.p, e.eq, e.world
+			local first, second, cap = e.add("SpearHuman"), e.add("SpearHuman"), e.add("LeatherCap")
+			expect(
+				eq.equip(p, first, "weapon1") and eq.equip(p, second, "weapon2") and eq.equip(p, cap),
+				"worn"
+			)
+			local spare = e.add("SpearHuman")
+			local rev, changes = e.gate.revision(p), e.changes.n
+			local function refused(id: any, want: string, label: string)
+				local ok, code, basket = eq.takeWorn(p, id)
+				expect(ok == false and code == want and basket == nil, label .. ": got " .. tostring(code))
+				expect(
+					e.slot("weapon1") == first and e.slot("weapon2") == second and e.slot("head") == cap,
+					label .. ": all still worn"
+				)
+				expect(e.gate.revision(p) == rev and e.changes.n == changes, label .. ": no state write")
+				e.check(label)
+			end
+			refused("nope", "not_found", "unknown id")
+			refused(nil, "not_found", "no id")
+			refused(spare, "not_found", "a grid stack")
+			world.loaded = false
+			refused(second, "unavailable", "not loaded")
+			world.loaded = true
+			world.starters.SpearHuman = true
+			refused(second, "not_allowed", "starter piece")
+			world.starters.SpearHuman = nil
+			local ok, code, basket = eq.takeWorn(p, second)
+			expect(ok == true and code == nil, "taken, got " .. tostring(code))
+			expect(
+				basket.itemId == "SpearHuman" and basket.count == 1 and next(basket.extras) == nil,
+				"basket"
+			)
+			expect(e.slot("weapon2") == nil, "its slot is empty")
+			expect(e.slot("weapon1") == first and e.slot("head") == cap, "the other slots are untouched")
+			expect(e.inv.getQty(p, "SpearHuman") == 1 and e.gate.stackOf(p, spare) ~= nil, "nor the grid")
+			expect(e.gate.revision(p) > rev and e.changes.n == changes + 1, "one state write")
+			e.check("taken")
+			expect(eq.takeWorn(p, second) == false, "only once")
+		end,
+	},
+	{
+		name = "takeWorn: a piece with extras stays worn; an unreadable starter rule refuses",
+		run = function(s)
+			local e = env(s)
+			local p, eq = e.p, e.eq
+			expect(
+				e.grants.insertEntry(
+					p,
+					{ instanceId = "x1", itemId = "SpearHuman", quantity = 1, secured = false, wear = 3 }
+				),
+				"with extras"
+			)
+			expect(eq.equip(p, "x1", "weapon1"), "worn")
+			local ok, code = eq.takeWorn(p, "x1")
+			expect(ok == false and code == "not_allowed" and e.slot("weapon1") == "x1", "extras")
+			local plain = e.add("SpearHuman")
+			expect(eq.equip(p, plain, "weapon2"), "worn")
+			e.world.starters = nil -- isStarter raises
+			ok, code = eq.takeWorn(p, plain)
+			expect(ok == false and code == "not_allowed" and e.slot("weapon2") == plain, "fail closed")
+			e.world.starters = {}
+			expect(eq.takeWorn(p, plain) == true, "control")
 		end,
 	},
 	{
@@ -901,10 +1023,10 @@ local cases: { Case } = {
 				expect(i ~= nil, "missing: " .. needle)
 				return i :: number
 			end
-			local check = at(hotbar, "Port.weaponAllowed(player, itemId)")
+			local check = at(hotbar, "Port.weaponAllowed(player, piece.itemId)")
 			expect(check < at(hotbar, "equipTool:Fire("), "check before equipTool:Fire")
 			expect(check < at(hotbar, "humanoid:EquipTool("), "check before humanoid:EquipTool")
-			expect(string.find(hotbar, "return false", check, true) ~= nil, "refusal returns false")
+			expect(string.find(hotbar, "return\n", check, true) ~= nil, "refusal returns")
 			expect(string.find(hotbar, "Two-handed weapon", 1, true), "refusal notifies")
 			local guard = at(server, "character.ChildAdded:Connect(")
 			local deferAt = at(server, "task.defer(function()")
@@ -929,7 +1051,7 @@ local cases: { Case } = {
 				expect(not string.find(server, needle, 1, true), "server names " .. needle)
 			end
 			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
-			expect(binds == 2, "two BindableFunctions")
+			expect(binds == 3, "three BindableFunctions")
 			expect(
 				string.find(port, "function Port.weaponAllowed(player, itemId)", 1, true),
 				"Port.weaponAllowed"

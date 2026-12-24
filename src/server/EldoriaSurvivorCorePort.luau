@@ -35,9 +35,11 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local BowConfig = require(Eldoria:WaitForChild("BowConfig"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
 local QuestDefs = require(Eldoria:WaitForChild("QuestDefs"))
@@ -51,7 +53,11 @@ local InventoryGate = require(Eldoria:WaitForChild("InventoryGate"))
 local InventoryGrants = require(Eldoria:WaitForChild("InventoryGrants"))
 local InventoryProtocol = require(Eldoria:WaitForChild("InventoryProtocol"))
 local EnemyAttackProfiles = require(Eldoria:WaitForChild("EnemyAttackProfiles"))
+local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
+local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
+local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
 
 local Port = {}
 
@@ -64,10 +70,22 @@ local ledgers = {}
 local gate = nil -- InventoryGate (G2b-2b-1): the grid capacity authority, installed in the vendor Inventory
 local grants = nil -- InventoryGrants on the vendor Inventory + gate (all grid-aware grant logic)
 local equipment = nil -- S2b-2b: EquipmentOwner built by Port.startEquipment (only the Port names gate/grants)
+-- Movement 2b: the armor half of the single IncomingDamage hook (installed by Port.startMovement).
+-- Identity until Port.startEquipment succeeds; reset to identity when it fails.
+local function noArmor(_p, raw)
+	return raw
+end
+local armorMitigation = noArmor
+-- Combat 3: does the player wear a shield? Same life cycle as armorMitigation.
+local function noShield(_p)
+	return false
+end
+local wearsShield = noShield
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
+local Combat = nil -- vendor systems/Combat module table after startCombat()
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
@@ -90,10 +108,12 @@ local SurvivalStats = nil -- vendor survival-stat system module table after star
 local survivalItems = {} -- Layer 5B: [itemId] = { hunger, thirst } validated by Adapter.toSurvivalItemDefs
 
 local movementStarted = false
+local movementSystem = nil -- vendor systems/Movement module table after startMovement()
+local itemUse = nil -- HealingService (isUsing, cancel); installed by Port.setItemUse
 
 -- #12 slice 1b: true only when the player's EldoriaLoadState attribute is exactly "Ready" (nil,
 -- "Loading" and "Failed" are not loaded; LoadReadiness.isReady). Checked by every inventory MUTATOR
--- below (add, addBasket, addUpTo, remove, drainForDeath, craft, harvest, layout, dropStack; equip and
+-- below (add, addBasket, addUpTo, remove, drainForDeath, craft, harvest, layout, dropStack, dropWorn; equip and
 -- unequip through the EquipmentOwner isLoaded seam); refusals answer LoadReadiness.refusalCode
 -- ("unavailable"). NOT checked by ready(player) (read paths: gridSnapshot, weaponAllowed, armor), by
 -- Port.replace (the persistence apply path, runs while "Loading") or by Port.restoreDropped (puts
@@ -117,10 +137,15 @@ function Port.start()
 		require(root.shared.InventoryConfig)
 		local Registries = require(root.registries)
 
-		-- Layer 2: Tool defs always carry the melee weapon fields.
+		-- Layer 2: Tool defs carry the melee weapon fields; ranged types route to weaponKind "bow" (slice 2).
 		local defs, rejected = Adapter.toItemDefs(ItemData.Items)
 		for _, entry in ipairs(rejected) do
-			warn("[Eldoria] SurvivorCore cannot register item id " .. tostring(entry.itemId))
+			warn(
+				"[Eldoria] SurvivorCore cannot register item id "
+					.. tostring(entry.itemId)
+					.. ": "
+					.. tostring(entry.reason)
+			)
 		end
 		capacity = Adapter.slotCapacity(ItemData.Items)
 		Config.override("Inventory", Adapter.inventoryConfig(capacity))
@@ -213,6 +238,10 @@ local damageProbe = {
 	stamp = function(model, userId)
 		model:SetAttribute("LastDamagerUserId", userId)
 	end,
+	defence = function(model)
+		return typeof(model) == "Instance" and model:GetAttribute("Defence") or nil
+	end,
+	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
 }
 
 --[[
@@ -221,14 +250,18 @@ local damageProbe = {
 	vendor systems/Combat.luau:32, and reads the Items registry filled there).
 
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
-	  Mobs.damage wrapped (see below)                    -- Combat.luau:139 resolves it per call
-	  Mobs.start()                                       -- systems/Mobs.luau:572 (scheduler)
-	  Combat.start()                                     -- systems/Combat.luau:376 (CombatSwing etc.)
+	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
+	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
+	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
+	                                                        CombatResult; the bow and throw remotes only in Studio
+	                                                        (BowConfig, SC-03), never in a live server
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
-	Mobs/Combat files are unchanged since adoption commit 405e866, though freely modifiable) that
-	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), and
+	Mobs/Combat files are Eldoria code since adoption (ADR-0017) and have been changed since, e.g.
+	the IncomingDamage hook and the SC-03 bow boot option) that
+	  1. applies the attacker's race DamageMult character attribute (Adapter.scaleDamage), then the enemy's
+	     Defence attribute (EquipmentCore.mitigate), and
 	  2. stamps LastDamagerUserId on the enemy BEFORE the Humanoid takes damage, so Eldoria's own
 	     Died handler credits loot to the right player (Eldoria stays loot authority; there is
 	     no XP or level system: Layer 3c Progression only translates events into counters).
@@ -259,7 +292,24 @@ function Port.startCombat()
 		require(root.systems.LoadGate).set(Port.isLoaded)
 
 		mobs.start()
-		combat.start()
+		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
+		-- Studio (docs/RANGED-ANIMATION.md section 9). Only a worn bow can be drawn, only a worn spear thrown.
+		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
+		combat.start({
+			bow = bowEnabled,
+			owns = function(player, itemId)
+				return Port.isWorn(player, itemId)
+			end,
+			throw = bowEnabled, -- thrown spears share the release gate of the bow
+		})
+		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
+		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
+			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
+			assert(
+				present == bowEnabled,
+				"SurvivorCore ranged remote does not match the bow switch (SC-03): " .. name
+			)
+		end
 
 		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
@@ -278,13 +328,130 @@ function Port.startCombat()
 			end
 		end)
 		Mobs = mobs
+		Combat = combat
 	end)
 	if not ok then
 		warn("[Eldoria] SurvivorCore combat failed to start: " .. tostring(err))
 		return false
 	end
 	combatStarted = true
-	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat, melee only).")
+	print("[Eldoria] SurvivorCore combat online (Layer 2: Mobs + Combat; bow only in Studio).")
+	return true
+end
+
+-- Installs the per-instance melee damage resolver fn(player, tool, def, itemId) -> number? in vendor Combat
+-- (nil or junk keeps the definition damage). Returns false before Port.startCombat succeeded.
+function Port.setWeaponResolver(fn)
+	if not combatStarted or Combat == nil or type(fn) ~= "function" then
+		return false
+	end
+	Combat.setWeaponResolver(fn)
+	return true
+end
+
+-- Installs the inventory half of a thrown spear, { rules, prepare, commit } (vendor Combat.setThrowProvider). Without it
+-- every throw is refused. Returns false before Port.startCombat succeeded.
+function Port.setThrowProvider(provider)
+	if not combatStarted or Combat == nil or type(provider) ~= "table" then
+		return false
+	end
+	Combat.setThrowProvider(provider)
+	return true
+end
+
+-- Which of `candidates` ({ player, position }) see something that goes from path[1] to path[#path]: the vendor
+-- ShotBroadcast rule of visible arrows, also used by the Studio-only spell cast preview. Needs no started system.
+function Port.shotRecipients(candidates, path, shooter)
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return {}
+	end
+	local ShotBroadcast = require(root.systems.ShotBroadcast)
+	return ShotBroadcast.recipients(candidates, path, ShotBroadcast.DEFAULT_RADIUS, shooter)
+end
+
+-- The gate's add order for a basket (larger footprint first), for deliveries that add one id at a time.
+function Port.addOrder(basket)
+	return gate.addOrder(basket)
+end
+
+--[[
+	Weapon records (WeaponInstances store, set by EldoriaServer): the one place that tells it where units come
+	from and go to. Without a store every call below just runs the inventory step.
+]]
+local weaponRecords = nil
+
+function Port.setWeaponRecords(store)
+	weaponRecords = store
+end
+
+-- A grant from a world source (chest, pickup, enemy loot, craft, quest): its weapons are rolled new.
+function Port.newFind(player, grant)
+	if weaponRecords == nil then
+		return grant()
+	end
+	return weaponRecords.found(player, grant)
+end
+
+-- Port.remove towards the settlement chest or the extraction stash: the records go along.
+function Port.stashRemove(player, itemId, count)
+	local function remove()
+		return Port.remove(player, itemId, count)
+	end
+	if weaponRecords == nil then
+		return remove()
+	end
+	return weaponRecords.stashRemoval(player, itemId, remove)
+end
+
+-- `grant` takes up to `count` units out of that stash: the stashed records come back with them.
+function Port.stashGrant(player, itemId, count, grant)
+	if weaponRecords == nil then
+		return grant()
+	end
+	return weaponRecords.stashGrant(player, itemId, count, grant)
+end
+
+function Port.unstash(player, itemId, count)
+	if weaponRecords then
+		weaponRecords.unstash(player, itemId, count)
+	end
+end
+
+function Port.exportWeapons(player)
+	return weaponRecords and weaponRecords.exportStash(player)
+end
+
+function Port.importWeapons(player, weapons)
+	if weaponRecords then
+		weaponRecords.importStash(player, weapons)
+	end
+end
+
+function Port.clearWeapons(player)
+	if weaponRecords then
+		weaponRecords.clearStash(player)
+	end
+end
+
+-- One successful block: the record of the worn shield wears (nothing without a record).
+local function wearShield(player)
+	local piece = weaponRecords and Port.wornOffhand(player)
+	if piece then
+		weaponRecords.wearBlock(player, piece.itemId, piece.instanceId)
+	end
+end
+
+-- Every landed hit of the vendor Combat (its "combat:hit" hook).
+function Port.onCombatHit(fn)
+	if not combatStarted or type(fn) ~= "function" then
+		return false
+	end
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return false
+	end
+	require(root.foundation.Hooks).on("combat:hit", fn)
 	return true
 end
 
@@ -357,9 +524,29 @@ end
 -- ingredients are taken out; checked BEFORE the vendor craft, so nothing is consumed) or "failed"
 -- (craft refused after both checks passed). InventoryGrants.craft runs the pre-flight
 -- (Inventory.canAccept with alsoRemoving) and the grid invariant check around the vendor call.
+-- Grant gate (K2a): after a finished run nothing new reaches the inventory until the teleport. Every
+-- grant path of this port asks it and refuses like an unavailable inventory, so the source keeps its
+-- content. An unanswerable gate counts as closed.
+local grantGate = nil
+
+function Port.setGrantGate(fn)
+	grantGate = fn
+end
+
+function Port.grantsClosed(player)
+	if grantGate == nil then
+		return false
+	end
+	local ok, open = pcall(grantGate, player)
+	return not (ok and open == true)
+end
+
 function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
+	end
+	if Port.grantsClosed(player) then
+		return false, "unavailable"
 	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
@@ -368,8 +555,10 @@ function Port.craft(player, recipeId)
 	if not can then
 		return false, reason or "unknown"
 	end
-	local ok, code = grants.craft(player, Recipes.get(recipeId), function()
-		return Crafting.craft(player, recipeId)
+	local ok, code = Port.newFind(player, function()
+		return grants.craft(player, Recipes.get(recipeId), function()
+			return Crafting.craft(player, recipeId)
+		end)
 	end)
 	if ok then
 		return true
@@ -556,6 +745,9 @@ function Port.harvest(node, player)
 	if not harvestingStarted then
 		return false, 0
 	end
+	if Port.grantsClosed(player) then
+		return false, 0, "unavailable"
+	end
 	if not Port.isLoaded(player) then
 		return false, 0, LoadReadiness.refusalCode
 	end
@@ -598,8 +790,38 @@ function Port.adoptEnemy(model, config)
 end
 
 -- Eldoria itemId -> count projection of the live SurvivorCore inventory.
+local function isStarterTool(itemId)
+	return table.find(Adapter.STARTER_TOOLS, itemId) ~= nil
+end
+
 function Port.projection(player)
 	return Adapter.projectSlots(Inventory.getSlots(player))
+end
+
+-- Everything the player owns on the body: the projection plus the worn pieces.
+function Port.owned(player)
+	local counts = Port.projection(player)
+	for _, piece in ipairs(Port.wornPieces(player)) do
+		counts[piece.itemId] = (counts[piece.itemId] or 0) + 1
+	end
+	return counts
+end
+
+function Port.ownedCount(player, itemId)
+	return Port.owned(player)[itemId] or 0
+end
+
+-- Eldoria itemId -> stack ids of the live grid (gate.view order); empty without an inventory. For the weapon records.
+function Port.stackIds(player)
+	local out = {}
+	if gate == nil or ledgers[player] == nil then
+		return out
+	end
+	for _, stack in ipairs(gate.view(player).stacks) do
+		out[stack.itemId] = out[stack.itemId] or {}
+		table.insert(out[stack.itemId], stack.instanceId)
+	end
+	return out
 end
 
 --[[
@@ -740,7 +962,9 @@ function Port.startQuests(onRewarded)
 					if ledgers[player] == nil or player.Parent == nil then
 						return 0
 					end
-					local placed = Port.add(player, itemId, count)
+					local placed = Port.newFind(player, function()
+						return Port.add(player, itemId, count)
+					end)
 					return placed and count or 0
 				end
 			)
@@ -782,7 +1006,7 @@ end
 	is true (hardcore mode). In normal mode they are validated but not registered; Energy is always
 	registered (Port.startMovement needs it), and survivalItem/restoreSurvival return nil/false.
 	Layer 5A: survival stats, Hunger and Thirst ONLY (owner decision "start gently": they drop
-	slowly, never kill, and only slow health regeneration in EldoriaRegen.server.luau).
+	slowly, never kill, and only slow the hub health regeneration in EldoriaRegen.server.luau).
 	Requires every earlier layer (Port.startQuests). The vendor survival-stat system
 	(vendor systems/SurvivalStats.luau, already required and inert since Inventory loads it) ticks each
 	registered stat by its signed ratePerSecond and clamps to 0..max (vendor
@@ -1015,6 +1239,28 @@ local function applySpeedFactor(character)
 	humanoid:SetAttribute(Adapter.JUMP_FACTOR_ATTRIBUTE, Adapter.raceJumpFactor(race))
 end
 
+-- The running use of a healing item: slows the walk, refuses sprinting, and ends with an accepted attack or dodge.
+function Port.setItemUse(service)
+	itemUse = service
+end
+
+local function cancelItemUse(player, reason)
+	if itemUse then
+		itemUse.cancel(player, reason)
+	end
+end
+
+-- No roll, recovery, raised shield or broken guard. false before startMovement.
+function Port.canAct(player)
+	return movementSystem ~= nil and movementSystem.canAttack(player)
+end
+
+function Port.cancelDraw(player, reason)
+	if Combat ~= nil then
+		Combat.cancelDraw(player, reason)
+	end
+end
+
 --[[
 	Layer 6: vendor Movement (server-authoritative sprint, Energy drain/regen, jump gate). Requires
 	Port.startSurvival (Energy is registered there, before the stat system resolved its roster).
@@ -1025,7 +1271,7 @@ end
 	  3. require(shared.MovementConfig) defines the "Movement" section, then
 	     Config.override("Movement", Adapter.MOVEMENT_CONFIG) (conservative values, see the Adapter).
 	  4. movement.start(). Every client-fireable remote it creates except Adapter.MOVEMENT_REMOTES
-	     (SprintIntent: boolean only, vendor Movement.luau:199-208) is destroyed and asserted absent;
+	     (SprintIntent, StanceIntent and BlockIntent: boolean only; DodgeIntent: no payload; vendor Movement.start) is destroyed and asserted absent;
 	     the allowlisted ones are asserted present.
 	  5. Race speed: applySpeedFactor on every CharacterAdded and whenever the character's RaceId
 	     attribute changes (EldoriaRaceSystem applyRace). The vendor tick multiplies its base speed
@@ -1033,6 +1279,21 @@ end
 	     WalkSpeedMult survives. The vendor compares and writes WalkSpeed against base * factor (spawn
 	     write, tracking and tick guard), so a raw or lower value (any handler order, a factor arriving
 	     after the spawn write) is corrected by the next 0.1 s tick.
+	  6. Movement 2a (sneak, hit-slow, limp): MovementModifiers.validate(DEFAULTS) is part of step 1;
+	     SpeedModifier.set installs the provider BEFORE movement.start(). The provider composes the
+	     authoritative stance (movement.isSneaking), the per-player hit-slow state and the limp from
+	     Humanoid Health/MaxHealth (read per tick, no HealthChanged connection). Hit-slow is
+	     triggered by Hooks listeners on "mob:attack" (ctx.player) and "combat:hit" (player victim)
+	     with damage > 0 and a live target; hit-slow does NOT use IncomingDamage (that hook runs before
+	     TakeDamage; it carries i-frames and armor, step 7). The hit-slow state is dropped on respawn and PlayerRemoving.
+	  7. Movement 2b (dodge): DodgeRules.validate(DEFAULTS) is part of step 1; DodgeProvider.set
+	     installs the rules BEFORE movement.start() (DodgeIntent, payload-free, is the third
+	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
+	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
+	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment),
+	     otherwise armorMitigation(player, raw),
+	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
+	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
 	No HipHeight/AutoRotate/MaxHealth/Health/WalkSpeed/JumpPower writes here. Energy is never lethal
 	and is session-only. Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -1052,6 +1313,21 @@ function Port.startMovement()
 		if #problems > 0 then
 			warn("[Eldoria] SurvivorCore movement config invalid: " .. table.concat(problems, ", "))
 			error("movement config rejected: " .. #problems)
+		end
+		local modifierCfg = MovementModifiers.DEFAULTS
+		local modifierProblems = MovementModifiers.validate(modifierCfg)
+		if #modifierProblems > 0 then
+			error("movement modifier config rejected: " .. table.concat(modifierProblems, ", "))
+		end
+		local dodgeCfg = DodgeRules.DEFAULTS
+		local dodgeProblems = DodgeRules.validate(dodgeCfg)
+		if #dodgeProblems > 0 then
+			error("dodge config rejected: " .. table.concat(dodgeProblems, ", "))
+		end
+		local blockCfg = BlockRules.DEFAULTS
+		local blockProblems = BlockRules.validate(blockCfg)
+		if #blockProblems > 0 then
+			error("block config rejected: " .. table.concat(blockProblems, ", "))
 		end
 		for name in pairs(Adapter.MOVEMENT_STAT_NAMES) do
 			local def = SurvivalStats.getDefinition(name)
@@ -1077,7 +1353,92 @@ function Port.startMovement()
 			end
 		end
 		local movement = require(root.systems.Movement)
+
+		-- Movement 2a: hit-slow state per player ([Player] = MovementModifiers state).
+		local hitSlow = {}
+		local function noteHit(player)
+			if not (typeof(player) == "Instance" and player:IsA("Player") and player.Parent ~= nil) then
+				return
+			end
+			local character = player.Character
+			local hum = character and character:FindFirstChildOfClass("Humanoid")
+			if not (hum and hum.Health > 0) then
+				return
+			end
+			local slowState = hitSlow[player] or MovementModifiers.newState()
+			hitSlow[player] = slowState
+			MovementModifiers.onHit(slowState, os.clock(), modifierCfg)
+		end
+		local function dealtDamage(ctx)
+			return type(ctx) == "table" and type(ctx.damage) == "number" and ctx.damage > 0
+		end
+		local hooks = require(root.foundation.Hooks)
+		hooks.on("mob:attack", function(ctx)
+			if dealtDamage(ctx) then
+				noteHit(ctx.player)
+			end
+		end)
+		hooks.on("combat:hit", function(ctx)
+			if dealtDamage(ctx) and typeof(ctx.victim) == "Instance" then
+				noteHit(Players:GetPlayerFromCharacter(ctx.victim))
+			end
+		end)
+		Players.PlayerRemoving:Connect(function(player)
+			hitSlow[player] = nil
+		end)
+
+		require(root.systems.SpeedModifier).set(function(player, hum, now)
+			local maxHealth = hum.MaxHealth
+			local hpFraction = if maxHealth > 0 then hum.Health / maxHealth else 1
+			return MovementModifiers.compose({
+				sneaking = movement.isSneaking(player),
+				healing = itemUse ~= nil and itemUse.isUsing(player),
+				hpFraction = hpFraction,
+				now = now,
+				state = hitSlow[player],
+			}, modifierCfg)
+		end)
+		require(root.systems.DodgeProvider).set(DodgeRules, dodgeCfg)
+		require(root.systems.BlockProvider).set(BlockRules, blockCfg, function(player)
+			return wearsShield(player)
+		end)
+		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
+		-- startEquipment).
+		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)
+			if movement.isDodging(player) then
+				return 0
+			end
+			if movement.tryBlock(player, raw, attackerPosition) then
+				-- The blocked hit deals 0 whatever happens here: a raise would make IncomingDamage deal the raw damage.
+				if type(raw) == "number" and raw > 0 then
+					local okWear, wearErr = pcall(wearShield, player)
+					if not okWear then
+						warn("[Eldoria] shield wear failed: " .. tostring(wearErr))
+					end
+				end
+				return 0
+			end
+			return armorMitigation(player, raw)
+		end)
+		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
+		if Combat ~= nil then
+			-- An accepted swing or bow draw ends the use of a healing item. A release does not: its draw already did,
+			-- and the release of a draw that the use itself ended must not stop it.
+			Combat.setAttackGate(function(player, action)
+				local mayAttack = movement.canAttack(player)
+				if mayAttack and action ~= "release" then
+					cancelItemUse(player, "attack")
+				end
+				return mayAttack
+			end)
+			-- An accepted dodge ends an open bow draw (no charging through a roll) and the use of a healing item.
+			movement.setDodgeListener(function(player)
+				Combat.cancelDraw(player, "dodged")
+				cancelItemUse(player, "dodge")
+			end)
+		end
 		movement.start()
+		movementSystem = movement
 		remotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		assert(remotes, "SurvivorCoreRemotes missing after Movement.start")
 		for _, child in ipairs(remotes:GetChildren()) do
@@ -1094,6 +1455,7 @@ function Port.startMovement()
 
 		local function watch(player)
 			local function onCharacter(character)
+				hitSlow[player] = nil -- a new life starts without hit-slow
 				character:GetAttributeChangedSignal("RaceId"):Connect(function()
 					applySpeedFactor(character)
 				end)
@@ -1115,7 +1477,7 @@ function Port.startMovement()
 	end
 	movementStarted = true
 	print(
-		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor, SprintIntent only)."
+		"[Eldoria] SurvivorCore movement online (Layer 6: sprint + Energy, race speed factor; Movement 2a: sneak, hit-slow, limp; Movement 2b: dodge + i-frames; Combat 3: shield block; SprintIntent + StanceIntent + DodgeIntent + BlockIntent only)."
 	)
 	return true
 end
@@ -1146,7 +1508,12 @@ local function replaceBody(player, v1Inventory)
 		if not okEq then
 			warn("[Eldoria] equipment reconcile on replace raised: " .. tostring(pieces))
 		elseif type(pieces) == "table" then
+			local replaced = {} -- one unit per starter tool: the top-up after every replace makes it again
 			for _, piece in ipairs(pieces) do
+				if isStarterTool(piece.itemId) and not replaced[piece.itemId] then
+					replaced[piece.itemId] = true
+					continue
+				end
 				table.insert(loadOverflow, { itemId = piece.itemId, qty = 1, reason = "equipped" })
 				if type(piece.extras) == "table" and next(piece.extras) ~= nil then
 					warn("[Eldoria] equipped " .. tostring(piece.itemId) .. " spilled without its extras")
@@ -1203,6 +1570,9 @@ function Port.add(player, itemId, count)
 	if not started or grants == nil or ledgers[player] == nil then
 		return false, "unavailable"
 	end
+	if Port.grantsClosed(player) then
+		return false, "unavailable"
+	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
 	end
@@ -1214,6 +1584,9 @@ end
 -- or false plus "full" | "invalid" | "unavailable". An empty basket returns true.
 function Port.addBasket(player, basket)
 	if not started or grants == nil or ledgers[player] == nil then
+		return false, "unavailable"
+	end
+	if Port.grantsClosed(player) then
 		return false, "unavailable"
 	end
 	if not Port.isLoaded(player) then
@@ -1251,6 +1624,9 @@ function Port.addUpTo(player, itemId, n)
 	if not started or Inventory == nil or ledgers[player] == nil then
 		return 0
 	end
+	if Port.grantsClosed(player) then
+		return 0
+	end
 	if not Port.isLoaded(player) then
 		return 0
 	end
@@ -1275,23 +1651,64 @@ function Port.addUpTo(player, itemId, n)
 	return math.clamp(math.floor(after - before), 0, n)
 end
 
-local MAX_EQUIPPED_IDS = 32
+-- The worn part of a death: { [itemId] = count } of the pieces that dropped, whose weapon records leave with them.
+local function dropWornAtDeath(player)
+	if equipment == nil then
+		return {}
+	end
+	local basket = nil
+	local function drop()
+		local worn = Port.wornPieces(player)
+		basket = equipment.deathDrop(player)
+		local still = {}
+		for _, piece in ipairs(Port.wornPieces(player)) do
+			still[piece.instanceId] = true
+		end
+		local gone = {}
+		for _, piece in ipairs(worn) do
+			if not still[piece.instanceId] then
+				table.insert(gone, piece.instanceId)
+			end
+		end
+		return gone
+	end
+	if weaponRecords ~= nil then
+		local ok, err = pcall(weaponRecords.releaseWorn, player, false, drop)
+		if not ok then
+			warn("[Eldoria] weapon records of the death drop not moved: " .. tostring(err))
+		end
+	end
+	if basket == nil then
+		local ok, err = pcall(drop)
+		if not ok then
+			warn("[Eldoria] equipment death drop raised: " .. tostring(err))
+		end
+	end
+	return if type(basket) == "table" then basket else {}
+end
 
 -- L7b-1 (ADR 0021): removes the death drop from the live inventory and returns the basket of what
 -- was really removed. Only getSlots items are touched; Eldoria does not use the vendor equipment
--- slots. A Tool materialized into Backpack/Character keeps its ledger entry, so the caller (L7b-2
--- death hook) passes equippedIds = ItemIds of those Tools: each keeps min(held, 1), like the
--- starters. starters nil -> Adapter.STARTER_TOOLS (an explicit {} stays empty). equippedIds is
--- optional; only ids passing Adapter.isValidId count, at most MAX_EQUIPPED_IDS of them.
-function Port.drainForDeath(player, starters, equippedIds)
+-- slots. starters nil -> Adapter.STARTER_TOOLS (an explicit {} stays empty).
+-- Only worn pieces have Tools, so what is in the hand is judged with them and protects nothing in the grid. A piece that
+-- stays worn is the kept unit of its item: no second one stays in the grid.
+function Port.drainForDeath(player, starters)
 	if not started or Inventory == nil or ledgers[player] == nil then
 		return {}
 	end
 	if not Port.isLoaded(player) then
 		return {}
 	end
+	-- S2b-2b: the worn pieces per GameMode (normal keeps them, hardcore drops the non-starter ones) join
+	-- the death basket. If the body bag cannot be spawned (or cuts entries), GroundBagService's
+	-- _rollback adds the basket back with addUpTo, so dropped gear lands in the GRID, not in its
+	-- slot; what does not fit is reported there.
+	local wornDrop = dropWornAtDeath(player)
 	local keepIds = {}
 	local seen = {}
+	for _, piece in ipairs(Port.wornPieces(player)) do
+		seen[piece.itemId] = true
+	end
 	local function addKeep(id)
 		if not seen[id] then
 			seen[id] = true
@@ -1311,35 +1728,12 @@ function Port.drainForDeath(player, starters, equippedIds)
 			end
 		end
 	end
-	if type(equippedIds) == "table" then
-		local taken = 0
-		for _, id in ipairs(equippedIds) do
-			if taken >= MAX_EQUIPPED_IDS then
-				break
-			end
-			if Adapter.isValidId(id) then
-				taken += 1
-				addKeep(id)
-			end
-		end
-	end
 	local plan = Adapter.deathDrop(Port.projection(player), keepIds)
 	local drained = GroundBagCore.drainWithRemove(plan.drop, function(itemId, count)
 		return Port.remove(player, itemId, count) == true
 	end)
-	-- S2b-2b: worn armor per GameMode (normal keeps it, hardcore drops the non-starter pieces) joins
-	-- the death basket. If the body bag cannot be spawned (or cuts entries), GroundBagService's
-	-- _rollback adds the basket back with addUpTo, so dropped armor lands in the GRID, not in its
-	-- slot; what does not fit is reported there.
-	if equipment ~= nil then
-		local okEq, worn = pcall(equipment.deathDrop, player)
-		if not okEq then
-			warn("[Eldoria] equipment death drop raised: " .. tostring(worn))
-		elseif type(worn) == "table" then
-			for itemId, n in pairs(worn) do
-				drained[itemId] = (drained[itemId] or 0) + n
-			end
-		end
+	for itemId, n in pairs(wornDrop) do
+		drained[itemId] = (drained[itemId] or 0) + n
 	end
 	return drained
 end
@@ -1374,6 +1768,8 @@ end
 	      destroys no Tool: the later caller (G3b) spawns the 'drop' bag with removedBasket
 	      { itemId, count, extras }, puts back what the spawn could not take (its `cut` list) or
 	      everything on a failed spawn with Port.restoreDropped, and only then destroys Tools.
+	  Port.dropWorn(player, instanceId) -> (ok, code, removedBasket): the same for one WORN piece (a thrown
+	      spear), out of its slot; the grid is not touched. A restore puts it into the grid, not into the slot.
 	  Port.restoreDropped(player, basket) -> (ok, code): all-or-nothing add-back (addBasket);
 	      false, "full" when it does not fit.
 ]]
@@ -1406,6 +1802,45 @@ function Port.gridSnapshot(player)
 	return InventoryProtocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks, worn)
 end
 
+-- Number of Port.wornItems (0 without an equipment owner). Worn pieces are absent from
+-- Port.projection, so the gated extraction-run slice asks here. A raising view counts as 1 (unknown
+-- -> refuse to start), never as 0.
+function Port.wornCount(player)
+	local worn = Port.wornItems(player)
+	if worn == nil then
+		return 1
+	end
+	local n = 0
+	for _ in pairs(worn) do
+		n += 1
+	end
+	return n
+end
+
+-- Every worn piece { slot, instanceId, itemId } in slot order. Port.projection and Port.stackIds never contain them.
+function Port.wornPieces(player)
+	return if equipment == nil then {} else equipment.view(player)
+end
+
+function Port.isWorn(player, itemId)
+	for _, piece in ipairs(Port.wornPieces(player)) do
+		if piece.itemId == itemId then
+			return true
+		end
+	end
+	return false
+end
+
+-- The worn offhand piece { slot, instanceId, itemId } or nil.
+function Port.wornOffhand(player)
+	for _, piece in ipairs(Port.wornPieces(player)) do
+		if piece.slot == "offhand" then
+			return piece
+		end
+	end
+	return nil
+end
+
 function Port.layout(player, op)
 	if not ready(player) then
 		return false, "unavailable"
@@ -1423,7 +1858,31 @@ function Port.dropStack(player, instanceId, n)
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode, nil
 	end
-	return grants.dropStack(player, instanceId, n)
+	local function drop()
+		return grants.dropStack(player, instanceId, n)
+	end
+	-- A pinned weapon removal, like Port.dropWorn: the record of exactly this stack leaves with it.
+	if weaponRecords == nil then
+		return drop()
+	end
+	return weaponRecords.releaseStack(player, instanceId, drop)
+end
+
+-- The Tool of the piece goes with the next inventory sync (HandTools.reconcile).
+function Port.dropWorn(player, instanceId)
+	if not ready(player) or equipment == nil then
+		return false, "unavailable", nil
+	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode, nil
+	end
+	local function take()
+		return equipment.takeWorn(player, instanceId)
+	end
+	if weaponRecords == nil then
+		return take()
+	end
+	return weaponRecords.releaseStack(player, instanceId, take)
 end
 
 function Port.restoreDropped(player, basket)
@@ -1462,7 +1921,6 @@ function Port.startEquipment(worldDeps)
 	local ok, err = pcall(function()
 		assert(type(worldDeps) == "table", "worldDeps required")
 		local EquipmentOwner = require(script.Parent.EquipmentOwner)
-		local EquipmentCore = require(Eldoria:WaitForChild("EquipmentCore"))
 		local core = EquipmentCore.create(nil)
 		equipment = EquipmentOwner.new({
 			grants = grants,
@@ -1487,17 +1945,36 @@ function Port.startEquipment(worldDeps)
 				end
 			end,
 		})
-		-- S3: armor reduces only damage a player receives (mob hits, PvP) via the vendor hook.
+		-- S3: armor reduces only damage a player receives (mob hits, PvP). Movement 2b: the single
+		-- incoming-damage hook lives in Port.startMovement (i-frames first); this only fills its armor half.
 		local owned = equipment
-		require(ReplicatedStorage.SurvivorCore.systems.IncomingDamage).set(function(p, raw)
+		armorMitigation = function(p, raw)
 			if not ready(p) or owned == nil then
 				return raw
 			end
 			return core.mitigate(raw, owned.totalArmor(p))
-		end)
+		end
+		wearsShield = function(p)
+			if not ready(p) or owned == nil then
+				return false
+			end
+			local piece = Port.wornOffhand(p)
+			local def = piece and ItemData.Items[piece.itemId]
+			if def == nil or def.canBlock ~= true then
+				return false
+			end
+			if weaponRecords == nil then
+				return true
+			end
+			-- A broken shield does not block. A failing lookup counts as not broken.
+			local okBroken, broken = pcall(weaponRecords.isStackBroken, p, piece.itemId, piece.instanceId)
+			return not (okBroken and broken)
+		end
 	end)
 	if not ok then
 		equipment = nil
+		armorMitigation = noArmor
+		wearsShield = noShield
 		warn("[Eldoria] equipment failed to start: " .. tostring(err))
 		return false
 	end
@@ -1549,6 +2026,134 @@ function Port.equip(player, instanceId, slot)
 	end
 	local ok, code = equipment.equip(player, instanceId, slot)
 	return ok, code, takeLimboBasket(player)
+end
+
+--[[
+	Equipment on a journey (ADR 0024). Synchronous, no yields, server only: no command reaches these.
+	  Port.wornItems(player) -> { [slot] = itemId }, or nil when the worn pieces cannot be read (unknown is never
+	      "nothing worn"). WITHOUT the starter unit that stays with the player: every place grants the starter kit
+	      again, so exactly one unit per starter tool never travels and never counts as brought gear. That is the
+	      one in the grid; only when the grid holds none is it the first worn one.
+	  Port.detachWorn(player): takes every piece of Port.wornItems out of its slot at once, or changes nothing. It
+	      needs no free cell; the caller owns the pieces that disappeared from Port.wornItems.
+	  Port.equipArrived(player, slot, itemId) -> boolean: puts one unit of the backpack into a slot that is empty or
+	      holds a starter tool (which goes into the backpack), also without a living character. On false the unit
+	      stays in the backpack.
+	Port.projection does not show a detached piece, so each change runs the callback of Port.setEquipmentMoved,
+	which forces the client snapshot, lets the Tools follow and spills `limbo` ({ [itemId] = count }, normally empty).
+]]
+local equipmentMoved = nil
+
+function Port.setEquipmentMoved(fn)
+	equipmentMoved = fn
+end
+
+local function reportMoved(player, limbo)
+	if equipmentMoved == nil then
+		return
+	end
+	local ok, err = pcall(equipmentMoved, player, limbo)
+	if not ok then
+		warn("[Eldoria] equipment change not published: " .. tostring(err))
+	end
+end
+
+-- Slots of the worn starter units that never travel (see above).
+local function stayingSlots(player, pieces)
+	local held, found, slots = Port.projection(player), {}, {}
+	for _, piece in ipairs(pieces) do
+		local itemId = piece.itemId
+		if isStarterTool(itemId) and (held[itemId] or 0) < 1 and not found[itemId] then
+			found[itemId] = true
+			slots[piece.slot] = true
+		end
+	end
+	return slots
+end
+
+function Port.wornItems(player)
+	if equipment == nil then
+		return {}
+	end
+	local ok, result = pcall(function()
+		local pieces = Port.wornPieces(player)
+		local staying = stayingSlots(player, pieces)
+		local worn = {}
+		for _, piece in ipairs(pieces) do
+			if not staying[piece.slot] then
+				worn[piece.slot] = piece.itemId
+			end
+		end
+		return worn
+	end)
+	return if ok then result else nil
+end
+
+function Port.detachWorn(player)
+	if equipment == nil or not ready(player) or not Port.isLoaded(player) then
+		return
+	end
+	local okStaying, staying = pcall(function()
+		return stayingSlots(player, Port.wornPieces(player))
+	end)
+	if not okStaying then
+		warn("[Eldoria] worn equipment not detached: " .. tostring(staying))
+		return
+	end
+	local pieces = nil -- the detached pieces; nil until the owner answered
+	local function detach()
+		local ok, result = pcall(equipment.reconcileReplace, player, staying)
+		if ok then
+			pieces = result
+		else
+			pieces = {}
+			warn("[Eldoria] worn equipment not detached: " .. tostring(result))
+		end
+	end
+	if weaponRecords ~= nil then
+		-- The records of exactly these pieces go to the stash with them. A record error never stops the journey.
+		local ok, err = pcall(weaponRecords.releaseWorn, player, true, function()
+			detach()
+			-- Last slot first: an arrival fills weapon1 first and takes the newest record of its item.
+			local ids = {}
+			for i = #pieces, 1, -1 do
+				table.insert(ids, pieces[i].instanceId)
+			end
+			return ids
+		end)
+		if not ok then
+			warn("[Eldoria] records of the worn equipment not moved: " .. tostring(err))
+		end
+	end
+	if pieces == nil then
+		detach()
+	end
+	for _, piece in ipairs(pieces) do
+		if type(piece.extras) == "table" and next(piece.extras) ~= nil then
+			warn("[Eldoria] worn " .. tostring(piece.itemId) .. " travels without its extras")
+		end
+	end
+	if #pieces > 0 then
+		reportMoved(player, {})
+	end
+end
+
+function Port.equipArrived(player, slot, itemId)
+	if not ready(player) or equipment == nil then
+		return false
+	end
+	local ok = false
+	for _, stack in ipairs(gate.view(player).stacks) do
+		if stack.itemId == itemId then
+			ok = equipment.equipArrived(player, stack.instanceId, slot) == true
+			break
+		end
+	end
+	local limbo = takeLimboBasket(player)
+	if ok or next(limbo) ~= nil then
+		reportMoved(player, limbo)
+	end
+	return ok
 end
 
 function Port.unequip(player, slot)

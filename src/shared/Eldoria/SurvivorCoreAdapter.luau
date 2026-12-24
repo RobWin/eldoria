@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Eldoria – SurvivorCore Layer 1 adapter (pure; no Roblox services, no require).
+	Eldoria – SurvivorCore Layer 1 adapter (pure; no Roblox services; requires only the pure RangedWeapon rule).
 
 	Maps Eldoria data onto the vendored SurvivorCore Inventory system and back. Lune-testable.
 	Nothing here touches a DataStore or a Player; EldoriaSurvivorCorePort applies the results.
@@ -9,7 +9,8 @@
 	    into SurvivorCore Items registry defs (vendor shared/InventoryTypes.luau ItemDef shape).
 	(b) Inventory: a v1 blob { Inventory = { [itemId] = count }, EquippedTools = { itemId } } is
 	    turned into a SurvivorCore slot snapshot (fromV1) and back into the v1 projection (toV1).
-	(c) Layer 2 combat: weaponFields (Tool -> melee def),
+	(c) Layer 2 combat: weaponFields (Tool -> melee def, ranged weaponType -> strict bow def),
+	    ammoFields (strict Type "Ammo" modifiers),
 	    scaleDamage (race DamageMult), wrapDamage/resolveHit (Mobs.damage wrapper logic) and
 	    mobAttributes (enemy archetype -> Mobs attributes).
 	(d) Package A: DISABLED_INVENTORY_REMOTES and the starter-kit top-up (starterTopUp).
@@ -50,12 +51,36 @@ export type ScDef = {
 	weaponDamage: number?,
 	weaponRange: number?,
 	weaponCooldown: number?,
+	-- Bow defs only (Combat.luau onBowRelease).
+	weaponDrawTime: number?,
+	weaponProjectileSpeed: number?,
+	weaponMaxRange: number?,
+	weaponAmmo: string?,
+	-- Ammo defs only (Combat.luau arrowMods).
+	ammoDamage: number?,
+	ammoDrop: number?,
+	ammoSpeed: number?,
+	ammoRange: number?,
+	ammoDrag: number?,
 }
 export type WeaponFields = {
 	weaponKind: string,
 	weaponDamage: number,
-	weaponRange: number,
 	weaponCooldown: number,
+	-- Melee only.
+	weaponRange: number?,
+	-- Bow only.
+	weaponDrawTime: number?,
+	weaponProjectileSpeed: number?,
+	weaponMaxRange: number?,
+	weaponAmmo: string?,
+}
+export type AmmoFields = {
+	ammoDamage: number,
+	ammoDrop: number,
+	ammoSpeed: number?,
+	ammoRange: number?,
+	ammoDrag: number?,
 }
 export type Slot = { slot: number, itemId: string, qty: number }
 export type Overflow = { itemId: string, qty: number, reason: string }
@@ -73,6 +98,8 @@ export type Options = {
 	-- Per-item stack limit; defaults to STACK_LIMIT (the value toItemDefs registers).
 	stackOf: ((itemId: string, def: EldoriaDef) -> number)?,
 }
+
+local RangedWeapon = require(script.Parent.RangedWeapon)
 
 local Adapter = {}
 
@@ -98,7 +125,7 @@ function Adapter.isValidId(itemId: any): boolean
 end
 
 -- Layer 2 melee constants, carried over from the former Eldoria melee handler (removed):
--- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown.
+-- 9 studs reach, Damage attribute default 5, 0.6 s swing cooldown. Defaults of tools without their own values.
 Adapter.MELEE_RANGE = 9
 Adapter.MELEE_COOLDOWN = 0.6
 Adapter.DEFAULT_TOOL_DAMAGE = 5
@@ -109,12 +136,120 @@ Adapter.ENEMY_ATTACK_RANGE = 5
 Adapter.ENEMY_WANDER_RADIUS = 20
 Adapter.ENEMY_LEASH_FACTOR = 2
 
--- ItemData def -> SurvivorCore melee weapon fields, or nil for non-Tool items. Every Eldoria Tool
--- (swords, axes, pickaxes, staff) damaged enemies in the former Eldoria handler, so all are melee.
+-- Bow bounds (docs/RANGED-ANIMATION.md slice 2). The range cap bounds the vendor arrow simulation (one
+-- raycast per StepSize studs); the cooldown floor is the vendor default (CombatConfig Bow.Cooldown).
+Adapter.BOW_MAX_RANGE = 300
+Adapter.BOW_MIN_COOLDOWN = 0.35
+-- Absurd-value limits (placeholders, owner tunes later): finite values above these are REJECTED, not clamped.
+Adapter.BOW_MAX_DAMAGE = 1000
+Adapter.BOW_MAX_DRAW_TIME = 10
+Adapter.BOW_MAX_PROJECTILE_SPEED = 1000
+Adapter.AMMO_MAX_MODIFIER = 1000
+-- Quadratic drag in 1/stud. The step cap of the vendor Ballistics module is derived from this bound and from
+-- BOW_MAX_RANGE: change them together.
+Adapter.AMMO_MAX_DRAG = 0.01
+
+local function isPositive(n: any): boolean
+	return type(n) == "number" and n == n and n > 0 and n ~= math.huge
+end
+
+local function isBounded(n: any, max: number): boolean
+	return isPositive(n) and n <= max
+end
+
+-- Optional ammo modifier: absent or 0 means "use the bow's own value" in the vendor.
+local function isOptionalModifier(n: any): boolean
+	return n == nil or n == 0 or isBounded(n, Adapter.AMMO_MAX_MODIFIER)
+end
+
+-- Optional ammo drag: absent or a number from 0 (none) to AMMO_MAX_DRAG. NaN fails both comparisons.
+local function isOptionalDrag(n: any): boolean
+	return n == nil or (type(n) == "number" and n >= 0 and n <= Adapter.AMMO_MAX_DRAG)
+end
+
+-- ItemData Type "Ammo" def -> the ammo modifiers Combat.arrowMods reads, or nil plus a reason. STRICT:
+-- ammoDamage and ammoDrop must be finite, > 0 and <= AMMO_MAX_MODIFIER; ammoSpeed and ammoRange may be absent or 0. ammoRange is
+-- clamped because the vendor uses it INSTEAD of the bow's own (clamped) range. ammoDrag may be absent. Pure.
+function Adapter.ammoFields(def: EldoriaDef?): (AmmoFields?, string?)
+	if type(def) ~= "table" or def.Type ~= "Ammo" then
+		return nil, "not-ammo"
+	end
+	if not isBounded(def.ammoDamage, Adapter.AMMO_MAX_MODIFIER) then
+		return nil, "invalid-ammo-damage"
+	end
+	if not isBounded(def.ammoDrop, Adapter.AMMO_MAX_MODIFIER) then
+		return nil, "invalid-ammo-drop"
+	end
+	if not isOptionalModifier(def.ammoSpeed) then
+		return nil, "invalid-ammo-speed"
+	end
+	if not isOptionalModifier(def.ammoRange) then
+		return nil, "invalid-ammo-range"
+	end
+	if not isOptionalDrag(def.ammoDrag) then
+		return nil, "invalid-ammo-drag"
+	end
+	return {
+		ammoDamage = def.ammoDamage,
+		ammoDrop = def.ammoDrop,
+		ammoSpeed = def.ammoSpeed,
+		ammoRange = if def.ammoRange ~= nil then math.min(def.ammoRange, Adapter.BOW_MAX_RANGE) else nil,
+		ammoDrag = def.ammoDrag,
+	},
+		nil
+end
+
+-- STRICT bow mapping, or nil plus a reason. Nothing is defaulted: a missing or invalid value rejects the
+-- bow. `items` resolves weaponAmmo, which must name ONE registrable Type "Ammo" item with valid fields.
+local function bowFields(def: EldoriaDef, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
+	if not isBounded(def.Damage, Adapter.BOW_MAX_DAMAGE) then
+		return nil, "invalid-bow-damage"
+	end
+	if not isBounded(def.weaponDrawTime, Adapter.BOW_MAX_DRAW_TIME) then
+		return nil, "invalid-bow-draw-time"
+	end
+	if not isBounded(def.weaponProjectileSpeed, Adapter.BOW_MAX_PROJECTILE_SPEED) then
+		return nil, "invalid-bow-projectile-speed"
+	end
+	if not isPositive(def.weaponMaxRange) then
+		return nil, "invalid-bow-max-range"
+	end
+	if not isPositive(def.weaponCooldown) then
+		return nil, "invalid-bow-cooldown"
+	end
+	local ammoId = def.weaponAmmo
+	if not Adapter.isValidId(ammoId) then
+		return nil, "invalid-bow-ammo"
+	end
+	if Adapter.ammoFields(if items then items[ammoId] else nil) == nil then
+		return nil, "unusable-bow-ammo"
+	end
+	return {
+		weaponKind = "bow",
+		weaponDamage = def.Damage,
+		weaponDrawTime = def.weaponDrawTime,
+		weaponProjectileSpeed = def.weaponProjectileSpeed,
+		weaponMaxRange = math.min(def.weaponMaxRange, Adapter.BOW_MAX_RANGE),
+		weaponCooldown = math.max(def.weaponCooldown, Adapter.BOW_MIN_COOLDOWN),
+		weaponAmmo = ammoId,
+	},
+		nil
+end
+
+-- ItemData def -> SurvivorCore weapon fields, or nil for non-Tool items. Every Eldoria Tool (swords,
+-- axes, pickaxes, staff) damaged enemies in the former Eldoria handler, so all are melee, except
+-- the ranged weaponTypes ("bow", "crossbow"; RangedWeapon.isRanged): those are a strict bow def (weaponKind
+-- "bow", the only ranged kind Combat knows) or nil plus a reason, NEVER a melee fallback. `items`
+-- (ItemData.Items) is only needed for ranged weapons.
+-- Reach and cooldown come from the item (WeaponDefs rows, already clamped by WeaponStats); hand-made tools have none
+-- and keep MELEE_RANGE / MELEE_COOLDOWN.
 -- No toolType: ToolEquip is not booted; Eldoria's makeToolInstance keeps creating the Tool.
-function Adapter.weaponFields(def: EldoriaDef?): WeaponFields?
+function Adapter.weaponFields(def: EldoriaDef?, items: { [any]: EldoriaDef }?): (WeaponFields?, string?)
 	if type(def) ~= "table" or def.Type ~= "Tool" then
-		return nil
+		return nil, nil
+	end
+	if RangedWeapon.isRanged(def.weaponType) then
+		return bowFields(def, items)
 	end
 	local damage = def.Damage
 	if type(damage) ~= "number" or damage ~= damage or damage < 0 or damage == math.huge then
@@ -123,9 +258,12 @@ function Adapter.weaponFields(def: EldoriaDef?): WeaponFields?
 	return {
 		weaponKind = "melee",
 		weaponDamage = damage,
-		weaponRange = Adapter.MELEE_RANGE,
-		weaponCooldown = Adapter.MELEE_COOLDOWN,
-	}
+		weaponRange = if isPositive(def.weaponRange) then def.weaponRange else Adapter.MELEE_RANGE,
+		weaponCooldown = if isPositive(def.weaponCooldown)
+			then def.weaponCooldown
+			else Adapter.MELEE_COOLDOWN,
+	},
+		nil
 end
 
 -- Race damage multiplier, same rounding as the former Eldoria melee handler:
@@ -141,13 +279,14 @@ end
 --[[
 	Mobs.damage wrapper (Layer 2). SurvivorCore has no damage hook, so the port replaces Mobs.damage
 	on the shared module table with wrapDamage(raw, probe). The wrapper:
-	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only;
+	  1. scales the amount by the attacker's race DamageMult (scaleDamage) for Player sources only, then
+	     reduces it by the target's defence (every source; probe.mitigate is EquipmentCore.mitigate);
 	  2. stamps LastDamagerUserId BEFORE the raw damage call, only for a living target hit by a
 	     Player source (Eldoria's Died handler credits loot from that attribute);
 	  3. forwards model, scaled amount and source unchanged otherwise.
 	The probe abstracts the Roblox reads/writes so the logic is Lune-testable with fakes.
 	wrapDamage is idempotent: wrapping an already wrapped function returns it unchanged, so a
-	retried Port.startCombat cannot apply the multiplier twice.
+	retried Port.startCombat cannot apply the multiplier or the defence twice.
 ]]
 export type DamageProbe = {
 	-- UserId when `source` is a Player, otherwise nil.
@@ -158,6 +297,10 @@ export type DamageProbe = {
 	isAlive: (model: any) -> boolean,
 	-- Writes LastDamagerUserId on the target model.
 	stamp: (model: any, userId: number) -> (),
+	-- The target's Defence attribute in armor points (any value; mitigate validates it).
+	defence: (model: any) -> any,
+	-- Damage left after that many armor points.
+	mitigate: (damage: number, defence: any) -> number,
 }
 
 local wrappedDamage: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -169,11 +312,12 @@ end
 -- Pure decision for one hit: returns the amount to forward and the UserId to stamp (or nil).
 function Adapter.resolveHit(model: any, amount: number, source: any, probe: DamageProbe): (number, number?)
 	local userId = probe.playerUserId(source)
-	if userId == nil then
-		return amount, nil
+	local stampId = nil
+	if userId ~= nil then
+		stampId = if probe.isAlive(model) then userId else nil
+		amount = Adapter.scaleDamage(amount, probe.damageMult(source))
 	end
-	local stampId = if probe.isAlive(model) then userId else nil
-	return Adapter.scaleDamage(amount, probe.damageMult(source)), stampId
+	return probe.mitigate(amount, probe.defence(model)), stampId
 end
 
 function Adapter.wrapDamage(rawDamage: any, probe: DamageProbe): any
@@ -212,6 +356,8 @@ Adapter.DISABLED_INVENTORY_REMOTES = {
 
 -- Starter kit tools granted when a player commits to a race (EldoriaServer).
 Adapter.STARTER_TOOLS = { "OldSword", "StoneAxe", "StonePickaxe" }
+-- Hand slots the kit is put on in; the pickaxe stays in the grid (one tool slot).
+Adapter.STARTER_SLOTS = { weapon1 = "OldSword", tool = "StoneAxe" }
 
 -- Starter-kit top-up: for each tool, the amount missing to reach quantity 1 in `held`
 -- (an itemId -> count projection). Invalid or missing counts count as 0. Tools already held
@@ -421,8 +567,9 @@ function Adapter.mobAttributes(config: EldoriaDef, profile: { [string]: any }?):
 end
 
 -- (a) Eldoria ItemData.Items -> SurvivorCore Items registry defs, sorted by id.
--- Returns defs and a list of ids that cannot be registered (invalid for SurvivorCore).
--- Tool defs always carry the Layer 2 melee weapon fields (weaponFields).
+-- Returns defs and a list of ids that cannot be registered (invalid for SurvivorCore), with a reason.
+-- Tool defs always carry the Layer 2 weapon fields (weaponFields), Ammo defs the ammoFields. A bow or
+-- ammo def that fails validation is rejected as a whole, never registered in a weaker form.
 function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarantined })
 	local ids: { string } = {}
 	local rejected: { Quarantined } = {}
@@ -445,14 +592,33 @@ function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarant
 			weight = 0,
 			eldoriaType = if type(def.Type) == "string" then def.Type else nil,
 		}
-		local weapon = Adapter.weaponFields(def)
+		local weapon, reason = Adapter.weaponFields(def, items)
 		if weapon then
 			scDef.weaponKind = weapon.weaponKind
 			scDef.weaponDamage = weapon.weaponDamage
 			scDef.weaponRange = weapon.weaponRange
 			scDef.weaponCooldown = weapon.weaponCooldown
+			scDef.weaponDrawTime = weapon.weaponDrawTime
+			scDef.weaponProjectileSpeed = weapon.weaponProjectileSpeed
+			scDef.weaponMaxRange = weapon.weaponMaxRange
+			scDef.weaponAmmo = weapon.weaponAmmo
 		end
-		table.insert(defs, scDef)
+		if def.Type == "Ammo" then
+			local ammo, ammoReason = Adapter.ammoFields(def)
+			reason = ammoReason
+			if ammo then
+				scDef.ammoDamage = ammo.ammoDamage
+				scDef.ammoDrop = ammo.ammoDrop
+				scDef.ammoSpeed = ammo.ammoSpeed
+				scDef.ammoRange = ammo.ammoRange
+				scDef.ammoDrag = ammo.ammoDrag
+			end
+		end
+		if reason ~= nil then
+			table.insert(rejected, { reason = reason, itemId = itemId })
+		else
+			table.insert(defs, scDef)
+		end
 	end
 	return defs, rejected
 end
@@ -1744,8 +1910,10 @@ Adapter.JUMP_FACTOR_ATTRIBUTE = "EldoriaJumpMult"
 -- Sane range for the per-player jump factor (base JumpPower 50 * 1.2 = 60 = the JumpPower bound).
 Adapter.JUMP_FACTOR_MIN = 0.5
 Adapter.JUMP_FACTOR_MAX = 1.2
--- The only vendor Movement remote that stays (boolean sprint intent, vendor Movement.luau:199-208).
-Adapter.MOVEMENT_REMOTES = { "SprintIntent" }
+-- The only vendor Movement remotes that stay: boolean sprint intent and the boolean ABSOLUTE sneak
+-- stance (Movement 2a, StanceIntent: true = sneaking), plus the payload-free dodge intent (Movement
+-- 2b, DodgeIntent). All three are created by vendor Movement.start.
+Adapter.MOVEMENT_REMOTES = { "SprintIntent", "StanceIntent", "DodgeIntent", "BlockIntent" }
 Adapter.ENERGY_MAX = 100
 -- Energy: full at spawn (vendor resetPlayer), no passive drift (ratePerSecond 0). Sprinting drains
 -- it and the vendor Movement regen refills it; it has no other effect.
@@ -1764,7 +1932,10 @@ Adapter.MOVEMENT_STAT_NAMES = { Energy = true }
 --                         forces UseJumpPower = true; 50 is close to the default JumpHeight 7.2.
 --   JumpCost 0, MinToJump 0 = jumping is free and never disabled (vendor 10/10 would gate jumps).
 --   SprintDrainPerSecond 16, RegenPerSecond 14, RegenDelaySeconds 0.75 = vendor values
---                         (about 6 s of sprint from full; regen only while standing still).
+--                         (about 6 s of sprint from full).
+--   WalkRegenPerSecond 6 = Eldoria addition: Energy regenerates at 6/s while walking (not sprinting,
+--                         not blocking, not swimming) and at 14/s while standing still, both after the
+--                         regen delay. Runtime behaviour is UNVERIFIED in Studio.
 --   Max 100             = ENERGY_MAX (the registered Energy max).
 Adapter.MOVEMENT_CONFIG = {
 	Energy = {
@@ -1772,6 +1943,7 @@ Adapter.MOVEMENT_CONFIG = {
 		SprintDrainPerSecond = 16,
 		JumpCost = 0,
 		RegenPerSecond = 14,
+		WalkRegenPerSecond = 6,
 		RegenDelaySeconds = 0.75,
 		MinToJump = 0,
 	},
@@ -1907,6 +2079,7 @@ local MOVEMENT_CONFIG_BOUNDS: { [string]: { [string]: { number } } } = {
 		SprintDrainPerSecond = { 1, 100 },
 		JumpCost = { 0, 10 },
 		RegenPerSecond = { 1, 100 },
+		WalkRegenPerSecond = { 0, 100 },
 		RegenDelaySeconds = { 0, 10 },
 		MinToJump = { 0, 10 },
 	},

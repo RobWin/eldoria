@@ -1,0 +1,102 @@
+{
+  "id": "env-veg-foxglove",
+  "category": "environment",
+  "subcategory": "vegetation",
+  "description": "Foxglove spikes about 1.2 m tall with magenta bells and leaf rosettes.",
+  "maxTriangles": 2600,
+  "maxTrianglesPerMesh": 2600,
+  "budgetBasis": "per-asset cap declared in the generator before measuring (LOD0 target 1500-3800 tris for trees; instance-friendly for scatter)",
+  "dimensions": [
+    4.762,
+    5.482,
+    6.552
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer reads 1 file unit as 1 stud (answered for the Greenvale GLBs, see docs/GREENVALE-STUDIO-IMPORT-TEST.md).",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground at the plant/trunk centre (roots embedded up to 0.2 m)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, anchored; plants are radially asymmetric, any yaw is valid",
+  "streaming": "extent < 64 studs (checked at generation)",
+  "realm": "human",
+  "vegetation": {
+    "group": "flowers",
+    "role": "accent",
+    "biome": "greenvale and silverwood woodland edges, clearings, ruins",
+    "scatterGuide": "assets/specs/env-veg-scatter-guide.json",
+    "lods": "LOD0 visible mesh; LOD1/LOD2 as separate GLBs (use RenderFidelity/StreamingMesh or swap by distance); foliage never collides"
+  },
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "scatter-piece",
+      "triangles": 1740,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Veg | trim sheet"
+      ],
+      "note": "single mesh, ground pivot",
+      "extentStuds": [
+        4.76,
+        5.48,
+        6.55
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 948,
+      "export": "assets/export/env-veg-foxglove-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 632,
+      "export": "assets/export/env-veg-foxglove-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision: foliage, flowers and ground cover never collide (CanCollide false)"
+  },
+  "materials": [
+    "Veg | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md (atlas variant: docs/VEGETATION-KIT.md)",
+    "sheet": "env-veg-trim (1024x1024, 4x4 cells of 256 px, 240 px core + 8 px wrapped gutter; RGB, no alpha)",
+    "files": [
+      "assets/textures/envveg/env-veg-trim-albedo.png",
+      "assets/textures/envveg/env-veg-trim-normal.png",
+      "assets/textures/envveg/env-veg-trim-roughness.png"
+    ],
+    "emissiveMask": "assets/textures/envveg/env-veg-trim-emissive.png (base sheet only; greyscale; only the glowing mushroom spots; not wired into the GLB)",
+    "cells": [
+      "petals",
+      "palette",
+      "leaf oak"
+    ],
+    "vertexColour": "Col (point domain, linear): per-instance tint x ambient-occlusion proxy; multiplies the albedo",
+    "alpha": "none: leaf shapes are real polygons (no alpha cards), per the repo's no-alpha convention",
+    "provenance": "procedural: tools/gen/veg_trim.py (+ veg_trim_realm.py for realm sheets) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-veg-foxglove.blend",
+  "generator": "tools/gen/veg_build.py (veg_trees/veg_shrubs/veg_ground/veg_realm.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards not used)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py and gv_lib.Build (reuse); own atlas sheet because the Greenvale trim sheet has no leaf-card, petal or bark-variant cells; no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Singly or in threes."
+}

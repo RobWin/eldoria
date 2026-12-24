@@ -44,10 +44,12 @@ See [ENVIRONMENT-SLICE-CATALOG.md](ENVIRONMENT-SLICE-CATALOG.md): 46 first-party
 
 ## Ashlands kit (candidate)
 
-See [ASHLANDS-KIT.md](ASHLANDS-KIT.md): two landmarks (war gate, obsidian forge spire) and twelve scatter assets (first slice plus orc dwelling pieces, lava bank and volcano rim), same conventions as the Greenvale slice, generator `tools/gen/ashlands_kit.py`.
+See [ASHLANDS-KIT.md](ASHLANDS-KIT.md): two landmarks (war gate, obsidian forge spire) twelve scatter assets (first slice plus orc dwelling pieces, lava bank and volcano rim) and the volcano cone landmark, same conventions as the Greenvale slice, generator `tools/gen/ashlands_kit.py`.
 
 ## Greenvale hero slice (candidates)
 
-See [GREENVALE-HERO-KIT.md](GREENVALE-HERO-KIT.md): three landmarks (Willowmill, Kingsbridge, Sunken Abbey) and seventeen scatter assets, each one `.blend` per id at stud scale (1 unit = 1 stud) with modules and collision proxies (LODs for the scatter assets). Candidates only; not imported or uploaded.
+See [GREENVALE-HERO-KIT.md](GREENVALE-HERO-KIT.md): three landmarks (Willowmill, Kingsbridge, Sunken Abbey), seventeen scatter assets and two abbey add-ons, each one `.blend` per id at stud scale (1 unit = 1 stud) with modules and collision proxies (LODs for the scatter assets). Candidates only; see `assets/catalog/models/` for which ids were uploaded.
+
+Vegetation kit (`env-veg-*`): [VEGETATION-KIT.md](VEGETATION-KIT.md).
 
 Texturing: one shared trim-sheet set per realm, convention and measured costs in [TRIM-SHEET-CONVENTION.md](TRIM-SHEET-CONVENTION.md); Studio import test procedure in [GREENVALE-STUDIO-IMPORT-TEST.md](GREENVALE-STUDIO-IMPORT-TEST.md) (first run recorded 2026-12-21; partly executed, see the file; Ashlands checklist in [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), not executed).

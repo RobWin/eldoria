@@ -12,7 +12,9 @@
 ]]
 
 export type Vec3 = { x: number, y: number, z: number }
-export type Part = { attachTo: string, shape: string, size: Vec3, offset: Vec3 }
+-- `rotation` (optional) is Euler degrees (x, y, z, applied in X, Y, Z order) of the part about its own centre, after
+-- the offset; nil = unrotated. Cylinders have their axis on the part's X axis.
+export type Part = { attachTo: string, shape: string, size: Vec3, offset: Vec3, rotation: Vec3? }
 export type Spec = {
 	slot: string,
 	colorKey: string,
@@ -52,8 +54,8 @@ local function v(x: number, y: number, z: number): Vec3
 	return { x = x, y = y, z = z }
 end
 
-local function part(attachTo: string, shape: string, size: Vec3, offset: Vec3): Part
-	return { attachTo = attachTo, shape = shape, size = size, offset = offset }
+local function part(attachTo: string, shape: string, size: Vec3, offset: Vec3, rotation: Vec3?): Part
+	return { attachTo = attachTo, shape = shape, size = size, offset = offset, rotation = rotation }
 end
 
 local function spec(slot: string, colorKey: string, parts: { Part }): Spec
@@ -93,7 +95,8 @@ local SPECS: { [string]: Spec } = {
 		part("UpperTorso", "Ball", v(0.2, 0.2, 0.15), v(0, 0.35, -0.55)),
 	}),
 	WoodenShield = spec("offhand", "wood", {
-		part("LeftLowerArm", "Cylinder", v(0.15, 1.8, 1.8), v(0, 0, -0.7)),
+		-- 90 degrees about Y turns the cylinder axis (X) to the limb's Z: the disc faces forward at rest.
+		part("LeftLowerArm", "Cylinder", v(0.15, 1.8, 1.8), v(0, 0, -0.7), v(0, 90, 0)),
 	}),
 }
 
@@ -168,7 +171,32 @@ table.freeze(OUTFIT_TOKENS)
 
 local RACE_PREFIXES = { "Dwarf_", "Elf_", "Human_", "Orc_" }
 
-function EquipmentVisualDefs.outfitToken(name: any): string?
+-- Kit pieces that are part of the body, not clothing: they stay visible with nothing equipped.
+local RACE_FEATURES: { [string]: boolean } = {
+	Hair = true,
+	LongHair = true,
+	Topknot = true,
+	Braid = true,
+	Ears = true,
+	ElfEar = true,
+	Beard = true,
+	BeardBraid = true,
+	Brow = true,
+	Brows = true,
+	BrowRidge = true,
+	Tusk = true,
+	Tusks = true,
+}
+table.freeze(RACE_FEATURES)
+
+-- Kit pieces that stay on like underwear: clothing, never hidden (an Orc with nothing worn keeps the kilt).
+local UNDERCLOTHES: { [string]: boolean } = {
+	Orc_WarKilt = true,
+}
+table.freeze(UNDERCLOTHES)
+
+-- First word of a piece name without its race prefix ("Dwarf_BeardBraid_L" -> "BeardBraid").
+local function baseWord(name: any): string?
 	if type(name) ~= "string" or name == "" or #name > 64 then
 		return nil
 	end
@@ -179,11 +207,21 @@ function EquipmentVisualDefs.outfitToken(name: any): string?
 			break
 		end
 	end
-	local word = string.match(base, "^([^_]+)")
-	if word == nil then
-		return nil
-	end
-	return OUTFIT_TOKENS[word]
+	return string.match(base, "^([^_]+)")
+end
+
+function EquipmentVisualDefs.outfitToken(name: any): string?
+	local word = baseWord(name)
+	return if word then OUTFIT_TOKENS[word] else nil
+end
+
+function EquipmentVisualDefs.isRaceFeature(name: any): boolean
+	local word = baseWord(name)
+	return word ~= nil and RACE_FEATURES[word] == true
+end
+
+function EquipmentVisualDefs.isUnderclothes(name: any): boolean
+	return type(name) == "string" and UNDERCLOTHES[name] == true
 end
 
 function EquipmentVisualDefs.color(colorKey: any): Color?

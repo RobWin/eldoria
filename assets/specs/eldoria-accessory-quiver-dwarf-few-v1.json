@@ -1,0 +1,650 @@
+{
+  "id": "eldoria-accessory-quiver-dwarf-few-v1",
+  "kind": "ACCESSORY",
+  "name": "Dwarf quiver, few v1",
+  "category": "character-accessory",
+  "accessoryName": "Quiver_Dwarf_Few",
+  "race": "dwarf",
+  "fill": "few",
+  "arrowsInMesh": 5,
+  "status": "wip - model built locally, not uploaded, not imported in Studio, not wired into the character kits",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-accessory-quiver-dwarf-few-v1.blend",
+  "sourceSha256": "63697c5db401fe38bf8425cf7774f9be3e366570fe49028ca864e0700d8931e6",
+  "generator": "tools/gen/build_quiver_set.py",
+  "generatorParams": "DWARF_BODY, DWARF_ARROW and SETS['eldoria-accessory-quiver-dwarf-few-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels; palette and rune strokes of tools/gen/characters/dwarf.py",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "triangles": 2500,
+  "vertexCount": 1392,
+  "maxTriangles": 2600,
+  "budgetNote": "project target per accessory: 4000 triangles (docs/CHARACTER-PIPELINE.md, PC decision of 2026-12-20). dwarf.py enforces the older 900 (small accessory) on its own kit; this quiver is above that number and is not part of that kit.",
+  "meshSha256": "80267a85807fe54fdd68ff409d6c5ad4c60bfedf40cec1806aac90cd2035b284",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "all three variants are built twice per run and compared (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "attachment": "BodyBackAttachment",
+  "bodyPart": "UpperTorso",
+  "origin": "BodyBackAttachment (Blender origin of all three variants)",
+  "handleAttachmentPositionStuds": [
+    0.0,
+    -0.1241,
+    0.1345
+  ],
+  "handleAttachmentNote": "Position of the Attachment 'BodyBackAttachment' inside the Handle, Roblox axes: the attachment relative to the centre of THIS mesh's bounding box. A MeshPart pivots on that centre and the arrows move it, so every variant has its own value; with it the body stays in place when the variant is swapped. PREDICTED - not measured in Studio",
+  "approxBodyAttachmentPositionStuds": [
+    0.0,
+    -0.212,
+    0.502
+  ],
+  "sharedBody": {
+    "pass": true,
+    "variants": [
+      "eldoria-accessory-quiver-dwarf-empty-v1",
+      "eldoria-accessory-quiver-dwarf-few-v1",
+      "eldoria-accessory-quiver-dwarf-full-v1"
+    ],
+    "bodySha256": "2e1bfccff9d9d7ed0f72e476005c62c18bd78dd4a041350af3fa96c6782f7f01",
+    "bodyVertices": 1212,
+    "bodyFaces": 1288,
+    "maxBodyShiftStuds": 4.2e-05,
+    "jumpWithoutOffsetStuds": 0.222,
+    "handleAttachmentPositionStuds": {
+      "eldoria-accessory-quiver-dwarf-empty-v1": [
+        0.0,
+        0.0817,
+        0.1345
+      ],
+      "eldoria-accessory-quiver-dwarf-few-v1": [
+        0.0,
+        -0.1241,
+        0.1345
+      ],
+      "eldoria-accessory-quiver-dwarf-full-v1": [
+        0.0,
+        -0.1408,
+        0.1345
+      ]
+    }
+  },
+  "bbox": {
+    "buildMinM": [
+      -0.317,
+      -0.3354,
+      -0.238
+    ],
+    "buildMaxM": [
+      0.317,
+      0.2601,
+      0.3074
+    ],
+    "sizeM": [
+      0.6339,
+      0.5956,
+      0.5454
+    ],
+    "centreM": [
+      0.0,
+      -0.0377,
+      0.0347
+    ]
+  },
+  "expectedMeshSizeStuds": {
+    "robloxAxes": [
+      2.264,
+      1.948,
+      2.127
+    ],
+    "axisOrder": "X = character width, Y = up, Z = depth",
+    "blenderAxes": [
+      2.264,
+      2.127,
+      1.948
+    ]
+  },
+  "quiverHeightStuds": {
+    "thisVariant": 1.948,
+    "oldQuiver": null,
+    "note": "tube and arrow tops, without the strap; there is no older dwarf quiver"
+  },
+  "frames": {
+    "build": "metres, Z up, character faces -Y, character left +X, origin = BodyBackAttachment",
+    "file": "vertices in metres with Lcl Rotation (-90, 0, 0) and Lcl Scaling 100, as every existing character accessory; effective (x, z, -y) in cm (asserted on the file)",
+    "predictedRoblox": "(-x, z, y): up +Y, character faces -Z, character left -X. PREDICTED - not measured in Studio",
+    "orientation": "identity rotation between Handle and attachment, like the existing accessories of the Eisenwaechter kit",
+    "studioImport": "3D Importer, Mesh Scale Unit = Meter, as docs/CHARACTER-PIPELINE.md; if the import is turned by 180 degrees, negate x and z of the offset"
+  },
+  "side": {
+    "leansToward": "character's right shoulder",
+    "leanDeg": 16.0,
+    "buildAxis": [
+      -0.2756,
+      0.0,
+      0.9613
+    ],
+    "predictedRobloxAxis": [
+      0.2756,
+      0.9613,
+      0.0
+    ],
+    "reason": "a right-handed archer reaches over the right shoulder",
+    "differsFrom": "same side as the human and elf sets of this generator, less lean (16 instead of 20 degrees) so the tops stay between helmet and pauldron"
+  },
+  "torsoFit": {
+    "pass": true,
+    "box": {
+      "part": "UpperTorso",
+      "centreStuds": [
+        0.0,
+        -0.002,
+        3.412
+      ],
+      "sizeStuds": [
+        1.943,
+        1.004,
+        1.698
+      ],
+      "source": "assets/specs/r15-reference-rig.json (default R15 at scale 1.0, read in Studio on 2026-12-20; design frame with BodyBackAttachment at (0, 0.5, 3.2))"
+    },
+    "clothMarginM": 0.01,
+    "clothMarginStuds": 0.0357,
+    "minDistance": {
+      "studs": 0.0923,
+      "mm": 25.8
+    },
+    "nearestPart": "strap",
+    "strapGap": {
+      "midChest": {
+        "studs": 0.126,
+        "mm": 35.3
+      },
+      "front": {
+        "studs": 0.1037,
+        "mm": 29.0
+      },
+      "back": {
+        "studs": 0.1111,
+        "mm": 31.1
+      },
+      "leftSide": {
+        "studs": 0.1011,
+        "mm": 28.3
+      },
+      "rightSide": {
+        "studs": 0.1011,
+        "mm": 28.3
+      }
+    },
+    "quiverGap": {
+      "studs": 0.235,
+      "mm": 65.8
+    },
+    "alsoFree": [
+      "LowerTorso box",
+      "Head box (without hair or hat)"
+    ],
+    "note": "the gap is taken up by Dwarf_Chestplate; without the cuirass the strap stands off the bare torso by strapGap"
+  },
+  "outfitFit": {
+    "pass": true,
+    "source": "assets/source/eldoria-characters-dwarf-v2.blend",
+    "sourceSha256": "a47435a50256f56c93ab0a15a2081562a779fe04ed1c41514ed50f6b6a499108",
+    "kit": [
+      "Dwarf_Helmet",
+      "Dwarf_Goggles",
+      "Dwarf_Beard",
+      "Dwarf_BeardBraid_L",
+      "Dwarf_BeardBraid_R",
+      "Dwarf_Pauldron_L",
+      "Dwarf_Pauldron_R",
+      "Dwarf_Chestplate",
+      "Dwarf_Apron",
+      "Dwarf_Belt",
+      "Dwarf_Bracer_L",
+      "Dwarf_Bracer_R"
+    ],
+    "tubeCentreStuds": [
+      -0.13,
+      1.075,
+      3.1
+    ],
+    "tubeRadiusStuds": 0.278,
+    "mouthRadiusStuds": 0.3,
+    "marginM": 0.005,
+    "marginStuds": 0.0179,
+    "minDistance": {
+      "studs": 0.0469,
+      "mm": 13.1,
+      "to": "belt",
+      "part": "base"
+    },
+    "tubeTrimAndArrows": {
+      "helmet": {
+        "studs": 0.7778,
+        "mm": 217.8,
+        "part": "arrow 3 shaft"
+      },
+      "hair under the helmet": {
+        "studs": 0.2686,
+        "mm": 75.2,
+        "part": "arrow 3 shaft"
+      },
+      "goggles": {
+        "studs": 1.1663,
+        "mm": 326.6,
+        "part": "arrow 2 shaft"
+      },
+      "beard": {
+        "studs": 0.7428,
+        "mm": 208.0,
+        "part": "arrow 3 shaft"
+      },
+      "beard braids": {
+        "studs": 1.472,
+        "mm": 412.2,
+        "part": "rivets upper"
+      },
+      "left pauldron": {
+        "studs": 0.7347,
+        "mm": 205.7,
+        "part": "rivets rim"
+      },
+      "right pauldron": {
+        "studs": 0.2749,
+        "mm": 77.0,
+        "part": "arrow 3 vane 0"
+      },
+      "cuirass shell": {
+        "studs": 0.1259,
+        "mm": 35.3,
+        "part": "rivets rim"
+      },
+      "cuirass bands": {
+        "studs": 0.1571,
+        "mm": 44.0,
+        "part": "arrow 3 vane 0"
+      },
+      "cuirass plates and emblem": {
+        "studs": 0.6505,
+        "mm": 182.1,
+        "part": "rim"
+      },
+      "back ridge": {
+        "studs": 0.0835,
+        "mm": 23.4,
+        "part": "rivets rim"
+      },
+      "mail skirt": {
+        "studs": 0.1479,
+        "mm": 41.4,
+        "part": "base"
+      },
+      "apron": {
+        "studs": 1.5528,
+        "mm": 434.8,
+        "part": "base"
+      },
+      "belt": {
+        "studs": 0.0469,
+        "mm": 13.1,
+        "part": "base"
+      },
+      "left bracer": {
+        "studs": 0.7044,
+        "mm": 197.2,
+        "part": "base"
+      },
+      "right bracer": {
+        "studs": 0.5677,
+        "mm": 159.0,
+        "part": "rib 2"
+      }
+    },
+    "strapAndLugs": {
+      "helmet": {
+        "studs": 1.1483,
+        "mm": 321.5,
+        "part": "strap"
+      },
+      "hair under the helmet": {
+        "studs": 0.7461,
+        "mm": 208.9,
+        "part": "carrier"
+      },
+      "goggles": {
+        "studs": 1.7589,
+        "mm": 492.5,
+        "part": "carrier"
+      },
+      "beard": {
+        "studs": 0.015,
+        "mm": 4.2,
+        "part": "strap"
+      },
+      "beard braids": {
+        "studs": 0.0395,
+        "mm": 11.1,
+        "part": "strap"
+      },
+      "left pauldron": {
+        "studs": 0.0946,
+        "mm": 26.5,
+        "part": "buckle"
+      },
+      "right pauldron": {
+        "studs": 0.127,
+        "mm": 35.6,
+        "part": "strap"
+      },
+      "cuirass shell": {
+        "studs": 0.014,
+        "mm": 3.9,
+        "part": "strap"
+      },
+      "cuirass bands": {
+        "studs": 0.2825,
+        "mm": 79.1,
+        "part": "carrier"
+      },
+      "cuirass plates and emblem": {
+        "studs": 0.017,
+        "mm": 4.8,
+        "part": "strap"
+      },
+      "back ridge": {
+        "studs": 0.018,
+        "mm": 5.0,
+        "part": "carrier"
+      },
+      "mail skirt": {
+        "studs": 0.4905,
+        "mm": 137.3,
+        "part": "lug lower"
+      },
+      "apron": {
+        "studs": 1.0826,
+        "mm": 303.1,
+        "part": "buckle"
+      },
+      "belt": {
+        "studs": 0.3056,
+        "mm": 85.6,
+        "part": "lug lower"
+      },
+      "left bracer": {
+        "studs": 0.116,
+        "mm": 32.5,
+        "part": "strap"
+      },
+      "right bracer": {
+        "studs": 0.116,
+        "mm": 32.5,
+        "part": "strap"
+      }
+    },
+    "strapFacePairsCut": {},
+    "positiveControl": {
+      "tubeProbe": {
+        "centreStuds": [
+          -0.13,
+          0.8,
+          3.1
+        ],
+        "radiusStuds": 0.262,
+        "cuts": "back ridge",
+        "facePairs": 29
+      },
+      "frameProbe": {
+        "centreStuds": [
+          -1.35,
+          0.0,
+          4.77
+        ],
+        "sizeStuds": [
+          0.1,
+          0.1,
+          0.06
+        ],
+        "cuts": "right pauldron",
+        "facePairs": 15,
+        "facePairsIfThePieceSatInTheApproximateFrame": 0,
+        "frameShiftStuds": [
+          0.027,
+          -0.002,
+          0.212
+        ]
+      },
+      "note": "both probes must cut and the shifted one must not; the build aborts otherwise. Same frame as the fit check"
+    },
+    "frame": "kit pieces placed at the attachments of assets/specs/r15-reference-rig.json, parts joined by their RigAttachments; the elf set still uses the approximate table of chars_common",
+    "method": "triangles of the saved kit .blend at rest pose, read-only; exact mesh distance, 0 = cut"
+  },
+  "tubeWall": {
+    "pass": true,
+    "minThickness": {
+      "studs": 0.0367,
+      "mm": 10.3
+    },
+    "required": {
+      "studs": 0.02,
+      "mm": 5.6
+    }
+  },
+  "knownAccessoryCuts": {
+    "status": "none with the Eisenwaechter kit at rest pose; measured by every build on the real kit meshes, any cut aborts the build",
+    "note": "the girth strap avoids the pauldrons, which leave no room for a strap over the shoulder"
+  },
+  "contacts": {
+    "pass": true,
+    "bodySolids": 28,
+    "requiredContacts": [
+      "strap / carrier",
+      "lug upper / carrier",
+      "lug lower / carrier",
+      "lug upper / tube",
+      "lug lower / tube",
+      "strap end / strap",
+      "buckle / strap",
+      "buckle tongue / buckle",
+      "rim / tube",
+      "base / tube",
+      "plate / tube",
+      "plate stone / plate",
+      "rune 0 / plate stone",
+      "rune 1 / plate stone",
+      "rune 2 / plate stone",
+      "rune 3 / plate stone",
+      "rune 4 / plate stone"
+    ]
+  },
+  "armNote": "on both sides the strap runs under the arm, where the block R15 has no gap between arm and torso, so it lies inside the arm boxes and is covered while the arms hang down",
+  "arrows": {
+    "pass": true,
+    "count": 5,
+    "minWallGapStuds": 0.0127,
+    "leanDegMinMax": [
+      8.3,
+      19.0
+    ],
+    "aboveRimStudsMinMax": [
+      0.42,
+      0.459
+    ],
+    "vaneContactsBetweenArrows": 0,
+    "topLengthM": 0.285,
+    "shareOfPlainArrow": 0.38,
+    "trianglesEach": 56,
+    "note": "only the top with nock and vanes exists; it stands in the floor of the opening. No arrow head and no lower shaft are modelled"
+  },
+  "fillRule": {
+    "unit": "absolute number of arrows the character carries, not a share of maxStack",
+    "rule": [
+      {
+        "minArrows": 0,
+        "maxArrows": 0,
+        "fill": "empty",
+        "id": "eldoria-accessory-quiver-dwarf-empty-v1"
+      },
+      {
+        "minArrows": 1,
+        "maxArrows": 9,
+        "fill": "few",
+        "id": "eldoria-accessory-quiver-dwarf-few-v1"
+      },
+      {
+        "minArrows": 10,
+        "maxArrows": null,
+        "fill": "full",
+        "id": "eldoria-accessory-quiver-dwarf-full-v1"
+      }
+    ],
+    "note": "maxStack 99 of Arrow in ItemData is only a placeholder, so the limits do not depend on it. Used by slice 3e (docs/RANGED-ANIMATION.md section 9); nothing reads it yet.",
+    "thisVariant": {
+      "minArrows": 1,
+      "maxArrows": 9
+    }
+  },
+  "fallback": {
+    "accessory": null,
+    "assetId": null,
+    "note": "none: the dwarf kit has no quiver; until these models are uploaded and approved a dwarf shows no quiver"
+  },
+  "materials": [
+    {
+      "name": "Dwarf_Iron",
+      "baseColour": "#42444C",
+      "roughness": 0.55,
+      "metalness": 0.35
+    },
+    {
+      "name": "Dwarf_Bronze",
+      "baseColour": "#B67436",
+      "roughness": 0.45,
+      "metalness": 0.45
+    },
+    {
+      "name": "Dwarf_LeatherDark",
+      "baseColour": "#3A261A",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    {
+      "name": "Quiver | dwarf arrow wood",
+      "baseColour": "#8A6236",
+      "roughness": 0.75,
+      "metalness": 0.0
+    },
+    {
+      "name": "Quiver | grey goose feather",
+      "baseColour": "#B9B6AC",
+      "roughness": 0.85,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-accessory-quiver-dwarf-few-v1/eldoria-accessory-quiver-dwarf-few-v1.fbx",
+      "sha256": "bb36aa50231050c30eda3ce2ca295c6db40f1e35f9b511732fc79f5effa96ec6",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Quiver_Dwarf_Few"
+        ],
+        "geometries": 1,
+        "lclTransforms": {
+          "Lcl Rotation": [
+            -90.0,
+            0.0,
+            0.0
+          ],
+          "Lcl Scaling": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "fileBboxMinCm": [
+          -31.695,
+          -23.796,
+          -26.012
+        ],
+        "fileBboxMaxCm": [
+          31.695,
+          30.744,
+          33.544
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 2500,
+        "rawVertexCount": 1392,
+        "materials": [
+          "Dwarf_Iron",
+          "Dwarf_LeatherDark",
+          "Dwarf_Bronze",
+          "Quiver | dwarf arrow wood",
+          "Quiver | grey goose feather"
+        ],
+        "colourLayers": 1,
+        "meanVertexColourSrgb": [
+          0.5376,
+          0.4241,
+          0.3259
+        ],
+        "bodyVertexSha256": "34ce07cd4c974815ae2ae8a770afd6bf785f74dc07e1cbc0b65a790a8ce1f09f"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/back.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/side.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/three-quarter.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/top-down.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/detail-opening.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/strap-loop.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/detail-buckle.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/torso-fit-front.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/torso-fit-side.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/worn-back.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/worn-three-quarter.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/worn-front.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/worn-side.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/worn-above.png",
+      "assets/previews/eldoria-accessory-quiver-dwarf-few-v1/front.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering); worn-* show the block dummy at measured size with the real Eisenwaechter kit without boots"
+  },
+  "notDone": [
+    "UV map",
+    "texture bake",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "wiring into characters or HUD (slice 3e)",
+    "arrow models for war or fire arrows in the quiver"
+  ],
+  "notVerified": [
+    "scale, orientation, pivot and offset in Studio",
+    "vertex colours in Roblox",
+    "the measured rig is the default R15 at scale 1.0; other body types are not checked",
+    "fit during animation, with raised arms or with other chest armor; outfitFit covers the rest pose of the Eisenwaechter kit without boots only",
+    "readability at game distance",
+    "head pieces (helmet with hair, goggles, beard) move with the head, the quiver with the torso: a turned or tilted head is not checked",
+    "the dwarf has no BODY_SCALES entry; if one is added, the fit has to be measured again"
+  ]
+}

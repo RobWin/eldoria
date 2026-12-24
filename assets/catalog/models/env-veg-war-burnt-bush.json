@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-burnt-bush",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132545723725797",
+      "state": "current"
+    }
+  ]
+}

@@ -20,9 +20,9 @@ Status: unit and source-text tests only; not verified in a Studio playtest.
 Enemies built by `CreatureFactory.BuildEnemy` (all factory templates; approved Studio templates from `VisualAssets` are not changed) get one animatable joint so the attack is visible on every enemy. Per-limb poses are a later slice.
 
 - Body part: after `template.Build`, the visible torso is cloned into a part named `Body` (same CFrame, shape, colour, material, transparency and children; `CanCollide = false`, `CanTouch = false`, `CanQuery = true`, `Massless = true`), parented directly to the model. The `HumanoidRootPart` keeps its size, collision and name but becomes invisible (`Transparency = 1`); its children are destroyed because the clone carries them (the FireImp ember emitter therefore lives on `Body` and follows the cue).
-- Root Motor6D: a single `Motor6D` named `Root` under `Body` with `Part0 = HumanoidRootPart`, `Part1 = Body` and `C0 = C1 = CFrame.new(0, -(RootSize.Y / 2 + HipHeight), 0)`: the pivot is at ground level (root bottom minus HipHeight), so rotations pivot at the feet and the rest pose (Transform = identity) is unchanged. Every other part is welded to `Body` with a `WeldConstraint` (flat star, all parts stay direct model children).
+- Root Motor6D: a single `Motor6D` named `Root` under `Body` with `Part0 = HumanoidRootPart`, `Part1 = Body` and `C0 = C1 = CFrame.new(0, -(RootSize.Y / 2 + HipHeight), 0)`: the pivot is at ground level (root bottom minus HipHeight), so rotations pivot at the feet and the rest pose (Transform = identity) is unchanged. Every other part is welded to `Body` with a `WeldConstraint` (flat star, all parts stay direct model children), except the weapon arm and the built-in weapon parts of armed humanoids (see Weapon arm swing).
 - `Humanoid.BreakJointsOnDeath = false`, so the joint survives until the server destroys the model 3 s after death.
-- `RigStyle` attribute values: `"Parts"` (part-rigged creatures with the `CreaturePose.Joints` Motor6Ds, e.g. the Goblin) and `"Body"` (factory creatures with the single `Root` joint).
+- `RigStyle` attribute values: `"Parts"` (part-rigged creatures with the `CreaturePose.Joints` Motor6Ds, e.g. the Goblin) and `"Body"` (factory creatures with the `Root` joint; armed humanoids also have the weapon arm joints).
 - Cue: `src/shared/Eldoria/CreatureCue.luau` (pure) returns `{ x, y, z, rx, ry, rz }` (studs, degrees) for the `Root` Transform from `elapsed = GetServerTimeNow() - AttackStamp`, `AttackWindup` (default 0.35) and `AttackArchetype`. Axes: front = -Z, +rx pitches the nose up. Phases: wind-up `0 .. windup` (smoothstep) to the anticipation pose, strike `windup .. windup + 0.12` (ease-out snap, so the pitch is already forward at the strike midpoint) to the lunge pose, recover over 0.30 s (smoothstep) back to zero; zero before, after and for unknown archetypes. The client script writes it in the same PreSimulation loop as the Parts rig, resets to identity when outside the cue, culled (> 150 studs) or dead.
 
 | Archetype | Wind-up pose (y, z studs; rx deg) | Strike pose (z studs; rx deg) |
@@ -33,7 +33,28 @@ Enemies built by `CreatureFactory.BuildEnemy` (all factory templates; approved S
 | blob | dip -0.4 (squash cue); 0 | lunge -1.2; -12 |
 | giant | rise +0.4; lean back +18 | lunge -0.9; -20 |
 
+- Body motion (#184 T9): `src/shared/Eldoria/CreatureMotion.luau` (pure, no requires) adds idle breathing/sway, walk bob and lean from speed and distance, a short additive hit flinch on health drops and a ~1 s death topple (biped pitches forward; Wolf, GiantRat and WildBoar use smaller bob and roll to the side) on top of the attack cue. Priority: death > attack cue over damped walk/idle; hit is additive; all weights are smoothed. `CreatureCue.Sample` is unchanged. The client writes one `Root.Transform` per enemy per frame; a dead `Body` creature stays tracked and down until the server removes the model (`Parts` rigs still untrack at death). The server anchors the corpse root and zeroes its velocity in the `Died` handler. Presentation only; **not verified in Studio** (look of the topple, whether the anchored root plus topple clips terrain, and the pivot at the feet need a playtest).
+
 Not verified in a Studio playtest. Open points to check there: whether the Humanoid keeps a part (e.g. a part named `Head`) collidable and whether the lunge of the massless `Body` shoves players or other enemies; whether the Highlight hit flash and the health bar (still parented to the invisible root) look right; whether the Humanoid treats the Motor6D rig correctly (no ragdoll, no root drift).
+
+### Weapon arm swing
+
+Goblin, Kobold, Bandit, Skeleton and FireImp (and the bosses that reuse these templates) swing the right arm in an attack. ForestGuardian and StoneCreature hold a weapon too, but have no arm joint and no swing: the weapon is welded to `Body` and moves only with the body cue (lunge). Approved Studio templates are not changed.
+
+- `WeaponArm` (Motor6D, `Body` to the right `Arm`, built by `CreatureFactory`): pivot at the upper end of the arm. Built-in part weapons are welded to the arm.
+- `WeaponWrist` (Motor6D, arm to the weapon Handle, built by `attachEnemyWeapon`): pivot at the fist, see `docs/WEAPON-ITEMS.md`.
+- Both joint frames have the orientation of `Body`, so positive X raises forward and the rest pose is unchanged. Blade elevation relative to `Body` = rest elevation + shoulder + wrist (0 = level forward, 90 = up, 180 = level backward). The client derives the rest elevation from `WeaponWrist.C1`. The pitch of the `Root` cue comes on top.
+- Curve: `CreatureCue.SampleArm` (pure), from the same `AttackStamp` and `AttackWindup` as the body cue. The weapon arrives at the end of the wind-up, the moment of the damage; the body lunge follows during the hold.
+
+| Style | Draw, 0 to 60 % of the wind-up | Strike, at 100 % of the wind-up |
+| --- | --- | --- |
+| swing | shoulder +150, blade 160 (behind the hand) | shoulder +60, blade 0 |
+| thrust | shoulder -40, blade 0 | shoulder +70, blade 0 (level all the way) |
+| builtin (no wrist) | shoulder +40 | shoulder -50, blade about 55 to 60 |
+
+The strike pose is held for 0.12 s, then the arm returns to rest in 0.30 s. `EldoriaCreatureAnim` writes `Root`, `WeaponArm` and `WeaponWrist` once per frame each. The arm joints are optional and are looked up again if they replicate late; they are reset on cull, removal and death. No remote and no server timing changed. The Grave Knight moves only the right arm.
+
+Tested offline only (joint math on the real factory and attachment code). **Not verified in Studio:** the look (including the FireImp swing and the weapons on the two giants), and the ground and body clearance of the long weapons (spears, prototype sword, maul). The enemy prototype sword scales to its row length (the player's stays 5.1 studs); this is by calculation only.
 
 ## Attack wind-up
 

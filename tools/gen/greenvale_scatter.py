@@ -179,7 +179,7 @@ def make_rock(key):
 # ------------------------------------------------------------------ bush and fern
 def make_bush(a, lod):
     leaf, light, shade = G("leaf"), G("leaf_light"), G("leaf_shade")
-    pink = X("blossom pink", "#E27A9C")
+    berry = G("roof_red")
     det, lobes = (1, 0, 0)[lod], (3, 3, 2)[lod]
     clumps = [(0.0, 0.0, 0.55, 0.95, leaf), (0.85, 0.35, 0.42, 0.7, light), (-0.8, 0.3, 0.4, 0.68, light), (0.05, -0.75, 0.38, 0.6, leaf)]
     if lod == 2:
@@ -188,18 +188,24 @@ def make_bush(a, lod):
         C.foliage(a, f"clump {k}", r, m, loc=(x, y, z), seed=400 + k, lobes=lobes, detail=det, squash=0.9, shade_mat=shade, jag=0.18)
     if lod == 0:
         rnd = random.Random(55)
-        for k in range(9):
-            ang = rnd.uniform(0, 6.28)
-            rr = rnd.uniform(0.55, 1.15)
-            C.box(a, f"blossom {k}", (0.12, 0.12, 0.12), pink, loc=(rr * math.cos(ang), rr * math.sin(ang) * 0.8, rnd.uniform(0.75, 1.25)),
+        bpy.context.view_layer.update()
+        # berries sit on upward-facing vertices of the clump meshes, outside the other clumps
+        spots = []
+        for o in [o for o in a.objects if o.type == "MESH"]:
+            for v in o.data.vertices:
+                p = o.matrix_world @ v.co
+                if v.normal.z > 0.35 and all(math.dist(p, (x, y, z)) > r * 0.92 for x, y, z, r, _m in clumps):
+                    spots.append(p)
+        for k, p in enumerate(rnd.sample(spots, min(12, len(spots)))):
+            C.box(a, f"berry {k}", (0.13, 0.13, 0.13), berry, loc=tuple(p),
                   rot=(rnd.uniform(0, 90), rnd.uniform(0, 90), rnd.uniform(0, 90)), bevel=0)
 
 
 def build_bush():
-    b = Build("env-greenvale-bush", "Greenvale Flowering Bush", max_tris=1500, xy_tol=0.6,
+    b = Build("env-greenvale-bush", "Greenvale Berry Bush", max_tris=1500, xy_tol=0.6,
               props={"eldoria_ground_embed": 0.25, "eldoria_pivot_note": "ground at the clump centre"})
     lod_loop(b, make_bush, (1, 2), embed=0.04)
-    return b, {"description": "Greenvale flowering bush: four faceted leaf clumps with pink blossoms; LOD0/1/2 provided.", "max_triangles": 1500,
+    return b, {"description": "Greenvale berry bush: four faceted leaf clumps with red berries; LOD0/1/2 provided.", "max_triangles": 1500,
                "generator": "tools/gen/greenvale_hero.py (greenvale_scatter.build_bush)", "pivot": "ground at the clump centre",
                "notes": "Non-colliding scatter (CanCollide off, RenderFidelity Performance)."}
 
@@ -266,12 +272,27 @@ def build_fence():
                "pivot": "segment start x=0 on the fence line, ground z=0", "notes": "Single thin box collision proxy."}
 
 
+def ridged(a, name, r0, r1, height, mat, sides, loc, rot=(0, 0, 0), seed=1):
+    """Tapered trunk with alternating radius (bark furrows); axis = local Z, centred on loc."""
+    rnd = random.Random(seed)
+    k = [(1.08 if i % 2 == 0 else 0.92) + rnd.uniform(-0.03, 0.03) for i in range(sides)]
+    bm = bmesh.new()
+    rings = [[bm.verts.new((r * k[i] * math.cos(2 * math.pi * i / sides), r * k[i] * math.sin(2 * math.pi * i / sides), z))
+              for i in range(sides)] for r, z in ((r0, -height / 2), (r1, height / 2))]
+    for i in range(sides):
+        j = (i + 1) % sides
+        bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[1])
+    return C.emit(a, name, bm, mat, C.xform(loc, rot), False)
+
+
 # ------------------------------------------------------------------ stump, fallen log, wall remnant, fence variants, more rocks
 def make_stump(a, lod):
     bark, wood, moss = G("oak_dark"), G("oak"), G("moss")
-    sides = (10, 7, 5)[lod]
-    C.cylinder(a, "stump", 0.58, 0.8, bark, loc=(0, 0, 0.4), sides=sides, radius_top=0.46, bevel=0.02 if lod == 0 else 0)
-    C.cylinder(a, "cut face", 0.45, 0.06, wood, loc=(0, 0, 0.82), sides=sides, bevel=0)
+    sides = (14, 8, 6)[lod]
+    ridged(a, "stump", 0.58, 0.46, 0.8, bark, sides, (0, 0, 0.4), seed=613)
+    C.cylinder(a, "cut face", 0.42, 0.06, wood, loc=(0, 0, 0.82), sides=sides, bevel=0)
     n = (5, 3, 0)[lod]
     for k in range(n):
         ang = k * 360.0 / n + 20
@@ -294,13 +315,14 @@ def build_stump():
 
 def make_log(a, lod):
     bark, wood, moss = G("oak_dark"), G("oak"), G("moss")
-    sides = (10, 7, 5)[lod]
+    sides = (14, 8, 6)[lod]
     R, L = 0.48, 4.0
-    C.cylinder(a, "trunk", R, L, bark, loc=(0, 0, R - 0.04), rot=(0, 90, 0), sides=sides, radius_top=R * 0.82, bevel=0.02 if lod == 0 else 0)
-    C.cylinder(a, "cut face", R * 0.82 * 0.97, 0.05, wood, loc=(-L / 2 - 0.02, 0, R - 0.04), rot=(0, 90, 0), sides=sides, bevel=0)
+    ridged(a, "trunk", R, R * 0.82, L, bark, sides, (0, 0, R - 0.02), rot=(0, 90, 0), seed=641)
+    C.cylinder(a, "cut face east", R * 0.82 * 0.9, 0.05, wood, loc=(L / 2 + 0.02, 0, R - 0.02), rot=(0, 90, 0), sides=sides, bevel=0)
+    C.cylinder(a, "cut face", R * 0.9, 0.05, wood, loc=(-L / 2 - 0.02, 0, R - 0.02), rot=(0, 90, 0), sides=sides, bevel=0)
     if lod < 2:
         C.cylinder(a, "branch stub", 0.13, 0.7, bark, loc=(0.5, 0.45, R + 0.28), rot=(-55, 0, 0), sides=6, radius_top=0.09, bevel=0)
-        C.rock(a, "moss", (1.5, 0.45, 0.16), moss, loc=(-0.2, -0.05, R * 1.7), seed=641, detail=0, jag=0.2, flat_bottom=True)
+        C.rock(a, "moss", (1.5, 0.45, 0.16), moss, loc=(-0.2, -0.05, R * 1.98), seed=641, detail=0, jag=0.2, flat_bottom=True)
     if lod == 0:
         C.cylinder(a, "branch stub 2", 0.1, 0.5, bark, loc=(-1.1, -0.42, R + 0.1), rot=(60, 0, 0), sides=6, radius_top=0.07, bevel=0)
 

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-ash-cave-mouth",
+  "summary": "Basalt cliff with tusk-and-jaw gate around a glowing cave mouth and a geyser vent (ORC-07/08).",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114489018491687",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 23,
+    "density": "1 per site"
+  }
+}

@@ -7,11 +7,23 @@
 	or hides this panel together with the grid. The panel is its OWN frame under the gui (the grid frame is
 	destroyed and rebuilt on a size change, so nothing may live inside it) and is placed next to the grid.
 
-	Presentation only: cells, names, the dimmed offhand and the armor line come from the pure
-	EquipmentView functions (slotsView, slotClick, armorSummary); a click sends an equip or unequip
-	intent and nothing changes locally until the next server snapshot. Click a doll slot with an
+	Character window (slice 3a): an empty figure backdrop in the middle (gradient plus vignette frames) with a
+	transparent host frame on top of them for the avatar preview (slice 3b; the grid docks the preview into
+	figureHost() while this panel is shown) with the equipment cells in a left and a
+	right column. EquipmentView owns which slot sits in which column and row; UiLayout.characterWindowLayout
+	turns that into pixels and the panel size (one layout for build, redraw, place and rect).
+
+	Presentation only: cells, names and the dimmed offhand come from the pure EquipmentView functions
+	(slotsView, slotClick), the values in the footer from CharacterStats; a click sends an equip or unequip
+	intent and nothing changes locally until the next server snapshot. Click a slot with an
 	equippable item selected in the grid to equip it there, or click a worn slot to take it off.
-	The armor line is an ESTIMATE (base numbers only, wear and rarity are not replicated).
+	Footer: attack, defense, health, stamina and speed. An armor piece or weapon selected in the grid shows
+	what it would change (green / red). Weapon damage arrives with WeaponConditionClient, and so do the rarity and wear
+	of the worn weapons and shield (by instance id); without its record the cell shows the neutral "?".
+
+	Slot kinds: the weapon cells and the tool cell carry their kind (SlotKinds): a colour bar, a small icon drawn from Frames
+	(no font glyph) and the colour, also while empty. Selecting a weapon or tool in the grid lights the cells it can be
+	worn in (only these panel cells: tapping there equips); armor and consumables light nothing.
 
 	Held weapon: the same rule as the server (the Tool in the character and its ItemId attribute) drives the
 	two-handed hint that dims the offhand cell. The hooks are dropped when the character is removed.
@@ -40,16 +52,28 @@ end
 local EquipmentView = loadShared("EquipmentView")
 local EquipmentCore = loadShared("EquipmentCore")
 local ItemData = loadShared("ItemData")
+local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
+local CharacterStats = loadShared("CharacterStats")
+local Adapter = loadShared("SurvivorCoreAdapter")
+local RaceData = loadShared("RaceData")
+local ShieldDefs = loadShared("ShieldDefs")
+local ConditionView = loadShared("WeaponConditionView")
+local SlotKinds = loadShared("SlotKinds")
+local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
+local HOST_Z = 2 -- above the gradient and the vignette edges, below the cells (a later sibling)
 local CELL = 56
 local GAP = 6
 local PAD = 10
 local TITLE_H = 28
-local ARMOR_H = 22
+local ARMOR_H = 80 -- footer: five value lines
 local SIDE_GAP = 12 -- space between the grid frame and this panel
-local DOLL_W, DOLL_H = 180, 304 -- 3 x 5 cells of CELL with GAP
+local FIGURE_W, FIGURE_H = 190, 300 -- central figure area (an empty backdrop in slice 3a)
+local FIGURE_GAP = 8 -- space between a cell column and the figure
+local VIGNETTE = 36 -- depth in px of the dark edge fade inside the figure area
+local VIGNETTE_ALPHA = 0.35 -- edge opacity at the very border (0 = opaque, 1 = invisible)
 
 local Panel = {}
 
@@ -67,12 +91,51 @@ function Panel.init(opts)
 	local onToast = opts.onToast or function() end
 
 	local core = EquipmentCore.create(nil)
+	-- The ONE layout used by build(), redraw(), place() and rect(): EquipmentView decides which slot sits in
+	-- which column and row, UiLayout turns that into pixels around the figure area (no slot name here).
+	local layout = UiLayout.characterWindowLayout(
+		EquipmentView.slotLayout(core),
+		FIGURE_W,
+		FIGURE_H,
+		CELL,
+		GAP,
+		PAD,
+		{ headerH = TITLE_H, footerH = ARMOR_H, figureGap = FIGURE_GAP }
+	)
+	local cellRects = {}
+	for _, r in ipairs(layout.cells) do
+		cellRects[r.slot] = r
+	end
 	local connections = {} -- init-time connections (CharacterAdded, CharacterRemoving)
 	local charConnections = {} -- per character (ChildAdded, ChildRemoved)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
-	local heldItemId = nil
+	local heldItemId, heldInstanceId = nil, nil
 	local shown = false
-	local rootFrame, cellLayer, armorLabel
+	local rootFrame, cellLayer, statsLabel, figureHostFrame
+	local currentCharacter = nil
+
+	local conditionClient = nil -- WeaponConditionClient; without it attack uses the plain definition
+	local conditionModule = script.Parent:FindFirstChild("WeaponConditionClient")
+		or script.Parent:WaitForChild("WeaponConditionClient", LOAD_TIMEOUT)
+	if conditionModule then
+		local ok, result = pcall(require, conditionModule)
+		if ok then
+			conditionClient = result
+		else
+			warn("[EquipmentPanel] weapon condition unavailable: " .. tostring(result))
+		end
+	else
+		warn("[EquipmentPanel] WeaponConditionClient not found; attack uses the plain definition.")
+	end
+
+	local HudIcons = nil -- optional: without it the kind marking has the bar and the highlight, no icon
+	local iconModule = script.Parent:FindFirstChild("HudIcons")
+	if iconModule then
+		local ok, result = pcall(require, iconModule)
+		if ok then
+			HudIcons = result
+		end
+	end
 
 	local controller = {}
 
@@ -89,7 +152,163 @@ function Panel.init(opts)
 		return {}
 	end
 
-	-- ----- drawing (event-driven: snapshot, held item change; at most nine cells) -----
+	-- ----- values -----
+
+	local function statsContext()
+		local humanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+		local raceId = currentCharacter and currentCharacter:GetAttribute("RaceId")
+		local race = if type(raceId) == "string" then RaceData.Get(raceId) else nil
+		return {
+			core = core,
+			adapter = Adapter,
+			defs = ItemData.Items,
+			equipment = equipmentList(),
+			heldItemId = heldItemId,
+			heldInstanceId = heldInstanceId,
+			condition = conditionClient and function(instanceId)
+				return (conditionClient.getStack(instanceId))
+			end,
+			damageMult = currentCharacter and currentCharacter:GetAttribute("DamageMult"),
+			maxHealth = humanoid and humanoid.MaxHealth,
+			walkSpeedMult = if race then race.WalkSpeedMult else 1,
+		}
+	end
+
+	-- Item id and stack id of the stack selected in the grid.
+	local function selectedStack()
+		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
+			return nil, nil
+		end
+		for _, stack in ipairs(ownModel.stacks) do
+			if stack.instanceId == ownModel.selectedId then
+				return stack.itemId, stack.instanceId
+			end
+		end
+		return nil, nil
+	end
+
+	-- Panel slots (with a kind) the item selected in the grid can be worn in; the same test as the slot click.
+	local function fittingSlots()
+		local set = {}
+		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
+			return set
+		end
+		for _, stack in ipairs(ownModel.stacks) do
+			if stack.instanceId == ownModel.selectedId then
+				if EquipmentView.isEquippable(stack, ItemData.Items) then
+					for _, slot in ipairs(SlotKinds.panelSlotsFor(ItemData.Items[stack.itemId], core)) do
+						set[slot] = true
+					end
+				end
+				break
+			end
+		end
+		return set
+	end
+
+	-- Kind marking of one cell: bottom colour bar, small icon, and the highlight when the selected item fits.
+	local function markKind(b, slot, empty, fits)
+		local kind = SlotKinds.ofEquipSlot(slot)
+		local def = SlotKinds.get(kind)
+		if not def then
+			return
+		end
+		local color = Color3.fromRGB(def.color[1], def.color[2], def.color[3])
+		local bar = Instance.new("Frame")
+		bar.Name = "KindBar"
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Position = UDim2.new(0.5, 0, 1, -3)
+		bar.Size = UDim2.new(1, -12, 0, 3)
+		bar.BackgroundColor3 = color
+		bar.BorderSizePixel = 0
+		bar.ZIndex = 3
+		bar.Parent = b
+		if HudIcons then
+			local holder = Instance.new("Frame")
+			holder.Name = "KindIconHolder"
+			holder.AnchorPoint = Vector2.new(1, 0)
+			holder.Position = UDim2.new(1, -3, 0, 3)
+			holder.Size = UDim2.fromOffset(18, 18)
+			holder.BackgroundTransparency = 1
+			holder.ZIndex = 3
+			holder.Parent = b
+			local drawn = HudIcons.fromParts(holder, nil, def.parts, def.color)
+			if not empty then
+				HudIcons.setTransparency(drawn, 0.45) -- the parts only, never the container
+			end
+		end
+		if fits then
+			local glow = Instance.new("Frame")
+			glow.Name = "Fits"
+			glow.Size = UDim2.fromScale(1, 1)
+			glow.BackgroundColor3 = color
+			glow.BackgroundTransparency = 0.8
+			glow.BorderSizePixel = 0
+			glow.Active = false
+			glow.ZIndex = 4
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 5)
+			corner.Parent = glow
+			glow.Parent = b
+			-- A 2 px frame border of the kind colour (four edge frames; the cell rings belong to kit.styleCell).
+			local edges = {
+				{ UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 2) },
+				{ UDim2.new(0, 0, 1, -2), UDim2.new(1, 0, 0, 2) },
+				{ UDim2.fromOffset(0, 0), UDim2.new(0, 2, 1, 0) },
+				{ UDim2.new(1, -2, 0, 0), UDim2.new(0, 2, 1, 0) },
+			}
+			for _, e in ipairs(edges) do
+				local edge = Instance.new("Frame")
+				edge.Name = "FitsEdge"
+				edge.Position = e[1]
+				edge.Size = e[2]
+				edge.BackgroundColor3 = color
+				edge.BorderSizePixel = 0
+				edge.Active = false
+				edge.ZIndex = 4
+				edge.Parent = b
+			end
+		end
+	end
+
+	local function number(value)
+		if not value then
+			return "-"
+		end
+		return tostring(math.floor(value * 10 + 0.5) / 10)
+	end
+
+	local function change(delta)
+		if not delta or delta == 0 then
+			return ""
+		end
+		local color = rgb(if delta > 0 then palette.success else palette.danger):ToHex()
+		return string.format(
+			' <font color="#%s">%s%s</font>',
+			color,
+			if delta > 0 then "+" else "",
+			number(delta)
+		)
+	end
+
+	local function statsText()
+		local ctx = statsContext()
+		local stats = CharacterStats.compute(ctx)
+		local delta = CharacterStats.compare(ctx, selectedStack()) or {}
+		return table.concat({
+			"Attack " .. number(stats.attack) .. change(delta.attack),
+			string.format(
+				"Defense %s (-%d%%)",
+				number(stats.defense),
+				math.floor(stats.reduction * 100 + 0.5)
+			) .. change(delta.defense),
+			"Health " .. number(stats.health),
+			"Stamina " .. number(stats.stamina),
+			"Speed " .. number(stats.speed),
+		}, "\n")
+	end
+
+	-- ----- drawing (event-driven: snapshot, held item change; at most twelve cells) -----
 
 	local function redraw()
 		if not rootFrame then
@@ -98,20 +317,15 @@ function Panel.init(opts)
 		clearChildren(cellLayer)
 		local equipment = equipmentList()
 		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
-		local cells = EquipmentView.slotLayout(core)
-		local byslot = {}
-		for _, c in ipairs(cells) do
-			byslot[c.slot] = c
-		end
+		local fits = fittingSlots()
 		for _, v in ipairs(views) do
-			local c = byslot[v.slot]
+			local c = cellRects[v.slot]
 			if c then
-				local x, y = EquipmentView.cellOrigin(c, CELL, GAP)
 				local dim = v.disabled ~= nil
 				local b = Instance.new("TextButton")
 				b.Name = "Slot_" .. v.slot
-				b.Position = UDim2.fromOffset(x, y)
-				b.Size = UDim2.fromOffset(CELL, CELL)
+				b.Position = UDim2.fromOffset(c.x, c.y)
+				b.Size = UDim2.fromOffset(c.w, c.h)
 				b.BackgroundColor3 = rgb(if v.empty then palette.backgroundDeep else palette.panel)
 				b.BackgroundTransparency = if dim then 0.5 else 0
 				b.BorderSizePixel = 0
@@ -123,25 +337,129 @@ function Panel.init(opts)
 				b.TextYAlignment = Enum.TextYAlignment.Center
 				b.TextColor3 = rgb(if v.empty then palette.textDim else palette.text)
 				b.TextTransparency = if dim then 0.6 else 0
-				b.Text = if v.empty then v.label else (v.name or v.itemId or v.label)
+				-- Empty cells keep their slot label as text; an item is drawn like in the inventory grid (icon plus a
+				-- small name label), so the button text stays empty.
+				b.Text = if v.empty or v.itemId == nil then v.label else ""
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
-				local stroke = Instance.new("UIStroke")
-				stroke.Color = rgb(if v.empty then palette.borderDark else palette.border)
-				stroke.Thickness = 1
-				stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-				stroke.Parent = b
+				-- Empty cells use 'normal' (white, plain); only the blocked offhand is 'locked' (faint, thin).
+				local cellState = if dim then "locked" else "normal"
+				if v.empty or v.itemId == nil then
+					kit.styleCell(b, "Common", cellState, { corner = 5 })
+				else
+					local own, perStack = nil, false
+					if conditionClient then
+						own, perStack = conditionClient.getStack(v.instanceId)
+					end
+					local view =
+						ConditionView.resolve({}, 1, ShieldDefs.isConditioned(v.itemId), perStack, own)
+					if view.mixed then
+						kit.styleMixedCell(b, cellState, { corner = 5 })
+					else
+						kit.styleCell(b, view.rarity or kit.rarityOf(v.itemId), cellState, { corner = 5 })
+					end
+					if view.wear then
+						kit.wearBar(b, view.wear.fraction, view.wear.tier)
+					end
+				end
+				if v.itemId ~= nil and not v.empty then
+					-- Same icon as the inventory grid. Z 2 (below kind bar, kind icon, rings and wear bar); a square box
+					-- under the name line and above the wear bar; neither object takes clicks (Active false).
+					local side = math.max(c.h - 24, 16)
+					local iconBox = Instance.new("Frame")
+					iconBox.Name = "Icon"
+					iconBox.AnchorPoint = Vector2.new(0.5, 0)
+					iconBox.Position = UDim2.new(0.5, 0, 0, 11)
+					iconBox.Size = UDim2.fromOffset(side, side)
+					iconBox.BackgroundTransparency = 1
+					iconBox.BorderSizePixel = 0
+					iconBox.Active = false
+					iconBox.ZIndex = 2
+					iconBox.Parent = b
+					if not pcall(kit.drawIcon, iconBox, v.itemId) then
+						iconBox:Destroy()
+					end
+					local nameLabel = Instance.new("TextLabel")
+					nameLabel.Name = "ItemName"
+					nameLabel.Position = UDim2.fromOffset(4, 1)
+					nameLabel.Size = UDim2.new(1, -26, 0, 11)
+					nameLabel.BackgroundTransparency = 1
+					nameLabel.Active = false
+					nameLabel.Font = Enum.Font.GothamBold
+					nameLabel.TextSize = 9
+					nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+					nameLabel.TextWrapped = false
+					nameLabel.ClipsDescendants = true
+					nameLabel.TextColor3 = rgb(palette.text)
+					nameLabel.TextStrokeTransparency = 0.5
+					nameLabel.TextTransparency = if dim then 0.6 else 0
+					nameLabel.Text = v.name or v.itemId
+					nameLabel.ZIndex = 5
+					nameLabel.Parent = b
+				end
 				local slot = v.slot
+				markKind(b, slot, v.empty or v.itemId == nil, fits[slot] == true and not dim)
 				b.MouseButton1Click:Connect(function()
 					controller.clickSlot(slot)
 				end)
 				b.Parent = cellLayer
 			end
 		end
-		local summary = EquipmentView.armorSummary(equipment, core, ItemData.Items)
-		local pct = math.floor(summary.reduction * 100 + 0.5)
-		armorLabel.Text = string.format("Armor %d (-%d%% est.)", math.floor(summary.total + 0.5), pct)
+		statsLabel.Text = statsText()
+	end
+
+	-- Figure backdrop (slice 3a) plus the transparent preview host (slice 3b): a top-to-bottom gradient and a vignette
+	-- of four edge frames that fade from dark to transparent. Frames only, no stroke, no image, no per-frame work.
+	local function buildFigure(parent)
+		local fig = layout.figure
+		local backdrop = Instance.new("Frame")
+		backdrop.Name = "Figure"
+		backdrop.Position = UDim2.fromOffset(fig.x, fig.y)
+		backdrop.Size = UDim2.fromOffset(fig.w, fig.h)
+		backdrop.BackgroundColor3 = Color3.new(1, 1, 1) -- the gradient below sets the real colours
+		backdrop.BorderSizePixel = 0
+		backdrop.ClipsDescendants = true
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 4)
+		corner.Parent = backdrop
+		local fill = Instance.new("UIGradient")
+		fill.Name = "Fill"
+		fill.Color = ColorSequence.new(rgb(palette.panelLight), rgb(palette.backgroundDeep))
+		fill.Rotation = 90 -- top to bottom
+		fill.Parent = backdrop
+		-- name, position, size, gradient rotation (0 = left to right, 90 = top to bottom; the edge is the dark end)
+		local edges = {
+			{ "VignetteTop", UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, VIGNETTE), 90 },
+			{ "VignetteBottom", UDim2.new(0, 0, 1, -VIGNETTE), UDim2.new(1, 0, 0, VIGNETTE), 270 },
+			{ "VignetteLeft", UDim2.fromOffset(0, 0), UDim2.new(0, VIGNETTE, 1, 0), 0 },
+			{ "VignetteRight", UDim2.new(1, -VIGNETTE, 0, 0), UDim2.new(0, VIGNETTE, 1, 0), 180 },
+		}
+		for _, e in ipairs(edges) do
+			local edge = Instance.new("Frame")
+			edge.Name = e[1]
+			edge.Position = e[2]
+			edge.Size = e[3]
+			edge.BackgroundColor3 = rgb(palette.backgroundDeep)
+			edge.BorderSizePixel = 0
+			local fade = Instance.new("UIGradient")
+			fade.Transparency = NumberSequence.new(VIGNETTE_ALPHA, 1)
+			fade.Rotation = e[4]
+			fade.Parent = edge
+			edge.Parent = backdrop
+		end
+		-- Transparent host for the avatar preview: drawn above the gradient and the vignette, never takes input.
+		local host = Instance.new("Frame")
+		host.Name = "FigureHost"
+		host.BackgroundTransparency = 1
+		host.BorderSizePixel = 0
+		host.Active = false
+		host.Position = UDim2.fromOffset(0, 0)
+		host.Size = UDim2.fromScale(1, 1)
+		host.ZIndex = HOST_Z
+		host.Parent = backdrop
+		figureHostFrame = host
+		backdrop.Parent = parent
 	end
 
 	local function build()
@@ -149,30 +467,33 @@ function Panel.init(opts)
 			parent = gui,
 			name = "EquipmentPanel",
 			title = "Equipment",
-			size = UDim2.fromOffset(DOLL_W + 2 * PAD, TITLE_H + PAD + DOLL_H + ARMOR_H + PAD),
+			size = UDim2.fromOffset(layout.w, layout.h),
 			position = UDim2.fromOffset(16 + 560, 100),
 			anchorPoint = Vector2.new(0, 0),
 			visible = shown,
 		})
+		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 		-- kit.panel returns the panel and its content frame; only the panel is used, children sit in it.
+		buildFigure(rootFrame) -- created first: the cells above it are drawn later and sit on top
 		cellLayer = Instance.new("Frame")
 		cellLayer.Name = "Doll"
 		cellLayer.BackgroundTransparency = 1
-		cellLayer.Position = UDim2.fromOffset(PAD, TITLE_H + PAD)
-		cellLayer.Size = UDim2.fromOffset(DOLL_W, DOLL_H)
+		cellLayer.Position = UDim2.fromOffset(0, 0)
+		cellLayer.Size = UDim2.fromOffset(layout.w, layout.h)
 		cellLayer.Parent = rootFrame
 
-		armorLabel = Instance.new("TextLabel")
-		armorLabel.Name = "Armor"
-		armorLabel.BackgroundTransparency = 1
-		armorLabel.Position = UDim2.fromOffset(PAD, TITLE_H + PAD + DOLL_H + 2)
-		armorLabel.Size = UDim2.fromOffset(DOLL_W, ARMOR_H)
-		armorLabel.Font = Enum.Font.Gotham
-		armorLabel.TextSize = 12
-		armorLabel.TextColor3 = rgb(palette.textDim)
-		armorLabel.TextXAlignment = Enum.TextXAlignment.Left
-		armorLabel.Text = ""
-		armorLabel.Parent = rootFrame
+		statsLabel = Instance.new("TextLabel")
+		statsLabel.Name = "Stats"
+		statsLabel.BackgroundTransparency = 1
+		statsLabel.Position = UDim2.fromOffset(layout.footer.x, layout.footer.y)
+		statsLabel.Size = UDim2.fromOffset(layout.footer.w, layout.footer.h)
+		statsLabel.Font = Enum.Font.Gotham
+		statsLabel.TextSize = 12
+		statsLabel.TextColor3 = rgb(palette.textDim)
+		statsLabel.TextXAlignment = Enum.TextXAlignment.Center
+		statsLabel.Text = ""
+		statsLabel.RichText = true
+		statsLabel.Parent = rootFrame
 	end
 
 	build()
@@ -182,14 +503,11 @@ function Panel.init(opts)
 
 	local function heldOf(character)
 		local tool = character and character:FindFirstChildOfClass("Tool")
-		if not tool then
-			return nil
-		end
-		local id = tool:GetAttribute("ItemId")
+		local id = tool and tool:GetAttribute("ItemId")
 		if type(id) == "string" then
-			return id
+			return id, tool:GetAttribute("InstanceId")
 		end
-		return nil
+		return nil, nil
 	end
 
 	local function unhookCharacter()
@@ -197,13 +515,24 @@ function Panel.init(opts)
 			c:Disconnect()
 		end
 		charConnections = {}
+		currentCharacter = nil
 	end
 
 	local function hookCharacter(character)
 		unhookCharacter()
+		currentCharacter = character
+		local watched = nil -- the Humanoid whose MaxHealth is connected
 		local function recompute()
-			heldItemId = heldOf(character)
+			heldItemId, heldInstanceId = heldOf(character)
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid ~= watched then
+				watched = humanoid
+				table.insert(charConnections, humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(redraw))
+			end
 			redraw()
+		end
+		for _, attribute in ipairs({ "RaceId", "DamageMult" }) do
+			table.insert(charConnections, character:GetAttributeChangedSignal(attribute):Connect(redraw))
 		end
 		table.insert(charConnections, character.ChildAdded:Connect(recompute))
 		table.insert(charConnections, character.ChildRemoved:Connect(recompute))
@@ -217,13 +546,18 @@ function Panel.init(opts)
 			connections,
 			player.CharacterRemoving:Connect(function()
 				unhookCharacter()
-				heldItemId = nil
+				heldItemId, heldInstanceId = nil, nil
 				redraw()
 			end)
 		)
 		if player.Character then
 			hookCharacter(player.Character)
 		end
+	end
+
+	if conditionClient then
+		-- onChanged returns a disconnect function; wrapped so destroy() treats it like the other connections.
+		table.insert(connections, { Disconnect = conditionClient.onChanged(redraw) })
 	end
 
 	-- ----- actions -----
@@ -254,6 +588,11 @@ function Panel.init(opts)
 		redraw()
 	end
 
+	-- The grid selection changed (select or deselect): redraw the preview of the change.
+	function controller.onSelection()
+		redraw()
+	end
+
 	function controller.setShown(v)
 		shown = v == true
 		if rootFrame then
@@ -270,12 +609,29 @@ function Panel.init(opts)
 		local pos, size = gridRoot.Position, gridRoot.Size
 		local top = pos.Y.Scale * view.Y + pos.Y.Offset - gridRoot.AnchorPoint.Y * size.Y.Offset
 		local left = pos.X.Scale * view.X + pos.X.Offset - gridRoot.AnchorPoint.X * size.X.Offset
-		local panelW = DOLL_W + 2 * PAD
-		local panelH = TITLE_H + PAD + DOLL_H + ARMOR_H + PAD
 		local x = left + size.X.Offset + SIDE_GAP
-		x = math.max(0, math.min(x, view.X - panelW))
-		local y = math.max(0, math.min(top, view.Y - panelH))
+		x = math.max(0, math.min(x, view.X - layout.w))
+		local y = math.max(0, math.min(top, view.Y - layout.h))
 		rootFrame.Position = UDim2.fromOffset(x, y)
+	end
+
+	-- Read-only screen rect { x, y, w, h } while shown, else nil. Built from Position (set in pixels by
+	-- place()) and the fixed size, never from AbsolutePosition, which can be stale right after a change.
+	function controller.rect()
+		if not rootFrame or not shown then
+			return nil
+		end
+		local pos = rootFrame.Position
+		return { x = pos.X.Offset, y = pos.Y.Offset, w = layout.w, h = layout.h }
+	end
+
+	-- Read-only: the preview host Frame inside the figure area and the figure size (layout pixels), or nil
+	-- once destroyed. The caller must undock before destroy().
+	function controller.figureHost()
+		if not (rootFrame and figureHostFrame) then
+			return nil
+		end
+		return figureHostFrame, layout.figure.w, layout.figure.h
 	end
 
 	function controller.destroy()
@@ -287,6 +643,7 @@ function Panel.init(opts)
 		if rootFrame then
 			rootFrame:Destroy()
 			rootFrame = nil
+			figureHostFrame = nil
 		end
 	end
 

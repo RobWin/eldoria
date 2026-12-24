@@ -1,0 +1,187 @@
+--!strict
+-- Roblox adapter of RealmPlan: reads the markers of a realm place and computes the plan once per server, so
+-- ExpeditionWorld, EldoriaLootChests and EldoriaServer see the same starts, camps and extraction points.
+-- Never yields and never throws: after an error the plan is empty and callers use the raw markers. Loot stays
+-- fail closed: the container -> guard links are read first, outside the plan build, and survive a failed build
+-- (no camps, so guarded loot stays locked). If even they cannot be read, plan.unknownGuards is set and
+-- RealmLayout.guardOf reports every container as guarded.
+
+local GroundProbe = require(script.Parent.GroundProbe)
+local RealmPlan = require(script.Parent.RealmPlan)
+local RealmWorld = require(script.Parent.RealmWorld)
+
+local RealmLayout = {}
+
+local memo: RealmPlan.Plan? = nil
+
+local function spotOf(marker: any): any
+	local at = marker.position
+	return { x = at.X, y = at.Y, z = at.Z, instance = marker.instance }
+end
+
+local function spots(markers: { any }): { any }
+	local out = {}
+	for _, marker in ipairs(markers) do
+		table.insert(out, spotOf(marker))
+	end
+	return out
+end
+
+-- The attribute as a usable id: a non-empty string, else nil.
+local function textAttribute(instance: any, name: string): string?
+	local value = instance:GetAttribute(name)
+	return if type(value) == "string" and value ~= "" then value else nil
+end
+
+-- The guard id of a loot container: its own GuardSite attribute, else the name of the first ancestor that is
+-- the site of a guard camp. Nil = not guarded.
+local function guardOf(instance: any, sites: { [string]: boolean }): string?
+	local own = textAttribute(instance, "GuardSite")
+	if own ~= nil then
+		return own
+	end
+	local ancestor = instance.Parent
+	while ancestor ~= nil do
+		if sites[ancestor.Name] then
+			return ancestor.Name
+		end
+		ancestor = ancestor.Parent
+	end
+	return nil
+end
+
+-- Placeholder guard id of every container when the guard links could not be read. No camp has this id, so no
+-- camp can ever clear it.
+local UNKNOWN_GUARD = "\0unknown guard site"
+
+-- Step 1, outside the plan build: the camp markers and the container -> guard id links. Reads the markers once.
+local function readGuards(): { camps: { any }, containers: { any }, guards: { [any]: string } }
+	local camps = {}
+	local sites: { [string]: boolean } = {}
+	for _, marker in ipairs(RealmWorld.enemyCamps()) do
+		local camp = spotOf(marker)
+		camp.boss = marker.instance:GetAttribute("Boss") == true
+		camp.guard = textAttribute(marker.instance, "GuardSite")
+		camp.guardKind = textAttribute(marker.instance, "GuardKind")
+		if camp.guard ~= nil then
+			sites[camp.guard] = true
+		end
+		table.insert(camps, camp)
+	end
+	local containers = spots(RealmWorld.lootContainers())
+	local guards: { [any]: string } = {}
+	for _, container in ipairs(containers) do
+		container.guard = guardOf(container.instance, sites)
+		if container.guard ~= nil then
+			guards[container.instance] = container.guard
+		end
+	end
+	return { camps = camps, containers = containers, guards = guards }
+end
+
+-- Step 2, inside the plan build: everything else the plan needs.
+local function readInput(read: any): RealmPlan.Input
+	local extraction = {}
+	for _, point in ipairs(RealmWorld.freeExtractionPoints()) do
+		table.insert(extraction, { x = point.x, y = point.position.Y, z = point.z, instance = point.host })
+	end
+	local fallback = {}
+	for _, zone in ipairs(RealmWorld.spawnZones()) do
+		table.insert(fallback, { x = zone.x, y = 0, z = zone.z })
+	end
+	return {
+		containers = read.containers,
+		starts = spots(RealmWorld.runStarts()),
+		camps = read.camps,
+		extraction = extraction,
+		fallbackStarts = fallback,
+		bounds = RealmWorld.mapBounds(),
+	}
+end
+
+-- Reads the place again on every call (bake tool); the game uses get().
+function RealmLayout.compute(): RealmPlan.Plan
+	local began = os.clock()
+	local readOk, read = pcall(readGuards)
+	if not readOk then
+		-- Fail closed: no camps, and every container counts as guarded (RealmLayout.guardOf).
+		warn("[RealmLayout] guard links unreadable, all loot stays locked: " .. tostring(read))
+		return { starts = {}, camps = {}, extraction = {}, guards = {}, problems = {}, unknownGuards = true }
+	end
+	local ok, result = pcall(function()
+		return RealmPlan.build(readInput(read), GroundProbe)
+	end)
+	if not ok then
+		-- Fail closed: no camps, but the guard links stay, so guarded containers match no camp and stay locked.
+		warn("[RealmLayout] failed, using the raw markers: " .. tostring(result))
+		return { starts = {}, camps = {}, extraction = {}, guards = read.guards, problems = {} }
+	end
+	local plan: RealmPlan.Plan = result
+	local bosses = 0
+	for _, camp in ipairs(plan.camps) do
+		bosses += if camp.boss then 1 else 0
+	end
+	print(
+		string.format(
+			"[RealmLayout] %d starts, %d camps (%d boss), %d extraction points, %d problems in %.2f s",
+			#plan.starts,
+			#plan.camps,
+			bosses,
+			#plan.extraction,
+			#plan.problems,
+			os.clock() - began
+		)
+	)
+	local guardCamps, linked = {}, 0
+	local counted: { [string]: boolean } = {}
+	for _, camp in ipairs(plan.camps) do
+		if camp.guard ~= nil then
+			table.insert(guardCamps, string.format("%s (%d)", camp.guard, #camp.containers))
+			linked += if counted[camp.guard] then 0 else #camp.containers
+			counted[camp.guard] = true
+		end
+	end
+	if #guardCamps > 0 then
+		print(
+			string.format(
+				"[RealmLayout] %d guard camps with %d linked containers: %s",
+				#guardCamps,
+				linked,
+				table.concat(guardCamps, ", ")
+			)
+		)
+	end
+	for _, problem in ipairs(plan.problems) do
+		warn("[RealmLayout] " .. problem)
+	end
+	return plan
+end
+
+-- The guard id of a loot container instance of this realm, nil = never guarded. Pure. If the guard links could
+-- not be read (plan.unknownGuards) every container is guarded by an id no camp has, so it stays locked.
+function RealmLayout.guardOf(plan: RealmPlan.Plan, instance: any): string?
+	if plan.unknownGuards == true then
+		return UNKNOWN_GUARD
+	end
+	return plan.guards[instance]
+end
+
+function RealmLayout.get(): RealmPlan.Plan
+	local plan = memo or RealmLayout.compute()
+	memo = plan
+	return plan
+end
+
+-- Start zones for RealmRules.pickSpawn: exactly the plan's starts, else the given SpawnZones.
+function RealmLayout.zones(plan: RealmPlan.Plan, spawnZones: { any }): { any }
+	if #plan.starts == 0 then
+		return spawnZones
+	end
+	local out = {}
+	for _, start in ipairs(plan.starts) do
+		table.insert(out, { x = start.x, z = start.z, radius = 0 })
+	end
+	return out
+end
+
+return RealmLayout

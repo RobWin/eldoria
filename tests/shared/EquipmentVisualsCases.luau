@@ -228,6 +228,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S5b apply: a part with a rotation (the shield disc) turns C0 and the part, parts without one stay unturned",
+		run = function(s)
+			local char = character(s.roblox)
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Size = s.roblox.Vector3.new(1, 1.2, 1)
+			arm.Parent = char
+			local folder = s.visuals.apply(
+				char,
+				{ worn("offhand", "WoodenShield"), worn("head", "IronHelm") },
+				s.defs,
+				s.resolver
+			)
+			local disc = folder:FindFirstChild("Armor_offhand"):FindFirstChild("ArmorPart1")
+			expect(disc ~= nil, "shield disc built")
+			local weld = disc:FindFirstChildOfClass("Weld")
+			-- Cylinder axis (part X) must end on the limb's Z axis (forward at rest) after the 90 degree turn about Y.
+			local axis = weld.C0:VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+			expect(
+				close(axis.X, 0) and close(axis.Y, 0) and close(math.abs(axis.Z), 1),
+				"disc axis along limb Z"
+			)
+			local pos = weld.C0.Position
+			expect(close(pos.X, 0) and close(pos.Y, 0) and close(pos.Z, -0.7), "offset unchanged by the turn")
+			local part = disc.CFrame:VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+			local expected = (arm.CFrame * weld.C0):VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+			expect(
+				close(part.X, expected.X) and close(part.Y, expected.Y) and close(part.Z, expected.Z),
+				"part.CFrame"
+			)
+			for _, name in { "ArmorPart1", "ArmorPart2" } do
+				local helm = folder:FindFirstChild("Armor_head"):FindFirstChild(name)
+				local c0 = helm:FindFirstChildOfClass("Weld").C0
+				local x = c0:VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+				local y = c0:VectorToWorldSpace(s.roblox.Vector3.new(0, 1, 0))
+				expect(close(x.X, 1) and close(x.Y, 0) and close(x.Z, 0), "helm unrotated X, " .. name)
+				expect(close(y.X, 0) and close(y.Y, 1) and close(y.Z, 0), "helm unrotated Y, " .. name)
+			end
+		end,
+	},
+	{
 		name = "S5b apply: hides only hideable race pieces via Transparency, restores them on unequip",
 		run = function(s)
 			local char = character(s.roblox)
@@ -261,7 +302,97 @@ local cases: { Case } = {
 			expect(#folder:GetChildren() == 0, "no armor models")
 			expect(close(hair.Transparency, 0.2) and hair:GetAttribute("EldoriaHiddenBy") == nil, "hair back")
 			expect(hair:GetAttribute("EldoriaPrevTransparency") == nil, "prev cleared")
-			expect(helmet.Transparency == 0 and helmet.Parent ~= nil, "helmet back, never destroyed")
+			expect(
+				helmet.Transparency == 1 and helmet:GetAttribute("EldoriaHiddenBy") == "base",
+				"helmet stays hidden: nothing is worn"
+			)
+			expect(helmet.Parent ~= nil, "helmet never destroyed")
+		end,
+	},
+	{
+		name = "underclothes: all four race kits show only race features with nothing worn, idempotent",
+		run = function(s)
+			local features: { [string]: string } = {
+				human = "Brows_Stern,Hair_Braid,Hair_Short,Hair_Swept",
+				elf = "Elf_Ears,Elf_Hair_Long",
+				dwarf = "Dwarf_Beard,Dwarf_BeardBraid_L,Dwarf_BeardBraid_R",
+				orc = "Orc_Braid,Orc_BrowRidge,Orc_Topknot,Orc_Tusks,Orc_WarKilt",
+			}
+			for race, expected in features do
+				local char = s.roblox.Instance.new("Model")
+				local spec = s.read("assets/specs/characters-" .. race .. "-v2.json")
+				local names = {}
+				for name in string.gmatch(spec, '"name":%s*"([%w_]+)",%s*"attachment"') do
+					table.insert(names, name)
+					local acc = s.roblox.Instance.new("Accessory")
+					acc.Name = name
+					acc:SetAttribute("EldoriaOutfit", "Kit")
+					local handle = s.roblox.Instance.new("Part")
+					handle.Name = "Handle"
+					handle.Parent = acc
+					acc.Parent = char
+				end
+				for _, name in { "Cloak", "ShoulderGuard", "Pauldron" } do
+					local p = s.roblox.Instance.new("Part")
+					p.Name = name
+					p.Parent = char
+				end
+				for _ = 1, 2 do
+					s.visuals.apply(char, {}, s.defs, s.resolver)
+					local visible = {}
+					for _, name in names do
+						if char:FindFirstChild(name).Handle.Transparency == 0 then
+							table.insert(visible, name)
+						end
+					end
+					table.sort(visible)
+					expect(table.concat(visible, ",") == expected, race .. ": " .. table.concat(visible, ","))
+					for _, name in { "Cloak", "ShoulderGuard", "Pauldron" } do
+						local p = char:FindFirstChild(name)
+						expect(p.Transparency == 1 and p:GetAttribute("EldoriaPrevTransparency") == 0, name)
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "underclothes: the orc kilt stays with trousers on and off",
+		run = function(s)
+			local char = character(s.roblox)
+			local acc = s.roblox.Instance.new("Accessory")
+			acc.Name = "Orc_WarKilt"
+			acc:SetAttribute("EldoriaOutfit", "Kit")
+			local kilt = s.roblox.Instance.new("Part")
+			kilt.Name = "Handle"
+			kilt.Parent = acc
+			acc.Parent = char
+			for _, list in { {}, { worn("legs", "PaddedTrousers") }, {} } do
+				s.visuals.apply(char, list, s.defs, s.resolver)
+				expect(kilt.Transparency == 0 and kilt:GetAttribute("EldoriaHiddenBy") == nil, "kilt stays")
+			end
+			expect(s.defs.isUnderclothes("Orc_WarKilt"), "kilt")
+			expect(not s.defs.isRaceFeature("Orc_WarKilt"), "not a race feature")
+			expect(not s.defs.isUnderclothes("Dwarf_Helmet") and not s.defs.isUnderclothes(nil), "others")
+		end,
+	},
+	{
+		name = "underclothes wiring: a helmet never removes hair; skin lower legs; preview uses the filter",
+		run = function(s)
+			local race = s.read("src/server/EldoriaRaceSystem.server.luau")
+			expect(
+				find(
+					race,
+					"EquipmentVisualDefs.isRaceFeature(piece.Name) or not EquipmentVisualDefs.isRaceFeature(name)"
+				),
+				"applyOutfit keeps features"
+			)
+			local factory = s.read("src/shared/Eldoria/CreatureFactory.luau")
+			expect(find(factory, '(legName:find("LowerLeg") or legName:find("Foot")) and look.Skin'), "skin")
+			local ui = s.read("src/client/EldoriaRaceUI.client.luau")
+			expect(find(ui, "EquipmentVisualDefs.isRaceFeature(template.Name)"), "preview")
+			expect(find(ui, "EquipmentVisualDefs.isUnderclothes(template.Name)"), "preview underclothes")
+			expect(s.defs.isRaceFeature("Dwarf_BeardBraid_L") and s.defs.isRaceFeature("ElfEar"), "features")
+			expect(not s.defs.isRaceFeature("Dwarf_Helmet") and not s.defs.isRaceFeature(nil), "clothing")
 		end,
 	},
 	{

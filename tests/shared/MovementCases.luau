@@ -216,8 +216,19 @@ local cases: { Case } = {
 			assert(c.Movement.SprintSpeed == 1.5 * c.Movement.WalkSpeed, "1.5x sprint")
 			assert(c.Movement.ExhaustedSpeed == c.Movement.WalkSpeed, "exhaustion never slows walking")
 			assert(c.Energy.RegenPerSecond > 0, "Energy regenerates")
+			assert(
+				c.Energy.WalkRegenPerSecond == 6 and c.Energy.RegenPerSecond == 14,
+				"walk regen 6/s, standing regen 14/s"
+			)
 			assert(c.Energy.Max == A.ENERGY_MAX and A.MOVEMENT_STATS[1].max == A.ENERGY_MAX, "max agrees")
-			assert(#A.MOVEMENT_REMOTES == 1 and A.MOVEMENT_REMOTES[1] == "SprintIntent", "remote allowlist")
+			assert(
+				#A.MOVEMENT_REMOTES == 4
+					and A.MOVEMENT_REMOTES[1] == "SprintIntent"
+					and A.MOVEMENT_REMOTES[2] == "StanceIntent"
+					and A.MOVEMENT_REMOTES[3] == "DodgeIntent"
+					and A.MOVEMENT_REMOTES[4] == "BlockIntent",
+				"remote allowlist"
+			)
 			assert(A.SPEED_FACTOR_ATTRIBUTE == "EldoriaSpeedMult", "attribute name used by the vendor patch")
 		end,
 	},
@@ -320,6 +331,15 @@ local cases: { Case } = {
 					"out-of-range:Energy.RegenPerSecond"
 				),
 				"Energy must regenerate"
+			)
+			assert(
+				has(
+					problemsWith(function(c)
+						c.Energy.WalkRegenPerSecond = 101
+					end),
+					"out-of-range:Energy.WalkRegenPerSecond"
+				),
+				"walk regen bounded"
 			)
 			assert(
 				has(

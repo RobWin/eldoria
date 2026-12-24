@@ -14,7 +14,7 @@
 	players. The kill-event schema is designed ONCE here:
 
 		combat:hit  { attacker, victim, weapon, source, damage, victimHpLeft }
-		combat:kill { attacker, victim, weapon, source }      -- source = "melee" | "bow"
+		combat:kill { attacker, victim, weapon, source }      -- source = "melee" | "bow" | "throw"
 
 	fired via BOTH `Hooks` (engine extension) and `EventBridge` (analytics/quests/achievements), and
 	replacing TCE's overlapping zombie_killed / animal_killed / pvp_kill / bow_kill / spear_kill.
@@ -29,6 +29,8 @@ assert(RunService:IsServer(), "SurvivorCore.Combat is server-only — require it
 
 local Registries = require(script.Parent.Parent.registries)
 local Mobs = require(script.Parent.Mobs)
+local Ballistics = require(script.Parent.Ballistics)
+local ShotBroadcast = require(script.Parent.ShotBroadcast)
 local IncomingDamage = require(script.Parent.IncomingDamage)
 local LoadGate = require(script.Parent.LoadGate)
 local Inventory = require(script.Parent.Inventory)
@@ -40,9 +42,112 @@ local CombatConfig = require(script.Parent.Parent.shared.CombatConfig)
 local Combat = {}
 
 local started = false
-local lastSwing: { [Player]: number } = {}
-local drawStart: { [Player]: number } = {}
-local lastShot: { [Player]: number } = {} -- bow release rate limit (see onBowRelease)
+local nextSwingAt: { [Player]: number } = {} -- earliest next melee swing: set by the weapon that swung
+local lastShot: { [Player]: number } = {} -- time of the last ACCEPTED bow shot (cooldown)
+
+-- Bow draw state (SC-03 hardening, docs/RANGED-ANIMATION.md slice 3a). A draw is bound to the character AND
+-- the Tool instance it was accepted with; only clearDraw removes it.
+type Draw = {
+	character: any,
+	tool: any,
+	itemId: string,
+	startedAt: number, -- os.clock()
+	maxAge: number,
+	connections: { any },
+	timer: any,
+}
+-- On the character: +1 per ACCEPTED melee swing, so that other clients can show it (display only). Wraps to 1, never 0.
+local SWING_SEQ_ATTRIBUTE = "EldoriaSwingSeq"
+local SWING_SEQ_MAX = 2 ^ 30
+local BOW_DRAW_ATTRIBUTE = "EldoriaBowDrawStart" -- on the character: server time of the accepted draw (display only)
+local BOW_DRAW_MIN_INTERVAL = 0.1 -- seconds between processed BowDraw requests per player
+local BOW_REJECT_MIN_INTERVAL = 0.25 -- seconds between BowState rejects per player
+-- Aim points at this share of the bow's range or beyond fly direct, without the aim compensation. With nothing under the
+-- crosshair the client sends the point at the end of the range, for 300 studs that is 298.5 to 301.5 studs from the
+-- arrow's origin. Such a shot stays level, like a normal bow aimed at the horizon.
+local HORIZON_FRACTION = 0.97
+local BOW_MAX_DRAW_TIME = 10 -- seconds a draw may stay open (at least 2x the bow's own draw time); placeholder
+local draws: { [Player]: Draw } = {}
+local lastDrawRequest: { [Player]: number } = {}
+local lastReject: { [Player]: number } = {}
+local bowStateRemote: any = nil -- created by Combat.start only when the bow is enabled
+local bowShotRemote: any = nil -- the same
+local spearShotRemote: any = nil -- created by Combat.start only when the throw is enabled
+local lastThrowAttempt: { [Player]: number } = {} -- time of the last PROCESSED SpearThrow request
+-- Ledger check of the bow and the throw (carried or worn): options.owns, else vendor Inventory.has.
+local ownsItem: (player: any, itemId: string) -> any = function(player, itemId)
+	return Inventory.has(player, itemId)
+end
+-- Server time for the replicated draw attribute: options.serverNow, else Workspace:GetServerTimeNow().
+local serverNow: () -> number = function()
+	return Workspace:GetServerTimeNow()
+end
+
+-- Optional per-instance melee damage (same shape as IncomingDamage.set). The resolver is server state only;
+-- anything but a finite number in [1, 10000] keeps the definition damage. Range and cooldown are not affected.
+local MAX_RESOLVED_DAMAGE = 10000
+local weaponResolver: ((player: any, tool: any, def: any, itemId: string) -> any)? = nil
+
+function Combat.setWeaponResolver(fn: ((player: any, tool: any, def: any, itemId: string) -> any)?)
+	assert(fn == nil or type(fn) == "function", "Combat.setWeaponResolver expects a function or nil")
+	weaponResolver = fn
+end
+
+-- Optional attack gate (Eldoria: roll recovery, shield block). fn(player, action) must answer exactly true; an error
+-- refuses. A refused attack changes nothing (no cooldown starts), except that a refused bow release ends its
+-- draw. Asked for a "swing", a bow "draw", a bow "release" and a "throw". nil = no gate.
+local attackGate: ((player: any, action: string) -> any)? = nil
+
+function Combat.setAttackGate(fn: ((player: any, action: string) -> any)?)
+	assert(fn == nil or type(fn) == "function", "Combat.setAttackGate expects a function or nil")
+	attackGate = fn
+end
+
+--[[
+	Throwing the held weapon (Eldoria: spears). Combat does not know the inventory or the item rules, so they come late
+	bound: they exist only after Combat.start. nil refuses every throw. Neither function may yield.
+	  rules    COOLDOWN, SPEED, GRAVITY, AIM_RANGE, MAX_ARC, ATTEMPT_INTERVAL
+	  prepare(player, itemId, tool) -> { stackId, damage } or nil, reason     picks the unit the held Tool stands for;
+	           changes no inventory. Asked before the attack gate: a refusal costs nothing at all.
+	  commit(player, stackId, impact, from, victim?) -> boolean         takes exactly that unit from the player and
+	           lays it down near `impact`. `from` = the waypoint before it. Anything but true = no damage.
+]]
+local throwProvider: any = nil
+
+function Combat.setThrowProvider(provider: any)
+	assert(
+		provider == nil
+			or (
+				type(provider) == "table"
+				and type(provider.rules) == "table"
+				and type(provider.prepare) == "function"
+				and type(provider.commit) == "function"
+			),
+		"Combat.setThrowProvider expects { rules, prepare, commit } or nil"
+	)
+	throwProvider = provider
+end
+
+local function gateAllows(player: Player, action: string): boolean
+	if attackGate == nil then
+		return true
+	end
+	local ok, allowed = pcall(attackGate, player, action)
+	return ok and allowed == true
+end
+
+local function resolveMeleeDamage(player: Player, tool: any, def: any, itemId: string): number
+	local base = tonumber(def.weaponDamage) or 10
+	if weaponResolver == nil then
+		return base
+	end
+	local ok, value = pcall(weaponResolver, player, tool, def, itemId)
+	-- NaN fails both comparisons.
+	if ok and type(value) == "number" and value >= 1 and value <= MAX_RESOLVED_DAMAGE then
+		return math.floor(value + 0.5)
+	end
+	return base
+end
 
 -- A client-supplied aim point must be a real, finite, sanely-bounded position. `typeof == "Vector3"`
 -- alone is not enough: a NaN/inf component defeats magnitude comparisons (every comparison against
@@ -72,8 +177,8 @@ local function isAlive(player: Player): boolean
 end
 
 -- The def for the player's equipped weapon (the held engine Tool's _ItemId → Items registry), or nil
--- if they're not holding a weapon of the wanted kind.
-local function equippedWeapon(player: Player, wantKind: string): (any?, string?)
+-- if they're not holding a weapon of the wanted kind. Third result: the held Tool.
+local function equippedWeapon(player: Player, wantKind: string): (any?, string?, any?)
 	local char = player.Character
 	local tool = char and char:FindFirstChildOfClass("Tool")
 	if not tool then
@@ -88,7 +193,7 @@ local function equippedWeapon(player: Player, wantKind: string): (any?, string?)
 	if kind ~= wantKind then
 		return nil, nil
 	end
-	return def, itemId
+	return def, itemId, tool
 end
 
 -- A clear raycast from one point to another, ignoring the attacker + target instances.
@@ -143,12 +248,21 @@ local function applyDamage(
 	if Mobs.isMob(model) then
 		Mobs.damage(model, damage, attacker)
 	else
-		-- Incoming-damage hook (armor) applies only to a player victim, once.
+		-- Incoming-damage hook (i-frames, shield block, armor) applies only to a player victim, once.
 		local victim = Players:GetPlayerFromCharacter(model)
-		dealt = if victim then IncomingDamage.apply(victim, damage, source) else damage
+		local attackerRoot = playerRoot(attacker)
+		local from = attackerRoot and attackerRoot.Position
+		dealt = if victim then IncomingDamage.apply(victim, damage, source, from) else damage
 		hum:TakeDamage(dealt)
 	end
 	fireHit(attacker, model, weapon, source, dealt, hum, damage)
+end
+
+-- Whom a projectile may damage: mobs, and other players only with FriendlyFire. Never the shooter.
+local function mayHit(player: Player, model: Model): boolean
+	local victimPlayer = Players:GetPlayerFromCharacter(model)
+	return Mobs.isMob(model)
+		or (victimPlayer ~= nil and victimPlayer ~= player and CombatConfig.get().FriendlyFire == true)
 end
 
 local function fireResult(player: Player, payload: { [string]: any })
@@ -199,10 +313,10 @@ local function findMeleeTarget(attacker: Player, range: number): (Humanoid?, Mod
 end
 
 local function onMeleeSwing(player: Player)
-	if not isAlive(player) then
+	if not isAlive(player) or not gateAllows(player, "swing") then
 		return
 	end
-	local def, itemId = equippedWeapon(player, "melee")
+	local def, itemId, tool = equippedWeapon(player, "melee")
 	if not def then
 		return
 	end
@@ -210,13 +324,17 @@ local function onMeleeSwing(player: Player)
 	local cfg = CombatConfig.get()
 	local cooldown = tonumber(def.weaponCooldown) or tonumber(cfg.MeleeCooldown) or 0.6
 	local now = os.clock()
-	if lastSwing[player] and now - lastSwing[player] < cooldown then
+	-- The wait belongs to the weapon that swung: swapping weapons neither shortens nor lengthens it. It survives a
+	-- respawn, and a swing without a hit counts too. Bow shots have their own cooldown (lastShot).
+	if now < (nextSwingAt[player] or 0) then
 		return
 	end
-	lastSwing[player] = now
+	nextSwingAt[player] = now + cooldown
+	local character = player.Character :: any
+	character:SetAttribute(SWING_SEQ_ATTRIBUTE, (character:GetAttribute(SWING_SEQ_ATTRIBUTE) or 0) % SWING_SEQ_MAX + 1)
 
 	local range = tonumber(def.weaponRange) or tonumber(cfg.MeleeRange) or 8
-	local damage = tonumber(def.weaponDamage) or 10
+	local damage = resolveMeleeDamage(player, tool, def, itemId)
 	local hum, model = findMeleeTarget(player, range)
 	if hum and model then
 		applyDamage(player, model, hum, damage, itemId, "melee")
@@ -230,7 +348,8 @@ end
 
 -- Per-shot arrow modifiers from the ammo item def (or neutral defaults for an ammo-free bow).
 -- ammoDamage / ammoSpeed scale the bow's values; ammoDrop scales gravity (heavier arrow = more
--- curve/drop); ammoRange caps the flight independently. This is what makes arrow TYPES differ.
+-- curve/drop); ammoRange caps the flight independently; ammoDrag slows the arrow along its way. This is what
+-- makes arrow TYPES differ.
 local function arrowMods(ammoId: string)
 	local d = ammoId ~= "" and Registries.Items.get(ammoId) or nil
 	return {
@@ -238,19 +357,22 @@ local function arrowMods(ammoId: string)
 		speed = (d and tonumber(d.ammoSpeed)) or 0, -- speed multiplier; 0 = use bow speed as-is
 		drop = (d and tonumber(d.ammoDrop)) or 1, -- gravity multiplier (curve); >1 drops faster
 		range = (d and tonumber(d.ammoRange)) or 0, -- max studs; 0 = use bow/Config default
+		drag = (d and tonumber(d.ammoDrag)) or 0, -- quadratic drag in 1/stud; 0 = none
 	}
 end
 
 -- Step a gravity-affected projectile via short raycasts. Returns the first Humanoid hit, its model,
 -- the impact point, and a downsampled `path` of waypoints along the ARC (origin → impact) so the
 -- client can render the curving flight that the server actually computed (no client-side guessing).
+-- The flight itself is Ballistics.simulate.
 local function simulateArrow(
 	origin: Vector3,
 	dir: Vector3,
 	speed: number,
 	gravity: number,
 	maxRange: number,
-	ignore: { Instance }
+	ignore: { Instance },
+	drag: number?
 ): (Humanoid?, Model?, Vector3, { Vector3 })
 	local step = math.max(1, tonumber(CombatConfig.get().Bow.StepSize) or 4)
 
@@ -258,52 +380,237 @@ local function simulateArrow(
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 
-	local path: { Vector3 } = { origin }
-	local waypointEvery = 10 -- studs between recorded visual waypoints
-	local lastRecord = 0
-	local pos = origin
-	local vel = dir.Unit * math.max(1, speed)
-	local g = Vector3.new(0, -gravity, 0)
-	local traveled = 0
-	while traveled < maxRange do
-		local dt = step / math.max(1, speed)
-		local nextPos = pos + vel * dt + 0.5 * g * dt * dt
-		vel = vel + g * dt
-		local seg = nextPos - pos
-		local result = Workspace:Raycast(pos, seg, params)
-		if result then
-			local model = result.Instance:FindFirstAncestorWhichIsA("Model")
-			local hum = model and model:FindFirstChildOfClass("Humanoid")
-			table.insert(path, result.Position)
-			return hum, model, result.Position, path
-		end
-		pos = nextPos
-		traveled += seg.Magnitude
-		if traveled - lastRecord >= waypointEvery then
-			table.insert(path, pos)
-			lastRecord = traveled
+	local function raycast(from: Vector3, segment: Vector3): RaycastResult?
+		return Workspace:Raycast(from, segment, params)
+	end
+	local result, position, path =
+		Ballistics.simulate(raycast, origin, dir, speed, gravity, maxRange, step, drag)
+	local model = result and result.Instance:FindFirstAncestorWhichIsA("Model")
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	return hum, model, position, path
+end
+
+-- BowState goes to the owner only: { state = "drawing" | "fired" | "rejected" | "cancelled", reason? }.
+local function sendBowState(player: Player, state: string, reason: string?)
+	if bowStateRemote then
+		bowStateRemote:FireClient(player, { state = state, reason = reason })
+	end
+end
+
+-- BowShot and SpearShot go to the shooter and everyone near the start or the end of the flight, so that they can show
+-- it: { path, speed }, for a spear also itemId (what flies). Display only: the hit is decided here and no client answers.
+local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, speed: number, itemId: string?)
+	local payload: any = ShotBroadcast.payload(path, speed)
+	if not payload or not remote then
+		return
+	end
+	payload.itemId = itemId
+	local candidates = {}
+	for _, player in Players:GetPlayers() do
+		local root = if isAlive(player) then playerRoot(player) else nil
+		table.insert(candidates, { player = player, position = root and root.Position })
+	end
+	local radius = ShotBroadcast.radius(CombatConfig.get().Bow.ShotBroadcastRadius)
+	for _, player in ShotBroadcast.recipients(candidates, payload.path, radius, shooter) do
+		remote:FireClient(player, payload)
+	end
+end
+
+-- Rate-bounded: a spammed invalid request must not be amplified into one reply each.
+local function rejectBow(player: Player, reason: string)
+	local now = os.clock()
+	local last = lastReject[player]
+	if last and now - last < BOW_REJECT_MIN_INTERVAL then
+		return
+	end
+	lastReject[player] = now
+	sendBowState(player, "rejected", reason)
+end
+
+-- The ONLY way a draw ends. Drops the state, the timer, the listeners and the replicated attribute, and
+-- tells the owner "cancelled". `released` = the release passed every check: no cancel message, the
+-- caller reports the outcome. Idempotent.
+local function clearDraw(player: Player, reason: string, released: boolean?)
+	local draw = draws[player]
+	if not draw then
+		return
+	end
+	draws[player] = nil
+	for _, connection in draw.connections do
+		connection:Disconnect()
+	end
+	if draw.timer then
+		task.cancel(draw.timer)
+		draw.timer = nil
+	end
+	draw.character:SetAttribute(BOW_DRAW_ATTRIBUTE, nil)
+	if not released then
+		sendBowState(player, "cancelled", reason)
+	end
+end
+
+-- Ends an open draw from outside (the Port: an accepted dodge). Costs nothing; no draw = no effect.
+function Combat.cancelDraw(player: Player, reason: string)
+	clearDraw(player, reason)
+end
+
+local function ownsHeld(player: Player, tool: any, itemId: string): boolean
+	-- No tool.Name fallback here: the server-set _ItemId must name the item the ledger is asked for.
+	if tool:GetAttribute("_ItemId") ~= itemId then
+		return false
+	end
+	local ok, owned = pcall(ownsItem, player, itemId)
+	return ok and owned == true
+end
+
+-- Why `draw` can no longer be used, or nil while it is valid. Reads current state only: the listeners in
+-- openDraw clear eagerly, but this check is what protects the release.
+local function drawProblem(player: Player, draw: Draw): string?
+	if os.clock() - draw.startedAt >= draw.maxAge then
+		return "expired"
+	end
+	if player.Character ~= draw.character then
+		return "respawned"
+	end
+	if draw.tool.Parent ~= draw.character then
+		return "unequipped"
+	end
+	local _, itemId, tool = equippedWeapon(player, "bow")
+	if tool ~= draw.tool or itemId ~= draw.itemId then
+		return "unequipped"
+	end
+	return nil
+end
+
+local function openDraw(player: Player, def: any, itemId: string, tool: any)
+	local character = player.Character :: any
+	local draw: Draw = {
+		character = character,
+		tool = tool,
+		itemId = itemId,
+		startedAt = os.clock(),
+		maxAge = math.max(BOW_MAX_DRAW_TIME, 2 * (tonumber(def.weaponDrawTime) or 1)),
+		connections = {},
+		timer = nil,
+	}
+	draws[player] = draw
+
+	-- Late (deferred) signals of an older draw must not touch a newer one.
+	local function clearIfCurrent(reason: string)
+		if draws[player] == draw then
+			clearDraw(player, reason)
 		end
 	end
-	table.insert(path, pos)
-	return nil, nil, pos, path
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	draw.connections = {
+		hum.Died:Connect(function()
+			clearIfCurrent("died")
+		end),
+		player.CharacterAdded:Connect(function()
+			clearIfCurrent("respawned")
+		end),
+		tool.Unequipped:Connect(function()
+			clearIfCurrent("unequipped")
+		end),
+		tool.AncestryChanged:Connect(function()
+			if tool.Parent ~= character then
+				clearIfCurrent("unequipped")
+			end
+		end),
+	}
+	-- One bounded timer per draw: a lost BowRelease must not leave the attribute set.
+	draw.timer = task.delay(draw.maxAge, function()
+		draw.timer = nil -- running now: clearDraw must not cancel its own thread
+		clearIfCurrent("expired")
+	end)
+
+	character:SetAttribute(BOW_DRAW_ATTRIBUTE, serverNow())
+	sendBowState(player, "drawing")
+end
+
+-- Only a living player holding an owned bow may open a draw (the timestamp feeds the release's damage).
+local function onBowDraw(player: Player)
+	local now = os.clock()
+	local last = lastDrawRequest[player]
+	if last and now - last < BOW_DRAW_MIN_INTERVAL then
+		rejectBow(player, "rate_limited")
+		return
+	end
+	lastDrawRequest[player] = now
+
+	local current = draws[player]
+	if current then
+		local problem = drawProblem(player, current)
+		if not problem then
+			rejectBow(player, "already_drawing")
+			return
+		end
+		clearDraw(player, problem)
+	end
+	if not isAlive(player) then
+		rejectBow(player, "dead")
+		return
+	end
+	if not gateAllows(player, "draw") then
+		rejectBow(player, "attack_locked")
+		return
+	end
+	local def, itemId, tool = equippedWeapon(player, "bow")
+	if not def then
+		rejectBow(player, "no_bow")
+		return
+	end
+	if not ownsHeld(player, tool, itemId :: string) then
+		rejectBow(player, "not_owned")
+		return
+	end
+	openDraw(player, def, itemId :: string, tool)
 end
 
 -- `targetPoint` is the world point the client's crosshair (camera-centre ray) is aimed at; the
 -- server recomputes the true fire direction from the bow's own origin, eliminating shoulder-camera
--- parallax and any client direction spoofing.
+-- parallax and any client direction spoofing. With Bow.AimCompensation it also raises the launch by the
+-- drop of the arc (Ballistics.solveLaunch), except for a point near the end of the range (HORIZON_FRACTION).
 local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
-	if not isAlive(player) or typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then
-		drawStart[player] = nil
+	-- A refused release always ends the draw and costs nothing: no ammo, no cooldown, no raycast.
+	local function refuse(reason: string)
+		clearDraw(player, reason)
+		rejectBow(player, reason)
+	end
+
+	if not isAlive(player) then
+		refuse("dead")
 		return
 	end
-	local def, itemId = equippedWeapon(player, "bow")
-	if not def then
-		drawStart[player] = nil
+	if not gateAllows(player, "release") then
+		refuse("attack_locked")
+		return
+	end
+	if typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then
+		refuse("invalid_aim")
+		return
+	end
+	-- A release with no matching draw is not a real shot (also the replay guard: an accepted release
+	-- cleared its draw). Without this, a spammed release would land damage at the MinDrawDamageMult floor.
+	local draw = draws[player]
+	if not draw then
+		refuse("no_draw")
+		return
+	end
+	local problem = drawProblem(player, draw)
+	if problem then
+		refuse(problem)
+		return
+	end
+	local itemId = draw.itemId
+	local def = Registries.Items.get(itemId)
+	if not ownsHeld(player, draw.tool, itemId) then
+		refuse("not_owned")
 		return
 	end
 	local aroot = playerRoot(player)
 	if not aroot then
-		drawStart[player] = nil
+		refuse("no_root")
 		return
 	end
 
@@ -317,38 +624,38 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local cooldown = tonumber(def.weaponCooldown) or tonumber(cfg.Bow.Cooldown) or 0.35
 	local now = os.clock()
 	if lastShot[player] and now - lastShot[player] < cooldown then
-		drawStart[player] = nil
+		refuse("cooldown")
 		return
 	end
-
-	-- A release with no matching draw is not a real shot: the client fires BowDraw on press and
-	-- BowRelease on release. Without this, a spammed release still lands damage at the
-	-- MinDrawDamageMult floor without ever paying the draw time.
-	if not drawStart[player] then
-		return
-	end
-
-	lastShot[player] = now
 
 	-- Server-timed draw (anti-cheat): how long the player actually held, clamped to the draw time.
 	local drawTime = math.max(0.01, tonumber(def.weaponDrawTime) or 1)
-	local held = os.clock() - drawStart[player]
-	drawStart[player] = nil
-	local alpha = math.clamp(held / drawTime, 0, 1)
+	local alpha = math.clamp((now - draw.startedAt) / drawTime, 0, 1)
+
+	-- The draw is consumed BEFORE the spend: a replayed or re-entrant release finds no draw.
+	clearDraw(player, "released", true)
 
 	-- Consume ammo if the bow requires it (arrows must be in the inventory).
 	local ammo = tostring(def.weaponAmmo or "")
 	if ammo ~= "" then
 		-- Profile load gate: vendor Inventory.remove is not gated by the Port, so check here first.
 		if not LoadGate.allows(player) then
+			sendBowState(player, "cancelled", "unavailable")
+			rejectBow(player, "unavailable")
 			fireResult(player, { ok = false, source = "bow", reason = "unavailable" })
 			return
 		end
 		if not Inventory.remove(player, ammo, 1) then
+			sendBowState(player, "cancelled", "ammo")
+			rejectBow(player, "ammo")
 			fireResult(player, { ok = false, source = "bow", reason = "ammo" })
 			return
 		end
 	end
+
+	-- Accepted: only now does the cooldown start.
+	lastShot[player] = now
+	sendBowState(player, "fired")
 
 	-- Combine BOW stats (pullback: base speed/damage/draw) with ARROW stats (weight→drop, damage,
 	-- range, speed) and the draw strength.
@@ -358,35 +665,159 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local baseSpeed = tonumber(def.weaponProjectileSpeed) or tonumber(cfg.Bow.ProjectileSpeed) or 180
 	local speed = (mods.speed > 0 and baseSpeed * mods.speed or baseSpeed) * drawScale
 	local gravity = (tonumber(cfg.Bow.Gravity) or 80) * mods.drop
-	local maxRange = (mods.range > 0 and mods.range)
-		or tonumber(def.weaponMaxRange)
-		or tonumber(cfg.Bow.MaxRange)
-		or 300
+	-- The range the client aims with; it does not know the ammo's own range.
+	local clientRange = tonumber(def.weaponMaxRange) or tonumber(cfg.Bow.MaxRange) or 300
+	local maxRange = (mods.range > 0 and mods.range) or clientRange
 	local damage = (tonumber(def.weaponDamage) or 10) * mods.damage * drawScale
 
 	local origin = aroot.Position + Vector3.new(0, 1.5, 0)
 	local dir = targetPoint - origin
 	if dir.Magnitude < 0.01 then
 		dir = aroot.CFrame.LookVector
+	elseif cfg.Bow.AimCompensation == true and dir.Magnitude < HORIZON_FRACTION * clientRange then
+		-- Raise the launch so that the arc passes through the aim point. Same speed and gravity as the flight
+		-- below; drag is not compensated. The ammo is already spent, so a bad solve keeps the direct direction.
+		local solved, status = Ballistics.solveLaunch(origin, targetPoint, speed, gravity)
+		if status ~= "degenerate" then
+			dir = solved
+		end
 	end
 	local hum, model, _hitPos, path =
-		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any })
+		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any }, mods.drag)
 
 	local hit = false
 	if hum and model and hum.Health > 0 then
-		-- Don't let an arrow damage the shooter; friendly-fire still gated for player victims.
-		local victimPlayer = Players:GetPlayerFromCharacter(model)
-		local allowed = Mobs.isMob(model) or (victimPlayer ~= nil and victimPlayer ~= player and cfg.FriendlyFire)
-		if allowed then
+		if mayHit(player, model) then
 			applyDamage(player, model, hum, damage, itemId, "bow")
 			hit = true
 		end
 	end
-	-- `path` is the arc (origin → impact) so the client renders the curving flight, not a straight line.
+	broadcastShot(bowShotRemote, player, path, speed)
+	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
 	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
 end
 
-function Combat.start(_options: { [string]: any }?)
+-- ===== Throw =================================================================
+
+--[[
+	One throw of the held melee weapon. The client sends only the world point under its crosshair. Order: every refusal
+	that costs nothing (the provider's plan included), then the attack gate, which also ends a healing use, then the
+	shared swing time, then the flight, then the item leaves the player, then the damage. A failed commit (no ground, no
+	bag) costs the swing time and has already ended the healing use. A repeated request meets the swing time and
+	afterwards needs another held unit. This is session state: no operation id, no durable confirmation.
+]]
+local function onSpearThrow(player: Player, targetPoint: any)
+	local provider = throwProvider
+	if provider == nil then
+		return
+	end
+	local rules = provider.rules
+	local now = os.clock()
+	local last = lastThrowAttempt[player]
+	if last and now - last < rules.ATTEMPT_INTERVAL then
+		return
+	end
+	lastThrowAttempt[player] = now
+
+	-- At most one answer per ATTEMPT_INTERVAL.
+	local function refuse(reason: string)
+		fireResult(player, { ok = false, source = "throw", reason = reason })
+	end
+
+	if not isAlive(player) then
+		refuse("dead")
+		return
+	end
+	if typeof(targetPoint) ~= "Vector3" or not isSanePoint(targetPoint) then
+		refuse("invalid_aim")
+		return
+	end
+	local def, itemId, tool = equippedWeapon(player, "melee")
+	if not def then
+		refuse("no_weapon")
+		return
+	end
+	if not ownsHeld(player, tool, itemId :: string) then
+		refuse("not_owned")
+		return
+	end
+	if now < (nextSwingAt[player] or 0) then
+		refuse("cooldown")
+		return
+	end
+	local aroot = playerRoot(player)
+	if not aroot then
+		refuse("no_root")
+		return
+	end
+	local okPlan, plan, reason = pcall(provider.prepare, player, itemId, tool)
+	if not okPlan or type(plan) ~= "table" then
+		refuse(if okPlan and type(reason) == "string" then reason else "unavailable")
+		return
+	end
+	local damage = plan.damage
+	-- NaN fails both comparisons.
+	if not (type(damage) == "number" and damage >= 1 and damage <= MAX_RESOLVED_DAMAGE) then
+		refuse("unavailable")
+		return
+	end
+
+	-- Last, because an allowing gate ends a healing use.
+	if not gateAllows(player, "throw") then
+		refuse("attack_locked")
+		return
+	end
+
+	-- Accepted: the same swing time as melee, so a throw is no extra attack between two swings.
+	nextSwingAt[player] = now + rules.COOLDOWN
+
+	local origin = aroot.Position + Vector3.new(0, 1.5, 0)
+	local launch = targetPoint - origin
+	if launch.Magnitude < 0.01 then
+		launch = aroot.CFrame.LookVector
+	elseif launch.Magnitude < HORIZON_FRACTION * rules.AIM_RANGE then
+		local solved, status = Ballistics.solveLaunch(origin, targetPoint, rules.SPEED, rules.GRAVITY)
+		if status ~= "degenerate" then
+			launch = solved
+		end
+	end
+	local hum, model, impact, path = simulateArrow(
+		origin,
+		launch.Unit,
+		rules.SPEED,
+		rules.GRAVITY,
+		rules.MAX_ARC,
+		{ player.Character :: any }
+	)
+
+	-- The path always has the origin before the impact.
+	local okCommit, committed =
+		pcall(provider.commit, player, plan.stackId, impact, path[#path - 1], if hum then model else nil)
+	if not okCommit or committed ~= true then
+		refuse("not_thrown")
+		return
+	end
+
+	local hit = false
+	if hum and model and hum.Health > 0 and mayHit(player, model) then
+		applyDamage(player, model, hum, damage, itemId :: string, "throw")
+		hit = true
+	end
+	-- The Tool left the hand in the commit, so clients build the flying spear from the item id of this message.
+	broadcastShot(spearShotRemote, player, path, rules.SPEED, itemId :: string)
+	fireResult(player, { ok = true, source = "throw", hit = hit, path = path })
+end
+
+-- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
+-- only way to create the BowDraw / BowRelease / BowState / BowShot remotes and listen on the first two (SC-03: no
+-- unused client-fireable bow handlers; BowState and BowShot are server to client only).
+-- Melee (CombatSwing) and CombatResult are always registered. The first call wins: a later start() returns early and never enables the bow path afterwards.
+-- `options.throw == true` (the same strict rule) is the only way to create the SpearThrow remote and SpearShot, which is
+-- server to client only; a throw also needs Combat.setThrowProvider.
+-- Both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check of bow and throw (must not
+-- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
+-- clock of the replicated draw attribute (bow only).
+function Combat.start(options: { [string]: any }?)
 	if started then
 		return
 	end
@@ -398,22 +829,38 @@ function Combat.start(_options: { [string]: any }?)
 	Remotes.event("CombatSwing").OnServerEvent:Connect(function(player)
 		onMeleeSwing(player)
 	end)
-	Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
-		-- Validated like every other client-driven entry point: only a living player holding a bow
-		-- may open a draw (the timestamp feeds the release's damage scaling).
-		if not isAlive(player) or not equippedWeapon(player, "bow") then
-			return
+	if options ~= nil and options.owns ~= nil then
+		assert(type(options.owns) == "function", "Combat.start: options.owns must be a function")
+		ownsItem = options.owns
+	end
+	if options ~= nil and options.throw == true then
+		spearShotRemote = Remotes.event("SpearShot")
+		Remotes.event("SpearThrow").OnServerEvent:Connect(function(player, targetPoint)
+			onSpearThrow(player, targetPoint)
+		end)
+	end
+	if options ~= nil and options.bow == true then
+		if options.serverNow ~= nil then
+			assert(type(options.serverNow) == "function", "Combat.start: options.serverNow must be a function")
+			serverNow = options.serverNow
 		end
-		drawStart[player] = os.clock()
-	end)
-	Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
-		onBowRelease(player, targetPoint, clientAlpha)
-	end)
+		bowStateRemote = Remotes.event("BowState")
+		bowShotRemote = Remotes.event("BowShot")
+		Remotes.event("BowDraw").OnServerEvent:Connect(function(player)
+			onBowDraw(player)
+		end)
+		Remotes.event("BowRelease").OnServerEvent:Connect(function(player, targetPoint, clientAlpha)
+			onBowRelease(player, targetPoint, clientAlpha)
+		end)
+	end
 
 	Players.PlayerRemoving:Connect(function(player)
-		lastSwing[player] = nil
-		drawStart[player] = nil
+		clearDraw(player, "left")
+		nextSwingAt[player] = nil
 		lastShot[player] = nil
+		lastDrawRequest[player] = nil
+		lastReject[player] = nil
+		lastThrowAttempt[player] = nil
 	end)
 end
 

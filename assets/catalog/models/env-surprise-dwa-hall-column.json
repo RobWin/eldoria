@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-hall-column",
+  "summary": "Stone hall column (1:6) with bronze bands, rune accents, capital and abacus.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "95094861221267",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 18,
+    "density": "1 per site"
+  }
+}

@@ -4,7 +4,7 @@ type: "building-block"
 title: "Gathering and crafting"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-22"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","crafting","current-architecture"]
@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-007-earn-gold-and-craft-equipment]]","[[FR-038-craft-items-with-explicit-recipe-inputs]]","[[QR-001-conserve-items-and-gold]]","[[QR-005-reject-unauthorized-gameplay-mutations]]"]
 decisions: []
 uses: ["[[BB-044-adopted-survivorcore-inventory-and-server-port]]","[[BB-018-item-and-recipe-model]]","[[BB-019-remote-and-bindable-contracts]]"]
-location: "src/server/EldoriaServer.server.luau: setupNode, CraftRequest, UseItemRequest"
+location: "src/server/ResourceNodeService.luau; src/server/EldoriaServer.server.luau: resourceNodes wiring, CraftRequest, UseItemRequest"
 state: "current"
 superseded-by: 
 ---
@@ -23,6 +23,8 @@ superseded-by:
 
 Crafting and Harvesting are adopted systems invoked by the server port. Recipes originate in Eldoria ItemData; CraftRequest and world prompts remain Eldoria entry points. No upstream CraftRecipe or HarvestSwing handler remains active after boot. Atomic capacity checks and command guards remain open.
 
+`ResourceNodeService` handles the world prompts of ResourceNode models with injected effects. Before a harvest it requires a session inventory, a living character within the prompt range plus 4 studs of the prompt's parent (read at trigger time), and a node that is not depleted; each refusal gives the player a throttled notice. On depletion it records the transparency and collision of each part and the respawn restores exactly those values (issues #156 and #157; Lune tests only, not run in Studio). The service finds prompts nested under a part, which activates harvesting on all 252 authored nodes for the first time; a Studio check at the maximum prompt range is open.
+
 ## Interfaces
 
 Static dependencies are listed in the native white-box projection.
@@ -30,7 +32,7 @@ Static dependencies are listed in the native white-box projection.
 ## Evidence and location
 
 - Architecture state: **current**. Current means present in tracked source or configured workflow, not fully runtime-tested.
-- Location: src/server/EldoriaServer.server.luau: setupNode, CraftRequest, UseItemRequest.
+- Location: src/server/ResourceNodeService.luau; src/server/EldoriaServer.server.luau: resourceNodes wiring, CraftRequest, UseItemRequest.
 - Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
 
 ## Quality / Performance
