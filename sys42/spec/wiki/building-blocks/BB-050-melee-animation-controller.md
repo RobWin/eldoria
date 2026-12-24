@@ -4,7 +4,7 @@ type: "building-block"
 title: "Melee animation controller"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-23"
+updated: "2026-12-24"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Presentation and input timing; server cooldown remains authority. The send gate fixes the earliest next send at each send, with the cooldown of the weapon that swung (Lune-tested, not run in Studio). PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, played by src/client/EldoriaBow.client.luau through the same joint writer; not run in Studio). EldoriaCombat ignores ranged Tools (RangedWeapon.isRanged): no swing, no slash.
+Presentation and input timing; server cooldown remains authority. The send gate fixes the earliest next send at each send, with the cooldown of the weapon that swung (Lune-tested, not run in Studio). PR #57 records scratch-place integration reruns with placeholder animations; real animations, fallback branch and ~32ms timing margin still open. No production animation IDs confirmed. The keyframe sampling of MeleePoseDriver lives in src/shared/Eldoria/PoseSample.luau, shared with the bow pose (RangedPose, played by src/client/EldoriaBow.client.luau through the same joint writer; not run in Studio). EldoriaCombat ignores ranged Tools (RangedWeapon.isRanged): no swing, no slash. While a race guard is shown (src/client/EldoriaRaceGuard.client.luau, BB-058, no page yet), a swing starts from and returns to that guard instead of the fixed neutral keys (Lune-tested, not run in Studio).
 
 ## Evidence and location
 

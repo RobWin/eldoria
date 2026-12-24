@@ -542,8 +542,10 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 
 | Order | Layer | Joints | Composition |
 | --- | --- | --- | --- |
+| 40 | race guard | Waist, Neck, arms | torso and head `turn * below`, arms `below:Lerp(guard, weight)`; see [Race guard](#race-guard-issue-68-pr2b) |
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
+| 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
 | 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
@@ -599,6 +601,46 @@ Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, 
 standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
 dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
 body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
+
+## Race guard (issue #68 PR2b)
+
+With a melee weapon in hand every race stands in its own guard and swings from it. Presentation only: hit timing, range,
+cooldown, combo and the server are untouched, `MeleePoseData` too.
+
+| Race | One-handed | Two-handed |
+| --- | --- | --- |
+| Human | upright, weapon forward at waist height, off-hand (shield arm) in front of the chest | upright, weapon pointed forward from the hip |
+| Elf | side-on with the weapon shoulder ahead, blade light and extended, rear arm lifted behind; spear level at the chest, other shoulder ahead | side-on, blade or haft nearly upright; spear level at the chest |
+| Dwarf | bent 32 to 34 degrees, weapon across the chest, left fist low and close; spear low at the hip | bent, haft low across the belly |
+| Orc | hunched, left arm wide, weapon up over the right shoulder pointing back; spear and dagger raised | hunched, weapon raised in front (spear: held at the chest) |
+
+- Data: `src/shared/Eldoria/RaceGuard.luau`, 4 races x 9 types of `MeleeAnimations.typeFor` (no staff, bow, tools; unknown
+  race = Human). UpperTorso, Head, arms and hands only. The arms were solved offline for the grips of `WeaponGrips`; the
+  two arms of a two-handed guard and the torso belong together, do not change one alone.
+- Client: `src/client/EldoriaRaceGuard.client.luau`, for the own and all other players, from the held Tool and the
+  character attribute `RaceId`. Events (Tool, `RaceId`, `EldoriaSneaking`) choose the stance; a change blends. It fades out
+  while sneaking and on unequip, stops at Health 0 (the pose stays for the ragdoll), resolves replaced joints and streamed
+  bodies again, and writes nothing beyond 150 studs. Bodies without the arm and waist joints are skipped.
+- Running: a free left arm keeps 30 % of the guard, the rest is the run cycle, so it swings; torso and head keep 60 %. The
+  weapon arm and a left hand on a haft stay in the guard.
+- Hand-over: `CharacterJointWriter:guard()` names the parts a visible guard holds. `MeleeAnimator` latches it at the start of
+  a swing and resolves the `neutral` keys of those parts to the value below (`Sample.fromNeutral` / `toNeutral`). Without a
+  guard the fixed NEUTRAL stays, as the frozen differential test shows. The same applies to the staff cast and to parts the
+  guard does not drive (LowerTorso).
+- Race lean: `RaceMotion.swingOffset` turns the UpperTorso in the follow-through (30 % reversed in the wind-up): Human 0, Elf
+  5 degrees back and 5 further round, Dwarf 7 forward and 4 less round, Orc 9 forward and 11 further round. Exactly 0 at the
+  start, from TrailOn to TrailOff and at End, so the strike keeps its tuned path.
+
+Evidence: `tests/shared/RaceGuardCases.luau` (Lune, the offline model of `WeaponGripCases`, the real client scripts with
+fakes). In the guard the weapon stays at least 0.72 above the ground and 0.42 from torso, thighs and head, the left hand at
+most 0.25 off the haft, for the Orc on the default body and on its body scales. From the guard into the wind-up and back
+nothing passes through the body, but the margin is small (frozen limits: body 0.2, head 0.05) and no joint turns more than
+60 degrees per frame.
+
+Known limits: NOT verified in Studio (look, feel, remote players, real meshes and armour). In the hand-over the left hand is up
+to 0.3 off the haft, for the Orc up to 0.55; at the Orc body scales the untouched strike keys alone are 0.4 to 0.5 off. The
+Dwarf hides a short weapon behind its body when seen from behind. The model was checked standing: not while running, crouching
+or with other avatar proportions. The left arm is not checked against a worn shield.
 
 ## Death ragdoll (players)
 

@@ -3418,4 +3418,26 @@ table.insert(cases, {
 	end,
 })
 
-return cases
+-- The offline model for other case files (RaceGuardCases); the runner only iterates the list part.
+local exported: any = cases
+exported.model = {
+	T = T,
+	cf = cf,
+	cmul = cmul,
+	inv = inv,
+	point = point,
+	rotX = rotX,
+	boxDistance = boxDistance,
+	envelopeSamples = envelopeSamples,
+	RIG = RIG,
+	LEFT_SHOULDER = LEFT_SHOULDER,
+	NECK = NECK,
+	RIGHT_GRIP = RIGHT_GRIP,
+	TWO_HANDED = TWO_HANDED,
+	GROUND_Y = GROUND_Y,
+	IDLE_HIP_FLEX = IDLE_HIP_FLEX,
+	MODEL_E = MODEL_E,
+	LEFT_GAP_MAX = LEFT_GAP_MAX,
+}
+
+return exported

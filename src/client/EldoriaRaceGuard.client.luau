@@ -1,0 +1,364 @@
+--[[
+	Eldoria - weapon-drawn guard stance and swing character per race (client presentation only, every player's character).
+	Transforms do not replicate, so each client poses all characters itself from the replicated held Tool and the
+	character attribute RaceId (missing or unknown = Human). Nothing is sent and no gameplay value is changed: hit timing,
+	range, cooldown and combo stay with SurvivorCore Combat and MeleeAnimations.
+
+	Two layers on the character's one CharacterJointWriter while a melee weapon is held:
+	- guard (RaceGuard.ORDER 40): torso, head and arms from RaceGuard. MeleeAnimator starts and ends a swing in it
+	  (writer:guard()). Crouch, swing, cast, block and roll lie above and win.
+	- character (105): the race lean of RaceMotion.swingOffset over the running melee swing, UpperTorso only.
+	The guard fades out while EldoriaSneaking is set and on unequip; death drops it (the writer keeps the last pose). While
+	running, a free left arm mostly follows the run cycle. Beyond SwingObserver.MAX_DISTANCE nothing is written.
+	Events choose the stance (Tool, RaceId, EldoriaSneaking); the layer step only blends and removes itself when faded.
+	Non-R15 bodies are skipped. Lune-tested with fakes, not run in Studio. See docs/MELEE-ANIMATION.md (Race guard).
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local MeleePoseDriver = require(Eldoria:WaitForChild("MeleePoseDriver"))
+local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
+local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
+local RaceMotion = require(Eldoria:WaitForChild("RaceMotion"))
+local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
+local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
+if not writerModule then
+	warn("[Eldoria] CharacterJointWriter not found; race guard stances disabled")
+	return
+end
+local CharacterJointWriter = require(writerModule)
+
+local RACE_ATTRIBUTE = "RaceId"
+local SNEAK_ATTRIBUTE = "EldoriaSneaking"
+local ITEM_ATTRIBUTE = "_ItemId"
+local WEIGHT_TIME = 0.09 -- smoothing time constants, seconds
+local MOVE_TIME = 0.12
+local RETRY_DELAY = 0.25
+
+local GUARDED = {} -- [part name] = true
+local requests = {}
+for _, part in ipairs(RaceGuard.PARTS) do
+	GUARDED[part.key] = true
+	table.insert(requests, { key = part.key, part = part.key, joint = part.joint, optional = part.optional })
+end
+
+local sessions = {} -- [player] = session of the current character
+local playerConnections = {} -- [player] = { RBXScriptConnection }
+
+-- ========================= Body and stance =========================
+
+local function livingRoot(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	return if character.Parent and humanoid and humanoid.Health > 0 then root else nil
+end
+
+-- False once a joint was replaced (ApplyDescriptionResetAsync) or streamed out.
+local function intact(character, joints)
+	for _, joint in pairs(joints) do
+		if not joint:IsDescendantOf(character) then
+			return false
+		end
+	end
+	return true
+end
+
+-- { targets = { [part] = CFrame }, race, free } of the held weapon, or nil: no guard (no melee weapon, sneaking).
+local function stanceOf(character)
+	local tool = character:FindFirstChildOfClass("Tool")
+	local itemId = tool and tool:GetAttribute(ITEM_ATTRIBUTE)
+	if not itemId or character:GetAttribute(SNEAK_ATTRIBUTE) == true then
+		return nil
+	end
+	local race = character:GetAttribute(RACE_ATTRIBUTE)
+	local weaponType = SwingObserver.weaponType(itemId, ItemData.Get(itemId))
+	local guard = RaceGuard.get(race, weaponType)
+	if not guard then
+		return nil
+	end
+	local targets = {}
+	for key, pose in pairs(guard) do
+		targets[key] =
+			CFrame.fromEulerAnglesYXZ(math.rad(pose.rx or 0), math.rad(pose.ry or 0), math.rad(pose.rz or 0))
+	end
+	return { targets = targets, race = race, free = if RaceGuard.TWO_HANDED[weaponType] then 0 else 1 }
+end
+
+local function visible(session, root)
+	if session.player == Players.LocalPlayer then
+		return true
+	end
+	local camera = Workspace.CurrentCamera
+	return camera ~= nil and SwingObserver.inRange((root.Position - camera.CFrame.Position).Magnitude)
+end
+
+-- ========================= Guard =========================
+
+local refresh
+
+local function stopGuard(session)
+	local guard = session.guard
+	session.guard = nil
+	if guard then
+		guard.writer:removeLayer(guard.character)
+		guard.writer:removeLayer(guard.layer)
+	end
+end
+
+local function stopRetry(session)
+	if session.retryConnection then
+		session.retryConnection:Disconnect()
+		session.retryConnection = nil
+	end
+	if session.retryTask then
+		task.cancel(session.retryTask)
+		session.retryTask = nil
+	end
+end
+
+-- The body is incomplete while a weapon is held: try again after new descendants arrived (debounced, no polling).
+local function awaitBody(session)
+	if session.retryConnection then
+		return
+	end
+	session.retryConnection = session.character.DescendantAdded:Connect(function()
+		if session.retryTask then
+			return
+		end
+		session.retryTask = task.delay(RETRY_DELAY, function()
+			session.retryTask = nil
+			refresh(session)
+		end)
+	end)
+end
+
+-- Value of the guard for a part, blending from the former stance after a change of race or weapon.
+local function targetOf(guard, key)
+	local target = guard.stance.targets[key]
+	return if guard.former then guard.former[key]:Lerp(target, guard.mix) else target
+end
+
+local function guardFrame(session, guard)
+	if session.guard ~= guard then
+		return
+	end
+	local character = session.character
+	local root = livingRoot(character)
+	if not root then
+		stopGuard(session)
+		return
+	end
+	if not intact(character, guard.joints) then
+		stopGuard(session)
+		refresh(session, guard.weight)
+		return
+	end
+	local now = os.clock()
+	local dt = now - guard.clock
+	guard.clock = now
+	guard.weight = MovementPose.approach(guard.weight, if session.stance then 1 else 0, dt, WEIGHT_TIME)
+	if not session.stance and guard.weight <= 0 then
+		stopGuard(session)
+		return
+	end
+	guard.visible = visible(session, root)
+	if not guard.visible then
+		return
+	end
+	local velocity = root.AssemblyLinearVelocity
+	local move = MovementPose.remoteMove(velocity.X, velocity.Z)
+	local moving = move.x ~= 0 or move.z ~= 0
+	guard.moving = MovementPose.approach(guard.moving, if moving then 1 else 0, dt, MOVE_TIME)
+	guard.free = MovementPose.approach(guard.free, guard.stance.free, dt, WEIGHT_TIME)
+	if guard.former then
+		guard.mix = MovementPose.approach(guard.mix, 1, dt, WEIGHT_TIME)
+		if guard.mix >= 1 then
+			guard.former = nil
+		end
+	end
+end
+
+-- Steps after the melee layer (100), so the swing's elapsed time is the one of this frame.
+local function characterFrame(guard)
+	guard.lean = nil
+	local swing = guard.writer:swing()
+	if not guard.visible or not swing or not swing.markers then
+		return
+	end
+	local side = MeleePoseDriver.swingSide(swing.weaponType, swing.stepIndex)
+	local lean, twist = RaceMotion.swingOffset(guard.stance.race, swing.markers, swing.elapsed, side)
+	if lean ~= 0 or twist ~= 0 then
+		guard.lean =
+			CFrame.fromEulerAnglesYXZ(-math.rad(lean * guard.weight), math.rad(twist * guard.weight), 0)
+	end
+end
+
+local function startGuard(session, weight)
+	local character = session.character
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health <= 0 then
+		stopRetry(session)
+		return
+	end
+	local root = livingRoot(character)
+	local writer = CharacterJointWriter.forCharacter(character)
+	local joints = root and writer:resolve(requests)
+	if not joints then
+		awaitBody(session)
+		return
+	end
+	stopRetry(session)
+	local guard = {
+		writer = writer,
+		joints = joints,
+		stance = session.stance,
+		former = nil,
+		mix = 1,
+		weight = weight,
+		moving = 0,
+		free = session.stance.free,
+		visible = visible(session, root),
+		clock = os.clock(),
+		lean = nil,
+	}
+	session.guard = guard
+	guard.layer = writer:addLayer({
+		order = RaceGuard.ORDER,
+		joints = joints,
+		guard = function()
+			return if guard.visible then GUARDED else nil
+		end,
+		step = function()
+			guardFrame(session, guard)
+		end,
+		skip = function()
+			return not guard.visible or guard.weight <= 0
+		end,
+		apply = function(key, below)
+			local partWeight = RaceGuard.partWeight(key, guard.weight, guard.moving, guard.free)
+			local target = targetOf(guard, key)
+			if RaceGuard.isAdditive(key) then
+				return CFrame.new():Lerp(target, partWeight) * below
+			end
+			return below:Lerp(target, partWeight)
+		end,
+	})
+	guard.character = writer:addLayer({
+		order = RaceGuard.CHARACTER_ORDER,
+		joints = { UpperTorso = joints.UpperTorso },
+		step = function()
+			characterFrame(guard)
+		end,
+		skip = function()
+			return guard.lean == nil
+		end,
+		apply = function(_, below)
+			return below * guard.lean
+		end,
+	})
+end
+
+-- Chooses the stance again after an event. A running guard blends to the new stance or fades out by itself.
+function refresh(session, weight)
+	local character = session.character
+	session.stance = if character.Parent then stanceOf(character) else nil
+	local guard = session.guard
+	if not session.stance then
+		stopRetry(session)
+	elseif not guard then
+		startGuard(session, weight or 0)
+	else
+		local former = {}
+		for key in pairs(GUARDED) do
+			former[key] = targetOf(guard, key)
+		end
+		guard.former, guard.mix, guard.stance = former, 0, session.stance
+	end
+end
+
+-- ========================= Lifecycle =========================
+
+local function endSession(player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	sessions[player] = nil
+	for _, connection in ipairs(session.connections) do
+		connection:Disconnect()
+	end
+	table.clear(session.connections)
+	stopRetry(session)
+	stopGuard(session)
+end
+
+local function onCharacter(player, character)
+	local previous = sessions[player]
+	if previous and previous.character == character then
+		return
+	end
+	endSession(player)
+	local session = { player = player, character = character, stance = nil, guard = nil }
+	sessions[player] = session
+	local function onTool(child)
+		if child:IsA("Tool") then
+			refresh(session)
+		end
+	end
+	session.connections = {
+		character:GetAttributeChangedSignal(RACE_ATTRIBUTE):Connect(function()
+			refresh(session)
+		end),
+		character:GetAttributeChangedSignal(SNEAK_ATTRIBUTE):Connect(function()
+			refresh(session)
+		end),
+		character.ChildAdded:Connect(onTool),
+		character.ChildRemoved:Connect(onTool),
+		-- Streaming can take the model out and bring the same one back; the session lives until the character changes.
+		character.AncestryChanged:Connect(function()
+			if character.Parent == nil then
+				stopRetry(session)
+				stopGuard(session)
+			else
+				refresh(session)
+			end
+		end),
+	}
+	refresh(session)
+end
+
+local function onPlayer(player)
+	if playerConnections[player] then
+		return
+	end
+	playerConnections[player] = {
+		player.CharacterAdded:Connect(function(character)
+			onCharacter(player, character)
+		end),
+		player.CharacterRemoving:Connect(function(character)
+			local session = sessions[player]
+			if session and session.character == character then
+				endSession(player)
+			end
+		end),
+	}
+	if player.Character then
+		onCharacter(player, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+Players.PlayerRemoving:Connect(function(player)
+	for _, connection in ipairs(playerConnections[player] or {}) do
+		connection:Disconnect()
+	end
+	playerConnections[player] = nil
+	endSession(player)
+end)
+for _, player in ipairs(Players:GetPlayers()) do
+	onPlayer(player)
+end

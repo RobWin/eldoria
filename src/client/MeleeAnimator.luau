@@ -17,8 +17,9 @@
 	   the single PreSimulation connection, restore). Every frame the layer returns
 	   below:Lerp(target, weight), where below is the value under the layer (the Animator baseline today) and
 	   target = keyFrom:Lerp(keyTo, alpha). Never C0/C1, never multiplied deltas. Marker times from the driver
-	   drive the trail by a per-frame clock check. Requires R15 joints (AnimationConstraint or Motor6D) for every
-	   keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
+	   drive the trail by a per-frame clock check. Under a weapon guard (writer:guard(), EldoriaRaceGuard) the neutral
+	   start and end keys of the guarded parts are replaced by `below`, so the swing leaves and re-enters the guard.
+	   Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
 	(default "Slash" toolanim, immediate send).
@@ -374,13 +375,24 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	run.weight =
 		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
 	run.moving = self:_moving(humanoid)
-	local targets = {}
+	run.elapsed = elapsed
+	local targets, blends = {}, {}
 	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed)) do
 		if run.joints[sample.part] then
-			targets[sample.part] = poseCFrame(sample.from):Lerp(poseCFrame(sample.to), sample.alpha)
+			local from, to = poseCFrame(sample.from), poseCFrame(sample.to)
+			targets[sample.part] = from:Lerp(to, sample.alpha)
+			if run.guarded and run.guarded[sample.part] and (sample.fromNeutral or sample.toNeutral) then
+				-- nil end = the guard below the swing, resolved in apply
+				blends[sample.part] = {
+					from = if sample.fromNeutral then nil else from,
+					to = if sample.toNeutral then nil else to,
+					alpha = sample.alpha,
+				}
+			end
 		end
 	end
 	run.targets = targets
+	run.blends = blends
 end
 
 -- Starts the procedural swing for one step as one writer layer. Returns false (nothing started) when the
@@ -403,12 +415,16 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex)
 		weight = 0,
 		moving = self:_moving(self.character:FindFirstChildOfClass("Humanoid")),
 		targets = {},
+		blends = {},
+		elapsed = 0,
+		-- Latched for the whole swing: a guard that fades meanwhile leaves its value below, so nothing jumps.
+		guarded = if self.jointWriter.guard then self.jointWriter:guard() else nil,
 	}
 	self.procedural = run
 	run.layer = self.jointWriter:addLayer({
 		order = MELEE_LAYER_ORDER,
 		joints = joints,
-		swing = run, -- weaponType and moving: a crouch below becomes shallower for deep swings
+		swing = run, -- weaponType and moving: the crouch; weaponType, stepIndex, markers and elapsed: the race lean
 		step = function(writing)
 			self:_proceduralFrame(run, writing)
 		end,
@@ -418,6 +434,10 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex)
 		end,
 		apply = function(part, below)
 			local target = run.targets[part]
+			local blend = run.blends[part]
+			if blend then
+				target = (blend.from or below):Lerp(blend.to or below, blend.alpha)
+			end
 			local weight = run.weight
 			return below:Lerp(target, weight)
 		end,

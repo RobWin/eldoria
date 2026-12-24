@@ -1,7 +1,7 @@
 --[[
 	Eldoria - per-character joint writer (client presentation only, ModuleScript used by EldoriaCombat,
-	MeleeAnimator and EldoriaMovementPose). The ONE place that writes character joint Transforms, so several
-	presentation layers (melee swing, crouch, roll) cannot read each other's writes as foreign changes.
+	MeleeAnimator, EldoriaMovementPose and EldoriaRaceGuard). The ONE place that writes character joint Transforms, so several
+	presentation layers (race guard, melee swing, crouch, roll) cannot read each other's writes as foreign changes.
 	Users share one writer per character through forCharacter(character) and never destroy it themselves.
 
 	- Joint resolution by name per call (resolve): no per-character joint cache, because
@@ -136,7 +136,8 @@ function CharacterJointWriter:_disconnect()
 end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
--- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns) }. Returns the layer handle, or nil after destroy.
+-- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
+-- guard: (() -> { [key]: true }?)? (what guard() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -149,6 +150,7 @@ function CharacterJointWriter:addLayer(spec)
 		skip = spec.skip,
 		step = spec.step,
 		swing = spec.swing,
+		guard = spec.guard,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -187,6 +189,17 @@ function CharacterJointWriter:swing()
 	for index = #self.layers, 1, -1 do
 		if self.layers[index].swing then
 			return self.layers[index].swing
+		end
+	end
+	return nil
+end
+
+-- The parts a visible weapon guard holds ({ [part name] = true }), or nil. A swing starts from and returns to that guard.
+function CharacterJointWriter:guard()
+	for _, layer in ipairs(self.layers) do
+		local parts = layer.guard and layer.guard()
+		if parts then
+			return parts
 		end
 	end
 	return nil
