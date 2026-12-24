@@ -46,7 +46,7 @@ test('1000 seeds: every piece exists for its family, rules and triangle limit ho
     if (p.slots.mask !== 'none') assert.equal(p.slots.beard, 'none');
     for (const mesh of Object.keys(p.dye)) assert.ok(p.addons.includes(mesh), `seed ${seed}: dye of ${mesh}`);
   }
-  assert.deepEqual([...roles].sort(), Object.keys(data.manifest.roles).sort());
+  assert.deepEqual([...roles].sort(), Object.keys(data.manifest.roles).filter(r => data.manifest.roles[r].weight > 0).sort()); // weight-0 roles are picks-only: never drawn
 });
 
 test('hidden slots do not count as variety, and people rarely repeat', () => {
@@ -244,26 +244,45 @@ const knight = (body, ...instead) => {
   return [...base.filter(p => !instead.some(q => q.split('.')[0] === p.split('.')[0])), ...instead];
 };
 
-test('armour: every body type wears the full set within the triangle limits, hair hidden and beard kept', () => {
+const HELMETS = Object.keys(data.manifest.headgear).filter(o => o !== 'none');
+
+test('armour: every body type wears the full set with every helmet within the triangle limits, hair hidden', () => {
+  assert.deepEqual(HELMETS, ['steel_helm', 'winged_helm', 'hoplite_helm', 'great_helm', 'kettle', 'officer', 'sallet', 'bascinet', 'barbute', 'dread', 'warlord']);
   const bodies = Object.keys(data.manifest.bodies);
   assert.equal(bodies.length, 13);
   const triangles = data.spec.triangles;
+  assert.equal(data.manifest.maxTriangles, 36000); // project target for people; the orc kit keeps its own 30000
   const rejected = data.manifest.armour.steel_cuirass.rejects;
   for (const body of bodies) {
     const {headKind} = data.manifest.bodies[body];
     const beards = data.manifest.beard[headKind].filter(b => b !== 'none' && !rejected.includes(`beard.${b}`));
-    for (const beard of beards.length ? beards : ['none']) {
-      const p = select({picks: knight(body, `beard.${beard}`)}, data);
-      assert.ok(p.triangles <= data.manifest.maxTriangles, `${body}/${beard}: ${p.triangles}`);
-      assert.deepEqual([p.slots.hair, p.slots.beard, p.slots.hat, p.slots.mask], ['none', beard, 'none', 'none'], body);
-      assert.ok(!p.addons.some(n => n.startsWith('People_Hair_')), body);
-      const steel = p.addons.filter(n => n.startsWith('People_Armour_'));
-      assert.equal(steel.length, 15, body);
-      const set = steel.reduce((sum, n) => sum + triangles[n], 0);
-      assert.ok(set <= 10000, `${body}: armour ${set}`);
-      for (const n of steel.filter(n => /_(Helm|Chest)_/.test(n))) assert.ok(triangles[n] <= 1800, `${n}: ${triangles[n]}`);
-      if (process.env.PRINT_WORST) console.log(body, beard, p.triangles, set);
+    for (const helmet of HELMETS) {
+      const shown = beards.length && !data.manifest.headgear[helmet].hidesBeard;
+      for (const beard of shown ? beards : ['none']) {
+        const p = select({picks: knight(body, `headgear.${helmet}`, `beard.${beard}`)}, data);
+        assert.ok(p.triangles <= data.manifest.maxTriangles, `${body}/${helmet}/${beard}: ${p.triangles}`);
+        assert.deepEqual([p.slots.hair, p.slots.beard, p.slots.hat, p.slots.mask], ['none', beard, 'none', 'none'], body);
+        assert.ok(!p.addons.some(n => n.startsWith('People_Hair_')), body);
+        const steel = p.addons.filter(n => n.startsWith('People_Armour_'));
+        assert.equal(steel.length, 15, body);
+        const set = steel.reduce((sum, n) => sum + triangles[n], 0);
+        assert.ok(set <= 16500, `${body}/${helmet}: armour ${set}`);
+        for (const n of steel) assert.ok(triangles[n] <= (/_(Chest|Helm)_/.test(n) ? 3000 : 1500), `${n}: ${triangles[n]}`);
+        if (process.env.PRINT_WORST) console.log(body, helmet, beard, p.triangles, set);
+      }
     }
+  }
+});
+
+test('armour: the look helmets are picked only, hide the hair and rule out hats, masks and what they cover', () => {
+  const refused = (...picks) => assert.throws(() => select({picks: knight('reference', ...picks)}, data), /not allowed|ruled out/, picks.join(' '));
+  for (const helmet of HELMETS.filter(h => h !== 'steel_helm')) {
+    assert.equal(data.manifest.headgear[helmet].pickOnly, true);
+    for (const pick of ['hair.crop', 'hat.hood', 'mask.face-mask']) refused(`headgear.${helmet}`, pick);
+  }
+  for (const closed of ['hoplite_helm', 'great_helm', 'sallet', 'bascinet', 'dread', 'warlord']) refused(`headgear.${closed}`, 'beard.full');
+  for (const open of ['winged_helm', 'kettle', 'officer', 'barbute']) {
+    assert.equal(select({picks: knight('reference', `headgear.${open}`, 'beard.full')}, data).slots.beard, 'full');
   }
 });
 
@@ -341,10 +360,18 @@ test('armour: a beard the cuirass rejects is refused with it and allowed without
   }
 });
 
+// The material rule of human_armour.py: only these, and steel over at least half of the outer area that is
+// neither accent nor bone.
+const ARMOUR_MATERIALS = ['Armour_Accent', 'Armour_Bone', 'Armour_Brass', 'Armour_Dark', 'Armour_Leather', 'Armour_Metal'];
+const materialFlaws = (materials, share) => [
+  ...materials.filter(m => !ARMOUR_MATERIALS.includes(m)).map(m => `${m} not allowed`),
+  ...materials.includes('Armour_Metal') && share >= 0.5 ? [] : ['Armour_Metal not dominant'],
+];
+
 test('armour: parts are steel, plain or dyed only, with their exclusions', () => {
   for (const id of STEEL) {
     const part = parts[id];
-    assert.deepEqual(part.materialSlots, ['metal'], id);
+    assert.ok(part.materialSlots.includes('metal') && part.materialSlots.every(m => ['leather', 'metal'].includes(m)), id);
     assert.deepEqual(part.tiers, ['Common', 'Uncommon'], id);
   }
   assert.ok(parts['headgear.steel_helm'].excludes.includes('slot:hair'));
@@ -352,6 +379,15 @@ test('armour: parts are steel, plain or dyed only, with their exclusions', () =>
   assert.equal(select({picks: knight('reference'), tier: {armour: 'Uncommon'}}, data).tier.armour, 'Uncommon');
   assert.throws(() => select({picks: knight('reference'), tier: {armour: 'Rare'}}, data), /no tier/);
   const steel = data.spec.meshes.filter(m => m.name.startsWith('People_Armour_'));
-  assert.equal(steel.length, 50);
-  for (const m of steel) assert.deepEqual(m.materials, ['Armour_Metal'], m.name);
+  assert.equal(steel.length, 90);
+  const share = data.spec.fitQa.armour.metalShare;
+  for (const m of steel) assert.deepEqual(materialFlaws(m.materials, share[m.name]), [], m.name);
+  for (const m of steel) assert.ok(m.materials.length <= 6, m.name);
+  const used = new Set(steel.flatMap(m => m.materials));
+  assert.deepEqual(ARMOUR_MATERIALS.filter(m => !used.has(m)), [], 'every allowed armour material is used by some mesh');
+  for (const m of ARMOUR_MATERIALS) assert.ok(data.manifest.materialSlots[m], m);
+  // Red counter-cases: a foreign material, too little steel, no steel at all.
+  assert.deepEqual(materialFlaws(['Armour_Metal', 'Steel'], 0.9), ['Steel not allowed']);
+  assert.deepEqual(materialFlaws(['Armour_Brass', 'Armour_Metal'], 0.3), ['Armour_Metal not dominant']);
+  assert.deepEqual(materialFlaws(['Armour_Leather'], undefined), ['Armour_Metal not dominant']);
 });

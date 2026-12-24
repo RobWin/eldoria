@@ -2,7 +2,7 @@
   "version": 1,
   "note": "Modular human people: slots, compatibility and role weights for tools/human-compose.mjs. Draft art, unverified in Studio. Mesh names and triangle counts come from assets/specs/characters-human-people-v1.json.",
   "spec": "assets/specs/characters-human-people-v1.json",
-  "maxTriangles": 30000,
+  "maxTriangles": 36000,
   "kit": "human-people",
   "race": "human",
   "recipeVersion": 4,
@@ -130,7 +130,11 @@
     "FolkStorm": "cloth",
     "FolkFur": "trim",
     "Armour_Metal": "metal",
-    "Armour_Leather": "leather"
+    "Armour_Dark": "metal",
+    "Armour_Brass": "metal",
+    "Armour_Leather": "leather",
+    "Armour_Accent": "cloth",
+    "Armour_Bone": "trim"
   },
   "rarities": {
     "Common": "plain",
@@ -761,6 +765,166 @@
         "Common",
         "Uncommon"
       ]
+    },
+    "winged_helm": {
+      "pieces": [
+        "Armour_Helm_Winged"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "hoplite_helm": {
+      "pieces": [
+        "Armour_Helm_Hoplite"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "great_helm": {
+      "pieces": [
+        "Armour_Helm_Great"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "kettle": {
+      "pieces": [
+        "Armour_Helm_Kettle"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "officer": {
+      "pieces": [
+        "Armour_Helm_Officer"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "sallet": {
+      "pieces": [
+        "Armour_Helm_Sallet"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "bascinet": {
+      "pieces": [
+        "Armour_Helm_Bascinet"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "barbute": {
+      "pieces": [
+        "Armour_Helm_Barbute"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "dread": {
+      "pieces": [
+        "Armour_Helm_Dread"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "warlord": {
+      "pieces": [
+        "Armour_Helm_Warlord"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
     }
   },
   "armour": {
@@ -1235,6 +1399,18 @@
           "leather": 4
         }
       }
+    },
+    "knight-soldier": {
+      "weight": 0,
+      "weights": {}
+    },
+    "knight-guard": {
+      "weight": 0,
+      "weights": {}
+    },
+    "knight-captain": {
+      "weight": 0,
+      "weights": {}
     }
   },
   "defaultTags": [
