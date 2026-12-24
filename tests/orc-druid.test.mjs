@@ -84,15 +84,15 @@ test('catalog: both specs adapt, planned O15 row is replaced by the built staff'
   assert.ok(!ids.includes('planned-weapon-o15'));
 });
 
-test('druid scars: --scar option, guards for non-default variants, default scar in the spec', () => {
+test('druid scars: --scar option, guards for non-default variants, default grooves measured in the spec', () => {
   const src = fs.readFileSync(new URL('../tools/gen/characters/orc_druid.py', import.meta.url), 'utf8');
   assert.match(src, /SCAR_CHOICES = \("none", "cheek", "claw", "temple"\)/);
   const def = src.match(/DEFAULT_SCAR = "(\w+)"/)[1];
   assert.ok(['cheek', 'claw', 'temple'].includes(def), 'the default is a real scar');
   assert.match(src, /p\.add_argument\("--scar", choices=SCAR_CHOICES, default=DEFAULT_SCAR/);
-  // druid-local scar slot above facemark, accessory kind (registered directly, not through the shell-only S())
-  assert.match(src, /ov\.SLOT_RANK\["scar"\] = 1\.1/);
-  assert.match(src, /ov\.style\(f"druid_scar_\{name\}", "injury", "accessory"/);
+  // grooves are cut into the head at runtime; none returns before the head builder is wrapped, and no raised strips are left
+  assert.match(src, /def install_scar\(scar\):[\s\S]*?if scar == "none":\s+return\s/);
+  assert.ok(!/druid_scar_|SLOT_RANK\["scar"\]/.test(src), 'raised scar strips are gone');
   // a non-default variant is a preview: write-caps refused, no overwrite guard, head renders in a subdirectory, return before the blend and the spec
   assert.match(src, /variant_run = args\.scar != DEFAULT_SCAR/);
   assert.match(src, /if variant_run and args\.write_caps:\s+raise SystemExit/);
@@ -102,10 +102,20 @@ test('druid scars: --scar option, guards for non-default variants, default scar 
   assert.match(src, /f"scar-\{args\.scar\}"/);
   // the committed spec carries exactly the default scar and no other variant
   const r = chr.recipes.find(x => x.id === 'orc_druid_v1');
-  assert.deepEqual(r.recipeModules.filter(m => m.startsWith('druid_scar_')), [`druid_scar_${def}`]);
-  const scar = chr.modules.filter(m => m.style === `druid_scar_${def}`);
-  assert.equal(scar.length, 1);
-  assert.equal(scar[0].kind, 'accessory');
-  assert.ok(!chr.modules.some(m => m.style && m.style.startsWith('druid_scar_') && m.style !== `druid_scar_${def}`));
+  assert.equal(r.scar, def);
+  assert.ok(!chr.modules.some(m => /scar/i.test(m.slot) || /druid_scar_/.test(m.id)), 'no separate scar module');
+  const q = chr.qa.scarQa;
+  assert.equal(q.variant, def);
+  assert.equal(q.grooves.length, def === 'claw' ? 3 : 1);
+  for (const g of q.grooves) { // measured on the built head against the uncut skull
+    assert.ok(g.measuredMaxDepthStuds >= 0.02 && g.measuredMaxDepthStuds <= 0.035, `depth ${g.measuredMaxDepthStuds}`);
+    assert.ok(g.measuredMouthStuds >= 0.04 && g.measuredMouthStuds <= 0.055, `mouth ${g.measuredMouthStuds}`);
+    assert.ok(g.floorVertices >= 3);
+  }
+  if (q.grooves.length > 1) assert.ok(q.minSkinRidgeStuds >= 0.025, 'skin ridge between the grooves');
+  const head = chr.modules.find(m => m.kind === 'body' && m.r15Part === 'Head');
+  assert.ok(head.materials.includes('OrcV_Scar') && head.materials.length <= 6);
+  assert.deepEqual(chr.modules.filter(m => m.materials.includes('OrcV_Scar')).map(m => m.id), [head.id]);
+  assert.ok(q.addedHeadTriangles > 0 && q.addedHeadTriangles <= 80 && head.triangles <= 2000);
   assert.ok(chr.qa.triangleTotals.orc_druid_v1 <= 30000);
 });

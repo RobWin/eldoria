@@ -26,6 +26,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.geometry import delaunay_2d_cdt
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -59,12 +60,11 @@ for _n, _v in {"Paint_Ochre": ((196, 142, 48), 0.0, 0.8), "Paint_Teal": ((40, 13
                "Hide": ((120, 88, 58), 0.0, 0.85), "HideDark": ((74, 54, 40), 0.0, 0.85),
                "Wrap": ((150, 122, 78), 0.0, 0.85),
                "Fur_Umber": ((88, 58, 38), 0.0, 0.95), "Fur_Tip": ((184, 142, 88), 0.0, 0.95),
-               "Scar": ((128, 80, 60), 0.0, 0.8)}.items():
+               "Scar": ((84, 47, 38), 0.0, 0.85)}.items():
     cc.PALETTE[f"OrcV_{_n}"] = _v
 ov.SLOT_RANK["wrap"] = 1.5
-ov.SLOT_RANK["scar"] = 1.1  # druid-local slot just above facemark: a scar can coexist with the face paint
 SCAR_CHOICES = ("none", "cheek", "claw", "temple")
-DEFAULT_SCAR = "claw"  # the most readable in the head close-ups: three tapered old claw wounds, clear in front and three-quarter view
+DEFAULT_SCAR = "claw"  # three tapered claw grooves on the side of the face
 
 
 # --------------------------------------------------------------------------- helpers
@@ -214,36 +214,277 @@ def druid_paint(c):
             ellipsoid(c.geo, tuple(h[0]), (0.05, 0.10, 0.05), T, u=8, v=4)
 
 
-def _scar(c, ctrl, n, peak):
-    """Raised old-wound strip on free skin: (y, azimuth) polyline probed from the head axis (the side of the face, where the
-    front rays graze and the tusks hide the inner cheek). The width tapers to a thin point (0.004, never 0: degenerate faces
-    are rejected) at both ends and wobbles slightly in between."""
-    widths = []
-    for k in range(n):
-        t = k / (n - 1)
-        widths.append(max(0.004, peak * math.sin(math.pi * t) ** 0.6 * (1.0 + 0.12 * math.sin(k * 2.3 + peak * 90.0))) if 0 < k < n - 1 else 0.004)
-    c.strip(M("Scar"), vc.cyl_rays(ctrl, n), widths=widths, height=0.012, emb=0.012)
+# --------------------------------------------------------------------------- battle scar: V grooves cut into the head skin
+# Lines are fitted Head studs (y0, azimuth0, y1, azimuth1), azimuth 0 = front, negative = the character's left (-X, Roblox).
+# stations = cross sections (left lip, floor, right lip) between the two pointed ends; mouth = widest opening; depth = deepest floor.
+SCARS = {
+    "cheek": [dict(line=(0.13, -76.0, -0.09, -54.0), stations=5, mouth=0.052, depth=0.032)],
+    "claw": [dict(line=(0.13, -64.0, -0.08, -56.0), stations=3, mouth=0.046, depth=0.030),
+             dict(line=(0.15, -75.0, -0.11, -66.0), stations=4, mouth=0.050, depth=0.033),
+             dict(line=(0.12, -86.0, -0.07, -78.0), stations=3, mouth=0.044, depth=0.028)],
+    "temple": [dict(line=(0.16, -62.0, -0.07, -80.0), stations=5, mouth=0.050, depth=0.032)],
+}
+SCAR_DEPTH_RANGE = (0.02, 0.035)
+SCAR_MIN_RIDGE = 0.025  # untouched skin between neighbouring groove mouths, studs
+HEAD_SEGS, HEAD_RINGS = 20, 9  # skull loft of orc_variants.head(): island 0, vertex = ring * segs + i, quad = ring * segs + i
+SCAR_CUT = {}  # filled by the cut: pristine skull, grooves, new vertices (used by the shading pass and the QA)
 
 
-def druid_scar_cheek(c):
-    """Diagonal slash on the side cheek of the character's left (-X, Roblox) face, below the eye, clear of the ochre cheek bar and the tusk."""
-    _scar(c, [(CHEEK[0], CHEEK[1]), (CHEEK[2], CHEEK[3]), (CHEEK[4], CHEEK[5])], 8, 0.034)
+class SkullGrid:
+    """Bilinear parametrisation (column, ring) of the skull loft in fitted studs: every quad edge is a straight grid line."""
+
+    def __init__(self, verts):
+        self.v = verts
+        n = [Vector((0, 0, 0)) for _ in verts]
+        for r in range(HEAD_RINGS - 1):  # area-weighted vertex normals of the quads (the cuts stay away from the poles)
+            for c in range(HEAD_SEGS):
+                q = self.corners(c, r)
+                fn = (verts[q[2]] - verts[q[0]]).cross(verts[q[3]] - verts[q[1]])
+                mid = sum((verts[i] for i in q), Vector((0, 0, 0)))
+                for i in q:
+                    n[i] += fn if fn.x * mid.x + fn.z * mid.z > 0 else -fn
+        self.n = [x.normalized() for x in n]
+
+    def corners(self, col, ring):
+        a = lambda r, i: r * HEAD_SEGS + i % HEAD_SEGS
+        return a(ring, col), a(ring, col + 1), a(ring + 1, col + 1), a(ring + 1, col)
+
+    def weights(self, gu, gv):
+        col, ring = int(math.floor(gu + 1e-9)), min(int(math.floor(gv + 1e-9)), HEAD_RINGS - 2)
+        u, v = gu - col, gv - ring
+        return zip(self.corners(col, ring), ((1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v))
+
+    def blend(self, gu, gv, values):
+        return sum((values[i] * w for i, w in self.weights(gu, gv)), Vector((0, 0, 0)))
+
+    def normal(self, gu, gv):
+        """Smooth outward normal: no jump where a groove crosses a quad edge."""
+        return self.blend(gu, gv, self.n).normalized()
+
+    def ring_y(self, ring):
+        return self.v[ring * HEAD_SEGS].y
+
+    def locate(self, y, az):
+        """Grid position of the skull surface at height y in direction az (degrees)."""
+        ring = next(r for r in range(HEAD_RINGS - 1) if self.ring_y(r) - 1e-9 <= y < self.ring_y(r + 1) - 1e-9)
+        t = max(0.0, (y - self.ring_y(ring)) / (self.ring_y(ring + 1) - self.ring_y(ring)))
+        dx, dz = math.sin(math.radians(az)), -math.cos(math.radians(az))
+        for col in range(HEAD_SEGS):
+            a, b, c, d = (self.v[i] for i in self.corners(col, ring))
+            p, q = a.lerp(d, t), b.lerp(c, t)
+            cp, cq = p.x * dz - p.z * dx, q.x * dz - q.z * dx  # signed side of the ray through the head axis
+            if (cp <= 0 <= cq or cq <= 0 <= cp) and (p.x + q.x) * dx + (p.z + q.z) * dz > 0:
+                return Vector((col + cp / (cp - cq), ring + t))
+        raise SystemExit(f"scar: no skull surface at y {y} azimuth {az}")
 
 
-def druid_scar_claw(c):
-    """Three diagonal tapered claw lines of different lengths on the smooth side of the face: (rays, peak width) per line."""
-    for (y0, a0, y1, a1), (n, peak) in zip(CLAW, ((4, 0.030), (3, 0.030), (4, 0.020))):
-        _scar(c, [(y0, a0), (y1, a1)], n, peak)
+def groove_sections(grid, g):
+    """Cross sections [(left lip, floor, right lip), floor depth] in grid coordinates, from pointed end to pointed end."""
+    y0, a0, y1, a1 = g["line"]
+    n = g["stations"]
+    ts = [(k + 1) / (n + 1) for k in range(n)]
+    for r in range(HEAD_RINGS):  # a section exactly on a crossed ring edge: the edge then needs no extra vertices
+        tc = (y0 - grid.ring_y(r)) / (y0 - y1)
+        if 0.05 < tc < 0.95:
+            k = min(range(n), key=lambda i: abs(ts[i] - tc))
+            ts = [t / ts[k] * tc if t <= ts[k] else tc + (t - ts[k]) / (1 - ts[k]) * (1 - tc) for t in ts]
+    out = []
+    for t in [0.0] + ts + [1.0]:
+        y, az = y0 + (y1 - y0) * t, a0 + (a1 - a0) * t
+        for r in range(HEAD_RINGS):
+            if abs(y - grid.ring_y(r)) < 1e-6:
+                y = grid.ring_y(r)
+        f = grid.locate(y, az)
+        shape = math.sin(math.pi * t) ** 0.6 if 0 < t < 1 else 0.0
+        p = grid.blend(f.x, f.y, grid.v)
+        rad = math.hypot(p.x, p.z)
+        slant = math.hypot(y1 - y0, rad * math.radians(a1 - a0)) / abs(y1 - y0)
+        half = math.degrees(0.5 * g["mouth"] * shape * slant / rad)
+        out.append((grid.locate(y, az - half) if shape else f, f, grid.locate(y, az + half) if shape else f, g["depth"] * shape))
+    return out
 
 
-def druid_scar_temple(c):
-    """Short cut at the temple, below the rope band, running down towards the cheek bone."""
-    _scar(c, [(TEMPLE[0], TEMPLE[1]), (TEMPLE[2], TEMPLE[3]), (TEMPLE[4], TEMPLE[5])], 8, 0.030)
+def groove_depth(sections, p):
+    """Inward depth at grid point p, or None outside the groove; also whether p is on the floor line."""
+    for (l0, f0, r0, d0), (l1, f1, r1, d1) in zip(sections, sections[1:]):
+        lo, hi = min(f0.y, f1.y), max(f0.y, f1.y)
+        if lo - 1e-6 <= p.y <= hi + 1e-6:
+            t = (p.y - f0.y) / (f1.y - f0.y)
+            l, f, r, d = l0.lerp(l1, t).x, f0.lerp(f1, t).x, r0.lerp(r1, t).x, d0 + (d1 - d0) * t
+            if not min(l, r) - 1e-6 <= p.x <= max(l, r) + 1e-6:
+                return None
+            side = l if (p.x - f) * (l - f) > 0 else r
+            k = abs(p.x - f) / abs(side - f) if abs(side - f) > 1e-9 else 0.0
+            return max(0.0, d * (1 - k))
+    return None
 
 
-CHEEK = (0.10, -72.0, 0.02, -61.0, -0.06, -52.0)
-CLAW = ((0.12, -66.0, -0.06, -58.0), (0.11, -72.0, -0.01, -65.0), (0.10, -80.0, -0.07, -74.0))  # (y0, az0, y1, az1) per line, different lengths
-TEMPLE = (0.14, -62.0, 0.05, -70.0, -0.05, -79.0)
+def outside_spans(grooves, a, b):
+    """Parts of the quad edge a-b outside every groove: a seam running through a groove would put a kink into its walls."""
+    ts = {0.0, 1.0}
+    for sec in grooves:
+        for s0, s1 in zip(sec, sec[1:]):
+            for k in (0, 2):
+                p, d, e = s0[k], b - a, s1[k] - s0[k]
+                den = d.cross(e)
+                if abs(den) < 1e-12:
+                    continue
+                t, u = (p - a).cross(e) / den, (p - a).cross(d) / den
+                if -1e-9 <= u <= 1 + 1e-9 and 0 < t < 1:
+                    ts.add(t)
+    ts = sorted(ts)
+    return [(a.lerp(b, t0), a.lerp(b, t1)) for t0, t1 in zip(ts, ts[1:])
+            if t1 - t0 > 1e-6 and all(groove_depth(sec, a.lerp(b, (t0 + t1) / 2)) is None for sec in grooves)]
+
+
+def cut_scar(geo, fit, scar):
+    """Cut the grooves of one scar variant into the raw elder head: only the touched skull quads are re-triangulated, new
+    vertices are appended (vertex tags stay valid) and later island ranges are shifted."""
+    skull = [vc.vmul(v - fit.centre, fit.scale) for v in geo.verts[:HEAD_SEGS * HEAD_RINGS]]
+    assert geo.islands[0][0] == 0 and geo.islands[0][1] == HEAD_SEGS * (HEAD_RINGS + 1), "scar: unexpected skull topology"
+    grid = SkullGrid(skull)
+    grooves = [groove_sections(grid, g) for g in SCARS[scar]]
+    touched = set()
+    for sec in grooves:
+        for (l0, _f, r0, _d), (l1, _g, r1, _e) in zip(sec, sec[1:]):
+            for k in range(41):
+                for a, b in ((l0, l1), (r0, r1)):
+                    p = a.lerp(b, k / 40)
+                    for eu in (-1e-4, 1e-4):
+                        for ev in (-1e-4, 1e-4):
+                            touched.add((int(math.floor(p.x + eu)), int(math.floor(p.y + ev))))
+    pts, edges, index = [], [], {}
+
+    def pt(x, y):
+        key = (round(x, 7), round(y, 7))
+        if key not in index:
+            index[key] = len(pts)
+            pts.append(Vector((x, y)))
+        return index[key]
+
+    quads = []
+    for col, ring in sorted(touched):
+        ids = [pt(col, ring), pt(col + 1, ring), pt(col + 1, ring + 1), pt(col, ring + 1)]
+        quads.append(ids)
+        for a, b in zip(ids, ids[1:] + ids[:1]):
+            for p, q in outside_spans(grooves, pts[a].copy(), pts[b].copy()):
+                edges.append((pt(*p), pt(*q)))
+    for sec in grooves:
+        for s0, s1 in zip(sec, sec[1:]):
+            edges += [(pt(*s0[k]), pt(*s1[k])) for k in range(3)]
+    edges = sorted({tuple(sorted(e)) for e in edges if e[0] != e[1]})
+    out_v, _oe, out_f, *_ = delaunay_2d_cdt(pts, edges, [], 0, 1e-6)
+    qface = {(c, r): r * HEAD_SEGS + c % HEAD_SEGS for c, r in touched}
+    first = geo.faces[min(qface.values())]
+    c0, r0 = min(qface, key=lambda k: qface[k])
+    flip = first.index(grid.corners(c0, r0)[1]) != (first.index(grid.corners(c0, r0)[0]) + 1) % 4
+    vid, new, floor = {}, {}, []
+    for k, p in enumerate(out_v):
+        if abs(p.x - round(p.x)) < 1e-6 and abs(p.y - round(p.y)) < 1e-6:
+            vid[k] = grid.corners(int(round(p.x)), int(round(p.y)) if round(p.y) < HEAD_RINGS - 1 else HEAD_RINGS - 2)[0]
+            continue
+        d = max((x for x in (groove_depth(sec, p) for sec in grooves) if x is not None), default=0.0)
+        d = d if d > 1e-5 else 0.0
+        pos = grid.blend(p.x, p.y, skull) - grid.normal(p.x, p.y) * d
+        vid[k] = len(geo.verts)
+        new[vid[k]] = (p.x, p.y, d)
+        geo.verts.append(Vector(tuple(pos[i] / fit.scale[i] + fit.centre[i] for i in range(3))))
+    faces, mats = [], []
+    for f in out_f:
+        c = sum((out_v[i] for i in f), Vector((0, 0))) / len(f)
+        if (int(math.floor(c.x)), int(math.floor(c.y))) not in touched:
+            continue  # convex hull filler of the triangulation
+        assert len(f) == 3
+        area = (out_v[f[1]] - out_v[f[0]]).cross(out_v[f[2]] - out_v[f[0]])
+        tri = [vid[i] for i in (f if (area > 0) != flip else reversed(f))]
+        inside = any(groove_depth(sec, c) is not None for sec in grooves)
+        faces.append(tri)
+        mats.append(M("Scar") if inside else ov.SKIN)
+    gone = set(qface.values())
+    f0, f1 = geo.islands[0]
+    keep = [i for i in range(f0, f1) if i not in gone]
+    shift = len(faces) - len(gone)
+    geo.faces[f0:f1], geo.mats[f0:f1] = [geo.faces[i] for i in keep] + faces, [geo.mats[i] for i in keep] + mats
+    geo.islands = [(f0, f1 + shift)] + [(a + shift, b + shift) for a, b in geo.islands[1:]]
+    SCAR_CUT.clear()
+    SCAR_CUT.update(scar=scar, grid=grid, grooves=grooves, new=new, corners={i for q in quads for i in (vid[k] for k in range(len(out_v)) if vid[k] not in new)},
+                    addedTriangles=len(faces) - 2 * len(gone))
+    return geo
+
+
+def install_scar(scar):
+    """Wrap the elder head builder at runtime (same style name, so ids and caps patterns stay); none leaves it untouched."""
+    SCAR_CUT.clear()
+    if scar == "none":
+        return
+    build, fit = ov.BODY_STYLES["Head"]["elder"], ov.build_fits()["Head"]
+    ov.BODY_STYLES["Head"]["elder"] = lambda: cut_scar(build(), fit, scar)
+
+
+def shade_scar(lib):
+    """Crisp groove mouth and floor; the re-triangulated skin keeps the smooth normals of the uncut skull (no dented patches)."""
+    if not SCAR_CUT:
+        return
+    m = lib.modules["body.Head.elder"]
+    me, new, grid = m.mesh, SCAR_CUT["new"], SCAR_CUT["grid"]
+    scar = {p.index for p, mat in zip(me.polygons, m.geo.mats) if mat == M("Scar")}
+    by_edge = {}
+    for p in me.polygons:
+        for k in p.edge_keys:
+            by_edge.setdefault(k, []).append(p.index)
+    floor = {i for i, (_u, _v, d) in new.items() if d > 0}
+    tips = {i for i, (u, v, _d) in new.items() if any((Vector((u, v)) - s[1]).length < 1e-5 for sec in SCAR_CUT["grooves"] for s in (sec[0], sec[-1]))}
+    for e in me.edges:
+        fs = by_edge[e.key]
+        mouth = len(set(fs) & scar) == 1
+        if mouth or (set(fs) <= scar and all(i in floor | tips for i in e.vertices)):
+            e.use_edge_sharp = True
+        elif set(fs) <= scar:
+            e.use_edge_sharp = False  # the walls stay smooth along the groove
+    normals = [Vector(n.vector) for n in me.corner_normals]
+    f1 = m.geo.islands[0][1]
+    for p in me.polygons:
+        if p.index >= f1 or p.index in scar:
+            continue
+        for li in p.loop_indices:
+            i = me.loops[li].vertex_index
+            n = grid.normal(*new[i][:2]) if i in new else grid.n[i] if i in SCAR_CUT["corners"] else None
+            if n is not None:
+                normals[li] = Vector(vc.to_blender(n)).normalized()
+    me.normals_split_custom_set(normals)
+
+
+def scar_qa(lib, scar):
+    """Measured on the built head: groove depth against the uncut skull, mouth width, skin ridge between grooves, free sight on the floor."""
+    if scar == "none":
+        return {"variant": "none", "grooves": [], "addedHeadTriangles": 0}, []
+    geo, grid, errors, rows = lib.modules["body.Head.elder"].geo, SCAR_CUT["grid"], [], []
+    quads = [grid.corners(c, r) for r in range(HEAD_RINGS - 1) for c in range(HEAD_SEGS)]
+    uncut = BVHTree.FromPolygons([tuple(v) for v in grid.v], quads)
+    others = BVHTree.FromPolygons([tuple(v) for v in geo.verts], geo.faces[geo.islands[0][1]:])
+    lips = []
+    for k, (g, sec) in enumerate(zip(SCARS[scar], SCAR_CUT["grooves"])):
+        P = lambda q: grid.blend(q.x, q.y, grid.v)
+        mine = [i for i, (u, v, d) in SCAR_CUT["new"].items() if d > 0 and groove_depth(sec, Vector((u, v))) is not None]
+        depths = [uncut.find_nearest(geo.verts[i])[3] for i in mine]
+        for i in mine:
+            n = grid.normal(*SCAR_CUT["new"][i][:2])
+            if others.ray_cast(geo.verts[i], n, 0.5)[0] is not None:
+                errors.append(f"scar {scar} line {k + 1}: floor vertex {i} is covered by another head island")
+        y0, a0, y1, a1 = g["line"]
+        axis = (P(sec[-1][1]) - P(sec[0][1])).normalized()
+        mouth = max(((P(s[2]) - P(s[0])) - axis * (P(s[2]) - P(s[0])).dot(axis)).length for s in sec)
+        lips.append([[P(a[j].lerp(b[j], t / 10)) for a, b in zip(sec, sec[1:]) for t in range(11)] for j in (0, 2)])
+        depth = max(depths, default=0.0)
+        rows.append({"lineYAzimuth": list(g["line"]), "stations": g["stations"], "floorVertices": len(mine), "measuredMaxDepthStuds": round(depth, 4),
+                     "measuredMouthStuds": round(mouth, 4), "lengthStuds": round((P(sec[-1][1]) - P(sec[0][1])).length, 4)})
+        if not SCAR_DEPTH_RANGE[0] <= depth <= SCAR_DEPTH_RANGE[1]:
+            errors.append(f"scar {scar} line {k + 1}: measured depth {depth:.4f} outside {SCAR_DEPTH_RANGE}")
+    ridge = [min((p - q).length for sa in a for p in sa for sb in b for q in sb) for a, b in zip(lips, lips[1:])]
+    if any(r < SCAR_MIN_RIDGE for r in ridge):
+        errors.append(f"scar {scar}: skin ridge between grooves {min(ridge):.4f} < {SCAR_MIN_RIDGE}")
+    return {"variant": scar, "material": M("Scar"), "method": "V grooves cut into the skull skin of the elder head, tapered to zero at both ends",
+            "grooves": rows, "minSkinRidgeStuds": round(min(ridge), 4) if ridge else None, "addedHeadTriangles": SCAR_CUT["addedTriangles"]}, errors
 
 
 # --------------------------------------------------------------------------- torso, shoulders
@@ -468,10 +709,6 @@ def register_druid_styles():
     S("druid_antlers", "headgear", "antlers on a braided circlet with moss and leaves", [("Head", "headgear", druid_antlers, "HatAttachment")])
     S("druid_beard", "beard", "moss-grey beard of tapered locks with three braids and bone beads", [("Head", "beard", druid_beard)])
     S("druid_paint", "facemark", "ochre and teal face paint", [("Head", "facemark", druid_paint)])
-    for name, fn, desc in (("cheek", druid_scar_cheek, "diagonal battle scar on the side cheek"), ("claw", druid_scar_claw, "three claw scars on the side of the face"),
-                           ("temple", druid_scar_temple, "scar cut at the temple")):
-        # an accessory in its own slot ("scar"): it coexists with druid_paint and is not a shell (no shell poke QA); S() would register a shell
-        ov.part(ov.style(f"druid_scar_{name}", "injury", "accessory", desc), "Head", "scar", fn, "FaceFrontAttachment")
     S("druid_collar", "armour", "grey fur collar ring around the neck base", [("UpperTorso", "armour", druid_collar_fur)])
     S("druid_mantle", "clothes", "three rows of leaves with bone studs hanging over the collar", [("UpperTorso", "cape", druid_mantle_leaves, "NeckAttachment")])
     S("druid_shoulders", "armour", "three-tier fur shoulder caps with leaves", [("UpperArm", "armour", druid_shoulders)])
@@ -877,7 +1114,7 @@ def recipe(scar=DEFAULT_SCAR):
     body.update({"Head": "elder", "LeftHand": "druid_open", "RightHand": "druid_grip"})
     return {"id": "orc_druid_v1", "name": "Orc druid", "bodyType": "hero_orc", "skin": SKIN_TONE, "recolor": {}, "body": body,
             "mods": ["druid_antlers", "druid_beard", "druid_paint", "tusks_short", "druid_collar", "druid_mantle", "druid_shoulders", "druid_wraps",
-                     "druid_arm_paint", "druid_robe", "druid_tunic", "druid_yoke", "druid_belt"] + ([f"druid_scar_{scar}"] if scar != "none" else [])}
+                     "druid_arm_paint", "druid_robe", "druid_tunic", "druid_yoke", "druid_belt"], "scar": scar}
 
 
 def parse_args():
@@ -927,6 +1164,7 @@ def main():
     ov.KIT_ID, ov.SOURCE_REL = KIT_ID, SOURCE_REL
     ov.LIB_NAME, ov.VAR_NAME = "Eldoria | Orc Druid Modules", "Eldoria | Orc Druid"
     ov.FIT_SKIP.update({"druid_wraps", "druid_robe", "druid_yoke", "druid_tunic", "druid_arm_paint", "druid_paint", "druid_mantle", "druid_collar", "druid_antlers", "druid_shoulders", "druid_belt"})
+    install_scar(args.scar)
     rc = recipe(args.scar)
     errs = ov.validate_recipes([rc])
     if errs:
@@ -935,6 +1173,10 @@ def main():
     lib = ov.Library(fits)
     ov.resolve(rc, lib)
     ov.create_library_objects(lib)
+    shade_scar(lib)
+    scar_rep, scar_err = scar_qa(lib, args.scar)
+    errors += scar_err
+    print("SCAR", json.dumps(scar_rep), "head tris", lib.modules["body.Head.elder"].geo.tris())
     errors += ov.module_qa(lib)
     balls, jb_err, jb_acc = joint_ball_qa(lib, caps)
     errors += jb_err
@@ -1013,7 +1255,7 @@ def main():
         return
     qa = {"strict": True, "moduleErrors": errors, "acceptedLayerFindings": acc_layer, "acceptedFindings": [e for e in jb_acc],
           "pokeCheck": poke, "layerQa": layer, "crossQa": cross_rec, "skinVisibleInShoulderZone": skin_rows, "beadVisibility": bead_rows, "jointBalls": balls,
-          "handQa": {"errors": hand_report["errors"], "warnings": hand_report["warnings"],
+          "scarQa": scar_rep, "handQa": {"errors": hand_report["errors"], "warnings": hand_report["warnings"],
                      "ownWristBall": {k: hand_report["poses"][k]["wristBall"] for k in ("grip", "open")},
                      "gripEnclosure": hand_report["poses"]["grip"].get("gripEnclosure")},
           "staffQa": dict(staff_rep, clearance="measured, fail-closed: crossQa.staff rows against crossQa.allowed caps (staff+X styles)"), "triangleTotals": {inst.id: total},
@@ -1045,7 +1287,7 @@ def build_spec(lib, fits, rc, insts, qa, race):
     spec["unverified"] = spec["unverified"] + ["Studio import, rig fit, animation of the posed arms", "staff attachment in Studio"]
     r = spec["recipes"][0]
     r.update({"role": "caster", "weaponClass": "staff", "weaponId": None, "arsenalId": "O15", "twoHanded": False,
-              "weaponInModel": False, "staff": staff_rep,
+              "weaponInModel": False, "scar": rc["scar"], "staff": staff_rep,
               "recipeModules": list(rc["mods"]),
               "hands": {"right": "grip pose, hands.py hand_geo unchanged", "left": "open pose, mirrored_x", "scaleApplied": [1, 1, 1]}})
     return spec
@@ -1103,7 +1345,7 @@ def render_all(inst, lib, handle, roll, slide, out_dir, args):
     heads = [o for o, m in inst.objs if m.part == "Head"]
     vc.set_render_visible(heads)
     lo, hi = vc.objs_bounds([o for o, m in inst.objs if m.part == "Head" and m.kind == "body"])  # bare head: antlers and braids stay out of the framing
-    for view, d in (("head-front", (0, -1, 0.04)), ("head-three-quarter", (0.7, -1, 0.15))):
+    for view, d in (("head-front", (0, -1, 0.04)), ("head-three-quarter", (0.7, -1, 0.15)), ("head-side", (1, -0.2, 0.04))):
         written.append(vc.render_ortho(out_dir / f"{view}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.1))
     bpy.data.objects.remove(pl)
     for name, pose, org, stf, sl, view_list in (
