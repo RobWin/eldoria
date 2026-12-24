@@ -8,10 +8,11 @@ Run with Blender's bundled Python (trusted script, writes files):
     [--render assets/previews/characters-human-body-v1] [--report FILE] [--threads N]
 
 Contents:
-- base body: only the two torso parts fill the reference part box (assets/specs/r15-reference-rig.json)
-  exactly. Arms, hands, legs and feet have human proportions and, like the heads and variants, declare
-  their OWN sizeStuds and centre; the joint positions of the reference rig are unchanged. Arms, legs and
-  feet keep centre.y = 0; hands grow downward with the wrist and grip attachments fixed;
+- base body: every part has human proportions and declares its OWN sizeStuds and centre (no part is
+  stretched to the reference box of assets/specs/r15-reference-rig.json). Joint names, order and the
+  unrotated joint frames are R15; the shoulder, elbow and hip pivots are moved by PIVOT_OFFSETS (read every
+  pivot through att(), never through orc.att()). The shoulder is a ball joint in the middle of the deltoid.
+  Arms, legs and feet keep centre.y = 0; hands grow downward with wrist and grip attachments fixed;
 - heads: plain, broken nose, scar, missing tooth, missing ear, stubble, beard. All heads share one
   box, defined by skull, brow and neck (ears and nose stay inside it);
 - injuries: peg leg (RightLowerLeg + RightFoot variants), left wrist stump (LeftHand) + hook piece;
@@ -46,13 +47,32 @@ MAX_BODY_TRIS = 12000
 TOL = 0.01
 RIG = orc.RIG
 PARTS = orc.PARTS
-# Only these fill the reference part box; every other part keeps its modelled size.
-FITTED = ("UpperTorso", "LowerTorso")
 JOINT_BALLS = [
-    (part, att, {"Elbow": 0.15, "Knee": 0.18}.get(joint, radius), 1.0 if joint else stretch, mode)
-    for part, att, radius, stretch, mode in orc.JOINT_BALLS
-    for joint in [next((j for j in ("Elbow", "Knee") if j in att), "")]
+    (part, name, {"Elbow": 0.15, "Knee": 0.18}.get(joint, radius), 1.0 if joint else stretch,
+     "full" if "Shoulder" in name and part.endswith("Arm") else mode)
+    for part, name, radius, stretch, mode in orc.JOINT_BALLS
+    for joint in [next((j for j in ("Elbow", "Knee") if j in name), "")]
 ]
+
+# Human-only pivot offsets (studs) on top of the shared reference rig. The reference puts a 1 stud wide arm
+# beside a 2 stud wide torso; human arms are half as thick, so their axis has to move in to the torso.
+_LEFT_OFFSETS = {
+    "UpperTorso": {"LeftShoulderRigAttachment": (0.092, -0.178, 0.0)},
+    "LeftUpperArm": {"LeftShoulderRigAttachment": (-0.451, -0.029, 0.0),
+                     "LeftElbowRigAttachment": (-0.100, -0.045, 0.0)},
+    "LowerTorso": {"LeftHipRigAttachment": (0.078, 0.0, 0.0)},
+}
+PIVOT_OFFSETS = {}
+for _part, _atts in _LEFT_OFFSETS.items():
+    for _name, _o in _atts.items():
+        PIVOT_OFFSETS[_part, _name] = _o
+        PIVOT_OFFSETS[_part.replace("Left", "Right"), _name.replace("Left", "Right")] = (-_o[0], _o[1], _o[2])
+
+
+def att(part, name):
+    """Human rig attachment in the reference part frame: the only accessor for human joint positions."""
+    return orc.att(part, name) + Vector(PIVOT_OFFSETS.get((part, name), (0.0, 0.0, 0.0)))
+
 
 cc.PALETTE.update({
     "Human_Skin": ((206, 152, 118), 0.0, 0.62),
@@ -218,13 +238,13 @@ def build_head(kind="plain"):
             jaw = c.z < 0.10 and (c.y < -0.17 or (c.y < -0.11 and abs(c.x) > 0.30))  # rises toward the ears
             return STUBBLE if jaw else None
     tube(g, [(-0.405, 0.135, 0.390, -0.16), (-0.375, 0.235, 0.455, 0.00), (-0.285, 0.345, 0.455, 0.17),
-             (-0.170, 0.405, 0.455, 0.31), (-0.040, 0.440, 0.460, 0.45), (0.100, 0.458, 0.468, 0.52),
-             (0.215, 0.488, 0.522, 0.545), (0.340, 0.500, 0.500, 0.540), (0.455, 0.425, 0.405, 0.480),
-             (0.535, 0.300, 0.280, 0.360), (0.578, 0.165, 0.150, 0.210)],
+             (-0.170, 0.405, 0.455, 0.31), (-0.040, 0.440, 0.460, 0.45), (0.100, 0.452, 0.468, 0.52),
+             (0.215, 0.498, 0.522, 0.545), (0.340, 0.476, 0.488, 0.532), (0.455, 0.378, 0.380, 0.450),
+             (0.535, 0.260, 0.255, 0.330), (0.578, 0.130, 0.125, 0.180)],
          SKIN, segs=24, sub=[0, 0, 0, 1, 2, 1, 0, 0, 0, 0], e=2.15, bottom=-0.41, top=0.591,
          deform=skull_deform, mat_fn=stub, dense=0.42)
     face = orc.Solid(g)
-    tube(g, [(-0.591, 0.275, 0.245, 0.245), (-0.45, 0.245, 0.225, 0.235), (-0.20, 0.27, 0.22, 0.26)],
+    tube(g, [(-0.66, 0.262, 0.236, 0.250), (-0.47, 0.258, 0.232, 0.246), (-0.20, 0.27, 0.22, 0.26)],
          SKIN, segs=12, sub=0, cz=0.02)
 
     def on(x, y, out=0.0):
@@ -337,67 +357,78 @@ def build_head(kind="plain"):
 
 # --------------------------------------------------------------------------- body (left side / centre)
 def build_upper_torso():
+    """Rib cage tapering to the waist; the top slopes from the neck over the trapezius down to the shoulder
+    ends, which stay inside the ball of the deltoid. The lower edge tucks into the pelvis."""
     def deform(p):
         ax = Vector((abs(p.x), p.y, p.z))
         if p.z < 0:
-            dz = (-0.055 * bump(ax, 0.38, 0.33, 0.27, 0.17)          # pectorals
-                  + 0.035 * bump(p, 0.0, 0.34, 0.055, 0.22)          # sternum line
-                  + 0.030 * bump(ax, 0.36, 0.095, 0.26, 0.045)       # under the chest
-                  + 0.018 * bump(p, 0.0, -0.30, 0.035, 0.34)         # linea alba
-                  - 0.012 * bump(ax, 0.14, -0.14, 0.09, 0.07) - 0.012 * bump(ax, 0.14, -0.34, 0.09, 0.07)
-                  + 0.035 * bump(p, 0.0, -0.53, 0.035, 0.030)        # navel
-                  - 0.030 * bump(ax, 0.34, 0.615, 0.25, 0.035))      # collar bones
+            dz = (-0.060 * bump(ax, 0.34, 0.24, 0.24, 0.17)          # pectorals
+                  + 0.034 * bump(p, 0.0, 0.26, 0.055, 0.20)          # sternum line
+                  + 0.030 * bump(ax, 0.32, 0.020, 0.24, 0.050)       # under the chest
+                  + 0.018 * bump(p, 0.0, -0.32, 0.035, 0.32)         # linea alba
+                  - 0.014 * bump(ax, 0.14, -0.18, 0.09, 0.07) - 0.014 * bump(ax, 0.14, -0.38, 0.09, 0.07)
+                  + 0.035 * bump(p, 0.0, -0.58, 0.035, 0.030)        # navel
+                  - 0.026 * bump(ax, 0.34, 0.585, 0.24, 0.035)       # collar bones
+                  + 0.030 * bump(p, 0.0, 0.70, 0.070, 0.050))        # throat pit
             return Vector((p.x, p.y, p.z + dz))
-        dz = (-0.050 * bump(ax, 0.42, 0.30, 0.24, 0.24) - 0.035 * bump(p, 0.0, 0.62, 0.45, 0.16)
-              - 0.045 * bump(p, 0.0, 0.0, 9.0, 9.0) * bump(ax, 0.15, -0.40, 0.11, 0.35)
-              + 0.050 * bump(p, 0.0, 0.05, 0.050, 0.55))             # spine groove
+        dz = (-0.030 * bump(ax, 0.40, 0.26, 0.22, 0.24)              # hollow beside the shoulder blade
+              + 0.030 * bump(ax, 0.34, 0.34, 0.18, 0.18)             # shoulder blades
+              - 0.045 * bump(ax, 0.0, 0.05, 0.050, 0.55))            # spine groove
         return Vector((p.x, p.y, p.z + dz))
 
     g = orc.Geo()
-    tube(g, [(-0.849, 0.750, 0.385, 0.385), (-0.62, 0.710, 0.375, 0.355), (-0.40, 0.710, 0.380, 0.350),
-             (-0.12, 0.780, 0.415, 0.400), (0.18, 0.900, 0.455, 0.455), (0.40, 0.972, 0.460, 0.455),
-             (0.56, 0.972, 0.420, 0.430), (0.66, 0.940, 0.360, 0.390), (0.735, 0.700, 0.305, 0.345),
-             (0.80, 0.385, 0.270, 0.300), (0.849, 0.270, 0.240, 0.260)],
-         SKIN, segs=26, sub=[1, 1, 2, 2, 2, 1, 1, 0, 0, 0], e=2.35, bottom=-0.86, top=0.87, deform=deform,
-         dense=0.2)
+    tube(g, [(-0.945, 0.540, 0.300, 0.300), (-0.895, 0.650, 0.375, 0.365), (-0.80, 0.660, 0.386, 0.374),
+             (-0.58, 0.635, 0.382, 0.352), (-0.36, 0.650, 0.385, 0.360), (-0.12, 0.712, 0.415, 0.405),
+             (0.12, 0.790, 0.440, 0.440), (0.30, 0.850, 0.430, 0.440), (0.43, 0.875, 0.392, 0.415),
+             (0.53, 0.865, 0.340, 0.380), (0.59, 0.805, 0.305, 0.352), (0.645, 0.680, 0.285, 0.332),
+             (0.70, 0.500, 0.270, 0.310), (0.76, 0.360, 0.255, 0.288), (0.849, 0.262, 0.232, 0.255),
+             (0.90, 0.215, 0.190, 0.210)],
+         SKIN, segs=26, sub=[0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], e=2.25, bottom=-0.96, top=0.915,
+         deform=deform, dense=0.15)
     return g
 
 
 def build_lower_torso():
     g = orc.Geo()
-    tube(g, [(-0.2005, 0.930, 0.450, 0.485), (-0.09, 0.965, 0.460, 0.500), (0.05, 0.870, 0.430, 0.445),
-             (0.2005, 0.765, 0.395, 0.395)],
-         SKIN, segs=28, sub=[1, 1, 1], e=2.4, bottom=-0.215, top=0.205, mat_fn=lambda c: LINEN if c.y < 0.09 else None,
-         deform=lambda p: Vector((p.x, p.y, p.z - 0.04 * bump(Vector((abs(p.x), p.y, p.z)), 0.4, -0.08, 0.25, 0.2)
+    tube(g, [(-0.265, 0.690, 0.340, 0.370), (-0.20, 0.800, 0.420, 0.470), (-0.10, 0.828, 0.440, 0.490),
+             (0.02, 0.772, 0.425, 0.450), (0.12, 0.708, 0.402, 0.408), (0.2005, 0.668, 0.390, 0.380),
+             (0.265, 0.640, 0.368, 0.360), (0.315, 0.540, 0.300, 0.300)],
+         SKIN, segs=26, sub=[0, 1, 1, 0, 0, 0, 0], e=2.25, bottom=-0.28, top=0.33, dense=0.15,  # as the chest
+         mat_fn=lambda c: LINEN if c.y < 0.07 else None,
+         deform=lambda p: Vector((p.x, p.y, p.z - 0.04 * bump(Vector((abs(p.x), p.y, p.z)), 0.36, -0.08, 0.22, 0.2)
                                   * (p.z > 0))))
     return g
 
 
 def build_upper_arm():
-    """LeftUpperArm: torso side is +X; shoulder pivot (0.501, 0.419, 0), elbow (0, -0.355, 0). The deltoid
-    reaches inward to the torso edge (the arm axis itself stays where the rig puts it)."""
+    """LeftUpperArm: torso side is +X; shoulder pivot (0.05, 0.39, 0) in the middle of the round deltoid, elbow
+    (-0.10, -0.40, 0): the arm hangs slightly outward, clear of the hip."""
     def deform(p):
         if p.z < 0:
-            return Vector((p.x, p.y, p.z - 0.025 * bump(p, 0.0, -0.02, 0.2, 0.14)))  # biceps
-        return Vector((p.x, p.y, p.z + 0.020 * bump(p, 0.0, 0.08, 0.2, 0.18)))  # triceps
+            return Vector((p.x, p.y, p.z - 0.028 * bump(p, -0.03, -0.06, 0.18, 0.15)))  # biceps
+        return Vector((p.x, p.y, p.z + 0.022 * bump(p, -0.02, 0.02, 0.18, 0.18)))  # triceps
 
     g = orc.Geo()
-    tube(g, [(-0.515, 0.126, 0.127, 0.127), (-0.45, 0.175, 0.175, 0.175), (-0.355, 0.193, 0.193, 0.193),
-             (-0.20, 0.202, 0.207, 0.212), (0.00, 0.235, 0.232, 0.234, 0.035), (0.15, 0.295, 0.245, 0.242, 0.095),
-             (0.29, 0.350, 0.255, 0.250, 0.150), (0.41, 0.345, 0.240, 0.238, 0.185),
-             (0.49, 0.325, 0.200, 0.200, 0.220), (0.532, 0.240, 0.150, 0.150, 0.240)],
-         SKIN, segs=20, sub=[0, 0, 1, 1, 1, 1, 1, 0, 0], e=2.05, bottom=-0.55, top=0.55, deform=deform)
+    tube(g, [(-0.580, 0.095, 0.095, 0.095, -0.10), (-0.530, 0.152, 0.152, 0.152, -0.10),
+             (-0.465, 0.188, 0.188, 0.189, -0.10), (-0.400, 0.197, 0.197, 0.199, -0.10),
+             (-0.320, 0.198, 0.199, 0.202, -0.092), (-0.17, 0.205, 0.214, 0.218, -0.068),
+             (0.02, 0.222, 0.232, 0.234, -0.032), (0.18, 0.243, 0.250, 0.250, 0.004),
+             (0.31, 0.247, 0.256, 0.256, 0.030), (0.41, 0.232, 0.240, 0.240, 0.052),
+             (0.49, 0.190, 0.200, 0.200, 0.076), (0.55, 0.128, 0.138, 0.138, 0.094),
+             (0.588, 0.064, 0.070, 0.070, 0.102)],
+         SKIN, segs=18, sub=[0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.60, top=0.60, deform=deform)
     return g
 
 
 def build_lower_arm():
-    """LeftLowerArm: elbow pivot (0, 0.275, 0), wrist (0, -0.532, 0). Same section as the upper arm at the
-    elbow and as the hand at the wrist."""
+    """LeftLowerArm: elbow pivot (0, 0.275, 0), wrist (0, -0.532, 0). Same section and ring layout as the upper
+    arm at the elbow (a straight crease, no zigzag) and same section as the hand at the wrist."""
     g = orc.Geo()
     tube(g, [(-0.545, 0.098, 0.115, 0.115), (-0.48, 0.108, 0.130, 0.130), (-0.36, 0.130, 0.148, 0.148),
-             (-0.14, 0.188, 0.195, 0.195), (0.05, 0.212, 0.215, 0.212), (0.275, 0.190, 0.190, 0.190),
-             (0.41, 0.165, 0.165, 0.170), (0.515, 0.105, 0.105, 0.115)],
-         SKIN, segs=20, sub=[0, 1, 1, 1, 1, 1, 0], e=2.05, bottom=-0.56, top=0.56)
+             (-0.14, 0.188, 0.195, 0.195), (0.05, 0.212, 0.215, 0.212), (0.215, 0.199, 0.199, 0.201),
+             (0.285, 0.196, 0.196, 0.198), (0.345, 0.186, 0.186, 0.189), (0.41, 0.156, 0.156, 0.160),
+             (0.500, 0.095, 0.095, 0.100)],
+         SKIN, segs=18, sub=[0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.56, top=0.56)
     return g
 
 
@@ -429,10 +460,11 @@ def build_upper_leg():
         return Vector((p.x, p.y, p.z + dz))
 
     g = orc.Geo()
-    tube(g, [(-0.635, 0.150, 0.150, 0.150), (-0.56, 0.205, 0.205, 0.205), (-0.449, 0.235, 0.237, 0.235),
-             (-0.28, 0.248, 0.255, 0.250), (0.00, 0.325, 0.325, 0.330), (0.28, 0.405, 0.375, 0.390),
-             (0.47, 0.430, 0.375, 0.410), (0.59, 0.370, 0.320, 0.350), (0.648, 0.235, 0.215, 0.235)],
-         SKIN, segs=20, sub=[0, 0, 1, 2, 2, 1, 0, 0], e=2.05, bottom=-0.67, top=0.67, deform=deform,
+    tube(g, [(-0.635, 0.135, 0.135, 0.135), (-0.57, 0.198, 0.198, 0.198), (-0.50, 0.230, 0.231, 0.230),
+             (-0.43, 0.239, 0.241, 0.240), (-0.28, 0.250, 0.257, 0.254), (0.00, 0.325, 0.325, 0.330),
+             (0.28, 0.385, 0.375, 0.390),
+             (0.47, 0.400, 0.375, 0.410), (0.59, 0.345, 0.320, 0.350), (0.648, 0.225, 0.215, 0.235)],
+         SKIN, segs=20, sub=[0, 0, 0, 1, 2, 2, 0, 0, 0], e=2.05, bottom=-0.67, top=0.67, deform=deform,
          mat_fn=lambda c: LINEN if c.y > 0.20 else None)
     return g
 
@@ -447,9 +479,9 @@ def build_lower_leg():
     g = orc.Geo()
     tube(g, [(-0.625, 0.125, 0.130, 0.130), (-0.56, 0.130, 0.138, 0.140), (-0.44, 0.140, 0.145, 0.160),
              (-0.24, 0.185, 0.180, 0.220), (-0.02, 0.255, 0.220, 0.295), (0.14, 0.265, 0.232, 0.300),
-             (0.30, 0.230, 0.228, 0.235), (0.413, 0.220, 0.222, 0.220), (0.54, 0.180, 0.180, 0.180),
-             (0.615, 0.135, 0.135, 0.135)],
-         SKIN, segs=20, sub=[0, 0, 1, 1, 1, 1, 0, 1, 0], e=2.05, bottom=-0.64, top=0.64, deform=deform)
+             (0.33, 0.241, 0.242, 0.246), (0.413, 0.238, 0.240, 0.240), (0.48, 0.225, 0.226, 0.226),
+             (0.555, 0.180, 0.180, 0.180), (0.615, 0.120, 0.120, 0.120)],
+         SKIN, segs=20, sub=[0, 0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.64, top=0.64, deform=deform)
     return g
 
 
@@ -533,8 +565,8 @@ def build_hook():
 def build_belly():
     """Belly shell for the fat body type, UpperTorso space (welded to UpperTorso)."""
     g = orc.Geo()
-    tube(g, [(-1.04, 0.540, 0.330, 0.200), (-0.92, 0.750, 0.560, 0.330), (-0.66, 0.800, 0.700, 0.380),
-             (-0.40, 0.765, 0.640, 0.380), (-0.14, 0.700, 0.490, 0.360), (0.06, 0.540, 0.360, 0.270)],
+    tube(g, [(-1.04, 0.500, 0.330, 0.200), (-0.92, 0.660, 0.560, 0.330), (-0.66, 0.710, 0.690, 0.380),
+             (-0.40, 0.695, 0.635, 0.380), (-0.14, 0.650, 0.490, 0.360), (0.06, 0.500, 0.370, 0.270)],
          SKIN, segs=22, sub=1, e=2.1, bottom=-1.07, top=0.11,
          deform=lambda p: Vector((p.x, p.y, p.z + (0.06 * bump(p, 0.0, -0.66, 0.05, 0.05) if p.z < 0 else 0))))
     return g
@@ -577,21 +609,32 @@ def groups(torso, arms, hands, legs, feet, head):
     return out
 
 
+HEAD = 0.90  # all heads, with hair and hats, are worn 10 % smaller than modelled (less doll-like)
+
+
+def heads(x, y, z):
+    return tuple(round(HEAD * v, 4) for v in (x, y, z))
+
+
 BODY_TYPES = {
-    "reference": groups((1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)),
-    "thin": groups((0.72, 1.0, 0.70), (0.80, 1.0, 0.80), (0.88, 0.95, 0.88), (0.80, 1.0, 0.80),
-                   (0.88, 0.95, 0.92), (0.90, 0.98, 0.92)),
-    "lean": groups((0.83, 1.0, 0.82), (0.90, 1.0, 0.90), (0.95, 1.0, 0.95), (0.90, 1.0, 0.90),
-                   (0.94, 1.0, 0.96), (0.94, 1.0, 0.95)),
-    "strong": groups((1.08, 1.02, 1.12), (1.28, 1.0, 1.28), (1.14, 1.08, 1.14), (1.15, 1.0, 1.15),
-                     (1.08, 1.0, 1.04), (1.0, 1.0, 1.0)),
-    "fat": groups((1.04, 1.0, 1.18), (1.22, 0.98, 1.22), (1.12, 1.0, 1.12), (1.18, 0.96, 1.18),
-                  (1.10, 1.0, 1.02), (1.04, 0.98, 1.02)),
-    "short": groups((0.88, 0.85, 0.88), (0.95, 0.83, 0.95), (0.90, 0.90, 0.90), (0.95, 0.80, 0.95),
-                    (0.92, 0.90, 0.90), (0.96, 0.96, 0.96)),
-    "tall": groups((0.88, 1.10, 0.86), (0.92, 1.15, 0.92), (0.98, 1.08, 0.98), (0.92, 1.17, 0.92),
-                   (0.96, 1.05, 1.03), (0.96, 1.0, 0.97)),
+    "reference": groups((1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), heads(1, 1, 1)),
+    "thin": groups((0.83, 1.0, 0.76), (0.80, 1.0, 0.80), (0.88, 0.95, 0.88), (0.82, 1.0, 0.80),
+                   (0.88, 0.95, 0.92), heads(0.94, 0.98, 0.95)),
+    "lean": groups((0.92, 1.0, 0.88), (0.90, 1.0, 0.90), (0.95, 1.0, 0.95), (0.91, 1.0, 0.90),
+                   (0.94, 1.0, 0.96), heads(0.97, 1.0, 0.98)),
+    "strong": groups((1.12, 1.02, 1.14), (1.24, 1.0, 1.24), (1.14, 1.08, 1.14), (1.12, 1.0, 1.15),
+                     (1.08, 1.0, 1.04), heads(1.03, 1.0, 1.03)),
+    "fat": groups((1.12, 1.0, 1.18), (1.20, 0.98, 1.20), (1.12, 1.0, 1.12), (1.15, 0.96, 1.18),
+                  (1.10, 1.0, 1.02), heads(1.07, 0.99, 1.05)),
+    "short": groups((0.95, 0.85, 0.94), (0.95, 0.85, 0.95), (0.92, 0.92, 0.92), (0.95, 0.80, 0.95),
+                    (0.92, 0.90, 0.90), heads(1.0, 0.98, 1.0)),
+    "tall": groups((0.95, 1.10, 0.92), (0.94, 1.13, 0.94), (0.98, 1.08, 0.98), (0.95, 1.17, 0.94),
+                   (0.96, 1.05, 1.03), heads(0.98, 1.0, 0.99)),
 }
+# Second test pose: both arms raised sideways above the shoulders.
+RAISED_POSE = {"LeftShoulder": (0, 0, -125), "RightShoulder": (0, 0, 125), "LeftElbow": (15, 0, 0),
+               "RightElbow": (15, 0, 0)}
+UNSCALED = {p: (1.0, 1.0, 1.0) for p in PARTS}
 
 
 def bbox(verts):
@@ -615,37 +658,33 @@ def make_geos():
         g = fn()
         if mirror:
             g = g.mirrored_x()
-        if part in FITTED:
-            size, centre = orc.part_size(part), Vector((0, 0, 0))
-            fit = orc.fit_to_box(g, size)
-        else:
-            (size, centre), fit = recentre(g), None
-        items[PREFIX + part] = {"geo": g, "size": size, "centre": centre, "host": part, "fit": fit}
+        size, centre = recentre(g)
+        items[PREFIX + part] = {"geo": g, "size": size, "centre": centre, "host": part}
     for name, (fn, host) in {**VARIANTS, **ADDONS}.items():
         g = fn()
         size, centre = recentre(g)
-        items[name] = {"geo": g, "size": size, "centre": centre, "host": host, "fit": None}
+        items[name] = {"geo": g, "size": size, "centre": centre, "host": host}
     return items
 
 
 # --------------------------------------------------------------------------- assembly
 def assemble(items, body="reference", swaps=(), addons=(), pose=None):
     """Pose one character. swaps: variant names replacing their host part; returns (name, world CFrame,
-    stud verts, scale) per piece and the part CFrames."""
-    scale = BODY_TYPES[body]
+    stud verts, scale) per piece and the part CFrames. body None = the unscaled library meshes."""
+    scale = BODY_TYPES[body] if body else UNSCALED
     names = {p: PREFIX + p for p in PARTS}
     names["Head"] = head_name("plain")
     for n in swaps:
         names[items[n]["host"]] = n
 
-    def att(part, a):
-        c = items[names[part]]["centre"]
-        return Vector(tuple((orc.att(part, a)[i] - c[i]) * scale[part][i] for i in range(3)))
+    def pivot(part, a):
+        rel = att(part, a) - items[names[part]]["centre"]
+        return Vector(tuple(rel[i] * scale[part][i] for i in range(3)))
 
     cf = {"LowerTorso": Matrix.Identity(4)}
     for joint, p0, p1, a in orc.JOINTS:
         t = orc.rot4((pose or {}).get(joint, (0, 0, 0)))
-        cf[p1] = cf[p0] @ orc.translation(att(p0, a)) @ t @ orc.translation(att(p1, a)).inverted()
+        cf[p1] = cf[p0] @ orc.translation(pivot(p0, a)) @ t @ orc.translation(pivot(p1, a)).inverted()
     pieces = []
     for part in PARTS:
         s = scale[part]
@@ -691,7 +730,7 @@ def build():
     items = make_geos()
     library = bpy.data.collections.new(LIBRARY)
     scene.collection.children.link(library)
-    _pieces, cf = assemble(items)
+    _pieces, cf = assemble(items, None)
     objs = {}
     extra = 0
     for name, item in items.items():
@@ -700,7 +739,8 @@ def build():
         root = bpy.data.objects.new(f"ROOT | {name}", None)
         root.empty_display_type = "ARROWS"
         root.empty_display_size = 0.08
-        m = cf[item["host"]] @ orc.translation(item["centre"])
+        # cf is the frame of the base mesh centre
+        m = cf[item["host"]] @ orc.translation(item["centre"] - items[PREFIX + item["host"]]["centre"])
         if name != PREFIX + item["host"] and name != head_name("plain"):
             extra += 1  # variants stand in a row beside the base body
             m = orc.translation((4.0 + 1.6 * extra, 0, 0)) @ m
@@ -717,6 +757,47 @@ def build():
     return items, objs
 
 
+def seam_probe(items, body):
+    """orc.seam_probe for a scaled human body: shortest covered depth (studs) from the pivot outward round the
+    bend, per joint and pose. {joint: {standing, bent[, raised]}}"""
+    scale = BODY_TYPES[body]
+    solids = {}
+    for part in PARTS:
+        src = items[PREFIX + part]["geo"]
+        g = orc.Geo()
+        g.verts = [Vector(tuple(v[i] * scale[part][i] for i in range(3))) for v in src.verts]
+        g.faces, g.islands = src.faces, src.islands
+        solids[part] = orc.Solid(g)
+    out = {}
+    for label, pose, bends in (("standing", None, orc.BENT_POSE), ("bent", orc.BENT_POSE, orc.BENT_POSE),
+                               ("raised", RAISED_POSE, RAISED_POSE)):
+        cf = assemble(items, body, pose=pose)[1]
+        for joint, p0, p1, a in orc.JOINTS:
+            rot = bends.get(joint)
+            if not rot:
+                continue
+            axis = Vector((1, 0, 0)) if rot[0] else Vector((0, 0, 1))
+            m0, m1 = cf[p0], cf[p1]
+            rel = att(p1, a) - items[PREFIX + p1]["centre"]
+            pivot = m1 @ Vector(tuple(rel[i] * scale[p1][i] for i in range(3)))
+            up = (m0.to_3x3() @ Vector((0, 1, 0))).normalized()
+            down = (m1.to_3x3() @ Vector((0, -1, 0))).normalized()
+            ax = (m0.to_3x3() @ axis).normalized()
+            outer = -(up + down)
+            if outer.length < 1e-6:
+                outer = ax.cross(up) * (-1 if rot[0] < 0 or rot[2] < 0 else 1)
+            outer = (outer - ax * outer.dot(ax)).normalized()
+            depths = []
+            for ang in range(-50, 51, 10):
+                d = Matrix.Rotation(math.radians(ang), 3, ax) @ outer
+                depth = 0.0
+                while depth < 1.2 and orc.union_inside(pivot + d * (depth + 0.01), cf, solids):
+                    depth += 0.01
+                depths.append(round(depth, 2))
+            out.setdefault(joint, {})[label] = {"minDepth": min(depths), "depths": depths}
+    return out
+
+
 def qa(items, objs):
     report = {"meshes": {}, "errors": [], "warnings": []}
     bpy.context.view_layer.update()
@@ -726,8 +807,6 @@ def qa(items, objs):
         for i, axis in enumerate("XYZ"):
             if abs(hi[i] - lo[i] - item["size"][i]) > TOL or abs(hi[i] + lo[i]) > TOL:
                 report["errors"].append(f"{name}: bbox {axis} does not match size / origin")
-            if item["fit"] and abs(item["fit"]["scale"][i] - 1) > orc.FIT_WARN:
-                report["warnings"].append(f"{name}: fit scale {axis} {item['fit']['scale'][i]}")
         report["errors"] += [f"{name}: {e}" for e in r["errors"]]
         for mname in r["material_names"]:
             if not mname.startswith(PREFIX):
@@ -757,7 +836,7 @@ def qa(items, objs):
     balls = []
     for part, attachment, radius, xs, mode in JOINT_BALLS:
         centre = items[head_name("plain") if part == "Head" else PREFIX + part]["centre"]
-        c = orc.att(part, attachment) - centre
+        c = att(part, attachment) - centre
         outside = total = 0
         for d in orc.sphere_points():
             if mode.startswith("half") and d["XYZ".index(mode[5])] * (1 if mode[4] == "+" else -1) < 0.05:
@@ -770,7 +849,7 @@ def qa(items, objs):
             (report["errors"] if mode == "full" else report["warnings"]).append(
                 f"{part}: joint ball at {attachment} uncovered {outside}/{total}")
     report["jointBalls"] = balls
-    report["seamProbe"] = orc.seam_probe(assemble(items)[1], assemble(items, pose=orc.BENT_POSE)[1], solids)
+    report["seamProbe"] = {body: seam_probe(items, body) for body in BODY_TYPES}
     report["absolute_paths"] = cc.qa_paths()
     if report["absolute_paths"]:
         report["errors"].append("absolute paths stored")
@@ -791,10 +870,7 @@ def specs(items, report, specs_dir):
                  "sizeStuds": rnd(item["size"]), "centreInReferencePartStuds": rnd(item["centre"]),
                  "triangles": r["triangles"], "materials": r["material_names"]}
         if name not in ADDONS:
-            entry["rigAttachments"] = {k: rnd(v[:3])
-                                       for k, v in RIG["parts"][host]["attachments"].items() if "Rig" in k}
-        if item["fit"]:
-            entry["fit"] = item["fit"]
+            entry["rigAttachments"] = {k: rnd(att(host, k)) for k in RIG["parts"][host]["attachments"] if "Rig" in k}
         meshes.append(entry)
     hook = items[PREFIX + "Hook_Left"]
     tip = hook_point(12 * 19.0)
@@ -807,8 +883,11 @@ def specs(items, report, specs_dir):
         "provenance": "procedural (generated by the script above; no external mesh or texture)",
         "referenceRig": orc.RIG_REL,
         "units": {"studM": cc.STUD_M, "specs": "studs, Roblox axes (X wide, Y up, Z depth, front -Z, left -X)"},
-        "meshOrigin": "bounding-box centre; only the torso parts have the reference part size, every other "
-                      "mesh declares its own sizeStuds and centre (never stretched to the reference box)",
+        "rigPivotOffsets": {"note": "human-only, added to the reference rig attachments; rigAttachments below "
+                                    "already include them; joint names, order and unrotated frames stay R15",
+                            "offsets": {f"{p}.{k}": rnd(o) for (p, k), o in PIVOT_OFFSETS.items()}},
+        "meshOrigin": "bounding-box centre; every mesh declares its own sizeStuds and centre (never stretched "
+                      "to the reference box)",
         "frame": "reference part frame (origin = centre of the reference part box): centreInReferencePartStuds, "
                  "rigAttachments and points are all given in it",
         "colouring": "by material only",
@@ -835,6 +914,7 @@ def specs(items, report, specs_dir):
         "budgets": {"maxTrianglesPerPart": MAX_PART_TRIS, "maxTrianglesBody": MAX_BODY_TRIS,
                     "note": "project targets, not verified Roblox limits"},
         "bodyTriangles": report["bodyTriangles"], "bentTestPoseDegrees": orc.BENT_POSE,
+        "raisedTestPoseDegrees": RAISED_POSE,
         "jointBalls": report["jointBalls"], "seamProbe": report["seamProbe"], "meshes": meshes,
         "unverified": ["Studio import / ApplyMesh", "seams in real animations", "body-type scaling in Studio",
                        "runtime sets Size and re-expresses attachments",
@@ -861,6 +941,9 @@ def render(items, objs, out_dir, threads):
     shot([base], "base-", ("front", "side", "back", "three-quarter"), (640, 800))
     bent = add_character(objs, assemble(items, pose=orc.BENT_POSE)[0], "bent")
     shot([bent], "bent-", ("front", "side", "three-quarter", "back"), (700, 700))
+
+    raised = add_character(objs, assemble(items, pose=RAISED_POSE)[0], "raised")
+    shot([raised], "raised-", ("front", "three-quarter", "back"), (700, 700))
 
     line = []
     tones = ["medium", "fair", "tan", "brown", "dark", "medium", "fair"]
@@ -912,12 +995,12 @@ def main():
     report = qa(items, objs)
     for name, item in items.items():
         r = report["meshes"][name]
-        fit = item["fit"]["scale"] if item["fit"] else "-"
         print(f"QA {name:32s} tris={r['triangles']:5d} size={[round(v, 3) for v in item['size']]} "
-              f"centre={[round(v, 3) for v in item['centre']]} fit={fit}")
+              f"centre={[round(v, 3) for v in item['centre']]}")
     print("BODY", report["bodyTriangles"])
-    for j, row in report["seamProbe"].items():
-        print(f"SEAM {j:14s} standing={row['standing']['minDepth']} bent={row['bent']['minDepth']}")
+    for body, joints in report["seamProbe"].items():
+        for j, row in joints.items():
+            print(f"SEAM {body:10s} {j:14s} " + " ".join(f"{k}={v['minDepth']}" for k, v in row.items()))
     for w in report["warnings"]:
         print("WARN", w)
     if args.report:
