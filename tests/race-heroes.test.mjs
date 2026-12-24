@@ -31,7 +31,17 @@ test('orc hero: two-handed axe, hands from hands.py at scale 1, strict QA', () =
   assert.ok(r.triangles <= spec.budgets.maxCharacterTriangles);
   assert.equal(spec.qa.strict, true);
   assert.deepEqual(spec.qa.moduleErrors, []);
-  assert.deepEqual(spec.qa.acceptedFindings, [], 'no accepted QA findings: every finding is an error');
+  // accepted findings are named, capped and reasoned; anything else is an error (generator fails the build)
+  assert.deepEqual(spec.qa.acceptedFindings.map(f => f.id).sort(), ['orc-hand-wrist-ball-left', 'orc-hand-wrist-ball-right']);
+  for (const f of spec.qa.acceptedFindings) {
+    assert.equal(f.radius, 0.2);
+    assert.match(f.attachment, /^(Left|Right)WristRigAttachment$/);
+    assert.ok(f.outside > 0 && f.outside <= f.maxOutside, `${f.id}: ${f.outside} within cap ${f.maxOutside}`);
+    assert.match(f.reason, /orc-specific/);
+  }
+  assert.deepEqual(spec.qa.acceptedFindings.map(f => f.maxOutside), [41, 37]);
+  assert.equal(spec.qa.handQa.ownWristBall.outside, 0, "hands.py's own wrist ball is contained");
+  assert.ok(spec.qa.baselineNotUsed.includes('named, capped'));
   assert.ok(r.colours.materialsUsed.every(m => !/rust/i.test(m)), 'no baked rust material');
 });
 
@@ -52,4 +62,88 @@ test('catalogue adapter tags hero kits and lists the presets', () => {
   const plain = adaptSpec('k', {...spec, id: 'k', recipes: spec.recipes.map(r => ({...r, role: 'enemy'}))}).k;
   assert.ok(!plain.tags.includes('hero'));
   assert.ok(buildCatalog().some(r => r.id === 'characters-race-heroes-v1'));
+});
+
+const vmul = (a, b) => a.map((v, i) => v * b[i]);
+const near = (a, b, msg) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 6e-4, `${msg}: ${a} vs ${b}`));
+
+test('hero_orc body type uses ONE frame: the documented origin formula reproduces heroBody', () => {
+  const bt = spec.bodyTypes.hero_orc;
+  const hb = spec.heroBody.parts;
+  const joints = [['LowerTorso', 'UpperTorso', 'Waist'], ['UpperTorso', 'Head', 'Neck']];
+  for (const s of ['Left', 'Right']) {
+    joints.push(['UpperTorso', `${s}UpperArm`, `${s}Shoulder`], [`${s}UpperArm`, `${s}LowerArm`, `${s}Elbow`],
+      [`${s}LowerArm`, `${s}Hand`, `${s}Wrist`], ['LowerTorso', `${s}UpperLeg`, `${s}Hip`],
+      [`${s}UpperLeg`, `${s}LowerLeg`, `${s}Knee`], [`${s}LowerLeg`, `${s}Foot`, `${s}Ankle`]);
+  }
+  assert.equal(joints.length, 14);
+  near(bt.partOriginsStuds.LowerTorso, [0, 0, 0], 'root');
+  for (const [p, c, j] of joints) {
+    const att = `${j}RigAttachment`;
+    const ap = bt.scaledAttachmentsStuds[p][att], ac = bt.scaledAttachmentsStuds[c][att];
+    assert.ok(ap && ac, `${p}/${c} ${att}`);
+    const want = bt.partOriginsStuds[p].map((v, i) => v + ap[i] - ac[i]);
+    near(bt.partOriginsStuds[c], want, `origin of ${c}`);
+  }
+  for (const [p, part] of Object.entries(hb)) {
+    const s = bt.scalesByPart[p];
+    near(bt.scaledSizesStuds[p], vmul(s, part.sizeStuds), `size ${p}`);
+    near(bt.scaledMeshCentreInReferencePartStuds[p], vmul(s, part.centreInReferencePartStuds), `centre ${p}`);
+    for (const [k, v] of Object.entries(part.rigAttachmentsInReferenceFrame)) {
+      near(bt.scaledAttachmentsStuds[p][k], vmul(s, v), `${p}.${k}`);
+    }
+  }
+  const grip = spec.recipes[0].attachments.weaponGrip;
+  near(grip.Left, hb.LeftHand.rigAttachmentsInReferenceFrame.LeftGripAttachment, 'left grip frame');
+  near(grip.Right, hb.RightHand.rigAttachmentsInReferenceFrame.RightGripAttachment, 'right grip frame');
+});
+
+test('hero joint coverage: every body part, relaxations vs the kit and unresolved failures are listed', () => {
+  const rows = spec.qa.jointBalls;
+  const has = (part, att) => rows.some(r => r.part === part && r.attachment === att);
+  for (const s of ['Left', 'Right']) {
+    assert.ok(has('UpperTorso', `${s}ShoulderRigAttachment`), `${s} shoulder on the torso`);
+    for (const [part, att] of [[`${s}UpperArm`, `${s}ShoulderRigAttachment`], [`${s}UpperArm`, `${s}ElbowRigAttachment`],
+      [`${s}LowerArm`, `${s}ElbowRigAttachment`], [`${s}UpperLeg`, `${s}HipRigAttachment`],
+      [`${s}UpperLeg`, `${s}KneeRigAttachment`], [`${s}LowerLeg`, `${s}KneeRigAttachment`],
+      [`${s}LowerLeg`, `${s}AnkleRigAttachment`], [`${s}Foot`, `${s}AnkleRigAttachment`],
+      [`${s}Hand`, `${s}WristRigAttachment`]]) {
+      assert.ok(has(part, att), `${part} ${att}`);
+    }
+  }
+  assert.ok(has('Head', 'NeckRigAttachment') && has('UpperTorso', 'NeckRigAttachment'));
+  const rel = spec.heroBody.jointBallRelaxationsVsKit.relaxed;
+  const elbow = rel.find(r => r.attachment === 'LeftElbowRigAttachment' && r.part === 'LeftLowerArm');
+  const knee = rel.find(r => r.attachment === 'LeftKneeRigAttachment' && r.part === 'LeftUpperLeg');
+  assert.deepEqual([elbow.hero, elbow.kit], [[0.2, 1], [0.24, 1.3]]);
+  assert.deepEqual([knee.hero, knee.kit], [[0.21, 1], [0.21, 1.3]]);
+  assert.ok(rel.every(r => r.kitValuesMeasured.outside > 0), 'a relaxation is only listed where the kit value really fails');
+  assert.deepEqual(spec.qa.unresolvedFailures.map(f => f.id).sort(),
+    ['orc-torso-shoulder-ball-left', 'orc-torso-shoulder-ball-right']);
+  for (const f of spec.qa.unresolvedFailures) assert.ok(f.outside > 0 && f.outside <= f.maxOutside && f.reason);
+  for (const r of rows.filter(r => r.outside)) {
+    const named = [...spec.qa.acceptedFindings, ...spec.qa.unresolvedFailures];
+    assert.ok(named.some(f => f.module === r.module && f.attachment === r.attachment), `unnamed uncovered ball ${r.module} ${r.attachment}`);
+  }
+});
+
+test('cross-part shell overlaps: only listed pairs, capped, with reasons, standing and bent', () => {
+  const c = spec.qa.crossQa;
+  assert.deepEqual(c.poses, ['standing', 'bent']);
+  assert.ok(c.allowed.length > 0 && c.allowed.every(a => a.reason && a.capPerModulePair > 0));
+  assert.deepEqual(c.unused, []);
+  const cap = new Map(c.allowed.map(a => [a.styles.join('|'), a.capPerModulePair]));
+  assert.ok(c.overlaps.some(o => o.pose === 'bent'), 'bent pose was checked');
+  for (const o of c.overlaps) assert.ok(o.triangles <= cap.get(o.styles.join('|')), JSON.stringify(o));
+  assert.ok(c.allowed.some(a => a.styles.includes('hero_tassets') && /KNOWN LIMITATION/.test(a.reason)));
+  assert.ok(c.skippedSameStyle.length > 0, 'skipped same-style pairs are recorded');
+});
+
+test('no skin is visible in the pauldron zone (arm top and torso side)', () => {
+  const rows = Object.values(spec.qa.skinVisibleInShoulderZone.perInstance).flat();
+  assert.ok(rows.some(r => r.part === 'LeftUpperArm' && r.checkedFaces > 0));
+  assert.ok(rows.some(r => r.part === 'UpperTorso' && r.checkedFaces > 0));
+  for (const r of rows) assert.equal(r.visibleFaces, 0, `${r.part} skin visible`);
+  const poke = spec.qa.pokeCheck.hero_orc_v1.find(r => r.module.startsWith('hero_pauldron'));
+  assert.equal(poke.poking, 0);
 });

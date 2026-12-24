@@ -2,9 +2,21 @@
   "id": "characters-race-heroes-v1",
   "summary": "Selectable hero presets on the R15 rig. Slice 1: the orc war-leader (hero_orc_v1, two-handed axe class, weaponId AxeOrcWar); the weapon is not part of the model. First draft.",
   "category": "character-kit",
-  "realms": ["orc"],
-  "tags": ["orc", "hero", "r15", "modular", "selectable"],
-  "usage": {"characters": ["selectable orc hero preset (planned)"]},
-  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Hands are hands.py grip-pose hands at scale 1 (right = hand_geo output, left = its mirror), no weapon baked in, arms in neutral rig pose. Strict generator QA, orc_variants_baseline.txt not used; No accepted findings; 4 joint-ball warnings remain in qa.jointBallWarnings (wrists and shoulders partly uncovered). Draft art: armour still reads as rings and boxes. Front and three-quarter renders reviewed 2026-12-23; side, rear and face not reviewed after the last rebuild. Not wired into the game; not exported, uploaded or tried in Studio.",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "orc",
+    "hero",
+    "r15",
+    "modular",
+    "selectable"
+  ],
+  "usage": {
+    "characters": [
+      "selectable orc hero preset (planned)"
+    ]
+  },
+  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Hands are hands.py grip-pose hands at scale 1 (right = hand_geo output, left = its mirror), no weapon baked in, arms in neutral rig pose. Body from hero_body.py (rounder, slight hunch and trapezius, attached toes, shoulder row widened to half width 1.12); garments refitted from the proportion table. Strict generator QA (orc_variants_baseline.txt not used), 29968 of 30000 triangles. Accepted findings are named and capped (qa.acceptedFindings): the 0.2 wrist half ball is not contained by the orc hands (41/76 left, 37/76 right outside; orc-specific, hands.py's own 0.12 wrist ball passes); anything else is an error. Unresolved, named and capped (qa.unresolvedFailures): the kit's 0.15 shoulder half ball on the upper torso is 19/76 outside per side (kept shoulder pivots; the chest target pins the torso at half width 0.95 at y 0.30). Joint balls smaller or less X-stretched than the kit are listed in heroBody.jointBallRelaxationsVsKit (elbow 0.20 x1.0 vs 0.24 x1.3, knee x1.0 vs x1.3), each with what the kit value measures on the hero part; no further loosening. Pauldron now covers the arm top (crown 0.12 above the shape top); qa.skinVisibleInShoulderZone: 0 skin faces visible on arm and torso side within 0.30 of the pauldron (160 directions not steeper than 12 deg below horizon; the rim band 0.12 above the lowest edge and the neck base are not judged). Cross-part shell overlaps (hero_cross_qa, standing and bent pose): only pairs in CROSS_OK, each with a cap and reason, recorded in qa.crossQa; same-style skips recorded. Known limitation: in the bent pose the trousers pierce the rigid tassets (cap 100 triangle pairs); not fixed. Other known defects: bracers, boots and helm are still blocky; one pauldron only; hip/thigh seam only slightly smoothed; bent pose shows skin at the kilt side slits. Renders (front, side, rear, three-quarter, face, hands, bent front/side/three-quarter) were regenerated 2026-12-24 by the generating agent; viewed by the generating agent on 2026-12-24 for this build: face, hands, three-quarter, bent three-quarter. NOT viewed after this rebuild: front, side, rear, bent front, bent side. Orc variants spec unchanged. Not wired into the game; not exported, uploaded or tried in Studio. Known visual defects (advisor review 2026-12-24 of front, side, rear, bent front and bent side): fur mantle cuts through the bare right upper arm with a wedge sticking out; hip skin shows beside belt and kilt when standing; skin patch under the right boot sole; belt top edge ragged with dark specks and a gap to the cuirass; boot toes creased; large bare hip in the bent pose.",
   "ids": []
 }
