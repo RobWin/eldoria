@@ -7,7 +7,12 @@ type Case = { name: string, run: (any) -> () }
 
 local CLIENT = "src/client/EldoriaCreatureAnim.client.luau"
 local SERVER = "src/server/EldoriaServer.server.luau"
-local ARMED = { "Goblin", "Kobold", "Bandit", "Skeleton" }
+local ARMED = { "Goblin", "Kobold", "Bandit", "Skeleton", "FireImp" }
+-- Hold a weapon without an arm joint. part = the factory part that is the hand (the +X one of the pair).
+local GIANTS = {
+	{ Template = "ForestGuardian", Name = "Forest Guardian", part = "Claw", item = "HammerElfOakmace" },
+	{ Template = "StoneCreature", Name = "Stone Creature", part = "Arm", item = "HammerDwarfGreathammer" },
+}
 local WINDUP = 0.35
 local HIT = WINDUP -- the damage lands at the end of the wind-up
 
@@ -92,11 +97,25 @@ local function attach(s: any, model: any, config: any, fail: boolean?): (string?
 	return style, usedId, usedGrip
 end
 
+-- The +X part of a left/right pair of the built model.
+local function rightPart(model: any, body: any, name: string): any
+	local found
+	for _, item in ipairs(model:GetChildren()) do
+		if item.Name == name and body.CFrame:PointToObjectSpace(item.CFrame.Position).X > 0 then
+			check(found == nil, name .. ": one right part")
+			found = item
+		end
+	end
+	assert(found, "missing right " .. name)
+	return found
+end
+
 local CONFIGS = {
 	{ Template = "Goblin", Name = "Goblin" },
 	{ Template = "Kobold", Name = "Kobold" },
 	{ Template = "Bandit", Name = "Bandit" },
 	{ Template = "Skeleton", Name = "Skeleton" },
+	{ Template = "FireImp", Name = "Fire Imp" },
 	{ Template = "Bandit", Name = "Bandit Captain", Boss = true },
 	{ Template = "Goblin", Name = "Goblin Warlord", Boss = true },
 	{ Template = "Skeleton", Name = "Grave Knight", Boss = true },
@@ -209,6 +228,60 @@ local cases: { Case } = {
 					near(direction.Y, math.sin(expected), 1e-3, config.Name .. ": blade height at " .. t)
 					near(direction.Z, -math.cos(expected), 1e-3, config.Name .. ": blade depth at " .. t)
 				end
+			end
+		end,
+	},
+	{
+		name = "armswing: the FireImp swings the shiv on the arm joints",
+		run = function(s)
+			local model = build(s, "FireImp")
+			check(model:FindFirstChild("Dagger") ~= nil, "built-in weapon of the factory")
+			local style, itemId = attach(s, model, { Template = "FireImp", Name = "Fire Imp" })
+			check(style == "swing" and itemId == "DaggerGoblinShiv", "swings the shiv")
+			local shoulder = model:FindFirstChild("WeaponArm", true)
+			local wrist = model:FindFirstChild("WeaponWrist", true)
+			check(shoulder ~= nil and shoulder:IsA("Motor6D"), "WeaponArm")
+			check(wrist ~= nil and wrist:IsA("Motor6D") and wrist.Part0 == shoulder.Part1, "WeaponWrist")
+			check(model:FindFirstChild("Dagger") == nil, "built-in weapon replaced")
+		end,
+	},
+	{
+		name = "armswing: the giants hold the weapon in the right Claw or Arm, welded to Body, without a swing",
+		run = function(s)
+			for _, giant in ipairs(GIANTS) do
+				local label = giant.Template
+				local model = build(s, label)
+				local body = model:FindFirstChild("Body")
+				local handPart = rightPart(model, body, giant.part)
+				local center = body.CFrame:PointToObjectSpace(handPart.CFrame.Position)
+				local hand = s.weapons.HAND_BY_TEMPLATE[label]
+				near(hand.x, center.X, 1e-4, label .. ": table x")
+				near(hand.y, center.Y, 1e-4, label .. ": table y")
+				near(hand.z, center.Z, 1e-4, label .. ": table z")
+
+				local style, itemId, grip = attach(s, model, giant)
+				check(style == nil, label .. ": no swing style")
+				check(itemId == giant.item, label .. ": holds " .. giant.item)
+				check(model:FindFirstChild("WeaponArm", true) == nil, label .. ": no arm joint")
+				check(model:FindFirstChild("WeaponWrist", true) == nil, label .. ": no wrist joint")
+
+				local handle = model:FindFirstChild("Handle", true)
+				local held = handle.CFrame * grip.Position
+				check(
+					(held - handPart.CFrame.Position).Magnitude < 1e-3,
+					label .. ": grip point in the hand centre"
+				)
+				local humanoidFist = body.CFrame
+					* s.roblox.Vector3.new(body.Size.X / 2 + 0.25, -0.4 * body.Size.Y, 0)
+				check(
+					(humanoidFist - handPart.CFrame.Position).Magnitude > handPart.Size.X / 2,
+					label .. ": the humanoid fist would miss the hand"
+				)
+				local weld = handle:FindFirstChildOfClass("WeldConstraint")
+				check(
+					weld ~= nil and weld.Part0 == body and weld.Part1 == handle,
+					label .. ": welded to Body"
+				)
 			end
 		end,
 	},

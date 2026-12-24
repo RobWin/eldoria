@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-ash-creeper-wall",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "wall-mounted"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "83133287818276",
+      "state": "current"
+    }
+  ]
+}

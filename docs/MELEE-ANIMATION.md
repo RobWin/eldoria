@@ -544,15 +544,32 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | --- | --- | --- | --- |
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
-| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, height `(1 - weight) * below.Y - drop(weight)` |
+| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
-- Crouch while `EldoriaSneaking` is true. Thigh, shin and joint offsets are measured from the character when the
-  layer starts. Hip + knee + ankle pitch is 0 and the root drop (at most 0.65 studs) comes from the same angles and
-  the same weight, so the feet stay flat on the ground. The legs blend toward the crouch instead of adding to the
-  pose below: the default idle already bends them (hip +18, knee -33, ankle +15 degrees, Root -0.09), and adding the
-  angles made the feet float 0.33 studs in Studio. Melee root twist and lunge are kept. The weight falls to 0.55 with the smoothed horizontal speed.
+- Crouch while `EldoriaSneaking` is true. The bones and joint offsets are measured from the character when the layer
+  starts. The full crouch lowers the root by 0.446 of the leg length (0.78 studs at scale 1, hard cap 0.9; it was 0.65
+  at most and did not read as a crouch), with about 62 degrees mean hip pitch, 27 degrees torso lean, the head pitched
+  back by 20 and the arms slightly in front. Standing, the left foot is ahead and flat, the right one behind on its toes.
+- Legs: `solveCrouch` runs once per frame in the step of the upper layer. It solves a two-bone IK from the lowered,
+  upright pelvis to foot targets on the floor (reach clamped). The writer applies joints in no fixed order, so no joint
+  relies on the Root being applied first. The melee root offset is not part of the IK; its only source is `below` of
+  the Root. Twist and lunge are kept and move the feet with the pelvis, as in a standing swing.
+- Partial weight interpolates the joint rotations, and the root drop is computed from exactly those. The legs blend
+  toward the crouch instead of adding to the pose below (adding made the feet float 0.33 studs in Studio); a root that
+  the pose below lowers counts as bent legs of that depth.
+- Sneak walk: the weight stays 1. Direction and speed come from the root velocity in root space (forward, backward,
+  strafe; replicated for remote characters), the phase from the distance travelled. Each foot is planted for 55 % of the cycle and
+  moves back exactly as fast as the body moves; the other one is lifted 0.22 studs. Strides are shorter and the feet
+  wider and turned out sideways, so the legs do not cross. Below 1 stud/s the walk fades into the standing pose (gone
+  at 0.4, where the phase restarts). Airborne (vertical speed above 4 studs/s and above 1.2 x the horizontal speed,
+  plus 0.15 s) and rolling freeze the phase.
+- Deep swings: `MeleeAnimator` publishes its running swing (weapon type, moving) on its writer layer, for the own and
+  for remote characters; `CharacterJointWriter:swing()` returns it. For swords and axes the crouch is solved shallower
+  (`SWING_RAISE`: sword 0.3 studs, 0.2 while walking; axe 0.6, 0 while walking): up in 0.08 s, held through the combo
+  until 0.4 s after the last swing, down in 0.25 s. The weight stays 1. A standing axe swing therefore almost
+  straightens the legs: the 3.7 studs reach of the Orc cleaver needs it. Other weapons clear the floor at full depth. Known limit: stopping in the middle of a walking axe swing can briefly dip the blade below the floor.
 - Roll once per increase of `EldoriaDodgeSeq` (first sight and stale confirmations never play). One full turn about
   up x direction around the tucked-ball centre; forward kinematics of the part boxes lowers the centre so the lowest
   body point stays at the ground. The direction is latched once: own character = the dash inputs, others = horizontal
@@ -560,16 +577,24 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
 - Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
-  worn shield disc faces forward. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
+  worn shield disc faces forward. The disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
+  `rotation` of its `EquipmentVisualDefs` part (applied to `part.CFrame` and `weld.C0` in `EquipmentVisuals`), so its
+  face points along the limb's Z axis: forward at rest, not a thin stick seen from the front. The block pose
+  (`BLOCK_UPPER` yaw -60 degrees, `BLOCK_FOREARM` 75 degrees about Z) keeps the limb facing and rolls only the hand toward the right hip. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
   the block rig in Lune; the look on real avatars is not verified in Studio.
 - Health 0, character removal and leaving stop all layers; at Health 0 without restoring the upright pose. Replaced joints are resolved again; an incomplete body is
   retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
-- Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading, walking)
-  a walk, idle or melee pose below leaves a small offset (Lune: below 0.09 studs over the idle legs, 0.06 for the stance foot of a synthetic walking pose); a wide block shin dips slightly below the sole while crouching; a held blade is not part of the ground
-  fit; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
+- Known limits: ground contact is exact at weight 1 over an unanimated body; an axe or overhead swing still pitches the root (up to 12 degrees) and tilts the feet; at partial weight (fading)
+  one foot is off by up to about 0.02 studs over the default idle; a wide block shin dips up to 0.17 studs below the sole; the foot slips while the speed or the raise changes;
+  a held blade is not part of the ground fit of the roll; held bows were not checked against the floor; a remote dodge whose velocity has not replicated yet rolls backward or along the old velocity.
 
 Evidence: `tests/shared/MovementPoseCases.luau` (Lune): kinematics at scales 0.9/1.0/1.1, layer composition on the
-real writer, and the client script run against fakes. The 0.33 studs float over the default idle was measured in
+real writer, and the client script run against fakes. Lune numbers of the deep crouch: stance foot slip 0.01 studs at
+constant speed, ankle distance while strafing at least 0.68 studs, lowest weapon point over all swings (longest weapon of each type, real
+client script, `MeleeAnimator` and writer) 0.25 studs (axe) and 0.40 (sword) above the floor on the block body, 0.004 and 0.17 on
+the body with the root height measured in Studio (2.57), which has shorter legs. The deep crouch, the sneak walk and
+the raise during swings are NOT verified in Studio; the look is open. The Studio numbers below belong to the former, shallower crouch.
+The 0.33 studs float over the default idle was measured in
 Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, flat part floor): foot bottoms
 standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
 dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other

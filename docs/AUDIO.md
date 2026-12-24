@@ -28,7 +28,7 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 | `shieldBlock`, `shieldBreak` | a blocked hit or guard break of any player (`EldoriaHitFeedback`) |
 | `weaponClash` | own melee hit on an armed enemy within 0.8 s of its attack start; there is no parry, this is sound only |
 | `swing` | melee request sent (`EldoriaCombat`) |
-| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`); end of the arrow path in `CombatResult` |
+| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`); end of the arrow path in `CombatResult`; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), heard like every `arrowHit` (silent beyond 120 studs, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
 | `enemyAttack` | enemy `AttackStamp` changes (wind-up start), heard from its direction |
 | `<voice>Attack`, `<voice>Death`, `<voice>Idle` | the same moment, the `Dead` attribute, and every 5 to 12 s one living enemy within 70 studs |
 | `chestOpen` | the lid of a loot chest tilts |
@@ -62,10 +62,35 @@ What other games do, and what is used here:
 | `heroRoll` | the server accepted a dodge | always |
 | `heroBump` | runs into something, or lands from about 9 studs or more | 80 % |
 | `heroHurt` | loses health and lives | 60 % |
-| `heroTaunt` | own kill, 0.7 s later: a laugh | 35 % |
+| `heroTaunt`, `heroTauntEnglish`, `heroTauntGerman` | own kill, 0.7 s later: a spoken line in the player's language, one time in four a laugh | 35 %, at most every 25 s |
 
-Only the player hears the own character. All voices are male, whatever the avatar. Spoken taunts were generated with
-Speaches on the owner's PC; they need the owner's choice and upload before they become ids of `heroTaunt`.
+Only the player hears the own character. All voices are male, whatever the avatar.
+
+### Spoken taunts
+
+The two spoken cues have no ids yet, so the character laughs. `Player.LocaleId` starting with `de` picks German, everything
+else English, the same rule as the localization slice (#202). Eight lines per language, faster and darker on the owner's request
+(2026-12-23):
+
+| | English | German |
+|---|---|---|
+| 1 | Is that all you had? | War das schon alles? |
+| 2 | Next! | Der Nächste! |
+| 3 | Stay down. It suits you. | Bleib liegen. Das steht dir. |
+| 4 | My grandmother hits harder. | Meine Großmutter schlägt härter zu. |
+| 5 | Well. That was quick. | Na, das ging ja schnell. |
+| 6 | You should have run. | Du hättest rennen sollen. |
+| 7 | Another one for the crows. | Noch einer für die Krähen. |
+| 8 | Pathetic. | Erbärmlich. |
+
+- English: Kokoro-82M v1.0 (Apache-2.0), voice `bm_lewis`, speed 1.35.
+- German: Piper `de_DE-thorsten-high` or `de_DE-thorsten_emotional-medium` (dataset CC0, says the model card), length scale 0.8;
+  the owner still picks the mood. The Karlsson voice was left out: its card names no licence.
+  Open point before a public release: the cards say both models were finetuned from the English `lessac` voice; check its terms.
+- Both: ffmpeg lowers the pitch to 0.8 at the same length, adds a quieter copy at 0.6 below, more bass and a short echo.
+
+Next: the owner uploads the files ([limits](https://create.roblox.com/docs/audio/assets): 100 free imports per 30 days, 2,000
+with a verified ID), then the ids go into the two cues and the catalog as licence `Own` with model, version and text.
 
 ## Adding a sound
 

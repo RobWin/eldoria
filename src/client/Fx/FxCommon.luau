@@ -109,6 +109,23 @@ function FxCommon.applyOptional(emitter: ParticleEmitter, spec: any)
 	if spec.velocityInheritance ~= nil then
 		emitter.VelocityInheritance = spec.velocityInheritance
 	end
+	-- Spell-set extras (ember_lance): air drag, layering, emission side and a multi-stop colour.
+	if spec.drag ~= nil then
+		emitter.Drag = spec.drag
+	end
+	if spec.zOffset ~= nil then
+		emitter.ZOffset = spec.zOffset
+	end
+	if spec.direction ~= nil then
+		emitter.EmissionDirection = enums.NormalId[spec.direction]
+	end
+	if spec.colorKeys ~= nil then
+		local points = {}
+		for _, key in ipairs(spec.colorKeys) do
+			table.insert(points, ColorSequenceKeypoint.new(key.time, FxCommon.color(key.color)))
+		end
+		emitter.Color = ColorSequence.new(points)
+	end
 end
 
 function FxCommon.newLight(name: string, spec: any, parent: Instance): PointLight

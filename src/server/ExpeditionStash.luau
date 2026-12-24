@@ -5,7 +5,8 @@
 -- servers or restarts: entries live only in this table and are lost when the player leaves or the
 -- server stops. There is no withdrawal.
 --
--- `grantor` is the ExpeditionRun grantor (grantKey = runId, payload = { runId, ownerId, lots }):
+-- `grantor` is the ExpeditionRun grantor (grantKey = runId, payload = { runId, ownerId, lots }). RealmReturn also
+-- calls it, with a key of its own, for the gear a fallen player still wears:
 --   * a runId already stashed -> "duplicate" (nothing is touched again);
 --   * every lot is pre-checked against the held counts plus the worn equipment, then the grid units are
 --     removed one lot at a time through `ports.remove`, and the worn pieces come off last, all at once
@@ -215,15 +216,22 @@ function ExpeditionStash.new(ports: Ports): Stash
 		return sums
 	end
 
-	-- What the owner wore at the latest extraction: a hint for units that `totals` already contains.
+	-- What the owner wore, per slot at the latest entry that names it: a hint for units that `totals` already
+	-- contains. A later entry never drops the slots of an earlier one.
 	function self.equipped(_: Stash, ownerId: any): { [string]: string }
-		local latest: Entry? = nil
+		local hint: { [string]: string } = {}
+		local orders: { [string]: number } = {}
 		for _, entry in pairs(entries) do
-			if entry.ownerId == ownerId and (latest == nil or entry.order > latest.order) then
-				latest = entry
+			if entry.ownerId == ownerId then
+				for slot, itemId in pairs(entry.equipped) do
+					if orders[slot] == nil or entry.order > orders[slot] then
+						orders[slot] = entry.order
+						hint[slot] = itemId
+					end
+				end
 			end
 		end
-		return if latest then table.clone(latest.equipped) else {}
+		return hint
 	end
 
 	function self.dropOwner(_: Stash, ownerId: any)

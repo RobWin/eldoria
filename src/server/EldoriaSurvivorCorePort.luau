@@ -303,7 +303,7 @@ function Port.startCombat()
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
-		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow" }) do
+		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
 			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
 			assert(
 				present == bowEnabled,
