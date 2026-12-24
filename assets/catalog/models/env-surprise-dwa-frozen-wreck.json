@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-frozen-wreck",
+  "summary": "Ice-locked timber longship: ribs, keel, strakes, prow post, mast stump, shields and ice mounds (DWA-02).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133956730688243",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 26,
+    "density": "1 per site"
+  }
+}

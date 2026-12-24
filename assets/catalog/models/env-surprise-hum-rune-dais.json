@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-rune-dais",
+  "summary": "Octagonal stone dais with glowing rune ring and three pedestal crystals (HUM-06).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-06",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91410852959166",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat, centre of the stone ring",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 8,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-standing-stones"
+    ]
+  }
+}

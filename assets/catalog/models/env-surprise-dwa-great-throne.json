@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-great-throne",
+  "summary": "Stone throne on a three-step dais with pillars, banners, braziers and rune dashes.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "116970442689306",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 14,
+    "density": "1 per site"
+  }
+}

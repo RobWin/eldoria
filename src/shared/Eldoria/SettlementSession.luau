@@ -12,7 +12,6 @@
 	  keep(itemId) -> number (optional)             units of an item that must stay in the inventory
 	  lootReady(player) -> boolean (optional)       arrived loot may go into the inventory now
 	  notify(player, text, color) (optional)
-	  destroyTools(player, itemId) (optional)       no unit of the item is left after packing or a deposit
 	  order(basket) -> ids (optional)               delivery order of arrived loot; without it alphabetical
 	  importWeapons(player, weapons), exportWeapons(player), clearWeapons(player) (optional)
 	                                                the weapon records of the chest (the wiring's remove and
@@ -247,14 +246,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return copy
 	end
 
-	-- A materialised Tool goes with the last unit of its item.
-	local function sweepTools(player: any, itemId: string)
-		local left = readInventory(player) or {}
-		if (left[itemId] or 0) < 1 and port.destroyTools then
-			pcall(port.destroyTools, player, itemId)
-		end
-	end
-
 	-- Every operation returns (ok, code, lost?).
 	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		local base = record.section
@@ -278,7 +269,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		elseif moved == 0 then
 			return false, "remove-failed"
 		end
-		sweepTools(player, request.itemId)
 		if moved == request.quantity then
 			record.section = plan.section
 			return true, "deposited"
@@ -864,9 +854,6 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				return nil, "invalid"
 			end
 			record.section = result.section
-		end
-		for itemId in pairs(moved) do
-			sweepTools(player, itemId)
 		end
 		if short then
 			for itemId, n in pairs(moved) do

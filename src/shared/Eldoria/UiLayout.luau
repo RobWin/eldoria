@@ -1442,4 +1442,25 @@ function UiLayout.portraitRect(
 	return best
 end
 
+---------------------------------------------------------------------------------------------------
+-- Top-centre stack (pixels below the top bar, default screen insets): run panel, abort progress and
+-- the notifications, which start below whichever of the two is showing.
+---------------------------------------------------------------------------------------------------
+UiLayout.NOTIFY_TOP = 12
+UiLayout.TOP_GAP = 8
+UiLayout.RUN_PANEL_TOP = 62
+UiLayout.RUN_PANEL_HEIGHT = 52
+UiLayout.EXIT_PROGRESS_TOP = 114
+UiLayout.EXIT_PROGRESS_HEIGHT = 84
+
+function UiLayout.notificationTop(runActive: boolean, aborting: boolean): number
+	if aborting then
+		return UiLayout.EXIT_PROGRESS_TOP + UiLayout.EXIT_PROGRESS_HEIGHT + UiLayout.TOP_GAP
+	end
+	if runActive then
+		return UiLayout.RUN_PANEL_TOP + UiLayout.RUN_PANEL_HEIGHT + UiLayout.TOP_GAP
+	end
+	return UiLayout.NOTIFY_TOP
+end
+
 return UiLayout
