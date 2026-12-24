@@ -186,7 +186,7 @@ module (hair_crop, hair_wild, scar_claw) are not listed.
 Rules and quirks of this file (`tests/orc-parts.test.mjs` pins them, except the id-scheme note):
 
 - One option per slot per r15Part: a recipe never holds two parts of one slot on the same r15Part. This covers per-leg legwear, per-shoulder pauldrons and mixed body pieces. The `body` slot stays single: `body.<style>` parts each carry a style's pieces, and a recipe picks one piece per r15Part (base hand or hook hand, never both). Every recipe has exactly one body mesh on each of the 15 r15Parts, and obeys `excludes`.
-- Ambiguous meshes: 16 keys (part, r15Part, bodyType, bodyStyle) hold two meshes, differing in the layers worn or the torso underneath. `meshFor` in `tools/kit-parts.mjs` picks the wrong one for 18 of the 555 recipe modules (8 recipes). The exact ids come from `spec.recipes[].moduleIds`, not from `orcPreset` picks or from `meshFor`.
+- Ambiguous meshes: 16 keys (part, r15Part, bodyType, bodyStyle) hold two meshes, differing in the layers worn or the torso underneath. `meshFor` in `tools/kit-parts.mjs` called without its `mesh` argument picks the wrong one for 18 of the 555 recipe modules (8 recipes). The exact ids come from `spec.recipes[].moduleIds`; `orcPreset` picks carry them as `mesh`.
 - Hook and peg need no extra field: a pick is invalid when no mesh exists for the chosen bodyStyle (`PEG_BAD`, `HOOK_BAD` in `orc_variants.py`, around lines 1529 and 1683). The banned styles have no hook or peg mesh on the affected r15Parts.
 - `sex` is style intent: "any" for every non-body part, "female" only for the female body parts. Meshes decide availability.
 - Two id schemes: `orcPreset` and `orcKit` use category ids (`clothes.jerkin`), this file uses slot ids (`top.jerkin`). Map via the spec style's `parts` slots and the manifest `slotOf`.
@@ -243,6 +243,52 @@ material set mapping is a placeholder. Rarity belongs to the item instance. Only
 wear is derived from `durability / maxDurability` (`wearFromDurability`) and never stored. The `itemId` links are a
 proposed visual mapping. Every slot draws from its own random substream (`recipeVersion` 4);
 `tests/fixtures/human-compose/seeds-0-999.sha256` guards the resulting recipes.
+
+### Runtime kit
+
+Game-side code so R15 characters can wear composed people and orcs. **Nothing calls it yet**: race system, equipment
+visuals, spawner and race preview are unchanged, and no mesh library exists.
+
+| File | Role |
+|---|---|
+| `assets/characters/kit-presets.json` | preset list: `id` (stable), `race`, `role`, then `picks`/`colours` (human, through `human-compose.mjs`; `seed` works too, but its person changes with `recipeVersion`) or `recipe` (orc), optional `weaponId` (WeaponDefs); `heroes` names one preset per race |
+| `tools/kit-bake.mjs` | resolves every mesh, computes sizes, attachment positions, layer offsets and hip height, writes the data file |
+| `src/shared/Eldoria/CharacterKitData.luau` | generated, do not edit |
+| `src/shared/Eldoria/CharacterKit.luau` | pure: `recipe(race, seed, role?)`, `preset(id)`, `hero(race)`, `plan(recipe, {playerSafe?})` |
+| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, role, seed)` |
+
+Bake: edit the preset list, run `node tools/kit-bake.mjs` (`--check` fails when the file is stale;
+`tests/kit-bake.test.mjs` checks that too). At most 250 mesh variants per race and 190000 characters: above that the
+script fails with the counts; remove whole presets, never single meshes. Human presets are commoners and bandits only,
+because the composer has no other roles yet; so the human hero is a commoner without a hat. Culture people can be baked
+but have no preset yet.
+
+Sources of the human numbers: body scales, joints (`rigAttachments`) and the materials of culture clothes come from the
+people spec, hands and feet from the body spec. Grips, feet, hats and other non-joint attachments come from
+`r15-reference-rig.json` plus the pivot offsets. The bake fails when a joint is missing, when it differs from the rig by more
+than 0.001 stud, or when the computed hip height differs from `hipHeightStuds` by more than 0.0002 stud.
+
+Library: `ServerStorage.EldoriaAssets.KitMeshes.Human` and `.Orc`, each a Folder with the attribute
+`ReviewStatus = "Approved"` holding one MeshPart per key. A key is `<mesh>__<8 hex digits>`: the spec mesh name (orc: the full
+module id) and a hash of its material names after skin tone, hair colour, dye, recolour and painted skin.
+`node tools/kit-bake.mjs --variants FILE` lists, per key, the mesh and which material becomes which. Raise
+`PALETTE_VERSION` in the script when the colour behind a material name changes. MeshPart colour, material, texture and
+SurfaceAppearance are taken from the library part.
+
+`playerSafe` keeps the body, face (for orcs tusks and face marks), hair, beard and underclothes, and drops every other
+slot. It returns nil with a reason for presets with a hook or a peg, for skin painted as cloth, and for orcs without a
+loincloth or rag shorts on the LowerTorso (the orc body has no painted underclothes), so only few orc presets suit a player.
+A female torso (`female=true` on the UpperTorso in the data) also needs underclothes there for orcs. No such orc piece
+exists, so **female orcs are always refused**; human female bodies have a painted chest band.
+
+`restore` returns to the body before the first `wear`, also after a failed `wear` whose rollback failed too. `release` drops
+that snapshot and keeps the look. The snapshot is held until `restore`, `release` or the destruction of the model. On a
+clone of a dressed model the cloned look counts as the original, but its old layers are gone after the first `wear`.
+
+Unverified in Studio: ApplyMesh with these meshes and sizes, SurfaceAppearance on the kit body, joints after moving attachments and Motor6Ds, layer welds
+in motion, HipHeight (derived from the leg chain and the foot mesh; boot soles and foot wraps reach up to about 0.06 studs lower),
+switching the Humanoid's automatic scaling off and on again. The tests use a fake ApplyMesh. Accessories, Shirt and
+Pants stay on the character: a caller has to deal with them, and equip tools after dressing.
 
 ## Dwarves — second session
 

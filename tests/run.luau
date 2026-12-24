@@ -3135,6 +3135,40 @@ for _, case in ipairs(require("./shared/SoundCases")) do
 	table.insert(suites, { case = case, subject = soundSubject })
 end
 
+-- Runtime character kit (NOT wired): pure picks and plans on the baked data, and the wearer on Lune's Roblox
+-- Instances with a fake ApplyMesh (Studio UNVERIFIED).
+local characterKitData = loadPure("src/shared/Eldoria/CharacterKitData.luau", "CharacterKitData")
+local function loadCharacterKit(data: any): any
+	return luau.load(fs.readFile("src/shared/Eldoria/CharacterKit.luau"), {
+		debugName = "CharacterKit",
+		environment = {
+			script = { Parent = { CharacterKitData = data } },
+			require = function(module: any): any
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
+local characterKit = loadCharacterKit(characterKitData)
+for _, case in ipairs(require("./shared/CharacterKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { kit = characterKit, data = characterKitData, load = loadCharacterKit, read = fs.readFile },
+	})
+end
+local characterKitWear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {
+	debugName = "CharacterKitWear",
+	environment = { Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CharacterKitWearCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { wear = characterKitWear, kit = characterKit, roblox = roblox },
+	})
+end
+
 -- Eldoria tools (Studio plugin core, tools/studio/eldoria-tools): every tests/studio-tools/*.test.luau is its own Lune
 -- script (support.luau holds the shared fakes); a non-zero exit code is a failure. Files from other modules are picked up
 -- automatically.
