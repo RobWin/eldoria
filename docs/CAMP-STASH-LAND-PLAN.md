@@ -74,6 +74,7 @@ Intent -> validate -> plan -> commit -> replicate (ADR 0005/0011):
 3. **Plan**: build a pure plan (no mutation) - debit gold/materials, place items in grid, unlock upgrade, assign plot. Reject whole on any failure.
 4. **Commit**: apply atomically on the in-memory profile through the same transaction core as inventory (TransactionCore/InventoryGate, #12); bump `revision`; record `opId` in the ledger; durable write only when saves are enabled.
 5. **Replicate**: owner-scoped snapshot + revision; client predicts presentation only and reconciles stale/gapped revisions. Telemetry after commit (ADR 0023).
+Status (#132, part): `src/server/CampOps.luau` covers part of steps 1-4, for deposit and withdraw only and in memory (no presence check, `PolicyGate` or `TransactionCore`): owner check, `CooldownGate` rate limit, bounded intent, revision, ledger replay (last 32 successes) and the `camp.enabled` switch (default off). It runs the existing `Settlement` rules on the camp record; an outcome that cannot be verified locks the session and may lose items but never duplicates them. Pure, unwired, Lune only; no remotes, replication, telemetry, saves or crash recovery. Once wired it replaces the `SettlementSession` stash path and never runs beside it.
 Operations: `StashMove`, `StashDeposit/Withdraw` (reusing grid owner), `StashTierUnlock`, `CampUpgrade`, `FurniturePlace/Remove`, `PlotClaim` (earned), `PlotGrant` (from receipt).
 Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `ReceiptLedger.process` -> idempotent `PlotGrant`/`StashTierUnlock(source=receipt)`; grant is recorded before returning `PurchaseGranted`; unprocessed receipts retry.
 
@@ -102,7 +103,7 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 0. **Definitions only** (`StashTierDef`, `CampUpgradeDef`, `LandPlotDef`, catalog validation, docs). No runtime.
 1. **Camp state + migration** of `Settlement` into `camp` (pure), invariants, tests.
 2. **Stash planner on grid** (footprints, tabs), pure; resolves 20-stack vs grid gap and level cap gap.
-3. **Operations service** (intent->validate->plan->commit) with ledger/idempotency, flag-gated, fake clock/RNG.
+3. **Operations service** (intent->validate->plan->commit) with ledger/idempotency, flag-gated, fake clock/RNG. Partly done (#132): stack-based deposit and withdraw, pure and unwired (`CampOps`); open: move, unlock, upgrade, furniture, plots, telemetry, wiring, and crash recovery (#12).
 4. **Earned upgrades** (tiers, station/furniture unlock) using gold/material sinks (#10).
 5. **Hub camp presentation**: starter camp objects (fire pit + stash box), `HideoutSlot` binding, owner-only prompts (no persistence).
 6. **Land plots, earned path** (`PlotClaim`), plot grid assignment per district shard.

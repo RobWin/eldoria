@@ -64,6 +64,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "Your run has ended: everything you carried beyond the starter kit is lost",
 		de = "Deine Expedition ist vorbei: Alles außer der Startausrüstung ist verloren",
 	},
+	["run.dead_lost_worn_kept"] = {
+		en = "Your run has ended: everything you carried beyond the starter kit is lost, the gear you wear comes home with you",
+		de = "Deine Expedition ist vorbei: Alles außer der Startausrüstung ist verloren, angelegte Ausrüstung kommt mit nach Hause",
+	},
 	["run.dead"] = { en = "Your run has ended", de = "Deine Expedition ist vorbei" },
 	["run.leaving"] = { en = "Leaving the run: stay unharmed", de = "Du brichst ab: Lass dich nicht treffen" },
 	["run.abort_cancelled"] = { en = "Abort cancelled: {reason}", de = "Abbruch gestoppt: {reason}" },

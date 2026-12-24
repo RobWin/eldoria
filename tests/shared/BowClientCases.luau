@@ -9,6 +9,7 @@ local BOW = "src/client/EldoriaBow.client.luau"
 local COMBAT = "src/client/EldoriaCombat.client.luau"
 local ARROW_VIEW = "src/client/BowArrowView.luau"
 local THROW = "src/client/EldoriaSpearThrow.client.luau"
+local SPEAR_VIEW = "src/client/SpearFlightView.luau"
 
 local function eq(actual: any, expected: any, label: string)
 	assert(
@@ -302,10 +303,21 @@ local function newWorld(s: any): any
 	local soundNode = instance("ModuleScript", "SoundHub")
 	moduleOf[soundNode] = s.load("src/client/SoundHub.luau", environment)
 	soundNode.Parent = scripts
+	world.sounds = {}
+	moduleOf[soundNode].install({
+		play = function(_: any, cueId: string, position: any): boolean
+			table.insert(world.sounds, { cue = cueId, position = position })
+			return true
+		end,
+	})
 	local viewNode = instance("ModuleScript", "BowArrowView")
 	moduleOf[viewNode] = s.load(ARROW_VIEW, environment)
 	viewNode.Parent = scripts
 	world.view = moduleOf[viewNode]
+	local spearViewNode = instance("ModuleScript", "SpearFlightView")
+	moduleOf[spearViewNode] = s.load(SPEAR_VIEW, environment)
+	spearViewNode.Parent = scripts
+	world.spearView = moduleOf[spearViewNode]
 	world.moduleOf, world.scripts = moduleOf, scripts
 	world.waits = {} -- loading the modules above is not part of the scripts under test
 
@@ -359,12 +371,13 @@ local function newWorld(s: any): any
 	return world
 end
 
+local SPEAR_REMOTES = { "SpearThrow", "SpearShot" }
 local BOW_REMOTES = { "BowDraw", "BowRelease", "BowState", "BowShot" }
 
 -- World with the running spear client, a living own character and the given item in hand.
 local function throwing(s: any, itemId: string): (any, any, any)
 	local world = newWorld(s)
-	world.addRemotes({ "SpearThrow" })
+	world.addRemotes(SPEAR_REMOTES)
 	world.run(THROW)
 	local character = world.spawn(world.player)
 	local tool = world.newTool(itemId)
@@ -1020,7 +1033,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "spear client: inert until the SpearThrow remote exists, then started once",
+		name = "spear client: inert until SpearThrow and SpearShot both exist, then started once",
 		run = function(s)
 			local world = newWorld(s)
 			world.run(THROW)
@@ -1029,12 +1042,22 @@ local cases: { Case } = {
 			eq(#world.created, 0, "no gui")
 			eq(world.input.InputBegan:connectionCount(), 0, "no input")
 			world.addRemotes({ "SpearThrow" })
+			eq(world.input.InputBegan:connectionCount(), 0, "SpearThrow alone does not start it")
+			eq(#world.created, 0, "still no gui")
+			world.addRemotes({ "SpearShot" })
 			eq(world.input.InputBegan:connectionCount(), 1, "started")
+			eq(folder:FindFirstChild("SpearShot").OnClientEvent:connectionCount(), 1, "one flight listener")
 			eq(folder.ChildAdded:connectionCount(), 0, "listener done")
 			local late = newWorld(s)
-			late.addRemotes({ "SpearThrow" })
+			late.addRemotes({ "SpearShot" })
 			late.run(THROW)
-			eq(late.input.InputBegan:connectionCount(), 1, "started at once")
+			eq(late.input.InputBegan:connectionCount(), 0, "SpearShot alone does not start it")
+			late.addRemotes({ "SpearThrow" })
+			eq(late.input.InputBegan:connectionCount(), 1, "started by the second one")
+			local ready = newWorld(s)
+			ready.addRemotes(SPEAR_REMOTES)
+			ready.run(THROW)
+			eq(ready.input.InputBegan:connectionCount(), 1, "started at once")
 		end,
 	},
 	{
@@ -1113,6 +1136,229 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "spear flight: a sent throw shows the spear of the item without one in hand, tip first, and ends with one hit sound",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			world.addRemotes(SPEAR_REMOTES)
+			world.run(THROW)
+			local remote = world.storage:FindFirstChild("SurvivorCoreRemotes"):FindFirstChild("SpearShot")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "idle: no frame work")
+			local start, corner, impact = V.new(0, 5, 0), V.new(0, 5, -45), V.new(0, -40, -45)
+			-- SpearGoblin and SpearBandit have a mesh; the flight shows the prototype parts all the same.
+			for _, id in ipairs({ "SpearHuman", "SpearGoblin", "SpearBandit" }) do
+				world.sounds = {}
+				local payload = { path = { start, corner, impact }, speed = 90, itemId = id }
+				remote.OnClientEvent:Fire(payload)
+				local model = world.workspace:FindFirstChild("EldoriaSpearShot")
+				assert(model, id .. ": shown at once")
+				local specs = s.modules.WeaponDefs.prototypeParts(s.modules.WeaponDefs.byId[id])
+				local parts = model:GetChildren()
+				eq(#parts, #specs, id .. ": parts")
+				for index, part in ipairs(parts) do
+					local spec = specs[index]
+					eq(part.Name, spec.name, "name")
+					eq(part.Size, V.new(spec.size.x, spec.size.y, spec.size.z), "size")
+					assert((part.CFrame.Position - V.new(0, 5, spec.z)).Magnitude < 1e-3, "at the start")
+					eq(part.Anchored, true, "Anchored")
+					eq(part.Massless, true, "Massless")
+					for _, property in ipairs({ "CanCollide", "CanQuery", "CanTouch" }) do
+						eq(part[property], false, property)
+					end
+				end
+				eq(parts[1].Color, s.modules.ItemData.Get(id).Color, "people colour")
+				assert(specs[2].z < 0, "the head is in front")
+				world.frame(0.25)
+				local at = parts[1].CFrame
+				assert((at.Position - V.new(0, 5, -22.5)).Magnitude < 1e-3, "90 studs/s")
+				assert((at.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "looks along the path")
+				world.frame(0.5)
+				assert((parts[1].CFrame.Position - V.new(0, -17.5, -45)).Magnitude < 1e-3, "after the corner")
+				local head = V.new(0, -17.5 + specs[2].z, -45)
+				assert((parts[2].CFrame.Position - head).Magnitude < 1e-3, "the head leads, now downwards")
+				eq(#world.sounds, 0, "no sound in flight")
+				world.frame(0.3)
+				eq(model.destroyed, true, "destroyed at the impact")
+				eq(world.workspace:FindFirstChild("EldoriaSpearShot"), nil, "nothing stays stuck")
+				eq(world.runService.Heartbeat:connectionCount(), 0, "no frame listener left")
+				eq(#world.sounds, 1, "one sound")
+				eq(world.sounds[1].cue, "arrowHit", "the existing cue")
+				eq(world.sounds[1].position, impact, "at the impact")
+			end
+			eq(world.take(), "", "nothing is sent back")
+		end,
+	},
+	{
+		name = "spear flight: unusable payloads, unknown items, other weapons and far paths show nothing",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			local view = world.spearView.start()
+			local near, far = V.new(0, 5, 0), V.new(0, 5, -400)
+			local good = { near, V.new(0, 5, -30) }
+			local function points(count: number): { any }
+				local path = {}
+				for index = 1, count do
+					path[index] = V.new(0, 5, -index)
+				end
+				return path
+			end
+			local function ignored(label: string, payload: any)
+				view.show(payload)
+				eq(#world.created, 0, label .. ": nothing created")
+				eq(world.runService.Heartbeat:connectionCount(), 0, label .. ": no frame work")
+			end
+			ignored("nil", nil)
+			ignored("text", "x")
+			ignored("empty", {})
+			local id = "SpearHuman"
+			local bad: { [string]: any } = {
+				["no path"] = { speed = 90, itemId = id },
+				["one point"] = { path = { near }, speed = 90, itemId = id },
+				["49 points"] = { path = points(49), speed = 90, itemId = id },
+				["NaN point"] = { path = { near, V.new(0 / 0, 0, 0) }, speed = 90, itemId = id },
+				["infinite point"] = { path = { near, V.new(0, math.huge, 0) }, speed = 90, itemId = id },
+				["absurd point"] = { path = { near, V.new(0, 0, -2e6) }, speed = 90, itemId = id },
+				["text point"] = { path = { near, "x" }, speed = 90, itemId = id },
+				["speed 0"] = { path = good, speed = 0, itemId = id },
+				["NaN speed"] = { path = good, speed = 0 / 0, itemId = id },
+				["infinite speed"] = { path = good, speed = math.huge, itemId = id },
+				["no length"] = { path = { near, near }, speed = 90, itemId = id },
+				["far away"] = { path = { far, V.new(0, 5, -900) }, speed = 90, itemId = id },
+				["no item"] = { path = good, speed = 90 },
+			}
+			for label, payload in pairs(bad) do
+				ignored(label, payload)
+			end
+			local items: { any } =
+				{ "NoSuchItem", "", 5, true, {}, 0 / 0, "SpearHalberd", "SwordHumanArming", "Shortbow" }
+			for _, itemId in ipairs(items) do
+				ignored("item " .. tostring(itemId), { path = good, speed = 90, itemId = itemId })
+			end
+			local camera = world.workspace.CurrentCamera
+			world.workspace.CurrentCamera = nil
+			ignored("no camera", { path = good, speed = 90, itemId = id })
+			world.workspace.CurrentCamera = camera
+			view.show({ path = points(48), speed = 90, itemId = id })
+			assert(#world.created > 0, "control: 48 points are shown")
+			world.frame(2)
+			eq(world.workspace:FindFirstChild("EldoriaSpearShot"), nil, "ends without an impact callback")
+		end,
+	},
+	{
+		name = "spear flight: at most 8 at once, one more removes the oldest silently; stop removes all and stays off",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			eq(world.runService.Heartbeat:connectionCount(), 0, "requiring the view does nothing")
+			local landed = {}
+			local view = world.spearView.start(function(position: any)
+				table.insert(landed, position)
+			end)
+			local function flying(): { any }
+				local out = {}
+				for _, child in ipairs(world.workspace:GetChildren()) do
+					if child.Name == "EldoriaSpearShot" then
+						table.insert(out, child)
+					end
+				end
+				return out
+			end
+			local function throw(x: number)
+				local path = { V.new(x, 5, 0), V.new(x, 5, -90) }
+				view.show({ path = path, speed = 90, itemId = "SpearHuman" })
+			end
+			for index = 1, 8 do
+				throw(index)
+				world.frame(0.01)
+			end
+			local first = flying()
+			eq(#first, 8, "8 spears")
+			throw(9)
+			throw(10)
+			eq(#flying(), 8, "never more than 8")
+			assert(
+				first[1].destroyed and first[2].destroyed and not first[3].destroyed,
+				"the oldest two left"
+			)
+			eq(#landed, 0, "a removed one did not land")
+			eq(world.runService.Heartbeat:connectionCount(), 1, "one frame listener for all")
+			world.frame(2)
+			eq(#flying(), 0, "all landed")
+			eq(#landed, 8, "each once")
+			throw(1)
+			throw(2)
+			view.stop()
+			eq(#flying(), 0, "stop removes all")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "listener removed")
+			throw(3)
+			view.stop()
+			eq(#flying(), 0, "off after stop")
+			eq(#landed, 8, "stop is no landing")
+		end,
+	},
+	{
+		name = "spear flight: the own character leaving clears the sky without a sound; the next throw is shown again",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world, character = throwing(s, "SpearHuman")
+			local remote = world.storage:FindFirstChild("SurvivorCoreRemotes"):FindFirstChild("SpearShot")
+			local function sent()
+				local path = { V.new(0, 5, 0), V.new(0, 5, -45) }
+				remote.OnClientEvent:Fire({ path = path, speed = 90, itemId = "SpearElf" })
+			end
+			world.key()
+			eq(world.workspace:FindFirstChild("EldoriaSpearShot"), nil, "no local prediction")
+			sent()
+			local model = world.workspace:FindFirstChild("EldoriaSpearShot")
+			assert(model, "shown")
+			world.player.CharacterRemoving:Fire(character)
+			eq(model.destroyed, true, "cleared")
+			eq(world.runService.Heartbeat:connectionCount(), 0, "no frame listener")
+			world.frame(1)
+			eq(#world.sounds, 0, "no sound")
+			world.spawn(world.player)
+			sent()
+			assert(world.workspace:FindFirstChild("EldoriaSpearShot"), "shown after the respawn")
+			eq(remote.OnClientEvent:connectionCount(), 1, "still one listener")
+		end,
+	},
+	{
+		name = "spear flight source guards: Heartbeat only, no remote, no physics, no decision, no pickup",
+		run = function(s)
+			local code = string.gsub(string.gsub(s.read(SPEAR_VIEW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
+			local function has(needle: string): boolean
+				return string.find(code, needle, 1, true) ~= nil
+			end
+			assert(has("RunService.Heartbeat:Connect("), "Heartbeat")
+			for _, needle in ipairs({
+				"RenderStepped",
+				"BindToRenderStep",
+				"PreSimulation",
+				".Transform",
+				"HumanoidRootPart",
+				"Character",
+				"FireServer",
+				"OnClientEvent",
+				"SurvivorCoreRemotes",
+				"TakeDamage",
+				"Raycast(",
+				"BowConfig",
+				"IsStudio",
+				"task.",
+				"LinearVelocity",
+				"ProximityPrompt",
+				'"Tool"',
+				"SetAttribute",
+			}) do
+				assert(not has(needle), "must not contain " .. needle)
+			end
+			local _, writes = string.gsub(code, "%.CFrame%s*=[^=]", "")
+			eq(writes, 1, "one CFrame write")
+			assert(has("entry.part.CFrame = "), "and it is a spear part")
+		end,
+	},
+	{
 		name = "spear client source guards: intent only, no yield before the start",
 		run = function(s)
 			local code = string.gsub(string.gsub(s.read(THROW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
@@ -1124,9 +1370,17 @@ local cases: { Case } = {
 				"IsStudio",
 				"MouseBehavior",
 				"task.wait",
+				"shotRemote:FireServer",
 			}) do
 				assert(not string.find(code, needle, 1, true), "must not contain " .. needle)
 			end
+			local _, sends = string.gsub(code, ":FireServer%(", "")
+			eq(sends, 1, "one intent, no cosmetic event")
+			assert(string.find(code, "throwRemote:FireServer(point)", 1, true), "only the aim point")
+			assert(
+				string.find(code, "shotRemote.OnClientEvent:Connect(flights.show)", 1, true),
+				"the flight comes from the server's message"
+			)
 			local outside = string.gsub(code, "\nlocal function start%(.-\nend\n", "\n")
 			assert(#outside < #code, "start found")
 			assert(not string.find(outside, "WaitForChild", 1, true), "no wait before the start")

@@ -114,9 +114,9 @@ MeleePoseData.MARKER_ORDER = { "TrailOn", "Hit", "TrailOff", "End" }
 MeleePoseData.EASING_STYLES = { "Linear", "CubicV2" }
 MeleePoseData.EASING_DIRECTIONS = { "In", "Out", "InOut" }
 MeleePoseData.POSE_FIELDS = { "rx", "ry", "rz", "x", "y", "z" }
--- Bump with every edit of the sword/axe/hammer/dagger/spear pose data (pinned with a checksum in
+-- Bump with every edit of the sword/axe/hammer/dagger/spear/staff pose data (pinned with a checksum in
 -- tests/shared/MeleePathReportCases.luau); the client logs it so a stale place is recognisable.
-MeleePoseData.POSE_REV = 2
+MeleePoseData.POSE_REV = 3
 
 -- R15 part -> parent part in the Pose tree (HumanoidRootPart is the root). Also the allowed key set.
 MeleePoseData.PARENT = {
@@ -1090,6 +1090,83 @@ local dagger3: Animation = {
 	},
 }
 
+-- ---------------------------------------------------------------- staff
+-- Generic staff cast (weaponType "staff", docs/CASTING-ANIMATION.md), presentation only: raise, a short channel hold
+-- that ends at TrailOn, then the release points the staff forward-up at the Hit marker. The send delay of 0.15 s
+-- (hitDelay == Hit) was decided by the repo owner (relayed by the coordinating session). One-handed like the axe: the left arm only keys balance poses (no IK, no
+-- claim of two-handed shaft contact). Legs are not keyed. The pose is generic per weaponType. Status: TUNED OFFLINE
+-- together with WeaponGrips.byType.staff against the clearance and cast-intent asserts of the STAFF BLOCK in
+-- tests/shared/WeaponGripCases.luau (prototype, the four staff models and generic lengths, model scale 1). OFFLINE FK
+-- only, NOT Studio-verified.
+
+-- Step 1, cast. hitDelay 0.15, duration 0.5.
+local staff1: Animation = {
+	name = "staff_cast",
+	description = "raise, short channel, release forward",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.5 },
+	keyframes = {
+		neutral(0, "Linear", "In"),
+		{ -- raise: staff head up, arm lifted and slightly abducted
+			time = 0.04,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { y = 0.01 },
+				UpperTorso = { rx = 4 },
+				RightUpperArm = { rx = 85, rz = 10 },
+				RightLowerArm = { rx = 13 },
+				RightHand = { rx = 0 },
+				LeftUpperArm = { rx = 60, ry = 20 },
+				LeftLowerArm = { rx = 30 },
+			},
+		},
+		{ -- channel hold (ends at TrailOn): staff up, body gathered back
+			time = 0.09,
+			easing = "CubicV2",
+			direction = "In",
+			poses = {
+				LowerTorso = { y = 0.015, z = 0.04 },
+				UpperTorso = { rx = 5 },
+				RightUpperArm = { rx = 90, rz = 15 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -1 },
+				LeftUpperArm = { rx = 70, ry = 20 },
+				LeftLowerArm = { rx = 35 },
+			},
+		},
+		{ -- release: arm thrown forward, staff head points forward-up, small lunge
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { y = -0.03, z = -0.3 },
+				UpperTorso = { rx = -9, ry = 1 },
+				Head = { rx = 6 },
+				RightUpperArm = { rx = 70, rz = 37 },
+				RightLowerArm = { rx = 16 },
+				RightHand = { rx = -32 },
+				LeftUpperArm = { rx = 40, ry = 20 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- settle (end of follow-through): the staff drops back toward the ready hold
+			time = 0.3,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { y = -0.02, z = -0.15 },
+				UpperTorso = { rx = -3 },
+				Head = { rx = 3 },
+				RightUpperArm = { rx = 90, ry = -6, rz = 6 },
+				RightLowerArm = { rx = 15 },
+				RightHand = { rx = -16 },
+				LeftUpperArm = { rx = 45, ry = 15 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.5, "Linear", "In"),
+	},
+}
+
 -- ---------------------------------------------------------------- two-handed variants (#184 T10)
 -- axe2h, hammer2h, spear2h and sword2h: played for items with twoHanded (MeleeAnimations.typeFor), same step count,
 -- hit timing and duration as the base type; the grip stays the one of the base type (WeaponGrips.byType).
@@ -1674,6 +1751,7 @@ MeleePoseData.animations = {
 	spear = { MeleePoseData.expand(spear1), MeleePoseData.expand(spear2), MeleePoseData.expand(spear3) },
 	hammer = { MeleePoseData.expand(hammer1), MeleePoseData.expand(hammer2) },
 	dagger = { MeleePoseData.expand(dagger1), MeleePoseData.expand(dagger2), MeleePoseData.expand(dagger3) },
+	staff = { MeleePoseData.expand(staff1) },
 	axe2h = { MeleePoseData.expand(axe2h1), MeleePoseData.expand(axe2h2) },
 	hammer2h = { MeleePoseData.expand(hammer2h1), MeleePoseData.expand(hammer2h2) },
 	spear2h = {
