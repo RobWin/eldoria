@@ -1,7 +1,8 @@
 """Female ELF hero row for heroes.py --race elf_f: body, face, hair, fit and QA tables. The builders are in hero_elf.py.
 
-An adult woman, slender and noble: shorter than the male elf (skull top about 5.5 studs), narrower shoulders and waist, hips
-wider than the waist, a modest bust in the chest relief. Caps are measured on this row; nothing is shared with the male caps.
+All numbers are her own (frozen); only the builders come from the male module. An adult woman, slender
+and noble: shorter than the male elf (skull top about 5.5 studs), narrower shoulders and waist, hips wider than
+the waist, a modest bust in the chest relief. Caps are measured on this row; nothing is shared with the male caps.
 """
 import math
 
@@ -22,66 +23,80 @@ PALETTE = {HAIR: ((150, 66, 34), 0.0, 0.55), HAIR_DARK: ((122, 52, 28), 0.0, 0.6
 
 
 # --------------------------------------------------------------------------- body
-def _slim(spec, keys, **more):
-    """A male ring table with its widths and depths scaled: keys = (y, width factor, depth factor)."""
-    w, d = ([(k[0], k[i]) for k in sorted(keys)] for i in (1, 2))
-    rows = [(y, round(x * hp.interp(w, y), 4), round(f * hp.interp(d, y), 4), round(b * hp.interp(d, y), 4))
-            for y, x, f, b in spec["rows"]]
-    return dict(spec, rows=rows, **more)
-
-
-_M = E.ELF_M
-ELF_F = dict(
-    _M,
-    chest={"pecs": (-0.120, 0.235, 0.13, 0.150, 0.150), "sternum": (0.012, 0.0, 0.20, 0.050, 0.16),
-           "underChest": (0.012, 0.235, -0.09, 0.17, 0.05), "lineaAlba": (0.004, 0.0, -0.40, 0.035, 0.25)},
-    pivots={
-        ("UpperTorso", "LeftShoulderRigAttachment"): (0.347, -0.178, 0.0),       # shoulder at x -0.625, y 0.42
-        ("LeftUpperArm", "LeftShoulderRigAttachment"): (-0.421, -0.029, 0.0),    # local (0.08, 0.39)
-        ("LeftUpperArm", "LeftElbowRigAttachment"): (-0.170, -0.115, 0.0),       # local (-0.170, -0.47)
-        ("LeftLowerArm", "LeftElbowRigAttachment"): (0.0, 0.113, 0.0),           # local (0, 0.388)
-        ("LowerTorso", "LeftHipRigAttachment"): (0.163, 0.0, 0.0),               # hip at x -0.335
-    },
-    elbow=(-0.170, -0.47),
-    waistScale=(0.67, 0.75, 0.76),
-    torsoUpper=dict(_M["torsoUpper"], rows=[
-        (0.90, 0.215, 0.180, 0.200), (0.849, 0.245, 0.195, 0.220), (0.76, 0.300, 0.205, 0.255),
-        (0.70, 0.375, 0.225, 0.295), (0.645, 0.475, 0.245, 0.330), (0.59, 0.585, 0.270, 0.355),
-        (0.53, 0.650, 0.295, 0.375), (0.45, 0.668, 0.315, 0.385), (0.34, 0.658, 0.325, 0.380),
-        (0.22, 0.613, 0.325, 0.370),
-        (0.08, 0.562, 0.315, 0.350), (-0.14, 0.520, 0.290, 0.320), (-0.36, 0.470, 0.275, 0.298),
-        (-0.58, 0.448, 0.275, 0.285)]),
-    torsoLower=dict(_M["torsoLower"], rows=[
-        (0.315, 0.390, 0.230, 0.240), (-0.275, 0.480, 0.255, 0.300), (-0.23, 0.565, 0.305, 0.355),
-        (-0.17, 0.612, 0.335, 0.395), (-0.10, 0.628, 0.350, 0.410)]),
-    upperArm=_slim(_M["upperArm"], [(-0.5, 0.82, 0.82), (0.0, 0.76, 0.76), (0.39, 0.78, 0.78)]),
-    lowerArm=_slim(_M["lowerArm"], [(-0.56, 0.88, 0.88), (0.0, 0.80, 0.80), (0.388, 0.82, 0.82)]),
-    upperLeg=_slim(_M["upperLeg"], [(-0.449, 0.90, 0.90), (0.0, 0.95, 0.95), (0.45, 0.95, 0.97)]),
-    lowerLeg=_slim(_M["lowerLeg"], [(-0.596, 0.88, 0.88), (0.12, 0.90, 0.90), (0.413, 0.90, 0.90)]),
-    foot=_slim(_M["foot"], [(-0.15, 0.88, 0.86), (0.15, 0.90, 0.90)],
-               toes=tuple((x * 0.88, rx * 0.88, ry * 0.95) for x, rx, ry in _M["foot"]["toes"]), toeRz=0.080),
-    targets=[
+ELF_F = {  # complete own table: nothing is read from ELF_M, so the male can change without touching her
+    "skin": ob.SKIN, "dark": ob.DARK, "nail": ob.NAIL,
+    "hunch": 0.0,
+    "chest": {
+        "pecs": (-0.12, 0.235, 0.13, 0.15, 0.15), "sternum": (0.012, 0.0, 0.2, 0.05, 0.16),
+        "underChest": (0.012, 0.235, -0.09, 0.17, 0.05), "lineaAlba": (0.004, 0.0, -0.4, 0.035, 0.25)},
+    "underlayer": ("OrcV_Cloth_Dark", 0.66),
+    "sleeves": "OrcV_Cloth_Dark",
+    "hose": "OrcV_Cloth_Dark",
+    "pivots": {  # shoulder at x -0.625, y 0.42; arm-local shoulder (0.08, 0.39), elbow (-0.17, -0.47) and (0, 0.388); hip x -0.335
+        ("UpperTorso", "LeftShoulderRigAttachment"): (0.347, -0.178, 0.0),
+        ("LeftUpperArm", "LeftShoulderRigAttachment"): (-0.421, -0.029, 0.0),
+        ("LeftUpperArm", "LeftElbowRigAttachment"): (-0.17, -0.115, 0.0),
+        ("LeftLowerArm", "LeftElbowRigAttachment"): (0.0, 0.113, 0.0), ("LowerTorso", "LeftHipRigAttachment"): (0.163, 0.0, 0.0)},
+    "shoulder": (0.08, 0.39),
+    "elbow": (-0.17, -0.47),
+    "waistScale": (0.67, 0.75, 0.76),
+    "torsoUpper": dict(segs=26, e=2.15, dense=0.15, bottom=-1.02, top=0.935, sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], rows=[
+        (0.9, 0.215, 0.18, 0.2), (0.849, 0.245, 0.195, 0.22), (0.76, 0.3, 0.205, 0.255), (0.7, 0.375, 0.225, 0.295),
+        (0.645, 0.475, 0.245, 0.33), (0.59, 0.585, 0.27, 0.355), (0.53, 0.65, 0.295, 0.375), (0.45, 0.668, 0.315, 0.385),
+        (0.34, 0.658, 0.325, 0.38), (0.22, 0.613, 0.325, 0.37), (0.08, 0.562, 0.315, 0.35), (-0.14, 0.52, 0.29, 0.32),
+        (-0.36, 0.47, 0.275, 0.298), (-0.58, 0.448, 0.275, 0.285)]),
+    "torsoLower": dict(segs=26, e=2.15, dense=0.15, bottom=-0.285, top=0.33, rows=[
+        (0.315, 0.39, 0.23, 0.24), (-0.275, 0.48, 0.255, 0.3), (-0.23, 0.565, 0.305, 0.355), (-0.17, 0.612, 0.335, 0.395),
+        (-0.1, 0.628, 0.35, 0.41)]),
+    "upperArm": dict(segs=20, e=2.05, top=0.8, bottom=-0.79, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], rows=[
+        (0.76, 0.0936, 0.0936, 0.0936), (0.66, 0.1833, 0.1872, 0.1872), (0.52, 0.2223, 0.2262, 0.2262),
+        (0.39, 0.2301, 0.234, 0.234), (0.22, 0.216, 0.2198, 0.2198), (0.0, 0.1885, 0.19, 0.1938),
+        (-0.2, 0.1725, 0.1788, 0.1764), (-0.35, 0.1604, 0.1668, 0.1668), (-0.47, 0.1592, 0.1657, 0.1657),
+        (-0.6, 0.1378, 0.1427, 0.1427), (-0.7, 0.0943, 0.0984, 0.0984), (-0.755, 0.0574, 0.0574, 0.0574)]),
+    "lowerArm": dict(segs=20, e=2.05, top=0.7, bottom=-0.585, sub=[0, 0, 0, 1, 1, 1, 1, 0, 0], rows=[
+        (0.665, 0.0574, 0.0574, 0.0574), (0.61, 0.0968, 0.1, 0.1), (0.51, 0.1394, 0.146, 0.146),
+        (0.388, 0.1624, 0.1689, 0.1689), (0.2, 0.1766, 0.1831, 0.1831), (0.0, 0.1696, 0.176, 0.176),
+        (-0.18, 0.1569, 0.1651, 0.1651), (-0.36, 0.1379, 0.1499, 0.1499), (-0.46, 0.1281, 0.1402, 0.1402),
+        (-0.56, 0.1232, 0.1373, 0.1373)]),
+    "upperLeg": dict(segs=20, e=2.05, top=0.79, bottom=-0.675, sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], rows=[
+        (0.75, 0.114, 0.1164, 0.1212), (0.68, 0.19, 0.1988, 0.2037), (0.58, 0.2517, 0.2667, 0.2716),
+        (0.45, 0.2774, 0.3055, 0.3104), (0.2, 0.2707, 0.2925, 0.2973), (-0.05, 0.2456, 0.255, 0.2597),
+        (-0.25, 0.2167, 0.2305, 0.2305), (-0.449, 0.1908, 0.2025, 0.2025), (-0.55, 0.1602, 0.1692, 0.1692),
+        (-0.61, 0.108, 0.1134, 0.1134), (-0.65, 0.054, 0.0567, 0.0567)]),
+    "lowerLeg": dict(segs=20, e=2.05, top=0.765, bottom=-0.665, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0], rows=[
+        (0.715, 0.072, 0.0738, 0.0738), (0.635, 0.126, 0.1314, 0.1314), (0.53, 0.171, 0.18, 0.18),
+        (0.413, 0.1872, 0.198, 0.198), (0.3, 0.1908, 0.1998, 0.2034), (0.12, 0.2034, 0.2034, 0.2448),
+        (-0.1, 0.1841, 0.1841, 0.2127), (-0.3, 0.1492, 0.1563, 0.1634), (-0.5, 0.1289, 0.1412, 0.1412),
+        (-0.596, 0.1285, 0.1443, 0.1408), (-0.64, 0.1056, 0.1197, 0.1144)]),
+    "foot": dict(segs=22, e=2.3, dense=0.0, bottom=-0.156, top=0.19, sub=1, toeSink=0.45, toeRz=0.08, rows=[
+        (0.15, 0.0945, 0.1035, 0.1035), (0.106, 0.1211, 0.1359, 0.1359), (0.03, 0.1499, 0.2829, 0.2033),
+        (-0.04, 0.1739, 0.4373, 0.2493), (-0.11, 0.1818, 0.4803, 0.2683), (-0.15, 0.1602, 0.4472, 0.2494)],
+        toes=((0.13904, 0.06688, 0.056999999999999995), (0.04752, 0.0484, 0.04939999999999999),
+            (-0.03168, 0.044000000000000004, 0.04655), (-0.09856000000000001, 0.03872, 0.042749999999999996),
+            (-0.14784, 0.0352, 0.0399))),
+    "targets": [
         ("deltoid", "UpperArm", 0.39, 0.46, 0.47), ("biceps", "UpperArm", 0.0, 0.377, 0.43),
         ("aboveElbow", "UpperArm", -0.35, 0.32, 0.34), ("forearmBulge", "LowerArm", 0.0, 0.34, 0.38),
         ("elbow", "LowerArm", 0.388, 0.325, 0.345), ("wrist", "LowerArm", -0.532, 0.25, 0.277),
         ("thighTop", "UpperLeg", 0.45, 0.555, 0.62), ("thighMid", "UpperLeg", -0.05, 0.49, 0.54),
-        ("knee", "LowerLeg", 0.413, 0.375, 0.40), ("calf", "LowerLeg", 0.12, 0.407, 0.47),
-        ("ankle", "LowerLeg", -0.596, 0.257, 0.285),
-        ("chest", "UpperTorso", 0.13, 1.16, 0.735), ("hips", "LowerTorso", -0.10, 1.255, 0.76)],
-    waistTarget=(0.89, 0.59),
-    collar=("LowerArm", -0.56, -0.40, 0.240, 0.268),
-    neckMin=0.47,
-    footBox=(0.38, 0.79),
-    balls={
+        ("knee", "LowerLeg", 0.413, 0.375, 0.4), ("calf", "LowerLeg", 0.12, 0.407, 0.47),
+        ("ankle", "LowerLeg", -0.596, 0.257, 0.285), ("chest", "UpperTorso", 0.13, 1.16, 0.735),
+        ("hips", "LowerTorso", -0.1, 1.255, 0.76)],
+    "waistTarget": (0.89, 0.59),
+    "collar": ("LowerArm", -0.56, -0.4, 0.24, 0.268),
+    "neckMin": 0.47,
+    "footBox": (0.38, 0.79),
+    "balls": {
         "UpperArm": [("Shoulder", 0.15, "full"), ("Elbow", 0.125, "full")], "LowerArm": [("Elbow", 0.125, "full")],
         "UpperLeg": [("Hip", 0.16, "full"), ("Knee", 0.15, "full")],
-        "LowerLeg": [("Knee", 0.15, "full"), ("Ankle", 0.105, "half+Y")], "Foot": [("Ankle", 0.10, "half-Y")],
+        "LowerLeg": [("Knee", 0.15, "full"), ("Ankle", 0.105, "half+Y")], "Foot": [("Ankle", 0.1, "half-Y")],
         "UpperTorso": [("Waist", 0.18, "half+Y"), ("Neck", 0.14, "half-Y"), ("Shoulder", 0.12, "half+X")],
         "LowerTorso": [("Hip", 0.16, "half+Y"), ("Waist", 0.18, "half-Y")], "Head": [("Neck", 0.125, "half+Y")]},
-    bodyScale={"Head": (0.81, 0.89, 0.87), "UpperTorso": (1.0, 0.99, 1.0), "LowerTorso": (1.0, 0.99, 1.0),
-               "UpperArm": (1.0, 0.98, 1.0), "LowerArm": (1.0, 0.98, 1.0),
-               "UpperLeg": (1.0, 1.10, 1.0), "LowerLeg": (1.0, 1.10, 1.0)},
-)
+    "ballsAtScale": True,
+    "bodyScale": {
+        "Head": (0.81, 0.89, 0.87), "UpperTorso": (1.0, 0.99, 1.0), "LowerTorso": (1.0, 0.99, 1.0),
+        "UpperArm": (1.0, 0.98, 1.0), "LowerArm": (1.0, 0.98, 1.0), "UpperLeg": (1.0, 1.1, 1.0), "LowerLeg": (1.0, 1.1, 1.0)},
+}
 
 FACE_F = {
     "kind": "woman", "neck": 1.05, "jaw": 0.05, "jawDrop": 0.022, "chin": 0.022,
@@ -172,10 +187,25 @@ FIT_F = {
     "gorgetWide": [(0.36, 0.53), (0.59, 0.47), (0.69, 0.40), (0.84, 0.285)],
     "gorgetDeep": {1: [(0.36, 0.420), (0.52, 0.375), (0.62, 0.305), (0.70, 0.260), (0.84, 0.225)],
                    -1: [(0.50, 0.435), (0.59, 0.400), (0.69, 0.325), (0.84, 0.250)]},
-    "pauldron": (0.244, 0.258), "pauldronTop": (0.85, 0.44), "skirt": (0.64, 0.42, -0.70), "circletTight": 0.014,
+    "pauldron": (0.244, 0.258), "pauldronTop": (0.85, 0.44, 0.44), "skirt": (0.64, 0.42, -0.70), "circletTight": 0.014,
     "cuirass": (-0.67, 0.18, -0.695, -0.635, -0.77), "beltSlit": 0.018,
+    "gorget": (0.69, 0.83, 0.30, 0.13), "gorgetRims": ((0.675, 0.720), (0.805, 0.850)),
+    "pauldronLeaves": ((0.12, 0.50, 0.32), (0.33, 0.25)), "pauldronVein": 0.72, "tassets": (-0.60, -0.11),
+    "cuirassTop": (0.50, 0.17, 0.455, 0.515), "leaf": (1.0, 0.0), "beltHalf": 0.085, "clasp": ((0.125, 0.165), (0.050, 0.065)),
 }
-SLOTS = [dict(s, options=["elf_hair_f"]) if s["slot"] == "hair" else s for s in E.SLOTS]
+SLOTS = [
+    {"slot": "hair", "options": ["elf_hair_f"]},
+    {"slot": "helm", "options": ["elf_circlet"]},
+    {"slot": "collar", "options": ["elf_gorget"]},
+    {"slot": "chest", "options": ["elf_cuirass"]},
+    {"slot": "shoulders", "options": ["elf_pauldrons"]},
+    {"slot": "forearms", "options": ["elf_bracers"]},
+    {"slot": "skirt", "options": ["elf_skirt"]},
+    {"slot": "tassets", "options": ["elf_tassets"]},
+    {"slot": "belt", "options": ["elf_belt"]},
+    {"slot": "shins", "options": ["elf_greaves", None], "bulkCap": {"LowerLeg": 0.1}},
+    {"slot": "footwear", "options": ["elf_boots", "foot_wraps"], "bulkCap": {"LowerLeg": 0.08, "Foot": 0.18}},
+]
 _RIGID = "rigid pieces without joint relief or cloth simulation"
 CROSS_OK = {  # measured on the female build (standing and bent maximum), not taken from the male
     ("elf_gorget", "elf_pauldrons"): (100, "the sides of the collar end under the pauldrons; more in the bent pose"),

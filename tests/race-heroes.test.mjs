@@ -352,6 +352,27 @@ test('elf hero: about 5.8 studs, taller and slimmer than orc and dwarf', () => {
   }
 });
 
+test('elf hero: leg and arm lengths are those of a tall human, unlike the first draft', () => {
+  const b = elf.bodyTypes.hero_elf_m;
+  const low = p => b.partOriginsStuds[p][1] + b.scaledMeshCentreInReferencePartStuds[p][1] - b.scaledSizesStuds[p][1] / 2;
+  const sole = low('LeftFoot');
+  const joint = (p, j) => b.partOriginsStuds[p][1] + b.scaledAttachmentsStuds[p][`${j}RigAttachment`][1] - sole;
+  const within = (v, lo, hi, what) => assert.ok(v >= lo && v <= hi, `${what} ${v}`);
+  const h = skullTop(elf, 'hero_elf_m');
+  for (const s of ['Left', 'Right']) {
+    const hip = joint(`${s}UpperLeg`, `${s}Hip`), knee = joint(`${s}LowerLeg`, `${s}Knee`);
+    const shoulder = joint(`${s}UpperArm`, `${s}Shoulder`), elbow = joint(`${s}LowerArm`, `${s}Elbow`), wrist = joint(`${s}Hand`, `${s}Wrist`);
+    within(hip / h, 0.50, 0.53, 'hip height / body height');
+    within(knee / h, 0.27, 0.30, 'knee height / body height');
+    within(shoulder, 4.52, 4.62, 'shoulder joint');
+    within((shoulder - wrist) / hip, 0.56, 0.63, 'arm without hand / leg');
+    within((elbow - wrist) / (shoulder - elbow), 0.74, 0.86, 'forearm / upper arm');
+  }
+  const tips = low('LeftHand') - sole; // the open hand
+  within(tips, 1.95, 2.1, 'finger tips');
+  assert.ok(tips > joint('LeftLowerLeg', 'LeftKnee') + 0.2, 'finger tips end above the knee');
+});
+
 test('elf hero: nothing of orc or dwarf carries over, arms and legs are cloth, joint balls are contained or named', () => {
   assert.deepEqual(Object.keys(elf.skinTones), ['elf_fair']);
   assert.ok(er.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!elf_)/.test(m)));
