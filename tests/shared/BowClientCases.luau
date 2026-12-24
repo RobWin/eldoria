@@ -308,6 +308,7 @@ local function newWorld(s: any): any
 	environment.require = function(node: any): any
 		return assert(moduleOf[node], "unknown module")
 	end
+	world.services, world.environment = services, environment -- other case files may add what their scripts need
 	local writerNode = instance("ModuleScript", "CharacterJointWriter")
 	moduleOf[writerNode] = s.load("src/client/CharacterJointWriter.luau", environment)
 	writerNode.Parent = scripts

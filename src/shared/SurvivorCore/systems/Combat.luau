@@ -257,29 +257,64 @@ local function fireHit(
 	end
 end
 
--- Apply combat damage to a victim model. Mobs route through Mobs.damage (attribution + reaction);
--- a player victim takes Humanoid damage directly (which syncs to their survival Health HUD).
-local function applyDamage(
+--[[
+	One landed hit has three steps, always in this order and without a yield: decideHit, then every message about it (the
+	shot, the CombatResult), then landHit. The messages go first so that the attacker's client knows the outcome and, for a
+	projectile, the arrival time before it sees the health drop.
+]]
+type Hit = { model: Model, hum: Humanoid, raw: number, dealt: number, outcome: string, toPlayer: boolean }
+
+-- What the hit does to the victim. Changes no health, but the incoming-damage hook spends the Energy of a block.
+local function decideHit(
 	attacker: Player,
 	model: Model,
 	hum: Humanoid,
 	damage: number,
-	weapon: string,
 	source: string,
 	direction: string? -- directional melee only
-)
-	local dealt = damage
-	if Mobs.isMob(model) then
-		Mobs.damage(model, damage, attacker)
-	else
+): Hit
+	local dealt, outcome = damage, "hit"
+	local victim = if Mobs.isMob(model) then nil else Players:GetPlayerFromCharacter(model)
+	if victim then
 		-- Incoming-damage hook (i-frames, shield block, armor) applies only to a player victim, once.
-		local victim = Players:GetPlayerFromCharacter(model)
 		local attackerRoot = playerRoot(attacker)
 		local from = attackerRoot and attackerRoot.Position
-		dealt = if victim then IncomingDamage.apply(victim, damage, source, from, direction) else damage
-		hum:TakeDamage(dealt)
+		dealt, outcome = IncomingDamage.apply(victim, damage, source, from, direction)
 	end
-	fireHit(attacker, model, weapon, source, dealt, hum, damage)
+	return {
+		model = model,
+		hum = hum,
+		raw = damage,
+		dealt = dealt,
+		outcome = outcome or "hit",
+		toPlayer = victim ~= nil,
+	}
+end
+
+-- Apply the damage. Mobs route through Mobs.damage (attribution + reaction); a player victim takes Humanoid damage
+-- directly (which syncs to their survival Health HUD).
+local function landHit(attacker: Player, hit: Hit, weapon: string, source: string)
+	if Mobs.isMob(hit.model) then
+		Mobs.damage(hit.model, hit.raw, attacker)
+	else
+		hit.hum:TakeDamage(hit.dealt)
+	end
+	fireHit(attacker, hit.model, weapon, source, hit.dealt, hit.hum, hit.raw)
+end
+
+-- The CombatResult of an accepted attack, for the attacker's feedback only. A hit names the victim and the outcome
+-- (IncomingDamage), and for a player victim the damage: the attacker's client watches the health of mobs, not of players.
+-- `hit` stays true for a blocked or dodged hit. A ForceField makes TakeDamage do nothing, so the damage is 0 then.
+local function attackResult(source: string, hit: Hit?): { [string]: any }
+	local result: { [string]: any } = { ok = true, source = source, hit = hit ~= nil }
+	if hit then
+		result.victim = hit.model
+		result.outcome = hit.outcome
+		if hit.toPlayer then
+			result.damage = if hit.model:FindFirstChildOfClass("ForceField") then 0 else hit.dealt
+		end
+	end
+	return result
 end
 
 -- Whom a projectile may damage: mobs, and other players only with FriendlyFire. Never the shooter.
@@ -291,6 +326,20 @@ end
 
 local function fireResult(player: Player, payload: { [string]: any })
 	Remotes.event("CombatResult"):FireClient(player, payload)
+end
+
+-- Tells a living victim what became of a hit (IncomingDamage outcome) and where the attacker stands: feedback only. The
+-- Port's IncomingDamage hook calls it, so it covers the hits of players and mobs. A ForceField takes no damage.
+function Combat.tellVictim(player: Player, raw: number, dealt: number, outcome: string, from: Vector3?)
+	local character = player.Character
+	if not character or not isAlive(player) then
+		return
+	end
+	Remotes.event("IncomingHit"):FireClient(player, {
+		outcome = outcome,
+		damage = if character:FindFirstChildOfClass("ForceField") then 0 else math.clamp(dealt, 0, raw),
+		from = from,
+	})
 end
 
 -- ===== Melee =================================================================
@@ -381,11 +430,10 @@ local function onMeleeSwing(player: Player)
 	local range = tonumber(def.weaponRange) or tonumber(cfg.MeleeRange) or 8
 	local damage = resolveMeleeDamage(player, tool, def, itemId)
 	local hum, model = findMeleeTarget(player, range)
-	if hum and model then
-		applyDamage(player, model, hum, damage, itemId, "melee")
-		fireResult(player, { ok = true, source = "melee", hit = true })
-	else
-		fireResult(player, { ok = true, source = "melee", hit = false })
+	local hit = if hum and model then decideHit(player, model, hum, damage, "melee") else nil
+	fireResult(player, attackResult("melee", hit))
+	if hit then
+		landHit(player, hit, itemId :: string, "melee")
 	end
 end
 
@@ -442,10 +490,11 @@ local function landSwing(player: Player, swing: Swing)
 	local hum, model = findMeleeTarget(player, range, function(offset)
 		return directional.rules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
 	end)
-	if hum and model then
-		applyDamage(player, model, hum, damage, swing.itemId, "melee", swing.direction)
+	local hit = if hum and model then decideHit(player, model, hum, damage, "melee", swing.direction) else nil
+	fireResult(player, attackResult("melee", hit))
+	if hit then
+		landHit(player, hit, swing.itemId, "melee")
 	end
-	fireResult(player, { ok = true, source = "melee", hit = hum ~= nil })
 end
 
 -- The client sends only the direction. Every refusal is silent and changes nothing, like a refused CombatSwing.
@@ -853,16 +902,18 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local hum, model, _hitPos, path =
 		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any }, mods.drag)
 
-	local hit = false
-	if hum and model and hum.Health > 0 then
-		if mayHit(player, model) then
-			applyDamage(player, model, hum, damage, itemId, "bow")
-			hit = true
-		end
+	local hit = nil
+	if hum and model and hum.Health > 0 and mayHit(player, model) then
+		hit = decideHit(player, model, hum, damage, "bow")
 	end
 	broadcastShot(bowShotRemote, player, path, speed)
 	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
-	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
+	local result = attackResult("bow", hit)
+	result.path, result.speed = path, speed
+	fireResult(player, result)
+	if hit then
+		landHit(player, hit, itemId, "bow")
+	end
 end
 
 -- ===== Throw =================================================================
@@ -966,14 +1017,18 @@ local function onSpearThrow(player: Player, targetPoint: any)
 		return
 	end
 
-	local hit = false
+	local hit = nil
 	if hum and model and hum.Health > 0 and mayHit(player, model) then
-		applyDamage(player, model, hum, damage, itemId :: string, "throw")
-		hit = true
+		hit = decideHit(player, model, hum, damage, "throw")
 	end
 	-- The Tool left the hand in the commit, so clients build the flying spear from the item id of this message.
 	broadcastShot(spearShotRemote, player, path, rules.SPEED, itemId :: string)
-	fireResult(player, { ok = true, source = "throw", hit = hit, path = path })
+	local result = attackResult("throw", hit)
+	result.path, result.speed = path, rules.SPEED
+	fireResult(player, result)
+	if hit then
+		landHit(player, hit, itemId :: string, "throw")
+	end
 end
 
 -- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
@@ -995,6 +1050,9 @@ function Combat.start(options: { [string]: any }?)
 
 	-- Eager so clients can connect at startup (server→client feedback).
 	Remotes.event("CombatResult")
+	-- For Combat.tellVictim. Created here and not later, because Port.startMovement destroys every remote that appears
+	-- during Movement.start and is not on its list.
+	Remotes.event("IncomingHit")
 
 	Remotes.event("CombatSwing").OnServerEvent:Connect(function(player)
 		onMeleeSwing(player)

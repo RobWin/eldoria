@@ -241,6 +241,19 @@ local function harness(s: any, opts: any?): any
 			vendor["shared/Remotes"].event(name)
 		end
 	end
+	h.told = {} -- Combat.tellVictim calls; h.tellRaises = true makes it fail
+	vendor["systems/Combat"].tellVictim = function(
+		player: any,
+		raw: number,
+		dealt: number,
+		outcome: string,
+		from: any
+	)
+		table.insert(h.told, { player = player, raw = raw, dealt = dealt, outcome = outcome, from = from })
+		if h.tellRaises then
+			error("tell")
+		end
+	end
 	h.cancelledSwings = {}
 	vendor["systems/Combat"].cancelSwing = function(player: any)
 		table.insert(h.cancelledSwings, player)
@@ -2285,6 +2298,49 @@ local cases: { Case } = {
 			h.dodge(player)
 			expect(h.hit(s, player, 50, 0) == 0, "i-frames")
 			neither("dodged")
+		end,
+	},
+	{
+		name = "Hit outcome: the hook reports hit, blocked, guardBreak and dodged and tells the victim, attacker position included",
+		run = function(s: any)
+			local h = started(s)
+			local player = h.shielded(s, "Guard")
+			local from = s.Vector3.new(0, 3, -5)
+			local function strike(raw: number): string
+				local dealt, outcome = h.damage.apply(player, raw, "mob", from)
+				local told = h.told[#h.told]
+				expect(told.player == player and told.raw == raw and told.from == from, "victim and attacker")
+				expect(told.dealt == dealt and told.outcome == outcome, "the same answer for both sides")
+				return (if dealt > 0 then "damage " else "0 ") .. outcome
+			end
+			expect(strike(5) == "damage hit", "no guard")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			expect(strike(5) == "0 blocked", "blocked")
+			h.energy[player] = 30
+			expect(strike(30) == "0 guardBreak", "the breaking hit")
+			expect(strike(5) == "damage hit", "guard down")
+			h.block(player, false)
+			h.clock:advance(5)
+			h.energy[player] = 100
+			h.dodge(player)
+			expect(strike(5) == "0 dodged", "i-frames")
+			expect(#h.told == 5, "one message per hit")
+		end,
+	},
+	{
+		name = "Hit outcome: a failing message never changes the damage or the outcome",
+		run = function(s: any)
+			local h = started(s)
+			local player = h.shielded(s, "Guard")
+			h.tellRaises = true
+			local open = h.hit(s, player, 5, 0)
+			expect(open > 0 and open < 5, "armor still counts")
+			h.block(player, true)
+			h.clock:advance(0.2)
+			local dealt, outcome = h.damage.apply(player, 5, "mob", s.Vector3.new(0, 3, -5))
+			expect(dealt == 0 and outcome == "blocked", "still blocked")
+			expect(#h.told == 2 and #h.warnings > 0, "tried and warned")
 		end,
 	},
 	{

@@ -103,7 +103,8 @@ swings never change it; no new remote), and each client re-simulates the swing l
 - Staff: ElderStaff (`weaponType "staff"`, which has a config in `MeleeAnimations.weapons`) goes through the "weapon type as in EldoriaCombat" loop in `SwingObserverCases` (compared with `MeleeAnimations.typeFor`; no ElderStaff-specific assertion), so observers replicate the staff cast; not Studio-verified.
 
 Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
-so it is a no-op for procedural swings (left as is).
+so it is a no-op for procedural swings (left as is). A blocked procedural swing bounces back
+instead ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 
 ## Held-weapon grip (prototype tools)
 

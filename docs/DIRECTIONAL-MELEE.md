@@ -58,7 +58,8 @@ While the sword guard is up, the character attribute `EldoriaGuardDir` holds its
 intent and on the tick. `EldoriaBlocking` stays false: it means the shield.
 
 `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` rise for sword blocks too. They also drive the shield feedback in
-`EldoriaHitFeedback`, so a sword block shows the shield's sparks and sound for now.
+`EldoriaHitFeedback`, so a sword block shows the shield's sparks and sound for now. The attacker hears `weaponClash` instead and his
+swing bounces back ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 
 ## Client
 

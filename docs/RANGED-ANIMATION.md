@@ -619,14 +619,14 @@ Presentation only: the server has decided the hit before the message is sent, an
 
 - Remote `BowShot`, server to client only, no handler. `Combat.start` creates it together with the other bow remotes and only when
   `options.bow == true`. The port asserts that all four exist exactly when the bow switch is on.
-- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend, the flight and the damage, and before
-  `CombatResult`. A refused release sends none.
+- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend and the flight, and before
+  `CombatResult` and the damage. A refused release sends none.
 - Payload `{ path, speed }`: the simulated waypoints (at most 48; a longer path is thinned out evenly, first and last point stay) and the launch
   speed in studs/s. It names neither the shooter nor the ammo. A path that is not finite, or a speed of 0 or less, is not sent.
 - Recipients: the shooter, and every living player whose root is within `Bow.ShotBroadcastRadius` (default 250 studs; anything but a finite
   number of 0 or more counts as 250) of the first **or** the last point. A player near the middle of a long flight only is not told.
 - The rules are the pure module `src/shared/SurvivorCore/systems/ShotBroadcast.luau`; `Combat` collects the positions and fires.
-- Known gap: the message goes out after the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives no `BowShot`.
+- The message goes out before the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives it too.
 
 **Client**
 
@@ -644,8 +644,8 @@ Presentation only: the server has decided the hit before the message is sent, an
 
 - **Placeholder visual**: a thin brown box of 2.6 studs. No arrow mesh, trail, impact effect or arrow that stays in the target, and the same for
   bolts.
-- **The hit sound comes too early.** `EldoriaAudio` plays `arrowHit` when `CombatResult` arrives, that is at the release, before the visible arrow
-  lands. Damage is applied at the release too, so a creature reacts before the arrow arrives.
+- **Damage comes before the visible arrow.** It is applied at the release, so health bar, reaction and death of the target do not wait. Only the shooter's own
+  hit effects and `arrowHit` wait for the arrival ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 - **1.5 s cap.** A longer flight is shown faster than it is, so that it still ends at the impact. Gravity and drag do not change the
   shown speed.
 - The shooter sees the arrow one round trip after the release. It starts above the root (the server's origin), not at the bow.
@@ -726,8 +726,8 @@ throw. Presentation only: the server has decided everything before the message i
 
 - Remote `SpearShot`, server to client only, no handler. `Combat.start` creates it together with `SpearThrow` and only for `throw == true`. The port asserts
   that it exists exactly when the switch is on.
-- `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player), after the damage and before
-  `CombatResult`. A refusal and a failed commit send none.
+- `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player) and before
+  `CombatResult` and the damage. A refusal and a failed commit send none.
 - Payload `{ path, speed, itemId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
   so the item id has to come with the message. It does not name the thrower.
 - Point cap, finite check, recipients and radius are those of the arrows (`ShotBroadcast`, `Bow.ShotBroadcastRadius`). The rate is bounded by the swing time

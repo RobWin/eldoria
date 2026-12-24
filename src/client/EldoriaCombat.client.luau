@@ -28,6 +28,7 @@ end
 
 local DirectionalMeleeRules = require(ReplicatedStorage.Eldoria.DirectionalMeleeRules)
 local DirectionalSwing = require(ReplicatedStorage.Eldoria.DirectionalSwing)
+local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
@@ -264,6 +265,15 @@ local function onCharacter(character)
 	end
 	character.ChildAdded:Connect(wireTool)
 end
+
+-- A blocked melee hit throws the own weapon back; sparks, sound and numbers are EldoriaHitFeedback's.
+resultRemote.OnClientEvent:Connect(function(payload)
+	local view = HitFeedback.attackerView(payload)
+	local animator = animators[player.Character]
+	if animator and (view == "blocked" or view == "guardBreak") and payload.source == "melee" then
+		animator:recoil()
+	end
+end)
 
 player.CharacterAdded:Connect(onCharacter)
 if player.Character then

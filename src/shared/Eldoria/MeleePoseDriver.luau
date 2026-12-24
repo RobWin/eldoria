@@ -29,6 +29,7 @@ local MeleePoseDriver = {}
 
 MeleePoseDriver.FADE_IN = 0.05
 MeleePoseDriver.FADE_OUT = 0.08
+MeleePoseDriver.RECOIL_SECONDS = 0.3
 MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV -- shown in the swing path log (MeleePathReport)
 
 -- The sampling and easing maths is shared with RangedPose (PoseSample.luau).
@@ -82,6 +83,19 @@ function MeleePoseDriver.weight(elapsed: number, duration: number, fadeIn: numbe
 		return math.clamp(1 - (t - duration) / outTime, 0, 1)
 	end
 	return 0
+end
+
+-- A blocked swing bounces back: `since` seconds after the recoil began at clip time `from`, the clip runs back to `back`
+-- (the wind-up key), fast at first, and the pose fades out over the second half. Returns clip time and weight factor;
+-- weight 0 = over (also for NaN).
+function MeleePoseDriver.recoil(from: number, back: number, since: number): (number, number)
+	local u = since / MeleePoseDriver.RECOIL_SECONDS
+	if u ~= u or u >= 1 then
+		return math.min(from, back), 0
+	end
+	u = math.max(u, 0)
+	local gone = 1 - (1 - u) * (1 - u)
+	return from + (math.min(from, back) - from) * gone, math.min(1, 2 * (1 - u))
 end
 
 -- Side the torso has turned to at the end of the strike: 1 left, -1 right (the race follow-through goes on that way).

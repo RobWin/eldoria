@@ -55,13 +55,10 @@ function ShotPath.nearestDistance(path: { any }, point: any): number
 	return best
 end
 
--- Where the shot is `t` seconds after the release: position, unit direction of the current segment, done. The speed along
--- the path is constant, so that the whole path takes min(length / speed, flightCap). Starts at path[1]; done means
--- it stands on the last point. Input it cannot use (no length, speed <= 0, NaN) is done at once, with direction nil
--- when the path has none.
-function ShotPath.positionAt(path: { any }, speed: any, t: any, flightCap: any?): (any, any, boolean)
+-- Length of the path and the direction of its last segment that has a length (nil without one).
+local function measure(path: { any }): (number, any)
 	local total = 0
-	local last: any = nil -- direction of the last segment that has a length
+	local last: any = nil
 	for index = 2, #path do
 		local segment = path[index] - path[index - 1]
 		local length = segment.Magnitude
@@ -70,6 +67,29 @@ function ShotPath.positionAt(path: { any }, speed: any, t: any, flightCap: any?)
 			last = segment / length
 		end
 	end
+	return total, last
+end
+
+-- Seconds from the release until the shown shot stands on its last point (the end of positionAt); 0 for anything it
+-- cannot use. The path may be longer than MAX_POINTS (CombatResult is not thinned out).
+function ShotPath.duration(path: any, speed: any): number
+	if type(path) ~= "table" or not isFinite(speed) or speed <= 0 then
+		return 0
+	end
+	for _, point in ipairs(path) do
+		if not isPoint(point) then
+			return 0
+		end
+	end
+	return math.min((measure(path)) / speed, ShotPath.FLIGHT_CAP)
+end
+
+-- Where the shot is `t` seconds after the release: position, unit direction of the current segment, done. The speed along
+-- the path is constant, so that the whole path takes min(length / speed, flightCap). Starts at path[1]; done means
+-- it stands on the last point. Input it cannot use (no length, speed <= 0, NaN) is done at once, with direction nil
+-- when the path has none.
+function ShotPath.positionAt(path: { any }, speed: any, t: any, flightCap: any?): (any, any, boolean)
+	local total, last = measure(path)
 	local cap = if isFinite(flightCap) and (flightCap :: any) > 0
 		then flightCap :: any
 		else ShotPath.FLIGHT_CAP

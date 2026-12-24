@@ -533,7 +533,9 @@ local clientWorldSubject = {
 		DirectionIntent = directionIntent,
 		DirectionalMeleeRules = directionalMeleeRules,
 		DirectionalSwing = directionalSwing,
+		HitFeedback = hitFeedback,
 		ItemData = catalog,
+		Loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 		MeleeAnimations = meleePoseSubject.animations,
 		MeleeCombo = meleeCombo,
 		MeleePathReport = jointWriterSubject.pathReport,
@@ -1337,6 +1339,7 @@ local function newCombat(defs: { [string]: any })
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
 		incoming = {} :: { { victim: any, damage: number, source: any, from: any, direction: any } }, -- IncomingDamage.apply calls
+		outcome = nil :: string?, -- second answer of IncomingDamage.apply; anything but "hit" deals 0
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
 		friendlyFire = false,
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
@@ -1387,6 +1390,9 @@ local function newCombat(defs: { [string]: any })
 					rec.incoming,
 					{ victim = victim, damage = damage, source = source, from = from, direction = direction }
 				)
+				if rec.outcome then
+					return if rec.outcome == "hit" then damage else 0, rec.outcome
+				end
 				return damage
 			end,
 		},
@@ -1555,6 +1561,21 @@ for _, case in ipairs(require("./shared/DirectionalSwingCases")) do
 			newArcher = newArcher,
 			rules = directionalMeleeRules,
 			Vector3 = roblox.Vector3,
+		},
+	})
+end
+-- Combat feedback: the messages of the same real Combat.luau, and the client scripts in the fake client world.
+for _, case in ipairs(require("./shared/CombatFeedbackCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			newCombat = newCombat,
+			newArcher = newArcher,
+			Vector3 = roblox.Vector3,
+			path = shotPath,
+			driver = meleePoseDriver,
+			client = clientWorldSubject,
+			cooldownGate = cooldownGate,
 		},
 	})
 end

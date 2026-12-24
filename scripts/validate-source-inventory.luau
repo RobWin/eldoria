@@ -281,6 +281,7 @@ local expected = {
 	"tests/shared/DirectionalMeleeCases.luau",
 	"tests/shared/DirectionalSwingCases.luau",
 	"tests/shared/DirectionalClientCases.luau",
+	"tests/shared/CombatFeedbackCases.luau",
 	"src/client/EldoriaBow.client.luau",
 	"src/client/BowArrowView.luau",
 	"src/shared/Eldoria/ShotPath.luau",

@@ -15,6 +15,8 @@ local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
 local SoundDefs = require(Eldoria:WaitForChild("SoundDefs"))
 local SoundDirector = require(Eldoria:WaitForChild("SoundDirector"))
 local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
+local HitFeedback = require(Eldoria:WaitForChild("HitFeedback"))
+local ShotPath = require(Eldoria:WaitForChild("ShotPath"))
 local SoundBackend = require(script.Parent:WaitForChild("SoundBackend"))
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
@@ -191,9 +193,16 @@ task.spawn(function()
 		if type(payload) ~= "table" or payload.ok ~= true then
 			return
 		end
+		-- Blocked or dodged: no hit sound (EldoriaHitFeedback plays the clash of a block).
+		local landed = HitFeedback.attackerView(payload) == "hit"
 		if payload.source == "bow" and type(payload.path) == "table" then
-			sounds:play("arrowHit", payload.path[#payload.path])
-		elseif payload.source == "melee" and payload.hit == true then
+			if landed or payload.hit ~= true then
+				-- The server decided at the release; the sound waits for the visible arrow.
+				task.delay(ShotPath.duration(payload.path, payload.speed), function()
+					sounds:play("arrowHit", payload.path[#payload.path])
+				end)
+			end
+		elseif payload.source == "melee" and landed then
 			for _, enemy in ipairs(livingEnemies(CLASH_STUDS)) do
 				local armed = enemy:GetAttribute("WeaponSwing") ~= nil
 				if SoundDirector.clashes(armed, os.clock(), attackedAt[enemy]) then

@@ -481,8 +481,14 @@ end
 -- deals 0). Spends the Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position,
 -- a hit from outside the arc or a guard that is not up yet is not blocked and changes nothing. A sword guard (prototype)
 -- also needs an attack `direction` that matches the guarded one; a shield ignores the direction. One blocked hit raises
--- exactly one of the character attributes EldoriaBlockSeq / EldoriaGuardBreakSeq (client feedback only).
-function Movement.tryBlock(player: Player, raw: number, attackerPosition: any, direction: any): string | boolean
+-- exactly one of the character attributes EldoriaBlockSeq / EldoriaGuardBreakSeq (client feedback only). Second result:
+-- true when this blocked hit broke the guard (nil when nothing was blocked).
+function Movement.tryBlock(
+	player: Player,
+	raw: number,
+	attackerPosition: any,
+	direction: any
+): (string | boolean, boolean?)
 	local state = states[player]
 	local rules, blockCfg = BlockProvider.get()
 	local now = os.clock()
@@ -532,7 +538,7 @@ function Movement.tryBlock(player: Player, raw: number, attackerPosition: any, d
 		state.blockSeq += 1
 		character:SetAttribute(BLOCK_SEQ_ATTRIBUTE, state.blockSeq)
 	end
-	return kind or false
+	return kind or false, broke == true
 end
 
 -- Eldoria change: one optional listener, called after every ACCEPTED dodge (the Port ends an open bow draw).

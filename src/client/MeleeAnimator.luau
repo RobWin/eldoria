@@ -362,18 +362,25 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	if run.windup then
 		elapsed = DirectionalSwing.warp(elapsed, run.windup, run.markers) -- clip time, also what other layers read
 	end
-	-- Trail by marker time (TrailOn, Hit, TrailOff, End in order, each once).
-	for _, name in ipairs(TrailMarkers.MARKERS) do
-		local at = run.markers[name]
-		if at and not run.fired[name] and elapsed >= at then
-			run.fired[name] = true
-			self:_trailEvent(name)
-			if name == "TrailOn" and run.onStrike then
-				run.onStrike()
+	local recoilWeight = 1
+	if run.recoil then
+		-- Blocked: the clip runs back; no markers any more, the end is the end of the recoil.
+		elapsed, recoilWeight =
+			MeleePoseDriver.recoil(run.recoil.from, run.markers.TrailOn, now - run.recoil.at)
+	else
+		-- Trail by marker time (TrailOn, Hit, TrailOff, End in order, each once).
+		for _, name in ipairs(TrailMarkers.MARKERS) do
+			local at = run.markers[name]
+			if at and not run.fired[name] and elapsed >= at then
+				run.fired[name] = true
+				self:_trailEvent(name)
+				if name == "TrailOn" and run.onStrike then
+					run.onStrike()
+				end
 			end
 		end
 	end
-	if elapsed >= run.duration + MeleePoseDriver.FADE_OUT then
+	if recoilWeight <= 0 or elapsed >= run.duration + MeleePoseDriver.FADE_OUT then
 		self:_stopProcedural()
 		return
 	end
@@ -382,7 +389,9 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	end
 	run.weight =
 		MeleePoseDriver.weight(elapsed, run.duration, MeleePoseDriver.FADE_IN, MeleePoseDriver.FADE_OUT)
-	if run.windup then
+	if run.recoil then
+		run.weight = run.recoil.weight * recoilWeight -- from the weight it had: no jump in the fade-out
+	elseif run.windup then
 		-- A swing joined in the middle (other players: replication delay) still fades in from its first frame here.
 		run.weight = math.min(
 			run.weight,
@@ -617,6 +626,19 @@ function MeleeAnimator:cancelDirectional()
 	if self.procedural and self.procedural.windup then
 		self:_stopProcedural()
 	end
+end
+
+-- The server reported this swing as blocked: the running procedural swing bounces back (MeleePoseDriver.recoil). Only
+-- after its Hit marker, so a late answer never touches the next swing. An authored track or the default slash has no
+-- recoil. Returns whether one started. Presentation only: neither the combo nor the swing time changes.
+function MeleeAnimator:recoil()
+	local run = self.procedural
+	if not run or run.recoil or not run.fired.Hit then
+		return false
+	end
+	run.recoil = { from = run.elapsed, weight = run.weight, at = clock() }
+	self:_setTrail(false)
+	return true
 end
 
 -- Records a CombatSwing sent outside this module (non-animated tools): server cooldown is per player.

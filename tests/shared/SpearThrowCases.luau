@@ -949,7 +949,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after commit and damage, before the result",
+		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after the commit, before result and damage",
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
@@ -963,12 +963,14 @@ local cases: { Case } = {
 			local close, far = join(V.new(50, 3, 0)), join(V.new(0, 3, 900))
 			local dead, edge = join(V.new(20, 3, 0)), join(V.new(0, 3, -265))
 			dead.die()
-			-- With friendly fire the damage runs through the victim here: nothing may be sent before it.
+			-- With friendly fire the damage runs through the victim here: every message goes out before it, so that the
+			-- thrower's client knows the arrival time before it sees the health drop.
 			local victim = newVictim(V.new(0, 3, -20))
 			local sentAtDamage = -1
 			local takeDamage = victim.hum.TakeDamage
 			function victim.hum.TakeDamage(self: any, damage: number)
 				sentAtDamage = #shots(t)
+				eq(t.rec.fired[#t.rec.fired].name, "CombatResult", "the result before the damage")
 				takeDamage(self, damage)
 			end
 			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
@@ -976,7 +978,8 @@ local cases: { Case } = {
 			t.scene.victim, t.aim = victim, V.new(0, 3, -20)
 			t.throw(t.aim)
 			eq(t.last(), "hit", "hit")
-			eq(sentAtDamage, 0, "damage first")
+			eq(sentAtDamage, 3, "damage last")
+			eq(victim.hum.Health < 100, true, "and it lands")
 			eq(#shots(t), 3, "three recipients")
 			eq(#shots(t, t.player), 1, "the thrower, once")
 			eq(#shots(t, close.player), 1, "a near player, once")

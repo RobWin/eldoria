@@ -1471,13 +1471,24 @@ function Port.startMovement()
 		if directionalMelee then
 			require(root.systems.BlockProvider).setDirectional(DirectionalMeleeRules, directionalGuard)
 		end
+		-- Client feedback only (Combat.tellVictim). Never raises: a raise in the hook below would deal the raw damage.
+		local function tellVictim(player, raw, dealt, outcome, attackerPosition)
+			if Combat == nil then
+				return
+			end
+			local okTell, tellErr = pcall(Combat.tellVictim, player, raw, dealt, outcome, attackerPosition)
+			if not okTell then
+				warn("[Eldoria] incoming hit feedback failed: " .. tostring(tellErr))
+			end
+		end
 		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
-		-- startEquipment).
+		-- startEquipment). The second result is the outcome for the attacker's feedback.
 		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)
 			if movement.isDodging(player) then
-				return 0
+				tellVictim(player, raw, 0, "dodged", attackerPosition)
+				return 0, "dodged"
 			end
-			local guard = movement.tryBlock(player, raw, attackerPosition, direction)
+			local guard, broke = movement.tryBlock(player, raw, attackerPosition, direction)
 			if guard then
 				-- The blocked hit deals 0 whatever happens here: a raise would make IncomingDamage deal the raw damage.
 				if guard == "shield" and type(raw) == "number" and raw > 0 then
@@ -1486,9 +1497,13 @@ function Port.startMovement()
 						warn("[Eldoria] shield wear failed: " .. tostring(wearErr))
 					end
 				end
-				return 0
+				local outcome = if broke then "guardBreak" else "blocked"
+				tellVictim(player, raw, 0, outcome, attackerPosition)
+				return 0, outcome
 			end
-			return armorMitigation(player, raw)
+			local dealt = armorMitigation(player, raw)
+			tellVictim(player, raw, dealt, "hit", attackerPosition)
+			return dealt, "hit"
 		end)
 		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
 		if Combat ~= nil then
