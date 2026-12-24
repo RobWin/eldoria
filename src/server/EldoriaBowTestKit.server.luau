@@ -1,8 +1,8 @@
 --[[
 	Eldoria - Studio-only bow test kit, wiring only (docs/RANGED-ANIMATION.md section 9, slice 3b).
 	The rules are in BowTestKit. The guard below must stay ahead of every side effect: a live server
-	stops here. Grants go through the one canonical grant bridge; nothing is equipped here (the hotbar
-	pins new tools itself). REMOVE this script before issue #12 enables save writes.
+	stops here. Grants go through the one canonical grant bridge; nothing is equipped here (the bow
+	lies in the grid until the player wears it). REMOVE this script before issue #12 enables save writes.
 ]]
 local RunService = game:GetService("RunService")
 local Eldoria = game:GetService("ReplicatedStorage"):WaitForChild("Eldoria")

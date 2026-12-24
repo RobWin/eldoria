@@ -507,7 +507,7 @@ local cases: { Case } = {
 				"chestOpened[player.UserId] = true",
 			}, "starter chest")
 			ordered(server, {
-				"groundBags:onDeath(player, equippedIds, pos)",
+				"groundBags:onDeath(player, pos)",
 				"if not okHook then",
 				"TelemetryHub.died(player)",
 			}, "death")

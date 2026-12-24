@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-grass-fringe",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "foundation"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132517485622093",
+      "state": "current"
+    }
+  ]
+}

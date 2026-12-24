@@ -100,6 +100,7 @@ local function applyDeps(player)
 		warn = warn,
 		fireInventory = if placeBoot.savedInventory then sender(setInventoryBridge, player) else nil,
 		fireRace = sender(setRaceBridge, player),
+		-- EldoriaServer draws nothing for it: saved equipped tools stay in the grid until they are worn.
 		fireEquipped = if placeBoot.savedInventory then sender(equipToolBridge, player) else nil,
 		isValidRace = function(race)
 			return RaceData.Get(race) ~= nil

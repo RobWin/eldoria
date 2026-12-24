@@ -1,0 +1,26 @@
+{
+  "id": "eldoria-accessory-quiver-dwarf-few-v1",
+  "summary": "Dwarf back quiver on a girth strap: riveted dark iron tube with bronze bands and an amber rune plate, a few loose arrows.",
+  "category": "accessory",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "accessory",
+    "dwarf",
+    "few",
+    "quiver",
+    "back",
+    "amber",
+    "bronze",
+    "iron",
+    "rune"
+  ],
+  "ids": [],
+  "placement": {
+    "goesWith": [
+      "characters-dwarf-v2"
+    ]
+  },
+  "notes": "Worn, not placed in the world: Accessory on BodyBackAttachment, use the Handle offset of the own spec for each fill level. No collision (CanCollide, CanTouch and CanQuery off when the Accessory is built); front is the character's front, pivot is the box centre. Fit measured on the kit at rest pose in Blender. Previews looked at 2026-12-23 by the building agent (Claude); second review open. Not imported in Studio, not uploaded, not placed, not walk-tested."
+}

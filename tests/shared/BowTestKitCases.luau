@@ -128,12 +128,13 @@ local cases: { Case } = {
 				Shortbow = 1,
 				HuntingCrossbow = 1,
 				WoodenShield = 1,
+				SpearHuman = 1,
 				Arrow = 40,
 				WarArrow = 40,
 				FireArrow = 40,
 				CrossbowBolt = 40,
 			}
-			eq(#s.kit.KIT, 7, "entries")
+			eq(#s.kit.KIT, 8, "entries")
 			for _, entry in ipairs(s.kit.KIT) do
 				eq(entry.count, expected[entry.itemId], entry.itemId)
 				expected[entry.itemId] = nil
@@ -156,7 +157,7 @@ local cases: { Case } = {
 			w.granter.watch(w.player)
 			w.setState("Loading")
 			w.setState("Ready")
-			eq(w.calls, 7, "one call per entry in the whole session")
+			eq(w.calls, 8, "one call per entry in the whole session")
 			eq(next(w.handlers), nil, "the state listener is gone")
 			eq(#w.warnings + #w.timers, 0, "no warning, no timer")
 
@@ -196,7 +197,7 @@ local cases: { Case } = {
 			end
 			eq(w.tick(), false, "no further retry")
 			expectFullKit(s, w, "after retries")
-			eq(w.calls, 10, "7 grants and 3 refusals")
+			eq(w.calls, 11, "8 grants and 3 refusals")
 			eq(#w.warnings, 0, "no warning")
 		end,
 	},
@@ -229,7 +230,7 @@ local cases: { Case } = {
 					return true, nil
 				end
 				w.granter.watch(w.player)
-				eq(w.calls, 7, code .. ": one call per entry")
+				eq(w.calls, 8, code .. ": one call per entry")
 				eq(#w.timers, 0, code .. ": no retry")
 				eq(#w.warnings, 1, code .. ": one warning")
 				expect(string.find(w.warnings[1], "Shortbow (" .. code .. ")", 1, true), code .. " named")

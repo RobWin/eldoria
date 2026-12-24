@@ -1,0 +1,33 @@
+{
+  "id": "env-surprise-hum-crypt-entrance",
+  "summary": "Grass barrow mound with stone facade, sealed wooden door, lintel and flank stones (HUM-03).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-03",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "129013348286190",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "foot of a hill or barrow mound, front on flat ground",
+    "maxSlopeDeg": 25,
+    "clearanceStuds": 14,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-sarcophagus",
+      "env-surprise-hum-standing-stones"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-ruin-chapel"
+    ]
+  }
+}
