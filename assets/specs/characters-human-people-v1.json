@@ -43288,9 +43288,16 @@
       "nonVacuity": {
         "materials": {
           "foreign": 1,
+          "foreignStyle": 1,
           "brassForMetal": 1,
           "accentForMetal": 1
         },
+        "unknown piece kind": 1,
+        "helmetless loadout": {
+          "triangles": 13474,
+          "errorsWithHelmPair": 1
+        },
+        "undeclared pair": 1,
         "reference/People_Armour_Chest_male": {
           "poke": 1047,
           "buried": 0.326

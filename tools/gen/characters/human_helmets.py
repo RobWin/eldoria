@@ -140,9 +140,9 @@ def qa_uvs(objs, names):
     return errors, report
 
 
-def mesh_looks(names):
+def mesh_looks(names, allowed):
     """Spec section, apart from the geometry: UV layout and allowed looks (stable id -> palette file) per mesh."""
-    return {n: {"uvLayout": LOOKS["uvLayout"], "looks": {k: v["file"] for k, v in LOOKS["looks"].items()}} for n in names}
+    return {n: {"uvLayout": LOOKS["uvLayout"], "looks": {k: LOOKS["looks"][k]["file"] for k in allowed}} for n in names}
 
 
 # --------------------------------------------------------------------------- shape
