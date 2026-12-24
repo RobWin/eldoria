@@ -3,7 +3,7 @@
 -- engine globals, loadable under Lune. Colours are { r, g, b } in 0..1. Only built-in rbxasset://textures/particles/
 -- sprites are used, no asset ids. Presentation only: no damage, hit detection, mana, cooldown or remote lives here;
 -- the server never reads this module. See docs/FX-KIT.md (section "Spell visuals").
--- Effect specs are generated per element from one palette, so the four elements stay consistent.
+-- Effect specs are generated per element from one palette, so the six elements stay consistent.
 
 export type Rgb = { r: number, g: number, b: number }
 export type Range = { min: number, max: number }
@@ -56,7 +56,7 @@ local SpellFxDefs = {}
 
 SpellFxDefs.FOLDER_NAME = "EldoriaSpellFxLocal" -- the folder of SpellFx; NOT the EldoriaFx kit folder
 SpellFxDefs.DEFAULT_ELEMENT = "arcane"
-SpellFxDefs.ELEMENTS = table.freeze({ "arcane", "fire", "frost", "nature" })
+SpellFxDefs.ELEMENTS = table.freeze({ "arcane", "fire", "frost", "nature", "moon", "storm" })
 SpellFxDefs.KINDS = table.freeze({ "charge", "projectile", "impact", "aura" })
 SpellFxDefs.TIP_ATTACHMENT = "SpellTip"
 SpellFxDefs.TIP_PARTS = table.freeze({ "Blade", "Handle" }) -- searched in this order when no attachment exists
@@ -80,6 +80,11 @@ SpellFxDefs.budgets = {
 
 -- Projectile flight: straight line at constant speed. A target beyond maxRange is pulled back to maxRange.
 SpellFxDefs.flight = { speed = 60, maxRange = 150, minTime = 0.05, maxTime = 4 }
+-- Effects that were evicted from the budget but still owe an arrival (a projectile onArrive) keep only their timing
+-- ("virtual"); at most this many exist at once, the oldest one arrives early when the cap is exceeded.
+SpellFxDefs.virtualCap = 16
+-- Active upper bound (rate * longest life + bursts) of all legacy effects together; SpellFxCore scales a new one to fit.
+SpellFxDefs.maxLegacyParticles = 1500
 -- Aura radius in studs (the ring sits on the radius); refRadius is the size the emitter rates are written for.
 SpellFxDefs.area = { defaultRadius = 8, minRadius = 2, maxRadius = 30, refRadius = 8 }
 
@@ -119,6 +124,20 @@ SpellFxDefs.elements = (
 			glow = rgb(0.3, 0.86, 0.32),
 			accent = rgb(0.78, 0.95, 0.35),
 			deep = rgb(0.08, 0.32, 0.12),
+		},
+		-- Silver-lavender moonlight with a pale gold accent; kept soft so it never glares at dusk.
+		moon = {
+			core = rgb(0.97, 0.97, 1.0),
+			glow = rgb(0.74, 0.8, 0.96),
+			accent = rgb(0.96, 0.92, 0.72),
+			deep = rgb(0.22, 0.25, 0.48),
+		},
+		-- Electric yellow with cyan-white sparks.
+		storm = {
+			core = rgb(1.0, 1.0, 0.88),
+			glow = rgb(0.96, 0.86, 0.28),
+			accent = rgb(0.66, 0.94, 1.0),
+			deep = rgb(0.3, 0.26, 0.55),
 		},
 	} :: any
 ) :: { [string]: { [string]: Rgb } }
@@ -668,6 +687,12 @@ function SpellFxDefs.validate(defs: any?): { string }
 		or area.refRadius <= 0
 	then
 		table.insert(problems, "area is invalid")
+	end
+	if not finite(d.maxLegacyParticles) or d.maxLegacyParticles < 1 or d.maxLegacyParticles > 5000 then
+		table.insert(problems, "maxLegacyParticles must be in 1..5000")
+	end
+	if not finite(d.virtualCap) or d.virtualCap < 1 or d.virtualCap > 64 then
+		table.insert(problems, "virtualCap must be in 1..64")
 	end
 	local reduced = d.reducedMotion
 	if

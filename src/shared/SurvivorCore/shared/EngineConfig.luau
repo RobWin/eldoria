@@ -105,6 +105,7 @@ EngineConfig.SECTIONS = {
 					num("SprintDrainPerSecond", "Sprint drain / s", 0),
 					num("JumpCost", "Jump cost", 0),
 					num("RegenPerSecond", "Regen / s", 0),
+					num("WalkRegenPerSecond", "Walking regen / s", 0),
 					num("RegenDelaySeconds", "Regen delay (s)", 0),
 					num("MinToJump", "Min energy to jump", 0),
 				},

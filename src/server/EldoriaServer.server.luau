@@ -658,7 +658,12 @@ end
 
 -- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 -- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
-local function buildPrototypeSword(tool, data)
+-- lengthStuds nil = the fixed 5.1 build (player); the enemy weapon passes its row length (WeaponDefs.swordPrototype).
+local function buildPrototypeSword(tool, data, lengthStuds)
+	local geometry = WeaponDefs.swordPrototype(lengthStuds)
+	local function vectorOf(p)
+		return Vector3.new(p.size.x, p.size.y, p.size.z)
+	end
 	local function part(name, size, color, material)
 		local p = Instance.new("Part")
 		p.Name = name
@@ -670,13 +675,13 @@ local function buildPrototypeSword(tool, data)
 		p.Parent = tool
 		return p
 	end
-	local handle = part("Handle", Vector3.new(0.4, 0.4, 1.4), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
+	local handle = part("Handle", vectorOf(geometry.handle), Color3.fromRGB(90, 60, 40), Enum.Material.Wood)
 	local pieces = {
 		-- Edge axis = Handle Y (Handle -Y faces forward at idle); flats face +-X. See docs/MELEE-ANIMATION.md.
-		{ part("Guard", Vector3.new(0.25, 1.6, 0.3), data.Color, Enum.Material.Metal), -0.85 },
+		{ part("Guard", vectorOf(geometry.guard), data.Color, Enum.Material.Metal), geometry.guard.z },
 		{
-			part("Blade", Vector3.new(0.12, 0.3, 3.4), Color3.fromRGB(220, 220, 230), Enum.Material.Metal),
-			-2.7,
+			part("Blade", vectorOf(geometry.blade), Color3.fromRGB(220, 220, 230), Enum.Material.Metal),
+			geometry.blade.z,
 		},
 	}
 	for _, entry in ipairs(pieces) do
@@ -773,8 +778,8 @@ local function makeToolInstance(player, piece)
 		weld.Part0 = handle
 		weld.Part1 = tip
 		weld.Parent = tip
-		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
-		-- pickaxe and staff have no weaponType and keep the default grip.
+		-- Melee prototypes (ItemData.weaponType set) tilt the blade up-forward like the sword;
+		-- the pickaxe has no weaponType and keeps the default grip; the staff uses the "staff" grip.
 		if data.weaponType ~= nil then
 			tool.Grip = prototypeGrip(data.weaponType, itemId)
 		end
@@ -1208,7 +1213,7 @@ local function buildEnemyWeapon(holder, itemId)
 	local row, data = WeaponDefs.byId[itemId], ItemData.Get(itemId)
 	local parts = WeaponDefs.prototypeParts(row)
 	if row.weaponType == "sword" then
-		buildPrototypeSword(holder, data)
+		buildPrototypeSword(holder, data, row.lengthStuds)
 	elseif parts then
 		buildPrototypeParts(holder, parts, data.Color)
 	else
@@ -1217,7 +1222,7 @@ local function buildEnemyWeapon(holder, itemId)
 	return holder:FindFirstChild("Handle"), prototypeGrip(row.weaponType, itemId)
 end
 
--- Puts a weapon item into the right fist of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
+-- Puts a weapon item into the right hand of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
 -- no Tool, no item attribute, not pickable. On any failure the enemy keeps its built-in part weapon.
 -- Returns the swing style when the weapon hangs on the movable weapon arm, else nil.
 local function attachEnemyWeapon(model, root, config, position)
@@ -1239,8 +1244,12 @@ local function attachEnemyWeapon(model, root, config, position)
 	local ok, err = pcall(function()
 		local handle, grip = buildEnemyWeapon(holder, itemId)
 		assert(handle, "no visual")
-		-- Body.CFrame equals the root CFrame at rest. The arms of the factory body hang straight down.
-		local fist = body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)
+		-- Body.CFrame equals the root CFrame at rest. The arms of the humanoid factory bodies hang straight down; the
+		-- giants have their own hand point.
+		local hand = EnemyWeapons.HAND_BY_TEMPLATE[config.Template]
+		local fist = if hand
+			then body.CFrame * CFrame.new(hand.x, hand.y, hand.z)
+			else body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)
 		local target = fist * grip:Inverse()
 		local oldHandle = handle.CFrame -- before the loop: the Handle is one of the moved parts
 		-- Old frames are read first and each part gets its final frame, so the result is the same whether or not
@@ -1358,7 +1367,8 @@ local function makeEnemy(config, position)
 
 	if not template then
 		local swingStyle = attachEnemyWeapon(model, root, config, position)
-		-- Read by the client (EldoriaCreatureAnim); nil = built-in weapon, moved by the shoulder only.
+		-- Read by the client (EldoriaCreatureAnim); nil = no weapon arm swing (built-in weapon moved by the shoulder only,
+		-- or a giant whose held weapon is welded to Body).
 		model:SetAttribute("WeaponSwing", swingStyle)
 	end
 
@@ -1870,6 +1880,7 @@ end)
 if placeBoot.role == "realm" then
 	local RealmEnemies = require(script.Parent.RealmEnemies)
 	local CampDirector = require(script.Parent.CampDirector)
+	local CampGuards = require(script.Parent.CampGuards)
 	local archetypes = {
 		Goblin = GOBLIN,
 		Kobold = KOBOLD,
@@ -1895,7 +1906,15 @@ if placeBoot.role == "realm" then
 			end
 		end,
 		now = os.clock,
+		guardGivenUp = function(guard)
+			warn(
+				"[Eldoria] guard camp "
+					.. guard
+					.. ": an enemy cannot be created, the loot may open without it"
+			)
+		end,
 	})
+	CampGuards.register(director.cleared) -- the loot chests ask it before they open
 	local running = true
 	script.Destroying:Connect(function()
 		running = false
@@ -2323,8 +2342,9 @@ script.Destroying:Connect(function()
 end)
 
 -- G2b-2b-3a spill bags. Position: `origin` (enemy loot) or the player's live root, grounded by a
--- 60-stud raycast that ignores `ignore` (the enemy model or the character) and the bag folder, then
--- Adapter.bagPosition (spawn fallback). Without a position the loss is queued.
+-- 60-stud raycast that ignores the player's character, `ignore` (the enemy model, a victim) and the bag folder, then
+-- Adapter.bagPosition (spawn fallback). Without a position the loss is queued. Second result: whether the ray found
+-- ground (without it the position is `origin` itself, maybe in the air).
 local function spillPosition(player, origin, ignore)
 	if origin == nil then
 		local character = player.Character
@@ -2334,10 +2354,13 @@ local function spillPosition(player, origin, ignore)
 			return nil
 		end
 		origin = root.Position
-		ignore = character
+	end
+	local ignored = { bagFolder }
+	for _, model in pairs({ player.Character, ignore }) do
+		table.insert(ignored, model)
 	end
 	local params = RaycastParams.new()
-	params.FilterDescendantsInstances = if ignore then { ignore, bagFolder } else { bagFolder }
+	params.FilterDescendantsInstances = ignored
 	local hit = workspace:Raycast(origin, Vector3.new(0, -60, 0), params)
 	local spawnPart = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
 	return Adapter.bagPosition(
@@ -2345,7 +2368,8 @@ local function spillPosition(player, origin, ignore)
 		if hit then hit.Position else origin,
 		spawnPart and spawnPart.Position,
 		workspace.FallenPartsDestroyHeight
-	)
+	),
+		hit ~= nil
 end
 
 local function isKnownItem(itemId)
@@ -2602,6 +2626,7 @@ local inventoryCommands = InventoryCommands.new({
 	dropStack = function(p, id, n)
 		return SurvivorCorePort.dropStack(p, id, n)
 	end,
+	dropWorn = SurvivorCorePort.dropWorn,
 	restoreDropped = function(p, basket)
 		return SurvivorCorePort.restoreDropped(p, basket)
 	end,
@@ -2674,6 +2699,62 @@ local inventoryCommands = InventoryCommands.new({
 		return SurvivorCorePort.unequip(p, slot)
 	end,
 })
+
+-- THROWN SPEARS (docs/RANGED-ANIMATION.md section 13): the inventory half of a throw. Combat validates the request and
+-- decides the hit; here the worn spear the held Tool stands for leaves its slot through the ordinary drop, as a ground
+-- bag at the impact. No yields. The SpearThrow remote exists only where the bow does (Studio).
+do
+	local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
+	local installed = SurvivorCorePort.setThrowProvider({
+		rules = SpearThrow,
+		-- Changes no inventory. Returns { stackId, damage }, or nil and a reason.
+		prepare = function(player, itemId, tool)
+			local item = ItemData.Get(itemId)
+			if not SpearThrow.canThrow(item) then
+				return nil, "not_throwable"
+			end
+			if not SurvivorCorePort.isLoaded(player) then
+				return nil, "unavailable"
+			end
+			-- Leaving a run or travelling: the grant gate closes for exactly these two, like the healing items.
+			if SurvivorCorePort.grantsClosed(player) then
+				return nil, "away"
+			end
+			-- Exactly the piece in the hand: a stale Tool, or a spear that lies in the backpack only, throws nothing.
+			local piece = nil
+			for _, worn in ipairs(SurvivorCorePort.wornPieces(player)) do
+				if worn.itemId == itemId and HandTools.matches(tool, worn) then
+					piece = worn
+				end
+			end
+			if piece == nil then
+				return nil, "not_owned"
+			end
+			local ok, code = inventoryCommands.canDropWorn(player, piece.instanceId)
+			if not ok then
+				return nil, code
+			end
+			-- The record of a swing, remembered the same way for the wear of the hit.
+			local record = weaponStore and weaponStore.swing(player, itemId, piece.instanceId)
+			local resolved = record and weaponRules.resolve(record, item)
+			return {
+				stackId = piece.instanceId,
+				damage = SpearThrow.damage(if resolved then resolved.damage else item.Damage),
+			}
+		end,
+		-- Without ground below the impact nothing is thrown away: a bag in the air or at the spawn is no landing.
+		commit = function(player, stackId, impact, from, victim)
+			local position, grounded = spillPosition(player, SpearThrow.landingOrigin(from, impact), victim)
+			if position == nil or position.usedFallback or not grounded then
+				return false
+			end
+			return (inventoryCommands.dropWornAt(player, stackId, position))
+		end,
+	})
+	if not installed then
+		warn("[Eldoria] spear throw not installed: every throw is refused.")
+	end
+end
 
 -- OnServerEvent is connected BEFORE the remote is parented, so no command can arrive unhandled.
 -- The handler never yields; a throw is caught and reported.

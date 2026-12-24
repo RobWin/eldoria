@@ -973,7 +973,8 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return if stackId == nil then store.bestFor(player, itemId) else nil
 		end
 
-		-- The record a melee swing uses; remembered, so that the wear of its hit lands on the same weapon.
+		-- The record a melee swing or a throw uses; remembered, so that the wear of its hit lands on the same weapon. A
+		-- thrown one has left the inventory by then: it is the same table in loose.
 		function store.swing(player: any, itemId: string, stackId: string?): Record?
 			local record = store.activeFor(player, itemId, stackId)
 			swung[player] = if record then { itemId = itemId, record = record } else nil
@@ -999,7 +1000,7 @@ function WeaponInstances.new(deps: any): (any, { string })
 			local swing = if type(ctx) == "table" then swung[ctx.attacker] else nil
 			if
 				swing == nil
-				or ctx.source ~= "melee"
+				or (ctx.source ~= "melee" and ctx.source ~= "throw")
 				or ctx.weapon ~= swing.itemId
 				or not (isFinite(ctx.damage) and ctx.damage > 0)
 			then

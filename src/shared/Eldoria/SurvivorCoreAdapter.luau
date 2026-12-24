@@ -1932,7 +1932,10 @@ Adapter.MOVEMENT_STAT_NAMES = { Energy = true }
 --                         forces UseJumpPower = true; 50 is close to the default JumpHeight 7.2.
 --   JumpCost 0, MinToJump 0 = jumping is free and never disabled (vendor 10/10 would gate jumps).
 --   SprintDrainPerSecond 16, RegenPerSecond 14, RegenDelaySeconds 0.75 = vendor values
---                         (about 6 s of sprint from full; regen only while standing still).
+--                         (about 6 s of sprint from full).
+--   WalkRegenPerSecond 6 = Eldoria addition: Energy regenerates at 6/s while walking (not sprinting,
+--                         not blocking, not swimming) and at 14/s while standing still, both after the
+--                         regen delay. Runtime behaviour is UNVERIFIED in Studio.
 --   Max 100             = ENERGY_MAX (the registered Energy max).
 Adapter.MOVEMENT_CONFIG = {
 	Energy = {
@@ -1940,6 +1943,7 @@ Adapter.MOVEMENT_CONFIG = {
 		SprintDrainPerSecond = 16,
 		JumpCost = 0,
 		RegenPerSecond = 14,
+		WalkRegenPerSecond = 6,
 		RegenDelaySeconds = 0.75,
 		MinToJump = 0,
 	},
@@ -2075,6 +2079,7 @@ local MOVEMENT_CONFIG_BOUNDS: { [string]: { [string]: { number } } } = {
 		SprintDrainPerSecond = { 1, 100 },
 		JumpCost = { 0, 10 },
 		RegenPerSecond = { 1, 100 },
+		WalkRegenPerSecond = { 0, 100 },
 		RegenDelaySeconds = { 0, 10 },
 		MinToJump = { 0, 10 },
 	},

@@ -66,8 +66,8 @@ local cases: { Case } = {
 			for _, id in pairs(s.weapons.BY_BOSS) do
 				add(id)
 			end
-			-- 12 distinct template ids + 3 boss ids, SpearGoblin is in both.
-			check(#ids == 14, "fourteen distinct weapons, got " .. #ids)
+			-- 14 distinct template ids (DaggerGoblinShiv: Kobold and FireImp) + 3 boss ids, SpearGoblin is in both.
+			check(#ids == 16, "sixteen distinct weapons, got " .. #ids)
 			for _, id in ipairs(ids) do
 				local row = s.defs.byId[id]
 				check(row and s.items.Get(id), id .. " exists")
@@ -76,6 +76,44 @@ local cases: { Case } = {
 					id .. " has a prototype build"
 				)
 			end
+		end,
+	},
+	{
+		name = "enemyweapons: FireImp, ForestGuardian and StoneCreature hold one fixed weapon with these hands",
+		run = function(s)
+			local expected: { { any } } = {
+				{ "FireImp", "DaggerGoblinShiv", 1 },
+				{ "ForestGuardian", "HammerElfOakmace", 1 },
+				{ "StoneCreature", "HammerDwarfGreathammer", 2 },
+			}
+			for _, entry in ipairs(expected) do
+				local kind, itemId, hands = entry[1], entry[2], entry[3]
+				local choices = s.weapons.BY_TEMPLATE[kind]
+				check(#choices == 1 and choices[1] == itemId, kind .. " list")
+				check(s.defs.byId[itemId].hands == hands, itemId .. " hands")
+				local id, twoHanded = s.weapons.pick(s.defs.byId, kind, nil, -120, -720)
+				check(id == itemId and twoHanded == (hands == 2), kind .. " pick")
+			end
+		end,
+	},
+	{
+		name = "enemyweapons: only the giants have an own hand point; finite and on the right side",
+		run = function(s)
+			local kinds = {}
+			for kind, hand in pairs(s.weapons.HAND_BY_TEMPLATE) do
+				table.insert(kinds, kind)
+				check(s.weapons.BY_TEMPLATE[kind] ~= nil, kind .. " holds a weapon")
+				for _, axis in ipairs({ "x", "y", "z" }) do
+					local value = hand[axis]
+					check(
+						type(value) == "number" and value == value and math.abs(value) < math.huge,
+						kind .. "." .. axis .. " finite"
+					)
+				end
+				check(hand.x > 0, kind .. ": right side (+X)")
+			end
+			table.sort(kinds)
+			check(table.concat(kinds, " ") == "ForestGuardian StoneCreature", "exactly the two giants")
 		end,
 	},
 	{
@@ -246,6 +284,8 @@ local cases: { Case } = {
 			at(attach, 'model:FindFirstChild("Body")')
 			at(attach, "if config.Boss then config.Name else nil")
 			at(attach, "body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)")
+			at(attach, "EnemyWeapons.HAND_BY_TEMPLATE[config.Template]")
+			at(attach, "body.CFrame * CFrame.new(hand.x, hand.y, hand.z)")
 			at(attach, "local target = fist * grip:Inverse()")
 			local oldAt = at(attach, "local oldHandle = handle.CFrame")
 			local moveAt = at(attach, "part.CFrame = target * oldHandle:Inverse() * entry.frame")
@@ -285,9 +325,15 @@ local cases: { Case } = {
 			at(build, "Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)")
 			at(build, "WeaponGrips.getForItem(codeEntry.weaponType, itemId)")
 			at(build, "prototypeGrip(row.weaponType, itemId)")
-			at(build, "buildPrototypeSword(holder, data)")
+			at(build, "buildPrototypeSword(holder, data, row.lengthStuds)")
 			local tool = slice(server, "local function makeToolInstance(player, piece)", "\nend\n")
 			at(tool, "buildPrototypeSword(tool, data)")
+			check(
+				not string.find(tool, "buildPrototypeSword(tool, data,", 1, true),
+				"the player sword passes no length (fixed 5.1 build)"
+			)
+			local swordFn = slice(server, "local function buildPrototypeSword(", "\nend\n")
+			at(swordFn, "WeaponDefs.swordPrototype(lengthStuds)")
 
 			local both = build .. slice(server, "local function attachEnemyWeapon(", "\nend\n")
 			for _, needle in ipairs({

@@ -62,7 +62,7 @@ slightly after the click, near the animation's strike frame, so feedback lines u
 Hitstop pauses `Action` tracks, which includes an authored melee track. With no animation ids configured, sword
 and axe steps run the procedural driver (client-written joint Transforms, `docs/MELEE-ANIMATION.md`): the send is
 still delayed by `hitDelay`, but hitstop is a no-op for that swing (no Action track; left as is), and other
-players do not see the procedural swing (not replicated). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
+players see a locally re-simulated copy (Replication in that document). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
 damage-number anchors equalled the accepted hits. The look of the alignment was not judged.
 
 ## Integration scenario (manual Studio tools)
