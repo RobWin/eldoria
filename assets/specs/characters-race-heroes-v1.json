@@ -708,7 +708,7 @@
           0.0
         ]
       },
-      "approxStandingHeightStuds": 6.111,
+      "approxStandingHeightStuds": 6.106,
       "scaledMeshCentreInReferencePartStuds": {
         "Head": [
           0.0,
@@ -806,6 +806,34 @@
   },
   "slotsPerCharacter": 15,
   "styles": {
+    "boots": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "leather boots with fur cuff",
+      "excludesSlots": [],
+      "parts": {
+        "LowerLeg": {
+          "slot": "LowerLeg.footwear",
+          "attachment": "{S}KneeRigAttachment"
+        },
+        "Foot": {
+          "slot": "Foot.footwear",
+          "attachment": "{S}FootAttachment"
+        }
+      }
+    },
+    "foot_wraps": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "cloth foot wraps",
+      "excludesSlots": [],
+      "parts": {
+        "Foot": {
+          "slot": "Foot.footwear",
+          "attachment": "{S}FootAttachment"
+        }
+      }
+    },
     "hero_belt": {
       "category": "trophy",
       "kind": "shell",
@@ -945,6 +973,18 @@
         "UpperTorso": {
           "slot": "UpperTorso.armour",
           "attachment": "BodyFrontAttachment"
+        }
+      }
+    },
+    "hero_splints": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "leather gaiter with iron splints and two straps",
+      "excludesSlots": [],
+      "parts": {
+        "LowerLeg": {
+          "slot": "LowerLeg.armour",
+          "attachment": "{S}KneeRigAttachment"
         }
       }
     },
@@ -1580,6 +1620,402 @@
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
     {
+      "id": "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+      "kind": "shell",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.footwear",
+      "style": "boots",
+      "bodyStyle": "hero_orc",
+      "attachment": "LeftFootAttachment",
+      "attachmentPositionStuds": [
+        0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 432,
+      "materials": [
+        "OrcV_LeatherDark",
+        "OrcV_Leather"
+      ],
+      "layersWorn": [
+        "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f"
+      ],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.7871,
+        0.4248,
+        1.1888
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.018,
+        0.2044,
+        -0.0996
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0,
+        0.0444,
+        -0.1496
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment LeftFootAttachment"
+    },
+    {
+      "id": "boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.footwear",
+      "style": "boots",
+      "bodyStyle": "hero_orc",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 648,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Fur_Dark"
+      ],
+      "layersWorn": [
+        "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f",
+        "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d"
+      ],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.64,
+            -0.02
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.9575,
+        0.66,
+        1.0219
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0248,
+        -0.723,
+        0.0261
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0248,
+        -0.31,
+        0.0261
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+      "kind": "shell",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.footwear",
+      "style": "boots",
+      "bodyStyle": "hero_orc",
+      "attachment": "RightFootAttachment",
+      "attachmentPositionStuds": [
+        -0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 432,
+      "materials": [
+        "OrcV_LeatherDark",
+        "OrcV_Leather"
+      ],
+      "layersWorn": [
+        "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f"
+      ],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.7871,
+        0.4248,
+        1.1888
+      ],
+      "bboxCentreOffsetStuds": [
+        0.018,
+        0.2044,
+        -0.0996
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0444,
+        -0.1496
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment RightFootAttachment"
+    },
+    {
+      "id": "boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.footwear",
+      "style": "boots",
+      "bodyStyle": "hero_orc",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 648,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Fur_Dark"
+      ],
+      "layersWorn": [
+        "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f",
+        "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6"
+      ],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.64,
+            -0.02
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.9575,
+        0.66,
+        1.0219
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0236,
+        -0.723,
+        0.0261
+      ],
+      "bboxCentreInPartStuds": [
+        0.0236,
+        -0.31,
+        0.0261
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
+      "id": "foot_wraps.LeftFoot.hero_orc@hero_orc~ede9d7",
+      "kind": "shell",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.footwear",
+      "style": "foot_wraps",
+      "bodyStyle": "hero_orc",
+      "attachment": "LeftFootAttachment",
+      "attachmentPositionStuds": [
+        0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 468,
+      "materials": [
+        "OrcV_Cloth_Rag"
+      ],
+      "layersWorn": [
+        "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f"
+      ],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 0,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.728,
+        0.4143,
+        1.1313
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0159,
+        0.1991,
+        -0.0996
+      ],
+      "bboxCentreInPartStuds": [
+        0.0021,
+        0.0391,
+        -0.1496
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment LeftFootAttachment"
+    },
+    {
+      "id": "foot_wraps.RightFoot.hero_orc@hero_orc~7e4b1c",
+      "kind": "shell",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.footwear",
+      "style": "foot_wraps",
+      "bodyStyle": "hero_orc",
+      "attachment": "RightFootAttachment",
+      "attachmentPositionStuds": [
+        -0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 468,
+      "materials": [
+        "OrcV_Cloth_Rag"
+      ],
+      "layersWorn": [
+        "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f"
+      ],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 0,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.728,
+        0.4143,
+        1.1313
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0159,
+        0.1991,
+        -0.0996
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0021,
+        0.0391,
+        -0.1496
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment RightFootAttachment"
+    },
+    {
       "id": "hero_belt.LowerTorso.hero_orc@hero_orc~b483cb",
       "kind": "shell",
       "r15Part": "LowerTorso",
@@ -1651,7 +2087,7 @@
       "meshOriginNote": "measured rig attachment WaistCenterAttachment"
     },
     {
-      "id": "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6",
+      "id": "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
       "kind": "shell",
       "r15Part": "LeftFoot",
       "slot": "LeftFoot.footwear",
@@ -1663,7 +2099,7 @@
         -0.16,
         -0.05
       ],
-      "triangles": 832,
+      "triangles": 432,
       "materials": [
         "OrcV_Leather",
         "OrcV_LeatherDark"
@@ -1672,17 +2108,19 @@
         "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f"
       ],
       "fitPass": {
-        "iterations": 5,
-        "initialPokes": 10,
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
         "remaining": 0,
-        "maxPush": 0.12911189245536786
+        "maxPush": 0.0
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
         {
           "yRange": [
-            -0.156,
-            0.12
+            -0.17,
+            0.1
           ],
           "arcDeg": [
             0,
@@ -1693,19 +2131,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.8866,
-        0.3027,
-        1.1886
+        0.7662,
+        0.4148,
+        1.1658
       ],
       "bboxCentreOffsetStuds": [
-        0.0195,
-        0.1388,
-        -0.0901
+        -0.018,
+        0.1994,
+        -0.0996
       ],
       "bboxCentreInPartStuds": [
-        0.0375,
-        -0.0212,
-        -0.1401
+        -0.0,
+        0.0394,
+        -0.1496
       ],
       "partSizeStuds": [
         1.009,
@@ -1715,7 +2153,7 @@
       "meshOriginNote": "measured rig attachment LeftFootAttachment"
     },
     {
-      "id": "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8",
+      "id": "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
       "kind": "shell",
       "r15Part": "LeftLowerLeg",
       "slot": "LeftLowerLeg.footwear",
@@ -1737,10 +2175,12 @@
         "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d"
       ],
       "fitPass": {
-        "iterations": 1,
-        "initialPokes": 8,
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
         "remaining": 0,
-        "maxPush": 0.07382912067468536
+        "maxPush": 0.0
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
@@ -1758,7 +2198,7 @@
         }
       ],
       "bboxSizeStuds": [
-        0.9114,
+        0.9174,
         0.66,
         0.9319
       ],
@@ -1780,7 +2220,7 @@
       "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
     },
     {
-      "id": "hero_boots.RightFoot.hero_orc@hero_orc~7d2284",
+      "id": "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c",
       "kind": "shell",
       "r15Part": "RightFoot",
       "slot": "RightFoot.footwear",
@@ -1792,7 +2232,7 @@
         -0.16,
         -0.05
       ],
-      "triangles": 832,
+      "triangles": 432,
       "materials": [
         "OrcV_Leather",
         "OrcV_LeatherDark"
@@ -1801,17 +2241,19 @@
         "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f"
       ],
       "fitPass": {
-        "iterations": 3,
-        "initialPokes": 10,
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
         "remaining": 0,
-        "maxPush": 0.12914073983300273
+        "maxPush": 0.0
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
         {
           "yRange": [
-            -0.156,
-            0.12
+            -0.17,
+            0.1
           ],
           "arcDeg": [
             0,
@@ -1822,19 +2264,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.8865,
-        0.2859,
-        1.1807
+        0.7662,
+        0.4148,
+        1.1658
       ],
       "bboxCentreOffsetStuds": [
-        -0.0194,
-        0.147,
-        -0.0862
+        0.018,
+        0.1994,
+        -0.0996
       ],
       "bboxCentreInPartStuds": [
-        -0.0374,
-        -0.013,
-        -0.1362
+        0.0,
+        0.0394,
+        -0.1496
       ],
       "partSizeStuds": [
         1.009,
@@ -1844,7 +2286,7 @@
       "meshOriginNote": "measured rig attachment RightFootAttachment"
     },
     {
-      "id": "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a",
+      "id": "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
       "kind": "shell",
       "r15Part": "RightLowerLeg",
       "slot": "RightLowerLeg.footwear",
@@ -1866,10 +2308,12 @@
         "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6"
       ],
       "fitPass": {
-        "iterations": 1,
-        "initialPokes": 8,
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
         "remaining": 0,
-        "maxPush": 0.07382906075545588
+        "maxPush": 0.0
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
@@ -1887,7 +2331,7 @@
         }
       ],
       "bboxSizeStuds": [
-        0.9114,
+        0.9174,
         0.66,
         0.9319
       ],
@@ -2033,7 +2477,7 @@
       "meshOriginNote": "measured rig attachment RightElbowRigAttachment"
     },
     {
-      "id": "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~50b51d",
+      "id": "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d",
       "kind": "shell",
       "r15Part": "LeftLowerLeg",
       "slot": "LeftLowerLeg.armour",
@@ -2045,28 +2489,34 @@
         0.413,
         0.0
       ],
-      "triangles": 632,
+      "triangles": 524,
       "materials": [
         "OrcV_Iron",
+        "OrcV_LeatherDark",
         "OrcV_IronDark"
       ],
       "layersWorn": [
-        "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6",
-        "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8",
+        "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+        "foot_wraps.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
         "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f",
         "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d"
       ],
       "fitPass": {
+        "lowerCombinations": 3,
+        "passes": 2,
         "iterations": 1,
-        "initialPokes": 10,
+        "initialPokes": 4,
         "remaining": 0,
-        "maxPush": 0.06636480307210849
+        "maxPush": 0.03923994679094265
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
         {
           "yRange": [
-            -0.52,
+            -0.47,
             0.38
           ],
           "arcDeg": [
@@ -2078,19 +2528,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.8684,
-        1.2342,
-        0.4167
+        0.8556,
+        1.1842,
+        0.4299
       ],
       "bboxCentreOffsetStuds": [
         -0.0,
-        -0.3159,
-        -0.3169
+        -0.2909,
+        -0.3103
       ],
       "bboxCentreInPartStuds": [
         -0.0,
-        0.0971,
-        -0.3169
+        0.1221,
+        -0.3103
       ],
       "partSizeStuds": [
         0.993,
@@ -2100,7 +2550,7 @@
       "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
     },
     {
-      "id": "hero_greaves.RightLowerLeg.hero_orc@hero_orc~42b6e6",
+      "id": "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
       "kind": "shell",
       "r15Part": "RightLowerLeg",
       "slot": "RightLowerLeg.armour",
@@ -2112,28 +2562,34 @@
         0.413,
         0.0
       ],
-      "triangles": 632,
+      "triangles": 524,
       "materials": [
         "OrcV_Iron",
+        "OrcV_LeatherDark",
         "OrcV_IronDark"
       ],
       "layersWorn": [
-        "hero_boots.RightFoot.hero_orc@hero_orc~7d2284",
-        "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a",
+        "boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+        "boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+        "foot_wraps.RightFoot.hero_orc@hero_orc~7e4b1c",
+        "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+        "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
         "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f",
         "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6"
       ],
       "fitPass": {
+        "lowerCombinations": 3,
+        "passes": 2,
         "iterations": 1,
-        "initialPokes": 10,
+        "initialPokes": 4,
         "remaining": 0,
-        "maxPush": 0.06648574131492947
+        "maxPush": 0.04044279793542916
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
         {
           "yRange": [
-            -0.52,
+            -0.47,
             0.38
           ],
           "arcDeg": [
@@ -2145,19 +2601,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.8684,
-        1.2342,
-        0.4166
+        0.8556,
+        1.1842,
+        0.4299
       ],
       "bboxCentreOffsetStuds": [
         -0.0,
-        -0.3159,
-        -0.317
+        -0.2909,
+        -0.3103
       ],
       "bboxCentreInPartStuds": [
         -0.0,
-        0.0971,
-        -0.317
+        0.1221,
+        -0.3103
       ],
       "partSizeStuds": [
         0.993,
@@ -2900,6 +3356,152 @@
       "meshOriginNote": "measured rig attachment BodyFrontAttachment"
     },
     {
+      "id": "hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.armour",
+      "style": "hero_splints",
+      "bodyStyle": "hero_orc",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 644,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Iron",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [
+        "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+        "foot_wraps.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+        "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f",
+        "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d"
+      ],
+      "fitPass": {
+        "lowerCombinations": 3,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.32,
+            0.24
+          ],
+          "arcDeg": [
+            140.0,
+            400.0
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.9229,
+        0.56,
+        1.1119
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0873,
+        -0.453,
+        0.0261
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0873,
+        -0.04,
+        0.0261
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.armour",
+      "style": "hero_splints",
+      "bodyStyle": "hero_orc",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 644,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Iron",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [
+        "boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+        "boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+        "foot_wraps.RightFoot.hero_orc@hero_orc~7e4b1c",
+        "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+        "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+        "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f",
+        "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6"
+      ],
+      "fitPass": {
+        "lowerCombinations": 3,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_orc",
+      "coverage": [
+        {
+          "yRange": [
+            -0.32,
+            0.24
+          ],
+          "arcDeg": [
+            -40.0,
+            220.0
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.9217,
+        0.56,
+        1.1119
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0867,
+        -0.453,
+        0.0261
+      ],
+      "bboxCentreInPartStuds": [
+        0.0867,
+        -0.04,
+        0.0261
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
       "id": "hero_tassets.LowerTorso.hero_orc@hero_orc~bf4575",
       "kind": "shell",
       "r15Part": "LowerTorso",
@@ -3151,14 +3753,14 @@
         "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6",
         "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f",
         "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f",
-        "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~50b51d",
-        "hero_greaves.RightLowerLeg.hero_orc@hero_orc~42b6e6",
-        "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8",
-        "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a",
-        "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6",
-        "hero_boots.RightFoot.hero_orc@hero_orc~7d2284"
+        "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+        "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+        "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+        "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+        "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+        "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c"
       ],
-      "triangles": 29968,
+      "triangles": 28952,
       "trianglesByPart": {
         "Head": 3340,
         "UpperTorso": 4804,
@@ -3170,13 +3772,13 @@
         "RightLowerArm": 1188,
         "RightHand": 1890,
         "LeftUpperLeg": 1040,
-        "LeftLowerLeg": 2280,
-        "LeftFoot": 1536,
+        "LeftLowerLeg": 2172,
+        "LeftFoot": 1136,
         "RightUpperLeg": 1040,
-        "RightLowerLeg": 2280,
-        "RightFoot": 1536
+        "RightLowerLeg": 2172,
+        "RightFoot": 1136
       },
-      "heightStuds": 6.111,
+      "heightStuds": 6.106,
       "layoutIndex": 0,
       "skinOverrides": {},
       "role": "hero",
@@ -3228,20 +3830,20 @@
           "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6": "RightHipRigAttachment",
           "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f": "LeftKneeRigAttachment",
           "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f": "RightKneeRigAttachment",
-          "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~50b51d": "LeftKneeRigAttachment",
-          "hero_greaves.RightLowerLeg.hero_orc@hero_orc~42b6e6": "RightKneeRigAttachment",
-          "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8": "LeftKneeRigAttachment",
-          "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a": "RightKneeRigAttachment",
-          "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6": "LeftFootAttachment",
-          "hero_boots.RightFoot.hero_orc@hero_orc~7d2284": "RightFootAttachment"
+          "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d": "LeftKneeRigAttachment",
+          "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8": "RightKneeRigAttachment",
+          "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932": "LeftKneeRigAttachment",
+          "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64": "RightKneeRigAttachment",
+          "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7": "LeftFootAttachment",
+          "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c": "RightFootAttachment"
         }
       },
       "sizes": {
-        "heightStuds": 6.111,
+        "heightStuds": 6.106,
         "bboxSizeStuds": [
           3.7956,
           2.1513,
-          6.111
+          6.1064
         ],
         "bodyTypeScalesByPart": {
           "Head": [
@@ -3568,38 +4170,38 @@
           "worstStuds": 0.0
         },
         {
-          "module": "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~50b51d",
-          "checkedVertices": 28,
+          "module": "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+          "checkedVertices": 26,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "hero_greaves.RightLowerLeg.hero_orc@hero_orc~42b6e6",
-          "checkedVertices": 28,
+          "module": "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+          "checkedVertices": 26,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8",
+          "module": "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
           "checkedVertices": 100,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a",
+          "module": "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
           "checkedVertices": 100,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6",
-          "checkedVertices": 67,
+          "module": "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+          "checkedVertices": 263,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "hero_boots.RightFoot.hero_orc@hero_orc~7d2284",
-          "checkedVertices": 67,
+          "module": "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+          "checkedVertices": 263,
           "poking": 0,
           "worstStuds": 0.0
         }
@@ -3618,7 +4220,7 @@
             "tested": 458
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
-            "verified": 137,
+            "verified": 136,
             "tested": 218
           },
           "hero_harness.UpperTorso.hero_orc@hero_orc~99896c": {
@@ -3665,29 +4267,29 @@
             "verified": 300,
             "tested": 422
           },
-          "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~50b51d": {
-            "verified": 37,
-            "tested": 129
+          "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d": {
+            "verified": 42,
+            "tested": 117
           },
-          "hero_greaves.RightLowerLeg.hero_orc@hero_orc~42b6e6": {
-            "verified": 37,
-            "tested": 129
+          "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8": {
+            "verified": 42,
+            "tested": 117
           },
-          "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8": {
-            "verified": 43,
+          "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932": {
+            "verified": 92,
             "tested": 258
           },
-          "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a": {
-            "verified": 43,
+          "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64": {
+            "verified": 92,
             "tested": 258
           },
-          "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6": {
-            "verified": 220,
-            "tested": 243
+          "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7": {
+            "verified": 281,
+            "tested": 286
           },
-          "hero_boots.RightFoot.hero_orc@hero_orc~7d2284": {
-            "verified": 220,
-            "tested": 243
+          "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c": {
+            "verified": 281,
+            "tested": 286
           }
         },
         "visible": {
@@ -3737,7 +4339,7 @@
             "required": 0.2
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "fraction": 0.321,
+            "fraction": 0.318,
             "area": 9.483,
             "required": 0.2
           },
@@ -3771,34 +4373,34 @@
             "area": 3.275,
             "required": 0.2
           },
-          "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~50b51d": {
-            "fraction": 0.824,
-            "area": 1.799,
+          "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d": {
+            "fraction": 0.587,
+            "area": 2.187,
             "required": 0.2
           },
-          "hero_greaves.RightLowerLeg.hero_orc@hero_orc~42b6e6": {
-            "fraction": 0.838,
-            "area": 1.79,
+          "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8": {
+            "fraction": 0.621,
+            "area": 2.192,
             "required": 0.2
           },
-          "hero_boots.LeftLowerLeg.hero_orc@hero_orc~8d0fc8": {
-            "fraction": 0.42,
-            "area": 2.898,
+          "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932": {
+            "fraction": 0.365,
+            "area": 3.837,
             "required": 0.15
           },
-          "hero_boots.RightLowerLeg.hero_orc@hero_orc~32bb8a": {
-            "fraction": 0.419,
-            "area": 2.898,
+          "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64": {
+            "fraction": 0.364,
+            "area": 3.837,
             "required": 0.15
           },
-          "hero_boots.LeftFoot.hero_orc@hero_orc~59b1b6": {
-            "fraction": 0.704,
-            "area": 3.038,
+          "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7": {
+            "fraction": 0.783,
+            "area": 1.923,
             "required": 0.2
           },
-          "hero_boots.RightFoot.hero_orc@hero_orc~7d2284": {
-            "fraction": 0.667,
-            "area": 2.865,
+          "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c": {
+            "fraction": 0.786,
+            "area": 1.923,
             "required": 0.2
           }
         },
@@ -3843,7 +4445,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 278,
+          "triangles": 279,
           "cap": 340
         },
         {
@@ -3910,58 +4512,6 @@
           ],
           "triangles": 68,
           "cap": 160
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_greaves",
-            "hero_legs"
-          ],
-          "parts": [
-            "LeftLowerLeg",
-            "LeftUpperLeg"
-          ],
-          "triangles": 164,
-          "cap": 180
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_greaves",
-            "hero_legs"
-          ],
-          "parts": [
-            "RightLowerLeg",
-            "RightUpperLeg"
-          ],
-          "triangles": 166,
-          "cap": 180
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_boots",
-            "hero_legs"
-          ],
-          "parts": [
-            "LeftFoot",
-            "LeftLowerLeg"
-          ],
-          "triangles": 20,
-          "cap": 25
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_boots",
-            "hero_legs"
-          ],
-          "parts": [
-            "RightFoot",
-            "RightLowerLeg"
-          ],
-          "triangles": 20,
-          "cap": 25
         },
         {
           "pose": "bent",
@@ -4196,58 +4746,6 @@
           ],
           "triangles": 44,
           "cap": 50
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_greaves",
-            "hero_legs"
-          ],
-          "parts": [
-            "LeftLowerLeg",
-            "LeftUpperLeg"
-          ],
-          "triangles": 58,
-          "cap": 180
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_greaves",
-            "hero_legs"
-          ],
-          "parts": [
-            "RightLowerLeg",
-            "RightUpperLeg"
-          ],
-          "triangles": 58,
-          "cap": 180
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_boots",
-            "hero_legs"
-          ],
-          "parts": [
-            "LeftFoot",
-            "LeftLowerLeg"
-          ],
-          "triangles": 20,
-          "cap": 25
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_boots",
-            "hero_legs"
-          ],
-          "parts": [
-            "RightFoot",
-            "RightLowerLeg"
-          ],
-          "triangles": 20,
-          "cap": 25
         }
       ],
       "skippedSameStyle": [
@@ -4260,7 +4758,7 @@
             "LeftLowerLeg",
             "LeftUpperLeg"
           ],
-          "triangles": 99
+          "triangles": 104
         },
         {
           "pose": "standing",
@@ -4271,40 +4769,7 @@
             "RightLowerLeg",
             "RightUpperLeg"
           ],
-          "triangles": 107
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_boots"
-          ],
-          "parts": [
-            "LeftFoot",
-            "LeftLowerLeg"
-          ],
-          "triangles": 72
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_boots"
-          ],
-          "parts": [
-            "RightFoot",
-            "RightLowerLeg"
-          ],
-          "triangles": 72
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "hero_boots"
-          ],
-          "parts": [
-            "LeftFoot",
-            "RightFoot"
-          ],
-          "triangles": 6
+          "triangles": 111
         },
         {
           "pose": "bent",
@@ -4327,39 +4792,6 @@
             "RightUpperLeg"
           ],
           "triangles": 202
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_boots"
-          ],
-          "parts": [
-            "LeftFoot",
-            "LeftLowerLeg"
-          ],
-          "triangles": 72
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_boots"
-          ],
-          "parts": [
-            "RightFoot",
-            "RightLowerLeg"
-          ],
-          "triangles": 72
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "hero_boots"
-          ],
-          "parts": [
-            "LeftFoot",
-            "RightFoot"
-          ],
-          "triangles": 6
         }
       ],
       "unused": [],
@@ -4379,14 +4811,6 @@
           ],
           "capPerModulePair": 40,
           "reason": "the belt is worn over the cuirass lower edge"
-        },
-        {
-          "styles": [
-            "hero_boots",
-            "hero_legs"
-          ],
-          "capPerModulePair": 25,
-          "reason": "the trouser leg is tucked into the boot cuff"
         },
         {
           "styles": [
@@ -4411,14 +4835,6 @@
           ],
           "capPerModulePair": 60,
           "reason": "bent elbow: the forearm bracer swings into the hanging pendants (rigid pieces without joint relief or cloth simulation)"
-        },
-        {
-          "styles": [
-            "hero_greaves",
-            "hero_legs"
-          ],
-          "capPerModulePair": 180,
-          "reason": "the greave knee plate overlaps the trouser leg at the knee by design"
         },
         {
           "styles": [
@@ -4469,6 +4885,1374 @@
           "reason": "bone pendants hang on the shoulder where the inner pauldron lame sits"
         }
       ]
+    },
+    "kitQa": {
+      "combinations": [
+        {
+          "picks": {
+            "shins": "hero_greaves",
+            "footwear": "hero_boots"
+          },
+          "triangles": 28952
+        },
+        {
+          "picks": {
+            "shins": "hero_greaves",
+            "footwear": "boots"
+          },
+          "triangles": 29096
+        },
+        {
+          "picks": {
+            "shins": "hero_greaves",
+            "footwear": "foot_wraps"
+          },
+          "triangles": 27872
+        },
+        {
+          "picks": {
+            "shins": "hero_splints",
+            "footwear": "hero_boots"
+          },
+          "triangles": 29192
+        },
+        {
+          "picks": {
+            "shins": "hero_splints",
+            "footwear": "boots"
+          },
+          "triangles": 29336
+        },
+        {
+          "picks": {
+            "shins": "hero_splints",
+            "footwear": "foot_wraps"
+          },
+          "triangles": 28112
+        },
+        {
+          "picks": {
+            "shins": null,
+            "footwear": "hero_boots"
+          },
+          "triangles": 27904
+        },
+        {
+          "picks": {
+            "shins": null,
+            "footwear": "boots"
+          },
+          "triangles": 28048
+        },
+        {
+          "picks": {
+            "shins": null,
+            "footwear": "foot_wraps"
+          },
+          "triangles": 26824
+        }
+      ],
+      "modules": [
+        {
+          "module": "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+          "triangles": 432,
+          "bulkStuds": 0.174,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.174,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+          "triangles": 648,
+          "bulkStuds": 0.139,
+          "bulkCapStuds": 0.16,
+          "withOrnamentsStuds": 0.156,
+          "innerSurfaceMaxOffBodyStuds": -0.045
+        },
+        {
+          "module": "boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+          "triangles": 432,
+          "bulkStuds": 0.174,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.174,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+          "triangles": 648,
+          "bulkStuds": 0.139,
+          "bulkCapStuds": 0.16,
+          "withOrnamentsStuds": 0.155,
+          "innerSurfaceMaxOffBodyStuds": -0.045
+        },
+        {
+          "module": "foot_wraps.LeftFoot.hero_orc@hero_orc~ede9d7",
+          "triangles": 468,
+          "bulkStuds": 0.163,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.163,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "foot_wraps.RightFoot.hero_orc@hero_orc~7e4b1c",
+          "triangles": 468,
+          "bulkStuds": 0.163,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.163,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+          "triangles": 432,
+          "bulkStuds": 0.164,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.164,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+          "triangles": 576,
+          "bulkStuds": 0.13,
+          "bulkCapStuds": 0.16,
+          "withOrnamentsStuds": 0.13,
+          "innerSurfaceMaxOffBodyStuds": -0.045
+        },
+        {
+          "module": "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+          "triangles": 432,
+          "bulkStuds": 0.164,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.164,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64",
+          "triangles": 576,
+          "bulkStuds": 0.13,
+          "bulkCapStuds": 0.16,
+          "withOrnamentsStuds": 0.13,
+          "innerSurfaceMaxOffBodyStuds": -0.045
+        },
+        {
+          "module": "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+          "triangles": 524,
+          "bulkStuds": 0.186,
+          "bulkCapStuds": 0.2,
+          "withOrnamentsStuds": 0.186,
+          "innerSurfaceMaxOffBodyStuds": -0.047
+        },
+        {
+          "module": "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+          "triangles": 524,
+          "bulkStuds": 0.186,
+          "bulkCapStuds": 0.2,
+          "withOrnamentsStuds": 0.186,
+          "innerSurfaceMaxOffBodyStuds": -0.047
+        },
+        {
+          "module": "hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+          "triangles": 644,
+          "bulkStuds": 0.096,
+          "bulkCapStuds": 0.2,
+          "withOrnamentsStuds": 0.096,
+          "innerSurfaceMaxOffBodyStuds": -0.047
+        },
+        {
+          "module": "hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+          "triangles": 644,
+          "bulkStuds": 0.096,
+          "bulkCapStuds": 0.2,
+          "withOrnamentsStuds": 0.096,
+          "innerSurfaceMaxOffBodyStuds": -0.047
+        }
+      ],
+      "pairs": {
+        "poses": [
+          "standing",
+          "bent"
+        ],
+        "modulePairsChecked": 558,
+        "allowed": [
+          {
+            "styles": [
+              "boots",
+              "boots"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 80,
+            "reason": "the boot shaft ends inside the shoe of the same boot"
+          },
+          {
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 4,
+            "reason": "the lower edge of the greave reaches into the instep of the shoe"
+          },
+          {
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "capPerModulePair": 117,
+            "reason": "shin option over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
+          },
+          {
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 70,
+            "reason": "the trouser hem ends inside the closed shoe"
+          },
+          {
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "capPerModulePair": 106,
+            "reason": "worn over the trouser leg and seated in the leg below it: the trouser passes through the rim"
+          },
+          {
+            "styles": [
+              "boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "capPerModulePair": 274,
+            "reason": "shin option over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
+          },
+          {
+            "styles": [
+              "foot_wraps",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 74,
+            "reason": "the trouser hem ends inside the closed shoe"
+          },
+          {
+            "styles": [
+              "hero_boots",
+              "hero_boots"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 78,
+            "reason": "the boot shaft ends inside the shoe of the same boot"
+          },
+          {
+            "styles": [
+              "hero_boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "capPerModulePair": 110,
+            "reason": "shin option over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
+          },
+          {
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 72,
+            "reason": "the trouser hem ends inside the closed shoe"
+          },
+          {
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "capPerModulePair": 108,
+            "reason": "worn over the trouser leg and seated in the leg below it: the trouser passes through the rim"
+          },
+          {
+            "styles": [
+              "hero_boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "capPerModulePair": 220,
+            "reason": "shin option over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
+          },
+          {
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 150,
+            "reason": "knee: the thigh trouser leg overlaps the upper end of the shin option, more when bent (rigid pieces)"
+          },
+          {
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "capPerModulePair": 185,
+            "reason": "worn over the trouser leg and seated in the leg below it: the trouser passes through the rim"
+          },
+          {
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 82,
+            "reason": "knee: the thigh trouser leg overlaps the upper end of the shin option, more when bent (rigid pieces)"
+          },
+          {
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "capPerModulePair": 122,
+            "reason": "worn over the trouser leg and seated in the leg below it: the trouser passes through the rim"
+          }
+        ],
+        "overlaps": [
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 76
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 3
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 66
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 111
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 101
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 249
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 76
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 3
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 66
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 109
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 88
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 260
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "foot_wraps",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 68
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "foot_wraps",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 70
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 74
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 68
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 101
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 90
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 207
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 74
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 68
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 101
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 88
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 204
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 175
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftUpperLeg"
+            ],
+            "triangles": 56
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 174
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightLowerLeg",
+              "RightUpperLeg"
+            ],
+            "triangles": 56
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 116
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftUpperLeg"
+            ],
+            "triangles": 77
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 102
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightLowerLeg",
+              "RightUpperLeg"
+            ],
+            "triangles": 77
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 76
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 3
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 66
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 111
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 98
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 244
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 76
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 3
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 66
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 109
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 97
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 244
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "foot_wraps",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 69
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "foot_wraps",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 68
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 74
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 68
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 102
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 96
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 206
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 74
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 68
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 102
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 103
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_boots",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 200
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 175
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftUpperLeg"
+            ],
+            "triangles": 140
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 174
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_greaves",
+              "hero_legs"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightLowerLeg",
+              "RightUpperLeg"
+            ],
+            "triangles": 140
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 107
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftUpperLeg"
+            ],
+            "triangles": 46
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 99
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "hero_legs",
+              "hero_splints"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightLowerLeg",
+              "RightUpperLeg"
+            ],
+            "triangles": 50
+          }
+        ]
+      },
+      "bodyPokes": {
+        "alone-hero_greaves": {
+          "checked": 52,
+          "poking": 0
+        },
+        "alone-hero_splints": {
+          "checked": 112,
+          "poking": 0
+        },
+        "alone-hero_boots": {
+          "checked": 726,
+          "poking": 0
+        },
+        "alone-boots": {
+          "checked": 686,
+          "poking": 0
+        },
+        "alone-foot_wraps": {
+          "checked": 526,
+          "poking": 0
+        },
+        "kit-hero_greaves-hero_boots": {
+          "checked": 1658,
+          "poking": 0
+        },
+        "kit-hero_greaves-boots": {
+          "checked": 1618,
+          "poking": 0
+        },
+        "kit-hero_greaves-foot_wraps": {
+          "checked": 1458,
+          "poking": 0
+        },
+        "kit-hero_splints-hero_boots": {
+          "checked": 1718,
+          "poking": 0
+        },
+        "kit-hero_splints-boots": {
+          "checked": 1678,
+          "poking": 0
+        },
+        "kit-hero_splints-foot_wraps": {
+          "checked": 1518,
+          "poking": 0
+        },
+        "kit-none-hero_boots": {
+          "checked": 1606,
+          "poking": 0
+        },
+        "kit-none-boots": {
+          "checked": 1566,
+          "poking": 0
+        },
+        "kit-none-foot_wraps": {
+          "checked": 1406,
+          "poking": 0
+        }
+      },
+      "layerPokes": {
+        "alone-hero_greaves": [],
+        "alone-hero_splints": [],
+        "alone-hero_boots": [],
+        "alone-boots": [],
+        "alone-foot_wraps": [],
+        "kit-hero_greaves-hero_boots": [],
+        "kit-hero_greaves-boots": [],
+        "kit-hero_greaves-foot_wraps": [],
+        "kit-hero_splints-hero_boots": [],
+        "kit-hero_splints-boots": [],
+        "kit-hero_splints-foot_wraps": [],
+        "kit-none-hero_boots": [],
+        "kit-none-boots": [],
+        "kit-none-foot_wraps": []
+      },
+      "visibility": {
+        "note": "What a viewer sees, without the 0.12 stud depth window of find_pokes: on a 3 degree x 0.02 stud lattice over the\ndeclared coverage of every open-slot module a ray from 1 stud outside towards the part axis must meet that module (or\na higher-ranked one) before any lower layer or skin of the same leg",
+        "rows": 112,
+        "rays": 216816,
+        "lowerLayerSeen": 0,
+        "otherPartSeen": [
+          {
+            "case": "alone-hero_splints|bent|hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+            "rays": 12
+          },
+          {
+            "case": "alone-hero_splints|bent|hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+            "rays": 12
+          },
+          {
+            "case": "kit-hero_splints-hero_boots|bent|hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+            "rays": 104
+          },
+          {
+            "case": "kit-hero_splints-hero_boots|bent|hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+            "rays": 104
+          },
+          {
+            "case": "kit-hero_splints-boots|bent|hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+            "rays": 104
+          },
+          {
+            "case": "kit-hero_splints-boots|bent|hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+            "rays": 104
+          },
+          {
+            "case": "kit-hero_splints-foot_wraps|bent|hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+            "rays": 104
+          },
+          {
+            "case": "kit-hero_splints-foot_wraps|bent|hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8",
+            "rays": 104
+          }
+        ]
+      },
+      "skinVisible": {
+        "alone-hero_greaves": {
+          "LeftLowerLeg": 170,
+          "LeftFoot": 294,
+          "RightLowerLeg": 171,
+          "RightFoot": 293
+        },
+        "alone-hero_splints": {
+          "LeftLowerLeg": 149,
+          "LeftFoot": 294,
+          "RightLowerLeg": 150,
+          "RightFoot": 293
+        },
+        "alone-hero_boots": {
+          "LeftLowerLeg": 100,
+          "LeftFoot": 0,
+          "RightLowerLeg": 100,
+          "RightFoot": 0
+        },
+        "alone-boots": {
+          "LeftLowerLeg": 100,
+          "LeftFoot": 0,
+          "RightLowerLeg": 100,
+          "RightFoot": 0
+        },
+        "alone-foot_wraps": {
+          "LeftLowerLeg": 200,
+          "LeftFoot": 0,
+          "RightLowerLeg": 200,
+          "RightFoot": 0
+        },
+        "kit-hero_greaves-hero_boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-hero_greaves-boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-hero_greaves-foot_wraps": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-hero_splints-hero_boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-hero_splints-boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-hero_splints-foot_wraps": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-none-hero_boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-none-boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-none-foot_wraps": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        }
+      }
     },
     "skinVisibleInShoulderZone": {
       "directions": "160 lattice directions, none steeper than 12 deg below horizon",
@@ -4955,7 +6739,7 @@
       }
     },
     "triangleTotals": {
-      "hero_orc_v1": 29968
+      "hero_orc_v1": 28952
     },
     "heroBodyTargets": [
       {
@@ -6377,6 +8161,302 @@
         "orc-torso-shoulder-ball-left",
         "orc-torso-shoulder-ball-right"
       ]
+    }
+  },
+  "kit": {
+    "note": "Pick one option per slot; any combination is valid. Options of an open slot are single meshes: outer surface over the envelope of all options of lower-ranked slots, inner surface on the bare body, so they do not change with the other picks. layersWorn of such a module lists every layer it was fitted over, not what one character wears. Fur and bone are ornaments: outside envelope and bulk cap.",
+    "slots": [
+      {
+        "slot": "helm",
+        "open": false,
+        "default": "hero_helm",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_helm",
+            "description": "war-leader crested iron helm",
+            "excludesSlots": [
+              "Head.hair"
+            ],
+            "modules": {
+              "Head": "hero_helm.Head.brute@hero_orc~d36c9d"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "tusks",
+        "open": false,
+        "default": "tusks_short",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "tusks_short",
+            "description": "short tusks",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "tusks_short.Head.brute@hero_orc~a1fe95"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "necklace",
+        "open": false,
+        "default": "necklace_bone",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "necklace_bone",
+            "description": "tooth necklace",
+            "excludesSlots": [],
+            "modules": {
+              "UpperTorso": "necklace_bone.UpperTorso.hero_orc@hero_orc~672d27"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "mantle",
+        "open": false,
+        "default": "hero_mantle",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_mantle",
+            "description": "fur mantle over the shoulders (extra clearance)",
+            "excludesSlots": [],
+            "modules": {
+              "UpperTorso": "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "chest",
+        "open": false,
+        "default": "hero_plate",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_plate",
+            "description": "cuirass with lower lame, curved edges and rivets",
+            "excludesSlots": [],
+            "modules": {
+              "UpperTorso": "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "harness",
+        "open": false,
+        "default": "hero_harness",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_harness",
+            "description": "diagonal leather straps with a ring",
+            "excludesSlots": [],
+            "modules": {
+              "UpperTorso": "hero_harness.UpperTorso.hero_orc@hero_orc~99896c"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "shoulders",
+        "open": false,
+        "default": "hero_pauldron:L",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_pauldron:L",
+            "description": "one oversized riveted iron pauldron with a bone horn",
+            "excludesSlots": [],
+            "modules": {
+              "LeftUpperArm": "hero_pauldron.LeftUpperArm.hero_orc@hero_orc~233076"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "forearms",
+        "open": false,
+        "default": "hero_bracers",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_bracers",
+            "description": "tapered iron vambraces",
+            "excludesSlots": [],
+            "modules": {
+              "LeftLowerArm": "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5",
+              "RightLowerArm": "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "skirt",
+        "open": false,
+        "default": "hero_kilt",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_kilt",
+            "description": "war kilt with side slits and a straight trimmed hem",
+            "excludesSlots": [],
+            "modules": {
+              "LowerTorso": "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "tassets",
+        "open": false,
+        "default": "hero_tassets",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_tassets",
+            "description": "three tapered iron tassets over the kilt",
+            "excludesSlots": [],
+            "modules": {
+              "LowerTorso": "hero_tassets.LowerTorso.hero_orc@hero_orc~bf4575"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "belt",
+        "open": false,
+        "default": "hero_belt",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_belt",
+            "description": "wide belt, large buckle, skull trophies",
+            "excludesSlots": [],
+            "modules": {
+              "LowerTorso": "hero_belt.LowerTorso.hero_orc@hero_orc~b483cb"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "legs",
+        "open": false,
+        "default": "hero_legs",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "hero_legs",
+            "description": "close trousers (0.06 studs clearance)",
+            "excludesSlots": [],
+            "modules": {
+              "LeftLowerLeg": "hero_legs.LeftLowerLeg.hero_orc@hero_orc~3fcd5f",
+              "LeftUpperLeg": "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d",
+              "RightLowerLeg": "hero_legs.RightLowerLeg.hero_orc@hero_orc~a50e5f",
+              "RightUpperLeg": "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "shins",
+        "open": true,
+        "default": "hero_greaves",
+        "bulkCapStuds": {
+          "LowerLeg": 0.2
+        },
+        "options": [
+          {
+            "option": "hero_greaves",
+            "description": "tapered iron shin plates and knee plate",
+            "excludesSlots": [],
+            "modules": {
+              "LeftLowerLeg": "hero_greaves.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+              "RightLowerLeg": "hero_greaves.RightLowerLeg.hero_orc@hero_orc~ab6ec8"
+            }
+          },
+          {
+            "option": "hero_splints",
+            "description": "leather gaiter with iron splints and two straps",
+            "excludesSlots": [],
+            "modules": {
+              "LeftLowerLeg": "hero_splints.LeftLowerLeg.hero_orc@hero_orc~687d4d",
+              "RightLowerLeg": "hero_splints.RightLowerLeg.hero_orc@hero_orc~ab6ec8"
+            }
+          },
+          {
+            "option": "none",
+            "modules": {}
+          }
+        ]
+      },
+      {
+        "slot": "footwear",
+        "open": true,
+        "default": "hero_boots",
+        "bulkCapStuds": {
+          "LowerLeg": 0.16,
+          "Foot": 0.18
+        },
+        "options": [
+          {
+            "option": "hero_boots",
+            "description": "leather boots with a rolled cuff, no fur",
+            "excludesSlots": [],
+            "modules": {
+              "LeftFoot": "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+              "LeftLowerLeg": "hero_boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+              "RightFoot": "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+              "RightLowerLeg": "hero_boots.RightLowerLeg.hero_orc@hero_orc~3c2b64"
+            }
+          },
+          {
+            "option": "boots",
+            "description": "leather boots with fur cuff",
+            "excludesSlots": [],
+            "modules": {
+              "LeftFoot": "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
+              "LeftLowerLeg": "boots.LeftLowerLeg.hero_orc@hero_orc~350932",
+              "RightFoot": "boots.RightFoot.hero_orc@hero_orc~7e4b1c",
+              "RightLowerLeg": "boots.RightLowerLeg.hero_orc@hero_orc~3c2b64"
+            }
+          },
+          {
+            "option": "foot_wraps",
+            "description": "cloth foot wraps",
+            "excludesSlots": [],
+            "modules": {
+              "LeftFoot": "foot_wraps.LeftFoot.hero_orc@hero_orc~ede9d7",
+              "RightFoot": "foot_wraps.RightFoot.hero_orc@hero_orc~7e4b1c"
+            }
+          }
+        ]
+      }
+    ],
+    "combinations": 9,
+    "presetPicks": {
+      "hero_orc_v1": {
+        "helm": "hero_helm",
+        "tusks": "tusks_short",
+        "necklace": "necklace_bone",
+        "mantle": "hero_mantle",
+        "chest": "hero_plate",
+        "harness": "hero_harness",
+        "shoulders": "hero_pauldron:L",
+        "forearms": "hero_bracers",
+        "skirt": "hero_kilt",
+        "tassets": "hero_tassets",
+        "belt": "hero_belt",
+        "legs": "hero_legs",
+        "shins": "hero_greaves",
+        "footwear": "hero_boots"
+      }
     }
   }
 }
