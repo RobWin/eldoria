@@ -18,7 +18,7 @@
 	Joint Transforms do not replicate: other players' draws are posed here from the server's character attribute
 	EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a cancel alike, so a cancelled draw of another player also shows the recoil.
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
-	The crossbow has no pose data: input and reticle only. EldoriaMovement alone turns the character.
+	EldoriaMovement alone turns the character.
 	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
 ]]
 

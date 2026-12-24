@@ -485,7 +485,7 @@ Presentation only. No draw time, server rule, draw key or aim direction changed:
   The legs are the race's combat legs ([MELEE-ANIMATION](MELEE-ANIMATION.md), Combat legs). The torso turns to the side of the draw (bow
   left, crossbow right), so the same foot is ahead and the feet stay down for the whole shot while standing.
 - Running: the free left hand of the bow swings along (30 % of the stance), both hands stay on the crossbow. No stance while sneaking.
-- The muzzle of a ready crossbow points to the left across the body, up to about 60 degrees: the arms cannot hold the fore-end of
+- The muzzle of a ready crossbow points to the left across the body, about 53 (Elf) to 73 degrees (Dwarf), not asserted by a test: the arms cannot hold the fore-end of
   a low crossbow that points ahead. The draw turns it to the target.
 
 Tests: `tests/shared/BowStanceCases.luau` (12, the real bow, guard, movement and writer scripts), standing on the combat legs, block and
