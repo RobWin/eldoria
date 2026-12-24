@@ -90,6 +90,7 @@ local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
 local Combat = nil -- vendor systems/Combat module table after startCombat()
 local directionalMelee = false -- Studio-only prototype (docs/DIRECTIONAL-MELEE.md), decided once in startCombat()
+local directionalDeps = nil -- directionalCombat() while the prototype is on
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
@@ -248,6 +249,30 @@ local damageProbe = {
 	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
 }
 
+-- What the directional guard blocks with (BlockProvider.setDirectional): a worn shield alone decides, even a broken one;
+-- without one the held one-handed sword, if it is a worn piece.
+local function directionalGuard(player)
+	local offhand = Port.wornOffhand(player)
+	local shield = offhand and ItemData.Items[offhand.itemId]
+	if shield and shield.canBlock == true then
+		if wearsShield(player) then
+			return "shield", offhand.slot .. ":" .. offhand.instanceId
+		end
+		return nil
+	end
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local itemId = tool and tostring(tool:GetAttribute("_ItemId") or tool.Name)
+	if not tool or not directionalDeps.isDirectional(itemId) then
+		return nil
+	end
+	local identity = directionalDeps.identity(player, tool, itemId)
+	if identity == nil then
+		return nil
+	end
+	return "sword", identity
+end
+
 -- The Port's half of the directional melee prototype for Combat.start (options.directional).
 local function directionalCombat()
 	local HandTools = require(script.Parent.HandTools)
@@ -329,6 +354,7 @@ function Port.startCombat()
 		if directionalMelee then
 			-- Duels need PvP. This also opens it for every other weapon while the prototype is on.
 			require(root.foundation.Config).override("Combat", { FriendlyFire = true })
+			directionalDeps = directionalCombat()
 		end
 		combat.start({
 			bow = bowEnabled,
@@ -336,7 +362,7 @@ function Port.startCombat()
 				return Port.isWorn(player, itemId)
 			end,
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
-			directional = if directionalMelee then directionalCombat() else nil,
+			directional = directionalDeps,
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
@@ -1330,7 +1356,8 @@ end
 	     installs the rules BEFORE movement.start() (DodgeIntent, payload-free, is the third
 	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
 	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
-	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment),
+	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment) or,
+	     in the directional prototype, the raised sword (directionalGuard),
 	     otherwise armorMitigation(player, raw),
 	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
 	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
@@ -1442,15 +1469,19 @@ function Port.startMovement()
 		require(root.systems.BlockProvider).set(BlockRules, blockCfg, function(player)
 			return wearsShield(player)
 		end)
+		if directionalMelee then
+			require(root.systems.BlockProvider).setDirectional(DirectionalMeleeRules, directionalGuard)
+		end
 		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
 		-- startEquipment).
-		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)
+		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)
 			if movement.isDodging(player) then
 				return 0
 			end
-			if movement.tryBlock(player, raw, attackerPosition) then
+			local guard = movement.tryBlock(player, raw, attackerPosition, direction)
+			if guard then
 				-- The blocked hit deals 0 whatever happens here: a raise would make IncomingDamage deal the raw damage.
-				if type(raw) == "number" and raw > 0 then
+				if guard == "shield" and type(raw) == "number" and raw > 0 then
 					local okWear, wearErr = pcall(wearShield, player)
 					if not okWear then
 						warn("[Eldoria] shield wear failed: " .. tostring(wearErr))
@@ -1477,7 +1508,7 @@ function Port.startMovement()
 				cancelItemUse(player, "dodge")
 			end)
 			if directionalMelee then
-				-- The block button ends a pending directional swing, not a bow draw.
+				-- The press of the block button and a guard that goes up end a pending directional swing, not a bow draw.
 				movement.setBlockListener(Combat.cancelSwing)
 			end
 		end

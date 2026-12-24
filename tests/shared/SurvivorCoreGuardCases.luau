@@ -1527,8 +1527,14 @@ local cases: { Case } = {
 			assert(events == 4, "SurvivorCore Movement must create exactly four remotes")
 			assert(string.find(vendor, 'Remotes.event("BlockIntent")', 1, true), "BlockIntent remote")
 			assert(
-				string.find(vendor, 'if typeof(wantsToBlock) ~= "boolean" then', 1, true),
-				"BlockIntent must accept a boolean only"
+				string.find(
+					vendor,
+					"blockRemote.OnServerEvent:Connect(function(player, wantsToBlock, direction)\n"
+						.. '\t\tif typeof(wantsToBlock) ~= "boolean" then\n\t\t\treturn',
+					1,
+					true
+				),
+				"BlockIntent must accept a boolean first; the direction is optional"
 			)
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
@@ -1764,7 +1770,7 @@ local cases: { Case } = {
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
 			local hookAt = within(
 				body,
-				"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+				"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)"
 			)
 			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
 			assert(blockSet < start, "BlockProvider.set before Movement.start")

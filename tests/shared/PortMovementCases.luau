@@ -532,6 +532,49 @@ local function started(s: any, opts: any?): any
 	return h
 end
 
+-- A ready player with a worn WoodenSword (h.sword = its stack id) in the hand, looking along -Z, and a WoodenShield in
+-- the grid. h.hold(stackId?, slot?) changes the held Tool; h.strike = h.hit with an attack direction.
+local function duelist(s: any, opts: any?): (any, any, any, any)
+	local h = started(s, opts or { studio = true, directional = true })
+	h.startEquipment()
+	local player, humanoid, character = h.join("Duelist")
+	player:SetAttribute("EldoriaLoadState", "Loading")
+	h.port.replace(player, { WoodenSword = 2, WoodenShield = 1 })
+	player:SetAttribute("EldoriaLoadState", "Ready")
+	h.sword = h.port.stackIds(player).WoodenSword[1]
+	expect(h.port.equip(player, h.sword, "weapon1") == true, "sword worn")
+	h.face(s, character)
+	local held: any = nil
+	local find = character.FindFirstChildOfClass
+	function character.FindFirstChildOfClass(self: any, class: string): any
+		return if class == "Tool" then held else find(self, class)
+	end
+	function h.hold(id: string?, slot: string?)
+		local attributes: any = { _ItemId = "WoodenSword", HandSlot = slot or "weapon1", InstanceId = id }
+		held = if id == nil
+			then nil
+			else {
+				Name = "WoodenSword",
+				GetAttribute = function(_: any, key: string): any
+					return attributes[key]
+				end,
+			}
+	end
+	h.hold(h.sword)
+	function h.guard(wants: any, direction: any)
+		h.remotes:FindFirstChild("BlockIntent"):Fire(player, wants, direction)
+	end
+	function h.strike(raw: number, direction: any, degrees: number?): number
+		local a = math.rad(degrees or 0)
+		local from = s.Vector3.new(math.sin(a) * 5, 9, -math.cos(a) * 5)
+		return h.damage.apply(player, raw, "melee", from, direction)
+	end
+	function h.shown(): any
+		return character:GetAttribute("EldoriaGuardDir")
+	end
+	return h, player, humanoid, character
+end
+
 local DAGGER = "DaggerBanditBoot"
 
 -- One place with a ready player, the record store and the starter kit: contents besides the kit in `contents`.
@@ -1451,6 +1494,316 @@ local cases: { Case } = {
 			h.block(player, true) -- no shield
 			expect(#h.cancelledSwings == 1 and h.cancelledSwings[1] == player, "the block button")
 			expect(#h.cancelledDraws == 0, "a bow draw goes on")
+		end,
+	},
+	{
+		name = "Sword guard: stops only the mirrored direction from the front after 0.05 s; a mismatch costs nothing",
+		run = function(s: any)
+			local h, player, humanoid, character = duelist(s)
+			for _, pair in ipairs({
+				{ "left", "right" },
+				{ "right", "left" },
+				{ "overhead", "overhead" },
+				{ "thrust", "thrust" },
+			}) do
+				local guard, attack = pair[1], pair[2]
+				h.energy[player] = 100
+				h.guard(true, guard)
+				expect(h.shown() == guard, "published on the intent: " .. tostring(h.shown()))
+				h.clock:advance(0.04)
+				expect(h.strike(5, attack) == 5, guard .. ": not up yet")
+				h.clock:advance(0.02)
+				for _, other in
+					ipairs({ "left", "right", "overhead", "thrust", "LEFT", 1, {}, false } :: { any })
+				do
+					if other ~= attack then
+						expect(h.strike(5, other) == 5, guard .. " lets through " .. tostring(other))
+					end
+				end
+				expect(
+					h.strike(5, nil) == 5 and h.hit(s, player, 5, 0) == 5,
+					"no direction, like every mob hit"
+				)
+				expect(h.strike(5, attack, 61) == 5 and h.strike(5, attack, 180) == 5, "outside the front")
+				expect(h.damage.apply(player, 5, "melee", nil, attack) == 5, "unknown attacker position")
+				expect(h.energy[player] == 100, "an unblocked hit costs no Energy")
+				expect(h.strike(5, attack, 59) == 0, guard .. " stops " .. attack)
+				expect(h.energy[player] == 95, "the same cost as the shield")
+				h.guard(false)
+				expect(h.shown() == nil and h.strike(5, attack) == 5, "released")
+				h.clock:advance(1)
+			end
+			expect(character:GetAttribute("EldoriaBlockSeq") == 4, "one feedback count per block")
+			expect(character:GetAttribute("EldoriaBlocking") == false, "never the shield attribute")
+			-- Like the raised shield: no attack or healing, half speed, no regeneration.
+			h.guard(true, "left")
+			humanoid:setMoving(true)
+			h.tick()
+			expect(near(humanoid.WalkSpeed, 8) and h.port.canAct(player) == false, "slow, no other action")
+		end,
+	},
+	{
+		name = "Sword guard: a mismatch is mitigated by armor; the block wears no shield record",
+		run = function(s: any)
+			local h, player = duelist(s)
+			withRecords(s, h)
+			h.port.newFind(player, function()
+				return h.port.add(player, "LeatherCap", 1)
+			end)
+			local cap = h.port.stackIds(player).LeatherCap[1]
+			expect(h.port.equip(player, cap, nil) == true, "cap")
+			local worn = 0
+			h.port.setWeaponRecords({
+				wearBlock = function()
+					worn += 1
+				end,
+				isStackBroken = function()
+					return false
+				end,
+			})
+			h.guard(true, "left")
+			h.clock:advance(0.1)
+			local open = h.strike(RAW, "left")
+			expect(near(open, MITIGATED), "armor still counts, got " .. open)
+			expect(h.energy[player] == 100, "for free")
+			expect(h.strike(5, "right") == 0 and worn == 0, "blocked, nothing wears")
+		end,
+	},
+	{
+		name = "Sword guard: repeated intents change the direction (throttle, latch); a bad one keeps it; release always works",
+		run = function(s: any)
+			local h, player, _, character = duelist(s)
+			h.guard(true) -- no direction yet
+			expect(h.shown() == "left", "default")
+			expect(#h.cancelledSwings == 2, "press and raise: " .. #h.cancelledSwings)
+			h.clock:advance(0.06)
+			expect(h.strike(5, "right") == 0, "left guards")
+			h.guard(true, "overhead")
+			expect(h.shown() == "overhead" and h.strike(5, "overhead") == 5, "a change raises again")
+			h.clock:advance(0.06)
+			expect(h.strike(5, "overhead") == 0, "0.05 s later")
+			h.guard(true, "thrust") -- 0.06 s after the last change
+			expect(h.shown() == "overhead" and h.strike(5, "overhead") == 0, "throttled: the old one stays")
+			h.tick()
+			expect(h.shown() == "thrust", "the tick publishes the latched one")
+			expect(h.strike(5, "thrust") == 0 and h.strike(5, "overhead") == 5, "and it guards")
+			for _, bad in ipairs({ "up", 1, {}, false, 0 / 0 } :: { any }) do
+				h.guard(true, bad)
+			end
+			h.guard(true)
+			expect(h.shown() == "thrust" and h.strike(5, "thrust") == 0, "a bad direction keeps the last")
+			local writes = character.attributeWrites
+			for _ = 1, 50 do
+				h.guard(true, "left")
+				h.guard(true, "right")
+			end
+			expect(character.attributeWrites <= writes + 1, "spam changes the direction once")
+			expect(#h.cancelledSwings == 2, "no change of direction cancels a swing")
+			for _, bad in ipairs({ 1, "false", {} } :: { any }) do
+				h.guard(bad, "left")
+			end
+			expect(h.shown() ~= nil, "a malformed release is ignored")
+			h.guard(false, {})
+			expect(h.shown() == nil and h.port.canAct(player) == true, "released")
+			h.tick(5)
+			expect(h.shown() == nil, "and stays down")
+		end,
+	},
+	{
+		name = "Sword guard: a quick re-press waits for the 0.25 s attempt; the raise from the tick keeps the latched direction",
+		run = function(s: any)
+			local h = duelist(s)
+			local run = h.world.runService
+			h.guard(true, "left")
+			h.guard(false)
+			h.clock:advance(0.1)
+			h.guard(true, "right")
+			expect(h.shown() == nil and h.strike(5, "left") == 5, "0.1 s: rate limited")
+			expect(#h.cancelledSwings == 3, "press, raise, press")
+			h.tick()
+			expect(h.shown() == nil, "0.2 s")
+			h.tick()
+			expect(h.shown() == "right" and h.strike(5, "left") == 5, "0.3 s: up, with its raise time")
+			expect(#h.cancelledSwings == 4, "the raise from the tick cancels too")
+			h.clock:advance(0.06)
+			expect(h.strike(5, "left") == 0, "guards")
+
+			h = duelist(s)
+			run = h.world.runService
+			h.guard(true, "left")
+			h.guard(false)
+			run:step(0.09) -- no tick yet
+			h.clock:advance(0.12)
+			h.guard(true, "right") -- 0.21: applied, waits
+			h.clock:advance(0.03)
+			h.guard(true, "overhead") -- 0.24: latched until 0.31
+			expect(h.shown() == nil, "still waiting")
+			run:step(0.02) -- 0.26: the tick raises
+			expect(h.shown() == "right", "the old direction until the latch is due")
+			h.tick()
+			expect(h.shown() == "overhead", "the latch survived the raise")
+			expect(h.strike(5, "overhead") == 0, "and guards 0.05 s after it was due")
+		end,
+	},
+	{
+		name = "Sword guard: guard break at 0 Energy like the shield; the held button raises it again from 20 Energy",
+		run = function(s: any)
+			local h, player, _, character = duelist(s)
+			h.guard(true, "left")
+			h.clock:advance(0.1)
+			h.energy[player] = 30
+			expect(h.strike(30, "right") == 0 and h.energy[player] == 0, "the breaking hit is still blocked")
+			expect(h.shown() == nil, "down")
+			expect(
+				character:GetAttribute("EldoriaGuardBreakSeq") == 1
+					and character:GetAttribute("EldoriaBlockSeq") == nil,
+				"break feedback only"
+			)
+			expect(
+				near(
+					character:GetAttribute("EldoriaActionLockUntil"),
+					h.world.workspace:GetServerTimeNow() + 1
+				),
+				"action lock"
+			)
+			expect(h.strike(5, "right") == 5 and h.port.canAct(player) == false, "open and locked")
+			h.guard(true, "left")
+			h.energy[player] = 19.9
+			h.tick(9)
+			expect(h.shown() == nil, "still broken")
+			h.energy[player] = 10
+			h.tick(3)
+			expect(h.shown() == nil and h.energy[player] < 20, "break over, but not enough Energy")
+			h.energy[player] = 100
+			h.tick(4)
+			expect(h.shown() == "left" and h.strike(5, "right") == 0, "up again")
+		end,
+	},
+	{
+		name = "Sword guard: dodge, death, load state, unequip and another Tool lower it on the next hit or tick",
+		run = function(s: any)
+			local function up(): (any, any, any, any)
+				local h, player, humanoid, character = duelist(s)
+				h.guard(true, "left")
+				h.clock:advance(0.1)
+				expect(h.strike(5, "right") == 0, "control")
+				return h, player, humanoid, character
+			end
+			local ways: { [string]: (any, any, any) -> () } = {
+				dead = function(_, _, humanoid)
+					humanoid.Health = 0
+				end,
+				unloaded = function(_, player)
+					player:SetAttribute("EldoriaLoadState", "Failed")
+				end,
+				unequipped = function(h, player)
+					expect(h.port.unequip(player, "weapon1") == true, "unequip")
+				end,
+				["empty hand"] = function(h)
+					h.hold(nil)
+				end,
+				["a sword that is not worn"] = function(h, player)
+					h.hold(h.port.stackIds(player).WoodenSword[1])
+				end,
+			}
+			for label, change in pairs(ways) do
+				local h, player, humanoid = up()
+				change(h, player, humanoid)
+				local energy = h.energy[player]
+				expect(h.strike(5, "right") > 0, label .. ": the hit lands")
+				expect(h.energy[player] == energy and h.shown() == nil, label .. ": lowered, no Energy")
+				h, player, humanoid = up()
+				change(h, player, humanoid)
+				h.tick()
+				expect(h.shown() == nil, label .. ": the tick lowers it")
+			end
+
+			-- Another worn sword: never the old raise, the held button raises the new one.
+			local h, player = up()
+			local second = h.port.stackIds(player).WoodenSword[1]
+			expect(h.port.equip(player, second, "weapon2") == true, "second sword")
+			h.hold(second, "weapon2")
+			expect(h.strike(5, "right") == 5 and h.shown() == nil, "other piece: down")
+			h.tick(3)
+			expect(h.shown() == "left", "raised with the new piece")
+			h.tick()
+			expect(h.strike(5, "right") == 0, "guards")
+
+			h, player = up()
+			h.dodge(player)
+			expect(h.shown() == nil, "lowered by the roll")
+			h.guard(true, "right")
+			h.tick(8)
+			expect(h.shown() == nil, "refused until 0.85 s")
+			h.tick(2)
+			expect(h.shown() == "right", "raised after the recovery")
+
+			h, player = up()
+			local character = s.fakes.newCharacter(s.fakes.newHumanoid())
+			h.players:spawn(player, character)
+			h.tick(5)
+			expect(character:GetAttribute("EldoriaGuardDir") == nil, "a new life starts without a guard")
+		end,
+	},
+	{
+		name = "Sword guard: a worn shield decides alone, ignores the direction and is raised anew after a switch",
+		run = function(s: any)
+			local h, player, _, character = duelist(s)
+			local broken = false
+			local worn = 0
+			h.port.setWeaponRecords({
+				wearBlock = function()
+					worn += 1
+				end,
+				isStackBroken = function()
+					return broken
+				end,
+			})
+			local shield = h.port.stackIds(player).WoodenShield[1]
+			h.guard(true, "left")
+			h.clock:advance(0.3)
+			expect(h.strike(5, "right") == 0 and worn == 0, "sword")
+			expect(h.port.equip(player, shield, nil) == true, "shield on")
+			h.tick()
+			expect(
+				h.shown() == nil and character:GetAttribute("EldoriaBlocking") == true,
+				"the shield took over"
+			)
+			h.clock:advance(0.14)
+			expect(h.strike(5, "right") > 0, "its own raise time")
+			h.clock:advance(0.02)
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust", "nonsense" }) do
+				h.guard(true, direction)
+				expect(h.strike(5, direction) == 0, "stops " .. direction)
+			end
+			expect(h.hit(s, player, 5, 0) == 0 and worn == 6, "and hits without one; every block wears")
+			expect(h.shown() == nil, "no guard direction")
+			broken = true
+			expect(h.strike(5, "right") > 0, "broken shield")
+			h.tick(5)
+			expect(
+				h.shown() == nil and character:GetAttribute("EldoriaBlocking") == false,
+				"no sword guard behind a broken shield"
+			)
+			expect(h.port.unequip(player, "offhand") == true, "shield off")
+			h.clock:advance(0.3)
+			h.guard(true, "right")
+			expect(h.shown() == "right", "the repeated intent raises the sword")
+		end,
+	},
+	{
+		name = "Sword guard: prototype off - a sword never blocks, with or without a direction",
+		run = function(s: any)
+			local h, player, _, character = duelist(s, { studio = true })
+			h.guard(true, "left")
+			h.tick(5)
+			h.guard(true, "right")
+			h.tick(5)
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+				expect(h.strike(5, direction) == 5, direction)
+			end
+			expect(h.shown() == nil and character:GetAttribute("EldoriaBlocking") == false, "nothing raised")
+			expect(h.energy[player] == 100 and h.port.canAct(player) == true, "nothing spent or locked")
 		end,
 	},
 	{

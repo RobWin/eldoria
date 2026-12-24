@@ -189,7 +189,7 @@ local cases: { Case } = {
 			expect(
 				count(
 					movement,
-					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)"
 				) == 1,
 				"set inside startMovement"
 			)
@@ -200,7 +200,7 @@ local cases: { Case } = {
 			local startAt = string.find(movement, "movement.start()", 1, true)
 			local blockAt = string.find(
 				movement,
-				"if movement.tryBlock(player, raw, attackerPosition) then\n",
+				"local guard = movement.tryBlock(player, raw, attackerPosition, direction)\n\t\t\tif guard then\n",
 				hookAt,
 				true
 			)

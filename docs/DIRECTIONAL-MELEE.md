@@ -1,8 +1,8 @@
 # Directional melee (prototype)
 
 Studio-only trial of a four-direction sword attack (`left`, `right`, `overhead`, `thrust`) for one-handed swords. Off by
-default; it cannot be turned on in a live server. Status: the pure rules and the server attack exist and pass Lune tests.
-The client input, the animation and the directional guard do not exist yet. Nothing here has run in Studio.
+default; it cannot be turned on in a live server. Status: the pure rules, the server attack and the server guard exist
+and pass Lune tests. The client input and the animation do not exist yet. Nothing here has run in Studio.
 
 ## Turn it on
 
@@ -28,21 +28,51 @@ it there is no `MeleeIntent` remote and combat is unchanged.
 5. At the end everything is checked again, then the nearest target in range inside the 120 degree front cone is hit. Damage
    and weapon wear are resolved only here, also for a miss.
 
-A dodge, the start of a healing use, the block button (with or without a shield), a shield that goes up, death,
+A dodge, the start of a healing use, pressing the block button (with or without a shield), a guard that goes up, death,
 unequipping and leaving cancel the swing. The swing time stays spent.
 
-`IncomingDamage` passes the direction to its hook as the fifth argument. The Port's hook ignores it until the directional
-guard exists; a raised shield blocks as before.
+`IncomingDamage` passes the direction to its hook as the fifth argument.
+
+## Server guard
+
+`BlockIntent(held, direction)`. The client may repeat `true` while the button is held, to change the direction. A missing
+or unknown direction keeps the last one (`left` at first). `false` always lowers the guard.
+
+- **Worn shield:** the shield block as without the prototype. It stops every direction from the front; the direction is
+  ignored. A broken shield does not block, and the sword does not guard in its place.
+- **No shield, one-handed sword in the hand (a worn piece):** the sword guard. It stops a hit only if the attack comes from
+  the front (120 degrees) and its direction matches: guard `left` stops attack `right`, `right` stops `left`, `overhead`
+  and `thrust` stop themselves. Any other hit does its full damage after armor and costs no Energy.
+
+Sword guard timing: it protects 0.05 s after it goes up and 0.05 s after each change of direction. At most one change per
+0.1 s; a faster one waits, and the old direction protects until then.
+
+The rest is shared with the shield: 20 Energy to raise, one attempt per 0.25 s, Energy cost per blocked hit, guard break,
+half walk speed, no sprint, no attack, no healing and no Energy regeneration. A sword block wears nothing.
+
+A guard belongs to the exact worn piece it was raised with. Release, dodge, guard break, death, respawn, unequipping and a
+changed Tool or shield lower it. If the button is still held and another piece can guard, that one is raised with its own
+raise time. This is checked on every hit and every 0.1 s.
+
+While the sword guard is up, the character attribute `EldoriaGuardDir` holds its direction, otherwise nil. It is set on the
+intent and on the tick. `EldoriaBlocking` stays false: it means the shield.
+
+`EldoriaBlockSeq` and `EldoriaGuardBreakSeq` rise for sword blocks too. They also drive the shield feedback in
+`EldoriaHitFeedback`, so a sword block shows the shield's sparks and sound for now.
 
 ## Known limits
 
 - One-handed swords deal no damage in this mode until the client sends `MeleeIntent`: their `CombatSwing` is refused.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
-- Spell casts during the wind-up are not gated.
+- Spell casts during the wind-up or behind the sword guard are not gated.
+- Mob hits have no direction yet, so the sword guard never stops them. Arrows and thrown spears have none either.
+- A broken sword still guards.
 
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
 (mouse direction, not used yet), `src/shared/SurvivorCore/systems/Combat.luau` (attack),
-`src/server/EldoriaSurvivorCorePort.luau` (wiring). Tests: `DirectionalMeleeCases`, `DirectionalSwingCases`,
-`MovementBehaviourCases` and `PortMovementCases` in `tests/shared`.
+`Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
+`src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
+`DirectionalSwingCases`, `MovementBehaviourCases`, `PortMovementCases`, `BlockRulesCases` and `HealingCases` in
+`tests/shared`.
