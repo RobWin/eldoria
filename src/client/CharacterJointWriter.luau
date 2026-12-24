@@ -13,7 +13,8 @@
 	- Layers run in ascending `order` (equal order: insertion order). Each layer's apply(key, below) receives
 	  the value below it (the baseline for the first layer) and returns a CFrame. A layer whose skip(key) is
 	  true does not contribute this frame; a joint no layer contributes to is handed back once (baseline
-	  written, lastWritten cleared) and then left to the Animator.
+	  written, lastWritten cleared) and then left to the Animator. A layer's watch(key, below) sees the value below it
+	  in every written frame, also while the layer is skipped, and contributes nothing.
 	- composed(joint) gives an apply the finished value of ANOTHER joint in this frame, although the joints are
 	  written in no fixed order (the shield block turns against the torso). Each joint is composed once per frame.
 	- ONE RunService.PreSimulation connection per writer, connected lazily with the first layer and
@@ -156,8 +157,9 @@ function CharacterJointWriter:_disconnect()
 end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
--- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
--- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns) }. Returns the layer handle, or nil after destroy.
+-- skip: ((key) -> boolean)?, watch: ((key, below: CFrame) -> ())?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
+-- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns),
+-- legs: (() -> number)? (what legs() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -168,10 +170,12 @@ function CharacterJointWriter:addLayer(spec)
 		sequence = self.sequence,
 		apply = spec.apply,
 		skip = spec.skip,
+		watch = spec.watch,
 		step = spec.step,
 		swing = spec.swing,
 		guard = spec.guard,
 		stance = spec.stance,
+		legs = spec.legs,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -240,6 +244,17 @@ function CharacterJointWriter:stance()
 		end
 	end
 	return false, nil
+end
+
+-- How far layers take the legs from the walk cycle now (crouch, combat stance, roll): 0 = not at all, 1 = fully.
+function CharacterJointWriter:legs()
+	local most = 0
+	for _, layer in ipairs(self.layers) do
+		if layer.legs then
+			most = math.max(most, layer.legs())
+		end
+	end
+	return most
 end
 
 local function isDead(character)
@@ -320,9 +335,14 @@ function CharacterJointWriter:_compose(state)
 	local contributed = false
 	for _, layer in ipairs(self.layers) do
 		local key = layer.keyOf[joint]
-		if key ~= nil and layer.active and not (layer.skip and layer.skip(key)) then
-			value = layer.apply(key, value)
-			contributed = true
+		if key ~= nil and layer.active then
+			if layer.watch then
+				layer.watch(key, value)
+			end
+			if not (layer.skip and layer.skip(key)) then
+				value = layer.apply(key, value)
+				contributed = true
+			end
 		end
 	end
 	state.value = if contributed then value else nil
@@ -337,6 +357,16 @@ function CharacterJointWriter:composed(joint)
 	end
 	self:_compose(state)
 	return state.value or state.baseline
+end
+
+-- For a layer's step: the value the Animator gives `joint` in this frame, without what any layer adds to it.
+function CharacterJointWriter:animated(joint)
+	local state = self.states[joint]
+	local current = joint.Transform
+	if state and state.lastWritten ~= nil and current == state.lastWritten then
+		return state.baseline
+	end
+	return current
 end
 
 function CharacterJointWriter:_frame()

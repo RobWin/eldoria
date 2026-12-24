@@ -39,6 +39,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Wild und stark. +25 % Schaden mit allen Waffen.",
 	},
 
+	["combat.blocked"] = { en = "Blocked", de = "Geblockt" },
+
 	["run.started"] = {
 		en = "Run started: gather loot, then reach the extraction zone",
 		de = "Expedition begonnen: Sammle Beute und erreiche die Extraktionszone",

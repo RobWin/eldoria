@@ -940,6 +940,12 @@ local healing = require(script.Parent.HealingService).new({
 					onCancel("block")
 				end
 			end),
+			-- The raised sword guard of the directional melee prototype.
+			character:GetAttributeChangedSignal("EldoriaGuardDir"):Connect(function()
+				if character:GetAttribute("EldoriaGuardDir") ~= nil then
+					onCancel("block")
+				end
+			end),
 			player.CharacterRemoving:Connect(function()
 				onCancel("respawn")
 			end),

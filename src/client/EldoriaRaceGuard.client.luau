@@ -270,8 +270,8 @@ local function characterFrame(guard)
 	local side = MeleePoseDriver.swingSide(swing.weaponType, swing.stepIndex)
 	local lean, twist = RaceMotion.swingOffset(guard.stance.race, swing.markers, swing.elapsed, side)
 	if lean ~= 0 or twist ~= 0 then
-		guard.lean =
-			CFrame.fromEulerAnglesYXZ(-math.rad(lean * guard.weight), math.rad(twist * guard.weight), 0)
+		local weight = guard.weight * (swing.fade or 1) -- fade: a cancelled directional swing
+		guard.lean = CFrame.fromEulerAnglesYXZ(-math.rad(lean * weight), math.rad(twist * weight), 0)
 	end
 end
 

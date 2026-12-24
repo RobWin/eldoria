@@ -4,6 +4,9 @@
 	EldoriaSwingSeq (SurvivorCore Combat) and each client plays the procedural swing itself on that character.
 	Nothing is sent and no gameplay value is changed. The own character is skipped: EldoriaCombat animates it.
 
+	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): the attribute EldoriaDirSwing starts the wind-up at the server
+	time that already passed and ends it when the server cancelled the swing. Without the prototype it is never set.
+
 	Which swing is shown is decided by shared/Eldoria/SwingObserver; the pose is the one MeleeAnimator writes through
 	the character's shared CharacterJointWriter. Authored animation tracks replicate by themselves and are not played.
 	A swing ends like the owner's: Tool gone, shield up, action lock, death (checked every frame by MeleeAnimator).
@@ -15,6 +18,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
+local DirectionalSwing = require(Eldoria:WaitForChild("DirectionalSwing"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
@@ -29,8 +34,9 @@ local CharacterJointWriter = require(writerModule)
 
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
 
-local sessions = setmetatable({}, { __mode = "k" }) -- [character] = { state, animator, connections }
+local sessions = setmetatable({}, { __mode = "k" }) -- [character] = { state, directional, animator, connections }
 local playerConnections = {} -- [player] = { RBXScriptConnection }
 local characterOf = {} -- [player] = character with a session
 
@@ -39,6 +45,7 @@ local function noop() end
 local function attackLocked(character)
 	local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
 	return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+		or character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= nil
 		or (type(lockUntil) == "number" and Workspace:GetServerTimeNow() < lockUntil)
 end
 
@@ -61,6 +68,15 @@ local function visible(character)
 		and SwingObserver.inRange((root.Position - camera.CFrame.Position).Magnitude)
 end
 
+local function canShow(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return character.Parent ~= nil
+		and humanoid ~= nil
+		and humanoid.Health > 0
+		and not attackLocked(character)
+		and visible(character)
+end
+
 local function onSwing(character, session)
 	if not SwingObserver.observe(session.state, character:GetAttribute(SwingObserver.SEQ_ATTRIBUTE)) then
 		return
@@ -72,20 +88,37 @@ local function onSwing(character, session)
 		return
 	end
 	local step = SwingObserver.nextStep(session.state, weaponType, os.clock())
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if
-		not step
-		or not SwingObserver.isProcedural(weaponType, step)
-		or not character.Parent
-		or not humanoid
-		or humanoid.Health <= 0
-		or attackLocked(character)
-		or not visible(character)
-	then
+	if not step or not SwingObserver.isProcedural(weaponType, step) or not canShow(character) then
 		return
 	end
 	-- The writer is asked for per swing: streaming out destroys it and a returning character gets a new one.
 	session.animator:playRemote(tool, weaponType, step, CharacterJointWriter.forCharacter(character))
+end
+
+local function onDirectionalSwing(character, session)
+	local now = Workspace:GetServerTimeNow()
+	local event, swing =
+		DirectionalSwing.observe(session.directional, character:GetAttribute(DirectionalSwing.ATTRIBUTE), now)
+	if event == "cancel" then
+		session.animator:cancelDirectional()
+	end
+	if event ~= "start" then
+		return
+	end
+	local tool = character:FindFirstChildOfClass("Tool")
+	local itemId = tool and tool:GetAttribute("_ItemId")
+	if
+		not DirectionalMeleeRules.isOneHandedSword(itemId and ItemData.Get(itemId)) or not canShow(character)
+	then
+		return
+	end
+	session.animator:playDirectional(
+		tool,
+		swing.direction,
+		math.max(now - swing.startTime, 0),
+		swing.windup,
+		CharacterJointWriter.forCharacter(character)
+	)
 end
 
 local function endSession(player)
@@ -115,6 +148,7 @@ local function onCharacter(player, character)
 	})
 	local session = {
 		state = SwingObserver.newState(character:GetAttribute(SwingObserver.SEQ_ATTRIBUTE)),
+		directional = DirectionalSwing.newState(character:GetAttribute(DirectionalSwing.ATTRIBUTE)),
 		animator = animator,
 		connections = {},
 	}
@@ -129,8 +163,12 @@ local function onCharacter(player, character)
 		character:GetAttributeChangedSignal(SwingObserver.SEQ_ATTRIBUTE):Connect(function()
 			onSwing(character, session)
 		end),
+		character:GetAttributeChangedSignal(DirectionalSwing.ATTRIBUTE):Connect(function()
+			onDirectionalSwing(character, session)
+		end),
 		character:GetAttributeChangedSignal(ACTION_LOCK_ATTRIBUTE):Connect(cancelWhenLocked),
 		character:GetAttributeChangedSignal(BLOCKING_ATTRIBUTE):Connect(cancelWhenLocked),
+		character:GetAttributeChangedSignal(GUARD_DIRECTION_ATTRIBUTE):Connect(cancelWhenLocked),
 		character.ChildRemoved:Connect(function(child)
 			if child:IsA("Tool") then
 				animator:cancel()

@@ -54,6 +54,8 @@ local function expectBowClosed(rec: any, label: string)
 	expect(handlerCount(rec, "BowDraw") == 0, label .. ": no BowDraw handler")
 	expect(handlerCount(rec, "BowRelease") == 0, label .. ": no BowRelease handler")
 	expect(has(rec.created, "CombatResult"), label .. ": CombatResult must be created")
+	expect(has(rec.created, "IncomingHit"), label .. ": IncomingHit must be created")
+	expect(handlerCount(rec, "IncomingHit") == 0, label .. ": IncomingHit is server to client only")
 	expect(handlerCount(rec, "CombatSwing") == 1, label .. ": exactly one CombatSwing handler")
 end
 
@@ -183,7 +185,8 @@ local cases: { Case } = {
 			rec.module.start()
 			rec.module.start({ bow = true })
 			expectBowClosed(rec, "start() then start({ bow = true })")
-			expect(#rec.created == 2, "no extra remote created by the second start")
+			-- CombatResult, IncomingHit, CombatSwing
+			expect(#rec.created == 3, "no extra remote created by the second start")
 
 			local twice = s.newCombat(defs())
 			twice.module.start({ bow = true })

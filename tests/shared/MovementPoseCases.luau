@@ -260,7 +260,12 @@ local function newCharacter(s: any, custom: any?): any
 	humanoid.Health = 100
 	humanoid.MoveDirection = { X = 0, Y = 0, Z = 0 }
 	character.humanoid = humanoid
-	attach(newInstance("Animator", "Animator"), humanoid).EvaluationThrottled = false
+	local animator = attach(newInstance("Animator", "Animator"), humanoid)
+	animator.EvaluationThrottled = false
+	character.tracks = {} -- the playing AnimationTracks
+	function animator.GetPlayingAnimationTracks(): { any }
+		return table.clone(character.tracks)
+	end
 	return character
 end
 
@@ -290,7 +295,13 @@ end
 -- scripts = { client script paths loaded after it }, services = { [name] = any }, storage = { children of
 -- ReplicatedStorage }, client = { [name] = client module }, globals = { [name] = any } } for LegStanceCases and BowStanceCases.
 local function newClient(s: any, players: { any }, extra: any?): any
-	local client: any = { time = 100, signal = newSignal(), delayed = {} }
+	local client: any = {
+		time = 100,
+		signal = newSignal(), -- PreSimulation
+		preAnimation = newSignal(),
+		destroying = newSignal(), -- of the client scripts
+		delayed = {},
+	}
 	client.writers = loadWriter(s, client.signal)
 	local eldoria = newInstance("Folder", "Eldoria")
 	eldoria.children = {
@@ -316,6 +327,8 @@ local function newClient(s: any, players: { any }, extra: any?): any
 	for name, service in pairs(if extra then extra.services else {}) do
 		services[name] = service
 	end
+	services.RunService = services.RunService or {}
+	services.RunService.PreAnimation = client.preAnimation
 	for _, child in ipairs(if extra and extra.storage then extra.storage else {}) do
 		attach(child, replicated)
 	end
@@ -327,6 +340,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 			end,
 		},
 		script = {
+			Destroying = client.destroying,
 			Parent = {
 				WaitForChild = function(_: any, name: string): any
 					local module = if extra and extra.client then extra.client[name] else nil
@@ -371,6 +385,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 	function client.frames(count: number, dt: number?)
 		for _ = 1, count do
 			client.time += dt or 1 / 60
+			client.preAnimation:fire()
 			client.signal:fire()
 		end
 	end
@@ -411,7 +426,8 @@ local function calibratedBody(s: any, scale: any?): any
 end
 
 -- Longest reach, butt and half width over every weapon row a pose set is played for, plus the 4.4 prototype sword.
-local function weaponEnvelope(s: any, weaponType: string): any
+local function weaponEnvelope(s: any, playedType: string): any
+	local weaponType = if playedType == "swordDirectional" then "sword" else playedType
 	local out = { tip = 0.5, butt = -0.3, half = 0.1 }
 	if string.find(weaponType, "sword", 1, true) then
 		out = { tip = 4.4, butt = -0.8, half = 0.15 }
@@ -449,7 +465,7 @@ local function crouchedSwing(
 	client.frames(90)
 
 	local envelope = weaponEnvelope(s, weaponType)
-	local base = string.gsub(weaponType, "2h", "")
+	local base = if weaponType == "swordDirectional" then "sword" else string.gsub(weaponType, "2h", "")
 	local grip = s.CFrame.new(0, -0.15, 0)
 		* s.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
 		* s.CFrame.fromEulerAnglesYXZ(-math.rad(s.grips.get(base).gripPitchDeg), 0, 0)
@@ -506,7 +522,7 @@ local function crouchedSwing(
 	)
 	-- At weight 1 the root height is the crouch alone (the melee height is replaced), so it shows the course of the raise.
 	local rising, previous = true, height()
-	for _ = 1, math.floor(1.6 * fps) do
+	for _ = 1, math.floor((1.1 + s.driver.stepDuration(weaponType, step)) * fps) do
 		client.frames(1, 1 / fps)
 		local value = clearance()
 		if value < out.low then
@@ -1256,6 +1272,23 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "EldoriaMovementPose client: the sword guard raises the same left arm for every direction, until it goes down",
+		run = function(s)
+			local character = newCharacter(s)
+			local client = newClient(s, { newPlayer(character) })
+			local target = s.pose.applyBlock(1, "LeftLowerArm", s.CFrame.identity)
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+				character.set("EldoriaGuardDir", direction)
+				client.frames(60)
+				expect(sameFrame(character.joints.LeftLowerArm.Transform, target, 1e-4), direction)
+			end
+			character.set("EldoriaGuardDir", nil)
+			client.frames(60)
+			expect(character.joints.LeftLowerArm.Transform == s.CFrame.identity, "lowered")
+			expect(#client.signal.connections == 0, "nothing left running")
+		end,
+	},
+	{
 		name = "EldoriaMovementPose client: a block waits for the arm, survives replaced joints and shares the wait with the crouch",
 		run = function(s)
 			local character = newCharacter(s)
@@ -1381,9 +1414,11 @@ local cases: { Case } = {
 		name = "EldoriaMovementPose client: held weapon and every swing stay above the floor while crouched, local rate and 30 fps",
 		run = function(s)
 			local swings = 0
+			local animations = table.clone(s.melee.animations)
+			animations.swordDirectional = s.directional.clips
 			for _, model in ipairs({ "calibrated", 0.9, 1, 1.1 } :: { any }) do
 				for _, fps in ipairs(if model == "calibrated" then { 60, 30 } else { 60 }) do
-					for weaponType, steps in pairs(s.melee.animations) do
+					for weaponType, steps in pairs(animations) do
 						for step in ipairs(steps) do
 							for _, moving in ipairs({ false, true }) do
 								local run = crouchedSwing(s, model, weaponType, step, moving, fps)
@@ -1403,7 +1438,9 @@ local cases: { Case } = {
 								-- One rise, one plateau, one descent; other weapons stay at full depth.
 								expect(run.turns <= 1, label .. ": oscillates, turns " .. run.turns)
 								expect(near(run.after, run.before, 1e-3), label .. ": full depth again")
-								local deep = weaponType == "sword" or weaponType == "axe"
+								local deep = weaponType == "sword"
+									or weaponType == "axe"
+									or weaponType == "swordDirectional"
 								expect(deep or near(run.highest, run.before, 1e-3), label .. ": not raised")
 								swings += 1
 							end
@@ -1480,6 +1517,7 @@ local cases: { Case } = {
 				"CharacterJointWriter.forCharacter(character)",
 				'"EldoriaSneaking"',
 				'"EldoriaBlocking"',
+				'"EldoriaGuardDir"',
 				'"EldoriaDodgeSeq"',
 				"DodgeDash.DEFAULTS.staleWindow",
 				"Players.PlayerRemoving:Connect",

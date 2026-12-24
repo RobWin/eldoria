@@ -2,7 +2,8 @@
 	Eldoria - visible crouch, dodge roll and shield block (client presentation only, every player's character).
 	Reads the server-published character attributes: EldoriaSneaking (crouch as long as it is set), EldoriaBlocking (left
 	arm raised as long as it is set; with a worn shield, ShieldWatch, in the block of the race) and EldoriaDodgeSeq (one
-	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). Nothing is sent
+	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). EldoriaGuardDir (the sword
+	guard of the directional prototype) raises the same left arm: a PLACEHOLDER, equal for every direction. Nothing is sent
 	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
 	characters itself through the one CharacterJointWriter per character (forCharacter).
 
@@ -36,6 +37,7 @@ local ShieldWatch = require(shieldModule)
 
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local BLOCK_ATTRIBUTE = "EldoriaBlocking"
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
 local RACE_ATTRIBUTE = "RaceId"
 local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
@@ -321,6 +323,9 @@ function startCrouch(session, weight, former)
 		skip = function()
 			return crouch.pose.weight <= 0
 		end,
+		legs = function()
+			return crouch.pose.weight
+		end,
 		apply = apply,
 	})
 end
@@ -329,6 +334,11 @@ end
 
 local function shieldShare(session)
 	return if session.shield.equipped then 1 else 0
+end
+
+local function isBlocking(character)
+	return character:GetAttribute(BLOCK_ATTRIBUTE) == true
+		or character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= nil
 end
 
 -- Orientation of the UpperTorso in root space as the writer composes it in this frame. Without the turn of a roll: the
@@ -357,7 +367,7 @@ local function blockFrame(session, block)
 		return
 	end
 	local now = os.clock()
-	local blocking = character:GetAttribute(BLOCK_ATTRIBUTE) == true
+	local blocking = isBlocking(character)
 	block.weight =
 		MovementPose.approach(block.weight, if blocking then 1 else 0, now - block.clock, WEIGHT_TIME)
 	block.share = MovementPose.approach(block.share, shieldShare(session), now - block.clock, WEIGHT_TIME)
@@ -369,7 +379,7 @@ end
 
 function startBlock(session, weight)
 	local character = session.character
-	if session.block or not character.Parent or character:GetAttribute(BLOCK_ATTRIBUTE) ~= true then
+	if session.block or not character.Parent or not isBlocking(character) then
 		releaseRetry(session)
 		return
 	end
@@ -473,6 +483,9 @@ local function startRoll(session)
 	roll.layer = body.writer:addLayer({
 		order = MovementPose.ROLL_ORDER,
 		joints = body.joints,
+		legs = function()
+			return 1
+		end,
 		step = function()
 			rollFrame(session, roll)
 		end,
@@ -530,12 +543,14 @@ local function onCharacter(player, character)
 			startCrouch(session, 0) -- no-op when not wanted; a running crouch fades by itself
 		end)
 	)
-	table.insert(
-		session.connections,
-		character:GetAttributeChangedSignal(BLOCK_ATTRIBUTE):Connect(function()
-			startBlock(session, 0) -- no-op when not blocking; a raised arm lowers by itself
-		end)
-	)
+	for _, attribute in ipairs({ BLOCK_ATTRIBUTE, GUARD_DIRECTION_ATTRIBUTE }) do
+		table.insert(
+			session.connections,
+			character:GetAttributeChangedSignal(attribute):Connect(function()
+				startBlock(session, 0) -- no-op when not blocking; a raised arm lowers by itself
+			end)
+		)
+	end
 	table.insert(
 		session.connections,
 		character:GetAttributeChangedSignal(SEQ_ATTRIBUTE):Connect(function()

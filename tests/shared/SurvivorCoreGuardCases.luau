@@ -1527,8 +1527,14 @@ local cases: { Case } = {
 			assert(events == 4, "SurvivorCore Movement must create exactly four remotes")
 			assert(string.find(vendor, 'Remotes.event("BlockIntent")', 1, true), "BlockIntent remote")
 			assert(
-				string.find(vendor, 'if typeof(wantsToBlock) ~= "boolean" then', 1, true),
-				"BlockIntent must accept a boolean only"
+				string.find(
+					vendor,
+					"blockRemote.OnServerEvent:Connect(function(player, wantsToBlock, direction)\n"
+						.. '\t\tif typeof(wantsToBlock) ~= "boolean" then\n\t\t\treturn',
+					1,
+					true
+				),
+				"BlockIntent must accept a boolean first; the direction is optional"
 			)
 			assert(string.find(vendor, 'Remotes.event("SprintIntent")', 1, true), "SprintIntent remote")
 			assert(
@@ -1764,7 +1770,7 @@ local cases: { Case } = {
 			assert(idNames == 1, "startMovement names the IncomingDamage module once")
 			local hookAt = within(
 				body,
-				"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+				"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)"
 			)
 			local blockSet = within(body, "require(root.systems.BlockProvider).set(BlockRules, blockCfg,")
 			assert(blockSet < start, "BlockProvider.set before Movement.start")
@@ -1800,7 +1806,11 @@ local cases: { Case } = {
 			within(combatClient, '"EldoriaActionLockUntil"')
 			-- The own spear throw locks and unlocks the same way (set by EldoriaSpearThrow on this client only).
 			within(combatClient, "or character:GetAttribute(THROWING_ATTRIBUTE) == true")
-			within(combatClient, "ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE, THROWING_ATTRIBUTE })")
+			within(combatClient, "or character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= nil")
+			within(
+				combatClient,
+				"ipairs({\n\t\tACTION_LOCK_ATTRIBUTE,\n\t\tBLOCKING_ATTRIBUTE,\n\t\tGUARD_DIRECTION_ATTRIBUTE,\n\t\tTHROWING_ATTRIBUTE,\n\t})"
+			)
 			assert(
 				not string.find(body, "HealthChanged", 1, true),
 				"limp reads Health per tick, no connection"

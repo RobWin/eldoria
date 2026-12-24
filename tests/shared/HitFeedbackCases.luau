@@ -117,6 +117,90 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "hitfeedback attackerView: hit, blocked and guard break; nothing for a miss, a dodge, a refusal or no damage",
+		run = function(m)
+			local function view(outcome: any, damage: any?): string?
+				return m.attackerView({ ok = true, hit = true, outcome = outcome, damage = damage })
+			end
+			assert(view("hit") == "hit" and view("hit", 3) == "hit", "hit")
+			assert(view("hit", 0) == nil, "ForceField")
+			assert(view("blocked", 0) == "blocked" and view("guardBreak", 0) == "guardBreak", "blocks deal 0")
+			assert(view("dodged", 0) == nil and view(nil) == nil and view("x") == nil, "dodged and unknown")
+			assert(m.attackerView({ ok = true, hit = false }) == nil, "miss")
+			assert(m.attackerView({ ok = false, hit = true, outcome = "hit" }) == nil, "refused")
+			assert(m.attackerView(nil) == nil and m.attackerView("hit") == nil, "junk")
+		end,
+	},
+	{
+		name = "hitfeedback victimView: direction only with damage, text only for a block without a break",
+		run = function(m)
+			assert(m.victimView({ outcome = "hit", damage = 4 }) == "hit", "hit")
+			assert(m.victimView({ outcome = "hit", damage = 0 }) == nil, "no damage")
+			assert(m.victimView({ outcome = "blocked", damage = 0 }) == "blocked", "blocked")
+			assert(m.victimView({ outcome = "guardBreak", damage = 0 }) == nil, "guard break")
+			assert(m.victimView({ outcome = "dodged", damage = 0 }) == nil, "dodged")
+			assert(m.victimView(nil) == nil and m.victimView({}) == nil, "junk")
+		end,
+	},
+	{
+		name = "hitfeedback hitAngle: clockwise from the look direction, whatever the camera heading",
+		run = function(m)
+			local function near(a: number?, b: number): boolean
+				return a ~= nil and math.abs(a - b) < 1e-6
+			end
+			assert(near(m.hitAngle(0, -1, 0, -9), 0), "ahead")
+			assert(near(m.hitAngle(0, -1, 9, 0), 90), "right")
+			assert(near(m.hitAngle(0, -1, -9, 0), -90), "left")
+			assert(near(math.abs(m.hitAngle(0, -1, 0, 9)), 180), "behind")
+			assert(near(m.hitAngle(1, 0, 0, 9), 90), "looking along +X, +Z is right")
+			assert(near(m.hitAngle(0, -0.1, 1, -1), 45), "a steep camera keeps the angle")
+			assert(m.hitAngle(0, -1, 0, 0) == nil and m.hitAngle(0, 0, 1, 1) == nil, "no direction")
+			assert(m.hitAngle(0 / 0, 0, 1, 1) == nil, "NaN")
+		end,
+	},
+	{
+		name = "hitfeedback arrivals: the next drop of the announced victim waits for the shot, once and not forever",
+		run = function(m)
+			local A, state = m.Arrivals, {}
+			assert(A.take(state, "a", 10) == 0, "unannounced")
+			A.announce(state, "a", 10, 10.8)
+			assert(A.take(state, "b", 10) == 0, "another victim")
+			assert(math.abs(A.take(state, "a", 10.1) - 0.7) < 1e-9, "the rest of the flight")
+			assert(A.take(state, "a", 10.1) == 0 and next(state) == nil, "used up, nothing kept")
+			A.announce(state, "a", 20, 20.1)
+			assert(A.take(state, "a", 20.3) == 0, "arrived before the drop was seen: no wait")
+			A.announce(state, "a", 30, 31.5)
+			assert(A.take(state, "a", 30.6) == 0, "expired: a later hit is not delayed")
+			A.announce(state, "a", 40, 41)
+			A.announce(state, "a", 40.2, 40.4)
+			assert(math.abs(A.take(state, "a", 40.2) - 0.8) < 1e-9, "two shots: in their order")
+			assert(math.abs(A.take(state, "a", 40.2) - 0.2) < 1e-9, "second")
+		end,
+	},
+	{
+		name = "hitfeedback block claims: the own block shows once in either order, a foreign one stays",
+		run = function(m)
+			local B, state = m.BlockClaims, {}
+			B.claim(state, "a", 10)
+			assert(B.raised(state, "a", 10.05) == false, "result first: the counter shows nothing")
+			assert(B.raised(state, "a", 10.06) == true and B.release(state, "a"), "somebody else's block")
+			assert(B.release(state, "a") == false, "released once")
+			assert(B.raised(state, "a", 20) == true, "counter first: wait")
+			B.claim(state, "a", 20.05)
+			assert(B.release(state, "a") == false, "claimed meanwhile")
+			assert(B.raised(state, "a", 20.06) == true, "the claim was used up")
+			assert(B.raised(state, "a", 20.07) == true, "two waiting")
+			B.claim(state, "a", 20.08)
+			assert(
+				B.release(state, "a") == true and B.release(state, "a") == false,
+				"one of the two is shown"
+			)
+			B.claim(state, "a", 30)
+			assert(B.raised(state, "a", 31) == true, "a claim expires")
+			assert(B.release(state, "b") == false, "unknown victim")
+		end,
+	},
 }
 
 return cases

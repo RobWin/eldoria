@@ -82,7 +82,10 @@ are layers on the shared `CharacterJointWriter`, not a second writer.
 
 Second exception, race-specific: the combat legs (`RaceGuard.stances`). They are no offsets on Root or legs either, but foot
 targets for the same IK solve and the same layer (110) as the crouch, which lowers the pelvis to match, so the feet stay on
-the floor. They show only while a race guard shows and the character stands still on the ground. The rule stays in force for
+the floor. They show only while a race guard shows and the character stands still on the ground.
+
+Third exception, for every race: the strafe hips (layer 107) turn the Root toward the travel and take the turn out again at the
+Waist. A yaw does not change the pelvis height, so the feet do not sink. The rule stays in force for
 every additive race offset (idle, walk, run, landing). See [MELEE-ANIMATION](MELEE-ANIMATION.md), section Crouch and roll layers.
 
 ## PR3 note (uploaded animations)

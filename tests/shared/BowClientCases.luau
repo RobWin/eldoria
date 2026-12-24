@@ -8,10 +8,13 @@ type Case = { name: string, run: (any) -> () }
 local BOW = "src/client/EldoriaBow.client.luau"
 local COMBAT = "src/client/EldoriaCombat.client.luau"
 local ARROW_VIEW = "src/client/BowArrowView.luau"
+local STRING_VIEW = "src/client/BowStringView.luau"
 local THROW = "src/client/EldoriaSpearThrow.client.luau"
 local SPEAR_VIEW = "src/client/SpearFlightView.luau"
 local THROW_POSE_VIEW = "src/client/ThrowPoseView.luau"
 local SPELL_CAST = "src/client/EldoriaSpellCast.client.luau"
+
+local blockBody = (require("./MovementPoseCases") :: any).kit.measured
 
 local function eq(actual: any, expected: any, label: string)
 	assert(
@@ -158,12 +161,16 @@ local function newWorld(s: any): any
 		local animator = instance("Animator", "Animator")
 		animator.EvaluationThrottled = false
 		animator.Parent = humanoid
+		local body = blockBody(CFrame, 1)
 		for _, entry in ipairs(s.modules.MovementPose.PARTS) do
 			local part = instance("Part", entry.key)
+			local size = body[entry.key]
+			part.Size = Vector3.new(size.width, size.height, size.depth)
 			part.Parent = character
 			local joint = instance("Motor6D", entry.joint)
 			joint.Part1 = part
 			joint.Transform = CFrame.identity
+			joint.C0, joint.C1 = size.c0, size.c1
 			joint.Parent = part
 		end
 		character.Parent = workspace
@@ -232,7 +239,13 @@ local function newWorld(s: any): any
 
 	local input: any =
 		{ MouseEnabled = true, last = Enum.UserInputType.MouseMovement, alt = false, textBox = nil }
-	for _, event in ipairs({ "InputBegan", "InputEnded", "WindowFocusReleased", "TextBoxFocused" }) do
+	for _, event in ipairs({
+		"InputBegan",
+		"InputEnded",
+		"WindowFocusReleased",
+		"WindowFocused",
+		"TextBoxFocused",
+	}) do
 		input[event] = signal()
 	end
 	function input.GetLastInputType(): any
@@ -244,9 +257,14 @@ local function newWorld(s: any): any
 	function input.GetFocusedTextBox(): any
 		return input.textBox
 	end
+	world.mouse = { X = 0, Y = 0 } -- what GetMouseDelta reports in every frame
+	function input.GetMouseDelta(): any
+		return world.mouse
+	end
 	world.input = input
 	world.panels = {}
-	local runService = { Heartbeat = signal(), PreSimulation = signal() }
+	local runService =
+		{ Heartbeat = signal(), PreSimulation = signal(), RenderStepped = signal(), PreRender = signal() }
 	world.runService = runService
 	local services: any = {
 		Players = players,
@@ -281,6 +299,8 @@ local function newWorld(s: any): any
 		UDim2 = roblox.UDim2,
 		Color3 = roblox.Color3,
 		CFrame = CFrame,
+		ColorSequence = roblox.ColorSequence,
+		NumberSequence = roblox.NumberSequence,
 		RaycastParams = {
 			new = function(): any
 				return {}
@@ -299,6 +319,7 @@ local function newWorld(s: any): any
 	environment.require = function(node: any): any
 		return assert(moduleOf[node], "unknown module")
 	end
+	world.services, world.environment = services, environment -- other case files may add what their scripts need
 	local writerNode = instance("ModuleScript", "CharacterJointWriter")
 	moduleOf[writerNode] = s.load("src/client/CharacterJointWriter.luau", environment)
 	writerNode.Parent = scripts
@@ -316,6 +337,9 @@ local function newWorld(s: any): any
 	moduleOf[viewNode] = s.load(ARROW_VIEW, environment)
 	viewNode.Parent = scripts
 	world.view = moduleOf[viewNode]
+	local stringViewNode = instance("ModuleScript", "BowStringView")
+	moduleOf[stringViewNode] = s.load(STRING_VIEW, environment)
+	stringViewNode.Parent = scripts
 	local spearViewNode = instance("ModuleScript", "SpearFlightView")
 	moduleOf[spearViewNode] = s.load(SPEAR_VIEW, environment)
 	spearViewNode.Parent = scripts
@@ -335,7 +359,7 @@ local function newWorld(s: any): any
 		node.Parent = scripts
 		return moduleOf[node]
 	end
-	-- One rendered frame: clock, timers, input watch, joint writers.
+	-- One rendered frame: clock, timers, input watch, joint writers, late placement.
 	function world.frame(seconds: number?)
 		clock:advance(seconds or 1 / 60)
 		for index = #world.delayed, 1, -1 do
@@ -344,8 +368,10 @@ local function newWorld(s: any): any
 				timer.fn()
 			end
 		end
+		runService.RenderStepped:Fire(0)
 		runService.Heartbeat:Fire(0)
 		runService.PreSimulation:Fire(0)
+		runService.PreRender:Fire(0) -- of the next frame: the first one that shows what PreSimulation wrote
 	end
 	function world.button(down: boolean, processed: boolean?)
 		local event = if down then input.InputBegan else input.InputEnded
@@ -560,6 +586,59 @@ local function drawing(s: any): (any, any, any)
 	end
 	eq(world.take(), "BowDraw", "setup: one BowDraw")
 	assert(world.posed(character), "setup: the draw is shown")
+	return world, character, tool
+end
+
+-- Gives a bow Tool its Handle and String and the body its left grip: what the drawn string needs.
+local function stringed(s: any, world: any, character: any, tool: any)
+	local handle, rest = world.instance("Part", "Handle"), world.instance("Part", "String")
+	handle.Position = s.roblox.Vector3.new(0, 4, -3)
+	handle.CFrame = s.roblox.CFrame.new(0, 4, -3)
+	tool.Grip = s.roblox.CFrame.new(0, 0, 0.2)
+	rest.Color = s.roblox.Color3.fromRGB(236, 228, 205)
+	rest.Material, rest.MaterialVariant = s.roblox.Enum.Material.Fabric, "Twine"
+	rest.Reflectance, rest.CastShadow = 0.05, true
+	rest.Transparency = 0.1
+	handle.Parent, rest.Parent = tool, tool
+	local hand = character:FindFirstChild("LeftHand")
+	if not hand:FindFirstChild("LeftGripAttachment") then
+		local turned = s.roblox.CFrame.new(0, -0.15, 0)
+			* s.roblox.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
+		local grip = world.instance("Attachment", "LeftGripAttachment")
+		grip.WorldPosition = s.roblox.Vector3.new(0, 4, -1)
+		grip.CFrame = turned
+		grip.Parent = hand
+		local right = world.instance("Attachment", "RightGripAttachment")
+		right.CFrame = turned
+		right.Parent = character:FindFirstChild("RightHand")
+	end
+end
+
+-- Whether the static string of this Tool is replaced by the drawn one.
+local function strung(tool: any): boolean
+	local transparency = tool:FindFirstChild("String").Transparency
+	assert(transparency == 1 or transparency == 0.1, "the static string has its own transparency back")
+	return transparency == 1
+end
+
+-- Nocked arrows in the Workspace; every one has the two halves of its string with it.
+local function arrows(world: any): number
+	local count, halves = 0, 0
+	for _, child in ipairs(world.workspace:GetChildren()) do
+		count += if child.Name == "EldoriaNockedArrow" then 1 else 0
+		halves += if child.Name == "EldoriaBowString" then 1 else 0
+	end
+	eq(halves, count * 2, "two string halves per arrow")
+	return count
+end
+
+-- Own archer with a complete bow, `seconds` into the 1 s draw.
+local function stringing(s: any, seconds: number): (any, any, any)
+	local world, character, tool = equipped(s, "Shortbow")
+	stringed(s, world, character, tool)
+	world.button(true)
+	world.state("drawing")
+	world.frame(seconds)
 	return world, character, tool
 end
 
@@ -874,6 +953,280 @@ local cases: { Case } = {
 			humanoid.Died:Fire()
 			eq(world.reticle().Enabled, false, "dead")
 			eq(humanoid.CameraOffset, zero, "offset reset at death")
+		end,
+	},
+	{
+		name = "bow string: parts from both tips to the hand, looking like the string at rest, and an arrow from half the draw on; release snaps it back",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world, character, tool = stringing(s, 0.4)
+			eq(strung(tool), false, "lifting: the static string")
+			eq(world.runService.PreRender:connectionCount(), 0, "no frame work yet")
+			world.frame(0.15)
+			eq(strung(tool), true, "nocked")
+			eq(arrows(world), 1, "arrow on the string")
+			eq(world.runService.PreRender:connectionCount(), 1, "one listener")
+			local rest = tool:FindFirstChild("String")
+			local ends = {}
+			for _, child in ipairs(world.workspace:GetChildren()) do
+				if child.Name == "EldoriaBowString" then
+					local half = child.Size.Z / 2
+					local tip = child.CFrame * V.new(0, 0, half)
+					assert(
+						(child.CFrame * V.new(0, 0, -half) - V.new(0, 4, -1)).Magnitude < 1e-3,
+						"to the fingers"
+					)
+					assert(math.abs(tip.X) < 1e-3 and math.abs(tip.Z + 2.55) < 1e-3, "in the string plane")
+					table.insert(ends, math.round((tip.Y - 4) * 100))
+					for _, look in ipairs({
+						"Color",
+						"Material",
+						"MaterialVariant",
+						"Reflectance",
+						"CastShadow",
+					}) do
+						eq(child[look], rest[look], "same " .. look)
+					end
+					eq(child.Transparency, 0.1, "its transparency before the draw")
+					assert(
+						child.Anchored and not (child.CanCollide or child.CanQuery or child.CanTouch),
+						"inert"
+					)
+				end
+			end
+			table.sort(ends)
+			eq(table.concat(ends, " "), "-195 195", "the limb tips")
+			local arrow = world.workspace:FindFirstChild("EldoriaNockedArrow")
+			for _, property in ipairs({ "CanCollide", "CanQuery", "CanTouch" }) do
+				eq(arrow[property], false, property)
+			end
+			eq(arrow.Anchored, true, "Anchored")
+			assert((arrow.CFrame.Position - V.new(0, 4, -2.3)).Magnitude < 1e-3, "tail on the string")
+			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "through the grip")
+			character:FindFirstChild("LeftHand"):FindFirstChild("LeftGripAttachment").WorldPosition =
+				V.new(0, 4, 0)
+			world.frame(1)
+			eq(strung(tool), true, "held")
+			eq(arrows(world), 1, "not built again each frame")
+			eq(#tool:FindFirstChild("Handle"):GetChildren(), 0, "nothing in the Tool")
+			assert((arrow.CFrame.Position - V.new(0, 4, -1.3)).Magnitude < 1e-3, "follows the hand")
+			-- A short draw: the middle of the arrow is past the grip, the arrow still points ahead.
+			character:FindFirstChild("LeftHand"):FindFirstChild("LeftGripAttachment").WorldPosition =
+				V.new(0, 4, -2.5)
+			world.frame()
+			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "not turned round")
+			world.button(false)
+			eq(strung(tool), false, "snaps back at once, before the next frame")
+			eq(arrows(world), 0, "the arrow is gone")
+			eq(world.runService.PreRender:connectionCount(), 0, "no listener left")
+			world.state("fired")
+			settle(world)
+			eq(strung(tool), false, "stays")
+		end,
+	},
+	{
+		name = "bow client: an Orc draws to its own full draw, everybody else to the shared one",
+		run = function(s)
+			for race, id in pairs({ Orc = "bow/Orc", Elf = "bow" }) do
+				local world, character = equipped(s, "Shortbow")
+				character:SetAttribute("RaceId", race)
+				world.button(true)
+				world.state("drawing")
+				world.frame(0.5)
+				world.frame(1)
+				world.frame(0.1)
+				local keys = s.modules.RangedPoseData.get(id).draw.keyframes
+				local pose = keys[#keys].poses.UpperTorso
+				local shown = character:FindFirstChild("UpperTorso"):FindFirstChild("Waist").Transform
+				local _, ry = shown:ToEulerAnglesYXZ()
+				assert(math.abs(math.deg(ry) - pose.ry) < 0.1, race .. " " .. math.deg(ry))
+			end
+		end,
+	},
+	{
+		name = "bow string: early release, cancel, unequip, swap, death, respawn and a server cancel restore the bow",
+		run = function(s)
+			local ends: { [string]: (any, any, any) -> () } = {
+				["early release"] = function(world)
+					world.button(false)
+				end,
+				cancel = function(world)
+					world.input.WindowFocusReleased:Fire()
+				end,
+				server = function(world)
+					world.state("cancelled", "expired")
+				end,
+				unequip = function(_, _, tool)
+					tool.Parent = nil
+				end,
+				death = function(_, character)
+					local humanoid = character:FindFirstChildOfClass("Humanoid")
+					humanoid.Health = 0
+					humanoid.Died:Fire()
+				end,
+				respawn = function(world)
+					world.spawn(world.player)
+				end,
+				removing = function(world, character)
+					world.player.CharacterRemoving:Fire(character)
+				end,
+			}
+			for name, act in pairs(ends) do
+				local world, character, tool = stringing(s, 0.6)
+				eq(strung(tool), true, name .. ": drawn")
+				act(world, character, tool)
+				eq(strung(tool), false, name .. ": at once")
+				eq(arrows(world), 0, name .. ": no arrow")
+				eq(world.runService.PreRender:connectionCount(), 0, name .. ": no listener")
+				settle(world)
+				eq(strung(tool), false, name .. ": stays")
+			end
+			-- released before the nock: nothing was ever shown
+			local world, _, tool = stringing(s, 0.3)
+			world.button(false)
+			settle(world)
+			eq(strung(tool), false, "tap")
+			-- the old bow is restored, the next one draws its own string
+			local second, character, old = stringing(s, 0.6)
+			old.Parent = nil
+			local new = second.newTool("Shortbow")
+			stringed(s, second, character, new)
+			new.Parent = character
+			second.state("cancelled", "unequipped")
+			eq(strung(old) or strung(new), false, "swap: neither")
+			second.button(false)
+			second.button(true)
+			second.state("drawing")
+			second.frame(0.6)
+			eq(strung(old), false, "the old bow stays at rest")
+			eq(strung(new), true, "the new one is drawn")
+			eq(arrows(second), 1, "one arrow")
+		end,
+	},
+	{
+		name = "bow string: a throttled Animator shows the static string; missing parts are skipped; never the crossbow",
+		run = function(s)
+			local world, character, tool = stringing(s, 0.6)
+			local animator = character:FindFirstChildOfClass("Humanoid"):FindFirstChildOfClass("Animator")
+			animator.EvaluationThrottled = true
+			world.frame()
+			eq(strung(tool), false, "the arm is not posed")
+			eq(arrows(world), 0, "no arrow")
+			animator.EvaluationThrottled = false
+			world.frame()
+			eq(strung(tool), true, "posed again")
+			for _, missing in ipairs({ "Handle", "String", "LeftGripAttachment" }) do
+				local bare, body, bow = equipped(s, "Shortbow")
+				stringed(s, bare, body, bow)
+				local part = bow:FindFirstChild(missing)
+					or body:FindFirstChild("LeftHand"):FindFirstChild(missing)
+				local home = part.Parent
+				part.Parent = nil
+				bare.button(true)
+				bare.state("drawing")
+				bare.frame(0.6)
+				assert(bare.posed(body), missing .. ": the pose still plays")
+				eq(arrows(bare), 0, missing .. ": no arrow")
+				eq(bare.runService.PreRender:connectionCount(), 0, missing .. ": no listener")
+				part.Parent = home
+				eq(strung(bow), false, missing .. ": untouched")
+				bare.frame()
+				eq(strung(bow), true, missing .. ": looked up again")
+			end
+			local other, archer, crossbow = equipped(s, "HuntingCrossbow")
+			stringed(s, other, archer, crossbow)
+			other.button(true)
+			other.state("drawing")
+			other.frame(1.5)
+			other.frame(1)
+			assert(other.posed(archer), "aiming")
+			eq(strung(crossbow), false, "the crossbow keeps its string")
+			eq(arrows(other), 0, "and shows no arrow")
+		end,
+	},
+	{
+		name = "bow string: other players' draws show it too, one arrow each, and give it back in every ending",
+		run = function(s)
+			local world = newWorld(s)
+			world.addRemotes(BOW_REMOTES)
+			world.run(BOW)
+			local ends: { (any, any, any) -> () } = {
+				function(character)
+					character:SetAttribute("EldoriaBowDrawStart", nil)
+				end,
+				function(_, tool)
+					tool.Parent = nil -- the attribute may clear later
+				end,
+				function(character)
+					character.Parent = nil
+				end,
+				function(character)
+					character:FindFirstChildOfClass("Humanoid").Health = 0
+				end,
+				function(_, _, other)
+					world.players.PlayerRemoving:Fire(other)
+				end,
+			}
+			local archers = {}
+			for index = 1, #ends do
+				local other, character = world.join("Other" .. index)
+				local tool = world.newTool("Shortbow")
+				stringed(s, world, character, tool)
+				tool.Parent = character
+				-- the first is seen in the middle of the draw, the others from its beginning
+				local early = if index == 1 then 0.7 else 0
+				character:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow() - early)
+				archers[index] = { player = other, character = character, tool = tool }
+			end
+			world.frame(0.05)
+			eq(strung(archers[1].tool), false, "seen late: the hand is still on its way")
+			world.frame(0.1)
+			eq(strung(archers[1].tool), true, "then at the string")
+			eq(strung(archers[2].tool), false, "own clock")
+			world.frame(0.5)
+			-- Their arms are fitted to the body like the own ones: no longer the keys.
+			local key = s.modules.RangedPoseData.get("bow").draw.keyframes[5].poses.LeftLowerArm
+			local elbow =
+				archers[1].character:FindFirstChild("LeftLowerArm"):FindFirstChild("LeftElbow").Transform
+			assert(math.abs(math.deg((elbow:ToEulerAnglesYXZ())) - key.rx) > 5, "fitted to the body")
+			eq(arrows(world), #ends, "one arrow each")
+			eq(world.runService.PreRender:connectionCount(), 1, "one listener for all")
+			for index, act in ipairs(ends) do
+				local archer = archers[index]
+				eq(strung(archer.tool), true, "drawn " .. index)
+				act(archer.character, archer.tool, archer.player)
+				world.frame()
+				eq(strung(archer.tool), false, "restored " .. index)
+				eq(arrows(world), #ends - index, "arrows after " .. index)
+			end
+			eq(world.runService.PreRender:connectionCount(), 0, "no listener left")
+			eq(world.take(), "", "nothing is sent")
+		end,
+	},
+	{
+		name = "bow string source guards: presentation only, no joint, no remote, no loop",
+		run = function(s)
+			local code = string.gsub(string.gsub(s.read(STRING_VIEW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
+			for _, needle in ipairs({
+				".Transform",
+				"PreSimulation",
+				"Heartbeat",
+				"RenderStepped",
+				"BindToRenderStep",
+				"FireServer",
+				"OnClientEvent",
+				"SetAttribute",
+				"TakeDamage",
+				"Raycast",
+				"IsStudio",
+				"task.",
+			}) do
+				assert(not string.find(code, needle, 1, true), "must not contain " .. needle)
+			end
+			local _, writes = string.gsub(code, "%.CFrame%s*=[^=]", "")
+			eq(writes, 2, "two CFrame writes")
+			assert(string.find(code, "entry.arrow.CFrame = ", 1, true), "the arrow")
+			assert(string.find(code, "half.part.CFrame = ", 1, true), "and the string")
 		end,
 	},
 	{
@@ -2234,4 +2587,8 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- The fake client world for other case files (DirectionalClientCases); the runner only iterates the list part.
+local exported: any = cases
+exported.kit = { newWorld = newWorld }
+
+return exported

@@ -32,7 +32,8 @@ Magic staff (cast gesture): ElderStaff has `weaponType "staff"` with a generic c
   `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Read by the driver at runtime and by the Studio builder.
 - `src/shared/Eldoria/MeleePoseDriver.luau`: pure sampler `evaluate(weaponType, stepIndex, elapsed)`,
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
-  `tests/shared/MeleeDriverCases.luau`).
+  `tests/shared/MeleeDriverCases.luau`). The type `swordDirectional` plays the four clips of `DirectionalPoseData.luau`
+  instead ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md#client), tested in `tests/shared/DirectionalPoseCases.luau`).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/shared/Eldoria/WeaponGrips.luau`: prototype held-weapon grip numbers per `weaponType`, read by the server's
   `makeToolInstance` (tested in `tests/shared/WeaponGripCases.luau`; see Held-weapon grip below).
@@ -103,7 +104,8 @@ swings never change it; no new remote), and each client re-simulates the swing l
 - Staff: ElderStaff (`weaponType "staff"`, which has a config in `MeleeAnimations.weapons`) goes through the "weapon type as in EldoriaCombat" loop in `SwingObserverCases` (compared with `MeleeAnimations.typeFor`; no ElderStaff-specific assertion), so observers replicate the staff cast; not Studio-verified.
 
 Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
-so it is a no-op for procedural swings (left as is).
+so it is a no-op for procedural swings (left as is). A blocked procedural swing bounces back
+instead ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 
 ## Held-weapon grip (prototype tools)
 
@@ -506,7 +508,8 @@ only remove their own layers. Without the module the writer is nil and the proce
   it (the baseline for the lowest layer) and returns a CFrame; the melee layer (order 100) returns
   `below:Lerp(target, weight)` with the unchanged fades (0.05 s in, 0.08 s out). `skip(key)` true means no
   contribution this frame; a joint no layer contributes to is handed back once (the `LowerTorso`-while-walking
-  rule). A lower-order additive layer can therefore sit underneath the melee pose later.
+  rule). A lower-order additive layer can therefore sit underneath the melee pose later. `watch(key, below)` sees the
+  value below its layer in every written frame, also while the layer is skipped, and contributes nothing (strafe hips).
 - ONE `RunService.PreSimulation` connection per writer, connected with the first layer and disconnected with the
   last. Every frame each layer's `step(writing)` runs first, also while `Animator.EvaluationThrottled` (then
   `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
@@ -547,6 +550,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
 | 100 | spear throw | Waist, Neck, arms | `RangedPose.resolve` over `below`; never together with an own swing, no `swing()`; see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 15 |
 | 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
+| 107 | strafe hips | Root, Waist | Root turned toward the travel (at most 75 degrees from the chest), Waist takes the same turn out; see [Strafe hips](#strafe-hips) |
 | 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
 | 150 | block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; without a shield relative to the upper torso, with one the race's block, forward in root space |
@@ -737,6 +741,61 @@ is visibly off the haft, also in the untouched strike keys. The Dwarf hides a sh
 behind. Not checked: running, crouching, other avatar proportions, arms against the body or weapon, frames that are not
 aligned to 1/60 s; a worn shield is checked in `ShieldPoseCases`. The cases of `RaceGuardCases` use the idle legs; the combat legs
 are checked in `LegStanceCases`.
+
+## Strafe hips
+
+The character faces the camera and the stock Animate script only plays forward cycles, so walking sideways looked like walking
+forward. `src/client/EldoriaStrafe.client.luau` turns the hips and legs toward the travel, for the own and all other players,
+and leaves the chest on the aim. The cycle stays Animate's, only its direction changes in a backpedal. Presentation only. Pure
+rules: `src/shared/Eldoria/StrafeYaw.luau`.
+
+- Yaw from the root velocity in root space (right = +x, positive yaw = left): along the travel, at most 55 degrees, so a
+  forward diagonal gets 45 and pure sideways 55. It fades in from 1 to 3 studs/s and moves by at most 360 degrees per second.
+- Travel counts as backward beyond 110 degrees from forward and as sideways again below 100, so strafing along the boundary
+  does not flip the hips.
+- Backpedal, own character only: before each animation step (`RunService.PreAnimation`) Animate's playing `WalkAnim` and
+  `RunAnim` tracks with a positive speed get `AdjustSpeed(-math.abs(Speed))`. Only a wrong sign is written, because
+  `AdjustSpeed` replicates. Animate sets a positive speed again only when the walking speed changes. The positive sign comes back when the travel is
+  no longer backward, at a stop, in a full crouch, roll or the air, at death, and when the layer or the script ends:
+  Animate reuses its tracks, so one left negative could stay so. `Animate` itself is not edited.
+- Back-diagonals, every character: the hips are mirrored onto the travel line (45 degrees at a diagonal) only while a walk or run
+  track of that character has `Speed < 0`, else yaw 0. Replicated tracks are also found by the asset id of `Animate`.
+- Twist: at most 75 degrees between chest and hips once settled. The chest twist is the yaw of the Waist value below layer
+  107, taken from the frame before (`watch` of the writer, also while standing). It makes the wanted yaw smaller, before the
+  rate limit, and never turns it over. A swing that turns the chest faster than 360 degrees per second passes 75 briefly, and a
+  chest that is turned further than 75 by itself stays so.
+- Layer 107 on Root and Waist, both or neither (one skip condition; no Waist joint, no yaw). The Root turns about its own
+  place: `R' = position(R) * yaw * rotation(R)`. The Waist becomes `D^-1 * R'^-1 * R * D * W`, `D = Root.C1^-1 * Waist.C0`, so
+  the chest keeps position and rotation for every R. `R'` is what THIS layer gave the Root, not the finished Root: the
+  pelvis height of layer 110 must still reach the chest. Swings, shield, head and bow therefore do not change. `BowIK` reads the
+  Animator's Root (`animated`), which is right for the same reason.
+- Off, with the same rate, in the air (`MovementPose.stepAir`), while seated, climbing or swimming, and as far as another layer
+  holds the legs: `CharacterJointWriter:legs()` gives the weight of crouch and combat stance, 1 in a roll.
+- The layer stays while the character lives, because no event reports the velocity of other players; standing or running
+  straight it writes nothing.
+
+Evidence: `tests/shared/StrafeYawCases.luau` (Lune; the real strafe, movement, guard, bow, swing and writer scripts, played with
+and without the strafe script): from the chest up nothing differs by more than 0.0001 (studs or matrix entry) over a tilted run
+cycle, the stance and crouch transitions, every one-handed and directional swing, one two-handed set and the fitted bow draw on
+the measured bodies. The hips turn at most 6 degrees per 1/60 s frame. Backpedal, twist limit, respawn, streaming and script end run
+against fake tracks.
+
+Studio, own character, before the backpedal and the twist limit existed (foot slip = slide of the planted foot per distance
+travelled): forward diagonals good, pure sideways slip 0.6, straight back 1.9 (moonwalk), chest to hips up to 107 degrees on the bad
+side of a guard. A separate spike with reversed tracks gave slip 0.15 straight back, and the speed reached the server.
+
+Known limits:
+
+- NOT verified in Studio: the backpedal, the mirrored back-diagonals and the twist limit of this code, and remote players at all.
+- Open until Studio: whether a reversed track keeps looping (Animate restarts its cycle at the end of a loop), and whether other
+  clients see `Speed < 0`. If they do not, remote back-diagonals keep yaw 0.
+- At pure sideways 35 degrees between hips and travel are left. On the side where the twist limit acts it is more, and the feet
+  slip more: with a chest turned 52 degrees away the hips get 23 and 67 degrees are left, slip about 0.9 (estimated as the
+  sine of the rest, which fits the measured 0.6).
+- In the first frames of a roll the tuck takes over the Waist while the yaw still runs out, so the chest turns a little.
+- A remote player who dies while strafing: the death ragdoll clears the local Root offset, so the pelvis turns by the
+  strafe yaw (up to 55 degrees) in one frame, until the owner's root part arrives. Not seen in Studio.
+- Disabling the script (`Enabled = false`) instead of destroying it cuts its connections without a clean-up.
 
 ## Death ragdoll (players)
 
@@ -1117,7 +1176,8 @@ combo step, never per frame; the weapon type is not part of the change key):
 
 - `category` is `procedural`, `authored-track` or `default-slash (<reason>)`.
 - `poseRev` is `MeleePoseData.POSE_REV`. A test pins it to a checksum of the sword, axe, hammer, dagger, spear and staff pose
-  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated.
+  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated. `swordDirectional` swings
+  show `DirectionalPoseData.POSE_REV`, pinned the same way.
 - `visual` is the tool attribute `EldoriaVisualStatus`, `gripPitch` the rotation about X of `Tool.Grip` in degrees.
 - Reasons of a default slash: `no-animator-module` (MeleeAnimator did not load), `no-writer` (no joint writer),
   `no-pose-data` (step without pose data), `joint-missing:<part>` (first missing required part), `layer-refused`

@@ -136,6 +136,7 @@ local VELOCITY_TIME = 0.1
 -- depth (tests/shared/MovementPoseCases.luau).
 local SWING_RAISE: { [string]: { still: number, moving: number } } = {
 	sword = { still = 0.3, moving = 0.2 },
+	swordDirectional = { still = 0.3, moving = 0.2 },
 	axe = { still = 0.6, moving = 0 },
 }
 local RAISE_UP, RAISE_DOWN, RAISE_HOLD = 0.08, 0.25, 0.4 -- seconds; up before the earliest contact (0.10)
@@ -431,9 +432,15 @@ function MovementPose.stride(rig: Rig, gait: Gait): number
 	return full * (SHORT_STRIDE + (1 - SHORT_STRIDE) * grow) * reach * rig.unit
 end
 
+-- Seconds a character still counts as airborne: AIR_HOLD while the vertical speed is above what a walkable slope gives, then
+-- counting down (bridges the top of a jump).
+function MovementPose.stepAir(air: number, vx: number, vy: number, vz: number, dt: number): number
+	local speed = math.sqrt(vx * vx + vz * vz)
+	return if math.abs(vy) > math.max(AIR_SPEED, AIR_SLOPE * speed) then AIR_HOLD else math.max(air - dt, 0)
+end
+
 -- Advances the walk cycle by the distance travelled. vx, vz: root-space velocity, vy: vertical velocity.
--- hold (roll) and airborne freeze the phase: airborne = vertical speed above what a walkable slope gives, until
--- AIR_HOLD seconds after it was last seen (bridges the top of a jump). At a standstill the phase restarts at 0.
+-- hold (roll) and airborne (stepAir) freeze the phase. At a standstill the phase restarts at 0.
 function MovementPose.stepGait(
 	rig: Rig,
 	gait: Gait,
@@ -450,9 +457,7 @@ function MovementPose.stepGait(
 	local speed = math.sqrt(vx * vx + vz * vz)
 	gait.x = MovementPose.approach(gait.x, vx, step, VELOCITY_TIME)
 	gait.z = MovementPose.approach(gait.z, vz, step, VELOCITY_TIME)
-	gait.air = if math.abs(vy) > math.max(AIR_SPEED, AIR_SLOPE * speed)
-		then AIR_HOLD
-		else math.max(gait.air - step, 0)
+	gait.air = MovementPose.stepAir(gait.air, vx, vy, vz, step)
 	if hold or gait.air > 0 then
 		return
 	end

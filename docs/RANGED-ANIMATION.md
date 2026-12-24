@@ -130,7 +130,7 @@ pending owner decisions.
 Principle: presentation is predicted locally and never decides an outcome.
 It goes through the shared joint writer of #68, not a second writer.
 
-- The RIGHT arm holds the bow forward, the LEFT hand pulls the string to the chin:
+- The RIGHT arm holds the bow forward, the LEFT hand pulls the string to the cheek:
   Roblox welds an equipped Tool to the right hand, so a bow in the left hand would
   need its own weld (corrected with slice 3c; this note first said the opposite). Keyframes
   stay joint-local Euler YXZ like `MeleePoseData`; the pop guard (60 deg per
@@ -337,12 +337,13 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
 - **Prototypes**: `RangedWeaponParts` (pure, keyed by `weaponType`) lists the parts of the bow (about 4.1 studs tall, 0.65
   deep: grip, two angled limbs, two tips, string) and the crossbow (3 long, 2.45 wide), each with position and rotation.
   `makeToolInstance` builds them when `RangedWeapon.isRanged` is true and there is neither an approved template nor a
-  code mesh. There are no `WeaponDefs` rows, because those feed loot and catalog. The string is rigid: it does not bend
-  during a draw.
+  code mesh. There are no `WeaponDefs` rows, because those feed loot and catalog. The string part is rigid; the client
+  shows a drawn one instead, see [Drawn string](#drawn-string-and-nocked-arrow).
 - **Grips**: `bow` (pitch 0, `gripPosZ` 0.2) and `crossbow` (pitch 0, `gripPosZ` 1). `byType` has no roll, so limb and string
   directions come from the part rotations.
 - **Hands**: the right arm holds the bow forward, the left hand draws from the string (key at half of the draw time) to
-  the chin. Model draw length: 1.01 studs.
+  the left cheek, with its elbow above the shoulder. Model draw length: 1.02 studs. The Orc has its own last key, see
+  [Drawn string](#drawn-string-and-nocked-arrow).
 - **State machine** (`RangedPose.transition`, total over 4 states x 5 events). `pending` is a flag beside the state, set by
   a press and cleared by the answer. "set/clear" is the flag:
 
@@ -364,10 +365,10 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
   files are unchanged and pass.
 - **Pop guard**: the melee guard is a test (`MeleeDriverCases`), not part of `MeleePoseData.validate`.
   `RangedPoseData.validate` checks the same 60 degrees per frame and field between adjacent keys at the 0.05 s floor. The
-  simulated client loop (60 fps, 66 event orders, draw times 0, 0.1, 1 and 2 s) turns no joint more than 55.3 degrees in one
-  frame, and 18.3 at a 1 s draw.
-- **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.013
-  studs deep. The string forearm (0.7 of the blocky width) overlaps the chest by up to 0.21, the bow forearm by up to 0.087.
+  simulated client loop (60 fps, 66 event orders, draw times 0, 0.1, 1 and 2 s) turns no joint more than 60 degrees in one
+  frame, and less than 20 at a 1 s draw.
+- **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.009
+  studs deep. The string forearm (0.7 of the blocky width) overlaps chest or head by up to 0.24, the bow forearm by up to 0.087.
 - **Crossbow pose** (#184 T10; pose data only, no timing or server change; offline FK on the approximate R15 rig, **not seen in
   Studio**): `RangedPoseData.sequences.crossbow` has three draw keys (neutral, a lift at 0.5, the aim hold at 1) and a 0.25 s
   recoil. The torso turns 64 degrees right, the right fist holds the stock grip (`gripPosZ` 1, untouched) and the left fingers
@@ -379,7 +380,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
   (an 80 degree raise needs at least 0.45). Grip, ammunition and the 2 s draw time are the item's own. Tests: 3 cases in
   `WeaponGripCases` (crossbow), 1 pop-guard case in `RangedPoseCases`, the crossbow client case in `BowClientCases`.
 
-Tests: `tests/shared/RangedPoseCases.luau` (15), `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
+Tests: `tests/shared/RangedPoseCases.luau`, `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
 Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
 
 **Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
@@ -387,10 +388,75 @@ bends 60 degrees sideways at full draw; the forearm overlap above; the bow over 
 tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
 a new pending press (the draw is then not shown; the server state is unaffected).
 
-Acceptance notes (3c): the 0.21-stud forearm overlap is the open-ended hold pose, not a transient (0.26 at full limb
-width); retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
+Acceptance notes (3c): the 0.24-stud forearm overlap is the open-ended hold pose, not a transient; retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
 server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
 the 3d client must clear a pending press on `rejected` and on a local timeout.
+
+### Drawn string and nocked arrow
+
+Presentation only: no draw time, server rule or message changed. **The look is unverified in Studio.**
+
+- **String**: `src/client/BowStringView.luau`. While the string is held, the `String` part of the bow is transparent and two thin
+  local parts run from the limb tips (Handle (0, +-1.95, 0.45)) to the `LeftGripAttachment` of the left hand, placed at `PreRender`.
+  They copy colour, material, material variant, reflectance and shadow of the `String` part. The first version used Beams: a Beam
+  has no material, so it showed the plain light colour next to the textured, shaded Fabric (cause read from the code and the
+  owner's picture, the fix was not seen in Studio). `RangedPose.strung` says when: from
+  the nock key (`draw.nock`, half of the draw time) on and in the hold; a draw seen late first finishes its 0.1 s blend.
+- **Snap back**: at once on release, cancel, unequip, Tool swap, death, respawn and at the end of the pose. The view remembers the
+  Tool it changed and restores the transparency it found. In a frame in which the Animator is throttled the arm is not posed, so
+  the static string is shown. A bow or hand without the needed parts keeps its static string.
+- **Arrow**: one anchored local part without collision, built by `BowArrowView.newPart` like the arrow in flight, placed at
+  `PreRender` with its tail on the string and pointing along the line to the middle of the grip, also when a short draw puts its own
+  middle past the grip (it used to turn round there). It is hidden on release.
+- **Other players** get both, from their posed draw. The crossbow is unchanged, and the limbs do not bend.
+- **Full draw of the keys** (block body, not fitted): the fingers are at (-0.48, 1.22, -0.94) in the root frame of the model, 0.11 studs from the cheek anchor (-0.4, 1.2,
+  -0.87); the elbow is 0.27 above the shoulder. A key at 0.75 of the draw lifts the elbow early, so that the forearm
+  passes below the head and no joint exceeds the pop guard.
+- **Orc keys**: on its body scales (width 1.25, height 1.1, depth 1.15, head 0.92) the shared key misses the anchor by 0.35, so
+  `RangedPoseData.forRace` gives it its own last key ("bow/Orc"). That still misses by 0.23: closer keys put the broad
+  hand or forearm into the head. At the nock its fingers are 0.35 beside the string, so the string appears bent there. Both
+  only matter where the draw is not fitted (next section).
+
+Tests: `BowClientCases` (bow string cases: endings, throttling, missing parts, other players), `RangedPoseCases`, bow block of
+`WeaponGripCases`.
+
+### Draw fitted to the body
+
+Presentation only: no draw time, server rule or message changed. **The fitted draw is Lune only, not seen in Studio.**
+
+The keys are joint angles for the default block body. Measured in Studio on 2026-12-24, real avatars have other joint offsets: there the
+string hand missed the cheek by 0.5 to 0.63 studs and the arrow pointed 26 to 49 degrees off. `BowIK` (pure, `src/shared/Eldoria`)
+therefore solves both arms for the body at hand.
+
+- **Measuring**: `EldoriaBow` reads the joint frames, the head size, `LeftGripAttachment`, the `RightGrip` weld and its Tool grip at
+  every draw, also when the pose layer of the last draw still runs; own and other characters alike. A body without one of them, a
+  turned joint frame, a bow model without a `String` part and the crossbow keep the keys.
+- **Targets**, by draw fraction: from `draw.solve` (0.25) to `draw.nock` (0.5) the weight of the solve rises from 0 to 1 with the
+  fingers at the resting string (0.45 behind the Handle). Then they go to the cheek anchor, (-0.4, -0.4, -0.87) in a head of 1.2 studs, scaled with
+  the head. The bow is upright on the straight-ahead line through the fingers, as far out as 98.5 % of the arm
+  reaches; at the nock only as far as the left hand reaches too.
+- **Torso and head stay as keyed.** Elbows are hinges with a fixed bend side: bow elbow down, string elbow out and a little down. The
+  string wrist turns up to 50 degrees, the bow wrist takes the rest: 53 to 76 degrees at full draw and up to 88 on the way (keys at full draw: 64 to 72).
+- **Straight ahead** means the HumanoidRootPart. No race stance turns the LowerTorso, but the Animator may (walking): the arms undo that
+  turn up to 30 degrees. At 20 degrees every body still aims; at 30 to the left the left arm gets too short on the way (7 degrees off).
+- **Blending**: the solved pose replaces the key sample inside a blend (`sample.target`), so a second draw and a draw seen late run
+  into it. The release is not solved: it recoils from the pose shown.
+
+| Check (5 measured bodies, 4 races) | Limit | Result |
+| --- | --- | --- |
+| Fingers to cheek anchor at full draw | 0.15 | 0.00 |
+| Arrow off straight ahead, nock to full draw | 3 degrees | below 0.1 |
+| Turn of a joint per 1/60 s frame, draws from 0.05 s, second and late draws | 60 degrees | 56 |
+| String hand in head or torso, avatar / block and tall bodies | frozen 0.05 / 0.26 | 0.04 / 0.25 |
+| String forearm (0.7 of its width), avatar / block and tall bodies | frozen 0.03 / 0.21 | 0.02 / 0.20 |
+
+**Known cost**: on the block and tall bodies the string hand sinks deeper into the head box than with the keys (0.25 against 0.07 studs). Their
+hands are 1 to 1.25 studs wide and the anchor lies 0.27 before the face; the keys stayed clear because they missed the anchor.
+
+Tests: `tests/shared/BowIKCases.luau` (9) on the bodies of `tests/shared/BowRigs.luau`, two cases with the real client scripts in
+`BowStanceCases`, and the string cases of `BowClientCases`. **Not verified**: everything in the engine, in particular the look of wrists and
+elbows with real meshes and armour, and the frame cost with eight archers.
+
 ### Slice 3d status (bow client, Studio test runs only)
 
 Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays open.
@@ -440,7 +506,8 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
   retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
 - **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
-- **Arrow visual**: in flight since B3 (section 12, placeholder part). No arrow is seen on the string.
+- **Arrow visual**: in flight since B3 (section 12, placeholder part), on the string see
+  [Drawn string](#drawn-string-and-nocked-arrow).
 - **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
   change; this slice does not touch the kit.
 
@@ -470,7 +537,8 @@ Not in scope: production enablement, saving ammo (#12), trading, ammo loot and c
 
 ### Ready stance per race
 
-Presentation only. No draw time, server rule, draw key or aim direction changed: at full draw every race shows the same data.
+Presentation only. No draw time, server rule, draw key or aim direction changed: at full draw every race shows the same data, except the Orc with
+the bow ([Drawn string](#drawn-string-and-nocked-arrow)), fitted to its body ([Draw fitted to the body](#draw-fitted-to-the-body)).
 
 | Race | Bow in hand | Crossbow in hand |
 | --- | --- | --- |
@@ -619,14 +687,14 @@ Presentation only: the server has decided the hit before the message is sent, an
 
 - Remote `BowShot`, server to client only, no handler. `Combat.start` creates it together with the other bow remotes and only when
   `options.bow == true`. The port asserts that all four exist exactly when the bow switch is on.
-- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend, the flight and the damage, and before
-  `CombatResult`. A refused release sends none.
+- `Combat.onBowRelease` sends it once per accepted shot and recipient, after the ammo spend and the flight, and before
+  `CombatResult` and the damage. A refused release sends none.
 - Payload `{ path, speed }`: the simulated waypoints (at most 48; a longer path is thinned out evenly, first and last point stay) and the launch
   speed in studs/s. It names neither the shooter nor the ammo. A path that is not finite, or a speed of 0 or less, is not sent.
 - Recipients: the shooter, and every living player whose root is within `Bow.ShotBroadcastRadius` (default 250 studs; anything but a finite
   number of 0 or more counts as 250) of the first **or** the last point. A player near the middle of a long flight only is not told.
 - The rules are the pure module `src/shared/SurvivorCore/systems/ShotBroadcast.luau`; `Combat` collects the positions and fires.
-- Known gap: the message goes out after the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives no `BowShot`.
+- The message goes out before the damage, so a player (only possible with FriendlyFire on) who dies from this arrow receives it too.
 
 **Client**
 
@@ -644,8 +712,8 @@ Presentation only: the server has decided the hit before the message is sent, an
 
 - **Placeholder visual**: a thin brown box of 2.6 studs. No arrow mesh, trail, impact effect or arrow that stays in the target, and the same for
   bolts.
-- **The hit sound comes too early.** `EldoriaAudio` plays `arrowHit` when `CombatResult` arrives, that is at the release, before the visible arrow
-  lands. Damage is applied at the release too, so a creature reacts before the arrow arrives.
+- **Damage comes before the visible arrow.** It is applied at the release, so health bar, reaction and death of the target do not wait. Only the shooter's own
+  hit effects and `arrowHit` wait for the arrival ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 - **1.5 s cap.** A longer flight is shown faster than it is, so that it still ends at the impact. Gravity and drag do not change the
   shown speed.
 - The shooter sees the arrow one round trip after the release. It starts above the root (the server's origin), not at the bow.
@@ -711,7 +779,7 @@ Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The
 **Not in T1**: a throw animation (added by T2b, section 15), the visible flight and its impact sound (added by T2a, section 14), a stuck spear (open owner decision, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
 Since T2b the melee client knows the 1.5 s: a click in that time shows no swing (section 15).
 
-Tests: `tests/shared/SpearThrowCases.luau` (22 of its 24; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
+Tests: `tests/shared/SpearThrowCases.luau` (23 of its 25; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
 `PortMovementCases` and `BowClientCases`.
 
 **Not verified** (all of it needs Studio): real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
@@ -726,8 +794,8 @@ throw. Presentation only: the server has decided everything before the message i
 
 - Remote `SpearShot`, server to client only, no handler. `Combat.start` creates it together with `SpearThrow` and only for `throw == true`. The port asserts
   that it exists exactly when the switch is on.
-- `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player), after the damage and before
-  `CombatResult`. A refusal and a failed commit send none.
+- `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player) and before
+  `CombatResult` and the damage. A refusal and a failed commit send none.
 - Payload `{ path, speed, itemId, userId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
   so the item id has to come with the message. `userId` names the thrower since T2b, for the throw pose and the start at the hand (section 15).
 - Point cap, finite check, recipients and radius are those of the arrows (`ShotBroadcast`, `Bow.ShotBroadcastRadius`). The rate is bounded by the swing time

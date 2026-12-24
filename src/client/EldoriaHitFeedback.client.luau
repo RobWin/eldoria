@@ -3,10 +3,15 @@
 	Derives "damage dealt" from observed Humanoid health drops (enemies in Workspace.Enemies and the
 	local player) and shows: Highlight flash, floating damage number, particle burst, own-damage
 	vignette + camera shake, and a short hitstop on the local player's Action animation tracks when
-	SurvivorCore reports a melee hit. No remotes are added and no damage decision is made here;
-	the server stays authoritative. Shield feedback (end of file): a spark and a sound at the shield when the
-	character attribute EldoriaBlockSeq (a blocked hit) or EldoriaGuardBreakSeq (guard break) rises; the
-	server raises exactly one of them per blocked hit. Runtime behaviour is UNVERIFIED in Studio.
+	SurvivorCore reports a melee hit. No damage decision is made here and nothing is sent; the server stays
+	authoritative. Two server messages add what health drops cannot tell:
+	  CombatResult (to the attacker)  the outcome of the own attack: hits on players, blocks, and when an own arrow or
+	                                  spear arrives. Only these effects of the attacker wait for the arrival.
+	  IncomingHit (to the victim)     where the attacker stands (direction indicator) and that a hit was blocked.
+	Shield feedback: a spark and a sound at the shield when the character attribute EldoriaBlockSeq (a blocked hit) or
+	EldoriaGuardBreakSeq (guard break) rises; the server raises exactly one of them per blocked hit. The attacker gets
+	that effect from the CombatResult instead, never both. Details: docs/COMBAT-FEEDBACK.md. Runtime behaviour is
+	UNVERIFIED in Studio.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -17,6 +22,8 @@ local TweenService = game:GetService("TweenService")
 
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local ShotPath = require(ReplicatedStorage.Eldoria.ShotPath)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 
@@ -36,11 +43,20 @@ local CONFIG = {
 	NUMBER_HEIGHT = 3, -- studs above the target root
 	PARTICLE_COUNT = 8,
 	PARTICLE_LIFETIME = 0.35,
-	VIGNETTE_DURATION = 0.5,
-	VIGNETTE_MIN_ALPHA = 0.25,
-	VIGNETTE_MAX_ALPHA = 0.75,
-	VIGNETTE_EDGE = 0.22, -- screen fraction covered by each edge gradient
-	VIGNETTE_COLOR = Color3.fromRGB(190, 15, 15),
+	VIGNETTE_DURATION = 0.7,
+	VIGNETTE_MIN_ALPHA = 0.45,
+	VIGNETTE_MAX_ALPHA = 0.9,
+	VIGNETTE_EDGE = 0.28, -- screen fraction covered by each edge gradient
+	VIGNETTE_COLOR = Color3.fromRGB(200, 10, 10),
+	INDICATOR_COUNT = 4, -- attackers shown at once; one more replaces the oldest
+	INDICATOR_DURATION = 1,
+	INDICATOR_RADIUS = 150, -- pixels from the screen centre
+	INDICATOR_SIZE = UDim2.fromOffset(110, 12),
+	INDICATOR_COLOR = Color3.fromRGB(255, 45, 30),
+	BLOCKED_COLOR = Color3.fromRGB(255, 225, 150),
+	BLOCKED_DURATION = 0.7,
+	BLOCK_KICK_PEAK = 0.15, -- studs, near the weakest damage shake
+	BLOCK_KICK_DURATION = 0.12,
 	SHAKE_DURATION = 0.22,
 	SHAKE_MIN_PEAK = 0.12, -- studs at intensity 0
 	SHAKE_MAX_PEAK = 0.6, -- studs at intensity 1
@@ -159,6 +175,8 @@ end
 
 -- ---------- own-damage vignette ----------
 local vignetteFrames = {}
+local indicators = {} -- { frame = turned square around the screen centre, bar, from = attacker position, startedAt }
+local blockedLabel
 do
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "EldoriaHitVignette"
@@ -192,6 +210,39 @@ do
 		gradient.Parent = frame
 		table.insert(vignetteFrames, frame)
 	end
+	for _ = 1, CONFIG.INDICATOR_COUNT do
+		local frame = Instance.new("Frame")
+		frame.Name = "HitDirection"
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position = UDim2.fromScale(0.5, 0.5)
+		frame.Size = UDim2.fromOffset(2 * CONFIG.INDICATOR_RADIUS, 2 * CONFIG.INDICATOR_RADIUS)
+		frame.BackgroundTransparency = 1
+		frame.Visible = false
+		frame.Parent = gui
+		local bar = Instance.new("Frame")
+		bar.AnchorPoint = Vector2.new(0.5, 0)
+		bar.Position = UDim2.fromScale(0.5, 0)
+		bar.Size = CONFIG.INDICATOR_SIZE
+		bar.BorderSizePixel = 0
+		bar.BackgroundColor3 = CONFIG.INDICATOR_COLOR
+		bar.Parent = frame
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = bar
+		table.insert(indicators, { frame = frame, bar = bar, from = nil, startedAt = -math.huge })
+	end
+	blockedLabel = Instance.new("TextLabel")
+	blockedLabel.Name = "Blocked"
+	blockedLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+	blockedLabel.Position = UDim2.fromScale(0.5, 0.62)
+	blockedLabel.Size = UDim2.fromOffset(260, 34)
+	blockedLabel.BackgroundTransparency = 1
+	blockedLabel.Font = Enum.Font.GothamBlack
+	blockedLabel.TextScaled = true
+	blockedLabel.TextColor3 = CONFIG.BLOCKED_COLOR
+	blockedLabel.TextTransparency = 1
+	blockedLabel.TextStrokeTransparency = 1
+	blockedLabel.Parent = gui
 end
 
 -- ---------- render-step driven vignette + camera shake ----------
@@ -219,6 +270,28 @@ local function unbind()
 	setVignette(0)
 end
 
+-- Turns every active indicator to its attacker (the camera may turn meanwhile). Returns whether one is still active.
+local function updateIndicators(now: number): boolean
+	local active = false
+	local camera = workspace.CurrentCamera
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	for _, entry in ipairs(indicators) do
+		local progress = (now - entry.startedAt) / CONFIG.INDICATOR_DURATION
+		local angle = nil
+		if progress < 1 and camera and root then
+			local look, way = camera.CFrame.LookVector, entry.from - root.Position
+			angle = HitFeedback.hitAngle(look.X, look.Z, way.X, way.Z)
+		end
+		entry.frame.Visible = angle ~= nil
+		if angle then
+			entry.frame.Rotation = angle
+			entry.bar.BackgroundTransparency = math.clamp(progress, 0, 1) ^ 2 -- stays clear at first
+		end
+		active = active or progress < 1
+	end
+	return active
+end
+
 local function onRender()
 	local now = os.clock()
 	local vignette = HitFeedback.vignetteAlpha(
@@ -229,9 +302,42 @@ local function onRender()
 		CONFIG.VIGNETTE_MAX_ALPHA
 	)
 	setVignette(vignette)
-	if vignette <= 0 then
+	local indicating = updateIndicators(now)
+	if vignette <= 0 and not indicating then
 		unbind()
 	end
+end
+
+local function bind()
+	if not fx.bound then
+		fx.bound = true
+		RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, onRender)
+	end
+end
+
+local function showHitDirection(from: Vector3)
+	local oldest = indicators[1]
+	for _, entry in ipairs(indicators) do
+		if entry.startedAt < oldest.startedAt then
+			oldest = entry
+		end
+	end
+	oldest.from, oldest.startedAt = from, os.clock()
+	bind()
+end
+
+-- The own guard stopped a hit. The spark and the sound come from the shield feedback below.
+local function showBlocked()
+	ScreenFx.shake("EldoriaBlockKick", CONFIG.BLOCK_KICK_PEAK, CONFIG.BLOCK_KICK_DURATION, nil, 0, 0, true)
+	blockedLabel.Text = Loc.format("combat.blocked", nil, player.LocaleId) or "Blocked"
+	blockedLabel.TextTransparency = 0
+	blockedLabel.TextStrokeTransparency = 0.3
+	-- A newer tween of the same properties replaces a running one.
+	TweenService:Create(
+		blockedLabel,
+		TweenInfo.new(CONFIG.BLOCKED_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ TextTransparency = 1, TextStrokeTransparency = 1 }
+	):Play()
 end
 
 local function selfHitScreenFx(intensity: number)
@@ -241,10 +347,7 @@ local function selfHitScreenFx(intensity: number)
 	-- The camera shake belongs to the shared ScreenFx owner (one render step after the camera scripts, strongest wins).
 	fx.shakePeak = CONFIG.SHAKE_MIN_PEAK + (CONFIG.SHAKE_MAX_PEAK - CONFIG.SHAKE_MIN_PEAK) * intensity
 	ScreenFx.shake(SHAKE_KEY, fx.shakePeak, CONFIG.SHAKE_DURATION, nil, 0, 0, true)
-	if not fx.bound then
-		fx.bound = true
-		RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, onRender)
-	end
+	bind()
 end
 
 -- ---------- hitstop (local player's Action tracks only) ----------
@@ -282,25 +385,41 @@ end
 
 -- ---------- target observation ----------
 local targets = {} -- [humanoid] = entry
+local arrivals = setmetatable({}, { __mode = "k" }) -- HitFeedback.Arrivals of the own shots, by victim model
 
-local function onDamage(entry, damage: number)
-	if not CooldownGate.tryAcquire(throttle, entry.humanoid, os.clock()) then
-		return
+local function after(seconds: number, run: () -> ())
+	if seconds > 0 then
+		task.delay(seconds, run)
+	else
+		run()
 	end
-	local model = entry.model
+end
+
+-- Flash, number, particles and sound on a damaged character.
+local function showHit(model: Model, damage: number, isSelf: boolean)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	if not root then
 		return
 	end
-	local isSelf = entry.kind == "self"
-	local intensity = HitFeedback.intensity(damage, entry.humanoid.MaxHealth)
 	local color = isSelf and CONFIG.SELF_NUMBER_COLOR or CONFIG.ENEMY_NUMBER_COLOR
 	flash(model, isSelf and CONFIG.SELF_FLASH_COLOR or CONFIG.ENEMY_FLASH_COLOR)
 	spawnNumberAndBurst(root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0), damage, color)
 	SoundHub.play(if isSelf then "hitSelf" else "hitEnemy", root.Position)
-	if isSelf then
-		selfHitScreenFx(intensity)
-	end
+end
+
+local function onDamage(entry, damage: number)
+	local isSelf = entry.kind == "self"
+	-- The own damage is never delayed; a mob hit by an own shot shows it when the shot arrives.
+	local wait = if isSelf then 0 else HitFeedback.Arrivals.take(arrivals, entry.model, os.clock())
+	after(wait, function()
+		if entry.removed or not CooldownGate.tryAcquire(throttle, entry.humanoid, os.clock()) then
+			return
+		end
+		showHit(entry.model, damage, isSelf)
+		if isSelf then
+			selfHitScreenFx(HitFeedback.intensity(damage, entry.humanoid.MaxHealth))
+		end
+	end)
 end
 
 local function untrack(humanoid: Humanoid)
@@ -405,20 +524,6 @@ task.spawn(function()
 	end
 end)
 
--- ---------- hitstop trigger: existing SurvivorCore CombatResult remote ----------
-task.spawn(function()
-	local remotes = ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)
-	local resultRemote = remotes and remotes:WaitForChild("CombatResult", 30)
-	if not resultRemote then
-		return
-	end
-	resultRemote.OnClientEvent:Connect(function(payload)
-		if type(payload) == "table" and payload.source == "melee" and payload.hit == true then
-			hitstop()
-		end
-	end)
-end)
-
 -- ---------- shield feedback (EldoriaBlockSeq / EldoriaGuardBreakSeq, any player's character) ----------
 local SHIELD = {
 	BLOCK = {
@@ -441,7 +546,7 @@ local SHIELD = {
 	FORWARD = 1.2, -- studs in front of the shield part
 }
 
-local function shieldEffect(character: Model, style)
+local function shieldEffect(character: Model, style, cue: string?)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
 		return
@@ -478,8 +583,23 @@ local function shieldEffect(character: Model, style)
 	emitter.Parent = anchor
 	emitter:Emit(style.count)
 
-	SoundHub.play(style.cue, anchor.Position)
+	SoundHub.play(cue or style.cue, anchor.Position)
 	Debris:AddItem(anchor, SHIELD.LIFETIME + 1) -- removes the anchor with its emitter
+end
+
+local blockClaims = setmetatable({}, { __mode = "k" }) -- HitFeedback.BlockClaims, by victim character
+
+-- A raised counter. The own block shows at once; a block of somebody else may be the own attack, whose CombatResult shows it.
+local function onShieldCounter(character: Model, style)
+	if character == player.Character then
+		shieldEffect(character, style)
+	elseif HitFeedback.BlockClaims.raised(blockClaims, character, os.clock()) then
+		task.delay(HitFeedback.GRACE_SECONDS, function()
+			if HitFeedback.BlockClaims.release(blockClaims, character) then
+				shieldEffect(character, style)
+			end
+		end)
+	end
 end
 
 local shieldWatched: { [Model]: { RBXScriptConnection } } = {}
@@ -511,7 +631,7 @@ local function watchShield(character: Model)
 					HitFeedback.sequenceStep(baseline, character:GetAttribute(style.attribute))
 				baseline = nextBaseline
 				if play then
-					shieldEffect(character, style)
+					onShieldCounter(character, style)
 				end
 			end)
 		)
@@ -537,4 +657,59 @@ end
 Players.PlayerAdded:Connect(watchShieldPlayer)
 for _, other in ipairs(Players:GetPlayers()) do
 	watchShieldPlayer(other)
+end
+
+-- ---------- messages of the server ----------
+
+-- The own attack. Mob damage is shown from the health drop, damage to a player from the message.
+local function onCombatResult(payload)
+	local view = HitFeedback.attackerView(payload)
+	if view == nil then
+		return
+	end
+	local melee = payload.source == "melee"
+	local victim = payload.victim -- nil when it is not streamed in
+	local now = os.clock()
+	local wait = if melee then 0 else ShotPath.duration(payload.path, payload.speed)
+	if view == "hit" then
+		if melee then
+			hitstop()
+		end
+		if victim and payload.damage then
+			after(wait, function()
+				showHit(victim, payload.damage, false)
+			end)
+		elseif victim and wait > 0 then
+			HitFeedback.Arrivals.announce(arrivals, victim, now, now + wait)
+		end
+	elseif victim then
+		HitFeedback.BlockClaims.claim(blockClaims, victim, now)
+		local broke = view == "guardBreak"
+		after(wait, function()
+			shieldEffect(
+				victim,
+				if broke then SHIELD.BREAK else SHIELD.BLOCK,
+				if melee and not broke then "weaponClash" else nil
+			)
+		end)
+	end
+end
+
+local function onIncomingHit(payload)
+	local view = HitFeedback.victimView(payload)
+	if view == "blocked" then
+		showBlocked()
+	elseif view == "hit" and payload.from then
+		showHitDirection(payload.from)
+	end
+end
+
+for name, handler in pairs({ CombatResult = onCombatResult, IncomingHit = onIncomingHit }) do
+	task.spawn(function()
+		local remotes = ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)
+		local remote = remotes and remotes:WaitForChild(name, 30)
+		if remote then
+			remote.OnClientEvent:Connect(handler)
+		end
+	end)
 end

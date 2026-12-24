@@ -217,6 +217,11 @@ local cases: { Case } = {
 			expect(payload.path[1] == result.path[1], "starts where the arrow started")
 			expect(payload.path[#payload.path] == result.path[#result.path], "ends where the arrow ended")
 			near(payload.speed, 180, "full draw speed")
+			expect(result.speed == payload.speed, "the result carries the speed too, for the arrival time")
+			expect(
+				result.hit == false and result.victim == nil and result.outcome == nil,
+				"a miss names nobody"
+			)
 			expect(payload.player == nil and payload.shooter == nil and payload.ammo == nil, "names nobody")
 			expect(s.path.validate(payload) ~= nil, "the client accepts it")
 			-- Close to the impact only.
