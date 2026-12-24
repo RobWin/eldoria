@@ -205,15 +205,16 @@ def preset_rows():
 
 
 # --------------------------------------------------------------------------- contact sheets
-def render_sheets(insts, out_dir, threads):
-    """All presets side by side (front, rear, side, bent pose) and their heads in close-up, 4 x 2."""
+def render_sheets(insts, out_dir, threads, prefix="orc-variants", zoom=1.0, face_rows=0.50):
+    """All presets side by side (front, rear, side, bent pose) and their heads in close-up, 4 x 2. zoom: factor on the margin of the full figures;
+    face_rows: row distance of the close-ups (long beards need more)."""
     written = []
     for name, d, cols, step, only, size, margin, pose in (
-            ("orc-variants-sheet", (0.35, -1, 0.10), 8, (0.98, 0.0), None, (3200, 760), 0.92, None),
-            ("orc-variants-rear", (-0.35, 1, 0.10), 8, (0.98, 0.0), None, (3200, 760), 0.92, None),
-            ("orc-variants-side", (1, 0, 0.10), 8, (0.80, 0.0), None, (3200, 860), 1.0, None),
-            ("orc-variants-bent", (0.35, -1, 0.10), 8, (1.10, 0.0), None, (3200, 700), 1.02, vc.BENT_POSE),
-            ("orc-variants-faces", (0.30, -1, 0.05), 4, (0.50, 0.50), "Head", (2400, 1240), 1.03, None)):
+            ("sheet", (0.35, -1, 0.10), 8, (0.98, 0.0), None, (3200, 760), 0.92, None),
+            ("rear", (-0.35, 1, 0.10), 8, (0.98, 0.0), None, (3200, 760), 0.92, None),
+            ("side", (1, 0, 0.10), 8, (0.80, 0.0), None, (3200, 860), 1.0, None),
+            ("bent", (0.35, -1, 0.10), 8, (1.10, 0.0), None, (3200, 700), 1.02, vc.BENT_POSE),
+            ("faces", (0.30, -1, 0.05), 4, (0.50, face_rows), "Head", (2400, 1240), 1.03, None)):
         col = bpy.data.collections.new("SHEET")
         bpy.context.scene.collection.children.link(col)
         right = (-Vector(d)).cross(Vector((0, 0, 1))).normalized()
@@ -227,8 +228,8 @@ def render_sheets(insts, out_dir, threads):
         bpy.context.view_layer.update()
         vc.set_render_visible(objs)
         lo, hi = vc.objs_bounds(objs)
-        written.append(vc.render_ortho(f"{out_dir}/{name}.png", lo, hi, d, resolution=size, samples=40, threads=threads,
-                                       margin=margin))
+        written.append(vc.render_ortho(f"{out_dir}/{prefix}-{name}.png", lo, hi, d, resolution=size, samples=40, threads=threads,
+                                       margin=margin if only else margin * zoom))
         for o in objs:
             bpy.data.objects.remove(o)
         bpy.data.collections.remove(col)

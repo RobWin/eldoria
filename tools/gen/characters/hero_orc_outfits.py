@@ -18,11 +18,12 @@ import variant_common as vc
 from variant_common import ellipsoid, spike
 
 M = ov.M
+BODY_ROW = "orc"  # hero_body row whose Y scale round pieces undo; hero_dwarf_kit.py sets its own (one race per process)
 H = None  # heroes.py helpers (hero_pauldron, hero_bracer, tapered_plate), handed over by register()
 
 
 def y_scale(c):
-    return hbd.PROPORTIONS["orc"]["bodyScale"][c.gen][1]
+    return hbd.PROPORTIONS[BODY_ROW]["bodyScale"][c.gen][1]
 
 
 def radial(a):

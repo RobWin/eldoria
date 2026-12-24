@@ -19,7 +19,7 @@ the parametric hands (hands.py). A hero is one recipe of the variant kit plus
   - the SLOT TABLE (ORC_SLOTS): one row per character slot with its options. Open slots (more than one option)
     are built once per option by HeroLibrary; kit_qa checks every combination inside a part group (legs, head, torso)
     and every option pair across groups. The orc's headgear, face scars, coupled torso outfits and preset rows: hero_orc_kit.py,
-    hero_orc_outfits.py,
+    hero_orc_outfits.py; the dwarf's: hero_dwarf_kit.py,
   - the BODY (14 non-hand parts, race head kept) is hero_body.py: rounder and slimmer than the enemy body, authored at
     final size (body X/Z scales 1.0, head 1.04), own pivots through HeroRig (assigned to ov.RIG and patched into
     ob.att in this process only), strict joint coverage check per part. The enemy kit does not use any of it.
@@ -1236,7 +1236,8 @@ def kit_module_qa(lib):
             errors.append(f"{m.id}: {'inner surface' if m.inner is not None else 'whole piece'} stands {gap:.3f} studs off "
                           f"the body ({tested} samples)")
         comps = vc_qa.island_components(m.geo)
-        if len(comps) != 1:
+        pieces = lib.open[name].get("pieces", {}).get(name, (1, None))  # {style: (allowed detached pieces, reason)}
+        if len(comps) > pieces[0]:
             errors.append(f"{m.id}: {len(comps)} detached pieces")
         bulk, orn = bulk_over(m.envelope, structural(m.geo)), bulk_over(m.envelope, m.geo)
         cap = lib.open[name]["bulkCap"][gen]
@@ -1621,10 +1622,17 @@ SKIN_ZONE_REACH = 0.30  # studs from the pauldron shell surface
 SKIN_RIM_BAND = 0.12    # studs above the pauldron's lowest edge that are not judged (the bare arm continues there)
 
 
+def _open_at(soup, o, d):
+    """True when the four rays 0.01 studs beside the ray from o along -d meet a back face too: one ray alone along a silhouette
+    edge is rounding, not an opening."""
+    near = [soup.ray(o + s * 0.01, -d) for t in (d.orthogonal().normalized(),) for q in (t, d.cross(t)) for s in (q, -q)]
+    return all(h is not None and h[1].dot(d) < -1e-6 for h in near)
+
+
 def bare_shoulder_rows(inst, items, soup, sides=("Left", "Right")):
     """Shoulders without any pauldron: the arm is bare by design, so what must hold is that the shoulder is closed. Rays from
     160 directions on a 7 x 7 lattice (0.09 studs) around the shoulder joint must first meet the FRONT of a face (never
-    look into an open or hollow part), and arm skin must really be seen. Returns (rows, errors)."""
+    look into an open or hollow part, see _open_at), and arm skin must really be seen. Returns (rows, errors)."""
     rows, errors = [], []
     dirs = [d for d in ob.sphere_points(160) if d.y >= -0.2]
     for side in sides:
@@ -1636,11 +1644,12 @@ def bare_shoulder_rows(inst, items, soup, sides=("Left", "Right")):
             v = d.cross(u)
             for i in range(-3, 4):
                 for j in range(-3, 4):
-                    h = soup.ray(p + (u * i + v * j) * 0.09 + d * 4.0, -d)
+                    o = p + (u * i + v * j) * 0.09 + d * 4.0
+                    h = soup.ray(o, -d)
                     if h is None:
                         continue
                     rays += 1
-                    back += h[1].dot(d) < -1e-6
+                    back += h[1].dot(d) < -1e-6 and _open_at(soup, o, d)
                     bare += items[h[2]].mod.part == part and items[h[2]].mod.kind == "body"
         rows.append({"part": part, "zone": None, "rays": rays, "backFacesSeen": back, "bareArmSeen": bare,
                      "checkedFaces": 0, "visibleFaces": 0})
@@ -1653,10 +1662,6 @@ def bare_torso_row(inst, items, soup):
     """The bare-chest counterpart of bare_shoulder_rows: rays from the same directions on an 11 x 15 lattice (0.12 studs) around
     the centre of the upper torso must meet the FRONT of a face, and torso skin must really be seen. A back face
     counts only when the four rays 0.01 studs beside it see one too: a single ray along a silhouette edge is rounding."""
-    def open_at(o, d):
-        near = [soup.ray(o + s * 0.01, -d) for t in (d.orthogonal().normalized(),) for q in (t, d.cross(t)) for s in (q, -q)]
-        return all(h is not None and h[1].dot(d) < -1e-6 for h in near)
-
     centre = inst.cf["UpperTorso"].translation
     rays = back = bare = 0
     for d in (d for d in ob.sphere_points(160) if d.y >= -0.2):
@@ -1670,7 +1675,7 @@ def bare_torso_row(inst, items, soup):
                 if h is None:
                     continue
                 rays += 1
-                back += h[1].dot(d) < -1e-6 and open_at(o, d)
+                back += h[1].dot(d) < -1e-6 and _open_at(soup, o, d)
                 bare += items[h[2]].mod.part == "UpperTorso" and items[h[2]].mod.kind == "body"
     row = {"part": "UpperTorso", "zone": None, "rays": rays, "backFacesSeen": back, "bareTorsoSeen": bare, "checkedFaces": 0,
            "visibleFaces": 0}

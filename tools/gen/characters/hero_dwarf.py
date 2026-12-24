@@ -8,6 +8,7 @@ heroes.py, handed over as the namespace H. Skin, eye white and pupil slots keep 
 them, so no orc colour reaches the character.
 """
 import math
+import sys
 
 from mathutils import Vector
 
@@ -15,6 +16,7 @@ import chars_common as cc
 import grooves
 import hands
 import hero_body as hbd
+import hero_dwarf_kit as hdk
 import human_body as hb
 import human_people as hp
 import orc_body as ob
@@ -124,12 +126,11 @@ def _forward(y):
                       (-0.26, 0.0)], y)
 
 
-def dwarf_beard(c):
-    """Full beard from ear to ear with a heavy moustache, plaited into one thick middle braid and two side braids, each
-    held by a gold ring."""
+def beard_base(length, th, moustache, gather=0.0):
+    """Beard shell and moustache of the shared head with a thinner, evened lower edge, pushed forward over the collar;
+    gather > 0 draws the hanging part together towards its lower end."""
     g = ob.Geo()
-    hp.beard(g, 0.44, 0.120, 100, 0.056)
-    grey_from = []
+    hp.beard(g, length, th, 100, moustache)
     n = len(g.verts[:620]) // 2  # 31 x 10 outer points, then the inner ones: a thinner lower edge
     for k in range(n):
         if k % 10 < 2 or g.verts[n + k].y < -0.45:
@@ -140,7 +141,17 @@ def dwarf_beard(c):
             g.verts[k] = src[k] * 0.4 + (src[k - 10] + src[k + 10]) * 0.3
     g.verts = [hp.head_shape(v, False, True) for v in g.verts]
     g.verts = [Vector((v.x * (1 + 0.30 * vc.smoothstep(-0.30, -0.80, v.y)), v.y, v.z - _forward(v.y))) for v in g.verts]
+    if gather:
+        g.verts = [Vector((v.x * (1 - gather * vc.smoothstep(-0.60, -0.40 - length, v.y)), v.y, v.z)) for v in g.verts]
     ob.ellipsoid(g, (0, -0.142, -0.535), (0.060, 0.034, 0.060), hb.HAIR, u=8, v=5)  # joins the two halves of the moustache
+    return g
+
+
+def dwarf_beard(c):
+    """Full beard from ear to ear with a heavy moustache, plaited into one thick middle braid and two side braids, each
+    held by a gold ring."""
+    g = beard_base(0.44, 0.120, 0.056)
+    grey_from = []
     face = vc.Surface(vc.Geo.adopt(g))
 
     def root(x, y):
@@ -163,7 +174,7 @@ def dwarf_beard(c):
     for f0, f1 in grey_from:  # grizzled side braids
         geo.mats[f0:f1] = [GREY if m == BEARD else m for m in geo.mats[f0:f1]]
     c.geo.merge(geo)
-    c.regions.append({"y0": -0.55, "y1": -0.34, "arc": [-60, 60], "cx": 0.0, "cz": 0.0, "capTop": False, "capBottom": False,
+    c.regions.append({"y0": -0.55, "y1": -0.34, "arc": [-34, 34], "cx": 0.0, "cz": 0.0, "capTop": False, "capBottom": False,
                       "mask": None})  # judged from below the lip to the chin; the moustache above it is loose
 
 
@@ -202,18 +213,10 @@ def dwarf_helm(H, c):
 def dwarf_gorget(c):
     """Steel collar over the trapezius and the upper chest with a bronze lower rim and a rolled neck edge."""
     I, D = M("Iron"), M("IronDark")
-    wide = [(0.32, 1.230), (0.53, 1.200), (0.59, 1.150), (0.645, 0.990), (0.70, 0.760), (0.78, 0.520)]
-    deep = {1: [(0.32, 0.725), (0.52, 0.670), (0.60, 0.530), (0.70, 0.410), (0.78, 0.340)],  # front, over the cuirass top
-            -1: [(0.32, 0.785), (0.52, 0.750), (0.60, 0.650), (0.70, 0.520), (0.78, 0.410)]}
-
-    def shape(y, a, r):  # smooth own superellipse: the body surface jumps at the shoulder and would dent the steel
-        si, co = abs(math.sin(math.radians(a))), math.cos(math.radians(a))
-        return ((si / hp.interp(wide, y)) ** 2.2 + (abs(co) / hp.interp(deep[1 if co >= 0 else -1], y)) ** 2.2) ** (-1 / 2.2)
-
-    reg = c.wrap(I, 0.36, 0.74, rows=5, cols=24, t=0.08, emb=0.07, dilate=1, shape=shape)
+    reg = c.wrap(I, 0.36, 0.74, rows=5, cols=24, t=0.08, emb=0.07, dilate=1, shape=hdk.collar_shape)
     reg["mask"] = lambda y, a: abs(math.cos(math.radians(a))) > 0.45  # the sides lie under the pauldrons, not claimed
-    c.wrap(D, 0.32, 0.41, rows=2, cols=22, t=0.115, emb=0.09, dilate=1, shape=shape, check=False)
-    c.wrap(D, 0.70, 0.78, rows=2, cols=22, t=0.105, emb=0.09, dilate=1, shape=shape, check=False)
+    c.wrap(D, 0.32, 0.41, rows=2, cols=22, t=0.115, emb=0.09, dilate=1, shape=hdk.collar_shape, check=False)
+    c.wrap(D, 0.70, 0.78, rows=2, cols=22, t=0.105, emb=0.09, dilate=1, shape=hdk.collar_shape, check=False)
 
 
 def dwarf_belt(H, c):
@@ -272,36 +275,28 @@ def register(H):
       [("LowerTorso", "belt", lambda c: dwarf_belt(H, c))])
     S("dwarf_bracers", "armour", "shell", "pair of short steel vambraces with bronze rims",
       [("LowerArm", "armour", dwarf_bracer)])
+    hdk.register(H, sys.modules[__name__])
 
 
 # --------------------------------------------------------------------------- tables
 SLOTS = [
-    {"slot": "helm", "options": ["dwarf_helm"]},
-    {"slot": "beard", "options": ["dwarf_beard"]},
-    {"slot": "collar", "options": ["dwarf_gorget"]},
-    {"slot": "chest", "options": ["hero_plate"]},
-    {"slot": "shoulders", "options": ["dwarf_pauldrons"]},
-    {"slot": "forearms", "options": ["dwarf_bracers"]},
-    {"slot": "skirt", "options": ["dwarf_kilt"]},
-    {"slot": "tassets", "options": ["dwarf_tassets"]},
-    {"slot": "belt", "options": ["dwarf_belt"]},
+    hdk.HEADGEAR_SLOT,
+    hdk.BEARD_SLOT,
+    hdk.TORSO_SLOT,
     {"slot": "legs", "options": ["hero_legs"]},
     {"slot": "shins", "options": ["hero_greaves", "hero_splints", None], "bulkCap": {"LowerLeg": 0.20}},
     {"slot": "footwear", "options": ["hero_boots", "boots", "foot_wraps"], "bulkCap": {"LowerLeg": 0.16, "Foot": 0.18}},
 ]
 _RIGID = "rigid pieces without joint relief or cloth simulation"
 CROSS_OK = {  # same rules as heroes.CROSS_OK: measured overlaps, capped; unlisted, exceeded or stale entries are errors
-    ("dwarf_beard", "dwarf_gorget"): (10, "the braids lie on the collar rim and touch it"),
     ("dwarf_belt", "hero_legs"): (30, f"bent hip: the thigh top moves into the belt ({_RIGID})"),
     ("dwarf_belt", "hero_plate"): (84, "the belt is worn over the cuirass lower edge"),
-    ("dwarf_gorget", "dwarf_pauldrons"): (276, "the pauldrons are worn over the collar and embed in its shoulder edge"),
     ("dwarf_gorget", "dwarf_bracers"): (62, f"bent elbow: the bracer swings into the collar rim ({_RIGID})"),
     ("dwarf_kilt", "hero_legs"): (149, f"rigid cloth panel over the thighs; hip flexion moves the thigh into it ({_RIGID})"),
     ("dwarf_kilt", "hero_plate"): (200, "the kilt waist band lies under the cuirass lower lame"),
-    ("dwarf_pauldrons", "dwarf_bracers"): (200, f"bent elbow: the bracer swings into the pauldron lames ({_RIGID})"),
-    ("dwarf_pauldrons", "hero_plate"): (372, "pauldron lames overlap the cuirass top at the arm hole by design"),
     ("dwarf_tassets", "hero_legs"): (80, "KNOWN LIMITATION (trousers pierce the tassets in the bent pose): rigid tassets hang "
                                          f"over the thighs and a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
+    **hdk.CROSS_OK,
 }
 _SEAT = "shin option over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
 _TROUSER = "worn over the trouser leg and seated in the leg below it: the trouser passes through the rim"
@@ -309,6 +304,7 @@ _ANKLE = "the trouser hem ends inside the closed shoe"
 _SHAFT = "the boot shaft ends inside the shoe of the same boot"
 _KNEE = "knee: the thigh trouser leg overlaps the upper end of the shin option, more when bent (rigid pieces)"
 KIT_PAIR_OK = {
+    **hdk.KIT_PAIR_OK,
     ("boots", "boots", "cross"): (78, _SHAFT),
     ("hero_boots", "hero_boots", "cross"): (83, _SHAFT),
     ("boots", "hero_legs", "cross"): (75, _ANKLE),
@@ -338,10 +334,10 @@ UNRESOLVED = []
 def finish_spec(spec):
     """Dwarf wording for the fields the shared orc kit writes; numbers are untouched."""
     spec["race"] = "Dwarf"
-    spec["description"] = ("Selectable dwarf hero (male, one body shape) on the 15-part R15 rig: a recipe of hero garment "
-                           "modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT "
+    spec["description"] = ("Selectable dwarf heroes (male, one body shape; the thane plus eight kit presets) on the 15-part R15 rig: a "
+                           "preset is a recipe of hero garment modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT "
                            "generator output, not production art; unverified in Studio.")
-    spec["generator"] = ("tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_body.py, human_people.py, grooves.py, "
+    spec["generator"] = ("tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_dwarf_kit.py, hero_body.py, human_people.py, grooves.py, "
                          "orc_variants.py, variant_common.py, hands.py)")
     spec["provenance"] = ("procedural (no external mesh or texture); body from hero_body.py (dwarf row), head and beard "
                           "from human_people.py, reshaped in hero_dwarf.py, hands from hands.py (dwarf preset)")
@@ -358,6 +354,7 @@ def finish_spec(spec):
     spec["qa"]["relaxedVisibility"] = [{
         "style": "hero_legs", "part": "LowerLeg", "minVisibleFraction": TROUSER_VISIBLE, "kitDefault": 0.20,
         "reason": "the dwarf's shin is short: boot shaft and greave or gaiter cover most of the lower trouser leg by design"}]
+    spec["qa"]["kitQa"]["detachedPieces"] = [{"style": k, "allowed": n, "reason": why} for k, (n, why) in hdk.BEARD_SLOT["pieces"].items()]
     body = spec["heroBody"]
     body["note"] = ("X/Z authored at final size, height through bodyScale (torso 0.74, upper arms 0.76, forearms 0.64, legs 0.878, feet 0.9, "
                     "head 0.938); "
@@ -373,7 +370,7 @@ def race_row(H):
         "kitId": "characters-hero-dwarf-v1", "source": "assets/source/eldoria-hero-dwarf-v1.blend",
         "renderPrefix": "hero_dwarf_v1-", "meshPrefix": "DwarfH_",
         "hands": dict(hands.DWARF, skin_mat=ob.SKIN, skin_tris=1200), "handPose": "grip",
-        "register": lambda: register(H), "slots": SLOTS, "skinZoneStyle": "dwarf_pauldrons",
+        "register": lambda: register(H), "slots": SLOTS, "skinZoneStyle": tuple(hdk.SHOULDERS), "renderSheets": hdk.render_sheets,
         "bodyType": "hero_dwarf", "proportions": "dwarf",
         "bodyTable": {gen: hbd.PROPORTIONS["dwarf"]["bodyScale"].get(gen, (1.0, 1.0, 1.0)) for gen in
                       ("Head", "UpperTorso", "LowerTorso", "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot")},
@@ -388,6 +385,6 @@ def race_row(H):
                         "OrcV_Leather": "DwarfH_Leather", "OrcV_Cloth_Rag": "OrcV_LeatherTan",
                         "Orc_Body_Eye": "DwarfH_EyeWhite", "Orc_Body_Nail": "OrcV_Bone"},
             "body": {"Head": "dwarf_broadnose", "Hand": "hero_grip"},
-            "picks": {"shins": "hero_greaves", "footwear": "hero_boots"},
-        }],
+            "picks": {"shins": "hero_greaves", "footwear": "hero_boots"},  # every other slot: its first option
+        }, *hdk.preset_rows()],
     }
