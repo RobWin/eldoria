@@ -1,0 +1,481 @@
+"""Merge the architecture kits into a few upload bundles (Blender headless).
+
+  mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+    --python tools/gen/bundle_kit.py -- [--verify] [--out DIR] [--manifest FILE]
+
+Source: assets/export/<id>.glb of env-sharedkit-*, env-elfkit-*, env-dwarfkit-* and env-peak-* (visual meshes only).
+Output: eldoria-kit-<kit>-<n>.glb and eldoria-kit-test.glb in DIR (default ~/Documents/EldoriaUpload), plus the
+manifest tools/studio/vr_kit_manifest.luau. Existing bundles are never overwritten: the script stops instead.
+--verify only re-imports the bundles named in the manifest and compares them with the manifest and the sources.
+
+Every mesh is laid out on its own grid cell (also the parts of one module), with identity node transforms. To
+rebuild a module, move each mesh by minus its own pivot. Textures are stripped, UVs and vertex colours kept.
+Only leaf meshes are double-sided (docs/ELF-KIT.md); the source GLBs flag every material as double-sided.
+"""
+import argparse
+import json
+import math
+import re
+import struct
+import sys
+import tempfile
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix
+
+ROOT = Path(__file__).resolve().parents[2]
+KITS = {
+    "elf": ("env-sharedkit-", "env-elfkit-"),
+    "dwarf": ("env-dwarfkit-",),
+    "peak": ("env-peak-",),
+}
+MAX_BYTES, SPLIT_BYTES = 20_000_000, 17_000_000
+MAX_MESHES, MARKERS, MAX_STUDS = 250, 4, 2048
+LEAF = re.compile(r"^(leaves|strands|foliage)")
+DOUBLE = " (double-sided)"                               # material name suffix, so that the two variants stay apart
+# Marker leg lengths (Blender x, y, z) relative to the marker unit. Legs and distances between markers all differ,
+# so axis swaps and mirroring can be told apart.
+MARKER_SIZES = ((1.0, 0.7, 0.4), (0.5, 1.1, 0.8), (0.9, 0.3, 1.2), (0.6, 1.3, 0.35))
+COORDINATES = (
+    "glTF/Roblox axes: right-handed, Y up, 1 unit = 1 stud as authored. From Blender (x, y, z), Z up: (x, z, -y). "
+    "Module front is Blender -Y = +Z here. Studio scale, yaw and mirroring are unverified: solve them with the markers."
+)
+
+
+def fail(message):
+    raise SystemExit(f"bundle_kit: {message}")
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def import_glb(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    bpy.context.view_layer.update()
+    return sorted((o for o in bpy.data.objects if o not in before and o.type == "MESH"), key=lambda o: o.name)
+
+
+def srgb(c):
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def coords(mesh):
+    out = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", out)
+    return out.reshape(-1, 3).astype(np.float64)
+
+
+def bounds(mesh):
+    co = coords(mesh)
+    return co.min(axis=0), co.max(axis=0)
+
+
+def triangles(mesh):
+    return sum(len(p.vertices) - 2 for p in mesh.polygons)
+
+
+def to_gltf(v):
+    return (v[0], v[2], -v[1])
+
+
+def size_gltf(v):
+    return (v[0], v[2], v[1])
+
+
+def principled(material):
+    return next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+
+
+def slug(text):
+    return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
+
+
+def base_name(name):
+    return re.sub(r"\.\d{3}$", "", name).removesuffix(DOUBLE)
+
+
+def base_colors(path):
+    """Mesh name -> base colour factor, read from the file: Blender's importer hides it behind vertex colours."""
+    data = path.read_bytes()
+    gltf = json.loads(data[20:20 + struct.unpack("<I", data[12:16])[0]])
+    factors = [m["pbrMetallicRoughness"].get("baseColorFactor", [1, 1, 1, 1])[:3] for m in gltf["materials"]]
+    return {m["name"]: factors[m["primitives"][0]["material"]] for m in gltf["meshes"]}
+
+
+def mesh_name(module, node):
+    if " | MOD " not in node:
+        fail(f"{module}: unexpected node name {node}")
+    return f"{slug(module.removeprefix('env-'))}__{slug(node.split(' | MOD ', 1)[1])}"
+
+
+def load_kit(prefixes):
+    """Import the visual GLBs; return part records with geometry in module space (pivot = origin)."""
+    files = sorted(p for p in (ROOT / "assets/export").glob("env-*.glb") if p.stem.startswith(prefixes))
+    files = [p for p in files if not re.search(r"-(collision|lod\d*)$", p.stem, re.I)]
+    sources = {p.stem for p in (ROOT / "assets/source").glob("env-*.blend") if p.stem.startswith(prefixes)}
+    if {p.stem for p in files} != sources:
+        fail(f"exports and sources differ: {sorted(sources ^ {p.stem for p in files})}")
+    parts = []
+    for path in files:
+        module = path.stem
+        for obj in import_glb(path):
+            mesh = obj.data
+            if len(mesh.materials) != 1:
+                fail(f"{module}: mesh {obj.name} has {len(mesh.materials)} materials")
+            mesh.transform(obj.matrix_world)
+            name = mesh_name(module, obj.name)
+            source = mesh.materials[0]
+            mat_name = base_name(source.name)
+            neon = mat_name.endswith("_Neon")
+            color = tuple(principled(source).inputs["Emission Color"].default_value[:3]) if neon else (1.0, 1.0, 1.0)
+            lo, hi = bounds(mesh)
+            if max(hi - lo) > MAX_STUDS:
+                fail(f"{name} is larger than {MAX_STUDS} studs")
+            parts.append({
+                "name": name, "module": module, "mesh": mesh, "material": mat_name, "neon": neon, "linear": color,
+                "vertexColor": not neon and mesh.color_attributes.active_color is not None,
+                "sheet": mat_name if "trim sheet" in mat_name else None,
+                "doubleSided": bool(LEAF.match(name.split("__")[1])), "lo": lo, "hi": hi, "triangles": triangles(mesh),
+            })
+    names = [p["name"] for p in parts]
+    if len(set(names)) != len(names):
+        fail(f"names are not unique: {sorted({n for n in names if names.count(n) > 1})}")
+    return parts
+
+
+def split(parts):
+    """Greedy split by module so that a module never spans two bundles."""
+    modules = {}
+    for p in parts:
+        modules.setdefault(p["module"], []).append(p)
+    bundles, size = [[]], 0
+    for group in modules.values():
+        cost = sum(len(p["mesh"].vertices) * 48 + p["triangles"] * 12 for p in group)
+        if bundles[-1] and (size + cost > SPLIT_BYTES or len(bundles[-1]) + len(group) > MAX_MESHES - MARKERS):
+            bundles.append([])
+            size = 0
+        bundles[-1] += group
+        size += cost
+    return bundles
+
+
+def layout(parts):
+    """Shelf-pack the bounding boxes on the ground (Blender z = 0). Returns the extent and the gap."""
+    spans = [p["hi"] - p["lo"] for p in parts]
+    gap = max(4.0, 0.02 * max(max(s[:2]) for s in spans))
+    width = max(max(s[0] for s in spans), 1.2 * math.sqrt(sum((s[0] + gap) * (s[1] + gap) for s in spans)))
+    x = y = row = right = 0.0
+    for p, s in zip(parts, spans):
+        if x > 0 and x + s[0] > width:
+            x, y, row = 0.0, y + row + gap, 0.0
+        p["offset"] = np.round(np.array((x, y, 0.0)) - p["lo"], 3)
+        x, row = x + s[0] + gap, max(row, s[1])
+        right = max(right, x - gap)
+    return np.array((right, y + row, max(s[2] for s in spans))), gap
+
+
+def make_material(name, linear, neon, double_sided):
+    material = bpy.data.materials.new(name + DOUBLE if double_sided else name)
+    material.use_nodes = True
+    material.use_backface_culling = not double_sided
+    shader = principled(material)
+    shader.inputs["Base Color"].default_value = (*linear, 1)
+    shader.inputs["Metallic"].default_value = 0
+    shader.inputs["Roughness"].default_value = 0.8
+    if neon:
+        shader.inputs["Emission Color"].default_value = (*linear, 1)
+        shader.inputs["Emission Strength"].default_value = 1
+    return material
+
+
+def make_markers(extent, gap):
+    """Four right-angled tetrahedra (chiral, three different legs) outside the grid."""
+    unit = max(4.0, 0.02 * max(extent))
+    low = -(gap + 2 * unit)
+    spots = (
+        (low, low, 0.0),
+        (extent[0] + gap + unit, low - 0.5 * unit, 0.0),
+        (low - 1.5 * unit, extent[1] + gap + unit, 0.0),
+        (low + 0.25 * unit, low - 2.5 * unit, 0.5 * max(extent) + unit),
+    )
+    markers = []
+    for i, (spot, rel) in enumerate(zip(spots, MARKER_SIZES), 1):
+        a, b, c = (unit * r for r in rel)
+        mesh = bpy.data.meshes.new(f"marker_{i}")
+        mesh.from_pydata([(0, 0, 0), (a, 0, 0), (0, b, 0), (0, 0, c)], [], [(0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)])
+        mesh.transform(Matrix.Translation(spot))
+        markers.append({"name": f"marker_{i}", "mesh": mesh})
+    return markers
+
+
+def export_bundle(file_name, kit, parts, out_dir, temp_dir):
+    extent, gap = layout(parts)
+    collection = bpy.data.collections.new(file_name)
+    bpy.context.scene.collection.children.link(collection)
+    materials, objects = {}, []
+
+    def add(name, mesh, key):
+        if key not in materials:
+            materials[key] = make_material(*key)
+        mesh.materials.clear()
+        mesh.materials.append(materials[key])
+        mesh.name = name
+        obj = bpy.data.objects.new(name, mesh)
+        collection.objects.link(obj)
+        if obj.name != name or mesh.name != name:
+            fail(f"name {name} is already taken")
+        objects.append(obj)
+
+    markers = make_markers(extent, gap)
+    for m in markers:
+        add(m["name"], m["mesh"], ("marker", (1.0, 0.0, 1.0), False, False))
+    for p in parts:
+        mesh = p["mesh"].copy()
+        mesh.transform(Matrix.Translation(p["offset"]))
+        if p["neon"]:                # flat colour only: the source exports white here plus an unused occlusion set
+            while mesh.color_attributes:
+                mesh.color_attributes.remove(mesh.color_attributes[0])
+        add(p["name"], mesh, (p["material"], p["linear"], p["neon"], p["doubleSided"]))
+    boxes = [(o.name, *bounds(o.data)) for o in objects]
+    for i, (first, lo, hi) in enumerate(boxes):
+        for second, lo2, hi2 in boxes[i + 1:]:
+            if (lo < hi2).all() and (lo2 < hi).all():
+                fail(f"{first} overlaps {second}")
+
+    for obj in bpy.context.scene.objects:
+        obj.select_set(obj in objects)
+    temp = Path(temp_dir) / file_name
+    bpy.ops.export_scene.gltf(
+        filepath=str(temp), export_format="GLB", use_selection=True, export_apply=False, export_yup=True,
+        export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_image_format="NONE",
+        export_animations=False, export_skins=False, export_morph=False, export_cameras=False, export_lights=False,
+    )
+    data = temp.read_bytes()
+    if len(data) >= MAX_BYTES or len(objects) > MAX_MESHES:
+        fail(f"{file_name} has {len(data)} bytes and {len(objects)} meshes")
+    with open(out_dir / file_name, "xb") as handle:      # exclusive: never replaces a file
+        handle.write(data)
+
+    record = {
+        "name": Path(file_name).stem, "kit": kit, "bytes": len(data), "meshCount": len(objects),
+        "triangles": sum(p["triangles"] for p in parts) + 4 * MARKERS, "markers": [], "meshes": [],
+    }
+    for name, lo, hi in boxes[:MARKERS]:
+        record["markers"].append({"name": name, "center": to_gltf((lo + hi) / 2), "size": size_gltf(hi - lo)})
+    for p, (name, lo, hi) in zip(parts, boxes[MARKERS:]):
+        record["meshes"].append({
+            "name": name, "module": p["module"], "center": to_gltf((lo + hi) / 2), "size": size_gltf(hi - lo),
+            "pivot": to_gltf(p["offset"]), "sheet": p["sheet"], "color": tuple(srgb(c) for c in p["linear"]),
+            "neon": p["neon"], "vertexColor": p["vertexColor"], "doubleSided": p["doubleSided"],
+        })
+    for obj in objects:                                   # free the names for the next bundle
+        mesh = obj.data
+        bpy.data.objects.remove(obj)
+        bpy.data.meshes.remove(mesh)
+    for material in materials.values():
+        bpy.data.materials.remove(material)
+    return record
+
+
+def luau(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, str):
+        return '"' + value + '"'
+    if isinstance(value, int):
+        return str(value)
+    return "{ " + ", ".join(f"{round(float(v), 4) + 0.0:.4f}" for v in value) + " }"
+
+
+def write_manifest(path, records):
+    def row(r):
+        return "{ " + ", ".join(f"{k} = {luau(v)}" for k, v in r.items() if v is not None) + " }"
+
+    lines = [
+        "-- Generated by tools/gen/bundle_kit.py. Do not edit by hand.",
+        "-- Per mesh, in bundle space: center and size = axis-aligned bounding box, pivot = origin of its module.",
+        "-- sheet = trim sheet material name (ids: assets/studio/trim-sheet-ids.json); without a sheet use color only.",
+        "-- color = Color3.new(r, g, b) values (sRGB, 0 to 1). Vectors are { x, y, z } in studs.",
+        "-- Every mesh has its own grid cell: to assemble a module, move each mesh by minus its own pivot.",
+        "-- stylua: ignore",
+        "local manifest = {",
+        "\tversion = 1,",
+        f"\tcoordinates = {luau(COORDINATES)},",
+        "\tbundles = {",
+    ]
+    for r in records:
+        lines.append("\t\t{")
+        lines += [f"\t\t\t{k} = {luau(r[k])}," for k in ("name", "kit", "bytes", "meshCount", "triangles")]
+        for key in ("markers", "meshes"):
+            lines.append(f"\t\t\t{key} = {{")
+            lines += [f"\t\t\t\t{row(m)}," for m in r[key]]
+            lines.append("\t\t\t},")
+        lines.append("\t\t},")
+    lines += ["\t},", "}", "", "return manifest", ""]
+    path.write_text("\n".join(lines), encoding="ascii", newline="\n")
+
+
+def read_manifest(path):
+    bundles, target = [], None
+    for line in path.read_text(encoding="ascii").splitlines():
+        head = re.match(r'^\t\t\t(\w+) = (?:"([^"]*)"|(\d+)),$', line)
+        if line == "\t\t{":
+            bundles.append({"markers": [], "meshes": []})
+        elif head:
+            bundles[-1][head[1]] = head[2] if head[2] is not None else int(head[3])
+        elif re.match(r"^\t\t\t(markers|meshes) = \{$", line):
+            target = bundles[-1][line.split()[0]]
+        elif line.startswith("\t\t\t\t{"):
+            row = {}
+            for k, s, v, b in re.findall(r'(\w+) = (?:"([^"]*)"|\{ ([^}]*) \}|(true|false))', line):
+                row[k] = tuple(float(n) for n in v.split(",")) if v else (b == "true" if b else s)
+            target.append(row)
+    if not bundles:
+        fail(f"no bundles in {path}")
+    return bundles
+
+
+def corner_data(mesh):
+    """Per triangle corner: position, normal, UV and colour, in polygon order; and a mask of the slivers' corners."""
+    n = len(mesh.loops)
+    index = np.empty(n, dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", index)
+    data = {"position": coords(mesh)[index]}
+    normal = np.empty(n * 3, dtype=np.float32)
+    mesh.corner_normals.foreach_get("vector", normal)
+    data["normal"] = normal.reshape(-1, 3)
+    if mesh.uv_layers:
+        uv = np.empty(n * 2, dtype=np.float32)
+        mesh.uv_layers.active.uv.foreach_get("vector", uv)
+        data["uv"] = uv.reshape(-1, 2)
+    attr = mesh.color_attributes.active_color
+    if attr:
+        color = np.empty(len(attr.data) * 4, dtype=np.float32)
+        attr.data.foreach_get("color", color)
+        color = color.reshape(-1, 4)[:, :3]
+        data["color"] = color[index] if attr.domain == "POINT" else color
+    area = np.empty(len(mesh.polygons), dtype=np.float32)
+    mesh.polygons.foreach_get("area", area)
+    return data, np.repeat(area < 1e-5, n // len(area))
+
+
+def verify(manifest, out_dir):
+    limits = {"position": 0.002, "normal": 0.01, "uv": 1e-4, "color": 0.005}
+    worst = dict.fromkeys(["box", *limits], 0.0)
+    problems, slivers = [], 0
+    for r in read_manifest(manifest):
+        path = out_dir / f"{r['name']}.glb"
+        colors = base_colors(path)
+        reset()
+        found = {o.name: o for o in import_glb(path)}
+        want = {m["name"]: m for m in r["markers"] + r["meshes"]}
+        if set(found) != set(want) or len(want) != r["meshCount"] or len(r["markers"]) != MARKERS:
+            problems.append(f"{r['name']}: names or counts differ {sorted(set(found) ^ set(want))}")
+        if path.stat().st_size != r["bytes"] or r["bytes"] >= MAX_BYTES or len(found) > MAX_MESHES:
+            problems.append(f"{r['name']}: file size or mesh limit")
+        if sum(triangles(o.data) for o in found.values()) != r["triangles"]:
+            problems.append(f"{r['name']}: triangle count differs")
+        if [i for i in bpy.data.images if i.type == "IMAGE"]:
+            problems.append(f"{r['name']}: contains images")
+        got = {}
+        for name, m in want.items():
+            if name not in found:
+                continue
+            mesh = found[name].data
+            mesh.transform(found[name].matrix_world)
+            lo, hi = bounds(mesh)
+            box = np.abs(np.subtract((*to_gltf((lo + hi) / 2), *size_gltf(hi - lo)), (*m["center"], *m["size"]))).max()
+            worst["box"] = max(worst["box"], float(box))
+            if box > 0.002 or mesh.name != name or max(hi - lo) > MAX_STUDS:
+                problems.append(f"{name}: box or mesh name differs ({mesh.name}, {box})")
+            if len(mesh.materials) != 1:
+                problems.append(f"{name}: {len(mesh.materials)} materials")
+                continue
+            if "module" not in m:
+                continue
+            material = mesh.materials[0]
+            base = base_name(material.name)
+            flags = (base.endswith("_Neon"), len(mesh.color_attributes) > 0, not material.use_backface_culling)
+            if flags != (m["neon"], m["vertexColor"], m["doubleSided"]) or m.get("sheet", base) != base:
+                problems.append(f"{name}: material {base} or flags {flags} differ")
+            color = [srgb(c) for c in colors[name]]
+            if np.abs(np.subtract(color, m["color"])).max() > 0.002:
+                problems.append(f"{name}: colour {color}")
+            got[name] = corner_data(mesh)
+        reset()
+        compared = set()
+        for module in sorted({m["module"] for m in r["meshes"]}):
+            for obj in import_glb(ROOT / "assets/export" / f"{module}.glb"):
+                name = mesh_name(module, obj.name)
+                if name not in got:
+                    if r["kit"] != "test":
+                        problems.append(f"{name}: missing in {r['name']}")
+                    continue
+                compared.add(name)
+                obj.data.transform(obj.matrix_world)
+                (source, thin), (new, thin_new), pivot = corner_data(obj.data), got[name], want[name]["pivot"]
+                if len(thin) == len(thin_new):   # the normal of a sliver without area is arbitrary after import
+                    source["normal"][thin | thin_new] = new["normal"][thin | thin_new] = 0
+                    slivers += int((thin | thin_new).sum()) // 3
+                new["position"] = new["position"] - np.array((pivot[0], -pivot[2], pivot[1]))
+                if want[name]["neon"]:
+                    source.pop("color", None)
+                for key in sorted(set(source) | set(new)):
+                    if key not in source or key not in new or source[key].shape != new[key].shape:
+                        problems.append(f"{name}: {key} missing or of another length")
+                        continue
+                    delta = float(np.abs(source[key] - new[key]).max())
+                    worst[key] = max(worst[key], delta)
+                    if delta > limits[key]:
+                        problems.append(f"{name}: {key} differs by {delta}")
+        if compared != set(got):
+            problems.append(f"{r['name']}: not compared with a source: {sorted(set(got) - compared)}")
+        print(f"VERIFY {r['name']}: {r['bytes']} bytes, {r['meshCount']} meshes, {r['triangles']} triangles")
+    print("VERIFY largest deviations:", {k: round(v, 6) for k, v in worst.items()}, f"(normals of {slivers} slivers skipped)")
+    if problems:
+        fail(f"{len(problems)} problems:\n  " + "\n  ".join(problems[:40]))
+    print("VERIFY OK")
+
+
+def build(manifest, out_dir):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    existing = sorted(p.name for p in out_dir.glob("eldoria-kit-*.glb"))
+    if existing:
+        fail(f"{out_dir} already holds {existing}; nothing written (choose another --out)")
+    reset()
+    kits = {kit: load_kit(prefixes) for kit, prefixes in KITS.items()}
+    everything = {p["name"]: p for parts in kits.values() for p in parts}
+    peak = min(kits["peak"], key=lambda p: float(np.prod((p["hi"] - p["lo"])[:2])))
+    test = [
+        everything["dwarfkit_door_leaf__metal_and_masonry"], everything["elfkit_vine__strands"],
+        everything["dwarfkit_lamp_post__glow"], peak,
+    ]
+    for p in everything.values():                          # keep the meshes, free the names
+        p["mesh"].use_fake_user = True
+    for obj in list(bpy.data.objects):
+        bpy.data.objects.remove(obj)
+    for i, p in enumerate(everything.values()):
+        p["mesh"].name = f"source {i}"
+    for i, material in enumerate(list(bpy.data.materials)):
+        material.name = f"source {i}"
+    with tempfile.TemporaryDirectory() as temp:
+        records = [export_bundle("eldoria-kit-test.glb", "test", test, out_dir, temp)]
+        for kit, parts in kits.items():
+            for n, group in enumerate(split(parts), 1):
+                records.append(export_bundle(f"eldoria-kit-{kit}-{n}.glb", kit, group, out_dir, temp))
+    write_manifest(manifest, records)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(prog="bundle_kit.py")
+    parser.add_argument("--out", type=Path, default=Path.home() / "Documents/EldoriaUpload")
+    parser.add_argument("--manifest", type=Path, default=ROOT / "tools/studio/vr_kit_manifest.luau")
+    parser.add_argument("--verify", action="store_true")
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    if not args.verify:
+        build(args.manifest, args.out)
+    verify(args.manifest, args.out)
