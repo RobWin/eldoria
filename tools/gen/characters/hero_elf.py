@@ -1,8 +1,9 @@
 """ELF hero rows for heroes.py: head, pointed ears, long hair, leaf armour, body proportions, slot table and QA tables.
 
-Loaded only by heroes.activate_race("elf_m"); orc and dwarf runs never import it. Male row only: "elf_f" is dispatched here
-but not built yet. A bit taller than the human body kit and slimmer; the head is the shared "man" head of human_people.py,
-reshaped (clean, no wrinkles), the older kits elf.py and dwarf.py are not used. Garments reuse the builders of heroes.py,
+Loaded only by heroes.activate_race("elf_m" / "elf_f"); orc and dwarf runs never import it. The garment, ear and head builders
+are shared by both sexes; what differs is read from the row of the sex being built (ROW: FACE, fit tables, slots, caps). The
+male row is in this file, the female row in hero_elf_f.py. The male is a bit taller than the human body kit and slimmer; the
+head is the shared "man" / "woman" head of human_people.py, reshaped (clean, no wrinkles), the older kits elf.py and dwarf.py are not used. Garments reuse the builders of heroes.py,
 handed over as the namespace H. Skin, eye white and pupil slots keep the shared slot names of the kit (Orc_Body_*), because
 the tone, eye and skin checks look for them; the recipe's tone and recolour override them.
 """
@@ -112,28 +113,35 @@ ELF_M = {
                   "UpperArm": (1.0, 1.06, 1.0), "LowerArm": (1.0, 1.06, 1.0),
                   "UpperLeg": (1.0, 1.16, 1.0), "LowerLeg": (1.0, 1.16, 1.0)},
 }
-PROPORTIONS = {"elf_m": ELF_M}
 
 
 # --------------------------------------------------------------------------- head
-def head_form(v):
+FACE_M = {  # head builder numbers of the male; hero_elf_f.FACE_F has the same keys
+    "kind": "man", "neck": 0.89, "jaw": 0.13, "jawDrop": 0.020, "chin": 0.030,
+    "eye": (1.24, 1.40), "lid": (1.24, 1.40), "browDepth": 0.0, "iris": 1.0, "brow": (0.46, 0.022, 0.030, 0.004), "nose": (0.80, 0.10), "lip": (0.86, 0.78),
+    "mouthY": -0.180, "mouthWidth": 1.0, "mouthLine": 1.0, "lashes": False}
+
+
+def head_form(v, F):
     """Slender face: narrower cheeks and jaw, fine chin, high cheekbones. Hair does not need it (it ends behind the jaw)."""
     t = vc.smoothstep(0.06, -0.36, v.y)
     front = vc.smoothstep(0.15, -0.15, v.z)
-    x = v.x * (1 - 0.13 * t * (0.45 + 0.55 * front))
+    x = v.x * (1 - F["jaw"] * t * (0.45 + 0.55 * front))
     z = v.z
     if z < 0:
         z -= 0.014 * hb.g2(abs(v.x) - 0.29, 0.08) * hb.g2(v.y + 0.005, 0.06)  # cheekbone
         z += 0.012 * hb.g2(abs(v.x) - 0.27, 0.09) * hb.g2(v.y + 0.16, 0.08)   # below it
-        z -= 0.030 * hb.g2(v.x, 0.17) * hb.g2(v.y + 0.32, 0.075)  # chin
-    return Vector((x, v.y - 0.020 * t * front, z))
+        z -= F["chin"] * hb.g2(v.x, 0.17) * hb.g2(v.y + 0.32, 0.075)  # chin
+    return Vector((x, v.y - F["jawDrop"] * t * front, z))
 
 
-def build_head():
-    """Shared "man" head made elven: slimmer jaw, nose and neck, larger slightly slanted eyes, thin straight brows, pointed
+def build_head(F):
+    """Shared "man" or "woman" head made elven: slimmer jaw, nose and neck, larger slightly slanted eyes, thin straight brows, pointed
     ears tagged "ear" (the circlet and the hair leave them free). No creases or folds."""
-    g = hp.build_head("man")
-    remap = {hb.SKIN: ob.SKIN, hb.WHITE: ob.EYE, hp.IRIS: IRIS, hb.HAIR: BROW, hb.LIP: LIP}
+    g = hp.build_head(F["kind"])
+    remap = {hb.SKIN: ob.SKIN, hb.WHITE: ob.EYE, hp.IRIS: IRIS, hb.HAIR: BROW, hb.LIP: LIP, hp.ROSE: LIP}
+    lips = (hb.LIP, hp.ROSE)
+    mouth_y = F["mouthY"]
     drop, irises = [], []
     for n, isl in enumerate(g.islands):
         idx, c = hp._centroid(g, isl)
@@ -141,30 +149,32 @@ def build_head():
         if n == 1:  # neck
             for i in idx:
                 v = g.verts[i]
-                g.verts[i] = Vector((v.x * 0.89, v.y, 0.03 + (v.z - 0.02) * 0.95))
+                g.verts[i] = Vector((v.x * F["neck"], v.y, 0.03 + (v.z - 0.02) * 0.95))
             continue
         if n and abs(c.x) > 0.40 and -0.10 < c.y < 0.20:  # human ears
             drop.append(isl)
             continue
         if mat in (hb.MOUTH, hp.IRIS):  # nostril dots; mouth line and irises are rebuilt below
             drop.append(isl)
-            if mat == hp.IRIS:
+            if mat == hp.IRIS and max(g.verts[i].x for i in idx) - min(g.verts[i].x for i in idx) < 0.10:  # not the lashes
                 irises.append((c, s))
             continue
         for i in idx:
             v = g.verts[i]
             if 0.03 < c.y < 0.17 and 0.10 < abs(c.x) < 0.25 and c.z < -0.25:  # eye white, iris, upper lid
+                ex, ey = F["lid" if mat == hb.SKIN else "eye"]
                 slant = 0.09 * (v.x - c.x) * s
-                g.verts[i] = c + Vector(((v.x - c.x) * 1.24, (v.y - c.y) * 1.40 + slant, v.z - c.z))
+                g.verts[i] = c + Vector(((v.x - c.x) * ex, (v.y - c.y) * ey + slant, v.z - c.z))
             elif mat == hb.HAIR and c.y > 0.17:  # brow: thin, calm, a light arch
-                g.verts[i] = Vector((v.x, c.y + (v.y - c.y) * 0.46 + 0.022 - 0.030 * (abs(v.x) - 0.18), v.z + 0.004))
-            elif n and abs(c.x) < 0.06 and -0.12 < c.y < 0.16 and c.z < -0.40 and mat != hb.LIP:  # nose, nostrils
+                k, up, tilt, back = F["brow"]
+                g.verts[i] = Vector((v.x, c.y + (v.y - c.y) * k + up - tilt * (abs(v.x) - 0.18), v.z + back + F["browDepth"] * (v.z - c.z)))
+            elif n and abs(c.x) < 0.06 and -0.12 < c.y < 0.16 and c.z < -0.40 and mat not in lips:  # nose, nostrils
                 low = hb.g2(v.y + 0.045, 0.07)
-                g.verts[i] = Vector((v.x * (0.80 - 0.10 * low), v.y + 0.004, v.z + 0.012 * low))
-            elif mat == hb.LIP and c.y < -0.12:
-                g.verts[i] = Vector((v.x * 0.86, -0.180 + (v.y + 0.180) * 0.78, v.z))
+                g.verts[i] = Vector((v.x * (F["nose"][0] - F["nose"][1] * low), v.y + 0.004, v.z + 0.012 * low))
+            elif mat in lips and c.y < -0.12:
+                g.verts[i] = Vector((v.x * F["lip"][0], mouth_y + (v.y - mouth_y) * F["lip"][1], v.z))
     skin_neck = {i for f in g.faces[g.islands[1][0]:g.islands[1][1]] for i in f}
-    g.verts = [v if i in skin_neck else head_form(v) for i, v in enumerate(g.verts)]
+    g.verts = [v if i in skin_neck else head_form(v, F) for i, v in enumerate(g.verts)]
     out = vc.Geo()
     for f0, f1 in (i for i in g.islands if i not in drop):  # compact copy without the unused vertices
         ids = sorted({i for f in g.faces[f0:f1] for i in f})
@@ -172,14 +182,21 @@ def build_head():
         out.add([g.verts[i] for i in ids], [[at[i] for i in f] for f in g.faces[f0:f1]],
                 [remap.get(m, m) for m in g.mats[f0:f1]])
     face = vc.Surface(out)
-    for c, _s in irises:
+    k = F["iris"]
+    for c, s in irises:
         z = face.ray((c.x, c.y, -4.0), (0, 0, 1))[0].z
-        ob.ellipsoid(out, (c.x, c.y, z + 0.004), (0.035, 0.039, 0.016), IRIS, u=12, v=4)
-        ob.ellipsoid(out, (c.x, c.y, z - 0.004), (0.017, 0.019, 0.015), BROW, u=8, v=4)
-    line = [Vector((x, -0.180 + 0.004 * (x / 0.10) ** 2, 0.0)) for x in (-0.102, -0.065, -0.022, 0.022, 0.065, 0.102)]
+        ob.ellipsoid(out, (c.x, c.y, z + 0.004), (0.035 * k, 0.039 * k, 0.016), IRIS, u=12, v=4)
+        ob.ellipsoid(out, (c.x, c.y, z - 0.004), (0.017 * k, 0.019 * k, 0.015), BROW, u=8, v=4)
+        if F["lashes"]:  # one thin line along the upper lid, lifted at the outer corner
+            pts = []
+            for dx, dy in ((-0.088, 0.008), (-0.045, 0.040), (0.005, 0.053), (0.055, 0.044), (0.092, 0.022), (0.118, 0.034)):
+                x, y = 0.17 + dx, c.y + dy + 0.09 * dx
+                pts.append(Vector((x * s, y, face.ray((x * s, y, -4.0), (0, 0, 1))[0].z - 0.003)))
+            hb.sweep(out, pts, [0.006, 0.012, 0.014, 0.014, 0.012, 0.005], BROW, segs=4)
+    line = [Vector((x * F["mouthWidth"], mouth_y + 0.004 * (x / 0.10) ** 2, 0.0)) for x in (-0.102, -0.065, -0.022, 0.022, 0.065, 0.102)]
     for p in line:  # closed mouth: one thin line between the lips
         p.z = face.ray((p.x, p.y, -4.0), (0, 0, 1))[0].z + 0.009
-    hb.sweep(out, line, [0.010, 0.0115, 0.0115, 0.0115, 0.0115, 0.010], ob.DARK, segs=6)
+    hb.sweep(out, line, [r * F["mouthLine"] for r in (0.010, 0.0115, 0.0115, 0.0115, 0.0115, 0.010)], ob.DARK, segs=6)
     first = len(out.verts)
     for s in (1, -1):
         _ear(out, s)
@@ -259,11 +276,11 @@ def _tip(a, centre, width):
     return max(0.0, 1 - abs(ov.adiff(a, centre)) / width) ** 1.35
 
 
-def elf_circlet(c):
+def elf_circlet(c, tight=0.0):
     """Slim gold circlet dipping to a point over the brow, green gem, one laurel leaf at each temple."""
     G = M("Gold")
     dip = lambda a: -0.060 * _tip(a, 0, 40)  # noqa: E731
-    c.wrap_noear(G, 0.325, 0.372, rows=2, cols=56, t=0.052, emb=0.06, hem=dip, top=dip, dilate=1, check=False)
+    c.wrap_noear(G, 0.325, 0.372, rows=2, cols=56, t=0.052 - tight, emb=0.06, hem=dip, top=dip, dilate=1, check=False)
     c.regions.append({"y0": 0.292, "y1": 0.395, "arc": [44, 316], "cx": 0.0, "cz": 0.0, "capTop": False, "capBottom": False,
                       "mask": None})  # the band behind the dip; judged 0.04 studs inside these limits, i.e. under the band
     surf = vc.Surface(c.geo)
@@ -280,7 +297,7 @@ def elf_circlet(c):
 def _inner_hair(low, vi, g):
     """Hair vertices that lie more than 0.01 studs below the hair's own outer side, judged for the circlet only: nobody sees
     them, but the poke probe starts 0.3 studs inside the skull and reports them. The outer side of the hair still counts."""
-    if g is None or getattr(g, "style", "") != "elf_circlet" or low.style != "elf_hair":
+    if g is None or getattr(g, "style", "") != "elf_circlet" or low.style not in ("elf_hair", "elf_hair_f"):
         return False
     if not hasattr(low, "outer_side"):
         low.outer_side = vc.Surface(low.geo)
@@ -289,15 +306,16 @@ def _inner_hair(low, vi, g):
     return r is not None and math.hypot(v.x, v.z) < r - 0.01
 
 
-def elf_cuirass(H, c):
+def elf_cuirass(H, c, fit):
     """Slim breast and back plate with a leaf-point lower edge, gold rims and a raised leaf-vein ornament in front."""
     I, D = M("Iron"), M("Gold")
+    low, dip, rim0, rim1, vein0 = fit["cuirass"]
     for cen in (0, 180):
         arc = (cen - 80, cen + 80)
-        hem = lambda a, cen=cen: -0.20 * _tip(a, cen, 62)  # noqa: E731
+        hem = lambda a, cen=cen: -dip * _tip(a, cen, 62)  # noqa: E731
         top = lambda a: -0.17 * H._sin2(a)  # noqa: E731
-        H.curved_wrap(c, I, -0.74, 0.50, rows=7, cols=12, arc=arc, t=0.060, emb=0.05, hem=hem, top=top, dilate=1)
-        c.wrap(D, -0.765, -0.700, rows=2, cols=12, arc=arc, t=0.082, emb=0.05, hem=hem, top=hem, check=False)
+        H.curved_wrap(c, I, low, 0.50, rows=7, cols=12, arc=arc, t=0.060, emb=0.05, hem=hem, top=top, dilate=1)
+        c.wrap(D, rim0, rim1, rows=2, cols=12, arc=arc, t=0.082, emb=0.05, hem=hem, top=hem, check=False)
         c.wrap(D, 0.455, 0.515, rows=2, cols=12, arc=arc, t=0.082, emb=0.02, hem=top, top=top, check=False)
     surf = vc.Surface(c.geo)
 
@@ -306,19 +324,31 @@ def elf_cuirass(H, c):
         vc.strip(c.geo, surf, D, vc.front_rays(ctrl, n), height=0.022, emb=0.03,
                  widths=[w * (1 - 0.72 * k / (n - 1)) for k in range(n)])
 
-    vein([(0.0, -0.86), (0.0, 0.34)], 0.070)
+    vein([(0.0, vein0), (0.0, 0.34)], 0.070)
     for s in (1, -1):  # a large leaf: outline and two pairs of veins
-        vein([(0.0, -0.72), (0.15 * s, -0.56), (0.27 * s, -0.30), (0.29 * s, -0.06), (0.20 * s, 0.14), (0.0, 0.34)], 0.055)
+        vein([(0.0, vein0 + 0.14), (0.15 * s, -0.56), (0.27 * s, -0.30), (0.29 * s, -0.06), (0.20 * s, 0.14), (0.0, 0.34)], 0.055)
         for y in (-0.46, -0.20):
             vein([(0.0, y), (0.09 * s, y + 0.09), (0.18 * s, y + 0.22)], 0.040)
 
 
-def elf_gorget(H, c):
+FIT_M = {  # garments with their own shape (not taken from the body surface); hero_elf_f.FIT_F has the same keys
+    "gorgetWide": [(0.36, 0.62), (0.59, 0.57), (0.69, 0.49), (0.84, 0.34)],
+    "gorgetDeep": {1: [(0.36, 0.480), (0.52, 0.445), (0.62, 0.350), (0.70, 0.300), (0.84, 0.265)],
+                   -1: [(0.50, 0.500), (0.59, 0.460), (0.69, 0.375), (0.84, 0.290)]},
+    "pauldron": (0.312, 0.330),  # radius of the lower and of the upper leaf
+    "skirt": (0.70, 0.44, -0.60),  # half width, depth, hem height at the sides
+    "circletTight": 0.0,
+    # lower edge at the sides, depth of the leaf point, gold rim from/to, lowest point of the middle vein
+    "cuirass": (-0.74, 0.20, -0.765, -0.700, -0.86),
+    "pauldronTop": (0.90, 0.48),  # top of the upper leaf, height of its dome
+    "beltSlit": 0.0,  # belt padding over the open sides of the skirt, so that it does not step in there
+}
+
+
+def elf_gorget(H, c, fit):
     """Small collar with a leaf point on breast and back and a gold rim; its sides end under the pauldrons."""
     I, D = M("Iron"), M("Gold")
-    wide = [(0.36, 0.62), (0.59, 0.57), (0.69, 0.49), (0.84, 0.34)]
-    deep = {1: [(0.36, 0.480), (0.52, 0.445), (0.62, 0.350), (0.70, 0.300), (0.84, 0.265)],
-            -1: [(0.50, 0.500), (0.59, 0.460), (0.69, 0.375), (0.84, 0.290)]}
+    wide, deep = fit["gorgetWide"], fit["gorgetDeep"]
 
     def shape(y, a, r):  # smooth own ellipse: the body surface jumps at the shoulder and would kink the rim
         si, co = math.sin(math.radians(a)), math.cos(math.radians(a))
@@ -331,15 +361,17 @@ def elf_gorget(H, c):
     c.wrap(D, 0.805, 0.850, rows=2, cols=26, t=0.086, emb=0.06, dilate=1, shape=shape, check=False)
 
 
-def elf_pauldron(H, c):
+def elf_pauldron(H, c, fit):
     """Two overlapping leaves on the shoulder: a green one below, a silver one above, gold rims and a middle vein."""
     I, L, D = M("Iron"), LEAF, M("Gold")
     out, cx = 90.0 * c.outx, -0.075 * c.outx  # the axis of the leaning upper arm at the shoulder
-    for mat, yb, yt, rad, dip, crown in ((L, 0.12, 0.50, 0.312, 0.32, False), (I, 0.33, 0.90, 0.330, 0.25, True)):
+    r_low, r_top = fit["pauldron"]
+    crown_y, dome_h = fit["pauldronTop"]
+    for mat, yb, yt, rad, dip, crown in ((L, 0.12, 0.50, r_low, 0.32, False), (I, 0.33, crown_y, r_top, 0.25, True)):
         hem = lambda a, dip=dip: -dip * _tip(a, out, 95)  # noqa: E731
 
         def dome(y, a, r, rad=rad):
-            up = max(0.0, (y - 0.44) / 0.48)
+            up = max(0.0, (y - 0.44) / dome_h)
             return rad * math.sqrt(max(0.05, 1 - up * up)) + 0.05 * vc.smoothstep(0.44, 0.0, y)
 
         reg = c.wrap(mat, yb, yt, rows=8 if crown else 4, cols=16, t=0.045, emb=0.05, cx=cx, hem=hem, cap_top=crown, shape=dome)
@@ -349,10 +381,12 @@ def elf_pauldron(H, c):
              widths=[0.030, 0.042, 0.050, 0.052, 0.050, 0.044, 0.034, 0.022])
 
 
-def elf_belt(c):
+def elf_belt(c, fit):
     """Slim leather belt with a gold leaf clasp and a green gem."""
     L, G = M("Leather"), M("Gold")
-    c.wrap(L, -0.085, 0.085, rows=3, cols=28, t=0.050, emb=0.05, dilate=0)
+    pad = fit["beltSlit"]
+    over = (lambda y, a, r: r + pad * (abs(abs(ov.adiff(a, 0)) - 90) < 24.0)) if pad else None
+    c.wrap(L, -0.085, 0.085, rows=3, cols=28, t=0.050, emb=0.05, dilate=0, shape=over)
     h = ov.front_hit(c, 0.0, 0.0)
     if h:
         ov.pad(c.geo, h[0] + Vector((0, 0, -0.05)), Vector((0, 0, -1)), 0.125, 0.165, 0.05, 0.07, G, segs=12)
@@ -367,18 +401,20 @@ def elf_tassets(H, c):
                         centre=cen, rows=8, cols=4, t=0.045, emb=0.04, shape=flare, lining=M("Gold"))
 
 
-def elf_skirt(H, c):
+def elf_skirt(H, c, fit):
     """Tunic skirt: front and back panel with a leaf-point hem and gold trim, open at the sides."""
+    half, deep, low = fit["skirt"]
+
     def shape(y, a, r):
         ra = math.radians(a)
-        ell = 1.0 / math.sqrt((math.sin(ra) / 0.70) ** 2 + (math.cos(ra) / 0.44) ** 2)
+        ell = 1.0 / math.sqrt((math.sin(ra) / half) ** 2 + (math.cos(ra) / deep) ** 2)
         f = vc.smoothstep(-0.12, -0.42, y)
         return r * (1 - f) + (ell + 0.06 * vc.smoothstep(-0.2, -0.8, y)) * f
 
     for cen in (0, 180):
         arc, hem = (cen - 74, cen + 74), lambda a, cen=cen: -0.20 * _tip(a, cen, 66)
-        H.curved_wrap(c, M("Cloth_Red"), -0.60, 0.19, hem=hem, rows=8, cols=14, arc=arc, t=0.045, emb=0.04, shape=shape)
-        c.wrap(M("Gold"), -0.615, -0.565, rows=2, cols=14, arc=arc, t=0.062, emb=0.045, hem=hem, top=hem, shape=shape,
+        H.curved_wrap(c, M("Cloth_Red"), low, 0.19, hem=hem, rows=8, cols=14, arc=arc, t=0.045, emb=0.04, shape=shape)
+        c.wrap(M("Gold"), low - 0.015, low + 0.035, rows=2, cols=14, arc=arc, t=0.062, emb=0.045, hem=hem, top=hem, shape=shape,
                check=False)
 
 
@@ -414,36 +450,38 @@ def elf_boot_foot(H, c):
     H._shoe(c, M("Leather"), 0.040, rows=12, sole=M("LeatherDark"))
 
 
-def register(H):
+def register(H, row):
+    fit = row["fit"]
+
     def S(name, cat, kind, desc, entries, excludes=()):
         st = ov.style(name, cat, kind, desc, excludes)
         for gen, slot, fn, *att in entries:
             ov.part(st, gen, slot, fn, att[0] if att else None)
 
-    for name, v in PALETTE.items():
+    for name, v in {**PALETTE, **row.get("palette", {})}.items():
         cc.PALETTE[name] = v
     ov.TONES[TONE] = ((238, 200, 172), (206, 158, 130))
     cc.PALETTE[f"OrcV_Skin_{TONE}"] = (ov.TONES[TONE][0], 0.0, 0.58)
     cc.PALETTE[f"OrcV_SkinDark_{TONE}"] = (ov.TONES[TONE][1], 0.0, 0.62)
     vc.MAX_BODY_PART_TRIS = MAX_HEAD_TRIS
-    ov.BODY_STYLES["Head"]["elf_man"] = build_head
-    ov.PREFITTED.add(("Head", "elf_man"))
+    ov.BODY_STYLES["Head"][row["headStyle"]] = lambda: build_head(row["face"])
+    ov.PREFITTED.add(("Head", row["headStyle"]))
     H.register_hero_styles()
-    S("elf_hair", "hair", "accessory", "long straight hair combed behind the ears, thin temple braids",
-      [("Head", "hair", elf_hair, "HairAttachment")])
-    ov.FIT_SKIP.add("elf_hair")  # hangs free down the back; the displacement fit would crumple the strands
+    hair, hair_text, hair_fn = row["hair"]
+    S(hair, "hair", "accessory", hair_text, [("Head", "hair", hair_fn, "HairAttachment")])
+    ov.FIT_SKIP.add(hair)  # hangs free down the back; the displacement fit would crumple the strands
     exempt = ov.ear_exempt
     ov.ear_exempt = lambda low, vi, g: exempt(low, vi, g) or _inner_hair(low, vi, g)
     S("elf_circlet", "armour", "shell", "slim gold circlet with a green gem and temple leaves",
-      [("Head", "headgear", elf_circlet, "HatAttachment")])
+      [("Head", "headgear", lambda c: elf_circlet(c, fit["circletTight"]), "HatAttachment")])
     S("elf_gorget", "armour", "shell", "close silver collar with leaf points and gold rims",
-      [("UpperTorso", "cape", lambda c: elf_gorget(H, c), "NeckAttachment")])
+      [("UpperTorso", "cape", lambda c: elf_gorget(H, c, fit), "NeckAttachment")])
     S("elf_cuirass", "armour", "shell", "slim silver cuirass with gold rims and leaf veins",
-      [("UpperTorso", "armour", lambda c: elf_cuirass(H, c))])
+      [("UpperTorso", "armour", lambda c: elf_cuirass(H, c, fit))])
     S("elf_pauldrons", "armour", "shell", "pair of two-leaf pauldrons, silver over green",
-      [("UpperArm", "armour", lambda c: elf_pauldron(H, c))])
+      [("UpperArm", "armour", lambda c: elf_pauldron(H, c, fit))])
     S("elf_skirt", "clothes", "shell", "green tunic skirt with side slits and a gold leaf-point hem",
-      [("LowerTorso", "cloth", lambda c: elf_skirt(H, c))])
+      [("LowerTorso", "cloth", lambda c: elf_skirt(H, c, fit))])
     S("elf_tassets", "armour", "shell", "leaf-shaped silver hip plates",
       [("LowerTorso", "armour", lambda c: elf_tassets(H, c))])
     S("elf_bracers", "armour", "shell", "slim silver vambraces with a leaf point at the elbow",
@@ -453,7 +491,7 @@ def register(H):
     S("elf_boots", "clothes", "shell", "high close leather boots with a pointed cuff",
       [("LowerLeg", "footwear", elf_boot_leg), ("Foot", "footwear", lambda c: elf_boot_foot(H, c))])
     ov.FIT_SKIP.update(("elf_gorget", "elf_circlet", "elf_pauldrons"))  # own shapes with built-in clearance
-    S("elf_belt", "armour", "shell", "slim belt with a gold leaf clasp", [("LowerTorso", "belt", elf_belt)])
+    S("elf_belt", "armour", "shell", "slim belt with a gold leaf clasp", [("LowerTorso", "belt", lambda c: elf_belt(c, fit))])
 
 
 # --------------------------------------------------------------------------- tables
@@ -491,16 +529,16 @@ ACCEPTED = [
      "reason": _WRIST} for side, style, cap in (("Left", "hero_open", 67), ("Right", "hero_grip", 65))]
 
 
-def finish_spec(spec):
+def finish_spec(spec, row):
     """Elf wording for the fields the shared orc kit writes; numbers are untouched."""
     spec["race"] = "Elf"
-    spec["description"] = ("Selectable male elf hero on the 15-part R15 rig: a recipe of garment modules plus role, weaponClass "
+    spec["description"] = (f"Selectable {row['sexWord']} elf hero on the 15-part R15 rig: a recipe of garment modules plus role, weaponClass "
                            "and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; "
                            "unverified in Studio.")
-    spec["generator"] = ("tools/gen/characters/heroes.py --race elf_m (+ hero_elf.py, hero_body.py, human_people.py, "
+    spec["generator"] = (f"tools/gen/characters/heroes.py --race {row['proportions']} (+ {row['files']}, hero_body.py, human_people.py, "
                          "orc_variants.py, variant_common.py, hands.py)")
-    spec["provenance"] = ("procedural (no external mesh or texture); body from hero_body.py (elf row in hero_elf.py), head from "
-                          "human_people.py, reshaped in hero_elf.py, hands from hands.py (elf preset)")
+    spec["provenance"] = ("procedural (no external mesh or texture); body from hero_body.py (elf row in "
+                          f"{row['rowFile']}), head from human_people.py, reshaped in hero_elf.py, hands from hands.py (elf preset)")
     spec["fitTransform"]["note"] = "not used by this kit: body, head and hands are authored in the reference part frames"
     spec["fitTransform"]["parts"] = {}
     spec["bodyTypeNote"] = ("Per-part scale table of the elf hero (mesh, garments and rig attachments of a part scale "
@@ -512,44 +550,58 @@ def finish_spec(spec):
         rec["attachments"]["weaponGripNote"] = ("WeaponGrips sword grip in the RIGHT hand, hand-local; the left hand is open; "
                                                 "the weapon is attached at runtime")
     spec["qa"]["namedExemptions"] = [{
-        "garment": "elf_circlet", "lower": "elf_hair", "rule": "hair vertices more than 0.01 studs below the outer side of the hair",
+        "garment": "elf_circlet", "lower": row["hair"][0], "rule": "hair vertices more than 0.01 studs below the outer side of the hair",
         "reason": "hidden inner side of the hair shell, which the poke probe reports because it starts 0.3 studs inside the "
                   "skull. The outer side of the hair is still checked"}]
     spec["qa"]["notChecked"] = [
         "bent hip: the thighs (cloth-coloured body, no trouser garment) pass through skirt and tassets; body against garment is "
         "only checked in the standing pose", "hanging hair against a turned or tilted head: the bent pose does not move the neck"]
     body = spec["heroBody"]
-    body["note"] = ("X/Z authored at final size, height through bodyScale (torso and arms 1.06, legs 1.16, head 0.85 x 0.93 x "
-                    "0.91); sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale, the final values are "
-                    "bodyTypes.hero_elf_m.scaled*; wrist and grip attachments of the hands untouched")
+    body["note"] = (f"X/Z authored at final size, height through bodyScale ({row['scaleWords']}); sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale, the final values are "
+                    f"bodyTypes.{row['bodyType']}.scaled*; wrist and grip attachments of the hands untouched")
     body["jointBallsStuds"] = {"note": "checked at final size (after bodyScale)", "unresolved": [],
-                               "byPart": {g: {n: r for n, r, _m in rows} for g, rows in ELF_M["balls"].items()}}
+                               "byPart": {g: {n: r for n, r, _m in rows} for g, rows in row["body"]["balls"].items()}}
+
+
+ROW_M = {
+    "proportions": "elf_m", "bodyType": "hero_elf_m", "body": ELF_M, "face": FACE_M, "fit": FIT_M, "headStyle": "elf_man",
+    "hair": ("elf_hair", "long straight hair combed behind the ears, thin temple braids", elf_hair),
+    "kitId": "characters-hero-elf-m-v1", "source": "assets/source/eldoria-hero-elf-m-v1.blend",
+    "presetId": "hero_elf_m_v1", "presetName": "Elf blade lord", "meshPrefix": "ElfH_",
+    "hands": hands.ELF, "slots": SLOTS, "crossOk": CROSS_OK, "kitPairOk": KIT_PAIR_OK, "accepted": ACCEPTED,
+    "sexWord": "male", "files": "hero_elf.py", "rowFile": "hero_elf.py",
+    "scaleWords": "torso and arms 1.06, legs 1.16, head 0.85 x 0.93 x 0.91",
+}
 
 
 def race_row(H, sex="m"):
-    if sex != "m":
-        raise SystemExit("elf_f: the female elf hero is not built yet (only elf_m)")
-    hbd.PROPORTIONS.update(PROPORTIONS)
+    if sex == "f":
+        import hero_elf_f  # imports this module, so only on demand
+        row = hero_elf_f.ROW_F
+    else:
+        row = ROW_M
+    body = row["body"]
+    hbd.PROPORTIONS[row["proportions"]] = body
     return {
-        "kitId": "characters-hero-elf-m-v1", "source": "assets/source/eldoria-hero-elf-m-v1.blend",
-        "renderPrefix": "hero_elf_m_v1-", "meshPrefix": "ElfH_",
-        "hands": dict(hands.ELF, skin_mat=ob.SKIN, skin_tris=1200), "handPose": {"Right": "grip", "Left": "open"},
-        "register": lambda: register(H), "slots": SLOTS, "skinZoneStyle": "elf_pauldrons", "coveredArms": True,
-        "bodyType": "hero_elf_m", "proportions": "elf_m",
-        "bodyTable": {gen: ELF_M["bodyScale"].get(gen, (1.0, 1.0, 1.0)) for gen in
+        "kitId": row["kitId"], "source": row["source"],
+        "renderPrefix": f"{row['presetId']}-", "meshPrefix": row["meshPrefix"],
+        "hands": dict(row["hands"], skin_mat=ob.SKIN, skin_tris=1200), "handPose": {"Right": "grip", "Left": "open"},
+        "register": lambda: register(H, row), "slots": row["slots"], "skinZoneStyle": "elf_pauldrons", "coveredArms": True,
+        "bodyType": row["bodyType"], "proportions": row["proportions"],
+        "bodyTable": {gen: body["bodyScale"].get(gen, (1.0, 1.0, 1.0)) for gen in
                       ("Head", "UpperTorso", "LowerTorso", "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot")},
-        "crossOk": CROSS_OK, "kitPairOk": KIT_PAIR_OK, "acceptedFindings": ACCEPTED, "unresolvedFailures": [],
+        "crossOk": row["crossOk"], "kitPairOk": row["kitPairOk"], "acceptedFindings": row["accepted"], "unresolvedFailures": [],
         "acceptedNote": "only the named, capped elf findings in qa.acceptedFindings; every other finding is an error",
-        "finishSpec": finish_spec,
+        "finishSpec": lambda spec: (finish_spec(spec, row), row.get("extraSpec", lambda s: None)(spec)),
         "presets": [{
-            "id": "hero_elf_m_v1", "name": "Elf blade lord", "role": "hero", "weaponClass": "sword",
+            "id": row["presetId"], "name": row["presetName"], "role": "hero", "weaponClass": "sword",
             "weaponId": "SwordElfLeafBlade", "twoHanded": False, "skin": TONE,
             "recolor": {"OrcV_Iron": "ElfH_Silver", "OrcV_IronDark": "ElfH_Gold", "OrcV_Gold": "ElfH_Gold",
                         "OrcV_Cloth_Red": "ElfH_Green", "OrcV_Cloth_Green": "ElfH_Leaf", "OrcV_Cloth_Dark": "ElfH_Under",
                         "OrcV_Leather": "ElfH_Leather", "OrcV_LeatherDark": "ElfH_LeatherDark",
                         "OrcV_Cloth_Rag": "OrcV_LeatherTan", "OrcV_Fur_Dark": "OrcV_Fur_Tawny",
                         "Orc_Body_Eye": "ElfH_EyeWhite", "Orc_Body_Nail": "OrcV_Skin_elf_fair"},
-            "body": {"Head": "elf_man", "Hand": "hero_grip", "LeftHand": "hero_open"},
+            "body": {"Head": row["headStyle"], "Hand": "hero_grip", "LeftHand": "hero_open"},
             "picks": {"shins": "elf_greaves", "footwear": "elf_boots"},
         }],
     }

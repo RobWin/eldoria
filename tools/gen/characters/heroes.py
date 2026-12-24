@@ -1,11 +1,11 @@
-"""Selectable HERO presets (Eldoria), race-table driven: ORC (row below), DWARF (hero_dwarf.py), male ELF (hero_elf.py).
+"""Selectable HERO presets (Eldoria), race-table driven: ORC (row below), DWARF (hero_dwarf.py), ELF, male and female (hero_elf.py, hero_elf_f.py).
 
 Run with Blender's bundled Python (trusted script, writes files):
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/characters/heroes.py -- \
     [--out FILE.blend] [--specs assets/specs] \
-    [--render assets/previews/race-heroes-v1] [--race orc|dwarf|elf_m] [--no-render] [--threads N] [--report-only]
+    [--render assets/previews/race-heroes-v1] [--race orc|dwarf|elf_m|elf_f] [--no-render] [--threads N] [--report-only]
 
 One race per process (the rig, style and palette hooks are process-global): every race has its own .blend, spec and
 sidecar (race row: kitId, source). What it does: reuses the orc variant assembly (orc_variants.py: module library, joint-chain instantiate, QA) and
