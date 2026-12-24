@@ -44,9 +44,14 @@ local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local ITEM_ATTRIBUTE = "_ItemId"
 local WEIGHT_TIME = 0.09 -- smoothing time constants, seconds
 local MOVE_TIME = 0.12
+local FOLD_TIME = 0.15 -- the whole way of the left arm from the shield pose to the next weapon, seconds (a fixed duration)
 local RETRY_DELAY = 0.25
 local SHIELD_ARM = { "LeftUpperArm", "LeftLowerArm", "LeftHand" }
 
+local SHIELD_ARM_PARTS = {}
+for _, key in ipairs(SHIELD_ARM) do
+	SHIELD_ARM_PARTS[key] = true
+end
 local GUARDED = {} -- [part name] = true
 local requests = {}
 for _, part in ipairs(RaceGuard.PARTS) do
@@ -162,7 +167,14 @@ end
 -- Value of the guard for a part, blending from the former stance after a change of race or weapon.
 local function targetOf(guard, key)
 	local target = guard.stance.targets[key]
-	return if guard.former then guard.former[key]:Lerp(target, guard.mix) else target
+	if not guard.former then
+		return target
+	end
+	local mix = guard.mix
+	if guard.fold and SHIELD_ARM_PARTS[key] then
+		mix = guard.fold * guard.fold * (3 - 2 * guard.fold)
+	end
+	return guard.former[key]:Lerp(target, mix)
 end
 
 -- The same for the shield arm. It keeps its last value while it fades out.
@@ -173,7 +185,8 @@ end
 
 -- The shield layer lies over the draw and the left-hand keys of a swing, so it must not fade out over them. Moves the
 -- shown shield arm into `former` of the guard layer. free = 0 keeps its full weight there also while running; from there
--- it eases to the value of the new stance. A half faded shield arm gives the matching share.
+-- it goes to the value of the new stance in FOLD_TIME (guard.fold, 0..1): its way is much longer than the one of the
+-- weapon arm, so with the same smoothing it would trail behind the weapon. A half faded shield arm gives the matching share.
 local function foldShield(guard, former)
 	local open = 1 - guard.shieldWeight
 	local held = 1 - open * (1 - RaceGuard.partWeight(SHIELD_ARM[1], 1, guard.moving, guard.free)) -- both layers
@@ -182,12 +195,13 @@ local function foldShield(guard, former)
 	end
 	guard.free *= open
 	guard.shield, guard.formerShield, guard.shieldWeight = nil, nil, 0
+	guard.fold = 0
 end
 
 -- The way back: a left arm that the guard layer holds (folded, or on a haft) goes on in the shield layer from its pose.
 local function unfoldShield(guard, former, arm)
 	guard.shield, guard.shieldWeight, guard.free = arm, 1 - guard.free, 1
-	guard.formerShield = nil
+	guard.formerShield, guard.fold = nil, nil
 	if guard.shieldWeight > 0 then
 		guard.formerShield = {}
 		for _, key in ipairs(SHIELD_ARM) do
@@ -239,8 +253,9 @@ local function guardFrame(session, guard)
 	)
 	if guard.former and session.stance then
 		guard.mix = MovementPose.approach(guard.mix, 1, dt, WEIGHT_TIME)
-		if guard.mix >= 1 then
-			guard.former, guard.formerShield = nil, nil
+		guard.fold = guard.fold and math.min(guard.fold + math.max(dt, 0) / FOLD_TIME, 1)
+		if guard.mix >= 1 and (guard.fold or 1) >= 1 then
+			guard.former, guard.formerShield, guard.fold = nil, nil, nil
 		end
 	end
 end
@@ -290,6 +305,7 @@ local function startGuard(session, weight)
 		lean = nil,
 		shield = session.stance.shield,
 		formerShield = nil,
+		fold = nil, -- 0..1 while the left arm leaves the shield pose (foldShield)
 		shieldWeight = if session.stance.shield then 1 else 0, -- of the guard's own weight
 	}
 	session.guard = guard
@@ -372,6 +388,8 @@ function refresh(session, weight)
 	for key in pairs(GUARDED) do
 		former[key] = targetOf(guard, key)
 	end
+	-- Another change before the left arm has arrived: it starts again from the shown pose, as fast as before.
+	guard.fold = if guard.fold and guard.fold < 1 then 0 else nil
 	local arm = if stance then stance.shield else nil
 	if shielded and (arm or swinging) then
 		local shown = {}
