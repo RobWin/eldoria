@@ -27,10 +27,10 @@ from variant_common import ellipsoid, spike
 
 M = ov.M
 H = None  # heroes.py helpers, handed over by register()
-MAIL, MAIL_DARK, WAX, GLOW, BEARD, GREY = "DwarfH_Mail", "DwarfH_MailDark", "DwarfH_Wax", "DwarfH_Glow", "DwarfH_Beard", "DwarfH_BeardGrey"
+MAIL, MAIL_DARK, GLOW, BEARD, GREY = "DwarfH_Mail", "DwarfH_MailDark", "DwarfH_Glow", "DwarfH_Beard", "DwarfH_BeardGrey"
 
 PALETTE = {
-    MAIL: ((120, 126, 136), 0.5, 0.5), MAIL_DARK: ((92, 98, 108), 0.5, 0.55), WAX: ((226, 214, 184), 0.0, 0.6), GLOW: ((255, 190, 84), 0.0, 0.4),
+    MAIL: ((120, 126, 136), 0.5, 0.5), MAIL_DARK: ((92, 98, 108), 0.5, 0.55), GLOW: ((255, 190, 84), 0.0, 0.4),
     "DwarfH_HairBlack": ((40, 34, 34), 0.0, 0.8), "DwarfH_HairBrown": ((92, 58, 36), 0.0, 0.8),
     "DwarfH_HairBlond": ((164, 122, 64), 0.0, 0.8), "DwarfH_HairWhite": ((170, 166, 158), 0.0, 0.8),
     "DwarfH_HairCopper": ((146, 70, 34), 0.0, 0.8),
@@ -385,8 +385,8 @@ def mail_belt(c):
 
 # --------------------------------------------------------------------------- headgear
 def miner_cap(c):
-    """Miner's leather cap: crossed seams, fur brim, ear and neck flaps, and a candle in an iron holder on the forehead."""
-    L, D, I = M("Leather"), M("LeatherDark"), M("IronDark")
+    """Miner's leather cap: crossed seams, fur brim, ear and neck flaps."""
+    L, D = M("Leather"), M("LeatherDark")
     c.wrap_noear(L, 0.27, 0.46, rows=3, cols=20, t=0.075, emb=0.05)
     H_wrap = lambda a: 0.17 * vc.smoothstep(118, 142, abs(ov.adiff(a, 0)))  # noqa: E731  short over the neck, long at the ears
     reg = c.wrap_noear(L, -0.26, 0.30, rows=4, arc=(82, 278), cols=14, t=0.125, emb=0.05, hem=H_wrap)
@@ -404,13 +404,8 @@ def miner_cap(c):
             side = Vector((0.035, 0, 0)) if rz else Vector((0, 0, 0.035))
             rings.append([centre + d * 0.94 - side, centre + d * 0.94 + side, centre + d * 1.06 + side, centre + d * 1.06 - side])
         vc.ring_loft(c.geo, rings, D)
-    z = -0.70
-    vc.box(c.geo, (0, 0.36, z + 0.06), (0.20, 0.22, 0.12), I)
-    vc.tube(c.geo, [(0, 0.36, z - 0.05), (0, 0.44, z - 0.05)], [0.085, 0.085], I, segs=8, up=(0, 0, 1))
-    vc.tube(c.geo, [(0, 0.38, z - 0.05), (0, 0.60, z - 0.05)], [0.055, 0.050], WAX, segs=8, up=(0, 0, 1))
-    vc.tube(c.geo, [(0, 0.57, z - 0.05), (0, 0.65, z - 0.05), (0, 0.76, z - 0.04)], [0.018, 0.040, 0.0], GLOW, segs=6, up=(0, 0, 1))
-    # one fur shade only: the cap already fills all six material slots
-    fur.pelt(c, "miner_cap", [(fur.ring(0.31), 1.0, 0.17, 0.20, 0.15), (fur.ring(0.36), 0.9, 0.17, 0.20, 0.25)], 1292, shades=False)
+    # one fur shade only, matching the brim shell
+    fur.pelt(c, "miner_cap", [(fur.ring(0.31), 1.0, 0.17, 0.20, 0.15), (fur.ring(0.36), 0.9, 0.17, 0.20, 0.25)], 1192, shades=False)
 
 
 def hair_topknot(c):
@@ -514,7 +509,7 @@ def register(helpers, D):
     S("mail_vambraces", "armour", "shell", "splinted leather vambraces", "LowerArm", "armour", mail_vambrace)
     S("mail_skirt", "armour", "shell", "mail skirt under long tabard panels", "LowerTorso", "cloth", mail_skirt)
     S("mail_belt", "clothes", "shell", "sword belt with a hanging strap end", "LowerTorso", "belt", mail_belt)
-    S("miner_cap", "clothes", "shell", "leather cap with fur brim, ear flaps and a candle", "Head", "headgear", miner_cap, "HatAttachment", ["Head.hair"])
+    S("miner_cap", "clothes", "shell", "leather cap with fur brim and ear flaps", "Head", "headgear", miner_cap, "HatAttachment", ["Head.hair"])
     S("dwarf_topknot", "hair", "accessory", "shaved sides, crown strip, knot and plaited tail", "Head", "hair", hair_topknot, "HairAttachment")
     S("beard_full", "hair", "accessory", "broad unbraided beard with one bound point", "Head", "beard", partial(beard_full, D), "FaceCenterAttachment")
     S("moustache_braids", "hair", "accessory", "short beard under two long plaited moustache ends", "Head", "beard", partial(moustache_braids, D), "FaceCenterAttachment")

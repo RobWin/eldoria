@@ -967,7 +967,7 @@
     "miner_cap": {
       "category": "clothes",
       "kind": "shell",
-      "description": "leather cap with fur brim, ear flaps and a candle",
+      "description": "leather cap with fur brim and ear flaps",
       "excludesSlots": [
         "Head.hair"
       ],
@@ -4548,21 +4548,18 @@
         0.59,
         0.0
       ],
-      "triangles": 1288,
+      "triangles": 1190,
       "materials": [
         "OrcV_Leather",
         "OrcV_Fur_Grey",
-        "OrcV_LeatherDark",
-        "OrcV_IronDark",
-        "DwarfH_Wax",
-        "DwarfH_Glow"
+        "OrcV_LeatherDark"
       ],
       "layersWorn": [
         "ranger_jerkin.UpperTorso.hero_dwarf@hero_dwarf~105168"
       ],
       "fitPass": {
         "iterations": 2,
-        "initialPokes": 2,
+        "initialPokes": 1,
         "remaining": 0,
         "maxPush": 0.08999294870953597
       },
@@ -4594,19 +4591,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.3374,
-        1.02,
-        1.6381
+        1.3519,
+        0.9555,
+        1.4523
       ],
       "bboxCentreOffsetStuds": [
-        -0.0027,
-        -0.34,
-        -0.0748
+        -0.0001,
+        -0.3722,
+        0.0447
       ],
       "bboxCentreInPartStuds": [
-        -0.0027,
-        0.25,
-        -0.0748
+        -0.0001,
+        0.2178,
+        0.0447
       ],
       "partSizeStuds": [
         1.159,
@@ -6789,9 +6786,9 @@
         "foot_wraps.LeftFoot.hero_dwarf@hero_dwarf~0f6e34",
         "foot_wraps.RightFoot.hero_dwarf@hero_dwarf~68e675"
       ],
-      "triangles": 28622,
+      "triangles": 28524,
       "trianglesByPart": {
-        "Head": 6834,
+        "Head": 6736,
         "UpperTorso": 3732,
         "LowerTorso": 2912,
         "LeftUpperArm": 1508,
@@ -6807,7 +6804,7 @@
         "RightLowerLeg": 1596,
         "RightFoot": 1172
       },
-      "heightStuds": 4.746,
+      "heightStuds": 4.685,
       "layoutIndex": 3,
       "skinOverrides": {},
       "role": "hero",
@@ -6865,11 +6862,11 @@
         }
       },
       "sizes": {
-        "heightStuds": 4.746,
+        "heightStuds": 4.685,
         "bboxSizeStuds": [
           3.5491,
           2.2966,
-          4.7459
+          4.6855
         ],
         "bodyTypeScalesByPart": {
           "Head": [
@@ -7080,7 +7077,6 @@
           "DwarfH_Iris",
           "DwarfH_Leather",
           "DwarfH_Steel",
-          "DwarfH_Wax",
           "OrcV_Bone",
           "OrcV_Cloth_Rag",
           "OrcV_Fur_Tawny",
@@ -10581,8 +10577,8 @@
         },
         "visible": {
           "miner_cap.Head.dwarf_broadnose@hero_dwarf~afe282": {
-            "fraction": 0.651,
-            "area": 10.365,
+            "fraction": 0.641,
+            "area": 9.917,
             "required": 0.2
           },
           "moustache_braids.Head.dwarf_broadnose@hero_dwarf~0b8094": {
@@ -14130,7 +14126,7 @@
             "headgear": "miner_cap",
             "beard": "dwarf_beard"
           },
-          "triangles": 29538,
+          "triangles": 29440,
           "group": "head"
         },
         {
@@ -14138,7 +14134,7 @@
             "headgear": "miner_cap",
             "beard": "beard_full"
           },
-          "triangles": 28494,
+          "triangles": 28396,
           "group": "head"
         },
         {
@@ -14146,7 +14142,7 @@
             "headgear": "miner_cap",
             "beard": "moustache_braids"
           },
-          "triangles": 29470,
+          "triangles": 29372,
           "group": "head"
         },
         {
@@ -14266,7 +14262,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 28878,
+          "triangles": 28780,
           "group": "cross"
         },
         {
@@ -14277,7 +14273,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 24990,
+          "triangles": 24892,
           "group": "cross"
         },
         {
@@ -14288,7 +14284,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26186,
+          "triangles": 26088,
           "group": "cross"
         },
         {
@@ -14376,7 +14372,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 29530,
+          "triangles": 29432,
           "group": "cross"
         },
         {
@@ -14581,10 +14577,10 @@
         },
         {
           "module": "miner_cap.Head.dwarf_broadnose@hero_dwarf~afe282",
-          "triangles": 1288,
-          "bulkStuds": 0.468,
+          "triangles": 1190,
+          "bulkStuds": 0.197,
           "bulkCapStuds": 0.62,
-          "withOrnamentsStuds": 0.468,
+          "withOrnamentsStuds": 0.236,
           "deepestVertexOffBodyStuds": -0.2788
         },
         {
@@ -17176,7 +17172,7 @@
         "bySlot": {
           "headgear": {
             "dwarf_helm": 1292,
-            "miner_cap": 1288,
+            "miner_cap": 1190,
             "dwarf_topknot": 808,
             "none": 0
           },
@@ -18172,7 +18168,7 @@
       "hero_dwarf_v1": 29542,
       "dwarf_forgemaster_v1": 23774,
       "dwarf_journeyman_v1": 24750,
-      "dwarf_prospector_v1": 28622,
+      "dwarf_prospector_v1": 28524,
       "dwarf_snowranger_v1": 28390,
       "dwarf_hearthguard_v1": 29362,
       "dwarf_deepwarden_v1": 27266,
@@ -19642,7 +19638,7 @@
           },
           {
             "option": "miner_cap",
-            "description": "leather cap with fur brim, ear flaps and a candle",
+            "description": "leather cap with fur brim and ear flaps",
             "excludesSlots": [
               "Head.hair"
             ],
