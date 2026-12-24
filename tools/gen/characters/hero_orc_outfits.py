@@ -12,6 +12,7 @@ import math
 
 from mathutils import Vector
 
+import fur
 import hero_body as hbd
 import orc_variants as ov
 import variant_common as vc
@@ -258,39 +259,48 @@ def ring_harness(c):
 
 
 def fur_shoulders(c):
-    """Shaggy pelt over the shoulder: a rounded fur dome with three rows of broad overlapping tufts."""
-    F, D, ox = M("Fur_Grey"), M("Fur_Dark"), c.outx
-    c.wrap(F, -0.24, 0.66, rows=6, cols=16, t=0.10, emb=0.06, cap_top=True, shape=lambda y, a, r: r + 0.07 * vc.smoothstep(0.62, 0.2, y))
+    """Shaggy pelt over the shoulder: an uneven fur dome under six rows of overlapping locks."""
+    ox = c.outx
+    c.wrap(fur.UNDER, -0.34, 0.66, rows=5, cols=16, t=0.09, emb=0.06, cap_top=True,
+           shape=fur.uneven("fur_shoulders", 0.05, lambda y, a, r: r + 0.05 * vc.smoothstep(0.62, 0.2, y)))
     c.regions[-1]["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
-    crown(c, F, 0.64, 0.42, 0.17)
-    surf = vc.Surface(c.geo)
-    for y, n, ln, r, out, mat in ((-0.12, 12, 0.20, 0.12, 0.02, D), (0.12, 12, 0.36, 0.14, 0.05, F), (0.36, 10, 0.36, 0.15, 0.07, F),
-                                  (0.60, 8, 0.30, 0.15, 0.09, F)):
-        tufts(c, mat, y, around(n, 90 * ox - 128, 90 * ox + 128), ln, r, out, surf=surf)
+    ellipsoid(c.geo, (-0.09 * ox, 0.62, 0.0), (0.42, 0.19, 0.42), fur.MID, u=10, v=4)
+    fur.two_tone(c, 0, -0.08)
+    arc = (90 * ox - 138, 90 * ox + 138)
+    fur.pelt(c, "fur_shoulders", [
+        (fur.ring(-0.20, *arc), 1.15, 0.24, 0.17, 0.06), (fur.ring(-0.07, *arc), 1.0, 0.34, 0.17, 0.09), (fur.ring(0.10, *arc), 1.0, 0.40, 0.17, 0.10),
+        (fur.ring(0.30, *arc), 1.0, 0.42, 0.18, 0.10), (fur.ring(0.46, *arc), 1.0, 0.42, 0.18, 0.10), (fur.ring(0.62, *arc), 1.1, 0.42, 0.18, 0.10),
+        (fur.dome(44), 1.0, 0.42, 0.19, 0.10), (fur.dome(62), 0.55, 0.38, 0.18, 0.08), (fur.dome(80), 0.25, 0.30, 0.18, 0.08)], 1500, floor=-0.42)
 
 
 def fur_cuffs(c):
     """Hide forearm wrap that ends in a thick fur cuff below the elbow."""
-    L, D, F = M("Leather"), M("LeatherDark"), M("Fur_Grey")
+    L, D = M("Leather"), M("LeatherDark")
     inward = -90.0 * c.outx
-    c.wrap(L, -0.47, 0.02, rows=5, cols=14, arc=(inward + 40.0, inward + 320.0), t=0.045, emb=0.045)
-    c.wrap(D, -0.48, -0.39, rows=2, cols=14, arc=(inward + 40.0, inward + 320.0), t=0.075, emb=0.05, check=False)
-    c.wrap(F, -0.12, 0.06, rows=3, cols=14, arc=(inward + 40.0, inward + 320.0), t=0.11, emb=0.05, check=False)
-    tufts(c, F, -0.04, around(11, inward + 55, inward + 305), 0.24, 0.10, 0.04)
+    arc = (inward + 40.0, inward + 320.0)
+    c.wrap(L, -0.47, 0.02, rows=4, cols=14, arc=arc, t=0.045, emb=0.045)
+    c.wrap(D, -0.48, -0.39, rows=2, cols=14, arc=arc, t=0.075, emb=0.05, check=False)
+    c.wrap(fur.UNDER, -0.13, 0.06, rows=2, cols=9, arc=arc, emb=0.05, check=False, shape=fur.uneven("fur_cuffs", 0.03),
+           t_fn=lambda y, a: 0.08 if y < 0 else 0.03)
+    fur.two_tone(c, 0, -0.05)
+    fur.pelt(c, "fur_cuffs", [(fur.ring(-0.09, *arc), 1.0, 0.27, 0.18, 0.09), (fur.ring(-0.02, *arc), 1.0, 0.26, 0.19, 0.12),
+                              (fur.ring(0.05, *arc), 1.15, 0.24, 0.20, 0.15)], 698)
 
 
 def fur_skirt(c):
-    """Pelt skirt with side slits, two rows of broad tufts and a hide flap in front."""
-    F, D, L = M("Fur_Grey"), M("Fur_Dark"), M("Leather")
+    """Pelt skirt with side slits, rows of long locks and a hide flap in front."""
+    L = M("Leather")
     c.wrap(M("LeatherDark"), -0.24, 0.20, rows=3, cols=24, t=0.05, emb=0.045)
     for arc in ((-72, 72), (108, 252)):
-        c.wrap(F, -0.62, 0.12, rows=5, arc=arc, cols=10, t=0.07, emb=0.04, shape=skirt_shape)
+        c.wrap(fur.UNDER, -0.62, 0.13, rows=5, arc=arc, cols=10, t=0.07, emb=0.04, shape=skirt_shape)
     c.wrap(L, -1.12, 0.12, rows=7, arc=(-24, 24), cols=6, t=0.13, emb=0.0, shape=skirt_shape,
            hem=lambda a: 0.16 * (abs(a) / 24.0) ** 1.5)
-    surf = vc.Surface(c.geo)
-    for y, ln, mat in ((-0.56, 0.36, D), (-0.44, 0.38, F), (-0.20, 0.36, F)):
-        for a0, a1, n in ((24, 74, 4), (-74, -24, 4), (106, 254, 10)):
-            tufts(c, mat, y, around(n, a0, a1), ln, 0.14, 0.03, surf=surf)
+    rows = []
+    for y, w, ln, lift in ((-0.56, 1.1, 0.36, 0.05), (-0.47, 1.0, 0.38, 0.08), (-0.38, 1.0, 0.38, 0.09), (-0.27, 0.9, 0.37, 0.09)):
+        for a0, a1, share in ((24, 74, 0.25), (-74, -24, 0.25), (106, 254, 0.72)):
+            rows.append((fur.ring(y, a0, a1), w * share, ln, 0.23, lift))
+    fur.two_tone(c, 0, -0.45)
+    fur.pelt(c, "fur_skirt", rows, 1498)
 
 
 def ring_belt(c):

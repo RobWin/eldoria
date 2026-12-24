@@ -4,7 +4,7 @@
   "race": "Orc",
   "description": "Selectable hero presets on the 15-part R15 rig (orc war-leader plus eight kit presets). Each preset is a recipe of the orc variant module kit plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; unverified in Studio.",
   "source": "assets/source/eldoria-race-heroes-v1.blend",
-  "generator": "tools/gen/characters/heroes.py (+ hero_body.py, hero_orc_kit.py, hero_orc_outfits.py, grooves.py, orc_variants.py, variant_common.py, hands.py)",
+  "generator": "tools/gen/characters/heroes.py (+ hero_body.py, hero_orc_kit.py, hero_orc_outfits.py, fur.py, grooves.py, orc_variants.py, variant_common.py, hands.py)",
   "provenance": "procedural (no external mesh or texture); body from hero_body.py (human_body.py loft tools, per-race proportion table), orc head from orc_variants.py, hands from hands.py",
   "referenceRig": "assets/specs/r15-reference-rig.json (measured in Studio 2026-12-20)",
   "units": {
@@ -2420,7 +2420,9 @@
       "materials": [
         "OrcV_Leather",
         "OrcV_LeatherDark",
-        "OrcV_Fur_Grey"
+        "OrcV_Fur_Grey",
+        "OrcV_Fur_Under",
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [],
       "fitPass": {
@@ -2445,19 +2447,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.8259,
-        0.54,
-        0.9759
+        0.8357,
+        0.5573,
+        1.0248
       ],
       "bboxCentreOffsetStuds": [
-        -0.0686,
-        -0.598,
-        -0.0014
+        -0.0443,
+        -0.5893,
+        0.0258
       ],
       "bboxCentreInPartStuds": [
-        -0.0686,
-        -0.21,
-        -0.0014
+        -0.0443,
+        -0.2013,
+        0.0258
       ],
       "partSizeStuds": [
         1.001,
@@ -2483,7 +2485,9 @@
       "materials": [
         "OrcV_Leather",
         "OrcV_LeatherDark",
-        "OrcV_Fur_Grey"
+        "OrcV_Fur_Grey",
+        "OrcV_Fur_Under",
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [],
       "fitPass": {
@@ -2508,19 +2512,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.8257,
-        0.54,
-        0.9756
+        0.8365,
+        0.5513,
+        0.9477
       ],
       "bboxCentreOffsetStuds": [
-        0.0687,
-        -0.598,
-        -0.0013
+        0.0398,
+        -0.5923,
+        -0.0175
       ],
       "bboxCentreInPartStuds": [
-        0.0687,
-        -0.21,
-        -0.0013
+        0.0398,
+        -0.2043,
+        -0.0175
       ],
       "partSizeStuds": [
         1.001,
@@ -2542,10 +2546,11 @@
         0.621,
         0.0
       ],
-      "triangles": 944,
+      "triangles": 1496,
       "materials": [
+        "OrcV_Fur_Under",
         "OrcV_Fur_Grey",
-        "OrcV_Fur_Dark"
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [],
       "fitPass": {
@@ -2558,7 +2563,7 @@
       "coverage": [
         {
           "yRange": [
-            -0.24,
+            -0.34,
             0.66
           ],
           "arcDeg": [
@@ -2570,19 +2575,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.202,
-        1.13,
-        1.3034
+        1.2596,
+        1.2407,
+        1.2792
       ],
       "bboxCentreOffsetStuds": [
-        0.04,
-        -0.376,
-        0.0015
+        0.0488,
+        -0.4206,
+        -0.0112
       ],
       "bboxCentreInPartStuds": [
-        0.04,
-        0.245,
-        0.0015
+        0.0488,
+        0.2004,
+        -0.0112
       ],
       "partSizeStuds": [
         1.001,
@@ -2604,10 +2609,11 @@
         0.621,
         0.0
       ],
-      "triangles": 944,
+      "triangles": 1496,
       "materials": [
+        "OrcV_Fur_Under",
         "OrcV_Fur_Grey",
-        "OrcV_Fur_Dark"
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [],
       "fitPass": {
@@ -2620,7 +2626,7 @@
       "coverage": [
         {
           "yRange": [
-            -0.24,
+            -0.34,
             0.66
           ],
           "arcDeg": [
@@ -2632,19 +2638,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.2076,
-        1.13,
-        1.3043
+        1.2575,
+        1.2525,
+        1.2957
       ],
       "bboxCentreOffsetStuds": [
-        -0.0372,
-        -0.376,
-        -0.0009
+        -0.0379,
+        -0.4124,
+        -0.0103
       ],
       "bboxCentreInPartStuds": [
-        -0.0372,
-        0.245,
-        -0.0009
+        -0.0379,
+        0.2086,
+        -0.0103
       ],
       "partSizeStuds": [
         1.001,
@@ -2666,22 +2672,23 @@
         -0.2,
         0.0
       ],
-      "triangles": 1452,
+      "triangles": 1494,
       "materials": [
         "OrcV_LeatherDark",
+        "OrcV_Fur_Under",
         "OrcV_Fur_Grey",
         "OrcV_Leather",
-        "OrcV_Fur_Dark"
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [
         "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d",
         "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6"
       ],
       "fitPass": {
-        "iterations": 4,
-        "initialPokes": 12,
+        "iterations": 3,
+        "initialPokes": 4,
         "remaining": 0,
-        "maxPush": 0.12879946649589727
+        "maxPush": 0.1316879077179965
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
@@ -2700,7 +2707,7 @@
         {
           "yRange": [
             -0.62,
-            0.12
+            0.13
           ],
           "arcDeg": [
             -72,
@@ -2712,7 +2719,7 @@
         {
           "yRange": [
             -0.62,
-            0.12
+            0.13
           ],
           "arcDeg": [
             108,
@@ -2735,19 +2742,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.8582,
+        1.9583,
         1.32,
-        1.5607
+        1.6554
       ],
       "bboxCentreOffsetStuds": [
-        0.0065,
+        0.0136,
         -0.26,
-        0.0003
+        0.0104
       ],
       "bboxCentreInPartStuds": [
-        0.0065,
+        0.0136,
         -0.46,
-        0.0003
+        0.0104
       ],
       "partSizeStuds": [
         1.991,
@@ -3847,10 +3854,11 @@
         0.849,
         0.0
       ],
-      "triangles": 1352,
+      "triangles": 1348,
       "materials": [
-        "OrcV_Fur_Dark",
-        "OrcV_Fur_Grey"
+        "OrcV_Fur_Under",
+        "OrcV_Fur_Grey",
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [
         "hero_belt.LowerTorso.hero_orc@hero_orc~b483cb",
@@ -3867,7 +3875,7 @@
         {
           "yRange": [
             0.2,
-            0.56
+            0.74
           ],
           "arcDeg": [
             0,
@@ -3878,19 +3886,19 @@
         }
       ],
       "bboxSizeStuds": [
-        2.4752,
-        0.7212,
-        2.0913
+        2.7183,
+        0.9888,
+        2.358
       ],
       "bboxCentreOffsetStuds": [
-        0.0015,
-        -0.4696,
-        -0.0171
+        -0.0072,
+        -0.6002,
+        -0.0398
       ],
       "bboxCentreInPartStuds": [
-        0.0015,
-        0.3794,
-        -0.0171
+        -0.0072,
+        0.2488,
+        -0.0398
       ],
       "partSizeStuds": [
         1.943,
@@ -4706,19 +4714,19 @@
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        2.4009,
+        2.3631,
         0.7392,
-        1.6607
+        1.6899
       ],
       "bboxCentreOffsetStuds": [
-        -0.0012,
+        -0.0001,
         -0.3994,
-        -0.275
+        -0.3093
       ],
       "bboxCentreInPartStuds": [
-        -0.0012,
+        -0.0001,
         0.4496,
-        -0.275
+        -0.3093
       ],
       "partSizeStuds": [
         1.943,
@@ -4916,9 +4924,9 @@
       ],
       "fitPass": {
         "iterations": 2,
-        "initialPokes": 14,
+        "initialPokes": 12,
         "remaining": 0,
-        "maxPush": 0.1304364287233757
+        "maxPush": 0.1294179220892022
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [
@@ -4936,19 +4944,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.8756,
+        1.8495,
         0.621,
-        1.5836
+        1.5357
       ],
       "bboxCentreOffsetStuds": [
-        -0.0116,
+        0.0,
         0.1115,
-        -0.0202
+        -0.0443
       ],
       "bboxCentreInPartStuds": [
-        -0.0116,
+        0.0,
         -0.0885,
-        -0.0202
+        -0.0443
       ],
       "partSizeStuds": [
         1.991,
@@ -6175,7 +6183,9 @@
         "OrcV_Cloth_Rag": "OrcV_LeatherTan",
         "OrcV_Hair_Red": "OrcV_Hair_Black",
         "OrcV_Hair_Grey": "OrcV_Hair_Black",
-        "OrcV_Fur_Grey": "OrcV_Fur_Tawny"
+        "OrcV_Fur_Grey": "OrcV_Fur_Tawny",
+        "OrcV_Fur_Under": "OrcV_Fur_Tawny_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Tawny_Tip"
       },
       "bodyStyles": {
         "Head": "brute",
@@ -6233,10 +6243,10 @@
         "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
         "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c"
       ],
-      "triangles": 28952,
+      "triangles": 28948,
       "trianglesByPart": {
         "Head": 3340,
-        "UpperTorso": 4804,
+        "UpperTorso": 4800,
         "LowerTorso": 3172,
         "LeftUpperArm": 2104,
         "LeftLowerArm": 1188,
@@ -6315,7 +6325,7 @@
         "heightStuds": 6.106,
         "bboxSizeStuds": [
           3.7535,
-          2.1339,
+          2.358,
           6.1061
         ],
         "bodyTypeScalesByPart": {
@@ -6482,14 +6492,31 @@
               110,
               62
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Tawny_Under",
+            "srgb": [
+              91,
+              66,
+              37
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Tawny_Tip",
+            "srgb": [
+              184,
+              133,
+              75
+            ]
           }
         },
         "materialsUsed": [
           "OrcV_Bone",
           "OrcV_Bronze",
           "OrcV_Cord",
-          "OrcV_Fur_Dark",
           "OrcV_Fur_Tawny",
+          "OrcV_Fur_Tawny_Tip",
+          "OrcV_Fur_Tawny_Under",
           "OrcV_Hero_Iron",
           "OrcV_Hero_IronBlack",
           "OrcV_Leather",
@@ -6519,7 +6546,9 @@
         "OrcV_Cloth_Rag": "OrcV_Cloth_Dark",
         "OrcV_Fur_Grey": "OrcV_Fur_Dark",
         "OrcV_Hair_Red": "OrcV_Hair_Black",
-        "OrcV_Hair_Grey": "OrcV_Hair_Black"
+        "OrcV_Hair_Grey": "OrcV_Hair_Black",
+        "OrcV_Fur_Under": "OrcV_Fur_Dark_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Dark_Tip"
       },
       "bodyStyles": {
         "Head": "brute_scar_claw",
@@ -6834,6 +6863,22 @@
               24,
               24
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Dark_Under",
+            "srgb": [
+              43,
+              34,
+              26
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Dark_Tip",
+            "srgb": [
+              87,
+              68,
+              53
+            ]
           }
         },
         "materialsUsed": [
@@ -6869,7 +6914,9 @@
         "OrcV_Cloth_Rag": "OrcV_Cloth_Dark",
         "OrcV_Fur_Grey": "OrcV_Fur_Dark",
         "OrcV_Hair_Red": "OrcV_Hair_Red",
-        "OrcV_Hair_Grey": "OrcV_Hair_Red"
+        "OrcV_Hair_Grey": "OrcV_Hair_Red",
+        "OrcV_Fur_Under": "OrcV_Fur_Dark_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Dark_Tip"
       },
       "bodyStyles": {
         "Head": "brute_scar_slash",
@@ -7176,6 +7223,22 @@
               48,
               28
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Dark_Under",
+            "srgb": [
+              43,
+              34,
+              26
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Dark_Tip",
+            "srgb": [
+              87,
+              68,
+              53
+            ]
           }
         },
         "materialsUsed": [
@@ -7209,7 +7272,9 @@
         "OrcV_Cloth_Rag": "OrcV_Cloth_Sack",
         "OrcV_Fur_Grey": "OrcV_Fur_Tawny",
         "OrcV_Hair_Red": "OrcV_Hair_Black",
-        "OrcV_Hair_Grey": "OrcV_Hair_Black"
+        "OrcV_Hair_Grey": "OrcV_Hair_Black",
+        "OrcV_Fur_Under": "OrcV_Fur_Tawny_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Tawny_Tip"
       },
       "bodyStyles": {
         "Head": "brute_scar_claw",
@@ -7263,15 +7328,15 @@
         "foot_wraps.LeftFoot.hero_orc@hero_orc~ede9d7",
         "foot_wraps.RightFoot.hero_orc@hero_orc~7e4b1c"
       ],
-      "triangles": 26650,
+      "triangles": 27796,
       "trianglesByPart": {
         "Head": 2586,
         "UpperTorso": 3628,
-        "LowerTorso": 2956,
-        "LeftUpperArm": 1624,
+        "LowerTorso": 2998,
+        "LeftUpperArm": 2176,
         "LeftLowerArm": 1298,
         "LeftHand": 1890,
-        "RightUpperArm": 1624,
+        "RightUpperArm": 2176,
         "RightLowerArm": 1298,
         "RightHand": 1890,
         "LeftUpperLeg": 1040,
@@ -7340,8 +7405,8 @@
       "sizes": {
         "heightStuds": 5.911,
         "bboxSizeStuds": [
-          3.4832,
-          1.6471,
+          3.5118,
+          1.6554,
           5.9111
         ],
         "bodyTypeScalesByPart": {
@@ -7508,6 +7573,22 @@
               24,
               24
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Tawny_Under",
+            "srgb": [
+              91,
+              66,
+              37
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Tawny_Tip",
+            "srgb": [
+              184,
+              133,
+              75
+            ]
           }
         },
         "materialsUsed": [
@@ -7515,8 +7596,9 @@
           "OrcV_Bronze",
           "OrcV_Cloth_Sack",
           "OrcV_Cord",
-          "OrcV_Fur_Dark",
           "OrcV_Fur_Tawny",
+          "OrcV_Fur_Tawny_Tip",
+          "OrcV_Fur_Tawny_Under",
           "OrcV_Hair_Black",
           "OrcV_Hero_Iron",
           "OrcV_Hero_IronBlack",
@@ -7859,7 +7941,9 @@
         "OrcV_Cloth_Rag": "OrcV_Cloth_Sack",
         "OrcV_Fur_Grey": "OrcV_Fur_Tawny",
         "OrcV_Hair_Red": "OrcV_Hair_Brown",
-        "OrcV_Hair_Grey": "OrcV_Hair_Brown"
+        "OrcV_Hair_Grey": "OrcV_Hair_Brown",
+        "OrcV_Fur_Under": "OrcV_Fur_Tawny_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Tawny_Tip"
       },
       "bodyStyles": {
         "Head": "brute",
@@ -7918,10 +8002,10 @@
         "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
         "hero_boots.RightFoot.hero_orc@hero_orc~7e4b1c"
       ],
-      "triangles": 29172,
+      "triangles": 29168,
       "trianglesByPart": {
         "Head": 3184,
-        "UpperTorso": 4804,
+        "UpperTorso": 4800,
         "LowerTorso": 3172,
         "LeftUpperArm": 1460,
         "LeftLowerArm": 1188,
@@ -8001,7 +8085,7 @@
         "heightStuds": 5.716,
         "bboxSizeStuds": [
           3.6211,
-          2.1339,
+          2.358,
           5.7161
         ],
         "bodyTypeScalesByPart": {
@@ -8168,14 +8252,31 @@
               46,
               30
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Tawny_Under",
+            "srgb": [
+              91,
+              66,
+              37
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Tawny_Tip",
+            "srgb": [
+              184,
+              133,
+              75
+            ]
           }
         },
         "materialsUsed": [
           "OrcV_Bone",
           "OrcV_Bronze",
           "OrcV_Cord",
-          "OrcV_Fur_Dark",
           "OrcV_Fur_Tawny",
+          "OrcV_Fur_Tawny_Tip",
+          "OrcV_Fur_Tawny_Under",
           "OrcV_Hero_Iron",
           "OrcV_Hero_IronBlack",
           "OrcV_Leather",
@@ -8205,7 +8306,9 @@
         "OrcV_Cloth_Rag": "OrcV_Cloth_Rag",
         "OrcV_Fur_Grey": "OrcV_Fur_White",
         "OrcV_Hair_Red": "OrcV_Hair_White",
-        "OrcV_Hair_Grey": "OrcV_Hair_White"
+        "OrcV_Hair_Grey": "OrcV_Hair_White",
+        "OrcV_Fur_Under": "OrcV_Fur_White_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_White_Tip"
       },
       "bodyStyles": {
         "Head": "brute",
@@ -8261,15 +8364,15 @@
         "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
         "boots.RightFoot.hero_orc@hero_orc~7e4b1c"
       ],
-      "triangles": 27764,
+      "triangles": 28910,
       "trianglesByPart": {
         "Head": 2476,
         "UpperTorso": 3628,
-        "LowerTorso": 2956,
-        "LeftUpperArm": 1624,
+        "LowerTorso": 2998,
+        "LeftUpperArm": 2176,
         "LeftLowerArm": 1298,
         "LeftHand": 1890,
-        "RightUpperArm": 1624,
+        "RightUpperArm": 2176,
         "RightLowerArm": 1298,
         "RightHand": 1890,
         "LeftUpperLeg": 1040,
@@ -8340,8 +8443,8 @@
       "sizes": {
         "heightStuds": 5.911,
         "bboxSizeStuds": [
-          3.4832,
-          1.6471,
+          3.5118,
+          1.6554,
           5.9111
         ],
         "bodyTypeScalesByPart": {
@@ -8508,6 +8611,22 @@
               206,
               198
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_White_Under",
+            "srgb": [
+              128,
+              125,
+              116
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_White_Tip",
+            "srgb": [
+              231,
+              228,
+              220
+            ]
           }
         },
         "materialsUsed": [
@@ -8516,6 +8635,8 @@
           "OrcV_Cord",
           "OrcV_Fur_Dark",
           "OrcV_Fur_White",
+          "OrcV_Fur_White_Tip",
+          "OrcV_Fur_White_Under",
           "OrcV_Hair_White",
           "OrcV_IronDark",
           "OrcV_Leather",
@@ -8874,7 +8995,9 @@
         "OrcV_Cloth_Rag": "OrcV_LeatherTan",
         "OrcV_Fur_Grey": "OrcV_Fur_Dark",
         "OrcV_Hair_Red": "OrcV_Hair_Black",
-        "OrcV_Hair_Grey": "OrcV_Hair_Black"
+        "OrcV_Hair_Grey": "OrcV_Hair_Black",
+        "OrcV_Fur_Under": "OrcV_Fur_Dark_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Dark_Tip"
       },
       "bodyStyles": {
         "Head": "brute_scar_claw",
@@ -8929,10 +9052,10 @@
         "boots.LeftFoot.hero_orc@hero_orc~ede9d7",
         "boots.RightFoot.hero_orc@hero_orc~7e4b1c"
       ],
-      "triangles": 25662,
+      "triangles": 25658,
       "trianglesByPart": {
         "Head": 2378,
-        "UpperTorso": 4804,
+        "UpperTorso": 4800,
         "LowerTorso": 3172,
         "LeftUpperArm": 680,
         "LeftLowerArm": 1188,
@@ -9008,7 +9131,7 @@
         "heightStuds": 6.033,
         "bboxSizeStuds": [
           3.4001,
-          2.1339,
+          2.358,
           6.0327
         ],
         "bodyTypeScalesByPart": {
@@ -9167,6 +9290,22 @@
               24,
               24
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Dark_Under",
+            "srgb": [
+              43,
+              34,
+              26
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Dark_Tip",
+            "srgb": [
+              87,
+              68,
+              53
+            ]
           }
         },
         "materialsUsed": [
@@ -9175,6 +9314,8 @@
           "OrcV_Cloth_Ochre",
           "OrcV_Cord",
           "OrcV_Fur_Dark",
+          "OrcV_Fur_Dark_Tip",
+          "OrcV_Fur_Dark_Under",
           "OrcV_Gold",
           "OrcV_Hair_Black",
           "OrcV_Hero_IronBlack",
@@ -9233,7 +9374,7 @@
         },
         {
           "module": "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a",
-          "checkedVertices": 16,
+          "checkedVertices": 32,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -9563,13 +9704,13 @@
         },
         {
           "module": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
-          "checkedVertices": 113,
+          "checkedVertices": 128,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
           "module": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
-          "checkedVertices": 113,
+          "checkedVertices": 128,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -9723,7 +9864,7 @@
         },
         {
           "module": "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a",
-          "checkedVertices": 16,
+          "checkedVertices": 32,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -9845,13 +9986,13 @@
         },
         {
           "module": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
-          "checkedVertices": 113,
+          "checkedVertices": 128,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
           "module": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
-          "checkedVertices": 113,
+          "checkedVertices": 128,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -10065,7 +10206,7 @@
       "orc_brawler_v1": [
         {
           "module": "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a",
-          "checkedVertices": 16,
+          "checkedVertices": 32,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -10164,8 +10305,8 @@
             "tested": 166
           },
           "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a": {
-            "verified": 63,
-            "tested": 102
+            "verified": 86,
+            "tested": 126
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
             "verified": 151,
@@ -10252,27 +10393,27 @@
             "required": 0.25
           },
           "necklace_bone.UpperTorso.hero_orc@hero_orc~672d27": {
-            "fraction": 0.662,
-            "area": 0.557,
+            "fraction": 0.627,
+            "area": 0.476,
             "required": 0.25
           },
           "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a": {
-            "fraction": 0.561,
-            "area": 9.989,
+            "fraction": 0.482,
+            "area": 16.141,
             "required": 0.2
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
-            "fraction": 0.6,
+            "fraction": 0.595,
             "area": 8.126,
             "required": 0.2
           },
           "hero_harness.UpperTorso.hero_orc@hero_orc~99896c": {
-            "fraction": 0.667,
+            "fraction": 0.632,
             "area": 1.082,
             "required": 0.5
           },
           "hero_pauldron.LeftUpperArm.hero_orc@hero_orc~233076": {
-            "fraction": 0.514,
+            "fraction": 0.505,
             "area": 16.264,
             "required": 0.2
           },
@@ -10282,12 +10423,12 @@
             "required": 0.2
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.517,
+            "fraction": 0.508,
             "area": 3.172,
             "required": 0.2
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "fraction": 0.318,
+            "fraction": 0.315,
             "area": 9.516,
             "required": 0.2
           },
@@ -10753,12 +10894,12 @@
             "tested": 176
           },
           "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076": {
-            "verified": 115,
-            "tested": 121
+            "verified": 145,
+            "tested": 168
           },
           "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e": {
-            "verified": 115,
-            "tested": 121
+            "verified": 145,
+            "tested": 168
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 75,
@@ -10769,12 +10910,12 @@
             "tested": 75
           },
           "fur_skirt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "verified": 273,
+            "verified": 256,
             "tested": 548
           },
           "ring_belt.LowerTorso.hero_orc@hero_orc~bf9f8b": {
-            "verified": 91,
-            "tested": 402
+            "verified": 77,
+            "tested": 358
           },
           "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d": {
             "verified": 200,
@@ -10816,57 +10957,57 @@
             "required": 0.25
           },
           "tusks_short.Head.brute@hero_orc~a1fe95": {
-            "fraction": 0.744,
+            "fraction": 0.734,
             "area": 0.173,
             "required": 0.25
           },
           "hide_girdle.UpperTorso.hero_orc@hero_orc~17fba6": {
-            "fraction": 0.369,
-            "area": 5.567,
+            "fraction": 0.367,
+            "area": 5.584,
             "required": 0.2
           },
           "ring_harness.UpperTorso.hero_orc@hero_orc~f7dc0d": {
-            "fraction": 0.554,
-            "area": 3.684,
+            "fraction": 0.561,
+            "area": 3.634,
             "required": 0.5
           },
           "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076": {
-            "fraction": 0.67,
-            "area": 12.201,
+            "fraction": 0.625,
+            "area": 18.924,
             "required": 0.2
           },
           "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e": {
-            "fraction": 0.667,
-            "area": 12.115,
+            "fraction": 0.619,
+            "area": 19.046,
             "required": 0.2
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.498,
-            "area": 4.1,
+            "fraction": 0.591,
+            "area": 4.746,
             "required": 0.2
           },
           "fur_cuffs.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.498,
-            "area": 4.104,
+            "fraction": 0.609,
+            "area": 4.754,
             "required": 0.2
           },
           "fur_skirt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "fraction": 0.417,
-            "area": 17.043,
+            "fraction": 0.502,
+            "area": 17.068,
             "required": 0.2
           },
           "ring_belt.LowerTorso.hero_orc@hero_orc~bf9f8b": {
-            "fraction": 0.666,
-            "area": 3.197,
+            "fraction": 0.632,
+            "area": 3.213,
             "required": 0.5
           },
           "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d": {
-            "fraction": 0.514,
+            "fraction": 0.455,
             "area": 3.209,
             "required": 0.2
           },
           "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6": {
-            "fraction": 0.478,
+            "fraction": 0.455,
             "area": 3.209,
             "required": 0.2
           },
@@ -11046,8 +11187,8 @@
             "tested": 77
           },
           "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a": {
-            "verified": 63,
-            "tested": 100
+            "verified": 86,
+            "tested": 124
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
             "verified": 151,
@@ -11138,32 +11279,32 @@
             "required": 0.25
           },
           "necklace_bone.UpperTorso.hero_orc@hero_orc~672d27": {
-            "fraction": 0.659,
-            "area": 0.57,
+            "fraction": 0.633,
+            "area": 0.487,
             "required": 0.25
           },
           "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a": {
-            "fraction": 0.572,
-            "area": 10.224,
+            "fraction": 0.449,
+            "area": 15.816,
             "required": 0.2
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
-            "fraction": 0.561,
+            "fraction": 0.554,
             "area": 8.126,
             "required": 0.2
           },
           "hero_harness.UpperTorso.hero_orc@hero_orc~99896c": {
-            "fraction": 0.667,
+            "fraction": 0.632,
             "area": 1.082,
             "required": 0.5
           },
           "leather_pauldron.LeftUpperArm.hero_orc@hero_orc~233076": {
-            "fraction": 0.592,
+            "fraction": 0.567,
             "area": 7.803,
             "required": 0.2
           },
           "leather_pauldron.RightUpperArm.hero_orc@hero_orc~e9937e": {
-            "fraction": 0.585,
+            "fraction": 0.549,
             "area": 7.835,
             "required": 0.2
           },
@@ -11266,12 +11407,12 @@
             "tested": 176
           },
           "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076": {
-            "verified": 115,
-            "tested": 121
+            "verified": 145,
+            "tested": 168
           },
           "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e": {
-            "verified": 115,
-            "tested": 121
+            "verified": 145,
+            "tested": 168
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 75,
@@ -11282,12 +11423,12 @@
             "tested": 75
           },
           "fur_skirt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "verified": 273,
+            "verified": 256,
             "tested": 548
           },
           "ring_belt.LowerTorso.hero_orc@hero_orc~bf9f8b": {
-            "verified": 91,
-            "tested": 402
+            "verified": 77,
+            "tested": 358
           },
           "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d": {
             "verified": 200,
@@ -11337,57 +11478,57 @@
             "required": 0.25
           },
           "tusks_short.Head.brute@hero_orc~a1fe95": {
-            "fraction": 0.744,
+            "fraction": 0.734,
             "area": 0.173,
             "required": 0.25
           },
           "hide_girdle.UpperTorso.hero_orc@hero_orc~17fba6": {
-            "fraction": 0.369,
-            "area": 5.567,
+            "fraction": 0.367,
+            "area": 5.584,
             "required": 0.2
           },
           "ring_harness.UpperTorso.hero_orc@hero_orc~f7dc0d": {
-            "fraction": 0.554,
-            "area": 3.684,
+            "fraction": 0.561,
+            "area": 3.634,
             "required": 0.5
           },
           "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076": {
-            "fraction": 0.67,
-            "area": 12.201,
+            "fraction": 0.625,
+            "area": 18.924,
             "required": 0.2
           },
           "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e": {
-            "fraction": 0.667,
-            "area": 12.115,
+            "fraction": 0.619,
+            "area": 19.046,
             "required": 0.2
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.498,
-            "area": 4.1,
+            "fraction": 0.591,
+            "area": 4.746,
             "required": 0.2
           },
           "fur_cuffs.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.498,
-            "area": 4.104,
+            "fraction": 0.609,
+            "area": 4.754,
             "required": 0.2
           },
           "fur_skirt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "fraction": 0.416,
-            "area": 17.043,
+            "fraction": 0.502,
+            "area": 17.068,
             "required": 0.2
           },
           "ring_belt.LowerTorso.hero_orc@hero_orc~bf9f8b": {
-            "fraction": 0.658,
-            "area": 3.197,
+            "fraction": 0.62,
+            "area": 3.213,
             "required": 0.5
           },
           "hero_legs.LeftUpperLeg.hero_orc@hero_orc~aba53d": {
-            "fraction": 0.514,
+            "fraction": 0.455,
             "area": 3.209,
             "required": 0.2
           },
           "hero_legs.RightUpperLeg.hero_orc@hero_orc~34b4c6": {
-            "fraction": 0.478,
+            "fraction": 0.455,
             "area": 3.209,
             "required": 0.2
           },
@@ -11658,8 +11799,8 @@
             "tested": 501
           },
           "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a": {
-            "verified": 63,
-            "tested": 100
+            "verified": 86,
+            "tested": 124
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
             "verified": 151,
@@ -11734,22 +11875,22 @@
             "required": 0.25
           },
           "necklace_bone.UpperTorso.hero_orc@hero_orc~672d27": {
-            "fraction": 0.714,
-            "area": 0.591,
+            "fraction": 0.705,
+            "area": 0.507,
             "required": 0.25
           },
           "hero_mantle.UpperTorso.hero_orc@hero_orc~34db4a": {
-            "fraction": 0.621,
-            "area": 10.724,
+            "fraction": 0.519,
+            "area": 17.319,
             "required": 0.2
           },
           "hero_plate.UpperTorso.hero_orc@hero_orc~08cb75": {
-            "fraction": 0.622,
+            "fraction": 0.614,
             "area": 8.126,
             "required": 0.2
           },
           "hero_harness.UpperTorso.hero_orc@hero_orc~99896c": {
-            "fraction": 0.667,
+            "fraction": 0.632,
             "area": 1.082,
             "required": 0.5
           },
@@ -11759,12 +11900,12 @@
             "required": 0.2
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.517,
+            "fraction": 0.508,
             "area": 3.172,
             "required": 0.2
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
-            "fraction": 0.308,
+            "fraction": 0.303,
             "area": 9.516,
             "required": 0.2
           },
@@ -12354,8 +12495,8 @@
             "LowerTorso",
             "UpperTorso"
           ],
-          "triangles": 124,
-          "cap": 129
+          "triangles": 125,
+          "cap": 130
         },
         {
           "pose": "standing",
@@ -12367,8 +12508,21 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 5,
-          "cap": 5
+          "triangles": 10,
+          "cap": 10
+        },
+        {
+          "pose": "standing",
+          "styles": [
+            "fur_cuffs",
+            "ring_belt"
+          ],
+          "parts": [
+            "LowerTorso",
+            "RightLowerArm"
+          ],
+          "triangles": 6,
+          "cap": 10
         },
         {
           "pose": "standing",
@@ -12380,8 +12534,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 162,
-          "cap": 311
+          "triangles": 104,
+          "cap": 267
         },
         {
           "pose": "standing",
@@ -12393,8 +12547,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 190,
-          "cap": 311
+          "triangles": 120,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12406,8 +12560,8 @@
             "LowerTorso",
             "UpperTorso"
           ],
-          "triangles": 129,
-          "cap": 129
+          "triangles": 130,
+          "cap": 130
         },
         {
           "pose": "bent",
@@ -12419,8 +12573,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 309,
-          "cap": 311
+          "triangles": 265,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12432,8 +12586,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 311,
-          "cap": 311
+          "triangles": 267,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12445,8 +12599,8 @@
             "LeftLowerLeg",
             "LowerTorso"
           ],
-          "triangles": 74,
-          "cap": 311
+          "triangles": 119,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12458,8 +12612,8 @@
             "LowerTorso",
             "RightLowerLeg"
           ],
-          "triangles": 81,
-          "cap": 311
+          "triangles": 124,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12484,7 +12638,7 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 32,
+          "triangles": 40,
           "cap": 40
         },
         {
@@ -12809,8 +12963,8 @@
             "LowerTorso",
             "UpperTorso"
           ],
-          "triangles": 124,
-          "cap": 129
+          "triangles": 125,
+          "cap": 130
         },
         {
           "pose": "standing",
@@ -12822,8 +12976,21 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 5,
-          "cap": 5
+          "triangles": 10,
+          "cap": 10
+        },
+        {
+          "pose": "standing",
+          "styles": [
+            "fur_cuffs",
+            "ring_belt"
+          ],
+          "parts": [
+            "LowerTorso",
+            "RightLowerArm"
+          ],
+          "triangles": 6,
+          "cap": 10
         },
         {
           "pose": "standing",
@@ -12835,8 +13002,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 162,
-          "cap": 311
+          "triangles": 104,
+          "cap": 267
         },
         {
           "pose": "standing",
@@ -12848,8 +13015,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 190,
-          "cap": 311
+          "triangles": 120,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12861,8 +13028,8 @@
             "LowerTorso",
             "UpperTorso"
           ],
-          "triangles": 129,
-          "cap": 129
+          "triangles": 130,
+          "cap": 130
         },
         {
           "pose": "bent",
@@ -12874,8 +13041,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 309,
-          "cap": 311
+          "triangles": 265,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12887,8 +13054,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 311,
-          "cap": 311
+          "triangles": 267,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12900,8 +13067,8 @@
             "LeftLowerLeg",
             "LowerTorso"
           ],
-          "triangles": 74,
-          "cap": 311
+          "triangles": 119,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12913,8 +13080,8 @@
             "LowerTorso",
             "RightLowerLeg"
           ],
-          "triangles": 81,
-          "cap": 311
+          "triangles": 124,
+          "cap": 267
         },
         {
           "pose": "bent",
@@ -12939,7 +13106,7 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 32,
+          "triangles": 40,
           "cap": 40
         },
         {
@@ -13751,7 +13918,7 @@
             "fur_cuffs",
             "ring_belt"
           ],
-          "capPerModulePair": 5,
+          "capPerModulePair": 10,
           "reason": "the cuff brushes the belt"
         },
         {
@@ -13759,7 +13926,7 @@
             "fur_skirt",
             "hero_legs"
           ],
-          "capPerModulePair": 311,
+          "capPerModulePair": 267,
           "reason": "KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them (rigid pieces without joint relief or cloth simulation)"
         },
         {
@@ -13767,7 +13934,7 @@
             "fur_skirt",
             "hide_girdle"
           ],
-          "capPerModulePair": 129,
+          "capPerModulePair": 130,
           "reason": "the waist band of the skirt lies under the girdle"
         },
         {
@@ -13883,7 +14050,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28952,
+          "triangles": 28948,
           "group": "legs"
         },
         {
@@ -13891,7 +14058,7 @@
             "shins": "hero_greaves",
             "footwear": "boots"
           },
-          "triangles": 29096,
+          "triangles": 29092,
           "group": "legs"
         },
         {
@@ -13899,7 +14066,7 @@
             "shins": "hero_greaves",
             "footwear": "foot_wraps"
           },
-          "triangles": 27872,
+          "triangles": 27868,
           "group": "legs"
         },
         {
@@ -13907,7 +14074,7 @@
             "shins": "hero_splints",
             "footwear": "hero_boots"
           },
-          "triangles": 29192,
+          "triangles": 29188,
           "group": "legs"
         },
         {
@@ -13915,7 +14082,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 29336,
+          "triangles": 29332,
           "group": "legs"
         },
         {
@@ -13923,7 +14090,7 @@
             "shins": "hero_splints",
             "footwear": "foot_wraps"
           },
-          "triangles": 28112,
+          "triangles": 28108,
           "group": "legs"
         },
         {
@@ -13931,7 +14098,7 @@
             "shins": null,
             "footwear": "hero_boots"
           },
-          "triangles": 27904,
+          "triangles": 27900,
           "group": "legs"
         },
         {
@@ -13939,7 +14106,7 @@
             "shins": null,
             "footwear": "boots"
           },
-          "triangles": 28048,
+          "triangles": 28044,
           "group": "legs"
         },
         {
@@ -13947,7 +14114,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26824,
+          "triangles": 26820,
           "group": "legs"
         },
         {
@@ -13955,7 +14122,7 @@
             "headgear": "hero_helm",
             "face": "brute"
           },
-          "triangles": 28952,
+          "triangles": 28948,
           "group": "head"
         },
         {
@@ -13963,7 +14130,7 @@
             "headgear": "hero_helm",
             "face": "brute_scar_slash"
           },
-          "triangles": 29034,
+          "triangles": 29030,
           "group": "head"
         },
         {
@@ -13971,7 +14138,7 @@
             "headgear": "hero_helm",
             "face": "brute_scar_claw"
           },
-          "triangles": 29062,
+          "triangles": 29058,
           "group": "head"
         },
         {
@@ -13979,7 +14146,7 @@
             "headgear": "orc_cap",
             "face": "brute"
           },
-          "triangles": 28796,
+          "triangles": 28792,
           "group": "head"
         },
         {
@@ -13987,7 +14154,7 @@
             "headgear": "orc_cap",
             "face": "brute_scar_slash"
           },
-          "triangles": 28878,
+          "triangles": 28874,
           "group": "head"
         },
         {
@@ -13995,7 +14162,7 @@
             "headgear": "orc_cap",
             "face": "brute_scar_claw"
           },
-          "triangles": 28906,
+          "triangles": 28902,
           "group": "head"
         },
         {
@@ -14003,7 +14170,7 @@
             "headgear": "orc_topknot",
             "face": "brute"
           },
-          "triangles": 28088,
+          "triangles": 28084,
           "group": "head"
         },
         {
@@ -14011,7 +14178,7 @@
             "headgear": "orc_topknot",
             "face": "brute_scar_slash"
           },
-          "triangles": 28170,
+          "triangles": 28166,
           "group": "head"
         },
         {
@@ -14019,7 +14186,7 @@
             "headgear": "orc_topknot",
             "face": "brute_scar_claw"
           },
-          "triangles": 28198,
+          "triangles": 28194,
           "group": "head"
         },
         {
@@ -14027,7 +14194,7 @@
             "headgear": "orc_mohawk",
             "face": "brute"
           },
-          "triangles": 27880,
+          "triangles": 27876,
           "group": "head"
         },
         {
@@ -14035,7 +14202,7 @@
             "headgear": "orc_mohawk",
             "face": "brute_scar_slash"
           },
-          "triangles": 27962,
+          "triangles": 27958,
           "group": "head"
         },
         {
@@ -14043,7 +14210,7 @@
             "headgear": "orc_mohawk",
             "face": "brute_scar_claw"
           },
-          "triangles": 27990,
+          "triangles": 27986,
           "group": "head"
         },
         {
@@ -14051,7 +14218,7 @@
             "headgear": null,
             "face": "brute"
           },
-          "triangles": 27644,
+          "triangles": 27640,
           "group": "head"
         },
         {
@@ -14059,7 +14226,7 @@
             "headgear": null,
             "face": "brute_scar_slash"
           },
-          "triangles": 27726,
+          "triangles": 27722,
           "group": "head"
         },
         {
@@ -14067,28 +14234,28 @@
             "headgear": null,
             "face": "brute_scar_claw"
           },
-          "triangles": 27754,
+          "triangles": 27750,
           "group": "head"
         },
         {
           "picks": {
             "torso": "cuirass_horn"
           },
-          "triangles": 28952,
+          "triangles": 28948,
           "group": "torso"
         },
         {
           "picks": {
             "torso": "cuirass_leather"
           },
-          "triangles": 29088,
+          "triangles": 29084,
           "group": "torso"
         },
         {
           "picks": {
             "torso": "cuirass_open"
           },
-          "triangles": 27528,
+          "triangles": 27524,
           "group": "torso"
         },
         {
@@ -14102,7 +14269,7 @@
           "picks": {
             "torso": "ring_fur"
           },
-          "triangles": 28244,
+          "triangles": 29390,
           "group": "torso"
         },
         {
@@ -14120,7 +14287,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28952,
+          "triangles": 28948,
           "group": "cross"
         },
         {
@@ -14131,7 +14298,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 29472,
+          "triangles": 29468,
           "group": "cross"
         },
         {
@@ -14142,7 +14309,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 25400,
+          "triangles": 25396,
           "group": "cross"
         },
         {
@@ -14153,7 +14320,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 29262,
+          "triangles": 29258,
           "group": "cross"
         },
         {
@@ -14164,7 +14331,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 29014,
+          "triangles": 29010,
           "group": "cross"
         },
         {
@@ -14186,7 +14353,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26070,
+          "triangles": 26066,
           "group": "cross"
         },
         {
@@ -14197,7 +14364,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 26774,
+          "triangles": 26770,
           "group": "cross"
         },
         {
@@ -14230,7 +14397,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 27556,
+          "triangles": 28702,
           "group": "cross"
         },
         {
@@ -14252,7 +14419,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 26686,
+          "triangles": 26682,
           "group": "cross"
         },
         {
@@ -14263,7 +14430,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 27018,
+          "triangles": 28164,
           "group": "cross"
         },
         {
@@ -14274,7 +14441,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 25762,
+          "triangles": 25758,
           "group": "cross"
         },
         {
@@ -14296,7 +14463,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26226,
+          "triangles": 27372,
           "group": "cross"
         },
         {
@@ -14329,7 +14496,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 27372,
+          "triangles": 27368,
           "group": "cross"
         },
         {
@@ -14340,7 +14507,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28088,
+          "triangles": 29234,
           "group": "cross"
         },
         {
@@ -14351,7 +14518,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28224,
+          "triangles": 28220,
           "group": "cross"
         },
         {
@@ -14362,7 +14529,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 27380,
+          "triangles": 28526,
           "group": "cross"
         },
         {
@@ -14384,7 +14551,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 27880,
+          "triangles": 27876,
           "group": "cross"
         },
         {
@@ -14395,7 +14562,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28016,
+          "triangles": 28012,
           "group": "cross"
         },
         {
@@ -14406,7 +14573,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 26456,
+          "triangles": 26452,
           "group": "cross"
         },
         {
@@ -14417,7 +14584,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 27644,
+          "triangles": 27640,
           "group": "cross"
         },
         {
@@ -14494,19 +14661,19 @@
         },
         {
           "module": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
-          "triangles": 944,
+          "triangles": 1496,
           "bulkStuds": 0.0,
           "bulkCapStuds": 0.56,
-          "withOrnamentsStuds": 0.357,
-          "deepestVertexOffBodyStuds": -0.2152
+          "withOrnamentsStuds": 0.374,
+          "deepestVertexOffBodyStuds": -0.2545
         },
         {
           "module": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
-          "triangles": 944,
+          "triangles": 1496,
           "bulkStuds": 0.0,
           "bulkCapStuds": 0.56,
-          "withOrnamentsStuds": 0.355,
-          "deepestVertexOffBodyStuds": -0.2152
+          "withOrnamentsStuds": 0.393,
+          "deepestVertexOffBodyStuds": -0.2545
         },
         {
           "module": "hero_boots.LeftFoot.hero_orc@hero_orc~ede9d7",
@@ -14720,7 +14887,7 @@
               "fur_shoulders"
             ],
             "scope": "cross",
-            "capPerModulePair": 408,
+            "capPerModulePair": 832,
             "reason": "bent elbow: the fur cuff swings into the shoulder pelt (rigid pieces without joint relief or cloth simulation)"
           },
           {
@@ -14729,7 +14896,7 @@
               "ring_harness"
             ],
             "scope": "cross",
-            "capPerModulePair": 20,
+            "capPerModulePair": 78,
             "reason": "the straps run under the pelt"
           },
           {
@@ -14837,7 +15004,7 @@
               "hero_pauldron"
             ],
             "scope": "cross",
-            "capPerModulePair": 284,
+            "capPerModulePair": 444,
             "reason": "the shoulder piece is worn over the fur mantle; its inner lames embed in the fur"
           },
           {
@@ -14846,7 +15013,7 @@
               "leather_pauldron"
             ],
             "scope": "cross",
-            "capPerModulePair": 266,
+            "capPerModulePair": 382,
             "reason": "the shoulder piece is worn over the fur mantle; its inner lames embed in the fur"
           },
           {
@@ -14864,7 +15031,7 @@
               "necklace_bone"
             ],
             "scope": "cross",
-            "capPerModulePair": 34,
+            "capPerModulePair": 32,
             "reason": "bone pendants hang on the shoulder where the inner lame sits"
           },
           {
@@ -14882,7 +15049,7 @@
               "necklace_bone"
             ],
             "scope": "cross",
-            "capPerModulePair": 22,
+            "capPerModulePair": 24,
             "reason": "bone pendants hang on the shoulder where the inner lame sits"
           },
           {
@@ -15099,7 +15266,7 @@
               "LeftLowerArm",
               "LeftUpperArm"
             ],
-            "triangles": 408
+            "triangles": 832
           },
           {
             "pose": "bent",
@@ -15112,7 +15279,7 @@
               "RightLowerArm",
               "RightUpperArm"
             ],
-            "triangles": 389
+            "triangles": 789
           },
           {
             "pose": "bent",
@@ -15125,7 +15292,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 20
+            "triangles": 25
           },
           {
             "pose": "bent",
@@ -15411,7 +15578,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 266
+            "triangles": 317
           },
           {
             "pose": "bent",
@@ -15424,7 +15591,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 224
+            "triangles": 295
           },
           {
             "pose": "bent",
@@ -15437,7 +15604,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 200
+            "triangles": 382
           },
           {
             "pose": "bent",
@@ -15515,7 +15682,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 22
+            "triangles": 24
           },
           {
             "pose": "bent",
@@ -15788,7 +15955,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 12
+            "triangles": 49
           },
           {
             "pose": "standing",
@@ -15801,7 +15968,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 12
+            "triangles": 78
           },
           {
             "pose": "standing",
@@ -16048,7 +16215,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 284
+            "triangles": 444
           },
           {
             "pose": "standing",
@@ -16061,7 +16228,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 264
+            "triangles": 323
           },
           {
             "pose": "standing",
@@ -16074,7 +16241,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 266
+            "triangles": 347
           },
           {
             "pose": "standing",
@@ -16100,7 +16267,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 34
+            "triangles": 32
           },
           {
             "pose": "standing",
@@ -16251,7 +16418,7 @@
           "poking": 0
         },
         "alone-fur_shoulders": {
-          "checked": 226,
+          "checked": 256,
           "poking": 0
         },
         "alone-warlord_pauldrons": {
@@ -16315,75 +16482,75 @@
           "poking": 0
         },
         "kit-head-hero_helm-brute": {
-          "checked": 255,
+          "checked": 271,
           "poking": 0
         },
         "kit-head-hero_helm-brute_scar_slash": {
-          "checked": 270,
+          "checked": 286,
           "poking": 0
         },
         "kit-head-hero_helm-brute_scar_claw": {
-          "checked": 269,
+          "checked": 285,
           "poking": 0
         },
         "kit-head-orc_cap-brute": {
-          "checked": 202,
+          "checked": 218,
           "poking": 0
         },
         "kit-head-orc_cap-brute_scar_slash": {
-          "checked": 214,
+          "checked": 230,
           "poking": 0
         },
         "kit-head-orc_cap-brute_scar_claw": {
-          "checked": 214,
+          "checked": 230,
           "poking": 0
         },
         "kit-head-orc_topknot-brute": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-orc_topknot-brute_scar_slash": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-orc_topknot-brute_scar_claw": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-orc_mohawk-brute": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-orc_mohawk-brute_scar_slash": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-orc_mohawk-brute_scar_claw": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-none-brute": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-none-brute_scar_slash": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-head-none-brute_scar_claw": {
-          "checked": 162,
+          "checked": 178,
           "poking": 0
         },
         "kit-torso-cuirass_horn": {
-          "checked": 354,
+          "checked": 370,
           "poking": 0
         },
         "kit-torso-cuirass_leather": {
-          "checked": 430,
+          "checked": 446,
           "poking": 0
         },
         "kit-torso-cuirass_open": {
-          "checked": 252,
+          "checked": 268,
           "poking": 0
         },
         "kit-torso-bare_chains": {
@@ -16391,7 +16558,7 @@
           "poking": 0
         },
         "kit-torso-ring_fur": {
-          "checked": 402,
+          "checked": 432,
           "poking": 0
         },
         "kit-torso-warlord": {
@@ -16448,7 +16615,7 @@
       "visibility": {
         "note": "What a viewer sees, without the 0.12 stud depth window of find_pokes: on a 3 degree x 0.02 stud lattice over the\ndeclared coverage of every open-slot module a ray from 1 stud outside towards the part axis must meet that module (or\na higher-ranked one) before any lower layer or skin of the same leg",
         "rows": 160,
-        "rays": 368704,
+        "rays": 372024,
         "lowerLayerSeen": 0,
         "otherPartSeen": [
           {
@@ -16469,11 +16636,11 @@
           },
           {
             "case": "alone-fur_shoulders|bent|fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
-            "rays": 52
+            "rays": 147
           },
           {
             "case": "alone-fur_shoulders|bent|fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
-            "rays": 37
+            "rays": 125
           },
           {
             "case": "alone-warlord_pauldrons|bent|warlord_pauldrons.LeftUpperArm.hero_orc@hero_orc~233076",
@@ -16517,11 +16684,11 @@
           },
           {
             "case": "kit-torso-ring_fur|bent|fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
-            "rays": 9
+            "rays": 61
           },
           {
             "case": "kit-torso-ring_fur|bent|fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
-            "rays": 9
+            "rays": 57
           },
           {
             "case": "kit-torso-warlord|bent|warlord_pauldrons.LeftUpperArm.hero_orc@hero_orc~233076",
@@ -16642,11 +16809,11 @@
             "brute_scar_claw": 1862
           },
           "torso": {
-            "cuirass_horn": 8444,
-            "cuirass_leather": 8580,
-            "cuirass_open": 7020,
+            "cuirass_horn": 8440,
+            "cuirass_leather": 8576,
+            "cuirass_open": 7016,
             "bare_chains": 7980,
-            "ring_fur": 7736,
+            "ring_fur": 8882,
             "warlord": 8894
           },
           "shins": {
@@ -16713,18 +16880,18 @@
           {
             "part": "LeftUpperArm",
             "zone": null,
-            "rays": 4579,
+            "rays": 4581,
             "backFacesSeen": 0,
-            "bareArmSeen": 2873,
+            "bareArmSeen": 2869,
             "checkedFaces": 0,
             "visibleFaces": 0
           },
           {
             "part": "RightUpperArm",
             "zone": null,
-            "rays": 4576,
+            "rays": 4578,
             "backFacesSeen": 0,
-            "bareArmSeen": 2896,
+            "bareArmSeen": 2830,
             "checkedFaces": 0,
             "visibleFaces": 0
           }
@@ -16760,21 +16927,35 @@
           {
             "part": "UpperTorso",
             "zone": null,
-            "rays": 15643,
+            "rays": 15651,
             "backFacesSeen": 0,
-            "bareTorsoSeen": 2715,
+            "bareTorsoSeen": 2629,
             "checkedFaces": 0,
             "visibleFaces": 0
           },
           {
-            "checkedFaces": 220,
+            "checkedFaces": 18,
+            "visibleFaces": 0,
+            "visibleAt": [],
+            "zone": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
+            "part": "LeftLowerArm"
+          },
+          {
+            "checkedFaces": 240,
             "visibleFaces": 0,
             "visibleAt": [],
             "zone": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
             "part": "LeftUpperArm"
           },
           {
-            "checkedFaces": 220,
+            "checkedFaces": 19,
+            "visibleFaces": 0,
+            "visibleAt": [],
+            "zone": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
+            "part": "RightLowerArm"
+          },
+          {
+            "checkedFaces": 240,
             "visibleFaces": 0,
             "visibleAt": [],
             "zone": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
@@ -17085,21 +17266,35 @@
           {
             "part": "UpperTorso",
             "zone": null,
-            "rays": 15541,
+            "rays": 15548,
             "backFacesSeen": 0,
-            "bareTorsoSeen": 2800,
+            "bareTorsoSeen": 2714,
             "checkedFaces": 0,
             "visibleFaces": 0
           },
           {
-            "checkedFaces": 220,
+            "checkedFaces": 18,
+            "visibleFaces": 0,
+            "visibleAt": [],
+            "zone": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
+            "part": "LeftLowerArm"
+          },
+          {
+            "checkedFaces": 240,
             "visibleFaces": 0,
             "visibleAt": [],
             "zone": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
             "part": "LeftUpperArm"
           },
           {
-            "checkedFaces": 220,
+            "checkedFaces": 19,
+            "visibleFaces": 0,
+            "visibleAt": [],
+            "zone": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
+            "part": "RightLowerArm"
+          },
+          {
+            "checkedFaces": 240,
             "visibleFaces": 0,
             "visibleAt": [],
             "zone": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
@@ -17167,21 +17362,35 @@
           {
             "part": "UpperTorso",
             "zone": null,
-            "rays": 15541,
+            "rays": 15548,
             "backFacesSeen": 0,
-            "bareTorsoSeen": 2799,
+            "bareTorsoSeen": 2713,
             "checkedFaces": 0,
             "visibleFaces": 0
           },
           {
-            "checkedFaces": 220,
+            "checkedFaces": 18,
+            "visibleFaces": 0,
+            "visibleAt": [],
+            "zone": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
+            "part": "LeftLowerArm"
+          },
+          {
+            "checkedFaces": 240,
             "visibleFaces": 0,
             "visibleAt": [],
             "zone": "fur_shoulders.LeftUpperArm.hero_orc@hero_orc~233076",
             "part": "LeftUpperArm"
           },
           {
-            "checkedFaces": 220,
+            "checkedFaces": 19,
+            "visibleFaces": 0,
+            "visibleAt": [],
+            "zone": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
+            "part": "RightLowerArm"
+          },
+          {
+            "checkedFaces": 240,
             "visibleFaces": 0,
             "visibleAt": [],
             "zone": "fur_shoulders.RightUpperArm.hero_orc@hero_orc~e9937e",
@@ -17222,18 +17431,18 @@
           {
             "part": "LeftUpperArm",
             "zone": null,
-            "rays": 4576,
+            "rays": 4578,
             "backFacesSeen": 0,
-            "bareArmSeen": 2936,
+            "bareArmSeen": 2933,
             "checkedFaces": 0,
             "visibleFaces": 0
           },
           {
             "part": "RightUpperArm",
             "zone": null,
-            "rays": 4570,
+            "rays": 4572,
             "backFacesSeen": 0,
-            "bareArmSeen": 2955,
+            "bareArmSeen": 2889,
             "checkedFaces": 0,
             "visibleFaces": 0
           }
@@ -17724,15 +17933,15 @@
       }
     },
     "triangleTotals": {
-      "hero_orc_v1": 28952,
+      "hero_orc_v1": 28948,
       "orc_ironjaw_v1": 29656,
       "orc_redcrest_v1": 27498,
-      "orc_topknot_v1": 26650,
+      "orc_topknot_v1": 27796,
       "orc_pitfighter_v1": 25134,
-      "orc_scout_v1": 29172,
-      "orc_frostfang_v1": 27764,
+      "orc_scout_v1": 29168,
+      "orc_frostfang_v1": 28910,
       "orc_bronzeguard_v1": 29484,
-      "orc_brawler_v1": 25662
+      "orc_brawler_v1": 25658
     },
     "heroBodyTargets": [
       {

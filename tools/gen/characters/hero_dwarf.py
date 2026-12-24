@@ -337,7 +337,7 @@ def finish_spec(spec):
     spec["description"] = ("Selectable dwarf heroes (male, one body shape; the thane plus eight kit presets) on the 15-part R15 rig: a "
                            "preset is a recipe of hero garment modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT "
                            "generator output, not production art; unverified in Studio.")
-    spec["generator"] = ("tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_dwarf_kit.py, hero_body.py, human_people.py, grooves.py, "
+    spec["generator"] = ("tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_dwarf_kit.py, fur.py, hero_body.py, human_people.py, grooves.py, "
                          "orc_variants.py, variant_common.py, hands.py)")
     spec["provenance"] = ("procedural (no external mesh or texture); body from hero_body.py (dwarf row), head and beard "
                           "from human_people.py, reshaped in hero_dwarf.py, hands from hands.py (dwarf preset)")

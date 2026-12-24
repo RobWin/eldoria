@@ -15,13 +15,14 @@ from functools import partial
 from mathutils import Vector
 
 import chars_common as cc
+import fur
 import hero_orc_kit as hok
 import hero_orc_outfits as hoo
 import human_people as hp
 import orc_body as ob
 import orc_variants as ov
 import variant_common as vc
-from hero_orc_outfits import around, back_rays, crown, iso, radial, sin2, skirt_shape, tufts
+from hero_orc_outfits import back_rays, crown, iso, radial, sin2, skirt_shape
 from variant_common import ellipsoid, spike
 
 M = ov.M
@@ -202,16 +203,15 @@ def ranger_jerkin(c):
 
 
 def ranger_mantle(c):
-    """Wide fur mantle over chest, back and shoulder tops: dark under-fur and two rows of long tufts."""
-    F, D = M("Fur_Grey"), M("Fur_Dark")
-    reg = c.wrap(D, 0.24, 0.60, rows=4, cols=20, t=0.10, emb=0.11, dilate=1, shape=collar_shape)
+    """Wide fur mantle over chest, back and shoulder tops: uneven under-fur and five rows of long locks."""
+    reg = c.wrap(fur.UNDER, 0.24, 0.80, rows=4, cols=16, t=0.14, emb=0.11, dilate=1, shape=fur.uneven("ranger_mantle", 0.035, collar_shape))
     reg["mask"] = lambda y, a: abs(math.cos(math.radians(a))) > 0.52
-    c.wrap(F, 0.40, 0.80, rows=5, cols=20, t=0.18, emb=0.08, dilate=1, check=False, shape=collar_shape,
-           hem=lambda a: -0.05 - 0.05 * math.cos(math.radians(a * 10)))
-    surf = vc.Surface(c.geo)
-    front_back = [a for a in around(24) if abs(math.cos(math.radians(a))) > 0.35]
-    tufts(c, F, 0.36, front_back, 0.42, 0.13, 0.03, surf=surf)
-    tufts(c, F, 0.58, [a + 7.5 for a in front_back], 0.34, 0.12, 0.07, surf=surf)
+    reg["y1"] = 0.60  # the neck edge above lies open around the neck and is not claimed as coverage
+    fur.two_tone(c, 0, 0.35)
+    low = [(fur.ring(y, a, a + 136), 0.42 * w, 0.44, 0.20, lift) for y, w, lift in ((0.27, 1.2, 0.06), (0.39, 1.15, 0.10), (0.51, 1.1, 0.10))
+           for a in (-68, 112)]  # the sides lie under the shoulder furs
+    fur.pelt(c, "ranger_mantle", [*low, (fur.ring(0.60), 1.05, 0.46, 0.22, 0.10), (fur.ring(0.67), 1.0, 0.44, 0.22, 0.10),
+                                  (fur.ring(0.735), 0.9, 0.38, 0.21, 0.10), (fur.ring(0.79), 0.7, 0.31, 0.19, 0.09)], 1120)
 
 
 def ranger_roll(c):
@@ -230,16 +230,19 @@ def ranger_roll(c):
 
 def ranger_furs(c):
     """Leather sleeve to the elbow under a shaggy fur cap."""
-    L, D, F, ox = M("Leather"), M("Fur_Dark"), M("Fur_Grey"), c.outx
-    c.wrap(L, -0.44, 0.30, rows=4, cols=14, t=0.045, emb=0.05, dilate=1)
-    c.wrap(M("LeatherDark"), -0.47, -0.37, rows=2, cols=14, t=0.075, emb=0.06, check=False)
-    c.wrap(F, 0.06, 0.66, rows=4, cols=14, t=0.10, emb=0.06, cap_top=True, shape=lambda y, a, r: r + 0.05 * vc.smoothstep(0.62, 0.2, y))
+    ox = c.outx
+    c.wrap(M("Leather"), -0.44, 0.30, rows=3, cols=12, t=0.045, emb=0.05, dilate=1)
+    c.wrap(M("LeatherDark"), -0.47, -0.37, rows=2, cols=12, t=0.075, emb=0.06, check=False)
+    c.wrap(fur.UNDER, 0.06, 0.66, rows=3, cols=12, t=0.09, emb=0.06, cap_top=True,
+           shape=fur.uneven("ranger_furs", 0.04, lambda y, a, r: r + 0.04 * vc.smoothstep(0.62, 0.2, y)))
     for reg in c.regions:
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
-    crown(c, F, 0.66, 0.40, 0.17)
-    surf = vc.Surface(c.geo)
-    for y, n, ln, r, out, mat in ((0.12, 9, 0.34, 0.14, 0.03, D), (0.36, 9, 0.42, 0.15, 0.06, F), (0.60, 7, 0.36, 0.14, 0.08, F)):
-        tufts(c, mat, y, around(n, 90 * ox - 128, 90 * ox + 128), ln, r, out, surf=surf)
+    ellipsoid(c.geo, (-0.09 * ox, 0.65, 0.0), (0.45, 0.21, 0.45), fur.MID, u=10, v=4)
+    fur.two_tone(c, 0, 0.15)
+    arc = (90 * ox - 135, 90 * ox + 135)
+    fur.pelt(c, "ranger_furs", [(fur.ring(0.12, *arc), 1.05, 0.44, 0.20, 0.06), (fur.ring(0.28, *arc), 1.0, 0.50, 0.21, 0.09),
+                                (fur.ring(0.46, *arc), 1.0, 0.52, 0.22, 0.10), (fur.ring(0.62, *arc), 1.05, 0.50, 0.22, 0.10),
+                                (fur.dome(46), 0.95, 0.50, 0.23, 0.10), (fur.dome(70), 0.5, 0.42, 0.23, 0.08)], 950)
 
 
 def ranger_bracer(c):
@@ -252,13 +255,15 @@ def ranger_bracer(c):
 
 
 def ranger_coat(c):
-    """Coat tails split in front, with a fur edge along the hem."""
-    L, D, F = M("Leather"), M("LeatherDark"), M("Fur_Grey")
+    """Coat tails split in front, with a thick fur edge along the hem."""
+    L, D = M("Leather"), M("LeatherDark")
     c.wrap(D, -0.24, 0.20, rows=3, cols=24, t=0.045, emb=0.045)
-    for a0, a1, cols in ((9, 66, 6), (-66, -9, 6), (114, 246, 11)):
+    rows, arcs = [], ((9, 66, 6), (-66, -9, 6), (114, 246, 11))
+    for a0, a1, cols in arcs:
         c.wrap(L, -1.00, -0.05, rows=6, arc=(a0, a1), cols=cols, t=0.065, emb=0.04, shape=skirt_shape)
-        c.wrap(F, -1.10, -0.94, rows=3, arc=(a0 - 1, a1 + 1), cols=cols, t=0.12, emb=0.06, shape=skirt_shape, check=False,
-               t_fn=lambda y, a: 0.13 - 1.1 * abs(y + 1.02))
+    for y, w, ln, lift in ((-0.95, 1.1, 0.30, 0.08), (-0.86, 1.0, 0.30, 0.14)):
+        rows += [(fur.ring(y, a0, a1), w * (a1 - a0), ln, 0.24, lift) for a0, a1, _c in arcs]
+    fur.pelt(c, "ranger_coat", rows, 1200)
 
 
 def ranger_belt(c):
@@ -381,12 +386,12 @@ def mail_belt(c):
 # --------------------------------------------------------------------------- headgear
 def miner_cap(c):
     """Miner's leather cap: crossed seams, fur brim, ear and neck flaps, and a candle in an iron holder on the forehead."""
-    L, D, F, I = M("Leather"), M("LeatherDark"), M("Fur_Grey"), M("IronDark")
+    L, D, I = M("Leather"), M("LeatherDark"), M("IronDark")
     c.wrap_noear(L, 0.27, 0.46, rows=3, cols=20, t=0.075, emb=0.05)
     H_wrap = lambda a: 0.17 * vc.smoothstep(118, 142, abs(ov.adiff(a, 0)))  # noqa: E731  short over the neck, long at the ears
     reg = c.wrap_noear(L, -0.26, 0.30, rows=4, arc=(82, 278), cols=14, t=0.125, emb=0.05, hem=H_wrap)
     reg["mask"] = lambda y, a: y >= -0.26 + H_wrap(a)
-    c.wrap_noear(F, 0.24, 0.38, rows=3, cols=20, emb=0.06, check=False, t_fn=lambda y, a: 0.15 - 0.6 * abs(y - 0.31))
+    c.wrap_noear(fur.MID, 0.26, 0.38, rows=2, cols=18, t=0.10, emb=0.06, check=False, shape=fur.uneven("miner_cap", 0.03))
     centre, radii = Vector((0.0, 0.31, 0.02)), (0.565, 0.37, 0.605)
     dome = [vc.R(centre.y + radii[1] * math.sin(math.radians(a)), radii[0] * math.cos(math.radians(a)),
                  radii[2] * math.cos(math.radians(a)), cz=centre.z, e=2.0) for a in (0, 18, 36, 54, 72)]
@@ -404,6 +409,8 @@ def miner_cap(c):
     vc.tube(c.geo, [(0, 0.36, z - 0.05), (0, 0.44, z - 0.05)], [0.085, 0.085], I, segs=8, up=(0, 0, 1))
     vc.tube(c.geo, [(0, 0.38, z - 0.05), (0, 0.60, z - 0.05)], [0.055, 0.050], WAX, segs=8, up=(0, 0, 1))
     vc.tube(c.geo, [(0, 0.57, z - 0.05), (0, 0.65, z - 0.05), (0, 0.76, z - 0.04)], [0.018, 0.040, 0.0], GLOW, segs=6, up=(0, 0, 1))
+    # one fur shade only: the cap already fills all six material slots
+    fur.pelt(c, "miner_cap", [(fur.ring(0.31), 1.0, 0.17, 0.20, 0.15), (fur.ring(0.36), 0.9, 0.17, 0.20, 0.25)], 1292, shades=False)
 
 
 def hair_topknot(c):
@@ -480,6 +487,7 @@ def register(helpers, D):
     H = hoo.H = helpers
     hoo.BODY_ROW = "dwarf"
     cc.PALETTE.update(PALETTE)
+    fur.register_shades()
     for name, (skin, dark) in TONES.items():
         ov.TONES[name] = (skin, dark)
         cc.PALETTE[f"OrcV_Skin_{name}"] = (skin, 0.0, 0.62)
@@ -530,7 +538,7 @@ CROSS_OK = {
     ("hero_legs", "mail_belt"): (22, _HIP),
     ("hero_legs", "mail_skirt"): (185, _THIGH),
     ("hero_legs", "ranger_belt"): (96, _HIP),
-    ("hero_legs", "ranger_coat"): (201, _THIGH),
+    ("hero_legs", "ranger_coat"): (245, _THIGH),
     ("hero_legs", "smith_belt"): (40, _HIP),
     ("hero_legs", "smith_skirt"): (176, _THIGH),
     ("mail_belt", "mail_hauberk"): (28, _OVER),
@@ -539,7 +547,7 @@ CROSS_OK = {
     ("mail_hauberk", "mail_skirt"): (83, _WAIST),
     ("mail_skirt", "mail_tabard"): (72, _WAIST),
     ("ranger_belt", "ranger_jerkin"): (28, _OVER),
-    ("ranger_bracers", "ranger_mantle"): (97, _ELBOW),
+    ("ranger_bracers", "ranger_mantle"): (66, _ELBOW),
     ("ranger_coat", "ranger_jerkin"): (79, _WAIST),
     ("smith_apron", "smith_belt"): (26, _OVER),
     ("smith_apron", "smith_skirt"): (44, _WAIST),
@@ -548,32 +556,32 @@ KIT_PAIR_OK = {
     ("beard_full", "dwarf_gorget", "cross"): (73, _LIES),
     ("beard_full", "dwarf_helm", "same"): (122, _FLAP),
     ("beard_full", "mail_collar", "cross"): (64, _LIES),
-    ("beard_full", "miner_cap", "same"): (44, _FLAP),
-    ("beard_full", "ranger_mantle", "cross"): (273, _LIES),
+    ("beard_full", "miner_cap", "same"): (50, _FLAP),
+    ("beard_full", "ranger_mantle", "cross"): (363, _LIES),
     ("dwarf_beard", "dwarf_gorget", "cross"): (10, _LIES),
     ("dwarf_beard", "dwarf_helm", "same"): (118, _FLAP),
     ("dwarf_beard", "mail_collar", "cross"): (18, _LIES),
     ("dwarf_beard", "mail_tabard", "cross"): (36, _LIES),
-    ("dwarf_beard", "miner_cap", "same"): (44, _FLAP),
-    ("dwarf_beard", "ranger_mantle", "cross"): (259, _LIES),
+    ("dwarf_beard", "miner_cap", "same"): (50, _FLAP),
+    ("dwarf_beard", "ranger_mantle", "cross"): (658, _LIES),
     ("dwarf_bracers", "dwarf_pauldrons", "cross"): (200, _ELBOW),
     ("dwarf_gorget", "dwarf_pauldrons", "cross"): (276, _COLLAR),
     ("dwarf_helm", "moustache_braids", "same"): (116, _FLAP),
     ("dwarf_pauldrons", "hero_plate", "cross"): (372, _ARMHOLE),
     ("hero_greaves", "mail_skirt", "cross"): (37, _KNEE),
-    ("hero_greaves", "ranger_coat", "cross"): (24, _KNEE),
+    ("hero_greaves", "ranger_coat", "cross"): (23, _KNEE),
     ("hero_greaves", "smith_skirt", "cross"): (42, _KNEE),
-    ("hero_splints", "ranger_coat", "cross"): (12, _KNEE),
+    ("hero_splints", "ranger_coat", "cross"): (14, _KNEE),
     ("hero_splints", "smith_skirt", "cross"): (11, _KNEE),
     ("mail_collar", "mail_sleeves", "cross"): (321, _COLLAR),
     ("mail_collar", "moustache_braids", "cross"): (4, _LIES),
     ("mail_hauberk", "mail_sleeves", "cross"): (180, _ARMHOLE),
     ("mail_sleeves", "mail_vambraces", "cross"): (107, _ELBOW),
-    ("miner_cap", "moustache_braids", "same"): (44, _FLAP),
-    ("moustache_braids", "ranger_mantle", "cross"): (69, _LIES),
-    ("ranger_bracers", "ranger_furs", "cross"): (127, _ELBOW),
-    ("ranger_furs", "ranger_jerkin", "cross"): (169, _ARMHOLE),
-    ("ranger_furs", "ranger_mantle", "cross"): (639, _COLLAR),
+    ("miner_cap", "moustache_braids", "same"): (50, _FLAP),
+    ("moustache_braids", "ranger_mantle", "cross"): (410, _LIES),
+    ("ranger_bracers", "ranger_furs", "cross"): (227, _ELBOW),
+    ("ranger_furs", "ranger_jerkin", "cross"): (234, _ARMHOLE),
+    ("ranger_furs", "ranger_mantle", "cross"): (711, _COLLAR),
 }
 
 
@@ -614,7 +622,7 @@ ROWS = [
 
 def preset_rows():
     return [{"id": pid, "name": name, "role": "hero", "weaponClass": weapon[0], "weaponId": weapon[1], "twoHanded": True, "skin": skin,
-             "recolor": {**_FIX, **PALETTES[pal], BEARD: hair[0], GREY: hair[1]},
+             "recolor": fur.with_shades({**_FIX, **PALETTES[pal], BEARD: hair[0], GREY: hair[1]}),
              "body": {"Head": "dwarf_broadnose", "Hand": "hero_grip"},
              "picks": {"headgear": headgear, "beard": beard, "torso": torso, "shins": shins, "footwear": footwear}}
             for pid, name, weapon, skin, pal, hair, headgear, beard, torso, shins, footwear in ROWS]

@@ -156,9 +156,9 @@ test('orc outfits: four coupled outfits, nothing shared between them, each worn 
   }
   const worn = Object.values(orc.kit.presetPicks).map(p => p.torso);
   assert.deepEqual(['bare_chains', 'ring_fur', 'warlord'].map(o => worn.filter(w => w === o).length), [2, 2, 2]);
-  // triangle counts of the build before the outfits existed
+  // triangle counts of the build before the outfits existed, minus 4: the fur mantle has 1348 instead of 1352
   const tris = Object.fromEntries(orc.recipes.map(r => [r.id, r.triangles]));
-  assert.deepEqual([tris.hero_orc_v1, tris.orc_scout_v1, tris.orc_brawler_v1], [28952, 29172, 25662]);
+  assert.deepEqual([tris.hero_orc_v1, tris.orc_scout_v1, tris.orc_brawler_v1], [28948, 29168, 25658]);
 });
 
 test('orc kit: the nine shin and footwear pairs keep the caps of the first kit slice', () => {
@@ -168,4 +168,28 @@ test('orc kit: the nine shin and footwear pairs keep the caps of the first kit s
     'hero_legs|hero_splints|same': 110, 'boots|hero_greaves|same': 112, 'hero_boots|hero_greaves|same': 102, 'boots|hero_splints|same': 251,
     'hero_boots|hero_splints|same': 206, 'hero_greaves|hero_legs|cross': 132, 'hero_legs|hero_splints|cross': 75};
   for (const [k, v] of Object.entries(first)) assert.equal(caps[k], v, k);
+});
+
+test('fur: pelts are many small locks in three distinct shades per preset, inside the module and outfit budgets', () => {
+  const dwarf = json('assets/specs/characters-hero-dwarf-v1.json');
+  const pelts = {fur_shoulders: 150, fur_cuffs: 40, fur_skirt: 80, hero_mantle: 150, ranger_mantle: 120, ranger_furs: 80, ranger_coat: 45};
+  const mats = ['OrcV_Fur_Under', 'OrcV_Fur_Grey', 'OrcV_Fur_Tip'];
+  const seen = new Set();
+  for (const spec of [orc, dwarf]) {
+    for (const m of spec.modules.filter(m => m.style in pelts)) {
+      seen.add(m.style);
+      for (const x of mats) assert.ok(m.materials.includes(x), `${m.id} ${x}`);
+      assert.ok(m.materials.length <= 6 && m.triangles <= 1500 && m.triangles >= 6 * pelts[m.style], m.id);
+    }
+    for (const r of spec.recipes) {
+      const to = mats.map(x => r.colours.recolor[x]);
+      if (!to[1]) { assert.ok(!to[0] && !to[2], `${r.id}: shades without a pelt colour`); continue; }
+      assert.equal(to[0].to, `${to[1].to}_Under`, r.id);
+      assert.equal(to[2].to, `${to[1].to}_Tip`, r.id);
+      const [u, mid, tip] = to.map(x => x.srgb.reduce((n, c) => n + c, 0));
+      assert.ok(mid - u >= 18 && tip - mid >= 18, `${r.id}: ${u} ${mid} ${tip}`);
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(pelts).sort());
+  assert.ok(orc.qa.kitQa.triangleMaximum.maximum <= 29896 && dwarf.qa.kitQa.triangleMaximum.maximum <= 29926);
 });

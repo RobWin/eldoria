@@ -4,7 +4,7 @@
   "race": "Dwarf",
   "description": "Selectable dwarf heroes (male, one body shape; the thane plus eight kit presets) on the 15-part R15 rig: a preset is a recipe of hero garment modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; unverified in Studio.",
   "source": "assets/source/eldoria-hero-dwarf-v1.blend",
-  "generator": "tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_dwarf_kit.py, hero_body.py, human_people.py, grooves.py, orc_variants.py, variant_common.py, hands.py)",
+  "generator": "tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_dwarf_kit.py, fur.py, hero_body.py, human_people.py, grooves.py, orc_variants.py, variant_common.py, hands.py)",
   "provenance": "procedural (no external mesh or texture); body from hero_body.py (dwarf row), head and beard from human_people.py, reshaped in hero_dwarf.py, hands from hands.py (dwarf preset)",
   "referenceRig": "assets/specs/r15-reference-rig.json (measured in Studio 2026-12-20)",
   "units": {
@@ -4548,7 +4548,7 @@
         0.59,
         0.0
       ],
-      "triangles": 1108,
+      "triangles": 1288,
       "materials": [
         "OrcV_Leather",
         "OrcV_Fur_Grey",
@@ -4561,10 +4561,10 @@
         "ranger_jerkin.UpperTorso.hero_dwarf@hero_dwarf~105168"
       ],
       "fitPass": {
-        "iterations": 1,
-        "initialPokes": 4,
+        "iterations": 2,
+        "initialPokes": 2,
         "remaining": 0,
-        "maxPush": 0.10597390598633231
+        "maxPush": 0.08999294870953597
       },
       "fittedForBodyType": "hero_dwarf",
       "coverage": [
@@ -4594,19 +4594,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.3049,
+        1.3374,
         1.02,
-        1.5301
+        1.6381
       ],
       "bboxCentreOffsetStuds": [
-        0.0,
+        -0.0027,
         -0.34,
-        -0.07
+        -0.0748
       ],
       "bboxCentreInPartStuds": [
-        0.0,
+        -0.0027,
         0.25,
-        -0.07
+        -0.0748
       ],
       "partSizeStuds": [
         1.159,
@@ -4886,7 +4886,9 @@
       "materials": [
         "OrcV_LeatherDark",
         "OrcV_Leather",
-        "OrcV_Fur_Grey"
+        "OrcV_Fur_Grey",
+        "OrcV_Fur_Tip",
+        "OrcV_Fur_Under"
       ],
       "layersWorn": [
         "hero_legs.LeftUpperLeg.hero_dwarf@hero_dwarf~4513fb",
@@ -4950,19 +4952,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.8497,
-        1.3639,
-        1.5531
+        1.8468,
+        1.5749,
+        1.5331
       ],
       "bboxCentreOffsetStuds": [
-        0.0,
-        -0.218,
-        0.0009
+        0.004,
+        -0.3235,
+        0.0018
       ],
       "bboxCentreInPartStuds": [
-        0.0,
-        -0.418,
-        0.0009
+        0.004,
+        -0.5235,
+        0.0018
       ],
       "partSizeStuds": [
         1.991,
@@ -4984,12 +4986,13 @@
         0.621,
         0.0
       ],
-      "triangles": 950,
+      "triangles": 948,
       "materials": [
         "OrcV_Leather",
         "OrcV_LeatherDark",
         "OrcV_Fur_Grey",
-        "OrcV_Fur_Dark"
+        "OrcV_Fur_Under",
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [],
       "fitPass": {
@@ -5026,19 +5029,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.1858,
-        1.3,
-        1.2801
+        1.2125,
+        1.3347,
+        1.3536
       ],
       "bboxCentreOffsetStuds": [
-        0.0382,
-        -0.441,
-        -0.0004
+        0.0445,
+        -0.4236,
+        0.0094
       ],
       "bboxCentreInPartStuds": [
-        0.0382,
-        0.18,
-        -0.0004
+        0.0445,
+        0.1974,
+        0.0094
       ],
       "partSizeStuds": [
         1.001,
@@ -5060,17 +5063,18 @@
         0.621,
         0.0
       ],
-      "triangles": 950,
+      "triangles": 948,
       "materials": [
         "OrcV_Leather",
         "OrcV_LeatherDark",
         "OrcV_Fur_Grey",
-        "OrcV_Fur_Dark"
+        "OrcV_Fur_Under",
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [],
       "fitPass": {
         "iterations": 1,
-        "initialPokes": 8,
+        "initialPokes": 7,
         "remaining": 0,
         "maxPush": 0.035840068070647754
       },
@@ -5102,19 +5106,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.2119,
-        1.3,
-        1.284
+        1.2399,
+        1.3434,
+        1.3457
       ],
       "bboxCentreOffsetStuds": [
-        -0.0251,
-        -0.441,
-        0.0001
+        -0.0726,
+        -0.4193,
+        0.0236
       ],
       "bboxCentreInPartStuds": [
-        -0.0251,
-        0.18,
-        0.0001
+        -0.0726,
+        0.2017,
+        0.0236
       ],
       "partSizeStuds": [
         1.001,
@@ -5204,8 +5208,9 @@
       ],
       "triangles": 1120,
       "materials": [
-        "OrcV_Fur_Dark",
-        "OrcV_Fur_Grey"
+        "OrcV_Fur_Under",
+        "OrcV_Fur_Grey",
+        "OrcV_Fur_Tip"
       ],
       "layersWorn": [
         "miner_cap.Head.dwarf_broadnose@hero_dwarf~afe282",
@@ -5232,19 +5237,19 @@
         }
       ],
       "bboxSizeStuds": [
-        2.7971,
-        0.86,
-        1.9753
+        2.9159,
+        1.127,
+        2.2966
       ],
       "bboxCentreOffsetStuds": [
-        0.0,
-        -0.479,
-        0.032
+        0.0634,
+        -0.5946,
+        -0.0126
       ],
       "bboxCentreInPartStuds": [
-        0.0,
-        0.37,
-        0.032
+        0.0634,
+        0.2544,
+        -0.0126
       ],
       "partSizeStuds": [
         1.943,
@@ -5998,7 +6003,9 @@
         "OrcV_Cloth_Rag": "OrcV_LeatherTan",
         "OrcV_Fur_Grey": "OrcV_Fur_Dark",
         "DwarfH_Beard": "DwarfH_HairBlack",
-        "DwarfH_BeardGrey": "DwarfH_BeardGrey"
+        "DwarfH_BeardGrey": "DwarfH_BeardGrey",
+        "OrcV_Fur_Under": "OrcV_Fur_Dark_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Dark_Tip"
       },
       "bodyStyles": {
         "Head": "dwarf_broadnose",
@@ -6305,6 +6312,22 @@
               128,
               120
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Dark_Under",
+            "srgb": [
+              43,
+              34,
+              26
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Dark_Tip",
+            "srgb": [
+              87,
+              68,
+              53
+            ]
           }
         },
         "materialsUsed": [
@@ -6342,7 +6365,9 @@
         "OrcV_Cloth_Rag": "OrcV_Cloth_Sack",
         "OrcV_Fur_Grey": "OrcV_Fur_Dark",
         "DwarfH_Beard": "DwarfH_HairBrown",
-        "DwarfH_BeardGrey": "DwarfH_HairBlack"
+        "DwarfH_BeardGrey": "DwarfH_HairBlack",
+        "OrcV_Fur_Under": "OrcV_Fur_Dark_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Dark_Tip"
       },
       "bodyStyles": {
         "Head": "dwarf_broadnose",
@@ -6655,6 +6680,22 @@
               34,
               34
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Dark_Under",
+            "srgb": [
+              43,
+              34,
+              26
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Dark_Tip",
+            "srgb": [
+              87,
+              68,
+              53
+            ]
           }
         },
         "materialsUsed": [
@@ -6691,7 +6732,9 @@
         "DwarfH_Cloth": "DwarfH_ClothRed",
         "OrcV_Fur_Grey": "OrcV_Fur_Tawny",
         "DwarfH_Beard": "DwarfH_HairCopper",
-        "DwarfH_BeardGrey": "DwarfH_HairBrown"
+        "DwarfH_BeardGrey": "DwarfH_HairBrown",
+        "OrcV_Fur_Under": "OrcV_Fur_Tawny_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Tawny_Tip"
       },
       "bodyStyles": {
         "Head": "dwarf_broadnose",
@@ -6746,15 +6789,15 @@
         "foot_wraps.LeftFoot.hero_dwarf@hero_dwarf~0f6e34",
         "foot_wraps.RightFoot.hero_dwarf@hero_dwarf~68e675"
       ],
-      "triangles": 28446,
+      "triangles": 28622,
       "trianglesByPart": {
-        "Head": 6654,
+        "Head": 6834,
         "UpperTorso": 3732,
         "LowerTorso": 2912,
-        "LeftUpperArm": 1510,
+        "LeftUpperArm": 1508,
         "LeftLowerArm": 1216,
         "LeftHand": 1200,
-        "RightUpperArm": 1510,
+        "RightUpperArm": 1508,
         "RightLowerArm": 1216,
         "RightHand": 1200,
         "LeftUpperLeg": 880,
@@ -6824,8 +6867,8 @@
       "sizes": {
         "heightStuds": 4.746,
         "bboxSizeStuds": [
-          3.5756,
-          2.0881,
+          3.5491,
+          2.2966,
           4.7459
         ],
         "bodyTypeScalesByPart": {
@@ -7008,6 +7051,22 @@
               58,
               36
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Tawny_Under",
+            "srgb": [
+              91,
+              66,
+              37
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Tawny_Tip",
+            "srgb": [
+              184,
+              133,
+              75
+            ]
           }
         },
         "materialsUsed": [
@@ -7024,8 +7083,9 @@
           "DwarfH_Wax",
           "OrcV_Bone",
           "OrcV_Cloth_Rag",
-          "OrcV_Fur_Dark",
           "OrcV_Fur_Tawny",
+          "OrcV_Fur_Tawny_Tip",
+          "OrcV_Fur_Tawny_Under",
           "OrcV_Hero_IronBlack",
           "OrcV_LeatherDark",
           "OrcV_LeatherTan",
@@ -7051,7 +7111,9 @@
         "OrcV_Cloth_Dark": "DwarfH_Cloth",
         "OrcV_Fur_Grey": "DwarfH_FurPale",
         "DwarfH_Beard": "DwarfH_HairBlond",
-        "DwarfH_BeardGrey": "DwarfH_HairWhite"
+        "DwarfH_BeardGrey": "DwarfH_HairWhite",
+        "OrcV_Fur_Under": "DwarfH_FurPale_Under",
+        "OrcV_Fur_Tip": "DwarfH_FurPale_Tip"
       },
       "bodyStyles": {
         "Head": "dwarf_broadnose",
@@ -7108,15 +7170,15 @@
         "boots.LeftFoot.hero_dwarf@hero_dwarf~0f6e34",
         "boots.RightFoot.hero_dwarf@hero_dwarf~68e675"
       ],
-      "triangles": 28394,
+      "triangles": 28390,
       "trianglesByPart": {
         "Head": 5378,
         "UpperTorso": 3732,
         "LowerTorso": 2912,
-        "LeftUpperArm": 1510,
+        "LeftUpperArm": 1508,
         "LeftLowerArm": 1216,
         "LeftHand": 1200,
-        "RightUpperArm": 1510,
+        "RightUpperArm": 1508,
         "RightLowerArm": 1216,
         "RightHand": 1200,
         "LeftUpperLeg": 880,
@@ -7188,8 +7250,8 @@
       "sizes": {
         "heightStuds": 4.927,
         "bboxSizeStuds": [
-          3.5756,
-          2.044,
+          3.5491,
+          2.2966,
           4.9274
         ],
         "bodyTypeScalesByPart": {
@@ -7380,6 +7442,22 @@
               166,
               158
             ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "DwarfH_FurPale_Under",
+            "srgb": [
+              106,
+              103,
+              97
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "DwarfH_FurPale_Tip",
+            "srgb": [
+              209,
+              207,
+              196
+            ]
           }
         },
         "materialsUsed": [
@@ -7388,6 +7466,8 @@
           "DwarfH_ClothRed",
           "DwarfH_EyeWhite",
           "DwarfH_FurPale",
+          "DwarfH_FurPale_Tip",
+          "DwarfH_FurPale_Under",
           "DwarfH_Glow",
           "DwarfH_Gold",
           "DwarfH_HairBlond",
@@ -7420,7 +7500,9 @@
         "OrcV_Cloth_Red": "DwarfH_ClothRed",
         "OrcV_Fur_Grey": "OrcV_Fur_Dark",
         "DwarfH_Beard": "DwarfH_HairBlond",
-        "DwarfH_BeardGrey": "DwarfH_HairBlond"
+        "DwarfH_BeardGrey": "DwarfH_HairBlond",
+        "OrcV_Fur_Under": "OrcV_Fur_Dark_Under",
+        "OrcV_Fur_Tip": "OrcV_Fur_Dark_Tip"
       },
       "bodyStyles": {
         "Head": "dwarf_broadnose",
@@ -7740,6 +7822,22 @@
               164,
               122,
               64
+            ]
+          },
+          "OrcV_Fur_Under": {
+            "to": "OrcV_Fur_Dark_Under",
+            "srgb": [
+              43,
+              34,
+              26
+            ]
+          },
+          "OrcV_Fur_Tip": {
+            "to": "OrcV_Fur_Dark_Tip",
+            "srgb": [
+              87,
+              68,
+              53
             ]
           }
         },
@@ -10409,7 +10507,7 @@
         "pokes": [],
         "verified": {
           "miner_cap.Head.dwarf_broadnose@hero_dwarf~afe282": {
-            "verified": 165,
+            "verified": 167,
             "tested": 169
           },
           "moustache_braids.Head.dwarf_broadnose@hero_dwarf~0b8094": {
@@ -10425,11 +10523,11 @@
             "tested": 52
           },
           "ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d": {
-            "verified": 136,
+            "verified": 137,
             "tested": 180
           },
           "ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f": {
-            "verified": 141,
+            "verified": 138,
             "tested": 180
           },
           "ranger_bracers.LeftLowerArm.hero_dwarf@hero_dwarf~682a71": {
@@ -10483,38 +10581,38 @@
         },
         "visible": {
           "miner_cap.Head.dwarf_broadnose@hero_dwarf~afe282": {
-            "fraction": 0.65,
-            "area": 8.956,
+            "fraction": 0.651,
+            "area": 10.365,
             "required": 0.2
           },
           "moustache_braids.Head.dwarf_broadnose@hero_dwarf~0b8094": {
-            "fraction": 0.61,
+            "fraction": 0.593,
             "area": 3.499,
             "required": 0.25
           },
           "ranger_jerkin.UpperTorso.hero_dwarf@hero_dwarf~105168": {
-            "fraction": 0.468,
+            "fraction": 0.428,
             "area": 8.586,
             "required": 0.2
           },
           "ranger_mantle.UpperTorso.hero_dwarf@hero_dwarf~ffd38f": {
-            "fraction": 0.511,
-            "area": 12.619,
+            "fraction": 0.519,
+            "area": 15.15,
             "required": 0.2
           },
           "ranger_roll.UpperTorso.hero_dwarf@hero_dwarf~ffd38f": {
-            "fraction": 0.764,
+            "fraction": 0.693,
             "area": 2.236,
             "required": 0.25
           },
           "ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d": {
-            "fraction": 0.52,
-            "area": 11.265,
+            "fraction": 0.494,
+            "area": 15.053,
             "required": 0.2
           },
           "ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f": {
-            "fraction": 0.522,
-            "area": 11.318,
+            "fraction": 0.502,
+            "area": 15.009,
             "required": 0.2
           },
           "ranger_bracers.LeftLowerArm.hero_dwarf@hero_dwarf~682a71": {
@@ -10528,22 +10626,22 @@
             "required": 0.2
           },
           "ranger_coat.LowerTorso.hero_dwarf@hero_dwarf~0f11ed": {
-            "fraction": 0.466,
-            "area": 9.303,
+            "fraction": 0.504,
+            "area": 11.04,
             "required": 0.2
           },
           "ranger_belt.LowerTorso.hero_dwarf@hero_dwarf~ff2266": {
-            "fraction": 0.586,
+            "fraction": 0.588,
             "area": 4.632,
             "required": 0.5
           },
           "hero_legs.LeftUpperLeg.hero_dwarf@hero_dwarf~4513fb": {
-            "fraction": 0.34,
+            "fraction": 0.35,
             "area": 2.703,
             "required": 0.2
           },
           "hero_legs.RightUpperLeg.hero_dwarf@hero_dwarf~ed7a76": {
-            "fraction": 0.34,
+            "fraction": 0.351,
             "area": 2.703,
             "required": 0.2
           },
@@ -10609,11 +10707,11 @@
             "tested": 52
           },
           "ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d": {
-            "verified": 136,
+            "verified": 137,
             "tested": 180
           },
           "ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f": {
-            "verified": 141,
+            "verified": 138,
             "tested": 180
           },
           "ranger_bracers.LeftLowerArm.hero_dwarf@hero_dwarf~682a71": {
@@ -10675,7 +10773,7 @@
         },
         "visible": {
           "dwarf_topknot.Head.dwarf_broadnose@hero_dwarf~0b8094": {
-            "fraction": 0.788,
+            "fraction": 0.786,
             "area": 3.387,
             "required": 0.25
           },
@@ -10685,28 +10783,28 @@
             "required": 0.25
           },
           "ranger_jerkin.UpperTorso.hero_dwarf@hero_dwarf~105168": {
-            "fraction": 0.468,
+            "fraction": 0.428,
             "area": 8.586,
             "required": 0.2
           },
           "ranger_mantle.UpperTorso.hero_dwarf@hero_dwarf~ffd38f": {
-            "fraction": 0.558,
-            "area": 12.519,
+            "fraction": 0.525,
+            "area": 14.94,
             "required": 0.2
           },
           "ranger_roll.UpperTorso.hero_dwarf@hero_dwarf~ffd38f": {
-            "fraction": 0.764,
+            "fraction": 0.693,
             "area": 2.236,
             "required": 0.25
           },
           "ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d": {
-            "fraction": 0.52,
-            "area": 11.265,
+            "fraction": 0.495,
+            "area": 15.053,
             "required": 0.2
           },
           "ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f": {
-            "fraction": 0.522,
-            "area": 11.318,
+            "fraction": 0.504,
+            "area": 15.009,
             "required": 0.2
           },
           "ranger_bracers.LeftLowerArm.hero_dwarf@hero_dwarf~682a71": {
@@ -10720,22 +10818,22 @@
             "required": 0.2
           },
           "ranger_coat.LowerTorso.hero_dwarf@hero_dwarf~0f11ed": {
-            "fraction": 0.466,
-            "area": 9.303,
+            "fraction": 0.504,
+            "area": 11.04,
             "required": 0.2
           },
           "ranger_belt.LowerTorso.hero_dwarf@hero_dwarf~ff2266": {
-            "fraction": 0.57,
+            "fraction": 0.572,
             "area": 4.632,
             "required": 0.5
           },
           "hero_legs.LeftUpperLeg.hero_dwarf@hero_dwarf~4513fb": {
-            "fraction": 0.34,
+            "fraction": 0.35,
             "area": 2.703,
             "required": 0.2
           },
           "hero_legs.RightUpperLeg.hero_dwarf@hero_dwarf~ed7a76": {
-            "fraction": 0.34,
+            "fraction": 0.351,
             "area": 2.703,
             "required": 0.2
           },
@@ -12164,8 +12262,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 52,
-          "cap": 201
+          "triangles": 44,
+          "cap": 245
         },
         {
           "pose": "standing",
@@ -12177,8 +12275,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 52,
-          "cap": 201
+          "triangles": 44,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12216,8 +12314,8 @@
             "LeftLowerArm",
             "UpperTorso"
           ],
-          "triangles": 97,
-          "cap": 97
+          "triangles": 66,
+          "cap": 66
         },
         {
           "pose": "bent",
@@ -12229,8 +12327,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 199,
-          "cap": 201
+          "triangles": 220,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12242,8 +12340,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 201,
-          "cap": 201
+          "triangles": 245,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12255,8 +12353,8 @@
             "LeftLowerLeg",
             "LowerTorso"
           ],
-          "triangles": 106,
-          "cap": 201
+          "triangles": 135,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12268,8 +12366,8 @@
             "LowerTorso",
             "RightLowerLeg"
           ],
-          "triangles": 106,
-          "cap": 201
+          "triangles": 157,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12333,8 +12431,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 52,
-          "cap": 201
+          "triangles": 44,
+          "cap": 245
         },
         {
           "pose": "standing",
@@ -12346,8 +12444,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 52,
-          "cap": 201
+          "triangles": 44,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12385,8 +12483,8 @@
             "LeftLowerArm",
             "UpperTorso"
           ],
-          "triangles": 97,
-          "cap": 97
+          "triangles": 66,
+          "cap": 66
         },
         {
           "pose": "bent",
@@ -12398,8 +12496,8 @@
             "LeftUpperLeg",
             "LowerTorso"
           ],
-          "triangles": 199,
-          "cap": 201
+          "triangles": 220,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12411,8 +12509,8 @@
             "LowerTorso",
             "RightUpperLeg"
           ],
-          "triangles": 201,
-          "cap": 201
+          "triangles": 245,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12424,8 +12522,8 @@
             "LeftLowerLeg",
             "LowerTorso"
           ],
-          "triangles": 106,
-          "cap": 201
+          "triangles": 135,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -12437,8 +12535,8 @@
             "LowerTorso",
             "RightLowerLeg"
           ],
-          "triangles": 106,
-          "cap": 201
+          "triangles": 157,
+          "cap": 245
         },
         {
           "pose": "bent",
@@ -13828,7 +13926,7 @@
             "hero_legs",
             "ranger_coat"
           ],
-          "capPerModulePair": 201,
+          "capPerModulePair": 245,
           "reason": "KNOWN LIMITATION: rigid waist flaps lie on the thighs, trousers cross them standing and more in the bent pose (rigid pieces without joint relief or cloth simulation)"
         },
         {
@@ -13900,7 +13998,7 @@
             "ranger_bracers",
             "ranger_mantle"
           ],
-          "capPerModulePair": 97,
+          "capPerModulePair": 66,
           "reason": "bent elbow: the forearm piece swings into the shoulder piece (rigid pieces without joint relief or cloth simulation)"
         },
         {
@@ -14032,7 +14130,7 @@
             "headgear": "miner_cap",
             "beard": "dwarf_beard"
           },
-          "triangles": 29358,
+          "triangles": 29538,
           "group": "head"
         },
         {
@@ -14040,7 +14138,7 @@
             "headgear": "miner_cap",
             "beard": "beard_full"
           },
-          "triangles": 28314,
+          "triangles": 28494,
           "group": "head"
         },
         {
@@ -14048,7 +14146,7 @@
             "headgear": "miner_cap",
             "beard": "moustache_braids"
           },
-          "triangles": 29290,
+          "triangles": 29470,
           "group": "head"
         },
         {
@@ -14117,7 +14215,7 @@
           "picks": {
             "torso": "ranger"
           },
-          "triangles": 29538,
+          "triangles": 29534,
           "group": "torso"
         },
         {
@@ -14157,7 +14255,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 27410,
+          "triangles": 27406,
           "group": "cross"
         },
         {
@@ -14168,7 +14266,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 28698,
+          "triangles": 28878,
           "group": "cross"
         },
         {
@@ -14179,7 +14277,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 24810,
+          "triangles": 24990,
           "group": "cross"
         },
         {
@@ -14190,7 +14288,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26006,
+          "triangles": 26186,
           "group": "cross"
         },
         {
@@ -14212,7 +14310,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28986,
+          "triangles": 28982,
           "group": "cross"
         },
         {
@@ -14245,7 +14343,7 @@
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 27586,
+          "triangles": 27582,
           "group": "cross"
         },
         {
@@ -14278,7 +14376,7 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 29354,
+          "triangles": 29530,
           "group": "cross"
         },
         {
@@ -14483,7 +14581,7 @@
         },
         {
           "module": "miner_cap.Head.dwarf_broadnose@hero_dwarf~afe282",
-          "triangles": 1108,
+          "triangles": 1288,
           "bulkStuds": 0.468,
           "bulkCapStuds": 0.62,
           "withOrnamentsStuds": 0.468,
@@ -14499,19 +14597,19 @@
         },
         {
           "module": "ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d",
-          "triangles": 950,
-          "bulkStuds": 0.14,
+          "triangles": 948,
+          "bulkStuds": 0.178,
           "bulkCapStuds": 0.45,
-          "withOrnamentsStuds": 0.3,
-          "deepestVertexOffBodyStuds": -0.2958
+          "withOrnamentsStuds": 0.423,
+          "deepestVertexOffBodyStuds": -0.3394
         },
         {
           "module": "ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f",
-          "triangles": 950,
-          "bulkStuds": 0.14,
+          "triangles": 948,
+          "bulkStuds": 0.177,
           "bulkCapStuds": 0.45,
-          "withOrnamentsStuds": 0.302,
-          "deepestVertexOffBodyStuds": -0.2958
+          "withOrnamentsStuds": 0.374,
+          "deepestVertexOffBodyStuds": -0.3394
         }
       ],
       "pairs": {
@@ -14554,7 +14652,7 @@
               "miner_cap"
             ],
             "scope": "same",
-            "capPerModulePair": 44,
+            "capPerModulePair": 50,
             "reason": "the sideburns run under the cheek or ear flap"
           },
           {
@@ -14563,7 +14661,7 @@
               "ranger_mantle"
             ],
             "scope": "cross",
-            "capPerModulePair": 273,
+            "capPerModulePair": 363,
             "reason": "the beard lies on the chest piece or collar and touches it"
           },
           {
@@ -14653,7 +14751,7 @@
               "miner_cap"
             ],
             "scope": "same",
-            "capPerModulePair": 44,
+            "capPerModulePair": 50,
             "reason": "the sideburns run under the cheek or ear flap"
           },
           {
@@ -14662,7 +14760,7 @@
               "ranger_mantle"
             ],
             "scope": "cross",
-            "capPerModulePair": 259,
+            "capPerModulePair": 658,
             "reason": "the beard lies on the chest piece or collar and touches it"
           },
           {
@@ -14788,7 +14886,7 @@
               "ranger_coat"
             ],
             "scope": "cross",
-            "capPerModulePair": 24,
+            "capPerModulePair": 23,
             "reason": "bent hip and knee: the shin piece moves into the skirt hem (rigid pieces without joint relief or cloth simulation)"
           },
           {
@@ -14824,7 +14922,7 @@
               "ranger_coat"
             ],
             "scope": "cross",
-            "capPerModulePair": 12,
+            "capPerModulePair": 14,
             "reason": "bent hip and knee: the shin piece moves into the skirt hem (rigid pieces without joint relief or cloth simulation)"
           },
           {
@@ -14878,7 +14976,7 @@
               "moustache_braids"
             ],
             "scope": "same",
-            "capPerModulePair": 44,
+            "capPerModulePair": 50,
             "reason": "the sideburns run under the cheek or ear flap"
           },
           {
@@ -14887,7 +14985,7 @@
               "ranger_mantle"
             ],
             "scope": "cross",
-            "capPerModulePair": 69,
+            "capPerModulePair": 410,
             "reason": "the beard lies on the chest piece or collar and touches it"
           },
           {
@@ -14896,7 +14994,7 @@
               "ranger_furs"
             ],
             "scope": "cross",
-            "capPerModulePair": 127,
+            "capPerModulePair": 227,
             "reason": "bent elbow: the forearm piece swings into the shoulder piece (rigid pieces without joint relief or cloth simulation)"
           },
           {
@@ -14905,7 +15003,7 @@
               "ranger_jerkin"
             ],
             "scope": "cross",
-            "capPerModulePair": 169,
+            "capPerModulePair": 234,
             "reason": "the shoulder piece overlaps the chest piece at the arm hole by design"
           },
           {
@@ -14914,7 +15012,7 @@
               "ranger_mantle"
             ],
             "scope": "cross",
-            "capPerModulePair": 639,
+            "capPerModulePair": 711,
             "reason": "the shoulder piece is worn over or under the collar and embeds in its shoulder edge"
           }
         ],
@@ -14969,7 +15067,7 @@
               "Head",
               "Head"
             ],
-            "triangles": 44
+            "triangles": 50
           },
           {
             "pose": "bent",
@@ -14982,7 +15080,7 @@
               "Head",
               "UpperTorso"
             ],
-            "triangles": 273
+            "triangles": 363
           },
           {
             "pose": "bent",
@@ -15203,7 +15301,7 @@
               "Head",
               "Head"
             ],
-            "triangles": 44
+            "triangles": 50
           },
           {
             "pose": "bent",
@@ -15216,7 +15314,7 @@
               "Head",
               "UpperTorso"
             ],
-            "triangles": 259
+            "triangles": 658
           },
           {
             "pose": "bent",
@@ -15541,7 +15639,7 @@
               "LeftLowerLeg",
               "LowerTorso"
             ],
-            "triangles": 3
+            "triangles": 23
           },
           {
             "pose": "bent",
@@ -15606,7 +15704,7 @@
               "LowerTorso",
               "RightLowerLeg"
             ],
-            "triangles": 3
+            "triangles": 21
           },
           {
             "pose": "bent",
@@ -15684,7 +15782,7 @@
               "LeftLowerLeg",
               "LowerTorso"
             ],
-            "triangles": 12
+            "triangles": 5
           },
           {
             "pose": "bent",
@@ -15710,7 +15808,7 @@
               "LowerTorso",
               "RightLowerLeg"
             ],
-            "triangles": 12
+            "triangles": 14
           },
           {
             "pose": "bent",
@@ -15827,7 +15925,7 @@
               "Head",
               "Head"
             ],
-            "triangles": 44
+            "triangles": 50
           },
           {
             "pose": "bent",
@@ -15840,7 +15938,7 @@
               "Head",
               "UpperTorso"
             ],
-            "triangles": 69
+            "triangles": 410
           },
           {
             "pose": "bent",
@@ -15853,7 +15951,7 @@
               "LeftLowerArm",
               "LeftUpperArm"
             ],
-            "triangles": 121
+            "triangles": 222
           },
           {
             "pose": "bent",
@@ -15866,7 +15964,7 @@
               "RightLowerArm",
               "RightUpperArm"
             ],
-            "triangles": 127
+            "triangles": 227
           },
           {
             "pose": "bent",
@@ -15879,7 +15977,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 169
+            "triangles": 199
           },
           {
             "pose": "bent",
@@ -15892,7 +15990,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 376
+            "triangles": 405
           },
           {
             "pose": "bent",
@@ -15905,7 +16003,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 112
+            "triangles": 160
           },
           {
             "pose": "bent",
@@ -15918,7 +16016,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 639
+            "triangles": 568
           },
           {
             "pose": "standing",
@@ -15970,7 +16068,7 @@
               "Head",
               "Head"
             ],
-            "triangles": 44
+            "triangles": 50
           },
           {
             "pose": "standing",
@@ -15983,7 +16081,7 @@
               "Head",
               "UpperTorso"
             ],
-            "triangles": 272
+            "triangles": 362
           },
           {
             "pose": "standing",
@@ -16178,7 +16276,7 @@
               "Head",
               "Head"
             ],
-            "triangles": 44
+            "triangles": 50
           },
           {
             "pose": "standing",
@@ -16191,7 +16289,7 @@
               "Head",
               "UpperTorso"
             ],
-            "triangles": 259
+            "triangles": 658
           },
           {
             "pose": "standing",
@@ -16444,19 +16542,6 @@
             "pose": "standing",
             "styles": [
               "hero_greaves",
-              "ranger_coat"
-            ],
-            "scope": "cross",
-            "parts": [
-              "LeftLowerLeg",
-              "LowerTorso"
-            ],
-            "triangles": 16
-          },
-          {
-            "pose": "standing",
-            "styles": [
-              "hero_greaves",
               "smith_skirt"
             ],
             "scope": "cross",
@@ -16491,19 +16576,6 @@
               "RightUpperLeg"
             ],
             "triangles": 140
-          },
-          {
-            "pose": "standing",
-            "styles": [
-              "hero_greaves",
-              "ranger_coat"
-            ],
-            "scope": "cross",
-            "parts": [
-              "LowerTorso",
-              "RightLowerLeg"
-            ],
-            "triangles": 24
           },
           {
             "pose": "standing",
@@ -16646,7 +16718,7 @@
               "Head",
               "Head"
             ],
-            "triangles": 44
+            "triangles": 50
           },
           {
             "pose": "standing",
@@ -16659,7 +16731,7 @@
               "Head",
               "UpperTorso"
             ],
-            "triangles": 69
+            "triangles": 410
           },
           {
             "pose": "standing",
@@ -16672,7 +16744,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 163
+            "triangles": 234
           },
           {
             "pose": "standing",
@@ -16685,7 +16757,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 560
+            "triangles": 711
           },
           {
             "pose": "standing",
@@ -16698,7 +16770,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 167
+            "triangles": 223
           },
           {
             "pose": "standing",
@@ -16711,7 +16783,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 581
+            "triangles": 662
           }
         ]
       },
@@ -16930,11 +17002,11 @@
           },
           {
             "case": "alone-ranger_furs|bent|ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d",
-            "rays": 452
+            "rays": 375
           },
           {
             "case": "alone-ranger_furs|bent|ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f",
-            "rays": 424
+            "rays": 311
           },
           {
             "case": "alone-mail_sleeves|bent|mail_sleeves.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d",
@@ -16986,11 +17058,11 @@
           },
           {
             "case": "kit-torso-ranger|bent|ranger_furs.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d",
-            "rays": 224
+            "rays": 212
           },
           {
             "case": "kit-torso-ranger|bent|ranger_furs.RightUpperArm.hero_dwarf@hero_dwarf~70cf6f",
-            "rays": 202
+            "rays": 186
           },
           {
             "case": "kit-torso-mail|bent|mail_sleeves.LeftUpperArm.hero_dwarf@hero_dwarf~c2445d",
@@ -17104,7 +17176,7 @@
         "bySlot": {
           "headgear": {
             "dwarf_helm": 1292,
-            "miner_cap": 1108,
+            "miner_cap": 1288,
             "dwarf_topknot": 808,
             "none": 0
           },
@@ -17116,7 +17188,7 @@
           "torso": {
             "thane": 7884,
             "smith": 4380,
-            "ranger": 7880,
+            "ranger": 7876,
             "mail": 7704
           },
           "shins": {
@@ -18100,8 +18172,8 @@
       "hero_dwarf_v1": 29542,
       "dwarf_forgemaster_v1": 23774,
       "dwarf_journeyman_v1": 24750,
-      "dwarf_prospector_v1": 28446,
-      "dwarf_snowranger_v1": 28394,
+      "dwarf_prospector_v1": 28622,
+      "dwarf_snowranger_v1": 28390,
       "dwarf_hearthguard_v1": 29362,
       "dwarf_deepwarden_v1": 27266,
       "dwarf_elder_v1": 29202,

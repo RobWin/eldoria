@@ -44,6 +44,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import chars_common as cc  # noqa: E402
+import fur  # noqa: E402
 import hands  # noqa: E402
 import hero_body as hbd  # noqa: E402
 import hero_orc_kit as hok  # noqa: E402
@@ -153,11 +154,6 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=P
         spike(c.geo, p - n * 0.06, p + (n + Vector((ox * 0.5, 0.0, 0.0))).normalized() * 0.5, 0.11, B, segs=6)
 
 
-def _mantle_hem(a):
-    ra = math.radians(a)
-    return -(0.05 + 0.055 * (0.5 + 0.5 * math.cos(14 * ra)) + 0.025 * (0.5 + 0.5 * math.sin(5 * ra + 0.7)))
-
-
 MANTLE_WIDE = [(0.20, 1.12), (0.45, 1.08), (0.60, 0.97), (0.70, 0.78), (0.80, 0.56)]
 MANTLE_FRONT = [(0.20, 0.89), (0.45, 0.81), (0.60, 0.65), (0.70, 0.49), (0.80, 0.36)]
 MANTLE_BACK = [(0.20, 0.84), (0.45, 0.81), (0.60, 0.70), (0.70, 0.57), (0.80, 0.44)]
@@ -171,29 +167,20 @@ def _lerp_table(table, y):
 
 
 def hero_mantle(c):
-    """Fur mantle with a strongly serrated hem and fur tufts. Own smooth superellipse over the cuirass top: following the
+    """Fur mantle: uneven base shell under six rows of overlapping locks. Own smooth superellipse over the cuirass top: following the
     shoulder, which is almost flat, would fold the fur. The sides end inside the deltoids and are not claimed."""
-    F, D = M("Fur_Grey"), M("Fur_Dark")
 
     def collar(y, a, r):
         si, co = abs(math.sin(math.radians(a))), math.cos(math.radians(a))
         deep = _lerp_table(MANTLE_FRONT if co >= 0 else MANTLE_BACK, y)
         return ((si / _lerp_table(MANTLE_WIDE, y)) ** 2.2 + (abs(co) / deep) ** 2.2) ** (-1 / 2.2)
 
-    reg = c.wrap(D, 0.20, 0.56, rows=5, cols=28, t=0.06, emb=0.08, dilate=1, shape=collar)  # straight underlayer
+    reg = c.wrap(fur.UNDER, 0.20, 0.74, rows=5, cols=20, t=0.09, emb=0.08, dilate=1, shape=fur.uneven("hero_mantle", 0.03, collar))
     reg["mask"] = lambda y, a: abs(math.cos(math.radians(a))) > 0.52
-    c.wrap(F, 0.34, 0.74, rows=6, cols=28, t=0.13, emb=0.08, hem=_mantle_hem, dilate=1, shape=collar, check=False)
-    surf = vc.Surface(c.geo)
-    for k in range(0, 28, 2):
-        a = k * 360 / 28
-        if 70 < a < 110 or 250 < a < 290:
-            continue
-        y = 0.34 + _mantle_hem(a) + 0.06
-        d = Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
-        h = surf.ray(vc.pol(y, a, 3.0), -d)
-        if h:
-            p, n = h
-            spike(c.geo, p - n * 0.05, p + Vector((0.0, -0.26, 0.0)) + n * 0.07, 0.09, F, segs=6)
+    fur.two_tone(c, 0, 0.32)
+    fur.pelt(c, "hero_mantle", [
+        (fur.ring(0.23), 1.2, 0.38, 0.19, 0.06), (fur.ring(0.35), 1.1, 0.42, 0.20, 0.09), (fur.ring(0.47), 1.0, 0.42, 0.20, 0.10),
+        (fur.ring(0.57), 1.0, 0.40, 0.20, 0.10), (fur.ring(0.65), 0.9, 0.35, 0.19, 0.10), (fur.ring(0.72), 0.7, 0.28, 0.18, 0.10)], 1352)
 
 
 # --------------------------------------------------------------------------- kit options: outer = envelope, inner = body
@@ -586,6 +573,7 @@ def register_orc_styles():
             ("hero_greaves", "LowerLeg", "armour", lambda c: hero_greaves(c, knee=0.85))):
         ov.part(ov.STYLES[style], gen, slot, fn)
     hok.register(SimpleNamespace(**globals()))
+    fur.register_shades()
     ov.FIT_SKIP |= {"hero_mantle", "hero_harness"}  # own smooth shapes; both stay in the layer and poke checks
 
 
@@ -617,9 +605,9 @@ CROSS_OK = {frozenset(k): v for k, v in {
     ("warlord_belt", "hero_legs"): (4, f"bent hip: the thigh top touches the belt ({_RIGID})"),
     ("hide_loin", "hero_legs"): (140, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
     ("skull_belt", "hero_legs"): (82, f"bent hip: the thigh top moves into the chain swags ({_RIGID})"),
-    ("hide_girdle", "fur_skirt"): (129, "the waist band of the skirt lies under the girdle"),
-    ("fur_cuffs", "ring_belt"): (5, "the cuff brushes the belt"),
-    ("fur_skirt", "hero_legs"): (311, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
+    ("hide_girdle", "fur_skirt"): (130, "the waist band of the skirt lies under the girdle"),
+    ("fur_cuffs", "ring_belt"): (10, "the cuff brushes the belt"),
+    ("fur_skirt", "hero_legs"): (267, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
     ("ring_belt", "hero_legs"): (40, f"bent hip: the thigh top moves into the pouches ({_RIGID})"),
 }.items()}
 
@@ -714,7 +702,7 @@ ORC_SLOTS = [
     {"slot": "shins", "options": ["hero_greaves", "hero_splints", None], "bulkCap": {"LowerLeg": 0.20}},
     {"slot": "footwear", "options": ["hero_boots", "boots", "foot_wraps"], "bulkCap": {"LowerLeg": 0.16, "Foot": 0.18}},
 ]
-ORNAMENT_MATS = {"OrcV_Fur_Grey", "OrcV_Fur_Dark", "OrcV_Fur_Tawny", "OrcV_Bone"}  # fur, spikes, skulls: never in the envelope
+ORNAMENT_MATS = {*fur.MATS, "OrcV_Fur_Dark", "OrcV_Fur_Tawny", "OrcV_Bone"}  # fur, spikes, skulls: never in the envelope
 
 
 KIT_GROUPS = {  # part group -> generic body parts its QA instances consist of
@@ -944,16 +932,16 @@ _ARMHOLE = "the lames overlap the cuirass top at the arm hole by design"
 _ELBOW = f"bent elbow: the bracer swings into the lames ({_RIGID})"
 _TEETH = "bone pendants hang on the shoulder where the inner lame sits"
 KIT_PAIR_OK = {
-    ("hero_mantle", "hero_pauldron", "cross"): (284, _FUR),
-    ("hero_mantle", "leather_pauldron", "cross"): (266, _FUR),
+    ("hero_mantle", "hero_pauldron", "cross"): (444, _FUR),
+    ("hero_mantle", "leather_pauldron", "cross"): (382, _FUR),
     ("hero_pauldron", "hero_plate", "cross"): (363, _ARMHOLE),
     ("hero_plate", "leather_pauldron", "cross"): (232, _ARMHOLE),
     ("hero_bracers", "hero_pauldron", "cross"): (100, _ELBOW),
     ("hero_bracers", "leather_pauldron", "cross"): (58, _ELBOW),
-    ("hero_pauldron", "necklace_bone", "cross"): (34, _TEETH),
-    ("leather_pauldron", "necklace_bone", "cross"): (22, _TEETH),
-    ("fur_cuffs", "fur_shoulders", "cross"): (408, f"bent elbow: the fur cuff swings into the shoulder pelt ({_RIGID})"),
-    ("fur_shoulders", "ring_harness", "cross"): (20, "the straps run under the pelt"),
+    ("hero_pauldron", "necklace_bone", "cross"): (32, _TEETH),
+    ("leather_pauldron", "necklace_bone", "cross"): (24, _TEETH),
+    ("fur_cuffs", "fur_shoulders", "cross"): (832, f"bent elbow: the fur cuff swings into the shoulder pelt ({_RIGID})"),
+    ("fur_shoulders", "ring_harness", "cross"): (78, "the straps run under the pelt"),
     ("skull_chains", "spiked_pauldron", "cross"): (246, "baldric and chain run under the inner side of the shoulder armour, which hangs on them"),
     ("spiked_pauldron", "wrapped_bracers", "cross"): (85, _ELBOW),
     ("warlord_cuirass", "warlord_pauldrons", "cross"): (308, _ARMHOLE),
@@ -1418,7 +1406,7 @@ def render_kit(insts, out_dir, threads, prefix=""):
 
 def finish_orc_spec(spec):
     spec["description"] = spec["description"].replace("(slice 1: orc war-leader)", "(orc war-leader plus eight kit presets)")
-    spec["generator"] = spec["generator"].replace("hero_body.py,", "hero_body.py, hero_orc_kit.py, hero_orc_outfits.py, grooves.py,", 1)
+    spec["generator"] = spec["generator"].replace("hero_body.py,", "hero_body.py, hero_orc_kit.py, hero_orc_outfits.py, fur.py, grooves.py,", 1)
     spec["qa"]["faceGrooves"] = {
         "byHead": {f"body.Head.{k}": v for k, v in hok.GROOVE_QA.items()}, "vertexToleranceStuds": hok.grooves.TOL,
         "skinFaceToleranceStuds": hok.grooves.FACE_TOL, "minRecessStuds": hok.grooves.MIN_RECESS,
@@ -1448,11 +1436,11 @@ RACES = {
         "presets": [{
             "id": "hero_orc_v1", "name": "Orc war-leader", "role": "hero", "weaponClass": "axe",
             "weaponId": "AxeOrcWar", "twoHanded": True, "skin": "olive",
-            "recolor": {"OrcV_Iron": "OrcV_Hero_Iron", "OrcV_IronDark": "OrcV_Hero_IronBlack",
+            "recolor": fur.with_shades({"OrcV_Iron": "OrcV_Hero_Iron", "OrcV_IronDark": "OrcV_Hero_IronBlack",
                         "OrcV_Cloth_Dark": "OrcV_LeatherDark", "OrcV_Cloth_Red": "OrcV_Leather",
                         "OrcV_Gold": "OrcV_Bronze", "OrcV_Cloth_Rag": "OrcV_LeatherTan",
                         "OrcV_Hair_Red": "OrcV_Hair_Black", "OrcV_Hair_Grey": "OrcV_Hair_Black",
-                        "OrcV_Fur_Grey": "OrcV_Fur_Tawny"},
+                        "OrcV_Fur_Grey": "OrcV_Fur_Tawny"}),
             "body": {"Head": "brute", "Hand": "hero_grip"},  # the other parts get the hero_body style
             "picks": {"shins": "hero_greaves", "footwear": "hero_boots"},  # every other slot: its first option
         }, *hok.preset_rows()],
@@ -1961,7 +1949,7 @@ def main():
     kit_errs, kit_rec, kit_insts = kit_qa(lib, race, race["presets"][0], report=args.report_only)
     errors += kit_errs
     skin_rep, skin_errs = hero_skin_qa(insts, race["skinZoneStyle"], race.get("coveredArms", False), race.get("bareTorso", {}))
-    errors += skin_errs + outfit_errors(race)
+    errors += skin_errs + outfit_errors(race) + (fur.shade_errors(race["presets"]) if fur.UNDER in cc.PALETTE else [])
     shape_errs, _rows = ov.module_shape_qa(lib)
     errors += shape_errs
     errors += ov.tone_selftest(insts)

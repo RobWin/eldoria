@@ -10,6 +10,7 @@ import bpy
 from mathutils import Vector
 
 import chars_common as cc
+import fur
 import grooves
 import hero_orc_outfits as hoo
 import orc_body as ob
@@ -198,7 +199,7 @@ def preset_rows():
     for pid, name, wclass, weapon, two, skin, pal, hair, headgear, face, torso, shins, footwear in ROWS:
         out.append({"id": pid, "name": name, "role": "hero", "weaponClass": wclass, "weaponId": weapon, "twoHanded": two,
                     "skin": skin, "palette": pal,
-                    "recolor": {**PALETTES[pal], "OrcV_Hair_Red": hair, "OrcV_Hair_Grey": hair},
+                    "recolor": fur.with_shades({**PALETTES[pal], "OrcV_Hair_Red": hair, "OrcV_Hair_Grey": hair}),
                     "body": {"Head": HEAD, "Hand": "hero_grip"},
                     "picks": {"headgear": headgear, "face": face, "torso": torso, "shins": shins, "footwear": footwear}})
     return out
