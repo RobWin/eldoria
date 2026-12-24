@@ -656,6 +656,50 @@ local raceMotion = luau.load(fs.readFile("src/shared/Eldoria/RaceMotion.luau"), 
 for _, case in ipairs(require("./shared/RaceMotionCases")) do
 	table.insert(suites, { case = case, subject = { motion = raceMotion, races = raceData } })
 end
+-- Weapon-drawn guard stance per race: pose data on the offline model of WeaponGripCases and the real client scripts.
+local raceGuard = loadPure("src/shared/Eldoria/RaceGuard.luau", "RaceGuard")
+for _, case in ipairs(require("./shared/RaceGuardCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			guard = raceGuard,
+			motion = raceMotion,
+			driver = meleePoseDriver,
+			animations = meleePoseSubject.animations,
+			poses = meleePoseSubject.poses,
+			grips = weaponGrips,
+			defs = weaponDefs,
+			model = (require("./shared/WeaponGripCases") :: any).model,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+			roblox = roblox,
+			modules = {
+				ItemData = catalog,
+				MeleeAnimations = meleePoseSubject.animations,
+				MeleeCombo = meleeCombo,
+				MeleePathReport = jointWriterSubject.pathReport,
+				MeleePoseDriver = meleePoseDriver,
+				MovementPose = movementPose,
+				RaceGuard = raceGuard,
+				RaceMotion = raceMotion,
+				SwingObserver = jointWriterSubject.load("src/shared/Eldoria/SwingObserver.luau", {
+					script = {
+						Parent = {
+							MeleeAnimations = meleePoseSubject.animations,
+							MeleeCombo = meleeCombo,
+							RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+						},
+					},
+					require = function(module: any): any
+						return module
+					end,
+				}),
+				TrailMarkers = meleePoseSubject.trail,
+			},
+		},
+	})
+end
 
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.
 local function listLuau(directory: string, out: { string }?): { string }

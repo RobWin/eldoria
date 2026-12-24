@@ -16,6 +16,8 @@ export type Sample = {
 	from: Pose, -- key pose before t (full numbers, missing fields 0)
 	to: Pose, -- key pose after t (== from when clamped)
 	alpha: number, -- eased 0..1 between from and to
+	fromNeutral: boolean?, -- keyframes() only: the key before / after t is a `neutral` one
+	toNeutral: boolean?,
 }
 type Quat = { number } -- w, x, y, z
 
@@ -120,10 +122,11 @@ function PoseSample.keyframes(keyframes: { any }, parts: { string }, elapsed: nu
 			local u = if span > 0 then (t - before.time) / span else 1
 			alpha = PoseSample.ease(before.easing, before.direction, u)
 		end
-		table.insert(
-			result,
+		local sample =
 			PoseSample.make(part, fullPose(fromKey.poses[part]), fullPose(toKey.poses[part]), alpha)
-		)
+		sample.fromNeutral = fromKey.neutral == true
+		sample.toNeutral = toKey.neutral == true
+		table.insert(result, sample)
 	end
 	return result
 end
