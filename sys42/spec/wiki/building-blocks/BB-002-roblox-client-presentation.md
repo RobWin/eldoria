@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-LocalScripts and client modules render UI and local weather; the server remains gameplay authority. No reactive UI library is installed. `EldoriaNavigation.client` composes the map screen and compass from `NavigationMapView` and `NavigationCompass` in the sandbox and the Humans realm ([navigation design](../../../../docs/NAVIGATION-DESIGN.md)): a personal waypoint, party pings, and during a run an "Exit" marker per public extraction point. The terrain picture comes from a baked grid or from the server's run-time survey (`NavigationSurveyServer`). Nothing of this has run in Studio.
+LocalScripts and client modules render UI and local weather; the server remains gameplay authority. No reactive UI library is installed. `EldoriaNavigation.client` composes the map screen and compass from `NavigationMapView` and `NavigationCompass` in the sandbox and the Humans realm ([navigation design](../../../../docs/NAVIGATION-DESIGN.md)): a personal waypoint, party pings, and during a run an "Exit" marker per public extraction point. The terrain picture comes from a baked grid or from the server's run-time survey (`NavigationSurveyServer`); without `EditableImage` it falls back to pooled Frames (merged runs, at most 4096). Nothing of this has run in Studio.
 
 ## Interfaces
 
