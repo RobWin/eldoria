@@ -1,0 +1,581 @@
+--[[
+	Eldoria - bow client (slice 3d: input intent and presentation only).
+	Hold the left mouse button with a ranged Tool to draw, release to shoot at the screen centre. The client sends
+	BowDraw and BowRelease(targetPoint) and never decides a hit; vendor systems/Combat.luau does. The rules for what is
+	sent are the pure module BowIntent, the aim maths BowAim, the pose RangedPose.
+
+	INERT without the remotes: BowDraw, BowRelease, BowState and BowShot exist only when the server enabled the bow
+	(Studio test runs). Until all four are there this script only listens for new children and loads nothing.
+
+	A cancel (release without a target, free on the server) is sent on unequip, death, respawn, lost focus, a free
+	cursor (the rule of EldoriaMovement: Alt, a tagged panel, no mouse) and while EldoriaBlocking or
+	EldoriaActionLockUntil refuse attacks.
+
+	Poses go through the one CharacterJointWriter per character; its own frame drives them. LAYER_ORDER equals the melee
+	swing: over the crouched upper body (50), under block (150) and roll (200). A character holds one Tool, so the two
+	never run together. Joint Transforms do not replicate: other players' draws are posed here from the server's
+	character attribute EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a
+	cancel alike, so a cancelled draw of another player also shows the recoil.
+	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
+	The crossbow has no pose data: input and reticle only. EldoriaMovement alone turns the character.
+	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local REMOTES_FOLDER = "SurvivorCoreRemotes"
+local DRAW_ATTRIBUTE = "EldoriaBowDrawStart"
+local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
+local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local CURSOR_TAG = "EldoriaCursorPanel"
+local LAYER_ORDER = 100
+local CAMERA_OFFSET = Vector3.new(2, 0.5, 0) -- over the right shoulder; value of the vendor CombatInput
+local RETICLE_CLEAR, RETICLE_DIM = 0.15, 0.6 -- transparency
+
+local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
+	local CollectionService = game:GetService("CollectionService")
+	local Players = game:GetService("Players")
+	local RunService = game:GetService("RunService")
+	local UserInputService = game:GetService("UserInputService")
+	local Workspace = game:GetService("Workspace")
+
+	local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+	local BowAim = require(Eldoria:WaitForChild("BowAim"))
+	local BowIntent = require(Eldoria:WaitForChild("BowIntent"))
+	local ItemData = require(Eldoria:WaitForChild("ItemData"))
+	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
+	local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
+	local RangedPose = require(Eldoria:WaitForChild("RangedPose"))
+	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
+	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
+	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
+	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
+	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
+
+	local player = Players.LocalPlayer
+
+	local function livingHumanoid(character)
+		local humanoid = character and character.Parent and character:FindFirstChildOfClass("Humanoid")
+		return if humanoid and humanoid.Health > 0 then humanoid else nil
+	end
+
+	-- The Tool the character holds and its ItemData row, or nil when that is not a ranged weapon.
+	local function rangedTool(character)
+		local tool = character:FindFirstChildOfClass("Tool")
+		local itemId = tool and tool:GetAttribute("_ItemId")
+		local item = itemId and ItemData.Get(itemId)
+		if item and RangedWeapon.isRanged(item.weaponType) then
+			return tool, item
+		end
+		return nil, nil
+	end
+
+	-- ========================= Pose (own and other characters) =========================
+
+	local poses = {} -- [character] = running pose
+
+	local function toCFrame(pose)
+		return CFrame.new(pose.x, pose.y, pose.z)
+			* CFrame.fromEulerAnglesYXZ(math.rad(pose.rx), math.rad(pose.ry), math.rad(pose.rz))
+	end
+
+	-- What is shown now. A draw seen late (network, streaming) starts in the middle, so it is faded in as well.
+	local function shown(pose, now)
+		local result =
+			RangedPose.evaluate(pose.weaponType, pose.state, now - pose.startedAt, pose.drawTime, pose.from)
+		result.weight = math.min(result.weight, (now - pose.bornAt) / RangedPose.FADE_IN)
+		return result
+	end
+
+	local function enterState(pose, state)
+		local now = os.clock()
+		pose.from = RangedPose.snapshot(shown(pose, now))
+		pose.state = state
+		pose.startedAt = now
+	end
+
+	local function poseEvent(character, event)
+		local pose = poses[character]
+		if pose then
+			local state
+			state, pose.pending = RangedPose.transition(pose.state, pose.pending, event)
+			if state ~= pose.state then
+				enterState(pose, state)
+			end
+		end
+	end
+
+	local function stopPose(character)
+		local pose = poses[character]
+		if pose then
+			poses[character] = nil
+			pose.writer:removeLayer(pose.layer)
+		end
+	end
+
+	local function cameraDistance(character)
+		local root = character:FindFirstChild("HumanoidRootPart")
+		local camera = Workspace.CurrentCamera
+		return if root and camera then (root.Position - camera.CFrame.Position).Magnitude else math.huge
+	end
+
+	local function poseFrame(character, pose)
+		if
+			not livingHumanoid(character)
+			or (pose.remote and not RangedPose.allowsRemote(0, cameraDistance(character)))
+		then
+			stopPose(character)
+			return
+		end
+		local now = os.clock()
+		local state = RangedPose.settle(pose.weaponType, pose.state, now - pose.startedAt, pose.drawTime)
+		if state ~= pose.state then
+			enterState(pose, state)
+		end
+		local result = shown(pose, now)
+		if pose.state == "idle" and #result.samples == 0 then
+			stopPose(character)
+			return
+		end
+		pose.weight = result.weight
+		table.clear(pose.targets)
+		for _, sample in ipairs(result.samples) do
+			pose.targets[sample.part] = toCFrame(sample.from):Lerp(toCFrame(sample.to), sample.alpha)
+		end
+	end
+
+	-- Starts a confirmed draw that began `elapsed` seconds ago; returns the pose, or nil without pose data or joints.
+	local function beginDraw(character, item, elapsed, remote)
+		local pose = poses[character]
+		if not pose then
+			local data = RangedPoseData.get(item.weaponType)
+			if not data then
+				return nil
+			end
+			local used = RangedPoseData.partsUsed(data)
+			local requests = {}
+			for _, part in ipairs(MovementPose.PARTS) do
+				if table.find(used, part.key) then
+					table.insert(
+						requests,
+						{ key = part.key, part = part.key, joint = part.joint, optional = part.key == "Head" }
+					)
+				end
+			end
+			local writer = CharacterJointWriter.forCharacter(character)
+			local joints = writer:resolve(requests)
+			if not joints then
+				return nil
+			end
+			local now = os.clock()
+			local new = {
+				writer = writer,
+				weaponType = item.weaponType,
+				remote = remote,
+				state = "idle",
+				pending = false,
+				startedAt = now,
+				bornAt = now,
+				drawTime = item.weaponDrawTime,
+				from = nil,
+				weight = 0,
+				targets = {},
+			}
+			new.layer = writer:addLayer({
+				order = LAYER_ORDER,
+				joints = joints,
+				step = function()
+					poseFrame(character, new)
+				end,
+				skip = function(part)
+					return new.targets[part] == nil
+				end,
+				apply = function(part, below)
+					return below:Lerp(new.targets[part], new.weight)
+				end,
+			})
+			if not new.layer then
+				return nil
+			end
+			pose = new
+			poses[character] = pose
+		end
+		pose.weaponType, pose.drawTime = item.weaponType, item.weaponDrawTime
+		-- The pose starts a draw only for an answer to a press; the server's confirmation stands for both.
+		poseEvent(character, "press")
+		poseEvent(character, "ack")
+		pose.startedAt -= elapsed
+		return pose
+	end
+
+	-- ========================= Reticle and camera =========================
+
+	local reticle = Instance.new("ScreenGui")
+	reticle.Name = "EldoriaBowReticle"
+	reticle.ResetOnSpawn = false
+	reticle.IgnoreGuiInset = true -- the aim ray uses the viewport centre
+	reticle.DisplayOrder = 4
+	reticle.Enabled = false
+	local marks = {}
+	for _, spec in ipairs({ { 0, 0, 2, 2 }, { -9, 0, 8, 1 }, { 9, 0, 8, 1 }, { 0, -9, 1, 8 }, { 0, 9, 1, 8 } }) do
+		local mark = Instance.new("Frame")
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.new(0.5, spec[1], 0.5, spec[2])
+		mark.Size = UDim2.fromOffset(spec[3], spec[4])
+		mark.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		mark.BackgroundTransparency = RETICLE_CLEAR
+		mark.BorderSizePixel = 0
+		mark.Parent = reticle
+		table.insert(marks, mark)
+	end
+	reticle.Parent = player:WaitForChild("PlayerGui")
+
+	-- ========================= Own bow =========================
+
+	local intent = BowIntent.new()
+	local current = { character = nil, humanoid = nil, tool = nil, item = nil }
+	local characterConnections = {}
+	local cooldownUntil = 0
+	local watch = nil -- connected only while the button is held or a request is open
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	local function refreshReticle()
+		reticle.Enabled = current.tool ~= nil
+		local dim = intent.phase ~= "idle" or os.clock() < cooldownUntil
+		for _, mark in ipairs(marks) do
+			mark.BackgroundTransparency = if dim then RETICLE_DIM else RETICLE_CLEAR
+		end
+	end
+
+	-- The cursor-unlock rule of EldoriaMovement: with a free cursor the mouse belongs to the UI.
+	local function cursorLocked()
+		local last = UserInputService:GetLastInputType()
+		local usesMouse = last ~= Enum.UserInputType.Touch
+			and not string.find(last.Name, "Gamepad", 1, true)
+			and UserInputService.MouseEnabled
+		local flags = {}
+		for _, instance in ipairs(CollectionService:GetTagged(CURSOR_TAG)) do
+			if instance:IsA("GuiObject") then
+				table.insert(flags, instance.Visible)
+			end
+		end
+		return MouseAim.shouldLockCursor(
+			usesMouse,
+			UserInputService:IsKeyDown(Enum.KeyCode.LeftAlt),
+			MouseAim.anyVisible(flags)
+		)
+	end
+
+	local function eligible()
+		local character, tool = current.character, current.tool
+		if not tool or tool.Parent ~= character or not livingHumanoid(character) then
+			return false
+		end
+		local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
+		if
+			character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+			or (type(lockUntil) == "number" and Workspace:GetServerTimeNow() < lockUntil)
+		then
+			return false -- mirror of the server's attack gate
+		end
+		return cursorLocked()
+	end
+
+	-- World point under the screen centre, or nil when it cannot be computed (the server then ends the draw for free).
+	local function aimPoint()
+		local camera = Workspace.CurrentCamera
+		local root = current.character and current.character:FindFirstChild("HumanoidRootPart")
+		if not camera or not root then
+			return nil
+		end
+		local size = camera.ViewportSize
+		local ray = camera:ViewportPointToRay(size.X / 2, size.Y / 2)
+		local from, span = BowAim.cast(
+			ray.Origin,
+			ray.Direction,
+			root.Position,
+			current.item and current.item.weaponMaxRange
+		)
+		if not from then
+			return nil
+		end
+		local hit = Workspace:Raycast(from, span, rayParams)
+		return BowAim.point(from, span, hit and hit.Position)
+	end
+
+	local function run(command)
+		if command == "draw" then
+			drawRemote:FireServer()
+		elseif command == "fire" then
+			releaseRemote:FireServer(aimPoint())
+			SoundHub.play("bowRelease")
+			poseEvent(current.character, "release")
+		elseif command == "abort" then
+			releaseRemote:FireServer()
+			poseEvent(current.character, "cancel")
+		elseif command == "begin" then
+			beginDraw(current.character, current.item, 0, false)
+		end
+		refreshReticle()
+	end
+
+	local function cancel()
+		local command = BowIntent.cancel(intent, os.clock())
+		if current.character then
+			poseEvent(current.character, "cancel") -- also the recoil of a shot just sent
+		end
+		run(command)
+	end
+
+	local function startWatch()
+		if watch then
+			return
+		end
+		watch = RunService.Heartbeat:Connect(function()
+			if intent.held and not eligible() then
+				cancel()
+			end
+			local before = intent.phase
+			BowIntent.tick(intent, os.clock())
+			if intent.phase ~= before then
+				refreshReticle()
+			end
+			if intent.phase == "idle" and not intent.held then
+				watch:Disconnect()
+				watch = nil
+			end
+		end)
+	end
+
+	-- Follows the held Tool and the life of the character; any change ends the draw of the old Tool.
+	local function refreshTool()
+		local character = current.character
+		local humanoid = livingHumanoid(character)
+		if humanoid and humanoid ~= current.humanoid then
+			current.humanoid = humanoid
+			table.insert(characterConnections, humanoid.Died:Connect(refreshTool))
+		end
+		local tool, item
+		if humanoid then
+			tool, item = rangedTool(character)
+		end
+		if tool == current.tool then
+			return
+		end
+		cancel()
+		current.tool, current.item = tool, item
+		if current.humanoid then
+			current.humanoid.CameraOffset = if tool then CAMERA_OFFSET else Vector3.zero
+		end
+		refreshReticle()
+	end
+
+	local function onOwnCharacter(character)
+		local old = current.character
+		if old == character then
+			return
+		end
+		for _, connection in ipairs(characterConnections) do
+			connection:Disconnect()
+		end
+		table.clear(characterConnections)
+		cancel()
+		if old then
+			stopPose(old)
+		end
+		if current.humanoid then
+			current.humanoid.CameraOffset = Vector3.zero
+		end
+		current.character, current.humanoid, current.tool, current.item = character, nil, nil, nil
+		if character then
+			rayParams.FilterDescendantsInstances = { character }
+			table.insert(characterConnections, character.ChildAdded:Connect(refreshTool))
+			table.insert(characterConnections, character.ChildRemoved:Connect(refreshTool))
+			refreshTool()
+		end
+		refreshReticle()
+	end
+
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if
+			input.UserInputType ~= Enum.UserInputType.MouseButton1
+			or gameProcessed
+			or not current.tool
+			or UserInputService:GetFocusedTextBox()
+		then
+			return
+		end
+		run(BowIntent.press(intent, eligible(), os.clock()))
+		if intent.held then
+			startWatch()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			run(BowIntent.lift(intent, eligible(), os.clock()))
+		end
+	end)
+	UserInputService.WindowFocusReleased:Connect(cancel)
+	UserInputService.TextBoxFocused:Connect(cancel)
+
+	stateRemote.OnClientEvent:Connect(function(message)
+		local state = type(message) == "table" and message.state
+		run(BowIntent.answer(intent, state, eligible(), os.clock()))
+		if intent.phase ~= "idle" then
+			startWatch()
+		end
+		if state == "cancelled" then
+			poseEvent(current.character, "cancel")
+		elseif state == "fired" then
+			poseEvent(current.character, "release") -- already released unless the draw was still shown
+			local cooldown = current.item and current.item.weaponCooldown or 0
+			cooldownUntil = os.clock() + cooldown
+			refreshReticle()
+			task.delay(cooldown, refreshReticle)
+		end
+	end)
+
+	shotRemote.OnClientEvent:Connect(BowArrowView.start().show)
+
+	player.CharacterAdded:Connect(onOwnCharacter)
+	player.CharacterRemoving:Connect(function(character)
+		if character == current.character then
+			onOwnCharacter(nil)
+		end
+	end)
+	onOwnCharacter(player.Character)
+
+	-- ========================= Other players =========================
+
+	local others = {} -- [player] = { own = connections, character = connections, model = character }
+
+	local function updateRemote(character)
+		local drawStart = character:GetAttribute(DRAW_ATTRIBUTE)
+		local pose = poses[character]
+		local _, item = rangedTool(character)
+		if pose and pose.drawStart ~= drawStart then
+			poseEvent(character, if item then "release" else "cancel")
+		end
+		if
+			type(drawStart) ~= "number"
+			or (pose and pose.drawStart == drawStart)
+			or not item
+			or not livingHumanoid(character)
+		then
+			return
+		end
+		local active = 0
+		for other, running in pairs(poses) do
+			if running.remote and other ~= character then
+				active += 1
+			end
+		end
+		if RangedPose.allowsRemote(active, cameraDistance(character)) then
+			local elapsed = math.max(0, Workspace:GetServerTimeNow() - drawStart)
+			pose = beginDraw(character, item, elapsed, true)
+			if pose then
+				pose.drawStart = drawStart
+			end
+		end
+	end
+
+	local function disconnectAll(connections)
+		for _, connection in ipairs(connections) do
+			connection:Disconnect()
+		end
+		table.clear(connections)
+	end
+
+	local function dropOther(entry)
+		disconnectAll(entry.character)
+		if entry.model then
+			stopPose(entry.model)
+			entry.model = nil
+		end
+	end
+
+	local function onOtherCharacter(entry, character)
+		dropOther(entry)
+		entry.model = character
+		local function update()
+			if character.Parent == nil then
+				stopPose(character) -- streamed out or removed
+			else
+				updateRemote(character)
+			end
+		end
+		entry.character = {
+			character:GetAttributeChangedSignal(DRAW_ATTRIBUTE):Connect(update),
+			character.AncestryChanged:Connect(update),
+		}
+		update()
+	end
+
+	local function onPlayer(other)
+		if other == player or others[other] then
+			return
+		end
+		local entry = { own = {}, character = {}, model = nil }
+		others[other] = entry
+		entry.own = {
+			other.CharacterAdded:Connect(function(character)
+				onOtherCharacter(entry, character)
+			end),
+			other.CharacterRemoving:Connect(function()
+				dropOther(entry)
+			end),
+		}
+		if other.Character then
+			onOtherCharacter(entry, other.Character)
+		end
+	end
+
+	Players.PlayerAdded:Connect(onPlayer)
+	Players.PlayerRemoving:Connect(function(other)
+		local entry = others[other]
+		if entry then
+			others[other] = nil
+			disconnectAll(entry.own)
+			dropOther(entry)
+		end
+	end)
+	for _, other in ipairs(Players:GetPlayers()) do
+		onPlayer(other)
+	end
+end
+
+-- ========================= Waiting for the remotes (never yields) =========================
+
+local function watchFolder(folder)
+	local connection = nil
+	local started = false
+	local function check()
+		local draw = folder:FindFirstChild("BowDraw")
+		local release = folder:FindFirstChild("BowRelease")
+		local state = folder:FindFirstChild("BowState")
+		local shot = folder:FindFirstChild("BowShot")
+		if draw and release and state and shot and not started then
+			started = true
+			if connection then
+				connection:Disconnect()
+			end
+			start(draw, release, state, shot)
+		end
+	end
+	connection = folder.ChildAdded:Connect(check)
+	check()
+end
+
+local folder = ReplicatedStorage:FindFirstChild(REMOTES_FOLDER)
+if folder then
+	watchFolder(folder)
+else
+	local connection
+	connection = ReplicatedStorage.ChildAdded:Connect(function(child)
+		if child.Name == REMOTES_FOLDER then
+			connection:Disconnect()
+			watchFolder(child)
+		end
+	end)
+end

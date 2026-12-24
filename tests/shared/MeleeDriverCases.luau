@@ -305,16 +305,38 @@ local cases: { Case } = {
 			assert(s.animations.hasAnimation("axe"), "axe procedural")
 			assert(not s.animations.hasAnimation("pickaxe"), "unknown type")
 			assert(not s.animations.hasAnimation(nil), "nil type")
-			local count = 0
+			-- Expected steps per weapon type (one line per weapon: parallel weapon branches merge line by line).
+			local expected: { [string]: number } = {
+				sword = 3,
+				axe = 2,
+				hammer = 2,
+				dagger = 3,
+				staff = 1,
+				spear = 3,
+				axe2h = 2,
+				hammer2h = 2,
+				spear2h = 3,
+				sword2h = 3,
+			}
+			local counts: { [string]: number } = {}
 			eachStep(s.animations, function(weaponType, index, step)
 				local label = weaponType .. " step " .. index
 				assert(step.animationId == "", label .. " authored ids still empty")
 				assert(step.pose == nil, label .. " no legacy pose keyframes")
 				assert(step.duration < 0.6, label .. " duration below the 0.6 s server cooldown")
 				assert(step.hitDelay > 0 and step.hitDelay <= 0.15, label .. " hitDelay <= 0.15")
-				count += 1
+				counts[weaponType] = (counts[weaponType] or 0) + 1
 			end)
-			assert(count == 5, "3 sword steps and 2 axe steps")
+			for weaponType, n in pairs(expected) do
+				assert(s.animations.hasAnimation(weaponType), weaponType .. " procedural")
+				assert(
+					counts[weaponType] == n,
+					string.format("%s: %d steps, got %s", weaponType, n, tostring(counts[weaponType]))
+				)
+			end
+			for weaponType in pairs(counts) do
+				assert(expected[weaponType] ~= nil, "unexpected weapon type " .. weaponType)
+			end
 		end,
 	},
 	{
@@ -440,7 +462,7 @@ local cases: { Case } = {
 				"stop removes the layer (writer restores)"
 			)
 			local swingBody =
-				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType%).-\nend")
+				string.match(animator, "function MeleeAnimator:swing%(tool, weaponType, cooldown%).-\nend")
 			assert(
 				swingBody and contains(swingBody, "_playable(weaponType, config)"),
 				"soft fail before the combo"
@@ -448,8 +470,11 @@ local cases: { Case } = {
 
 			local combat = s.read("src/client/EldoriaCombat.client.luau")
 			assert(
-				contains(combat, "animator:swing(tool, item and item.weaponType)"),
-				"combat still delegates to swing"
+				contains(
+					combat,
+					"local animationType =\n\t\t\tMeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)\n\t\tif animator and animator:swing(tool, animationType, cooldown) then"
+				),
+				"combat still delegates to swing, with the item-aware animation type and the item cooldown"
 			)
 			assert(
 				contains(combat, "playDefaultSlash(tool)\n\t\tif animator then"),
@@ -464,24 +489,145 @@ local cases: { Case } = {
 				contains(combat, "MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)"),
 				"writer injected as the trailing parameter"
 			)
-			assert(contains(combat, "characterWriter:destroy()"), "writer destroyed on character removal")
+			assert(
+				contains(combat, "CharacterJointWriter.forCharacter(character)"),
+				"combat shares the one writer per character"
+			)
+			assert(
+				not contains(combat, "riter:destroy()") and not contains(combat, "CharacterJointWriter.new("),
+				"the shared writer is ended by its own module on character removal, never by combat"
+			)
 
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local grips =
-				select(2, string.gsub(server, "tool%.Grip = CFrame%.Angles%(math%.rad%(%-50%), 0, 0%)", ""))
-			assert(grips == 2, "exactly the sword prototype and the gated melee prototype set the grip")
+				select(2, string.gsub(server, "tool%.Grip = prototypeGrip%(data%.weaponType, itemId%)", ""))
 			assert(
-				contains(server, "if data.weaponType ~= nil then\n\t\t\ttool.Grip"),
-				"generic branch grip gated by weaponType"
+				grips == 3,
+				"exactly the sword, the spear/hammer/dagger and the gated melee prototype set the grip"
+			)
+			-- Deliberate: a fourth write is the INTERIM code-mesh branch (CodeWeaponVisual, IronSword v3). It reads the
+			-- pitch from WeaponGrips and is pinned in CodeWeaponVisualCases. A fifth write turns the Grip of an approved
+			-- OldSword/IronSword template authored with Rx(+90) (WeaponGripCases); other templates keep their grip.
+			assert(
+				select(2, string.gsub(server, "tool%.Grip =", "")) == 5,
+				"no other Grip write (code-mesh branch is the fourth, the gated sword template turn the fifth)"
 			)
 			assert(
-				contains(server, "tip.CFrame = handle.CFrame * CFrame.new(0, 0, -3)\n\t\ttip.Parent = tool"),
+				contains(server, "gripRotation(WeaponGrips.getForItem(codeEntry.weaponType, itemId))"),
+				"the code-mesh grip pitch comes from WeaponGrips"
+			)
+			assert(not contains(server, "math.rad(-50)"), "no hard-coded grip pitch left in the server")
+			assert(
+				contains(server, "local WeaponGrips = require(ReplicatedStorage.Eldoria.WeaponGrips)"),
+				"grip data comes from WeaponGrips"
+			)
+			assert(
+				contains(
+					server,
+					"local grip = WeaponGrips.getForItem(weaponType, itemId)\n\treturn CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ) * gripRotation(grip)"
+				),
+				"prototypeGrip composes the WeaponGrips numbers"
+			)
+			assert(
+				contains(
+					server,
+					"return CFrame.Angles(0, 0, math.rad(grip.gripRollDeg or 0))\n\t\t* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)"
+				),
+				"roll composed BEFORE pitch (the other order swings the blade)"
+			)
+			assert(not contains(server, "WeaponGrips.get("), "every server grip is item-aware")
+			assert(
+				contains(
+					server,
+					"if data.weaponType ~= nil then\n\t\t\ttool.Grip = prototypeGrip(data.weaponType, itemId)"
+				),
+				"generic branch grip gated by weaponType"
+			)
+			local driverSource = s.read("src/shared/Eldoria/MeleePoseDriver.luau")
+			assert(not contains(driverSource, "WeaponGrips"), "the driver does not depend on the grip data")
+			assert(
+				-- the prototype axe (weaponType "axe") has its own head offset; pickaxe/staff keep -3
+				contains(
+					server,
+					"tip.CFrame = handle.CFrame * CFrame.new(0, 0, if isAxe then AXE_HEAD_Z else -3)\n\t\ttip.Parent = tool"
+				),
 				"tip placed before parenting"
 			)
 			assert(contains(server, "weld.Parent = tip"), "weld is parented")
+			local builder = string.match(server, "local function buildPrototypeParts%(.-\nend\n")
+			assert(builder, "spear/hammer/dagger builder")
+			assert(
+				contains(builder, "part.CFrame = handle.CFrame * CFrame.new(0, 0, spec.z)")
+					and contains(builder, "weld.Parent = part")
+					and contains(builder, "part.CanCollide = false")
+					and contains(builder, "part.Massless = true"),
+				"parts placed, welded, massless and non-colliding"
+			)
+			assert(
+				contains(
+					server,
+					"elseif not weaponTemplate and prototypeParts then\n\t\tbuildPrototypeParts(tool, prototypeParts, data.Color)"
+				),
+				"spear/hammer/dagger rows use the tested geometry"
+			)
 			assert(contains(server, "tip.CanCollide = false"), "blade stays non-colliding")
 		end,
 	},
 }
+
+table.insert(cases, {
+	name = "meleeanimations typeFor: empty table is identity; only an alias of a known weapon applies",
+	run = function(s)
+		local a = s.animations
+		assert(next(a.itemAnimationType) == nil, "no item alias today")
+		for weaponType in pairs(a.weapons) do
+			assert(a.typeFor(weaponType, "IronSword") == weaponType, weaponType .. " unchanged")
+		end
+		assert(a.typeFor("staff", "ElderStaff", true) == "staff", "two-handed staff has no 2h variant")
+		assert(a.typeFor(nil, "Staff") == nil and a.typeFor("sword") == "sword", "nil type / nil item id")
+		local overrides = { Cleaver = "axe", Odd = "whip", Bad = 5 }
+		assert(a.typeFor("sword", "Cleaver", nil, overrides) == "axe", "alias applies")
+		assert(a.typeFor("sword", "Odd", nil, overrides) == "sword", "unknown alias ignored")
+		assert(a.typeFor("sword", "Bad", nil, overrides) == "sword", "non-string alias ignored")
+		assert(a.typeFor("sword", "Other", nil, overrides) == "sword", "other items unaffected")
+	end,
+})
+
+table.insert(cases, {
+	name = "meleeanimations typeFor: twoHanded picks the variant with the base timing; alias wins, bow and staff unchanged",
+	run = function(s)
+		local a = s.animations
+		local variants = 0
+		for base, variant in pairs(a.twoHandedType) do
+			variants += 1
+			assert(a.typeFor(base, "Item", true) == variant, base .. " two-handed plays " .. variant)
+			for _, flag in ipairs({ false, 1, "true" } :: { any }) do
+				assert(a.typeFor(base, "Item", flag) == base, base .. " only twoHanded == true switches")
+			end
+			local from, to = a.weapons[base], a.weapons[variant]
+			assert(
+				#from.steps == #to.steps and from.resetAfter == to.resetAfter,
+				variant .. " combo as " .. base
+			)
+			for index, step in ipairs(from.steps) do
+				local other = to.steps[index]
+				assert(
+					step.hitDelay == other.hitDelay and step.duration == other.duration,
+					variant .. " " .. index .. " timing as the base step"
+				)
+				local x, y = s.driver.markers(base, index), s.driver.markers(variant, index)
+				for _, name in ipairs(s.poses.MARKER_ORDER) do
+					assert(near(x[name], y[name]), variant .. " " .. index .. " marker " .. name)
+				end
+			end
+		end
+		assert(variants == 4, "axe, hammer, spear, sword")
+		for _, weaponType in ipairs({ "bow", "crossbow", "dagger", "whip" }) do
+			assert(a.typeFor(weaponType, "Item", true) == weaponType, weaponType .. " has no variant")
+		end
+		assert(a.typeFor(nil, "ElderStaff", true) == nil, "a two-handed item without weaponType stays nil")
+		assert(a.typeFor("axe", "Cleaver", true, { Cleaver = "axe" }) == "axe", "the item alias wins")
+	end,
+})
 
 return cases

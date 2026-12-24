@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-fallen-log-elf",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "81005046341528",
+      "state": "current"
+    }
+  ]
+}

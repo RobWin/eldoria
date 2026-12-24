@@ -3,7 +3,7 @@
 -- the extras refusal in InventoryGrants.dropStack and GroundBagService:countLive. The handler runs
 -- against the REAL vendor Inventory, InventoryGate, InventoryGrants and GroundBagService (fake
 -- Roblox environment, fake clock). Subject: { commands, service, core, gate, owner, grid, grants,
--- protocol, items, newVendor, read }.
+-- protocol, items, newVendor, equip, equipCore, read }.
 type Case = { name: string, run: (any) -> () }
 
 local function expect(condition: any, message: string)
@@ -12,6 +12,7 @@ local function expect(condition: any, message: string)
 	end
 end
 
+local SPEAR = "SpearHuman"
 local STARTERS = { OldSword = true, StoneAxe = true, StonePickaxe = true }
 
 local function ctxFor(s: any): any
@@ -178,6 +179,77 @@ local function env(s: any, overrides: any?): any
 	function w.send(raw: any)
 		w.clock += 1
 		w.cmds.handle(p, raw)
+	end
+	return w
+end
+
+-- env with a real EquipmentOwner on the same grid and the optional dep dropWorn. w.wear(itemId, slot) -> instance id;
+-- w.wornIn(slot) -> instance id or nil. The weapon records and Port.dropWorn are in PortMovementCases.
+local function wornEnv(s: any, overrides: any?): any
+	local equip: any = nil
+	local w: any = nil
+	local extra: any = {
+		gridSnapshot = function(player: any)
+			local view = w.gate.view(player)
+			return s.protocol.encodeSnapshot(
+				w.rev(),
+				view.width,
+				view.height,
+				view.stacks,
+				equip.view(player)
+			)
+		end,
+		dropWorn = function(player: any, id: any): (any, any, any)
+			return equip.takeWorn(player, id)
+		end,
+	}
+	for k, v in overrides or {} do
+		extra[k] = v
+	end
+	w = env(s, extra)
+	local function yes(): boolean
+		return true
+	end
+	equip = s.equip.new({
+		grants = w.grants,
+		gate = w.gate,
+		defs = s.items,
+		equipmentCore = s.equipCore.create(nil),
+		isLoaded = yes,
+		isAlive = yes,
+		heldWeaponId = function() end,
+		mode = function()
+			return "normal"
+		end,
+		isStarter = function(entry: any): boolean
+			return STARTERS[entry.itemId] == true
+		end,
+		warn = function(t: string)
+			table.insert(w.warns, t)
+		end,
+	})
+	function w.wornIn(slot: string): string?
+		for _, piece in equip.view(w.p) do
+			if piece.slot == slot then
+				return piece.instanceId
+			end
+		end
+		return nil
+	end
+	function w.wear(itemId: string, slot: string): string
+		expect(w.inv.add(w.p, itemId, 1), "add " .. itemId)
+		local id = w.stackId(itemId)
+		local ok, code = equip.equip(w.p, id, slot)
+		expect(ok, "wear " .. itemId .. ": " .. tostring(code))
+		return id :: string
+	end
+	function w.warned(needle: string): boolean
+		for _, t in w.warns do
+			if string.find(t, needle, 1, true) then
+				return true
+			end
+		end
+		return false
 	end
 	return w
 end
@@ -579,6 +651,135 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "dropWornAt: exactly the worn piece at the given position, no message; canDropWorn changes nothing",
+		run = function(s)
+			local placed = {}
+			local w = wornEnv(s)
+			local spawnBag = w.service.spawnBag
+			w.service.spawnBag = function(self: any, position: any, ...)
+				table.insert(placed, position)
+				return spawnBag(self, position, ...)
+			end
+			local first, second = w.wear(SPEAR, "weapon1"), w.wear(SPEAR, "weapon2")
+			expect(w.inv.add(w.p, SPEAR, 1), "a spare in the grid")
+			local rev = w.rev()
+			expect(w.cmds.canDropWorn(w.p, second) == true, "may drop")
+			expect(
+				w.rev() == rev and w.wornIn("weapon2") == second and w.resyncs == 0,
+				"the check changes nothing"
+			)
+			local spot = { x = 30, y = 1, z = -4 }
+			expect(w.cmds.dropWornAt(w.p, second, spot) == true, "dropped")
+			expect(w.wornIn("weapon2") == nil and w.wornIn("weapon1") == first, "exactly this piece")
+			expect(w.qty(SPEAR) == 1 and w.service:count() == 1, "the spare stays; one bag")
+			expect(w.service:contents(1)[SPEAR] == 1, "with one spear")
+			expect(placed[1] == spot, "at the position, not at the player")
+			expect(w.resyncs == 1 and #w.sent == 0, "one resync, no message")
+			-- The client command names grid stacks only.
+			w.send({ op = "drop", id = first, rev = w.rev() })
+			expectReject(w, "not_found", "client drop of a worn id")
+			expect(w.wornIn("weapon1") == first and w.service:count() == 1, "still worn")
+			local ok, code = w.cmds.dropWornAt(w.p, w.stackId(SPEAR), spot)
+			expect(ok == false and code == "not_found", "a grid id is no worn piece")
+			-- Own cap reached: both refuse with the code of the command, without a message.
+			expect(w.inv.add(w.p, "Bread", 2), "add bread")
+			w.send(dropCmd(w, "Bread", 1))
+			w.send(dropCmd(w, "Bread", 1))
+			expect(placed[2] == w.pos, "the client command drops at the player")
+			local sent, resyncs = #w.sent, w.resyncs
+			for _, call in { w.cmds.canDropWorn, w.cmds.dropWornAt } do
+				ok, code = call(w.p, first, spot)
+				expect(ok == false and code == "not_allowed", "cap")
+			end
+			expect(
+				w.wornIn("weapon1") == first and w.service:count() == 3 and #w.sent == sent,
+				"nothing changed"
+			)
+			expect(w.resyncs == resyncs + 1, "dropWornAt resyncs a refusal too")
+		end,
+	},
+	{
+		name = "dropWornAt: refusals answer a code and never throw, also without the dep",
+		run = function(s)
+			local w = wornEnv(s)
+			local id, sword = w.wear(SPEAR, "weapon1"), w.wear("OldSword", "weapon2")
+			local spot = { x = 1, y = 1, z = 1 }
+			local function refused(world: any, code: string, ...)
+				local before = world.resyncs
+				local ok, got = world.cmds.dropWornAt(world.p, ...)
+				expect(ok == false and got == code, code .. ", got " .. tostring(got))
+				expect(world.resyncs == before + 1 and #world.sent == 0, code .. ": resync, no message")
+			end
+			refused(w, "unavailable", id, nil)
+			refused(w, "not_found", "nothing", spot)
+			refused(w, "not_allowed", sword, spot)
+			w.alive = false
+			refused(w, "not_allowed", id, spot)
+			expect(w.cmds.canDropWorn(w.p, id) == false, "dead")
+			w.alive = true
+			w.pos = nil
+			local ok, code = w.cmds.canDropWorn(w.p, id)
+			expect(ok == false and code == "unavailable", "no ground position at the player")
+			expect(w.wornIn("weapon1") == id and w.wornIn("weapon2") == sword, "nothing left")
+			expect(w.service:count() == 0, "no bag")
+			w = wornEnv(s, { dropWorn = false })
+			id = w.wear(SPEAR, "weapon1")
+			ok, code = w.cmds.canDropWorn(w.p, id)
+			expect(ok == false and code == "unavailable", "no dep: the check refuses")
+			refused(w, "unavailable", id, spot)
+			expect(w.wornIn("weapon1") == id, "still worn")
+		end,
+	},
+	{
+		name = "dropWornAt: a failed spawn puts the piece into the grid, or spills it when the grid is full",
+		run = function(s)
+			local spot = { x = 1, y = 1, z = 1 }
+			for _, full in { false, true } do
+				for _, spawn in
+					{
+						function(): (any, any, any)
+							return false, {}, nil
+						end,
+						function(): (any, any, any)
+							error("boom")
+						end,
+					}
+				do
+					local w = wornEnv(s, { spawnDrop = spawn })
+					local id = w.wear(SPEAR, "weapon1")
+					for _ = 1, if full then 64 else 0 do -- until nothing fits
+						w.inv.add(w.p, "OldSword", 1)
+					end
+					local ok, code = w.cmds.dropWornAt(w.p, id, spot)
+					expect(ok == false and code == "unavailable", "refused, got " .. tostring(code))
+					expect(w.wornIn("weapon1") == nil, "not back in the hand")
+					expect(w.qty(SPEAR) == (if full then 0 else 1), "in the grid when it fits")
+					expect(#w.spills == (if full then 1 else 0), "spills: " .. #w.spills)
+					expect(not full or w.spills[1][SPEAR] == 1, "the spear is spilled")
+					expect(#w.destroyed == 0 and w.resyncs == 1, "one resync")
+				end
+			end
+		end,
+	},
+	{
+		name = "dropWornAt: a raising spawn that left a bag is an UNKNOWN loss and restores nothing",
+		run = function(s)
+			local w: any = nil
+			w = wornEnv(s, {
+				spawnDrop = function(player: any, basket: any): any
+					w.service:spawnBag(w.pos, { [basket.itemId] = basket.count }, "drop", player.UserId)
+					error("after the bag")
+				end,
+			})
+			local id = w.wear(SPEAR, "weapon1")
+			local ok, code = w.cmds.dropWornAt(w.p, id, { x = 1, y = 1, z = 1 })
+			expect(ok == false and code == "unavailable", "refused, got " .. tostring(code))
+			expect(w.warned("UNKNOWN loss"), "reported")
+			expect(w.qty(SPEAR) == 0 and w.wornIn("weapon1") == nil and #w.spills == 0, "no second spear")
+			expect(w.service:count() == 1, "the bag holds it")
+		end,
+	},
+	{
 		name = "G3b-1 layout ops resync on success and on refusal; reject carries the protocol code",
 		run = function(s)
 			local w = env(s)
@@ -643,8 +844,8 @@ local cases: { Case } = {
 			local answer: any = "ok"
 			local calls = {}
 			local w = env(s, {
-				lootTake = function(_p: any, bagId: any, itemId: any)
-					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId })
+				lootTake = function(_p: any, bagId: any, itemId: any, n: any)
+					table.insert(calls, { op = "lootTake", bagId = bagId, itemId = itemId, n = n })
 					if answer == "raise" then
 						error("take boom")
 					end
@@ -662,7 +863,10 @@ local cases: { Case } = {
 			expect(w.inv.add(w.p, "Bread", 1), "add bread")
 			w.send({ op = "lootTake", bagId = 3, itemId = "Wood" })
 			expect(#w.sent == 0 and w.resyncs == 0, "ok: no reject and no extra resync")
-			expect(calls[1].bagId == 3 and calls[1].itemId == "Wood", "args passed through")
+			expect(
+				calls[1].bagId == 3 and calls[1].itemId == "Wood" and calls[1].n == nil,
+				"args passed through"
+			)
 			w.send({ op = "lootTakeAll", bagId = 4 })
 			expect(#w.sent == 0 and calls[2].bagId == 4 and calls[2].extra == nil, "takeAll ok")
 			for _, code in { "not_found", "not_allowed", "out_of_range", "full", "unavailable" } do
@@ -698,6 +902,20 @@ local cases: { Case } = {
 			w.send({ op = "lootTake", bagId = 0, itemId = "Wood" })
 			expectReject(w, "bad_request", "bagId 0")
 			expect(#calls == before, "not forwarded")
+			-- single take: a valid n is passed through, an invalid n is bad_request and not forwarded
+			w.cmds.forget(w.p)
+			answer = "ok"
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = 1 })
+			expect(#calls == before + 1 and calls[#calls].n == 1, "n = 1 passed through")
+			w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = 9999 })
+			expect(#calls == before + 2 and calls[#calls].n == 9999, "n = MAX_COUNT passed through")
+			for _, bad in { 0, -1, 0 / 0, 1.5, 10000, math.huge, "1", true, {} } do
+				w.cmds.forget(w.p)
+				local n0 = #calls
+				w.send({ op = "lootTake", bagId = 3, itemId = "Wood", n = bad })
+				expectReject(w, "bad_request", "n " .. tostring(bad))
+				expect(#calls == n0, "invalid n not forwarded: " .. tostring(bad))
+			end
 		end,
 	},
 	{
@@ -806,8 +1024,8 @@ local cases: { Case } = {
 		run = function(s)
 			local w
 			w = env(s, {
-				lootTake = function(p: any, bagId: any, itemId: any)
-					return w.service:takeEntry(p, bagId, itemId)
+				lootTake = function(p: any, bagId: any, itemId: any, n: any)
+					return w.service:takeEntry(p, bagId, itemId, n)
 				end,
 				lootTakeAll = function(p: any, bagId: any)
 					return w.service:takeAll(p, bagId)
@@ -854,6 +1072,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "loot single take end-to-end: n=1 takes one unit per command, n > entry not_found, n = entry removes it",
+		run = function(s)
+			local w
+			w = env(s, {
+				lootTake = function(p: any, bagId: any, itemId: any, n: any)
+					return w.service:takeEntry(p, bagId, itemId, n)
+				end,
+			})
+			local d = w.service.deps
+			d.rootPosition = function()
+				return w.pos
+			end
+			d.send = w.deps.send
+			d.addBasket = w.grants.addBasket
+			d.gridRev = w.gate.revision
+			w.service:spawnBag(w.pos, { Bread = 5, Herb = 1 }, "drop", 99)
+			expect(w.service:openViewer(w.p, 1) == "ok", "window open")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			expect(w.qty("Bread") == 1 and w.service:contents(1).Bread == 4, "1 of 5 taken, 4 left")
+			expect(w.last().t == "loot", "push, no reject")
+			-- a double click is two commands: each takes at most one unit
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 1 })
+			expect(w.qty("Bread") == 3 and w.service:contents(1).Bread == 2, "one unit per click")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 3 })
+			expectReject(w, "not_found", "more than the entry holds")
+			expect(w.qty("Bread") == 3 and w.service:contents(1).Bread == 2, "unchanged after not_found")
+			w.send({ op = "lootTake", bagId = 1, itemId = "Bread", n = 2 })
+			expect(w.qty("Bread") == 5 and w.service:contents(1).Bread == nil, "n = entry removes the entry")
+			expect(w.service:contents(1).Herb == 1, "other entries stay")
+			-- invalid n never reaches the service
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb", n = 0 })
+			expectReject(w, "bad_request", "n = 0")
+			expect(w.service:contents(1).Herb == 1 and w.qty("Herb") == 0, "nothing moved")
+			-- whole entry path unchanged: no n takes the rest, the bag empties and closes
+			w.send({ op = "lootTake", bagId = 1, itemId = "Herb" })
+			expect(w.qty("Herb") == 1 and w.service:count() == 0, "whole entry, bag gone")
+			expect(w.last().t == "lootClosed", "window closed by the server")
+		end,
+	},
+	{
 		name = "G3c-2 guards: EldoriaServer wires the loot deps (addBasket cannot raise after the grant)",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
@@ -876,7 +1135,11 @@ local cases: { Case } = {
 			expect(string.find(bags, "remote:FireClient(player, message)", 1, true), "send wired")
 			expect(string.find(bags, "SurvivorCorePort.revision(player)", 1, true), "gridRev wired")
 			local cmds = slice(server, "local inventoryCommands = InventoryCommands.new(", "\n})\n")
-			expect(string.find(cmds, "groundBags:takeEntry(p, bagId, itemId)", 1, true), "lootTake wired")
+			expect(string.find(cmds, "lootTake = function(p, bagId, itemId, n)", 1, true), "lootTake takes n")
+			expect(
+				string.find(cmds, "groundBags:takeEntry(p, bagId, itemId, n)", 1, true),
+				"lootTake wired with n"
+			)
 			expect(string.find(cmds, "groundBags:takeAll(p, bagId)", 1, true), "lootTakeAll wired")
 			expect(string.find(cmds, "groundBags:closeViewer(p, bagId)", 1, true), "lootClose wired")
 			local removing = slice(
@@ -885,7 +1148,7 @@ local cases: { Case } = {
 				"\nend)"
 			)
 			expect(string.find(removing, "groundBags:forgetPlayer(player)", 1, true), "forgetPlayer on leave")
-			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "still one RemoteEvent")
+			expect(count(server, 'Instance.new("RemoteEvent")') == 2, "no further RemoteEvent")
 		end,
 	},
 	{
@@ -997,7 +1260,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "G3b guards: EldoriaServer requires and constructs InventoryCommands once; drop checks precede dropStack",
+		name = "G3b guards: EldoriaServer requires and constructs InventoryCommands once; drop checks precede the removal",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			expect(
@@ -1008,10 +1271,10 @@ local cases: { Case } = {
 			local text = s.read("src/server/InventoryCommands.luau")
 			local body = slice(text, "local function drop(", "local function dispatch(")
 			local capAt = string.find(body, "all >= deps.maxBags", 1, true)
-			local dropAt = string.find(body, "deps.dropStack", 1, true)
+			local dropAt = string.find(body, "pcall(source.remove", 1, true)
 			local toolsAt = string.find(body, "deps.destroyTools", 1, true)
 			local spawnAt = string.find(body, "deps.spawnDrop", 1, true)
-			expect(capAt and dropAt and capAt < dropAt, "global cap refused before dropStack")
+			expect(capAt and dropAt and capAt < dropAt, "global cap refused before the removal")
 			expect(spawnAt and toolsAt and spawnAt < toolsAt, "tools destroyed after the spawn")
 		end,
 	},
@@ -1024,8 +1287,9 @@ local cases: { Case } = {
 				assert(pos ~= nil, "missing " .. needle)
 				return pos :: number
 			end
-			-- Exactly one InventoryCommand RemoteEvent, in this file.
-			expect(count(server, 'Instance.new("RemoteEvent")') == 1, "one RemoteEvent created")
+			-- Exactly one InventoryCommand RemoteEvent, in this file; the second RemoteEvent is WeaponCondition
+			-- (server to owner only), created after it.
+			expect(count(server, 'Instance.new("RemoteEvent")') == 2, "two RemoteEvents created")
 			expect(count(server, '.Name = "InventoryCommand"') == 1, "one InventoryCommand remote")
 			-- Order: groundBags and spillPosition exist, then the remote, then onPlayerAdded and its loop.
 			local created = at('Instance.new("RemoteEvent")')
@@ -1096,6 +1360,173 @@ local cases: { Case } = {
 				string.find(removing, "lastPushedRev[player] = nil", 1, true),
 				"revision cleared on PlayerRemoving"
 			)
+		end,
+	},
+	{
+		name = "S2b-2b equip/unequip routing: args, ok answers nothing, resync always, token cost",
+		run = function(s)
+			local calls = {}
+			local w = env(s, {
+				equip = function(_p: any, id: any, slot: any)
+					table.insert(calls, { "equip", id, slot })
+					return true, nil, {}
+				end,
+				unequip = function(_p: any, slot: any)
+					table.insert(calls, { "unequip", slot })
+					return true, nil, {}
+				end,
+			})
+			w.send({ op = "equip", id = "c1", slot = "head", rev = w.rev() })
+			w.send({ op = "unequip", slot = "head", rev = w.rev() })
+			w.send({ op = "equip", id = "c2", rev = w.rev() })
+			expect(#calls == 3, "three calls")
+			expect(calls[1][2] == "c1" and calls[1][3] == "head", "equip args")
+			expect(calls[2][1] == "unequip" and calls[2][2] == "head", "unequip args")
+			expect(calls[3][3] == nil, "slot optional")
+			expect(#w.sent == 0 and w.resyncs == 3, "no reject, one resync each")
+			-- stale: dep not called
+			w.send({ op = "equip", id = "c1", rev = w.rev() + 1 })
+			expectReject(w, "stale", "stale equip")
+			expect(#calls == 3, "stale equip never reaches the dep")
+			-- token cost: a burst without clock advance is limited
+			local w2 = env(s, {
+				equip = function()
+					return true, nil, {}
+				end,
+			})
+			for _ = 1, 6 do
+				w2.cmds.handle(w2.p, { op = "equip", id = "c1", rev = w2.rev() })
+			end
+			expectReject(w2, "rate_limited", "equip costs a token")
+			expect(w2.resyncs == 5, "five admitted")
+		end,
+	},
+	{
+		name = "S2b-2b equip code mapping, raise, missing deps and limbo spill",
+		run = function(s)
+			for code, want in
+				{
+					not_found = "not_found",
+					full = "full",
+					not_allowed = "not_allowed",
+					bad_request = "bad_request",
+					weird = "unavailable",
+					[""] = "unavailable",
+				}
+			do
+				local w = env(s, {
+					unequip = function()
+						return false, if code == "" then 5 else code, {}
+					end,
+				})
+				w.send({ op = "unequip", slot = "head", rev = w.rev() })
+				expectReject(w, want, "code " .. code)
+				expect(w.resyncs == 1, "resync after a reject")
+			end
+			local w = env(s, {
+				equip = function()
+					error("boom")
+				end,
+			})
+			w.send({ op = "equip", id = "c1", rev = w.rev() })
+			expectReject(w, "unavailable", "raise")
+			expect(w.resyncs == 1 and #w.warns > 0, "raise resyncs and warns")
+			local w3 = env(s)
+			w3.send({ op = "equip", id = "c1", rev = w3.rev() })
+			expectReject(w3, "unavailable", "missing equip")
+			w3.send({ op = "unequip", slot = "head", rev = w3.rev() })
+			expectReject(w3, "unavailable", "missing unequip")
+			expect(w3.resyncs == 2, "missing deps still resync")
+			local w4 = env(s, {
+				equip = function()
+					return false, "unavailable", { IronHelm = 1, [5] = 2 }
+				end,
+			})
+			w4.send({ op = "equip", id = "c1", rev = w4.rev() })
+			expectReject(w4, "unavailable", "limbo")
+			expect(#w4.spills == 1 and w4.spills[1].IronHelm == 1, "limbo spilled")
+			expect(w4.spills[1][5] == nil, "malformed limbo entry not spilled")
+			local w5 = env(s, {
+				equip = function()
+					return true, nil, {}
+				end,
+			})
+			w5.send({ op = "equip", id = "c1", rev = w5.rev() })
+			expect(#w5.spills == 0, "empty limbo not spilled")
+		end,
+	},
+	{
+		name = "S2b-2b guards: Port owns the equipment owner; remotes, Port.add, hooks and saves unchanged",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			local cmdsText = s.read("src/server/InventoryCommands.luau")
+			for _, needle in { "InventoryGate", "InventoryGrants", "EquipmentOwner", "CooldownGate" } do
+				expect(not string.find(server, needle, 1, true), "EldoriaServer names " .. needle)
+			end
+			expect(count(port, "require(script.Parent.EquipmentOwner)") == 1, "Port requires the owner once")
+			local remotes = 0
+			for _, path in ipairs(s.listAll("src")) do
+				local text = s.read(path)
+				if not string.find(path, "NavigationPartyServer", 1, true) then -- counted by NavigationCases
+					remotes += count(text, 'Instance.new("RemoteEvent")')
+				end
+				remotes += count(text, 'Instance.new("RemoteFunction")')
+				remotes += count(text, 'Instance.new("UnreliableRemoteEvent")')
+				if
+					path ~= "src/server/EldoriaSurvivorCorePort.luau"
+					and path ~= "src/server/EquipmentOwner.luau"
+					and string.find(path, "^src/server/")
+				then
+					expect(not string.find(text, "EquipmentOwner.new(", 1, true), path .. " builds the owner")
+				end
+			end
+			-- 5: the weather slice removed WeatherChanged, #2 added the one creation helper in
+			-- EldoriaSettlement and the realm exit added its one intent remote in ExpeditionWorld.
+			-- 6: WeaponCondition in EldoriaServer (server to owner only).
+			-- 8: the two Studio-only, display-only remotes of EldoriaSpellCast (SpellCastCases).
+			expect(remotes == 8, "remote count stays 8, got " .. remotes)
+			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
+			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
+			expect(subs == 1, "one inventory:changed subscription")
+			for _, text in { server, port, cmdsText, s.read("src/server/EquipmentOwner.luau") } do
+				for _, banned in { "SetAsync", "UpdateAsync", "RemoveAsync" } do
+					expect(not string.find(text, banned, 1, true), "save write " .. banned)
+				end
+			end
+			-- Wiring order and seams.
+			local startAt = string.find(server, "SurvivorCorePort.startEquipment(", 1, true)
+			local newAt = string.find(server, "InventoryCommands.new(", 1, true)
+			expect(startAt and newAt and startAt < newAt, "startEquipment before InventoryCommands.new")
+			local cmds = slice(server, "local inventoryCommands = InventoryCommands.new(", "\n})\n")
+			expect(string.find(cmds, "SurvivorCorePort.equip(p, id, slot)", 1, true), "equip wired")
+			expect(string.find(cmds, "SurvivorCorePort.unequip(p, slot)", 1, true), "unequip wired")
+			local forget = slice(port, "function Port.forget(player)", "\nend\n")
+			local eqAt = string.find(forget, "equipment.forget", 1, true)
+			local ledAt = string.find(forget, "ledgers[player] = nil", 1, true)
+			expect(eqAt and ledAt and eqAt < ledAt, "Port.forget forgets equipment first")
+			local snap = slice(port, "function Port.gridSnapshot(", "\nend\n")
+			expect(string.find(snap, "pcall(equipment.view, player)", 1, true), "snapshot view under pcall")
+			local body = slice(port, "local function replaceBody(", "\nend\n")
+			local recAt = string.find(body, "equipment.reconcileReplace", 1, true)
+			local setAt = string.find(body, "ledgers[player] =", 1, true)
+			expect(recAt and setAt and recAt < setAt, "reconcile before the ledger is set")
+			expect(string.find(body, 'reason = "equipped"', 1, true), "reason equipped")
+			local death = slice(port, "function Port.drainForDeath(", "\nend\n")
+			expect(
+				string.find(death, "local wornDrop = dropWornAtDeath(player)", 1, true),
+				"death drop merged"
+			)
+			local worn = slice(port, "local function dropWornAtDeath(", "\nend\n")
+			expect(string.find(worn, "equipment.deathDrop(player)", 1, true), "through the owner")
+			expect(string.find(worn, "pcall(drop)", 1, true), "a raising owner is reported")
+			local loaded = slice(port, "function Port.startEquipment(", "\nend\n")
+			expect(string.find(loaded, 'GetAttribute("EldoriaLoadState")', 1, true), "load-state seam")
+			local dispatch = slice(cmdsText, "local function dispatch(", "\n\tend\n")
+			local staleAt = string.find(dispatch, "cmd.rev ~= currentRevision(player)", 1, true)
+			local eqOpAt = string.find(dispatch, "equipOp(player, cmd)", 1, true)
+			local dropAt = string.find(dispatch, "drop(player, cmd)", 1, true)
+			expect(staleAt and eqOpAt and dropAt and staleAt < eqOpAt and eqOpAt < dropAt, "dispatch order")
 		end,
 	},
 }

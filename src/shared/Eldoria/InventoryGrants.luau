@@ -47,6 +47,17 @@
       Puts a dropped basket back through addBasket (all or nothing). The units come back as a
       normal add (they may merge into other stacks, the instance id is new); extras are NOT
       restored, which is safe because dropStack refuses extras-bearing stacks (G3b-1).
+  takeEntry(player, instanceId) -> (entry) | (false, code)                       [S2b-1]
+      Takes ONE whole stack of quantity 1 out of the grid for equipment: gate.stackOf, then the
+      vendor's pinned remove (Inventory.remove(player, itemId, 1, instanceId)). The returned entry
+      keeps instanceId and extras (deep copies). Codes: bad_request, not_found, secured (a secured
+      stack never leaves), not_allowed (quantity ~= 1), unavailable (vendor refused/raised or the
+      count delta/invariant is wrong; the stack is put back).
+  insertEntry(player, entry) -> (true) | (false, code)                           [S2b-1]
+      All or nothing: gate.canSwap precheck, then Inventory.add(player, itemId, 1, entry) so the
+      stack returns with the SAME instanceId and extras. Runs checkInvariant; on a mismatch the
+      add is undone (pinned remove) and the gate snapshot restored. Codes: bad_request,
+      duplicate (the id is already held), full, unavailable.
 ]]
 
 export type LoadEntry = { itemId: string, qty: number, reason: string }
@@ -69,6 +80,8 @@ export type Grants = {
 	checkInvariant: (player: any, ids: { string }?) -> boolean,
 	dropStack: (player: any, instanceId: any, n: any) -> (boolean, string?, DropBasket?),
 	restoreDropped: (player: any, basket: any) -> (boolean, string?),
+	takeEntry: (player: any, instanceId: any) -> (any, string?),
+	insertEntry: (player: any, entry: any) -> (boolean, string?),
 }
 
 local InventoryGrants = {}
@@ -468,6 +481,141 @@ function InventoryGrants.new(deps: Deps): Grants
 			return false, "invalid"
 		end
 		return grants.addBasket(player, { [basket.itemId] = basket.count })
+	end
+
+	-- S2b-1: copy of a plain value (entries are bounded by the grid's own validation).
+	local function copyDeep(value: any, depth: number): any
+		if type(value) ~= "table" then
+			return value
+		end
+		assert(depth <= 8, "extras too deep")
+		local out = {}
+		for k, v in value do
+			out[k] = copyDeep(v, depth + 1)
+		end
+		return out
+	end
+
+	-- Puts a taken entry back after a failed take (no extras lost; same id). true when it went back.
+	local function putBack(player: any, entry: any): boolean
+		local ok, placed = pcall(inventory.add, player, entry.itemId, 1, entry)
+		if not ok or placed ~= true then
+			report("take rollback could not put back " .. tostring(entry.instanceId))
+			return false
+		end
+		return true
+	end
+
+	function grants.takeEntry(player: any, instanceId: any): (any, string?)
+		if type(instanceId) ~= "string" or instanceId == "" or #instanceId > 64 then
+			return false, "bad_request"
+		end
+		if type(gate.stackOf) ~= "function" then
+			return false, "unavailable"
+		end
+		local okStack, stack = pcall(gate.stackOf, player, instanceId)
+		if not okStack then
+			report("take stack lookup raised: " .. tostring(stack))
+			return false, "unavailable"
+		end
+		if stack == nil then
+			return false, "not_found"
+		end
+		if stack.secured == true then
+			return false, "secured"
+		end
+		if stack.quantity ~= 1 then
+			return false, "not_allowed"
+		end
+		local itemId = stack.itemId
+		local entry: any = copyDeep(stack.extras, 1)
+		entry.instanceId = instanceId
+		entry.itemId = itemId
+		entry.quantity = 1
+		entry.secured = false
+		local okSnap, snapshot = pcall(gate.snapshot, player)
+		if not okSnap then
+			return false, "unavailable"
+		end
+		local before = qty(player, itemId)
+		local ok, removed = pcall(inventory.remove, player, itemId, 1, instanceId)
+		if not ok or removed ~= true then
+			if not ok then
+				report("take remove raised for " .. itemId .. ": " .. tostring(removed))
+			end
+			grants.checkInvariant(player, { itemId })
+			return false, "unavailable"
+		end
+		if before - qty(player, itemId) ~= 1 or not grants.checkInvariant(player, { itemId }) then
+			report("take of " .. itemId .. " left the count inconsistent; putting it back")
+			-- Restore the grid snapshot only when the entry really went back (same guard as
+			-- insertEntry); otherwise the grid keeps what the vendor really holds.
+			if putBack(player, entry) then
+				pcall(gate.restore, player, snapshot)
+			else
+				report("UNKNOWN: take of " .. tostring(instanceId) .. " could not be undone")
+			end
+			grants.checkInvariant(player, { itemId })
+			return false, "unavailable"
+		end
+		return entry, nil
+	end
+
+	function grants.insertEntry(player: any, entry: any): (boolean, string?)
+		if
+			type(entry) ~= "table"
+			or not known(entry.itemId)
+			or type(entry.instanceId) ~= "string"
+			or entry.instanceId == ""
+			or #entry.instanceId > 64
+			or entry.quantity ~= 1
+			or entry.secured == true
+		then
+			return false, "bad_request"
+		end
+		if type(gate.canSwap) ~= "function" then
+			return false, "unavailable"
+		end
+		local itemId = entry.itemId :: string
+		local okSwap, fits, code = pcall(gate.canSwap, player, nil, entry)
+		if not okSwap then
+			report("insert check raised: " .. tostring(fits))
+			return false, "unavailable"
+		end
+		if fits ~= true then
+			if code == "duplicate-id" then
+				return false, "duplicate"
+			elseif code == "full" then
+				return false, "full"
+			end
+			return false, "bad_request"
+		end
+		local okSnap, snapshot = pcall(gate.snapshot, player)
+		if not okSnap then
+			return false, "unavailable"
+		end
+		local before = qty(player, itemId)
+		local ok, added = pcall(inventory.add, player, itemId, 1, entry)
+		if not ok then
+			report("insert add raised for " .. itemId .. ": " .. tostring(added))
+			grants.checkInvariant(player, { itemId })
+			return false, "unavailable"
+		end
+		if added ~= true then
+			-- The vendor (weight) refused: it changed nothing.
+			grants.checkInvariant(player, { itemId })
+			return false, "full"
+		end
+		if qty(player, itemId) - before ~= 1 or not grants.checkInvariant(player, { itemId }) then
+			report("insert of " .. itemId .. " left the count inconsistent; undoing")
+			local okUndo, undone = pcall(inventory.remove, player, itemId, 1, entry.instanceId)
+			if okUndo and undone == true then
+				pcall(gate.restore, player, snapshot)
+			end
+			grants.checkInvariant(player, { itemId })
+			return false, "unavailable"
+		end
+		return true, nil
 	end
 
 	return grants

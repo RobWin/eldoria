@@ -260,6 +260,8 @@ function SurvivorCore.start(_options: { [string]: any }?)
 
 	-- Combat: server-authoritative melee + ranged (bow). Booted after Inventory (bow ammo) and Mobs
 	-- (its targets). Reuses the tool-swing pipeline; fires the combat:hit / combat:kill schema.
+	-- The bow remotes (BowDraw/BowRelease/BowState/BowShot) exist only when `_options.bow == true` (SC-03);
+	-- the spear remotes (SpearThrow/SpearShot) only when `_options.throw == true`, which the port sets from the same switch.
 	local combat = require(script.systems.Combat)
 	combat.start(_options)
 	SurvivorCore.Combat = combat

@@ -1,0 +1,218 @@
+{
+  "id": "env-ashlands-war-gate",
+  "category": "environment",
+  "description": "Ashlands orc war gate: asymmetric battered basalt towers with a spiked log lintel, portcullis, skull and horns, flanked by a west palisade wing and an east wing with a watch platform and collapsed section; three modules on the 16-stud grid (48 studs each along +X).",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    148.327,
+    32.005,
+    54.89
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT at the footprint corner (min X, min Y, Z = 0); each module's origin is its grid-cell minimum corner; assembled x: west wing 0-13.44 m, gate 13.44-26.88 m, east wing 26.88-40.32 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "gate-span",
+      "role": "structure",
+      "triangles": 2080,
+      "cell_origin_m": [
+        13.44,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        4
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "two asymmetric battered basalt towers (left tall, right broken), spiked log lintel with raised portcullis, skull and horns, red banners, braziers; passage roughly 3 m (about 11 studs) clear at ground level (estimated from the generator parameters)",
+      "extentStuds": [
+        52.56,
+        31.91,
+        54.89
+      ]
+    },
+    {
+      "name": "wing-west",
+      "role": "structure",
+      "triangles": 1682,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "spiked charred-log palisade in two staggered rows, uneven and partly broken, leaning stake apron, rear braces, skull pike, banner, brazier; joins the gate-span at x = 13.44 m",
+      "extentStuds": [
+        47.17,
+        28.17,
+        31.92
+      ]
+    },
+    {
+      "name": "wing-east",
+      "role": "structure",
+      "triangles": 1556,
+      "cell_origin_m": [
+        26.88,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        2
+      ],
+      "materials": [
+        "Ashlands | trim sheet"
+      ],
+      "note": "shorter palisade with a collapsed section and a spiked watch platform on four stilts; joins the gate-span at x = 26.88 m",
+      "extentStuds": [
+        52.03,
+        24.9,
+        35.76
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 2018,
+      "export": "assets/export/env-ashlands-war-gate-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 452,
+      "export": "assets/export/env-ashlands-war-gate-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-war-gate-collision.glb",
+    "proxies": [
+      {
+        "name": "COL tower L",
+        "module": "gate-span",
+        "fidelity": "Hull",
+        "triangles": 26
+      },
+      {
+        "name": "COL tower R",
+        "module": "gate-span",
+        "fidelity": "Hull",
+        "triangles": 28
+      },
+      {
+        "name": "COL lintel deck",
+        "module": "gate-span",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing west line",
+        "module": "wing-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east line",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt -1-1",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt -11",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt 1-1",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east stilt 11",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing east deck",
+        "module": "wing-east",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Ashlands | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "ashlands-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter; 12 cells used)",
+    "files": [
+      "assets/textures/ashlands/ashlands-trim-albedo.png",
+      "assets/textures/ashlands/ashlands-trim-normal.png",
+      "assets/textures/ashlands/ashlands-trim-roughness.png"
+    ],
+    "cells": [
+      "basalt",
+      "basalt dark",
+      "basalt blocks",
+      "ash grey",
+      "ash light",
+      "lava crust",
+      "ember orange",
+      "iron",
+      "bone",
+      "obsidian",
+      "char wood",
+      "red cloth"
+    ],
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "dustSwitchedFaces": {
+      "lod0": 62,
+      "lod1": 27,
+      "lod2": 3
+    },
+    "provenance": "procedural: generated by tools/gen/ashlands_trim.py (reusing tools/gen/gv_trim.py helpers) from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "upload state: see assets/catalog/roblox-landscape-asset-ids.md (LOD0 of twelve Ashlands ids uploaded, moderation Approved; lava-bank and volcano-rim not uploaded); no Studio import measurements are recorded in this repository; SurfaceAppearance result and vertex-colour use in Studio unverified here; flat-colour materials import as default grey, so the sheet is required"
+  },
+  "source": "assets/source/env-ashlands-war-gate.blend",
+  "generator": "tools/gen/ashlands_kit.py (build_war_gate)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py",
+  "approval": "candidate - blockout quality; upload state in the catalog, Studio import checks (docs/ASHLANDS-STUDIO-IMPORT-TEST.md) not recorded",
+  "notes": "Static blockout on the Ashlands trim sheet. The ember look is baked colour; the glow material is open. The passage between the towers has no collision proxy; wing and tower proxies are boxes/hulls.",
+  "world": "ashlands",
+  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
+}

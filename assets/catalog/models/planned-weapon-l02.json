@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-l02",
+  "summary": "Tide sabre: wave-curved blade, pearl inlay (Water)",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "legendary"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "L02"
+  }
+}

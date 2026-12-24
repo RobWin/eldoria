@@ -1,0 +1,15 @@
+{
+  "id": "planned-weapon-b01",
+  "summary": "Cutlass: curved blade, shell guard, wood grip",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "bandit"
+  ],
+  "ids": [],
+  "planned": {
+    "source": "docs/WEAPON-ARSENAL.md",
+    "arsenalId": "B01"
+  }
+}

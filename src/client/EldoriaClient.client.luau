@@ -1,15 +1,21 @@
 --[[
 	Eldoria – Client UI
 	Inventory panel, crafting menu, and notifications.
-	Toggle with the on-screen buttons or E (inventory) / C (crafting); K opens the character sheet
+	Toggle with the on-screen buttons or B (inventory; E belongs to world prompts) / C (crafting); K opens the character sheet
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
+	G uses the best fitting healing item (HealingUse.pick) through QuickHeal, the same path as hotbar slot 4; the server decides.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
+local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -36,7 +42,7 @@ local notifyFrame = Instance.new("Frame")
 notifyFrame.Name = "Notifications"
 notifyFrame.AnchorPoint = Vector2.new(0.5, 0)
 notifyFrame.Position = UDim2.new(0.5, 0, 0, 12)
-notifyFrame.Size = UDim2.fromOffset(400, 200)
+notifyFrame.Size = UDim2.fromOffset(600, 200)
 notifyFrame.BackgroundTransparency = 1
 notifyFrame.Parent = gui
 local notifyLayout = Instance.new("UIListLayout")
@@ -44,6 +50,16 @@ notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
 notifyLayout.Padding = UDim.new(0, 6)
 notifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 notifyLayout.Parent = notifyFrame
+
+-- Below the run panel or the abort progress while one of them shows.
+local function placeNotifications()
+	local runActive = type(player:GetAttribute("ExpeditionState")) == "string"
+	local aborting = type(player:GetAttribute("ExpeditionAbortEndsAt")) == "number"
+	notifyFrame.Position = UDim2.new(0.5, 0, 0, UiLayout.notificationTop(runActive, aborting))
+end
+player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeNotifications)
+player:GetAttributeChangedSignal("ExpeditionAbortEndsAt"):Connect(placeNotifications)
+placeNotifications()
 
 local COLOR_MAP = {
 	green = Color3.fromRGB(120, 200, 110),
@@ -53,13 +69,22 @@ local COLOR_MAP = {
 
 local function pushNotification(message, colorName)
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromOffset(380, 28)
+	-- One line keeps the 28 px minimum; a longer text (about 110 characters) wraps and the label grows.
+	label.Size = UDim2.fromOffset(600, 28)
+	label.AutomaticSize = Enum.AutomaticSize.Y
+	label.TextWrapped = true
 	label.BackgroundColor3 = BG
 	label.BackgroundTransparency = 0.15
 	label.TextColor3 = COLOR_MAP[colorName] or TEXT
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 15
 	label.Text = message
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 10)
+	padding.PaddingRight = UDim.new(0, 10)
+	padding.PaddingTop = UDim.new(0, 5)
+	padding.PaddingBottom = UDim.new(0, 5)
+	padding.Parent = label
 	label.Parent = notifyFrame
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 6)
@@ -74,8 +99,14 @@ local function pushNotification(message, colorName)
 	end)
 end
 
+local unknownKeys: { [string]: boolean } = {}
 Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
-	pushNotification(message, colorName)
+	local shown, unknown = Loc.resolve(message, player.LocaleId)
+	if unknown and not unknownKeys[unknown] then
+		unknownKeys[unknown] = true
+		warn("[Loc] unknown message key: " .. unknown)
+	end
+	pushNotification(shown, colorName)
 end)
 
 -- ========================= PANEL HELPERS =========================
@@ -90,6 +121,7 @@ local function makePanel(title, anchor, position)
 	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.Parent = gui
+	CollectionService:AddTag(panel, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)
 	corner.Parent = panel
@@ -152,7 +184,9 @@ invInfo.TextWrapped = true
 invInfo.Font = Enum.Font.Gotham
 invInfo.TextSize = 12
 invInfo.TextXAlignment = Enum.TextXAlignment.Left
-invInfo.Text = "Click an item: tools equip, consumables are used."
+invInfo.Text = "Click an item: tools equip, consumables are used. ["
+	.. HealingUse.KEY_NAME
+	.. "] uses a healing item."
 invInfo.Parent = invPanel
 
 local function refreshInventory()
@@ -215,6 +249,7 @@ end
 
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	inventory = inv
+	QuickHeal.setInventory(inv)
 	refreshInventory()
 end)
 
@@ -319,6 +354,7 @@ end
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	-- Listener order is not guaranteed: take the payload from the event, never from the other listener's variable.
 	inventory = inv
+	QuickHeal.setInventory(inv)
 	if craftPanel.Visible then
 		refreshCrafting()
 	end
@@ -351,7 +387,7 @@ local function makeToggleButton(text, posX)
 	return btn
 end
 
-local invButton = makeToggleButton("Inventory [E]", 14)
+local invButton = makeToggleButton("Inventory [B]", 14)
 local craftButton = makeToggleButton("Crafting [C]", 142)
 
 local invGridCtl = nil -- EldoriaInventoryGrid controller (G4a); nil until loaded
@@ -385,15 +421,38 @@ craftClose.MouseButton1Click:Connect(function()
 	craftPanel.Visible = false
 end)
 
+-- Intent only, through the same remote as a click in the inventory. The path itself lives in QuickHeal, so the G key
+-- here and hotbar slot 4 (EldoriaHotbar) share it.
+QuickHeal.install({
+	healing = HealingUse,
+	items = ItemData.Items,
+	humanoid = function()
+		local character = player.Character
+		return character and character:FindFirstChildOfClass("Humanoid")
+	end,
+	fire = function(itemId)
+		Remotes.UseItemRequest:FireServer(itemId)
+	end,
+	notify = pushNotification,
+})
+QuickHeal.setInventory(inventory)
+
+local function quickHeal()
+	QuickHeal.use()
+end
+
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.E then
+	if input.KeyCode == Enum.KeyCode.B then
 		togglePanel(invPanel)
 	end
 	if input.KeyCode == Enum.KeyCode.C then
 		togglePanel(craftPanel)
+	end
+	if input.KeyCode == Enum.KeyCode[HealingUse.KEY_NAME] then
+		quickHeal()
 	end
 end)
 
@@ -426,12 +485,19 @@ task.spawn(function()
 end)
 
 -- G4a: the grid inventory panel. It listens for the InventoryCommand remote (not created yet) and
--- reports hasSnapshot() = false until the first valid snapshot, so E keeps the count list until then.
+-- reports hasSnapshot() = false until the first valid snapshot, so B keeps the count list until then.
 task.spawn(function()
 	local ok, result = pcall(function()
 		local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
 		local Grid = require(script.Parent:WaitForChild("EldoriaInventoryGrid", 10))
-		return Grid.init({ gui = gui, kit = UiKit, onToast = pushNotification })
+		return Grid.init({
+			gui = gui,
+			kit = UiKit,
+			onToast = pushNotification,
+			onUse = function(itemId)
+				Remotes.UseItemRequest:FireServer(itemId)
+			end,
+		})
 	end)
 	if ok and result then
 		invGridCtl = result
@@ -441,8 +507,24 @@ task.spawn(function()
 				result.setVisible(true)
 			end
 		end
+		-- A queued snapshot can already have been applied during init, before the callback existed.
+		if result.hasSnapshot() then
+			local cb = result.onFirstSnapshot
+			result.onFirstSnapshot = nil
+			cb()
+		end
 	else
 		warn("[Eldoria] Grid inventory unavailable, keeping the count list: " .. tostring(result))
+	end
+end)
+
+-- Weapon condition data (shown by the inventory grid and the hotbar). start() waits for its remote in its own thread.
+task.spawn(function()
+	local ok, err = pcall(function()
+		require(script.Parent:WaitForChild("WeaponConditionClient", 10)).start()
+	end)
+	if not ok then
+		warn("[Eldoria] weapon condition client unavailable: " .. tostring(err))
 	end
 end)
 

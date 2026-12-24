@@ -1,8 +1,8 @@
 --!strict
 --[[
-	Eldoria - Settlement stash and first upgrade (pure, UNWIRED, PROVISIONAL; issue #2).
+	Eldoria - Settlement stash and first upgrade (pure, PROVISIONAL; issue #2).
 
-	No Roblox services, no require of other modules. Nothing in the game calls this module yet,
+	No Roblox services, no require of other modules. Its only caller is SettlementSession (session-only),
 	nothing is saved, and no persisted format is committed to until #12 (persistence authority)
 	and #24/#30 are decided. Save writes are OFF repo-wide.
 
@@ -50,6 +50,11 @@
 	    after ledger eviction).
 	  * Withdraw takes the LAST instance first, from the end of its quantity, and drops emptied
 	    instances. It does not check the player's carrying capacity (owner of that rule: grid/inventory).
+	  * Import adds a stash that arrived from another place (ADR 0024), under an id that is applied at
+	    most once while it is in the ledger. It is the only operation that may exceed the capacity: the
+	    section then carries stash.overflow = true until it fits again, and deposits are refused
+	    ('stash-full') while it is above the capacity. Above IMPORT_STACKS the rest of an item goes into
+	    one oversized stack, so a valid import never fails for lack of room.
 	  * Upgrade: workbench level 1->2 costs Wood 20 + Stone 10, 2->3 costs Stone 30 + Herb 10, paid
 	    from the player inventory (not the stash). Only the level changes.
 
@@ -86,6 +91,7 @@ Settlement.STASH_CAPACITY = 20
 Settlement.LEDGER_LIMIT = 32
 Settlement.MAX_LEVEL = 3
 Settlement.MAX_OP_ID_LENGTH = 64
+Settlement.IMPORT_STACKS = 500
 
 -- Upgrade cost by current level (provisional balance values).
 Settlement.UPGRADE_COSTS = {
@@ -241,7 +247,10 @@ function Settlement.validate(section: any): (boolean, string?)
 	if not isList(stash.instances) then
 		return false, "stash.instances must be a list"
 	end
-	if #stash.instances > stash.capacity then
+	if stash.overflow ~= nil and stash.overflow ~= true then
+		return false, "stash.overflow must be true or absent"
+	end
+	if #stash.instances > (if stash.overflow then MAX_CAPACITY else stash.capacity) then
 		return false, "stash.instances exceeds stash.capacity"
 	end
 	local seen: { [string]: boolean } = {}
@@ -455,6 +464,10 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			return fail("insufficient-inventory")
 		end
 
+		if #section.stash.instances > section.stash.capacity then
+			return fail("stash-full") -- after an import: nothing more until it fits again
+		end
+
 		-- Plan on a copy of the instance list; nothing is committed until the whole quantity fits.
 		local instances: { any } = deepCopy(section.stash.instances)
 		local ids: { [string]: boolean } = {}
@@ -555,8 +568,83 @@ function Settlement.withdraw(inv: any, section: any, req: any, catalog: any): an
 		newInv[req.itemId] = (newInv[req.itemId] or 0) + req.quantity
 		local newSection = commit(section, req, "withdraw", function(out)
 			out.stash.instances = instances
+			if #instances <= out.stash.capacity then
+				out.stash.overflow = nil
+			end
 		end)
 		return { ok = true, inventory = newInv, section = newSection, replayed = false }
+	end)
+end
+
+-- Adds items = { [itemId] = count } that arrived from another place. Returns { ok, section, replayed } or
+-- { ok = false, reason }; may exceed the capacity (see the header).
+function Settlement.import(section: any, items: any, opId: any, catalog: any): any
+	return safe(function()
+		if type(opId) ~= "string" or opId == "" or #opId > Settlement.MAX_OP_ID_LENGTH then
+			return fail("invalid-op-id")
+		end
+		if not validateInventory(items) then
+			return fail("malformed-inventory")
+		end
+		if not Settlement.validate(section) then
+			return fail("malformed-section")
+		end
+		for _, entry in ipairs(section.ledger) do
+			if entry.kind == "import" and entry.opId == opId then
+				return { ok = true, section = deepCopy(section), replayed = true }
+			end
+		end
+		local ids: { string } = {}
+		for itemId, count in pairs(items) do
+			if count > 0 then
+				table.insert(ids, itemId)
+			end
+		end
+		table.sort(ids)
+
+		local instances: { any } = deepCopy(section.stash.instances)
+		local n = 0
+		for _, itemId in ipairs(ids) do
+			local limit, why = maxStackOf(catalog, itemId)
+			if limit == nil then
+				return fail(why :: string)
+			end
+			local maxStack = limit :: number
+			local remaining: number = items[itemId]
+			for _, inst in ipairs(instances) do
+				if inst.itemId == itemId and inst.quantity < maxStack then
+					local take = math.min(maxStack - inst.quantity, remaining)
+					inst.quantity += take
+					remaining -= take
+				end
+				if remaining == 0 then
+					break
+				end
+			end
+			while remaining > 0 do
+				n += 1
+				local take = if #instances >= Settlement.IMPORT_STACKS
+					then remaining
+					else math.min(maxStack, remaining)
+				table.insert(instances, {
+					instanceId = "import-" .. opId .. "-" .. n,
+					itemId = itemId,
+					quantity = take,
+					secured = true,
+				})
+				remaining -= take
+			end
+		end
+		local request = { opId = opId, expectedRevision = section.revision }
+		local newSection = commit(section, request, "import", function(out)
+			out.stash.instances = instances
+			out.stash.overflow = if #instances > out.stash.capacity then true else nil
+		end)
+		local valid, problem = Settlement.validate(newSection)
+		if not valid then
+			return fail(tostring(problem))
+		end
+		return { ok = true, section = newSection, replayed = false }
 	end)
 end
 

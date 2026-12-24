@@ -5,7 +5,7 @@
 	synced from Rojo exists, then execute this script in the CLIENT datamodel (for example with the
 	Studio MCP execute_luau tool targeting the client). It requires the UiKit ModuleScript from
 	StarterPlayerScripts (PlayerScripts) and builds a ScreenGui "UiIconGallery" in PlayerGui showing
-	every item icon at 64px, a few icons at 32/48/96, the four rarity borders, a sample tooltip and
+	every item icon at 64px, a few icons at 32/48/96, the five rarity borders with pips, the cell states, a 3x3 block of adjacent cells, a sample tooltip and
 	sample bars. Run it again to rebuild; delete the ScreenGui to remove it.
 	It draws only with Frames: no asset ids, no uploads, no remotes.
 ]]
@@ -43,7 +43,7 @@ local panel, content = UiKit.panel({
 	parent = gui,
 	name = "GalleryPanel",
 	title = "Eldoria UI icon gallery",
-	size = UDim2.fromOffset(980, 640),
+	size = UDim2.fromOffset(980, 760),
 	position = UDim2.fromScale(0.5, 0.5),
 	anchorPoint = Vector2.new(0.5, 0.5),
 })
@@ -109,43 +109,75 @@ for r, id in ipairs(studyIds) do
 end
 
 -- Section 3: rarity borders, selected, cooldown and key label.
-local ry = 460
+local ry = 560
 caption(content, "Rarity borders / selected / cooldown", 12, ry - 24, 400)
 for i, rarity in ipairs(UiTheme.rarities) do
 	local slot = UiKit.slot({
 		parent = content,
 		name = "Rarity" .. rarity,
 		size = UDim2.fromOffset(64, 64),
-		position = UDim2.fromOffset(12 + (i - 1) * 84, ry),
+		position = UDim2.fromOffset(12 + (i - 1) * 76, ry),
 		keyLabel = tostring(i),
 	})
 	slot.setItem("IronSword", rarity)
-	caption(content, rarity, 6 + (i - 1) * 84, ry + 68, 76)
+	caption(content, rarity, 6 + (i - 1) * 76, ry + 68, 76)
 end
 local selectedSlot = UiKit.slot({
 	parent = content,
 	size = UDim2.fromOffset(64, 64),
-	position = UDim2.fromOffset(12 + 4 * 84, ry),
-	keyLabel = "5",
+	position = UDim2.fromOffset(12 + 5 * 76, ry),
+	keyLabel = "6",
 })
 selectedSlot.setItem("Bread", "Common")
 selectedSlot.setCount(12)
 selectedSlot.setSelected(true)
-caption(content, "Selected", 6 + 4 * 84, ry + 68, 76)
+caption(content, "Selected", 6 + 5 * 76, ry + 68, 76)
 local cooldownSlot = UiKit.slot({
 	parent = content,
 	size = UDim2.fromOffset(64, 64),
-	position = UDim2.fromOffset(12 + 5 * 84, ry),
-	keyLabel = "6",
+	position = UDim2.fromOffset(12 + 6 * 76, ry),
+	keyLabel = "7",
 })
 cooldownSlot.setItem("ElderStaff", "Rare")
 cooldownSlot.setCooldown(0.6)
-caption(content, "Cooldown 60%", 6 + 5 * 84, ry + 68, 76)
+caption(content, "Cooldown 60%", 6 + 6 * 76, ry + 68, 76)
+
+-- Cell states on plain frames (UiKit.styleCell): the same Rare cell in each state.
+local function cell(parent, name, x, y, side)
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.Size = UDim2.fromOffset(side, side)
+	f.Position = UDim2.fromOffset(x, y)
+	f.BackgroundColor3 = UiKit.color(UiTheme.palette.panel)
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 5)
+	corner.Parent = f
+	return f
+end
+caption(content, "States: normal / hover / selected / locked (Rare)", 700, 372, 260)
+for i, state in ipairs(UiTheme.cellStates) do
+	local f = cell(content, "State" .. state, 700 + (i - 1) * 62, 404, 52)
+	UiKit.styleCell(f, "Rare", state, { corner = 5 })
+end
+
+-- Pips 0..4 by rarity and a 3x3 block of adjacent cells (gap 2) with mixed rarities and states.
+caption(content, "3x3 adjacent cells, gap 2: the rings stay inside each cell", 700, 470, 260)
+local mixed = { "Common", "Uncommon", "Rare", "Epic", "Legendary", "Rare", "Epic", "Common", "Legendary" }
+local mixedStates =
+	{ "normal", "normal", "hover", "selected", "normal", "locked", "normal", "normal", "normal" }
+for i = 1, 9 do
+	local col = (i - 1) % 3
+	local row = (i - 1) // 3
+	local f = cell(content, "Mixed" .. i, 700 + col * 54, 502 + row * 54, 52)
+	UiKit.styleCell(f, mixed[i], mixedStates[i], { corner = 5 })
+end
 
 -- Section 4: tooltip and bars.
 local tip = UiKit.tooltip({ parent = content, width = 220 })
 tip.setItem("ElderStaff", { "Sample extra line" })
-tip.frame.Position = UDim2.fromOffset(540, 440)
+tip.frame.Position = UDim2.fromOffset(470, 430)
 tip.show()
 
 local bars = {
@@ -160,7 +192,7 @@ for i, spec in ipairs(bars) do
 		label = spec[1],
 		color = spec[2],
 		size = UDim2.fromOffset(190, 18),
-		position = UDim2.fromOffset(770, 450 + (i - 1) * 26),
+		position = UDim2.fromOffset(545, 600 + (i - 1) * 26),
 	})
 	bar.setFraction(spec[3], spec[4])
 end

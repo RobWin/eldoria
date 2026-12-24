@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[QR-021-prevent-unsafe-inventory-and-trade-commands]]"]
 decisions: []
 uses: []
-location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau; tests/shared/InventoryG3aCases.luau; src/server/InventoryCommands.luau; tests/shared/InventoryCommandsCases.luau; src/server/EldoriaServer.server.luau: pushGridSnapshot, InventoryCommand remote wiring"
+location: "src/shared/Eldoria/GridInventory.luau; src/shared/Eldoria/GridOwner.luau; src/shared/Eldoria/InventoryGate.luau; src/shared/Eldoria/InventoryGrants.luau; src/shared/Eldoria/WorldGrantRules.luau; src/shared/Eldoria/SpillRules.luau; tests/shared/GridInventoryCases.luau; tests/shared/GridOwnerCases.luau; tests/shared/InventoryGateCases.luau; tests/shared/InventoryGrantsCases.luau; tests/shared/WorldGrantRulesCases.luau; tests/shared/SpillRulesCases.luau; tests/shared/InventoryG3aCases.luau; src/server/InventoryCommands.luau; tests/shared/InventoryCommandsCases.luau; src/server/EldoriaServer.server.luau: pushGridSnapshot, InventoryCommand remote wiring; src/shared/Eldoria/EquipmentView.luau; src/client/EldoriaEquipmentPanel.luau; tests/shared/EquipmentViewCases.luau; src/server/EquipmentVisuals.luau; tests/shared/EquipmentVisualsCases.luau"
 state: "current"
 superseded-by: 
 ---
@@ -42,6 +42,18 @@ Slice G3b-2B wires the handler into `src/server/EldoriaServer.server.luau`: ONE 
 ## G3c-2 loot ops (Studio smoke test passed; Escape and take-all unverified)
 
 Slice G3c-2 replaces the `not_allowed` stub for `lootTake`, `lootTakeAll` and `lootClose` in `InventoryCommands` with optional deps routed to the ground bag viewer ([[BB-061-eldoria-ground-bags]]). Loot ops cost one rate token, carry no rev and trigger no handler resync; a take answering `ok` sends nothing more (the service pushes), any other code is rejected from `not_found`, `not_allowed`, `out_of_range`, `full`, `unavailable` (unknown codes, raises and missing deps become `unavailable`; `busy` is never emitted). `lootClose` is never rejected and is answered with `lootClosed` (once per empty-bucket period while the rate bucket is empty). Contract in `docs/INVENTORY-PROTOCOL.md`. Covered by `tests/shared/InventoryCommandsCases.luau` (Lune only, including text guards on the EldoriaServer wiring); a Studio smoke test on the disposable copy passed for open, single take and close; Escape and take-all remain UNVERIFIED.
+
+## S2b-2b equipment wiring addendum (Studio UNVERIFIED)
+
+The Port builds the server equipment owner (`src/server/EquipmentOwner.luau`) on its own gate and grants (`Port.startEquipment`), exposes `Port.equip`/`Port.unequip`, adds the worn pieces to `Port.gridSnapshot`, merges the hardcore equipment death drop into `drainForDeath` and spills worn pieces on `Port.replace`. `InventoryCommands` routes `equip`/`unequip` after the stale check. Covered by Lune tests and text guards only. Release blockers: equipped items are not persisted (#12) and the reverse two-handed guard (S2b-2c) is open.
+
+## S4a/S4b equipment panel addendum (Studio UNVERIFIED)
+
+`src/shared/Eldoria/EquipmentView.luau` is the pure view model of the equipment panel (cells from the core slot order, worn names, the two-handed offhand hint, equip and unequip commands, an estimated armor summary, the pending-op reject texts and double-click detection). `src/client/EldoriaEquipmentPanel.luau` draws it as its own frame next to the grid, as a character window (slice 3a: an empty figure backdrop in the middle, the cells in a left and a right column; the pixel layout comes from the pure `UiLayout.characterWindowLayout`, the slot positions stay in `EquipmentView`): a worn cell shows the inventory icon (`kit.drawIcon`) plus a small name label and an empty cell its slot label; it has no remote, `EldoriaInventoryGrid` stays the only `InventoryCommand` consumer and passes `send`. Controls: select a stack then click a slot, right-click or double-click an equippable stack, click a worn slot to unequip; no drag. The armor line is an estimate (base numbers only). Covered by Lune tests and source guards only; nothing ran in Studio.
+
+## S5b visible armor addendum (Studio UNVERIFIED)
+
+`src/server/EquipmentVisuals.luau` shows worn armor as placeholder parts on the character (display only, never authoritative). The equipment owner calls an optional `onChanged` hook once per state write; the Port starts the applier in a separate pcall and passes `markDirty`, which defers one rebuild per player. Race outfit pieces are hidden only by Transparency and restored on unequip; `EldoriaRaceSystem.applyRace` bumps `EldoriaAppearanceRev` last so the armor is rebuilt on the final body. Covered by Lune tests (apply on Lune Roblox Instances) and source guards only; nothing ran in Studio.
 
 ## Quality / Performance
 

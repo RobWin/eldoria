@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-snapped-spruce",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "124178639389605",
+      "state": "current"
+    }
+  ]
+}

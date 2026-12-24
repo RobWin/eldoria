@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-ash-scrub-b",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76115835060914",
+      "state": "current"
+    }
+  ]
+}

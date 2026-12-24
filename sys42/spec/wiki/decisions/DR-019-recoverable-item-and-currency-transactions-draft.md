@@ -8,12 +8,12 @@ updated: "2026-12-21"
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
 related: ["[[FR-008-trade-eligible-items]]","[[FR-009-buy-and-sell-items-across-servers]]","[[FR-112-implement-recoverable-item-and-currency-transactions]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[BB-032-persistent-profile-and-transaction-boundary]]","[[EIF-002-roblox-datastoreservice]]","[[DR-017-profilestore-adopted-as-eldoria-code-unwired]]"]
 tags: ["decision-record","persistence"]
-aliases: ["ADR-0024"]
+aliases: ["ADR-0025"]
 kind: "architecture"
 drivers: ["[[FR-112-implement-recoverable-item-and-currency-transactions]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-005-reject-unauthorized-gameplay-mutations]]"]
 ---
 
-# ADR 0024: Recoverable item and currency transactions (T01 facts, T02 design draft)
+# ADR 0025: Recoverable item and currency transactions (T01 facts, T02 design draft)
 
 **Status:** Proposed. Design draft only. Nothing here is implemented, wired or tested. Every guarantee below is a DESIGN GOAL, listed together with the evidence that is still missing.
 
@@ -184,4 +184,4 @@ No exactly-once claim is made. The goal is at-least-once attempts with idempoten
 
 Documentation only. Roblox facts come from page HTML fetched with `curl` on 2026-12-21 and may change. No code was written, no store, fault, Studio or Lune test was run for this design, and ProfileStore behaviour is described from reading comments and code, not from execution.
 
-[Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0024-recoverable-item-and-currency-transactions.md)
+[Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0025-recoverable-item-and-currency-transactions.md)

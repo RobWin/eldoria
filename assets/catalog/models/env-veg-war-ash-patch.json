@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-ash-patch",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72498574454093",
+      "state": "current"
+    }
+  ]
+}

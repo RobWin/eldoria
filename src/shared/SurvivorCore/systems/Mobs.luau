@@ -35,6 +35,7 @@ local EventBridge = require(script.Parent.Parent.foundation.EventBridge)
 local Assets = require(script.Parent.Parent.foundation.Assets)
 local MobsConfig = require(script.Parent.Parent.shared.MobsConfig)
 local AttackWindup = require(script.Parent.AttackWindup)
+local IncomingDamage = require(script.Parent.IncomingDamage)
 
 local Mobs = {}
 
@@ -209,19 +210,29 @@ end
 -- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge).
 local function landHit(s: any, target: Player, position: Vector3)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
+	-- the victim's; the block arc needs the mob's.
+	local root = mobRoot(s.model)
+	local dealt = IncomingDamage.apply(target, s.attackDamage, "mob", root and root.Position)
 	if hum and hum.Health > 0 then
-		hum:TakeDamage(s.attackDamage)
+		hum:TakeDamage(dealt)
 	end
 	local ctx = {
 		instance = s.model,
 		mobType = s.mobType,
 		player = target,
-		damage = s.attackDamage,
+		damage = dealt,
+		rawDamage = s.attackDamage,
 		position = position,
 	}
 	Hooks.run("mob:attack", ctx)
 	Reactions.run(s.mobType, "attack", ctx)
-	EventBridge.fire("mob:attack", target, { mob = s.model, mobType = s.mobType, damage = s.attackDamage })
+	EventBridge.fire("mob:attack", target, {
+		mob = s.model,
+		mobType = s.mobType,
+		damage = dealt,
+		rawDamage = s.attackDamage,
+	})
 end
 
 -- Cancel a pending wind-up (death/removal): the delayed resolution sees a stale token and returns.

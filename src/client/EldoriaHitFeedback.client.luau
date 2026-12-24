@@ -4,7 +4,9 @@
 	local player) and shows: Highlight flash, floating damage number, particle burst, own-damage
 	vignette + camera shake, and a short hitstop on the local player's Action animation tracks when
 	SurvivorCore reports a melee hit. No remotes are added and no damage decision is made here;
-	the server stays authoritative. Runtime behaviour is UNVERIFIED in Studio.
+	the server stays authoritative. Shield feedback (end of file): a spark and a sound at the shield when the
+	character attribute EldoriaBlockSeq (a blocked hit) or EldoriaGuardBreakSeq (guard break) rises; the
+	server raises exactly one of them per blocked hit. Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -15,6 +17,8 @@ local TweenService = game:GetService("TweenService")
 
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
+local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
+local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 
 -- ========================= TUNING =========================
 local CONFIG = {
@@ -42,10 +46,7 @@ local CONFIG = {
 	SHAKE_MAX_PEAK = 0.6, -- studs at intensity 1
 	HITSTOP_DURATION = 0.06,
 	HITSTOP_MIN_GAP = 0.2,
-	SOUND_VOLUME = 0.6,
 }
--- Hook for licensed sound asset ids (none yet; skipped when empty): { enemyHit = {...}, selfHit = {...} }
-local SOUND_IDS: { [string]: { string } } = {}
 -- ==========================================================
 
 local player = Players.LocalPlayer
@@ -99,22 +100,8 @@ local function flash(adornee: Instance, color: Color3)
 	-- All slots busy: skip (cap on concurrency).
 end
 
--- ---------- sound hook ----------
-local function playSound(kind: string, parent: Instance)
-	local ids = SOUND_IDS[kind]
-	if not ids or #ids == 0 then
-		return
-	end
-	local sound = Instance.new("Sound")
-	sound.SoundId = ids[math.random(1, #ids)]
-	sound.Volume = CONFIG.SOUND_VOLUME
-	sound.Parent = parent
-	sound:Play()
-	Debris:AddItem(sound, 3)
-end
-
 -- ---------- damage number + particle burst ----------
-local function spawnNumberAndBurst(position: Vector3, damage: number, color: Color3, kind: string)
+local function spawnNumberAndBurst(position: Vector3, damage: number, color: Color3)
 	local anchor = Instance.new("Part")
 	anchor.Name = "HitFXAnchor"
 	anchor.Anchored = true
@@ -167,7 +154,6 @@ local function spawnNumberAndBurst(position: Vector3, damage: number, color: Col
 	emitter.Parent = anchor
 	emitter:Emit(CONFIG.PARTICLE_COUNT)
 
-	playSound(kind, anchor)
 	Debris:AddItem(anchor, CONFIG.NUMBER_LIFETIME + 0.2)
 end
 
@@ -210,10 +196,10 @@ end
 
 -- ---------- render-step driven vignette + camera shake ----------
 local RENDER_NAME = "EldoriaHitFeedback"
+local SHAKE_KEY = "EldoriaHitFeedback"
 local fx = {
 	vignetteStart = -math.huge,
 	vignetteIntensity = 0,
-	shakeStart = -math.huge,
 	shakePeak = 0,
 	bound = false,
 }
@@ -243,16 +229,7 @@ local function onRender()
 		CONFIG.VIGNETTE_MAX_ALPHA
 	)
 	setVignette(vignette)
-	local amplitude = HitFeedback.shakeAmplitude(fx.shakePeak, now - fx.shakeStart, CONFIG.SHAKE_DURATION)
-	if amplitude > 0 then
-		-- Applied after the camera script each frame; the camera recomputes its CFrame, so no drift.
-		local cam = workspace.CurrentCamera
-		if cam then
-			cam.CFrame = cam.CFrame
-				* CFrame.new((math.random() - 0.5) * 2 * amplitude, (math.random() - 0.5) * 2 * amplitude, 0)
-		end
-	end
-	if vignette <= 0 and amplitude <= 0 then
+	if vignette <= 0 then
 		unbind()
 	end
 end
@@ -261,8 +238,9 @@ local function selfHitScreenFx(intensity: number)
 	local now = os.clock()
 	fx.vignetteStart = now
 	fx.vignetteIntensity = intensity
-	fx.shakeStart = now
+	-- The camera shake belongs to the shared ScreenFx owner (one render step after the camera scripts, strongest wins).
 	fx.shakePeak = CONFIG.SHAKE_MIN_PEAK + (CONFIG.SHAKE_MAX_PEAK - CONFIG.SHAKE_MIN_PEAK) * intensity
+	ScreenFx.shake(SHAKE_KEY, fx.shakePeak, CONFIG.SHAKE_DURATION, nil, 0, 0, true)
 	if not fx.bound then
 		fx.bound = true
 		RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, onRender)
@@ -318,12 +296,8 @@ local function onDamage(entry, damage: number)
 	local intensity = HitFeedback.intensity(damage, entry.humanoid.MaxHealth)
 	local color = isSelf and CONFIG.SELF_NUMBER_COLOR or CONFIG.ENEMY_NUMBER_COLOR
 	flash(model, isSelf and CONFIG.SELF_FLASH_COLOR or CONFIG.ENEMY_FLASH_COLOR)
-	spawnNumberAndBurst(
-		root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0),
-		damage,
-		color,
-		isSelf and "selfHit" or "enemyHit"
-	)
+	spawnNumberAndBurst(root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0), damage, color)
+	SoundHub.play(if isSelf then "hitSelf" else "hitEnemy", root.Position)
 	if isSelf then
 		selfHitScreenFx(intensity)
 	end
@@ -444,3 +418,123 @@ task.spawn(function()
 		end
 	end)
 end)
+
+-- ---------- shield feedback (EldoriaBlockSeq / EldoriaGuardBreakSeq, any player's character) ----------
+local SHIELD = {
+	BLOCK = {
+		attribute = "EldoriaBlockSeq",
+		color = Color3.fromRGB(255, 220, 140),
+		count = 8,
+		speed = NumberRange.new(5, 10),
+		size = 0.3,
+		cue = "shieldBlock",
+	},
+	BREAK = {
+		attribute = "EldoriaGuardBreakSeq",
+		color = Color3.fromRGB(255, 70, 40),
+		count = 24,
+		speed = NumberRange.new(8, 18),
+		size = 0.6,
+		cue = "shieldBreak",
+	},
+	LIFETIME = 0.5,
+	FORWARD = 1.2, -- studs in front of the shield part
+}
+
+local function shieldEffect(character: Model, style)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not (root and root:IsA("BasePart")) then
+		return
+	end
+	local arm = character:FindFirstChild("LeftLowerArm") -- EquipmentVisualDefs.WoodenShield is worn here
+	local base = if arm and arm:IsA("BasePart") then arm.Position else root.Position
+	local anchor = Instance.new("Part")
+	anchor.Name = "ShieldFXAnchor"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CastShadow = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
+	anchor.CFrame = CFrame.new(base + root.CFrame.LookVector * SHIELD.FORWARD)
+	anchor.Parent = fxFolder
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Enabled = false
+	emitter.Color = ColorSequence.new(style.color)
+	emitter.LightEmission = 0.8
+	emitter.Lifetime = NumberRange.new(0.15, 0.3)
+	emitter.Speed = style.speed
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, style.size),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.Parent = anchor
+	emitter:Emit(style.count)
+
+	SoundHub.play(style.cue, anchor.Position)
+	Debris:AddItem(anchor, SHIELD.LIFETIME + 1) -- removes the anchor with its emitter
+end
+
+local shieldWatched: { [Model]: { RBXScriptConnection } } = {}
+
+local function unwatchShield(character: Model)
+	local connections = shieldWatched[character]
+	if not connections then
+		return
+	end
+	shieldWatched[character] = nil
+	for _, connection in ipairs(connections) do
+		connection:Disconnect()
+	end
+end
+
+local function watchShield(character: Model)
+	if shieldWatched[character] then
+		return
+	end
+	local connections = {}
+	shieldWatched[character] = connections
+	for _, style in ipairs({ SHIELD.BLOCK, SHIELD.BREAK }) do
+		-- Per-character baseline: a missing attribute is 0, the first read never plays, a lower value resets.
+		local _, baseline = HitFeedback.sequenceStep(nil, character:GetAttribute(style.attribute))
+		table.insert(
+			connections,
+			character:GetAttributeChangedSignal(style.attribute):Connect(function()
+				local play, nextBaseline =
+					HitFeedback.sequenceStep(baseline, character:GetAttribute(style.attribute))
+				baseline = nextBaseline
+				if play then
+					shieldEffect(character, style)
+				end
+			end)
+		)
+	end
+	table.insert(
+		connections,
+		character.AncestryChanged:Connect(function(_, parent)
+			if parent == nil then
+				unwatchShield(character)
+			end
+		end)
+	)
+end
+
+local function watchShieldPlayer(other: Player)
+	other.CharacterAdded:Connect(watchShield)
+	other.CharacterRemoving:Connect(unwatchShield)
+	if other.Character then
+		watchShield(other.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(watchShieldPlayer)
+for _, other in ipairs(Players:GetPlayers()) do
+	watchShieldPlayer(other)
+end

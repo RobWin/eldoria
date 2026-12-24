@@ -14,6 +14,11 @@ for _, case in ipairs(cases) do
 		case.run(catalog)
 	end)
 end
+local enumCases = require(script.Parent.TelemetryEnumTests).register(TestService)
+-- Only this runner calls RunTestsAsync; both suites are registered before the single run.
 local result = TestService:RunTestsAsync()
 print(result.Summary)
-assert(result.Failed == 0 and result.Passed == #cases, "Catalog test suite failed or did not run")
+assert(
+	result.Failed == 0 and result.Passed == #cases + enumCases,
+	"Catalog or telemetry enum suite failed or did not run"
+)
