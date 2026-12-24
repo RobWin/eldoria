@@ -1,7 +1,7 @@
 --[[
 	Eldoria - visible crouch, dodge roll and shield block (client presentation only, every player's character).
 	Reads the server-published character attributes: EldoriaSneaking (crouch as long as it is set), EldoriaBlocking (left
-	arm with the shield raised as long as it is set) and EldoriaDodgeSeq (one
+	arm raised as long as it is set; with a worn shield, ShieldWatch, in the block of the race) and EldoriaDodgeSeq (one
 	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). Nothing is sent
 	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
 	characters itself through the one CharacterJointWriter per character (forCharacter).
@@ -24,15 +24,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local DodgeDash = require(Eldoria:WaitForChild("DodgeDash"))
+local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
 local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
-if not writerModule then
-	warn("[Eldoria] CharacterJointWriter not found; crouch and roll poses disabled")
+local shieldModule = script.Parent:WaitForChild("ShieldWatch", 10)
+if not (writerModule and shieldModule) then
+	warn("[Eldoria] CharacterJointWriter or ShieldWatch not found; crouch, block and roll poses disabled")
 	return
 end
 local CharacterJointWriter = require(writerModule)
+local ShieldWatch = require(shieldModule)
 
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local BLOCK_ATTRIBUTE = "EldoriaBlocking"
+local RACE_ATTRIBUTE = "RaceId"
 local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
@@ -323,6 +327,17 @@ end
 
 -- ========================= Shield block =========================
 
+local function shieldShare(session)
+	return if session.shield.equipped then 1 else 0
+end
+
+-- Orientation of the UpperTorso in root space as the writer composes it in this frame.
+local function torsoOf(body)
+	local torso = body.writer:composed(body.joints.LowerTorso).Rotation
+	local waist = body.joints.UpperTorso
+	return if waist then torso * body.writer:composed(waist).Rotation else torso
+end
+
 local function blockFrame(session, block)
 	if session.block ~= block then
 		return
@@ -341,6 +356,7 @@ local function blockFrame(session, block)
 	local blocking = character:GetAttribute(BLOCK_ATTRIBUTE) == true
 	block.weight =
 		MovementPose.approach(block.weight, if blocking then 1 else 0, now - block.clock, WEIGHT_TIME)
+	block.share = MovementPose.approach(block.share, shieldShare(session), now - block.clock, WEIGHT_TIME)
 	block.clock = now
 	if not blocking and block.weight <= 0 then
 		stopBlock(session)
@@ -369,7 +385,11 @@ function startBlock(session, weight)
 			joints[key] = joint
 		end
 	end
-	local block = { body = body, weight = weight, clock = os.clock() }
+	local arm = {} -- the race is latched for one block
+	for key, pose in pairs(RaceGuard.block(character:GetAttribute(RACE_ATTRIBUTE))) do
+		arm[key] = MovementPose.limb(pose)
+	end
+	local block = { body = body, weight = weight, share = shieldShare(session), clock = os.clock() }
 	session.block = block
 	releaseRetry(session)
 	block.layer = body.writer:addLayer({
@@ -379,7 +399,12 @@ function startBlock(session, weight)
 			blockFrame(session, block)
 		end,
 		apply = function(key, below)
-			return MovementPose.applyBlock(block.weight, key, below)
+			if block.share <= 0 then
+				return MovementPose.applyBlock(block.weight, key, below)
+			end
+			local torso = if key == "LeftUpperArm" then torsoOf(body) else CFrame.identity
+			local target = MovementPose.shieldBlock(arm, torso, key)
+			return MovementPose.applyBlock(block.weight, key, below, target, block.share)
 		end,
 	})
 end
@@ -472,6 +497,7 @@ local function endSession(player)
 		connection:Disconnect()
 	end
 	table.clear(session.connections)
+	session.shield.disconnect()
 	stopPoses(session)
 end
 
@@ -491,6 +517,7 @@ local function onCharacter(player, character)
 		character = character,
 		lastSeq = sequenceOf(character), -- first sight never plays
 		connections = {},
+		shield = ShieldWatch.watch(character, function() end), -- a running block reads it every frame
 	}
 	sessions[player] = session
 	table.insert(

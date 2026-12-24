@@ -446,12 +446,15 @@ local movementPoseShieldDefs = luau.load(fs.readFile("src/shared/Eldoria/Equipme
 	debugName = "EquipmentVisualDefs",
 	injectGlobals = true,
 })()
+local raceGuard = loadPure("src/shared/Eldoria/RaceGuard.luau", "RaceGuard")
 for _, case in ipairs(require("./shared/MovementPoseCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
 			pose = movementPose,
 			visualDefs = movementPoseShieldDefs,
+			guard = raceGuard,
+			shieldDefs = shieldDefs,
 			dash = dodgeDash,
 			driver = meleePoseDriver,
 			melee = meleePoseSubject.poses,
@@ -657,7 +660,6 @@ for _, case in ipairs(require("./shared/RaceMotionCases")) do
 	table.insert(suites, { case = case, subject = { motion = raceMotion, races = raceData } })
 end
 -- Weapon-drawn guard stance per race: pose data on the offline model of WeaponGripCases and the real client scripts.
-local raceGuard = loadPure("src/shared/Eldoria/RaceGuard.luau", "RaceGuard")
 local raceSubject: any = {
 	guard = raceGuard,
 	motion = raceMotion,
@@ -680,6 +682,7 @@ local raceSubject: any = {
 		MovementPose = movementPose,
 		RaceGuard = raceGuard,
 		RaceMotion = raceMotion,
+		ShieldDefs = shieldDefs,
 		SwingObserver = jointWriterSubject.load("src/shared/Eldoria/SwingObserver.luau", {
 			script = {
 				Parent = {
@@ -699,28 +702,32 @@ for _, case in ipairs(require("./shared/RaceGuardCases")) do
 	table.insert(suites, { case = case, subject = raceSubject })
 end
 -- Combat legs per race: the foot IK of MovementPose with the real movement, guard and swing scripts together.
+local fighterSubject: any = {
+	race = raceSubject,
+	guard = raceGuard,
+	pose = movementPose,
+	visualDefs = movementPoseShieldDefs,
+	shieldDefs = shieldDefs,
+	dash = dodgeDash,
+	driver = meleePoseDriver,
+	melee = meleePoseSubject.poses,
+	animations = meleePoseSubject.animations,
+	trail = meleePoseSubject.trail,
+	combo = meleeCombo,
+	pathReport = jointWriterSubject.pathReport,
+	grips = weaponGrips,
+	defs = weaponDefs,
+	CFrame = roblox.CFrame,
+	Vector3 = roblox.Vector3,
+	load = jointWriterSubject.load,
+	read = fs.readFile,
+}
 for _, case in ipairs(require("./shared/LegStanceCases")) do
-	table.insert(suites, {
-		case = case,
-		subject = {
-			race = raceSubject,
-			guard = raceGuard,
-			pose = movementPose,
-			dash = dodgeDash,
-			driver = meleePoseDriver,
-			melee = meleePoseSubject.poses,
-			animations = meleePoseSubject.animations,
-			trail = meleePoseSubject.trail,
-			combo = meleeCombo,
-			pathReport = jointWriterSubject.pathReport,
-			grips = weaponGrips,
-			defs = weaponDefs,
-			CFrame = roblox.CFrame,
-			Vector3 = roblox.Vector3,
-			load = jointWriterSubject.load,
-			read = fs.readFile,
-		},
-	})
+	table.insert(suites, { case = case, subject = fighterSubject })
+end
+-- Combat poses with a shield: the disc on the race bodies, guard, block and swings through the same real scripts.
+for _, case in ipairs(require("./shared/ShieldPoseCases")) do
+	table.insert(suites, { case = case, subject = fighterSubject })
 end
 
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.

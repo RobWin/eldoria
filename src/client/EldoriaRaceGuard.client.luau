@@ -4,10 +4,12 @@
 	character attribute RaceId (missing or unknown = Human). Nothing is sent and no gameplay value is changed: hit timing,
 	range, cooldown and combo stay with SurvivorCore Combat and MeleeAnimations.
 
-	Two layers on the character's one CharacterJointWriter while a melee weapon is held:
+	Layers on the character's one CharacterJointWriter while a melee weapon is held:
 	- guard (RaceGuard.ORDER 40): torso, head and arms from RaceGuard. MeleeAnimator starts and ends a swing in it
 	  (writer:guard()). Crouch, swing, cast, block and roll lie above and win.
 	- character (105): the race lean of RaceMotion.swingOffset over the running melee swing, UpperTorso only.
+	- shield (120): the left arm of RaceGuard.shield while a shield is worn (ShieldWatch) and the weapon is one-handed. It
+	  lies over the swing, so the shield is held through the whole combo, and does not swing with the run cycle either.
 	EldoriaMovementPose takes the combat legs of the race from here (writer:stance()) and solves them with the crouch.
 	The guard fades out while EldoriaSneaking is set and on unequip; death drops it (the writer keeps the last pose). While
 	running, a free left arm mostly follows the run cycle. Beyond SwingObserver.MAX_DISTANCE nothing is written.
@@ -27,11 +29,13 @@ local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
 local RaceMotion = require(Eldoria:WaitForChild("RaceMotion"))
 local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
 local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
-if not writerModule then
-	warn("[Eldoria] CharacterJointWriter not found; race guard stances disabled")
+local shieldModule = script.Parent:WaitForChild("ShieldWatch", 10)
+if not (writerModule and shieldModule) then
+	warn("[Eldoria] CharacterJointWriter or ShieldWatch not found; race guard stances disabled")
 	return
 end
 local CharacterJointWriter = require(writerModule)
+local ShieldWatch = require(shieldModule)
 
 local RACE_ATTRIBUTE = "RaceId"
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
@@ -68,8 +72,17 @@ local function intact(character, joints)
 	return true
 end
 
--- { targets = { [part] = CFrame }, race, free } of the held weapon, or nil: no guard (no melee weapon, sneaking).
-local function stanceOf(character)
+local function jointTargets(poses)
+	local targets = {}
+	for key, pose in pairs(poses) do
+		targets[key] = MovementPose.limb(pose)
+	end
+	return targets
+end
+
+-- { targets = { [part] = CFrame }, race, free, legs, shield } of the held weapon, or nil: no guard (no melee weapon,
+-- sneaking). shield: targets of the shield arm, nil without a shield or with a two-handed weapon.
+local function stanceOf(character, shielded)
 	local tool = character:FindFirstChildOfClass("Tool")
 	local itemId = tool and tool:GetAttribute(ITEM_ATTRIBUTE)
 	if not itemId or character:GetAttribute(SNEAK_ATTRIBUTE) == true then
@@ -81,13 +94,10 @@ local function stanceOf(character)
 	if not guard then
 		return nil
 	end
-	local targets = {}
-	for key, pose in pairs(guard) do
-		targets[key] =
-			CFrame.fromEulerAnglesYXZ(math.rad(pose.rx or 0), math.rad(pose.ry or 0), math.rad(pose.rz or 0))
-	end
+	local arm = if shielded then RaceGuard.shield(race, weaponType) else nil
 	return {
-		targets = targets,
+		targets = jointTargets(guard),
+		shield = if arm then jointTargets(arm) else nil,
 		race = race,
 		free = if RaceGuard.TWO_HANDED[weaponType] then 0 else 1,
 		legs = RaceGuard.legs(race, weaponType),
@@ -110,6 +120,7 @@ local function stopGuard(session)
 	local guard = session.guard
 	session.guard = nil
 	if guard then
+		guard.writer:removeLayer(guard.shieldLayer)
 		guard.writer:removeLayer(guard.character)
 		guard.writer:removeLayer(guard.layer)
 	end
@@ -148,6 +159,12 @@ local function targetOf(guard, key)
 	return if guard.former then guard.former[key]:Lerp(target, guard.mix) else target
 end
 
+-- The same for the shield arm. It keeps its last value while it fades out.
+local function shieldOf(guard, key)
+	local target = guard.shield[key]
+	return if guard.formerShield then guard.formerShield[key]:Lerp(target, guard.mix) else target
+end
+
 local function guardFrame(session, guard)
 	if session.guard ~= guard then
 		return
@@ -180,10 +197,12 @@ local function guardFrame(session, guard)
 	local moving = move.x ~= 0 or move.z ~= 0
 	guard.moving = MovementPose.approach(guard.moving, if moving then 1 else 0, dt, MOVE_TIME)
 	guard.free = MovementPose.approach(guard.free, guard.stance.free, dt, WEIGHT_TIME)
+	guard.shieldWeight =
+		MovementPose.approach(guard.shieldWeight, if guard.stance.shield then 1 else 0, dt, WEIGHT_TIME)
 	if guard.former then
 		guard.mix = MovementPose.approach(guard.mix, 1, dt, WEIGHT_TIME)
 		if guard.mix >= 1 then
-			guard.former = nil
+			guard.former, guard.formerShield = nil, nil
 		end
 	end
 end
@@ -230,6 +249,9 @@ local function startGuard(session, weight)
 		visible = visible(session, root),
 		clock = os.clock(),
 		lean = nil,
+		shield = session.stance.shield,
+		formerShield = nil,
+		shieldWeight = if session.stance.shield then 1 else 0, -- of the guard's own weight
 	}
 	session.guard = guard
 	guard.layer = writer:addLayer({
@@ -269,12 +291,26 @@ local function startGuard(session, weight)
 			return below * guard.lean
 		end,
 	})
+	guard.shieldLayer = writer:addLayer({
+		order = RaceGuard.SHIELD_ORDER,
+		joints = {
+			LeftUpperArm = joints.LeftUpperArm,
+			LeftLowerArm = joints.LeftLowerArm,
+			LeftHand = joints.LeftHand,
+		},
+		skip = function()
+			return not guard.visible or guard.weight * guard.shieldWeight <= 0
+		end,
+		apply = function(key, below)
+			return below:Lerp(shieldOf(guard, key), guard.weight * guard.shieldWeight)
+		end,
+	})
 end
 
 -- Chooses the stance again after an event. A running guard blends to the new stance or fades out by itself.
 function refresh(session, weight)
 	local character = session.character
-	session.stance = if character.Parent then stanceOf(character) else nil
+	session.stance = if character.Parent then stanceOf(character, session.shield.equipped) else nil
 	local guard = session.guard
 	if not session.stance then
 		stopRetry(session)
@@ -284,6 +320,16 @@ function refresh(session, weight)
 		local former = {}
 		for key in pairs(GUARDED) do
 			former[key] = targetOf(guard, key)
+		end
+		local arm = session.stance.shield
+		if guard.shield and guard.shieldWeight > 0 then
+			local shown = {}
+			for key in pairs(guard.shield) do
+				shown[key] = shieldOf(guard, key)
+			end
+			guard.formerShield, guard.shield = shown, arm or shown
+		else
+			guard.formerShield, guard.shield = nil, arm
 		end
 		guard.former, guard.mix, guard.stance = former, 0, session.stance
 	end
@@ -301,6 +347,7 @@ local function endSession(player)
 		connection:Disconnect()
 	end
 	table.clear(session.connections)
+	session.shield.disconnect()
 	stopRetry(session)
 	stopGuard(session)
 end
@@ -313,6 +360,9 @@ local function onCharacter(player, character)
 	endSession(player)
 	local session = { player = player, character = character, stance = nil, guard = nil }
 	sessions[player] = session
+	session.shield = ShieldWatch.watch(character, function()
+		refresh(session)
+	end)
 	local function onTool(child)
 		if child:IsA("Tool") then
 			refresh(session)

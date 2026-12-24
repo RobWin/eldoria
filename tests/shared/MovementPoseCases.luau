@@ -229,6 +229,7 @@ local function newCharacter(s: any, custom: any?): any
 	character.Parent = {}
 	character.AncestryChanged = newSignal()
 	character.DescendantAdded = newSignal()
+	character.ChildAdded, character.ChildRemoved = newSignal(), newSignal()
 	character.attributes = {}
 	character.signals = {}
 	character.joints = {}
@@ -291,7 +292,12 @@ local function newClient(s: any, players: { any }, extra: any?): any
 	local client: any = { time = 100, signal = newSignal(), delayed = {} }
 	client.writers = loadWriter(s, client.signal)
 	local eldoria = newInstance("Folder", "Eldoria")
-	eldoria.children = { { Name = "MovementPose", module = s.pose }, { Name = "DodgeDash", module = s.dash } }
+	eldoria.children = {
+		{ Name = "MovementPose", module = s.pose },
+		{ Name = "DodgeDash", module = s.dash },
+		{ Name = "RaceGuard", module = s.guard },
+		{ Name = "ShieldDefs", module = s.shieldDefs },
+	}
 	local replicated = newInstance("ReplicatedStorage", "ReplicatedStorage")
 	attach(eldoria, replicated)
 	client.players = {
@@ -318,8 +324,8 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		},
 		script = {
 			Parent = {
-				WaitForChild = function(): any
-					return { module = client.writers }
+				WaitForChild = function(_: any, name: string): any
+					return { module = if name == "ShieldWatch" then client.shieldWatch else client.writers }
 				end,
 			},
 		},
@@ -346,6 +352,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 			end,
 		},
 	}
+	client.shieldWatch = s.load("src/client/ShieldWatch.luau", environment)
 	s.load("src/client/EldoriaMovementPose.client.luau", environment)
 	for _, path in ipairs(if extra then extra.scripts else {}) do
 		s.load(path, environment)

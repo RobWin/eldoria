@@ -14,6 +14,8 @@
 	  the value below it (the baseline for the first layer) and returns a CFrame. A layer whose skip(key) is
 	  true does not contribute this frame; a joint no layer contributes to is handed back once (baseline
 	  written, lastWritten cleared) and then left to the Animator.
+	- composed(joint) gives an apply the finished value of ANOTHER joint in this frame, although the joints are
+	  written in no fixed order (the shield block turns against the torso). Each joint is composed once per frame.
 	- ONE RunService.PreSimulation connection per writer, connected lazily with the first layer and
 	  disconnected with the last one. Every frame each layer's step(writing) runs first, also while the
 	  Animator is EvaluationThrottled (writing = false: markers and end checks still tick, nothing is written).
@@ -37,9 +39,10 @@ function CharacterJointWriter.new(character, preSimulation)
 		character = character,
 		signal = preSimulation or RunService.PreSimulation,
 		layers = {}, -- active layers in run order
-		states = {}, -- [joint] = { joint, baseline, lastWritten, holders }
+		states = {}, -- [joint] = { joint, baseline, lastWritten, holders, frame, value }
 		jointList = {}, -- held joints in first-added order
 		sequence = 0,
+		frame = 0, -- counts written frames; a state composed in this one is not composed again
 		connection = nil,
 		destroyed = false,
 	}, CharacterJointWriter)
@@ -179,7 +182,8 @@ function CharacterJointWriter:addLayer(spec)
 			table.insert(layer.jointList, joint)
 			local state = self.states[joint]
 			if not state then
-				state = { joint = joint, baseline = nil, lastWritten = nil, holders = 0 }
+				state =
+					{ joint = joint, baseline = nil, lastWritten = nil, holders = 0, frame = 0, value = nil }
 				self.states[joint] = state
 				table.insert(self.jointList, joint)
 			end
@@ -301,6 +305,40 @@ function CharacterJointWriter:_canWrite()
 	return animator ~= nil and not animator.EvaluationThrottled
 end
 
+-- Runs the layers of one joint, once per frame. value = nil: no layer contributes.
+function CharacterJointWriter:_compose(state)
+	if state.frame == self.frame then
+		return
+	end
+	state.frame = self.frame
+	local joint = state.joint
+	local current = joint.Transform
+	if state.lastWritten == nil or current ~= state.lastWritten then
+		state.baseline = current -- the Animator rewrote the joint this frame
+	end
+	local value = state.baseline
+	local contributed = false
+	for _, layer in ipairs(self.layers) do
+		local key = layer.keyOf[joint]
+		if key ~= nil and layer.active and not (layer.skip and layer.skip(key)) then
+			value = layer.apply(key, value)
+			contributed = true
+		end
+	end
+	state.value = if contributed then value else nil
+end
+
+-- Only inside a layer's apply: the value `joint` gets in this frame (the Animator's own one when no layer writes it). The
+-- layers of that joint must not ask back for a joint of the caller.
+function CharacterJointWriter:composed(joint)
+	local state = self.states[joint]
+	if not state then
+		return joint.Transform
+	end
+	self:_compose(state)
+	return state.value or state.baseline
+end
+
 function CharacterJointWriter:_frame()
 	-- The Animator did not evaluate (throttled or missing): layers still tick, nothing is written this frame.
 	local writing = self:_canWrite()
@@ -316,25 +354,14 @@ function CharacterJointWriter:_frame()
 	if not writing or isDead(self.character) then
 		return
 	end
+	self.frame += 1
 	for _, joint in ipairs(table.clone(self.jointList)) do
 		local state = self.states[joint]
 		if state then
-			local current = joint.Transform
-			if state.lastWritten == nil or current ~= state.lastWritten then
-				state.baseline = current -- the Animator rewrote the joint this frame
-			end
-			local value = state.baseline
-			local contributed = false
-			for _, layer in ipairs(self.layers) do
-				local key = layer.keyOf[joint]
-				if key ~= nil and layer.active and not (layer.skip and layer.skip(key)) then
-					value = layer.apply(key, value)
-					contributed = true
-				end
-			end
-			if contributed then
-				joint.Transform = value
-				state.lastWritten = value
+			self:_compose(state)
+			if state.value then
+				joint.Transform = state.value
+				state.lastWritten = state.value
 			elseif state.lastWritten ~= nil then
 				joint.Transform = state.baseline -- hand the joint back to the Animator once
 				state.lastWritten = nil

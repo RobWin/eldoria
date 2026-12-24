@@ -547,7 +547,8 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
 | 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
 | 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
-| 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
+| 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
+| 150 | block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; without a shield relative to the upper torso, with one the race's block, forward in root space |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
 - Crouch while `EldoriaSneaking` is true. The bones and joint offsets are measured from the character when the layer
@@ -578,8 +579,8 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   velocity above 2 studs/s, otherwise backward.
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
-- Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
-  worn shield disc faces forward. The disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
+- Block while `EldoriaBlocking` is true, for every player. With a worn shield it is the block of the race (below); the
+  plain block without one is unchanged: the left forearm lies across the chest. The shield disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
   `rotation` of its `EquipmentVisualDefs` part (applied to `part.CFrame` and `weld.C0` in `EquipmentVisuals`), so its
   face points along the limb's Z axis: forward at rest, not a thin stick seen from the front. The block pose
   (`BLOCK_UPPER` yaw -60 degrees, `BLOCK_FOREARM` 75 degrees about Z) keeps the limb facing and rolls only the hand toward the right hip. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
@@ -660,6 +661,48 @@ degrees and the pelvis moves at most 0.2 studs, except in the roll. Known limits
 twist and lunge still move the feet with the pelvis; slopes and steps are not followed; partly faded one foot is up to
 0.16 studs off; whether `Humanoid:GetState()` reports climbing and swimming of other players is not checked.
 
+### Shield arm and shield block
+
+With a worn shield and a one-handed weapon the left arm of the guard is replaced (presentation only, no gameplay value):
+
+| Race | Guard with shield | Disc to look direction (sword; limit for all types) |
+| --- | --- | --- |
+| Human | disc straight ahead of the left half of the chest | 4 (6) degrees |
+| Elf | light, elbow out, disc beside the body; with a spear the shield shoulder is ahead | 15 (18) |
+| Dwarf | bent close behind the low disc, the weapon across the chest next to it; one arm pose per weapon | 5 (12) |
+| Orc | disc wide to the side and turned outward, weapon high | 30 (32) |
+
+- Detection: `src/client/ShieldWatch.luau` reads `EldoriaArmor/Armor_offhand` of the character; its `ItemId` must be a row of
+  `ShieldDefs`. Event-driven, collected for 0.1 s: `EquipmentVisuals` rebuilds the whole folder for every slot, and only a
+  changed answer reaches the poses, so other equipment does not restart a blend.
+- Data: `RaceGuard.shields` (race x one-handed type, relative to the torso key of that guard) and `RaceGuard.blocks` (race).
+  `twist` turns the forearm about its length. The angle is measured in ROOT space, torso yaw and pitch included, and holds
+  OUTSIDE swings only: in a swing the disc turns with the torso.
+- Layer 120 lies over the swing and its left-arm keys, so the shield is held through the whole combo. No step cuts through the
+  disc or the shield arm, so no step yields the arm and no strike key changed. The arm fades with the guard (sneaking, unequip,
+  distance), stays at death and lies under block and roll. Running keeps it up fully (a free arm without a shield keeps 30 %);
+  the torso part of the guard is then 60 %, so the disc angle shifts by the missing torso turn. Two-handed weapons ignore the
+  shield: the left hand stays on the haft.
+- Block: the upper arm of `RaceGuard.blocks` is a direction in root space. `MovementPose.shieldBlock` takes the torso out of it,
+  which the writer composes in the same frame (`CharacterJointWriter:composed(joint)`, each joint once per frame whatever the
+  order). So the disc stays forward with every weapon, crouched, running or empty-handed. The race is latched per block.
+
+Evidence: `tests/shared/ShieldPoseCases.luau` (Lune; the real guard, movement, watch, swing and writer scripts), block and
+Studio-measured legs, the Orc also at its body scales, combat legs included. Smallest distances in studs, asserted (measured):
+
+| | Disc to torso, head, legs | Weapon to disc | Right forearm and hand to disc | Weapon to shield arm | Right arm to shield arm |
+| --- | --- | --- | --- | --- | --- |
+| Guard, 5 types | 0.2 (0.23) | 0.1 (0.11) | 0.15 (0.19) | 0.25 (0.28) | 0.2 (0.23) |
+| Every frame of the 13 one-handed steps | 0.05 (0.06) | 0.1 (0.11) | 0.1 (0.13) | 0.25 (0.28) | 0.15 (0.20) |
+| Block, one-handed or empty; standing, walking, into the crouch, crouched | 0.25 (0.26) | 0.07 (0.08) | 0.3 (0.34) | 0.3 (0.32) | 0.35 (0.40) |
+
+The block faces within 10 degrees of forward (measured 6.8) in all of these states and with two-handed weapons.
+
+Known limits: NOT verified in Studio. The margins are smaller than the error of the weapon model (0.42), so they prove "not cut on
+the model", not a gap on real avatars. A block with a two-handed weapon takes the left hand off the haft, and the haft then
+reaches up to 0.25 studs into the disc. The forearm box may overlap the chest box (the arm itself is not checked against the
+body). Only the WoodenShield disc is modelled; swings while running and the run cycle's own torso and legs are not checked.
+
 ### Guard evidence
 
 Evidence: `tests/shared/RaceGuardCases.luau` (Lune, the offline model of `WeaponGripCases`, the real client scripts with
@@ -685,7 +728,7 @@ fakes), STANDING only. Asserted for all 36 race and weapon guards, for the Orc o
 Known limits: NOT verified in Studio (look, feel, remote players, real meshes and armour). At the Orc body scales the left hand
 is visibly off the haft, also in the untouched strike keys. The Dwarf hides a short weapon behind its body when seen from
 behind. Not checked: running, crouching, other avatar proportions, arms against the body or weapon, frames that are not
-aligned to 1/60 s, and the left arm against a worn shield. The cases of `RaceGuardCases` use the idle legs; the combat legs
+aligned to 1/60 s; a worn shield is checked in `ShieldPoseCases`. The cases of `RaceGuardCases` use the idle legs; the combat legs
 are checked in `LegStanceCases`.
 
 ## Death ragdoll (players)
