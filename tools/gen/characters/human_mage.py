@@ -482,7 +482,7 @@ PL_SKIRT_TS = [0, 0.16, 0.32, 0.48, 0.64, 0.80, 0.90, 0.93, 0.96, 1.0]  # t = 0 
 PL_SKIRT_TH = 0.024
 PL_HEM_LOW = -2.215  # lowest edge of the skirt (lower-torso frame): 0.055 studs above the old lowest edge, margin for the hem gate
 PL_SLIT_CLOSED = 8  # rows between the seam and the top of the front opening (the opening starts at about y -1.30 to -1.42, below the knee at -0.92)
-PL_SLIT_K = 2  # the front opens 4 columns wide (2 * PL_SLIT_K) from about 0.1 studs under the seam down (the sash tails hang free in the opening)
+PL_SLIT_K = 2  # the front opens 4 columns wide (2 * PL_SLIT_K) down from the top of the opening (the sash tails hang free in the opening)
 
 PL_FLARE = 0.26  # studs of A-line flare at the hem on top of the leg clearance
 _ENV = {}  # host -> envelope of the pieces being built (make_pieces); the skirt needs the torso's too
@@ -2278,7 +2278,7 @@ KNOWN_WEAKNESSES = [
     "(6 to 8 dominant ridges). Since 2d the shading normals follow a surface with 5 times deeper folds below the sash (the geometry is unchanged, so the shading exaggerates the pleats; "
     "per-vertex smooth normals, no hard creases): in the renders the pleats read as soft shading, not as sharp creases, and the front apron below the sash is still smoother than the back "
     "(its folds are damped by 85 percent down to 0.9 studs under the seam because the sash tails hang there). The front opening is only 4 columns wide and starts 8 rows under the seam; "
-    "the opening starts below the knee (top at y -1.30 to -1.42, knee -0.92), so the legs behind it show the dark under-robe trousers down to the Under_Plain shin band (robe colour); some wizards still show a grey and dark strip there. The opening is closed cloth above, so walking or a bent knee can push the legs through the "
+    "the opening starts below the knee (top at y -1.30 to -1.42, knee -0.92) and the Under_Plain shin band (robe colour, top at y -1.11 tall, -1.06 thin) lies above the opening top, so standing rays through the opening hit only Under_Plain (0 trousers); the grey and dark strip still seen in some renders is probably shaded robe-coloured cloth, not trousers. The opening is closed cloth above, so walking or a bent knee can push the legs through the "
     "closed front (recorded, not gated: the skirt vs legs gate covers five straight-leg poses). The thin body's lowest hem (robe-long) is 0.026775 m above the soles and passes "
     "the 0.0268 m minimum only by the rounding of the report; the simple robe's exact hem is 0.062614 m tall and 0.045614 m thin. "
     "Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent "
@@ -2412,7 +2412,7 @@ def casters_spec(items, pieces, objs, report, specs_dir):
                        for n in COMPOSITES},
         "meshSha256": report["meshSha256"],
         "unverified": ["Studio import", "body-type scaling in Studio", "animations",
-                       "clipping in motion (rigid cloth on rigid parts)", "vertex colours of the exported FBX in Studio",
+                       "clipping in motion (rigid cloth on rigid parts)", "vertex colours of the exported FBX in Studio", "custom shading normals of the simple-robe skirt in Studio",
                        "Roblox limits and moderation",
                        *[f"body type {b} fails the gates: {'; '.join(e[:3])}" + (" ..." if len(e) > 3 else "")
                          for b, e in failing.items()]],

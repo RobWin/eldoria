@@ -1330,6 +1330,7 @@
     "animations",
     "clipping in motion (rigid cloth on rigid parts)",
     "vertex colours of the exported FBX in Studio",
+    "custom shading normals of the simple-robe skirt in Studio",
     "Roblox limits and moderation",
     "body type reference fails the gates: [top=robe-long outer=cloak-ragged hat=cowl belt=sash] Cloak (carry) has 1 vertices inside Sleeve_Upper_Right; [top=robe-long outer=cloak-ragged hat=cowl belt=sash] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right; [top=robe-long outer=cloak-ragged hat=cowl belt=sash] Beard_Long (nod) has 1 vertices inside Cloak ...",
     "body type lean fails the gates: [top=robe-long outer=cloak-ragged hat=cowl belt=sash] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right; [top=robe-long outer=cloak-ragged hat=cowl belt=sash] Beard_Long (turn) has 1 vertices inside Cloak; [top=robe-long outer=cloak-ragged hat=cowl belt=none] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right ...",

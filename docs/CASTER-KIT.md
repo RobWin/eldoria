@@ -63,6 +63,6 @@ Female and heavy bodies, other races, new robe cuts and heads, fixing the failin
 
 ## NOT verified
 
-Studio import, welding, body scaling, animations, FBX vertex colours, Roblox limits, the composer on a live server. `docs/CHARACTER-VARIANTS.md` is not updated (a note is for the PR owner).
+Studio import, welding, body scaling, animations, FBX vertex colours, the custom shading normals of the simple-robe skirt in Studio, Roblox limits, the composer on a live server. `docs/CHARACTER-VARIANTS.md` is not updated (a note is for the PR owner).
 
 Known gate limits (acceptance round 2; 16 contacts are recorded, not gated, per body, see `qa.<body>.contactRecordedNonZero`): `front_bare_rays` gates the standing pose only (a probe found 0 hits in all six poses, but LowerTorso skin shows from a look 10 to 15 degrees below); the hat test cap was raised from 1,000 to 1,328 triangles with the mage cap (first 9,200, then 9,700, now 9,800).
