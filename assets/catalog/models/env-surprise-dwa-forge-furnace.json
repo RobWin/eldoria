@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-forge-furnace",
+  "summary": "Furnace with glowing mouth and flue into the rock, lava channel, anvils, bellows, quench trough and tool rack.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128365602592395",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 13,
+    "density": "1 per site"
+  }
+}

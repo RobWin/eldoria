@@ -12,7 +12,9 @@
 ]]
 
 export type Vec3 = { x: number, y: number, z: number }
-export type Part = { attachTo: string, shape: string, size: Vec3, offset: Vec3 }
+-- `rotation` (optional) is Euler degrees (x, y, z, applied in X, Y, Z order) of the part about its own centre, after
+-- the offset; nil = unrotated. Cylinders have their axis on the part's X axis.
+export type Part = { attachTo: string, shape: string, size: Vec3, offset: Vec3, rotation: Vec3? }
 export type Spec = {
 	slot: string,
 	colorKey: string,
@@ -52,8 +54,8 @@ local function v(x: number, y: number, z: number): Vec3
 	return { x = x, y = y, z = z }
 end
 
-local function part(attachTo: string, shape: string, size: Vec3, offset: Vec3): Part
-	return { attachTo = attachTo, shape = shape, size = size, offset = offset }
+local function part(attachTo: string, shape: string, size: Vec3, offset: Vec3, rotation: Vec3?): Part
+	return { attachTo = attachTo, shape = shape, size = size, offset = offset, rotation = rotation }
 end
 
 local function spec(slot: string, colorKey: string, parts: { Part }): Spec
@@ -93,7 +95,8 @@ local SPECS: { [string]: Spec } = {
 		part("UpperTorso", "Ball", v(0.2, 0.2, 0.15), v(0, 0.35, -0.55)),
 	}),
 	WoodenShield = spec("offhand", "wood", {
-		part("LeftLowerArm", "Cylinder", v(0.15, 1.8, 1.8), v(0, 0, -0.7)),
+		-- 90 degrees about Y turns the cylinder axis (X) to the limb's Z: the disc faces forward at rest.
+		part("LeftLowerArm", "Cylinder", v(0.15, 1.8, 1.8), v(0, 0, -0.7), v(0, 90, 0)),
 	}),
 }
 

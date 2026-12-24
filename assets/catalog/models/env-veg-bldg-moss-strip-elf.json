@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-moss-strip-elf",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "foundation"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "132399364930902",
+      "state": "current"
+    }
+  ]
+}

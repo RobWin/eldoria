@@ -3,7 +3,7 @@
 	Inventory panel, crafting menu, and notifications.
 	Toggle with the on-screen buttons or B (inventory; E belongs to world prompts) / C (crafting); K opens the character sheet
 	(EldoriaCharacterSheet, which also provides the restyled crafting panel, see UI-DESIGN.md U3).
-	G uses the best fitting healing item (HealingUse.pick); the server decides.
+	G uses the best fitting healing item (HealingUse.pick) through QuickHeal, the same path as hotbar slot 4; the server decides.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -13,6 +13,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
+local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
+local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -47,6 +50,16 @@ notifyLayout.SortOrder = Enum.SortOrder.LayoutOrder
 notifyLayout.Padding = UDim.new(0, 6)
 notifyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 notifyLayout.Parent = notifyFrame
+
+-- Below the run panel or the abort progress while one of them shows.
+local function placeNotifications()
+	local runActive = type(player:GetAttribute("ExpeditionState")) == "string"
+	local aborting = type(player:GetAttribute("ExpeditionAbortEndsAt")) == "number"
+	notifyFrame.Position = UDim2.new(0.5, 0, 0, UiLayout.notificationTop(runActive, aborting))
+end
+player:GetAttributeChangedSignal("ExpeditionState"):Connect(placeNotifications)
+player:GetAttributeChangedSignal("ExpeditionAbortEndsAt"):Connect(placeNotifications)
+placeNotifications()
 
 local COLOR_MAP = {
 	green = Color3.fromRGB(120, 200, 110),
@@ -86,8 +99,14 @@ local function pushNotification(message, colorName)
 	end)
 end
 
+local unknownKeys: { [string]: boolean } = {}
 Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
-	pushNotification(message, colorName)
+	local shown, unknown = Loc.resolve(message, player.LocaleId)
+	if unknown and not unknownKeys[unknown] then
+		unknownKeys[unknown] = true
+		warn("[Loc] unknown message key: " .. unknown)
+	end
+	pushNotification(shown, colorName)
 end)
 
 -- ========================= PANEL HELPERS =========================
@@ -230,6 +249,7 @@ end
 
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	inventory = inv
+	QuickHeal.setInventory(inv)
 	refreshInventory()
 end)
 
@@ -334,6 +354,7 @@ end
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	-- Listener order is not guaranteed: take the payload from the event, never from the other listener's variable.
 	inventory = inv
+	QuickHeal.setInventory(inv)
 	if craftPanel.Visible then
 		refreshCrafting()
 	end
@@ -400,19 +421,24 @@ craftClose.MouseButton1Click:Connect(function()
 	craftPanel.Visible = false
 end)
 
--- Intent only, through the same remote as a click in the inventory.
-local function quickHeal()
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return
-	end
-	local itemId = HealingUse.pick(inventory, ItemData.Items, humanoid.Health, humanoid.MaxHealth)
-	if itemId then
+-- Intent only, through the same remote as a click in the inventory. The path itself lives in QuickHeal, so the G key
+-- here and hotbar slot 4 (EldoriaHotbar) share it.
+QuickHeal.install({
+	healing = HealingUse,
+	items = ItemData.Items,
+	humanoid = function()
+		local character = player.Character
+		return character and character:FindFirstChildOfClass("Humanoid")
+	end,
+	fire = function(itemId)
 		Remotes.UseItemRequest:FireServer(itemId)
-	else
-		pushNotification("You carry no healing item.", "yellow")
-	end
+	end,
+	notify = pushNotification,
+})
+QuickHeal.setInventory(inventory)
+
+local function quickHeal()
+	QuickHeal.use()
 end
 
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -470,14 +496,6 @@ task.spawn(function()
 			onToast = pushNotification,
 			onUse = function(itemId)
 				Remotes.UseItemRequest:FireServer(itemId)
-			end,
-			-- Intent only; the hotbar script (server) creates this remote and decides.
-			onEquipTool = function(itemId)
-				local hotbar = game:GetService("ReplicatedStorage").Eldoria:FindFirstChild("HotbarRemotes")
-				local remote = hotbar and hotbar:FindFirstChild("EquipItem")
-				if remote then
-					remote:FireServer(itemId)
-				end
 			end,
 		})
 	end)

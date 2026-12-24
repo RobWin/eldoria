@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-weapon-rack",
+  "summary": "Timber rack with axes, hammers and a bronze shield.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97045337855000",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

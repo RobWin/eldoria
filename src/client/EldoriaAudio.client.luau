@@ -1,7 +1,7 @@
 --[[
 	Eldoria – audio composition root (client presentation only). Owns all audio instances through SoundPlayer and
-	SoundBackend, and turns state the server already publishes into sound: run attributes, enemy AttackStamp, chest
-	lids, weather, time of day. Hits, swings and bow shots arrive through SoundHub from their own scripts.
+	SoundBackend, and turns state the server already publishes into sound: run attributes, enemy attack and
+	death, chest lids, weather, time of day, combat results and the movement of the own character. Hits, swings and bow shots arrive through SoundHub from their own scripts.
 	Fires no remote. Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
@@ -20,7 +20,11 @@ local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
 
 local SCENE_SECONDS = 1
+local BODY_SECONDS = 0.1 -- sample time of the own character's movement
 local THREAT_STUDS = 60
+local IDLE_STUDS = 70
+local CLASH_STUDS = 14
+local TAUNT_DELAY = 0.7 -- the enemy falls first
 
 local cues, problems = SoundDefs.build(DefinitionRegistry)
 if cues == nil then
@@ -87,6 +91,29 @@ connect(player:GetAttributeChangedSignal("ExpeditionChannelEndsAt"), onRunChange
 
 -- ---------- enemies and chests ----------
 local lastThreat = nil
+local lastTaunt = nil
+local attackedAt = setmetatable({}, { __mode = "k" }) -- [enemy] = os.clock() of its last attack start
+
+local function voice(enemy, kind)
+	local name = SoundDefs.ENEMY_VOICES[enemy:GetAttribute("EnemyType")]
+	return if name then name .. kind else ""
+end
+
+local function distanceTo(enemy)
+	local at, own = rootPosition(enemy), rootPosition(player.Character)
+	return if at and own then (at - own).Magnitude else math.huge
+end
+
+local function livingEnemies(studs)
+	local result = {}
+	local folder = workspace:FindFirstChild("Enemies")
+	for _, enemy in ipairs(folder and folder:GetChildren() or {}) do
+		if not enemy:GetAttribute("Dead") and distanceTo(enemy) <= studs then
+			table.insert(result, enemy)
+		end
+	end
+	return result
+end
 
 -- Runs handler(child, connect) for present and future children; connections end with the child.
 local function eachChild(folderName, handler)
@@ -104,14 +131,31 @@ end
 
 eachChild("Enemies", function(enemy)
 	enemy:GetAttributeChangedSignal("AttackStamp"):Connect(function()
-		local at, own = rootPosition(enemy), rootPosition(player.Character)
+		local at = rootPosition(enemy)
 		if at == nil then
 			return
 		end
-		if own ~= nil and (at - own).Magnitude <= THREAT_STUDS then
+		attackedAt[enemy] = os.clock()
+		if distanceTo(enemy) <= THREAT_STUDS then
 			lastThreat = os.clock()
 		end
 		sounds:play("enemyAttack", at)
+		sounds:play(voice(enemy, "Attack"), at)
+	end)
+	enemy:GetAttributeChangedSignal("Dead"):Connect(function()
+		sounds:play(voice(enemy, "Death"), rootPosition(enemy))
+		local ownKill = enemy:GetAttribute("LastDamagerUserId") == player.UserId
+		task.delay(TAUNT_DELAY, function()
+			local now = os.clock()
+			if SoundDirector.mayTaunt(ownKill, now, lastThreat, #livingEnemies(THREAT_STUDS), lastTaunt) then
+				local cue = SoundDirector.tauntCue(player.LocaleId, random:NextNumber(), function(id)
+					return #cues[id].ids > 0
+				end)
+				if sounds:play(cue) then
+					lastTaunt = now
+				end
+			end
+		end)
 	end)
 end)
 
@@ -136,20 +180,121 @@ eachChild("LootChests", function(chest)
 	end)
 end)
 
--- ---------- music and ambience ----------
+-- ---------- combat results ----------
+task.spawn(function()
+	local remotes = ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)
+	local result = remotes and remotes:WaitForChild("CombatResult", 30)
+	if result == nil then
+		return
+	end
+	connect(result.OnClientEvent, function(payload)
+		if type(payload) ~= "table" or payload.ok ~= true then
+			return
+		end
+		if payload.source == "bow" and type(payload.path) == "table" then
+			sounds:play("arrowHit", payload.path[#payload.path])
+		elseif payload.source == "melee" and payload.hit == true then
+			for _, enemy in ipairs(livingEnemies(CLASH_STUDS)) do
+				local armed = enemy:GetAttribute("WeaponSwing") ~= nil
+				if SoundDirector.clashes(armed, os.clock(), attackedAt[enemy]) then
+					sounds:play("weaponClash", rootPosition(enemy))
+					break
+				end
+			end
+		end
+	end)
+end)
+
+-- ---------- own character ----------
 local running = true
+
+local function onCharacter(character)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if humanoid == nil or root == nil then
+		return
+	end
+	-- These connections end with the character.
+	local health = humanoid.Health
+	humanoid.HealthChanged:Connect(function(now)
+		if now < health and now > 0 then
+			sounds:play("heroHurt")
+		end
+		health = now
+	end)
+	humanoid.StateChanged:Connect(function(_, state)
+		if state == Enum.HumanoidStateType.Jumping then
+			sounds:play("heroJump")
+		end
+	end)
+	local rolls = character:GetAttribute("EldoriaDodgeSeq") or 0
+	character:GetAttributeChangedSignal("EldoriaDodgeSeq"):Connect(function()
+		local count = character:GetAttribute("EldoriaDodgeSeq") or 0
+		if count > rolls then
+			sounds:play("heroRoll")
+		end
+		rolls = count
+	end)
+
+	local lastSpeed, lastFall = 0, 0
+	while running and character.Parent ~= nil and humanoid.Health > 0 do
+		local velocity = root.AssemblyLinearVelocity
+		local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+		local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
+		local pushing = humanoid.MoveDirection.Magnitude > 0.5
+		if
+			SoundDirector.bumped(lastSpeed, speed, pushing, grounded)
+			or (grounded and lastFall >= SoundDirector.HARD_FALL)
+		then
+			sounds:play("heroBump")
+		end
+		lastSpeed = speed
+		lastFall = if grounded then 0 else -velocity.Y
+		task.wait(BODY_SECONDS)
+	end
+end
+connect(player.CharacterAdded, onCharacter)
+if player.Character then
+	task.spawn(onCharacter, player.Character)
+end
+
+-- ---------- music, ambience and nature ----------
+local function playSpot(spot)
+	if spot.id == "enemyIdle" then
+		local enemies = livingEnemies(IDLE_STUDS)
+		if #enemies > 0 then
+			local enemy = enemies[random:NextInteger(1, #enemies)]
+			sounds:play(voice(enemy, "Idle"), rootPosition(enemy))
+		end
+		return
+	end
+	local own = rootPosition(player.Character)
+	if own == nil then
+		return
+	end
+	local angle = random:NextNumber(0, 2 * math.pi)
+	local distance = random:NextNumber(spot.distance[1], spot.distance[2])
+	local offset = Vector3.new(math.cos(angle) * distance, spot.height, math.sin(angle) * distance)
+	sounds:play(spot.id, own + offset)
+end
+
+local dueSpots = SoundDirector.newSpots(function()
+	return random:NextNumber()
+end)
 task.spawn(function()
 	while running do
 		local weatherState = Eldoria:FindFirstChild(WeatherDefs.STATE_INSTANCE)
 		local scene = {
 			role = role,
-			now = os.clock(),
-			lastThreat = lastThreat,
 			weather = weatherState and weatherState:GetAttribute(WeatherDefs.ATTR.state),
 			clock = Lighting.ClockTime,
 		}
 		sounds:loop("music", SoundDirector.music(scene))
 		sounds:loop("ambience", SoundDirector.ambience(scene))
+		sounds:loop("wind", SoundDirector.wind(scene))
+		for _, spot in ipairs(dueSpots(os.clock(), scene)) do
+			playSpot(spot)
+		end
 		task.wait(SCENE_SECONDS)
 	end
 end)

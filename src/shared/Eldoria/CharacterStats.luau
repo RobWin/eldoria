@@ -3,8 +3,8 @@
 	Character values for the stats view next to the inventory. Pure: no Instances, no services, no requires; the
 	equipment core, the SurvivorCore adapter and the item defs are injected. Presentation only, the server decides.
 
-	attack  = adapter.scaleDamage(damage, DamageMult); damage is the best held record the server sent
-	          (WeaponCondition entry 1), else the definition Damage. nil with no weapon in hand.
+	attack  = adapter.scaleDamage(damage, DamageMult); damage is the one of the record of exactly
+	          that worn piece or stack (WeaponCondition stacks), else the definition Damage. nil with no weapon in hand.
 	defense = core.totalArmor; reduction = what core.mitigate takes from a hit.
 	health  = Humanoid.MaxHealth; stamina = adapter.ENERGY_MAX; speed = adapter.BASE_WALK_SPEED * WalkSpeedMult.
 ]]
@@ -15,7 +15,8 @@ export type Context = {
 	defs: any,
 	equipment: any, -- { { slot, instanceId, itemId } } (server snapshot)
 	heldItemId: string?,
-	conditions: ((itemId: string) -> { any })?, -- best-first entries with `damage`
+	heldInstanceId: string?, -- the worn piece in the hand
+	condition: ((instanceId: string) -> any)?, -- its entry with `damage`, or nil
 	damageMult: any,
 	maxHealth: number?,
 	walkSpeedMult: number?,
@@ -53,16 +54,15 @@ local function stateOf(equipment: any): any
 	return { slots = slots }
 end
 
-local function attackOf(ctx: Context, itemId: any): number?
+local function attackOf(ctx: Context, itemId: any, instanceId: any): number?
 	local def = defOf(ctx, itemId)
 	if def == nil or def.Type ~= "Tool" then
 		return nil
 	end
 	local damage = def.Damage
-	local entries = if ctx.conditions then ctx.conditions(itemId) else nil
-	local best = if entries then entries[1] else nil
-	if best ~= nil and finite(best.damage) then
-		damage = best.damage
+	local own = if ctx.condition and type(instanceId) == "string" then ctx.condition(instanceId) else nil
+	if own ~= nil and finite(own.damage) then
+		damage = own.damage
 	end
 	if not finite(damage) then
 		return nil
@@ -77,7 +77,7 @@ function CharacterStats.compute(ctx: Context): Stats
 		speed = ctx.adapter.BASE_WALK_SPEED * (ctx.walkSpeedMult :: number)
 	end
 	return {
-		attack = attackOf(ctx, ctx.heldItemId),
+		attack = attackOf(ctx, ctx.heldItemId, ctx.heldInstanceId),
 		defense = defense,
 		reduction = math.clamp(1 - ctx.core.mitigate(100, defense) / 100, 0, 1),
 		health = ctx.maxHealth,
@@ -86,9 +86,9 @@ function CharacterStats.compute(ctx: Context): Stats
 	}
 end
 
--- What taking `itemId` would change. nil for items that change nothing here or that the server would refuse
+-- What taking the stack `instanceId` of `itemId` would change. nil for items that change nothing here or that the server would refuse
 -- (two-handed weapon and shield).
-function CharacterStats.compare(ctx: Context, itemId: any): Delta?
+function CharacterStats.compare(ctx: Context, itemId: any, instanceId: any): Delta?
 	local def = defOf(ctx, itemId)
 	if def == nil then
 		return nil
@@ -112,11 +112,11 @@ function CharacterStats.compare(ctx: Context, itemId: any): Delta?
 	if not ctx.core.weaponConflict(state, ctx.defs, itemId) then
 		return nil
 	end
-	local attack = attackOf(ctx, itemId)
+	local attack = attackOf(ctx, itemId, instanceId)
 	if attack == nil then
 		return nil
 	end
-	return { attack = attack - (attackOf(ctx, ctx.heldItemId) or 0) }
+	return { attack = attack - (attackOf(ctx, ctx.heldItemId, ctx.heldInstanceId) or 0) }
 end
 
 return CharacterStats

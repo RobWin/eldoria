@@ -3,14 +3,16 @@
 	Eldoria equipment, pure core (S1/S1b). No Roblox types or services, no wiring: nothing here touches an
 	inventory, a profile, a Tool or a character. Every function returns a NEW state and never mutates
 	its input. Definitions are injected (itemId -> def); an Armor def has Type == "Armor", equipSlot
-	(a category, see CATEGORY_SLOTS) and armor (finite number >= 0).
+	(a category, see CATEGORY_SLOTS) and armor (finite number >= 0). A Tool def (Type == "Tool") has the
+	equipSlot "weapon" or "tool": hand gear, which never counts as armor.
 
 	State: { slots = { [slotId] = Entry } }, Entry = { instanceId, itemId, extras }. `extras` is opaque
 	owner data (wear, enchantments, ...): it is deep-copied on every way in and out and never inspected.
 	An equipped entry is a REFERENCE to an owned instance (InventorySchema v2 `equipped` holds only
 	instance ids); the instance record stays in the overflow list, so serialize() returns ids only.
 
-	Slots (stable ids, SLOT_ORDER): head, chest, legs, feet, hands, offhand, ring1, neck. With the config
+	Slots (stable ids, SLOT_ORDER): head, chest, legs, feet, hands, offhand, ring1, neck, then HAND_SLOTS:
+	weapon1, weapon2 (category "weapon") and tool (category "tool"). With the config
 	ringSlots = 2 a "ring2" slot is added after ring1; saved data stays valid because it never stores slot
 	ids (lowering ringSlots 2 -> 1 makes the second ring `slot_taken` on deserialize, never lost).
 
@@ -26,10 +28,12 @@
 	Two-handed: a def with twoHanded == true (a Tool/weapon, see ItemData) blocks the offhand slot. canEquip
 	and planEquip take an optional ctx { heldWeaponId } and refuse an offhand with code "two_handed".
 	weaponConflict(state, defs, weaponItemId) covers the reverse order (refuse only, no auto-unequip).
+	The rule is about the weapon in the HAND: a two-handed weapon may sit in a weapon slot beside a worn
+	offhand, only drawing it is refused.
 
-	Death: deathOutcome(mode, state, isStarter?) is pure. This core holds ARMOR only. Held Tools and
-	weapons are NOT in this state and stay with the existing drainForDeath path. The mode is a plain
-	string passed in (this module does not require GameMode); an unknown mode uses "normal".
+	Death: deathOutcome(mode, state, isStarter?) is pure and treats weapons and tools in their slots like
+	armor. Units in the grid stay with the drainForDeath path. The mode is a plain string passed in (this
+	module does not require GameMode); an unknown mode uses "normal".
 ]]
 
 local EquipmentCore = {}
@@ -41,6 +45,7 @@ export type DeathOutcome = { keep: State, drop: { [string]: Entry }, state: Stat
 export type Api = {
 	config: any,
 	SLOT_ORDER: { string },
+	HAND_SLOTS: { string },
 	CATEGORY_SLOTS: { [string]: { string } },
 	new: () -> State,
 	canEquip: (State, any, any, string?, any?) -> (boolean, string?),
@@ -110,12 +115,28 @@ local function nonEmptyString(v: any): boolean
 	return type(v) == "string" and v ~= ""
 end
 
+-- equipSlot categories of Tools; an Armor def can never use them and a Tool def only them.
+local HAND_CATEGORIES: { [string]: boolean } = { weapon = true, tool = true }
+
 local function armorDef(defs: any, itemId: string): any
 	if type(defs) ~= "table" then
 		return nil
 	end
 	local def = defs[itemId]
 	if type(def) == "table" and def.Type == "Armor" and finite(def.armor) and def.armor >= 0 then
+		return def
+	end
+	return nil
+end
+
+-- Anything that has a slot: armor, or a Tool with a declared hand category.
+local function equipDef(defs: any, itemId: string): any
+	local armor = armorDef(defs, itemId)
+	if armor ~= nil then
+		return if HAND_CATEGORIES[armor.equipSlot] then nil else armor
+	end
+	local def = if type(defs) == "table" then defs[itemId] else nil
+	if type(def) == "table" and def.Type == "Tool" and HAND_CATEGORIES[def.equipSlot] then
 		return def
 	end
 	return nil
@@ -253,6 +274,10 @@ local function build(opts: any): (Api, { string })
 		table.insert(ringCategory, "ring2")
 	end
 	table.insert(slotOrder, "neck")
+	local handSlots: { string } = { "weapon1", "weapon2", "tool" }
+	for _, slot in handSlots do
+		table.insert(slotOrder, slot)
+	end
 	-- ItemData equipSlot category -> slot ids allowed, in auto-pick order.
 	local categorySlots: { [string]: { string } } = {
 		head = { "head" },
@@ -263,8 +288,11 @@ local function build(opts: any): (Api, { string })
 		offhand = { "offhand" },
 		ring = ringCategory,
 		neck = { "neck" },
+		weapon = { "weapon1", "weapon2" },
+		tool = { "tool" },
 	}
 	deepFreeze(slotOrder)
+	deepFreeze(handSlots)
 	deepFreeze(categorySlots)
 	local slotSet: { [string]: boolean } = {}
 	for _, slot in slotOrder do
@@ -274,6 +302,7 @@ local function build(opts: any): (Api, { string })
 	local api = {} :: any
 	api.config = config
 	api.SLOT_ORDER = slotOrder
+	api.HAND_SLOTS = handSlots
 	api.CATEGORY_SLOTS = categorySlots
 
 	function api.new(): State
@@ -324,7 +353,7 @@ local function build(opts: any): (Api, { string })
 		if slot ~= nil and (type(slot) ~= "string" or not slotSet[slot]) then
 			return false, "bad_slot"
 		end
-		local def = armorDef(defs, entry.itemId)
+		local def = equipDef(defs, entry.itemId)
 		if def == nil then
 			return false, "not_armor"
 		end
@@ -352,7 +381,7 @@ local function build(opts: any): (Api, { string })
 		return true, target
 	end
 
-	-- Codes: invalid, bad_slot, not_armor, quantity, wrong_slot, two_handed (ctx.heldWeaponId is a
+	-- Codes: invalid, bad_slot, not_armor (nothing that can be worn), quantity, wrong_slot, two_handed (ctx.heldWeaponId is a
 	-- twoHanded def and the offhand slot is the target). Returns true or false, code.
 	function api.canEquip(state: State, defs: any, entry: any, slot: string?, ctx: any?): (boolean, string?)
 		local ok, result = check(state, defs, entry, slot, ctx)
@@ -471,9 +500,10 @@ local function build(opts: any): (Api, { string })
 		return true, nil
 	end
 
-	-- What a death does to worn ARMOR (held Tools/weapons are not in this state, see header). The mode is
+	-- What a death does to the worn pieces. The mode is
 	-- a string; an unknown one uses "normal". Rule "keep": everything stays. Rule "drop": every entry
-	-- goes to `drop` (by slot) unless isStarter(entryCopy) returns true. isStarter runs under pcall; an
+	-- goes to `drop` (by slot) unless isStarter(entryCopy) returns true, which exempts ONE unit per item
+	-- id (the first in SLOT_ORDER). isStarter runs under pcall; an
 	-- error or any non-true result means NOT starter (fail-safe: the entry is treated as droppable
 	-- gear, never silently exempted). Returns NEW tables: { keep = state kept, drop = entries by slot,
 	-- state = resulting state (equal to keep, separate copy) }. The input is never mutated.
@@ -484,12 +514,21 @@ local function build(opts: any): (Api, { string })
 			return { keep = keep, drop = drop, state = { slots = {} } }
 		end
 		local rule = if mode == "hardcore" then config.deathRules.hardcore else config.deathRules.normal
-		for slot, entry in state.slots do
+		local order = table.clone(slotOrder)
+		for slot in state.slots do
+			if not slotSet[slot] then
+				table.insert(order, slot) -- a slot of another config is judged too, never lost
+			end
+		end
+		local exempted: { [string]: boolean } = {}
+		for _, slot in order do
+			local entry = state.slots[slot]
 			if type(entry) == "table" then
 				local kept = rule == "keep"
-				if not kept and isStarter ~= nil then
+				if not kept and isStarter ~= nil and not exempted[entry.itemId] then
 					local callOk, value = pcall(isStarter, copyEntry(entry))
 					kept = callOk and value == true
+					exempted[entry.itemId] = kept
 				end
 				if kept then
 					keep.slots[slot] = copyEntry(entry)
@@ -576,6 +615,7 @@ local default = build(nil)
 
 EquipmentCore.config = default.config
 EquipmentCore.SLOT_ORDER = default.SLOT_ORDER
+EquipmentCore.HAND_SLOTS = default.HAND_SLOTS
 EquipmentCore.CATEGORY_SLOTS = default.CATEGORY_SLOTS
 EquipmentCore.new = default.new
 EquipmentCore.canEquip = default.canEquip

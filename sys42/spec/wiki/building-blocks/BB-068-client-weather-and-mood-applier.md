@@ -12,7 +12,7 @@ parent: "[[BB-002-roblox-client-presentation]]"
 drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[QR-006-support-accessible-multiplayer-performance]]"]
 decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]","[[DR-006-use-engine-scheduling-with-bounded-simulation-work]]"]
 uses: ["[[BB-066-weather-and-zone-mood-definitions]]","[[BB-067-server-weather-service]]"]
-location: "src/client/WeatherApplier.luau; src/client/EldoriaWeatherApplier.client.luau; src/client/UnderwaterState.luau; tests/shared/WeatherApplierCases.luau"
+location: "src/client/WeatherApplier.luau; src/client/SkyApplier.luau; src/client/EldoriaWeatherApplier.client.luau; src/client/UnderwaterState.luau; tests/shared/WeatherApplierCases.luau; tests/shared/SkyCases.luau"
 state: "current"
 superseded-by: 
 ---
@@ -24,6 +24,8 @@ superseded-by:
 The only writer of Atmosphere Density/Haze/Glare, Clouds Cover/Density and Lighting.Brightness. Reads the replicated weather state, composes weather x zone offsets with MoodBlend, tweens with Quad Out over the transition length (Brightness steps instantly, as before) and writes only properties whose current value differs from the planned one (read back from the instance, so outside writes self-heal), at a fixed 10 Hz Heartbeat hook that is disconnected on stop. It looks for Atmosphere/Clouds on every update for 30 s, then warns once and retries every 5 s, so a late instance still gets values. Client-local writes do not replicate (spike S6).
 
 ## Interfaces
+
+SkyApplier (src/client/SkyApplier.luau, no requires, engine access injected) is the only writer of the Sky Skybox* properties: reads the replicated `SkyId`, preloads the six textures (ContentProvider in the root), captures the place Sky once before the first write, applies on change, restores it for Original or an unknown id, creates a Sky only after 30 s without one. A failed or 15 s late preload still applies. See docs/ZONE-MOOD-WEATHER.md.
 
 Dependency-injected module (no requires); EldoriaWeatherApplier.client.luau is the composition root. Zone weights come from an injected function, currently always the neutral mood.
 

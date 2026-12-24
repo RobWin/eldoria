@@ -29,6 +29,7 @@ local MeleePoseDriver = {}
 
 MeleePoseDriver.FADE_IN = 0.05
 MeleePoseDriver.FADE_OUT = 0.08
+MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV -- shown in the swing path log (MeleePathReport)
 
 -- The sampling and easing maths is shared with RangedPose (PoseSample.luau).
 MeleePoseDriver.ease = PoseSample.ease
@@ -81,6 +82,17 @@ function MeleePoseDriver.weight(elapsed: number, duration: number, fadeIn: numbe
 		return math.clamp(1 - (t - duration) / outTime, 0, 1)
 	end
 	return 0
+end
+
+-- Side the torso has turned to at the end of the strike: 1 left, -1 right (the race follow-through goes on that way).
+function MeleePoseDriver.swingSide(weaponType: string?, stepIndex: number?): number
+	local data = animation(weaponType, stepIndex)
+	if data then
+		for _, sample in ipairs(PoseSample.keyframes(data.keyframes, { "UpperTorso" }, data.markers.TrailOff)) do
+			return if sample.ry < 0 then -1 else 1
+		end
+	end
+	return 1
 end
 
 -- Samples every part of one swing at `elapsed` seconds after its start. Sorted by part name; empty list

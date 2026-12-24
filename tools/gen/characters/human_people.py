@@ -3,7 +3,7 @@
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/characters/human_people.py -- [--out FILE.blend] [--render DIR] [--only SHEETS] [--threads N]
 
-SHEETS: lineup, hair, pose, armour (the knight set of human_armour.py).
+SHEETS: lineup, hair, pose, armour (the knight set of human_armour.py), helmets (human_helmets.py in every look).
 
 Reuses human_body: hands and feet are its meshes under new body-type scales (registered at run time in this
 process only); arms and legs are its meshes with a per-body radial profile that stays 1 at the joints; torsos,
@@ -27,6 +27,7 @@ import chars_common as cc  # noqa: E402
 import human_armour as ha  # noqa: E402
 import human_bandit as hbn  # noqa: E402
 import human_body as hb  # noqa: E402
+import human_helmets as hh  # noqa: E402
 import human_outfits as ho  # noqa: E402
 import orc_body as orc  # noqa: E402
 
@@ -730,6 +731,7 @@ def make_items():
     items.update(hbn.make_pieces(items))  # male reference and _Belly, unchanged
     items.update(fitted_pieces(items))
     items.update(ha.make_items(items, armour_ctx()))
+    items.update(hh.make_items(items, armour_ctx()))
     return items
 
 
@@ -1144,7 +1146,7 @@ def fits():
 def armour_ctx():
     """What human_armour needs to know about this kit."""
     return {"fits": fits()[0], "names": family_names, "head_item": head_item, "bodies": MESH_FAMILY,
-            "table": table, "loadout": armoured, "beards": beard_meshes,
+            "table": table, "loadout": lambda body: armoured(body, HELMETS), "beards": beard_meshes,
             # styles the manifest rejects with the cuirass
             "rejectedBeards": {r.removeprefix("beard.") for r in PEOPLE["armour"]["steel_cuirass"]["rejects"]},
             "poses": {"standing": None, "bent": orc.BENT_POSE, "raised": hb.RAISED_POSE, "stride": ho.STRIDE_POSE}}
@@ -1154,12 +1156,16 @@ UNDERLAYER = ("Shirt_Torn", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_L
               *hbn.LEGS, *hbn.SHINS)
 
 
-def armoured(body):
-    """(swaps, addons) of the full knight loadout on one body type: shirt, trousers and sleeves under the steel."""
+HELMETS = [p for o in PEOPLE["headgear"].values() for p in o.get("pieces", [])]  # every headgear option
+
+
+def armoured(body, helmets=("Armour_Helm",)):
+    """(swaps, clothes, armour) of the full knight loadout on one body type: shirt, trousers and sleeves under the
+    steel. The gates pass every helmet at once: each is measured on its own against body, clothes and gorget."""
     family, kind = MESH_FAMILY[body], HEAD_KIND[body]
     body_fit, head_fit = fits()
     under = [*PEOPLE["familyAddons"].get(family, []), *(body_fit[family][p] for p in UNDERLAYER)]
-    armour = [*(m for p, m in body_fit[family].items() if p.startswith("Armour_")), head_fit[kind]["Armour_Helm"]]
+    armour = [*(m for p, m in body_fit[family].items() if p.startswith("Armour_")), *(head_fit[kind][p] for p in helmets)]
     return bare_swaps(body), under, armour
 
 
@@ -1680,6 +1686,8 @@ def specs(items, report, folder):
         "skinTonesSrgb": {k: list(v) for k, v in hb.SKIN_TONES.items()},
         "samples": dict(LINEUP), "qa": report["bodies"], "nonVacuity": report["nonVacuity"], "meshes": meshes,
         "fits": body_fit, "headFits": head_fit,
+        # every mesh not listed: one palette cell per material slot, in slot order; no looks
+        "defaultUvLayout": "material-slots", "meshLooks": hh.mesh_looks(look_meshes()),
         "triangles": {n: (tris[n] if n in tris else cc.triangle_count(bpy.data.objects[n])) for n in items},
         "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity", "folk", "armour")},
         "unverified": ["Studio import", "body-type scaling in Studio", "animations", "clothing fit",
@@ -1693,6 +1701,10 @@ def fitted_names():
     return {m for m in own if m.endswith(("_male", "_fat", *("_" + f for f in BODY_FAMILIES))) or "_head-" in m}
 
 
+def look_meshes():
+    return [ha.mesh_name("Helm", s, k) for s in ha.HELM_STYLES for k in HEAD_KINDS]
+
+
 # --------------------------------------------------------------------------- blend, renders
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1702,11 +1714,13 @@ def build():
     items = make_items()
     library = bpy.data.collections.new("Eldoria | Human People Modules")
     scene.collection.children.link(library)
-    objs = {}
+    objs, looks = {}, look_meshes()
     for name, item in items.items():
         obj = bpy.data.objects.new(name, hb.make_mesh(name, item))
         if name.startswith(ha.PREFIX):  # forged plate: creases and lame edges stay crisp
             obj.data.set_sharp_from_angle(angle=math.radians(38))
+        if name in looks:
+            hh.look_uvs(obj.data, item["frame"])
         library.objects.link(obj)
         objs[name] = obj
     return items, objs
@@ -1748,8 +1762,8 @@ def add_orc(x):
 
 
 def render_armour(items, objs, out, threads):
-    """The knight loadout in its own colours: standing front, side, back, three-quarter, the three test poses and
-    two bearded knights."""
+    """The knight loadout in its own colours: standing front, side, back, three-quarter, the three test poses,
+    two bearded knights and a closer view of the breastplate emblem."""
     people = (("man", "reference", "medium"), ("woman", "female", "fair"), ("heavy-man", "heavy-man", "tan"),
               ("heavy-woman", "heavy-woman", "medium"), ("fat", "fat", "brown"))
     colours = PEOPLE["armourColours"]
@@ -1782,6 +1796,8 @@ def render_armour(items, objs, out, threads):
                                dict(i=2, body="heavy-man", tone="tan", turn=0, beard_="People_Beard_full_heavy"),
                                dict(i=3, body="heavy-man", tone="tan", turn=-70, beard_="People_Beard_boxed_heavy")],
                    (2000, 1100)))
+    sheets.append(("emblem", [dict(i=0, body="reference", tone="medium", turn=0),
+                              dict(i=1, body="female", tone="fair", turn=25)], (1800, 1400)))
     for label, columns, resolution in sheets:
         cols = [column(label, **c) for c in columns]
         orc.set_visible({c.name for c in cols})
@@ -1789,6 +1805,8 @@ def render_armour(items, objs, out, threads):
         boxes = [orc.world_bounds(c) for c in cols]
         lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
         hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+        if label == "emblem":  # hip to crest only
+            lo.z += 0.42 * (hi.z - lo.z)
         cc.render_views(out, f"{label}-", lo, hi, views=("front",), resolution=resolution, threads=threads,
                         samples=24, margin=1.04)
         for c in cols:
@@ -1796,8 +1814,76 @@ def render_armour(items, objs, out, threads):
                 bpy.data.objects.remove(o)
 
 
+def look_material(look):
+    """The look as a runtime would show it: one palette texture and one surface for the whole MeshPart."""
+    name = f"PREVIEW_Look_{look}"
+    mat = bpy.data.materials.get(name)
+    if mat is None:
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        tree = mat.node_tree
+        image = tree.nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(REPO / hh.LOOKS["looks"][look]["file"]))
+        image.interpolation = "Linear"  # as in the game
+        bsdf = tree.nodes.get("Principled BSDF")
+        tree.links.new(image.outputs["Color"], bsdf.inputs["Base Color"])
+        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.35, 0.42
+    return mat
+
+
+def render_helmets(items, objs, out, threads):
+    """Every look helmet on the knight set: one look from four sides, every look, the four head kinds, three poses,
+    a beard. After the blend was saved: the preview textures are not part of it."""
+    def column(label, i, piece, look, body="reference", turn=0, pose=None, beard_=None):
+        swaps, under, armour = armoured(body, (piece,))
+        placed = hb.assemble(items, table(body), swaps=swaps, addons=[*under, *armour, *([beard_] if beard_ else [])],
+                             pose=pose)[0]
+        col = hb.add_character(objs, placed, f"{label}-{i}", tone="medium")
+        move = Matrix.Translation((i * (1.5 if pose else 0.95), 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+        for o, (name, *_rest) in zip(col.objects, placed):
+            o.matrix_world = move @ o.matrix_world
+            for slot in o.material_slots:
+                if name in look_meshes():
+                    slot.link, slot.material = "OBJECT", look_material(look)
+                elif slot.material and slot.material.name == hb.HAIR:
+                    slot.link, slot.material = "OBJECT", cc.material("Human_Hair_Brown")
+        return col
+
+    shots = []
+    for piece, label in ((f"Armour_Helm_{s}", s.lower()) for s in ha.HELM_STYLES):
+        shots.append((f"{label}-views", [dict(look="steel_battered", turn=t) for t in (0, 35, -90, 180)], piece))
+        shots.append((f"{label}-looks", [dict(look=k, turn=35) for k in hh.LOOKS["looks"]], piece))
+        shots.append((f"{label}-heads", [dict(look="steel_new", turn=t, body=b) for b in
+                                         ("reference", "female", "heavy-man", "heavy-woman") for t in (15,)], piece))
+        shots.append((f"{label}-poses", [dict(look="steel_new", turn=t, pose=p) for p, t in
+                                         ((orc.BENT_POSE, 30), (hb.RAISED_POSE, 0), (hb.RAISED_POSE, 150),
+                                          (ho.STRIDE_POSE, -70))], piece))
+    for s in ("Winged", "Kettle", "Officer", "Barbute"):  # the helmets a beard is worn with
+        shots.append((f"{s.lower()}-beards", [dict(look="steel_used", turn=t, beard_=f"People_Beard_{b}") for b, t in
+                                              (("full", 0), ("full", -60), ("boxed", 0), ("boxed", -60))], f"Armour_Helm_{s}"))
+    for label, columns, piece in shots:
+        cols = [column(label, i, piece, **c) for i, c in enumerate(columns)]
+        orc.set_visible({c.name for c in cols})
+        bpy.context.view_layer.update()
+        boxes = [orc.world_bounds(c) for c in cols]
+        lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
+        hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+        if not label.endswith("poses"):  # chest to crest only
+            lo.z += 0.62 * (hi.z - lo.z)
+        cc.render_views(out, f"{label}-", lo, hi, views=("front",), resolution=(2400, 900), threads=threads,
+                        samples=24, margin=1.03)
+        for c in cols:
+            for o in list(c.objects):
+                bpy.data.objects.remove(o)
+
+
 def render(items, objs, out, threads, only):
     out = Path(out)
+    if "helmets" in only:
+        bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
+        render_helmets(items, objs, out, threads)
+        if only == ["helmets"]:
+            return
     if "armour" in only:
         bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
         render_armour(items, objs, out, threads)
@@ -1882,6 +1968,9 @@ def main():
     armour["nonVacuity"]["pivot gate, bodies failing on a shifted helm"] = len(caught)
     if not caught:
         report["errors"].append("armour pivot gate vacuous")
+    found, armour["lookUvs"] = hh.qa_uvs(objs, look_meshes())
+    report["errors"] += found
+    print("ARMOUR look uvs", armour["lookUvs"])
     report["fits"]["armour"] = {k: v for k, v in armour.items() if k != "errors"}
     print("ARMOUR set", armour["set"])
     worst = {}

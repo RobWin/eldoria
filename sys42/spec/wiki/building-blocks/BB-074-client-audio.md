@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-The only owner of audio instances. Turns published state (run attributes, enemy AttackStamp, chest lids, weather, time of day) and calls from client scripts into effects, ambience and music. Presentation only: no remote and no gameplay decision.
+The only owner of audio instances. Turns published state (run attributes, enemy attack and death, chest lids, weather, time of day, combat results, own movement) and calls from client scripts into effects, voices, nature sounds, ambience and hub music. A run has no music. Presentation only: no remote and no gameplay decision.
 
 ## Interfaces
 
@@ -29,7 +29,7 @@ SoundHub.play(cueId, position?) for client scripts. Cues and asset ids are data 
 
 ## Quality / Performance
 
-Per-cue rate and voice limits, one loop per channel, one scene check per second and no per-frame work. Lune tests with a fake backend.
+Per-cue rate and voice limits, one loop per channel, one scene check per second, ten movement samples per second for the own character and no per-frame work. Lune tests with a fake backend.
 
 ## Open issues
 

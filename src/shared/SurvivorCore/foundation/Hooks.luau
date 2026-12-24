@@ -19,7 +19,7 @@
 	  mob:attack                                     { instance, mobType, player, damage, position }   -- hit landed
 	  mob:whiff                                      { instance, mobType, player, position }   -- wind-up ended, target gone/out of reach
 	  combat:hit                                     { attacker, victim, weapon, source, damage, victimHpLeft }
-	  combat:kill                                    { attacker, victim, weapon, source }   -- source "melee"|"bow"
+	  combat:kill                                    { attacker, victim, weapon, source }   -- source "melee"|"bow"|"throw"
 	  quest:started / quest:progress / quest:completed / quest:blocked
 	                                                 { player, questId, def?, index?, count?, reason? }
 	  achievement:unlocked                           { player, key, def }
