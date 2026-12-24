@@ -18,13 +18,12 @@ import orc_body as orc
 
 PREFIX = "People_Armour_"
 METAL, DARK, BRASS, LEATHER = "Armour_Metal", "Armour_Dark", "Armour_Brass", "Armour_Leather"
-ACCENT, BONE, PATCH = "Armour_Accent", "Armour_Bone", "Armour_Patch"  # plume, cloth, gem; horn; steel that may rust
+ACCENT, BONE = "Armour_Accent", "Armour_Bone"  # plume, cloth, gem; horn
 cc.PALETTE.update({METAL: ((166, 173, 184), 0.55, 0.36), DARK: ((62, 67, 78), 0.50, 0.50),
                    BRASS: ((196, 146, 66), 0.55, 0.36), LEATHER: ((96, 60, 38), 0.0, 0.75),
-                   ACCENT: ((158, 26, 28), 0.0, 0.80), BONE: ((206, 190, 156), 0.0, 0.55),
-                   PATCH: ((166, 173, 184), 0.55, 0.36)})
-MATERIALS = {METAL, DARK, BRASS, LEATHER, ACCENT, BONE, PATCH}  # the allowed set; nothing else may appear on an armour mesh
-METAL_SHARE = 0.50  # least share of METAL and PATCH in the outward-facing area of every mesh, without ACCENT and BONE
+                   ACCENT: ((158, 26, 28), 0.0, 0.80), BONE: ((206, 190, 156), 0.0, 0.55)})
+MATERIALS = {METAL, DARK, BRASS, LEATHER, ACCENT, BONE}  # the allowed set; nothing else may appear on an armour mesh
+METAL_SHARE = 0.50  # least share of METAL in the outward-facing area of every mesh, without ACCENT and BONE
 TAU = math.tau
 # Cuisse outline per limb family: how far the top edge dips in front, how far the plate reaches round the back and the
 # inside of the thigh (radians from the outer side and from the front), and how far the top edge drops at the back.
@@ -36,7 +35,8 @@ SIDES = ("Left", "Right")
 TORSO_FAMILIES = ("male", "fat", "female", "heavy-man", "heavy-woman")
 LIMB_FAMILY = {f: "male" if f == "fat" else f for f in TORSO_FAMILIES}
 HEAD_KINDS = ("man", "woman", "heavy-man", "heavy-woman")
-HELM_STYLES = ("Winged", "Hoplite")  # built by human_helmets.py, beside the steel helm
+# built by human_helmets.py, beside the steel helm
+HELM_STYLES = ("Winged", "Hoplite", "Great", "Kettle", "Officer", "Sallet", "Bascinet", "Barbute", "Dread", "Warlord")
 # fit piece -> triangle budget of its mesh
 BUDGET = {"Helm": 3000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
           "Cuisse": 1500, "Greave": 950, "Sabaton": 500}
@@ -905,13 +905,13 @@ def material_errors(name, mats, share):
     """The material rule: only MATERIALS, and the primary metal over at least METAL_SHARE of the outward area."""
     errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - MATERIALS)]
     if share < METAL_SHARE:
-        errors.append(f"{name}: {METAL} and {PATCH} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
+        errors.append(f"{name}: {METAL} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
     return errors
 
 
 def metal_share(g, cz):
     faces = [(g.mats[k], a) for k, a in outer_faces(g, cz, index=True) if g.mats[k] not in (ACCENT, BONE)]
-    return sum(a for m, a in faces if m in (METAL, PATCH)) / sum(a for _m, a in faces)
+    return sum(a for m, a in faces if m == METAL) / max(sum(a for _m, a in faces), 1e-9)
 
 
 def buried(faces, matrix, movers, shift=Vector()):
@@ -966,13 +966,36 @@ def _plates(items, placed, cf, kind):
     return out
 
 
-def qa_pairs(items, body, label, placed, cf, errors, report):
+def pair_sides(a, b, first, second, helms):
+    """([(side, plate, partner)], [what is missing]) of one pair. Helmets go by mesh name instead of a side; cuirass,
+    fauld and helmet have no sides, so every plate of the other kind meets the one there is."""
+    def key(kind, side):
+        return side if kind == "Helm" or HOSTS[kind] not in ("UpperTorso", "LowerTorso") else ""
+
+    out, missing = [], []
+    for side in helms if a == "Helm" else SIDES:
+        one, two = first.get(key(a, side)), second.get(key(b, side))
+        missing += [f"{kind} {side}" for kind, plate_ in ((a, one), (b, two)) if plate_ is None]
+        if one and two:
+            out.append((side, one, two))
+    return out, missing if helms or a != "Helm" else ["Helm"]
+
+
+def qa_pairs(items, body, label, placed, cf, helms, errors, report):
     """Plate inside plate, both ways; standing, each direction has a counter-check that moves the partner in."""
     limit = PAIR_LIMIT[label]
     for pair, a, b in PAIRS:
         first, second = _plates(items, placed, cf, a), _plates(items, placed, cf, b)
-        for side in first:
-            one, two = first[side], second.get(side, second.get(""))
+        sides, missing = pair_sides(a, b, first, second, helms)
+        errors += [f"{body}/{pair}: {m} missing ({label})" for m in missing]
+        if label == "standing" and body == "reference":  # counter-check: any one plate taken away must be noticed
+            dropped = [pair_sides(a, b, {k: v for k, v in first.items() if (0, k) != gone},
+                                  {k: v for k, v in second.items() if (1, k) != gone}, helms)[1]
+                       for gone in [*((0, k) for k in first), *((1, k) for k in second)]]
+            report["nonVacuity"][f"{pair}: plates whose absence is noticed"] = sum(map(bool, dropped))
+            if not dropped or not all(dropped):
+                errors.append(f"{pair}: missing-side check vacuous")
+        for side, one, two in sides:
             for plate_, partner in ((one, two), (two, one)):
                 key = f"{pair} {side}: {kind_of(plate_[0])} in {kind_of(partner[0])}"
                 share = buried(plate_[3], cf[plate_[1]], [partner[2]])
@@ -1066,12 +1089,13 @@ def qa(items, objs, ctx):
     probe = mine[0]
     if not cc.qa_mesh(objs[probe], max_tris=report["meshes"][probe] - 1)["errors"]:
         errors.append("armour budget check vacuous")
-    # counter-checks of the material rule: a foreign material, and brass where the steel should be
-    geo = hbn.shifted(items[probe])
-    geo.mats = [BRASS if m == METAL else m for m in geo.mats]
-    swapped = metal_share(geo, _axis_z(items[probe]["host"]))
-    report["nonVacuity"]["materials"] = {"foreign": len(material_errors(probe, [METAL, "Steel"], 1.0)),
-                                         "brassForMetal": len(material_errors(probe, geo.mats, swapped))}
+    # counter-checks of the material rule: a foreign material, and brass or accent where the steel should be (accent is
+    # left out of the area, so a plate of cloth must not pass as steel)
+    found = report["nonVacuity"]["materials"] = {"foreign": len(material_errors(probe, [METAL, "Steel"], 1.0))}
+    for label, other in (("brassForMetal", BRASS), ("accentForMetal", ACCENT)):
+        geo = hbn.shifted(items[probe])
+        geo.mats = [other if m == METAL else m for m in geo.mats]
+        found[label] = len(material_errors(probe, geo.mats, metal_share(geo, _axis_z(items[probe]["host"]))))
     if not all(report["nonVacuity"]["materials"].values()):
         errors.append("armour material check vacuous")
     for body in ctx["bodies"]:
@@ -1123,7 +1147,7 @@ def qa(items, objs, ctx):
                     worst = max((v for (k, _p), v in BURIED_LIMIT.items() if k == kind_of(name)), default=0.0)
                     if inside <= worst:
                         errors.append(f"{body}/{name}: burial check vacuous ({inside:.0%})")
-            qa_pairs(items, body, label, placed, cf, errors, report)
+            qa_pairs(items, body, label, placed, cf, helms, errors, report)
         qa_beards(items, ctx, body, errors, report)
     report["errors"] = errors
     return report
