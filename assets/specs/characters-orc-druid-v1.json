@@ -1733,7 +1733,7 @@
         0.59,
         0.0
       ],
-      "triangles": 1266,
+      "triangles": 1494,
       "materials": [
         "OrcV_Hair_MossGrey",
         "OrcV_Bone"
@@ -1746,19 +1746,19 @@
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        1.2369,
-        1.4491,
-        1.0648
+        1.0368,
+        1.4044,
+        0.782
       ],
       "bboxCentreOffsetStuds": [
-        0.0036,
-        -1.6955,
-        -0.6768
+        -0.0008,
+        -1.6078,
+        -0.6339
       ],
       "bboxCentreInPartStuds": [
-        0.0036,
-        -1.1055,
-        -0.6768
+        -0.0008,
+        -1.0178,
+        -0.6339
       ],
       "partSizeStuds": [
         1.159,
@@ -2938,9 +2938,9 @@
         "druid_yoke.LowerTorso.hero_orc@hero_orc~358455",
         "druid_belt.LowerTorso.hero_orc@hero_orc~455671"
       ],
-      "triangles": 29638,
+      "triangles": 29866,
       "trianglesByPart": {
-        "Head": 5354,
+        "Head": 5582,
         "UpperTorso": 3560,
         "LowerTorso": 2226,
         "LeftUpperArm": 2274,
@@ -3019,18 +3019,26 @@
         "measured": 9
       },
       {
+        "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.Head\\.elder\\ poke\\ through\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
+        "cap": 5,
+        "example": "orc_druid_v1: 5 vertices of body.Head.elder poke through druid_beard.Head.elder@hero_orc (worst 0.036 studs)",
+        "reason": "Intended anchoring: the root rings of the locks and braids lie 0.05 studs inside the jaw skin so the beard grows out of the head, and 5 jaw skin vertices therefore lie inside the strand roots. New row, raised from 0 to 5: before, 11 of 13 strands floated in front of the skin and enclosed no skin vertex.",
+        "previousCap": 0,
+        "measured": 5
+      },
+      {
+        "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_paint\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
+        "cap": 16,
+        "example": "orc_druid_v1: 16 vertices of druid_paint.Head.elder@hero_orc poke through druid_beard.Head.elder@hero_orc (worst 0.114 studs)",
+        "reason": "The lower ends of the two teal chin paint dabs run into the roots of the front locks, because the beard now starts on the chin where the paint ends. New row, raised from 0 to 16: the detached beard hung below and in front of the chin and did not meet the paint.",
+        "previousCap": 0,
+        "measured": 16
+      },
+      {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.Head\\.elder\\ poke\\ through\\ druid_paint\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
         "cap": 9,
         "example": "orc_druid_v1: 9 vertices of body.Head.elder poke through druid_paint.Head.elder@hero_orc (worst 0.117 studs)",
         "reason": "Forehead and cheek paint dabs are fitted ellipsoids that sit 0.05 studs proud, so skull vertices under the dab edge are counted as poking. Capped at the measured value; unchanged by the redesign.",
-        "measured": 9
-      },
-      {
-        "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-        "cap": 9,
-        "example": "orc_druid_v1: 9 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.117 studs)",
-        "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 9 vertices, worst 0.117 studs. Lowered from 12 to 9: the unfitted locks and the braids swing forward over the leaf blades.",
-        "previousCap": 12,
         "measured": 9
       },
       {
@@ -3243,16 +3251,22 @@
             "worstStuds": 0.1051
           },
           {
+            "garment": "druid_beard.Head.elder@hero_orc~602449",
+            "lower": "body.Head.elder",
+            "vertices": 5,
+            "worstStuds": 0.0364
+          },
+          {
+            "garment": "druid_beard.Head.elder@hero_orc~602449",
+            "lower": "druid_paint.Head.elder@hero_orc~757314",
+            "vertices": 16,
+            "worstStuds": 0.1138
+          },
+          {
             "garment": "druid_paint.Head.elder@hero_orc~757314",
             "lower": "body.Head.elder",
             "vertices": 9,
             "worstStuds": 0.117
-          },
-          {
-            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
-            "lower": "druid_beard.Head.elder@hero_orc~602449",
-            "vertices": 9,
-            "worstStuds": 0.1168
           },
           {
             "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
@@ -3321,8 +3335,8 @@
             "tested": 192
           },
           "druid_beard.Head.elder@hero_orc~602449": {
-            "verified": 104,
-            "tested": 1301
+            "verified": 119,
+            "tested": 1308
           },
           "druid_paint.Head.elder@hero_orc~757314": {
             "verified": 59,
@@ -3333,8 +3347,8 @@
             "tested": 46
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
-            "verified": 137,
-            "tested": 3546
+            "verified": 139,
+            "tested": 3602
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
             "verified": 115,
@@ -3404,12 +3418,12 @@
             "required": 0.2
           },
           "druid_beard.Head.elder@hero_orc~602449": {
-            "fraction": 0.624,
-            "area": 3.113,
+            "fraction": 0.613,
+            "area": 3.322,
             "required": 0.2
           },
           "druid_paint.Head.elder@hero_orc~757314": {
-            "fraction": 0.643,
+            "fraction": 0.635,
             "area": 0.325,
             "required": 0.2
           },
@@ -3419,13 +3433,13 @@
             "required": 0.25
           },
           "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e": {
-            "fraction": 0.497,
+            "fraction": 0.517,
             "area": 5.641,
             "required": 0.2
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
-            "fraction": 0.602,
-            "area": 2.557,
+            "fraction": 0.611,
+            "area": 2.576,
             "required": 0.2
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
@@ -3499,7 +3513,7 @@
             "required": 0.2
           },
           "druid_belt.LowerTorso.hero_orc@hero_orc~455671": {
-            "fraction": 0.652,
+            "fraction": 0.658,
             "area": 3.374,
             "required": 0.5
           }
@@ -3524,19 +3538,6 @@
         "cast"
       ],
       "overlaps": [
-        {
-          "pose": "standing",
-          "styles": [
-            "druid_beard",
-            "skin"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 404,
-          "pair": "druid_beard+skin"
-        },
         {
           "pose": "standing",
           "styles": [
@@ -3796,32 +3797,6 @@
           ],
           "triangles": 21,
           "pair": "druid_robe+skin"
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "druid_beard",
-            "druid_collar"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 88,
-          "pair": "druid_beard+druid_collar"
-        },
-        {
-          "pose": "standing",
-          "styles": [
-            "druid_beard",
-            "druid_mantle"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 28,
-          "pair": "druid_beard+druid_mantle"
         },
         {
           "pose": "standing",
@@ -4093,19 +4068,6 @@
           ],
           "triangles": 337,
           "pair": "druid_belt+druid_tunic"
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "druid_beard",
-            "skin"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 404,
-          "pair": "druid_beard+skin"
         },
         {
           "pose": "bent",
@@ -4448,32 +4410,6 @@
         {
           "pose": "bent",
           "styles": [
-            "druid_beard",
-            "druid_collar"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 88,
-          "pair": "druid_beard+druid_collar"
-        },
-        {
-          "pose": "bent",
-          "styles": [
-            "druid_beard",
-            "druid_mantle"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 28,
-          "pair": "druid_beard+druid_mantle"
-        },
-        {
-          "pose": "bent",
-          "styles": [
             "druid_collar",
             "druid_shoulders"
           ],
@@ -4758,19 +4694,6 @@
         {
           "pose": "hold",
           "styles": [
-            "druid_beard",
-            "skin"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 404,
-          "pair": "druid_beard+skin"
-        },
-        {
-          "pose": "hold",
-          "styles": [
             "druid_shoulders",
             "skin"
           ],
@@ -5044,32 +4967,6 @@
         {
           "pose": "hold",
           "styles": [
-            "druid_beard",
-            "druid_collar"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 88,
-          "pair": "druid_beard+druid_collar"
-        },
-        {
-          "pose": "hold",
-          "styles": [
-            "druid_beard",
-            "druid_mantle"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 28,
-          "pair": "druid_beard+druid_mantle"
-        },
-        {
-          "pose": "hold",
-          "styles": [
             "druid_collar",
             "druid_shoulders"
           ],
@@ -5298,19 +5195,6 @@
           ],
           "triangles": 337,
           "pair": "druid_belt+druid_tunic"
-        },
-        {
-          "pose": "cast",
-          "styles": [
-            "druid_beard",
-            "skin"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 404,
-          "pair": "druid_beard+skin"
         },
         {
           "pose": "cast",
@@ -5562,32 +5446,6 @@
         {
           "pose": "cast",
           "styles": [
-            "druid_beard",
-            "druid_collar"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 88,
-          "pair": "druid_beard+druid_collar"
-        },
-        {
-          "pose": "cast",
-          "styles": [
-            "druid_beard",
-            "druid_mantle"
-          ],
-          "parts": [
-            "Head",
-            "UpperTorso"
-          ],
-          "triangles": 28,
-          "pair": "druid_beard+druid_mantle"
-        },
-        {
-          "pose": "cast",
-          "styles": [
             "druid_collar",
             "druid_shoulders"
           ],
@@ -5813,9 +5671,6 @@
       },
       "measuredMaxPerStylePair": {
         "druid_arm_paint+druid_shoulders": 30,
-        "druid_beard+druid_collar": 88,
-        "druid_beard+druid_mantle": 28,
-        "druid_beard+skin": 404,
         "druid_belt+druid_robe": 213,
         "druid_belt+druid_tunic": 337,
         "druid_belt+druid_wraps": 18,
@@ -5850,33 +5705,6 @@
           "cap": 30,
           "reason": "Forearm paint strips touch the shaggy shoulder fur when the forearm swings up: 30 triangle pairs in the worst pose (bent). Lowered from 50 to 30 after the orc refit: the forearm bands are mirrored onto the outer half and moved up, away from the shoulder cap in the bent pose.",
           "previousCap": 50
-        },
-        {
-          "styles": [
-            "druid_beard",
-            "druid_collar"
-          ],
-          "cap": 88,
-          "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 88 pairs, identical in all four poses (the head is fixed to the torso in every pose). Lowered from 207 to 88: the beard is no longer displacement-fitted (it hangs free as tapered locks), the locks start 0.10 studs in front of the skin and sweep forward, and the braids start 0.12 studs in front of the skin and swing forward (outer 1.3, middle 1.0, first control point 1.5 times further forward).",
-          "previousCap": 207
-        },
-        {
-          "styles": [
-            "druid_beard",
-            "druid_mantle"
-          ],
-          "cap": 28,
-          "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 28 pairs, identical in all four poses (head fixed). Lowered from 64 to 28: the unfitted locks and the braids swing forward over the leaf blades.",
-          "previousCap": 64
-        },
-        {
-          "styles": [
-            "druid_beard",
-            "skin"
-          ],
-          "cap": 404,
-          "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 404 pairs, identical in all four poses (head fixed). Lowered from 487 to 404: the locks start in front of the skin and the braids hang forward off the chest (the remaining pairs are the root rings on the neck skin).",
-          "previousCap": 487
         },
         {
           "styles": [
@@ -6141,22 +5969,338 @@
       {
         "pose": "standing",
         "beadFaces": 60,
-        "visibleFaces": 55,
-        "fraction": 0.917,
+        "visibleFaces": 58,
+        "fraction": 0.967,
         "hiddenFirstBlocker": {
-          "druid_beard": 5
+          "druid_beard": 2
         }
       },
       {
         "pose": "hold",
         "beadFaces": 60,
-        "visibleFaces": 55,
-        "fraction": 0.917,
+        "visibleFaces": 58,
+        "fraction": 0.967,
         "hiddenFirstBlocker": {
-          "druid_beard": 5
+          "druid_beard": 2
         }
       }
     ],
+    "beardStrands": {
+      "expected": {
+        "lock": 12,
+        "braid": 3,
+        "bead": 6,
+        "tassel": 9
+      },
+      "counts": {
+        "lock": 12,
+        "braid": 3,
+        "bead": 6,
+        "tassel": 9
+      },
+      "strands": [
+        {
+          "kind": "lock",
+          "name": "front0",
+          "attachedTo": "head",
+          "attachPairs": 10,
+          "headPairs": 10,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "front1",
+          "attachedTo": "head",
+          "attachPairs": 11,
+          "headPairs": 11,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "front2",
+          "attachedTo": "head",
+          "attachPairs": 11,
+          "headPairs": 11,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "front3",
+          "attachedTo": "head",
+          "attachPairs": 13,
+          "headPairs": 13,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "front4",
+          "attachedTo": "head",
+          "attachPairs": 11,
+          "headPairs": 11,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "front5",
+          "attachedTo": "head",
+          "attachPairs": 11,
+          "headPairs": 11,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "front6",
+          "attachedTo": "head",
+          "attachPairs": 11,
+          "headPairs": 11,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "under0",
+          "attachedTo": "head",
+          "attachPairs": 18,
+          "headPairs": 18,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "under1",
+          "attachedTo": "head",
+          "attachPairs": 19,
+          "headPairs": 19,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "under2",
+          "attachedTo": "head",
+          "attachPairs": 17,
+          "headPairs": 17,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "under3",
+          "attachedTo": "head",
+          "attachPairs": 15,
+          "headPairs": 15,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "lock",
+          "name": "under4",
+          "attachedTo": "head",
+          "attachPairs": 13,
+          "headPairs": 13,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "braid",
+          "name": "minusX",
+          "attachedTo": "head",
+          "attachPairs": 12,
+          "headPairs": 12,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "bead",
+          "name": "minusX.0",
+          "attachedTo": "braid",
+          "attachPairs": 29,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "bead",
+          "name": "minusX.1",
+          "attachedTo": "braid",
+          "attachPairs": 26,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "minusX.0",
+          "attachedTo": "braid",
+          "attachPairs": 19,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "minusX.1",
+          "attachedTo": "braid",
+          "attachPairs": 19,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "minusX.2",
+          "attachedTo": "braid",
+          "attachPairs": 23,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "braid",
+          "name": "middle",
+          "attachedTo": "head",
+          "attachPairs": 12,
+          "headPairs": 12,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "bead",
+          "name": "middle.0",
+          "attachedTo": "braid",
+          "attachPairs": 26,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "bead",
+          "name": "middle.1",
+          "attachedTo": "braid",
+          "attachPairs": 26,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "middle.0",
+          "attachedTo": "braid",
+          "attachPairs": 21,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "middle.1",
+          "attachedTo": "braid",
+          "attachPairs": 21,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "middle.2",
+          "attachedTo": "braid",
+          "attachPairs": 23,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "braid",
+          "name": "plusX",
+          "attachedTo": "head",
+          "attachPairs": 12,
+          "headPairs": 12,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "bead",
+          "name": "plusX.0",
+          "attachedTo": "braid",
+          "attachPairs": 36,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "bead",
+          "name": "plusX.1",
+          "attachedTo": "braid",
+          "attachPairs": 31,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "plusX.0",
+          "attachedTo": "braid",
+          "attachPairs": 27,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "plusX.1",
+          "attachedTo": "braid",
+          "attachPairs": 29,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        },
+        {
+          "kind": "tassel",
+          "name": "plusX.2",
+          "attachedTo": "braid",
+          "attachPairs": 27,
+          "headPairs": 0,
+          "torsoPairs": 0,
+          "collarPairs": 0,
+          "mantlePairs": 0
+        }
+      ]
+    },
     "jointBalls": [
       {
         "part": "Head",
@@ -6558,7 +6702,7 @@
       "clearance": "measured, fail-closed: crossQa.staff rows against crossQa.allowed caps (staff+X styles)"
     },
     "triangleTotals": {
-      "orc_druid_v1": 29638
+      "orc_druid_v1": 29866
     },
     "posesChecked": [
       "standing",

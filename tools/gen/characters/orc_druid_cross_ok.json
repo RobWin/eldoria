@@ -10,33 +10,6 @@
  },
  {
   "styles": [
-   "druid_beard",
-   "druid_collar"
-  ],
-  "cap": 88,
-  "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 88 pairs, identical in all four poses (the head is fixed to the torso in every pose). Lowered from 207 to 88: the beard is no longer displacement-fitted (it hangs free as tapered locks), the locks start 0.10 studs in front of the skin and sweep forward, and the braids start 0.12 studs in front of the skin and swing forward (outer 1.3, middle 1.0, first control point 1.5 times further forward).",
-  "previousCap": 207
- },
- {
-  "styles": [
-   "druid_beard",
-   "druid_mantle"
-  ],
-  "cap": 28,
-  "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 28 pairs, identical in all four poses (head fixed). Lowered from 64 to 28: the unfitted locks and the braids swing forward over the leaf blades.",
-  "previousCap": 64
- },
- {
-  "styles": [
-   "druid_beard",
-   "skin"
-  ],
-  "cap": 404,
-  "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 404 pairs, identical in all four poses (head fixed). Lowered from 487 to 404: the locks start in front of the skin and the braids hang forward off the chest (the remaining pairs are the root rings on the neck skin).",
-  "previousCap": 487
- },
- {
-  "styles": [
    "druid_belt",
    "druid_robe"
   ],

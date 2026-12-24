@@ -17,6 +17,13 @@
    "reason": "Head skull vertices near the ears and temples lie outside the thin rope band where the band tilts down at the brow (the kit ray radius misses the skull curvature between columns). Capped at the measured value; the band was rebuilt to hug the skull instead of floating, so it now meets the surface along its whole length."
   },
   {
+   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.Head\\.elder\\ poke\\ through\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
+   "cap": 5,
+   "example": "orc_druid_v1: 5 vertices of body.Head.elder poke through druid_beard.Head.elder@hero_orc (worst 0.036 studs)",
+   "reason": "Intended anchoring: the root rings of the locks and braids lie 0.05 studs inside the jaw skin so the beard grows out of the head, and 5 jaw skin vertices therefore lie inside the strand roots. New row, raised from 0 to 5: before, 11 of 13 strands floated in front of the skin and enclosed no skin vertex.",
+   "previousCap": 0
+  },
+  {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.Head\\.elder\\ poke\\ through\\ druid_paint\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
    "cap": 9,
    "example": "orc_druid_v1: 9 vertices of body.Head.elder poke through druid_paint.Head.elder@hero_orc (worst 0.117 studs)",
@@ -63,13 +70,6 @@
    "previousCap": 4
   },
   {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 9,
-   "example": "orc_druid_v1: 9 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.117 studs)",
-   "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 9 vertices, worst 0.117 studs. Lowered from 12 to 9: the unfitted locks and the braids swing forward over the leaf blades.",
-   "previousCap": 12
-  },
-  {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_collar\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
    "cap": 1,
    "example": "orc_druid_v1: 1 vertices of druid_collar.UpperTorso.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.061 studs)",
@@ -80,6 +80,13 @@
    "cap": 9,
    "example": "orc_druid_v1: 9 vertices of druid_paint.Head.elder@hero_orc poke through druid_antlers.Head.elder@hero_orc (worst 0.105 studs)",
    "reason": "Forehead paint dabs touch the rope band along its lower edge since the band tilts down at the brow. Capped at the measured value; new row: the band now lies lower at the brow."
+  },
+  {
+   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_paint\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
+   "cap": 16,
+   "example": "orc_druid_v1: 16 vertices of druid_paint.Head.elder@hero_orc poke through druid_beard.Head.elder@hero_orc (worst 0.114 studs)",
+   "reason": "The lower ends of the two teal chin paint dabs run into the roots of the front locks, because the beard now starts on the chin where the paint ends. New row, raised from 0 to 16: the detached beard hung below and in front of the chin and did not meet the paint.",
+   "previousCap": 0
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_tunic\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_belt\\.LowerTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",

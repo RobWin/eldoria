@@ -134,49 +134,86 @@ def druid_antlers(c):
         moss_tuft(c.geo, pts[10], 8 + s, 0.8)
 
 
+BEARD_LOCKS_FRONT = (0.0, 0.12, -0.12, 0.235, -0.235, 0.335, -0.335)  # root x on the chin and jaw front
+BEARD_LOCKS_UNDER = (0.0, 0.13, -0.13, 0.26, -0.26)  # root x of the shorter row on the underside of the jaw
+BEARD_BRAIDS = (("minusX", -0.30, 0.88, -0.15), ("middle", 0.02, 1.08, 0.03), ("plusX", 0.30, 0.74, 0.15))  # name, root x, length, sway
+BEARD_EXPECTED = {"lock": 12, "braid": 3, "bead": 6, "tassel": 9}  # what must really be built; a miss or a skip fails the build
+BEARD_ROOT_EMBED = 0.05  # studs the root ring centre lies inside the jaw skin
+BEARD_UNDER_Z = -0.35  # depth of the under row: behind the front locks, in front of the neck
+BEARD_PARTS = []  # filled by druid_beard: (kind, name, first vertex, end vertex, vertices of the root section), read by druid_beard_qa
+# Front of the chest skin (z) by head-local height y, standing pose, measured 2026-12-24. The braid control points below come from the
+# same measurement: the fur collar front reaches z -0.78 (y -0.87 to -1.13), the leaf row z -0.86, the tunic z -0.65.
+CHEST_FRONT = ((-0.50, -0.26), (-0.60, -0.35), (-0.70, -0.44), (-0.80, -0.50), (-0.90, -0.54), (-1.00, -0.55))
+
+
+def chest_front(y):
+    pts = CHEST_FRONT
+    if y >= pts[0][0]:
+        return pts[0][1]
+    for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+        if y >= y1:
+            return z0 + (z1 - z0) * (y - y0) / (y1 - y0)
+    return pts[-1][1]
+
+
+def beard_root(c, name, x, y=None, z=None):
+    """Skin point of the jaw front at (x, y) or of the jaw underside at (x, z); a miss is an error, never a silently missing strand."""
+    h = ov.front_hit(c, x, y) if z is None else c.surf.ray((x, -4.0, z), (0, 1, 0))
+    if not h:
+        raise RuntimeError(f"druid_beard: no head surface for the root of {name} at x {x}, y {y}, z {z}")
+    return h[0]
+
+
 def druid_beard(c):
-    """Fan of tapered locks along the jaw that sweep forward over the collar, and three braids with bone beads that hang in front
-    of the collar and leaf rows (the beads stay visible); mouth, tusks and eyes stay free."""
+    """Tapered locks that grow out of the chin and jaw (root ring inside the skin) and hang close to the chest, and three braids with
+    bone beads that lie over the collar and leaf row and then hang straight down; mouth, tusks and eyes stay free."""
     H, B = M("Hair_MossGrey"), M("Bone")
-    xs = (-0.56, -0.42, -0.28, -0.14, 0.0, 0.14, 0.28, 0.42, 0.56)
-    for k, x in enumerate(xs):
+    BEARD_PARTS.clear()
+
+    def part(kind, name, start, root_verts):
+        BEARD_PARTS.append((kind, name, start, len(c.geo.verts), root_verts))
+
+    def lock(name, skin, inward, ln, r, k, forward):
+        x, y = skin.x, skin.y
+        pts = [skin + Vector(inward) * BEARD_ROOT_EMBED]
+        for t, fx in ((0.35, 0.10), (0.70, 0.20), (1.0, 0.28)):
+            yy = y - ln * t
+            rr = r * (1 - t ** 1.5)
+            z = min(skin.z - forward, chest_front(yy) - rr - 0.035)  # no further forward than the chest needs
+            pts.append(Vector((x * (1 + fx), yy, min(z, pts[-1].z - 0.01))))
+        pts = spline(pts, per=2)
+        n = len(pts)
+        start = len(c.geo.verts)
+        tube(c.geo, pts, [r * (1 - (j / (n - 1)) ** 1.5) * (1 + 0.10 * math.sin(j * 2.0 + k)) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
+        part("lock", name, start, 10)
+
+    for k, x in enumerate(BEARD_LOCKS_FRONT):
         w = abs(x) / 0.6
-        h = ov.front_hit(c, x, -0.40 - 0.10 * (1 - w))
-        if not h:
-            continue
-        p = h[0] + Vector((0, 0, -0.10))
-        ln = 0.18 + 0.28 * (1 - w ** 1.6) + 0.05 * math.sin(k * 2.3)
-        sx = 1 if x >= 0 else -1
-        pts = spline([p, p + Vector((x * 0.05, -0.35 * ln, -0.10)), p + Vector((x * 0.10 + sx * 0.03, -0.70 * ln, -0.16)),
-                      p + Vector((x * 0.16, -ln, -0.20))], per=2)
-        n = len(pts)
-        tube(c.geo, pts, [0.098 * (1 - (j / (n - 1)) ** 1.5) * (1 + 0.10 * math.sin(j * 2.0 + k)) if j < n - 1 else 0.0
-                          for j in range(n)], H, segs=5)
-    for k, x in enumerate((-0.45, -0.30, -0.15, 0.0, 0.15, 0.30, 0.45)):  # shorter second row under the chin
-        h = ov.front_hit(c, x, -0.55)
-        if not h:
-            continue
-        p = h[0] + Vector((0, 0, -0.10))
-        ln = 0.20 + 0.16 * (1 - abs(x) / 0.6) + 0.04 * math.sin(k * 1.9)
-        pts = spline([p, p + Vector((x * 0.04, -0.33 * ln, -0.12)), p + Vector((x * 0.09, -0.66 * ln, -0.17)), p + Vector((x * 0.14, -ln, -0.20))], per=2)
-        n = len(pts)
-        tube(c.geo, pts, [0.100 * (1 - (j / (n - 1)) ** 1.4) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
-    for x, y_root, length, sway, fw in ((-0.36, -0.50, 0.88, -0.18, 1.30), (0.02, -0.54, 1.06, 0.03, 1.00), (0.36, -0.50, 0.74, 0.18, 1.30)):
-        h = ov.front_hit(c, x, y_root)  # braids: plaited, hang down under their own weight; the outer two swing out and forward (fw) so they clear the collar
-        if not h:
-            continue
-        p = h[0] + Vector((0, 0, -0.12))
-        ctrl = [p, p + Vector((sway * 0.3, -0.22 * length, -0.20 * fw * 1.5)), p + Vector((sway * 0.7, -0.58 * length, -0.52 * length * fw * 1.2)),
-                p + Vector((sway, -length, -0.72 * length * fw))]
+        lock(f"front{k}", beard_root(c, f"front{k}", x, y=-0.40 + 0.04 * w), (0, 0, 1), 0.24 + 0.20 * (1 - w ** 1.6) + 0.03 * math.sin(k * 2.3), 0.098, k, 0.05)
+    for k, x in enumerate(BEARD_LOCKS_UNDER):
+        lock(f"under{k}", beard_root(c, f"under{k}", x, z=BEARD_UNDER_Z), (0, 1, 0), 0.24 + 0.10 * (1 - abs(x) / 0.6) + 0.03 * math.sin(k * 1.9), 0.090, k, 0.0)
+    for name, x, length, sway in BEARD_BRAIDS:
+        y = -0.41
+        skin = beard_root(c, name, x, y=y)
+        end = y - length
+        ctrl = [skin + Vector((0, 0, BEARD_ROOT_EMBED)), Vector((x + sway * 0.25, -0.62, -0.585)), Vector((x + sway * 0.55, -0.85, -0.86)),
+                Vector((x + sway * 0.8, -1.04, -0.935)), Vector((x + sway, end, -0.945))]
         pts = spline(ctrl, per=3)
         n = len(pts)
         radii = [0.066 * (1 - 0.40 * (j / (n - 1)) ** 1.2) * (1 + 0.05 * math.sin(j * 1.3)) for j in range(n)]
+        start = len(c.geo.verts)
         plait(c.geo, pts, radii, H, twist=42.0, phase=x * 300.0)
-        for q in (int(n * 0.66), int(n * 0.90)):  # carved bone beads threaded on the braid
-            bead(c.geo, pts[q], B)
+        part("braid", name, start, 12)
+        for i, by in enumerate((end + 0.28, end + 0.05)):  # carved bone beads threaded on the braid, 0.23 studs apart in height
+            j = next(j for j in range(1, n) if pts[j].y <= by)
+            start = len(c.geo.verts)
+            bead(c.geo, pts[j - 1].lerp(pts[j], (pts[j - 1].y - by) / (pts[j - 1].y - pts[j].y)), B)
+            part("bead", f"{name}.{i}", start, 0)
         for d in (-1, 0, 1):  # frayed hair tassel at the end of the braid
             e = pts[-1]
+            start = len(c.geo.verts)
             spike(c.geo, e + Vector((0, 0.05, 0)), e + Vector((d * 0.05, -0.20 - 0.03 * d * d, -0.02 * d)), 0.035, H, segs=3)
+            part("tassel", f"{name}.{d + 1}", start, 0)
 
 
 def plait(geo, pts, radii, mat, twist=40.0, phase=0.0, lobe=0.42):
@@ -982,6 +1019,55 @@ def druid_bead_qa(inst):
     return rows, errors
 
 
+def druid_beard_qa(inst):
+    """Fail closed: the beard has exactly the expected strands, every lock and braid root cuts into the head skin, every bead and
+    tassel touches its own braid. Records triangle-pair counts per strand against head, torso skin, collar and mantle (max over poses)."""
+    mod = next(m for m in inst.mods if m.style == "druid_beard")
+    errors, rows, counts = [], [], {}
+    owner = {}
+    for i, (kind, _name, a, b, _r) in enumerate(BEARD_PARTS):
+        counts[kind] = counts.get(kind, 0) + 1
+        owner.update((v, i) for v in range(a, b))
+    if counts != BEARD_EXPECTED:
+        errors.append(f"beard strands built {counts}, expected {BEARD_EXPECTED}")
+    faces = [[] for _ in BEARD_PARTS]
+    if len(owner) != len(mod.geo.verts):
+        errors.append(f"beard bookkeeping covers {len(owner)} of {len(mod.geo.verts)} vertices")
+        return {"counts": counts, "strands": rows}, errors
+    for f in mod.geo.faces:
+        ids = {owner[v] for v in f}
+        if len(ids) != 1:
+            errors.append("beard face spans two strands: vertex bookkeeping is wrong")
+            continue
+        faces[ids.pop()].append(tuple(f))
+    targets = {"head": lambda m: m.kind == "body" and m.part == "Head", "torso": lambda m: m.kind == "body" and "Torso" in m.part,
+               "collar": lambda m: m.style == "druid_collar", "mantle": lambda m: m.style == "druid_mantle"}
+    best = [dict.fromkeys(targets, 0) for _ in BEARD_PARTS]
+    root = [None] * len(BEARD_PARTS)
+    for cf in pose_cframes(inst.scales, inst.lift).values():
+        mat, sc = cf[mod.part], inst.scales[mod.part]
+        verts = [tuple(mat @ vc.vmul(sc, v)) for v in mod.geo.verts]
+        trees = {k: [_world_tree(cf, inst.scales, m) for m in inst.mods if want(m)] for k, want in targets.items()}
+        own = [BVHTree.FromPolygons(verts, fs) for fs in faces]
+        for i, (kind, name, a, _b, nr) in enumerate(BEARD_PARTS):
+            for k, ts in trees.items():
+                best[i][k] = max(best[i][k], sum(len(own[i].overlap(t)) for t in ts))
+            if kind in ("lock", "braid"):  # only the faces of the first two rings count as the root
+                rt = BVHTree.FromPolygons(verts, [f for f in faces[i] if min(f) < a + nr])
+                n = sum(len(rt.overlap(t)) for t in trees["head"])
+                root[i] = n if root[i] is None else min(root[i], n)
+            else:
+                braid = next(j for j, p in enumerate(BEARD_PARTS) if p[0] == "braid" and p[1] == name.split(".")[0])
+                n = len(own[i].overlap(own[braid]))
+                root[i] = n if root[i] is None else min(root[i], n)
+    for i, (kind, name, *_r) in enumerate(BEARD_PARTS):
+        rows.append({"kind": kind, "name": name, "attachedTo": "head" if kind in ("lock", "braid") else "braid", "attachPairs": root[i],
+                     "headPairs": best[i]["head"], "torsoPairs": best[i]["torso"], "collarPairs": best[i]["collar"], "mantlePairs": best[i]["mantle"]})
+        if not root[i]:
+            errors.append(f"beard {kind} {name} is detached: its {'root does not intersect the head' if kind in ('lock', 'braid') else 'mesh does not touch its braid'}")
+    return {"expected": BEARD_EXPECTED, "counts": counts, "strands": rows}, errors
+
+
 JB_ACCEPT = [
     {"id": "orc-hand-wrist-ball-left", "module": "body.LeftHand.druid_open", "attachment": "LeftWristRigAttachment", "radius": 0.2},
     {"id": "orc-hand-wrist-ball-right", "module": "body.RightHand.druid_grip", "attachment": "RightWristRigAttachment", "radius": 0.2},
@@ -1225,6 +1311,10 @@ def main():
     errors += bead_err
     for r in bead_rows:
         print("BEADS", r)
+    beard_rep, beard_err = druid_beard_qa(inst)
+    errors += beard_err
+    for r in beard_rep["strands"]:
+        print("BEARD", " ".join(str(v) for v in r.values()))
     total = inst.tris
     if args.write_caps:
         write_caps(e3 + e4, balls, cross_rec)
@@ -1258,7 +1348,7 @@ def main():
     if args.report_only:
         return
     qa = {"strict": True, "moduleErrors": errors, "acceptedLayerFindings": acc_layer, "acceptedFindings": [e for e in jb_acc],
-          "pokeCheck": poke, "layerQa": layer, "crossQa": cross_rec, "skinVisibleInShoulderZone": skin_rows, "beadVisibility": bead_rows, "jointBalls": balls,
+          "pokeCheck": poke, "layerQa": layer, "crossQa": cross_rec, "skinVisibleInShoulderZone": skin_rows, "beadVisibility": bead_rows, "beardStrands": beard_rep, "jointBalls": balls,
           "scarQa": scar_rep, "handQa": {"errors": hand_report["errors"], "warnings": hand_report["warnings"],
                      "ownWristBall": {k: hand_report["poses"][k]["wristBall"] for k in ("grip", "open")},
                      "gripEnclosure": hand_report["poses"]["grip"].get("gripEnclosure")},

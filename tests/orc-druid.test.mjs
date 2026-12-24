@@ -63,6 +63,24 @@ test('druid character: staff clearance in hold and cast, same-style caps, shell 
   assert.equal(chr.modules.reduce((n, m) => n + m.triangles, 0), chr.qa.triangleTotals.orc_druid_v1);
 });
 
+test('druid beard: every strand is built, rooted in the head and clear of torso, collar and leaves', () => {
+  const b = chr.qa.beardStrands;
+  assert.deepEqual(b.expected, {lock: 12, braid: 3, bead: 6, tassel: 9});
+  assert.deepEqual(b.counts, b.expected);
+  assert.equal(b.strands.length, 30);
+  assert.equal(new Set(b.strands.map(s => `${s.kind} ${s.name}`)).size, 30, 'strand names are unique');
+  for (const s of b.strands) {
+    const id = `${s.kind} ${s.name}`;
+    assert.ok(s.attachPairs > 0, `${id} is detached`);
+    assert.equal(s.attachedTo, ['lock', 'braid'].includes(s.kind) ? 'head' : 'braid', id);
+    if (s.attachedTo === 'head') assert.ok(s.headPairs > 0, `${id} has no head contact`);
+    assert.equal(s.torsoPairs, 0, `${id} cuts into the torso`);
+    assert.equal(s.collarPairs + s.mantlePairs, 0, `${id} cuts into collar or mantle`);
+  }
+  assert.ok(!Object.keys(chr.qa.crossQa.measuredMaxPerStylePair).some(k => k.includes('druid_beard')), 'the beard overlaps no other part');
+  for (const v of chr.qa.beadVisibility) assert.ok(v.fraction >= 0.6, v.pose);
+});
+
 test('druid staff: arsenal O15, length, grip radius, documented triangle exception', () => {
   assert.equal(staff.arsenalId, 'O15');
   assert.ok(Math.abs(staff.lengthStuds - 5.5) < 0.05);
