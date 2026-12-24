@@ -1,0 +1,32 @@
+{
+  "id": "env-surprise-hum-standing-stones",
+  "summary": "Ring of seven menhirs with one lintel pair and a centre slab (HUM-06).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-06",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105879529827881",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat clearing",
+    "maxSlopeDeg": 6,
+    "clearanceStuds": 20,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-rune-dais"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-bandit-watch"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-hermit-cauldron",
+  "summary": "Fire ring with tripod and cauldron plus a herb drying rack (hermit hut, HUM-07; variant C poison bait).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "108379572795839",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-hermit-hut"
+    ]
+  }
+}
