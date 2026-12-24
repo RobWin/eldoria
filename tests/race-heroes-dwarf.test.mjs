@@ -51,3 +51,15 @@ test('dwarf hero sidecar: the uploaded model with the old proportions is superse
   const id = json('assets/catalog/models/characters-hero-dwarf-v1.json').ids.find(i => i.id === '133142309539235');
   assert.equal(id.state, 'superseded');
 });
+
+test('dwarf hero face: wrinkles are cut into the skin, never raised, and the head stays in budget', () => {
+  const g = dwarf.qa.faceGrooves;
+  assert.equal(g.grooves, 14);
+  assert.ok(g.vertices >= 14 * 8);
+  within(g.maxOutsideStuds, 0, 1e-5, 'groove vertex outside the uncut skin');
+  within(g.maxSkinFaceOutsideStuds, 0, 0.003, 're-triangulated skin outside the uncut skin');
+  within(g.shallowestGrooveStuds, 0.01, 0.03, 'shallowest groove');
+  within(g.deepestGrooveStuds, g.shallowestGrooveStuds, 0.03, 'deepest groove');
+  assert.ok(dwarf.modules.find(m => m.id === g.module).triangles <= 3000);
+  assert.ok(dwarf.recipes[0].triangles <= 30000);
+});

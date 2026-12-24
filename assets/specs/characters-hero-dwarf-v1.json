@@ -4,7 +4,7 @@
   "race": "Dwarf",
   "description": "Selectable dwarf hero (male, one body shape) on the 15-part R15 rig: a recipe of hero garment modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; unverified in Studio.",
   "source": "assets/source/eldoria-hero-dwarf-v1.blend",
-  "generator": "tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_body.py, human_people.py, orc_variants.py, variant_common.py, hands.py)",
+  "generator": "tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_body.py, human_people.py, grooves.py, orc_variants.py, variant_common.py, hands.py)",
   "provenance": "procedural (no external mesh or texture); body from hero_body.py (dwarf row), head and beard from human_people.py, reshaped in hero_dwarf.py, hands from hands.py (dwarf preset)",
   "referenceRig": "assets/specs/r15-reference-rig.json (measured in Studio 2026-12-20)",
   "units": {
@@ -831,13 +831,13 @@
       "bodyStyle": "dwarf_broadnose",
       "attachment": null,
       "attachmentPositionStuds": null,
-      "triangles": 2980,
+      "triangles": 2978,
       "materials": [
         "Orc_Body_Skin",
+        "Orc_Body_SkinDark",
         "Orc_Body_Eye",
         "DwarfH_Iris",
-        "DwarfH_BeardGrey",
-        "Orc_Body_SkinDark"
+        "DwarfH_BeardGrey"
       ],
       "layersWorn": null,
       "fitPass": null,
@@ -3528,9 +3528,9 @@
         "hero_boots.LeftFoot.hero_dwarf@hero_dwarf~0f6e34",
         "hero_boots.RightFoot.hero_dwarf@hero_dwarf~68e675"
       ],
-      "triangles": 29544,
+      "triangles": 29542,
       "trianglesByPart": {
-        "Head": 6908,
+        "Head": 6906,
         "UpperTorso": 3448,
         "LowerTorso": 2900,
         "LeftUpperArm": 1728,
@@ -3963,8 +3963,8 @@
         "pokes": [],
         "verified": {
           "dwarf_helm.Head.dwarf_broadnose@hero_dwarf~ce8fc6": {
-            "verified": 191,
-            "tested": 200
+            "verified": 204,
+            "tested": 213
           },
           "dwarf_beard.Head.dwarf_broadnose@hero_dwarf~0b8094": {
             "verified": 20,
@@ -4050,12 +4050,12 @@
         "visible": {
           "dwarf_helm.Head.dwarf_broadnose@hero_dwarf~ce8fc6": {
             "fraction": 0.72,
-            "area": 9.945,
+            "area": 9.944,
             "required": 0.2
           },
           "dwarf_beard.Head.dwarf_broadnose@hero_dwarf~0b8094": {
-            "fraction": 0.598,
-            "area": 3.967,
+            "fraction": 0.599,
+            "area": 3.964,
             "required": 0.25
           },
           "dwarf_gorget.UpperTorso.hero_dwarf@hero_dwarf~4cb8ad": {
@@ -4687,63 +4687,63 @@
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 29544
+          "triangles": 29542
         },
         {
           "picks": {
             "shins": "hero_greaves",
             "footwear": "boots"
           },
-          "triangles": 29688
+          "triangles": 29686
         },
         {
           "picks": {
             "shins": "hero_greaves",
             "footwear": "foot_wraps"
           },
-          "triangles": 28464
+          "triangles": 28462
         },
         {
           "picks": {
             "shins": "hero_splints",
             "footwear": "hero_boots"
           },
-          "triangles": 29784
+          "triangles": 29782
         },
         {
           "picks": {
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 29928
+          "triangles": 29926
         },
         {
           "picks": {
             "shins": "hero_splints",
             "footwear": "foot_wraps"
           },
-          "triangles": 28704
+          "triangles": 28702
         },
         {
           "picks": {
             "shins": null,
             "footwear": "hero_boots"
           },
-          "triangles": 28496
+          "triangles": 28494
         },
         {
           "picks": {
             "shins": null,
             "footwear": "boots"
           },
-          "triangles": 28640
+          "triangles": 28638
         },
         {
           "picks": {
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 27416
+          "triangles": 27414
         }
       ],
       "modules": [
@@ -6524,7 +6524,7 @@
       }
     },
     "triangleTotals": {
-      "hero_dwarf_v1": 29544
+      "hero_dwarf_v1": 29542
     },
     "heroBodyTargets": [
       {
@@ -6741,6 +6741,19 @@
         ]
       }
     ],
+    "faceGrooves": {
+      "module": "body.Head.dwarf_broadnose",
+      "grooves": 14,
+      "vertices": 217,
+      "maxOutsideStuds": 0.0,
+      "maxSkinFaceOutsideStuds": 0.0019,
+      "shallowestGrooveStuds": 0.0124,
+      "deepestGrooveStuds": 0.0166,
+      "vertexToleranceStuds": 1e-05,
+      "skinFaceToleranceStuds": 0.003,
+      "minRecessStuds": 0.01,
+      "note": "wrinkles are cut into the skull skin (grooves.py), measured against the uncut skin; before bodyScale"
+    },
     "relaxedVisibility": [
       {
         "style": "hero_legs",
