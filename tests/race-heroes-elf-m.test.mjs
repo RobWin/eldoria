@@ -18,16 +18,21 @@ test('male elf kit: hero_elf_m_v1 keeps its pieces and triangle counts', () => {
   [2900, 3952, 592, 936, 1456, 1088, 704, 1184, 312, 456]);
 });
 
-test('male elf outfits: four coupled outfits without a shared piece, each dresses the same parts and is worn twice', () => {
+test('male elf kit: 80 combinations', () => {
+  assert.equal(elf.kit.combinations, 80);
+});
+
+test('male elf outfits: five coupled outfits without a shared piece, each dresses the same parts; the four woodland sets are worn twice, leaf by hero v1 only', () => {
   const t = slot('torso');
   assert.ok(t.coupled);
-  assert.deepEqual(t.options.map(o => o.option), ['leaf', 'ranger', 'mage', 'guard']);
+  assert.deepEqual(t.options.map(o => o.option), ['leaf', 'leafweave', 'strider', 'moonweave', 'barkwarden']);
+  assert.ok(!elf.modules.some(m => /^(ranger|mage|guard)_/.test(m.style)), 'the old human-looking sets are gone');
   const all = t.options.flatMap(o => o.styles);
   assert.equal(new Set(all).size, all.length);
   for (const o of t.options) {
     const parts = new Set(Object.keys(o.modules).map(k => k.split('.')[0]));
     for (const p of ['UpperTorso', 'LowerTorso', 'LeftUpperArm', 'RightUpperArm', 'LeftLowerArm', 'RightLowerArm']) assert.ok(parts.has(p), `${o.option} ${p}`);
-    assert.equal(presets.filter(r => picks[r.id].torso === o.option).length, 2, o.option);
+    assert.equal(presets.filter(r => picks[r.id].torso === o.option).length, o.option === 'leaf' ? 0 : 2, o.option); // leaf: hero v1 only
   }
 });
 
@@ -60,15 +65,15 @@ test('male elf presets: skin and hair vary, weapons exist and are one-handed, ch
   }
 });
 
-test('male elf back pieces: no hair or hood touches quiver, strap or cloak; caps are the measured maxima', () => {
+test('male elf back pieces: no hair or hood touches quiver, strap, half cloak or leaf cloak; caps are the measured maxima', () => {
   const p = elf.qa.kitQa.pairs, c = elf.qa.crossQa;
   const head = slot('head').options.flatMap(o => o.styles);
   const pairs = [...p.overlaps, ...c.overlaps];
-  for (const back of ['ranger_quiver', 'ranger_strap', 'guard_cloak']) {
+  for (const back of ['strider_quiver', 'strider_strap', 'strider_halfcloak', 'barkwarden_cloak']) {
     assert.ok(!pairs.some(o => o.styles.includes(back) && o.styles.some(s => head.includes(s))), back);
   }
   const combos = new Set(elf.qa.kitQa.combinations.filter(x => x.group === 'cross').map(x => `${x.picks.head}|${x.picks.torso}`));
-  assert.equal(combos.size, 16, 'every head is built with every outfit');
+  assert.equal(combos.size, 20, 'every head is built with every outfit');
   const worst = (rows, key, k) => Math.max(...rows.filter(o => key(o) === k).map(o => o.triangles));
   const pair = o => [...o.styles, o.scope].join('|'), style = o => o.styles.join('|');
   for (const a of p.allowed) assert.ok(a.reason && a.capPerModulePair === worst(p.overlaps, pair, pair(a)), pair(a));
@@ -81,5 +86,5 @@ test('male elf kit checks: nothing below is seen or pokes through, the lowered v
   for (const v of Object.values(q.bodyPokes)) assert.equal(v.poking, 0);
   for (const v of Object.values(q.layerPokes)) assert.deepEqual(v, []);
   assert.deepEqual(elf.qa.relaxedVisibility.map(r => [r.style, r.minVisibleFraction]), [['elf_hood_hair', 0.08]]);
-  assert.ok(elf.qa.notChecked.some(n => n.includes('long robe')));
+  assert.ok(elf.qa.notChecked.some(n => n.includes('leaf tails')));
 });

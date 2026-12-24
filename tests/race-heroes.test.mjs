@@ -441,8 +441,8 @@ test('elf hero: slots, swappable shins and footwear, catalogue entry', () => {
   const by = Object.fromEntries(elf.kit.slots.map(s => [s.slot, s]));
   for (const s of ['head', 'torso', 'shins', 'footwear']) assert.ok(by[s], s);
   assert.deepEqual(elf.kit.slots.filter(s => s.open).map(s => s.slot), ['head', 'torso', 'shins', 'footwear']);
-  assert.equal(elf.kit.combinations, 64);
-  assert.deepEqual(elf.qa.kitQa.coverage.byGroup, {legs: 4, head: 4, torso: 4, cross: elf.qa.kitQa.combinations.length - 12});
+  assert.equal(elf.kit.combinations, 80);
+  assert.deepEqual(elf.qa.kitQa.coverage.byGroup, {legs: 4, head: 4, torso: 5, cross: elf.qa.kitQa.combinations.length - 13});
   assert.equal(elf.qa.kitQa.visibility.lowerLayerSeen, 0);
   assert.ok(elf.qa.kitQa.modules.every(m => m.bulkStuds <= m.bulkCapStuds && (m.innerSurfaceMaxOffBodyStuds ?? m.deepestVertexOffBodyStuds) <= 0));
   assert.ok(buildCatalog().some(r => r.id === 'characters-hero-elf-m-v1' && r.tags.includes('hero')));
