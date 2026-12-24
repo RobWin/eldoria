@@ -77,7 +77,8 @@ local cases: { Case } = {
 			check(
 				string.find(
 					server,
-					"ArmorLoot.rollEnemyDrop(config.Template, math.random(), math.random())",
+					"local uArmor = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)\n"
+						.. "\t\t\t\t\tweaponId = ArmorLoot.rollEnemyDrop(config.Template, uArmor, math.random())\n",
 					1,
 					true
 				),

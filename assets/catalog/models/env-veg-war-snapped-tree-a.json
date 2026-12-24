@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-snapped-tree-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "73138591712569",
+      "state": "current"
+    }
+  ]
+}

@@ -89,9 +89,9 @@ add("defs validation rejects bad data", function(s)
 	expect(
 		has(
 			mutate(function(d)
-				d.fire.Large.flames.rate = 0 / 0
+				d.fire.Large.fallback.flames.rate = 0 / 0
 			end),
-			"fire.Large.flames.rate"
+			"fire.Large.fallback.flames.rate"
 		),
 		"NaN rate"
 	)
@@ -169,7 +169,7 @@ add("defs validation rejects bad data", function(s)
 	)
 end)
 
-add("defs: textures are built-in sprites and sound ids are empty (hook only)", function(s)
+add("defs: textures are built-in sprites or own uploads and sound ids are empty (hook only)", function(s)
 	for _, key in ipairs({ "fire", "smoke", "sparkle" }) do
 		expect(
 			string.find(s.defs.textures[key], "rbxasset://textures/particles/", 1, true) == 1,
@@ -179,6 +179,9 @@ add("defs: textures are built-in sprites and sound ids are empty (hook only)", f
 	expect(string.find(s.defs.textures.fire, "fire_main.dds", 1, true) ~= nil, "fire sprite")
 	expect(string.find(s.defs.textures.smoke, "smoke_main.dds", 1, true) ~= nil, "smoke sprite")
 	expect(string.find(s.defs.textures.sparkle, "sparkles_main.dds", 1, true) ~= nil, "sparkle sprite")
+	for _, key in ipairs({ "waterStreak", "lavaFlow" }) do
+		expect(string.match(s.defs.textures[key], "^rbxassetid://%d+$") ~= nil, key .. " uploaded id")
+	end
 	for key, id in pairs(s.defs.sounds) do
 		expect(id == "", "sound " .. key .. " must be empty")
 	end
@@ -208,8 +211,20 @@ end)
 
 add("defs: sizes scale up (rates, light, distance) and distance helper reads the presets", function(s)
 	local d = s.defs
-	expect(d.fire.Small.flames.rate < d.fire.Medium.flames.rate, "flames rate S<M")
-	expect(d.fire.Medium.flames.rate < d.fire.Large.flames.rate, "flames rate M<L")
+	local function topSize(size: string): number
+		local keys = d.fire[size].layers[1].sizeKeys
+		return keys[#keys].value
+	end
+	expect(topSize("Small") < topSize("Medium") and topSize("Medium") < topSize("Large"), "store size S<M<L")
+	local function topSpeed(size: string): number
+		return d.fire[size].layers[1].speed.max
+	end
+	expect(
+		topSpeed("Small") < topSpeed("Medium") and topSpeed("Medium") < topSpeed("Large"),
+		"store speed S<M<L"
+	)
+	expect(d.fire.Small.fallback.flames.rate < d.fire.Medium.fallback.flames.rate, "flames rate S<M")
+	expect(d.fire.Medium.fallback.flames.rate < d.fire.Large.fallback.flames.rate, "flames rate M<L")
 	expect(d.fire.Small.light.range < d.fire.Medium.light.range, "light range S<M")
 	expect(d.fire.Medium.light.range < d.fire.Large.light.range, "light range M<L")
 	expect(d.fire.Small.light.brightness < d.fire.Large.light.brightness, "brightness S<L")
@@ -630,20 +645,174 @@ add("source: rain is suppressed under water and the applier root wires the overl
 	expect(string.find(root, "UnderwaterState.onChanged", 1, true) ~= nil, "update while the blend changes")
 end)
 
-add("strip layout stays inside the sheet, is deterministic and keeps the flow speed close", function(s)
-	for _, width in ipairs({ 2, 10, 26 }) do
-		for count = 1, 10 do
-			local strips = s.logic.stripLayout(width, count, 2)
-			local again = s.logic.stripLayout(width, count, 2)
-			expect(#strips == count, "strip count")
-			for i, item in ipairs(strips) do
-				expect(math.abs(item.offset) + item.width / 2 <= width / 2 + 1e-9, "strip inside the sheet")
-				expect(near(item.offset, again[i].offset), "deterministic")
-				local speed = item.speedScale * item.lengthScale
-				expect(speed >= 1 - 1e-9 and speed <= 1.3 + 1e-9, "studs per second within 1.0-1.3x")
-			end
-		end
+add("store fire: seven layers per size, seven distinct store textures, valid data", function(s)
+	local d = s.defs
+	expect(#d.validate() == 0, "defaults valid")
+	expect(#d.storeTextureKeys == 7, "seven store texture keys")
+	local seen = {}
+	for _, key in ipairs(d.storeTextureKeys) do
+		expect(d.textures[key] ~= nil and seen[d.textures[key]] == nil, "distinct texture " .. key)
+		seen[d.textures[key]] = true
 	end
+	for _, size in ipairs({ "Small", "Medium", "Large" }) do
+		expect(#d.fire[size].layers == 7, size .. " has 7 layers")
+		expect(d.fire[size].fallback.flames ~= nil, size .. " fallback")
+	end
+	expect(
+		d.fire.Medium.layers[1].volume.x == 0.001 and d.fire.Medium.layers[6].offsetY == 1.7,
+		"medium data"
+	)
+	expect(
+		near(d.fire.Large.layers[6].offsetY, 3.4) and near(d.fire.Small.layers[6].offsetY, 0.85),
+		"offsetY scales"
+	)
+	expect(d.fire.Medium.layers[4].rate == d.fire.Large.layers[4].rate, "rates do not scale")
+	expect(d.ATTR_STORE_FIRE == "EldoriaFxStoreFire", "attribute name")
+end)
+
+add("store fire: validate rejects bad layers and optional fields", function(s)
+	local function problemsOf(mutate: (any) -> ()): { string }
+		local d = deepClone(s.defs)
+		mutate(d)
+		return s.defs.validate(d)
+	end
+	local function rejects(mutate: (any) -> (), needle: string, label: string)
+		expect(has(problemsOf(mutate), needle), label)
+	end
+	rejects(function(d)
+		d.fire.Medium.layers = {}
+	end, "fire.Medium.layers", "no layers")
+	rejects(function(d)
+		for _ = 1, 2 do
+			table.insert(d.fire.Medium.layers, d.fire.Medium.layers[1])
+		end
+	end, "fire.Medium.layers", "eight layers")
+	rejects(function(d)
+		d.fire.Medium.fallback = nil
+	end, "fire.Medium.fallback", "missing fallback")
+	rejects(function(d)
+		d.fire.Medium.layers[2].sizeKeys[2].value = 0 / 0
+	end, "layers[2].sizeKeys", "NaN key")
+	rejects(function(d)
+		d.fire.Medium.layers[2].sizeKeys[1].time = 0.5
+	end, "layers[2].sizeKeys", "first key not at 0")
+	rejects(function(d)
+		d.fire.Medium.layers[3].transparencyKeys[2].time = 1
+	end, "layers[3].transparencyKeys", "times not ascending")
+	rejects(function(d)
+		d.fire.Medium.layers[3].transparencyKeys[2].value = 2
+	end, "layers[3].transparencyKeys", "transparency above 1")
+	rejects(function(d)
+		d.fire.Medium.layers[4].orientation = "Sideways"
+	end, "layers[4].orientation", "unknown orientation")
+	rejects(function(d)
+		d.fire.Medium.layers[4].shapeStyle = "Cloud"
+	end, "layers[4].shapeStyle", "unknown shape style")
+	rejects(function(d)
+		d.fire.Medium.layers[4].flipbook.layout = "Grid9x9"
+	end, "layers[4].flipbook", "unknown flipbook layout")
+	rejects(function(d)
+		d.fire.Medium.layers[4].flipbook.mode = "Bounce"
+	end, "layers[4].flipbook", "unknown flipbook mode")
+	rejects(function(d)
+		d.fire.Medium.layers[4].flipbook.framerate.min = 40
+	end, "layers[4].flipbook.framerate", "framerate min above max")
+	rejects(function(d)
+		d.fire.Medium.layers[6].volume.y = 0
+	end, "layers[6].volume", "volume zero")
+	rejects(function(d)
+		d.fire.Medium.layers[6].offsetY = math.huge
+	end, "layers[6].offsetY", "offsetY infinite")
+	rejects(function(d)
+		d.fire.Medium.layers[1].timeScale = -1
+	end, "layers[1].timeScale", "negative timeScale")
+	rejects(function(d)
+		d.fire.Medium.layers[1].squash = 5
+	end, "layers[1].squash", "squash range")
+	rejects(function(d)
+		d.fire.Medium.layers[1].lockedToPart = "yes"
+	end, "layers[1].lockedToPart", "lockedToPart type")
+end)
+
+add("store fire: preload aggregation needs all seven Success", function(s)
+	local ids = {}
+	for index = 1, 7 do
+		table.insert(ids, "rbxassetid://" .. index)
+	end
+	local function statuses(count: number): { [string]: string }
+		local result = {}
+		for index = 1, count do
+			result[ids[index]] = "Success"
+		end
+		return result
+	end
+	expect(s.logic.preloadResult(true, ids, statuses(7)) == "ok", "all seven")
+	expect(s.logic.preloadResult(true, ids, statuses(6)) == "failed", "six of seven")
+	local failedOne = statuses(7)
+	failedOne[ids[3]] = "Failure"
+	expect(s.logic.preloadResult(true, ids, failedOne) == "failed", "one failure")
+	expect(s.logic.preloadResult(true, ids, {}) == "failed", "callback never called")
+	expect(s.logic.preloadResult(false, ids, statuses(7)) == "failed", "pcall error")
+	expect(s.logic.preloadResult(true, {}, {}) == "failed", "no expected ids")
+	local urlForm = {}
+	for index = 1, 7 do
+		urlForm["http://www.roblox.com/asset/?id=" .. index] = "Success"
+	end
+	expect(s.logic.preloadResult(true, ids, urlForm) == "ok", "URL form matches by numeric id")
+	urlForm["http://www.roblox.com/asset/?id=4"] = "Failure"
+	expect(s.logic.preloadResult(true, ids, urlForm) == "failed", "URL form failure")
+	expect(s.logic.assetKey("rbxassetid://12") == "12", "asset key")
+end)
+
+add("store fire: look decision (pending, ok, failed, attribute)", function(s)
+	local logic = s.logic
+	expect(logic.fireLook("pending", nil) == "fallback", "pending")
+	expect(logic.fireLook("ok", nil) == "store", "ok, attribute unset")
+	expect(logic.fireLook("ok", true) == "store", "ok, attribute true")
+	expect(logic.fireLook("failed", nil) == "fallback", "failed")
+	expect(logic.fireLook("ok", false) == "fallback", "attribute false")
+	expect(logic.fireLook("pending", false) == "fallback", "pending and false")
+end)
+
+add("source: store fire keeps the plain emitter default and the guarded preload", function(s)
+	local common = strip(s.read("src/client/Fx/FxCommon.luau"))
+	expect(
+		string.find(common, "NumberSequence.new(spec.size0, spec.size1)", 1, true) ~= nil,
+		"plain size kept"
+	)
+	expect(
+		string.find(common, "NumberSequenceKeypoint.new(0.12, spec.transparency0)", 1, true) ~= nil,
+		"plain fade-in kept"
+	)
+	expect(
+		string.find(common, "emitter.Rotation = NumberRange.new(0, 360)", 1, true) ~= nil,
+		"plain rotation kept"
+	)
+	for _, field in ipairs({
+		"rotation",
+		"brightness",
+		"timeScale",
+		"squash",
+		"flipbook",
+		"orientation",
+		"shapeStyle",
+		"lockedToPart",
+		"velocityInheritance",
+	}) do
+		expect(
+			string.find(common, "if spec." .. field .. " ~= nil then", 1, true) ~= nil,
+			field .. " is optional"
+		)
+	end
+	local root = strip(s.read("src/client/EldoriaFx.client.luau"))
+	expect(string.find(root, "PreloadAsync", 1, true) ~= nil, "preload")
+	expect(string.find(root, "preloadStarted", 1, true) ~= nil, "preload runs once")
+	expect(
+		string.find(root, "GetAttributeChangedSignal(FxDefs.ATTR_STORE_FIRE)", 1, true) ~= nil,
+		"attribute listener"
+	)
+	expect(string.find(root, "selected[marker.key] = nil", 1, true) ~= nil, "rebuilt keys leave selected")
+	expect(string.find(root, "task.cancel, preloadThread", 1, true) ~= nil, "preload cancelled on destroy")
 end)
 
 return cases

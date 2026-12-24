@@ -21,6 +21,7 @@ local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
+local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
 local StarterTools = require(Eldoria:WaitForChild("SurvivorCoreAdapter")).STARTER_TOOLS
 local WorldGrantRules = require(Eldoria:WaitForChild("WorldGrantRules"))
 local Port = require(script.Parent.EldoriaSurvivorCorePort) -- started by EldoriaServer
@@ -71,6 +72,16 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 			)
 		end)
 	end,
+	-- Only items with a rolled record, so that moving other stacks does not redraw the panel.
+	stackIds = function(player)
+		local ids = Port.stackIds(player)
+		for itemId in pairs(ids) do
+			if not ShieldDefs.isConditioned(itemId) then
+				ids[itemId] = nil
+			end
+		end
+		return ids
+	end,
 	order = Port.addOrder,
 	worn = Port.wornItems,
 	detachWorn = Port.detachWorn,
@@ -78,17 +89,6 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	exportWeapons = Port.exportWeapons,
 	importWeapons = Port.importWeapons,
 	clearWeapons = Port.clearWeapons,
-	destroyTools = function(player, itemId)
-		local function sweep(container)
-			for _, child in ipairs(if container then container:GetChildren() else {}) do
-				if child:IsA("Tool") and child:GetAttribute("ItemId") == itemId then
-					child:Destroy()
-				end
-			end
-		end
-		sweep(player.Character)
-		sweep(player:FindFirstChildOfClass("Backpack"))
-	end,
 	isLoaded = Port.isLoaded,
 	alive = function(player)
 		local character = player.Character

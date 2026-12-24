@@ -843,3 +843,45 @@ Design consequences (proposal, not built):
 - Persistence: revealed cells are durable progress, so they belong to the profile and the recovery model (ADR 0019); until save writes are enabled the fog resets each session and this is stated in the UI. Whether fog resets per extraction run or is permanent per account is open; a run map in `Fog` mode probably starts black every run, the Hub and realm hubs stay revealed.
 - The server owns the authoritative revealed set only if it ever grants something (it grants nothing now); presentation-only fog can stay client-side and be uploaded as a compact snapshot.
 - Tests (backend rule): a pure `MapReveal` module (cell indexing, reveal within radius, merge of snapshots, bitset encode/decode round trip, size cap, mode `Full` ignoring fog) with Lune cases before any UI.
+
+### 25.3 Owner decisions: fog per run, varying run starts (2026-12-22)
+
+1. **Fog resets every run.** In hardcore (`Fog` mode) the run map starts black in each extraction run. Hub and realm hubs stay revealed. This closes the open point in 25.2; fog is therefore run state, not profile progress, and needs no durable storage (it can live in the run state next to the run lifecycle). Normal mode shows the whole map.
+2. **Run start points vary.** A run does not always begin at the same spot. Proposal:
+   - Each realm defines a validated list of start candidates (data, stable ids, e.g. `start.humans.03`) with tags: biome/zone, distance to the extraction points, exposure, and a minimum spacing from other starts.
+   - The server picks the start at run creation from a seeded RNG (the seed is stored in the run record so the choice is reproducible for support and tests). The client never chooses it.
+   - Rules: not the same candidate twice in a row for one player when more than one exists; a party always starts together at the same candidate (owner decision, 2026-12-22: not spread over the map), and the spacing rule against other players applies between parties, not inside one; never inside a hostile zone or too close to another player's start in a shared run; fall back to a safe default if the list is empty or invalid.
+   - Interaction with fog: a different start with a black map makes orientation by compass and area names (25) matter; the start area name banner fires on spawn.
+   - Interaction with the Hub: the 36 `PortalAnchor` landings in the Hub are departure points, not run starts; the run start is decided by the run owner (#1, #147) after the gate request.
+3. **Tests (backend, automatic):** a pure `RunStartPicker` module with fake RNG and Lune cases: determinism per seed, no immediate repeat, spacing rule, same-start-for-the-whole-party rule, empty or invalid candidate list falls back, tag filtering, distribution sanity (every candidate reachable over many seeds). `MapReveal` (25.2) is tested as stated there; run-scoped reset is a case ("new run starts with an empty revealed set").
+
+## 26. Outskirts density and sightlines (owner order via coordination, 2026-12-22)
+
+Order: the Hub surroundings and district outskirts were bare; add vegetation, relief and structures so the outer areas have atmosphere and sightlines are broken. The Hub is a safe zone, so this is about mood, not hiding enemies. Frame budget first. Draft place version 35.
+
+**Before (measured):** ring 0 to 300 studs: 0.0 plants per 128x128 cell; 300 to 600: 0.7; 600 to 900: 2.2; 900 to 1,400: 1.8 (98 percent of cells under 6 plants). 8,507 plant models (11,817 parts), 42,158 Hub instances. Client frame time (loaded machine, indicative, not MicroProfiler): plaza 19.1 ms avg (52 fps), stone circle 27.4 ms (37 fps).
+
+**Added (all in `Scenery`, outside the plots, market quarters, gate plazas, camps, lodge and gate roads; nothing in water, nothing on cobble/rock/sand/mud/lane surfaces):**
+- 22 terrain mounds (radius 20 to 32, 9 to 16 studs high, a third with rock) at 260 to 1,000 studs from the centre, at least 140 studs apart.
+- 70 groves: 638 trees, 372 bushes and 262 flowers/ferns (`Veg/Density`, 42 region folders), cloned from the existing plant models, so mesh and texture assets are shared; all 1,272 models are `SLIM`, 758 trunk colliders.
+- 8 ruins (broken walls and pillars), 6 standing-stone rows and 14 rock outcrops (`Scenery/Relief`, tag `HubRelief`), plain parts; no textures.
+- Water check on every new object: 0 in water (checked again after the build).
+
+**After (counted):** Hub instances 42,158 to 48,160 (+6,002, +14 percent); plant models 8,507 to 9,779 (+15 percent). Frame time after: stone circle 18.8 ms avg (53 fps) and plaza 21.1 ms avg (47 fps) in one run; a second plaza run gave 56 ms with a 1.8 s spike, and the first run right after starting play gave 392 ms. The machine was under load and streaming spikes dominate, so **no reliable frame-time comparison exists**; the honest statement is that no regression is visible in the stable runs and that the added instance count is modest. Measure again on a quiet machine with the MicroProfiler (`rbx-perf-profiling`) before the number is quoted.
+
+**Eye-height captures:** the playtest client capture works (Client datamodel, scriptable camera at eye height). Two shots show a ruin wall and trees breaking the horizon at about 900 studs out, and a standing stone with a tree line behind it; both were taken at dusk in heavy weather fog, so distant relief is only a silhouette. No shot was taken of the mounds or of the districts' own edges.
+
+**Limits:** ruins and standing stones are primitive parts, not art-reviewed assets; groves are random clusters and not yet checked for a path through every grove; the standing-stone site at (-510, -80) appears to stand on a cobble-looking surface, not checked; day shots and district-edge shots are still missing.
+
+### 26.1 Second pass: district rims and approach ring, daylight captures (draft place version 37)
+
+Correction: the districts lie 1,430 to 2,940 studs out (each box about 1,514 x 752 studs, centres at 2,183 studs), so the first pass (200 to 1,050 studs) covered the Hub surroundings only. Second pass:
+- 45 groves in the approach ring 1,050 to 1,420 studs and 60 groves on the rims of the four districts (60 to 260 studs outside the district boxes), plus 12 rim mounds and 4 rim ruins. Added 1,092 trees, 694 bushes and 513 flowers; `Veg/Density` now holds 3,571 models, all SLIM; Hub instances 58,756 (from 42,158 before the whole density order, +39 percent). Nothing in water (checked per model).
+- Frame time after the second pass was **not re-measured**: the machine is loaded and the earlier numbers were noise-dominated. Required before sign-off: MicroProfiler on a quiet machine at the plaza, a rim grove and a district interior (`rbx-perf-profiling`).
+- Standing-stone site check (-510,-80): the stones stand on grass, buried 1 stud; the pavement-looking ground in the earlier shot was the lane beside the site. All ruin and stone sites sit 0.5 to 1.5 studs in the ground by design. Two rows (`StandingStones_4`, `_5`) overlapped mud/cobble and were moved to all-grass ground.
+
+**Daylight eye-height captures** (playtest client, `ClockTime` about 14, ScreenGuis hidden, scriptable camera; the day/night script moves the clock on, so set it right before the shot):
+1. Ruin and grove: camera (-436.5, 9.2, -289.4) looking at (-402.5, 8.9, -269.4): mound, conifers, broken walls and a standing stone break the horizon.
+2. Waterfall from the south-west bank: camera (-3806.3, 6.8, -4940.4) looking at (-3780, 8, -4934): the terrain-carved cliff with mist reads as a waterfall base; the thin water sheet is barely visible and still weak.
+3. East district rim: camera (2967, 6.7, -8) looking at (3012, 2, 12): a grove next to the district's lane at midday.
+Not shot: the mounds from a distance, the north, south and west rims, the standing-stone rows in daylight.

@@ -76,3 +76,76 @@ Tileable 480x480 RGB, no alpha; use as SurfaceAppearance ColorMap / NormalMap / 
 | env-veg-bark-elven-roughness | 90799192105170 | 338a4bba-ddcf-4b3b-a2c7-11f8e10b5de1 | Approved | in use (unplaced) |
 
 Non-tree pieces were not re-uploaded; their GLBs embed the trim sheets, whose bark cells changed, so they differ slightly from the uploaded revision but do not need an update for gameplay.
+
+## War damage set, new Model assets, 2026-12-23 (owner userId 12232298137, all revision 1, Approved/Active)
+
+| name | assetId |
+|---|---|
+| env-veg-war-stump-a | 100404118021407 |
+| env-veg-war-stump-b | 107416448766089 |
+| env-veg-war-snapped-tree-a | 73138591712569 |
+| env-veg-war-snapped-tree-b | 114350655721928 |
+| env-veg-war-snapped-spruce | 124178639389605 |
+| env-veg-war-stump-dwarf | 129231314583873 |
+| env-veg-war-snapped-silverleaf | 97533550624502 |
+| env-veg-war-stump-elf | 112114877731033 |
+| env-veg-war-fallen-log-a | 123963808483452 |
+| env-veg-war-fallen-log-b | 101861332402506 |
+| env-veg-war-fallen-log-dwarf | 105442902145925 |
+| env-veg-war-fallen-log-elf | 81005046341528 |
+| env-veg-war-ash-patch | 72498574454093 |
+| env-veg-war-ash-patch-dwarf | 118804385524877 |
+| env-veg-war-ash-patch-elf | 139534617208746 |
+| env-veg-war-burnt-crops | 82020721697422 |
+| env-veg-war-trampled-crops | 108395684041369 |
+| env-veg-war-burnt-hedge | 140098684378759 |
+
+## Soft tree foot update, 2026-12-23
+
+37 existing tree models were updated in place (same assetIds, PATCH, new revision 2 or 3, all Approved/Active) with the soft foot (moss, litter or snow skirt at the trunk base): oak-a/b/c, oak-ancient, birch-a/b, maple-autumn-a/b, blossom-tree, fruit-tree, spruce-small, spruce-small-snow, spruce-large, spruce-large-snow, willow, dead-tree-a/b, sapling-oak/birch/spruce/silver/pine, charred-tree-a/b, scorched-oak, thorn-tree, mountain-pine-a/-a-snow/-b/-b-snow, frost-birch, silverleaf-tree-a/b, moon-willow, lumen-blossom-tree, heart-tree, giant-lumen-tree. Some displayNames still carry a `-v2` suffix (not changed by PATCH). Source files: `<id>-v4.glb` in the shared upload folder.
+
+New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
+
+## War damage set, part 2 (human realm, uploaded 2026-12-23, private, Approved)
+
+| Asset | Roblox asset ID |
+| --- | --- |
+| env-veg-war-charred-sapling | 86337349061913 |
+| env-veg-war-charred-sapling-b | 126579773551856 |
+| env-veg-war-fallen-log-c | 77798765275221 |
+| env-veg-war-branch-pile | 133623443115760 |
+| env-veg-war-scorched-grass | 76305164763967 |
+| env-veg-war-burnt-crops-b | 132612825210206 |
+| env-veg-war-trampled-crops-b | 74702742633937 |
+| env-veg-war-burnt-bush | 132545723725797 |
+
+## Support fix (no floating parts), 2026-12-23
+
+67 models were overwritten in place (PATCH, same asset ids, new revision, all Approved/Active; spot-checked): every model that the support audit had flagged, listed with ids in the side-session note veg-float-overwrite-list.md. Source files `<id>-v5.glb` in the shared upload folder. New Model assets (revision 1, Approved):
+
+| name | assetId |
+|---|---|
+| env-veg-alpine-willow-a-snow | 82488730356073 |
+| env-veg-alpine-willow-b-snow | 114386524534455 |
+
+## Building growth set (uploaded 2026-12-23, private, revision 1, Approved/Active)
+
+| name | assetId |
+|---|---|
+| env-veg-bldg-ivy-wall-a | 80548994796869 |
+| env-veg-bldg-ivy-wall-b | 74852410400250 |
+| env-veg-bldg-rose-wall | 131348202295569 |
+| env-veg-bldg-vine-curtain | 133324617106095 |
+| env-veg-bldg-moss-strip-a | 99895197813458 |
+| env-veg-bldg-moss-strip-b | 102837051730954 |
+| env-veg-bldg-grass-fringe | 132517485622093 |
+| env-veg-bldg-shrub-row | 92475491262366 |
+| env-veg-bldg-roof-moss-a | 128380764240157 |
+| env-veg-bldg-roof-moss-b | 117955900697634 |
+| env-veg-bldg-wall-weeds | 128596615897994 |
+| env-veg-bldg-starvine-wall-large | 99371503773074 |
+| env-veg-bldg-moss-strip-elf | 132399364930902 |
+| env-veg-bldg-frost-creeper-wall | 98565237763771 |
+| env-veg-bldg-frost-moss-strip | 95731388298095 |
+| env-veg-bldg-ash-creeper-wall | 83133287818276 |
+| env-veg-bldg-ash-weeds-strip | 133289681482804 |

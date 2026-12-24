@@ -228,6 +228,47 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S5b apply: a part with a rotation (the shield disc) turns C0 and the part, parts without one stay unturned",
+		run = function(s)
+			local char = character(s.roblox)
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Size = s.roblox.Vector3.new(1, 1.2, 1)
+			arm.Parent = char
+			local folder = s.visuals.apply(
+				char,
+				{ worn("offhand", "WoodenShield"), worn("head", "IronHelm") },
+				s.defs,
+				s.resolver
+			)
+			local disc = folder:FindFirstChild("Armor_offhand"):FindFirstChild("ArmorPart1")
+			expect(disc ~= nil, "shield disc built")
+			local weld = disc:FindFirstChildOfClass("Weld")
+			-- Cylinder axis (part X) must end on the limb's Z axis (forward at rest) after the 90 degree turn about Y.
+			local axis = weld.C0:VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+			expect(
+				close(axis.X, 0) and close(axis.Y, 0) and close(math.abs(axis.Z), 1),
+				"disc axis along limb Z"
+			)
+			local pos = weld.C0.Position
+			expect(close(pos.X, 0) and close(pos.Y, 0) and close(pos.Z, -0.7), "offset unchanged by the turn")
+			local part = disc.CFrame:VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+			local expected = (arm.CFrame * weld.C0):VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+			expect(
+				close(part.X, expected.X) and close(part.Y, expected.Y) and close(part.Z, expected.Z),
+				"part.CFrame"
+			)
+			for _, name in { "ArmorPart1", "ArmorPart2" } do
+				local helm = folder:FindFirstChild("Armor_head"):FindFirstChild(name)
+				local c0 = helm:FindFirstChildOfClass("Weld").C0
+				local x = c0:VectorToWorldSpace(s.roblox.Vector3.new(1, 0, 0))
+				local y = c0:VectorToWorldSpace(s.roblox.Vector3.new(0, 1, 0))
+				expect(close(x.X, 1) and close(x.Y, 0) and close(x.Z, 0), "helm unrotated X, " .. name)
+				expect(close(y.X, 0) and close(y.Y, 1) and close(y.Z, 0), "helm unrotated Y, " .. name)
+			end
+		end,
+	},
+	{
 		name = "S5b apply: hides only hideable race pieces via Transparency, restores them on unequip",
 		run = function(s)
 			local char = character(s.roblox)

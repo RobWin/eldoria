@@ -49,6 +49,8 @@ local function expectBowClosed(rec: any, label: string)
 	expect(not has(rec.created, "BowDraw"), label .. ": BowDraw remote must not be created")
 	expect(not has(rec.created, "BowRelease"), label .. ": BowRelease remote must not be created")
 	expect(not has(rec.created, "BowState"), label .. ": BowState remote must not be created")
+	expect(not has(rec.created, "BowShot"), label .. ": BowShot remote must not be created")
+	expect(not has(rec.created, "SpearShot"), label .. ": SpearShot remote must not be created")
 	expect(handlerCount(rec, "BowDraw") == 0, label .. ": no BowDraw handler")
 	expect(handlerCount(rec, "BowRelease") == 0, label .. ": no BowRelease handler")
 	expect(has(rec.created, "CombatResult"), label .. ": CombatResult must be created")
@@ -112,6 +114,8 @@ local cases: { Case } = {
 			rec.module.start({ bow = true })
 			expect(has(rec.created, "BowState"), "BowState is created")
 			expect(handlerCount(rec, "BowState") == 0, "BowState is server to client only")
+			expect(has(rec.created, "BowShot"), "BowShot is created at the start, before any shot")
+			expect(handlerCount(rec, "BowShot") == 0, "BowShot is server to client only")
 			expect(handlerCount(rec, "BowDraw") == 1, "one BowDraw handler")
 			expect(handlerCount(rec, "BowRelease") == 1, "one BowRelease handler")
 			expect(handlerCount(rec, "CombatSwing") == 1, "melee stays registered")
@@ -390,10 +394,19 @@ local cases: { Case } = {
 			local call = string.sub(port, startAt :: number, (startAt :: number) + 160)
 			expect(string.find(call, "bow = bowEnabled,", 1, true) ~= nil, "port must pass the switch")
 			expect(
-				string.find(call, "return Inventory.has(player, itemId)", 1, true) ~= nil,
-				"port must pass the ledger check"
+				string.find(call, "return Port.isWorn(player, itemId)", 1, true) ~= nil,
+				"port must allow a worn bow only"
 			)
 			expect(string.find(port, "present == bowEnabled", 1, true) ~= nil, "remotes checked both ways")
+			expect(
+				string.find(
+					port,
+					'{ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }',
+					1,
+					true
+				) ~= nil,
+				"all four bow remotes and both spear remotes are checked"
+			)
 			expect(string.find(port, "bow = true", 1, true) == nil, "port must not hard-enable the bow")
 			expect(
 				string.find(port, "combat.start()", 1, true) == nil,

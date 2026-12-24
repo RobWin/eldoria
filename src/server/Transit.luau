@@ -23,6 +23,7 @@
 --   serverId, placeId, userId(player) -> number, isPresent(player) -> boolean,
 --   canTeleport(player) -> boolean, isStudio() -> boolean (the store is then probed before a departure),
 --   fitsSlot(itemId, slot) -> boolean (may the item sit in that equipment slot; without it no hint travels),
+--   isShield(id) -> boolean (its records travel in the shield budget; without it all count as weapons),
 --   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
 --   setArrivalPending(player, pending)    true from the start of arrive until the claim is resolved
 --   applyRace(player, race)               a travelled race that came after arrive had returned
@@ -251,7 +252,7 @@ function Transit.new(deps: any): any
 			loadout = trip.extras and trip.extras.loadout,
 			weapons = trip.extras and trip.extras.weapons,
 			equipped = trip.extras and trip.extras.equipped,
-		}, deps.isKnownItem, deps.fitsSlot)
+		}, deps.isKnownItem, deps.fitsSlot, deps.isShield)
 	end
 
 	local function armWatchdog(player: any, trip: Trip, number: number, seconds: number)
@@ -502,7 +503,7 @@ function Transit.new(deps: any): any
 		local extras = {
 			loot = loot,
 			loadout = loadout,
-			weapons = TransitRecord.weaponsOf(record.weapons, known),
+			weapons = TransitRecord.weaponsOf(record.weapons, known, deps.isShield),
 			equipped = TransitRecord.equippedOf(record.equipped, loot or loadout, deps.fitsSlot),
 		}
 		deliver(player, known, nonce, if next(extras) then extras else nil)

@@ -551,3 +551,42 @@ def registry():
     R["env-veg-sapling-spruce"] = _spec("env-veg-sapling-spruce", "Spruce Sapling", "dwarf", lambda vm, lod: render_conifer(vm, q, lod), 1200, None,
                                         seed=q["seed"], xy_tol=1.0)
     return R
+
+
+# ------------------------------------------------------------------ soft foot: moss, litter or snow around the trunk base
+def foot(vm, lod, p):
+    """Low, irregular mounds of moss (litter on the ash sheet, clean snow for snow variants) hugging the trunk foot, so a tree
+    grows out of the ground instead of being cut off by it. The mound edge is flat on the ground and darker than the
+    surroundings; root flares from the trunk generators stay visible on top. Geometry only (no collision)."""
+    import veg_plants as P
+    rnd = random.Random(p["seed"] * 13 + 5)
+    r0 = max(0.05, p["tr0"])
+    if p.get("snow"):
+        cell, region, col = "palette", T.swatch(4, 11), WHITE
+    elif T.SHEET_KEY == "ash":
+        cell, region, col = "litter", (0, 0, 1, 1), (0.8, 0.78, 0.76)
+    else:
+        cell, region, col = "moss clover", (0, 0, 1, 1), (0.72, 0.85, 0.66)
+    sub = 0
+    k = 1.5 if p.get("snow") else 1.0
+    r0 = min(max(r0, 0.12), 0.9)
+    P.mound(vm, V((0, 0, -0.02)), r0 * 4.2 * k, r0 * 0.75 * k, rnd, cell, region, col, sub, 0.16)
+    for i in range(p.get("foot_n", 3)):
+        a = rnd.uniform(0, 6.283)
+        d = r0 * rnd.uniform(2.4, 5.0) * k
+        P.mound(vm, V((math.cos(a) * d, math.sin(a) * d, -0.02)), r0 * rnd.uniform(1.1, 2.0) * k, r0 * rnd.uniform(0.2, 0.4) * k, rnd, cell, region, col, 0, 0.18)
+
+
+def with_foot(fn):
+    def wrapped(vm, p, lod):
+        out = fn(vm, p, lod)
+        foot(vm, lod, p)
+        return out
+    return wrapped
+
+
+BLOSSOM["foot_n"] = 0
+render_broadleaf = with_foot(render_broadleaf)
+render_conifer = with_foot(render_conifer)
+render_dead = with_foot(render_dead)
+render_willow = with_foot(render_willow)

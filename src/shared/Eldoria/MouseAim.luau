@@ -21,6 +21,18 @@ function MouseAim.shouldLockCursor(
 	return mouseAimInput and not altHeld and not anyPanelVisible
 end
 
+-- Look speed while the cursor is locked for mouse aim (issue #200). Roblox's own menu setting is a
+-- separate layer and is never written; this only scales the mouse delta while we hold the lock.
+MouseAim.LOCKED_LOOK_SENSITIVITY = 0.5
+
+-- Mouse delta scale to use: the lowered value while locked, the untouched default (1) otherwise.
+function MouseAim.lookSensitivity(locked: boolean): number
+	if locked then
+		return MouseAim.LOCKED_LOOK_SENSITIVITY
+	end
+	return 1
+end
+
 -- True if any entry of the list of panel visibility flags is true (an empty list means no panel is open).
 function MouseAim.anyVisible(flags: { boolean }): boolean
 	for _, flag in flags do

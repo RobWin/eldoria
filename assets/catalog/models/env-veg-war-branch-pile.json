@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-branch-pile",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133623443115760",
+      "state": "current"
+    }
+  ]
+}

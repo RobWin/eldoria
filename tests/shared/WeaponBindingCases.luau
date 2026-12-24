@@ -52,10 +52,11 @@ end
 
 --[[
 	The real grid with the real weapon functions of the Port. w.changed counts bindingsChanged; w.warnings the reports;
-	w.fail makes every host call raise.
+	w.fail makes every host call raise. w.worn = the pieces the store takes for worn; here they stay in the grid (the real
+	slots are in PortMovementCases and SpearThrowCases).
 ]]
 local function newWorld(s: any): any
-	local w: any = { changed = 0, warnings = 0, fail = false }
+	local w: any = { changed = 0, warnings = 0, fail = false, worn = {} }
 	local inv, newPlayer = s.newVendor()
 	local nextId = 0
 	local gate = s.gate.new({
@@ -112,6 +113,9 @@ return Port]],
 		end,
 		userId = function(player: any): number
 			return player.UserId
+		end,
+		worn = function(): any
+			return w.worn
 		end,
 		bindingsChanged = function()
 			w.changed += 1
@@ -199,6 +203,7 @@ local function entry(rarity: any, durability: any, maxDurability: any): any
 		durability = durability,
 		maxDurability = maxDurability,
 		broken = durability == 0,
+		damage = 7,
 	}
 end
 
@@ -422,6 +427,57 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "weapon throw: swing names the record of the held stack, best or not; it wears after it left and returns worn",
+		run = function(s)
+			local SPEAR = "SpearHuman"
+			for index, look in ipairs({ "Epic", "Common" }) do
+				local w = newWorld(s)
+				w.give(SPEAR, 2)
+				local records = w.paint(SPEAR, "Epic 41, Common 42")
+				local held, other = records[index], records[3 - index]
+				local ids = w.ids(SPEAR)
+				w.worn = { { slot = "weapon1", itemId = SPEAR, instanceId = ids[index] } }
+				local record = w.store.swing(w.player, SPEAR, ids[index])
+				check(record == held and record.rarity == look, "the held one, not the best one")
+				check(w.drop(ids[index]), "it leaves")
+				w.worn = {}
+				local left = w.store.recordsFor(w.player, SPEAR)
+				check(#left == 1 and left[1] == other, "the other record stayed")
+				check(w.store.stacksFor(w.player)[ids[3 - index]], "on its own stack")
+				-- The hit comes after the item left.
+				local before, untouched = held.condition.durability, other.condition.durability
+				w.store.wearHit({ attacker = w.player, weapon = SPEAR, source = "throw", damage = 5 })
+				eq(held.condition.durability, before - s.rules.WEAR.hit, "the thrown one wears")
+				eq(other.condition.durability, untouched, "the other one does not")
+				w.give(SPEAR, 1)
+				check(table.find(w.store.recordsFor(w.player, SPEAR), held), "picked up again")
+				eq(held.condition.durability, before - s.rules.WEAR.hit, "still worn")
+			end
+		end,
+	},
+	{
+		name = "weapon throw: only a throw or a melee hit wears; a stack that is not worn gives no record and forgets the last",
+		run = function(s)
+			local SPEAR = "SpearHuman"
+			local w = newWorld(s)
+			w.give(SPEAR, 2)
+			local ids = w.ids(SPEAR)
+			w.worn = { { slot = "weapon1", itemId = SPEAR, instanceId = ids[1] } }
+			local record = w.store.swing(w.player, SPEAR, ids[1])
+			local full = record.condition.durability
+			local function hit(source: string)
+				w.store.wearHit({ attacker = w.player, weapon = SPEAR, source = source, damage = 5 })
+			end
+			hit("bow")
+			eq(record.condition.durability, full, "another source")
+			hit("throw")
+			eq(record.condition.durability, full - s.rules.WEAR.hit, "throw")
+			eq(w.store.swing(w.player, SPEAR, ids[2]), nil, "a grid spear is not thrown")
+			hit("throw")
+			eq(record.condition.durability, full - s.rules.WEAR.hit, "forgotten")
+		end,
+	},
+	{
 		name = "weapon binding: a refused or raising drop keeps the item and the binding",
 		run = function(s)
 			local w = newWorld(s)
@@ -511,7 +567,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon binding: only the own stacks, gone after leaving; no uid, serial, roll or damage",
+		name = "weapon binding: only the own stacks, gone after leaving; no uid, serial or roll",
 		run = function(s)
 			local a, b = { id = 1 }, { id = 2 }
 			local ids: any = { [a] = { [DAGGER] = { "g1" } }, [b] = { [SWORD] = { "g2" } } }
@@ -533,7 +589,8 @@ local cases: { Case } = {
 			check(own.g1 and not own.g2, "a")
 			check(store.stacksFor(b).g2 and not store.stacksFor(b).g1, "b")
 			eq(next(store.stacksFor({})), nil, "an unknown player")
-			local allowed = { rarity = true, durability = true, maxDurability = true, broken = true }
+			local allowed =
+				{ rarity = true, durability = true, maxDurability = true, broken = true, damage = true }
 			local sent = s.protocol.encode(store.conditionsFor(a), 1, own)
 			for _, e in ipairs({ own.g1, sent.stacks.g1 }) do
 				for key in pairs(e) do
@@ -572,7 +629,7 @@ local cases: { Case } = {
 			bad("long id", { [string.rep("g", 65)] = good })
 			check(P.validate(message({ [string.rep("g", 64)] = good })), "64 characters fit")
 			bad("entry is no table", { g1 = 5 })
-			for _, key in ipairs({ "damage", "uid", "serial", "damageRoll", "itemId" }) do
+			for _, key in ipairs({ "uid", "serial", "damageRoll", "itemId" }) do
 				bad("field " .. key, changed(key, 1))
 			end
 			bad("array part", changed(1, 1))
@@ -582,6 +639,8 @@ local cases: { Case } = {
 			bad("NaN", changed("durability", 0 / 0))
 			bad("infinite", changed("maxDurability", math.huge))
 			bad("broken as number", changed("broken", 1))
+			bad("no damage", changed("damage", nil))
+			bad("half damage", changed("damage", 1.5))
 			local many: any = {}
 			for i = 1, 64 do
 				many["g" .. i] = good
@@ -702,11 +761,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weapon binding wiring: server host, message and marks; only dropStack is pinned; no durable use",
+		name = "weapon binding wiring: server host, message and marks; only dropStack and dropWorn are pinned; no durable use",
 		run = function(s)
 			local server, port = s.read(SERVER), s.read(PORT)
 			ordered(server, {
-				"return SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)",
+				"SurvivorCorePort.projection(player), SurvivorCorePort.stackIds(player)",
+				"for _, worn in ipairs(SurvivorCorePort.wornPieces(player)) do", -- only here, never in Port.projection
 				"bindingsChanged = function(player)",
 				"weaponBindingsChanged(player)",
 				"weaponStore.conditionsFor(player),",
@@ -716,11 +776,20 @@ local cases: { Case } = {
 				"weaponBindingsChanged = markWeaponConditions",
 			})
 			local _, pinned = string.gsub(port, "weaponRecords%.releaseStack%(", "")
-			eq(pinned, 1, "one pinned removal")
+			eq(pinned, 2, "two pinned removals")
 			local drop = slice(port, "function Port.dropStack(", "\nend\n")
 			check(
 				string.find(drop, "weaponRecords.releaseStack(player, instanceId, drop)", 1, true),
 				"in dropStack"
+			)
+			check(
+				string.find(
+					slice(port, "function Port.dropWorn(", "\nend\n"),
+					"weaponRecords.releaseStack(player, instanceId, take)",
+					1,
+					true
+				),
+				"in dropWorn"
 			)
 			-- The stack ids are neither saved nor carried to another place.
 			local w = newWorld(s)

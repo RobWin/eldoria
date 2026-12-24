@@ -51,10 +51,10 @@ jobs:
           PY
       - name: Check formatting
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: stylua --check src tests scripts
+        run: stylua --check src tests scripts tools/studio/smoke
       - name: Lint Luau
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
-        run: selene src tests/shared tests/engine
+        run: selene src tests/shared tests/engine tools/studio/smoke
       - name: Compile all mapped Luau and tests
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: lune run scripts/compile-source.luau
@@ -70,6 +70,12 @@ jobs:
           mkdir -p builds
           rojo build default.project.json --output builds/code-snapshot.rbxl
           rojo build tests.project.json --output builds/engine-tests.rbxl
+      - name: Generate and build the Studio smoke test place
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
+        run: |
+          mkdir -p builds
+          lune run scripts/build-smoke-project.luau
+          rojo build smoke.project.json --output "$RUNNER_TEMP/smoke.rbxl"
       - name: Check source inventory
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: lune run scripts/validate-source-inventory.luau
