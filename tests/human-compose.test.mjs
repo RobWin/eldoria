@@ -9,7 +9,7 @@ import {validateSidecar} from '../tools/model-catalog.mjs';
 const data = load();
 const parts = Object.fromEntries(buildParts(data).parts.map(p => [p.id, p]));
 const full = p => createHash('sha256').update(JSON.stringify(p)).digest('hex');
-const GOLDEN = ['7da16ae3702f7efa','9b644c42b81b8bca','4d9ae8859e19d77e'];
+const GOLDEN = ['1c8b726ebf29fca6','8fa95e456dba2fbb','16f06574310cd8ad'];
 const hash = seed => createHash('sha256').update(JSON.stringify({...compose(seed, data), recipeVersion: undefined})).digest('hex').slice(0, 16);
 
 test('same seed gives the same person, golden seeds', () => {
@@ -203,5 +203,32 @@ test('the schema takes the orc kit: every recipe is a preset that resolves to it
     assert.deepEqual(meshes.map(m => m?.mesh), recipe.moduleIds, recipe.id);
     assert.equal(meshes.reduce((sum, m) => sum + m.triangles, 0), recipe.triangles, recipe.id);
     assert.ok(recipe.triangles <= kit.maxTriangles && kit.skinTones.includes(preset.skinTone), recipe.id);
+  }
+});
+
+test('exported rig data: every body type is scalable and every people mesh carries its joints', () => {
+  const rig = JSON.parse(text('assets/specs/r15-reference-rig.json')).parts;
+  const parts = Object.keys(rig).filter(p => p !== 'HumanoidRootPart').sort();
+  assert.equal(parts.length, 15);
+  const {spec, manifest} = data;
+  for (const body of Object.keys(manifest.bodies)) {
+    assert.deepEqual(Object.keys(spec.bodyTypes[body] ?? {}).sort(), parts, body);
+    assert.ok(spec.hipHeightStuds[body] > 0, `${body}: hipHeightStuds`);
+  }
+  const meshes = spec.meshes.filter(m => m.name.startsWith('People_'));
+  for (const m of meshes) {
+    assert.deepEqual(Object.keys(m.rigAttachments).sort(), Object.keys(rig[m.r15Part].attachments).sort(), m.name);
+  }
+  const joints = [['LowerTorso', 'UpperTorso', 'Waist'], ['UpperTorso', 'Head', 'Neck'], ...['Left', 'Right'].flatMap(s => [
+    ['UpperTorso', `${s}UpperArm`, `${s}Shoulder`], [`${s}UpperArm`, `${s}LowerArm`, `${s}Elbow`], [`${s}LowerArm`, `${s}Hand`, `${s}Wrist`],
+    ['LowerTorso', `${s}UpperLeg`, `${s}Hip`], [`${s}UpperLeg`, `${s}LowerLeg`, `${s}Knee`], [`${s}LowerLeg`, `${s}Foot`, `${s}Ankle`]])];
+  // Hands and feet are Human_ meshes of the body spec.
+  const all = [...meshes, ...JSON.parse(text('assets/specs/characters-human-body-v1.json')).meshes];
+  for (const [parent, child, joint] of joints) {
+    for (const part of [parent, child]) {
+      const found = all.filter(m => m.r15Part === part && m.rigAttachments);
+      assert.ok(found.length, `${part}: no mesh with attachments`);
+      for (const m of found.filter(m => m.name.startsWith('People_'))) assert.ok(m.rigAttachments[`${joint}RigAttachment`], `${m.name}: ${joint}`);
+    }
   }
 });

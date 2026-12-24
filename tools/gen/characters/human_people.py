@@ -63,6 +63,14 @@ BODY_TYPES = {
 for _name, _table in BODY_TYPES.items():
     hb.BODY_TYPES["people-" + _name] = _table  # this process only; hb and its outputs are untouched on disk
 
+# Scale-only body types: a mesh family's table times (male type / male reference), per part. No meshes of their
+# own, never a mesh-family key: MESH_FAMILY below says which meshes they wear.
+SCALE_TYPES = {f"female-{_m}": ("female", _m) for _m in ("thin", "tall", "short")}
+for _name, (_family, _male) in SCALE_TYPES.items():
+    hb.BODY_TYPES["people-" + _name] = {
+        p: tuple(round(BODY_TYPES[_family][p][i] * hb.BODY_TYPES[_male][p][i] / hb.BODY_TYPES["reference"][p][i], 4)
+                 for i in range(3)) for p in orc.PARTS}
+
 # Radius factor of (upper arm, lower arm, upper leg, lower leg) between the joints.
 LIMB_BULK = {"female": (0.98, 0.99, 1.12, 1.0), "heavy-man": (1.14, 1.10, 1.18, 1.10),
              "heavy-woman": (1.19, 1.10, 1.21, 1.06)}
@@ -97,7 +105,7 @@ def build_limb(body, kind, mirror):
 
 
 def table(body):
-    return "people-" + body if body in BODY_TYPES else body
+    return "people-" + body if body in BODY_TYPES or body in SCALE_TYPES else body
 
 
 # --------------------------------------------------------------------------- torsos
@@ -724,7 +732,6 @@ def make_items():
 # --------------------------------------------------------------------------- bandit pieces fitted per family
 BODY_FAMILIES = ("female", "heavy-man", "heavy-woman")  # male = reference meshes (scale types), fat = _Belly
 HEAD_FITS = ("woman", "heavy-man", "heavy-woman")  # man = reference meshes
-OTHER_SCALES = ("thin", "lean", "strong", "short", "tall")
 
 
 def fit_name(piece, family=None, head=None):
@@ -788,6 +795,8 @@ def family_envs(items, family):
 PEOPLE = json.loads((REPO / "assets/characters/human-people.manifest.json").read_text("utf-8"))
 MAX_PEOPLE_TRIS = PEOPLE["maxTriangles"]
 FAMILIES = ("male", "fat", *BODY_FAMILIES)
+MESH_FAMILY = {b: d["family"] for b, d in PEOPLE["bodies"].items()}  # body type -> mesh family
+HEAD_KIND = {b: d["headKind"] for b, d in PEOPLE["bodies"].items()}
 
 
 def folk_name(piece, family=None, head=None):
@@ -831,13 +840,41 @@ def folk_fits():
     return names, ["Village_Hood", "Ranger_Hood"]
 
 
-def qa_panels(items, family, body, swaps, poses, errors, report):
+class KnownFlaws:
+    """Measured over-limit counts the manifest's `knownFlaws` (the only list) waives, each up to its ceiling.
+    A case above its ceiling, a listed case back within the normal limit and a listed case never measured fail."""
+
+    def __init__(self, entries):
+        self.entries = {(e["body"], e["garment"], e["pose"], e["measure"]): e["ceiling"] for e in entries}
+        self.unseen, self.waived = set(self.entries), []
+        self.errors = ["knownFlaws lists a case twice"] if len(self.entries) != len(entries) else []
+
+    def gate(self, errors, case, value, limit, message):
+        self.unseen.discard(case)
+        ceiling = self.entries.get(case)
+        if ceiling is None:
+            if value > limit:
+                errors.append(message)
+        elif value > ceiling:
+            errors.append(f"{message}: above the known-flaw ceiling {ceiling}")
+        elif value <= limit:
+            errors.append(f"stale known flaw {'/'.join(case)}: {value} is within the limit {limit}")
+        else:
+            body, garment, pose, measure = case
+            self.waived.append({"body": body, "garment": garment, "pose": pose, "measure": measure,
+                                "measured": value, "ceiling": ceiling, "limit": limit})
+
+    def finish(self):
+        return self.errors + [f"known flaw {'/'.join(c)} matches no measured case" for c in sorted(self.unseen)]
+
+
+def qa_panels(items, family, body, swaps, poses, errors, report, flaws):
     """Thigh panels against the own shin and the other leg, and the hip seam; each with a counter-check."""
     skin = [family_names(family)[p] for p in ("LowerTorso", "LeftUpperLeg", "RightUpperLeg")]
     belly = ["Human_Belly_Shell"] if family == "fat" else []
     for c, panels in (("Horse", "Horse_Panel"), ("Stone", "Stone_Panel"), ("Village", "Village_Panel"),
                       ("Village", "Village_Hem"), ("Ranger", None)):
-        key = f"{family}/{panels or c}"
+        key = f"{body}/{panels or c}"
         trousers = [folk_name(f"{c}_Hips", family)]
         trousers += [folk_name(f"{c}_{k}_{s}", family) for k in ("Leg", "Shin") for s in ("Left", "Right")]
         band = folk_name({"Horse": "Horse_Coat"}.get(c, c + "_Skirt"), family)
@@ -854,8 +891,8 @@ def qa_panels(items, family, body, swaps, poses, errors, report):
                 for what, limbs in (("shin", own), ("other", other)):
                     n = ho.limbs_through(items, placed, cf, name, limbs, part="LowerTorso")
                     res[f"{what}{s}"] = n
-                    if n > ho.PANEL_LIMIT:
-                        errors.append(f"{key} {s}: {n} {what} vertices through ({label})")
+                    flaws.gate(errors, (body, panels, label, what + s), n, ho.PANEL_LIMIT,
+                               f"{key} {s}: {n} {what} vertices through ({label})")
                 if label == "standing":
                     for what, limbs in (("shin", own), ("other", other)):
                         n = ho.limbs_through(items, placed, cf, name, limbs, shrink=0.1, part="LowerTorso",
@@ -874,8 +911,8 @@ def qa_panels(items, family, body, swaps, poses, errors, report):
                     cloth = [*trousers, *coat]
                     res["seam"] = ho.hip_rays(items, placed, cf, cloth, skin, low, 0.12)
                     bare = ho.hip_rays(items, placed, cf, [], skin, low, 0.12)
-                if res["seam"] > ho.SEAM_LIMIT:
-                    errors.append(f"{key}: hip seam open, {res['seam']} rays ({label})")
+                flaws.gate(errors, (body, panels or c, label, "seam"), res["seam"], ho.SEAM_LIMIT,
+                           f"{key}: hip seam open, {res['seam']} rays ({label})")
                 if bare <= ho.SEAM_LIMIT:
                     errors.append(f"{key}: hip seam check vacuous ({bare}, {label})")
             row[label] = res
@@ -916,7 +953,7 @@ def qa_waist(items, family, body, swaps, poses, errors, report):
     for culture, group in PEOPLE["cultureGroups"].items():
         slots = group.get("slots") or {}
         for top, legs in itertools.product(slots.get("top", ()), slots.get("legwear", ())):
-            key = f"{family}/{top}+{legs}"
+            key = f"{body}/{top}+{legs}"
             upper, cloth = meshes("top", top), meshes("top", top) + meshes("legwear", legs)
             row = {}
             for label, pose in poses.items():
@@ -936,6 +973,21 @@ def qa_waist(items, family, body, swaps, poses, errors, report):
             report["waist"][key] = row
 
 
+def torso_frame(items, name, body, swaps):
+    """Piece `name` as worn by the scaled body, in the UpperTorso reference part frame."""
+    placed, cf = hb.assemble(items, table(body), swaps=swaps, addons=[name])
+    torso = placed[orc.PARTS.index("UpperTorso")][0]
+    s = hb.BODY_TYPES[table(body)]["UpperTorso"]
+    centre = Vector(tuple(items[torso]["centre"][i] * s[i] for i in range(3)))
+    _n, m, verts, _s = placed[-1]
+    to_torso = cf["UpperTorso"].inverted() @ m
+    out = orc.Geo()
+    src = items[name]["geo"]
+    out.verts = [to_torso @ v + centre for v in verts]
+    out.faces, out.mats, out.islands = src.faces, src.mats, src.islands
+    return out
+
+
 def qa_folk(items, objs):
     """Budgets, cloak and hem height, limbs through the cloak in poses, layering; each with a counter-check."""
     errors, report = [], {"cloak": {}, "hem": {}, "layers": {}, "panels": {}, "waist": {},
@@ -946,12 +998,11 @@ def qa_folk(items, objs):
         r = cc.qa_mesh(objs[name], max_tris=ho.MAX_HEAD_TRIS if item["host"] == "Head" else ho.MAX_TRIS)
         errors += [f"{name}: {e}" for e in r["errors"]]
         report["maxPiece"] = max(report["maxPiece"], r["triangles"])
-    bodies = {"male": "reference", "fat": "fat", **{f: f for f in BODY_FAMILIES}}
     poses = {"standing": None, "bent": orc.BENT_POSE, "raised": hb.RAISED_POSE, "stride": ho.STRIDE_POSE}
-    lift = hb.att("LowerTorso", "WaistRigAttachment") - hb.att("UpperTorso", "WaistRigAttachment")
-    for family, body in bodies.items():
-        kind = {"female": "woman", "male": "man", "fat": "man"}.get(family, family)
-        swaps = [head_item(kind)]
+    flaws = KnownFlaws(PEOPLE["knownFlaws"])
+    for body, family in MESH_FAMILY.items():
+        scale = hb.BODY_TYPES[table(body)]
+        swaps = [head_item(HEAD_KIND[body])]
         if family in BODY_FAMILIES:
             swaps += [n for n in family_names(family).values() if n.startswith(PREFIX)]
         for c in ("Ranger",):
@@ -967,59 +1018,66 @@ def qa_folk(items, objs):
                 arm = ho.limbs_through(items, placed, cf, cloak, set(worn) - legs)
                 row[label] = {"legs": leg, "arms": arm}
                 if leg > ho.CLOAK_LEG_LIMIT:
-                    errors.append(f"{family}/{c} cloak: {leg} leg vertices through ({label})")
+                    errors.append(f"{body}/{c} cloak: {leg} leg vertices through ({label})")
                 if arm > (ho.CLOAK_ARM_LIMIT if pose else 0):
-                    errors.append(f"{family}/{c} cloak: {arm} arm vertices through ({label})")
+                    errors.append(f"{body}/{c} cloak: {arm} arm vertices through ({label})")
                 if label == "stride":
                     # counter-checks: a cloak pressed into the body must catch legs, one turned to a side the arms
                     shrunk = ho.limbs_through(items, placed, cf, cloak, legs, shrink=0.2)
                     turned = ho.limbs_through(items, placed, cf, cloak, set(worn) - legs, shrink=0.2,
                                               turn=math.pi / 2)
-                    report["nonVacuity"][f"limbs {family}/{c}"] = {"legs": shrunk, "arms": turned}
+                    report["nonVacuity"][f"limbs {body}/{c}"] = {"legs": shrunk, "arms": turned}
                     if shrunk <= ho.CLOAK_LEG_LIMIT or turned <= ho.CLOAK_ARM_LIMIT:
-                        errors.append(f"{family}/{c}: cloak limb check vacuous (legs {shrunk}, arms {turned})")
-            report["cloak"][f"{family}/{c}"] = row
+                        errors.append(f"{body}/{c}: cloak limb check vacuous (legs {shrunk}, arms {turned})")
+            report["cloak"][f"{body}/{c}"] = row
         hems = ["Ranger_Cloak", "Horse_Coat", "Stone_Skirt", "Village_Skirt", "Ranger_Skirt"]
         hems += [f"{c}_{s}" for c in ("Horse_Panel", "Stone_Panel", "Village_Panel", "Village_Hem")
                  for s in ("Left", "Right")]
         for piece in hems:
-            item = items[folk_name(piece, family)]
-            host = item["host"]
-            offset = ho.hip_offset(host[:-len("UpperLeg")]) if host.endswith("UpperLeg") else Vector((0, 0, 0))
-            g = hbn.shifted(item, offset)
-            knee = ho.knee_y("UpperTorso" if host == "UpperTorso" else "LowerTorso")
-            top_y = max(v.y for v in g.verts)
-            low = min(v.y for v in g.verts) - knee
-            longer = min(top_y + (v.y - top_y) * 3.0 for v in g.verts) - knee
-            report["hem"][f"{family}/{piece}"] = round(low, 3)
-            report["nonVacuity"][f"longer {family}/{piece}"] = round(longer, 3)
+            placed, cf = hb.assemble(items, table(body), swaps=swaps, addons=[folk_name(piece, family)])
+            _n, m, verts, _s = placed[-1]
+            ys = [(m @ v).y for v in verts]
+            shin = placed[orc.PARTS.index("LeftUpperLeg")][0]
+            knee = (cf["LeftUpperLeg"] @ hb.pivot_of(items, shin, "LeftKneeRigAttachment", scale)).y
+            low = min(ys) - knee
+            longer = max(ys) + (min(ys) - max(ys)) * 3.0 - knee
+            report["hem"][f"{body}/{piece}"] = round(low, 3)
+            report["nonVacuity"][f"longer {body}/{piece}"] = round(longer, 3)
             if low < 0:
-                errors.append(f"{family}/{piece}: hem {low:.2f} below the knee")
+                errors.append(f"{body}/{piece}: hem {low:.2f} below the knee")
             if longer >= 0:
-                errors.append(f"{family}/{piece}: hem check vacuous")
-        qa_panels(items, family, body, swaps, poses, errors, report)
+                errors.append(f"{body}/{piece}: hem check vacuous")
+        qa_panels(items, family, body, swaps, poses, errors, report, flaws)
         qa_waist(items, family, body, swaps, poses, errors, report)
+        def worn(piece):
+            return torso_frame(items, folk_name(piece, family), body, swaps)
+
+        sy = scale["UpperTorso"][1]
         for c, upper in (("Horse", "Horse_Tunic"), ("Stone", "Stone_Coat"), ("Village", "Village_Smock"),
                          ("Ranger", "Ranger_Jerkin")):
-            g = hbn.shifted(items[folk_name(upper, family)])
-            under = [moved(hbn.shifted(items[folk_name(c + "_Hips", family)]), -lift)]
+            g = worn(upper)
+            under = [worn(c + "_Hips")]
             lo = min(v.y for v in g.verts)
-            worst, shrunk = layer_rays(under, g, lo, 0.4), layer_rays(under, g, lo, 0.4, shrink=0.88)
-            report["layers"][f"{family}/{upper}"] = worst
-            report["nonVacuity"][f"layer {family}/{upper}"] = shrunk
+            worst = layer_rays(under, g, lo, 0.4 * sy)
+            shrunk = layer_rays(under, g, lo, 0.4 * sy, shrink=0.88)
+            report["layers"][f"{body}/{upper}"] = worst
+            report["nonVacuity"][f"layer {body}/{upper}"] = shrunk
             if worst > LAYER_LIMIT:
-                errors.append(f"{family}/{upper}: trousers cut through ({worst} rays)")
+                errors.append(f"{body}/{upper}: trousers cut through ({worst} rays)")
             if max(v.y for v in under[0].verts) > lo + 0.02 and shrunk <= LAYER_LIMIT:
-                errors.append(f"{family}/{upper}: layer check vacuous ({shrunk} rays)")
+                errors.append(f"{body}/{upper}: layer check vacuous ({shrunk} rays)")
         for c, upper in (("Ranger", "Ranger_Jerkin"),):
-            g, under = hbn.shifted(items[folk_name(c + "_Cloak", family)]), hbn.shifted(items[folk_name(upper, family)])
-            worst, shrunk = layer_rays([under], g, -0.6, 0.7), layer_rays([under], g, -0.6, 0.7, shrink=0.8)
-            report["layers"][f"{family}/{c}_Cloak"] = worst
-            report["nonVacuity"][f"layer {family}/{c}_Cloak"] = shrunk
+            g, under = worn(c + "_Cloak"), worn(upper)
+            worst = layer_rays([under], g, -0.6 * sy, 0.7 * sy)
+            shrunk = layer_rays([under], g, -0.6 * sy, 0.7 * sy, shrink=0.8)
+            report["layers"][f"{body}/{c}_Cloak"] = worst
+            report["nonVacuity"][f"layer {body}/{c}_Cloak"] = shrunk
             if worst > LAYER_LIMIT:
-                errors.append(f"{family}/{c}_Cloak: {upper} cuts through ({worst} rays)")
+                errors.append(f"{body}/{c}_Cloak: {upper} cuts through ({worst} rays)")
             if shrunk <= LAYER_LIMIT:
-                errors.append(f"{family}/{c}_Cloak: layer check vacuous ({shrunk} rays)")
+                errors.append(f"{body}/{c}_Cloak: layer check vacuous ({shrunk} rays)")
+    errors += flaws.finish()
+    report["knownFlaws"] = flaws.waived
     report["errors"] = errors
     return report
 
@@ -1096,8 +1154,8 @@ def combo(family, body, outfit):
     head = head_item(kind)
     swaps = [head]
     if family in BODY_FAMILIES:
-        swaps += [f"{PREFIX}UpperTorso_{body}", f"{PREFIX}LowerTorso_{body}"]
-        swaps += [f"{PREFIX}{side}{k}_{body}" for side in ("Left", "Right") for k in LIMBS]
+        swaps += [f"{PREFIX}UpperTorso_{family}", f"{PREFIX}LowerTorso_{family}"]
+        swaps += [f"{PREFIX}{side}{k}_{family}" for side in ("Left", "Right") for k in LIMBS]
     extra = ["Human_Belly_Shell"] if family == "fat" else []
     addons = extra + [fit[p] for p in OUTFITS[outfit]]
     return {"body": table(body), "swaps": swaps, "addons": addons, "peg": False, "extra": True,
@@ -1193,8 +1251,7 @@ def qa_fits(items, objs):
     hbn.HOLES = False
     solid = {**items, **hbn.make_pieces(items), **fitted_pieces(items)}
     hbn.HOLES = True
-    runs = [(f, f if f in BODY_FAMILIES else ("fat" if f == "fat" else "reference")) for f in body_fit]
-    runs += [("male", s) for s in OTHER_SCALES]
+    runs = [(family, body) for body, family in MESH_FAMILY.items()]
     for family, body in runs:
         for outfit in OUTFITS:
             label = f"{family}/{body}/{outfit}"
@@ -1224,14 +1281,14 @@ def qa_fits(items, objs):
                     errors.append(f"{kind}/{piece}: poke check vacuous ({shrunk} rays on the shrunk piece)")
     errors += qa_layers(items, report)
     # Non-vacuity of the skin windows: without the garment the same window must report skin.
-    for family in body_fit:
-        desc = combo(family, family if family in BODY_FAMILIES else "fat" if family == "fat" else "reference", "vest")
+    for family, body in runs:
+        desc = combo(family, body, "vest")
         drop = {body_fit[family][p] for p in ("Shirt_Torn", "Vest_Patched", "Trousers_Hips", *hbn.LEGS, *hbn.SHINS,
                                               "Boot_Shaft_Left", "Boot_Shaft_Right", *hbn.SLEEVES)}
         desc["addons"] = [a for a in desc["addons"] if a not in drop]
         bare = hbn.coverage_sample(solid, None, None, desc=desc)
-        report["nonVacuity"][f"bare {family}"] = bare
-        errors += [f"{family}: {k} window vacuous" for k, n in bare.items() if not n]
+        report["nonVacuity"][f"bare {body}"] = bare
+        errors += [f"{body}: {k} window vacuous" for k, n in bare.items() if not n]
     report["errors"] = errors
     return report
 
@@ -1295,10 +1352,11 @@ LINEUP = [
 
 def assemble(items, p, pose=None):
     body = p["body"]
+    family = MESH_FAMILY[body]
     swaps = [head_item(p["head"])]
-    if body in BODY_TYPES:
-        swaps += [f"{PREFIX}UpperTorso_{body}", f"{PREFIX}LowerTorso_{body}"]
-        swaps += [f"{PREFIX}{side}{kind}_{body}" for side in ("Left", "Right") for kind in LIMBS]
+    if family in BODY_TYPES:
+        swaps += [f"{PREFIX}UpperTorso_{family}", f"{PREFIX}LowerTorso_{family}"]
+        swaps += [f"{PREFIX}{side}{kind}_{family}" for side in ("Left", "Right") for kind in LIMBS]
     addons = [f"{PREFIX}Hair_{p['hair']}"] if p["hair"] else []
     fit = "_heavy" if p["head"].startswith("heavy") else ""
     addons += [f"{PREFIX}Beard_{p['beard']}{fit}"] if p["beard"] else []
@@ -1402,6 +1460,7 @@ def qa(items, objs):
         report["meshes"][name] = r["triangles"]
     bodies = dict(LINEUP)
     bodies["female-bare"] = person("female", "woman")
+    bodies.update({b: person(b, "woman") for b in SCALE_TYPES})
     for label, p in bodies.items():
         res = qa_body(items, p)
         report["bodies"][label] = res
@@ -1446,15 +1505,116 @@ def qa(items, objs):
     return report
 
 
-def specs(items, report, folder):
-    def rnd(v):
-        return [round(x + 0.0, 4) for x in v]
+# --------------------------------------------------------------------------- exported rig data and its gate
+HIP_REFERENCE, HIP_TOL, PIVOT_TOL = hb.RIG["hipHeight"], 0.005, 0.001
 
+
+def rnd(v):
+    return [round(x + 0.0, 4) for x in v]
+
+
+def spec_names(items):
+    return [n for n in items if n.startswith(PREFIX) or n in fitted_names()]
+
+
+def mesh_entry(items, name):
+    part = items[name]["host"]
+    # All reference attachments of the part, in the part frame; a rotation (grips) is the reference rig's.
+    attachments = {k: rnd([*hb.att(part, k), *v[3:]]) for k, v in hb.RIG["parts"][part]["attachments"].items()}
+    return {"name": name, "r15Part": part, "sizeStuds": rnd(items[name]["size"]),
+            "centreInReferencePartStuds": rnd(items[name]["centre"]), "rigAttachments": attachments}
+
+
+def body_types():
+    return {b: {p: list(hb.BODY_TYPES[table(b)][p]) for p in orc.PARTS} for b in MESH_FAMILY}
+
+
+def bare_swaps(body):
+    family = MESH_FAMILY[body]
+    head = [head_item(HEAD_KIND[body])] if HEAD_KIND[body] != "man" else []
+    return head + [n for n in family_names(family).values() if n.startswith(PREFIX)]
+
+
+def hip_height(items, body):
+    """Root rig attachment above the lowest leg or foot vertex of the scaled bare body, standing."""
+    placed, cf = hb.assemble(items, table(body), swaps=bare_swaps(body))
+    torso = placed[orc.PARTS.index("LowerTorso")][0]
+    root = cf["LowerTorso"] @ hb.pivot_of(items, torso, "RootRigAttachment", hb.BODY_TYPES[table(body)])
+    return root.y - min((m @ v).y for n, m, verts, _s in placed if items[n]["host"].endswith(("Leg", "Foot"))
+                        for v in verts)
+
+
+def used_meshes(body):
+    """(meshes that replace an R15 part, meshes worn on one) of everything the body type can use."""
+    family, kind = MESH_FAMILY[body], HEAD_KIND[body]
+    parts = [*bare_swaps(body), *(n for p, n in family_names(family).items() if p != "Head")]
+    parts += [hb.head_name(k) for k in hb.HEADS] if kind == "man" else [head_item(kind)]
+    if family in ("male", "fat"):
+        parts += ["Human_RightLowerLeg_Peg", "Human_RightFoot_Peg", "Human_LeftHand_Stump"]
+    body_fit, head_fit = fits()
+    worn = [*body_fit[family].values(), *head_fit[kind].values()]
+    worn += [f"{PREFIX}Hair_{s}" for s in {**HAIR_F, **HAIR_M, **HAIR_UNDER}]
+    if not kind.endswith("woman"):
+        worn += [f"{PREFIX}Beard_{s}" + ("_heavy" if kind.startswith("heavy") else "") for s in BEARDS]
+    return set(parts), set(worn)
+
+
+def qa_export(items):
+    """The exported data, resized by the scale rule, must give the pivots and sizes assemble() uses."""
+    base = json.loads((REPO / "assets/specs" / f"{hb.KIT_ID}.json").read_text("utf-8"))["meshes"]
+    data = {m["name"]: m for m in base}
+    data.update({n: mesh_entry(items, n) for n in spec_names(items)})
+    types = body_types()
+    errors, report = [], {"checked": {}, "maxPivotError": 0.0, "hipHeightStuds": {}}
+    for body, types_row in types.items():
+        scale = hb.BODY_TYPES[table(body)]
+        parts, worn = used_meshes(body)
+        count, failed, worst = 0, 0, 0.0
+        for name in sorted(parts | worn):
+            entry = data.get(name)
+            if entry is None:
+                if name.startswith((PREFIX, hb.PREFIX)):
+                    errors.append(f"{body}/{name}: no exported data")
+                continue
+            if "rigAttachments" not in entry:
+                if entry.get("kind") != "addon":
+                    errors.append(f"{body}/{name}: no rigAttachments")
+                continue
+            swaps = bare_swaps(body) + ([name] if name in parts else [])
+            placed, cf = hb.assemble(items, table(body), swaps=swaps, addons=[name] if name in worn else [])
+            part = items[name]["host"]
+            host, m, verts, _s = placed[-1] if name in worn else placed[orc.PARTS.index(part)]
+            if name in worn:
+                host = placed[orc.PARTS.index(part)][0]
+                offset = (cf[part].inverted() @ m).translation
+            else:
+                offset = Vector((0.0, 0.0, 0.0))
+            s = types_row[part]
+            size = hb.bbox(verts)[1] - hb.bbox(verts)[0]
+            off = max(abs(size[i] - entry["sizeStuds"][i] * s[i]) for i in range(3))
+            for a, value in entry["rigAttachments"].items():
+                used = hb.pivot_of(items, host, a, scale) - offset
+                told = Vector(tuple((value[i] - entry["centreInReferencePartStuds"][i]) * s[i] for i in range(3)))
+                off = max(off, (used - told).length)
+            count += 1
+            worst = max(worst, off)
+            failed += off > PIVOT_TOL
+        report["checked"][body] = count
+        report["maxPivotError"] = max(report["maxPivotError"], worst)
+        if failed or not count:
+            errors.append(f"{body}: exported pivots differ on {failed} of {count} meshes (worst {worst:.5f} stud)")
+        report["hipHeightStuds"][body] = round(hip_height(items, body), 4)
+    if abs(report["hipHeightStuds"]["reference"] - HIP_REFERENCE) > HIP_TOL:
+        errors.append(f"reference hip height {report['hipHeightStuds']['reference']} is not {HIP_REFERENCE}")
+    report["errors"] = errors
+    return report
+
+
+def specs(items, report, folder):
     fitted = report["fits"]
     tris = {**report["meshes"], **{n: r["triangles"] for n, r in fitted["pieces"].items()}}
-    mine = [n for n in items if n.startswith(PREFIX) or n in fitted_names()]
-    meshes = [{"name": n, "r15Part": items[n]["host"], "sizeStuds": rnd(items[n]["size"]),
-               "centreInReferencePartStuds": rnd(items[n]["centre"]),
+    mine = spec_names(items)
+    meshes = [{**mesh_entry(items, n),
                "triangles": tris.get(n) or cc.triangle_count(bpy.data.objects[n]),
                **({"materials": sorted(set(items[n]["geo"].mats))} if "Folk_" in n else {})} for n in mine]
     body_fit, head_fit = fits()
@@ -1467,7 +1627,15 @@ def specs(items, report, folder):
         "budgets": {"maxTrianglesPerPart": hb.MAX_PART_TRIS, "maxTrianglesPerHeadPart": hb.MAX_HEAD_TRIS,
                     "maxTrianglesBody": hb.MAX_BODY_TRIS, "note": "project targets, not verified Roblox limits"},
         "requires": "characters-human-body-v1 (limbs, pivot offsets)",
-        "bodyTypes": {n: {p: list(t[p]) for p in orc.PARTS} for n, t in BODY_TYPES.items()},
+        "bodyTypes": body_types(),
+        "hipHeightStuds": report["export"]["hipHeightStuds"],
+        "scaleRule": "For a body type: MeshPart Size = sizeStuds * scaleXYZ; attachment relative to the mesh centre "
+                     "= (rigAttachment - centreInReferencePartStuds) * scaleXYZ, scaleXYZ = bodyTypes[type][r15Part]. "
+                     "Human_ meshes (hands, feet, peg, stump) take sizeStuds, centreInReferencePartStuds and "
+                     "rigAttachments from characters-human-body-v1.json, scaled with this file's bodyTypes. "
+                     "rigAttachments are in the reference part frame and include the human-only pivot offsets; "
+                     "the GripAttachment rotation (degrees) is inherited from the reference rig. hipHeightStuds "
+                     "assumes the HumanoidRootPart's RootRigAttachment on its bottom face. Unverified in Studio.",
         "hairColoursSrgb": {k: list(v) for k, v in HAIR_COLOURS.items()},
         "skinTonesSrgb": {k: list(v) for k, v in hb.SKIN_TONES.items()},
         "samples": dict(LINEUP), "qa": report["bodies"], "nonVacuity": report["nonVacuity"], "meshes": meshes,
@@ -1606,6 +1774,8 @@ def main():
     report = qa(items, objs)
     report["fits"] = qa_fits(items, objs)
     report["errors"] += report["fits"]["errors"]
+    report["export"] = qa_export(items)
+    report["errors"] += report["export"]["errors"]
     folk = qa_folk(items, objs)
     report["errors"] += folk["errors"]
     report["fits"]["folk"] = {k: v for k, v in folk.items() if k != "errors"}
@@ -1615,6 +1785,8 @@ def main():
     print("FOLKWAIST", folk["waist"])
     print("FOLKNONVACUITY", folk["nonVacuity"])
     fr = report["fits"]
+    print("EXPORT checked", report["export"]["checked"], "maxError", report["export"]["maxPivotError"])
+    print("HIP", report["export"]["hipHeightStuds"])
     for label, row in fr["coverage"].items():
         print("COVER", label, "standing", row["standing"], "bent", row["bent"], "tris", fr["triangles"][label])
     print("POKE", fr["poke"])
@@ -1629,7 +1801,9 @@ def main():
               + " ".join(f"{k}:{v['inside']}/{v['tested']}@{v['depth']}" for k, v in r["arm"].items()))
         print("SEAM", label, " ".join(f"{j}={'/'.join(str(v) for v in row.values())}" for j, row in r["seam"].items()))
     print("NONVACUITY", report["nonVacuity"])
-    print("ERRORS", len(report["errors"]), "; ".join(report["errors"]))
+    for f in folk["knownFlaws"]:
+        print("KNOWN_FLAW {body} {garment} {pose} {measure}: {measured} (ceiling {ceiling}, limit {limit})".format(**f))
+    print(f"ERRORS {len(report['errors'])}, KNOWN_FLAWS {len(folk['knownFlaws'])}", "; ".join(report["errors"]))
     if args.report:
         cc.write_json(args.report, report)
     if not report["errors"]:

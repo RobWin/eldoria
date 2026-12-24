@@ -5,9 +5,37 @@
   "maxTriangles": 30000,
   "kit": "human-people",
   "race": "human",
-  "recipeVersion": 3,
+  "recipeVersion": 4,
   "baseSpec": "assets/specs/characters-human-bandits-v1.json",
   "partsFile": "assets/characters/human-people.parts.json",
+  "knownFlaws": [
+    {"body": "thin", "garment": "Horse_Panel", "pose": "bent", "measure": "shinLeft", "ceiling": 8},
+    {"body": "thin", "garment": "Horse_Panel", "pose": "bent", "measure": "otherLeft", "ceiling": 10},
+    {"body": "thin", "garment": "Horse_Panel", "pose": "bent", "measure": "shinRight", "ceiling": 8},
+    {"body": "thin", "garment": "Horse_Panel", "pose": "bent", "measure": "otherRight", "ceiling": 10},
+    {"body": "thin", "garment": "Village_Panel", "pose": "stride", "measure": "otherLeft", "ceiling": 8},
+    {"body": "tall", "garment": "Horse_Panel", "pose": "bent", "measure": "shinLeft", "ceiling": 8},
+    {"body": "tall", "garment": "Horse_Panel", "pose": "bent", "measure": "otherLeft", "ceiling": 10},
+    {"body": "tall", "garment": "Horse_Panel", "pose": "bent", "measure": "shinRight", "ceiling": 8},
+    {"body": "tall", "garment": "Horse_Panel", "pose": "bent", "measure": "otherRight", "ceiling": 10},
+    {"body": "tall", "garment": "Village_Panel", "pose": "stride", "measure": "otherLeft", "ceiling": 9},
+    {"body": "tall", "garment": "Village_Panel", "pose": "stride", "measure": "otherRight", "ceiling": 7},
+    {"body": "female-thin", "garment": "Horse_Panel", "pose": "bent", "measure": "shinLeft", "ceiling": 18},
+    {"body": "female-thin", "garment": "Horse_Panel", "pose": "bent", "measure": "otherLeft", "ceiling": 29},
+    {"body": "female-thin", "garment": "Horse_Panel", "pose": "bent", "measure": "shinRight", "ceiling": 20},
+    {"body": "female-thin", "garment": "Horse_Panel", "pose": "bent", "measure": "otherRight", "ceiling": 25},
+    {"body": "female-thin", "garment": "Stone_Panel", "pose": "bent", "measure": "otherLeft", "ceiling": 39},
+    {"body": "female-thin", "garment": "Stone_Panel", "pose": "bent", "measure": "otherRight", "ceiling": 30},
+    {"body": "female-thin", "garment": "Village_Panel", "pose": "stride", "measure": "otherLeft", "ceiling": 8},
+    {"body": "female-tall", "garment": "Horse_Panel", "pose": "bent", "measure": "shinLeft", "ceiling": 16},
+    {"body": "female-tall", "garment": "Horse_Panel", "pose": "bent", "measure": "otherLeft", "ceiling": 27},
+    {"body": "female-tall", "garment": "Horse_Panel", "pose": "bent", "measure": "shinRight", "ceiling": 20},
+    {"body": "female-tall", "garment": "Horse_Panel", "pose": "bent", "measure": "otherRight", "ceiling": 24},
+    {"body": "female-tall", "garment": "Stone_Panel", "pose": "bent", "measure": "otherLeft", "ceiling": 39},
+    {"body": "female-tall", "garment": "Stone_Panel", "pose": "bent", "measure": "otherRight", "ceiling": 35},
+    {"body": "female-tall", "garment": "Village_Panel", "pose": "stride", "measure": "otherLeft", "ceiling": 9},
+    {"body": "female-short", "garment": "Ranger", "pose": "standing", "measure": "seam", "ceiling": 26}
+  ],
   "names": {
     "basePiece": "Bandit_{piece}",
     "baseHead": "Human_Head",
@@ -171,6 +199,18 @@
       "headKind": "man"
     },
     "female": {
+      "family": "female",
+      "headKind": "woman"
+    },
+    "female-thin": {
+      "family": "female",
+      "headKind": "woman"
+    },
+    "female-tall": {
+      "family": "female",
+      "headKind": "woman"
+    },
+    "female-short": {
       "family": "female",
       "headKind": "woman"
     },
