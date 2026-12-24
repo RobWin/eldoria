@@ -28,15 +28,15 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
 | character-kit | 0 | 3 | 4 | 0 | 7 |
-| character-body | 0 | 1 | 1 | 0 | 2 |
+| character-body | 0 | 2 | 1 | 0 | 3 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 168 | 268 | 72 | 555 |
+| **all** | 47 | 169 | 268 | 72 | 556 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (255): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (215): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (256): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (216): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -620,6 +620,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 ## character-body
 
 - `characters-human-body-v1` | ?x?x? | built | human | body,characters,human,r15-body | Modular human body: 15 R15-named meshes, head/injury variants, body-type scal...
+- `characters-human-people-v1` | ?x?x? | built | human | characters,human,people,r15-body | Modular human people: female and heavy bodies, heads, hair, beards and bandit...
 - `characters-orc-body-v2` | ?x?x? | uploaded | orc | body,characters,orc,r15-body | Stage 3 trial: Orc full body as 15 rigid R15 body-part meshes (replace the vi...
 
 ## creature

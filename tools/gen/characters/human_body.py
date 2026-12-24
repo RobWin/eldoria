@@ -43,7 +43,8 @@ SOURCE_REL = "assets/source/eldoria-characters-human-body-v1.blend"
 LIBRARY = "Eldoria | Menschen Body"
 PREFIX = "Human_"
 MAX_PART_TRIS = 2000
-MAX_BODY_TRIS = 12000
+MAX_HEAD_TRIS = 3000  # meshes hosted by the Head part
+MAX_BODY_TRIS = 14000
 TOL = 0.01
 RIG = orc.RIG
 PARTS = orc.PARTS
@@ -220,10 +221,10 @@ def skull_deform(p):
     if p.z >= 0:
         return p
     ax = Vector((abs(p.x), p.y, p.z))
-    dz = (0.055 * bump(ax, 0.17, 0.105, 0.085, 0.060)      # eye sockets
+    dz = (0.048 * bump(ax, 0.17, 0.105, 0.095, 0.072)      # eye sockets
           - 0.022 * bump(ax, 0.17, 0.210, 0.150, 0.045)    # brow ridge
-          - 0.020 * bump(ax, 0.29, -0.005, 0.100, 0.070)   # cheekbones
-          + 0.022 * bump(ax, 0.29, -0.180, 0.100, 0.080)   # cheek hollow
+          - 0.012 * bump(ax, 0.29, -0.010, 0.130, 0.110)   # cheekbones
+          + 0.008 * bump(ax, 0.29, -0.180, 0.130, 0.120)   # cheek hollow
           - 0.014 * bump(p, 0.0, -0.165, 0.130, 0.075)     # mouth barrel
           - 0.022 * bump(p, 0.0, -0.335, 0.140, 0.050))    # chin
     return Vector((p.x, p.y, p.z + dz * min(1.0, -p.z / 0.2)))
@@ -241,18 +242,18 @@ def build_head(kind="plain"):
              (-0.170, 0.405, 0.455, 0.31), (-0.040, 0.440, 0.460, 0.45), (0.100, 0.452, 0.468, 0.52),
              (0.215, 0.498, 0.522, 0.545), (0.340, 0.476, 0.488, 0.532), (0.455, 0.378, 0.380, 0.450),
              (0.535, 0.260, 0.255, 0.330), (0.578, 0.130, 0.125, 0.180)],
-         SKIN, segs=24, sub=[0, 0, 0, 1, 2, 1, 0, 0, 0, 0], e=2.15, bottom=-0.41, top=0.591,
+         SKIN, segs=30, sub=[1, 1, 1, 2, 3, 2, 1, 1, 1, 0], e=2.15, bottom=-0.41, top=0.591,
          deform=skull_deform, mat_fn=stub, dense=0.42)
     face = orc.Solid(g)
     tube(g, [(-0.66, 0.262, 0.236, 0.250), (-0.47, 0.258, 0.232, 0.246), (-0.20, 0.27, 0.22, 0.26)],
-         SKIN, segs=12, sub=0, cz=0.02)
+         SKIN, segs=18, sub=0, cz=0.02)
 
     def on(x, y, out=0.0):
         return Vector((x, y, front_z(face, x, y) - out))
 
     for s in (1, -1):
         eye = on(0.17 * s, 0.105, -0.010)
-        orc.ellipsoid(g, eye, (0.072, 0.037, 0.038), WHITE, u=8, v=5)
+        orc.ellipsoid(g, eye, (0.072, 0.037, 0.038), WHITE, u=10, v=6)
         orc.ellipsoid(g, eye + Vector((0.005 * s, -0.001, -0.037)), (0.028, 0.029, 0.008), HAIR, u=8, v=3)
         # Upper lid and brow.
         sweep(g, [eye + Vector((dx * s, dy, dz)) for dx, dy, dz in
@@ -268,11 +269,13 @@ def build_head(kind="plain"):
     if broken:
         rows = [(0.170, 0.034, 0.014, 0.0), (0.095, 0.052, 0.058, 0.038), (0.020, 0.050, 0.048, -0.016),
                 (-0.035, 0.078, 0.062, -0.048), (-0.072, 0.064, 0.034, -0.046)]
+    if not broken:
+        rows = [r for a, b in zip(rows, rows[1:]) for r in (a, tuple((x + y) / 2 for x, y in zip(a, b)))] + rows[-1:]
     fz = [front_z(face, 0.0, r[0]) for r in rows]
-    verts, faces, segs = [], [], 8
+    verts, faces, segs = [], [], 12
     for (y, w, h, cx), base in zip(rows, fz):
-        for dx, out in ((-1.0, -0.03), (-0.85, 0.35), (-0.45, 0.85), (0.0, 1.0), (0.45, 0.85), (0.85, 0.35),
-                        (1.0, -0.03), (0.0, -0.6)):
+        for dx, out in ((-1.35, -0.12), (-1.05, 0.08), (-0.85, 0.40), (-0.55, 0.78), (-0.28, 0.95), (0.0, 1.0),
+                        (0.28, 0.95), (0.55, 0.78), (0.85, 0.40), (1.05, 0.08), (1.35, -0.12), (0.0, -0.6)):
             verts.append(Vector((cx + dx * w, y, base - out * h if out > 0 else base + 0.03)))
     for r in range(len(rows) - 1):
         for i in range(segs):
@@ -377,23 +380,43 @@ def build_upper_torso():
         return Vector((p.x, p.y, p.z + dz))
 
     g = orc.Geo()
-    tube(g, [(-0.945, 0.540, 0.300, 0.300), (-0.895, 0.650, 0.375, 0.365), (-0.80, 0.660, 0.386, 0.374),
-             (-0.58, 0.635, 0.382, 0.352), (-0.36, 0.650, 0.385, 0.360), (-0.12, 0.712, 0.415, 0.405),
-             (0.12, 0.790, 0.440, 0.440), (0.30, 0.850, 0.430, 0.440), (0.43, 0.875, 0.392, 0.415),
-             (0.53, 0.865, 0.340, 0.380), (0.59, 0.805, 0.305, 0.352), (0.645, 0.680, 0.285, 0.332),
-             (0.70, 0.500, 0.270, 0.310), (0.76, 0.360, 0.255, 0.288), (0.849, 0.262, 0.232, 0.255),
-             (0.90, 0.215, 0.190, 0.210)],
-         SKIN, segs=26, sub=[0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0], e=2.25, bottom=-0.96, top=0.915,
+    rows = [(h - 0.8, *_waist_ring(h, -h)) for h in WAIST_OVERLAP]
+    rows += [(-0.58, 0.635, 0.382, 0.352), (-0.36, 0.650, 0.385, 0.360), (-0.12, 0.712, 0.415, 0.405),
+             (0.12, 0.785, 0.440, 0.440), (0.30, 0.825, 0.428, 0.438), (0.43, 0.825, 0.390, 0.412),
+             (0.53, 0.775, 0.338, 0.376), (0.59, 0.695, 0.304, 0.348), (0.645, 0.585, 0.285, 0.328),
+             (0.70, 0.460, 0.270, 0.306), (0.76, 0.345, 0.254, 0.286), (0.849, 0.262, 0.232, 0.255),
+             (0.90, 0.215, 0.190, 0.210)]
+    n = len(WAIST_OVERLAP)
+    tube(g, rows, SKIN, segs=26, sub=[0] * (n - 1) + [0, 1, 1, 1, 1] + [0] * 9, e=2.25, bottom=-0.955, top=0.915,
          deform=deform, dense=0.15)
     return g
 
 
+# Waist overlap shared by both torso parts: H = height above the waist joint, (half width, front, back).
+WAIST = [(-0.18, 0.772, 0.425, 0.450), (-0.14, 0.733, 0.412, 0.424), (-0.07, 0.698, 0.400, 0.402),
+         (0.0, 0.668, 0.392, 0.386), (0.07, 0.650, 0.386, 0.374), (0.14, 0.640, 0.383, 0.364)]
+WAIST_OVERLAP = [-0.14, -0.105, -0.07, -0.035, 0.0, 0.035, 0.07, 0.105]
+
+
+def _waist_ring(h, depth):
+    """Ring of the shared waist profile, drawn in by at most 0.012 where the OTHER part is the outer one."""
+    k = max(0.0, min(1.0, depth / 0.14))
+    inset = 0.012 * k * k * (3 - 2 * k)
+    for a, b in zip(WAIST, WAIST[1:]):
+        if h <= b[0]:
+            t = (h - a[0]) / (b[0] - a[0])
+            return tuple(a[i] + (b[i] - a[i]) * t - inset for i in (1, 2, 3))
+    return tuple(v - inset for v in WAIST[-1][1:])
+
+
 def build_lower_torso():
     g = orc.Geo()
-    tube(g, [(-0.265, 0.690, 0.340, 0.370), (-0.20, 0.800, 0.420, 0.470), (-0.10, 0.828, 0.440, 0.490),
-             (0.02, 0.772, 0.425, 0.450), (0.12, 0.708, 0.402, 0.408), (0.2005, 0.668, 0.390, 0.380),
-             (0.265, 0.640, 0.368, 0.360), (0.315, 0.540, 0.300, 0.300)],
-         SKIN, segs=26, sub=[0, 1, 1, 0, 0, 0, 0], e=2.25, bottom=-0.28, top=0.33, dense=0.15,  # as the chest
+    rows = [(-0.265, 0.690, 0.340, 0.370), (-0.20, 0.800, 0.420, 0.470), (-0.10, 0.828, 0.440, 0.490),
+            (0.02, 0.772, 0.425, 0.450)]
+    rows += [(h + 0.2, *_waist_ring(h, h + 0.07)) for h in WAIST_OVERLAP[:-1]]
+    rows.append((0.315, 0.540, 0.300, 0.300))
+    tube(g, rows, SKIN, segs=26, sub=[0, 1] + [0] * (len(rows) - 3), e=2.25, bottom=-0.28, top=0.33,
+         dense=0.15,  # as the chest
          mat_fn=lambda c: LINEN if c.y < 0.07 else None,
          deform=lambda p: Vector((p.x, p.y, p.z - 0.04 * bump(Vector((abs(p.x), p.y, p.z)), 0.36, -0.08, 0.22, 0.2)
                                   * (p.z > 0))))
@@ -409,14 +432,15 @@ def build_upper_arm():
         return Vector((p.x, p.y, p.z + 0.022 * bump(p, -0.02, 0.02, 0.18, 0.18)))  # triceps
 
     g = orc.Geo()
-    tube(g, [(-0.580, 0.095, 0.095, 0.095, -0.10), (-0.530, 0.152, 0.152, 0.152, -0.10),
-             (-0.465, 0.188, 0.188, 0.189, -0.10), (-0.400, 0.197, 0.197, 0.199, -0.10),
-             (-0.320, 0.198, 0.199, 0.202, -0.092), (-0.17, 0.205, 0.214, 0.218, -0.068),
-             (0.02, 0.222, 0.232, 0.234, -0.032), (0.18, 0.243, 0.250, 0.250, 0.004),
-             (0.31, 0.247, 0.256, 0.256, 0.030), (0.41, 0.232, 0.240, 0.240, 0.052),
-             (0.49, 0.190, 0.200, 0.200, 0.076), (0.55, 0.128, 0.138, 0.138, 0.094),
-             (0.588, 0.064, 0.070, 0.070, 0.102)],
-         SKIN, segs=18, sub=[0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.60, top=0.60, deform=deform)
+    tube(g, [(-0.592, 0.050, 0.050, 0.050, -0.10), (-0.560, 0.115, 0.115, 0.115, -0.10),
+             (-0.500, 0.170, 0.170, 0.170, -0.10), (-0.450, 0.191, 0.191, 0.191, -0.10),
+             (-0.400, 0.197, 0.197, 0.197, -0.10), (-0.330, 0.199, 0.199, 0.200, -0.096),
+             (-0.17, 0.207, 0.214, 0.217, -0.070), (0.02, 0.222, 0.230, 0.232, -0.034),
+             (0.18, 0.236, 0.244, 0.244, 0.002), (0.31, 0.230, 0.240, 0.240, 0.028),
+             (0.41, 0.206, 0.216, 0.216, 0.050), (0.49, 0.165, 0.176, 0.176, 0.072),
+             (0.55, 0.112, 0.122, 0.122, 0.090), (0.588, 0.060, 0.066, 0.066, 0.102)],
+         SKIN, segs=18, sub=[0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.60, top=0.60,
+         deform=deform)
     return g
 
 
@@ -424,11 +448,11 @@ def build_lower_arm():
     """LeftLowerArm: elbow pivot (0, 0.275, 0), wrist (0, -0.532, 0). Same section and ring layout as the upper
     arm at the elbow (a straight crease, no zigzag) and same section as the hand at the wrist."""
     g = orc.Geo()
-    tube(g, [(-0.545, 0.098, 0.115, 0.115), (-0.48, 0.108, 0.130, 0.130), (-0.36, 0.130, 0.148, 0.148),
-             (-0.14, 0.188, 0.195, 0.195), (0.05, 0.212, 0.215, 0.212), (0.215, 0.199, 0.199, 0.201),
-             (0.285, 0.196, 0.196, 0.198), (0.345, 0.186, 0.186, 0.189), (0.41, 0.156, 0.156, 0.160),
-             (0.500, 0.095, 0.095, 0.100)],
-         SKIN, segs=18, sub=[0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.56, top=0.56)
+    tube(g, [(-0.552, 0.078, 0.092, 0.092), (-0.532, 0.101, 0.118, 0.118), (-0.47, 0.106, 0.124, 0.124),
+             (-0.36, 0.128, 0.143, 0.143), (-0.14, 0.180, 0.186, 0.186), (0.07, 0.207, 0.210, 0.207),
+             (0.215, 0.199, 0.199, 0.200), (0.275, 0.197, 0.197, 0.197), (0.330, 0.188, 0.188, 0.188),
+             (0.385, 0.162, 0.162, 0.162), (0.44, 0.112, 0.112, 0.112), (0.52, 0.060, 0.060, 0.062)],
+         SKIN, segs=18, sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], e=2.05, bottom=-0.56, top=0.56)
     return g
 
 
@@ -436,7 +460,7 @@ def build_hand():
     """LeftHand: a relaxed fist hanging from the wrist (0, 0.132, 0); palm to the body (+X), thumb to the
     front, fingers curled round the grip attachment (0, -0.158, 0)."""
     g = orc.Geo()
-    tube(g, [(0.165, 0.092, 0.108, 0.108), (0.11, 0.105, 0.132, 0.132, -0.005), (0.01, 0.105, 0.185, 0.165, -0.025),
+    tube(g, [(0.168, 0.078, 0.092, 0.092), (0.132, 0.101, 0.118, 0.118), (0.09, 0.106, 0.142, 0.138, -0.008), (0.01, 0.105, 0.185, 0.165, -0.025),
              (-0.09, 0.095, 0.205, 0.180, -0.040), (-0.15, 0.070, 0.190, 0.170, -0.045)],
          SKIN, segs=20, sub=1, e=2.6, bottom=-0.175, top=0.190)
     for z, r, drop in ((-0.138, 0.054, 0.000), (-0.040, 0.057, -0.012), (0.058, 0.055, 0.000),
@@ -444,8 +468,8 @@ def build_hand():
         sweep(g, [(-0.075, -0.09, z), (-0.090, -0.21 + drop, z), (-0.025, -0.295 + drop, z),
                   (0.065, -0.270 + drop, z), (0.082, -0.185 + drop, z)],
               [r, r, r * 0.95, r * 0.88, r * 0.70], SKIN, segs=8)
-    sweep(g, [(0.000, 0.060, -0.120), (0.055, -0.040, -0.195), (0.085, -0.135, -0.200), (0.080, -0.215, -0.160)],
-          [0.082, 0.068, 0.056, 0.040], SKIN, segs=9)
+    sweep(g, [(0.000, 0.030, -0.115), (0.055, -0.050, -0.192), (0.085, -0.135, -0.200), (0.080, -0.215, -0.160)],
+          [0.070, 0.064, 0.055, 0.040], SKIN, segs=9)
     orc.ellipsoid(g, (0.122, -0.185, -0.182), (0.016, 0.042, 0.028), NAIL, rot=(30, 0, 0), u=8, v=4)
     return g
 
@@ -454,17 +478,17 @@ def build_upper_leg():
     """LeftUpperLeg: hip pivot (0, 0.471, 0), knee (0, -0.449, 0); inner side +X."""
     def deform(p):
         if p.z < 0:
-            dz = -0.020 * bump(p, -0.04, 0.05, 0.2, 0.3) - 0.022 * bump(p, 0.0, -0.45, 0.09, 0.07)
+            dz = -0.020 * bump(p, -0.04, 0.05, 0.2, 0.3) - 0.006 * bump(p, 0.0, -0.45, 0.09, 0.07)
         else:
             dz = 0.018 * bump(p, 0.0, 0.1, 0.22, 0.3)
         return Vector((p.x, p.y, p.z + dz))
 
     g = orc.Geo()
-    tube(g, [(-0.635, 0.135, 0.135, 0.135), (-0.57, 0.198, 0.198, 0.198), (-0.50, 0.230, 0.231, 0.230),
-             (-0.43, 0.239, 0.241, 0.240), (-0.28, 0.250, 0.257, 0.254), (0.00, 0.325, 0.325, 0.330),
-             (0.28, 0.385, 0.375, 0.390),
-             (0.47, 0.400, 0.375, 0.410), (0.59, 0.345, 0.320, 0.350), (0.648, 0.225, 0.215, 0.235)],
-         SKIN, segs=20, sub=[0, 0, 0, 1, 2, 2, 0, 0, 0], e=2.05, bottom=-0.67, top=0.67, deform=deform,
+    tube(g, [(-0.655, 0.075, 0.075, 0.075), (-0.620, 0.160, 0.160, 0.160), (-0.56, 0.208, 0.208, 0.208),
+             (-0.50, 0.229, 0.229, 0.229), (-0.449, 0.235, 0.236, 0.236), (-0.38, 0.239, 0.242, 0.241),
+             (-0.28, 0.252, 0.258, 0.256), (0.00, 0.322, 0.325, 0.328), (0.28, 0.385, 0.375, 0.390),
+             (0.47, 0.385, 0.370, 0.405), (0.59, 0.322, 0.310, 0.340), (0.648, 0.225, 0.215, 0.235)],
+         SKIN, segs=20, sub=[0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0], e=2.05, bottom=-0.67, top=0.67, deform=deform,
          mat_fn=lambda c: LINEN if c.y > 0.20 else None)
     return g
 
@@ -477,11 +501,12 @@ def build_lower_leg():
         return Vector((p.x, p.y, p.z - 0.010 * bump(p, 0.0, -0.1, 0.06, 0.45)))  # shin bone
 
     g = orc.Geo()
-    tube(g, [(-0.625, 0.125, 0.130, 0.130), (-0.56, 0.130, 0.138, 0.140), (-0.44, 0.140, 0.145, 0.160),
-             (-0.24, 0.185, 0.180, 0.220), (-0.02, 0.255, 0.220, 0.295), (0.14, 0.265, 0.232, 0.300),
-             (0.33, 0.241, 0.242, 0.246), (0.413, 0.238, 0.240, 0.240), (0.48, 0.225, 0.226, 0.226),
-             (0.555, 0.180, 0.180, 0.180), (0.615, 0.120, 0.120, 0.120)],
-         SKIN, segs=20, sub=[0, 0, 1, 1, 1, 0, 0, 0, 0, 0], e=2.05, bottom=-0.64, top=0.64, deform=deform)
+    tube(g, [(-0.630, 0.100, 0.108, 0.108), (-0.596, 0.128, 0.135, 0.136), (-0.54, 0.130, 0.138, 0.142),
+             (-0.44, 0.139, 0.145, 0.160), (-0.24, 0.185, 0.180, 0.218), (-0.02, 0.252, 0.220, 0.292),
+             (0.14, 0.261, 0.232, 0.296), (0.33, 0.236, 0.240, 0.243), (0.413, 0.235, 0.236, 0.236),
+             (0.48, 0.225, 0.226, 0.226), (0.54, 0.197, 0.198, 0.198), (0.59, 0.150, 0.150, 0.150),
+             (0.625, 0.090, 0.090, 0.090)],
+         SKIN, segs=20, sub=[0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], e=2.05, bottom=-0.64, top=0.64, deform=deform)
     return g
 
 
@@ -493,7 +518,7 @@ def build_foot():
 
     g = orc.Geo()
     tube(g, [(-0.150, 0.225, 0.420, 0.235), (-0.11, 0.255, 0.455, 0.260), (-0.04, 0.240, 0.400, 0.245),
-             (0.03, 0.190, 0.265, 0.200), (0.10, 0.155, 0.170, 0.170), (0.145, 0.110, 0.115, 0.120)],
+             (0.03, 0.184, 0.240, 0.188), (0.106, 0.152, 0.136, 0.136), (0.142, 0.115, 0.100, 0.102)],
          SKIN, segs=24, sub=1, e=2.3, bottom=-0.156, top=0.156, deform=deform)
     for x, rx, z, ry in ((0.160, 0.078, -0.470, 0.056), (0.043, 0.052, -0.470, 0.044),
                          (-0.050, 0.049, -0.450, 0.041), (-0.133, 0.046, -0.420, 0.038),
@@ -600,6 +625,9 @@ ADDONS = {PREFIX + "Hook_Left": (build_hook, "LeftHand"), PREFIX + "Belly_Shell"
 
 
 def groups(torso, arms, hands, legs, feet, head):
+    """Hands take the arm's X/Z and feet the leg's, so no section step appears at wrist or ankle."""
+    hands = (arms[0], hands[1], arms[2])
+    feet = (legs[0], feet[1], legs[2])
     out = {}
     for p in PARTS:
         for key, val in (("Torso", torso), ("Arm", arms), ("Hand", hands), ("Leg", legs), ("Foot", feet),
@@ -651,6 +679,31 @@ def recentre(geo):
     return hi - lo, c
 
 
+# Bare limbs whose outline ends on a joint: (attachments where the two parts share one section)
+JOINT_SHADING = {"UpperArm": ("Elbow",), "LowerArm": ("Elbow", "Wrist"), "Hand": ("Wrist",),
+                 "UpperLeg": ("Knee",), "LowerLeg": ("Knee", "Ankle"), "Foot": ("Ankle",),
+                 "UpperTorso": ("Waist",), "LowerTorso": ("Waist",)}
+
+
+def make_mesh(name, item):
+    """orc.make_mesh, then level the normals of bare limbs at their joints so both parts shade alike there."""
+    me = orc.make_mesh(name, item["geo"])
+    if not item.get("limb"):
+        return me
+    part = item["host"]
+    side = "Left" if part.startswith("Left") else "Right" if part.startswith("Right") else ""
+    heights = [att(part, f"{side}{j}RigAttachment").y - item["centre"].y
+               for j in JOINT_SHADING[part.removeprefix(side)]]
+    normals = []
+    for v, n in zip(me.vertices, me.vertex_normals):
+        d = min(abs(v.co.z / cc.STUD_M - h) for h in heights)  # Blender Z (metres) is the part's Y
+        full, gone = (0.16, 0.24) if JOINT_SHADING[part.removeprefix(side)] == ("Waist",) else (0.03, 0.16)
+        k = max(0.0, min(1.0, (gone - d) / (gone - full)))
+        normals.append(Vector((n.vector.x, n.vector.y, n.vector.z * (1 - k * k * (3 - 2 * k)))).normalized())
+    me.normals_split_custom_set_from_vertices(normals)
+    return me
+
+
 def make_geos():
     """name -> {geo (own-centre studs), size, centre (offset from the reference part centre), host, fit}."""
     items = {}
@@ -659,7 +712,8 @@ def make_geos():
         if mirror:
             g = g.mirrored_x()
         size, centre = recentre(g)
-        items[PREFIX + part] = {"geo": g, "size": size, "centre": centre, "host": part}
+        items[PREFIX + part] = {"geo": g, "size": size, "centre": centre, "host": part,
+                               "limb": True}
     for name, (fn, host) in {**VARIANTS, **ADDONS}.items():
         g = fn()
         size, centre = recentre(g)
@@ -746,7 +800,7 @@ def build():
             m = orc.translation((4.0 + 1.6 * extra, 0, 0)) @ m
         root.matrix_world = orc.blender_matrix(m)
         col.objects.link(root)
-        obj = bpy.data.objects.new(name, orc.make_mesh(name, item["geo"]))
+        obj = bpy.data.objects.new(name, make_mesh(name, item))
         col.objects.link(obj)
         obj.parent = root
         obj.matrix_parent_inverse = Matrix.Identity(4)
@@ -798,11 +852,57 @@ def seam_probe(items, body):
     return out
 
 
+# joint -> (parent part, child part, attachment, lowest, highest height about the pivot that is checked)
+SECTION_JOINTS = [(f"{side}{joint}", side + a, side + b, f"{side}{joint}RigAttachment", lo, hi)
+                  for side in ("Left", "Right")
+                  for joint, a, b, lo, hi in (("Elbow", "UpperArm", "LowerArm", -0.10, 0.10),
+                                              ("Wrist", "LowerArm", "Hand", -0.01, 0.08),
+                                              ("Knee", "UpperLeg", "LowerLeg", -0.10, 0.10),
+                                              ("Ankle", "LowerLeg", "Foot", -0.01, 0.09))]
+MAX_SECTION_STEP = 0.022  # studs of outline radius change between samples 0.02 apart
+
+
+def section_steps(worlds, cf, pivots):
+    """Ring check on the standing pose. worlds: part -> (world verts, faces); pivots: joint -> world point.
+    Outline radius of parent and child together round the joint, sampled every 0.02 studs of height; returns the
+    largest jump per joint (a ledge or ring), in studs."""
+    out = {}
+    for joint, a, b, _att, lo, hi in SECTION_JOINTS:
+        trees = [orc.BVHTree.FromPolygons(*worlds[p]) for p in (a, b)]
+        worst = 0.0
+        for k in range(16):
+            d = Vector((math.cos(k * math.pi / 8), 0.0, math.sin(k * math.pi / 8)))
+            last = None
+            for i in range(round((hi - lo) / 0.02) + 1):
+                origin = pivots[joint] + Vector((0.0, lo + 0.02 * i, 0.0)) + d * 0.7
+                hits = [h[3] for h in (t.ray_cast(origin, -d, 0.7) for t in trees) if h[0] is not None]
+                r = 0.7 - min(hits) if hits else 0.0
+                if last is not None:
+                    worst = max(worst, abs(r - last))
+                last = r
+        out[joint] = round(worst, 3)
+    return out
+
+
+def section_probe(items, body, names=None, swaps=()):
+    """section_steps of one assembled body type."""
+    pieces, cf = assemble(items, body, swaps=swaps)
+    names = names or {items[n]["host"]: n for n, *_ in pieces}
+    scale = BODY_TYPES[body]
+    worlds = {items[n]["host"]: ([m @ v for v in verts], items[n]["geo"].faces) for n, m, verts, _s in pieces
+              if names.get(items[n]["host"]) == n}
+    pivots = {}
+    for joint, _a, child, attachment, _lo, _hi in SECTION_JOINTS:
+        rel = att(child, attachment) - items[names[child]]["centre"]
+        pivots[joint] = cf[child] @ Vector(tuple(rel[i] * scale[child][i] for i in range(3)))
+    return section_steps(worlds, cf, pivots)
+
+
 def qa(items, objs):
     report = {"meshes": {}, "errors": [], "warnings": []}
     bpy.context.view_layer.update()
     for name, item in items.items():
-        r = cc.qa_mesh(objs[name], max_tris=MAX_PART_TRIS)
+        r = cc.qa_mesh(objs[name], max_tris=MAX_HEAD_TRIS if item["host"] == "Head" else MAX_PART_TRIS)
         lo, hi = bbox([orc.to_roblox(v.co) for v in objs[name].data.vertices])
         for i, axis in enumerate("XYZ"):
             if abs(hi[i] - lo[i] - item["size"][i]) > TOL or abs(hi[i] + lo[i]) > TOL:
@@ -849,6 +949,10 @@ def qa(items, objs):
             (report["errors"] if mode == "full" else report["warnings"]).append(
                 f"{part}: joint ball at {attachment} uncovered {outside}/{total}")
     report["jointBalls"] = balls
+    report["sectionSteps"] = {body: section_probe(items, body) for body in BODY_TYPES}
+    for body, row in report["sectionSteps"].items():
+        report["errors"] += [f"{body}: section step at {j} {v} > {MAX_SECTION_STEP}" for j, v in row.items()
+                             if v > MAX_SECTION_STEP]
     report["seamProbe"] = {body: seam_probe(items, body) for body in BODY_TYPES}
     report["absolute_paths"] = cc.qa_paths()
     if report["absolute_paths"]:
@@ -911,11 +1015,11 @@ def specs(items, report, specs_dir):
             "leftHookCentre": {"part": "LeftHand", "position": rnd(hook["centre"])},
             "leftHookTip": {"part": "LeftHand", "position": rnd(tip)},
         },
-        "budgets": {"maxTrianglesPerPart": MAX_PART_TRIS, "maxTrianglesBody": MAX_BODY_TRIS,
+        "budgets": {"maxTrianglesPerPart": MAX_PART_TRIS, "maxTrianglesPerHeadPart": MAX_HEAD_TRIS, "maxTrianglesBody": MAX_BODY_TRIS,
                     "note": "project targets, not verified Roblox limits"},
         "bodyTriangles": report["bodyTriangles"], "bentTestPoseDegrees": orc.BENT_POSE,
         "raisedTestPoseDegrees": RAISED_POSE,
-        "jointBalls": report["jointBalls"], "seamProbe": report["seamProbe"], "meshes": meshes,
+        "jointBalls": report["jointBalls"], "sectionSteps": report["sectionSteps"], "seamProbe": report["seamProbe"], "meshes": meshes,
         "unverified": ["Studio import / ApplyMesh", "seams in real animations", "body-type scaling in Studio",
                        "runtime sets Size and re-expresses attachments",
                        "welding of hook and belly", "accessory fit", "hitbox", "Roblox limits and moderation"],
@@ -998,6 +1102,8 @@ def main():
         print(f"QA {name:32s} tris={r['triangles']:5d} size={[round(v, 3) for v in item['size']]} "
               f"centre={[round(v, 3) for v in item['centre']]}")
     print("BODY", report["bodyTriangles"])
+    for body, row in report["sectionSteps"].items():
+        print("STEP", body, row)
     for body, joints in report["seamProbe"].items():
         for j, row in joints.items():
             print(f"SEAM {body:10s} {j:14s} " + " ".join(f"{k}={v['minDepth']}" for k, v in row.items()))

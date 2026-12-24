@@ -45,6 +45,37 @@ Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
 authoring session only (no independent review); not wired into the game, not uploaded, not studio verified.
 The human body underneath is a preview draft.
 
+Human people variants, stage B1, bodies only (`human_people.py`, renders in
+`assets/previews/characters-human-people-v1/bodies/`, previous state in `before-fix/`): female, heavy man, heavy
+woman, hair, beards, skin tones. Draft art, looked at by the authoring session only; not uploaded, not studio verified.
+
+Modular people, stage B2a (state **built** only): bandit clothes fitted per body family (male, fat, female, heavy
+man, heavy woman) and head pieces per head kind, in `human_people.py`; slots, rules and roles in
+`assets/characters/human-people.manifest.json`; seeded composer `tools/human-compose.mjs` (same seed, same person;
+`compose --out FILE`, then `human_people.py --recipes FILE --render DIR`). 1000 seeds: 1000 distinct visible
+people, 996 distinct without colours, at most 23996 triangles (59 seeds had optional pieces dropped for that).
+Under floppy hats and headscarves the chosen hair style is replaced by an under-hat piece (`underHat` in the
+manifest; never dropped); hoods hide hair. Shirt, tunic, hip trousers, vest, coat and headscarf have people-owned
+variants (the bandit meshes are unchanged); QA rays check trousers against the torso garments, shirt against vest and
+coat, and under-hat hair against the headscarf (above its hem), each with a shrunk-garment counter-check where the
+two overlap. Renders (front, side, three-quarter, back) in `assets/previews/characters-human-people-v1/people/`.
+Recolours (dyes, skin, hair) and animations are unverified in Studio. Known flaws: the ragged shirt hem and the belt
+still make a busy waistline with small dark gaps at the back (heavy bodies most); the
+layer checks are standing pose only; Mohawk and ponytail still sink into the head in places (QA reports 38-60 rays,
+not gated); a few bare thigh rays in the bent pose.
+
+Smoothing pass (human generators only):
+
+- Elbow and knee parts end in one common section, wrist and ankle sections are matched, hands and feet take the arm
+  and leg X/Z scale. Muscle and fat sit in per-body limb profiles. QA fails when the outline radius round one of these
+  joints jumps by more than 0.022 studs between samples 0.02 apart (standing pose only).
+- The joint and waist rings in Blender also depend on custom vertex normals (`hb.make_mesh`). Whether Studio import
+  keeps them is not verified.
+- Triangle limits (project targets): head parts (head, hair, beard) 3000, other parts 2000, bare body 14000
+  (hair and beard not counted), dressed bandit 24000.
+- Still visible: the deltoid sits on the torso as a separate rounded part (R15 parts are rigid), a faint line at the
+  waist on slim bodies, the heavy bellies still read as round from the side, faces and hair are stylised low poly.
+
 Skin-gap check (`coverage` in `human_bandit.py`, part of its QA; per-recipe counts in the bandit spec under
 `skinCoverage`): rays from outside at the waist band, shins, shoulders (cloth-claimed only) and knee fronts, in
 the standing and `BENT_POSE` poses. Named allowances: shirt holes, sleeveless arms, torn hem without boot or
@@ -89,6 +120,8 @@ joint names, order and unrotated frames stay R15; `r15-reference-rig.json` and t
 | LowerTorso.RightHipRigAttachment | [-0.078, 0.0, 0.0] |
 
 Seam probe per body type (shortest covered depth in studs round the bend; larger is better; shoulder old -> new):
+(Values from the 2026-12-23 rework. The smoothing pass changed them slightly; current values are in the body spec
+under `seamProbe`, e.g. reference shoulder 0.19, elbow 0.19, knee 0.23, hip 0.30.)
 
 | Body type | Shoulder bent | Shoulder raised 125 deg | Elbow bent | Hip bent | Knee bent |
 |---|---|---|---|---|---|
