@@ -137,6 +137,61 @@
       ]
     },
     {
+      "name": "Mage_Hat_Wizard",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.3318,
+        1.6979,
+        2.2189
+      ],
+      "centreInReferencePartStuds": [
+        0.0071,
+        0.971,
+        0.0516
+      ],
+      "triangles": 792,
+      "materials": [
+        "Mage_Ash",
+        "Mage_Soot"
+      ]
+    },
+    {
+      "name": "Mage_Robe_Plain_Torso",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        1.7565,
+        1.73,
+        1.1418
+      ],
+      "centreInReferencePartStuds": [
+        0.0001,
+        -0.065,
+        -0.02
+      ],
+      "triangles": 640,
+      "materials": [
+        "Mage_Charcoal"
+      ]
+    },
+    {
+      "name": "Mage_Robe_Plain_Skirt",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        1.9253,
+        2.3802,
+        1.2096
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        -1.0701,
+        0.048
+      ],
+      "triangles": 628,
+      "materials": [
+        "Mage_Charcoal"
+      ]
+    },
+    {
       "name": "Mage_Beard_Long",
       "r15Part": "Head",
       "sizeStuds": [
@@ -268,6 +323,24 @@
       ]
     },
     {
+      "name": "Mage_Sleeve_Bell_Left",
+      "r15Part": "LeftLowerArm",
+      "sizeStuds": [
+        1.1958,
+        0.9796,
+        1.1977
+      ],
+      "centreInReferencePartStuds": [
+        -0.0001,
+        -0.1598,
+        -0.0024
+      ],
+      "triangles": 336,
+      "materials": [
+        "Mage_Charcoal"
+      ]
+    },
+    {
       "name": "Mage_Robe_Under_Upper_Left",
       "r15Part": "LeftUpperLeg",
       "sizeStuds": [
@@ -377,6 +450,24 @@
         "Mage_Wine",
         "Mage_Charcoal",
         "Mage_Bone"
+      ]
+    },
+    {
+      "name": "Mage_Sleeve_Bell_Right",
+      "r15Part": "RightLowerArm",
+      "sizeStuds": [
+        1.1984,
+        0.9196,
+        1.1981
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        -0.1298,
+        -0.0016
+      ],
+      "triangles": 336,
+      "materials": [
+        "Mage_Charcoal"
       ]
     },
     {
@@ -527,27 +618,27 @@
         "Human_Head"
       ],
       "addons": [
-        "Mage_Robe_Torso",
-        "Mage_Cloak",
-        "Mage_Robe_Skirt",
-        "Mage_Belt_Sash",
-        "Mage_Cowl_Hood",
-        "Mage_Beard_Long",
-        "Mage_Moustache",
         "Mage_Brows_White",
         "Mage_Hair_Sides",
+        "Mage_Beard_Long",
+        "Mage_Moustache",
         "Mage_Sleeve_Upper_Left",
-        "Mage_Sleeve_Over_Left",
-        "Mage_Sleeve_Drape_Left",
-        "Mage_Robe_Under_Upper_Left",
-        "Mage_Robe_Under_Lower_Left",
-        "Mage_Slipper_Left",
         "Mage_Sleeve_Upper_Right",
-        "Mage_Sleeve_Over_Right",
-        "Mage_Sleeve_Drape_Right",
+        "Mage_Robe_Under_Upper_Left",
         "Mage_Robe_Under_Upper_Right",
+        "Mage_Robe_Under_Lower_Left",
         "Mage_Robe_Under_Lower_Right",
-        "Mage_Slipper_Right"
+        "Mage_Slipper_Left",
+        "Mage_Slipper_Right",
+        "Mage_Robe_Torso",
+        "Mage_Robe_Skirt",
+        "Mage_Sleeve_Drape_Left",
+        "Mage_Sleeve_Drape_Right",
+        "Mage_Cloak",
+        "Mage_Sleeve_Over_Left",
+        "Mage_Sleeve_Over_Right",
+        "Mage_Cowl_Hood",
+        "Mage_Belt_Sash"
       ],
       "triangles": 21642
     }
@@ -742,6 +833,8 @@
       "shoulderBlockWidthM": 0.881,
       "cloakHalfWidthM": 0.326,
       "cloakShoulderMaxStepM": 0.027,
+      "hatBrimWidthM": 0.0,
+      "hatHeightM": 0.0,
       "skirtWidthM": 0.521,
       "aspectHeightOverShoulder": 2.03
     }
@@ -877,7 +970,7 @@
       "cast": 0
     }
   },
-  "meshSha256": "fbe53d69967c584d20cdba81f35566d92bc69b0c855c6950f24245aa286d0415",
+  "meshSha256": "5ad77767c403366b7477b677f42c46f2ed7c32ab22d2e1c0bcea811f6fe46a6c",
   "knownWeaknesses": [
     "Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.",
     "The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about 0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the previews use that staff extracted from the commit.",
@@ -890,7 +983,8 @@
     "The beard, moustache, brows and side hair are rigid pieces on the Head part: clear of the robe only up to a head nod of 8 degrees and a turn of 20 degrees (checked). The face is the plain body head (no wrinkles, no sunken cheeks); age and gauntness come from the brows, the grey skin tone and the beard only.",
     "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio.",
     "The raised Sleeve_Upper cap (shoulder seam fix) is a rounded bump with a pinched apex, visible in the shoulder close-ups; it is a stopgap that makes the shoulder tops cloth-covered, not a designed pauldron or sleeve head. The shoulder fix also pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short and strong (more failures than before, see the casters qa).",
-    "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as step B)."
+    "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as step B).",
+    "Wizard pieces (slice 2a): Hat_Wizard is a rigid shell with one dent and a smooth bend (no felt folds), the simple robe is the long robe's cut without trim, Sleeve_Bell is a faceted funnel. The crown-width gate is cowl-only (a pointed hat is a point by design). Gates run per valid loadout; on reference, lean, strong and short the relaxed pose puts bell vertices into the simple skirt, under-robe or sash. Studio look and lighting unchecked."
   ],
   "notVerified": [
     "welding / attachment of every piece",

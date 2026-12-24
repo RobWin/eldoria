@@ -84,7 +84,7 @@ for _n, _rgb in _COLOURS.items():
 # palette so a recipe's dye map can name them (they are not in the mesh hash, which uses the materials pieces use).
 DYE_COLOURS = {
     "Slate": (58, 66, 80), "Plum": (72, 36, 60), "Moss": (50, 62, 44), "Umber": (84, 58, 40), "Navy": (34, 42, 72),
-    "Mist": (140, 142, 146), "Linen": (176, 166, 146),
+    "Mist": (140, 142, 146), "Linen": (176, 166, 146), "Pale": (214, 210, 198),
 }
 for _n, _rgb in DYE_COLOURS.items():
     cc.PALETTE[PREFIX + _n] = (_rgb, 0.0, 0.85)
@@ -240,9 +240,12 @@ def robe_outer(w):
     return at
 
 
-def robe_torso(e, fat):
+def robe_torso(e, fat, plain=False):
     g = orc.Geo()
     w = robe_wrap(e)
+    if plain:  # the simple robe: one cloth colour (the dye covers white), no V placket, no wine hem, no trim cords
+        w.add(g, CHARCOAL)
+        return g
     c = w.col(FRONT)
 
     def half(j):
@@ -417,7 +420,7 @@ def skirt_wrap(e):
                 flare=lambda a, t: 0.07 * (1 - t) ** 2.2)
 
 
-def robe_skirt(e, fat):
+def robe_skirt(e, fat, plain=False):
     """Outer robe below the belt, open at the front from SLIT_Y down so the legs and the under-robe show."""
     g = orc.Geo()
     w = skirt_wrap(e)
@@ -427,6 +430,9 @@ def robe_skirt(e, fat):
 
     def open_cell(i, j):
         return i in slit and w.ys[i][j + 1] <= SLIT_Y + 0.05
+    if plain:  # simple robe: same cut and slit, one cloth colour, no hem trim and no runes
+        w.add(g, CHARCOAL, cells=lambda i, j: not open_cell(i, j))
+        return g
 
     f0 = len(g.faces)
     w.add(g, lambda i, j: WINE if j == 0 else CHARCOAL, cells=lambda i, j: not open_cell(i, j))
@@ -641,6 +647,31 @@ def sleeve_drape(side):
     return build
 
 
+BELL_FLARE = 0.30  # studs the bell opens beyond the forearm at its hem
+BELL_HEM_Y = {"Left": -0.56, "Right": -0.50}  # forearm-frame hem height at the front (the hand stays free)
+BELL_HEM_BACK = 0.10  # the hem hangs this much lower at the back of the forearm
+
+
+def sleeve_bell(side):
+    """Wide open bell sleeve of the simple robe (LowerArm host): a loose tube from the elbow that opens into a wide bell
+    at the wrist. The hem is lifted at the front of the forearm and lower at the back, so the hand stays free in the
+    front views (hand cover gate 7 percent). One cloth colour (the dye covers white)."""
+    def build(e, fat):
+        g = orc.Geo()
+
+        def hem(a):
+            return BELL_HEM_Y[side] - BELL_HEM_BACK * smooth(front_d(a) / math.pi) + 0.02 * noise(a * 2.0, 5.0)
+
+        w = Wrap(e, hem, 0.33, gap=0.03, th=0.028, segs=18, hang=True, ts=[0, 0.1, 0.3, 0.55, 0.78, 0.95, 1.0],
+                 flare=lambda a, t: (BELL_FLARE + 0.04 * math.sin(4 * a + 1.0)) * (1 - t) ** 1.8)
+        for i in range(len(w.angles)):
+            w.rad[i][-1] = 0.006 - w.gap  # closed over the elbow
+            w.rad[i][-2] += 0.02
+        w.add(g, CHARCOAL)
+        return g
+    return build
+
+
 # --------------------------------------------------------------------------- feet
 def slipper(e, fat):
     """Closed soft shoe over the whole foot with a flat sole."""
@@ -773,6 +804,59 @@ def cowl_hood(e, fat):
     HOOD_EDGE[:] = [hood_slump(w.point(i, HOOD_N_LOW, w.gap + w.th)) for i in range(w.nu)
                     if front_d(w.angles[i]) <= HOOD_OPEN_D + 1e-6]  # top edge of the face opening, front to sides
     HOOD_EDGE.sort(key=lambda v: math.atan2(v.z, v.x))
+    return g
+
+
+# Pointed wizard hat (Head host, option hat.wizard-pointed): a tall cone that bends back and sags at the tip over a
+# wide soft irregular drooping brim. Original design (no film costume): grey felt, dark band, dented front.
+HAT_BAND_Y, HAT_GAP, HAT_TH = 0.40, 0.04, 0.032  # band height (above the brows, 0.07 above the white brows), gap to the skull, felt thickness (studs)
+HAT_H, HAT_BEND_Z, HAT_TIP_DROP = 1.9, 1.1, 0.5  # cone height above the band, lean back at the tip, sag of the tip (studs)
+HAT_BRIM = 0.58  # brim width beyond the band at its widest (limited by the shoulders: see docs/CASTER-KIT.md)
+HAT_NU = 18
+HAT_BRIM_S = (1.0, 0.62, 0.28)  # brim rows, outer edge first, as a share of the brim width
+HAT_CONE_TS = (0.10, 0.24, 0.40, 0.56, 0.72, 0.87, 1.0)
+
+
+def hat_wizard(e, fat):
+    g = orc.Geo()
+    da = TAU / HAT_NU
+    rows_out, rows_in = [], []  # per column: outer / inner points, brim edge first, cone tip last
+    for i in range(HAT_NU):
+        a = i * da
+        d = front_d(a)
+        r0 = max(e.radius(y, a, 0.08, da) for y in (0.30, 0.38, 0.46)) + HAT_GAP + HAT_TH
+        wd = HAT_BRIM * (1 + 0.17 * noise(a, 3.1)) * (1 - 0.40 * gauss(dist_to(a, BACK), 0.9)) * (1 - 0.25 * gauss(d, 0.7))
+        # the front brim is turned up (the face stays visible when the head nods), the sides sag, the back stays clear of the collar
+        droop = (-0.28 * gauss(d, 0.5) + 0.26 * smooth((d - 0.4) / 1.3) + 0.08 * noise(a, 1.7) * smooth(d)) * (1 - 0.55 * gauss(dist_to(a, BACK), 0.8))
+        prof = []  # (radius, height, shift x, shift z) of the outer surface
+        for s_ in HAT_BRIM_S:
+            ripple = 0.05 * math.sin(3 * a + 0.6) * s_ ** 2
+            prof.append((r0 + wd * s_, HAT_BAND_Y + 0.02 - droop * s_ ** 1.7 + ripple, 0.0, 0.0))
+        prof.append((r0, HAT_BAND_Y + 0.02, 0.0, 0.0))
+        for t in (0.0,) + HAT_CONE_TS:
+            if t == 0.0:
+                continue
+            y = HAT_BAND_Y + 0.02 + HAT_H * t - HAT_TIP_DROP * smooth((t - 0.45) / 0.55) ** 1.4
+            rho = r0 * (1 - 0.93 * t) ** 1.1
+            rho *= 1 - 0.22 * gauss(t - 0.58, 0.10) * gauss(d, 0.9)  # dent in the front of the cone
+            if y < 0.80:
+                rho = max(rho, e.radius(y, a, 0.08, da) + HAT_GAP + HAT_TH)
+            prof.append((max(rho, 0.03), y, 0.10 * math.sin(2.2 * t), HAT_BEND_Z * t ** 1.9))
+        outer, inner = [], []
+        for k, (rho, y, sx, sz) in enumerate(prof):
+            lo, hi = prof[max(k - 1, 0)], prof[min(k + 1, len(prof) - 1)]
+            tr, ty = hi[0] - lo[0], hi[1] - lo[1]
+            n = math.hypot(tr, ty) or 1.0
+            nr, ny = ty / n, -tr / n  # outer normal in the (radius, height) plane
+            ri, yi = max(rho - HAT_TH * nr, 0.006), y - HAT_TH * ny
+            outer.append(Vector((e.cx + sx + rho * math.cos(a), y, e.cz + sz + rho * math.sin(a))))
+            inner.append(Vector((e.cx + sx + ri * math.cos(a), yi, e.cz + sz + ri * math.sin(a))))
+        rows_out.append(outer)
+        rows_in.append(inner)
+    nv = len(HAT_BRIM_S) + len(HAT_CONE_TS)
+    band = len(HAT_BRIM_S)
+    grid_shell(g, HAT_NU, nv, True, lambda i, j: rows_out[i][j], lambda i, j: rows_in[i][j], None,
+               lambda i, j: SOOT if j == band else ASH)
     return g
 
 
@@ -921,6 +1005,9 @@ def pieces_table():
         "Robe_Skirt": (robe_skirt, "LowerTorso"),
         "Belt_Sash": (belt_sash, "LowerTorso"),
         "Cowl_Hood": (cowl_hood, "Head"),
+        "Hat_Wizard": (hat_wizard, "Head"),
+        "Robe_Plain_Torso": (lambda e, fat: robe_torso(e, fat, True), "UpperTorso"),
+        "Robe_Plain_Skirt": (lambda e, fat: robe_skirt(e, fat, True), "LowerTorso"),
         "Beard_Long": (beard_long, "Head"),
         "Moustache": (moustache, "Head"),
         "Brows_White": (brows_white, "Head"),
@@ -930,6 +1017,7 @@ def pieces_table():
         t[f"Sleeve_Upper_{side}"] = (sleeve_upper(side), f"{side}UpperArm")
         t[f"Sleeve_Over_{side}"] = (sleeve_over(side), f"{side}UpperArm")
         t[f"Sleeve_Drape_{side}"] = (sleeve_drape(side), f"{side}LowerArm")
+        t[f"Sleeve_Bell_{side}"] = (sleeve_bell(side), f"{side}LowerArm")
         t[f"Robe_Under_Upper_{side}"] = (under_upper, f"{side}UpperLeg")
         t[f"Robe_Under_Lower_{side}"] = (under_lower, f"{side}LowerLeg")
         t[f"Slipper_{side}"] = (slipper, f"{side}Foot")
@@ -983,12 +1071,43 @@ def make_composites(pieces):
 
 
 SHOWCASE = {"body": "tall", "head": "plain", "tone": "aged"}
-PIECE_NAMES = [PREFIX + n for n in pieces_table()]
+ALL_PIECES = [PREFIX + n for n in pieces_table()]  # every mesh of the kit (objects are built for all of them)
+
+# The wearable loadouts of the caster manifest (top x outer x hat x belt). The assembled gates run once per VALID
+# loadout and body type: never with every piece at once (two hats or two robes worn together prove nothing).
+OVERS = ("Sleeve_Over_Left", "Sleeve_Over_Right")
+UNDER = ("Robe_Under_Upper_Left", "Robe_Under_Upper_Right", "Robe_Under_Lower_Left", "Robe_Under_Lower_Right")
+LOADOUT_ALWAYS = ("Brows_White", "Hair_Sides", "Beard_Long", "Moustache", "Sleeve_Upper_Left", "Sleeve_Upper_Right") \
+    + UNDER + ("Slipper_Left", "Slipper_Right")  # hair and beard are worn in every loadout: the worst case for clearance
+TOP_OPTIONS = {"robe-long": ("Robe_Torso", "Robe_Skirt", "Sleeve_Drape_Left", "Sleeve_Drape_Right"),
+               "simple-long": ("Robe_Plain_Torso", "Robe_Plain_Skirt", "Sleeve_Bell_Left", "Sleeve_Bell_Right")}
+OUTER_OPTIONS = {"cloak-ragged": ("Cloak",) + OVERS, "over-sleeves": OVERS, "none": ()}
+OUTER_TOPS = {"cloak-ragged": ("robe-long",), "over-sleeves": ("robe-long",)}  # manifest outer.<x>.tops
+HAT_OPTIONS = {"cowl": ("Cowl_Hood",), "wizard-pointed": ("Hat_Wizard",), "none": ()}
+BELT_OPTIONS = {"sash": ("Belt_Sash",), "none": ()}
+ARCHMAGE = "top=robe-long outer=cloak-ragged hat=cowl belt=sash"
+
+
+def valid_loadouts():
+    """label -> worn mesh names, in manifest option order."""
+    out = {}
+    for top, worn_top in TOP_OPTIONS.items():
+        for outer, worn_outer in OUTER_OPTIONS.items():
+            if top not in OUTER_TOPS.get(outer, (top,)):
+                continue
+            for hat, worn_hat in HAT_OPTIONS.items():
+                for belt, worn_belt in BELT_OPTIONS.items():
+                    names = LOADOUT_ALWAYS + worn_top + worn_outer + worn_hat + worn_belt
+                    out[f"top={top} outer={outer} hat={hat} belt={belt}"] = [PREFIX + n for n in names]
+    return out
+
+
+PIECE_NAMES = list(valid_loadouts()[ARCHMAGE])  # worn by default (showcase, spec sample); the gates swap it per loadout
 
 
 def showcase_names():
     base = ["Human_" + p for p in orc.PARTS if p != "Head"]
-    return base + [hb.head_name(SHOWCASE["head"])] + PIECE_NAMES
+    return base + [hb.head_name(SHOWCASE["head"])] + ALL_PIECES
 
 
 # --------------------------------------------------------------------------- QA
@@ -1110,12 +1229,11 @@ def coverage_sample(items, pose):
 RELAX_POSE = {"LeftShoulder": (0, 0, -14), "RightShoulder": (0, 0, 14)}
 POSES = {"standing": None, "relaxed": RELAX_POSE, "bent": orc.BENT_POSE, "carry": CARRY_POSE, "hold": HOLD_POSE, "cast": CAST_POSE}
 COVERAGE_LIMIT = {label: 0 for label in POSES}
-OVERS = ("Sleeve_Over_Left", "Sleeve_Over_Right")
 BODYWEAR = ("Robe_Torso", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Drape_Left",
-            "Sleeve_Drape_Right", "Robe_Skirt", "Belt_Sash", "Cowl_Hood") + OVERS
+            "Sleeve_Drape_Right", "Robe_Skirt", "Belt_Sash", "Cowl_Hood", "Robe_Plain_Torso", "Robe_Plain_Skirt",
+            "Sleeve_Bell_Left", "Sleeve_Bell_Right", "Hat_Wizard") + OVERS
 SLEEVES = ("Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Drape_Left", "Sleeve_Drape_Right") + OVERS
-UNDER = ("Robe_Under_Upper_Left", "Robe_Under_Upper_Right", "Robe_Under_Lower_Left", "Robe_Under_Lower_Right")
-TORSO_WEAR = ("Robe_Torso", "Robe_Skirt", "Belt_Sash")
+TORSO_WEAR = ("Robe_Torso", "Robe_Skirt", "Belt_Sash", "Robe_Plain_Torso", "Robe_Plain_Skirt")
 # (piece, pose label, pose, pieces it must not penetrate); the beard is checked nodded and turned as well
 CLEARANCE = (
     ("Cloak", "neutral", None, BODYWEAR),
@@ -1126,9 +1244,13 @@ CLEARANCE = (
     ("Beard_Long", "neutral", None, BODYWEAR + ("Cloak",)),
     ("Beard_Long", "nod", NOD_POSE, BODYWEAR + ("Cloak",)),
     ("Beard_Long", "turn", TURN_POSE, BODYWEAR + ("Cloak",)),
-    ("Hair_Sides", "neutral", None, ("Robe_Torso", "Cloak", "Cowl_Hood")),
+    ("Hair_Sides", "neutral", None, ("Robe_Torso", "Robe_Plain_Torso", "Cloak", "Cowl_Hood", "Hat_Wizard")),
 ) + tuple(
-    (f"Sleeve_Drape_{side}", label, pose, UNDER + TORSO_WEAR + (() if label == "bent" else ("Cloak",)))
+    ("Hat_Wizard", label, pose, BODYWEAR + ("Cloak", "Hair_Sides", "Beard_Long", "Moustache"))
+    for label, pose in (("neutral", None), ("nod", NOD_POSE), ("turn", TURN_POSE))
+) + tuple(
+    (f"{sleeve}_{side}", label, pose, UNDER + TORSO_WEAR + (() if label == "bent" else ("Cloak",)))
+    for sleeve in ("Sleeve_Drape", "Sleeve_Bell")
     for side in ("Left", "Right") for label, pose in POSES.items() if label != "standing"
 )
 # Two-way contact proof (vertex inside the other shell in BOTH directions plus triangle-triangle BVH overlap; the BVH
@@ -1138,7 +1260,11 @@ HEAD_POSES = [("neutral", None), ("nod", NOD_POSE), ("turn", TURN_POSE)]
 CONTACT = tuple(
     (f"Sleeve_Over_{side}", ("Cloak", "Cowl_Hood", "Hair_Sides", "Beard_Long", "Robe_Torso", f"Sleeve_Upper_{side}"),
      ALL_POSES) for side in ("Left", "Right")
-) + (("Cowl_Hood", ("Cloak",), HEAD_POSES),)
+) + (
+    ("Cowl_Hood", ("Cloak",), HEAD_POSES),
+    ("Hat_Wizard", ("Cloak", "Hair_Sides", "Beard_Long", "Robe_Torso", "Robe_Plain_Torso", "Sleeve_Upper_Left",
+                    "Sleeve_Upper_Right", "Sleeve_Over_Left", "Sleeve_Over_Right"), HEAD_POSES),
+)
 FACE_OVERLAP_LIMIT = 0
 HAND_COVER_LIMIT = 0.07  # share of visible hand vertices cloth may hide (front, front-outer, outer views)
 CLEARANCE_LIMIT = 0  # vertices of the piece inside another closed shell
@@ -1230,9 +1356,9 @@ def seg_dist(p, a, b):
     return (p - (a + ab * t)).length
 
 
-HEAD_SET = ("Human_Head", PREFIX + "Cowl_Hood", PREFIX + "Beard_Long", PREFIX + "Hair_Sides", PREFIX + "Moustache",
-            PREFIX + "Brows_White")
-HOLDERS = ("Human_RightHand", "Human_RightLowerArm", PREFIX + "Sleeve_Drape_Right")
+HEAD_SET = ("Human_Head", PREFIX + "Cowl_Hood", PREFIX + "Hat_Wizard", PREFIX + "Beard_Long", PREFIX + "Hair_Sides",
+            PREFIX + "Moustache", PREFIX + "Brows_White")
+HOLDERS = ("Human_RightHand", "Human_RightLowerArm", PREFIX + "Sleeve_Drape_Right", PREFIX + "Sleeve_Bell_Right")
 
 
 def staff_metrics(items, pose):
@@ -1297,7 +1423,7 @@ def hand_visibility(items, pose):
 FACE_VIEWS = {"front": (0.0, -1.0, 0.0), "left30": (-0.5, -0.866, 0.0), "right30": (0.5, -0.866, 0.0),
               "above15": (0.0, -0.966, 0.259)}  # direction from the face to the camera, Blender axes (front = -y)
 FACE_MIN = {"front": 0.8, "left30": 0.75, "right30": 0.75, "above15": 0.65}
-FACE_BLOCKERS = ("Cowl_Hood", "Cloak", "Hair_Sides", "Beard_Long")  # the white brows and moustache are the face's own
+FACE_BLOCKERS = ("Cowl_Hood", "Hat_Wizard", "Cloak", "Hair_Sides", "Beard_Long")  # the white brows and moustache are the face's own
 
 
 def face_visibility(items, pose):
@@ -1344,23 +1470,25 @@ def hood_matrix(placed):
 
 
 def silhouette(items):
-    """Standing, neutral: metres of the assembled showcase character (mage pieces + body, Blender axes)."""
+    """Standing, neutral: metres of the assembled showcase character (the worn mage pieces + body, Blender axes). The
+    hood, cloak and hat numbers are 0.0 when that piece is not worn."""
     placed, _cf = world_pieces(items, None)
     pts = {}
     for name, m, verts, _s in placed:
         pts[name] = [orc.to_blender(m @ v) for v in verts]
     sole = min(v.z for n, vs in pts.items() if n.startswith("Human_") for v in vs)
-    hood = pts[PREFIX + "Cowl_Hood"]
-    top = max(v.z for v in hood)
+    hood = pts.get(PREFIX + "Cowl_Hood", [])
+    hat = pts.get(PREFIX + "Hat_Wizard", [])
+    top = max(v.z for v in (hood or hat or pts["Human_Head"]))
 
     def ext(vs, axis=0):
         return (max(v[axis] for v in vs) - min(v[axis] for v in vs)) if vs else 0.0
     crown = [v for v in hood if v.z >= top - 0.04]
     below = [v for v in hood if abs(v.z - (top - 0.10)) <= 0.03]
-    shoulder = [v for n in ("Cloak", "Robe_Torso", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Over_Left",
-                            "Sleeve_Over_Right") for v in pts[PREFIX + n] if v.z >= 1.0]
-    cloak = pts[PREFIX + "Cloak"]
-    xmax = max(v.x for v in cloak if v.z >= 1.0)
+    shoulder = [v for n in ("Cloak", "Robe_Torso", "Robe_Plain_Torso", "Sleeve_Upper_Left", "Sleeve_Upper_Right",
+                            "Sleeve_Over_Left", "Sleeve_Over_Right") for v in pts.get(PREFIX + n, []) if v.z >= 1.0]
+    cloak = pts.get(PREFIX + "Cloak", [])
+    xmax = max((v.x for v in cloak if v.z >= 1.0), default=0.0)
     bins = {}
     for v in cloak:
         if v.z >= 1.0 and v.x >= 0.12:
@@ -1375,25 +1503,27 @@ def silhouette(items):
     for v in hood:
         k = int(math.floor(v.x / 0.02))
         hb_[k] = max(hb_.get(k, -9.0), v.z)
-    hx = max(abs(v.x) for v in hood)
+    hx = max((abs(v.x) for v in hood), default=0.0)
     hk = sorted(k for k in hb_ if abs((k + 0.5) * 0.02) <= hx - 0.03)
     rim = max((abs(hb_[a] - hb_[b]) for a, b in zip(hk, hk[1:]) if b == a + 1), default=0.0)
     # face opening top edge (world metres): steepest rise over run and largest height change between edge vertices
-    edge = [m_ @ v for v in HOOD_EDGE for m_ in (hood_matrix(placed),)]
-    edge = [orc.to_blender(v) for v in edge]
     slopes, jumps = [], []
-    for p0, p1 in zip(edge, edge[1:]):
-        run = math.hypot(p1.x - p0.x, p1.y - p0.y)
-        jumps.append(abs(p1.z - p0.z))
-        slopes.append(abs(p1.z - p0.z) / max(run, 1e-6))
+    if hood:
+        edge = [orc.to_blender(hood_matrix(placed) @ v) for v in HOOD_EDGE]
+        for p0, p1 in zip(edge, edge[1:]):
+            run = math.hypot(p1.x - p0.x, p1.y - p0.y)
+            jumps.append(abs(p1.z - p0.z))
+            slopes.append(abs(p1.z - p0.z) / max(run, 1e-6))
+    skirt = pts.get(PREFIX + "Robe_Skirt") or pts.get(PREFIX + "Robe_Plain_Skirt", [])
     return {"hoodRimMaxStepM": round(rim, 3), "openingEdgeMaxSlope": round(max(slopes, default=0.0), 2),
             "openingEdgeMaxStepM": round(max(jumps, default=0.0), 3), "crownWidthTop4cmM": round(ext(crown), 3),
             "heightM": round(top - sole, 3),
             "crownTopDepthM": round(ext(crown, 1), 3), "hoodWidthAt10cmBelowTopM": round(ext(below), 3),
             "hoodWidthMaxM": round(ext(hood), 3), "shoulderBlockWidthM": round(sw, 3),
             "cloakHalfWidthM": round(xmax, 3), "cloakShoulderMaxStepM": round(max(steps, default=0.0), 3),
-            "skirtWidthM": round(ext(pts[PREFIX + "Robe_Skirt"]), 3),
-            "aspectHeightOverShoulder": round((top - sole) / sw, 2)}
+            "hatBrimWidthM": round(ext(hat), 3), "hatHeightM": round(max((v.z for v in hat), default=sole) - sole, 3),
+            "skirtWidthM": round(ext(skirt), 3),
+            "aspectHeightOverShoulder": round((top - sole) / sw, 2) if sw else 0.0}  # 0.0: no shoulder piece above 1.0 m (short body)
 
 
 CROWN_TOP_MIN = 0.12  # m: width of the hood in its top 4 cm (a point would be a few cm)
@@ -1444,11 +1574,14 @@ def brow_cover(items, pieces):
     return shown, total
 
 
-def body_gates(items, body):
-    """Every gate that needs the assembled character (all mage pieces worn), for one of the male body types.
-    SHOWCASE["body"] is set to it meanwhile. Returns the measured values and the list of gate errors."""
-    was = SHOWCASE["body"]
+def body_gates(items, body, worn):
+    """Every gate that needs the assembled character, for one of the male body types and ONE wearable loadout (worn =
+    the mesh names of that loadout; PIECE_NAMES and SHOWCASE["body"] are set to them meanwhile). Gates whose piece is
+    not worn are skipped, absent pieces drop out of the "others" lists. Returns the measured values and the gate errors."""
+    was, was_worn = SHOWCASE["body"], list(PIECE_NAMES)
     SHOWCASE["body"] = body
+    PIECE_NAMES[:] = worn
+    has = {n[len(PREFIX):] for n in worn}
     try:
         r = {"errors": []}
         r["coverage"] = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
@@ -1456,12 +1589,18 @@ def body_gates(items, body):
             r["errors"] += [f"{n} bare rays at {a} ({pose})" for a, n in areas.items() if n > COVERAGE_LIMIT[pose]]
         r["clearance"] = {}
         for piece, label, pose, others in CLEARANCE:
+            others = [o for o in others if o in has and o != piece]
+            if piece not in has or not others:
+                continue
             hits = clearance(items, piece, pose, others)
             r["clearance"][f"{piece}:{label}"] = hits
             r["errors"] += [f"{piece} ({label}) has {n} vertices inside {o}" for o, n in hits.items()
                             if n > CLEARANCE_LIMIT]
         r["contact"] = {}
         for piece, others, poses in CONTACT:
+            others = [o for o in others if o in has]
+            if piece not in has or not others:
+                continue
             for label, pose in poses:
                 for o, c in contact(items, piece, others, pose).items():
                     r["contact"][f"{piece}|{o}:{label}"] = c
@@ -1486,74 +1625,67 @@ def body_gates(items, body):
                             if v is not None and v < FACE_MIN[k]]
         r["silhouette"] = silhouette(items)
         sil = r["silhouette"]
-        if sil["crownWidthTop4cmM"] < CROWN_TOP_MIN:
-            r["errors"].append(f"hood crown only {sil['crownWidthTop4cmM']} m wide in its top 4 cm (a point)")
-        if sil["hoodRimMaxStepM"] > HOOD_RIM_STEP_MAX:
-            r["errors"].append(f"hood outline step {sil['hoodRimMaxStepM']} m per 2 cm")
-        if sil["openingEdgeMaxSlope"] > OPENING_SLOPE_MAX:
-            r["errors"].append(f"face opening edge slope {sil['openingEdgeMaxSlope']} (stair step)")
-        if sil["cloakShoulderMaxStepM"] > CLOAK_STEP_MAX:
+        # the crown-width gate forbids a point: it applies to the COWL only (a pointed hat is a point by design, its
+        # own gates are the clearance, contact and face-visibility checks and the brim limit in the generator notes)
+        if "Cowl_Hood" in has:
+            if sil["crownWidthTop4cmM"] < CROWN_TOP_MIN:
+                r["errors"].append(f"hood crown only {sil['crownWidthTop4cmM']} m wide in its top 4 cm (a point)")
+            if sil["hoodRimMaxStepM"] > HOOD_RIM_STEP_MAX:
+                r["errors"].append(f"hood outline step {sil['hoodRimMaxStepM']} m per 2 cm")
+            if sil["openingEdgeMaxSlope"] > OPENING_SLOPE_MAX:
+                r["errors"].append(f"face opening edge slope {sil['openingEdgeMaxSlope']} (stair step)")
+        if "Cloak" in has and sil["cloakShoulderMaxStepM"] > CLOAK_STEP_MAX:
             r["errors"].append(f"cloak shoulder ledge {sil['cloakShoulderMaxStepM']} m per 2 cm")
+        if "Hat_Wizard" in has and sil["hatBrimWidthM"] > HAT_BRIM_WIDTH_MAX:
+            r["errors"].append(f"hat brim {sil['hatBrimWidthM']} m wide (limit {HAT_BRIM_WIDTH_MAX})")
         r["hemAboveSole"] = hem_height(items)
         if r["hemAboveSole"] < 0:
             r["errors"].append(f"cloth hem {r['hemAboveSole']} m below the soles")
         return r
     finally:
         SHOWCASE["body"] = was
+        PIECE_NAMES[:] = was_worn
 
 
-# Optional pieces of the caster manifest (outer, hat, belt): every combination is gated for bare skin, because a
-# removed cloak, hood or sash must not open a window in the other cloth (the gates above run with all pieces worn).
-OUTER_OPTIONS = {"cloak-ragged": ("Cloak", "Sleeve_Over_Left", "Sleeve_Over_Right"),
-                 "over-sleeves": ("Sleeve_Over_Left", "Sleeve_Over_Right"), "none": ()}
-HAT_OPTIONS = {"cowl": ("Cowl_Hood",), "none": ()}
-BELT_OPTIONS = {"sash": ("Belt_Sash",), "none": ()}
-OPTIONAL = {n for o in (OUTER_OPTIONS, HAT_OPTIONS, BELT_OPTIONS) for v in o.values() for n in v}
+HAT_BRIM_WIDTH_MAX = 0.70  # m: the brim of the pointed hat; the measured nearest cloth is the cloak collar (docs/CASTER-KIT.md)
+GATE_CACHE = {"dir": None}  # --gate-cache DIR: per body type, the loadout results of an earlier identical build (scratch only)
 
 
-def variant_gates(items, body):
-    """Bare-ray counts of every outer x hat x belt combination in all poses, and the lowest cloth above the soles."""
-    was, full = SHOWCASE["body"], list(PIECE_NAMES)
-    SHOWCASE["body"] = body
-    out = {}
-    try:
-        for outer, worn_outer in OUTER_OPTIONS.items():
-            for hat, worn_hat in HAT_OPTIONS.items():
-                for belt, worn_belt in BELT_OPTIONS.items():
-                    gone = {PREFIX + n for n in OPTIONAL} - {PREFIX + n for n in worn_outer + worn_hat + worn_belt}
-                    PIECE_NAMES[:] = [n for n in full if n not in gone]
-                    cover = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
-                    errors = [f"{n} bare rays at {a} ({pose})" for pose, areas in cover.items() for a, n in areas.items()
-                              if n > COVERAGE_LIMIT[pose]]
-                    hem = hem_height(items)
-                    if hem < 0:
-                        errors.append(f"cloth hem {hem} m below the soles")
-                    out[f"outer={outer} hat={hat} belt={belt}"] = {"bareRays": sum(sum(a.values()) for a in cover.values()),
-                                                                  "hemAboveSoleM": hem, "errors": errors}
-    finally:
-        PIECE_NAMES[:] = full
-        SHOWCASE["body"] = was
+def loadout_gates(items, body):
+    """body_gates of every valid loadout of one body type: label -> result."""
+    cache = GATE_CACHE["dir"] and Path(GATE_CACHE["dir"]) / f"gates-{body}.json"
+    if cache and cache.exists():
+        return json.loads(cache.read_text(encoding="utf-8"))
+    out = {label: body_gates(items, body, worn) for label, worn in valid_loadouts().items()}
+    if cache:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps(out), encoding="utf-8")
     return out
 
 
-def body_summary(r, variants):
-    """Compact per-body record for the casters spec (the measured numbers behind pass or fail)."""
-    hand = [v for views in r["handCloth"].values() for k, v in views.items()
+def body_summary(results):
+    """Compact per-body record for the casters spec (the measured numbers behind pass or fail), over all loadouts."""
+    show = results[ARCHMAGE]
+    hand = [v for r in results.values() for views in r["handCloth"].values() for k, v in views.items()
             if v is not None and k.split(":")[1] in ("front", "front-outer")]
-    errors = r["errors"] + [f"[{k}] {e}" for k, v in variants.items() for e in v["errors"]]
-    return {"pass": not errors, "errors": errors, "hemAboveSoleM": r["hemAboveSole"],
-            "bareRaysAllPoses": sum(sum(a.values()) for a in r["coverage"].values()),
-            "clearanceHits": sum(sum(h.values()) for h in r["clearance"].values()),
-            "contactNonZero": sum(1 for c in r["contact"].values() if any(c.values())),
+    errors = [f"[{k}] {e}" for k, r in results.items() for e in r["errors"]]
+    mx = lambda f: max(f(r) for r in results.values())  # noqa: E731
+    return {"pass": not errors, "errors": errors, "hemAboveSoleM": min(r["hemAboveSole"] for r in results.values()),
+            "bareRaysAllPoses": mx(lambda r: sum(sum(a.values()) for a in r["coverage"].values())),
+            "clearanceHits": mx(lambda r: sum(sum(h.values()) for h in r["clearance"].values())),
+            "contactNonZero": mx(lambda r: sum(1 for c in r["contact"].values() if any(c.values()))),
             "handCoverFrontMax": max(hand, default=0.0),
-            "faceVisibleMin": {k: min(v[k] for v in r["faceVisible"].values() if v[k] is not None) for k in FACE_MIN},
-            "staffFootHeightM": {k: m["footHeight"] for k, m in r["staff"].items()},
-            "staffHeadGapMinM": min(m["headGap"] for m in r["staff"].values()),
-            "heightM": r["silhouette"]["heightM"], "shoulderBlockWidthM": r["silhouette"]["shoulderBlockWidthM"],
-            "variantsGated": len(variants), "variantNames": sorted(variants), "variantBareRays": sum(v["bareRays"] for v in variants.values())}
+            "faceVisibleMin": {k: min(v[k] for r in results.values() for v in r["faceVisible"].values() if v[k] is not None)
+                               for k in FACE_MIN},
+            "staffFootHeightM": {k: m["footHeight"] for k, m in show["staff"].items()},
+            "staffHeadGapMinM": min(m["headGap"] for r in results.values() for m in r["staff"].values()),
+            "heightM": show["silhouette"]["heightM"], "shoulderBlockWidthM": show["silhouette"]["shoulderBlockWidthM"],
+            "hatHeightM": next((r["silhouette"]["hatHeightM"] for r in results.values() if r["silhouette"]["hatHeightM"]), 0.0),
+            "hatBrimWidthM": next((r["silhouette"]["hatBrimWidthM"] for r in results.values() if r["silhouette"]["hatBrimWidthM"]), 0.0),
+            "loadoutsGated": len(results), "loadoutNames": sorted(results)}
 
 
-def qa(items, pieces, objs):
+def qa(items, pieces, objs, bodies=BODY_ORDER):
     report = {"pieces": {}, "errors": [], "warnings": []}
     bpy.context.view_layer.update()
     for name in pieces:
@@ -1561,25 +1693,32 @@ def qa(items, pieces, objs):
         report["errors"] += [f"{name}: {e}" for e in r["errors"]]
         report["errors"] += [f"{name}: foreign material {m}" for m in r["material_names"] if not m.startswith(PREFIX)]
         report["pieces"][name] = r
-    mage = sum(r["triangles"] for r in report["pieces"].values())
+    # budgets: what is WORN (the heaviest valid loadout), not the sum of every piece of the kit
+    tris = {n: r["triangles"] for n, r in report["pieces"].items()}
+    per_loadout = {label: sum(tris[n] for n in worn) for label, worn in valid_loadouts().items()}
+    heaviest = max(per_loadout, key=per_loadout.get)
+    mage = per_loadout[heaviest]
+    report["mageTrianglesAllPieces"] = sum(tris.values())
     report["mageTriangles"] = mage
+    report["heaviestLoadout"] = heaviest
+    report["loadoutTriangles"] = per_loadout
     if mage > MAX_MAGE_TRIS:
-        report["errors"].append(f"mage pieces {mage} tris > {MAX_MAGE_TRIS}")
+        report["errors"].append(f"worn mage pieces {mage} tris > {MAX_MAGE_TRIS} ({heaviest})")
     body = sum(cc.triangle_count(objs[n]) for n in showcase_names() if not n.startswith(PREFIX))
     report["bodyTriangles"] = body
     report["characterTriangles"] = body + mage
     if body + mage > MAX_CHARACTER_TRIS:
         report["errors"].append(f"assembled character {body + mage} tris > {MAX_CHARACTER_TRIS}")
     # the showcase body type is fatal; the other male body types are measured with the same gates and recorded
-    report["bodies"] = {}
-    for body_type in BODY_ORDER:
-        gates = body_gates(items, body_type)
-        variants = variant_gates(items, body_type)
-        report["bodies"][body_type] = body_summary(gates, variants)
+    report["bodies"], report["loadoutGates"] = {}, {}
+    for body_type in bodies:
+        results = loadout_gates(items, body_type)
+        report["loadoutGates"][body_type] = results
+        report["bodies"][body_type] = body_summary(results)
         if body_type == SHOWCASE["body"]:
-            report.update({k: gates[k] for k in ("coverage", "clearance", "contact", "staff", "handCloth", "faceVisible",
-                                                 "silhouette", "hemAboveSole")})
-            report["errors"] += gates["errors"] + report["bodies"][body_type]["errors"][len(gates["errors"]):]
+            report.update({k: results[ARCHMAGE][k] for k in ("coverage", "clearance", "contact", "staff", "handCloth",
+                                                              "faceVisible", "silhouette", "hemAboveSole")})
+            report["errors"] += report["bodies"][body_type]["errors"]
     shown, total = brow_cover(items, pieces)
     report["browsUncovered"] = {"brownBrowFaces": total, "notCovered": shown}
     if shown:
@@ -1679,7 +1818,11 @@ KNOWN_WEAKNESSES = [
     "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle "
     "of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs "
     "a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as"
-    " step B)."
+    " step B).",
+    "Wizard pieces (slice 2a): Hat_Wizard is a rigid shell with one dent and a smooth bend (no felt folds), the simple "
+    "robe is the long robe's cut without trim, Sleeve_Bell is a faceted funnel. The crown-width gate is cowl-only (a "
+    "pointed hat is a point by design). Gates run per valid loadout; on reference, lean, strong and short the relaxed "
+    "pose puts bell vertices into the simple skirt, under-robe or sash. Studio look and lighting unchecked."
 ]
 
 
@@ -1784,8 +1927,8 @@ def casters_spec(items, pieces, objs, report, specs_dir):
     failing = {b: report["bodies"][b]["errors"] for b in BODY_ORDER if not report["bodies"][b]["pass"]}
     cc.write_json(Path(specs_dir) / f"{CASTERS_ID}.json", {
         "id": CASTERS_ID, "category": "character-body", "race": "Human",
-        "description": "Caster kit slice 1 (human men): the dark sorcerer pieces of the mage kit as options of a seeded "
-                       "composer (robe, cloak with over-sleeves, cowl, belt, slippers, white beard with or without "
+        "description": "Caster kit (human men, slice 2a): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
+                       "composer (robes, cloak with over-sleeves, cowl, hats, belt, slippers, white beard with or without "
                        "moustache, side hair, recolours) on the plain head, on the male body types that pass the mage "
                        "gates. DRAFT generator output, unverified in Studio.",
         "source": SOURCE_REL, "generator": "tools/gen/characters/human_mage.py",
@@ -1796,7 +1939,7 @@ def casters_spec(items, pieces, objs, report, specs_dir):
         "bodyTypes": {"gated": list(BODY_ORDER), "passing": passing, "failing": list(failing),
                       "note": "the same gates as the mage (hem above soles, bare-skin coverage in six poses, clearance and "
                               "contact between pieces, staff, hand cover, face visibility, silhouette) per male body "
-                              "type, plus bare-skin coverage of every outer x hat x belt combination"},
+                              "type, run for every valid loadout (24 combinations of top, outer, hat and belt) with the full body gates"},
         "qa": report["bodies"],
         "meshes": meshes, "fits": fits, "headFits": head_fits,
         "triangles": {**base, **tris},
@@ -2013,6 +2156,44 @@ def render_recipes(items, objs, file, out_dir, threads, per_sheet=4):
     return written
 
 
+def render_recipe_heads(items, objs, file, out_dir, threads, res=(620, 700)):
+    """Head close-ups (front, side, three-quarter, rear) of every composed caster, one caster at a time (hat, hair, beard,
+    brows, head): DIR/casters/heads-<id>-<view>.png."""
+    recipes = json.loads(Path(file).read_text(encoding="utf-8"))["recipes"]
+    composite_objects(items, objs)
+    for name in ("Eldoria | Menschen Magier", "Eldoria | Menschen Magier composites"):
+        bpy.context.scene.collection.children[name].hide_render = True
+    out, written = Path(out_dir), []
+    for r in recipes:
+        placed = hb.assemble(items, r["body"], swaps=r["swaps"], addons=r["addons"])[0]
+        col = hb.add_character(objs, placed, f"heads-{r['id']}", tone=r["tone"])
+        hair = f"Human_Hair_{r['hairColour'].title()}"
+        for o, (name, *_rest) in zip(col.objects, placed):
+            remap = r["dye"].get(name, {})
+            for slot in o.material_slots:
+                m = slot.material.name if slot.material else None
+                target = hair if m == hb.HAIR else remap.get(m)
+                if target:
+                    slot.link = "OBJECT"
+                    slot.material = cc.material(target)
+        orc.set_visible({col.name})
+        bpy.context.view_layer.update()
+        lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
+        for o in col.objects:
+            n = o.name.split(" | ", 1)[1]
+            if n in ("Human_Head", PREFIX + "Hat_Wizard", PREFIX + "Cowl_Hood", PREFIX + "Beard_Long", PREFIX + "Beard_LongMoustache"):
+                a, b = cc.bounds(o)
+                for i in range(3):
+                    lo[i], hi[i] = min(lo[i], a[i]), max(hi[i], b[i])
+        lo.x, hi.x = min(lo.x, -0.45), max(hi.x, 0.45)
+        lo.y, hi.y = min(lo.y, -0.45), max(hi.y, 0.45)
+        written += cc.render_views(out, f"heads-{r['id']}-", lo, hi, views=("front", "side", "three-quarter", "back"),
+                                   resolution=res, threads=threads, samples=24, margin=1.05)
+        for o in list(col.objects):
+            bpy.data.objects.remove(o)
+    return written
+
+
 # --------------------------------------------------------------------------- main
 def export_fbx(objs, pieces, out_dir):
     import export_vertex_colors as evc  # tools/gen/export_vertex_colors.py (vertex colours from material colours)
@@ -2054,42 +2235,55 @@ def main():
     p.add_argument("--heads", action="store_true", help="with --showcase --render: only the head close-ups")
     p.add_argument("--hash-only", action="store_true")
     p.add_argument("--debug-cover", action="store_true")
+    p.add_argument("--bodies", default=None, help="comma list of body types to gate (partial run: never writes the spec)")
+    p.add_argument("--gate-cache", default=None, help="scratch dir: per-body gate results of an identical build are read/written")
     p.add_argument("--recipes", default=None, help="composed casters (tools/caster-compose.mjs) to render into --render/casters")
     args = p.parse_args(argv)
     out = Path(args.out).resolve()
-    writes = not (args.showcase or args.export or args.hash_only or args.recipes)
+    writes = not (args.showcase or args.export or args.hash_only or args.recipes or args.bodies)
     if writes and out.exists():
         raise SystemExit(f"{out} exists; refusing to overwrite (edit a copy or remove your own scratch file)")
+    if args.gate_cache and writes:
+        raise SystemExit("--gate-cache is for partial scratch runs only: a run that writes the .blend or the specs must gate uncached "
+                         "(the cache key is the body type alone, so a stale cache could write a false PASS)")
     items, pieces, objs = build()
     if args.recipes:
         if not args.render:
             raise SystemExit("--recipes needs --render DIR")
         for f in render_recipes(items, objs, args.recipes, Path(args.render).resolve() / "casters", args.threads):
             print("RENDER", f)
+        for f in render_recipe_heads(items, objs, args.recipes, Path(args.render).resolve() / "casters", args.threads):
+            print("RENDER", f)
         if args.export:
             for f in export_composites(items, objs, args.export):
                 print("EXPORT", f)
         return
-    report = qa(items, pieces, objs)
+    GATE_CACHE["dir"] = args.gate_cache
+    report = qa(items, pieces, objs, tuple(args.bodies.split(",")) if args.bodies else BODY_ORDER)
     for name, r in report["pieces"].items():
         print(f"QA {name:30s} tris={r['triangles']:5d} mats={r['materials']}")
-    print("TRIS pieces", report["mageTriangles"], "body", report["bodyTriangles"], "character",
-          report["characterTriangles"])
-    print("COVER", report["coverage"])
-    print("CLEAR", report["clearance"])
-    bad = {}
-    for k, v in report["contact"].items():
-        if any(v.values()):
-            pair, pose = k.split(":")
-            bad.setdefault(pair, []).append(f"{pose}={v['pieceInOther']}/{v['otherInPiece']}/{v['faceOverlaps']}")
-    print("CONTACT (pieceInOther/otherInPiece/faceOverlaps, non-zero only)", bad or "all zero")
+    print("TRIS worn (heaviest loadout)", report["mageTriangles"], report["heaviestLoadout"], "all pieces", report["mageTrianglesAllPieces"],
+          "body", report["bodyTriangles"], "character", report["characterTriangles"])
+    for label, n in report["loadoutTriangles"].items():
+        print("LOADOUT", n, label)
+    for key, tag in (("coverage", "COVER"), ("clearance", "CLEAR")):
+        if key in report:
+            print(tag, report[key])
+    if "contact" in report:
+        bad = {}
+        for k, v in report["contact"].items():
+            if any(v.values()):
+                pair, pose = k.split(":")
+                bad.setdefault(pair, []).append(f"{pose}={v['pieceInOther']}/{v['otherInPiece']}/{v['faceOverlaps']}")
+        print("CONTACT (pieceInOther/otherInPiece/faceOverlaps, non-zero only)", bad or "all zero")
     print("BROWS", report["browsUncovered"])
     for body_type, r in report["bodies"].items():
-        print("BODY", body_type, "PASS" if r["pass"] else "FAIL", {k: v for k, v in r.items() if k not in ("pass", "errors")})
+        print("BODY", body_type, "PASS" if r["pass"] else "FAIL", {k: v for k, v in r.items() if k not in ("pass", "errors", "loadoutNames")})
         for e in r["errors"]:
             print("  BODYERR", body_type, e)
     for k in ("staff", "handCloth", "faceVisible", "silhouette", "hemAboveSole"):
-        print(k.upper(), report[k])
+        if k in report:
+            print(k.upper(), report[k])
     if args.debug_cover:
         from collections import defaultdict
         agg = defaultdict(list)

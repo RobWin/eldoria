@@ -1,6 +1,6 @@
 # Human sorcerer kit (end-boss candidate): dark, gaunt old sorcerer
 
-Kit id `characters-human-mage-v1`. Draft art from a generator, **nothing verified in Studio**. It is a clothing kit for the modular human body (`tools/gen/characters/human_body.py`), built like the bandit kit (`human_bandit.py`): 21 closed pieces (cloth and hair), each an addon of one R15 host part, wrapped round the body mesh by ray casts. No Neon, no particles, no external mesh. The design is original: a soft draped cowl that slumps back (no battlements, no flat top, no point), charcoal robe, ash-grey cloak with wine-red lining, tarnished bone and dark iron trim, cold sickly glow accents, heavy angled white brows, a long narrow beard.
+Kit id `characters-human-mage-v1`. Draft art from a generator, **nothing verified in Studio**. It is a clothing kit for the modular human body (`tools/gen/characters/human_body.py`), built like the bandit kit (`human_bandit.py`): 26 closed pieces (cloth and hair; 21 of the dark sorcerer plus the five wizard pieces of slice 2a, see `docs/CASTER-KIT.md`), each an addon of one R15 host part, wrapped round the body mesh by ray casts. No Neon, no particles, no external mesh. The design is original: a soft draped cowl that slumps back (no battlements, no flat top, no point), charcoal robe, ash-grey cloak with wine-red lining, tarnished bone and dark iron trim, cold sickly glow accents, heavy angled white brows, a long narrow beard.
 
 Files: generator `tools/gen/characters/human_mage.py`, source `assets/source/eldoria-characters-human-mage-v1.blend`, spec `assets/specs/characters-human-mage-v1.json`, previews `assets/previews/characters-human-mage-v1/` (ignored), FBX `assets/export/characters-human-mage-v1/` (ignored).
 
@@ -31,8 +31,14 @@ Everything is fitted, measured and QA'd on body type `tall` (12,940 body tris wi
 | Robe_Under_Upper_Right | RightUpperLeg | 288 |
 | Robe_Under_Lower_Right | RightLowerLeg | 312 |
 | Slipper_Right | RightFoot | 100 |
+| Hat_Wizard (slice 2a) | Head | 792 |
+| Robe_Plain_Torso (2a) | UpperTorso | 640 |
+| Robe_Plain_Skirt (2a) | LowerTorso | 628 |
+| Sleeve_Bell_Left / Right (2a) | LeftLowerArm / RightLowerArm | 336 each |
 
-Ledger: before round 5 the mage was 8,588 of 8,800. The two over-sleeves cost 632; paid by the cloak (1,624 to 1,176: the shoulder window without cloth) and the hood (900 to 830). Mage pieces **8,702** (budget 8,800, 98 headroom, each <= 4,000), body 12,940 + pieces = **21,642** assembled. The character budget was raised from 20,000 to **24,000** (the human kit limit `maxTriangles` of the people manifest) because the #261 body grew by 1,872 triangles; the mage piece budget stays 8,800 and each piece 4,000. Right cuff: the right `Sleeve_Drape` now ends higher (`CUFF_Y` Right -0.46 instead of -0.54 forearm studs, its tail starts 0.04 above it) so the front view of the staff hand is not covered by cloth in the cast pose (it was 8 percent, gate 7); the mesh hash changed with it. Sleeve_Drape = loose forearm tube (elbow to wrist, hand free) plus a rigid cuff tail at the outer-back side below the hand. There is no pouch, tome, amulet or bell sleeve.
+The 26 meshes sum to 11,434 triangles, but no loadout wears them all. The budget (8,800 mage triangles, 4,000 per piece) is checked on the heaviest valid WORN loadout, which is still the dark sorcerer (robe-long, cloak, cowl, sash) at 8,702; with the pointed hat instead of the cowl it is 8,664 and the simple-robe loadouts are 4,884 to 6,026. No cap was raised. The QA runs the assembled gates for every valid loadout (24) instead of wearing all pieces at once.
+
+Ledger: before round 5 the mage was 8,588 of 8,800. The two over-sleeves cost 632; paid by the cloak (1,624 to 1,176: the shoulder window without cloth) and the hood (900 to 830). Mage pieces **8,702** (budget 8,800, 98 headroom, each <= 4,000), body 12,940 + pieces = **21,642** assembled. The character budget was raised from 20,000 to **24,000** (the human kit limit `maxTriangles` of the people manifest) because the #261 body grew by 1,872 triangles; the mage piece budget stays 8,800 and each piece 4,000. Right cuff: the right `Sleeve_Drape` now ends higher (`CUFF_Y` Right -0.46 instead of -0.54 forearm studs, its tail starts 0.04 above it) so the front view of the staff hand is not covered by cloth in the cast pose (it was 8 percent, gate 7); the mesh hash changed with it. Sleeve_Drape = loose forearm tube (elbow to wrist, hand free) plus a rigid cuff tail at the outer-back side below the hand. There is no pouch, tome or amulet. Slice 2a: `Sleeve_Bell` is the wide open bell sleeve of the simple robe (it is not worn with the drape sleeve), `Hat_Wizard` a pointed grey hat; both are options of the caster kit.
 
 ## Look and palette
 
@@ -50,6 +56,8 @@ The staff is carried, not planted (floating foot is a listed weakness). Gates: f
 | hold | 0.271 | 0.0 | 10 | 0.234 |
 | cast | 0.531 | 55.8 | -30 | 0.527 |
 
+With the pointed hat in the nod the smallest staff gap to the head set (hat, hair, beard, brows) over all loadouts is 0.165 m on tall (0.211 m with the cowl alone); the table above is the dark sorcerer loadout.
+
 Mesh hash and QA numbers are in the spec (`meshSha256`, `clearance`, `handCoverByCloth`).
 
 ## Frames and staff attachment
@@ -61,7 +69,7 @@ Piece frame: host reference part frame, studs, Roblox axes (front -Z), placement
 ```
 "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/characters/human_mage.py --
 ```
-refuses to overwrite an existing `.blend` (move your own scratch copy away first). Previews only (never writes the kit; also the head close-ups `head-closeups.png`, `--heads` renders only those): add `--showcase --pieces-sheet --staff <archmage staff .blend> --render assets/previews/characters-human-mage-v1`. FBX (vertex colours from material colours, `tools/gen/export_vertex_colors.py`): `--export assets/export/characters-human-mage-v1`. `--hash-only` builds and prints the mesh hash. Determinism: two separate builds gave the same mesh hash `fbe53d69967c584d20cdba81f35566d92bc69b0c855c6950f24245aa286d0415` (also in the spec); the hash covers geometry, material names and the RGB/metal/roughness of every material used, so a palette change changes it.
+refuses to overwrite an existing `.blend` (move your own scratch copy away first). Previews only (never writes the kit; also the head close-ups `head-closeups.png`, `--heads` renders only those): add `--showcase --pieces-sheet --staff <archmage staff .blend> --render assets/previews/characters-human-mage-v1`. FBX (vertex colours from material colours, `tools/gen/export_vertex_colors.py`): `--export assets/export/characters-human-mage-v1`. `--hash-only` builds and prints the mesh hash. Determinism: two separate builds gave the same mesh hash `5ad77767c403366b7477b677f42c46f2ed7c32ab22d2e1c0bcea811f6fe46a6c` (it was `fbe53d69967c584d20cdba81f35566d92bc69b0c855c6950f24245aa286d0415` before the five wizard pieces) (also in the spec); the hash covers geometry, material names and the RGB/metal/roughness of every material used, so a palette change changes it.
 
 QA in the generator (`--hash-only` runs it without writing): per-piece mesh checks, tri budgets, materials only `Mage_*`; bare-skin ray coverage of torso, hips, arms and legs in six poses (standing, relaxed, bent, carry, hold, cast): 0 bare rays; vertex clearance (0 vertices inside other closed shells): the cloak against robe, sleeves, over-sleeves, skirt, belt and hood (neutral) and against the sleeves in carry, hold and cast, the beard against robe, hood, belt and cloak in neutral, a head nod of 8 degrees (Neck -8,0,0) and a turn of 20 degrees, the side hair against robe, cloak and hood, the drape sleeves against the under-robe, skirt, belt and cloak in five poses; the white brows against all 50 brown brow faces of the plain head: 0 uncovered; the staff (gap to head, hood, beard, hair at least 0.02 m, foot not below ground, wrist <= 30 degrees); hand visibility (front and front-outer views of both hands at most 7 percent hidden by cloth in carry, hold and cast); two-way contact proof (vertices inside the other shell in both directions plus BVHTree triangle overlap, 0 everywhere): each over-sleeve against Cloak, Cowl_Hood, Hair_Sides, Beard_Long, Robe_Torso and its Sleeve_Upper in neutral, relaxed, bent, carry, hold and cast; the hood against the cloak in neutral, nod and turn; face visibility (share of the eye and cheek band faces visible from the front, 30 degrees left and right and 15 degrees above, in neutral, nod and turn, hood/cloak/hair/beard as blockers: gates 80, 75, 75, 65 percent; measured 71 to 88 percent, the beard hides the lower cheeks); crown width (no point), hood outline step, face opening edge slope and cloak shoulder step; hem above the soles (0.0676 m). Previews: contact-sheet.png (neutral, hold, cast with staff and relaxed without; front, side, back, three-quarter; 16 views, written only when all four poses were rendered), head-closeups.png (front, side, three-quarter, nod, turn).
 
@@ -75,6 +83,7 @@ Studio import and welding of every piece, body-type scaling in Studio, fit in re
 
 ## Weaknesses
 
+- Wizard pieces (slice 2a): the hat is a rigid shell with a single dent and a smooth bend (no felt folds, no drooping tip fabric), the simple robe is the long robe's cut without trim and so reads as a plain tube, the bell sleeve is a faceted funnel (12 columns) that does not fold, and the brim is rigid on the Head part (clear only in the checked nod 8 and turn 20 degrees). The brim sits above the white brows, so the hat adds no shadow on the face in the model; the Studio look under lighting is unchecked.
 - Contact-proof note: the over-sleeve/hood contact checks use a 3-ray 2-of-3 majority vote (`inside_vote`) plus BVH face overlap; the older clearance checks still use the single-ray inside test.
 
 - Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.
@@ -94,7 +103,11 @@ Top-down rays (`shoulder_top_sample`, step 0.02 studs, window = skin within 0.6 
 
 ## Caster kit
 
-`human_mage.py` also writes `assets/specs/characters-human-casters-v1.json` and has `--recipes FILE --render DIR`; the pieces are reused as options of a seeded composer, see `docs/CASTER-KIT.md`. The one extra mesh is `Mage_Beard_LongMoustache` (beard and moustache merged, exported to `casters/`, not part of the 21 pieces).
+`human_mage.py` also writes `assets/specs/characters-human-casters-v1.json` and has `--recipes FILE --render DIR`; the pieces are reused as options of a seeded composer, see `docs/CASTER-KIT.md`. The one extra mesh is `Mage_Beard_LongMoustache` (beard and moustache merged, exported to `casters/`, not part of the 26 pieces).
+
+## Wizard pieces (slice 2a)
+
+An original grey old wizard, not a copy of any film costume: a tall pointed hat with a wide soft brim, a plain long robe, wide bell sleeves, the existing white beard. Measured before the brim width was fixed: the nearest cloth to the brim is the cloak collar, 4.1 cm away on tall and 5.2 cm on thin in neutral and turn (8.2 and 7.9 cm in the nod), the hair 1.5 cm, so the brim (0.576 m wide on tall, gate 0.70 m) is limited by the face-visibility gates rather than by the shoulders. A first hat (flat front brim, fuller back brim) clipped the cloak by 2 vertices and failed the face gates (62 percent from 15 degrees above in the nod, 74.8 percent from the left in the turn); the back brim is narrower and higher and the front brim turned up. The crown-width gate (no point) is cowl-only. Bell sleeves: hand cover 0 percent in all views and poses on tall and thin (gate 7); on the four failing bodies the relaxed pose puts 1 to 3 bell vertices into the simple skirt, the under-robe or the sash. Look limits are in the weaknesses below and in `docs/CASTER-KIT.md`.
 
 ## Open follow-ups
 

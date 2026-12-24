@@ -39,19 +39,23 @@ export function renderCasterParts(data = loadCasters()) {
 
 // What the manifest allows, counted from its option lists (not sampled). "geometry" = distinct sets of meshes;
 // "visible" also multiplies the skin tones and the recolours of the worn dyed pieces. Hair colour is a single
-// option, because the hair and beard pieces carry their own white and the plain head's brows are covered.
+// option, because the hair and beard pieces carry their own white and the plain head's brows are covered. An outer
+// is only counted on the tops it lists (`tops`), and the sleeves belong to their top.
 export function combinations(data = loadCasters()) {
   const {manifest: m} = data;
   const n = o => Object.keys(o).length;
-  const base = n(m.bodies) * n(m.top) * n(m.legwear) * n(m.footwear) * m.hairStyle.man.length * m.beard.man.length * n(m.belt)
-    * n(m.arms) * n(m.mask) * n(m.pouch) * m.face.man.length * n(m.injury) * Object.values(m.sleeves).reduce((a, s) => a * n(s), 1);
+  const base = n(m.bodies) * n(m.legwear) * n(m.footwear) * m.hairStyle.man.length * m.beard.man.length * n(m.belt)
+    * n(m.arms) * n(m.mask) * n(m.pouch) * m.face.man.length * n(m.injury);
   let geometry = 0, visible = 0;
-  for (const outer of Object.keys(m.outer)) {
-    for (const hat of Object.keys(m.hat)) {
-      geometry += base;
-      const dyes = (m.dye.outer[outer]?.colours.length ?? 1) * (m.dye.hat[hat]?.colours.length ?? 1)
-        * Object.values(m.dye.top).reduce((a, d) => a * d.colours.length, 1) * m.dye.legwear.colours.length;
-      visible += base * m.skin.length * m.hairColour.length * dyes;
+  for (const top of Object.keys(m.top)) {
+    const sleeves = n(m.sleeves[top]);
+    for (const outer of Object.keys(m.outer).filter(o => !m.outer[o].tops || m.outer[o].tops.includes(top))) {
+      for (const hat of Object.keys(m.hat)) {
+        geometry += base * sleeves;
+        const dyes = (m.dye.outer[outer]?.colours.length ?? 1) * (m.dye.hat[hat]?.colours.length ?? 1)
+          * m.dye.top[top].colours.length * m.dye.legwear.colours.length;
+        visible += base * sleeves * m.skin.length * m.hairColour.length * dyes;
+      }
     }
   }
   return {geometry, visibleWithSkinAndDyes: visible};

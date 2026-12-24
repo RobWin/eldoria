@@ -12,7 +12,7 @@ const text = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'ut
 const hash = seed => createHash('sha256').update(JSON.stringify({...composeCaster(seed, data), recipeVersion: undefined})).digest('hex').slice(0, 16);
 
 test('same seed gives the same caster, golden seeds', () => {
-  assert.deepEqual([1, 7, 42].map(hash), ['1c56a249ff9805e5', 'c7f1c0e753044638', 'f62e741edcc3e455']);
+  assert.deepEqual([1, 7, 42].map(hash), ['932bc4efd42e38f1', 'c7f1c0e753044638', 'e3f44125cd3b5550']);
   assert.equal(hash(7), hash(7));
 });
 
@@ -27,18 +27,67 @@ test('only body types that passed the mage gates are offered', () => {
   assert.deepEqual([...Object.keys(manifest.bodies), ...spec.bodyTypes.failing].sort(), [...spec.bodyTypes.gated].sort());
 });
 
-test('the gated outer x hat x belt variants of the spec are exactly the options of the manifest', () => {
-  const expected = [];
-  for (const outer of Object.keys(manifest.outer)) for (const hat of Object.keys(manifest.hat)) for (const belt of Object.keys(manifest.belt)) {
-    expected.push(`outer=${outer} hat=${hat} belt=${belt}`);
+// The valid loadouts of the manifest: top x outer (only on the tops it lists) x hat x belt.
+const loadouts = () => {
+  const out = [];
+  for (const top of Object.keys(manifest.top)) {
+    for (const outer of Object.keys(manifest.outer).filter(o => !manifest.outer[o].tops || manifest.outer[o].tops.includes(top))) {
+      for (const hat of Object.keys(manifest.hat)) for (const belt of Object.keys(manifest.belt)) out.push(`top=${top} outer=${outer} hat=${hat} belt=${belt}`);
+    }
   }
-  assert.ok(expected.length > 1);
+  return out;
+};
+
+test('the gated loadouts of the spec are exactly the valid options of the manifest, both ways', () => {
+  const expected = loadouts();
+  assert.equal(expected.length, 24);
   for (const body of Object.keys(manifest.bodies)) {
-    const gated = spec.qa[body].variantNames;
-    assert.equal(spec.qa[body].variantsGated, gated.length, body);
-    for (const name of expected) assert.ok(gated.includes(name), `${body}: manifest option ${name} was not gated`);
-    for (const name of gated) assert.ok(expected.includes(name), `${body}: gated ${name} is not a manifest option`);
+    const gated = spec.qa[body].loadoutNames;
+    assert.equal(spec.qa[body].loadoutsGated, gated.length, body);
+    for (const name of expected) assert.ok(gated.includes(name), `${body}: manifest loadout ${name} was not gated`);
+    for (const name of gated) assert.ok(expected.includes(name), `${body}: gated ${name} is not a manifest loadout`);
   }
+});
+
+test('every piece of the manifest options is a mesh of the spec, and every spec piece is an option (both ways)', () => {
+  const used = new Set(manifest.familyAddons.male);
+  for (const slot of ['top', 'outer', 'hat', 'legwear']) for (const def of Object.values(manifest[slot])) for (const p of def.pieces ?? []) used.add(spec.fits.male[p] ?? spec.headFits.man[p]);
+  for (const options of Object.values(manifest.sleeves)) for (const list of Object.values(options)) for (const p of list) used.add(spec.fits.male[p]);
+  for (const list of [...Object.values(manifest.footwear), ...Object.values(manifest.belt)]) for (const p of list) used.add(spec.fits.male[p]);
+  for (const style of manifest.hairStyle.man.filter(h => h !== 'none')) used.add(spec.headFits.man[style]);
+  for (const style of manifest.beard.man.filter(b => b !== 'none')) used.add(`Mage_Beard_${style}`);
+  for (const name of used) assert.ok(Number.isFinite(spec.triangles[name]), `option mesh ${name} has no triangles in the spec`);
+  const meshes = spec.meshes.map(m => m.name).filter(n => n !== 'Mage_Moustache');  // the moustache only exists inside the merged beard
+  for (const name of meshes) assert.ok(used.has(name), `spec mesh ${name} is no option of the manifest`);
+  for (const name of used) assert.ok(spec.meshes.some(m => m.name === name) || name === 'Mage_Beard_LongMoustache', `${name} is not a spec mesh`);
+});
+
+test('new options carry weight 0 in every old role, the new role is explicit', () => {
+  for (const [name, role] of Object.entries(manifest.roles)) {
+    if (name === 'wise-wanderer') continue;
+    assert.equal(role.weights.top['simple-long'], 0, name);
+    assert.equal(role.weights.hat['wizard-pointed'], 0, name);
+    assert.ok(role.weights.top['robe-long'] > 0, name);
+  }
+  const w = manifest.roles['wise-wanderer'].weights;
+  assert.deepEqual([w.top['robe-long'], w.hat.none, w.hat.cowl, w.outer['over-sleeves'], w.outer['cloak-ragged'], w.beard.none], [0, 0, 0, 0, 0, 0]);
+  assert.ok(w.top['simple-long'] > 0 && w.hat['wizard-pointed'] > 0 && w.beard.Long > 0 && w.beard.LongMoustache > 0);
+});
+
+test('the heaviest WORN loadout is within the mage budget, not the sum of all pieces', () => {
+  const tri = name => spec.triangles[name];
+  let heaviest = 0;
+  for (const label of loadouts()) {
+    const o = Object.fromEntries(label.split(' ').map(x => x.split('=')));
+    const names = [...manifest.familyAddons.male, ...manifest.top[o.top].pieces, ...Object.values(manifest.sleeves[o.top])[0], ...manifest.legwear['under-robe'].pieces,
+      ...manifest.outer[o.outer].pieces ?? [], ...manifest.hat[o.hat].pieces ?? [], ...manifest.footwear.slippers, ...manifest.belt[o.belt]].map(p => spec.fits.male[p] ?? spec.headFits.man[p] ?? p);
+    names.push('Mage_Hair_Sides', 'Mage_Beard_LongMoustache');
+    heaviest = Math.max(heaviest, names.reduce((a, n) => a + tri(n), 0));
+  }
+  assert.ok(heaviest <= spec.budgets.maxTrianglesMagePieces, `${heaviest} worn mage triangles`);
+  assert.equal(spec.triangles.Mage_Hat_Wizard < 1000, true);
+  const sumAll = spec.meshes.filter(m => m.name !== 'Mage_Beard_LongMoustache').reduce((a, m) => a + m.triangles, 0);
+  assert.ok(sumAll > spec.budgets.maxTrianglesMagePieces, 'the sum of every piece is above the worn cap by design');
 });
 
 test('200 seeds: valid, within budget, every mesh known, rules hold', () => {
@@ -50,13 +99,22 @@ test('200 seeds: valid, within budget, every mesh known, rules hold', () => {
     assert.ok(p.triangles <= 24000, `seed ${seed}: ${p.triangles}`);
     for (const name of [...p.swaps, ...p.addons]) assert.ok(Number.isFinite(spec.triangles[name]), `seed ${seed}: ${name}`);
     assert.equal(new Set(p.addons).size, p.addons.length, `seed ${seed}: piece twice`);
-    for (const must of ['Mage_Brows_White', 'Mage_Robe_Torso', 'Mage_Robe_Skirt', 'Mage_Slipper_Left', 'Mage_Slipper_Right', 'Mage_Sleeve_Drape_Right']) {
+    const wearsRobe = p.slots.top === 'robe-long' ? ['Mage_Robe_Torso', 'Mage_Robe_Skirt', 'Mage_Sleeve_Drape_Right'] : ['Mage_Robe_Plain_Torso', 'Mage_Robe_Plain_Skirt', 'Mage_Sleeve_Bell_Right'];
+    for (const must of ['Mage_Brows_White', 'Mage_Slipper_Left', 'Mage_Slipper_Right', ...wearsRobe]) {
       assert.ok(p.addons.includes(must), `seed ${seed}: ${must}`);
     }
+    assert.ok(!(p.addons.includes('Mage_Cowl_Hood') && p.addons.includes('Mage_Hat_Wizard')), `seed ${seed}: two hats`);
+    assert.ok(!(p.addons.includes('Mage_Robe_Torso') && p.addons.includes('Mage_Robe_Plain_Torso')), `seed ${seed}: two robes`);
+    if (p.slots.top === 'simple-long') assert.equal(p.slots.outer, 'none', `seed ${seed}: outer on the simple robe`);
+    assert.equal(p.slots.hat === 'wizard-pointed', p.addons.includes('Mage_Hat_Wizard'), `seed ${seed}`);
     for (const mesh of Object.keys(p.dye)) assert.ok(p.addons.includes(mesh), `seed ${seed}: dye of ${mesh}`);
     if (p.slots.outer === 'cloak-ragged') assert.ok(p.addons.includes('Mage_Cloak'));
     else assert.ok(!p.addons.includes('Mage_Cloak'));
     if (p.slots.beard === 'LongMoustache') assert.ok(p.addons.includes('Mage_Beard_LongMoustache') && !p.addons.includes('Mage_Moustache'));
+    if (p.role === 'wise-wanderer') {
+      assert.deepEqual([p.slots.top, p.slots.hat, p.slots.outer, p.slots.sleeves], ['simple-long', 'wizard-pointed', 'none', 'bell']);
+      assert.ok(['Long', 'LongMoustache'].includes(p.slots.beard), `seed ${seed}: beard ${p.slots.beard}`);
+    }
     if (p.role === 'archmage-boss') {
       assert.deepEqual([p.body, p.tone, p.slots.hat, p.slots.outer, p.slots.beard, p.slots.hair], ['tall', 'aged', 'cowl', 'cloak-ragged', 'LongMoustache', 'Hair_Sides']);
     }
@@ -75,6 +133,11 @@ test('select rebuilds every composed caster from its picks, and rejects what is 
   assert.throws(() => selectCaster(swap('body', 'body.reference'), data), /not allowed/);
   assert.throws(() => selectCaster(swap('body', 'body.fat'), data), /not allowed/);
   assert.throws(() => selectCaster(swap('hat', 'hat.crown'), data), /not allowed/);
+  // the cloak and the over-sleeves belong to the long robe: on the simple robe they are not offered
+  const simple = picksOf(composeCaster(3, data), data);
+  const onSimple = pick => ({picks: [...simple.picks.filter(p => !/^(top|sleeves|outer)\./.test(p)), 'top.simple-long', 'sleeves.simple-long-bell', pick]});  // no colours: the old ones are not on the new robe
+  assert.throws(() => selectCaster(onSimple('outer.cloak-ragged'), data), /not allowed/);
+  assert.equal(selectCaster(onSimple('outer.none'), data).slots.sleeves, 'bell');
   assert.throws(() => selectCaster({...base, picks: [...base.picks, 'body.thin']}, data), /two picks/);
 });
 
@@ -104,7 +167,7 @@ test('spec agrees with the mage spec and the body spec', () => {
 
 test('variety is counted from the manifest, not claimed', () => {
   const c = combinations(data);
-  assert.equal(c.geometry, 2 * 3 * 2 * 2 * 2 * 3);
+  assert.equal(c.geometry, 2 * 2 * 3 * 2 * (3 * 3 + 1 * 3));  // bodies x hair x beard x belt x (robe-long: 3 outers x 3 hats, simple-long: 1 outer x 3 hats)
   const s = casterStats(500, data);
   assert.ok(s.distinctGeometry <= c.geometry);
   assert.ok(s.maxTriangles <= 24000);
