@@ -28903,6 +28903,63 @@
       ]
     },
     {
+      "name": "People_Armour_PteruBelt_male",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        1.7586,
+        0.575,
+        1.3211
+      ],
+      "centreInReferencePartStuds": [
+        0.0016,
+        0.0572,
+        -0.0024
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 2212,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather"
+      ]
+    },
+    {
       "name": "People_Armour_LeatherChest_female",
       "r15Part": "UpperTorso",
       "sizeStuds": [
@@ -28970,6 +29027,63 @@
       ]
     },
     {
+      "name": "People_Armour_PteruBelt_female",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        1.9429,
+        0.575,
+        1.4501
+      ],
+      "centreInReferencePartStuds": [
+        -0.0026,
+        0.0615,
+        0.0409
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 2212,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather"
+      ]
+    },
+    {
       "name": "People_Armour_LeatherChest_heavy-man",
       "r15Part": "UpperTorso",
       "sizeStuds": [
@@ -29030,6 +29144,63 @@
         ]
       },
       "triangles": 3086,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather"
+      ]
+    },
+    {
+      "name": "People_Armour_PteruBelt_heavy-man",
+      "r15Part": "LowerTorso",
+      "sizeStuds": [
+        1.9655,
+        0.575,
+        1.7776
+      ],
+      "centreInReferencePartStuds": [
+        0.0009,
+        0.0565,
+        -0.1333
+      ],
+      "rigAttachments": {
+        "WaistRigAttachment": [
+          0.0,
+          0.2,
+          0.0
+        ],
+        "RootRigAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistCenterAttachment": [
+          0.0,
+          -0.2,
+          0.0
+        ],
+        "WaistFrontAttachment": [
+          0.0,
+          -0.2,
+          -0.502
+        ],
+        "WaistBackAttachment": [
+          0.0,
+          -0.2,
+          0.502
+        ],
+        "LeftHipRigAttachment": [
+          -0.42,
+          -0.2,
+          0.0
+        ],
+        "RightHipRigAttachment": [
+          0.42,
+          -0.2,
+          0.0
+        ]
+      },
+      "triangles": 2212,
       "materials": [
         "Armour_Brass",
         "Armour_Dark",
@@ -31195,6 +31366,7 @@
       "Armour_Chest": "People_Armour_Chest_male",
       "Armour_Fauld": "People_Armour_Fauld_male",
       "Armour_LeatherChest": "People_Armour_LeatherChest_male",
+      "Armour_PteruBelt": "People_Armour_PteruBelt_male",
       "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_male",
       "Armour_Bracer_Left": "People_Armour_Bracer_Left_male",
       "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
@@ -31464,6 +31636,7 @@
       "Armour_Chest": "People_Armour_Chest_female",
       "Armour_Fauld": "People_Armour_Fauld_female",
       "Armour_LeatherChest": "People_Armour_LeatherChest_female",
+      "Armour_PteruBelt": "People_Armour_PteruBelt_female",
       "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_female",
       "Armour_Bracer_Left": "People_Armour_Bracer_Left_female",
       "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
@@ -31599,6 +31772,7 @@
       "Armour_Chest": "People_Armour_Chest_heavy-man",
       "Armour_Fauld": "People_Armour_Fauld_heavy-man",
       "Armour_LeatherChest": "People_Armour_LeatherChest_heavy-man",
+      "Armour_PteruBelt": "People_Armour_PteruBelt_heavy-man",
       "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_heavy-man",
       "Armour_Bracer_Left": "People_Armour_Bracer_Left_heavy-man",
       "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
@@ -33591,8 +33765,11 @@
     "People_Armour_Fauld_heavy-woman": 1088,
     "People_Armour_Chest_heavy-woman": 2962,
     "People_Armour_LeatherChest_male": 3086,
+    "People_Armour_PteruBelt_male": 2212,
     "People_Armour_LeatherChest_female": 3086,
+    "People_Armour_PteruBelt_female": 2212,
     "People_Armour_LeatherChest_heavy-man": 3086,
+    "People_Armour_PteruBelt_heavy-man": 2212,
     "People_Armour_Helm_head-man": 1516,
     "People_Armour_Helm_head-woman": 1516,
     "People_Armour_Helm_head-heavy-man": 1516,
@@ -44066,60 +44243,77 @@
     "armour_leather": {
       "meshes": {
         "People_Armour_LeatherChest_male": 3086,
+        "People_Armour_PteruBelt_male": 2212,
         "People_Armour_LeatherChest_female": 3086,
-        "People_Armour_LeatherChest_heavy-man": 3086
+        "People_Armour_PteruBelt_female": 2212,
+        "People_Armour_LeatherChest_heavy-man": 3086,
+        "People_Armour_PteruBelt_heavy-man": 2212
       },
       "metalShare": {
         "People_Armour_LeatherChest_male": 0.778,
+        "People_Armour_PteruBelt_male": 0.884,
         "People_Armour_LeatherChest_female": 0.774,
-        "People_Armour_LeatherChest_heavy-man": 0.736
+        "People_Armour_PteruBelt_female": 0.884,
+        "People_Armour_LeatherChest_heavy-man": 0.736,
+        "People_Armour_PteruBelt_heavy-man": 0.902
       },
       "set": {
-        "reference": 3086,
-        "thin": 3086,
-        "lean": 3086,
-        "strong": 3086,
-        "short": 3086,
-        "tall": 3086,
-        "female": 3086,
-        "female-thin": 3086,
-        "female-tall": 3086,
-        "female-short": 3086,
-        "heavy-man": 3086
+        "reference": 5298,
+        "thin": 5298,
+        "lean": 5298,
+        "strong": 5298,
+        "short": 5298,
+        "tall": 5298,
+        "female": 5298,
+        "female-thin": 5298,
+        "female-tall": 5298,
+        "female-short": 5298,
+        "heavy-man": 5298
       },
       "poke": {
         "reference": {
-          "People_Armour_LeatherChest_male": 0
+          "People_Armour_LeatherChest_male": 0,
+          "People_Armour_PteruBelt_male": 0
         },
         "thin": {
-          "People_Armour_LeatherChest_male": 0
+          "People_Armour_LeatherChest_male": 0,
+          "People_Armour_PteruBelt_male": 0
         },
         "lean": {
-          "People_Armour_LeatherChest_male": 0
+          "People_Armour_LeatherChest_male": 0,
+          "People_Armour_PteruBelt_male": 0
         },
         "strong": {
-          "People_Armour_LeatherChest_male": 0
+          "People_Armour_LeatherChest_male": 0,
+          "People_Armour_PteruBelt_male": 0
         },
         "short": {
-          "People_Armour_LeatherChest_male": 0
+          "People_Armour_LeatherChest_male": 0,
+          "People_Armour_PteruBelt_male": 0
         },
         "tall": {
-          "People_Armour_LeatherChest_male": 0
+          "People_Armour_LeatherChest_male": 0,
+          "People_Armour_PteruBelt_male": 0
         },
         "female": {
-          "People_Armour_LeatherChest_female": 0
+          "People_Armour_LeatherChest_female": 0,
+          "People_Armour_PteruBelt_female": 0
         },
         "female-thin": {
-          "People_Armour_LeatherChest_female": 0
+          "People_Armour_LeatherChest_female": 0,
+          "People_Armour_PteruBelt_female": 0
         },
         "female-tall": {
-          "People_Armour_LeatherChest_female": 0
+          "People_Armour_LeatherChest_female": 0,
+          "People_Armour_PteruBelt_female": 0
         },
         "female-short": {
-          "People_Armour_LeatherChest_female": 0
+          "People_Armour_LeatherChest_female": 0,
+          "People_Armour_PteruBelt_female": 0
         },
         "heavy-man": {
-          "People_Armour_LeatherChest_heavy-man": 0
+          "People_Armour_LeatherChest_heavy-man": 0,
+          "People_Armour_PteruBelt_heavy-man": 0
         }
       },
       "buried": {
@@ -44129,6 +44323,12 @@
             "bent": 0.062,
             "raised": 0.035,
             "stride": 0.081
+          },
+          "People_Armour_PteruBelt_male": {
+            "standing": 0.024,
+            "bent": 0.04,
+            "raised": 0.001,
+            "stride": 0.002
           }
         },
         "thin": {
@@ -44137,6 +44337,12 @@
             "bent": 0.063,
             "raised": 0.037,
             "stride": 0.077
+          },
+          "People_Armour_PteruBelt_male": {
+            "standing": 0.024,
+            "bent": 0.022,
+            "raised": 0.001,
+            "stride": 0.001
           }
         },
         "lean": {
@@ -44145,6 +44351,12 @@
             "bent": 0.066,
             "raised": 0.034,
             "stride": 0.076
+          },
+          "People_Armour_PteruBelt_male": {
+            "standing": 0.024,
+            "bent": 0.033,
+            "raised": 0.001,
+            "stride": 0.001
           }
         },
         "strong": {
@@ -44153,6 +44365,12 @@
             "bent": 0.07,
             "raised": 0.047,
             "stride": 0.078
+          },
+          "People_Armour_PteruBelt_male": {
+            "standing": 0.024,
+            "bent": 0.034,
+            "raised": 0.001,
+            "stride": 0.002
           }
         },
         "short": {
@@ -44161,6 +44379,12 @@
             "bent": 0.068,
             "raised": 0.035,
             "stride": 0.096
+          },
+          "People_Armour_PteruBelt_male": {
+            "standing": 0.025,
+            "bent": 0.036,
+            "raised": 0.001,
+            "stride": 0.002
           }
         },
         "tall": {
@@ -44169,6 +44393,12 @@
             "bent": 0.063,
             "raised": 0.045,
             "stride": 0.079
+          },
+          "People_Armour_PteruBelt_male": {
+            "standing": 0.005,
+            "bent": 0.033,
+            "raised": 0.001,
+            "stride": 0.002
           }
         },
         "female": {
@@ -44177,6 +44407,12 @@
             "bent": 0.06,
             "raised": 0.04,
             "stride": 0.079
+          },
+          "People_Armour_PteruBelt_female": {
+            "standing": 0.083,
+            "bent": 0.011,
+            "raised": 0.005,
+            "stride": 0.007
           }
         },
         "female-thin": {
@@ -44185,6 +44421,12 @@
             "bent": 0.046,
             "raised": 0.036,
             "stride": 0.074
+          },
+          "People_Armour_PteruBelt_female": {
+            "standing": 0.088,
+            "bent": 0.017,
+            "raised": 0.005,
+            "stride": 0.005
           }
         },
         "female-tall": {
@@ -44193,6 +44435,12 @@
             "bent": 0.05,
             "raised": 0.029,
             "stride": 0.076
+          },
+          "People_Armour_PteruBelt_female": {
+            "standing": 0.084,
+            "bent": 0.022,
+            "raised": 0.005,
+            "stride": 0.005
           }
         },
         "female-short": {
@@ -44201,6 +44449,12 @@
             "bent": 0.061,
             "raised": 0.04,
             "stride": 0.08
+          },
+          "People_Armour_PteruBelt_female": {
+            "standing": 0.084,
+            "bent": 0.011,
+            "raised": 0.005,
+            "stride": 0.027
           }
         },
         "heavy-man": {
@@ -44209,10 +44463,303 @@
             "bent": 0.058,
             "raised": 0.034,
             "stride": 0.121
+          },
+          "People_Armour_PteruBelt_heavy-man": {
+            "standing": 0.053,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.026
           }
         }
       },
-      "pairs": {},
+      "pairs": {
+        "reference": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.034,
+            "bent": 0.034,
+            "raised": 0.034,
+            "stride": 0.034
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.034,
+            "bent": 0.034,
+            "raised": 0.034,
+            "stride": 0.034
+          }
+        },
+        "thin": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.031,
+            "bent": 0.031,
+            "raised": 0.031,
+            "stride": 0.031
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.031,
+            "bent": 0.031,
+            "raised": 0.031,
+            "stride": 0.031
+          }
+        },
+        "lean": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.033,
+            "bent": 0.033,
+            "raised": 0.033,
+            "stride": 0.033
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.033,
+            "bent": 0.033,
+            "raised": 0.033,
+            "stride": 0.033
+          }
+        },
+        "strong": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.036,
+            "bent": 0.036,
+            "raised": 0.036,
+            "stride": 0.036
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.036,
+            "bent": 0.036,
+            "raised": 0.036,
+            "stride": 0.036
+          }
+        },
+        "short": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.036,
+            "bent": 0.036,
+            "raised": 0.036,
+            "stride": 0.036
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.036,
+            "bent": 0.036,
+            "raised": 0.036,
+            "stride": 0.036
+          }
+        },
+        "tall": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.032,
+            "bent": 0.032,
+            "raised": 0.032,
+            "stride": 0.032
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.032,
+            "bent": 0.032,
+            "raised": 0.032,
+            "stride": 0.032
+          }
+        },
+        "female": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.029,
+            "bent": 0.029,
+            "raised": 0.029,
+            "stride": 0.029
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.029,
+            "bent": 0.029,
+            "raised": 0.029,
+            "stride": 0.029
+          }
+        },
+        "female-thin": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.027,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.027
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.027,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.027
+          }
+        },
+        "female-tall": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.028,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.028
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.028,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.028
+          }
+        },
+        "female-short": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.03,
+            "bent": 0.03,
+            "raised": 0.03,
+            "stride": 0.03
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.03,
+            "bent": 0.03,
+            "raised": 0.03,
+            "stride": 0.03
+          }
+        },
+        "heavy-man": {
+          "waist/cuirass Left: PteruBelt in LeatherChest": {
+            "standing": 0.001,
+            "bent": 0.001,
+            "raised": 0.001,
+            "stride": 0.001
+          },
+          "waist/cuirass Left: LeatherChest in PteruBelt": {
+            "standing": 0.038,
+            "bent": 0.038,
+            "raised": 0.038,
+            "stride": 0.038
+          },
+          "waist/cuirass Right: PteruBelt in LeatherChest": {
+            "standing": 0.001,
+            "bent": 0.001,
+            "raised": 0.001,
+            "stride": 0.001
+          },
+          "waist/cuirass Right: LeatherChest in PteruBelt": {
+            "standing": 0.038,
+            "bent": 0.038,
+            "raised": 0.038,
+            "stride": 0.038
+          }
+        }
+      },
       "beards": {
         "reference": {
           "stubble-short": 0.0,
@@ -44321,10 +44868,10 @@
         },
         "unknown piece kind": 1,
         "helmetless loadout": {
-          "triangles": 3086,
+          "triangles": 5298,
           "errorsWithHelmPair": 0
         },
-        "undeclared pair": 0,
+        "undeclared pair": 1,
         "reference/People_Armour_LeatherChest_male: flaps buried, standing": 0.903,
         "reference/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.002,
         "reference/People_Armour_LeatherChest_male: old shoulder rivets": [
@@ -44337,7 +44884,22 @@
           "poke": 988,
           "buried": 0.341
         },
+        "reference/belt edges on their own sample": [
+          0.686,
+          0.419
+        ],
+        "reference/waist overlap slid down, standing": -0.066,
+        "reference/People_Armour_PteruBelt_male": {
+          "poke": 174,
+          "buried": 0.482
+        },
+        "waist/cuirass: plates whose absence is noticed": 2,
+        "reference/waist/cuirass Left: PteruBelt in LeatherChest": 0.382,
+        "reference/waist/cuirass Left: LeatherChest in PteruBelt": 0.139,
+        "reference/waist/cuirass Right: PteruBelt in LeatherChest": 0.382,
+        "reference/waist/cuirass Right: LeatherChest in PteruBelt": 0.139,
         "reference/People_Armour_LeatherChest_male: flaps buried, bent": 0.976,
+        "reference/waist overlap slid down, bent": -0.066,
         "reference/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
         "reference/People_Armour_LeatherChest_male: flaps buried, stride": 0.896,
         "reference/beard stubble-short": 1.0,
@@ -44354,7 +44916,13 @@
           0.0,
           0.0
         ],
+        "thin/belt edges on their own sample": [
+          0.686,
+          0.419
+        ],
+        "thin/waist overlap slid down, standing": -0.066,
         "thin/People_Armour_LeatherChest_male: flaps buried, bent": 0.96,
+        "thin/waist overlap slid down, bent": -0.066,
         "thin/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
         "thin/People_Armour_LeatherChest_male: flaps buried, stride": 0.905,
         "lean/People_Armour_LeatherChest_male: flaps buried, standing": 0.879,
@@ -44365,7 +44933,13 @@
           0.0,
           0.0
         ],
+        "lean/belt edges on their own sample": [
+          0.686,
+          0.419
+        ],
+        "lean/waist overlap slid down, standing": -0.066,
         "lean/People_Armour_LeatherChest_male: flaps buried, bent": 0.973,
+        "lean/waist overlap slid down, bent": -0.066,
         "lean/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
         "lean/People_Armour_LeatherChest_male: flaps buried, stride": 0.914,
         "strong/People_Armour_LeatherChest_male: flaps buried, standing": 0.938,
@@ -44376,7 +44950,13 @@
           0.0,
           0.0
         ],
+        "strong/belt edges on their own sample": [
+          0.686,
+          0.419
+        ],
+        "strong/waist overlap slid down, standing": -0.065,
         "strong/People_Armour_LeatherChest_male: flaps buried, bent": 0.993,
+        "strong/waist overlap slid down, bent": -0.065,
         "strong/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
         "strong/People_Armour_LeatherChest_male: flaps buried, stride": 0.925,
         "short/People_Armour_LeatherChest_male: flaps buried, standing": 0.888,
@@ -44387,7 +44967,13 @@
           0.0,
           0.0
         ],
+        "short/belt edges on their own sample": [
+          0.686,
+          0.419
+        ],
+        "short/waist overlap slid down, standing": -0.071,
         "short/People_Armour_LeatherChest_male: flaps buried, bent": 0.975,
+        "short/waist overlap slid down, bent": -0.071,
         "short/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
         "short/People_Armour_LeatherChest_male: flaps buried, stride": 0.905,
         "tall/People_Armour_LeatherChest_male: flaps buried, standing": 0.881,
@@ -44398,7 +44984,13 @@
           0.0,
           0.0
         ],
+        "tall/belt edges on their own sample": [
+          0.686,
+          0.419
+        ],
+        "tall/waist overlap slid down, standing": -0.062,
         "tall/People_Armour_LeatherChest_male: flaps buried, bent": 0.968,
+        "tall/waist overlap slid down, bent": -0.062,
         "tall/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
         "tall/People_Armour_LeatherChest_male: flaps buried, stride": 0.912,
         "female/People_Armour_LeatherChest_female: flaps buried, standing": 0.865,
@@ -44413,7 +45005,21 @@
           "poke": 1160,
           "buried": 0.34
         },
+        "female/belt edges on their own sample": [
+          0.876,
+          0.163
+        ],
+        "female/waist overlap slid down, standing": -0.07,
+        "female/People_Armour_PteruBelt_female": {
+          "poke": 112,
+          "buried": 0.4
+        },
+        "female/waist/cuirass Left: PteruBelt in LeatherChest": 0.33,
+        "female/waist/cuirass Left: LeatherChest in PteruBelt": 0.182,
+        "female/waist/cuirass Right: PteruBelt in LeatherChest": 0.33,
+        "female/waist/cuirass Right: LeatherChest in PteruBelt": 0.182,
         "female/People_Armour_LeatherChest_female: flaps buried, bent": 0.954,
+        "female/waist overlap slid down, bent": -0.07,
         "female/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.031,
         "female/People_Armour_LeatherChest_female: flaps buried, stride": 0.883,
         "female-thin/People_Armour_LeatherChest_female: flaps buried, standing": 0.863,
@@ -44424,7 +45030,13 @@
           0.0,
           0.0
         ],
+        "female-thin/belt edges on their own sample": [
+          0.876,
+          0.163
+        ],
+        "female-thin/waist overlap slid down, standing": -0.07,
         "female-thin/People_Armour_LeatherChest_female: flaps buried, bent": 0.944,
+        "female-thin/waist overlap slid down, bent": -0.07,
         "female-thin/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.024,
         "female-thin/People_Armour_LeatherChest_female: flaps buried, stride": 0.867,
         "female-tall/People_Armour_LeatherChest_female: flaps buried, standing": 0.862,
@@ -44435,7 +45047,13 @@
           0.0,
           0.0
         ],
+        "female-tall/belt edges on their own sample": [
+          0.876,
+          0.163
+        ],
+        "female-tall/waist overlap slid down, standing": -0.067,
         "female-tall/People_Armour_LeatherChest_female: flaps buried, bent": 0.944,
+        "female-tall/waist overlap slid down, bent": -0.067,
         "female-tall/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.043,
         "female-tall/People_Armour_LeatherChest_female: flaps buried, stride": 0.868,
         "female-short/People_Armour_LeatherChest_female: flaps buried, standing": 0.873,
@@ -44446,7 +45064,13 @@
           0.0,
           0.0
         ],
+        "female-short/belt edges on their own sample": [
+          0.876,
+          0.163
+        ],
+        "female-short/waist overlap slid down, standing": -0.074,
         "female-short/People_Armour_LeatherChest_female: flaps buried, bent": 0.964,
+        "female-short/waist overlap slid down, bent": -0.074,
         "female-short/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.022,
         "female-short/People_Armour_LeatherChest_female: flaps buried, stride": 0.892,
         "heavy-man/People_Armour_LeatherChest_heavy-man: flaps buried, standing": 0.951,
@@ -44461,7 +45085,21 @@
           "poke": 375,
           "buried": 0.31
         },
+        "heavy-man/belt edges on their own sample": [
+          0.0,
+          1.0
+        ],
+        "heavy-man/waist overlap slid down, standing": -0.066,
+        "heavy-man/People_Armour_PteruBelt_heavy-man": {
+          "poke": 106,
+          "buried": 0.448
+        },
+        "heavy-man/waist/cuirass Left: PteruBelt in LeatherChest": 0.328,
+        "heavy-man/waist/cuirass Left: LeatherChest in PteruBelt": 0.165,
+        "heavy-man/waist/cuirass Right: PteruBelt in LeatherChest": 0.328,
+        "heavy-man/waist/cuirass Right: LeatherChest in PteruBelt": 0.165,
         "heavy-man/People_Armour_LeatherChest_heavy-man: flaps buried, bent": 0.999,
+        "heavy-man/waist overlap slid down, bent": -0.066,
         "heavy-man/People_Armour_LeatherChest_heavy-man: flaps sunk, raised visible": 0.0,
         "heavy-man/People_Armour_LeatherChest_heavy-man: flaps buried, stride": 0.938,
         "heavy-man/beard stubble-short": 1.0,
@@ -44869,6 +45507,166 @@
           1.0,
           1.0
         ]
+      },
+      "flapBuried": {
+        "reference": {
+          "standing": 0.001,
+          "bent": 0.064,
+          "raised": 0.0,
+          "stride": 0.002
+        },
+        "thin": {
+          "standing": 0.001,
+          "bent": 0.035,
+          "raised": 0.0,
+          "stride": 0.0
+        },
+        "lean": {
+          "standing": 0.001,
+          "bent": 0.053,
+          "raised": 0.0,
+          "stride": 0.0
+        },
+        "strong": {
+          "standing": 0.001,
+          "bent": 0.055,
+          "raised": 0.0,
+          "stride": 0.002
+        },
+        "short": {
+          "standing": 0.001,
+          "bent": 0.057,
+          "raised": 0.0,
+          "stride": 0.002
+        },
+        "tall": {
+          "standing": 0.001,
+          "bent": 0.052,
+          "raised": 0.0,
+          "stride": 0.001
+        },
+        "female": {
+          "standing": 0.048,
+          "bent": 0.019,
+          "raised": 0.008,
+          "stride": 0.008
+        },
+        "female-thin": {
+          "standing": 0.059,
+          "bent": 0.028,
+          "raised": 0.008,
+          "stride": 0.008
+        },
+        "female-tall": {
+          "standing": 0.049,
+          "bent": 0.037,
+          "raised": 0.009,
+          "stride": 0.009
+        },
+        "female-short": {
+          "standing": 0.05,
+          "bent": 0.019,
+          "raised": 0.008,
+          "stride": 0.008
+        },
+        "heavy-man": {
+          "standing": 0.003,
+          "bent": 0.0,
+          "raised": 0.0,
+          "stride": 0.002
+        }
+      },
+      "beltEdges": {
+        "reference/People_Armour_PteruBelt_male": [
+          1.0,
+          1.0
+        ],
+        "thin/People_Armour_PteruBelt_male": [
+          1.0,
+          1.0
+        ],
+        "lean/People_Armour_PteruBelt_male": [
+          1.0,
+          1.0
+        ],
+        "strong/People_Armour_PteruBelt_male": [
+          1.0,
+          1.0
+        ],
+        "short/People_Armour_PteruBelt_male": [
+          1.0,
+          1.0
+        ],
+        "tall/People_Armour_PteruBelt_male": [
+          1.0,
+          1.0
+        ],
+        "female/People_Armour_PteruBelt_female": [
+          1.0,
+          1.0
+        ],
+        "female-thin/People_Armour_PteruBelt_female": [
+          1.0,
+          1.0
+        ],
+        "female-tall/People_Armour_PteruBelt_female": [
+          1.0,
+          1.0
+        ],
+        "female-short/People_Armour_PteruBelt_female": [
+          1.0,
+          1.0
+        ],
+        "heavy-man/People_Armour_PteruBelt_heavy-man": [
+          1.0,
+          1.0
+        ]
+      },
+      "waistOverlap": {
+        "reference": {
+          "standing": 0.034,
+          "bent": 0.034
+        },
+        "thin": {
+          "standing": 0.034,
+          "bent": 0.034
+        },
+        "lean": {
+          "standing": 0.034,
+          "bent": 0.034
+        },
+        "strong": {
+          "standing": 0.035,
+          "bent": 0.035
+        },
+        "short": {
+          "standing": 0.029,
+          "bent": 0.029
+        },
+        "tall": {
+          "standing": 0.038,
+          "bent": 0.038
+        },
+        "female": {
+          "standing": 0.03,
+          "bent": 0.03
+        },
+        "female-thin": {
+          "standing": 0.03,
+          "bent": 0.03
+        },
+        "female-tall": {
+          "standing": 0.033,
+          "bent": 0.033
+        },
+        "female-short": {
+          "standing": 0.026,
+          "bent": 0.026
+        },
+        "heavy-man": {
+          "standing": 0.034,
+          "bent": 0.034
+        }
       }
     }
   },
