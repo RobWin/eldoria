@@ -320,6 +320,8 @@ raised on a dark roundel on the breastplate (`tools/gen/characters/human_armour.
 | Slot (orc vocabulary) | Part id | R15 part | Rules |
 |---|---|---|---|
 | headgear | `headgear.steel_helm` | Head | open face; hides hair (both sexes), keeps the beard; excludes hat and mask |
+| headgear | `headgear.winged_helm` | Head | `pickOnly`; open face; hides hair, keeps the beard; excludes hat and mask |
+| headgear | `headgear.hoplite_helm` | Head | `pickOnly`; closed face; hides hair and beard; excludes hat and mask |
 | armour | `armour.steel_cuirass` | UpperTorso | top must be shirt; excludes outer; rejects the long and very long beard |
 | pelvis | `pelvis.steel_fauld` | LowerTorso | top shirt; excludes outer, belt, pouch |
 | pauldrons | `pauldrons.steel_pauldrons` | UpperArm | excludes outer, arms |
@@ -333,10 +335,13 @@ No slot name is new against the orc parts file. Armour is picked only through `s
 (`pickOnly` footwear, armour slot keys absent from their recipes), so recipes and `recipeVersion` 4 are unchanged.
 Cultures other than lowfolk cannot pick it. The eyepatch stays allowed: its strap lies inside the helm.
 
-**Materials.** Flat colours, no textures. The allowed set is `Armour_Metal` (steel, primary), `Armour_Dark` (recesses,
-emblem field), `Armour_Brass` (rims, crest edge, emblem) and `Armour_Leather` (belt, straps, thumb of the gauntlet).
-The primary steel covers at least 50 % of the outward-facing area of every mesh (measured 61 to 88 %,
-`fitQa.armour.metalShare`). In `materialSlots` dark steel and brass count as `metal`.
+**Materials.** The allowed set is `Armour_Metal` (steel, primary), `Armour_Dark` (recesses, emblem field),
+`Armour_Brass` (rims, crest edge, emblem), `Armour_Leather` (belt, straps, thumb of the gauntlet), `Armour_Accent`
+(plume, cloth, gem), `Armour_Bone` (horn; no mesh uses it yet) and `Armour_Patch` (steel that worn looks show as rust);
+at most 6 per mesh. `Armour_Metal` and `Armour_Patch` together cover at least 50 % of the outward-facing area of every
+mesh, `Armour_Accent` and `Armour_Bone` left out of that area (`fitQa.armour.metalShare`). In `materialSlots` dark
+steel, brass and patches count as `metal`, the accent as `cloth`, bone as `trim`. The first set and the steel helm have
+flat colours and no textures; the winged and the hoplite helm carry looks (next section).
 
 **Wear and rarity rule.** A mesh never differs by wear or rarity. A runtime can show wear by changing `Color` and
 `Enum.Material` of a MeshPart (player wear from `wearFromDurability`, NPC wear from the recipe). There is one MeshPart
@@ -344,27 +349,29 @@ per mesh key, so such a change acts on the whole piece, brass trim, recesses and
 alone would need separate parts or textures. Rarity stays on the item instance. The parts allow Common and Uncommon. No
 runtime does this yet, and how the four materials of one mesh arrive in Studio is not verified.
 
-**Budget.** 50 meshes, each one mesh library entry: helmet 4 (head kinds), cuirass and fauld 5 each (body
+**Budget.** 58 meshes, each one mesh library entry: helmets 12 (three, each for four head kinds), cuirass and fauld 5 each (body
 families), pauldrons, bracers, cuisses and greaves 8 each (four limb families, left and right; male and fat share),
 gauntlets 2, sabatons 2. The runtime bake (`tools/kit-bake.mjs` on `feat/character-kit-runtime`, not in this branch)
-allows 250 per race; its baked human data had 188 keys when this was written, so baking all 50 would reach 238.
-Set 14990 triangles (limit 15000): helmet 1516 (2000), cuirass with gorget and emblem 2962 (3000), fauld 1088 (1200),
+allows 250 per race; its baked human data had 188 keys when this was written, so baking all 58 would reach 246 and leave 4 free.
+A set is the body pieces and the most expensive helmet: 15994 triangles (limit 16500; 14990 with the steel helm). Steel
+helm 1516, winged helm 2520, hoplite helm 2458 (3000 each), cuirass with gorget and emblem 2962 (3000), fauld 1088 (1200),
 and per side pauldron 1192 (1300), bracer 600 (700), gauntlet 608 (700), cuisse with tasset 1308 (1500), greave 718
-(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves and any allowed beard has at most 33898 triangles
-(limit 36000) on all 13 body types. All limits are project targets.
+(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves, any helmet and any beard allowed with it has at most 34902
+triangles (limit 36000) on all 13 body types. All limits are project targets.
 
 **Colours.** Under picked armour a shirt defaults to `Slate` and trousers to `SlateDark` (manifest `armourColours`);
 an explicit colour wins. Patches on the clothes keep their own colours.
 
 **Gates** (`human_armour.qa`, all 13 body types, no `knownFlaws` waivers):
 
-- triangle budgets per mesh and set; only the four allowed materials, steel on at least 50 % of the outer area;
+- triangle budgets per mesh and set; only the allowed materials, steel on at least 50 % of the outer area (above);
   counter-checks with a foreign material and with brass in place of the steel;
 - poke rays: body or clothes of the same part outside a plate, standing, at most 12 rays; counter-check with the plate
   shrunk to 0.65;
 - clearance to the body: share of a plate's outer area inside body or clothes of another part, per pose; the
   counter-check uses the same solids, moved together into the plate;
-- armour against armour (cuisse/fauld, gauntlet/bracer, pauldron/cuirass, cuisse knee/greave): share of each plate
+- every helmet option of the manifest is checked on its own by all of these gates;
+- armour against armour (cuisse/fauld, gauntlet/bracer, pauldron/cuirass, cuisse knee/greave, helm/gorget): share of each plate
   inside its partner's metal or behind it, both ways, at most 12 % standing and 18 % posed; counter-check by moving
   the partner into the plate (for the direction in which the partner is large enough to reach the limit; fauld in
   cuisse reaches only the 12 % standing limit and is counter-checked against that);
@@ -405,6 +412,43 @@ the neck between helm and gorget, the right forearm and elbows show skin or clot
 more than 11.5 % of itself inside the gauntlet, standing); knees open in bent poses; the female form is still modest;
 the back plate is plain; sabaton toes can show specks of the foot. Unverified: how cuirass over fauld and helm over
 gorget fit under Waist and Neck rotation, because no test pose turns those joints.
+
+**Gate changes for the look helmets** (nothing else was relaxed): helmet budget 2000 -> 3000 (equal to the head cap);
+set budget 15000 -> 16500, now body pieces plus the most expensive helmet; three more allowed materials; the steel share
+counts patches as steel and leaves accent and bone out. New: all helmets are gated, and the helm/gorget pair with its
+own counter-check. The ceilings for burial, poke, pairs and beards are unchanged. Wings against pauldrons and arms in
+armour are not gated, only looked at in the renders. How a kept beard sits under the cheek plates is not gated either.
+
+### Looks (winged and hoplite helm; Blender only, not verified in Studio)
+
+A look is a palette texture on an unchanged mesh. `tools/gen/characters/human_helmets.py` puts every face on the fixed
+cell of its material (UV layout `armour-look-v1`: 8 x 4 cells of 32 px in a 256 x 128 PNG); older meshes keep one cell
+per material slot in slot order (`material-slots`) and have no looks.
+
+| Look id | Reads as | Patches |
+|---|---|---|
+| `steel_new` | bright steel, brass, red accent | steel |
+| `steel_used` | dull steel | brownish |
+| `steel_battered` | dark steel, dull brass and cloth | rust |
+| `black_iron` | near-black iron, old gold, dark red | iron |
+| `bronze` | bronze, light rims, blue accent | bronze |
+
+- Source: `assets/characters/human-armour-looks.json` (cells and colours, read by both generators). Palettes:
+  `assets/characters/human-armour-looks/<id>.png`, written by `node tools/armour-looks.mjs generate` (`--check` compares
+  the pixels). Test: `tests/armour-looks.test.mjs`.
+- `meshLooks` in the people spec names the UV layout and the allowed looks (stable id -> palette file) per mesh, apart
+  from the geometry in `meshes`. The parts file does not show looks.
+- Contract for the runtime kit (not built): one MeshPart per mesh has one `Enum.Material`, so plume, brass and steel
+  share one surface; the look is its `TextureID`, chosen outside the mesh variant key, so five looks cost no further
+  mesh library entries. The look id belongs to the recipe or the item instance, never to the mesh name.
+- Unverified in Roblox: that `TextureID` shows the cells unblurred at a distance, how it mixes with `Color` and
+  `Material`, and that the import keeps these UVs. This needs a Studio test. Each PNG would be its own upload; nothing
+  has been uploaded.
+- Renders: `-- --render DIR --only helmets` (local folder `assets/previews/characters-human-people-v1/helmets/`).
+
+Weak: rust follows the coarse faces of the shell, so its borders are angular; the plume is made of flat tufts and looks
+like folded paper close up; in a look the cloth shines like the metal; the other armour pieces have no looks yet, so a
+bronze or black helmet sits on bright steel; no preset uses the new helmets.
 
 ## Hero and enemy presets (humans; data only)
 
