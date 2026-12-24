@@ -5,7 +5,7 @@
 	VISUAL ONLY: no damage, mana or item use.
 
 	INERT without the remote folder EldoriaSpellCast: the server creates it only in Studio. Until then this script only
-	listens for the folder and loads nothing.
+	listens for the folder and creates nothing.
 
 	Pose: one MeleeAnimator per caster character plays the generic staff cast through the shared CharacterJointWriter.
 	A melee swing always wins: a cast shown during a swing gets no pose (the effect still plays), and a swing that starts
