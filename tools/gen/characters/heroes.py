@@ -1,13 +1,14 @@
-"""Selectable HERO presets (Eldoria), race-table driven. Slice 1: the ORC hero. Elf and dwarf are added as table rows.
+"""Selectable HERO presets (Eldoria), race-table driven: ORC (row below) and DWARF (row in hero_dwarf.py).
 
 Run with Blender's bundled Python (trusted script, writes files):
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/characters/heroes.py -- \
-    [--out assets/source/eldoria-race-heroes-v1.blend] [--specs assets/specs] \
-    [--render assets/previews/race-heroes-v1] [--races orc] [--no-render] [--threads N] [--report-only]
+    [--out FILE.blend] [--specs assets/specs] \
+    [--render assets/previews/race-heroes-v1] [--race orc|dwarf] [--no-render] [--threads N] [--report-only]
 
-What it does: reuses the orc variant assembly (orc_variants.py: module library, joint-chain instantiate, QA) and
+One race per process (the rig, style and palette hooks are process-global): every race has its own .blend, spec and
+sidecar (race row: kitId, source). What it does: reuses the orc variant assembly (orc_variants.py: module library, joint-chain instantiate, QA) and
 the parametric hands (hands.py). A hero is one recipe of the variant kit plus
   - role "hero", weaponClass, weaponId (src/shared/Eldoria/WeaponDefs.luau); the weapon is NOT in the model,
   - hands from hands.py in the "grip" pose at scale 1: the RIGHT hand is hand_geo output unchanged, the LEFT hand is
@@ -48,7 +49,7 @@ import variant_qa as vc_qa  # noqa: E402
 from variant_common import ellipsoid, spike  # noqa: E402
 
 REPO = vc.REPO
-KIT_ID = "characters-race-heroes-v1"
+KIT_ID = "characters-race-heroes-v1"  # orc values; activate_race() replaces them for the other races
 SOURCE_REL = "assets/source/eldoria-race-heroes-v1.blend"
 PREVIEW_REL = "assets/previews/race-heroes-v1"
 M = ov.M
@@ -62,13 +63,13 @@ cc.PALETTE["OrcV_Hero_IronBlack"] = ((34, 35, 40), 0.45, 0.55)
 
 
 # --------------------------------------------------------------------------- hero-only styles
-def _nasal(c, mat):
+def _nasal(c, mat, y_stop=None):
     """Rigid nasal bar: a straight faceted prism from the brow ridge that ends ABOVE the nose tip (never on it)."""
     ys = [0.12 - 0.02 * k for k in range(10)]
     pts = [(y, ov.front_hit(c, 0.0, y)) for y in ys]
     pts = [(y, h[0].z) for y, h in pts if h]
     tip_y, _tip_z = min(pts, key=lambda p: p[1])
-    y_top, y_end = 0.30, tip_y + 0.04
+    y_top, y_end = 0.30, tip_y + 0.04 if y_stop is None else y_stop
     zs = lambda y: (ov.front_hit(c, 0.0, y) or (Vector((0, 0, -0.5)),))[0].z  # noqa: E731
     gap, th, w = 0.06, 0.07, 0.06
     za, zb = zs(y_top) - gap, zs(y_end) - gap
@@ -103,7 +104,7 @@ def hero_helm(c):
 PAULDRON_CROWN = 0.12  # studs the first lame extends above its shape top (0.74 -> 0.86, above the arm top 0.80)
 
 
-def hero_pauldron(c):
+def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16):
     """Oversized shoulder armour: three overlapping curved lames with rolled rims and large rivets, plus a horn."""
     I, D, B = M("Iron"), M("IronDark"), M("Bone")
     ox = c.outx
@@ -119,25 +120,25 @@ def hero_pauldron(c):
 
     specs = ((0.22, 0.74, 0.07, 0.20, 0.08), (-0.02, 0.34, 0.07, 0.26, 0.10), (-0.26, 0.10, 0.14, 0.34, 0.12))
     for k, (yb, yt, r0, r1, ex) in enumerate(specs):
-        sh = lame(yt, yb, r0, r1, ex)
+        sh = lame(yt, yb, r0, r1 * flare, ex * flare)
         # the top lame runs 0.12 above its shape top so it (and its declared region, which the poke check honours up
         # to y1 when capped) covers the dome of the upper arm (arm top y 0.80) instead of stopping at 0.74
-        c.wrap(I, yb, yt + (PAULDRON_CROWN if k == 0 else 0.0), rows=4 + (1 if k == 0 else 0), cols=16, t=0.09,
+        c.wrap(I, yb, yt + (PAULDRON_CROWN if k == 0 else 0.0), rows=4 + (1 if k == 0 else 0), cols=cols, t=0.09,
                emb=0.05, cap_top=(k == 0), shape=sh)
         if k:  # rolled rim at the lower edge of the lower lames
-            c.wrap(D, yb - 0.03, yb + 0.05, rows=2, cols=16, t=0.13, emb=0.07, shape=sh, check=False)
+            c.wrap(D, yb - 0.03, yb + 0.05, rows=2, cols=cols, t=0.13, emb=0.07, shape=sh, check=False)
     for reg in c.regions:  # the torso side is covered by the torso/mantle layers, not claimed by the pauldron
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
     surf = vc.Surface(c.geo)
     for y in (0.29, 0.07, -0.17):  # three large rivets per lame, on the outer face
-        for da in (-42, 0, 42):
+        for da in rivets:
             a = 90 * ox + da
             d = Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
             h = surf.ray(vc.pol(y, a, 3.0), -d)
             if h:
                 p, n = h
                 ellipsoid(c.geo, tuple(p + n * 0.01), (0.07, 0.07, 0.07), D, u=6, v=4)
-    h = surf.ray((ox * 0.1, 3.0, 0.0), (0, -1, 0))
+    h = surf.ray((ox * 0.1, 3.0, 0.0), (0, -1, 0)) if horn else None
     if h:
         p, n = h
         spike(c.geo, p - n * 0.06, p + (n + Vector((ox * 0.5, 0.0, 0.0))).normalized() * 0.5, 0.11, B, segs=6)
@@ -330,7 +331,7 @@ def hero_harness(c):
         ov.pad(c.geo, vc.pol(-0.15, 0.0, r), Vector((0, 0, -1)), 0.15, 0.15, 0.1, 0.05, I)
 
 
-def hero_belt(c):
+def hero_belt(c, trophies=True):
     """Wide belt, thinner at the sides (the forearms hang 0.05 studs from the hips), large bronze buckle and skull
     trophies hung from it at angles on the worn surface."""
     L, G, D, B = M("Leather"), M("Gold"), M("IronDark"), M("Bone")
@@ -339,19 +340,19 @@ def hero_belt(c):
     if h:
         ov.pad(c.geo, h[0], h[1], 0.27, 0.2, 0.22, 0.05, G)
         ov.pad(c.geo, h[0] + h[1] * 0.07, h[1], 0.13, 0.09, 0.2, 0.03, D)
-    for a, y in ((50, -0.36), (-50, -0.30), (136, -0.34)):
+    for a, y in ((50, -0.36), (-50, -0.30), (136, -0.34)) if trophies else ():
         r = c.surf.radius(y, a)
         if r:
             p = vc.pol(y, a, r + 0.05)
             ov.skull(c.geo, (p.x, p.y, p.z), 0.9, B)
 
 
-def hero_tassets(c):
+def hero_tassets(c, y0=-0.66):
     """Three tapered iron plates hang over the front of the kilt (no side plates: the forearms hang there)."""
     I = M("Iron")
     flare = lambda y, a, r: 0.05 + 0.04 * vc.smoothstep(-0.2, -0.7, y)  # noqa: E731
     for cen, w in ((-46, 22), (0, 22), (46, 22)):
-        tapered_plate(c, I, -0.66, -0.20, lambda v, w=w: w * (0.55 + 0.45 * v), centre=cen, rows=5, cols=3, t=0.05,
+        tapered_plate(c, I, y0, -0.20, lambda v, w=w: w * (0.55 + 0.45 * v), centre=cen, rows=5, cols=3, t=0.05,
                       emb=0.04, shape=flare, bot=lambda u: -0.07 * (1 - u * u))
 
 
@@ -366,7 +367,7 @@ def hero_bracer(c):
     c.wrap(D, 0.08, 0.16, rows=2, cols=14, arc=arc, t=0.075, emb=0.06, shape=taper, check=False)
 
 
-def hero_kilt(c):
+def hero_kilt(c, y0=-0.72):
     """War kilt: front and back panels on a fixed elliptical skirt (half width 0.90 at the hem, below the thigh
     clearance of the trousers), open slits over the legs' sides, straight leather-trimmed hem. The kilt is a cloth
     layer above the trousers, so the fit pushes it clear of the legs."""
@@ -378,8 +379,8 @@ def hero_kilt(c):
 
     for arc in ((-68, 68), (112, 248)):
         cols = max(4, int((arc[1] - arc[0]) / 10))
-        c.wrap(M("Cloth_Red"), -0.72, 0.18, rows=7, arc=arc, cols=cols, t=0.06, emb=0.045, shape=shape)
-        c.wrap(M("LeatherDark"), -0.74, -0.64, rows=2, arc=arc, cols=cols, t=0.085, emb=0.05, shape=shape, check=False)
+        c.wrap(M("Cloth_Red"), y0, 0.18, rows=7, arc=arc, cols=cols, t=0.06, emb=0.045, shape=shape)
+        c.wrap(M("LeatherDark"), y0 - 0.02, y0 + 0.08, rows=2, arc=arc, cols=cols, t=0.085, emb=0.05, shape=shape, check=False)
     c.wrap(M("LeatherDark"), -0.15, 0.2, rows=3, cols=28, t=0.07, emb=0.05, check=False,
            t_fn=lambda y, a: 0.07 - 0.05 * _sin2(a))
 
@@ -1113,7 +1114,7 @@ def kit_spec(lib, race, preset):
                                            for s in race["slots"]}}}
 
 
-def render_kit(insts, out_dir, threads):
+def render_kit(insts, out_dir, threads, prefix=""):
     """Contact sheets of all combinations (thigh to foot): columns = shins, rows = footwear."""
     out, written = Path(out_dir), []
     shins = list(dict.fromkeys(i.recipe["picks"]["shins"] for i in insts))
@@ -1136,7 +1137,7 @@ def render_kit(insts, out_dir, threads):
         bpy.context.view_layer.update()
         vc.set_render_visible(objs)
         lo, hi = vc.objs_bounds(objs)
-        written.append(vc.render_ortho(out / f"kit-{name}.png", lo, hi, d, resolution=(1800, 1800), samples=48,
+        written.append(vc.render_ortho(out / f"{prefix}kit-{name}.png", lo, hi, d, resolution=(1800, 1800), samples=48,
                                        threads=threads, margin=1.05))
         for o in objs:
             bpy.data.objects.remove(o)
@@ -1144,9 +1145,10 @@ def render_kit(insts, out_dir, threads):
     return written
 
 
-# --------------------------------------------------------------------------- race table (slice 1: orc only)
+# --------------------------------------------------------------------------- race table (dwarf: hero_dwarf.py)
 RACES = {
     "orc": {
+        "skinZoneStyle": "hero_pauldron",
         "kit": ov,
         "hands": hands.RACES["orc"],
         "handPose": "grip",
@@ -1201,6 +1203,24 @@ UNRESOLVED_FAILURES = [
      "attachment": "RightShoulderRigAttachment", "radius": 0.15, "mode": "half-X", "samples": 76, "maxOutside": 19,
      "reason": _SHOULDER_REASON},
 ]
+
+
+def activate_race(key):
+    """The race row; for every race but the orc the module-level tables are REPLACED (one race per process), so no orc
+    exception or overlap cap can carry over."""
+    global KIT_ID, SOURCE_REL, CROSS_OK, KIT_PAIR_OK, ACCEPTED_FINDINGS, UNRESOLVED_FAILURES, ACCEPTED_NOTE
+    if key == "orc":
+        return RACES["orc"]
+    import hero_dwarf
+    race = hero_dwarf.race_row(SimpleNamespace(**globals()))
+    KIT_ID, SOURCE_REL = race["kitId"], race["source"]
+    CROSS_OK = {frozenset(k): v for k, v in race["crossOk"].items()}
+    KIT_PAIR_OK = race["kitPairOk"]
+    ACCEPTED_FINDINGS, UNRESOLVED_FAILURES = race["acceptedFindings"], race["unresolvedFailures"]
+    ACCEPTED_NOTE = race["acceptedNote"]
+    return race
+
+
 ACCEPTED_NOTE = ("only the named, capped findings in qa.acceptedFindings (orc hand wrist ball); every other finding "
                  "is an error")
 
@@ -1256,6 +1276,19 @@ def _named(entries, mid, r):
     return None
 
 
+def check_balls(race_key, m, table):
+    """ob.check_joint_balls for one body module; races with ballsAtScale are measured at final size."""
+    s, att, saved = hbd.ball_scale(race_key, m.part), ob.att, ob.JOINT_BALLS
+    geo = m.geo if s is None else m.geo.mapped(lambda v: vc.vmul(s, v))
+    try:
+        ob.JOINT_BALLS = table
+        if s is not None:
+            ob.att = lambda part, name: vc.vmul(s, att(part, name))
+        return ob.check_joint_balls({m.part: ob.Solid(geo)})
+    finally:
+        ob.att, ob.JOINT_BALLS = att, saved
+
+
 def hero_joint_ball_qa(lib, race_key):
     """Heroes-only coverage check for EVERY body part (ov.joint_ball_qa skips arms, legs and feet, heads): full balls
     with X stretch 1.0 (shoulder 0.22, elbow 0.20, knee 0.21, hip 0.19), half balls on torsos (waist, neck, both
@@ -1263,38 +1296,33 @@ def hero_joint_ball_qa(lib, race_key):
     ACCEPTED_FINDINGS or UNRESOLVED_FAILURES entry exactly (module, attachment, radius, samples) and stays within its
     cap on the outside count. Returns (results, errors, accepted, unresolved)."""
     results, errors, accepted, unresolved = [], [], [], []
-    saved = ob.JOINT_BALLS
     st = hbd.style_name(race_key)
-    try:
-        for mid, m in sorted(lib.modules.items()):
-            if m.kind != "body":
+    for mid, m in sorted(lib.modules.items()):
+        if m.kind != "body":
+            continue
+        gen, _side = vc.split_part(m.part)
+        if gen == "Hand":
+            table = [(m.part, m.part.replace("Hand", "") + "WristRigAttachment", 0.2, 1.0, "half-Y")]
+        elif gen == "Head" or m.style == st:
+            table = hbd.ball_table(race_key, m.part)
+        else:
+            continue
+        for r in check_balls(race_key, m, table):
+            r = dict(r, module=mid)
+            results.append(r)
+            if not r["outside"]:
                 continue
-            gen, _side = vc.split_part(m.part)
-            if gen == "Hand":
-                table = [(m.part, m.part.replace("Hand", "") + "WristRigAttachment", 0.2, 1.0, "half-Y")]
-            elif gen == "Head" or m.style == st:
-                table = hbd.ball_table(race_key, m.part)
+            for entries, bucket in ((ACCEPTED_FINDINGS, accepted), (UNRESOLVED_FAILURES, unresolved)):
+                e = _named(entries, mid, r)
+                if e is not None and r["outside"] <= e["maxOutside"]:
+                    bucket.append(dict(e, outside=r["outside"]))
+                    break
             else:
-                continue
-            ob.JOINT_BALLS = table
-            for r in ob.check_joint_balls({m.part: ob.Solid(m.geo)}):
-                r = dict(r, module=mid)
-                results.append(r)
-                if not r["outside"]:
-                    continue
-                for entries, bucket in ((ACCEPTED_FINDINGS, accepted), (UNRESOLVED_FAILURES, unresolved)):
-                    e = _named(entries, mid, r)
-                    if e is not None and r["outside"] <= e["maxOutside"]:
-                        bucket.append(dict(e, outside=r["outside"]))
-                        break
-                else:
-                    errors.append(f"{mid}: {r['mode']} joint ball at {r['attachment']} r={r['radius']} not contained "
-                                  f"({r['outside']}/{r['samples']} outside, no matching named finding or over its cap)")
-        for e in ACCEPTED_FINDINGS + UNRESOLVED_FAILURES:
-            if not any(x["id"] == e["id"] for x in accepted + unresolved):
-                errors.append(f"named finding {e['id']} no longer occurs: remove it")
-    finally:
-        ob.JOINT_BALLS = saved
+                errors.append(f"{mid}: {r['mode']} joint ball at {r['attachment']} r={r['radius']} not contained "
+                              f"({r['outside']}/{r['samples']} outside, no matching named finding or over its cap)")
+    for e in ACCEPTED_FINDINGS + UNRESOLVED_FAILURES:
+        if not any(x["id"] == e["id"] for x in accepted + unresolved):
+            errors.append(f"named finding {e['id']} no longer occurs: remove it")
     return results, errors, accepted, unresolved
 
 
@@ -1303,24 +1331,19 @@ def kit_relaxation_report(lib, race_key):
     KIT value would measure on the hero's own part (outside/samples), plus the rows the hero adds."""
     st = hbd.style_name(race_key)
     relaxed, added = hbd.kit_relaxations(race_key, ob.JOINT_BALLS)
-    saved = ob.JOINT_BALLS
-    try:
-        for r in relaxed:
-            m = next(m for m in lib.modules.values() if m.kind == "body" and m.part == r["part"] and m.style == st)
-            ob.JOINT_BALLS = [(r["part"], r["attachment"], r["kit"][0], r["kit"][1], r["kitMode"])]
-            res = ob.check_joint_balls({m.part: ob.Solid(m.geo)})[0]
-            r["kitValuesMeasured"] = {"outside": res["outside"], "samples": res["samples"]}
-    finally:
-        ob.JOINT_BALLS = saved
+    for r in relaxed:
+        m = next(m for m in lib.modules.values() if m.kind == "body" and m.part == r["part"] and m.style == st)
+        res = check_balls(race_key, m, [(r["part"], r["attachment"], r["kit"][0], r["kit"][1], r["kitMode"])])[0]
+        r["kitValuesMeasured"] = {"outside": res["outside"], "samples": res["samples"]}
     return relaxed, added
 
 
-SKIN_MATS = ("Orc_Body_Skin", "Orc_Body_SkinDark")
+SKIN_MATS = ("Orc_Body_Skin", "Orc_Body_SkinDark")  # skin SLOT names shared by all hero races (overridden by the tone)
 SKIN_ZONE_REACH = 0.30  # studs from the pauldron shell surface
 SKIN_RIM_BAND = 0.12    # studs above the pauldron's lowest edge that are not judged (the bare arm continues there)
 
 
-def hero_skin_qa(insts):
+def hero_skin_qa(insts, zone_style):
     """No skin may be VISIBLE in the shoulder zone: every skin face of a body part (head and hands excepted) whose
     centre lies within SKIN_ZONE_REACH studs of a pauldron module's shell and at least SKIN_RIM_BAND above its lowest edge
     (arm top, arm sides, torso side under the arm; the open rim band is where the bare arm continues) must be hidden: no
@@ -1332,7 +1355,7 @@ def hero_skin_qa(insts):
     for inst in insts:
         items = vc_qa.build_items(inst, ov.rank_of)
         soup = vc_qa.Soup(items)
-        zones = [it for it in items if it.mod.style == "hero_pauldron"]
+        zones = [it for it in items if it.mod.style == zone_style]
         rows = []
         for zone in zones:
             lo, _hi = zone.bounds()
@@ -1384,6 +1407,8 @@ def hero_body_qa(lib, race_key):
             if gen in ("UpperArm", "LowerArm", "UpperLeg", "LowerLeg") and not \
                     hbd.BUDGET_LIMB[0] <= m.geo.tris() <= hbd.BUDGET_LIMB[1]:
                 errors.append(f"{mid}: {m.geo.tris()} tris outside the limb budget {hbd.BUDGET_LIMB}")
+        if m.kind == "body" and gen != "Head" and m.geo.tris() > 2000:  # a race may raise the shared cap for its head only
+            errors.append(f"{mid}: {m.geo.tris()} tris > 2000")
     t_errs, rows = hbd.check_targets(race_key, geos)
     return errors + t_errs, rows
 
@@ -1450,7 +1475,7 @@ def render_hero(insts, lib, out_dir, threads):
     return written
 
 
-def render_bare(inst, lib, rc, out_dir, threads):
+def render_bare(inst, lib, rc, out_dir, threads, prefix=""):
     """Bare body (body parts + race head + hands): standing in four views, bent elbows/knees in three."""
     out = Path(out_dir).resolve()
     written = []
@@ -1462,7 +1487,7 @@ def render_bare(inst, lib, rc, out_dir, threads):
     for view, d in views:
         vc.set_render_visible(objs + [plinth])
         lo, hi = vc.objs_bounds(objs + [plinth])
-        written.append(vc.render_ortho(out / f"body-{view}.png", lo, hi, d, resolution=(1200, 1200), samples=32,
+        written.append(vc.render_ortho(out / f"{prefix}body-{view}.png", lo, hi, d, resolution=(1200, 1200), samples=32,
                                        threads=threads, margin=1.06))
     bcol = bpy.data.collections.new("BENT")
     bpy.context.scene.collection.children.link(bcol)
@@ -1475,7 +1500,7 @@ def render_bare(inst, lib, rc, out_dir, threads):
     for view, d in (("front", (0, -1, 0.08)), ("side", (1, 0, 0.08)), ("three-quarter", (0.8, -1, 0.3))):
         vc.set_render_visible(bobjs + [bplinth])
         lo, hi = vc.objs_bounds(bobjs + [bplinth])
-        written.append(vc.render_ortho(out / f"body-bent-{view}.png", lo, hi, d, resolution=(1200, 1200), samples=32,
+        written.append(vc.render_ortho(out / f"{prefix}body-bent-{view}.png", lo, hi, d, resolution=(1200, 1200), samples=32,
                                        threads=threads, margin=1.06))
     return written
 
@@ -1483,10 +1508,10 @@ def render_bare(inst, lib, rc, out_dir, threads):
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(prog="heroes.py")
-    p.add_argument("--out", default=str(REPO / SOURCE_REL))
+    p.add_argument("--out", default=None, help="default: the race's own source file")
     p.add_argument("--specs", default=str(REPO / "assets" / "specs"))
     p.add_argument("--render", default=None, help="preview directory")
-    p.add_argument("--races", default="orc")
+    p.add_argument("--race", "--races", dest="race", default="orc", choices=["orc", "dwarf"])
     p.add_argument("--bare-body", action="store_true",
                    help="render the BARE body (body + head + hands, no garments) standing and bent to --render "
                         "(default assets/previews/race-heroes-v1) as body-*.png; saves nothing")
@@ -1499,13 +1524,10 @@ def parse_args():
 
 def main():
     args = parse_args()
-    out = Path(args.out).resolve()
+    race = activate_race(args.race)
+    out = Path(args.out or REPO / SOURCE_REL).resolve()
     if out.exists() and not args.bare_body:
         raise SystemExit(f"{out} exists; refusing to overwrite (edit a copy or remove your own scratch file)")
-    races = [r for r in args.races.split(",") if r]
-    if races != ["orc"]:
-        raise SystemExit("slice 1 builds the orc hero only")
-    race = RACES["orc"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
@@ -1526,6 +1548,7 @@ def main():
     ov.PREFITTED.add(("Hand", "hero_grip"))
     ov.KIT_ID, ov.SOURCE_REL = KIT_ID, SOURCE_REL
     ov.LIB_NAME, ov.VAR_NAME = "Eldoria | Race Heroes Modules", "Eldoria | Race Heroes"
+    ov.MESH_PREFIX = race.get("meshPrefix", ov.MESH_PREFIX)
     recipes = [build_recipe(race, p, bare=args.bare_body) for p in race["presets"]]
     errs = ov.validate_recipes(recipes)
     if errs:
@@ -1559,7 +1582,8 @@ def main():
         for e in e2:
             print("ERROR", e)
         print(f"BARE tris={insts[0].tris} height={ov.height_studs(insts[0])}")
-        for f in render_bare(insts[0], lib, recipes[0], args.render or str(REPO / PREVIEW_REL), args.threads):
+        for f in render_bare(insts[0], lib, recipes[0], args.render or str(REPO / PREVIEW_REL), args.threads,
+                             race.get("renderPrefix", "")):
             print("RENDER", f)
         return
     insts, e2 = ov.assemble_all(lib, recipes)
@@ -1572,7 +1596,7 @@ def main():
     errors += cross_errs
     kit_errs, kit_rec, kit_insts = kit_qa(lib, race, race["presets"][0], report=args.report_only)
     errors += kit_errs
-    skin_rep, skin_errs = hero_skin_qa(insts)
+    skin_rep, skin_errs = hero_skin_qa(insts, race["skinZoneStyle"])
     errors += skin_errs
     shape_errs, _rows = ov.module_shape_qa(lib)
     errors += shape_errs
@@ -1621,6 +1645,8 @@ def main():
             "shoulderArm": 0.22, "elbow": 0.20, "knee": 0.21, "hip": 0.19, "xStretch": 1.0,
             "torsoShoulderHalf": 0.15, "headNeckHalf": 0.20, "torsoWaistNeckHalf": 0.20,
             "unresolved": [e["id"] for e in unresolved]}
+        if "finishSpec" in race:
+            race["finishSpec"](spec)
         if args.report_only:
             print("SPEC-HEROBODY", {p: (v["sizeStuds"], v["centreInReferencePartStuds"])
                                     for p, v in spec["heroBody"]["parts"].items()})
@@ -1633,7 +1659,7 @@ def main():
         vc.write_json(spec_path, spec)
         print(f"SPEC {spec_path}")
     if args.render and not args.no_render:
-        kit_files = render_kit(kit_insts, str(Path(args.render).resolve()), args.threads)
+        kit_files = render_kit(kit_insts, str(Path(args.render).resolve()), args.threads, race.get("renderPrefix", ""))
         for f in kit_files + ([] if args.kit_only else render_hero(insts, lib, str(Path(args.render).resolve()), args.threads)):
             print("RENDER", f)
 

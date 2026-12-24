@@ -3,12 +3,12 @@
 Used only by heroes.py (orc_variants.py and the enemy kit never import it). Pure geometry plus tables: no bpy
 scene access beyond mathutils. Everything is authored at FINAL size in part-local studs of the REFERENCE part frame
 (origin = centre of the reference part box, front -Z, character's left = -X, left limbs have the torso on +X), so the
-body-type X/Z scales are 1.0 and the kit's fit transform is bypassed (ov.PREFITTED). Hands are NOT part of this
+body-type X/Z scales are 1.0 (the dwarf row also shortens Y through bodyScale) and the kit's fit transform is bypassed (ov.PREFITTED). Hands are NOT part of this
 module (hands.py, scale 1). The head stays the race head.
 
 A race row (PROPORTIONS[race]) holds: pivots (offsets on top of the reference rig, Left side, Right is mirrored),
-per-part ring tables (y, half width, front depth, back depth) and the measurable targets the QA checks. Elf and
-dwarf add rows; the builders do not change.
+per-part ring tables (y, half width, front depth, back depth) and the measurable targets the QA checks. Rows: orc,
+dwarf; the builders are shared.
 """
 import math
 import sys
@@ -25,7 +25,8 @@ import orc_body as orc  # noqa: E402
 
 PARTS = orc.PARTS
 WAIST_INSET = 0.03
-HUNCH = 0.07  # studs the neck end of the upper torso leans forward
+HUNCH = 0.07  # default: studs the neck end of the upper torso leans forward (race row "hunch")
+WAIST_Y, NECK_Y = -0.849, 0.849  # waist and neck pivots in the reference upper-torso frame (before bodyScale), all races
 BUDGET_LIMB = (500, 750)  # triangles per arm/leg part
 
 
@@ -107,7 +108,81 @@ ORC = {
         "Head": [("Neck", 0.20, "half+Y")]},
     "bodyScale": {"Head": (1.04, 1.04, 1.04)},  # every other part 1.0 (authored at final size); hands are not scaled
 }
-PROPORTIONS = {"orc": ORC}
+# Same reference part frames as every race; the shorter dwarf comes from bodyScale (Y only on torso and limbs), which
+# scales meshes, garments AND rig attachments of a part together, so knee, ankle, elbow, waist and neck pivots are the
+# dwarf's own. Both parts of a joint pair share one factor. X/Z are authored at final size. Limb ends reach further past
+# the pivots than the orc's, because the joint balls are checked at final size (ballsAtScale).
+DWARF = {
+    "skin": orc.SKIN, "dark": orc.DARK, "nail": orc.NAIL,  # shared skin SLOT names, overridden by the recipe's tone
+    "hunch": 0.02, "bellyLine": 0.0,
+    "underlayer": ("OrcV_Cloth_Dark", 0.60),  # cloth instead of skin: upper torso up to this y, lower torso, thighs
+    "pivots": {
+        ("UpperTorso", "LeftShoulderRigAttachment"): (-0.158, -0.178, 0.0),      # shoulder at x -1.13, y 0.42
+        ("LeftUpperArm", "LeftShoulderRigAttachment"): (-0.411, -0.029, 0.0),    # local (0.09, 0.39)
+        ("LeftUpperArm", "LeftElbowRigAttachment"): (-0.09, -0.115, 0.0),        # local (-0.09, -0.47)
+        ("LeftLowerArm", "LeftElbowRigAttachment"): (0.0, 0.113, 0.0),           # local (0, 0.388)
+        ("LowerTorso", "LeftHipRigAttachment"): (0.010, 0.0, 0.0),               # hip at x -0.488
+    },
+    "shoulder": (0.09, 0.39), "elbow": (-0.09, -0.47),
+    "waistScale": (1.08, 1.38, 1.22),  # barrel belly
+    "torsoUpper": dict(segs=26, e=2.15, dense=0.15, bottom=-1.02, top=0.935, rows=[
+        (0.90, 0.380, 0.270, 0.300), (0.849, 0.430, 0.290, 0.320), (0.76, 0.520, 0.310, 0.390),
+        (0.70, 0.700, 0.335, 0.450), (0.645, 0.980, 0.375, 0.505), (0.59, 1.150, 0.420, 0.550),
+        (0.53, 1.190, 0.465, 0.590), (0.45, 1.200, 0.505, 0.610), (0.34, 1.215, 0.530, 0.600),
+        (0.22, 1.180, 0.545, 0.580),
+        (0.08, 0.980, 0.550, 0.560), (-0.14, 0.850, 0.565, 0.530), (-0.36, 0.785, 0.570, 0.500),
+        (-0.58, 0.750, 0.560, 0.480)], sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "torsoLower": dict(segs=26, e=2.15, dense=0.15, bottom=-0.285, top=0.33, rows=[
+        (0.315, 0.580, 0.400, 0.340), (-0.275, 0.620, 0.370, 0.370), (-0.23, 0.715, 0.450, 0.430),
+        (-0.17, 0.790, 0.510, 0.480), (-0.10, 0.835, 0.550, 0.515)]),
+    "upperArm": dict(segs=20, e=2.05, top=0.80, bottom=-0.79, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0], rows=[
+        (0.76, 0.170, 0.170, 0.170), (0.66, 0.330, 0.330, 0.330), (0.52, 0.395, 0.395, 0.395),
+        (0.39, 0.405, 0.405, 0.405), (0.22, 0.395, 0.400, 0.400), (0.0, 0.360, 0.355, 0.365),
+        (-0.20, 0.325, 0.335, 0.330), (-0.35, 0.295, 0.305, 0.305), (-0.47, 0.290, 0.300, 0.300),
+        (-0.60, 0.250, 0.260, 0.260), (-0.70, 0.170, 0.175, 0.175), (-0.755, 0.100, 0.100, 0.100)]),
+    "lowerArm": dict(segs=20, e=2.05, top=0.70, bottom=-0.585, sub=[0, 0, 0, 1, 1, 1, 1, 0, 0], rows=[
+        (0.665, 0.100, 0.100, 0.100), (0.61, 0.175, 0.180, 0.180), (0.51, 0.255, 0.265, 0.265),
+        (0.388, 0.295, 0.305, 0.305), (0.20, 0.345, 0.355, 0.355), (0.0, 0.350, 0.352, 0.352),
+        (-0.18, 0.315, 0.330, 0.330), (-0.36, 0.255, 0.280, 0.280), (-0.46, 0.235, 0.262, 0.262),
+        (-0.56, 0.230, 0.258, 0.258)]),
+    "upperLeg": dict(segs=20, e=2.05, top=0.79, bottom=-0.795, sub=[0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], rows=[
+        (0.75, 0.150, 0.155, 0.160), (0.68, 0.250, 0.260, 0.265), (0.58, 0.330, 0.345, 0.350),
+        (0.45, 0.375, 0.395, 0.400),
+        (0.20, 0.365, 0.385, 0.390), (-0.05, 0.335, 0.335, 0.345), (-0.25, 0.310, 0.325, 0.325),
+        (-0.449, 0.295, 0.305, 0.305), (-0.56, 0.265, 0.275, 0.275),
+        (-0.67, 0.190, 0.195, 0.195), (-0.75, 0.105, 0.110, 0.110)]),
+    "lowerLeg": dict(segs=20, e=2.05, top=0.765, bottom=-0.665, sub=[0, 0, 0, 0, 1, 1, 0, 0, 0, 0], rows=[
+        (0.715, 0.105, 0.110, 0.110), (0.635, 0.190, 0.195, 0.195), (0.53, 0.260, 0.270, 0.270),
+        (0.413, 0.285, 0.295, 0.295), (0.30, 0.295, 0.305, 0.310), (0.12, 0.315, 0.315, 0.370),
+        (-0.10, 0.290, 0.285, 0.325), (-0.30, 0.245, 0.250, 0.260), (-0.50, 0.235, 0.255, 0.250),
+        (-0.596, 0.235, 0.265, 0.250), (-0.64, 0.190, 0.215, 0.200)]),
+    "foot": ORC["foot"],
+    "targets": [
+        ("deltoid", "UpperArm", 0.39, 0.81, 0.81), ("biceps", "UpperArm", 0.0, 0.72, 0.76),
+        ("aboveElbow", "UpperArm", -0.35, 0.59, 0.61), ("forearmBulge", "LowerArm", 0.0, 0.70, 0.73),
+        ("elbow", "LowerArm", 0.388, 0.59, 0.61), ("wrist", "LowerArm", -0.532, 0.46, 0.52),
+        ("thighTop", "UpperLeg", 0.45, 0.75, 0.80), ("thighMid", "UpperLeg", -0.05, 0.67, 0.71),
+        ("knee", "LowerLeg", 0.413, 0.57, 0.59),
+        ("calf", "LowerLeg", 0.12, 0.63, 0.70), ("ankle", "LowerLeg", -0.596, 0.47, 0.51),
+        ("chest", "UpperTorso", 0.30, 2.42, 1.17), ("hips", "LowerTorso", -0.10, 1.67, 1.09)],
+    "waistTarget": (1.44, 1.04),
+    "collar": ("LowerArm", -0.56, -0.40, 0.44, 0.50),  # the dwarf hand's own collar is 0.22 x 0.26
+    "neckMin": 0.82,
+    "footBox": ORC["footBox"],
+    "balls": ORC["balls"], "ballsAtScale": True,
+    "bodyScale": {"Head": (1.02, 1.02, 1.02), "UpperTorso": (1.0, 0.84, 1.0), "LowerTorso": (1.0, 0.84, 1.0),
+                  "UpperArm": (1.0, 0.82, 1.0), "LowerArm": (1.0, 0.82, 1.0),
+                  "UpperLeg": (1.0, 0.72, 1.0), "LowerLeg": (1.0, 0.72, 1.0),
+                  "Foot": (1.0, 0.9, 1.0)},
+}
+PROPORTIONS = {"orc": ORC, "dwarf": DWARF}
+
+
+def ball_scale(race, part):
+    """Factors that bring a part's geometry and pivots to final size for the joint-ball check (None = check as authored)."""
+    R = PROPORTIONS[race]
+    gen = part.replace("Left", "").replace("Right", "")
+    return Vector(R["bodyScale"].get(gen, (1.0, 1.0, 1.0))) if R.get("ballsAtScale") else None
 
 
 # --------------------------------------------------------------------------- rig offsets
@@ -157,7 +232,7 @@ def _waist_ring(race, h, depth):
 def build_upper_torso(race):
     R = PROPORTIONS[race]
     spec = dict(R["torsoUpper"])
-    waist_y = -0.849
+    waist_y, hunch, line = WAIST_Y, R.get("hunch", HUNCH), R.get("bellyLine", 0.018)
     over = [(waist_y + h, *_waist_ring(race, h, -h)) for h in hb.WAIST_OVERLAP]
     asc = list(reversed([tuple(r) for r in spec["rows"]]))  # table is written top-down
     assert asc[0][0] > over[-1][0], "table must start above the waist overlap"
@@ -165,22 +240,24 @@ def build_upper_torso(race):
     sub_list = [0] * len(over) + list(reversed(spec["sub"]))  # overlap rows are dense already
     assert len(sub_list) == len(keys) - 1
     def deform(p):
-        p = Vector((p.x, p.y, p.z - HUNCH * _sstep(0.0, 0.85, p.y)))  # forward lean of the shoulders, slight hunch
+        p = Vector((p.x, p.y, p.z - hunch * _sstep(0.0, 0.85, p.y)))  # forward lean of the shoulders, slight hunch
         ax = Vector((abs(p.x), p.y, p.z))
         if p.z < 0:
             dz = (-0.060 * hb.bump(ax, 0.39, 0.26, 0.28, 0.18)         # pectorals
                   + 0.034 * hb.bump(p, 0.0, 0.26, 0.055, 0.20)         # sternum line
                   + 0.030 * hb.bump(ax, 0.36, 0.02, 0.28, 0.05)        # under the chest
-                  + 0.018 * hb.bump(p, 0.0, -0.32, 0.035, 0.32)        # linea alba
+                  + line * hb.bump(p, 0.0, -0.32, 0.035, 0.32)         # linea alba
                   + 0.030 * hb.bump(p, 0.0, 0.70, 0.070, 0.050))       # throat pit
             return Vector((p.x, p.y, p.z + dz))
         dz = (-0.030 * hb.bump(ax, 0.46, 0.26, 0.24, 0.24) + 0.030 * hb.bump(ax, 0.39, 0.34, 0.20, 0.18)
               - 0.045 * hb.bump(ax, 0.0, 0.05, 0.050, 0.55) + 0.05 * hb.bump(ax, 0.30, 0.66, 0.26, 0.12))  # trapezius
         return Vector((p.x, p.y, p.z + dz))
 
+    under = R.get("underlayer")
     g = orc.Geo()
     hb.tube(g, keys, R["skin"], segs=spec["segs"], sub=sub_list, e=spec["e"], bottom=spec["bottom"],
-            top=spec["top"], deform=deform, dense=spec["dense"])
+            top=spec["top"], deform=deform, dense=spec["dense"],
+            mat_fn=(lambda c: under[0] if c.y < under[1] else None) if under else None)
     return g
 
 
@@ -192,7 +269,7 @@ def build_lower_torso(race):
     first = _waist_ring(race, -0.18, 0.0)  # hips join the waist profile
     rows = low + [(0.02, *first)] + over + [(0.315, *spec["rows"][0][1:])]
     g = orc.Geo()
-    hb.tube(g, rows, R["skin"], segs=spec["segs"], sub=[0, 1] + [0] * (len(rows) - 3), e=spec["e"],
+    hb.tube(g, rows, R["underlayer"][0] if "underlayer" in R else R["skin"], segs=spec["segs"], sub=[0, 1] + [0] * (len(rows) - 3), e=spec["e"],
             bottom=spec["bottom"], top=spec["top"], dense=spec["dense"],
             deform=lambda p: Vector((p.x, p.y, p.z - 0.04 * hb.bump(Vector((abs(p.x), p.y, p.z)), 0.40, -0.08, 0.22,
                                                                      0.2) * (p.z > 0))))
@@ -236,7 +313,7 @@ def build_upper_leg(race):
             dz = 0.016 * hb.bump(p, 0.0, 0.1, 0.22, 0.3)
         return Vector((p.x, p.y, p.z + dz))
 
-    return _tube(race, R["upperLeg"], R["skin"], deform=deform)
+    return _tube(race, R["upperLeg"], R["underlayer"][0] if "underlayer" in R else R["skin"], deform=deform)
 
 
 def build_lower_leg(race):
@@ -339,12 +416,12 @@ def check_targets(race, geos, tol=0.03):
     if worst[0] < w - 0.005 or worst[1] < d - 0.005:
         errs.append(f"hero body wrist collar cover {tuple(round(v, 3) for v in worst)} < {(w, d)} over y "
                     f"{y0}..{y1}")
-    ws = size_at(geos["UpperTorso"], -0.849)
+    ws = size_at(geos["UpperTorso"], WAIST_Y)
     rows.append({"target": "waist", "want": list(R["waistTarget"]), "got": None if ws is None else
                  [round(ws[0], 3), round(ws[1], 3)]})
     if ws is None or abs(ws[0] - R["waistTarget"][0]) > 0.04 or abs(ws[1] - R["waistTarget"][1]) > 0.04:
         errs.append(f"hero body waist {ws} != {R['waistTarget']}")
-    nk = size_at(geos["UpperTorso"], 0.849)
+    nk = size_at(geos["UpperTorso"], NECK_Y)
     rows.append({"target": "neckRing", "want": [R["neckMin"], None], "got": None if nk is None else
                  [round(nk[0], 3), round(nk[1], 3)]})
     if nk is None or nk[0] < R["neckMin"]:

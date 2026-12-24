@@ -205,3 +205,85 @@ test('kit pairs: overlaps are capped per option pair and scope, same body part i
   assert.ok(!p.overlaps.some(o => o.scope === 'legs'), 'left and right leg gear never touch');
   for (const o of p.overlaps) assert.ok(o.triangles <= cap.get([...o.styles, o.scope].join('|')), JSON.stringify(o));
 });
+
+// --------------------------------------------------------------------------- dwarf hero (own spec, own process)
+const dwarf = JSON.parse(text('assets/specs/characters-hero-dwarf-v1.json'));
+const dr = dwarf.recipes[0];
+
+test('dwarf hero: one male preset, bearded axe, dwarf hands at scale 1, strict QA within budgets', () => {
+  assert.deepEqual(dwarf.recipes.map(r => r.id), ['hero_dwarf_v1']);
+  assert.equal(dwarf.race, 'Dwarf');
+  assert.equal(dr.role, 'hero');
+  assert.equal(dr.weaponClass, 'axe');
+  assert.equal(dr.weaponId, 'AxeDwarfBearded');
+  assert.ok(weaponIds.has(dr.weaponId));
+  assert.equal(dr.twoHanded, true);
+  assert.equal(dr.weaponInModel, false);
+  assert.equal(dwarf.qa.handQa.race, 'dwarf');
+  assert.equal(dwarf.qa.handQa.pose, 'grip');
+  assert.deepEqual(dwarf.qa.handQa.errors, []);
+  for (const s of ['Left', 'Right']) {
+    assert.equal(dr.bodyStyles[`${s}Hand`], 'hero_grip');
+    assert.equal(dwarf.bodyTypes.hero_dwarf.scalesByPart[`${s}Hand`].join(), '1,1,1');
+  }
+  assert.equal(dwarf.qa.strict, true);
+  assert.deepEqual(dwarf.qa.moduleErrors, []);
+  assert.deepEqual(dwarf.qa.unresolvedFailures, []);
+  assert.deepEqual(dwarf.qa.crossQa.unused, []);
+  assert.ok(Math.max(...dwarf.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
+  for (const m of dwarf.modules) {
+    const cap = m.r15Part === 'Head' && m.kind === 'body' ? 3000 : {body: 2000, shell: 1500, accessory: 4000}[m.kind];
+    assert.ok(m.triangles <= cap, `${m.id}: ${m.triangles}`);
+  }
+});
+
+test('dwarf hero: no orc exception, colour or head carries over', () => {
+  for (const f of dwarf.qa.acceptedFindings) assert.match(f.id, /^dwarf-hand-wrist-ball-/);
+  assert.ok(!JSON.stringify(dwarf.qa.crossQa.allowed).includes('hero_mantle'));
+  assert.equal(dr.skinTone, 'dwarf_ruddy');
+  assert.deepEqual(Object.keys(dwarf.skinTones), ['dwarf_ruddy']);
+  assert.equal(dr.bodyStyles.Head, 'dwarf_broadnose');
+  assert.ok(dr.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!dwarf_)/.test(m)));
+  assert.ok(!spec.modules.some(m => /dwarf/.test(m.id)) && !dwarf.modules.some(m => /hero_orc/.test(m.id)));
+});
+
+test('dwarf hero: skull top about 4.6 studs, shorter than the orc, joint chain in one frame', () => {
+  const top = (s, bt, half) => {
+    const b = s.bodyTypes[bt];
+    const sole = b.partOriginsStuds.LeftFoot[1] + b.scaledMeshCentreInReferencePartStuds.LeftFoot[1] - b.scaledSizesStuds.LeftFoot[1] / 2;
+    return b.partOriginsStuds.Head[1] + half * b.scalesByPart.Head[1] - sole;
+  };
+  const h = top(dwarf, 'hero_dwarf', 0.591);
+  assert.ok(Math.abs(h - 4.6) < 0.08, `skull top ${h}`);
+  assert.ok(h < top(spec, 'hero_orc', 0.591) - 0.5);
+  const b = dwarf.bodyTypes.hero_dwarf;
+  for (const [p, c, j] of [['LowerTorso', 'UpperTorso', 'Waist'], ['UpperTorso', 'Head', 'Neck'], ['LeftUpperLeg', 'LeftLowerLeg', 'LeftKnee'],
+    ['LeftLowerLeg', 'LeftFoot', 'LeftAnkle'], ['RightUpperArm', 'RightLowerArm', 'RightElbow'], ['RightLowerArm', 'RightHand', 'RightWrist']]) {
+    const a = `${j}RigAttachment`;
+    near(b.partOriginsStuds[c], b.partOriginsStuds[p].map((v, i) => v + b.scaledAttachmentsStuds[p][a][i] - b.scaledAttachmentsStuds[c][a][i]), j);
+  }
+});
+
+test('dwarf hero: skin check is not empty, both shoulders are covered, joint balls are contained or named', () => {
+  const rows = Object.values(dwarf.qa.skinVisibleInShoulderZone.perInstance).flat();
+  for (const p of ['LeftUpperArm', 'RightUpperArm']) assert.ok(rows.some(r => r.part === p && r.checkedFaces > 50), p);
+  for (const r of rows) assert.equal(r.visibleFaces, 0, r.part);
+  const joints = s => s.qa.jointBalls.map(r => `${r.module.split('.')[1]} ${r.attachment}`).sort();
+  assert.equal(joints(dwarf).length, 26);
+  assert.deepEqual(joints(dwarf), joints(spec));
+  for (const r of dwarf.qa.jointBalls.filter(x => x.outside)) assert.match(r.attachment, /Wrist/);
+  const cap = new Map(dwarf.qa.crossQa.allowed.map(a => [a.styles.join('|'), a.capPerModulePair]));
+  for (const o of dwarf.qa.crossQa.overlaps) assert.ok(o.triangles <= cap.get(o.styles.join('|')), JSON.stringify(o));
+  assert.equal(dwarf.qa.kitQa.visibility.lowerLayerSeen, 0);
+  assert.ok(dwarf.qa.relaxedVisibility.every(r => r.reason && r.minVisibleFraction < r.kitDefault));
+});
+
+test('dwarf hero: slots cover helm, beard, plate, pauldrons, belt and boots; shins and footwear are swappable', () => {
+  const by = Object.fromEntries(dwarf.kit.slots.map(s => [s.slot, s]));
+  for (const s of ['helm', 'beard', 'collar', 'chest', 'shoulders', 'belt', 'footwear']) assert.ok(by[s], s);
+  assert.deepEqual(dwarf.kit.slots.filter(s => s.open).map(s => s.slot), ['shins', 'footwear']);
+  assert.equal(dwarf.kit.combinations, 9);
+  assert.equal(dwarf.qa.kitQa.combinations.length, 9);
+  assert.ok(adaptSpec('characters-hero-dwarf-v1', dwarf)['characters-hero-dwarf-v1'].tags.includes('hero'));
+  assert.ok(buildCatalog().some(r => r.id === 'characters-hero-dwarf-v1'));
+});
