@@ -38,7 +38,9 @@ Triangles are armour and cloth without the body; the total includes the helmet n
 | C | Kriegsherr (Boss) | Heavy dark iron, spikes, fur, torn red cape; heavy on purpose (the owner allows one or two heavy bosses) | 10 | 44684 | 53284 |
 | D | Bronzekrieger | Muscled cuirass, leather strips, greaves, red cape | 7 | 36484 | 43828 |
 
-These counts are far above the kit's budgets (`human_armour.py`: helmet 2000, whole set 15000). A chosen design has to
+Helmets 5 and 7 have since been rebuilt as kit pieces (`CHARACTER-VARIANTS.md`, "Looks").
+
+These counts are far above the kit's budgets (`human_armour.py`: helmet 3000, whole set 16500). A chosen design has to
 be reduced: mail, trims and plumes cost the most.
 
 Wear is shown on style A as new, used and battered: duller metal, rust and tarnish towards edges and lower parts,

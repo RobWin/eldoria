@@ -18,10 +18,13 @@ import orc_body as orc
 
 PREFIX = "People_Armour_"
 METAL, DARK, BRASS, LEATHER = "Armour_Metal", "Armour_Dark", "Armour_Brass", "Armour_Leather"
+ACCENT, BONE, PATCH = "Armour_Accent", "Armour_Bone", "Armour_Patch"  # plume, cloth, gem; horn; steel that may rust
 cc.PALETTE.update({METAL: ((166, 173, 184), 0.55, 0.36), DARK: ((62, 67, 78), 0.50, 0.50),
-                   BRASS: ((196, 146, 66), 0.55, 0.36), LEATHER: ((96, 60, 38), 0.0, 0.75)})
-MATERIALS = {METAL, DARK, BRASS, LEATHER}  # the allowed set; nothing else may appear on an armour mesh
-METAL_SHARE = 0.50  # least share of the primary metal in the outward-facing area of every mesh
+                   BRASS: ((196, 146, 66), 0.55, 0.36), LEATHER: ((96, 60, 38), 0.0, 0.75),
+                   ACCENT: ((158, 26, 28), 0.0, 0.80), BONE: ((206, 190, 156), 0.0, 0.55),
+                   PATCH: ((166, 173, 184), 0.55, 0.36)})
+MATERIALS = {METAL, DARK, BRASS, LEATHER, ACCENT, BONE, PATCH}  # the allowed set; nothing else may appear on an armour mesh
+METAL_SHARE = 0.50  # least share of METAL and PATCH in the outward-facing area of every mesh, without ACCENT and BONE
 TAU = math.tau
 # Cuisse outline per limb family: how far the top edge dips in front, how far the plate reaches round the back and the
 # inside of the thigh (radians from the outer side and from the front), and how far the top edge drops at the back.
@@ -33,10 +36,11 @@ SIDES = ("Left", "Right")
 TORSO_FAMILIES = ("male", "fat", "female", "heavy-man", "heavy-woman")
 LIMB_FAMILY = {f: "male" if f == "fat" else f for f in TORSO_FAMILIES}
 HEAD_KINDS = ("man", "woman", "heavy-man", "heavy-woman")
+HELM_STYLES = ("Winged", "Hoplite")  # built by human_helmets.py, beside the steel helm
 # fit piece -> triangle budget of its mesh
-BUDGET = {"Helm": 2000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
+BUDGET = {"Helm": 3000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
           "Cuisse": 1500, "Greave": 950, "Sabaton": 500}
-SET_BUDGET = 15000
+SET_BUDGET = 16500  # body pieces and the most expensive helmet
 HOSTS = {"Chest": "UpperTorso", "Fauld": "LowerTorso", "Pauldron": "UpperArm", "Bracer": "LowerArm",
          "Gauntlet": "Hand", "Cuisse": "UpperLeg", "Greave": "LowerLeg", "Sabaton": "Foot"}
 
@@ -64,7 +68,8 @@ def body_fit(family):
 
 
 def head_fit(kind):
-    return {"Armour_Helm": mesh_name("Helm", family=kind)}
+    return {"Armour_Helm": mesh_name("Helm", family=kind),
+            **{f"Armour_Helm_{s}": mesh_name("Helm", s, kind) for s in HELM_STYLES}}
 
 
 # --------------------------------------------------------------------------- helpers
@@ -820,8 +825,9 @@ BURIED_LIMIT = {(k, label): v[label != "standing"] for k, v in BURIED.items()
 SHRINK_POKE = 0.65
 # Armour against armour: each plate of a pair against the other, same side. (name, piece, partner, per side of each)
 PAIRS = (("cuisse/fauld", "Cuisse", "Fauld"), ("gauntlet/bracer", "Gauntlet", "Bracer"),
-         ("pauldron/cuirass", "Pauldron", "Chest"), ("knee/greave", "Cuisse", "Greave"))
-PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave")  # first-named plate is the smaller one
+         ("pauldron/cuirass", "Pauldron", "Chest"), ("knee/greave", "Cuisse", "Greave"),
+         ("helm/gorget", "Helm", "Chest"))
+PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave", "helm/gorget")  # first-named plate is the smaller one
 PAIR_LIMIT = {"standing": 0.12, "bent": 0.18, "raised": 0.18, "stride": 0.18}
 BEARD_LIMIT = 0.12  # share of a beard style's area hidden in cuirass and gorget, standing
 BEARD_CHECK = ("reference", "heavy-man")
@@ -899,13 +905,13 @@ def material_errors(name, mats, share):
     """The material rule: only MATERIALS, and the primary metal over at least METAL_SHARE of the outward area."""
     errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - MATERIALS)]
     if share < METAL_SHARE:
-        errors.append(f"{name}: {METAL} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
+        errors.append(f"{name}: {METAL} and {PATCH} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
     return errors
 
 
 def metal_share(g, cz):
-    faces = outer_faces(g, cz, index=True)
-    return sum(a for k, a in faces if g.mats[k] == METAL) / sum(a for _k, a in faces)
+    faces = [(g.mats[k], a) for k, a in outer_faces(g, cz, index=True) if g.mats[k] not in (ACCENT, BONE)]
+    return sum(a for m, a in faces if m in (METAL, PATCH)) / sum(a for _m, a in faces)
 
 
 def buried(faces, matrix, movers, shift=Vector()):
@@ -946,7 +952,7 @@ def moved_in(faces, matrix, movers, samples=32):
 
 
 def _plates(items, placed, cf, kind):
-    """side ("", "Left", "Right") -> (name, part, world box, faces, cover test) of the worn plates of one kind."""
+    """side ("", "Left", "Right"; a helmet, of which all are placed at once, by its name) -> (name, part, world box, faces, cover test) of the worn plates of one kind."""
     out = {}
     for name, m, verts, _s in placed:
         if not name.startswith(PREFIX) or kind_of(name) != kind:
@@ -955,7 +961,7 @@ def _plates(items, placed, cf, kind):
         cz, inv = _axis_z(part), cf[part].inverted()
         local = _local(items, name, inv @ m, verts)
         lo, hi = hb.bbox([m @ v for v in verts])
-        side = next((s for s in SIDES if part.startswith(s)), "")
+        side = next((s for s in SIDES if part.startswith(s)), name if kind == "Helm" else "")
         out[side] = (name, part, (lo, hi, covers(local, inv, cz)), outer_faces(local, cz))
     return out
 
@@ -965,7 +971,7 @@ def qa_pairs(items, body, label, placed, cf, errors, report):
     limit = PAIR_LIMIT[label]
     for pair, a, b in PAIRS:
         first, second = _plates(items, placed, cf, a), _plates(items, placed, cf, b)
-        for side in SIDES:
+        for side in first:
             one, two = first[side], second.get(side, second.get(""))
             for plate_, partner in ((one, two), (two, one)):
                 key = f"{pair} {side}: {kind_of(plate_[0])} in {kind_of(partner[0])}"
@@ -1070,7 +1076,8 @@ def qa(items, objs, ctx):
         errors.append("armour material check vacuous")
     for body in ctx["bodies"]:
         swaps, under, armour = ctx["loadout"](body)
-        total = sum(report["meshes"][n] for n in armour)
+        helms = [n for n in armour if kind_of(n) == "Helm"]  # every helmet option, each checked on its own
+        total = sum(report["meshes"][n] for n in armour if n not in helms) + max(report["meshes"][n] for n in helms)
         report["set"][body] = total
         if total > SET_BUDGET:
             errors.append(f"{body}: armour set {total} > {SET_BUDGET} tris")

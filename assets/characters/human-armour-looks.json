@@ -1,0 +1,62 @@
+{
+  "uvLayout": "armour-look-v1",
+  "image": [256, 128],
+  "grid": [8, 4],
+  "unused": [128, 128, 128],
+  "cells": {
+    "Armour_Metal": 0,
+    "Armour_Dark": 1,
+    "Armour_Brass": 2,
+    "Armour_Leather": 3,
+    "Armour_Accent": 4,
+    "Armour_Bone": 5,
+    "Armour_Patch": 6
+  },
+  "looks": {
+    "steel_new": {
+      "file": "assets/characters/human-armour-looks/steel_new.png",
+      "wear": "clean",
+      "colours": {
+        "Armour_Metal": [166, 173, 184], "Armour_Dark": [62, 67, 78], "Armour_Brass": [196, 146, 66],
+        "Armour_Leather": [96, 60, 38], "Armour_Accent": [158, 26, 28], "Armour_Bone": [206, 190, 156],
+        "Armour_Patch": [166, 173, 184]
+      }
+    },
+    "steel_used": {
+      "file": "assets/characters/human-armour-looks/steel_used.png",
+      "wear": "worn",
+      "colours": {
+        "Armour_Metal": [136, 138, 142], "Armour_Dark": [56, 57, 62], "Armour_Brass": [158, 122, 62],
+        "Armour_Leather": [84, 56, 38], "Armour_Accent": [128, 34, 32], "Armour_Bone": [182, 166, 134],
+        "Armour_Patch": [118, 102, 88]
+      }
+    },
+    "steel_battered": {
+      "file": "assets/characters/human-armour-looks/steel_battered.png",
+      "wear": "worn",
+      "colours": {
+        "Armour_Metal": [106, 103, 100], "Armour_Dark": [46, 43, 42], "Armour_Brass": [118, 96, 56],
+        "Armour_Leather": [68, 48, 36], "Armour_Accent": [92, 36, 32], "Armour_Bone": [150, 134, 106],
+        "Armour_Patch": [108, 64, 38]
+      }
+    },
+    "black_iron": {
+      "file": "assets/characters/human-armour-looks/black_iron.png",
+      "wear": "clean",
+      "colours": {
+        "Armour_Metal": [62, 64, 74], "Armour_Dark": [28, 29, 34], "Armour_Brass": [146, 106, 50],
+        "Armour_Leather": [44, 32, 28], "Armour_Accent": [112, 18, 24], "Armour_Bone": [120, 106, 88],
+        "Armour_Patch": [62, 64, 74]
+      }
+    },
+    "bronze": {
+      "file": "assets/characters/human-armour-looks/bronze.png",
+      "wear": "clean",
+      "colours": {
+        "Armour_Metal": [178, 116, 58], "Armour_Dark": [88, 56, 34], "Armour_Brass": [224, 174, 92],
+        "Armour_Leather": [92, 54, 34], "Armour_Accent": [36, 62, 138], "Armour_Bone": [212, 196, 160],
+        "Armour_Patch": [178, 116, 58]
+      }
+    }
+  }
+}
