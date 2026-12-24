@@ -186,6 +186,41 @@ peg leg shows bare skin at the knee when bent, and rigid kilts let the knees thr
 | Elf body, shapes, faces, hair | planned |
 | Clothes, armour, assembled variants | planned |
 
+### Part schema (kit `human-people`)
+
+`assets/characters/human-people.parts.json` is generated from the manifest and the specs
+(`node tools/human-compose.mjs parts`, `--check` fails when stale). Do not edit it. The model catalogue sidecar only
+points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manifest), `skinTones`, `hairColours`,
+`tierMaterialSets` (rarity name to material set). Part fields:
+
+| Field | Meaning |
+|---|---|
+| `id` | stable, family-independent slot option (`hat.hood`, `sleeves.shirt-short`); "none" is no part |
+| `race`, `sex`, `bodyFamily` | `sex` is male, female or any; families the part fits |
+| `slot` | the occupied composer slot |
+| `requires` | any one of these part ids |
+| `excludes` | `slot:<name>` entries that stay empty |
+| `cultures`, `tags`, `status` | from the manifest; status `built` = draft art |
+| `meshes` | `mesh`, `r15Part`, `bodyType`, `bodyStyle`, `triangles`, optional `materialSlots`; `*` matches any. Body pieces vary by `bodyType` (the family), head pieces by `bodyStyle` (the head kind) |
+| `materialSlots` | optional: leather, metal, cloth, trim; taken from the fitted mesh's base piece in the bandit spec (an unmapped material fails; hair has none) |
+| `tiers` | allowed rarity names (`src/server/ItemRules.luau`, drift test); empty without material slots |
+| `recolour` | colours this part may be dyed |
+| `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
+
+The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
+mesh ids without the content signature, recipes as presets with every pick explicit); no orc parts file exists.
+
+`compose` (seeded) and `select` (explicit ids, also `node tools/human-compose.mjs select --pick body.female ...`) run
+the same rule function; recipes carry `recipeVersion`. `select` rejects anything a rule would change, including an
+over-budget set (seeded people drop optional pieces instead). A slot without a pick is "none" or its only option.
+The `dropOrder` targets (a belt of "none") can be picked too, so every seeded person can be selected again.
+
+**Planned, unverified in Studio:** tier and wear. Only `select` accepts them and nothing renders them; the rarity to
+material set mapping is a placeholder. Rarity belongs to the item instance. Only NPC recipes store wear; a player's
+wear is derived from `durability / maxDurability` (`wearFromDurability`) and never stored. The `itemId` links are a
+proposed visual mapping. **Planned:** per-slot random substreams come with the next `recipeVersion` (B2b-2); until
+then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.jsonl`).
+
 ## Dwarves — second session
 
 | Item | State |

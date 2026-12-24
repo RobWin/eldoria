@@ -39,6 +39,10 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - **missing Model/Mesh id (planned included)** (216): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
+## Part kits
+
+- `characters-human-people-v1`: parts in `assets/characters/human-people.parts.json`
+
 ## vegetation
 
 - `ENV-005` | 23.7x20.1x23 | built | - | environment-library-v2 | Greenvale broadleaf oak

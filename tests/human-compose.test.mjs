@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {compose, load, signature, stats} from '../tools/human-compose.mjs';
+import fs from 'node:fs';
+import {compose, load, picksOf, select, signature, stats, wearFromDurability} from '../tools/human-compose.mjs';
+import {MATERIAL_SLOTS, buildParts, meshFor, orcKit, orcPreset, renderParts} from '../tools/kit-parts.mjs';
+import {validateSidecar} from '../tools/model-catalog.mjs';
 
 const data = load();
+const parts = Object.fromEntries(buildParts(data).parts.map(p => [p.id, p]));
 const GOLDEN = ['a3d2b2486d0f747b','b6f657df97da94bd','13e125311f25da6b'];
-const hash = seed => createHash('sha256').update(JSON.stringify(compose(seed, data))).digest('hex').slice(0, 16);
+const hash = seed => createHash('sha256').update(JSON.stringify({...compose(seed, data), recipeVersion: undefined})).digest('hex').slice(0, 16);
 
 test('same seed gives the same person, golden seeds', () => {
   assert.deepEqual([1, 7, 42].map(hash), GOLDEN);
@@ -18,10 +22,13 @@ test('1000 seeds: every piece exists for its family, rules and triangle limit ho
   for (let seed = 1; seed <= 1000; seed++) {
     const p = compose(seed, data);
     roles.add(p.role);
-    const fitted = new Set([...Object.values(data.spec.fits[p.family]), ...Object.values(data.spec.headFits[p.headKind])]);
+    // Fit is gated by the part metadata: each worn mesh belongs to a chosen part for this body type and head kind.
+    const chosen = picksOf(p, data).picks.map(id => parts[id]).filter(Boolean);
+    const fitted = new Set(chosen.flatMap(part => part.meshes)
+      .filter(m => ['*', p.family].includes(m.bodyType) && ['*', p.headKind].includes(m.bodyStyle)).map(m => m.mesh));
     for (const name of [...p.swaps, ...p.addons]) {
       assert.ok(Number.isFinite(data.spec.triangles[name]), `seed ${seed}: unknown mesh ${name}`);
-      if (name.startsWith('Bandit_')) assert.ok(fitted.has(name), `seed ${seed}: ${name} does not fit ${p.family}/${p.headKind}`);
+      assert.ok(fitted.has(name), `seed ${seed}: ${name} does not fit ${p.family}/${p.headKind}`);
       if (name.startsWith('People_')) assert.ok(meshes.has(name), `seed ${seed}: ${name} not in the people spec`);
       // Injury heads and limbs are meshes of the male body only.
       if (name.startsWith('Human_Head_')) assert.equal(p.headKind, 'man', `seed ${seed}: ${name}`);
@@ -49,4 +56,110 @@ test('hidden slots do not count as variety, and people rarely repeat', () => {
   const s = stats(1000, data);
   assert.ok(s.repeatRate < 0.02, `repeat rate ${s.repeatRate}`);
   assert.ok(s.geometryRepeatRate < 0.05, `geometry repeat rate ${s.geometryRepeatRate}`);
+});
+
+const text = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+test('seeds 0..999 give the recipes of the composer before the part schema', () => {
+  const before = text('tests/fixtures/human-compose/seeds-0-999.jsonl').trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(before.length, 1000);
+  before.forEach((expected, seed) => {
+    const {recipeVersion, ...recipe} = compose(seed, data);
+    assert.equal(recipeVersion, 1);
+    assert.deepEqual(recipe, expected, `seed ${seed}`);
+  });
+});
+
+test('select rebuilds every composed person from its picks', () => {
+  for (let seed = 0; seed < 1000; seed++) {
+    const {seed: _seed, role: _role, id: _id, ...expected} = compose(seed, data);
+    const {id: _selected, ...actual} = select(picksOf(compose(seed, data), data), data);
+    assert.deepEqual(actual, expected, `seed ${seed}`);
+  }
+});
+
+const BASE = ['body.reference', 'skin.tan', 'hairColour.brown', 'face.plain', 'hair.crop', 'beard.full',
+  'top.shirt', 'sleeves.shirt-short', 'legwear.trousers', 'footwear.boots', 'belt.rope'];
+const pickInstead = (...picks) => [...BASE.filter(p => !picks.some(q => q.split('.')[0] === p.split('.')[0])), ...picks];
+
+test('select rejects what the rules do not allow', () => {
+  assert.equal(select({picks: BASE}, data).slots.hat, 'none');
+  assert.equal(select({picks: pickInstead('hat.floppy')}, data).slots.hair, 'under-crop');
+  const rejects = (input, message) => assert.throws(() => select(input, data), message);
+  rejects({picks: [...BASE, 'hat.crown']}, /not allowed/);
+  rejects({picks: [...BASE, 'wings.big']}, /unknown part/);
+  rejects({picks: [...BASE, 'top.tunic']}, /two picks/);
+  rejects({picks: BASE.filter(p => !p.startsWith('top.'))}, /pick required for top/);
+  rejects({picks: pickInstead('hat.hood')}, /ruled out/);
+  rejects({picks: pickInstead('mask.face-mask')}, /ruled out/);
+  rejects({picks: pickInstead('face.beard')}, /ruled out/);
+  rejects({picks: pickInstead('outer.coat')}, /ruled out/);
+  rejects({picks: pickInstead('top.tunic')}, /requires top\.shirt/);
+  rejects({picks: pickInstead('outer.vest', 'top.tunic', 'sleeves.tunic-short')}, /not allowed/);
+  rejects({picks: pickInstead('body.female')}, /not allowed/);
+  rejects({picks: pickInstead('hair.under-crop')}, /not allowed/);
+  rejects({picks: BASE, colours: {top: 'Gold'}}, /not allowed/);
+  rejects({picks: BASE, colours: {belt: 'Rust'}}, /no recolour/);
+  assert.throws(() => select({picks: BASE}, {...data, manifest: {...data.manifest, maxTriangles: 100}}), /triangle limit/);
+});
+
+test('tier and wear only via select; player wear is derived, not stored', () => {
+  const made = select({picks: BASE, tier: {top: 'Epic'}, wear: {top: 0.25}}, data);
+  assert.deepEqual([made.tier, made.wear], [{top: 'Epic'}, {top: 0.25}]);
+  assert.deepEqual(select(picksOf(made, data), data).wear, {top: 0.25});
+  const plain = compose(3, data);
+  assert.equal(plain.tier ?? plain.wear, undefined);
+  assert.throws(() => select({picks: BASE, tier: {top: 'Mythic'}}, data), /unknown rarity/);
+  assert.throws(() => select({picks: BASE, tier: {hair: 'Rare'}}, data), /no tier/);
+  assert.throws(() => select({picks: BASE, wear: {top: 2}}, data), /within/);
+  assert.throws(() => select({picks: BASE, wear: {hat: 0.5}}, data), /no part/);
+  assert.throws(() => select({picks: BASE, wear: {top: 0.5}, kind: 'player'}, data), /derived from durability/);
+  assert.equal(wearFromDurability(30, 40), 0.25);
+  assert.throws(() => wearFromDurability(1, 0), /invalid durability/);
+});
+
+test('parts file is current and referenced by the sidecar', () => {
+  assert.equal(text(data.manifest.partsFile), renderParts(data), 'run node tools/human-compose.mjs parts');
+  const sidecar = JSON.parse(text('assets/catalog/models/characters-human-people-v1.json'));
+  assert.equal(sidecar.parts, data.manifest.partsFile);
+  const file = 'characters-human-people-v1.json';
+  assert.deepEqual(validateSidecar(sidecar, file), []);
+  assert.match(validateSidecar({...sidecar, parts: 'assets/characters/none.parts.json'}, file).join(), /parts must name/);
+});
+
+test('parts: rarity names, item links, material slots and exclusions', () => {
+  const rules = text('src/server/ItemRules.luau');
+  const table = rules.slice(rules.indexOf('ItemRules.Rarities = {'), rules.indexOf(':: { Rarity }'));
+  assert.deepEqual(Object.keys(data.manifest.rarities), [...table.matchAll(/name = "(\w+)"/g)].map(m => m[1]));
+  const items = text('src/shared/Eldoria/ItemData.luau');
+  const linked = Object.values(parts).filter(p => p.itemId);
+  assert.deepEqual(linked.map(p => p.id).sort(), Object.keys(data.manifest.itemIds).sort());
+  for (const p of linked) assert.match(items, new RegExp(`^\\t${p.itemId} = \\{`, 'm'), p.itemId);
+  for (const p of Object.values(parts)) {
+    assert.ok((p.materialSlots ?? []).every(s => MATERIAL_SLOTS.includes(s)), p.id);
+    for (const id of p.requires) assert.ok(parts[id], `${p.id} requires unknown ${id}`);
+  }
+  assert.throws(() => buildParts({...data, manifest: {...data.manifest, materialSlots: {}}}), /unmapped material/);
+  for (let seed = 0; seed < 1000; seed++) {
+    const person = compose(seed, data);
+    const worn = picksOf(person, data).picks.map(id => parts[id]).filter(Boolean);
+    for (const p of worn) {
+      for (const excluded of p.excludes) assert.ok(['none', 'outer', undefined].includes(person.slots[excluded.slice(5)]), `seed ${seed}: ${p.id} ${excluded}`);
+    }
+  }
+});
+
+test('the schema takes the orc kit: every recipe is a preset that resolves to its modules', () => {
+  const spec = JSON.parse(text('assets/specs/characters-orc-variants-v1.json'));
+  const kit = orcKit(spec);
+  const orc = Object.fromEntries(kit.parts.map(p => [p.id, p]));
+  assert.equal(kit.maxTriangles, 30000);
+  assert.ok(kit.parts.every(p => !p.id.includes('~') && p.meshes.every(m => !m.mesh.includes('~'))));
+  for (const recipe of spec.recipes) {
+    const preset = orcPreset(spec, recipe);
+    const meshes = preset.picks.map(({part, r15Part}) => meshFor(orc[part], r15Part, preset.bodyType, preset.bodyStyles[r15Part]));
+    assert.deepEqual(meshes.map(m => m?.mesh), recipe.moduleIds.map(id => id.replace(/~[0-9a-f]+$/, '')), recipe.id);
+    assert.equal(meshes.reduce((sum, m) => sum + m.triangles, 0), recipe.triangles, recipe.id);
+    assert.ok(recipe.triangles <= kit.maxTriangles && kit.skinTones.includes(preset.skinTone), recipe.id);
+  }
 });

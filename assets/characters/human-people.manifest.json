@@ -3,6 +3,43 @@
   "note": "Modular human people: slots, compatibility and role weights for tools/human-compose.mjs. Draft art, unverified in Studio. Mesh names and triangle counts come from assets/specs/characters-human-people-v1.json.",
   "spec": "assets/specs/characters-human-people-v1.json",
   "maxTriangles": 24000,
+  "kit": "human-people",
+  "race": "human",
+  "recipeVersion": 1,
+  "baseSpec": "assets/specs/characters-human-bandits-v1.json",
+  "partsFile": "assets/characters/human-people.parts.json",
+  "names": {
+    "basePiece": "Bandit_{piece}",
+    "baseHead": "Human_Head",
+    "baseLimb": "Human_{part}",
+    "faceHead": "Human_Head_{face}",
+    "plainHead": "People_Head_{headKind}",
+    "bodyPart": "People_{part}_{family}",
+    "hair": "People_Hair_{style}",
+    "beard": "People_Beard_{style}{suffix}",
+    "dye": "Bandit_{name}"
+  },
+  "bodySwapFamilies": ["female", "heavy-man", "heavy-woman"],
+  "familyAddons": {"fat": ["Human_Belly_Shell"]},
+  "beardSuffix": {"heavy-man": "_heavy"},
+  "sexOfHeadKind": {"man": "male", "woman": "female", "heavy-man": "male", "heavy-woman": "female"},
+  "faceExcludes": {"beard": ["beard"]},
+  "dropOrder": [
+    {"slot": "pouch", "to": "none"},
+    {"slot": "arms", "to": "none"},
+    {"slot": "footwear", "to": "shoes"},
+    {"slot": "belt", "to": "none"},
+    {"slot": "outer", "from": "coat", "to": "vest", "set": {"sleeves": "short"}}
+  ],
+  "materialSlots": {
+    "Sack": "cloth", "Olive": "cloth", "Mud": "cloth", "Jerkin": "cloth", "Rust": "cloth", "Slate": "cloth", "Soot": "cloth", "Wine": "cloth",
+    "Leather": "leather", "LeatherDark": "leather", "Iron": "metal", "Rope": "trim", "Bone": "trim",
+    "HairAsh": null, "HairBlack": null, "HairSheen": null, "HairGinger": null
+  },
+  "rarities": {"Common": "plain", "Uncommon": "dyed", "Rare": "fine", "Epic": "ornate", "Legendary": "heirloom"},
+  "cultures": {"default": ["common"], "parts": {"hat.hood": ["common", "bandit"], "mask.face-mask": ["bandit"], "arms.armband": ["bandit"]}},
+  "tags": {"injury.peg-leg": ["injury"], "injury.hook-hand": ["injury"], "injury.eyepatch": ["injury"]},
+  "itemIds": {"outer.vest": "LeatherJerkin", "legwear.trousers": "PaddedTrousers", "footwear.boots": "TravelBoots"},
   "bodies": {
     "reference": {"family": "male", "headKind": "man"},
     "thin": {"family": "male", "headKind": "man"},
@@ -65,7 +102,7 @@
   "outer": {
     "none": {},
     "vest": {"tops": ["shirt"], "pieces": ["Vest_Patched"]},
-    "coat": {"tops": ["shirt"], "pieces": ["Coat_Upper", "Coat_Flaps", "CoatSleeve_Upper_Left", "CoatSleeve_Upper_Right", "CoatSleeve_Lower_Left", "CoatSleeve_Lower_Right"], "replacesSleeves": true}
+    "coat": {"tops": ["shirt"], "pieces": ["Coat_Upper", "Coat_Flaps", "CoatSleeve_Upper_Left", "CoatSleeve_Upper_Right", "CoatSleeve_Lower_Left", "CoatSleeve_Lower_Right"], "replacesSleeves": true, "blocks": ["arms"]}
   },
   "arms": {
     "none": [],
