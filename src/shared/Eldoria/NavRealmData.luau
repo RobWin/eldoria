@@ -35,8 +35,8 @@ NavRealmData.realms = {
 		heights = {},
 		pois = {},
 	},
-	-- GENERATED design data (scripts/design/gen_four_realms.py), not measured in the place. Extents, grid and
-	-- POIs are the plan of place 76842038277632; spot-check them there. Replace the entry, do not hand-edit it.
+	-- Design data from a local planning script (not in this repo), not measured in the place. Extents, grid and
+	-- POIs are the plan of place 76842038277632; spot-check them there, or replace with a GenerateNavMap run.
 	four = {
 		id = "four",
 		title = "Die vier Reiche",
