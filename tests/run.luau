@@ -1909,10 +1909,20 @@ local campSubject = {
 for _, case in ipairs(require("./shared/CampDirectorCases")) do
 	table.insert(suites, { case = case, subject = campSubject })
 end
+local campGuardsSubject = {
+	load = function(): any
+		return loadPure("src/server/CampGuards.luau", "CampGuards") -- fresh: it holds the registered function
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/CampGuardsCases")) do
+	table.insert(suites, { case = case, subject = campGuardsSubject })
+end
 -- RealmLayout: the real module over the real RealmPlan, a fake RealmWorld and flat dry ground.
 local navRealmData = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData")
 local realmLayoutSubject = {
 	read = fs.readFile,
+	enemies = campSubject.enemies,
 	-- The real RealmWorld with fake services; only what the point and prompt functions touch.
 	loadWorld = function(terrain: any, placeId: number?): any
 		local vector = {}
