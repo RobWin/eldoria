@@ -25,7 +25,7 @@ TONE = "dwarf_ruddy"
 BEARD, GREY, IRIS = "DwarfH_Beard", "DwarfH_BeardGrey", "DwarfH_Iris"
 MAX_HEAD_TRIS = 3000  # the shared human head (human_body.MAX_HEAD_TRIS); every other body part stays below 2000
 
-TROUSER_VISIBLE = 0.10  # least visible share of the lower trouser legs (kit default 0.20), see finish_spec
+TROUSER_VISIBLE = 0.14  # least visible share of the lower trouser legs (kit default 0.20), see finish_spec
 
 PALETTE = {
     BEARD: ((150, 66, 28), 0.0, 0.8), IRIS: ((44, 78, 112), 0.0, 0.35), GREY: ((138, 128, 120), 0.0, 0.8),
@@ -126,7 +126,7 @@ def _wrinkles(g):
 # --------------------------------------------------------------------------- beard
 def _forward(y):
     """How far the hanging beard is pushed forward at head height y, so that it lies on gorget and breastplate."""
-    return hp.interp([(-1.60, 0.50), (-1.15, 0.50), (-0.90, 0.44), (-0.72, 0.32), (-0.55, 0.17), (-0.40, 0.05),
+    return hp.interp([(-1.60, 0.54), (-1.15, 0.54), (-0.90, 0.47), (-0.72, 0.34), (-0.55, 0.18), (-0.40, 0.05),
                       (-0.26, 0.0)], y)
 
 
@@ -153,12 +153,14 @@ def dwarf_beard(c):
         h = face.ray((x, y, -4.0), (0, 0, 1))
         return Vector((x, y, h[0].z + 0.02)) if h else Vector((x, y, -0.8))
 
-    for x, y0, y1, r, knots in ((0.0, -0.66, -1.42, 0.135, 8), (0.29, -0.58, -1.16, 0.095, 6),
-                                (-0.29, -0.58, -1.16, 0.095, 6)):
+    # the lower collar rim is the most forward armour edge (head height -0.96): the braids pass in front of it
+    for x, y0, y1, r, knots, z_rim, z_end in ((0.0, -0.66, -1.42, 0.135, 8, -1.05, -0.97),
+                                              (0.29, -0.58, -1.16, 0.095, 6, -0.99, -0.94),
+                                              (-0.29, -0.58, -1.16, 0.095, 6, -0.99, -0.94)):
         p = root(x, y0)
-        end = Vector((x * 1.12, y1, min(p.z - 0.02, -0.92 if x else -0.94)))
+        end = Vector((x * 1.12, y1, z_end))
         f0 = len(g.faces)
-        hp.braid(g, [p, p.lerp(end, 0.5) + Vector((0, 0, -0.13 if x else -0.03)), end], r, knots=knots)
+        hp.braid(g, [p, Vector((x * 1.06, (y0 + y1) / 2, z_rim)), end], r, knots=knots)
         vc.torus(g, end + Vector((0, r * 0.55, 0)), (0, 1, 0), r * 0.62, r * 0.26, "gold", major=9, minor=4)
         if x:
             grey_from.append((f0, len(g.faces)))
@@ -206,10 +208,38 @@ def dwarf_helm(H, c):
 def dwarf_gorget(c):
     """Steel collar over the trapezius and the upper chest with a bronze lower rim and a rolled neck edge."""
     I, D = M("Iron"), M("IronDark")
-    shape = lambda y, a, r: r * (1 - 0.20 * vc.smoothstep(0.42, 0.72, y)) + 0.02  # noqa: E731
-    c.wrap(I, 0.36, 0.74, rows=5, cols=24, t=0.08, emb=0.07, dilate=1, shape=shape)
+    wide = [(0.32, 1.230), (0.53, 1.200), (0.59, 1.150), (0.645, 0.990), (0.70, 0.760), (0.78, 0.520)]
+    deep = {1: [(0.32, 0.725), (0.52, 0.670), (0.60, 0.530), (0.70, 0.410), (0.78, 0.340)],  # front, over the cuirass top
+            -1: [(0.32, 0.785), (0.52, 0.750), (0.60, 0.650), (0.70, 0.520), (0.78, 0.410)]}
+
+    def shape(y, a, r):  # smooth own superellipse: the body surface jumps at the shoulder and would dent the steel
+        si, co = abs(math.sin(math.radians(a))), math.cos(math.radians(a))
+        return ((si / hp.interp(wide, y)) ** 2.2 + (abs(co) / hp.interp(deep[1 if co >= 0 else -1], y)) ** 2.2) ** (-1 / 2.2)
+
+    reg = c.wrap(I, 0.36, 0.74, rows=5, cols=24, t=0.08, emb=0.07, dilate=1, shape=shape)
+    reg["mask"] = lambda y, a: abs(math.cos(math.radians(a))) > 0.45  # the sides lie under the pauldrons, not claimed
     c.wrap(D, 0.32, 0.41, rows=2, cols=22, t=0.115, emb=0.09, dilate=1, shape=shape, check=False)
     c.wrap(D, 0.70, 0.78, rows=2, cols=22, t=0.105, emb=0.09, dilate=1, shape=shape, check=False)
+
+
+def dwarf_belt(H, c):
+    """Broad belt over the lower edge of the cuirass, thinner at the sides (the hands hang there), with a round gold buckle."""
+    c.wrap(M("Leather"), -0.18, 0.225, rows=4, cols=28, t=0.09, emb=0.05, dilate=1, t_fn=lambda y, a: 0.105 - 0.055 * H._sin2(a))
+    h = ov.front_hit(c, 0.0, 0.02)
+    if h:
+        n = Vector((0, 0, -1))  # upright, the belly surface leans
+        ov.pad(c.geo, h[0] + n * 0.095, n, 0.28, 0.2, 0.12, 0.24, M("Gold"))  # seated through the cuirass edge
+        ov.pad(c.geo, h[0] + n * 0.145, n, 0.13, 0.09, 0.12, 0.03, M("IronDark"))
+
+
+def dwarf_bracer(c):
+    """Short steel vambrace: it ends well below the elbow, so that it clears the pauldron on the short arm; bronze rims."""
+    taper = lambda y, a, r: r + 0.005 + 0.025 * vc.smoothstep(-0.46, 0.06, y)  # noqa: E731
+    inward = -90.0 * c.outx  # open towards the hip, as the shared vambrace
+    arc = (inward + 40.0, inward + 320.0)
+    c.wrap(M("Iron"), -0.46, 0.06, rows=6, cols=14, arc=arc, t=0.05, emb=0.045, shape=taper)
+    for y0, y1 in ((-0.50, -0.40), (-0.01, 0.09)):
+        c.wrap(M("IronDark"), y0, y1, rows=2, cols=14, arc=arc, t=0.075, emb=0.06, shape=taper, check=False)
 
 
 def register(H):
@@ -235,16 +265,19 @@ def register(H):
       [("Head", "beard", dwarf_beard, "FaceCenterAttachment")])
     ov.NOT_LOWER.add("beard")  # it hangs OVER the collar: gorget and plate are not fitted around it
     ov.FIT_SKIP.add("dwarf_beard")  # hangs free over the gorget; the displacement fit would crumple the braids
+    ov.FIT_SKIP.add("dwarf_gorget")  # own smooth shape; its front and back stay in the layer and poke checks
     S("dwarf_gorget", "armour", "shell", "steel collar with bronze rims",
       [("UpperTorso", "cape", dwarf_gorget, "NeckAttachment")])
     S("dwarf_pauldrons", "armour", "shell", "pair of riveted three-lame pauldrons with bronze rims",
       [("UpperArm", "armour", lambda c: H.hero_pauldron(c, horn=False, rivets=(-30, 30), flare=0.55, cols=14))])
     S("dwarf_kilt", "clothes", "shell", "short war kilt with side slits and a trimmed hem",
-      [("LowerTorso", "cloth", lambda c: H.hero_kilt(c, y0=-0.60))])
+      [("LowerTorso", "cloth", lambda c: H.hero_kilt(c, y0=-0.80))])
     S("dwarf_tassets", "armour", "shell", "three short tapered steel tassets over the kilt",
-      [("LowerTorso", "armour", lambda c: H.hero_tassets(c, y0=-0.55))])
+      [("LowerTorso", "armour", lambda c: H.hero_tassets(c, y0=-0.73))])
     S("dwarf_belt", "armour", "shell", "wide belt with a large gold buckle",
-      [("LowerTorso", "belt", lambda c: H.hero_belt(c, trophies=False))])
+      [("LowerTorso", "belt", lambda c: dwarf_belt(H, c))])
+    S("dwarf_bracers", "armour", "shell", "pair of short steel vambraces with bronze rims",
+      [("LowerArm", "armour", dwarf_bracer)])
 
 
 # --------------------------------------------------------------------------- tables
@@ -254,7 +287,7 @@ SLOTS = [
     {"slot": "collar", "options": ["dwarf_gorget"]},
     {"slot": "chest", "options": ["hero_plate"]},
     {"slot": "shoulders", "options": ["dwarf_pauldrons"]},
-    {"slot": "forearms", "options": ["hero_bracers"]},
+    {"slot": "forearms", "options": ["dwarf_bracers"]},
     {"slot": "skirt", "options": ["dwarf_kilt"]},
     {"slot": "tassets", "options": ["dwarf_tassets"]},
     {"slot": "belt", "options": ["dwarf_belt"]},
@@ -264,16 +297,16 @@ SLOTS = [
 ]
 _RIGID = "rigid pieces without joint relief or cloth simulation"
 CROSS_OK = {  # same rules as heroes.CROSS_OK: measured overlaps, capped; unlisted, exceeded or stale entries are errors
-    ("dwarf_beard", "dwarf_gorget"): (233, "the beard lies on the collar; its back sinks into it"),
-    ("dwarf_belt", "hero_legs"): (40, f"bent hip: the thigh top moves into the belt ({_RIGID})"),
-    ("dwarf_belt", "hero_plate"): (90, "the belt is worn over the cuirass lower edge"),
-    ("dwarf_gorget", "dwarf_pauldrons"): (260, "the pauldrons are worn over the collar and embed in its shoulder edge"),
-    ("dwarf_gorget", "hero_bracers"): (80, f"bent elbow: the bracer swings into the collar rim ({_RIGID})"),
-    ("dwarf_kilt", "hero_legs"): (175, f"rigid cloth panel over the thighs; hip flexion moves the thigh into it ({_RIGID})"),
-    ("dwarf_kilt", "hero_plate"): (245, "the kilt waist band lies under the cuirass lower lame"),
-    ("dwarf_pauldrons", "hero_bracers"): (195, f"bent elbow: the bracer swings into the pauldron lames ({_RIGID})"),
-    ("dwarf_pauldrons", "hero_plate"): (430, "pauldron lames overlap the cuirass top at the arm hole by design"),
-    ("dwarf_tassets", "hero_legs"): (85, "KNOWN LIMITATION (trousers pierce the tassets in the bent pose): rigid tassets hang "
+    ("dwarf_beard", "dwarf_gorget"): (10, "the braids lie on the collar rim and touch it"),
+    ("dwarf_belt", "hero_legs"): (30, f"bent hip: the thigh top moves into the belt ({_RIGID})"),
+    ("dwarf_belt", "hero_plate"): (84, "the belt is worn over the cuirass lower edge"),
+    ("dwarf_gorget", "dwarf_pauldrons"): (276, "the pauldrons are worn over the collar and embed in its shoulder edge"),
+    ("dwarf_gorget", "dwarf_bracers"): (62, f"bent elbow: the bracer swings into the collar rim ({_RIGID})"),
+    ("dwarf_kilt", "hero_legs"): (149, f"rigid cloth panel over the thighs; hip flexion moves the thigh into it ({_RIGID})"),
+    ("dwarf_kilt", "hero_plate"): (200, "the kilt waist band lies under the cuirass lower lame"),
+    ("dwarf_pauldrons", "dwarf_bracers"): (200, f"bent elbow: the bracer swings into the pauldron lames ({_RIGID})"),
+    ("dwarf_pauldrons", "hero_plate"): (372, "pauldron lames overlap the cuirass top at the arm hole by design"),
+    ("dwarf_tassets", "hero_legs"): (80, "KNOWN LIMITATION (trousers pierce the tassets in the bent pose): rigid tassets hang "
                                          f"over the thighs and a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
 }
 _SEAT = "shin option over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
@@ -282,22 +315,21 @@ _ANKLE = "the trouser hem ends inside the closed shoe"
 _SHAFT = "the boot shaft ends inside the shoe of the same boot"
 _KNEE = "knee: the thigh trouser leg overlaps the upper end of the shin option, more when bent (rigid pieces)"
 KIT_PAIR_OK = {
-    ("boots", "boots", "cross"): (90, _SHAFT),
-    ("hero_boots", "hero_boots", "cross"): (90, _SHAFT),
-    ("boots", "hero_legs", "cross"): (88, _ANKLE),
-    ("hero_boots", "hero_legs", "cross"): (85, _ANKLE),
-    ("foot_wraps", "hero_legs", "cross"): (86, _ANKLE),
-    ("boots", "hero_legs", "same"): (108, _TROUSER),
-    ("hero_boots", "hero_legs", "same"): (113, _TROUSER),
-    ("hero_greaves", "hero_legs", "same"): (195, _TROUSER),
-    ("hero_legs", "hero_splints", "same"): (124, _TROUSER),
-    ("boots", "hero_greaves", "same"): (145, _SEAT),
-    ("hero_boots", "hero_greaves", "same"): (125, _SEAT),
-    ("boots", "hero_splints", "same"): (310, _SEAT),
-    ("hero_boots", "hero_splints", "same"): (245, _SEAT),
-    ("boots", "hero_greaves", "cross"): (5, "the lower edge of the greave reaches into the instep of the shoe"),
-    ("hero_greaves", "hero_legs", "cross"): (155, _KNEE),
-    ("hero_legs", "hero_splints", "cross"): (150, _KNEE),
+    ("boots", "boots", "cross"): (78, _SHAFT),
+    ("hero_boots", "hero_boots", "cross"): (83, _SHAFT),
+    ("boots", "hero_legs", "cross"): (75, _ANKLE),
+    ("hero_boots", "hero_legs", "cross"): (74, _ANKLE),
+    ("foot_wraps", "hero_legs", "cross"): (76, _ANKLE),
+    ("boots", "hero_legs", "same"): (98, _TROUSER),
+    ("hero_boots", "hero_legs", "same"): (99, _TROUSER),
+    ("hero_greaves", "hero_legs", "same"): (177, _TROUSER),
+    ("hero_legs", "hero_splints", "same"): (109, _TROUSER),
+    ("boots", "hero_greaves", "same"): (133, _SEAT),
+    ("hero_boots", "hero_greaves", "same"): (114, _SEAT),
+    ("boots", "hero_splints", "same"): (287, _SEAT),
+    ("hero_boots", "hero_splints", "same"): (220, _SEAT),
+    ("hero_greaves", "hero_legs", "cross"): (140, _KNEE),
+    ("hero_legs", "hero_splints", "cross"): (107, _KNEE),
 }
 _WRIST = ("dwarf-specific: the dwarf hand is built around a wrist ball of r 0.09 (hands.py wrist_ball_r), which its own check "
           "contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole dwarf wrist. The "
@@ -305,7 +337,7 @@ _WRIST = ("dwarf-specific: the dwarf hand is built around a wrist ball of r 0.09
 ACCEPTED = [
     {"id": f"dwarf-hand-wrist-ball-{side.lower()}", "kind": "jointBall", "module": f"body.{side}Hand.hero_grip",
      "attachment": f"{side}WristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": cap,
-     "reason": _WRIST} for side, cap in (("Left", 57), ("Right", 56))]
+     "reason": _WRIST} for side, cap in (("Left", 56), ("Right", 54))]
 UNRESOLVED = []
 
 
@@ -329,7 +361,8 @@ def finish_spec(spec):
         "style": "hero_legs", "part": "LowerLeg", "minVisibleFraction": TROUSER_VISIBLE, "kitDefault": 0.20,
         "reason": "the dwarf's shin is short: boot shaft and greave or gaiter cover most of the lower trouser leg by design"}]
     body = spec["heroBody"]
-    body["note"] = ("X/Z authored at final size, height through bodyScale (torso 0.84, arms 0.82, legs 0.72, feet 0.9, head 1.02); "
+    body["note"] = ("X/Z authored at final size, height through bodyScale (torso 0.74, upper arms 0.76, forearms 0.64, legs 0.878, feet 0.9, "
+                    "head 0.938); "
                     "sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale, the final values are "
                     "bodyTypes.hero_dwarf.scaled*; wrist and grip attachments of the hands untouched")
     P = hbd.PROPORTIONS["dwarf"]
