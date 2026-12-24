@@ -23,14 +23,14 @@
   },
   "budgets": {
     "maxTrianglesPerPiece": 4000,
-    "maxTrianglesMagePieces": 8800,
+    "maxTrianglesMagePieces": 9200,
     "maxTrianglesCharacter": 24000,
     "note": "project targets, not verified Roblox limits"
   },
   "triangles": {
-    "magePieces": 8702,
+    "magePieces": 9120,
     "bodyPlainHead": 12940,
-    "assembledCharacter": 21642
+    "assembledCharacter": 22060
   },
   "pieces": [
     {
@@ -140,16 +140,16 @@
       "name": "Mage_Hat_Wizard",
       "r15Part": "Head",
       "sizeStuds": [
-        2.3318,
-        1.6979,
-        2.2189
+        2.4696,
+        1.8502,
+        2.2645
       ],
       "centreInReferencePartStuds": [
-        0.0071,
-        0.971,
-        0.0516
+        -0.0226,
+        0.8949,
+        0.0281
       ],
-      "triangles": 792,
+      "triangles": 1248,
       "materials": [
         "Mage_Ash",
         "Mage_Soot"
@@ -161,14 +161,14 @@
       "sizeStuds": [
         1.7565,
         1.73,
-        1.1418
+        1.0592
       ],
       "centreInReferencePartStuds": [
         0.0001,
         -0.065,
-        -0.02
+        -0.0243
       ],
-      "triangles": 640,
+      "triangles": 1024,
       "materials": [
         "Mage_Charcoal"
       ]
@@ -177,16 +177,16 @@
       "name": "Mage_Robe_Plain_Skirt",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        1.9253,
-        2.3802,
-        1.2096
+        3.6336,
+        2.5069,
+        2.048
       ],
       "centreInReferencePartStuds": [
-        -0.0,
-        -1.0701,
-        0.048
+        0.0008,
+        -0.9614,
+        0.2102
       ],
-      "triangles": 628,
+      "triangles": 1412,
       "materials": [
         "Mage_Charcoal"
       ]
@@ -326,16 +326,34 @@
       "name": "Mage_Sleeve_Bell_Left",
       "r15Part": "LeftLowerArm",
       "sizeStuds": [
-        1.1958,
-        0.9796,
-        1.1977
+        0.9251,
+        0.9872,
+        1.0232
       ],
       "centreInReferencePartStuds": [
-        -0.0001,
-        -0.1598,
-        -0.0024
+        -0.0189,
+        -0.1636,
+        -0.0286
       ],
-      "triangles": 336,
+      "triangles": 800,
+      "materials": [
+        "Mage_Charcoal"
+      ]
+    },
+    {
+      "name": "Mage_Under_Plain_Left",
+      "r15Part": "LeftLowerLeg",
+      "sizeStuds": [
+        0.8177,
+        0.36,
+        0.8411
+      ],
+      "centreInReferencePartStuds": [
+        -0.0002,
+        -0.46,
+        0.0143
+      ],
+      "triangles": 288,
       "materials": [
         "Mage_Charcoal"
       ]
@@ -456,16 +474,34 @@
       "name": "Mage_Sleeve_Bell_Right",
       "r15Part": "RightLowerArm",
       "sizeStuds": [
-        1.1984,
-        0.9196,
-        1.1981
+        0.9528,
+        0.9272,
+        1.0178
       ],
       "centreInReferencePartStuds": [
-        -0.0,
-        -0.1298,
-        -0.0016
+        0.0884,
+        -0.1336,
+        -0.025
       ],
-      "triangles": 336,
+      "triangles": 800,
+      "materials": [
+        "Mage_Charcoal"
+      ]
+    },
+    {
+      "name": "Mage_Under_Plain_Right",
+      "r15Part": "RightLowerLeg",
+      "sizeStuds": [
+        0.8177,
+        0.36,
+        0.8411
+      ],
+      "centreInReferencePartStuds": [
+        -0.0002,
+        -0.46,
+        0.0143
+      ],
+      "triangles": 288,
       "materials": [
         "Mage_Charcoal"
       ]
@@ -970,7 +1006,7 @@
       "cast": 0
     }
   },
-  "meshSha256": "5ad77767c403366b7477b677f42c46f2ed7c32ab22d2e1c0bcea811f6fe46a6c",
+  "meshSha256": "8601af512346e8d3d67554078ae06cf8d5117397c5b020cf221fa492e9bd3a48",
   "knownWeaknesses": [
     "Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.",
     "The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about 0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the previews use that staff extracted from the commit.",
@@ -984,7 +1020,7 @@
     "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio.",
     "The raised Sleeve_Upper cap (shoulder seam fix) is a rounded bump with a pinched apex, visible in the shoulder close-ups; it is a stopgap that makes the shoulder tops cloth-covered, not a designed pauldron or sleeve head. The shoulder fix also pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short and strong (more failures than before, see the casters qa).",
     "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as step B).",
-    "Wizard pieces (slice 2a): Hat_Wizard is a rigid shell with one dent and a smooth bend (no felt folds), the simple robe is the long robe's cut without trim, Sleeve_Bell is a faceted funnel. The crown-width gate is cowl-only (a pointed hat is a point by design). Gates run per valid loadout; on reference, lean, strong and short the relaxed pose puts bell vertices into the simple skirt, under-robe or sash. Studio look and lighting unchecked."
+    "Wizard pieces (slice 2b): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 20 degrees there (the sash cap makes the skirt narrower than the flaring torso hem; recorded only: the 2a robe measured about 8 degrees, so the number does not gate). The folds are soft: Fourier amplitude 4 to 10 mm per band, about 8 ridges on only 32 columns, so they read as faint ripples, not cloth; the front is open from about 0.37 studs under the belt (5 closed rows), below the pelvis, and the black legs show (only the cuff band Under_Plain_Left/Right takes the robe colour). The thin body's hem is 0.026775 m above the soles and passes the 0.0268 m minimum only by the rounding of the report. Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard has creases, a drooping rolled brim and a dent, still a rigid shell. On reference, lean, strong and short the gates fail (hem below the new 0.0268 m minimum on strong and short, bell sleeve in skirt or sash, beard and cloak clearance as before). The crown-width gate is cowl-only. Studio look and lighting unchecked."
   ],
   "notVerified": [
     "welding / attachment of every piece",

@@ -85,7 +85,7 @@ test('the heaviest WORN loadout is within the mage budget, not the sum of all pi
     heaviest = Math.max(heaviest, names.reduce((a, n) => a + tri(n), 0));
   }
   assert.ok(heaviest <= spec.budgets.maxTrianglesMagePieces, `${heaviest} worn mage triangles`);
-  assert.equal(spec.triangles.Mage_Hat_Wizard < 1000, true);
+  assert.ok(spec.triangles.Mage_Hat_Wizard <= 1328, `hat ${spec.triangles.Mage_Hat_Wizard} triangles`);
   const sumAll = spec.meshes.filter(m => m.name !== 'Mage_Beard_LongMoustache').reduce((a, m) => a + m.triangles, 0);
   assert.ok(sumAll > spec.budgets.maxTrianglesMagePieces, 'the sum of every piece is above the worn cap by design');
 });
@@ -99,7 +99,7 @@ test('200 seeds: valid, within budget, every mesh known, rules hold', () => {
     assert.ok(p.triangles <= 24000, `seed ${seed}: ${p.triangles}`);
     for (const name of [...p.swaps, ...p.addons]) assert.ok(Number.isFinite(spec.triangles[name]), `seed ${seed}: ${name}`);
     assert.equal(new Set(p.addons).size, p.addons.length, `seed ${seed}: piece twice`);
-    const wearsRobe = p.slots.top === 'robe-long' ? ['Mage_Robe_Torso', 'Mage_Robe_Skirt', 'Mage_Sleeve_Drape_Right'] : ['Mage_Robe_Plain_Torso', 'Mage_Robe_Plain_Skirt', 'Mage_Sleeve_Bell_Right'];
+    const wearsRobe = p.slots.top === 'robe-long' ? ['Mage_Robe_Torso', 'Mage_Robe_Skirt', 'Mage_Sleeve_Drape_Right'] : ['Mage_Robe_Plain_Torso', 'Mage_Robe_Plain_Skirt', 'Mage_Sleeve_Bell_Right', 'Mage_Under_Plain_Left', 'Mage_Under_Plain_Right'];
     for (const must of ['Mage_Brows_White', 'Mage_Slipper_Left', 'Mage_Slipper_Right', ...wearsRobe]) {
       assert.ok(p.addons.includes(must), `seed ${seed}: ${must}`);
     }

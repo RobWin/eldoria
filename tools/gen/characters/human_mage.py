@@ -59,7 +59,7 @@ REPO = HERE.parents[2]
 SOURCE_REL = f"assets/source/eldoria-{KIT_ID}.blend"
 PREFIX = "Mage_"
 MAX_PIECE_TRIS = 4000
-MAX_MAGE_TRIS = 8800  # all mage pieces together (beard, hair and brows included)
+MAX_MAGE_TRIS = 9200  # all mage pieces together (beard, hair and brows included); 8,800 before slice 2b (the flowing simple robe, bell sleeves, cuff band and felt hat)
 # body (12,940 with the plain head since the rounder #261 body; it was 11,068) + all mage pieces, assembled. The old
 # limit of 20,000 no longer held (21,642); 24,000 is the human kit limit of the people manifest (maxTriangles), the
 # mage pieces stay under MAX_MAGE_TRIS. Project target, not a verified Roblox limit.
@@ -240,12 +240,9 @@ def robe_outer(w):
     return at
 
 
-def robe_torso(e, fat, plain=False):
+def robe_torso(e, fat):
     g = orc.Geo()
     w = robe_wrap(e)
-    if plain:  # the simple robe: one cloth colour (the dye covers white), no V placket, no wine hem, no trim cords
-        w.add(g, CHARCOAL)
-        return g
     c = w.col(FRONT)
 
     def half(j):
@@ -420,7 +417,7 @@ def skirt_wrap(e):
                 flare=lambda a, t: 0.07 * (1 - t) ** 2.2)
 
 
-def robe_skirt(e, fat, plain=False):
+def robe_skirt(e, fat):
     """Outer robe below the belt, open at the front from SLIT_Y down so the legs and the under-robe show."""
     g = orc.Geo()
     w = skirt_wrap(e)
@@ -430,10 +427,6 @@ def robe_skirt(e, fat, plain=False):
 
     def open_cell(i, j):
         return i in slit and w.ys[i][j + 1] <= SLIT_Y + 0.05
-    if plain:  # simple robe: same cut and slit, one cloth colour, no hem trim and no runes
-        w.add(g, CHARCOAL, cells=lambda i, j: not open_cell(i, j))
-        return g
-
     f0 = len(g.faces)
     w.add(g, lambda i, j: WINE if j == 0 else CHARCOAL, cells=lambda i, j: not open_cell(i, j))
     lining(g, f0, e, SOOT)
@@ -469,6 +462,236 @@ def under_lower(e, fat):
     w.add(g, SOOT)
     cord(g, [w.point(i, 0, w.gap + w.th) for i in range(w.nu)], 0.02, BONE, segs=3, closed=True,
          flat_axis=(0, 1, 0))
+    return g
+
+
+# --------------------------------------------------------------------------- simple long robe (slice 2b)
+# One cloth surface over two R15 parts: the torso (UpperTorso host) and the skirt (LowerTorso host). Both are built
+# from ONE shared description (plain_data): the skirt has an underlap collar that runs a little way up INSIDE the torso
+# hem, the torso hem is thin and ends on the skirt surface, the radius profile is continuous (radial step PL_STEP,
+# same slope) and both sides use the same fold function, so the waist seam is no step and no change of shading. The
+# vertex normals are set by hand (custom normals, here, not in the shared make_mesh).
+WAIST_LIFT = (hb.att("LowerTorso", "WaistRigAttachment") - hb.att("UpperTorso", "WaistRigAttachment")).y  # lower-frame y = upper-frame y + lift
+SEAM_YU = -0.93  # torso hem (upper-torso frame, studs)
+SEAM_YL = SEAM_YU + WAIST_LIFT  # the same height in the lower-torso frame
+PL_SEGS = 48  # asks for 48 columns, Wrap builds 32 (cells_of)
+PL_FOLDS = 8  # fold ridges round the robe: 4 columns each at most
+PL_STEP = 0.006  # studs (1.7 mm): the skirt surface lies this far inside the torso hem surface (gate: 2 mm)
+PL_TORSO_TH = [0.004, 0.012, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026]  # cloth thickness per torso row: thin at the hem
+PL_SKIRT_TS = [0, 0.09, 0.19, 0.30, 0.42, 0.55, 0.68, 0.80, 0.90, 0.93, 0.96, 1.0]  # t = 0 hem .. 1 seam
+PL_SKIRT_TH = 0.024
+PL_HEM_LOW = -2.215  # lowest edge of the skirt (lower-torso frame): 0.055 studs above the old lowest edge, margin for the hem gate
+PL_SLIT_CLOSED = 5  # rows between the seam and the top of the front opening (the opening starts at about y -0.37, below the pelvis: LowerTorso ends near -0.28)
+PL_SLIT_K = 5  # the front opens 2 * 5 columns wide from about 0.1 studs under the seam down (the sash tails hang free in the opening)
+
+PL_FLARE = 0.26  # studs of A-line flare at the hem on top of the leg clearance
+_ENV = {}  # host -> envelope of the pieces being built (make_pieces); the skirt needs the torso's too
+_PLAIN = {}  # cache of plain_data
+PLAIN_SEAM = {}  # vertex indices at the seam (filled by plain_data users), for the seam gate
+
+
+def smax(a, b, k=0.012):
+    return 0.5 * (a + b + math.sqrt((a - b) ** 2 + k * k))
+
+
+def plain_fold(a, yl, amp):
+    """Outward fold ridge (0 .. amp) of the simple robe at angle a, lower-frame height yl: vertical ridges that drift with
+    the height, differ in depth and in spacing."""
+    ph = PL_FOLDS * a + 0.5 * math.sin(2 * a + 0.7) + 0.2 * math.sin(5 * a + 1.9) + 0.30 * yl
+    ridge = (0.5 + 0.5 * math.sin(ph)) ** 1.3
+    depth = 0.75 + 0.25 * math.sin(3 * a + 0.4) + 0.12 * math.sin(7 * a + 2.1)
+    return amp * depth * ridge
+
+
+def torso_fold_amp(yl):
+    return 0.008 * (1.0 - smooth((yl - SEAM_YL) / 1.0))  # zero over the shoulders
+
+
+def skirt_fold_amp(yl):
+    dd = max(SEAM_YL - yl, 0.0)
+    return 0.008 + 0.120 * min(dd / 2.1, 1.0) ** 1.4
+
+
+def skirt_hem(a):
+    """Irregular lower edge: only ever UP from PL_HEM_LOW (tongues and scallops), so the hem gate margin stays."""
+    return (PL_HEM_LOW + 0.15 * (0.5 + 0.5 * math.sin(3 * a + 0.4)) ** 1.5 + 0.07 * max(0.0, math.sin(11 * a + 1.3))
+            + 0.04 * max(0.0, math.sin(17 * a + 0.2)))
+
+
+def skirt_gap(y):
+    """How far the INNER skirt surface must stay off the sampled skin so it clears the under-robe (thigh shell and shin
+    shell with its flared cuff and the robe-coloured Under_Plain band)."""
+    thigh = 0.112 * smooth((-0.03 - y) / 0.14)
+    t = min(max((y + 2.267) * 0.74, 0.0), 1.0)  # position along the under-robe shin: 0 cuff .. 1 knee
+    cuff = 0.090 + 0.040 * (1.0 - smooth((t - 0.25) / 0.12)) + 0.10 * (1.0 - t) ** 2
+    return max(thigh, cuff * smooth((-0.9 - y) / 0.3))
+
+
+def grid_normals(pts, closed, sign):
+    """Smooth vertex normals of a grid of points pts[i][j] (i round, j up the rows): central differences."""
+    ni, nj = len(pts), len(pts[0])
+    out = []
+    for i in range(ni):
+        row = []
+        for j in range(nj):
+            ia, ib = ((i - 1) % ni, (i + 1) % ni) if closed else (max(i - 1, 0), min(i + 1, ni - 1))
+            di = pts[ib][j] - pts[ia][j]
+            dj = pts[i][min(j + 1, nj - 1)] - pts[i][max(j - 1, 0)]
+            n = di.cross(dj)
+            row.append(n.normalized() * sign if n.length > 1e-12 else Vector((0, 1, 0)))
+        out.append(row)
+    return out
+
+
+def plain_data():
+    """Both pieces of the simple robe from one description: dict with torso/skirt outer and inner grids (host-frame
+    studs, column i, row j; j = 0 hem .. top) and the seam normals shared by both."""
+    if "data" in _PLAIN:
+        return _PLAIN["data"]
+    eu, el = _ENV["UpperTorso"], _ENV["LowerTorso"]
+    wt = Wrap(eu, SEAM_YU, 0.80, gap=0.03, th=0.026, segs=PL_SEGS, ts=V_TS, snug=True)
+    nu = wt.nu
+    ys_t = wt.ys[0]
+    for i, a in enumerate(wt.angles):  # the hem rows follow the body at the waist (the Wrap window would reach down into the hips)
+        for j in (0, 1):
+            wt.rad[i][j] = max(eu.radius(ys_t[j], a, 0.05, TAU / nu), 0.0)
+    t_out, t_in, t_plain = [], [], []
+    for i, a in enumerate(wt.angles):
+        orow, irow, prow = [], [], []
+        for j, y in enumerate(ys_t):
+            plain = wt.rad[i][j] + wt.gap + wt.th
+            r = plain + plain_fold(a, y + WAIST_LIFT, torso_fold_amp(y + WAIST_LIFT))
+            orow.append(eu.point(y, a, r))
+            irow.append(eu.point(y, a, r - PL_TORSO_TH[j]))
+            prow.append(plain)
+        t_out.append(orow)
+        t_in.append(irow)
+        t_plain.append(prow)
+    r_t = lambda i, j: math.hypot(t_out[i][j].x - eu.cx, t_out[i][j].z - eu.cz)  # noqa: E731
+    # skirt: rows 0 .. nv from the hem to the seam (Wrap sampling of the skin incl. the legs), plus one collar row
+    ws = Wrap(el, skirt_hem, SEAM_YL, gap=0.0, th=0.0, segs=PL_SEGS, hang=True, ts=PL_SKIRT_TS)
+    assert ws.nu == nu
+    nv = ws.nv
+    y_collar = WAIST_LIFT + ys_t[1]
+    s_out, s_in = [], []
+    belt_skin = [el.radius(BELT_Y, a, 0.08, TAU / 20) for a in ws.angles]  # the same sample the sash ring uses
+    for i, a in enumerate(ws.angles):
+        r0, r1 = t_plain[i][0], t_plain[i][1]  # the torso radius without its folds (the skirt adds the same folds)
+        m = (r0 - r1) / (ys_t[1] - ys_t[0])  # growth of the torso radius per stud going down
+        m = min(max(m, -0.05), 0.35)
+        rows = []
+        prev = None
+        for j in range(nv, -1, -1):  # from the seam downwards (hang: never narrower than the row above)
+            y = ws.ys[i][j]
+            dd = max(SEAM_YL - y, 0.0)
+            base = r0 - PL_STEP + m * dd + (PL_FLARE / 2.3 ** 2) * dd * dd + 0.07 * smooth((dd - 1.6) / 0.6)
+            need = ws.rad[i][j] + skirt_gap(y) + PL_SKIRT_TH
+            r = base if j == nv else smax(base, need)
+            if j < nv and dd < 0.16:  # at the sash (strap down to dd 0.144): stay inside it, inner surface about 0.0865 off ITS skin sample
+                r = min(r, belt_skin[i] + 0.062)
+            if prev is not None and dd > 0.3:
+                r = max(r, prev)
+            prev = r
+            rows.append((j, y, r, dd))
+        rows.sort()
+        outer, inner = [], []
+        for j, y, r, dd in rows:
+            amp = skirt_fold_amp(y)
+            th = 0.004 + (PL_SKIRT_TH - 0.004) * smooth(dd / 0.6)
+            if dd < 1.2:  # the front apron stays smooth (the sash tails hang in front of it); the seam row keeps its folds
+                amp *= 1.0 - 0.85 * math.exp(-(front_d(a) / 0.6) ** 2) * smooth(dd / 0.15) * (1.0 - smooth((dd - 0.9) / 0.3))
+            ro = r + plain_fold(a, y, amp)  # same fold function as the torso: equal at the seam
+            outer.append(el.point(y, a, ro))
+            inner.append(el.point(y, a, ro - th))
+        # collar row: inside the torso, below its inner surface (torso row 1)
+        rc = r_t(i, 1) - PL_TORSO_TH[1] - 0.002
+        outer.append(el.point(y_collar, a, rc))
+        inner.append(el.point(y_collar, a, rc - 0.006))
+        s_out.append(outer)
+        s_in.append(inner)
+    # normals: outer faces away from the axis, inner faces towards it; the seam rows share one normal
+    def sign_of(pts, cx, cz):
+        mid = len(pts[0]) // 2
+        votes = 0.0
+        for i, col in enumerate(pts):
+            n = (pts[(i + 1) % len(pts)][mid] - pts[i - 1][mid]).cross(col[min(mid + 1, len(col) - 1)] - col[mid - 1])
+            votes += n.dot(Vector((col[mid].x - cx, 0.0, col[mid].z - cz)))
+        return 1.0 if votes > 0 else -1.0
+    sgn_t, sgn_s = sign_of(t_out, eu.cx, eu.cz), sign_of(s_out, el.cx, el.cz)
+    nt_o, nt_i = grid_normals(t_out, True, sgn_t), [[-n for n in col] for col in grid_normals(t_in, True, sgn_t)]
+    ns_o, ns_i = grid_normals(s_out, True, sgn_s), [[-n for n in col] for col in grid_normals(s_in, True, sgn_s)]
+    for i in range(nu):  # one shared normal at the seam (torso hem row 0 = skirt row nv)
+        n = (nt_o[i][0] + ns_o[i][nv]).normalized()
+        nt_o[i][0] = ns_o[i][nv] = n
+    data = {"nu": nu, "nv_skirt": nv, "t_out": t_out, "t_in": t_in, "s_out": s_out, "s_in": s_in,
+            "t_nout": nt_o, "t_nin": nt_i, "s_nout": ns_o, "s_nin": ns_i, "wt": wt, "ws": ws}
+    _PLAIN["data"] = data
+    return data
+
+
+def pos_key(v):
+    return (round(v.x, 6), round(v.y, 6), round(v.z, 6))
+
+
+def attach_normals(g, outer, inner, nout, nin):
+    """g.vnormals: vertex index -> (side, normal) for every vertex of a grid shell (side 0 outer, 1 inner)."""
+    look = {}
+    for i, col in enumerate(outer):
+        for j, p in enumerate(col):
+            look[pos_key(p)] = (0, nout[i][j])
+    for i, col in enumerate(inner):
+        for j, p in enumerate(col):
+            look[pos_key(p)] = (1, nin[i][j])
+    g.vnormals = {k: look[pos_key(v)] for k, v in enumerate(g.verts) if pos_key(v) in look}
+
+
+def plain_torso(e, fat):
+    d = plain_data()
+    g = orc.Geo()
+    grid_shell(g, d["nu"], len(V_TS) - 1, True, lambda i, j: d["t_out"][i][j], lambda i, j: d["t_in"][i][j], None, CHARCOAL)
+    attach_normals(g, d["t_out"], d["t_in"], d["t_nout"], d["t_nin"])
+    PLAIN_SEAM["torso"] = {"hem": [next(k for k, v in enumerate(g.verts) if pos_key(v) == pos_key(d["t_out"][i][0])) for i in range(d["nu"])],
+                           "above": [next(k for k, v in enumerate(g.verts) if pos_key(v) == pos_key(d["t_out"][i][1])) for i in range(d["nu"])]}
+    return g
+
+
+def plain_skirt(e, fat):
+    d = plain_data()
+    g = orc.Geo()
+    ws = d["ws"]
+    nu, nv = d["nu"], d["nv_skirt"]
+    c = ws.col(FRONT)
+    slit = {(c + k) % nu for k in range(-PL_SLIT_K, PL_SLIT_K)}
+
+    def open_cell(i, j):
+        return i in slit and j <= nv - PL_SLIT_CLOSED  # below the pelvis: nothing bare can show
+    grid_shell(g, nu, nv + 1, True, lambda i, j: d["s_out"][i][j], lambda i, j: d["s_in"][i][j],
+               lambda i, j: not open_cell(i, j), CHARCOAL)
+    attach_normals(g, d["s_out"], d["s_in"], d["s_nout"], d["s_nin"])
+    idx = {pos_key(v): k for k, v in enumerate(g.verts)}
+    PLAIN_SEAM["skirt"] = {"seam": [idx[pos_key(d["s_out"][i][nv])] for i in range(nu)],
+                           "below": [idx[pos_key(d["s_out"][i][nv - 1])] for i in range(nu)]}
+    return g
+
+
+UNDER_PLAIN_Y = (-0.64, -0.28)  # LowerLeg frame: from just below the under-robe cuff (hem -0.60) up over the cuff band
+
+
+def under_plain(e, fat):
+    """Robe-coloured overlay of the under-robe cuff of the simple robe (the under-robe is black and cannot depend on the
+    top): a thin flared band on the shin, a little wider than Robe_Under_Lower, ending just below its cuff."""
+    g = orc.Geo()
+
+    def flare(a, t):
+        y = UNDER_PLAIN_Y[0] + (UNDER_PLAIN_Y[1] - UNDER_PLAIN_Y[0]) * t
+        return 0.10 * (1.0 - (max(y, -0.60) + 0.60) / 1.26) ** 2
+
+    w = Wrap(e, UNDER_PLAIN_Y[0], UNDER_PLAIN_Y[1], gap=0.102, th=0.016, segs=18, hang=True,
+             ts=[0, 0.10, 0.28, 0.52, 0.78, 1.0], flare=flare)
+    for i in range(len(w.angles)):  # the top edge settles on the under-robe
+        w.rad[i][-1] -= 0.022
+        w.rad[i][-2] -= 0.008
+    w.add(g, CHARCOAL)
     return g
 
 
@@ -650,20 +873,29 @@ def sleeve_drape(side):
 BELL_FLARE = 0.30  # studs the bell opens beyond the forearm at its hem
 BELL_HEM_Y = {"Left": -0.56, "Right": -0.50}  # forearm-frame hem height at the front (the hand stays free)
 BELL_HEM_BACK = 0.10  # the hem hangs this much lower at the back of the forearm
+BELL_TS = [0, 0.07, 0.17, 0.29, 0.42, 0.56, 0.70, 0.84, 0.95, 1.0]
 
 
 def sleeve_bell(side):
     """Wide open bell sleeve of the simple robe (LowerArm host): a loose tube from the elbow that opens into a wide bell
-    at the wrist. The hem is lifted at the front of the forearm and lower at the back, so the hand stays free in the
-    front views (hand cover gate 7 percent). One cloth colour (the dye covers white)."""
+    at the wrist, with a cross-section that is not round (wider outwards and backwards), soft fold ridges along it and
+    an irregular lower edge that tapers up in tongues. The hem is lifted at the front of the forearm and lower at the
+    back, so the hand stays free in the front views (hand cover gate 7 percent). One cloth colour (the dye covers white)."""
     def build(e, fat):
         g = orc.Geo()
 
-        def hem(a):
-            return BELL_HEM_Y[side] - BELL_HEM_BACK * smooth(front_d(a) / math.pi) + 0.02 * noise(a * 2.0, 5.0)
+        def hem(a):  # only ever UP from the old edge (tongues), the front stays lifted
+            tongue = 0.045 * max(0.0, math.sin(5 * a + 1.1)) + 0.025 * max(0.0, math.sin(9 * a + 0.3))
+            base = BELL_HEM_Y[side] - BELL_HEM_BACK * smooth(front_d(a) / math.pi)
+            return base + min(tongue, max(0.0, -0.475 - base))  # the forearm window of the coverage gate (down to -0.45) stays covered
 
-        w = Wrap(e, hem, 0.33, gap=0.03, th=0.028, segs=18, hang=True, ts=[0, 0.1, 0.3, 0.55, 0.78, 0.95, 1.0],
-                 flare=lambda a, t: (BELL_FLARE + 0.04 * math.sin(4 * a + 1.0)) * (1 - t) ** 1.8)
+        def flare(a, t):
+            inward = math.cos(a) * (1.0 if side == "Left" else -1.0)  # towards the body
+            width = (0.72 + 0.18 * math.sin(3 * a + 1.0) + 0.10 * math.sin(5 * a + 0.2)) * (1.0 - 0.45 * smooth((inward - 0.2) / 0.8))  # cross-section varies, narrower towards the hip
+            ridge = (0.5 + 0.5 * math.sin(6 * a + 0.8 + 1.4 * t)) ** 1.3
+            return BELL_FLARE * width * (1 - t) ** 1.8 + 0.040 * (1 - t) ** 1.2 * ridge  # ridges only add
+
+        w = Wrap(e, hem, 0.33, gap=0.03, th=0.028, segs=30, hang=True, ts=BELL_TS, flare=flare)
         for i in range(len(w.angles)):
             w.rad[i][-1] = 0.006 - w.gap  # closed over the elbow
             w.rad[i][-2] += 0.02
@@ -811,13 +1043,17 @@ def cowl_hood(e, fat):
 # wide soft irregular drooping brim. Original design (no film costume): grey felt, dark band, dented front.
 HAT_BAND_Y, HAT_GAP, HAT_TH = 0.40, 0.04, 0.032  # band height (above the brows, 0.07 above the white brows), gap to the skull, felt thickness (studs)
 HAT_H, HAT_BEND_Z, HAT_TIP_DROP = 1.9, 1.1, 0.5  # cone height above the band, lean back at the tip, sag of the tip (studs)
-HAT_BRIM = 0.58  # brim width beyond the band at its widest (limited by the shoulders: see docs/CASTER-KIT.md)
-HAT_NU = 18
-HAT_BRIM_S = (1.0, 0.62, 0.28)  # brim rows, outer edge first, as a share of the brim width
+HAT_BRIM = 0.60  # brim width beyond the band at its widest (limited by the shoulders: see docs/CASTER-KIT.md)
+HAT_NU = 24
+HAT_BRIM_S = (1.0, 0.95, 0.70, 0.44, 0.22)  # brim rows, outer edge first (the first two form the rolled edge), as a share of the brim width
 HAT_CONE_TS = (0.10, 0.24, 0.40, 0.56, 0.72, 0.87, 1.0)
+HAT_ROLL = 0.05  # studs: the rim curls up into a small roll
 
 
 def hat_wizard(e, fat):
+    """Pointed felt hat (slice 2b): a tall cone that bends back and sags at the tip, with soft radial creases and a dent
+    in the front, over a wide irregular brim that droops strongly at the sides, is turned up a little in front and ends
+    in a rolled edge. 24 columns, 12 rows (1,248 triangles)."""
     g = orc.Geo()
     da = TAU / HAT_NU
     rows_out, rows_in = [], []  # per column: outer / inner points, brim edge first, cone tip last
@@ -825,20 +1061,21 @@ def hat_wizard(e, fat):
         a = i * da
         d = front_d(a)
         r0 = max(e.radius(y, a, 0.08, da) for y in (0.30, 0.38, 0.46)) + HAT_GAP + HAT_TH
-        wd = HAT_BRIM * (1 + 0.17 * noise(a, 3.1)) * (1 - 0.40 * gauss(dist_to(a, BACK), 0.9)) * (1 - 0.25 * gauss(d, 0.7))
-        # the front brim is turned up (the face stays visible when the head nods), the sides sag, the back stays clear of the collar
-        droop = (-0.28 * gauss(d, 0.5) + 0.26 * smooth((d - 0.4) / 1.3) + 0.08 * noise(a, 1.7) * smooth(d)) * (1 - 0.55 * gauss(dist_to(a, BACK), 0.8))
+        wd = HAT_BRIM * (1 + 0.20 * noise(a, 3.1)) * (1 - 0.40 * gauss(dist_to(a, BACK), 0.9)) * (1 - 0.25 * gauss(d, 0.7))
+        # the front brim is turned up a little (the face stays visible when the head nods), the sides droop strongly, the back stays clear of the collar
+        droop = (-0.16 * gauss(d, 0.5) + 0.46 * smooth((d - 0.4) / 1.3) + 0.12 * noise(a, 1.7) * smooth(d)) * (1 - 0.55 * gauss(dist_to(a, BACK), 0.8))
         prof = []  # (radius, height, shift x, shift z) of the outer surface
-        for s_ in HAT_BRIM_S:
-            ripple = 0.05 * math.sin(3 * a + 0.6) * s_ ** 2
-            prof.append((r0 + wd * s_, HAT_BAND_Y + 0.02 - droop * s_ ** 1.7 + ripple, 0.0, 0.0))
+        for k, s_ in enumerate(HAT_BRIM_S):
+            ripple = 0.06 * math.sin(3 * a + 0.6) * s_ ** 2 + 0.035 * math.sin(7 * a + 1.1) * s_ ** 3
+            roll = HAT_ROLL if k == 0 else 0.0  # curled-up rim: the first row sits above the second
+            prof.append((r0 + wd * s_, HAT_BAND_Y + 0.02 - droop * s_ ** 1.7 + ripple + roll, 0.0, 0.0))
         prof.append((r0, HAT_BAND_Y + 0.02, 0.0, 0.0))
-        for t in (0.0,) + HAT_CONE_TS:
-            if t == 0.0:
-                continue
+        for t in HAT_CONE_TS:
             y = HAT_BAND_Y + 0.02 + HAT_H * t - HAT_TIP_DROP * smooth((t - 0.45) / 0.55) ** 1.4
             rho = r0 * (1 - 0.93 * t) ** 1.1
             rho *= 1 - 0.22 * gauss(t - 0.58, 0.10) * gauss(d, 0.9)  # dent in the front of the cone
+            crease = (1.0 - abs(math.sin(3.0 * a + 0.5 + 0.9 * t))) ** 3  # six soft radial creases, drifting up the cone
+            rho *= 1 - 0.15 * crease * smooth(t / 0.2) * (1 - 0.55 * t)
             if y < 0.80:
                 rho = max(rho, e.radius(y, a, 0.08, da) + HAT_GAP + HAT_TH)
             prof.append((max(rho, 0.03), y, 0.10 * math.sin(2.2 * t), HAT_BEND_Z * t ** 1.9))
@@ -1006,8 +1243,8 @@ def pieces_table():
         "Belt_Sash": (belt_sash, "LowerTorso"),
         "Cowl_Hood": (cowl_hood, "Head"),
         "Hat_Wizard": (hat_wizard, "Head"),
-        "Robe_Plain_Torso": (lambda e, fat: robe_torso(e, fat, True), "UpperTorso"),
-        "Robe_Plain_Skirt": (lambda e, fat: robe_skirt(e, fat, True), "LowerTorso"),
+        "Robe_Plain_Torso": (plain_torso, "UpperTorso"),
+        "Robe_Plain_Skirt": (plain_skirt, "LowerTorso"),
         "Beard_Long": (beard_long, "Head"),
         "Moustache": (moustache, "Head"),
         "Brows_White": (brows_white, "Head"),
@@ -1018,6 +1255,7 @@ def pieces_table():
         t[f"Sleeve_Over_{side}"] = (sleeve_over(side), f"{side}UpperArm")
         t[f"Sleeve_Drape_{side}"] = (sleeve_drape(side), f"{side}LowerArm")
         t[f"Sleeve_Bell_{side}"] = (sleeve_bell(side), f"{side}LowerArm")
+        t[f"Under_Plain_{side}"] = (under_plain, f"{side}LowerLeg")
         t[f"Robe_Under_Upper_{side}"] = (under_upper, f"{side}UpperLeg")
         t[f"Robe_Under_Lower_{side}"] = (under_lower, f"{side}LowerLeg")
         t[f"Slipper_{side}"] = (slipper, f"{side}Foot")
@@ -1026,6 +1264,8 @@ def pieces_table():
 
 def make_pieces(items):
     envs = hbd.envelopes(items)
+    _ENV.update({"UpperTorso": envs["UpperTorso", False], "LowerTorso": envs["LowerTorso", False]})
+    _PLAIN.clear()
     out = {}
     for name, (fn, host) in pieces_table().items():
         g = fn(envs[host, False], False)
@@ -1080,7 +1320,8 @@ UNDER = ("Robe_Under_Upper_Left", "Robe_Under_Upper_Right", "Robe_Under_Lower_Le
 LOADOUT_ALWAYS = ("Brows_White", "Hair_Sides", "Beard_Long", "Moustache", "Sleeve_Upper_Left", "Sleeve_Upper_Right") \
     + UNDER + ("Slipper_Left", "Slipper_Right")  # hair and beard are worn in every loadout: the worst case for clearance
 TOP_OPTIONS = {"robe-long": ("Robe_Torso", "Robe_Skirt", "Sleeve_Drape_Left", "Sleeve_Drape_Right"),
-               "simple-long": ("Robe_Plain_Torso", "Robe_Plain_Skirt", "Sleeve_Bell_Left", "Sleeve_Bell_Right")}
+               "simple-long": ("Robe_Plain_Torso", "Robe_Plain_Skirt", "Under_Plain_Left", "Under_Plain_Right",
+                               "Sleeve_Bell_Left", "Sleeve_Bell_Right")}
 OUTER_OPTIONS = {"cloak-ragged": ("Cloak",) + OVERS, "over-sleeves": OVERS, "none": ()}
 OUTER_TOPS = {"cloak-ragged": ("robe-long",), "over-sleeves": ("robe-long",)}  # manifest outer.<x>.tops
 HAT_OPTIONS = {"cowl": ("Cowl_Hood",), "wizard-pointed": ("Hat_Wizard",), "none": ()}
@@ -1178,6 +1419,40 @@ def shoulder_top_sample(items, pose, placed, cf, solids):
     return bare, window
 
 
+FRONT_STEP = 0.005  # m: spacing of the dense front rays
+FRONT_WINDOW = (-0.28, 0.15)  # LowerTorso-frame studs: from below the pelvis (it ends near -0.28) up over the hips
+
+
+def front_bare_rays(items, pose=None):
+    """Rays from the front (Blender -y) at 5 mm spacing over the pelvis and the upper legs, x within 0.2 m: how many have bare
+    skin of the LowerTorso or an UpperLeg as the FIRST hit (hands, forearms and the rest are not counted: they are bare by design)."""
+    placed, cf = world_pieces(items, pose)
+    scale = hb.BODY_TYPES[SHOWCASE["body"]]["LowerTorso"]
+    tris, faces_bare, solids = [], [], []
+    for name, m, verts, _s in placed:
+        geo = items[name]["geo"]
+        world = [orc.to_blender(m @ v) for v in verts]
+        cloth = name.startswith(PREFIX)
+        host = items[name]["host"]
+        bare = [(not cloth) and mat in BARE and host in ("LowerTorso", "LeftUpperLeg", "RightUpperLeg") for mat in geo.mats]
+        solids.append((BVHTree.FromPolygons(world, geo.faces), bare))
+    z0 = orc.to_blender(cf["LowerTorso"] @ Vector((0.0, FRONT_WINDOW[0] * scale[1], 0.0))).z
+    z1 = orc.to_blender(cf["LowerTorso"] @ Vector((0.0, FRONT_WINDOW[1] * scale[1], 0.0))).z
+    down = Vector((0.0, 1.0, 0.0))
+    n = 0
+    for iz in range(int((z1 - z0) / FRONT_STEP) + 1):
+        for ix in range(int(0.4 / FRONT_STEP) + 1):
+            o = Vector((-0.2 + ix * FRONT_STEP, -3.0, z0 + iz * FRONT_STEP))
+            best = None
+            for tree, bare in solids:
+                loc, _nrm, face, dist = tree.ray_cast(o, down, 8.0)
+                if loc is not None and (best is None or dist < best[0]):
+                    best = (dist, bare[face])
+            if best and best[1]:
+                n += 1
+    return n
+
+
 def coverage_sample(items, pose):
     """Bare-ray counts per body area for the showcase character: rays from outside at the windows the kit claims
     to cover; a ray whose first hit is bare body counts."""
@@ -1264,7 +1539,24 @@ CONTACT = tuple(
     ("Cowl_Hood", ("Cloak",), HEAD_POSES),
     ("Hat_Wizard", ("Cloak", "Hair_Sides", "Beard_Long", "Robe_Torso", "Robe_Plain_Torso", "Sleeve_Upper_Left",
                     "Sleeve_Upper_Right", "Sleeve_Over_Left", "Sleeve_Over_Right"), HEAD_POSES),
-)
+    # simple robe (slice 2b): skirt against the legs and the under-robe, the sash against the robe, the bell sleeve against the skirt
+    ("Robe_Plain_Skirt", ("Robe_Under_Upper_Left", "Robe_Under_Upper_Right", "Robe_Under_Lower_Left", "Robe_Under_Lower_Right",
+                          "Under_Plain_Left", "Under_Plain_Right", "Slipper_Left", "Slipper_Right", "Human_LeftUpperLeg",
+                          "Human_RightUpperLeg", "Human_LeftLowerLeg", "Human_RightLowerLeg"), ALL_POSES),
+    ("Belt_Sash", ("Robe_Plain_Skirt", "Robe_Plain_Torso"), [("standing", None)]),
+) + tuple((f"Sleeve_Bell_{side}", ("Robe_Plain_Skirt", "Belt_Sash", "Robe_Plain_Torso"), ALL_POSES) for side in ("Left", "Right"))
+
+
+def contact_gated(piece, label):
+    """Poses whose contact numbers are only recorded: the bent pose bends the legs (skirt), and the bell sleeves are gated
+    in the relaxed and carry poses (the arm-down standing pose presses the forearm into the thigh, hold and cast are
+    recorded)."""
+    if piece == "Robe_Plain_Skirt":
+        return label != "bent"
+    if piece.startswith("Sleeve_Bell"):
+        return label in ("relaxed", "carry")
+    return True
+
 FACE_OVERLAP_LIMIT = 0
 HAND_COVER_LIMIT = 0.07  # share of visible hand vertices cloth may hide (front, front-outer, outer views)
 CLEARANCE_LIMIT = 0  # vertices of the piece inside another closed shell
@@ -1328,8 +1620,8 @@ def contact(items, piece, others, pose):
     pairs (BVHTree.overlap) in a pose of the assembled showcase character."""
     placed, _cf = hb.assemble(items, SHOWCASE["body"], swaps=[hb.head_name(SHOWCASE["head"])], addons=PIECE_NAMES,
                               pose=pose)
-    world = {name[len(PREFIX):]: (name, [m @ v for v in verts]) for name, m, verts, _s in placed
-             if name.startswith(PREFIX)}
+    world = {name[len(PREFIX):] if name.startswith(PREFIX) else name: (name, [m @ v for v in verts])
+             for name, m, verts, _s in placed}  # the mage pieces by short name, the body parts by their Human_ name
     pname, pverts = world[piece]
     pgeo = world_shell(items, pname, pverts)
     psolid = orc.Solid(pgeo)
@@ -1587,6 +1879,9 @@ def body_gates(items, body, worn):
         r["coverage"] = {label: coverage_sample(items, pose) for label, pose in POSES.items()}
         for pose, areas in r["coverage"].items():
             r["errors"] += [f"{n} bare rays at {a} ({pose})" for a, n in areas.items() if n > COVERAGE_LIMIT[pose]]
+        r["frontBareRays"] = front_bare_rays(items)
+        if r["frontBareRays"]:
+            r["errors"].append(f"{r['frontBareRays']} bare pelvis or thigh rays from the front (5 mm grid)")
         r["clearance"] = {}
         for piece, label, pose, others in CLEARANCE:
             others = [o for o in others if o in has and o != piece]
@@ -1598,14 +1893,15 @@ def body_gates(items, body, worn):
                             if n > CLEARANCE_LIMIT]
         r["contact"] = {}
         for piece, others, poses in CONTACT:
-            others = [o for o in others if o in has]
+            others = [o for o in others if o in has or o.startswith("Human_")]
             if piece not in has or not others:
                 continue
             for label, pose in poses:
                 for o, c in contact(items, piece, others, pose).items():
                     r["contact"][f"{piece}|{o}:{label}"] = c
-                    r["errors"] += [f"{piece} vs {o} ({label}): {k} = {n}" for k, n in c.items()
-                                    if n > (FACE_OVERLAP_LIMIT if k == "faceOverlaps" else CLEARANCE_LIMIT)]
+                    if contact_gated(piece, label):
+                        r["errors"] += [f"{piece} vs {o} ({label}): {k} = {n}" for k, n in c.items()
+                                        if n > (FACE_OVERLAP_LIMIT if k == "faceOverlaps" else CLEARANCE_LIMIT)]
         r["staff"] = {label: staff_metrics(items, pose) for label, pose in STAFF_POSES.items()}
         for label, m in r["staff"].items():
             if m["footHeight"] < 0:
@@ -1638,15 +1934,105 @@ def body_gates(items, body, worn):
             r["errors"].append(f"cloak shoulder ledge {sil['cloakShoulderMaxStepM']} m per 2 cm")
         if "Hat_Wizard" in has and sil["hatBrimWidthM"] > HAT_BRIM_WIDTH_MAX:
             r["errors"].append(f"hat brim {sil['hatBrimWidthM']} m wide (limit {HAT_BRIM_WIDTH_MAX})")
+        if "Robe_Plain_Skirt" in has:
+            r["flow"] = flow_metrics(items)
+            fl = r["flow"]
+            if fl["seamStepM"] > FLOW_LIMITS["seamStepM"]:
+                r["errors"].append(f"waist seam step {fl['seamStepM'] * 1000:.2f} mm > {FLOW_LIMITS['seamStepM'] * 1000:.0f} mm")
+            # seamTangentDeg and the fold COUNT are recorded only: they do not discriminate (2a robe about 8 degrees, 2b about 20; the leg shape gives every robe about 6 folds)
+            if fl["seamNormalDeg"] > FLOW_LIMITS["seamNormalDeg"]:
+                r["errors"].append(f"waist seam normal angle {fl['seamNormalDeg']} degrees > {FLOW_LIMITS['seamNormalDeg']}")
+            for band in ("lower", "mid"):
+                lo, hi, depth = FLOW_LIMITS[band]
+                b = fl["bands"][band]
+                if b["depthM"] < depth:
+                    r["errors"].append(f"skirt {band} band: fold amplitude {b['depthM'] * 1000:.1f} mm (need >= {depth * 1000:.0f} mm)")
+            if fl["bands"]["lower"]["depthM"] < fl["bands"]["upper"]["depthM"]:
+                r["errors"].append("skirt folds are not deeper towards the hem")
         r["hemAboveSole"] = hem_height(items)
-        if r["hemAboveSole"] < 0:
-            r["errors"].append(f"cloth hem {r['hemAboveSole']} m below the soles")
+        if r["hemAboveSole"] < HEM_MIN_M:
+            r["errors"].append(f"cloth hem only {r['hemAboveSole']} m above the soles (minimum {HEM_MIN_M})")
         return r
     finally:
         SHOWCASE["body"] = was
         PIECE_NAMES[:] = was_worn
 
 
+def ring_radius(tree, z, a):
+    """Outermost horizontal radius (m) of a mesh at height z and Roblox angle a (Blender axes), None when missed."""
+    d = Vector((-math.cos(a), math.sin(a), 0.0))
+    o = Vector((0.0, 0.0, z)) + d * 1.5
+    loc = tree.ray_cast(o, -d, 3.0)[0]
+    return None if loc is None else math.hypot(loc.x, loc.y)
+
+
+def fold_stats(rs, arc=200.0):
+    """(dominant fold count per full circle among 5 to 10, its amplitude in m): Hann-windowed Fourier amplitude of the
+    radius over the arc, the mean and the linear trend taken out (the leg shapes have only low harmonics; ridges are the
+    higher ones)."""
+    n = len(rs)
+    mean = sum(rs) / n
+    d = [r - mean - (rs[-1] - rs[0]) * (k / (n - 1) - 0.5) for k, r in enumerate(rs)]
+    win = [0.5 - 0.5 * math.cos(TAU * k / (n - 1)) for k in range(n)]
+    angs = [math.radians(arc * k / (n - 1)) for k in range(n)]
+    best = (0, 0.0)
+    for h in range(5, 11):
+        re = sum(w * v * math.cos(h * a) for w, v, a in zip(win, d, angs))
+        im = sum(w * v * math.sin(h * a) for w, v, a in zip(win, d, angs))
+        amp = 2.0 * math.hypot(re, im) / sum(win)
+        if amp > best[1]:
+            best = (h, amp)
+    return float(best[0]), best[1]
+
+
+def skirt_bands(wsk, faces):
+    """Fold ridges per band of a world-space skirt mesh (Blender metres): per band folds per full circle and median depth."""
+    tree = BVHTree.FromPolygons(wsk, faces)
+    z_seam, z_low = max(v.z for v in wsk), min(v.z for v in wsk)
+    bands = {}
+    for label, f in FLOW_BANDS:
+        z = z_seam - f * (z_seam - z_low)
+        rs = []
+        for k in range(101):
+            r = ring_radius(tree, z, FRONT + math.radians(80 + 2 * k))
+            rs.append(rs[-1] if r is None and rs else (r if r is not None else 0.0))
+        folds, depth = fold_stats(rs)
+        bands[label] = {"folds": round(folds, 1), "depthM": round(depth, 4)}
+    return bands
+
+
+def flow_metrics(items):
+    """Flow of the simple robe (standing, neutral, metres): the waist seam (radial step and tangent angle between the
+    torso hem and the first skirt segment, and the angle between the hand-set normals there), the fold ridges per band
+    of the skirt (count per full circle, median ridge-to-valley depth), measured on the back arc (the front is open)."""
+    placed, _cf = world_pieces(items, None)
+    got = {n[len(PREFIX):]: (m, verts) for n, m, verts, _s in placed if n.startswith(PREFIX)}
+    scale = {n[len(PREFIX):]: s for n, _m, _v, s in placed if n.startswith(PREFIX)}
+    mt, vt = got["Robe_Plain_Torso"]
+    ms, vs = got["Robe_Plain_Skirt"]
+    wt, wsk = [orc.to_blender(mt @ v) for v in vt], [orc.to_blender(ms @ v) for v in vs]
+    seam_t, seam_s = PLAIN_SEAM["torso"], PLAIN_SEAM["skirt"]
+    steps, tangents, normals = [], [], []
+    gt, gs = items[PREFIX + "Robe_Plain_Torso"]["geo"], items[PREFIX + "Robe_Plain_Skirt"]["geo"]
+
+    def world_normal(n, s, m):
+        return (m.to_3x3() @ Vector((n.x / s[0], n.y / s[1], n.z / s[2]))).normalized()
+    for k in range(len(seam_t["hem"])):
+        a, b = wt[seam_t["hem"][k]], wsk[seam_s["seam"][k]]
+        steps.append(abs(math.hypot(a.x, a.y) - math.hypot(b.x, b.y)))
+        tangents.append(math.degrees((a - wt[seam_t["above"][k]]).angle(wsk[seam_s["below"][k]] - b)))
+        na = world_normal(gt.vnormals[seam_t["hem"][k]][1], scale["Robe_Plain_Torso"], mt)
+        nb = world_normal(gs.vnormals[seam_s["seam"][k]][1], scale["Robe_Plain_Skirt"], ms)
+        normals.append(math.degrees(na.angle(nb)))
+    bands = skirt_bands(wsk, gs.faces)
+    return {"seamStepM": round(max(steps), 5), "seamTangentDeg": round(max(tangents), 1),
+            "seamNormalDeg": round(max(normals), 2), "bands": bands}
+
+
+FLOW_BANDS = (("upper", 0.25), ("mid", 0.55), ("lower", 0.85))  # fraction of the skirt height below the seam
+FLOW_LIMITS = {"seamStepM": 0.002, "seamTangentDeg": None, "seamNormalDeg": 1.0,
+               "lower": (5.0, 10.0, 0.007), "mid": (5.0, 10.0, 0.005)}  # bands: min folds, max folds, min Fourier amplitude (m)
+HEM_MIN_M = 0.0268  # cloth hem above the soles (the thin body's old minimum, now enforced)
 HAT_BRIM_WIDTH_MAX = 0.70  # m: the brim of the pointed hat; the measured nearest cloth is the cloak collar (docs/CASTER-KIT.md)
 GATE_CACHE = {"dir": None}  # --gate-cache DIR: per body type, the loadout results of an earlier identical build (scratch only)
 
@@ -1673,7 +2059,11 @@ def body_summary(results):
     return {"pass": not errors, "errors": errors, "hemAboveSoleM": min(r["hemAboveSole"] for r in results.values()),
             "bareRaysAllPoses": mx(lambda r: sum(sum(a.values()) for a in r["coverage"].values())),
             "clearanceHits": mx(lambda r: sum(sum(h.values()) for h in r["clearance"].values())),
-            "contactNonZero": mx(lambda r: sum(1 for c in r["contact"].values() if any(c.values()))),
+            "contactNonZero": mx(lambda r: sum(1 for k, c in r["contact"].items() if any(c.values())
+                                               and contact_gated(k.split("|")[0], k.split(":")[1]))),
+            "contactRecordedNonZero": mx(lambda r: sum(1 for k, c in r["contact"].items() if any(c.values())
+                                                       and not contact_gated(k.split("|")[0], k.split(":")[1]))),
+            "flowSimpleRobe": next((r["flow"] for r in results.values() if "flow" in r), None),
             "handCoverFrontMax": max(hand, default=0.0),
             "faceVisibleMin": {k: min(v[k] for r in results.values() for v in r["faceVisible"].values() if v[k] is not None)
                                for k in FACE_MIN},
@@ -1741,10 +2131,31 @@ def mesh_hash(pieces):
             h.update(("%.5f,%.5f,%.5f;" % tuple(v)).encode())
         for f, m in zip(g.faces, g.mats):
             h.update((",".join(map(str, f)) + ":" + m + ";").encode())
+        for k in sorted(getattr(g, "vnormals", {})):  # the hand-set vertex normals are part of the mesh
+            side, n = g.vnormals[k]
+            h.update(("n%d:%d:%.4f,%.4f,%.4f;" % (k, side, n.x, n.y, n.z)).encode())
     return h.hexdigest()
 
 
 # --------------------------------------------------------------------------- build, specs
+def apply_vertex_normals(me, geo):
+    """Custom normals from geo.vnormals (smooth over the cloth surfaces, flat on the thin hem walls). Done here, not in
+    the shared make_mesh. A normal is kept only when it points the same way as the polygon (make_mesh may reverse a face)."""
+    table = getattr(geo, "vnormals", None)
+    if not table:
+        return
+    out = []
+    for poly in me.polygons:
+        vs = [me.loops[k].vertex_index for k in poly.loop_indices]
+        sides = {table[v][0] for v in vs if v in table}
+        smooth_face = len(sides) == 1 and all(v in table for v in vs)
+        mine = [orc.P @ table[v][1] for v in vs] if smooth_face else None
+        if mine and sum((n for n in mine), Vector()).dot(poly.normal) < 0:
+            mine = [-n for n in mine]
+        out += [n.normalized() for n in mine] if mine else [poly.normal.copy()] * len(vs)
+    me.normals_split_custom_set([tuple(n) for n in out])
+
+
 def build(only_showcase=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -1763,6 +2174,7 @@ def build(only_showcase=False):
         col = bpy.data.collections.new(f"PIECE | {name}")
         library.children.link(col)
         obj = bpy.data.objects.new(name, orc.make_mesh(name, items[name]["geo"]))
+        apply_vertex_normals(obj.data, items[name]["geo"])
         col.objects.link(obj)
         item = items[name]
         obj["eldoria_r15_part"] = item["host"]
@@ -1819,10 +2231,17 @@ KNOWN_WEAKNESSES = [
     "of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs "
     "a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as"
     " step B).",
-    "Wizard pieces (slice 2a): Hat_Wizard is a rigid shell with one dent and a smooth bend (no felt folds), the simple "
-    "robe is the long robe's cut without trim, Sleeve_Bell is a faceted funnel. The crown-width gate is cowl-only (a "
-    "pointed hat is a point by design). Gates run per valid loadout; on reference, lean, strong and short the relaxed "
-    "pose puts bell vertices into the simple skirt, under-robe or sash. Studio look and lighting unchecked."
+    "Wizard pieces (slice 2b): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap "
+    "collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 20 "
+    "degrees there (the sash cap makes the skirt narrower than the flaring torso hem; recorded only: the 2a robe measured about 8 degrees, so the number does not gate). The folds are "
+    "soft: Fourier amplitude 4 to 10 mm per band, about 8 ridges on only 32 columns, so they read as faint ripples, not "
+    "cloth; the front is open from about 0.37 studs under the belt (5 closed rows), below the pelvis, and the black legs show "
+    "(only the cuff band Under_Plain_Left/Right takes the robe colour). The thin body's hem is 0.026775 m above the soles and passes "
+    "the 0.0268 m minimum only by the rounding of the report. Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent "
+    "recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard has creases, a drooping rolled "
+    "brim and a dent, still a rigid shell. On reference, lean, strong and short the gates fail (hem below the new "
+    "0.0268 m minimum on strong and short, bell sleeve in skirt or sash, beard and cloak clearance as before). The crown-width gate is cowl-only. Studio look "
+    "and lighting unchecked."
 ]
 
 
@@ -1864,7 +2283,8 @@ def specs(pieces, report, specs_dir, staff_info):
                        "checkedPoses": {"nod": NOD_POSE, "turn": TURN_POSE}},
         "samples": {"archmage": {"bodyType": SHOWCASE["body"], "head": hb.head_name(SHOWCASE["head"]),
                                  "skinTone": SHOWCASE["tone"], "swaps": [hb.head_name(SHOWCASE["head"])],
-                                 "addons": PIECE_NAMES, "triangles": report["characterTriangles"]}},
+                                 "addons": PIECE_NAMES,
+                                 "triangles": report["bodyTriangles"] + report["loadoutTriangles"][ARCHMAGE]}},
         "staff": {**staff_info, "model": {"footFromGripM": STAFF_FOOT, "topFromGripM": STAFF_TOP,
                                          "shaftRadiusM": STAFF_SHAFT_R, "orbCentreM": STAFF_ORB_Z,
                                          "orbRadiusM": STAFF_ORB_R},
@@ -1927,7 +2347,7 @@ def casters_spec(items, pieces, objs, report, specs_dir):
     failing = {b: report["bodies"][b]["errors"] for b in BODY_ORDER if not report["bodies"][b]["pass"]}
     cc.write_json(Path(specs_dir) / f"{CASTERS_ID}.json", {
         "id": CASTERS_ID, "category": "character-body", "race": "Human",
-        "description": "Caster kit (human men, slice 2a): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
+        "description": "Caster kit (human men, slice 2b): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
                        "composer (robes, cloak with over-sleeves, cowl, hats, belt, slippers, white beard with or without "
                        "moustache, side hair, recolours) on the plain head, on the male body types that pass the mage "
                        "gates. DRAFT generator output, unverified in Studio.",

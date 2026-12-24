@@ -1,6 +1,6 @@
 # Human sorcerer kit (end-boss candidate): dark, gaunt old sorcerer
 
-Kit id `characters-human-mage-v1`. Draft art from a generator, **nothing verified in Studio**. It is a clothing kit for the modular human body (`tools/gen/characters/human_body.py`), built like the bandit kit (`human_bandit.py`): 26 closed pieces (cloth and hair; 21 of the dark sorcerer plus the five wizard pieces of slice 2a, see `docs/CASTER-KIT.md`), each an addon of one R15 host part, wrapped round the body mesh by ray casts. No Neon, no particles, no external mesh. The design is original: a soft draped cowl that slumps back (no battlements, no flat top, no point), charcoal robe, ash-grey cloak with wine-red lining, tarnished bone and dark iron trim, cold sickly glow accents, heavy angled white brows, a long narrow beard.
+Kit id `characters-human-mage-v1`. Draft art from a generator, **nothing verified in Studio**. It is a clothing kit for the modular human body (`tools/gen/characters/human_body.py`), built like the bandit kit (`human_bandit.py`): 28 closed pieces (cloth and hair; 21 of the dark sorcerer plus the seven wizard pieces of slices 2a and 2b, see `docs/CASTER-KIT.md`), each an addon of one R15 host part, wrapped round the body mesh by ray casts. No Neon, no particles, no external mesh. The design is original: a soft draped cowl that slumps back (no battlements, no flat top, no point), charcoal robe, ash-grey cloak with wine-red lining, tarnished bone and dark iron trim, cold sickly glow accents, heavy angled white brows, a long narrow beard.
 
 Files: generator `tools/gen/characters/human_mage.py`, source `assets/source/eldoria-characters-human-mage-v1.blend`, spec `assets/specs/characters-human-mage-v1.json`, previews `assets/previews/characters-human-mage-v1/` (ignored), FBX `assets/export/characters-human-mage-v1/` (ignored).
 
@@ -31,14 +31,15 @@ Everything is fitted, measured and QA'd on body type `tall` (12,940 body tris wi
 | Robe_Under_Upper_Right | RightUpperLeg | 288 |
 | Robe_Under_Lower_Right | RightLowerLeg | 312 |
 | Slipper_Right | RightFoot | 100 |
-| Hat_Wizard (slice 2a) | Head | 792 |
-| Robe_Plain_Torso (2a) | UpperTorso | 640 |
-| Robe_Plain_Skirt (2a) | LowerTorso | 628 |
-| Sleeve_Bell_Left / Right (2a) | LeftLowerArm / RightLowerArm | 336 each |
+| Hat_Wizard (2b) | Head | 1,248 |
+| Robe_Plain_Torso (2b) | UpperTorso | 1,024 |
+| Robe_Plain_Skirt (2b) | LowerTorso | 1,412 |
+| Sleeve_Bell_Left / Right (2b) | LeftLowerArm / RightLowerArm | 800 each |
+| Under_Plain_Left / Right (2b) | LeftLowerLeg / RightLowerLeg | 288 each |
 
-The 26 meshes sum to 11,434 triangles, but no loadout wears them all. The budget (8,800 mage triangles, 4,000 per piece) is checked on the heaviest valid WORN loadout, which is still the dark sorcerer (robe-long, cloak, cowl, sash) at 8,702; with the pointed hat instead of the cowl it is 8,664 and the simple-robe loadouts are 4,884 to 6,026. No cap was raised. The QA runs the assembled gates for every valid loadout (24) instead of wearing all pieces at once.
+The 28 meshes sum to 14,562 triangles, but no loadout wears them all. Slice 2b raised the mage budget from 8,800 to **9,200** (4,000 per piece, character 24,000, assembled 22,060): the heaviest valid WORN loadout is robe-long, cloak, pointed hat, sash at 9,120 (with the cowl 8,702); the simple-robe loadouts are 7,556 to 9,116. The QA runs the assembled gates for every valid loadout (24) instead of wearing all pieces at once.
 
-Ledger: before round 5 the mage was 8,588 of 8,800. The two over-sleeves cost 632; paid by the cloak (1,624 to 1,176: the shoulder window without cloth) and the hood (900 to 830). Mage pieces **8,702** (budget 8,800, 98 headroom, each <= 4,000), body 12,940 + pieces = **21,642** assembled. The character budget was raised from 20,000 to **24,000** (the human kit limit `maxTriangles` of the people manifest) because the #261 body grew by 1,872 triangles; the mage piece budget stays 8,800 and each piece 4,000. Right cuff: the right `Sleeve_Drape` now ends higher (`CUFF_Y` Right -0.46 instead of -0.54 forearm studs, its tail starts 0.04 above it) so the front view of the staff hand is not covered by cloth in the cast pose (it was 8 percent, gate 7); the mesh hash changed with it. Sleeve_Drape = loose forearm tube (elbow to wrist, hand free) plus a rigid cuff tail at the outer-back side below the hand. There is no pouch, tome or amulet. Slice 2a: `Sleeve_Bell` is the wide open bell sleeve of the simple robe (it is not worn with the drape sleeve), `Hat_Wizard` a pointed grey hat; both are options of the caster kit.
+Ledger: before round 5 the mage was 8,588 of 8,800. The two over-sleeves cost 632; paid by the cloak (1,624 to 1,176: the shoulder window without cloth) and the hood (900 to 830). Mage pieces **8,702** (budget 8,800, 98 headroom, each <= 4,000), body 12,940 + pieces = **21,642** assembled. The character budget was raised from 20,000 to **24,000** (the human kit limit `maxTriangles` of the people manifest) because the #261 body grew by 1,872 triangles; the mage piece budget was 8,800 then (raised to 9,200 in slice 2b) and each piece 4,000. Right cuff: the right `Sleeve_Drape` now ends higher (`CUFF_Y` Right -0.46 instead of -0.54 forearm studs, its tail starts 0.04 above it) so the front view of the staff hand is not covered by cloth in the cast pose (it was 8 percent, gate 7); the mesh hash changed with it. Sleeve_Drape = loose forearm tube (elbow to wrist, hand free) plus a rigid cuff tail at the outer-back side below the hand. There is no pouch, tome or amulet. Slice 2a: `Sleeve_Bell` is the wide open bell sleeve of the simple robe (it is not worn with the drape sleeve), `Hat_Wizard` a pointed grey hat; both are options of the caster kit.
 
 ## Look and palette
 
@@ -56,7 +57,7 @@ The staff is carried, not planted (floating foot is a listed weakness). Gates: f
 | hold | 0.271 | 0.0 | 10 | 0.234 |
 | cast | 0.531 | 55.8 | -30 | 0.527 |
 
-With the pointed hat in the nod the smallest staff gap to the head set (hat, hair, beard, brows) over all loadouts is 0.165 m on tall (0.211 m with the cowl alone); the table above is the dark sorcerer loadout.
+With the pointed hat in the nod the smallest staff gap to the head set (hat, hair, beard, brows) over all loadouts is 0.157 m on tall and 0.131 m on thin (0.211 m with the cowl alone, older measurement); the table above is the dark sorcerer loadout.
 
 Mesh hash and QA numbers are in the spec (`meshSha256`, `clearance`, `handCoverByCloth`).
 
@@ -83,7 +84,7 @@ Studio import and welding of every piece, body-type scaling in Studio, fit in re
 
 ## Weaknesses
 
-- Wizard pieces (slice 2a): the hat is a rigid shell with a single dent and a smooth bend (no felt folds, no drooping tip fabric), the simple robe is the long robe's cut without trim and so reads as a plain tube, the bell sleeve is a faceted funnel (12 columns) that does not fold, and the brim is rigid on the Head part (clear only in the checked nod 8 and turn 20 degrees). The brim sits above the white brows, so the hat adds no shadow on the face in the model; the Studio look under lighting is unchecked.
+- Wizard pieces (slice 2b, still weak: faint folds, open front shows black legs, 20 degree profile bend at the waist; see the generator KNOWN_WEAKNESSES). Older 2a text: the hat is a rigid shell with a single dent and a smooth bend (no felt folds, no drooping tip fabric), the simple robe is the long robe's cut without trim and so reads as a plain tube, the bell sleeve is a faceted funnel (12 columns) that does not fold, and the brim is rigid on the Head part (clear only in the checked nod 8 and turn 20 degrees). The brim sits above the white brows, so the hat adds no shadow on the face in the model; the Studio look under lighting is unchecked.
 - Contact-proof note: the over-sleeve/hood contact checks use a 3-ray 2-of-3 majority vote (`inside_vote`) plus BVH face overlap; the older clearance checks still use the single-ray inside test.
 
 - Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.
@@ -103,11 +104,15 @@ Top-down rays (`shoulder_top_sample`, step 0.02 studs, window = skin within 0.6 
 
 ## Caster kit
 
-`human_mage.py` also writes `assets/specs/characters-human-casters-v1.json` and has `--recipes FILE --render DIR`; the pieces are reused as options of a seeded composer, see `docs/CASTER-KIT.md`. The one extra mesh is `Mage_Beard_LongMoustache` (beard and moustache merged, exported to `casters/`, not part of the 26 pieces).
+`human_mage.py` also writes `assets/specs/characters-human-casters-v1.json` and has `--recipes FILE --render DIR`; the pieces are reused as options of a seeded composer, see `docs/CASTER-KIT.md`. The one extra mesh is `Mage_Beard_LongMoustache` (beard and moustache merged, exported to `casters/`, not part of the 28 pieces).
 
-## Wizard pieces (slice 2a)
+## Wizard pieces (slice 2b, reworked from 2a)
 
-An original grey old wizard, not a copy of any film costume: a tall pointed hat with a wide soft brim, a plain long robe, wide bell sleeves, the existing white beard. Measured before the brim width was fixed: the nearest cloth to the brim is the cloak collar, 4.1 cm away on tall and 5.2 cm on thin in neutral and turn (8.2 and 7.9 cm in the nod), the hair 1.5 cm, so the brim (0.576 m wide on tall, gate 0.70 m) is limited by the face-visibility gates rather than by the shoulders. A first hat (flat front brim, fuller back brim) clipped the cloak by 2 vertices and failed the face gates (62 percent from 15 degrees above in the nod, 74.8 percent from the left in the turn); the back brim is narrower and higher and the front brim turned up. The crown-width gate (no point) is cowl-only. Bell sleeves: hand cover 0 percent in all views and poses on tall and thin (gate 7); on the four failing bodies the relaxed pose puts 1 to 3 bell vertices into the simple skirt, the under-robe or the sash. Look limits are in the weaknesses below and in `docs/CASTER-KIT.md`.
+Slice 2b (flowing robe, bell sleeves, `Under_Plain` cuff band, felt hat): tall and thin pass all 24 loadouts; mesh hash `8601af512346e8d3d67554078ae06cf8d5117397c5b020cf221fa492e9bd3a48` (includes the hand-set normals). New gates: waist seam radial step <= 2 mm (1.6 tall, 1.4 thin), hand-set normal angle at the seam <= 1 degree (0), seam profile angle recorded only (20.4 tall, 19.8 thin; the 2a robe is about 8 degrees; it does not discriminate, so it does not gate), skirt folds per band (Fourier amplitude lower >= 7 mm, mid >= 5 mm, deeper to the hem; the fold count is recorded only), hem >= 0.0268 m (thin 0.026775, passes by rounding), bare pelvis and thigh rays from the front on a 5 mm grid = 0 (also over the long robe's loadouts), skirt vs legs/under-robe in the five straight-leg poses (bent recorded), sash vs skirt and torso, bell vs skirt in relaxed and carry. The 2a robe fails the seam step (9.6 mm) and the fold amplitude (3.4 mm in every band). Hand cover max 4.4 percent.
+
+Slice 2a text follows (superseded where it differs):
+
+An original grey old wizard, not a copy of any film costume: a tall pointed hat with a wide soft brim, a plain long robe, wide bell sleeves, the existing white beard. Measured before the brim width was fixed: the nearest cloth to the brim is the cloak collar, 4.1 cm away on tall and 5.2 cm on thin in neutral and turn (8.2 and 7.9 cm in the nod), the hair 1.5 cm, so the brim (0.576 m wide with the 2a hat, 0.61 m with the 2b hat on tall, gate 0.70 m) is limited by the face-visibility gates rather than by the shoulders. A first hat (flat front brim, fuller back brim) clipped the cloak by 2 vertices and failed the face gates (62 percent from 15 degrees above in the nod, 74.8 percent from the left in the turn); the back brim is narrower and higher and the front brim turned up. The crown-width gate (no point) is cowl-only. Bell sleeves (2b): hand cover at most 4.4 percent in the gated front and front-outer views on tall and 4.3 on thin (gate 7; 2a measured 0); on strong and short bell vertices touch the sash or the under-robe (reference and lean have no bell errors; see the spec). Look limits are in the weaknesses below and in `docs/CASTER-KIT.md`.
 
 ## Open follow-ups
 
