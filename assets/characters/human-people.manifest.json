@@ -134,8 +134,7 @@
     "Armour_Brass": "metal",
     "Armour_Leather": "leather",
     "Armour_Accent": "cloth",
-    "Armour_Bone": "trim",
-    "Armour_Patch": "metal"
+    "Armour_Bone": "trim"
   },
   "rarities": {
     "Common": "plain",
@@ -786,6 +785,134 @@
     "hoplite_helm": {
       "pieces": [
         "Armour_Helm_Hoplite"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "great_helm": {
+      "pieces": [
+        "Armour_Helm_Great"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "kettle": {
+      "pieces": [
+        "Armour_Helm_Kettle"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "officer": {
+      "pieces": [
+        "Armour_Helm_Officer"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "sallet": {
+      "pieces": [
+        "Armour_Helm_Sallet"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "bascinet": {
+      "pieces": [
+        "Armour_Helm_Bascinet"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "barbute": {
+      "pieces": [
+        "Armour_Helm_Barbute"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "dread": {
+      "pieces": [
+        "Armour_Helm_Dread"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "warlord": {
+      "pieces": [
+        "Armour_Helm_Warlord"
       ],
       "pickOnly": true,
       "hidesHair": true,

@@ -1720,7 +1720,7 @@ def build():
         if name.startswith(ha.PREFIX):  # forged plate: creases and lame edges stay crisp
             obj.data.set_sharp_from_angle(angle=math.radians(38))
         if name in looks:
-            hh.look_uvs(obj.data)
+            hh.look_uvs(obj.data, item["frame"])
         library.objects.link(obj)
         objs[name] = obj
     return items, objs
@@ -1824,7 +1824,7 @@ def look_material(look):
         tree = mat.node_tree
         image = tree.nodes.new("ShaderNodeTexImage")
         image.image = bpy.data.images.load(str(REPO / hh.LOOKS["looks"][look]["file"]))
-        image.interpolation = "Closest"
+        image.interpolation = "Linear"  # as in the game
         bsdf = tree.nodes.get("Principled BSDF")
         tree.links.new(image.outputs["Color"], bsdf.inputs["Base Color"])
         bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.35, 0.42
@@ -1832,7 +1832,7 @@ def look_material(look):
 
 
 def render_helmets(items, objs, out, threads):
-    """Both look helmets on the knight set: one look from four sides, every look, the four head kinds, three poses,
+    """Every look helmet on the knight set: one look from four sides, every look, the four head kinds, three poses,
     a beard. After the blend was saved: the preview textures are not part of it."""
     def column(label, i, piece, look, body="reference", turn=0, pose=None, beard_=None):
         swaps, under, armour = armoured(body, (piece,))
@@ -1850,17 +1850,17 @@ def render_helmets(items, objs, out, threads):
         return col
 
     shots = []
-    for piece, label in (("Armour_Helm_Winged", "winged"), ("Armour_Helm_Hoplite", "hoplite")):
-        first = "steel_new" if label == "winged" else "bronze"
-        shots.append((f"{label}-views", [dict(look=first, turn=t) for t in (0, 35, -90, 180)], piece))
+    for piece, label in ((f"Armour_Helm_{s}", s.lower()) for s in ha.HELM_STYLES):
+        shots.append((f"{label}-views", [dict(look="steel_battered", turn=t) for t in (0, 35, -90, 180)], piece))
         shots.append((f"{label}-looks", [dict(look=k, turn=35) for k in hh.LOOKS["looks"]], piece))
         shots.append((f"{label}-heads", [dict(look="steel_new", turn=t, body=b) for b in
                                          ("reference", "female", "heavy-man", "heavy-woman") for t in (15,)], piece))
         shots.append((f"{label}-poses", [dict(look="steel_new", turn=t, pose=p) for p, t in
                                          ((orc.BENT_POSE, 30), (hb.RAISED_POSE, 0), (hb.RAISED_POSE, 150),
                                           (ho.STRIDE_POSE, -70))], piece))
-    shots.append(("winged-beards", [dict(look="steel_used", turn=t, beard_=f"People_Beard_{b}") for b, t in
-                                    (("full", 0), ("full", -60), ("boxed", 0), ("boxed", -60))], "Armour_Helm_Winged"))
+    for s in ("Winged", "Kettle", "Officer", "Barbute"):  # the helmets a beard is worn with
+        shots.append((f"{s.lower()}-beards", [dict(look="steel_used", turn=t, beard_=f"People_Beard_{b}") for b, t in
+                                              (("full", 0), ("full", -60), ("boxed", 0), ("boxed", -60))], f"Armour_Helm_{s}"))
     for label, columns, piece in shots:
         cols = [column(label, i, piece, **c) for i, c in enumerate(columns)]
         orc.set_visible({c.name for c in cols})
@@ -1968,6 +1968,9 @@ def main():
     armour["nonVacuity"]["pivot gate, bodies failing on a shifted helm"] = len(caught)
     if not caught:
         report["errors"].append("armour pivot gate vacuous")
+    found, armour["lookUvs"] = hh.qa_uvs(objs, look_meshes())
+    report["errors"] += found
+    print("ARMOUR look uvs", armour["lookUvs"])
     report["fits"]["armour"] = {k: v for k, v in armour.items() if k != "errors"}
     print("ARMOUR set", armour["set"])
     worst = {}

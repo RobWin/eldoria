@@ -29067,8 +29067,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29116,8 +29115,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29165,8 +29163,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29214,8 +29211,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29263,8 +29259,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29312,8 +29307,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29361,8 +29355,7 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
       ]
     },
     {
@@ -29410,8 +29403,1555 @@
         "Armour_Accent",
         "Armour_Brass",
         "Armour_Dark",
-        "Armour_Metal",
-        "Armour_Patch"
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Great_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.3887,
+        1.7179,
+        1.7998
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.1934,
+        0.0717
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2564,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Great_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.3887,
+        1.7179,
+        1.7931
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.1934,
+        0.0714
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2564,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Great_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.3887,
+        1.7179,
+        1.7998
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.1934,
+        0.0717
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2564,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Great_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.3887,
+        1.7179,
+        1.7931
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.1934,
+        0.0714
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2564,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Kettle_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2163,
+        1.4866,
+        2.4004
+      ],
+      "centreInReferencePartStuds": [
+        -0.0113,
+        0.1954,
+        0.0493
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2636,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Kettle_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2163,
+        1.4861,
+        2.3913
+      ],
+      "centreInReferencePartStuds": [
+        -0.0113,
+        0.1957,
+        0.0491
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2636,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Kettle_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2163,
+        1.4861,
+        2.4004
+      ],
+      "centreInReferencePartStuds": [
+        -0.0113,
+        0.1957,
+        0.0493
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2636,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Kettle_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2163,
+        1.4861,
+        2.3913
+      ],
+      "centreInReferencePartStuds": [
+        -0.0113,
+        0.1957,
+        0.0491
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2636,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Officer_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.1113,
+        2.1148,
+        1.9942
+      ],
+      "centreInReferencePartStuds": [
+        -0.0032,
+        0.3761,
+        0.1608
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2584,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Officer_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.1113,
+        2.1152,
+        1.9866
+      ],
+      "centreInReferencePartStuds": [
+        -0.0032,
+        0.3759,
+        0.1602
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2584,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Officer_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.1113,
+        2.1235,
+        1.9941
+      ],
+      "centreInReferencePartStuds": [
+        -0.0032,
+        0.3717,
+        0.1608
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2584,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Officer_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.1113,
+        2.1152,
+        1.9866
+      ],
+      "centreInReferencePartStuds": [
+        -0.0032,
+        0.3759,
+        0.1602
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2584,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Sallet_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2667,
+        2.1988,
+        2.9433
+      ],
+      "centreInReferencePartStuds": [
+        -0.0001,
+        0.3542,
+        0.3651
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2692,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Sallet_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2659,
+        2.1988,
+        2.9322
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.3542,
+        0.3637
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2692,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Sallet_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2699,
+        2.1988,
+        2.9433
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.3542,
+        0.3651
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2692,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Sallet_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2681,
+        2.1988,
+        2.9322
+      ],
+      "centreInReferencePartStuds": [
+        -0.0,
+        0.3542,
+        0.3637
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2692,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Bascinet_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.4506,
+        1.7719,
+        2.0456
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2841,
+        -0.3619
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Bascinet_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.4506,
+        1.7719,
+        2.039
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2841,
+        -0.36
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Bascinet_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.4506,
+        1.7719,
+        2.0456
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2841,
+        -0.3619
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Bascinet_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.4506,
+        1.7719,
+        2.039
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2841,
+        -0.36
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Barbute_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2159,
+        2.2781,
+        2.0477
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.358,
+        0.247
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Barbute_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2159,
+        2.2777,
+        2.0398
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.3582,
+        0.2462
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Barbute_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2159,
+        2.2781,
+        2.0477
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.358,
+        0.247
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Barbute_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        1.2159,
+        2.2777,
+        2.0398
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.3582,
+        0.2462
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2558,
+      "materials": [
+        "Armour_Accent",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Dread_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2851,
+        2.4287,
+        1.5786
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.3493,
+        -0.1278
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2670,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Dread_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2851,
+        2.4287,
+        1.5736
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.3493,
+        -0.1267
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2670,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Dread_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2851,
+        2.4287,
+        1.5785
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.3493,
+        -0.1277
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2670,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Dread_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.2851,
+        2.4287,
+        1.5736
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.3493,
+        -0.1267
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2670,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Warlord_head-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.9599,
+        2.7703,
+        1.7521
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2417,
+        -0.0122
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2866,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Warlord_head-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.9599,
+        2.7703,
+        1.7454
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2417,
+        -0.0121
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2866,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Warlord_head-heavy-man",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.9599,
+        2.7703,
+        1.7521
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2417,
+        -0.0122
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2866,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
+      ]
+    },
+    {
+      "name": "People_Armour_Helm_Warlord_head-heavy-woman",
+      "r15Part": "Head",
+      "sizeStuds": [
+        2.9599,
+        2.7703,
+        1.7454
+      ],
+      "centreInReferencePartStuds": [
+        0.0,
+        0.2417,
+        -0.0121
+      ],
+      "rigAttachments": {
+        "HatAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "HairAttachment": [
+          0.0,
+          0.59,
+          0.0
+        ],
+        "FaceFrontAttachment": [
+          0.0,
+          0.0,
+          -0.581
+        ],
+        "FaceCenterAttachment": [
+          0.0,
+          -0.092,
+          0.0
+        ],
+        "NeckRigAttachment": [
+          0.0,
+          -0.576,
+          0.0
+        ]
+      },
+      "triangles": 2866,
+      "materials": [
+        "Armour_Bone",
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather",
+        "Armour_Metal"
       ]
     }
   ],
@@ -30100,6 +31640,14 @@
       "Armour_Helm": "People_Armour_Helm_head-man",
       "Armour_Helm_Winged": "People_Armour_Helm_Winged_head-man",
       "Armour_Helm_Hoplite": "People_Armour_Helm_Hoplite_head-man",
+      "Armour_Helm_Great": "People_Armour_Helm_Great_head-man",
+      "Armour_Helm_Kettle": "People_Armour_Helm_Kettle_head-man",
+      "Armour_Helm_Officer": "People_Armour_Helm_Officer_head-man",
+      "Armour_Helm_Sallet": "People_Armour_Helm_Sallet_head-man",
+      "Armour_Helm_Bascinet": "People_Armour_Helm_Bascinet_head-man",
+      "Armour_Helm_Barbute": "People_Armour_Helm_Barbute_head-man",
+      "Armour_Helm_Dread": "People_Armour_Helm_Dread_head-man",
+      "Armour_Helm_Warlord": "People_Armour_Helm_Warlord_head-man",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-man",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-man"
     },
@@ -30115,6 +31663,14 @@
       "Armour_Helm": "People_Armour_Helm_head-woman",
       "Armour_Helm_Winged": "People_Armour_Helm_Winged_head-woman",
       "Armour_Helm_Hoplite": "People_Armour_Helm_Hoplite_head-woman",
+      "Armour_Helm_Great": "People_Armour_Helm_Great_head-woman",
+      "Armour_Helm_Kettle": "People_Armour_Helm_Kettle_head-woman",
+      "Armour_Helm_Officer": "People_Armour_Helm_Officer_head-woman",
+      "Armour_Helm_Sallet": "People_Armour_Helm_Sallet_head-woman",
+      "Armour_Helm_Bascinet": "People_Armour_Helm_Bascinet_head-woman",
+      "Armour_Helm_Barbute": "People_Armour_Helm_Barbute_head-woman",
+      "Armour_Helm_Dread": "People_Armour_Helm_Dread_head-woman",
+      "Armour_Helm_Warlord": "People_Armour_Helm_Warlord_head-woman",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-woman",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-woman"
     },
@@ -30130,6 +31686,14 @@
       "Armour_Helm": "People_Armour_Helm_head-heavy-man",
       "Armour_Helm_Winged": "People_Armour_Helm_Winged_head-heavy-man",
       "Armour_Helm_Hoplite": "People_Armour_Helm_Hoplite_head-heavy-man",
+      "Armour_Helm_Great": "People_Armour_Helm_Great_head-heavy-man",
+      "Armour_Helm_Kettle": "People_Armour_Helm_Kettle_head-heavy-man",
+      "Armour_Helm_Officer": "People_Armour_Helm_Officer_head-heavy-man",
+      "Armour_Helm_Sallet": "People_Armour_Helm_Sallet_head-heavy-man",
+      "Armour_Helm_Bascinet": "People_Armour_Helm_Bascinet_head-heavy-man",
+      "Armour_Helm_Barbute": "People_Armour_Helm_Barbute_head-heavy-man",
+      "Armour_Helm_Dread": "People_Armour_Helm_Dread_head-heavy-man",
+      "Armour_Helm_Warlord": "People_Armour_Helm_Warlord_head-heavy-man",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-heavy-man",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-heavy-man"
     },
@@ -30145,6 +31709,14 @@
       "Armour_Helm": "People_Armour_Helm_head-heavy-woman",
       "Armour_Helm_Winged": "People_Armour_Helm_Winged_head-heavy-woman",
       "Armour_Helm_Hoplite": "People_Armour_Helm_Hoplite_head-heavy-woman",
+      "Armour_Helm_Great": "People_Armour_Helm_Great_head-heavy-woman",
+      "Armour_Helm_Kettle": "People_Armour_Helm_Kettle_head-heavy-woman",
+      "Armour_Helm_Officer": "People_Armour_Helm_Officer_head-heavy-woman",
+      "Armour_Helm_Sallet": "People_Armour_Helm_Sallet_head-heavy-woman",
+      "Armour_Helm_Bascinet": "People_Armour_Helm_Bascinet_head-heavy-woman",
+      "Armour_Helm_Barbute": "People_Armour_Helm_Barbute_head-heavy-woman",
+      "Armour_Helm_Dread": "People_Armour_Helm_Dread_head-heavy-woman",
+      "Armour_Helm_Warlord": "People_Armour_Helm_Warlord_head-heavy-woman",
       "Folk_Village_Hood": "People_Folk_Village_Hood_head-heavy-woman",
       "Folk_Ranger_Hood": "People_Folk_Ranger_Hood_head-heavy-woman"
     }
@@ -30222,6 +31794,326 @@
       }
     },
     "People_Armour_Helm_Hoplite_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Great_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Great_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Great_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Great_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Kettle_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Kettle_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Kettle_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Kettle_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Officer_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Officer_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Officer_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Officer_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Sallet_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Sallet_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Sallet_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Sallet_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Bascinet_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Bascinet_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Bascinet_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Bascinet_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Barbute_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Barbute_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Barbute_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Barbute_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Dread_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Dread_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Dread_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Dread_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Warlord_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Warlord_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Warlord_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_Warlord_head-heavy-woman": {
       "uvLayout": "armour-look-v1",
       "looks": {
         "steel_new": "assets/characters/human-armour-looks/steel_new.png",
@@ -31004,7 +32896,39 @@
     "People_Armour_Helm_Hoplite_head-man": 2458,
     "People_Armour_Helm_Hoplite_head-woman": 2458,
     "People_Armour_Helm_Hoplite_head-heavy-man": 2458,
-    "People_Armour_Helm_Hoplite_head-heavy-woman": 2458
+    "People_Armour_Helm_Hoplite_head-heavy-woman": 2458,
+    "People_Armour_Helm_Great_head-man": 2564,
+    "People_Armour_Helm_Great_head-woman": 2564,
+    "People_Armour_Helm_Great_head-heavy-man": 2564,
+    "People_Armour_Helm_Great_head-heavy-woman": 2564,
+    "People_Armour_Helm_Kettle_head-man": 2636,
+    "People_Armour_Helm_Kettle_head-woman": 2636,
+    "People_Armour_Helm_Kettle_head-heavy-man": 2636,
+    "People_Armour_Helm_Kettle_head-heavy-woman": 2636,
+    "People_Armour_Helm_Officer_head-man": 2584,
+    "People_Armour_Helm_Officer_head-woman": 2584,
+    "People_Armour_Helm_Officer_head-heavy-man": 2584,
+    "People_Armour_Helm_Officer_head-heavy-woman": 2584,
+    "People_Armour_Helm_Sallet_head-man": 2692,
+    "People_Armour_Helm_Sallet_head-woman": 2692,
+    "People_Armour_Helm_Sallet_head-heavy-man": 2692,
+    "People_Armour_Helm_Sallet_head-heavy-woman": 2692,
+    "People_Armour_Helm_Bascinet_head-man": 2558,
+    "People_Armour_Helm_Bascinet_head-woman": 2558,
+    "People_Armour_Helm_Bascinet_head-heavy-man": 2558,
+    "People_Armour_Helm_Bascinet_head-heavy-woman": 2558,
+    "People_Armour_Helm_Barbute_head-man": 2558,
+    "People_Armour_Helm_Barbute_head-woman": 2558,
+    "People_Armour_Helm_Barbute_head-heavy-man": 2558,
+    "People_Armour_Helm_Barbute_head-heavy-woman": 2558,
+    "People_Armour_Helm_Dread_head-man": 2670,
+    "People_Armour_Helm_Dread_head-woman": 2670,
+    "People_Armour_Helm_Dread_head-heavy-man": 2670,
+    "People_Armour_Helm_Dread_head-heavy-woman": 2670,
+    "People_Armour_Helm_Warlord_head-man": 2866,
+    "People_Armour_Helm_Warlord_head-woman": 2866,
+    "People_Armour_Helm_Warlord_head-heavy-man": 2866,
+    "People_Armour_Helm_Warlord_head-heavy-woman": 2866
   },
   "fitQa": {
     "coverage": {
@@ -31764,6 +33688,14 @@
       "man/Armour_Helm": 0,
       "man/Armour_Helm_Winged": 0,
       "man/Armour_Helm_Hoplite": 0,
+      "man/Armour_Helm_Great": 0,
+      "man/Armour_Helm_Kettle": 0,
+      "man/Armour_Helm_Officer": 0,
+      "man/Armour_Helm_Sallet": 0,
+      "man/Armour_Helm_Bascinet": 0,
+      "man/Armour_Helm_Barbute": 0,
+      "man/Armour_Helm_Dread": 0,
+      "man/Armour_Helm_Warlord": 0,
       "man/Folk_Village_Hood": 0,
       "man/Folk_Ranger_Hood": 0,
       "woman/Hair_Messy": 0,
@@ -31777,6 +33709,14 @@
       "woman/Armour_Helm": 0,
       "woman/Armour_Helm_Winged": 0,
       "woman/Armour_Helm_Hoplite": 0,
+      "woman/Armour_Helm_Great": 0,
+      "woman/Armour_Helm_Kettle": 0,
+      "woman/Armour_Helm_Officer": 0,
+      "woman/Armour_Helm_Sallet": 0,
+      "woman/Armour_Helm_Bascinet": 0,
+      "woman/Armour_Helm_Barbute": 0,
+      "woman/Armour_Helm_Dread": 0,
+      "woman/Armour_Helm_Warlord": 0,
       "woman/Folk_Village_Hood": 0,
       "woman/Folk_Ranger_Hood": 0,
       "heavy-man/Hair_Messy": 0,
@@ -31790,6 +33730,14 @@
       "heavy-man/Armour_Helm": 0,
       "heavy-man/Armour_Helm_Winged": 0,
       "heavy-man/Armour_Helm_Hoplite": 0,
+      "heavy-man/Armour_Helm_Great": 0,
+      "heavy-man/Armour_Helm_Kettle": 0,
+      "heavy-man/Armour_Helm_Officer": 0,
+      "heavy-man/Armour_Helm_Sallet": 0,
+      "heavy-man/Armour_Helm_Bascinet": 0,
+      "heavy-man/Armour_Helm_Barbute": 0,
+      "heavy-man/Armour_Helm_Dread": 0,
+      "heavy-man/Armour_Helm_Warlord": 0,
       "heavy-man/Folk_Village_Hood": 0,
       "heavy-man/Folk_Ranger_Hood": 0,
       "heavy-woman/Hair_Messy": 0,
@@ -31803,6 +33751,14 @@
       "heavy-woman/Armour_Helm": 0,
       "heavy-woman/Armour_Helm_Winged": 0,
       "heavy-woman/Armour_Helm_Hoplite": 0,
+      "heavy-woman/Armour_Helm_Great": 0,
+      "heavy-woman/Armour_Helm_Kettle": 0,
+      "heavy-woman/Armour_Helm_Officer": 0,
+      "heavy-woman/Armour_Helm_Sallet": 0,
+      "heavy-woman/Armour_Helm_Bascinet": 0,
+      "heavy-woman/Armour_Helm_Barbute": 0,
+      "heavy-woman/Armour_Helm_Dread": 0,
+      "heavy-woman/Armour_Helm_Warlord": 0,
       "heavy-woman/Folk_Village_Hood": 0,
       "heavy-woman/Folk_Ranger_Hood": 0
     },
@@ -35272,7 +37228,39 @@
         "People_Armour_Helm_Hoplite_head-man": 2458,
         "People_Armour_Helm_Hoplite_head-woman": 2458,
         "People_Armour_Helm_Hoplite_head-heavy-man": 2458,
-        "People_Armour_Helm_Hoplite_head-heavy-woman": 2458
+        "People_Armour_Helm_Hoplite_head-heavy-woman": 2458,
+        "People_Armour_Helm_Great_head-man": 2564,
+        "People_Armour_Helm_Great_head-woman": 2564,
+        "People_Armour_Helm_Great_head-heavy-man": 2564,
+        "People_Armour_Helm_Great_head-heavy-woman": 2564,
+        "People_Armour_Helm_Kettle_head-man": 2636,
+        "People_Armour_Helm_Kettle_head-woman": 2636,
+        "People_Armour_Helm_Kettle_head-heavy-man": 2636,
+        "People_Armour_Helm_Kettle_head-heavy-woman": 2636,
+        "People_Armour_Helm_Officer_head-man": 2584,
+        "People_Armour_Helm_Officer_head-woman": 2584,
+        "People_Armour_Helm_Officer_head-heavy-man": 2584,
+        "People_Armour_Helm_Officer_head-heavy-woman": 2584,
+        "People_Armour_Helm_Sallet_head-man": 2692,
+        "People_Armour_Helm_Sallet_head-woman": 2692,
+        "People_Armour_Helm_Sallet_head-heavy-man": 2692,
+        "People_Armour_Helm_Sallet_head-heavy-woman": 2692,
+        "People_Armour_Helm_Bascinet_head-man": 2558,
+        "People_Armour_Helm_Bascinet_head-woman": 2558,
+        "People_Armour_Helm_Bascinet_head-heavy-man": 2558,
+        "People_Armour_Helm_Bascinet_head-heavy-woman": 2558,
+        "People_Armour_Helm_Barbute_head-man": 2558,
+        "People_Armour_Helm_Barbute_head-woman": 2558,
+        "People_Armour_Helm_Barbute_head-heavy-man": 2558,
+        "People_Armour_Helm_Barbute_head-heavy-woman": 2558,
+        "People_Armour_Helm_Dread_head-man": 2670,
+        "People_Armour_Helm_Dread_head-woman": 2670,
+        "People_Armour_Helm_Dread_head-heavy-man": 2670,
+        "People_Armour_Helm_Dread_head-heavy-woman": 2670,
+        "People_Armour_Helm_Warlord_head-man": 2866,
+        "People_Armour_Helm_Warlord_head-woman": 2866,
+        "People_Armour_Helm_Warlord_head-heavy-man": 2866,
+        "People_Armour_Helm_Warlord_head-heavy-woman": 2866
       },
       "metalShare": {
         "People_Armour_Pauldron_Left_male": 0.772,
@@ -35332,22 +37320,54 @@
         "People_Armour_Helm_Hoplite_head-man": 0.755,
         "People_Armour_Helm_Hoplite_head-woman": 0.755,
         "People_Armour_Helm_Hoplite_head-heavy-man": 0.755,
-        "People_Armour_Helm_Hoplite_head-heavy-woman": 0.755
+        "People_Armour_Helm_Hoplite_head-heavy-woman": 0.755,
+        "People_Armour_Helm_Great_head-man": 0.613,
+        "People_Armour_Helm_Great_head-woman": 0.613,
+        "People_Armour_Helm_Great_head-heavy-man": 0.613,
+        "People_Armour_Helm_Great_head-heavy-woman": 0.613,
+        "People_Armour_Helm_Kettle_head-man": 0.772,
+        "People_Armour_Helm_Kettle_head-woman": 0.772,
+        "People_Armour_Helm_Kettle_head-heavy-man": 0.77,
+        "People_Armour_Helm_Kettle_head-heavy-woman": 0.771,
+        "People_Armour_Helm_Officer_head-man": 0.647,
+        "People_Armour_Helm_Officer_head-woman": 0.645,
+        "People_Armour_Helm_Officer_head-heavy-man": 0.647,
+        "People_Armour_Helm_Officer_head-heavy-woman": 0.645,
+        "People_Armour_Helm_Sallet_head-man": 0.595,
+        "People_Armour_Helm_Sallet_head-woman": 0.595,
+        "People_Armour_Helm_Sallet_head-heavy-man": 0.595,
+        "People_Armour_Helm_Sallet_head-heavy-woman": 0.595,
+        "People_Armour_Helm_Bascinet_head-man": 0.671,
+        "People_Armour_Helm_Bascinet_head-woman": 0.673,
+        "People_Armour_Helm_Bascinet_head-heavy-man": 0.673,
+        "People_Armour_Helm_Bascinet_head-heavy-woman": 0.673,
+        "People_Armour_Helm_Barbute_head-man": 0.727,
+        "People_Armour_Helm_Barbute_head-woman": 0.727,
+        "People_Armour_Helm_Barbute_head-heavy-man": 0.712,
+        "People_Armour_Helm_Barbute_head-heavy-woman": 0.727,
+        "People_Armour_Helm_Dread_head-man": 0.645,
+        "People_Armour_Helm_Dread_head-woman": 0.645,
+        "People_Armour_Helm_Dread_head-heavy-man": 0.645,
+        "People_Armour_Helm_Dread_head-heavy-woman": 0.645,
+        "People_Armour_Helm_Warlord_head-man": 0.658,
+        "People_Armour_Helm_Warlord_head-woman": 0.658,
+        "People_Armour_Helm_Warlord_head-heavy-man": 0.658,
+        "People_Armour_Helm_Warlord_head-heavy-woman": 0.658
       },
       "set": {
-        "reference": 15994,
-        "thin": 15994,
-        "lean": 15994,
-        "strong": 15994,
-        "short": 15994,
-        "tall": 15994,
-        "fat": 15994,
-        "female": 15994,
-        "female-thin": 15994,
-        "female-tall": 15994,
-        "female-short": 15994,
-        "heavy-man": 15994,
-        "heavy-woman": 15994
+        "reference": 16340,
+        "thin": 16340,
+        "lean": 16340,
+        "strong": 16340,
+        "short": 16340,
+        "tall": 16340,
+        "fat": 16340,
+        "female": 16340,
+        "female-thin": 16340,
+        "female-tall": 16340,
+        "female-short": 16340,
+        "heavy-man": 16340,
+        "heavy-woman": 16340
       },
       "poke": {
         "reference": {
@@ -35367,7 +37387,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "thin": {
           "People_Armour_Chest_male": 0,
@@ -35386,7 +37414,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "lean": {
           "People_Armour_Chest_male": 0,
@@ -35405,7 +37441,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "strong": {
           "People_Armour_Chest_male": 0,
@@ -35424,7 +37468,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "short": {
           "People_Armour_Chest_male": 0,
@@ -35443,7 +37495,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "tall": {
           "People_Armour_Chest_male": 0,
@@ -35462,7 +37522,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "fat": {
           "People_Armour_Chest_fat": 0,
@@ -35481,7 +37549,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-man": 0,
           "People_Armour_Helm_Winged_head-man": 0,
-          "People_Armour_Helm_Hoplite_head-man": 0
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Warlord_head-man": 0
         },
         "female": {
           "People_Armour_Chest_female": 1,
@@ -35500,7 +37576,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-woman": 0,
           "People_Armour_Helm_Winged_head-woman": 0,
-          "People_Armour_Helm_Hoplite_head-woman": 0
+          "People_Armour_Helm_Hoplite_head-woman": 0,
+          "People_Armour_Helm_Great_head-woman": 0,
+          "People_Armour_Helm_Kettle_head-woman": 0,
+          "People_Armour_Helm_Officer_head-woman": 0,
+          "People_Armour_Helm_Sallet_head-woman": 0,
+          "People_Armour_Helm_Bascinet_head-woman": 0,
+          "People_Armour_Helm_Barbute_head-woman": 0,
+          "People_Armour_Helm_Dread_head-woman": 0,
+          "People_Armour_Helm_Warlord_head-woman": 0
         },
         "female-thin": {
           "People_Armour_Chest_female": 0,
@@ -35519,7 +37603,15 @@
           "People_Armour_Sabaton_Right": 1,
           "People_Armour_Helm_head-woman": 0,
           "People_Armour_Helm_Winged_head-woman": 0,
-          "People_Armour_Helm_Hoplite_head-woman": 0
+          "People_Armour_Helm_Hoplite_head-woman": 0,
+          "People_Armour_Helm_Great_head-woman": 0,
+          "People_Armour_Helm_Kettle_head-woman": 0,
+          "People_Armour_Helm_Officer_head-woman": 0,
+          "People_Armour_Helm_Sallet_head-woman": 0,
+          "People_Armour_Helm_Bascinet_head-woman": 0,
+          "People_Armour_Helm_Barbute_head-woman": 0,
+          "People_Armour_Helm_Dread_head-woman": 0,
+          "People_Armour_Helm_Warlord_head-woman": 0
         },
         "female-tall": {
           "People_Armour_Chest_female": 1,
@@ -35538,7 +37630,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-woman": 0,
           "People_Armour_Helm_Winged_head-woman": 0,
-          "People_Armour_Helm_Hoplite_head-woman": 0
+          "People_Armour_Helm_Hoplite_head-woman": 0,
+          "People_Armour_Helm_Great_head-woman": 0,
+          "People_Armour_Helm_Kettle_head-woman": 0,
+          "People_Armour_Helm_Officer_head-woman": 0,
+          "People_Armour_Helm_Sallet_head-woman": 0,
+          "People_Armour_Helm_Bascinet_head-woman": 0,
+          "People_Armour_Helm_Barbute_head-woman": 0,
+          "People_Armour_Helm_Dread_head-woman": 0,
+          "People_Armour_Helm_Warlord_head-woman": 0
         },
         "female-short": {
           "People_Armour_Chest_female": 0,
@@ -35557,7 +37657,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-woman": 0,
           "People_Armour_Helm_Winged_head-woman": 0,
-          "People_Armour_Helm_Hoplite_head-woman": 0
+          "People_Armour_Helm_Hoplite_head-woman": 0,
+          "People_Armour_Helm_Great_head-woman": 0,
+          "People_Armour_Helm_Kettle_head-woman": 0,
+          "People_Armour_Helm_Officer_head-woman": 0,
+          "People_Armour_Helm_Sallet_head-woman": 0,
+          "People_Armour_Helm_Bascinet_head-woman": 0,
+          "People_Armour_Helm_Barbute_head-woman": 0,
+          "People_Armour_Helm_Dread_head-woman": 0,
+          "People_Armour_Helm_Warlord_head-woman": 0
         },
         "heavy-man": {
           "People_Armour_Chest_heavy-man": 0,
@@ -35576,7 +37684,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-heavy-man": 0,
           "People_Armour_Helm_Winged_head-heavy-man": 0,
-          "People_Armour_Helm_Hoplite_head-heavy-man": 0
+          "People_Armour_Helm_Hoplite_head-heavy-man": 0,
+          "People_Armour_Helm_Great_head-heavy-man": 0,
+          "People_Armour_Helm_Kettle_head-heavy-man": 0,
+          "People_Armour_Helm_Officer_head-heavy-man": 0,
+          "People_Armour_Helm_Sallet_head-heavy-man": 0,
+          "People_Armour_Helm_Bascinet_head-heavy-man": 0,
+          "People_Armour_Helm_Barbute_head-heavy-man": 0,
+          "People_Armour_Helm_Dread_head-heavy-man": 0,
+          "People_Armour_Helm_Warlord_head-heavy-man": 0
         },
         "heavy-woman": {
           "People_Armour_Chest_heavy-woman": 0,
@@ -35595,7 +37711,15 @@
           "People_Armour_Sabaton_Right": 0,
           "People_Armour_Helm_head-heavy-woman": 0,
           "People_Armour_Helm_Winged_head-heavy-woman": 0,
-          "People_Armour_Helm_Hoplite_head-heavy-woman": 0
+          "People_Armour_Helm_Hoplite_head-heavy-woman": 0,
+          "People_Armour_Helm_Great_head-heavy-woman": 0,
+          "People_Armour_Helm_Kettle_head-heavy-woman": 0,
+          "People_Armour_Helm_Officer_head-heavy-woman": 0,
+          "People_Armour_Helm_Sallet_head-heavy-woman": 0,
+          "People_Armour_Helm_Bascinet_head-heavy-woman": 0,
+          "People_Armour_Helm_Barbute_head-heavy-woman": 0,
+          "People_Armour_Helm_Dread_head-heavy-woman": 0,
+          "People_Armour_Helm_Warlord_head-heavy-woman": 0
         }
       },
       "buried": {
@@ -35701,6 +37825,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
+            "standing": 0.004,
+            "bent": 0.004,
+            "raised": 0.004,
+            "stride": 0.004
           }
         },
         "thin": {
@@ -35801,6 +37973,54 @@
             "stride": 0.0
           },
           "People_Armour_Helm_Hoplite_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
             "standing": 0.0,
             "bent": 0.0,
             "raised": 0.0,
@@ -35909,6 +38129,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
           }
         },
         "strong": {
@@ -36013,6 +38281,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
+            "standing": 0.007,
+            "bent": 0.007,
+            "raised": 0.007,
+            "stride": 0.007
           }
         },
         "short": {
@@ -36117,6 +38433,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
+            "standing": 0.006,
+            "bent": 0.006,
+            "raised": 0.006,
+            "stride": 0.006
           }
         },
         "tall": {
@@ -36217,6 +38581,54 @@
             "stride": 0.0
           },
           "People_Armour_Helm_Hoplite_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
             "standing": 0.0,
             "bent": 0.0,
             "raised": 0.0,
@@ -36325,6 +38737,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-man": {
+            "standing": 0.007,
+            "bent": 0.007,
+            "raised": 0.007,
+            "stride": 0.007
           }
         },
         "female": {
@@ -36429,6 +38889,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-woman": {
+            "standing": 0.006,
+            "bent": 0.006,
+            "raised": 0.006,
+            "stride": 0.006
           }
         },
         "female-thin": {
@@ -36529,6 +39037,54 @@
             "stride": 0.0
           },
           "People_Armour_Helm_Hoplite_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-woman": {
             "standing": 0.0,
             "bent": 0.0,
             "raised": 0.0,
@@ -36637,6 +39193,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
           }
         },
         "female-short": {
@@ -36741,6 +39345,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-woman": {
+            "standing": 0.007,
+            "bent": 0.007,
+            "raised": 0.007,
+            "stride": 0.007
           }
         },
         "heavy-man": {
@@ -36841,6 +39493,54 @@
             "stride": 0.0
           },
           "People_Armour_Helm_Hoplite_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-heavy-man": {
+            "standing": 0.001,
+            "bent": 0.001,
+            "raised": 0.001,
+            "stride": 0.001
+          },
+          "People_Armour_Helm_Sallet_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-heavy-man": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-heavy-man": {
             "standing": 0.0,
             "bent": 0.0,
             "raised": 0.0,
@@ -36949,6 +39649,54 @@
             "bent": 0.0,
             "raised": 0.0,
             "stride": 0.0
+          },
+          "People_Armour_Helm_Great_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Kettle_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Officer_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Sallet_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Bascinet_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Barbute_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Dread_head-heavy-woman": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "People_Armour_Helm_Warlord_head-heavy-woman": {
+            "standing": 0.006,
+            "bent": 0.006,
+            "raised": 0.006,
+            "stride": 0.006
           }
         }
       },
@@ -37085,6 +39833,102 @@
             "bent": 0.017,
             "raised": 0.017,
             "stride": 0.017
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.009,
+            "bent": 0.009,
+            "raised": 0.009,
+            "stride": 0.009
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.049,
+            "bent": 0.049,
+            "raised": 0.049,
+            "stride": 0.049
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.046,
+            "bent": 0.046,
+            "raised": 0.046,
+            "stride": 0.046
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.024,
+            "bent": 0.024,
+            "raised": 0.024,
+            "stride": 0.024
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.004,
+            "bent": 0.004,
+            "raised": 0.004,
+            "stride": 0.004
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.006,
+            "bent": 0.006,
+            "raised": 0.006,
+            "stride": 0.006
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.114,
+            "bent": 0.114,
+            "raised": 0.114,
+            "stride": 0.114
           }
         },
         "thin": {
@@ -37219,6 +40063,102 @@
             "bent": 0.011,
             "raised": 0.011,
             "stride": 0.011
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.011,
+            "bent": 0.011,
+            "raised": 0.011,
+            "stride": 0.011
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.049,
+            "bent": 0.049,
+            "raised": 0.049,
+            "stride": 0.049
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.044,
+            "bent": 0.044,
+            "raised": 0.044,
+            "stride": 0.044
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.027,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.027
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.015,
+            "bent": 0.015,
+            "raised": 0.015,
+            "stride": 0.015
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.114,
+            "bent": 0.114,
+            "raised": 0.114,
+            "stride": 0.114
           }
         },
         "lean": {
@@ -37353,6 +40293,102 @@
             "bent": 0.013,
             "raised": 0.013,
             "stride": 0.013
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.05,
+            "bent": 0.05,
+            "raised": 0.05,
+            "stride": 0.05
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.044,
+            "bent": 0.044,
+            "raised": 0.044,
+            "stride": 0.044
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.001,
+            "bent": 0.001,
+            "raised": 0.001,
+            "stride": 0.001
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.025,
+            "bent": 0.025,
+            "raised": 0.025,
+            "stride": 0.025
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.013,
+            "bent": 0.013,
+            "raised": 0.013,
+            "stride": 0.013
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.114,
+            "bent": 0.114,
+            "raised": 0.114,
+            "stride": 0.114
           }
         },
         "strong": {
@@ -37487,6 +40523,102 @@
             "bent": 0.019,
             "raised": 0.019,
             "stride": 0.019
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.009,
+            "bent": 0.009,
+            "raised": 0.009,
+            "stride": 0.009
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.046,
+            "bent": 0.046,
+            "raised": 0.046,
+            "stride": 0.046
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.046,
+            "bent": 0.046,
+            "raised": 0.046,
+            "stride": 0.046
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.004,
+            "bent": 0.004,
+            "raised": 0.004,
+            "stride": 0.004
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.027,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.027
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.005,
+            "bent": 0.005,
+            "raised": 0.005,
+            "stride": 0.005
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.011,
+            "bent": 0.011,
+            "raised": 0.011,
+            "stride": 0.011
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.107,
+            "bent": 0.107,
+            "raised": 0.107,
+            "stride": 0.107
           }
         },
         "short": {
@@ -37621,6 +40753,102 @@
             "bent": 0.023,
             "raised": 0.023,
             "stride": 0.023
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.051,
+            "bent": 0.051,
+            "raised": 0.051,
+            "stride": 0.051
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.051,
+            "bent": 0.051,
+            "raised": 0.051,
+            "stride": 0.051
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.028,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.028
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.017,
+            "bent": 0.017,
+            "raised": 0.017,
+            "stride": 0.017
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.006,
+            "bent": 0.006,
+            "raised": 0.006,
+            "stride": 0.006
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.118,
+            "bent": 0.118,
+            "raised": 0.118,
+            "stride": 0.118
           }
         },
         "tall": {
@@ -37755,6 +40983,102 @@
             "bent": 0.014,
             "raised": 0.014,
             "stride": 0.014
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.046,
+            "bent": 0.045,
+            "raised": 0.046,
+            "stride": 0.045
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.045,
+            "bent": 0.044,
+            "raised": 0.045,
+            "stride": 0.044
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.001,
+            "bent": 0.001,
+            "raised": 0.001,
+            "stride": 0.001
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.027,
+            "bent": 0.026,
+            "raised": 0.027,
+            "stride": 0.026
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.005,
+            "bent": 0.005,
+            "raised": 0.005,
+            "stride": 0.005
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.11,
+            "bent": 0.11,
+            "raised": 0.11,
+            "stride": 0.11
           }
         },
         "fat": {
@@ -37889,6 +41213,102 @@
             "bent": 0.022,
             "raised": 0.022,
             "stride": 0.022
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": {
+            "standing": 0.004,
+            "bent": 0.004,
+            "raised": 0.004,
+            "stride": 0.004
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": {
+            "standing": 0.046,
+            "bent": 0.046,
+            "raised": 0.046,
+            "stride": 0.046
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": {
+            "standing": 0.046,
+            "bent": 0.046,
+            "raised": 0.046,
+            "stride": 0.046
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": {
+            "standing": 0.005,
+            "bent": 0.005,
+            "raised": 0.005,
+            "stride": 0.005
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": {
+            "standing": 0.027,
+            "bent": 0.027,
+            "raised": 0.027,
+            "stride": 0.027
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": {
+            "standing": 0.004,
+            "bent": 0.004,
+            "raised": 0.004,
+            "stride": 0.004
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": {
+            "standing": 0.015,
+            "bent": 0.015,
+            "raised": 0.015,
+            "stride": 0.015
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": {
+            "standing": 0.103,
+            "bent": 0.103,
+            "raised": 0.103,
+            "stride": 0.103
           }
         },
         "female": {
@@ -38023,6 +41443,102 @@
             "bent": 0.022,
             "raised": 0.022,
             "stride": 0.022
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Chest in Helm": {
+            "standing": 0.011,
+            "bent": 0.011,
+            "raised": 0.011,
+            "stride": 0.011
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Chest in Helm": {
+            "standing": 0.05,
+            "bent": 0.05,
+            "raised": 0.05,
+            "stride": 0.05
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Chest in Helm": {
+            "standing": 0.054,
+            "bent": 0.054,
+            "raised": 0.054,
+            "stride": 0.054
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Chest in Helm": {
+            "standing": 0.025,
+            "bent": 0.025,
+            "raised": 0.025,
+            "stride": 0.025
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Chest in Helm": {
+            "standing": 0.016,
+            "bent": 0.016,
+            "raised": 0.016,
+            "stride": 0.016
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Helm in Chest": {
+            "standing": 0.006,
+            "bent": 0.006,
+            "raised": 0.006,
+            "stride": 0.006
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Chest in Helm": {
+            "standing": 0.108,
+            "bent": 0.108,
+            "raised": 0.108,
+            "stride": 0.108
           }
         },
         "female-thin": {
@@ -38157,6 +41673,102 @@
             "bent": 0.013,
             "raised": 0.013,
             "stride": 0.013
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Chest in Helm": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Chest in Helm": {
+            "standing": 0.048,
+            "bent": 0.048,
+            "raised": 0.048,
+            "stride": 0.048
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Chest in Helm": {
+            "standing": 0.049,
+            "bent": 0.049,
+            "raised": 0.049,
+            "stride": 0.049
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Chest in Helm": {
+            "standing": 0.026,
+            "bent": 0.026,
+            "raised": 0.026,
+            "stride": 0.026
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Chest in Helm": {
+            "standing": 0.014,
+            "bent": 0.014,
+            "raised": 0.014,
+            "stride": 0.014
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Chest in Helm": {
+            "standing": 0.11,
+            "bent": 0.11,
+            "raised": 0.11,
+            "stride": 0.11
           }
         },
         "female-tall": {
@@ -38291,6 +41903,102 @@
             "bent": 0.014,
             "raised": 0.014,
             "stride": 0.014
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.011,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Chest in Helm": {
+            "standing": 0.048,
+            "bent": 0.047,
+            "raised": 0.048,
+            "stride": 0.048
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Chest in Helm": {
+            "standing": 0.049,
+            "bent": 0.049,
+            "raised": 0.049,
+            "stride": 0.049
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Chest in Helm": {
+            "standing": 0.027,
+            "bent": 0.026,
+            "raised": 0.027,
+            "stride": 0.027
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Chest in Helm": {
+            "standing": 0.108,
+            "bent": 0.108,
+            "raised": 0.108,
+            "stride": 0.108
           }
         },
         "female-short": {
@@ -38425,6 +42133,102 @@
             "bent": 0.023,
             "raised": 0.023,
             "stride": 0.023
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-woman: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-woman: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-woman: Chest in Helm": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-woman: Chest in Helm": {
+            "standing": 0.05,
+            "bent": 0.05,
+            "raised": 0.05,
+            "stride": 0.05
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-woman: Chest in Helm": {
+            "standing": 0.055,
+            "bent": 0.055,
+            "raised": 0.055,
+            "stride": 0.055
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Helm in Chest": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-woman: Chest in Helm": {
+            "standing": 0.028,
+            "bent": 0.028,
+            "raised": 0.028,
+            "stride": 0.028
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-woman: Chest in Helm": {
+            "standing": 0.017,
+            "bent": 0.017,
+            "raised": 0.017,
+            "stride": 0.017
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-woman: Chest in Helm": {
+            "standing": 0.117,
+            "bent": 0.117,
+            "raised": 0.117,
+            "stride": 0.117
           }
         },
         "heavy-man": {
@@ -38559,6 +42363,102 @@
             "bent": 0.014,
             "raised": 0.014,
             "stride": 0.014
+          },
+          "helm/gorget People_Armour_Helm_Great_head-heavy-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-heavy-man: Chest in Helm": {
+            "standing": 0.003,
+            "bent": 0.003,
+            "raised": 0.003,
+            "stride": 0.003
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-heavy-man: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-heavy-man: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-heavy-man: Helm in Chest": {
+            "standing": 0.005,
+            "bent": 0.005,
+            "raised": 0.005,
+            "stride": 0.005
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-heavy-man: Chest in Helm": {
+            "standing": 0.005,
+            "bent": 0.005,
+            "raised": 0.005,
+            "stride": 0.005
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-heavy-man: Helm in Chest": {
+            "standing": 0.013,
+            "bent": 0.013,
+            "raised": 0.013,
+            "stride": 0.013
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-heavy-man: Chest in Helm": {
+            "standing": 0.023,
+            "bent": 0.023,
+            "raised": 0.023,
+            "stride": 0.023
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-heavy-man: Helm in Chest": {
+            "standing": 0.012,
+            "bent": 0.012,
+            "raised": 0.012,
+            "stride": 0.012
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-heavy-man: Chest in Helm": {
+            "standing": 0.023,
+            "bent": 0.023,
+            "raised": 0.023,
+            "stride": 0.023
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-heavy-man: Helm in Chest": {
+            "standing": 0.007,
+            "bent": 0.007,
+            "raised": 0.007,
+            "stride": 0.007
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-heavy-man: Chest in Helm": {
+            "standing": 0.018,
+            "bent": 0.018,
+            "raised": 0.018,
+            "stride": 0.018
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-heavy-man: Helm in Chest": {
+            "standing": 0.004,
+            "bent": 0.004,
+            "raised": 0.004,
+            "stride": 0.004
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-heavy-man: Chest in Helm": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-heavy-man: Helm in Chest": {
+            "standing": 0.035,
+            "bent": 0.035,
+            "raised": 0.035,
+            "stride": 0.035
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-heavy-man: Chest in Helm": {
+            "standing": 0.109,
+            "bent": 0.109,
+            "raised": 0.109,
+            "stride": 0.109
           }
         },
         "heavy-woman": {
@@ -38693,6 +42593,102 @@
             "bent": 0.017,
             "raised": 0.017,
             "stride": 0.017
+          },
+          "helm/gorget People_Armour_Helm_Great_head-heavy-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Great_head-heavy-woman: Chest in Helm": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-heavy-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Kettle_head-heavy-woman: Chest in Helm": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-heavy-woman: Helm in Chest": {
+            "standing": 0.002,
+            "bent": 0.002,
+            "raised": 0.002,
+            "stride": 0.002
+          },
+          "helm/gorget People_Armour_Helm_Officer_head-heavy-woman: Chest in Helm": {
+            "standing": 0.008,
+            "bent": 0.008,
+            "raised": 0.008,
+            "stride": 0.008
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-heavy-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Sallet_head-heavy-woman: Chest in Helm": {
+            "standing": 0.042,
+            "bent": 0.042,
+            "raised": 0.042,
+            "stride": 0.042
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-heavy-woman: Helm in Chest": {
+            "standing": 0.0,
+            "bent": 0.0,
+            "raised": 0.0,
+            "stride": 0.0
+          },
+          "helm/gorget People_Armour_Helm_Bascinet_head-heavy-woman: Chest in Helm": {
+            "standing": 0.038,
+            "bent": 0.038,
+            "raised": 0.038,
+            "stride": 0.038
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-heavy-woman: Helm in Chest": {
+            "standing": 0.005,
+            "bent": 0.005,
+            "raised": 0.005,
+            "stride": 0.005
+          },
+          "helm/gorget People_Armour_Helm_Barbute_head-heavy-woman: Chest in Helm": {
+            "standing": 0.02,
+            "bent": 0.02,
+            "raised": 0.02,
+            "stride": 0.02
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-heavy-woman: Helm in Chest": {
+            "standing": 0.007,
+            "bent": 0.007,
+            "raised": 0.007,
+            "stride": 0.007
+          },
+          "helm/gorget People_Armour_Helm_Dread_head-heavy-woman: Chest in Helm": {
+            "standing": 0.011,
+            "bent": 0.011,
+            "raised": 0.011,
+            "stride": 0.011
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-heavy-woman: Helm in Chest": {
+            "standing": 0.01,
+            "bent": 0.01,
+            "raised": 0.01,
+            "stride": 0.01
+          },
+          "helm/gorget People_Armour_Helm_Warlord_head-heavy-woman: Chest in Helm": {
+            "standing": 0.105,
+            "bent": 0.105,
+            "raised": 0.105,
+            "stride": 0.105
           }
         }
       },
@@ -38791,7 +42787,8 @@
       "nonVacuity": {
         "materials": {
           "foreign": 1,
-          "brassForMetal": 1
+          "brassForMetal": 1,
+          "accentForMetal": 1
         },
         "reference/People_Armour_Chest_male": {
           "poke": 1047,
@@ -38855,34 +42852,87 @@
         },
         "reference/People_Armour_Helm_Winged_head-man": {
           "poke": 1396,
-          "buried": 0.593
+          "buried": 0.594
         },
         "reference/People_Armour_Helm_Hoplite_head-man": {
           "poke": 1818,
-          "buried": 0.461
+          "buried": 0.462
         },
+        "reference/People_Armour_Helm_Great_head-man": {
+          "poke": 1587,
+          "buried": 0.488
+        },
+        "reference/People_Armour_Helm_Kettle_head-man": {
+          "poke": 1246,
+          "buried": 0.4
+        },
+        "reference/People_Armour_Helm_Officer_head-man": {
+          "poke": 1617,
+          "buried": 0.645
+        },
+        "reference/People_Armour_Helm_Sallet_head-man": {
+          "poke": 1678,
+          "buried": 0.428
+        },
+        "reference/People_Armour_Helm_Bascinet_head-man": {
+          "poke": 1689,
+          "buried": 0.576
+        },
+        "reference/People_Armour_Helm_Barbute_head-man": {
+          "poke": 1709,
+          "buried": 0.538
+        },
+        "reference/People_Armour_Helm_Dread_head-man": {
+          "poke": 2055,
+          "buried": 0.558
+        },
+        "reference/People_Armour_Helm_Warlord_head-man": {
+          "poke": 1356,
+          "buried": 0.47
+        },
+        "cuisse/fauld: plates whose absence is noticed": 3,
         "reference/cuisse/fauld Left: Cuisse in Fauld": 0.461,
         "reference/cuisse/fauld Left: Fauld in Cuisse": 0.178,
         "reference/cuisse/fauld Right: Cuisse in Fauld": 0.456,
         "reference/cuisse/fauld Right: Fauld in Cuisse": 0.178,
+        "gauntlet/bracer: plates whose absence is noticed": 4,
         "reference/gauntlet/bracer Left: Gauntlet in Bracer": 0.644,
         "reference/gauntlet/bracer Left: Bracer in Gauntlet": 0.283,
         "reference/gauntlet/bracer Right: Gauntlet in Bracer": 0.67,
         "reference/gauntlet/bracer Right: Bracer in Gauntlet": 0.283,
+        "pauldron/cuirass: plates whose absence is noticed": 3,
         "reference/pauldron/cuirass Left: Pauldron in Chest": 0.981,
         "reference/pauldron/cuirass Left: Chest in Pauldron": 0.126,
         "reference/pauldron/cuirass Right: Pauldron in Chest": 0.981,
         "reference/pauldron/cuirass Right: Chest in Pauldron": 0.13,
+        "knee/greave: plates whose absence is noticed": 4,
         "reference/knee/greave Left: Cuisse in Greave": 0.325,
         "reference/knee/greave Left: Greave in Cuisse": 0.381,
         "reference/knee/greave Right: Cuisse in Greave": 0.326,
         "reference/knee/greave Right: Greave in Cuisse": 0.367,
+        "helm/gorget: plates whose absence is noticed": 12,
         "reference/helm/gorget People_Armour_Helm_head-man: Helm in Chest": 0.997,
         "reference/helm/gorget People_Armour_Helm_head-man: Chest in Helm": 0.162,
-        "reference/helm/gorget People_Armour_Helm_Winged_head-man: Helm in Chest": 0.779,
+        "reference/helm/gorget People_Armour_Helm_Winged_head-man: Helm in Chest": 0.725,
         "reference/helm/gorget People_Armour_Helm_Winged_head-man: Chest in Helm": 0.229,
-        "reference/helm/gorget People_Armour_Helm_Hoplite_head-man: Helm in Chest": 0.619,
+        "reference/helm/gorget People_Armour_Helm_Hoplite_head-man: Helm in Chest": 0.629,
         "reference/helm/gorget People_Armour_Helm_Hoplite_head-man: Chest in Helm": 0.236,
+        "reference/helm/gorget People_Armour_Helm_Great_head-man: Helm in Chest": 0.68,
+        "reference/helm/gorget People_Armour_Helm_Great_head-man: Chest in Helm": 0.215,
+        "reference/helm/gorget People_Armour_Helm_Kettle_head-man: Helm in Chest": 0.557,
+        "reference/helm/gorget People_Armour_Helm_Kettle_head-man: Chest in Helm": 0.279,
+        "reference/helm/gorget People_Armour_Helm_Officer_head-man: Helm in Chest": 0.693,
+        "reference/helm/gorget People_Armour_Helm_Officer_head-man: Chest in Helm": 0.221,
+        "reference/helm/gorget People_Armour_Helm_Sallet_head-man: Helm in Chest": 0.494,
+        "reference/helm/gorget People_Armour_Helm_Sallet_head-man: Chest in Helm": 0.179,
+        "reference/helm/gorget People_Armour_Helm_Bascinet_head-man: Helm in Chest": 0.64,
+        "reference/helm/gorget People_Armour_Helm_Bascinet_head-man: Chest in Helm": 0.245,
+        "reference/helm/gorget People_Armour_Helm_Barbute_head-man: Helm in Chest": 0.554,
+        "reference/helm/gorget People_Armour_Helm_Barbute_head-man: Chest in Helm": 0.219,
+        "reference/helm/gorget People_Armour_Helm_Dread_head-man: Helm in Chest": 0.649,
+        "reference/helm/gorget People_Armour_Helm_Dread_head-man: Chest in Helm": 0.238,
+        "reference/helm/gorget People_Armour_Helm_Warlord_head-man: Helm in Chest": 0.486,
+        "reference/helm/gorget People_Armour_Helm_Warlord_head-man: Chest in Helm": 0.328,
         "reference/beard stubble-short": 1.0,
         "reference/beard boxed": 1.0,
         "reference/beard full": 1.0,
@@ -38950,11 +43000,43 @@
         },
         "female/People_Armour_Helm_Winged_head-woman": {
           "poke": 1278,
-          "buried": 0.595
+          "buried": 0.601
         },
         "female/People_Armour_Helm_Hoplite_head-woman": {
           "poke": 1646,
-          "buried": 0.426
+          "buried": 0.408
+        },
+        "female/People_Armour_Helm_Great_head-woman": {
+          "poke": 1377,
+          "buried": 0.488
+        },
+        "female/People_Armour_Helm_Kettle_head-woman": {
+          "poke": 1215,
+          "buried": 0.394
+        },
+        "female/People_Armour_Helm_Officer_head-woman": {
+          "poke": 1518,
+          "buried": 0.635
+        },
+        "female/People_Armour_Helm_Sallet_head-woman": {
+          "poke": 1534,
+          "buried": 0.428
+        },
+        "female/People_Armour_Helm_Bascinet_head-woman": {
+          "poke": 1543,
+          "buried": 0.551
+        },
+        "female/People_Armour_Helm_Barbute_head-woman": {
+          "poke": 1527,
+          "buried": 0.505
+        },
+        "female/People_Armour_Helm_Dread_head-woman": {
+          "poke": 1872,
+          "buried": 0.531
+        },
+        "female/People_Armour_Helm_Warlord_head-woman": {
+          "poke": 1197,
+          "buried": 0.43
         },
         "female/cuisse/fauld Left: Cuisse in Fauld": 0.508,
         "female/cuisse/fauld Left: Fauld in Cuisse": 0.159,
@@ -38974,10 +43056,26 @@
         "female/knee/greave Right: Greave in Cuisse": 0.416,
         "female/helm/gorget People_Armour_Helm_head-woman: Helm in Chest": 0.982,
         "female/helm/gorget People_Armour_Helm_head-woman: Chest in Helm": 0.17,
-        "female/helm/gorget People_Armour_Helm_Winged_head-woman: Helm in Chest": 0.665,
+        "female/helm/gorget People_Armour_Helm_Winged_head-woman: Helm in Chest": 0.619,
         "female/helm/gorget People_Armour_Helm_Winged_head-woman: Chest in Helm": 0.229,
-        "female/helm/gorget People_Armour_Helm_Hoplite_head-woman: Helm in Chest": 0.572,
+        "female/helm/gorget People_Armour_Helm_Hoplite_head-woman: Helm in Chest": 0.566,
         "female/helm/gorget People_Armour_Helm_Hoplite_head-woman: Chest in Helm": 0.23,
+        "female/helm/gorget People_Armour_Helm_Great_head-woman: Helm in Chest": 0.634,
+        "female/helm/gorget People_Armour_Helm_Great_head-woman: Chest in Helm": 0.221,
+        "female/helm/gorget People_Armour_Helm_Kettle_head-woman: Helm in Chest": 0.538,
+        "female/helm/gorget People_Armour_Helm_Kettle_head-woman: Chest in Helm": 0.291,
+        "female/helm/gorget People_Armour_Helm_Officer_head-woman: Helm in Chest": 0.639,
+        "female/helm/gorget People_Armour_Helm_Officer_head-woman: Chest in Helm": 0.222,
+        "female/helm/gorget People_Armour_Helm_Sallet_head-woman: Helm in Chest": 0.468,
+        "female/helm/gorget People_Armour_Helm_Sallet_head-woman: Chest in Helm": 0.227,
+        "female/helm/gorget People_Armour_Helm_Bascinet_head-woman: Helm in Chest": 0.575,
+        "female/helm/gorget People_Armour_Helm_Bascinet_head-woman: Chest in Helm": 0.245,
+        "female/helm/gorget People_Armour_Helm_Barbute_head-woman: Helm in Chest": 0.504,
+        "female/helm/gorget People_Armour_Helm_Barbute_head-woman: Chest in Helm": 0.203,
+        "female/helm/gorget People_Armour_Helm_Dread_head-woman: Helm in Chest": 0.611,
+        "female/helm/gorget People_Armour_Helm_Dread_head-woman: Chest in Helm": 0.245,
+        "female/helm/gorget People_Armour_Helm_Warlord_head-woman: Helm in Chest": 0.401,
+        "female/helm/gorget People_Armour_Helm_Warlord_head-woman: Chest in Helm": 0.31,
         "heavy-man/People_Armour_Chest_heavy-man": {
           "poke": 394,
           "buried": 0.317
@@ -39040,11 +43138,43 @@
         },
         "heavy-man/People_Armour_Helm_Winged_head-heavy-man": {
           "poke": 1404,
-          "buried": 0.878
+          "buried": 0.881
         },
         "heavy-man/People_Armour_Helm_Hoplite_head-heavy-man": {
           "poke": 1760,
-          "buried": 0.742
+          "buried": 0.717
+        },
+        "heavy-man/People_Armour_Helm_Great_head-heavy-man": {
+          "poke": 1538,
+          "buried": 0.854
+        },
+        "heavy-man/People_Armour_Helm_Kettle_head-heavy-man": {
+          "poke": 1265,
+          "buried": 0.769
+        },
+        "heavy-man/People_Armour_Helm_Officer_head-heavy-man": {
+          "poke": 1588,
+          "buried": 0.925
+        },
+        "heavy-man/People_Armour_Helm_Sallet_head-heavy-man": {
+          "poke": 1839,
+          "buried": 0.711
+        },
+        "heavy-man/People_Armour_Helm_Bascinet_head-heavy-man": {
+          "poke": 1669,
+          "buried": 0.893
+        },
+        "heavy-man/People_Armour_Helm_Barbute_head-heavy-man": {
+          "poke": 1727,
+          "buried": 0.758
+        },
+        "heavy-man/People_Armour_Helm_Dread_head-heavy-man": {
+          "poke": 1947,
+          "buried": 0.884
+        },
+        "heavy-man/People_Armour_Helm_Warlord_head-heavy-man": {
+          "poke": 1437,
+          "buried": 0.859
         },
         "heavy-man/cuisse/fauld Left: Cuisse in Fauld": 0.558,
         "heavy-man/cuisse/fauld Left: Fauld in Cuisse": 0.177,
@@ -39064,10 +43194,26 @@
         "heavy-man/knee/greave Right: Greave in Cuisse": 0.385,
         "heavy-man/helm/gorget People_Armour_Helm_head-heavy-man: Helm in Chest": 1.0,
         "heavy-man/helm/gorget People_Armour_Helm_head-heavy-man: Chest in Helm": 0.156,
-        "heavy-man/helm/gorget People_Armour_Helm_Winged_head-heavy-man: Helm in Chest": 0.908,
+        "heavy-man/helm/gorget People_Armour_Helm_Winged_head-heavy-man: Helm in Chest": 0.913,
         "heavy-man/helm/gorget People_Armour_Helm_Winged_head-heavy-man: Chest in Helm": 0.181,
-        "heavy-man/helm/gorget People_Armour_Helm_Hoplite_head-heavy-man: Helm in Chest": 0.752,
+        "heavy-man/helm/gorget People_Armour_Helm_Hoplite_head-heavy-man: Helm in Chest": 0.749,
         "heavy-man/helm/gorget People_Armour_Helm_Hoplite_head-heavy-man: Chest in Helm": 0.198,
+        "heavy-man/helm/gorget People_Armour_Helm_Great_head-heavy-man: Helm in Chest": 0.872,
+        "heavy-man/helm/gorget People_Armour_Helm_Great_head-heavy-man: Chest in Helm": 0.199,
+        "heavy-man/helm/gorget People_Armour_Helm_Kettle_head-heavy-man: Helm in Chest": 0.803,
+        "heavy-man/helm/gorget People_Armour_Helm_Kettle_head-heavy-man: Chest in Helm": 0.235,
+        "heavy-man/helm/gorget People_Armour_Helm_Officer_head-heavy-man: Helm in Chest": 0.825,
+        "heavy-man/helm/gorget People_Armour_Helm_Officer_head-heavy-man: Chest in Helm": 0.181,
+        "heavy-man/helm/gorget People_Armour_Helm_Sallet_head-heavy-man: Helm in Chest": 0.723,
+        "heavy-man/helm/gorget People_Armour_Helm_Sallet_head-heavy-man: Chest in Helm": 0.182,
+        "heavy-man/helm/gorget People_Armour_Helm_Bascinet_head-heavy-man: Helm in Chest": 0.916,
+        "heavy-man/helm/gorget People_Armour_Helm_Bascinet_head-heavy-man: Chest in Helm": 0.218,
+        "heavy-man/helm/gorget People_Armour_Helm_Barbute_head-heavy-man: Helm in Chest": 0.751,
+        "heavy-man/helm/gorget People_Armour_Helm_Barbute_head-heavy-man: Chest in Helm": 0.202,
+        "heavy-man/helm/gorget People_Armour_Helm_Dread_head-heavy-man: Helm in Chest": 0.822,
+        "heavy-man/helm/gorget People_Armour_Helm_Dread_head-heavy-man: Chest in Helm": 0.225,
+        "heavy-man/helm/gorget People_Armour_Helm_Warlord_head-heavy-man: Helm in Chest": 0.612,
+        "heavy-man/helm/gorget People_Armour_Helm_Warlord_head-heavy-man: Chest in Helm": 0.259,
         "heavy-man/beard stubble-short": 1.0,
         "heavy-man/beard boxed": 1.0,
         "heavy-man/beard full": 1.0,
@@ -39095,6 +43241,54 @@
         "heavy-woman": {
           "ratio": 1.062,
           "overhang": -0.024
+        }
+      },
+      "lookUvs": {
+        "stray": {
+          "People_Armour_Helm_Winged_head-man": 0,
+          "People_Armour_Helm_Winged_head-woman": 0,
+          "People_Armour_Helm_Winged_head-heavy-man": 0,
+          "People_Armour_Helm_Winged_head-heavy-woman": 0,
+          "People_Armour_Helm_Hoplite_head-man": 0,
+          "People_Armour_Helm_Hoplite_head-woman": 0,
+          "People_Armour_Helm_Hoplite_head-heavy-man": 0,
+          "People_Armour_Helm_Hoplite_head-heavy-woman": 0,
+          "People_Armour_Helm_Great_head-man": 0,
+          "People_Armour_Helm_Great_head-woman": 0,
+          "People_Armour_Helm_Great_head-heavy-man": 0,
+          "People_Armour_Helm_Great_head-heavy-woman": 0,
+          "People_Armour_Helm_Kettle_head-man": 0,
+          "People_Armour_Helm_Kettle_head-woman": 0,
+          "People_Armour_Helm_Kettle_head-heavy-man": 0,
+          "People_Armour_Helm_Kettle_head-heavy-woman": 0,
+          "People_Armour_Helm_Officer_head-man": 0,
+          "People_Armour_Helm_Officer_head-woman": 0,
+          "People_Armour_Helm_Officer_head-heavy-man": 0,
+          "People_Armour_Helm_Officer_head-heavy-woman": 0,
+          "People_Armour_Helm_Sallet_head-man": 0,
+          "People_Armour_Helm_Sallet_head-woman": 0,
+          "People_Armour_Helm_Sallet_head-heavy-man": 0,
+          "People_Armour_Helm_Sallet_head-heavy-woman": 0,
+          "People_Armour_Helm_Bascinet_head-man": 0,
+          "People_Armour_Helm_Bascinet_head-woman": 0,
+          "People_Armour_Helm_Bascinet_head-heavy-man": 0,
+          "People_Armour_Helm_Bascinet_head-heavy-woman": 0,
+          "People_Armour_Helm_Barbute_head-man": 0,
+          "People_Armour_Helm_Barbute_head-woman": 0,
+          "People_Armour_Helm_Barbute_head-heavy-man": 0,
+          "People_Armour_Helm_Barbute_head-heavy-woman": 0,
+          "People_Armour_Helm_Dread_head-man": 0,
+          "People_Armour_Helm_Dread_head-woman": 0,
+          "People_Armour_Helm_Dread_head-heavy-man": 0,
+          "People_Armour_Helm_Dread_head-heavy-woman": 0,
+          "People_Armour_Helm_Warlord_head-man": 0,
+          "People_Armour_Helm_Warlord_head-woman": 0,
+          "People_Armour_Helm_Warlord_head-heavy-man": 0,
+          "People_Armour_Helm_Warlord_head-heavy-woman": 0
+        },
+        "nonVacuity": {
+          "one corner in the inset": 1,
+          "default layout": 252
         }
       }
     }
