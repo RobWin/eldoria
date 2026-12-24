@@ -38,7 +38,7 @@
 --   destroyTools(player, itemId) -> ()             the Tools follow what is still worn
 --   discardCarried(player) -> ()                   destroys everything beyond the starter kit, no bag
 --   resync(player) -> ()                           push the changed inventory to the client
---   notify(player, text, color?) -> ()
+--   notify(player, message, color?) -> ()   message: a string, or { key, args } of the Loc catalog
 --   transit -> Transit instance, realm only
 --   grant(player, itemId, count)           realm: loadout from the travelling stash into the backpack; also the
 --                                          bandages of the run (RealmRation)
@@ -91,38 +91,39 @@ local function inertHandle(): Handle
 	}
 end
 
-local REFUSAL_TEXT: { [string]: string } = {
-	cooldown = "Please wait a moment",
-	already_running = "A run is already active",
-	not_loaded = "Your inventory is still loading",
-	dead = "You cannot do that right now",
-	worn_equipment = "Take off your equipment before starting a run",
-	not_empty = "Drop everything except your starter kit before starting a run",
-	no_run = "Start a run first",
-	channelling = "Already extracting",
-	out_of_range = "Move into the extraction zone",
-	expired = "The run time is over",
-	nothing_to_extract = "Nothing to extract yet",
-	illegal_state = "Not possible right now",
-	returning = "You are on your way back to the hub",
-	aborting = "You are leaving the run; cancel that first",
-	in_combat = "You took damage a moment ago. Get to safety first",
-	grant_pending = "The extraction is not finished yet; use the extraction point again",
-	no_markers = "No run is possible here. You can return to the hub",
-	no_spawn = "No start point was found here. You can return to the hub",
+-- Message keys of the catalog (Loc): the client translates them.
+local REFUSAL_KEY: { [string]: string } = {
+	cooldown = "refusal.cooldown",
+	already_running = "refusal.already_running",
+	not_loaded = "refusal.not_loaded",
+	dead = "refusal.dead",
+	worn_equipment = "refusal.worn_equipment",
+	not_empty = "refusal.not_empty",
+	no_run = "refusal.no_run",
+	channelling = "refusal.channelling",
+	out_of_range = "refusal.out_of_range",
+	expired = "refusal.expired",
+	nothing_to_extract = "refusal.nothing_to_extract",
+	illegal_state = "refusal.illegal_state",
+	returning = "refusal.returning",
+	aborting = "refusal.aborting",
+	in_combat = "refusal.in_combat",
+	grant_pending = "refusal.grant_pending",
+	no_markers = "refusal.no_markers",
+	no_spawn = "refusal.no_spawn",
 }
 
-local ABORT_CANCEL_TEXT: { [string]: string } = {
-	damage = "you took damage",
-	dead = "you died",
-	cancelled = "you stay in the run",
-	error = "something went wrong",
+local ABORT_CANCEL_KEY: { [string]: string } = {
+	damage = "cancel.damage",
+	dead = "cancel.dead",
+	cancelled = "cancel.stay",
+	error = "cancel.error",
 }
 
-local CANCEL_TEXT: { [string]: string } = {
-	out_of_range = "you left the zone",
-	nothing_to_extract = "you have nothing to extract yet",
-	error = "something went wrong",
+local CANCEL_KEY: { [string]: string } = {
+	out_of_range = "cancel.out_of_range",
+	nothing_to_extract = "cancel.nothing_to_extract",
+	error = "cancel.error",
 }
 
 -- Where a run begins and ends in this place. zones == nil means a start prompt on startPart.
@@ -271,11 +272,7 @@ function ExpeditionWorld.start(deps: any): Handle
 				deps.grant(player, HealingUse.RATION_ITEM, count)
 				if (deps.projection(player)[HealingUse.RATION_ITEM] or 0) > before then
 					local key = HealingUse.KEY_NAME
-					deps.notify(
-						player,
-						"Bandages packed. Press " .. key .. " to heal; health does not refill by itself.",
-						"green"
-					)
+					deps.notify(player, { key = "run.bandages", args = { button = key } }, "green")
 				end
 			end,
 		})
@@ -305,7 +302,7 @@ function ExpeditionWorld.start(deps: any): Handle
 	local connections: { RBXScriptConnection } = {}
 
 	local function tellRefusal(player: any, code: string)
-		deps.notify(player, REFUSAL_TEXT[code] or "Not possible right now", "yellow")
+		deps.notify(player, { key = REFUSAL_KEY[code] or "refusal.illegal_state" }, "yellow")
 	end
 
 	-- The one client intent of a realm. It is wired before the marker check below, so a player can go home
@@ -532,7 +529,7 @@ function ExpeditionWorld.start(deps: any): Handle
 		equipArrived = deps.equipArrived,
 	})
 
-	local function text(player: any, message: string, color: string?)
+	local function text(player: any, message: any, color: string?)
 		deps.notify(player, message, color)
 	end
 
@@ -580,41 +577,45 @@ function ExpeditionWorld.start(deps: any): Handle
 			end,
 			notify = function(player: any, kind: string, data: any)
 				if kind == "started" then
-					text(player, "Run started: gather loot, then reach the extraction zone", "green")
+					text(player, { key = "run.started" }, "green")
 				elseif kind == "extract_started" then
-					text(player, "Extracting: stay inside the zone", "yellow")
+					text(player, { key = "run.extracting" }, "yellow")
 				elseif kind == "extract_cancelled" then
 					local reason = if type(data) == "table" then data.reason else nil
-					text(player, "Extraction cancelled: " .. (CANCEL_TEXT[reason] or "try again"), "yellow")
+					text(player, {
+						key = "run.extract_cancelled",
+						args = { reason = { key = CANCEL_KEY[reason] or "cancel.retry" } },
+					}, "yellow")
 				elseif kind == "extracted" then
 					text(
 						player,
-						if returns
-							then "Extracted: your loot and gear come with you to the hub (not saved)"
-							else "Extracted to the TEST stash (not saved, lost when you leave)",
+						if returns then { key = "run.extracted_hub" } else { key = "run.extracted_test" },
 						"green"
 					)
 					deps.resync(player)
 				elseif kind == "extract_rejected" then
-					text(player, "Extraction failed: your items stay with you", "red")
+					text(player, { key = "run.extract_failed" }, "red")
 					deps.resync(player)
 				elseif kind == "dead" then
-					local ending = "Your run has ended"
+					local ending = "run.dead"
 					if returns then
-						ending ..= ": everything you carried beyond the starter kit is lost"
+						ending = "run.dead_lost"
 						local _, mode = pcall(deps.mode) -- a throw here would skip the return below
 						if mode == "normal" then
-							ending ..= ", the gear you wear comes home with you"
+							ending = "run.dead_lost_worn_kept"
 						end
 					end
-					text(player, ending, "red")
+					text(player, { key = ending }, "red")
 				elseif kind == "abort_started" then
-					text(player, "Leaving the run: stay unharmed", "yellow")
+					text(player, { key = "run.leaving" }, "yellow")
 				elseif kind == "abort_cancelled" then
 					local reason = if type(data) == "table" then data.reason else nil
-					text(player, "Abort cancelled: " .. (ABORT_CANCEL_TEXT[reason] or "try again"), "yellow")
+					text(player, {
+						key = "run.abort_cancelled",
+						args = { reason = { key = ABORT_CANCEL_KEY[reason] or "cancel.retry" } },
+					}, "yellow")
 				elseif kind == "aborted" then
-					text(player, "Run aborted: your loot and the gear you carried are lost", "red")
+					text(player, { key = "run.aborted" }, "red")
 				elseif kind == "timeout_kill_failed" then
 					warn("[Expedition] timeout kill failed for " .. player.Name .. "; retrying")
 				end

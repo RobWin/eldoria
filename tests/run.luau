@@ -2825,6 +2825,11 @@ for _, case in ipairs(require("./shared/ChestPlacementCases")) do
 	table.insert(suites, { case = case, subject = chestPlacement })
 end
 
+local loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
+for _, case in ipairs(require("./shared/LocCases")) do
+	table.insert(suites, { case = case, subject = { loc = loc, read = fs.readFile } })
+end
+
 local expeditionNav = loadPure("src/shared/Eldoria/ExpeditionNav.luau", "ExpeditionNav")
 for _, case in ipairs(require("./shared/ExpeditionNavCases")) do
 	table.insert(suites, {

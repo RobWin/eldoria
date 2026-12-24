@@ -25,7 +25,7 @@ Record screenshots and the exact output lines. Mark each as PASS, FAIL or NOT RU
 |---|------|----------|
 | 1 | Join. Output shows no error from `ExpeditionWorld`, `RunController` or `EldoriaExpedition`. | No warning like "staying off" |
 | 2 | Walk to the blue part, use "Start run" while holding Wood/Herb/HealingSalve. | Refused: "Drop everything except your starter kit", no run |
-| 3 | Drop or use the extras, start again. | "Run started"; HUD shows run time and "test stash, not saved" |
+| 3 | Drop or use the extras, start again. | "Run started"; HUD chip at the right edge shows the exit arrow and distance, and the time left |
 | 4 | Collect loot (chest or pickup). Start the extract prompt away from the green part. | "Move into the extraction zone" |
 | 5 | Stand in the green zone, extract; leave the zone after 2 s. | "Extraction cancelled: you left the zone", loot unchanged |
 | 6 | Extract again and stay 5 s. | "Extracted to the TEST stash", loot gone from the grid, starter tools still there, HUD gone |

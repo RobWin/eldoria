@@ -440,7 +440,7 @@ local cases: { Case } = {
 			expect(count(world, "deps.detachWorn") == 1, "one user in a realm")
 			expect(has(world, 'returns.runEnded(player, if kind == "dead" then data.runId else nil)'))
 			expect(has(world, 'return if stash then stash.grantor(key, payload) else "rejected"'))
-			expect(has(world, "the gear you wear comes home with you"), "the player is told")
+			expect(has(world, 'ending = "run.dead_lost_worn_kept"'), "the player is told")
 			expect(has(world, "pcall(deps.mode)"), "the text cannot stop the return")
 			expect(has(world, "mode = deps.mode,"), "the mode decides")
 			expect(
