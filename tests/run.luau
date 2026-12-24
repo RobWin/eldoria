@@ -203,6 +203,11 @@ local rangedPose = loadWith("src/shared/Eldoria/RangedPose.luau", "RangedPose", 
 	PoseSample = poseSample,
 	RangedPoseData = rangedPoseData,
 })
+local throwPoseData = loadWith(
+	"src/shared/Eldoria/ThrowPoseData.luau",
+	"ThrowPoseData",
+	{ MeleePoseData = meleePoseSubject.poses, PoseSample = poseSample }
+)
 local rangedParts = loadPure("src/shared/Eldoria/RangedWeaponParts.luau", "RangedWeaponParts")
 local bowIK = loadWith(
 	"src/shared/Eldoria/BowIK.luau",
@@ -602,8 +607,10 @@ local clientWorldSubject = {
 				return distance <= 150
 			end,
 		},
+		ThrowPoseData = throwPoseData,
 		TrailMarkers = meleePoseSubject.trail,
 		WeaponDefs = weaponDefs,
+		WeaponGrips = weaponGrips,
 	},
 }
 for _, case in ipairs(require("./shared/BowClientCases")) do
@@ -806,6 +813,15 @@ for _, case in ipairs(require("./shared/BowIKCases")) do
 			Vector3 = roblox.Vector3,
 		},
 	})
+end
+-- The spear throw pose from every race guard, on the same offline model.
+local throwSubject = table.clone(raceSubject)
+throwSubject.throw = throwPoseData
+throwSubject.ranged = rangedPose
+throwSubject.sample = poseSample
+throwSubject.kit = (require("./shared/RaceGuardCases") :: any).kit
+for _, case in ipairs(require("./shared/ThrowPoseCases")) do
+	table.insert(suites, { case = case, subject = throwSubject })
 end
 -- Combat legs per race: the foot IK of MovementPose with the real movement, guard and swing scripts together.
 local fighterSubject: any = {
@@ -3287,6 +3303,40 @@ local soundSubject = {
 }
 for _, case in ipairs(require("./shared/SoundCases")) do
 	table.insert(suites, { case = case, subject = soundSubject })
+end
+
+-- Runtime character kit (NOT wired): pure picks and plans on the baked data, and the wearer on Lune's Roblox
+-- Instances with a fake ApplyMesh (Studio UNVERIFIED).
+local characterKitData = loadPure("src/shared/Eldoria/CharacterKitData.luau", "CharacterKitData")
+local function loadCharacterKit(data: any): any
+	return luau.load(fs.readFile("src/shared/Eldoria/CharacterKit.luau"), {
+		debugName = "CharacterKit",
+		environment = {
+			script = { Parent = { CharacterKitData = data } },
+			require = function(module: any): any
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
+local characterKit = loadCharacterKit(characterKitData)
+for _, case in ipairs(require("./shared/CharacterKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { kit = characterKit, data = characterKitData, load = loadCharacterKit, read = fs.readFile },
+	})
+end
+local characterKitWear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {
+	debugName = "CharacterKitWear",
+	environment = { Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/CharacterKitWearCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { wear = characterKitWear, kit = characterKit, roblox = roblox },
+	})
 end
 
 -- Eldoria tools (Studio plugin core, tools/studio/eldoria-tools): every tests/studio-tools/*.test.luau is its own Lune

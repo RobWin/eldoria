@@ -55,6 +55,12 @@ local function newWorld(s: any, off: boolean?): any
 		world.sent = {}
 		return table.concat(out, ", ")
 	end
+	function world.result(payload: any)
+		world.storage
+			:FindFirstChild("SurvivorCoreRemotes")
+			:FindFirstChild("CombatResult").OnClientEvent
+			:Fire(payload)
+	end
 	function world.marker(): any
 		return world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaMeleeDirection")
 	end
@@ -323,6 +329,36 @@ local cases: { Case } = {
 				eq(world.log(), "CombatSwing", itemId .. " stays legacy")
 				other.Parent = nil
 			end
+		end,
+	},
+	{
+		name = "directional combat: the own spear throw blocks the sword intent; its swing time delays the next click",
+		run = function(s)
+			for _, result in ipairs({
+				{ ok = true, source = "throw" },
+				{ ok = false, source = "throw", reason = "not_thrown" },
+			}) do
+				local world, character, tool = fighting(s, "IronSword")
+				character:SetAttribute("EldoriaThrowing", true)
+				tool.Activated:Fire()
+				world.frames(12)
+				eq(world.log(), "", "during the throw: nothing")
+				eq(#world.sounds, 0, "no sound either")
+				world.result(result)
+				character:SetAttribute("EldoriaThrowing", nil)
+				world.frames(88) -- 1.47 s
+				tool.Activated:Fire()
+				eq(world.log(), "", "inside the 1.5 s of the throw")
+				world.frames(8) -- 1.6 s
+				tool.Activated:Fire()
+				eq(world.log(), "MeleeIntent right", "ready again")
+			end
+			local world, character, tool = fighting(s, "IronSword")
+			character:SetAttribute("EldoriaThrowing", true)
+			world.result({ ok = false, source = "throw", reason = "no_weapon" })
+			character:SetAttribute("EldoriaThrowing", nil)
+			tool.Activated:Fire()
+			eq(world.log(), "MeleeIntent right", "a refusal costs no swing time")
 		end,
 	},
 	{

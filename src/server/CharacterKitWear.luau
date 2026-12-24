@@ -1,0 +1,424 @@
+--!strict
+--[[
+	Puts a CharacterKit plan on an R15 character and takes it off again (docs/CHARACTER-VARIANTS.md "Runtime kit").
+	NOT WIRED: nothing calls this yet. Server only, display only. Studio UNVERIFIED (ApplyMesh, joints, welds, HipHeight).
+
+	wear(model, plan, libraryFolder, deps?)      -> ok, reason
+	restore(model, deps?)                        -> ok, reason
+	release(model)                               forgets the model as it is (no restore possible afterwards)
+	dressNpc(model, race, role, seed, deps?)     -> ok, reason
+
+	libraryFolder: ServerStorage.EldoriaAssets.KitMeshes.<Race>, MeshParts named by plan key, attribute
+	ReviewStatus = "Approved". Every part and mesh is resolved before the first change; a failure during the change puts
+	back the state before the call. When that fails too, the snapshot stays, so restore can be tried again. Reapplying keeps
+	the snapshot of the original body, so restore always returns to it.
+	A clone of a dressed model has kit layers but no snapshot: its look counts as the original, but the first successful
+	wear() destroys those layers for good and restore does not bring them back.
+	The Humanoid's automatic scaling is off while a kit is worn; body scale values are not touched. Joints: attachments
+	are moved directly, a Motor6D that uses them gets the same C0/C1 (rotation kept), the rig is never rebuilt.
+	Accessories, Shirt and Pants are the caller's business, and tools must be equipped after dressing (grip welds).
+	deps replaces engine calls in tests: applyMesh, onDestroying, kit, libraryFor.
+]]
+
+local CharacterKitWear = {}
+
+local FOLDER_NAME = "CharacterKitLayers"
+local TAG = "EldoriaKitLayers"
+
+export type Deps = {
+	applyMesh: ((target: any, source: any) -> ())?,
+	onDestroying: ((model: any, callback: () -> ()) -> any)?,
+	kit: any?,
+	libraryFor: ((folderName: string) -> any)?,
+}
+
+-- [model] = { state = snapshot of the original body, connection? }. Strong keys, cleared by Destroying or release():
+-- the connection's callback holds the model, so weak keys would never be collected.
+local worn: { [any]: any } = {}
+
+local function applyMesh(deps: Deps?, target: any, source: any)
+	if deps and deps.applyMesh then
+		deps.applyMesh(target, source)
+	else
+		target:ApplyMesh(source)
+	end
+end
+
+local function onDestroying(deps: Deps?, model: any, callback: () -> ()): any
+	if deps and deps.onDestroying then
+		return deps.onDestroying(model, callback)
+	end
+	return model.Destroying:Connect(callback)
+end
+
+local function toVector(v: { number }): Vector3
+	return Vector3.new(v[1], v[2], v[3])
+end
+
+local function layerFolders(model: any): { any }
+	local found = {}
+	for _, child in model:GetChildren() do
+		if child.Name == FOLDER_NAME and child:HasTag(TAG) then
+			table.insert(found, child)
+		end
+	end
+	return found
+end
+
+local function surfacesOf(part: any): { any }
+	local found = {}
+	for _, child in part:GetChildren() do
+		if child:IsA("SurfaceAppearance") then
+			table.insert(found, child)
+		end
+	end
+	return found
+end
+
+-- Copies what ApplyMesh and the kit change besides Size, attachments, joints and SurfaceAppearance.
+local function copyLook(deps: Deps?, target: any, source: any)
+	applyMesh(deps, target, source)
+	target.TextureID = source.TextureID
+	target.Color = source.Color
+	target.Material = source.Material
+end
+
+-- Everything wear() changes, as it is now. The clones only serve ApplyMesh, so they need no children.
+local function snapshot(model: any, humanoid: any, targets: { [string]: any }): any
+	local state = {
+		humanoid = humanoid,
+		automaticScaling = humanoid.AutomaticScalingEnabled,
+		hipHeight = humanoid.HipHeight,
+		parts = {},
+		attachments = {},
+		motors = {},
+		decals = {},
+		surfaces = {}, -- the clones below lose their children
+		folders = layerFolders(model),
+	}
+	for name, part in targets do
+		local clone = part:Clone()
+		assert(clone ~= nil, "cannot clone " .. name)
+		clone:ClearAllChildren()
+		table.insert(state.parts, { part = part, original = clone, size = part.Size })
+		for _, surface in surfacesOf(part) do
+			table.insert(state.surfaces, { surface = surface, parent = part })
+		end
+		for _, child in part:GetChildren() do
+			if child:IsA("Attachment") then
+				table.insert(state.attachments, { attachment = child, cframe = child.CFrame })
+			end
+		end
+	end
+	for _, motor in model:GetDescendants() do
+		if motor:IsA("Motor6D") then
+			table.insert(state.motors, { motor = motor, c0 = motor.C0, c1 = motor.C1 })
+		end
+	end
+	for _, child in targets.Head:GetChildren() do
+		if child:IsA("Decal") then
+			table.insert(state.decals, { decal = child, parent = targets.Head })
+		end
+	end
+	return state
+end
+
+-- Puts a snapshot back. Each step is tried even when another one fails. Returns the first error.
+local function revert(model: any, state: any, deps: Deps?): string?
+	local firstError: string? = nil
+	local function try(step: () -> ())
+		local ok, err = pcall(step)
+		if not ok and firstError == nil then
+			firstError = tostring(err)
+		end
+	end
+	for _, folder in layerFolders(model) do
+		if table.find(state.folders, folder) == nil then
+			try(function()
+				folder:Destroy()
+			end)
+		end
+	end
+	local own = {}
+	for _, saved in state.surfaces do
+		own[saved.surface] = true
+	end
+	for _, saved in state.parts do
+		for _, surface in surfacesOf(saved.part) do
+			if not own[surface] then
+				try(function()
+					surface:Destroy()
+				end)
+			end
+		end
+	end
+	for _, saved in state.surfaces do
+		try(function()
+			saved.surface.Parent = saved.parent
+		end)
+	end
+	for _, saved in state.parts do
+		try(function()
+			copyLook(deps, saved.part, saved.original)
+		end)
+		try(function()
+			saved.part.Size = saved.size
+		end)
+	end
+	for _, saved in state.attachments do
+		try(function()
+			saved.attachment.CFrame = saved.cframe
+		end)
+	end
+	for _, saved in state.motors do
+		try(function()
+			saved.motor.C0 = saved.c0
+			saved.motor.C1 = saved.c1
+		end)
+	end
+	for _, saved in state.decals do
+		try(function()
+			saved.decal.Parent = saved.parent
+		end)
+	end
+	for _, folder in state.folders do
+		try(function()
+			folder.Parent = model
+		end)
+	end
+	try(function()
+		state.humanoid.AutomaticScalingEnabled = state.automaticScaling
+		state.humanoid.HipHeight = state.hipHeight -- last: switching the scaling may change it
+	end)
+	return firstError
+end
+
+local function buildLayer(host: any, source: any, layer: any): any
+	local part = source:Clone()
+	assert(part ~= nil, "cannot clone " .. layer.key)
+	local offset = CFrame.new(toVector(layer.offset))
+	part.Size = toVector(layer.size)
+	part.Anchored = false
+	part.Massless = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CFrame = host.CFrame * offset
+	part:SetAttribute("Slot", layer.slot)
+	local weld = Instance.new("Weld")
+	weld.Name = "KitWeld"
+	weld.Part0 = host
+	weld.Part1 = part
+	weld.C0 = offset
+	weld.Parent = part
+	return part
+end
+
+local function dress(
+	model: any,
+	humanoid: any,
+	targets: any,
+	sources: any,
+	plan: any,
+	state: any,
+	deps: Deps?
+)
+	humanoid.AutomaticScalingEnabled = false -- otherwise the engine rescales the sizes set below
+	for _, saved in state.surfaces do
+		saved.surface.Parent = nil -- never destroyed: a rollback or restore needs it
+	end
+	for name, part in plan.parts do
+		local target = targets[name]
+		copyLook(deps, target, sources[part.key])
+		for _, surface in surfacesOf(sources[part.key]) do
+			surface:Clone().Parent = target
+		end
+		target.Size = toVector(part.size)
+		for attachmentName, at in part.attachments do
+			local attachment = target:FindFirstChild(attachmentName)
+			if attachment ~= nil and attachment:IsA("Attachment") then
+				attachment.CFrame = CFrame.new(toVector(at)) * attachment.CFrame.Rotation
+			end
+		end
+	end
+	for _, saved in state.motors do
+		local motor = saved.motor
+		local joint = motor.Name .. "RigAttachment"
+		local function at(part: any): any
+			local planned = part ~= nil and targets[part.Name] == part and plan.parts[part.Name]
+			return planned and planned.attachments[joint]
+		end
+		local at0, at1 = at(motor.Part0), at(motor.Part1)
+		if at0 then
+			motor.C0 = CFrame.new(toVector(at0)) * motor.C0.Rotation
+		end
+		if at1 then
+			motor.C1 = CFrame.new(toVector(at1)) * motor.C1.Rotation
+		end
+	end
+	for _, saved in state.decals do
+		saved.decal.Parent = nil -- the kit head carries its own face
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = FOLDER_NAME
+	folder:AddTag(TAG)
+	for _, layer in plan.layers do
+		buildLayer(targets[layer.part], sources[layer.key], layer).Parent = folder
+	end
+	for _, old in state.folders do
+		old.Parent = nil -- destroyed once everything worked
+	end
+	folder.Parent = model
+	-- The plan measures from the root joint, HipHeight from the bottom of the HumanoidRootPart.
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local rootAttachment = root:FindFirstChild("RootRigAttachment")
+	local below = if rootAttachment ~= nil then rootAttachment.CFrame.Position.Y + root.Size.Y / 2 else 0
+	humanoid.HipHeight = plan.hipHeight - below
+end
+
+function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: Deps?): (boolean, string?)
+	if model == nil or type(plan) ~= "table" then
+		return false, "model and plan required"
+	end
+	if libraryFolder == nil or libraryFolder:GetAttribute("ReviewStatus") ~= "Approved" then
+		return false, "mesh library is missing or not approved"
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or model:FindFirstChild("HumanoidRootPart") == nil then
+		return false, "no Humanoid or HumanoidRootPart"
+	end
+	local targets, sources = {}, {}
+	local function resolve(key: string): string?
+		local source = libraryFolder:FindFirstChild(key)
+		if source == nil or not source:IsA("MeshPart") then
+			return "mesh " .. key .. " is not in the library"
+		end
+		sources[key] = source
+		return nil
+	end
+	for name, part in plan.parts do
+		local target = model:FindFirstChild(name)
+		if target == nil or not target:IsA("MeshPart") then
+			return false, name .. " is not a MeshPart of the character"
+		end
+		targets[name] = target
+		-- Without its joints a part would keep the old pivot under the new mesh.
+		for attachmentName in part.attachments do
+			if
+				string.sub(attachmentName, -13) == "RigAttachment"
+				and target:FindFirstChild(attachmentName) == nil
+			then
+				return false, name .. " has no " .. attachmentName
+			end
+		end
+		local missing = resolve(part.key)
+		if missing then
+			return false, missing
+		end
+	end
+	if targets.Head == nil then
+		return false, "plan has no Head"
+	end
+	for _, layer in plan.layers do
+		if targets[layer.part] == nil then
+			return false, "no part " .. tostring(layer.part) .. " for " .. layer.key
+		end
+		local missing = resolve(layer.key)
+		if missing then
+			return false, missing
+		end
+	end
+
+	local saved, state = pcall(snapshot, model, humanoid, targets)
+	if not saved then
+		return false, "snapshot failed: " .. tostring(state)
+	end
+	local entry = worn[model] or { state = state, connection = nil :: any }
+	local function connect()
+		if entry.connection == nil then
+			entry.connection = onDestroying(deps, model, function()
+				worn[model] = nil
+			end)
+		end
+	end
+	local ok, err = pcall(function()
+		dress(model, humanoid, targets, sources, plan, state, deps)
+		connect()
+	end)
+	if not ok then
+		local reason = "kit not applied: " .. tostring(err)
+		local revertError = revert(model, state, deps)
+		if revertError ~= nil then
+			reason ..= " (rollback incomplete: " .. revertError .. ")"
+			worn[model] = entry -- the only way back to the original
+			pcall(connect)
+		end
+		return false, reason
+	end
+	worn[model] = entry
+	-- Older layer folders are gone from here on, so the snapshot must not list them.
+	for _, folders in { state.folders, entry.state.folders } do
+		for _, old in folders do
+			old:Destroy()
+		end
+	end
+	entry.state.folders = {}
+	return true, nil
+end
+
+-- Forgets the model without changing it: for a caller that keeps the look, or drops the model without destroying it.
+function CharacterKitWear.release(model: any)
+	local entry = worn[model]
+	if entry == nil then
+		return
+	end
+	worn[model] = nil
+	if entry.connection ~= nil then
+		entry.connection:Disconnect()
+	end
+end
+
+-- Back to the body before the first wear(). After an error the snapshot is kept, so restore can be tried again.
+function CharacterKitWear.restore(model: any, deps: Deps?): (boolean, string?)
+	local entry = worn[model]
+	if entry == nil then
+		return false, "no kit worn"
+	end
+	local err = revert(model, entry.state, deps)
+	if err ~= nil then
+		return false, "restore incomplete: " .. err
+	end
+	CharacterKitWear.release(model)
+	return true, nil
+end
+
+-- race is a RaceData id ("Human", "Orc"); role and seed pick the preset. Not for player characters: no playerSafe plan.
+function CharacterKitWear.dressNpc(
+	model: any,
+	race: string,
+	role: string?,
+	seed: number,
+	deps: Deps?
+): (boolean, string?)
+	local kit = deps and deps.kit or require(game:GetService("ReplicatedStorage").Eldoria.CharacterKit) :: any
+	local recipe, noRecipe = kit.recipe(string.lower(race), seed, role)
+	if recipe == nil then
+		return false, noRecipe
+	end
+	local plan, noPlan = kit.plan(recipe)
+	if plan == nil then
+		return false, noPlan
+	end
+	local folderName = string.upper(string.sub(recipe.race, 1, 1)) .. string.sub(recipe.race, 2)
+	local library
+	if deps and deps.libraryFor then
+		library = deps.libraryFor(folderName)
+	else
+		local assets = game:GetService("ServerStorage"):FindFirstChild("EldoriaAssets")
+		local meshes = assets and assets:FindFirstChild("KitMeshes")
+		library = meshes and meshes:FindFirstChild(folderName)
+	end
+	return CharacterKitWear.wear(model, plan, library, deps)
+end
+
+return CharacterKitWear

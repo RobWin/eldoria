@@ -621,13 +621,16 @@ local function sendBowState(player: Player, state: string, reason: string?)
 end
 
 -- BowShot and SpearShot go to the shooter and everyone near the start or the end of the flight, so that they can show
--- it: { path, speed }, for a spear also itemId (what flies). Display only: the hit is decided here and no client answers.
+-- it: { path, speed }, for a spear also itemId (what flies) and userId (who threw it, for the throw pose). Display only:
+-- the hit is decided here and no client answers.
 local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, speed: number, itemId: string?)
 	local payload: any = ShotBroadcast.payload(path, speed)
 	if not payload or not remote then
 		return
 	end
-	payload.itemId = itemId
+	if itemId then
+		payload.itemId, payload.userId = itemId, shooter.UserId
+	end
 	local candidates = {}
 	for _, player in Players:GetPlayers() do
 		local root = if isAlive(player) then playerRoot(player) else nil

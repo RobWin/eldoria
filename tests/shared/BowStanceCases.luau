@@ -564,6 +564,84 @@ case(
 	end
 )
 
+-- Seconds until the joints in `keys` stay within `limit` degrees of the poses, over 0.6 s from now.
+local function arrival(s: any, world: any, poses: any, keys: { string }, limit: number, label: string): number
+	local late = 0
+	for frame = 1, 36 do
+		world.smooth(label, 1)
+		if off(s, world.now(), poses, keys) > limit then
+			late = frame
+		end
+	end
+	return late / 60
+end
+
+case(
+	"client: after a swap from sword and shield the left arm does not lag behind the weapon hand",
+	function(s)
+		local failures: { string } = {}
+		for _, race in ipairs(model.RACES) do
+			for _, target in ipairs({ "bow", "crossbow", "sword2h", "axe2h", "hammer2h", "spear2h" }) do
+				local ready = s.guard.bow(race, target) or s.guard.get(race, target)
+				local item = ITEMS[target] or shield.itemOf(s, target)
+				-- gap: frames with empty hands, when the old Tool leaves first. The whole guard fades in them and comes back,
+				-- so only the comparison with the weapon hand counts there.
+				for _, gap in ipairs({ 0, 1, 3 }) do
+					local arrived = {}
+					for name, keys in pairs({
+						left = ARM,
+						right = { "RightUpperArm", "RightLowerArm", "RightHand" },
+					}) do
+						local world = newWorld(s, race, nil, shield.itemOf(s, "sword"), "WoodenShield")
+						if gap > 0 then
+							world.character.hold(nil)
+							world.client.frames(gap)
+						end
+						world.character.hold(item)
+						local label = string.format("%s to %s, %d frames empty", race, target, gap)
+						arrived[name] = arrival(s, world, ready, keys, 10, label)
+					end
+					if arrived.left > (if gap == 0 then 0.15 else arrived.right + 0.05) then
+						table.insert(
+							failures,
+							string.format(
+								"%s %s gap %d: left %.2f s, right %.2f s",
+								race,
+								target,
+								gap,
+								arrived.left,
+								arrived.right
+							)
+						)
+					end
+				end
+			end
+		end
+		expect(#failures == 0, table.concat(failures, "; "))
+	end
+)
+
+case("client: swapping again before the left arm has arrived goes on from the shown pose", function(s)
+	for _, race in ipairs(model.RACES) do
+		for _, pause in ipairs({ 1, 4, 8, 12 }) do
+			local world = newWorld(s, race, nil, shield.itemOf(s, "sword"), "WoodenShield")
+			local label = string.format("%s after %d frames", race, pause)
+			for _, weapon in ipairs({ ITEMS.bow, shield.itemOf(s, "axe2h"), shield.itemOf(s, "axe") }) do
+				local before = world.now()
+				world.character.hold(weapon)
+				world.client.frames(1)
+				for _, key in ipairs(ARM) do
+					local turned = model.angleBetween(before[key], world.now()[key])
+					expect(turned < 40, string.format("%s: %s %.1f deg", label, key, turned))
+				end
+				world.smooth(label, pause - 1)
+			end
+			world.smooth(label, 90)
+			expect(off(s, world.now(), s.guard.shield(race, "axe"), ARM) < 0.2, label .. " shield up")
+		end
+	end
+end)
+
 case("client: sword to axe with a shield, the old Tool leaves first: the shield arm never dips", function(s)
 	for _, race in ipairs(model.RACES) do
 		for _, speed in ipairs({ 0, -16 }) do

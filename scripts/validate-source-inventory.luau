@@ -301,6 +301,9 @@ local expected = {
 	"src/shared/Eldoria/SpearThrow.luau",
 	"src/client/EldoriaSpearThrow.client.luau",
 	"src/client/SpearFlightView.luau",
+	"src/shared/Eldoria/ThrowPoseData.luau",
+	"src/client/ThrowPoseView.luau",
+	"tests/shared/ThrowPoseCases.luau",
 	"tests/shared/SpearThrowCases.luau",
 	"tests/shared/RangedWeaponPartsCases.luau",
 	"src/shared/Eldoria/BowTestKit.luau",
@@ -385,6 +388,11 @@ local expected = {
 	"tests/shared/CampDirectorCases.luau",
 	"tests/shared/CampGuardsCases.luau",
 	"tests/shared/ExpeditionNavCases.luau",
+	"src/shared/Eldoria/CharacterKitData.luau",
+	"src/shared/Eldoria/CharacterKit.luau",
+	"src/server/CharacterKitWear.luau",
+	"tests/shared/CharacterKitCases.luau",
+	"tests/shared/CharacterKitWearCases.luau",
 }
 
 local missing = {}

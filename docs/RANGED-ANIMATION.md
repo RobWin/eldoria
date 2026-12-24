@@ -4,7 +4,7 @@ Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
 Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
-B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12), T1 (thrown spears, section 13) and T2a (visible spears, section 14) are implemented;
+B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12), T1 (thrown spears, section 13), T2a (visible spears, section 14) and T2b (throw pose, section 15) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -733,8 +733,8 @@ the switch is on.
 
 **Who decides what**
 
-- **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` with a one-handed spear in the hand sends one point, the world point under the screen centre
-  (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield or an action lock, and inert without both remotes.
+- **Client** (`src/client/EldoriaSpearThrow.client.luau`): key `X` with a one-handed spear in the hand starts the wind-up (section 15) and 0.2 s later sends one point, the world point under the screen centre
+  at that moment (`BowAim`, up to the aim range). It is silent with a text box focused, a free cursor, a raised shield, an action lock or during a melee swing, and inert without `SpearThrow`, `SpearShot` and `CombatResult`.
   A dot marks the screen centre while such a spear is held.
 - **Combat** (`onSpearThrow`): attempt rate, living character, finite point, held Tool by `_ItemId` and worn item (`Port.isWorn`), swing time,
   the plan of the provider, and last the attack gate (action `throw`). The flight uses `Ballistics.solveLaunch` and `simulate` with the horizon rule of section 11 for the aim range. The target rule is that of the arrow: mobs,
@@ -776,10 +776,10 @@ Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The
 
 **Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and lies in a bag for 120 s; take it from the bag and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
 
-**Not in T1**: a throw animation, the visible flight and its impact sound (added by T2a, section 14), a stuck spear (open owner decision, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
-The melee client does not know the 1.5 s: a click in that time shows a swing that the server drops.
+**Not in T1**: a throw animation (added by T2b, section 15), the visible flight and its impact sound (added by T2a, section 14), a stuck spear (open owner decision, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
+Since T2b the melee client knows the 1.5 s: a click in that time shows no swing (section 15).
 
-Tests: `tests/shared/SpearThrowCases.luau` (22 of its 24; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
+Tests: `tests/shared/SpearThrowCases.luau` (23 of its 25; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
 `PortMovementCases` and `BowClientCases`.
 
 **Not verified** (all of it needs Studio): real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
@@ -796,8 +796,8 @@ throw. Presentation only: the server has decided everything before the message i
   that it exists exactly when the switch is on.
 - `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player) and before
   `CombatResult` and the damage. A refusal and a failed commit send none.
-- Payload `{ path, speed, itemId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
-  so the item id has to come with the message. It does not name the thrower.
+- Payload `{ path, speed, itemId, userId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
+  so the item id has to come with the message. `userId` names the thrower since T2b, for the throw pose and the start at the hand (section 15).
 - Point cap, finite check, recipients and radius are those of the arrows (`ShotBroadcast`, `Bow.ShotBroadcastRadius`). The rate is bounded by the swing time
   of the throw (1.5 s per player).
 
@@ -808,22 +808,81 @@ throw. Presentation only: the server has decided everything before the message i
   `Heartbeat` along the path, head first.
 - At most **8** at once; one more removes the oldest. A flight is ignored when the camera is more than 300 studs from every waypoint. A spear is destroyed at the end of its path,
   and all of them when the own character is removed (respawn, leaving).
-- `EldoriaSpearThrow.client.luau` starts when both remotes exist. The thrower sees the same flight from the same message; there is no local prediction.
+- `EldoriaSpearThrow.client.luau` starts when both remotes and `CombatResult` exist. The thrower sees the same flight from the same message; there is no local prediction.
 - Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs, 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
 
 **Honest gaps**
 
 - **Damage and bag precede the visual landing.** Both happen at the throw, so a creature reacts and the drop bag lies there up to 1.33 s before the spear arrives.
 - **Items with a mesh** (bandit and goblin spear) fly as the plain prototype parts, although the held spear shows the mesh.
-- The thrower sees the spear one round trip after the key. It starts above the root, not at the hand. The middle of the spear follows the path, so its head is 2.4 studs
+- The thrower sees the spear 0.2 s and one round trip after the key. It leaves the hand and joins the server's path within 12 studs (section 15). The middle of the spear follows the path, so its head is 2.4 studs
   ahead: it reaches into the target for the last frames.
 - A spear that ends in the air at the arc cap plays the hit sound there too.
-- The message names no thrower, so a flight of a player who leaves in that moment ends by itself (at most 1.5 s).
+- The flight does not depend on the thrower: when that player leaves, it ends by itself (at most 1.5 s).
 - As with the arrows, a player who dies from this spear (only with FriendlyFire on) receives no `SpearShot`, and recipients are chosen once.
-- **No throw pose**: the character does not move its arm. That is slice T2b.
 
 **Open owner decision: a spear that stays stuck.** T2a has none. The advisor advises against it: the item already lies in the drop bag, and a stuck spear would look like
 something to pick up.
 
-Tests: two cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), five `spear flight` cases and the two spear client cases on the start and the source guards in
+Tests: two cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), six `spear flight` cases and the two spear client cases on the start and the source guards in
 `tests/shared/BowClientCases.luau`. **Not verified**: everything in the engine, in particular the look, replication and latency, streaming, the sound and the frame cost.
+
+## 15. Throw pose (T2b): wind-up, release, follow-through
+
+Implemented; evidence is Lune only, **nothing was run in Studio**: every statement about look and feel is open. The same Studio-only switch as the throw.
+Presentation only: the server decides the throw and does not know the pose. The only server change is `userId` in `SpearShot`.
+
+**Pose data** (`src/shared/Eldoria/ThrowPoseData.luau`, pure). Overhand, right hand, upper body only: legs and `LowerTorso` go on standing or walking.
+A module of its own, because `MeleePoseData` describes swings (hit delay, a weapon in the hand until the end).
+
+| Key | Time | Pose |
+| --- | --- | --- |
+| start | 0 | the pose below (ready stance of the race) |
+| `Windup` | 0.13 s | torso turned right, fist beside and above the head, shaft forward, left arm ahead |
+| `Release` | 0.20 s | torso turned left, arm nearly straight, shaft level |
+| follow-through | 0.31 s | empty hand down in front of the body |
+| `End` | 0.50 s | the pose below |
+
+All times are **placeholders**, the 0.2 s release included. The raise is Linear and needs no key between.
+
+**Own throw** (`EldoriaSpearThrow.client.luau`, `src/client/ThrowPoseView.luau`)
+
+- `X` starts the wind-up. At 0.2 s everything is checked again (same Tool in the hand, alive, no shield or action lock, cursor locked, no text box) and the point under
+  the screen centre **at that moment** is sent, once. If a check fails, or the Tool, the life or the freedom to attack is lost earlier, nothing is sent and the pose fades out in 0.15 s.
+- The send does not wait for the pose. A body without the R15 joints throws without one.
+- The pose **holds** at the release until `CombatResult` (source `throw`): accepted starts the follow-through, refused or 0.6 s without an answer fades back. The answer counts only while
+  one is awaited. Losing the spear after the send is the expected outcome and ends nothing.
+- `X` is ignored while a throw is open, during a melee swing, and when the release would fall into the 1.5 s after an accepted throw or one that could not land (`not_thrown`), which costs the same time.
+- A pose also ends on death, removal of the character, a raised shield, an action lock and when another Tool is taken.
+- **Lock against melee**: from `X` to the answer the character attribute `EldoriaThrowing` is true. The own client sets it, it does not replicate, and the server never reads it. `EldoriaCombat` then starts no
+  swing and drops a buffered click. For `ok` and `not_thrown` it also records the 1.5 s in the swing gate, so a click in that time shows no swing that the server would drop.
+
+**Other players**. Joint Transforms do not replicate. `SpearShot` now carries the `userId` of the thrower; a client accepts only a whole finite number of a player it knows. That character then plays the throw
+**from the wind-up key on**, blended out of its live pose in 0.1 s, while the clock runs: neither the release nor the flight is delayed. Limits as for bow draws: 8 poses, 150 studs.
+
+**Joints**. One layer of order 100 on the shared `CharacterJointWriter`, over the ready stance and the crouched upper body, under shield arm (120), block (150) and roll (200). It is not a `swing()` for the other layers.
+
+**Start of the flight** (`SpearFlightView.show(payload, from)`). The spear starts where the hand is (its middle 2 studs ahead of the fist, as held) and joins the server's path within 12 studs. Direction, end and duration are the
+server's. A hand that is missing or more than 6 studs off the path (lag, teleport) is ignored; the spear then starts above the root as before.
+
+**Clearance rule** (offline R15 model, `tests/shared/ThrowPoseCases.luau`). Strikes keep the weapon 0.62 studs (0.2 + model error 0.42) off torso and thighs. The ready stances hold the spear closer than that
+(Dwarf 0.51, Elf 0.52, Human 0.54), so no motion out of them can. The rule is therefore: the **whole** span from the wind-up to the release keeps 0.62; the raise and every fade back stay at least as clear as
+min(0.62, that stance), tolerance 0.01. Always: ground 0.72, head 0.42, handle roll at most 45 and turn below 90 degrees per 1/60 s. Checked from the neutral hold and all four stances, the Orc on both body scales.
+**Not** checked there: shield, armour, real meshes, the crouch below the pose.
+
+**Honest gaps**
+
+- **`X` shortly after a melee swing**: once the swing pose is over, about 0.63 - 0.78 s after its start, the spear's swing time of 0.85 s still runs on the server. The wind-up is shown, the request is refused, the pose fades out. No message.
+- There is no request id. An answer more than 0.6 s after the send is ignored by the pose; if another throw is already waiting then, it is taken for that one.
+- The spear vanishes from the hand and appears in flight in two messages; between them one frame without or with two spears is possible.
+- The arms do not follow the camera pitch: the shaft points level ahead whatever the aim.
+- No sound for the throw itself.
+
+**Open owner decisions**
+
+1. **Wind-up for others**: they see it only from the accepted throw on, so practically the blend, the release and the follow-through. A real wind-up needs a message or attribute from the server at `X`. Default: leave it out.
+2. **Where the hand holds the spear**: 0.4 studs from its butt (`gripPosZ` 2, the grip of the thrust). A thrown spear is held near its middle. Default: leave it.
+3. The 0.2 s release and all other times.
+
+Tests: `tests/shared/ThrowPoseCases.luau` (8), the `spear throw` cases, one `spear flight` case and the source guards in `tests/shared/BowClientCases.luau`, and the payload case in
+`tests/shared/SpearThrowCases.luau`. **Not verified**: everything in the engine, in particular the look on real avatars and with race bodies, the order of Tool removal, `SpearShot` and `CombatResult`, latency, streaming, other players and the frame cost.
