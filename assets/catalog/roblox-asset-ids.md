@@ -150,3 +150,16 @@ Inserted and walk-tested in a local test place (scale x3.5714); colours import t
 | hero_elf_f_v1 | Model | 139438365208573 | Approved, superseded (old proportions) |
 
 Walk-tested in a local test place only.
+
+## Race roster for the disposable test place (2026-12-24, all Approved)
+
+Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`. Test place only; not in the game.
+
+| Upload | Asset id |
+|---|---|
+| roster_orc.glb (8 presets) | 109647793131260 |
+| roster_dwarf.glb (8 presets) | 103428955986135 |
+| roster_elf_m.glb (8 presets, woodland) | 112943993004804 |
+| roster_elf_f.glb (8 presets, woodland) | 136130870064193 |
+| roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
+| roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
