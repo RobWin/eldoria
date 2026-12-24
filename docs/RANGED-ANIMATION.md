@@ -355,10 +355,10 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
 
   Time, not an event, moves drawing to holding (draw time) and releasing to idle (0.25 s): `RangedPose.settle`. The map to
   `BowState` (slice 3d): `drawing` = ack, `cancelled` = cancel, local timeout = expire.
-- **Sampler**: `RangedPose.evaluate(weaponType, state, elapsed, drawTime, from)` returns `{ supported, samples, weight }`;
+- **Sampler**: `RangedPose.evaluate(weaponType, state, elapsed, drawTime, from, shownFor)` returns `{ supported, samples, weight }`;
   the samples have the `MeleePoseDriver` format. The draw time is floored at 0.05 s (also for NaN, infinite, 0 and negative
-  values). The hold is clamped at the last draw key. `from` is `RangedPose.snapshot` of the pose shown when the state
-  began: the recoil turns on top of it (so an early release is allowed and does not jump to the full draw), a cancel fades it out in
+  values). The hold is clamped at the last draw key. `from` is the pose shown when the state began (the client keeps
+  what it really showed; `RangedPose.snapshot` is its offline form over the neutral hold): the recoil turns on top of it (so an early release is allowed and does not jump to the full draw), a cancel fades it out in
   0.2 s. Release marker at 0, End at 0.25 s. The crossbow has its own sequence (#184 T10, see Crossbow pose below); any other type answers `supported = false`.
 - **Shared maths**: sampling and easing moved from `MeleePoseDriver` to `PoseSample`; both drivers use it. The melee case
   files are unchanged and pass.
@@ -383,8 +383,7 @@ Tests: `tests/shared/RangedPoseCases.luau` (15), `tests/shared/RangedWeaponParts
 Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
 
 **Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
-bends 60 degrees sideways at full draw; the forearm overlap above; the bow over the Animator pose while walking (the
-snapshot assumes the neutral hold); welds in the real engine. The crossbow pose is offline FK only and was not seen in Studio. Without a request id a client cannot
+bends 60 degrees sideways at full draw; the forearm overlap above; the bow over the Animator pose while walking; welds in the real engine. The crossbow pose is offline FK only and was not seen in Studio. Without a request id a client cannot
 tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
 a new pending press (the draw is then not shown; the server state is unaffected).
 
@@ -431,8 +430,13 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
 - **Pose**: one layer of order 100 on `CharacterJointWriter.forCharacter`, the order of the melee swing: over the crouched upper body
   (50), under the crouch legs (110, which the bow does not key), the block arm (150) and the roll (200). A character holds
   one Tool, so bow and melee layers do not overlap. The writer's own frame drives the pose.
+- **Hand-over**: the neutral start of a draw is the pose below the layer (`RangedPose.resolve`), not the fixed neutral hold: the
+  ready stance of the race, the crouch or the Animator pose. Every change of state (draw, draw again during the recoil or fade,
+  release, cancel) goes on from the pose of the last frame; a release or cancel before the first frame shows nothing. Another
+  player's draw that is seen late blends in on the clock of this client.
+- **Ready stance**: a held bow or crossbow that is not drawn takes the race's stance, see [Ready stance per race](#ready-stance-per-race).
 - **Other players**: `EldoriaBowDrawStart` on their character plus the `_ItemId` of their Tool; the time in the draw is
-  `GetServerTimeNow()` minus the attribute, faded in over 0.05 s. At most 8 at once within 150 studs of the camera
+  `GetServerTimeNow()` minus the attribute, faded in over 0.05 s (0.1 s out of a pose still shown). At most 8 at once within 150 studs of the camera
   (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
   retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
 - **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
@@ -463,6 +467,35 @@ With `Bow.AimCompensation` off the server shoots straight at the point and gravi
 Shortbow at full draw: about 3 studs at 50 studs and about 12 studs at 100 studs.
 
 Not in scope: production enablement, saving ammo (#12), trading, ammo loot and crafting, player-selectable ammo.
+
+### Ready stance per race
+
+Presentation only. No draw time, server rule, draw key or aim direction changed: at full draw every race shows the same data.
+
+| Race | Bow in hand | Crossbow in hand |
+| --- | --- | --- |
+| Human | upright, bow low in front and slightly canted, left hand beside it | across the hip, muzzle low |
+| Elf | upright and side-on (torso 38 degrees), bow nearly vertical, left hand drawn back at the chest | side-on, muzzle up |
+| Dwarf | bent 30 degrees, bow slanted over the lead knee, arms close | bent, level in front of the belly |
+| Orc | hunched, bow off to the right, left arm wide | hunched, slung low across the body |
+
+- Data: `RaceGuard.bows` (4 races x 2), read with `RaceGuard.bow(race, type)`. It is a table of its own: `RaceGuard.get` stays nil
+  for both types, because nothing swings from it. Both hands work, so `RaceGuard.shield` is nil: a worn shield keeps no arm up.
+- Client: the guard layer (40) of `EldoriaRaceGuard`; it goes by the type of the item, `SwingObserver` still ignores ranged Tools.
+  The legs are the race's combat legs ([MELEE-ANIMATION](MELEE-ANIMATION.md), Combat legs). The torso turns to the side of the draw (bow
+  left, crossbow right), so the same foot is ahead and the feet stay down for the whole shot while standing.
+- Running: the free left hand of the bow swings along (30 % of the stance), both hands stay on the crossbow. No stance while sneaking.
+- The muzzle of a ready crossbow points to the left across the body, up to about 60 degrees: the arms cannot hold the fore-end of
+  a low crossbow that points ahead. The draw turns it to the target.
+
+Tests: `tests/shared/BowStanceCases.luau` (12, the real bow, guard, movement and writer scripts), standing on the combat legs, block and
+Studio-measured legs, the Orc also at its body scales. In the ready stance bow and crossbow stay 0.15 studs off torso, head, legs and
+floor; forearms and hands (0.8 of their block width) sink at most 0.15 into them; the left fist is within 0.1 of the fore-end (0.75
+for the Orc arms without the Orc body scales, a body the game does not show). From the ready stance to the full draw and back the weapon
+never enters the body, the arms sink at most 0.3 (box overlap). No joint turns more than 60 degrees per 1/60 s frame.
+
+**Not verified in Studio**: the look and feel, other players, real meshes and armour, slopes. Not checked: arms against the weapon
+or each other, the clearances while running or crouched, frames that are not 1/60 s.
 
 ## 10. Ballistics (B1): pure arc simulation and drag per ammo
 

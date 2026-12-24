@@ -61,6 +61,7 @@ local expected = {
 	"tests/shared/RaceGuardCases.luau",
 	"tests/shared/LegStanceCases.luau",
 	"tests/shared/ShieldPoseCases.luau",
+	"tests/shared/BowStanceCases.luau",
 	"src/shared/Eldoria/CreatureFactory.luau",
 	"src/shared/Eldoria/QuickSelect.luau",
 	"src/shared/Eldoria/SlotKinds.luau",

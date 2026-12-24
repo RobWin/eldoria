@@ -759,7 +759,15 @@ case("source guards: the watch reads only, both clients use it", function(s)
 end)
 
 local exported: any = cases
-exported.kit =
-	{ sceneOf = sceneOf, measure = measure, boxToBox = boxToBox, discToBox = discToBox, leftOf = leftOf }
+exported.kit = {
+	sceneOf = sceneOf,
+	measure = measure,
+	boxOf = boxOf,
+	boxToBox = boxToBox,
+	discToBox = discToBox,
+	leftOf = leftOf,
+	wear = wear,
+	itemOf = itemOf,
+}
 
 return exported

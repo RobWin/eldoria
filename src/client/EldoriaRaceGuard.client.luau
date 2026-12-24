@@ -4,12 +4,14 @@
 	character attribute RaceId (missing or unknown = Human). Nothing is sent and no gameplay value is changed: hit timing,
 	range, cooldown and combo stay with SurvivorCore Combat and MeleeAnimations.
 
-	Layers on the character's one CharacterJointWriter while a melee weapon is held:
+	Layers on the character's one CharacterJointWriter while a weapon is held:
 	- guard (RaceGuard.ORDER 40): torso, head and arms from RaceGuard. MeleeAnimator starts and ends a swing in it
-	  (writer:guard()). Crouch, swing, cast, block and roll lie above and win.
+	  (writer:guard()). Crouch, swing, cast, block and roll lie above and win. With a bow or crossbow it is the ready
+	  stance (RaceGuard.bow); the draw of EldoriaBow lies above, starts from it and returns to it.
 	- character (105): the race lean of RaceMotion.swingOffset over the running melee swing, UpperTorso only.
 	- shield (120): the left arm of RaceGuard.shield while a shield is worn (ShieldWatch) and the weapon is one-handed. It
 	  lies over the swing, so the shield is held through the whole combo, and does not swing with the run cycle either.
+	  A weapon without it gets the arm at once: its pose moves into the guard layer (foldShield), under swing and draw.
 	EldoriaMovementPose takes the combat legs of the race from here (writer:stance()) and solves them with the crouch.
 	The guard fades out while EldoriaSneaking is set and on unequip; death drops it (the writer keeps the last pose). While
 	running, a free left arm mostly follows the run cycle. Beyond SwingObserver.MAX_DISTANCE nothing is written.
@@ -43,6 +45,7 @@ local ITEM_ATTRIBUTE = "_ItemId"
 local WEIGHT_TIME = 0.09 -- smoothing time constants, seconds
 local MOVE_TIME = 0.12
 local RETRY_DELAY = 0.25
+local SHIELD_ARM = { "LeftUpperArm", "LeftLowerArm", "LeftHand" }
 
 local GUARDED = {} -- [part name] = true
 local requests = {}
@@ -80,8 +83,8 @@ local function jointTargets(poses)
 	return targets
 end
 
--- { targets = { [part] = CFrame }, race, free, legs, shield } of the held weapon, or nil: no guard (no melee weapon,
--- sneaking). shield: targets of the shield arm, nil without a shield or with a two-handed weapon.
+-- { targets = { [part] = CFrame }, race, free, legs, shield } of the held weapon, or nil: no guard (no weapon with one,
+-- sneaking). shield: targets of the shield arm, nil without a shield, with a two-handed weapon and with a bow.
 local function stanceOf(character, shielded)
 	local tool = character:FindFirstChildOfClass("Tool")
 	local itemId = tool and tool:GetAttribute(ITEM_ATTRIBUTE)
@@ -89,8 +92,11 @@ local function stanceOf(character, shielded)
 		return nil
 	end
 	local race = character:GetAttribute(RACE_ATTRIBUTE)
-	local weaponType = SwingObserver.weaponType(itemId, ItemData.Get(itemId))
-	local guard = RaceGuard.get(race, weaponType)
+	local item = ItemData.Get(itemId)
+	-- SwingObserver gives nil for ranged weapons (they never swing), so a bow goes by the type of its item.
+	local bow = if item then RaceGuard.bow(race, item.weaponType) else nil
+	local weaponType = if bow then item.weaponType else SwingObserver.weaponType(itemId, item)
+	local guard = bow or RaceGuard.get(race, weaponType)
 	if not guard then
 		return nil
 	end
@@ -99,7 +105,7 @@ local function stanceOf(character, shielded)
 		targets = jointTargets(guard),
 		shield = if arm then jointTargets(arm) else nil,
 		race = race,
-		free = if RaceGuard.TWO_HANDED[weaponType] then 0 else 1,
+		free = if RaceGuard.TWO_HANDED[weaponType] then 0 else RaceGuard.BOWS[weaponType] or 1,
 		legs = RaceGuard.legs(race, weaponType),
 	}
 end
@@ -165,6 +171,31 @@ local function shieldOf(guard, key)
 	return if guard.formerShield then guard.formerShield[key]:Lerp(target, guard.mix) else target
 end
 
+-- The shield layer lies over the draw and the left-hand keys of a swing, so it must not fade out over them. Moves the
+-- shown shield arm into `former` of the guard layer. free = 0 keeps its full weight there also while running; from there
+-- it eases to the value of the new stance. A half faded shield arm gives the matching share.
+local function foldShield(guard, former)
+	local open = 1 - guard.shieldWeight
+	local held = 1 - open * (1 - RaceGuard.partWeight(SHIELD_ARM[1], 1, guard.moving, guard.free)) -- both layers
+	for _, key in ipairs(SHIELD_ARM) do
+		former[key] = former[key]:Lerp(shieldOf(guard, key), guard.shieldWeight / held)
+	end
+	guard.free *= open
+	guard.shield, guard.formerShield, guard.shieldWeight = nil, nil, 0
+end
+
+-- The way back: a left arm that the guard layer holds (folded, or on a haft) goes on in the shield layer from its pose.
+local function unfoldShield(guard, former, arm)
+	guard.shield, guard.shieldWeight, guard.free = arm, 1 - guard.free, 1
+	guard.formerShield = nil
+	if guard.shieldWeight > 0 then
+		guard.formerShield = {}
+		for _, key in ipairs(SHIELD_ARM) do
+			guard.formerShield[key] = former[key]
+		end
+	end
+end
+
 local function guardFrame(session, guard)
 	if session.guard ~= guard then
 		return
@@ -196,10 +227,17 @@ local function guardFrame(session, guard)
 	local move = MovementPose.remoteMove(velocity.X, velocity.Z)
 	local moving = move.x ~= 0 or move.z ~= 0
 	guard.moving = MovementPose.approach(guard.moving, if moving then 1 else 0, dt, MOVE_TIME)
-	guard.free = MovementPose.approach(guard.free, guard.stance.free, dt, WEIGHT_TIME)
-	guard.shieldWeight =
-		MovementPose.approach(guard.shieldWeight, if guard.stance.shield then 1 else 0, dt, WEIGHT_TIME)
-	if guard.former then
+	-- Without a stance the shown pose is held while it fades: the next weapon may take over from it.
+	if session.stance then
+		guard.free = MovementPose.approach(guard.free, guard.stance.free, dt, WEIGHT_TIME)
+	end
+	guard.shieldWeight = MovementPose.approach(
+		guard.shieldWeight,
+		if guard.shield and guard.stance.shield then 1 else 0,
+		dt,
+		WEIGHT_TIME
+	)
+	if guard.former and session.stance then
 		guard.mix = MovementPose.approach(guard.mix, 1, dt, WEIGHT_TIME)
 		if guard.mix >= 1 then
 			guard.former, guard.formerShield = nil, nil
@@ -241,6 +279,7 @@ local function startGuard(session, weight)
 		writer = writer,
 		joints = joints,
 		stance = session.stance,
+		tool = character:FindFirstChildOfClass("Tool"),
 		former = nil,
 		mix = 1,
 		weight = weight,
@@ -311,28 +350,44 @@ end
 function refresh(session, weight)
 	local character = session.character
 	session.stance = if character.Parent then stanceOf(character, session.shield.equipped) else nil
-	local guard = session.guard
-	if not session.stance then
+	local guard, stance = session.guard, session.stance
+	if not stance then
 		stopRetry(session)
-	elseif not guard then
-		startGuard(session, weight or 0)
-	else
-		local former = {}
-		for key in pairs(GUARDED) do
-			former[key] = targetOf(guard, key)
-		end
-		local arm = session.stance.shield
-		if guard.shield and guard.shieldWeight > 0 then
-			local shown = {}
-			for key in pairs(guard.shield) do
-				shown[key] = shieldOf(guard, key)
-			end
-			guard.formerShield, guard.shield = shown, arm or shown
-		else
-			guard.formerShield, guard.shield = nil, arm
-		end
-		guard.former, guard.mix, guard.stance = former, 0, session.stance
 	end
+	if not guard then
+		if stance then
+			startGuard(session, weight or 0)
+		end
+		return
+	end
+	local tool = character:FindFirstChildOfClass("Tool")
+	-- Over a running swing of the same weapon the shield arm fades in its own layer (sneaking, shield taken off).
+	local swinging = tool ~= nil and tool == guard.tool and guard.writer:swing() ~= nil
+	guard.tool = tool
+	local shielded = guard.shield ~= nil and guard.shieldWeight > 0
+	if not stance and (swinging or not shielded) then
+		return
+	end
+	local former = {}
+	for key in pairs(GUARDED) do
+		former[key] = targetOf(guard, key)
+	end
+	local arm = if stance then stance.shield else nil
+	if shielded and (arm or swinging) then
+		local shown = {}
+		for key in pairs(guard.shield) do
+			shown[key] = shieldOf(guard, key)
+		end
+		guard.formerShield, guard.shield = shown, arm or shown
+	elseif shielded then
+		foldShield(guard, former)
+	elseif arm then
+		unfoldShield(guard, former, arm)
+	else
+		guard.shield, guard.formerShield = nil, nil
+	end
+	guard.former, guard.mix = former, 0
+	guard.stance = stance or guard.stance
 end
 
 -- ========================= Lifecycle =========================

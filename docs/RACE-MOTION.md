@@ -42,6 +42,8 @@ Values are multipliers relative to Human (1.0) unless noted. `lean` is degrees, 
 | Weapon guard | upright, weapon forward, off-hand forward | upright, side-on, blade light | bent low, weapon close | hunched, wide, weapon raised |
 | Combat legs (standing, weapon drawn) | one foot ahead | narrow, rear foot turned side-on | wide, square, low | wide, long, low, rear heel up |
 | Guard with shield (one-handed) | shield forward | light, beside the body | hunched behind it | shield to the side, weapon high |
+| Bow ready (held, not drawn) | bow low in front | upright, side-on, bow vertical | bent low, arms close | hunched, arms wide |
+| Crossbow ready | across the hip, muzzle low | muzzle up | level at the belly | slung low |
 | Hit reaction (future) | not designed | not designed | not designed | not designed |
 
 Jump values are JumpPower at the shipped base 50 before any clamp (factor clamp 0.5..1.2, so at most 60).
@@ -64,7 +66,7 @@ Needs a real animation (authored keyframes, PR3 uploads):
 
 ## PR2 ownership rule (runtime joint writer)
 
-Implemented for the weapon guard and the swing lean as layers 40 and 105 (with a worn shield also 120) of `CharacterJointWriter` (see
+Implemented for the weapon guard and the swing lean as layers 40 (also the bow and crossbow ready stance) and 105 (with a worn shield also 120) of `CharacterJointWriter` (see
 [MELEE-ANIMATION](MELEE-ANIMATION.md), Race guard); idle, walk, run and landing offsets are still planned. The original rule:
 there must be ONE shared joint writer on the client: the Animator pose first, then the
 race additive offset, then the melee pose on top, in one `PreSimulation` connection, upper body only. No Root or

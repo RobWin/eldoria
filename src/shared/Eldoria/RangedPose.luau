@@ -13,9 +13,10 @@
 -- TIME moves drawing -> holding and releasing -> idle (settle), not an event.
 --
 -- FOR THE CLIENT (3d): keep { state, pending, startedAt, from }. On an event call transition(); when the state changes,
--- first take `from = snapshot(evaluate(...))` of the pose shown now, then restart the clock. evaluate(..., from) then
--- continues from that pose without a pop. The samples and the weight have the MeleePoseDriver format: target =
--- CFrame(from):Lerp(CFrame(to), alpha), written as below:Lerp(target, weight) through CharacterJointWriter.
+-- first take `from` = the pose shown now, then restart the clock. evaluate(..., from) then continues from that pose
+-- without a pop. The shown pose of a part is resolve(sample, weight, below), below = the pose under the layer (the ready
+-- stance of the race, the crouch or the Animator): like a melee swing, the neutral start of the draw is that pose. The
+-- samples have the MeleePoseDriver format; their numbers take MeleePoseData.NEUTRAL there, which only the offline model uses.
 -- There is no request id: the ack of an earlier press cannot be told from the ack of the current one.
 
 local MeleePoseData = require(script.Parent.MeleePoseData)
@@ -123,33 +124,48 @@ function RangedPose.markers(weaponType: any): { Release: number, End: number }?
 	return if data then { Release = data.release.markers.Release, End = data.release.markers.End } else nil
 end
 
--- The pose a result shows, per part, with its weight baked in over the neutral hold (the pose under the layer is
--- not known here; while walking it differs a little). nil when nothing is shown.
+-- The pose of one part that a layer with this sample and weight shows over `below`; the neutral ends are `below` itself.
+function RangedPose.resolve(
+	sample: PoseSample.Sample,
+	weight: number,
+	below: PoseSample.Pose
+): PoseSample.Pose
+	local from = if sample.fromNeutral then below else sample.from
+	local to = sample.to
+	if sample.target then
+		to = RangedPose.resolve(sample.target, 1, below)
+	elseif sample.toNeutral then
+		to = below
+	end
+	return PoseSample.lerp(below, PoseSample.lerp(from, to, sample.alpha), weight)
+end
+
+-- The pose a result shows, per part, over the neutral hold: for the offline model, which has no layer below. The client
+-- keeps what it really showed instead. nil when nothing is shown.
 function RangedPose.snapshot(result: Result): Snapshot?
 	if #result.samples == 0 or result.weight <= 0 then
 		return nil
 	end
 	local poses: Snapshot = {}
 	for _, sample in ipairs(result.samples) do
-		local shown = PoseSample.lerp(sample.from, sample.to, sample.alpha)
-		if result.weight < 1 then
-			local neutral = PoseSample.fullPose(MeleePoseData.NEUTRAL[sample.part])
-			shown = PoseSample.lerp(neutral, shown, result.weight)
-		end
-		poses[sample.part] = shown
+		local neutral = PoseSample.fullPose(MeleePoseData.NEUTRAL[sample.part])
+		poses[sample.part] = RangedPose.resolve(sample, result.weight, neutral)
 	end
 	return poses
 end
 
 -- Samples `state` at `elapsed` seconds since it began. `from` is the snapshot of the pose shown when it began: drawing
 -- blends out of it (nil: fade in over the Animator pose), releasing recoils on top of it (nil: full draw), idle fades it out
--- (nil: nothing shown). supported is false for a weaponType without pose data (anything but bow and crossbow).
+-- (nil: nothing shown). shownFor: seconds since this client began to show the draw, when it is not the age of the draw
+-- (another player's draw is seen late): the blend out of `from` and the fade-in run on it, also into the hold.
+-- supported is false for a weaponType without pose data (anything but bow and crossbow).
 function RangedPose.evaluate(
 	weaponType: any,
 	state: State,
 	elapsed: number,
 	drawTime: number,
-	from: Snapshot?
+	from: Snapshot?,
+	shownFor: number?
 ): Result
 	local data = RangedPoseData.get(weaponType)
 	if data == nil then
@@ -160,27 +176,31 @@ function RangedPose.evaluate(
 	local drawKeys = data.draw.keyframes
 	local samples: { PoseSample.Sample } = {}
 
-	if state == "drawing" then
+	if state == "drawing" or state == "holding" then
 		local duration = safeDrawTime(drawTime)
-		samples = PoseSample.keyframes(drawKeys, parts, math.min(t / duration, 1))
+		samples =
+			PoseSample.keyframes(drawKeys, parts, if state == "holding" then 1 else math.min(t / duration, 1))
+		if state == "holding" and shownFor == nil then
+			return { supported = true, samples = samples, weight = 1 }
+		end
+		local shown = if shownFor then safeElapsed(shownFor) else t
 		if from == nil then
 			return {
 				supported = true,
 				samples = samples,
-				weight = math.clamp(t / RangedPose.FADE_IN, 0, 1),
+				weight = math.clamp(shown / RangedPose.FADE_IN, 0, 1),
 			}
 		end
-		local alpha = t / math.min(RangedPose.BLEND, duration)
+		local alpha = shown / math.min(RangedPose.BLEND, duration)
 		if alpha < 1 then
 			for index, sample in ipairs(samples) do
 				local target = PoseSample.lerp(sample.from, sample.to, sample.alpha)
 				local start = if from[sample.part] then PoseSample.fullPose(from[sample.part]) else target
 				samples[index] = PoseSample.make(sample.part, start, target, alpha)
+				samples[index].target = sample
 			end
 		end
 		return { supported = true, samples = samples, weight = 1 }
-	elseif state == "holding" then
-		return { supported = true, samples = PoseSample.keyframes(drawKeys, parts, 1), weight = 1 }
 	elseif state == "releasing" then
 		local hold = drawKeys[#drawKeys].poses
 		for _, offset in ipairs(PoseSample.keyframes(data.release.keyframes, parts, t)) do
