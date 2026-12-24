@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-statue-warrior",
+  "summary": "Colossal dwarf warrior, 53 high on a 20 x 20 plinth: stepped-ridge helmet, forked ringed beard, plated shoulders and bracers, lamellar skirt and cloak, both hands on a grounded war hammer.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "landmark",
+    "modular",
+    "statue"
+  ],
+  "ids": [],
+  "notes": "Pivot: ground, centre of the plinth. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,108 @@
+{
+  "id": "env-peak-d",
+  "category": "environment",
+  "description": "Distant mountain silhouette, not walkable. Low foothill range for gaps and for the row in front of the high peaks.",
+  "maxTriangles": 12000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 4 meshes",
+  "dimensions": [
+    1397.645,
+    702.678,
+    289.535
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground centre of the footprint; ground plane at z = 0, sink about 15 studs into the terrain",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "backdrop: extents checked against the Roblox mesh limit of 2048 studs; set the model to Persistent, otherwise it streams out",
+  "modules": [
+    {
+      "name": "part 1",
+      "role": "backdrop",
+      "triangles": 2949,
+      "materials": [
+        "Eldoria | peak vertex colour"
+      ],
+      "note": "slice along x; all slices share the asset pivot",
+      "extentStuds": [
+        416.43,
+        702.24,
+        279.27
+      ]
+    },
+    {
+      "name": "part 2",
+      "role": "backdrop",
+      "triangles": 2949,
+      "materials": [
+        "Eldoria | peak vertex colour"
+      ],
+      "note": "slice along x; all slices share the asset pivot",
+      "extentStuds": [
+        341.75,
+        702.67,
+        267.7
+      ]
+    },
+    {
+      "name": "part 3",
+      "role": "backdrop",
+      "triangles": 2949,
+      "materials": [
+        "Eldoria | peak vertex colour"
+      ],
+      "note": "slice along x; all slices share the asset pivot",
+      "extentStuds": [
+        333.58,
+        702.58,
+        289.54
+      ]
+    },
+    {
+      "name": "part 4",
+      "role": "backdrop",
+      "triangles": 2949,
+      "materials": [
+        "Eldoria | peak vertex colour"
+      ],
+      "note": "slice along x; all slices share the asset pivot",
+      "extentStuds": [
+        379.46,
+        692.49,
+        201.31
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "none by design: distant silhouette outside the playable area"
+  },
+  "materials": [
+    "Eldoria | peak vertex colour"
+  ],
+  "textures": {
+    "sheet": null,
+    "vertexColour": "Col (corner domain, linear) carries rock, scree, snow and occlusion; no SurfaceAppearance: MeshPart.Color must be white (255, 255, 255)",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-peak-d.blend",
+  "generator": "tools/gen/backdrop_peaks.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Backdrop only: Anchored, CanCollide, CanQuery and CanTouch off. Front (-Y) carries the spurs and faces the map.",
+  "collisionSpec": {
+    "farLod": true,
+    "proxies": [],
+    "nonCollidable": [
+      "WHOLE MODEL: CanCollide = false, CanQuery = false, CanTouch = false"
+    ]
+  }
+}

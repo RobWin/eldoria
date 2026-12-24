@@ -1,0 +1,14 @@
+{
+  "id": "env-peak-c",
+  "summary": "Jagged horn group: two sharp unequal horns, a low gap between them and stepped side teeth.",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "backdrop",
+    "distant",
+    "mountain",
+    "snow"
+  ],
+  "ids": [],
+  "notes": "Distant silhouette only, never walkable. Pivot: ground centre. Vertex colours, no SurfaceAppearance. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

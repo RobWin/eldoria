@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-turret",
+  "summary": "Half-octagonal turret 20 wide, 72 high, with slits, corbelled fighting top and faceted roof; breaks the flat tier line.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "tower"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom centre on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}
