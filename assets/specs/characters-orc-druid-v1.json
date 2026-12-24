@@ -1742,28 +1742,23 @@
         "druid_paint.Head.elder@hero_orc~757314",
         "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6"
       ],
-      "fitPass": {
-        "iterations": 2,
-        "initialPokes": 29,
-        "remaining": 0,
-        "maxPush": 0.12509080821939716
-      },
+      "fitPass": null,
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
         1.2369,
-        1.4498,
-        1.2451
+        1.4491,
+        1.0648
       ],
       "bboxCentreOffsetStuds": [
         0.0036,
-        -1.6951,
-        -0.6074
+        -1.6955,
+        -0.6768
       ],
       "bboxCentreInPartStuds": [
         0.0036,
-        -1.1051,
-        -0.6074
+        -1.1055,
+        -0.6768
       ],
       "partSizeStuds": [
         1.159,
@@ -3032,23 +3027,23 @@
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-        "cap": 14,
-        "example": "orc_druid_v1: 14 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.118 studs)",
-        "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 12 vertices, worst 0.079 studs. Cap raised from 2 to 12 because the outer two braids now swing out and forward over the leaf blades instead of hanging beside the collar. Cap raised from 12 to 14 after the orc refit: the braids swing further forward (outer 1.6, middle 1.25, bead visibility 75 percent) and the head sits closer to the leaf rows on the shorter torso, so 14 beard vertices reach into the leaf blades (worst 0.118 studs).",
+        "cap": 9,
+        "example": "orc_druid_v1: 9 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.117 studs)",
+        "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 9 vertices, worst 0.117 studs. Lowered from 12 to 9: the unfitted locks and the braids swing forward over the leaf blades.",
         "previousCap": 12,
-        "measured": 14
+        "measured": 9
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_collar\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
         "cap": 1,
-        "example": "orc_druid_v1: 1 vertices of druid_collar.UpperTorso.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.071 studs)",
+        "example": "orc_druid_v1: 1 vertices of druid_collar.UpperTorso.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.061 studs)",
         "reason": "One fur collar vertex lies inside a leaf blade root, measured worst 0.071 studs: the leaf roots are planted at y 0.58, 0.45 and 0.32 of the upper torso, inside the height range of the collar (0.16 to 0.70). Capped at the measured value.",
         "measured": 1
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LeftLowerArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.LeftUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
         "cap": 20,
-        "example": "orc_druid_v1: 20 vertices of body.LeftLowerArm.hero_orc poke through druid_wraps.LeftUpperArm.hero_orc@hero_orc (worst 0.051 studs)",
+        "example": "orc_druid_v1: 20 vertices of body.LeftLowerArm.hero_orc poke through druid_wraps.LeftUpperArm.hero_orc@hero_orc (worst 0.043 studs)",
         "reason": "The upper-arm wrap ends over the elbow where the forearm top vertices lie inside its cuff ring in the T pose. Capped at the measured value; upper arm wrap range changed to -0.70..-0.16.",
         "measured": 20
       },
@@ -3056,16 +3051,15 @@
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.RightLowerArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.RightUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
         "cap": 19,
         "example": "orc_druid_v1: 19 vertices of body.RightLowerArm.hero_orc poke through druid_wraps.RightUpperArm.hero_orc@hero_orc (worst 0.049 studs)",
-        "reason": "The right upper-arm wrap cuff ends over the elbow where forearm vertices lie inside the cuff ring; the right elbow vertices sit slightly higher than the left. Cap raised: raised from 20 to 21 because the upper-arm wrap now ends at -0.16 and carries a dark strap with toggle (one more vertex enclosed, worst 0.064 studs) (old cap 20, new 21). Lowered from 21 to 19 after the orc refit (measured).",
+        "reason": "The right upper-arm wrap cuff ends over the elbow where forearm vertices lie inside the cuff ring; the right elbow vertices sit slightly higher than the left (it carries a dark strap with toggle). Lowered from 21 to 19 after the orc refit (measured).",
         "previousCap": 21,
         "measured": 19
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LeftUpperArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.LeftLowerArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
         "cap": 2,
-        "example": "orc_druid_v1: 2 vertices of body.LeftUpperArm.hero_orc poke through druid_wraps.LeftLowerArm.hero_orc@hero_orc (worst 0.040 studs)",
+        "example": "orc_druid_v1: 2 vertices of body.LeftUpperArm.hero_orc poke through druid_wraps.LeftLowerArm.hero_orc@hero_orc (worst 0.035 studs)",
         "reason": "The forearm wrap cuff leather ring reaches the elbow joint and encloses 2 upper-arm elbow vertices. Cap lowered from 3 to 2; forearm wrap now starts at 0.0 instead of -0.12, fewer vertices (lowered from 3).",
-        "previousCap": 3,
         "measured": 2
       },
       {
@@ -3257,8 +3251,8 @@
           {
             "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
             "lower": "druid_beard.Head.elder@hero_orc~602449",
-            "vertices": 14,
-            "worstStuds": 0.1183
+            "vertices": 9,
+            "worstStuds": 0.1168
           },
           {
             "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
@@ -3327,8 +3321,8 @@
             "tested": 192
           },
           "druid_beard.Head.elder@hero_orc~602449": {
-            "verified": 120,
-            "tested": 1443
+            "verified": 104,
+            "tested": 1301
           },
           "druid_paint.Head.elder@hero_orc~757314": {
             "verified": 59,
@@ -3339,7 +3333,7 @@
             "tested": 46
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
-            "verified": 130,
+            "verified": 137,
             "tested": 3546
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
@@ -3410,8 +3404,8 @@
             "required": 0.2
           },
           "druid_beard.Head.elder@hero_orc~602449": {
-            "fraction": 0.454,
-            "area": 3.471,
+            "fraction": 0.624,
+            "area": 3.113,
             "required": 0.2
           },
           "druid_paint.Head.elder@hero_orc~757314": {
@@ -3425,22 +3419,22 @@
             "required": 0.25
           },
           "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e": {
-            "fraction": 0.5,
+            "fraction": 0.497,
             "area": 5.641,
             "required": 0.2
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
-            "fraction": 0.612,
-            "area": 2.528,
+            "fraction": 0.602,
+            "area": 2.557,
             "required": 0.2
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
-            "fraction": 0.622,
+            "fraction": 0.62,
             "area": 11.138,
             "required": 0.2
           },
           "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039": {
-            "fraction": 0.618,
+            "fraction": 0.616,
             "area": 11.038,
             "required": 0.2
           },
@@ -3495,7 +3489,7 @@
             "required": 0.2
           },
           "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6": {
-            "fraction": 0.516,
+            "fraction": 0.523,
             "area": 5.502,
             "required": 0.2
           },
@@ -3540,7 +3534,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 519,
+          "triangles": 404,
           "pair": "druid_beard+skin"
         },
         {
@@ -3813,7 +3807,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 218,
+          "triangles": 88,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -3826,7 +3820,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 76,
+          "triangles": 28,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -4110,7 +4104,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 519,
+          "triangles": 404,
           "pair": "druid_beard+skin"
         },
         {
@@ -4461,7 +4455,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 218,
+          "triangles": 88,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -4474,7 +4468,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 76,
+          "triangles": 28,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -4771,7 +4765,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 519,
+          "triangles": 404,
           "pair": "druid_beard+skin"
         },
         {
@@ -5057,7 +5051,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 218,
+          "triangles": 88,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -5070,7 +5064,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 76,
+          "triangles": 28,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -5315,7 +5309,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 519,
+          "triangles": 404,
           "pair": "druid_beard+skin"
         },
         {
@@ -5575,7 +5569,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 218,
+          "triangles": 88,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -5588,7 +5582,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 76,
+          "triangles": 28,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -5819,9 +5813,9 @@
       },
       "measuredMaxPerStylePair": {
         "druid_arm_paint+druid_shoulders": 30,
-        "druid_beard+druid_collar": 218,
-        "druid_beard+druid_mantle": 76,
-        "druid_beard+skin": 519,
+        "druid_beard+druid_collar": 88,
+        "druid_beard+druid_mantle": 28,
+        "druid_beard+skin": 404,
         "druid_belt+druid_robe": 213,
         "druid_belt+druid_tunic": 337,
         "druid_belt+druid_wraps": 18,
@@ -5854,7 +5848,7 @@
             "druid_shoulders"
           ],
           "cap": 30,
-          "reason": "Forearm paint strips touch the new shaggy shoulder fur when the forearm swings up: 50 triangle pairs in the worst pose (bent). Cap raised from 18 to 50 because the fur tiers have shaggy tufts and stand further out than the old smooth tiers. Lowered from 50 to 30 after the orc refit: the forearm bands are mirrored onto the outer half and moved up, away from the shoulder cap in the bent pose.",
+          "reason": "Forearm paint strips touch the shaggy shoulder fur when the forearm swings up: 30 triangle pairs in the worst pose (bent). Lowered from 50 to 30 after the orc refit: the forearm bands are mirrored onto the outer half and moved up, away from the shoulder cap in the bent pose.",
           "previousCap": 50
         },
         {
@@ -5862,8 +5856,8 @@
             "druid_beard",
             "druid_collar"
           ],
-          "cap": 218,
-          "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 207 pairs, identical in all four poses (the head is fixed to the torso in every pose). Cap raised from 176 to 207 because the outer two braids now swing out and forward over the collar (x 0.36, forward factor 1.3) and the collar front is cut lower (cos^0.7). Cap raised from 207 to 218: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher), so the head sits closer to the collar, and the three braids swing further forward (outer 1.6, middle 1.25) to lift the bone bead visibility from 58.7 to 75 percent; the same 218 pairs in all four poses.",
+          "cap": 88,
+          "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 88 pairs, identical in all four poses (the head is fixed to the torso in every pose). Lowered from 207 to 88: the beard is no longer displacement-fitted (it hangs free as tapered locks), the locks start 0.10 studs in front of the skin and sweep forward, and the braids start 0.12 studs in front of the skin and swing forward (outer 1.3, middle 1.0, first control point 1.5 times further forward).",
           "previousCap": 207
         },
         {
@@ -5871,8 +5865,8 @@
             "druid_beard",
             "druid_mantle"
           ],
-          "cap": 76,
-          "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar. Cap raised from 64 to 76: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher) and the larger forward swing of the braids (bead visibility 75 percent); same count in all four poses.",
+          "cap": 28,
+          "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 28 pairs, identical in all four poses (head fixed). Lowered from 64 to 28: the unfitted locks and the braids swing forward over the leaf blades.",
           "previousCap": 64
         },
         {
@@ -5880,8 +5874,8 @@
             "druid_beard",
             "skin"
           ],
-          "cap": 519,
-          "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 487 pairs, identical in all four poses (head fixed). Cap raised from 460 to 487 because the outer braids now hang forward and rest on the chest. Cap raised from 487 to 519: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher) and the larger forward swing of the braids and locks lying on the chest skin; same count in all four poses.",
+          "cap": 404,
+          "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 404 pairs, identical in all four poses (head fixed). Lowered from 487 to 404: the locks start in front of the skin and the braids hang forward off the chest (the remaining pairs are the root rings on the neck skin).",
           "previousCap": 487
         },
         {
@@ -5962,8 +5956,7 @@
             "druid_wraps"
           ],
           "cap": 58,
-          "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because two of the three front leaf rows were removed (the lowest one remains) and the shoulder fur now covers the arm top.",
-          "previousCap": 130
+          "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because two of the three front leaf rows were removed (the lowest one remains) and the shoulder fur now covers the arm top."
         },
         {
           "styles": [
@@ -6148,22 +6141,18 @@
       {
         "pose": "standing",
         "beadFaces": 60,
-        "visibleFaces": 45,
-        "fraction": 0.75,
+        "visibleFaces": 55,
+        "fraction": 0.917,
         "hiddenFirstBlocker": {
-          "druid_collar": 9,
-          "druid_mantle": 1,
           "druid_beard": 5
         }
       },
       {
         "pose": "hold",
         "beadFaces": 60,
-        "visibleFaces": 45,
-        "fraction": 0.75,
+        "visibleFaces": 55,
+        "fraction": 0.917,
         "hiddenFirstBlocker": {
-          "druid_collar": 9,
-          "druid_mantle": 1,
           "druid_beard": 5
         }
       }

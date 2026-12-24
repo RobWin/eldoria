@@ -60,7 +60,7 @@ PARAMS = {
         "seed": 83,
         "zBottom": -0.974,
         "zTop": 0.567,
-        "gripZ": 0.194,  # grip centre in the construction frame (foot at zBottom + gripZ); the mesh is shifted by -gripZ at the end. Raised by 0.040 m with the longer-armed orc body: the hand reaches 0.040 m further up the shaft, foot and crown stay where they were
+        "gripZ": 0.194,  # grip centre in the construction frame (foot at zBottom + gripZ); the mesh is shifted by -gripZ at the end. Raised by 0.040 m for the refit orc body (the arms got shorter, the forearm is 0.91 times as long, so the hand sits 0.040 m further up the shaft in the hold); foot and crown stay where they were
         "gripHalfM": 0.13,
         "sides": 10,
         # shaft centre line offsets (z, offset) hermite tables, radius table, knots (z, extra radius, width)

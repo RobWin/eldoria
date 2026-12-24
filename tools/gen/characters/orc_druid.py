@@ -144,7 +144,7 @@ def druid_beard(c):
         h = ov.front_hit(c, x, -0.40 - 0.10 * (1 - w))
         if not h:
             continue
-        p = h[0] + Vector((0, 0, 0.04))
+        p = h[0] + Vector((0, 0, -0.10))
         ln = 0.18 + 0.28 * (1 - w ** 1.6) + 0.05 * math.sin(k * 2.3)
         sx = 1 if x >= 0 else -1
         pts = spline([p, p + Vector((x * 0.05, -0.35 * ln, -0.10)), p + Vector((x * 0.10 + sx * 0.03, -0.70 * ln, -0.16)),
@@ -156,17 +156,17 @@ def druid_beard(c):
         h = ov.front_hit(c, x, -0.55)
         if not h:
             continue
-        p = h[0] + Vector((0, 0, 0.06))
+        p = h[0] + Vector((0, 0, -0.10))
         ln = 0.20 + 0.16 * (1 - abs(x) / 0.6) + 0.04 * math.sin(k * 1.9)
         pts = spline([p, p + Vector((x * 0.04, -0.33 * ln, -0.12)), p + Vector((x * 0.09, -0.66 * ln, -0.17)), p + Vector((x * 0.14, -ln, -0.20))], per=2)
         n = len(pts)
         tube(c.geo, pts, [0.100 * (1 - (j / (n - 1)) ** 1.4) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
-    for x, y_root, length, sway, fw in ((-0.36, -0.50, 0.88, -0.18, 1.60), (0.02, -0.54, 1.06, 0.03, 1.25), (0.36, -0.50, 0.74, 0.18, 1.60)):
+    for x, y_root, length, sway, fw in ((-0.36, -0.50, 0.88, -0.18, 1.30), (0.02, -0.54, 1.06, 0.03, 1.00), (0.36, -0.50, 0.74, 0.18, 1.30)):
         h = ov.front_hit(c, x, y_root)  # braids: plaited, hang down under their own weight; the outer two swing out and forward (fw) so they clear the collar
         if not h:
             continue
-        p = h[0] + Vector((0, 0, 0.05))
-        ctrl = [p, p + Vector((sway * 0.3, -0.22 * length, -0.20 * fw)), p + Vector((sway * 0.7, -0.58 * length, -0.52 * length * fw)),
+        p = h[0] + Vector((0, 0, -0.12))
+        ctrl = [p, p + Vector((sway * 0.3, -0.22 * length, -0.20 * fw * 1.5)), p + Vector((sway * 0.7, -0.58 * length, -0.52 * length * fw * 1.2)),
                 p + Vector((sway, -length, -0.72 * length * fw))]
         pts = spline(ctrl, per=3)
         n = len(pts)
@@ -1167,7 +1167,7 @@ def main():
     ov.TONES.setdefault(SKIN_TONE, ov.TONES[SKIN_TONE])
     ov.KIT_ID, ov.SOURCE_REL = KIT_ID, SOURCE_REL
     ov.LIB_NAME, ov.VAR_NAME = "Eldoria | Orc Druid Modules", "Eldoria | Orc Druid"
-    ov.FIT_SKIP.update({"druid_wraps", "druid_robe", "druid_yoke", "druid_tunic", "druid_arm_paint", "druid_paint", "druid_mantle", "druid_collar", "druid_antlers", "druid_shoulders", "druid_belt"})
+    ov.FIT_SKIP.update({"druid_beard", "druid_wraps", "druid_robe", "druid_yoke", "druid_tunic", "druid_arm_paint", "druid_paint", "druid_mantle", "druid_collar", "druid_antlers", "druid_shoulders", "druid_belt"})
     install_scar(args.scar)
     rc = recipe(args.scar)
     errs = ov.validate_recipes([rc])

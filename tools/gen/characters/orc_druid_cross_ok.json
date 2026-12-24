@@ -5,7 +5,7 @@
    "druid_shoulders"
   ],
   "cap": 30,
-  "reason": "Forearm paint strips touch the new shaggy shoulder fur when the forearm swings up: 50 triangle pairs in the worst pose (bent). Cap raised from 18 to 50 because the fur tiers have shaggy tufts and stand further out than the old smooth tiers. Lowered from 50 to 30 after the orc refit: the forearm bands are mirrored onto the outer half and moved up, away from the shoulder cap in the bent pose.",
+  "reason": "Forearm paint strips touch the shaggy shoulder fur when the forearm swings up: 30 triangle pairs in the worst pose (bent). Lowered from 50 to 30 after the orc refit: the forearm bands are mirrored onto the outer half and moved up, away from the shoulder cap in the bent pose.",
   "previousCap": 50
  },
  {
@@ -13,8 +13,8 @@
    "druid_beard",
    "druid_collar"
   ],
-  "cap": 218,
-  "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 207 pairs, identical in all four poses (the head is fixed to the torso in every pose). Cap raised from 176 to 207 because the outer two braids now swing out and forward over the collar (x 0.36, forward factor 1.3) and the collar front is cut lower (cos^0.7). Cap raised from 207 to 218: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher), so the head sits closer to the collar, and the three braids swing further forward (outer 1.6, middle 1.25) to lift the bone bead visibility from 58.7 to 75 percent; the same 218 pairs in all four poses.",
+  "cap": 88,
+  "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 88 pairs, identical in all four poses (the head is fixed to the torso in every pose). Lowered from 207 to 88: the beard is no longer displacement-fitted (it hangs free as tapered locks), the locks start 0.10 studs in front of the skin and sweep forward, and the braids start 0.12 studs in front of the skin and swing forward (outer 1.3, middle 1.0, first control point 1.5 times further forward).",
   "previousCap": 207
  },
  {
@@ -22,8 +22,8 @@
    "druid_beard",
    "druid_mantle"
   ],
-  "cap": 76,
-  "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar. Cap raised from 64 to 76: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher) and the larger forward swing of the braids (bead visibility 75 percent); same count in all four poses.",
+  "cap": 28,
+  "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 28 pairs, identical in all four poses (head fixed). Lowered from 64 to 28: the unfitted locks and the braids swing forward over the leaf blades.",
   "previousCap": 64
  },
  {
@@ -31,8 +31,8 @@
    "druid_beard",
    "skin"
   ],
-  "cap": 519,
-  "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 487 pairs, identical in all four poses (head fixed). Cap raised from 460 to 487 because the outer braids now hang forward and rest on the chest. Cap raised from 487 to 519: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher) and the larger forward swing of the braids and locks lying on the chest skin; same count in all four poses.",
+  "cap": 404,
+  "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 404 pairs, identical in all four poses (head fixed). Lowered from 487 to 404: the locks start in front of the skin and the braids hang forward off the chest (the remaining pairs are the root rings on the neck skin).",
   "previousCap": 487
  },
  {
@@ -113,8 +113,7 @@
    "druid_wraps"
   ],
   "cap": 58,
-  "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because two of the three front leaf rows were removed (the lowest one remains) and the shoulder fur now covers the arm top.",
-  "previousCap": 130
+  "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because two of the three front leaf rows were removed (the lowest one remains) and the shoulder fur now covers the arm top."
  },
  {
   "styles": [
