@@ -1820,6 +1820,14 @@ for _, case in ipairs(require("./shared/SkyCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
+-- Region mood of the combined place "four": RealmRegions, region mood rows and grade, region skies, RegionGrade.
+moodSubject.RR = loadPure("src/shared/Eldoria/RealmRegions.luau", "RealmRegions")
+moodSubject.RG = loadPure("src/client/RegionGrade.luau", "RegionGrade")
+moodSubject.NavRealmData = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData")
+for _, case in ipairs(require("./shared/RegionMoodCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
 -- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
 -- per use) and source guards for the client modules.
 local fxSubject = {
