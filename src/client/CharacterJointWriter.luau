@@ -157,7 +157,8 @@ end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
 -- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
--- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns) }. Returns the layer handle, or nil after destroy.
+-- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns),
+-- legs: (() -> number)? (what legs() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -172,6 +173,7 @@ function CharacterJointWriter:addLayer(spec)
 		swing = spec.swing,
 		guard = spec.guard,
 		stance = spec.stance,
+		legs = spec.legs,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -240,6 +242,17 @@ function CharacterJointWriter:stance()
 		end
 	end
 	return false, nil
+end
+
+-- How far layers take the legs from the walk cycle now (crouch, combat stance, roll): 0 = not at all, 1 = fully.
+function CharacterJointWriter:legs()
+	local most = 0
+	for _, layer in ipairs(self.layers) do
+		if layer.legs then
+			most = math.max(most, layer.legs())
+		end
+	end
+	return most
 end
 
 local function isDead(character)

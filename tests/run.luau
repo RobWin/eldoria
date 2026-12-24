@@ -854,6 +854,15 @@ bowSubject.bowModules = {
 for _, case in ipairs(require("./shared/BowStanceCases")) do
 	table.insert(suites, { case = case, subject = bowSubject })
 end
+-- Hips toward the travel while strafing: the pure yaw, and the real strafe script next to all the scripts above.
+local strafeSubject = table.clone(bowSubject)
+strafeSubject.strafe =
+	jointWriterSubject.load("src/shared/Eldoria/StrafeYaw.luau", { CFrame = roblox.CFrame })
+strafeSubject.bowModules = table.clone(bowSubject.bowModules)
+strafeSubject.bowModules.StrafeYaw = strafeSubject.strafe
+for _, case in ipairs(require("./shared/StrafeYawCases")) do
+	table.insert(suites, { case = case, subject = strafeSubject })
+end
 
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.
 local function listLuau(directory: string, out: { string }?): { string }

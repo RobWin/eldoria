@@ -548,6 +548,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
 | 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
+| 107 | strafe hips | Root, Waist | Root turned toward the travel, Waist takes the same turn out; see [Strafe hips](#strafe-hips) |
 | 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
 | 150 | block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; without a shield relative to the upper torso, with one the race's block, forward in root space |
@@ -737,6 +738,38 @@ is visibly off the haft, also in the untouched strike keys. The Dwarf hides a sh
 behind. Not checked: running, crouching, other avatar proportions, arms against the body or weapon, frames that are not
 aligned to 1/60 s; a worn shield is checked in `ShieldPoseCases`. The cases of `RaceGuardCases` use the idle legs; the combat legs
 are checked in `LegStanceCases`.
+
+## Strafe hips
+
+The character faces the camera and the stock Animate script only plays forward cycles, so walking sideways looked like walking
+forward. `src/client/EldoriaStrafe.client.luau` turns the hips and legs toward the travel, for the own and all other players,
+and leaves the chest on the aim. The cycle and its speed stay Animate's. Presentation only. Pure rules:
+`src/shared/Eldoria/StrafeYaw.luau`.
+
+- Yaw from the root velocity in root space (right = +x, positive yaw = left): along the travel, at most 55 degrees, so a
+  forward diagonal gets 45 and pure sideways 55. It fades in from 1 to 3 studs/s and moves by at most 360 degrees per second.
+- Backward and back-diagonal travel: yaw 0, as before (no mirroring). Travel counts as backward beyond 110 degrees from
+  forward and as sideways again below 100, so strafing along the boundary does not flip the hips.
+- Layer 107 on Root and Waist, both or neither (one skip condition; no Waist joint, no yaw). The Root turns about its own
+  place: `R' = position(R) * yaw * rotation(R)`. The Waist becomes `D^-1 * R'^-1 * R * D * W`, `D = Root.C1^-1 * Waist.C0`, so
+  the chest keeps position and rotation for every R. `R'` is what THIS layer gave the Root, not the finished Root: the
+  pelvis height of layer 110 must still reach the chest. Swings, shield, head and bow therefore do not change. `BowIK` reads the
+  Animator's Root (`animated`), which is right for the same reason.
+- Off, with the same rate, in the air (`MovementPose.stepAir`), while seated, climbing or swimming, and as far as another layer
+  holds the legs: `CharacterJointWriter:legs()` gives the weight of crouch and combat stance, 1 in a roll.
+- The layer stays while the character lives, because no event reports the velocity of other players; standing or running
+  straight it writes nothing.
+
+Evidence: `tests/shared/StrafeYawCases.luau` (Lune; the real strafe, movement, guard, bow, swing and writer scripts, played with
+and without the strafe script): from the chest up nothing differs by more than 0.0001 (studs or matrix entry) over a tilted run
+cycle, the stance and crouch transitions, every one-handed and directional swing, one two-handed set and the fitted bow draw on
+the measured bodies. The hips turn at most 6 degrees per 1/60 s frame.
+
+Known limits: NOT verified in Studio (look, remote players, foot sliding). At pure sideways 35 degrees between hips and travel
+are left. A race guard turns the chest too, by up to about 55 degrees standing (60 % of that while moving), so with a side-on guard
+the waist can look strongly twisted to one side. In the first frames of a roll the tuck takes over the Waist while the yaw still runs out, so
+the chest turns a little. Open, needs a Studio spike: backpedalling still plays the forward cycle; playing it
+reversed means changing the speed of Animate's own track, which Animate sets again itself and which replicates.
 
 ## Death ragdoll (players)
 

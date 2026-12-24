@@ -323,6 +323,9 @@ function startCrouch(session, weight, former)
 		skip = function()
 			return crouch.pose.weight <= 0
 		end,
+		legs = function()
+			return crouch.pose.weight
+		end,
 		apply = apply,
 	})
 end
@@ -480,6 +483,9 @@ local function startRoll(session)
 	roll.layer = body.writer:addLayer({
 		order = MovementPose.ROLL_ORDER,
 		joints = body.joints,
+		legs = function()
+			return 1
+		end,
 		step = function()
 			rollFrame(session, roll)
 		end,

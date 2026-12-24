@@ -43,8 +43,16 @@ local function instanceOf(className: string): any
 	return inst
 end
 
--- One own fighter with the item in hand, 1.5 s later. world: press, release, cancel and the frames.
-local function newWorld(s: any, race: string, body: any?, itemId: string?, shieldId: string?): any
+-- One own fighter with the item in hand, 1.5 s later. world: press, release, cancel and the frames. more: client scripts
+-- loaded after the others (StrafeYawCases).
+local function newWorld(
+	s: any,
+	race: string,
+	body: any?,
+	itemId: string?,
+	shieldId: string?,
+	more: { string }?
+): any
 	local character = stance.newFighter(s, race, body)
 	character.humanoid.Died = kit.newSignal()
 	for key, pose in pairs(s.melee.NEUTRAL) do -- the Animator holds a Tool in front
@@ -91,6 +99,10 @@ local function newWorld(s: any, race: string, body: any?, itemId: string?, shiel
 		return gui
 	end
 	local time: any = nil
+	local scripts = { "src/client/EldoriaRaceGuard.client.luau", "src/client/EldoriaBow.client.luau" }
+	for _, path in ipairs(more or {}) do
+		table.insert(scripts, path)
+	end
 	local client = kit.newClient(s, { player }, {
 		modules = modules,
 		storage = { remotes },
@@ -142,7 +154,7 @@ local function newWorld(s: any, race: string, body: any?, itemId: string?, shiel
 			},
 			Instance = { new = instanceOf },
 		},
-		scripts = { "src/client/EldoriaRaceGuard.client.luau", "src/client/EldoriaBow.client.luau" },
+		scripts = scripts,
 	})
 	time = function(): number
 		return client.time
@@ -760,4 +772,8 @@ case("the four stances differ: Elf upright and side-on, Dwarf low, Orc wide, Hum
 	expect(seen.Orc.fist.X - seen.Orc.left.X > seen.Human.fist.X - seen.Human.left.X + 0.8, "Orc arms wide")
 end)
 
-return cases
+-- The world with all pose scripts and the armed measured bodies for StrafeYawCases; the runner only iterates the list part.
+local exported: any = cases
+exported.kit = { newWorld = newWorld, measuredBody = measuredBody, armed = armed, shot = shot }
+
+return exported
