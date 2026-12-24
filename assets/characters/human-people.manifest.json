@@ -1235,6 +1235,18 @@
           "leather": 4
         }
       }
+    },
+    "knight-soldier": {
+      "weight": 0,
+      "weights": {}
+    },
+    "knight-guard": {
+      "weight": 0,
+      "weights": {}
+    },
+    "knight-captain": {
+      "weight": 0,
+      "weights": {}
     }
   },
   "defaultTags": [

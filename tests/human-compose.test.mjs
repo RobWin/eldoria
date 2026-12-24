@@ -46,7 +46,7 @@ test('1000 seeds: every piece exists for its family, rules and triangle limit ho
     if (p.slots.mask !== 'none') assert.equal(p.slots.beard, 'none');
     for (const mesh of Object.keys(p.dye)) assert.ok(p.addons.includes(mesh), `seed ${seed}: dye of ${mesh}`);
   }
-  assert.deepEqual([...roles].sort(), Object.keys(data.manifest.roles).sort());
+  assert.deepEqual([...roles].sort(), Object.keys(data.manifest.roles).filter(r => data.manifest.roles[r].weight > 0).sort()); // weight-0 roles are picks-only: never drawn
 });
 
 test('hidden slots do not count as variety, and people rarely repeat', () => {

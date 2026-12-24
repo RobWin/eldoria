@@ -386,3 +386,58 @@ forearm and elbows show skin or cloth (a bracer long enough to matter puts more 
 gauntlet, standing); knees open in bent poses; the female form is still modest and its plackart faceted; sabaton toes
 can show specks of the foot. Unverified: how cuirass over fauld and helm over gorget fit under Waist and Neck rotation,
 because no test pose turns those joints.
+
+## Hero and enemy presets (humans; data only)
+
+`assets/characters/human-presets.json` holds 1 armoured hero, 12 knights and 11 bandits in the schema of the runtime
+kit presets (`kit-presets.json` of the character-kit runtime), plus `weaponClass`, `rank`, `combatRole` and `faction`.
+`heroes.human` is a proposed replacement of the runtime pointer `human-hero`; that commoner preset keeps existing.
+The roles `knight-soldier`, `knight-guard` and `knight-captain` have weight 0: seeded people never draw them.
+Checked by `tests/human-presets.test.mjs`.
+
+Nothing bakes or spawns these presets yet. `rank`, `combatRole` and `weaponId` are hints only: server stats
+(`src/server/EnemyStats.luau`) stay authoritative and unchanged.
+
+| id | faction | role | rank | combatRole | weapon |
+|---|---|---|---|---|---|
+| human-hero-knight | hero | knight-captain | - | - | SwordHumanArming |
+| human-knight-footman | knight | knight-soldier | Normal | brawler | SwordHumanArming |
+| human-knight-spearman | knight | knight-guard | Normal | guard | SpearHuman |
+| human-knight-man-at-arms | knight | knight-soldier | Normal | brawler | HammerHumanFlangedmace |
+| human-knight-axeman | knight | knight-soldier | Veteran | brawler | AxeHumanHatchet |
+| human-knight-sergeant | knight | knight-soldier | Veteran | skirmisher | SwordHumanArming |
+| human-knight-sentinel | knight | knight-guard | Veteran | guard | SpearHalberd |
+| human-knight-gatewarden | knight | knight-guard | Normal | guard | SpearHuman |
+| human-knight-captain | knight | knight-captain | Elite | brawler | SwordHumanBastard |
+| human-knight-champion | knight | knight-captain | Boss | brawler | HammerHumanWarhammer |
+| human-knight-maiden-guard | knight | knight-guard | Normal | guard | SpearHuman |
+| human-knight-swordswoman | knight | knight-soldier | Veteran | skirmisher | SwordHumanArming |
+| human-knight-dame | knight | knight-captain | Elite | guard | SwordHumanBastard |
+| human-bandit-cutpurse | bandit | bandit-thug | Normal | skirmisher | DaggerBandit |
+| human-bandit-bruiser | bandit | bandit-thug | Normal | brawler | HammerBanditMace |
+| human-bandit-poacher | bandit | bandit-lurker | Normal | guard | SpearBandit |
+| human-bandit-hooded-knife | bandit | bandit-lurker | Veteran | skirmisher | DaggerBanditStiletto |
+| human-bandit-scarfed-woman | bandit | bandit-thug | Normal | skirmisher | DaggerBanditShort |
+| human-bandit-red-axe | bandit | bandit-thug | Normal | brawler | AxeHumanHatchet |
+| human-bandit-old-hand | bandit | bandit-lurker | Veteran | guard | DaggerBanditBoot |
+| human-bandit-scarred | bandit | bandit-thug | Veteran | brawler | AxeHumanHatchet |
+| human-bandit-enforcer | bandit | bandit-thug | Veteran | guard | HammerBanditMace |
+| human-bandit-lieutenant | bandit | bandit-captain | Elite | skirmisher | SwordHumanArming |
+| human-bandit-chief | bandit | bandit-captain | Boss | brawler | SwordHumanBastard |
+
+**Visible difference.** Every pair with one of these presets, among themselves and against the runtime human presets
+(snapshot of commit `cc4684d7` in the test), differs on the composed person in at least 3 areas: body mesh family,
+hair with colour, beard, headwear, mask, top with colour, sleeves, outer with colour, legwear colour, footwear,
+injury, each armour slot. Belt, pouch and arm wraps do not count; a hider and what it hides count once. A pair with a
+bandit also differs in body mesh family, top, outer or legwear colour. Two judgement calls: beards count by shape, not
+colour; under a headscarf or floppy hat hair counts only if both show hair and the colours differ. Legwear colour counts
+in full although cuisses and greaves leave only small parts of it visible.
+
+**Variant cost.** Measured with a scratch copy of `tools/kit-bake.mjs` of the character-kit runtime (commit `cc4684d7`)
+over its presets plus these: human mesh variants 188 -> 244 (limit 250, agreed budget 245), presets 14 -> 38, baked text
+102650 -> 130957 characters (limit 190000; the text includes the orc presets). The 6 free variants leave almost no room
+for new pieces or colours.
+
+Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ by scale only; several knights differ
+mainly by the other armour pieces, trouser colour, hair and beard; helm knights look alike from behind; weapons are not rendered; the
+lineup is Blender only, not verified in Studio.
