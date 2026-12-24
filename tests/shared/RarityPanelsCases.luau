@@ -3,14 +3,15 @@
 -- UiKit.shownRarity, the character sheet with the crafting panel, the loot window behind the real grid, and the
 -- settlement chest panel. The real modules run over the real UiKit with fake Instances and services, plus source pins.
 -- Lune only: nothing is rendered.
--- subject = { view, theme, layout, weaponDefs, inventoryProtocol, itemData, itemIcons, raceData, gameMode, adapter,
--- settlementSession, read, load }.
+-- subject = { view, theme, layout, weaponDefs, shieldDefs, inventoryProtocol, itemData, itemIcons, raceData, gameMode, adapter,
+-- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
 type Case = { name: string, run: (any) -> () }
 
 local KIT = "src/client/UiKit.luau"
 local SHEET = "src/client/EldoriaCharacterSheet.luau"
 local GRID = "src/client/EldoriaInventoryGrid.luau"
 local LOOT = "src/client/EldoriaLootPanel.luau"
+local EQUIPMENT = "src/client/EldoriaEquipmentPanel.luau"
 local SETTLEMENT = "src/client/EldoriaSettlement.client.luau"
 local DAGGER = "DaggerBanditBoot"
 local SWORD = "SwordHumanArming"
@@ -36,8 +37,13 @@ local function count(text: string, needle: string): number
 	return #string.split(text, needle) - 1
 end
 
-local function rec(rarity: string): any
-	return { rarity = rarity, durability = 50, maxDurability = 100, broken = false }
+local function rec(rarity: string, durability: number?, maxDurability: number?): any
+	return {
+		rarity = rarity,
+		durability = durability or 50,
+		maxDurability = maxDurability or 100,
+		broken = durability == 0,
+	}
 end
 
 -- A row of a snapshot or of the chest state.
@@ -69,6 +75,7 @@ end
 
 local SIGNALS = {
 	Activated = true,
+	CharacterAdded = true,
 	InputBegan = true,
 	InputChanged = true,
 	InputEnded = true,
@@ -198,8 +205,11 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 			end
 			return w.records[itemId] or {}
 		end,
-		getStack = function(): (any, boolean)
-			return nil, false -- a server without stacks: the rule per itemId
+		getStack = function(stackId: string): (any, boolean)
+			if w.stacks == nil then
+				return nil, false -- a server without stacks: the rule per itemId
+			end
+			return w.stacks[stackId], true
 		end,
 		onChanged = function(fn: any): any
 			table.insert(w.listeners, fn)
@@ -229,7 +239,11 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		UiLayout = s.layout,
 		ItemIcons = s.itemIcons,
 		ItemData = w.itemData,
-		WeaponDefs = s.weaponDefs,
+		ShieldDefs = s.shieldDefs,
+		EquipmentCore = s.equipmentCore,
+		EquipmentView = s.equipmentView,
+		SlotKinds = s.slotKinds,
+		CharacterStats = s.characterStats,
 		WeaponConditionView = s.view,
 		HealingUse = {
 			describe = function(): any
@@ -353,7 +367,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 			end
 		end,
 		Instance = { new = newInstance },
+		NumberSequence = { new = function() end },
 		Color3 = {
+			new = function() end,
 			fromRGB = function(r: number, g: number, b: number): string
 				return r .. "," .. g .. "," .. b
 			end,
@@ -446,6 +462,7 @@ local function newSheet(s: any, pause: boolean?): any
 		if itemId then
 			local tool = newInstance("Tool")
 			tool:SetAttribute("ItemId", itemId)
+			tool:SetAttribute("InstanceId", "g1")
 			tool.Parent = character
 			character.ChildAdded.fire(tool)
 		end
@@ -527,12 +544,12 @@ local function newChest(s: any, pause: boolean?): any
 	w.run(SETTLEMENT)
 	local content = w.playerGui.EldoriaSettlement.SettlementPanel.Content
 	w.panel = w.playerGui.EldoriaSettlement.SettlementPanel
-	-- stash and bag = { { itemId, count }, ... }
+	-- stash and bag = { { itemId, count, stackIds? }, ... }
 	local function state(stash: { any }, bag: { any }): any
 		local function list(entries: { any }): { any }
 			local out = {}
 			for _, entry in ipairs(entries) do
-				table.insert(out, { itemId = entry[1], count = entry[2] })
+				table.insert(out, { itemId = entry[1], count = entry[2], stackIds = entry[3] })
 			end
 			return out
 		end
@@ -567,14 +584,15 @@ end
 
 local cases: { Case } = {
 	{
-		name = "rarity panels helper: shownRarity is false for exactly the rolled weapons, else nil",
+		name = "rarity panels helper: shownRarity is false for exactly the rolled weapons and shields, else nil",
 		run = function(s)
 			local kit = newWorld(s).kit
 			for _, row in ipairs(s.weaponDefs.rows) do
 				eq(kit.shownRarity(row.id), false, row.id)
 			end
+			eq(kit.shownRarity("WoodenShield"), false, "a shield is rolled too")
 			for itemId in pairs(s.itemData.Items) do
-				if not s.weaponDefs.isRolled(itemId) then
+				if not s.shieldDefs.isConditioned(itemId) then
 					eq(kit.shownRarity(itemId), nil, itemId)
 				end
 			end
@@ -583,17 +601,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "rarity panels sheet: the hand shows ? until the best record is known, then follows it",
+		name = "rarity panels sheet: the hand shows ? until the record of its piece is known, then follows it",
 		run = function(s)
 			local w = newSheet(s, true)
-			w.records = { [DAGGER] = { rec("Rare"), rec("Common") } }
+			w.records = { [DAGGER] = { rec("Epic"), rec("Rare") } }
+			w.stacks = { g0 = rec("Epic"), g1 = rec("Rare") }
 			w.hold(DAGGER)
 			w.sheet.toggleSheet()
 			eq(w.hand(), "?", "modules not loaded")
 			w.arrive()
-			eq(w.hand(), "Rare", "the arrival shows the best record, like the hotbar")
-			w.update({ [DAGGER] = { rec("Epic") } })
+			eq(w.hand(), "Rare", "the arrival shows the own record, not the best one")
+			w.stacks = { g1 = rec("Epic") }
+			w.update({})
 			eq(w.hand(), "Epic", "change")
+			w.stacks = {}
 			w.update({})
 			eq(w.hand(), "?", "record gone: not the definition")
 			w.hold(LEGACY)
@@ -625,11 +646,13 @@ local cases: { Case } = {
 			w.sheet.toggleSheet()
 			eq(w.hand(), "?", "open")
 			local previews = w.previews
-			w.update({ [DAGGER] = { rec("Rare") } })
+			w.stacks = { g1 = rec("Rare") }
+			w.update({})
 			eq(w.hand(), "Rare", "open: follows")
 			eq(w.previews, previews, "the preview is not rebuilt")
 			w.sheet.toggleSheet()
-			w.update({ [DAGGER] = { rec("Epic") } })
+			w.stacks = { g1 = rec("Epic") }
+			w.update({})
 			eq(w.hand(), "Rare", "closed: no work")
 			w.sheet.toggleSheet()
 			eq(w.hand(), "Epic", "the next open is up to date")
@@ -652,12 +675,14 @@ local cases: { Case } = {
 			eq(w.look(plain.Ingredient1), "Common", "Wood")
 			eq(w.look(plain.Result), "Uncommon", "legacy result")
 			for product, recipe in pairs(s.itemData.Recipes) do
-				check(
-					not s.weaponDefs.isRolled(product),
-					"no recipe makes a rolled weapon today: " .. product
+				-- The shield is the one rolled product: its result slot shows "?", since the craft rolls the rarity.
+				eq(
+					s.shieldDefs.isConditioned(product),
+					product == "WoodenShield",
+					"rolled product " .. product
 				)
 				for itemId in pairs(recipe.Ingredients) do
-					check(not s.weaponDefs.isRolled(itemId), "no recipe uses one today: " .. itemId)
+					check(not s.shieldDefs.isConditioned(itemId), "no recipe uses one today: " .. itemId)
 				end
 			end
 		end,
@@ -849,6 +874,81 @@ local cases: { Case } = {
 			eq(w.held(DAGGER), "Rare", "closed: no work")
 			w.message("open", {}, { units(DAGGER, 1) })
 			eq(w.held(DAGGER), "Epic", "the next open is up to date")
+		end,
+	},
+	{
+		name = "rarity panels equipment: the worn shield shows the record of its instance id, rings and wear bar",
+		run = function(s)
+			local w = newWorld(s)
+			w.stacks = { e1 = rec("Rare", 85, 170), g1 = rec("Epic", 220, 220) }
+			local panel = w.run(EQUIPMENT).init({ gui = w.gui, kit = w.kit })
+			local cap = { slot = "head", instanceId = "e2", itemId = "LeatherCap" }
+			local shield = { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" }
+			panel.onOwnModel({ stacks = {}, equipment = { shield, cap } })
+			local function cell(slot: string): any
+				return w.gui.EquipmentPanel.Doll["Slot_" .. slot]
+			end
+			eq(w.look(cell("offhand")), "Rare", "its own record, not the best one")
+			eq(cell("offhand").WearBar.Fill.Size.X.Scale, 0.5, "half worn")
+			eq(w.look(cell("head")), "Common", "other armor: the definition")
+			check(cell("head"):FindFirstChild("WearBar") == nil, "and no bar")
+			w.stacks = { e1 = rec("Rare", 0, 170) }
+			w.update({})
+			eq(cell("offhand").WearBar.Fill.Size.X.Scale, 0, "broken: an empty bar")
+			w.stacks = {}
+			w.update({})
+			eq(w.look(cell("offhand")), "?", "no record: no guess")
+			check(cell("offhand"):FindFirstChild("WearBar") == nil, "and no bar")
+			w.stacks = nil
+			w.update({})
+			eq(w.look(cell("offhand")), "?", "a server without stacks")
+			panel.destroy()
+			eq(#w.listeners, 0, "disconnected")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
+		end,
+	},
+	{
+		name = "rarity panels chest: without stack ids a worn and a carried shield show ? (the list counts the worn one)",
+		run = function(s)
+			local w = newChest(s)
+			w.records = { WoodenShield = { rec("Rare"), rec("Rare") } }
+			w.message("open", {}, { units("WoodenShield", 1) })
+			eq(w.held("WoodenShield"), "?", "two records, one carried unit")
+			w.update({ WoodenShield = { rec("Rare") } })
+			eq(w.held("WoodenShield"), "Rare", "only the carried one")
+		end,
+	},
+	{
+		name = "rarity panels chest: with stack ids a row shows the rarity its carried stacks share",
+		run = function(s)
+			local w = newChest(s)
+			w.records = { WoodenShield = { rec("Epic"), rec("Rare") }, [SWORD] = { rec("Rare") } }
+			w.stacks =
+				{ worn = rec("Epic"), g1 = rec("Rare"), a = rec("Rare"), b = rec("Rare"), c = rec("Common") }
+			local function bag(...: any): { any }
+				local shield: { any } = { "WoodenShield", 1 :: any, { "g1" } :: any }
+				local swords: { any } = { SWORD, select("#", ...) :: any, { ... } :: any }
+				return { shield, swords }
+			end
+			w.message("open", { units("WoodenShield", 1) }, bag("a", "b"))
+			eq(w.held("WoodenShield"), "Rare", "the carried one, not the better worn one")
+			eq(w.held(SWORD), "Rare", "both agree")
+			eq(w.stash("WoodenShield"), "?", "the chest side stays unknown")
+			w.message("state", {}, bag("a", "c"))
+			eq(w.held(SWORD), "?", "they disagree")
+			w.message("state", {}, bag("a", "new"))
+			eq(w.held(SWORD), "?", "one without its record")
+			local row = w.row(SWORD)
+			w.stacks.new = rec("Rare")
+			w.update({})
+			eq(w.held(SWORD), "Rare", "the record arrived")
+			check(w.row(SWORD) == row, "restyled, not rendered again")
+			w.message("state", {}, { { SWORD, 2, { "a" } } :: { any } })
+			eq(w.held(SWORD), "?", "a cell without an id is unknown")
+			w.stacks = nil
+			w.update({ [SWORD] = { rec("Common"), rec("Common") } })
+			eq(w.held(SWORD), "Common", "a server without stacks: the rule per item")
+			eq(table.concat(w.warnings, "; "), "", "no warning")
 		end,
 	},
 	{

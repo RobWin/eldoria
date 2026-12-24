@@ -1,0 +1,105 @@
+# Audio
+
+Maps to FR-032 (readable combat feedback) and FR-002, building block BB-074, ADR-0006, ADR-0012; helps steps A5, A6
+and A8 of issue #184. Client presentation only: no remote, no server state, no gameplay decision.
+
+## Reuse decision
+
+Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListener`, `AudioDeviceOutput`), which
+[Roblox recommends over `Sound`](https://create.roblox.com/docs/audio/objects). Content validation uses the existing
+`DefinitionRegistry`. No new dependency.
+
+## Parts
+
+| File | Task |
+|---|---|
+| `src/shared/Eldoria/SoundDefs.luau` | Cues: bus, volume, pitch spread, rate and voice limits, range, asset ids |
+| `src/shared/Eldoria/SoundDirector.luau` | Pure rules: which music, ambience and run cue fits, variant choice |
+| `src/client/SoundPlayer.luau` | Limits, variants, loop crossfades; engine part injected |
+| `src/client/SoundBackend.luau` | The engine part: creates and frees audio instances |
+| `src/client/SoundHub.luau` | `SoundHub.play("cue", position?)` for other client scripts; silent until audio runs |
+| `src/client/EldoriaAudio.client.luau` | Composition root, observes published state |
+
+## Cues
+
+| Cue | Trigger |
+|---|---|
+| `hitEnemy`, `hitSelf` | observed health drop (`EldoriaHitFeedback`) |
+| `shieldBlock`, `shieldBreak` | a blocked hit or guard break of any player (`EldoriaHitFeedback`) |
+| `weaponClash` | own melee hit on an armed enemy within 0.8 s of its attack start; there is no parry, this is sound only |
+| `swing` | melee request sent (`EldoriaCombat`) |
+| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`); end of the arrow path in `CombatResult`; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), heard like every `arrowHit` (silent beyond 120 studs, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
+| `enemyAttack` | enemy `AttackStamp` changes (wind-up start), heard from its direction |
+| `<voice>Attack`, `<voice>Death`, `<voice>Idle` | the same moment, the `Dead` attribute, and every 5 to 12 s one living enemy within 70 studs |
+| `chestOpen` | the lid of a loot chest tilts |
+| `extractStart`, `extractCancel`, `extractSuccess` | run attributes |
+| `heroJump`, `heroRoll`, `heroBump`, `heroHurt`, `heroTaunt` | own character, see below |
+| `ambienceDay` (hub), `ambienceForest`, `ambienceNight`, `ambienceRain`, `ambienceStorm` | place, clock 6 to 19, weather |
+| `windLight`, `windStrong` | always; strong in a storm |
+| `raven`, `hawk`, `wings`, `owl`, `wolfHowl`, `rustle`, `thunderFar`, `thunderNear` | random spots around the player, `SoundDirector.SPOTS` |
+| `musicHub` | hub only |
+
+## A run has no music
+
+Owner decision (2026-12-23): music belongs in the hub; a run lives from nature, weather and enemies. The former realm and
+fight music is removed. Hunt: Showdown works in a similar way: its
+[sounds come from real sources](https://blog.playstation.com/?p=221483), and animals tell players what happens nearby.
+So a sound should not lie: a wolf that can attack growls, and only wolves far away howl.
+
+## Voice of the own character (experiment)
+
+What other games do, and what is used here:
+
+| Practice | Here |
+|---|---|
+| Valve's [response system](https://developer.valvesoftware.com/wiki/Response_System) has odds of silence, a delay before a line repeats, and plays all variants before one repeats | `chance` and `minGap` per cue; never the same variant twice in a row |
+| Darktide picks lines [by context](https://forums.fatsharkgames.com/t/darktide-101-voice-over-recording-rules-dev-blog/97582), such as intense combat and the time since the last line | taunt only after an own kill, and only when the fight is over or calm for 4 s |
+| [Suggested pauses](https://pulsegeek.com/articles/dialogue-barks-timing-and-cooldown-best-practices/): 4 to 8 s for combat status, 12 to 20 s for flavour lines | hurt 3 s, bump 6 s, taunt 25 s |
+
+| Cue | When | Chance |
+|---|---|---|
+| `heroJump` | jump | 50 % |
+| `heroRoll` | the server accepted a dodge | always |
+| `heroBump` | runs into something, or lands from about 9 studs or more | 80 % |
+| `heroHurt` | loses health and lives | 60 % |
+| `heroTaunt` | own kill, 0.7 s later: a laugh | 35 % |
+
+Only the player hears the own character. All voices are male, whatever the avatar. Spoken taunts were generated with
+Speaches on the owner's PC; they need the owner's choice and upload before they become ids of `heroTaunt`.
+
+## Adding a sound
+
+1. Check the licence. Accepted ones are listed in `assets/catalog/roblox-audio-asset-ids.md`; never non-commercial.
+2. Creator Store: copy the id. Own file: the owner uploads it and grants the experience access to it.
+3. Add the catalog row, then `"rbxassetid://<id>"` to the `ids` of the cue. Up to 6 variants per cue.
+4. `lune run tests/run.luau` fails when an id has no complete row.
+
+A cue without ids is silent. All cues have a first set from the Creator Store, chosen by description and not yet heard.
+
+## Voices (plan, nothing built)
+
+1. Playtest: no spoken lines.
+2. Then three test characters (gate guard, merchant, bandit captain) with Qwen3-TTS VoiceDesign on the owner's PC
+   (Apache-2.0, German and English, voices from a text description, no cloned person). Clean up in Audacity,
+   export as OGG, the owner uploads. Catalog licence `Own`, with model, version and prompt.
+3. Lines become cues with `range`, like any other sound; the text stays available as subtitle.
+4. Short combat grunts come from recorded packs rather than speech models.
+
+The owner already runs [Speaches](https://github.com/speaches-ai/speaches), a local speech server with an
+OpenAI-compatible endpoint (`/v1/audio/speech`). English test lines exist on that PC (2026-12-23), not judged yet:
+
+- Its documented speech engines are Kokoro and Piper. Both pick from fixed voices; neither builds one from a description.
+- English: Kokoro offers several male and female British and American voices, enough for the three test characters.
+- German: Kokoro has none. Piper has a few, mostly low quality tiers; `thorsten` (CC0 dataset) is the only one with a high tier.
+- So Speaches covers English test lines without a new install. Distinct German characters still need step 2.
+- Check the model card licence of every Piper voice before a line ships.
+
+## Known gaps
+
+- Nothing ran in Studio: wiring, volume, distance curve and crossfades are unheard.
+- The lid observer relies on `GetPropertyChangedSignal("CFrame")` firing for a replicated change of an anchored part.
+- A storm has thunder but no visible lightning yet.
+- The forest animals play in every realm; the dwarf and orc realms need their own set.
+- No cue for item pickup, interface clicks, drawing a bow or an enemy noticing the player; no volume settings.
+- Slime, mushroom, stone creature, forest guardian, fire imp and wyvern have no voice; none stands in a realm camp.
+- Only the attacker hears a swing or bow shot; other players' weapons are silent.

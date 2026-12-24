@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-burnt-hedge",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "140098684378759",
+      "state": "current"
+    }
+  ]
+}

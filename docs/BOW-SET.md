@@ -1,9 +1,10 @@
-# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 6 quivers, local only)
+# Bow set (2 bows, 1 crossbow, 3 arrows, 1 bolt, 12 quivers, local only)
 
 Status: candidate models built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
 `tools/gen/build_bow_set.py` (one parameter table per asset id, one set of hooks per family: builder, file checks,
 render shots, spec texts); the quivers have their own, see [human](#quiver-human--bandit-3-fill-levels) and
-[elf](#elf-quiver-3-fill-levels). Specs: `assets/specs/<id>.json`.
+[elf](#elf-quiver-3-fill-levels), [dwarf](#dwarf-quiver-3-fill-levels) and
+[orc](#orc-quiver-3-fill-levels). Specs: `assets/specs/<id>.json`.
 
 | id | people | arsenal id | length | triangles (cap) | size x, y, z (studs) |
 |---|---|---|---|---|---|
@@ -205,6 +206,84 @@ small accessory and 6,000 per set (5,932 used) on its own kit; the full quiver w
   boots. The tube stands about 0.2 studs off the cloak, so the two lugs are visible from the side.
 
 Lineup: `--people elf --lineup [old Elf_Quiver FBX]`, written to `assets/previews/eldoria-accessory-quiver-elf/`.
+
+### Dwarf and orc quivers: what they share
+
+Same generator (`tools/gen/build_quiver_set.py`, one table per people), same file convention, fill rule and shared-body rule
+as the human and elf sets. Built locally: **not imported in Studio, not uploaded, not placed, not walk-tested**, and not
+wired into the characters or the HUD. Neither kit had a quiver before, so there is no old model to compare with and no
+fallback asset (`fallback.accessory` is `null` in the specs).
+
+- **Measured frame.** The worn kit pieces are placed at the attachments of `assets/specs/r15-reference-rig.json`, joined by
+  the `*RigAttachment`s, not at the approximate table of `chars_common.py`. `BodyBackAttachment` stays the origin, but the
+  torso top is 1.061 studs above it instead of 0.8, so neck, shoulder and head pieces sit 0.21 to 0.26 studs higher. The
+  human and elf sets still use the old frame and are unchanged.
+- **Girth strap.** Head, collar and pauldrons leave no room for a strap over the shoulder. The strap therefore runs round
+  the chest under both arms, between bracers and pauldrons, and holds a carrier plate on the back; two lugs carry the tube.
+  On the block rig it lies inside both arm boxes, because arms and torso touch.
+- **Fit check.** Every build loads the real kit `.blend` read-only (all pieces except the boots) and aborts if tube, trim or
+  arrows come closer than 5 mm, or if a strap part cuts anything that is not listed as known. Both lists of known cuts are
+  **empty**: nothing cuts at rest pose and scale 1.0.
+- **Positive control** (the build stops if it fails): a tube pushed into the kit must cut it, and a small box at the height
+  a shoulder or neck piece only reaches in the measured frame must cut that piece, while the same box must be free if the
+  piece sat in the approximate frame.
+- **Unscaled.** Both sets are built at scale 1.0, as `orc.py` builds its kit. `EldoriaRaceSystem` scales the orc at runtime
+  (`BODY_SCALES`: width 1.25, depth 1.15, height 1.1, head 0.92); the dwarf has no entry. How the non-uniform orc scale
+  acts on quiver and kit, and how head pieces shift against the torso-mounted quiver, is **not verified**.
+- **Materials.** At most 5 per model. Amber, ember, stone grey and bare iron patches are vertex paint only, no extra
+  material and no glow.
+- **Files.** `.blend` and spec are tracked; FBX (`assets/export/handoff/<id>/`) and previews (`assets/previews/<id>/`) are
+  git-ignored, as for the elf set.
+
+### Dwarf quiver (3 fill levels)
+
+| id | arrows in the mesh | triangles (cap) | size x, y (up), z (studs) | `handleAttachmentPositionStuds` |
+|---|---|---|---|---|
+| `eldoria-accessory-quiver-dwarf-empty-v1` | 0 | 2220 (2300) | 2.264, 1.536, 2.127 | 0.0000, 0.0817, 0.1345 |
+| `eldoria-accessory-quiver-dwarf-few-v1` | 5 | 2500 (2600) | 2.264, 1.948, 2.127 | 0.0000, -0.1241, 0.1345 |
+| `eldoria-accessory-quiver-dwarf-full-v1` | 12 | 2892 (3000) | 2.264, 1.981, 2.127 | 0.0000, -0.1408, 0.1345 |
+
+A stout twelve-sided iron tube with riveted bronze rim, bands and base, four iron ribs, a bronze-framed stone plate with the
+amber rune of the kit, an iron carrier plate, a broad leather strap with a bronze buckle, and thick arrows with iron nocks
+and an amber cock vane. Without the strap it is 1.54 studs high when empty and 1.95-1.98 with arrows.
+
+- **Side**: leans 16 degrees toward the right shoulder; the tops stay between hair, helmet and right pauldron.
+- **Smallest distances of tube, trim and arrows** (full variant): belt 13.1 mm (base), back ridge 23.4 mm (rim rivets),
+  cuirass shell 35.3 mm, mail skirt 41.4 mm, cuirass bands 42.8 mm, right pauldron 62.2 mm, hair under the helmet 69.9 mm;
+  everything else over 150 mm.
+- **Strap and carrier**: cuirass shell 3.9 mm, beard 4.2 mm (the strap passes behind it), front ribs 4.8 mm, back ridge
+  5.0 mm (the carrier bridges it), beard braids 11.1 mm, pauldrons and bracers over 26 mm. Bare torso 25.8 mm.
+- **Known cuts**: none.
+- **Control**: the tube probe cuts the back ridge (29 face pairs), the frame probe the right pauldron (15; 0 in the
+  approximate frame).
+- **Not checked**: anything in Studio, animation, raised arms, a turned head, the boots.
+
+### Orc quiver (3 fill levels)
+
+| id | arrows in the mesh | triangles (cap) | size x, y (up), z (studs) | `handleAttachmentPositionStuds` |
+|---|---|---|---|---|
+| `eldoria-accessory-quiver-orc-empty-v1` | 0 | 2776 (2900) | 2.252, 1.688, 2.530 | 0.0000, 0.2334, -0.0055 |
+| `eldoria-accessory-quiver-orc-few-v1` | 5 | 3056 (3200) | 2.252, 2.087, 2.583 | 0.0000, 0.0335, -0.0319 |
+| `eldoria-accessory-quiver-orc-full-v1` | 12 | 3448 (3600) | 2.252, 2.121, 2.581 | 0.0000, 0.0168, -0.0312 |
+
+A sagging, rounded hide sack with a bone rim, a fur ruff, two rusted hoops with iron studs, four rib bones, a claw at the
+foot, a stitched seam and a small horned skull with ember-painted eyes; a hide pad and a rawhide strap with a bone toggle
+carry it. The arrows have ragged vanes and a dark red cock vane. Without the strap it is 1.69 studs high when empty and
+2.09-2.12 with arrows.
+
+- **Side**: leans 12 degrees toward the right shoulder and tips 11 degrees backwards. It hangs left of the middle, because
+  the braid hangs on the right, and the tip lets the arrows clear the fur collar.
+- **Smallest distances of tube, trim and arrows** (full variant): fur collar 44.1 mm (arrow vane), harness straps 56.9 mm,
+  belt 64.4 mm, braid 65.9 mm, harness vest 77.9 mm, war kilt 79.3 mm; everything else over 145 mm, iron pauldron 227.7 mm.
+- **Strap and carrier**: harness vest 2.4 mm, harness straps 3.6 mm, braid 7.0 mm, bracer cuffs 11.5 mm, shoulder fur
+  12.7 mm, skull boss 17.2 mm (the strap sags below it). Bare torso 27.7 mm.
+- **Known cuts**: none. Braid, fur collar and iron pauldron are avoided by place, lean and tip.
+- **Control**: the tube probe cuts the fur collar (42 face pairs), the frame probe as well (1; 0 in the approximate frame).
+- **Not checked**: anything in Studio, the runtime scale, animation, raised arms, a swinging braid, the custom orc body
+  meshes, the boots. The tube stands about 0.4 studs off the torso, so the two lugs are visible from the side.
+
+Lineups: `--people dwarf --lineup` and `--people orc --lineup`, written to `assets/previews/eldoria-accessory-quiver-dwarf/`
+and `assets/previews/eldoria-accessory-quiver-orc/`.
 
 ## Axes of the bows
 

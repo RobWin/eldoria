@@ -21,7 +21,6 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		warnings = {},
 		removes = 0,
 		grants = 0,
-		destroyed = {},
 		hooks = {},
 		slots = {}, -- worn equipment { [slot] = itemId }, nil = unreadable
 		ops = 0,
@@ -73,9 +72,6 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			w.add(id, -1)
 			w.slots[slot] = id
 		end,
-		destroyTools = function(_, id: string)
-			table.insert(w.destroyed, id)
-		end,
 		isLoaded = function()
 			return w.loaded
 		end,
@@ -87,6 +83,12 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		end,
 		isStudio = function()
 			return w.studio
+		end,
+		stackIds = function()
+			if w.stackIds == "raise" then
+				error("no stack ids")
+			end
+			return w.stackIds
 		end,
 		lootReady = function()
 			return w.lootReady == true
@@ -476,6 +478,44 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: stack ids are a sorted, bounded and optional part of the inventory list",
+		run = function(ctx)
+			local same = ctx.sessionModule.sameView
+			local w = world(ctx, { Wood = 30, Stone = 10 })
+			local plain = w.session.view(PLAYER)
+			for _, bad in
+				ipairs(
+					{ false, "raise", "junk", { Wood = {} }, { Wood = "s1" }, { Wood = { "" } } } :: { any }
+				)
+			do
+				w.stackIds = bad
+				eq(same(plain, w.session.view(PLAYER)), true, "left out: " .. tostring(bad))
+			end
+			w.stackIds = { Wood = { 7 }, Stone = { string.rep("x", 65) } }
+			eq(same(plain, w.session.view(PLAYER)), true, "bad ids")
+			w.stackIds = { Wood = table.create(65, "s") }
+			eq(same(plain, w.session.view(PLAYER)), true, "too many ids")
+
+			local ids = { "s3", "s1", "s2" }
+			w.stackIds = { Wood = ids, Herb = { "s9" } }
+			local view = w.session.view(PLAYER)
+			eq(view.depositable[2].itemId, "Wood", "second row")
+			eq(table.concat(view.depositable[2].stackIds, " "), "s1 s2 s3", "sorted")
+			eq(table.concat(ids, " "), "s3 s1 s2", "the list of the port is not changed")
+			eq(view.depositable[1].stackIds, nil, "Stone has none")
+			w.stackIds = { Wood = { "s2", "s3", "s1" } }
+			eq(same(view, w.session.view(PLAYER)), true, "another order is no change")
+			w.stackIds = { Wood = { "s1", "s2", "s4" } }
+			eq(same(view, w.session.view(PLAYER)), false, "another stack is one")
+			w.send("deposit", "Wood", 1)
+			eq(w.session.view(PLAYER).stash[1].stackIds, nil, "never on the chest side")
+
+			local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+			assert(string.find(server, "Port.stackIds(player)", 1, true), "from the live grid")
+			assert(string.find(server, "not ShieldDefs.isConditioned(itemId)", 1, true), "rolled items only")
+		end,
+	},
+	{
 		name = "settlement session: delivered loot, a departure and its failure change the view",
 		run = function(ctx)
 			local same = ctx.sessionModule.sameView
@@ -618,19 +658,6 @@ local cases: { Case } = {
 			local client = ctx.read("src/client/EldoriaSettlement.client.luau")
 			assert(string.find(client, "Testmodus: wird nicht gespeichert", 1, true), "test notice")
 			assert(string.find(client, '"EldoriaCursorPanel"', 1, true), "cursor panel tag")
-		end,
-	},
-	{
-		name = "settlement session: the Tool of an item goes when deposit or departure takes the last unit",
-		run = function(ctx)
-			local w = world(ctx, { Wood = 30 })
-			w.send("deposit", "Wood", 29)
-			eq(#w.destroyed, 0, "one unit is left")
-			w.send("deposit", "Wood", 1)
-			eq(table.concat(w.destroyed, " "), "Wood", "deposit")
-			w = world(ctx, { Stone = 2 })
-			assert(w.session.freeze(PLAYER), "departure")
-			eq(table.concat(w.destroyed, " "), "Stone", "departure")
 		end,
 	},
 	{

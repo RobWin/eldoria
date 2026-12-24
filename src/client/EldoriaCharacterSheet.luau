@@ -15,7 +15,7 @@
 	- Honest stats only: live Health/MaxHealth, race name, base walk speed (16 x RaceData.WalkSpeedMult;
 	  the multiplier is not replicated, so the shared RaceData is read), DamageMult and HarvestBonus
 	  (character attributes), Hunger/Thirst (hardcore mode only) and Energy (player attributes, '--' when missing).
-	- One "Main hand" slot with the Tool currently held; a rolled weapon shows the rarity of its best record like the
+	- One "Main hand" slot with the Tool currently held; a rolled weapon shows the rarity of its own record like the
 	  hotbar, and "?" while that is unknown (WeaponConditionView). No wear bar. No equipment or
 	  progression rows: those systems do not exist.
 
@@ -310,10 +310,10 @@ function CharacterSheet.init(options)
 	local conditionView = nil
 
 	-- Rarity argument of handSlot.setItem. Never throws: the rest of the sheet does not depend on it.
-	local function handRarity(itemId)
-		if conditionClient and conditionView then
+	local function handRarity(itemId, instanceId)
+		if conditionClient and conditionView and instanceId then
 			local ok, held = pcall(function()
-				return conditionView.heldView(conditionClient.get(itemId))
+				return conditionView.heldView((conditionClient.getStack(instanceId)))
 			end)
 			if ok and held and held.rarity then
 				return held.rarity
@@ -328,7 +328,7 @@ function CharacterSheet.init(options)
 		local itemId = tool and toolItemId(tool) or nil
 		local def = itemId and ItemData.Get(itemId) or nil
 		if def then
-			handSlot.setItem(itemId, handRarity(itemId))
+			handSlot.setItem(itemId, handRarity(itemId, tool:GetAttribute("InstanceId")))
 			handName.Text = def.Name
 		else
 			handSlot.setItem(nil)

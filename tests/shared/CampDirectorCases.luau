@@ -12,15 +12,20 @@ local function has(text: string, needle: string): boolean
 end
 
 -- A director over fake ports; `camps` are x positions on a line, each with `size` enemies 16 studs apart.
-local function setup(s: any, camps: { number }, size: number?): any
-	local w: any = { players = {}, t = 0, spawned = {}, despawned = {}, mode = "ok", attempts = 0 }
+-- `guards` are the guard ids of the camps, by index.
+local function setup(s: any, camps: { number }, size: number?, guards: { string }?): any
+	local w: any =
+		{ players = {}, t = 0, spawned = {}, despawned = {}, mode = "ok", attempts = 0, gaveUp = {} }
 	local list = {}
-	for _, x in ipairs(camps) do
+	for campIndex, x in ipairs(camps) do
 		local enemies = {}
 		for index = 1, size or 2 do
 			table.insert(enemies, { x = x, y = 10, z = index * 16, camp = x })
 		end
-		table.insert(list, { x = x, z = 0, enemies = enemies })
+		table.insert(
+			list,
+			{ x = x, z = 0, enemies = enemies, guard = if guards then guards[campIndex] else nil }
+		)
 	end
 	w.director = s.director.new(list, {
 		playerPositions = function()
@@ -49,7 +54,15 @@ local function setup(s: any, camps: { number }, size: number?): any
 		now = function()
 			return w.t
 		end,
+		guardGivenUp = function(guard: string)
+			table.insert(w.gaveUp, guard)
+		end,
 	})
+	function w.kill(...: number)
+		for _, index in ipairs({ ... }) do
+			w.spawned[index].alive = false
+		end
+	end
 	function w.at(x: number, z: number?)
 		w.players = { { x = x, z = z or 0 } }
 		w.director.step()
@@ -155,6 +168,179 @@ local cases: { Case } = {
 			w.at(300)
 			w.director.shutdown()
 			expect(w.alive() == 0)
+		end,
+	},
+	{
+		name = "guard camp: cleared only when every enemy was killed; dormant, unknown and partly killed are not",
+		run = function(s)
+			local w = setup(s, { 1000 }, 2, { "Wreck" })
+			expect(not w.director.cleared("Wreck"), "dormant")
+			expect(not w.director.cleared("Mound"), "unknown id")
+			w.at(700)
+			expect(not w.director.cleared("Wreck"), "alive")
+			w.kill(1)
+			w.at(700)
+			expect(not w.director.cleared("Wreck"), "one is left")
+			w.kill(2)
+			w.at(700)
+			expect(w.director.cleared("Wreck"), "all killed")
+			expect(not setup(s, { 1000 }, 0).director.cleared(nil), "no id never matches a plain camp")
+		end,
+	},
+	{
+		name = "guard camp: a despawn alive stays locked, one after the fight stays open until the respawn",
+		run = function(s)
+			local w = setup(s, { 1000 }, 2, { "Wreck" })
+			w.at(700)
+			w.kill(1)
+			w.at(700)
+			w.at(0)
+			expect(w.alive() == 0 and not w.director.cleared("Wreck"), "one left alive, then despawned")
+			w.at(700)
+			expect(#w.spawned == 3, "only the survivor returns")
+			w.kill(3)
+			w.at(700)
+			expect(w.director.cleared("Wreck"), "the survivor was killed too")
+			w.at(0)
+			expect(w.director.cleared("Wreck"), "open while the camp is dormant")
+			w.at(700)
+			expect(w.director.cleared("Wreck") and #w.spawned == 3, "open again on an early return")
+			w.t = 5000
+			w.at(700)
+			expect(w.director.cleared("Wreck") and #w.spawned == 3, "no respawn while the player stays")
+			w.at(0)
+			expect(w.director.cleared("Wreck"), "open until they are back")
+			w.at(700)
+			expect(#w.spawned == 5 and not w.director.cleared("Wreck"), "respawned: locked again")
+		end,
+	},
+	{
+		name = "guard camp: every camp of the same id counts; a camp without enemies is cleared",
+		run = function(s)
+			local w = setup(s, { 100, 200 }, 1, { "Wreck", "Wreck" })
+			w.at(0)
+			w.kill(1)
+			w.at(0)
+			expect(not w.director.cleared("Wreck"), "the second camp lives")
+			w.kill(2)
+			w.at(0)
+			expect(w.director.cleared("Wreck"))
+			expect(setup(s, { 100 }, 0, { "Wreck" }).director.cleared("Wreck"), "no enemy place: open")
+		end,
+	},
+	{
+		name = "guard camp: an enemy skipped for a near player appears later; a plain camp does not retry",
+		run = function(s)
+			local w = setup(s, { 0 }, 5, { "Wreck" }) -- enemies at z = 16 .. 80
+			w.at(0, 0)
+			expect(#w.spawned == 2, "two beyond 60 studs")
+			w.kill(1, 2)
+			w.at(0, 0)
+			expect(not w.director.cleared("Wreck"), "three have not appeared yet")
+			w.at(0, 200)
+			expect(#w.spawned == 5, "the missing ones appear, the killed ones do not: " .. #w.spawned)
+			w.kill(3, 4, 5)
+			w.at(0, 200)
+			expect(w.director.cleared("Wreck"))
+			local plain = setup(s, { 0 }, 5)
+			plain.at(0, 0)
+			plain.at(0, 200)
+			expect(#plain.spawned == 2, "as before")
+		end,
+	},
+	{
+		name = "guard camp: failed spawns wait 10 s, are given up after three and then no longer lock",
+		run = function(s)
+			local w = setup(s, { 0 }, 1, { "Wreck" })
+			w.mode = "fail"
+			w.at(300)
+			for _ = 1, 9 do
+				w.t += 1
+				w.at(300)
+			end
+			expect(w.attempts == 1, "backoff: " .. w.attempts)
+			w.t = 10
+			w.at(300)
+			expect(w.attempts == 2 and not w.director.cleared("Wreck") and #w.gaveUp == 0, "second try")
+			w.t = 20
+			w.at(300)
+			expect(w.attempts == 3 and w.director.cleared("Wreck"), "given up")
+			w.t = 100
+			w.at(300)
+			expect(w.attempts == 3 and #w.gaveUp == 1 and w.gaveUp[1] == "Wreck", "reported once")
+
+			local recovered = setup(s, { 0 }, 1, { "Wreck" })
+			recovered.mode = "throw"
+			recovered.at(300)
+			recovered.mode = "ok"
+			recovered.t = 10
+			recovered.at(300)
+			expect(recovered.alive() == 1 and not recovered.director.cleared("Wreck"), "a late guard counts")
+
+			local two = setup(s, { 0 }, 2, { "Wreck" })
+			two.mode = "permanent"
+			two.at(300)
+			expect(#two.gaveUp == 1, "one report per camp")
+			local plain = setup(s, { 0 }, 1)
+			plain.mode = "permanent"
+			plain.at(300)
+			expect(#plain.gaveUp == 0, "plain camps do not report")
+		end,
+	},
+	{
+		name = "guard camp: when the dead are due again a failed respawn locks too",
+		run = function(s)
+			local w = setup(s, { 0 }, 1, { "Wreck" })
+			w.at(300)
+			w.kill(1)
+			w.at(300)
+			w.at(900)
+			w.t = 700
+			w.mode = "fail"
+			w.at(300)
+			expect(w.attempts == 2 and not w.director.cleared("Wreck"), "attempted, so not killed any more")
+			w.mode = "ok"
+			w.t = 710
+			w.at(300)
+			expect(w.alive() == 1, "and it is retried")
+		end,
+	},
+	{
+		name = "realm enemies: the guard id is passed on; a bandit camp has bandits and the captain only",
+		run = function(s)
+			local function camp(boss: boolean, kind: string?, guard: string?): any
+				local spawns = {}
+				for n = 1, 5 do
+					table.insert(spawns, { x = n, y = 0, z = 0 })
+				end
+				return { x = 0, z = 0, boss = boss, guardKind = kind, guard = guard, spawns = spawns }
+			end
+			local bandit = camp(true, "bandit", "Bandit camp_1")
+			local roster = s.enemies.roster({
+				camp(true),
+				bandit,
+				camp(true, "burial", "Mound"),
+				bandit,
+				camp(true),
+				bandit,
+				bandit,
+			})
+			expect(
+				roster[1].guard == nil and roster[2].guard == "Bandit camp_1" and roster[3].guard == "Mound"
+			)
+			for _, index in ipairs({ 2, 4, 6, 7 }) do
+				local pack = { "Bandit", "Bandit", "Wolf", "Bandit" }
+				expect(#roster[index].enemies >= 2, "enemies")
+				for n, enemy in ipairs(roster[index].enemies) do
+					expect(enemy.kind == pack[n], "bandit pack at every index")
+				end
+				expect(roster[index].enemies[1].boss.Name == "Bandit Captain")
+				expect(roster[index].enemies[2].boss == nil, "one boss")
+			end
+			expect(roster[1].enemies[1].boss.Name == "Bandit Captain", "rotation 1")
+			expect(roster[3].enemies[1].boss.Name == "Goblin Warlord", "rotation 2")
+			expect(roster[5].enemies[1].boss.Name == "Grave Knight", "rotation 3")
+			expect(s.enemies.roster({ camp(false, "bandit") })[1].enemies[1].boss == nil, "no boss camp")
 		end,
 	},
 	{
@@ -272,8 +458,15 @@ local cases: { Case } = {
 			expect(has(block, "RealmEnemies.livingPositions(Players:GetPlayers())"))
 			expect(has(block, "if RealmEnemies.mayDestroy(model) then"))
 			expect(has(block, "script.Destroying:Connect(") and has(block, "director.shutdown()"))
+			expect(has(block, "CampGuards.register(director.cleared)"), "the chests can ask")
+			expect(has(block, "guardGivenUp = function(guard)"), "given-up guards are reported")
 			expect(has(block, "task.wait(1)") and not has(block, "expeditionWorld"), "independent of a run")
-			expect(has(server, "local uChance = if config.Boss then 0 else math.random()"))
+			expect(
+				string.find(
+					server,
+					"local uChance = if config%.Boss%s+then 0%s+else EnemyRankLoot%.scaleChanceRoll%(math%.random%(%), lootRank%)\n"
+				) ~= nil
+			)
 			expect(has(server, "if config.Boss then") and has(server, 'Instance.new("Highlight")'))
 		end,
 	},

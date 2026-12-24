@@ -308,7 +308,7 @@ local MUTATORS: { Mutator } = {
 		name = "drainForDeath",
 		contents = { Wood = 5 },
 		call = function(h: any): ...any
-			return h.port.drainForDeath(h.player, {}, nil)
+			return h.port.drainForDeath(h.player, {})
 		end,
 		refused = function(basket: any): boolean
 			return type(basket) == "table" and next(basket) == nil
@@ -528,7 +528,7 @@ local cases: { Case } = {
 				c.port.equip(c.player, firstStack(c, "LeatherCap").instanceId, nil) == true,
 				"control: equip failed"
 			)
-			local drained = c.port.drainForDeath(c.player, {}, nil)
+			local drained = c.port.drainForDeath(c.player, {})
 			expect(
 				drained.LeatherCap == 1,
 				"hardcore + Ready must drain the worn cap: " .. serialize(drained)
@@ -540,8 +540,12 @@ local cases: { Case } = {
 				n.port.equip(n.player, firstStack(n, "LeatherCap").instanceId, nil) == true,
 				"normal: equip failed"
 			)
-			local kept = n.port.drainForDeath(n.player, {}, nil)
+			local kept = n.port.drainForDeath(n.player, {})
 			expect(kept.LeatherCap == nil, "normal mode must keep worn gear: " .. serialize(kept))
+			n.dead = true
+			expect(n.port.wornItems(n.player).head == "LeatherCap", "readable after the death")
+			n.port.detachWorn(n.player)
+			expect(next(n.port.wornItems(n.player)) == nil, "and it comes off without a living player")
 			-- Hardcore, not Ready: refused, no basket, and the armor is still worn afterwards.
 			for _, state in ipairs(NOT_READY) do
 				local h = started(s, { LeatherCap = 1 }, "hardcore")
@@ -551,13 +555,13 @@ local cases: { Case } = {
 					state .. ": equip failed"
 				)
 				setState(h.player, state)
-				local refused = h.port.drainForDeath(h.player, {}, nil)
+				local refused = h.port.drainForDeath(h.player, {})
 				expect(
 					type(refused) == "table" and next(refused) == nil,
 					state .. ": drain must return an empty basket: " .. serialize(refused)
 				)
 				setState(h.player, "Ready")
-				local later = h.port.drainForDeath(h.player, {}, nil)
+				local later = h.port.drainForDeath(h.player, {})
 				expect(
 					later.LeatherCap == 1,
 					state .. ": the refused drain must not have taken the worn armor: " .. serialize(later)

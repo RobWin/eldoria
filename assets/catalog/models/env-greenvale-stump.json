@@ -8,12 +8,13 @@
     {
       "type": "Model",
       "id": "72443671792126",
+      "state": "superseded"
+    },
+    {
+      "type": "Model",
+      "id": "118322839805865",
       "state": "current"
     }
   ],
-  "placed": {
-    "place": "Eldoria (draft test place), Workspace/_Landscape",
-    "date": "2026-12-21",
-    "evidence": "PR 110 catalog text (assets/catalog/roblox-model-ids-provenance.md); not walk-tested"
-  }
+  "notes": "source rebuilt 2026-12-22 (ridged bark); Front, side, rear and three-quarter renders reviewed 2026-12-23 by Claude (kit session). Uploaded 2026-12-23 (main 548e6f4); size read in Studio without placing: 6.30 x 3.04 x 6.06 studs; textured, parts unanchored, CollisionFidelity Default. The superseded id is the one placed in the draft test place on 2026-12-21."
 }

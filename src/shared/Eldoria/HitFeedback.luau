@@ -76,4 +76,20 @@ function HitFeedback.HealthTracker.sample(
 	return 0, nextState
 end
 
+-- Shield feedback: decides from a character attribute (EldoriaBlockSeq / EldoriaGuardBreakSeq, +1 per
+-- server-confirmed event) whether one effect plays. `baseline` is the last value seen for this character
+-- (nil = not read yet, a missing attribute counts as 0). Returns (play, nextBaseline): only a HIGHER value
+-- plays, once, however far it jumped; an equal value plays nothing; a lower value (server reset) only
+-- resets the baseline. Anything that is not a finite number reads as 0.
+function HitFeedback.sequenceStep(baseline: number?, value: any): (boolean, number)
+	local current = 0
+	if type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge then
+		current = value
+	end
+	if baseline == nil then
+		return false, current -- first read is the baseline: streamed-in history never plays
+	end
+	return current > baseline, current
+end
+
 return HitFeedback

@@ -1,7 +1,7 @@
 """Procedural, seamlessly tiling FX textures (own work, Python standard library only).
 
 Writes three PNG files into assets/textures/fx/ (default):
-  water_streaks.png  white streaks with alpha, long along U (the flow direction), tinted by the Beam colour
+  water_streaks.png  white streaks with alpha, long along the image height (Beams run the image's vertical axis along the flow), tinted by the Beam colour
   foam.png           soft white foam blotches with alpha
   lava_flow.png      opaque black-red-orange-yellow veins (ridged noise)
 
@@ -9,7 +9,7 @@ Run:  py -I tools/gen/fx_textures.py [--out DIR] [--size 256] [--seed 1]
 
 Every layer is periodic noise: the lattice wraps, so opposite edges match exactly. The script prints an edge
 check (mean difference across the wrap seam compared with the mean difference between neighbouring columns/rows).
-Nothing here is uploaded; the FX kit keeps the built-in sprites until an upload is approved (docs/FX-KIT.md).
+The script uploads nothing; uploaded ids are in assets/catalog/roblox-asset-ids.md (docs/FX-KIT.md).
 """
 
 import argparse
@@ -74,8 +74,9 @@ def clamp01(x):
 
 
 def water_streaks(size, rng):
-    # U runs along the flow: few cells along U (long streaks), many across.
-    layers = make_layers(rng, 2, 10, 3)
+    # A Beam maps the image's horizontal axis across its width (seen in Studio), so streaks run vertically:
+    # many cells across, few along the height.
+    layers = make_layers(rng, 10, 2, 3)
     rows = []
     for j in range(size):
         row = bytearray()
