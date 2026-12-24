@@ -66,8 +66,9 @@ test('orc presets: eight distinct named rows with stable ids, only options of th
   const picks = presets.map(r => orc.kit.presetPicks[r.id]);
   assert.equal(new Set(picks.map(p => JSON.stringify(p))).size, 8);
   for (const p of picks) for (const [name, option] of Object.entries(p)) assert.ok(slot(name).options.some(o => o.option === option), `${name}=${option}`);
-  for (const name of ['headgear', 'face', 'shoulders', 'shins', 'footwear']) {
-    assert.equal(new Set(picks.map(p => p[name])).size, slot(name).options.length, `every ${name} option is worn by a preset`);
+  for (const name of ['headgear', 'face', 'torso', 'shins', 'footwear']) {
+    const worn = name === 'torso' ? [orc.kit.presetPicks.hero_orc_v1, ...picks] : picks; // the war-leader wears cuirass_horn
+    assert.equal(new Set(worn.map(p => p[name])).size, slot(name).options.length, `every ${name} option is worn by a preset`);
   }
   const tones = new Set(presets.map(r => r.skinTone));
   assert.ok(tones.size >= 2 && tones.size <= 3);
@@ -94,7 +95,7 @@ test('orc face scars: grooves only, cut inward, all heads are variants of one sk
 
 test('orc kit coverage: groups in full, every cross-group option pair, triangle maximum from the slot maxima', () => {
   const q = orc.qa.kitQa;
-  assert.deepEqual(q.coverage.byGroup, {legs: 9, head: 15, shoulders: 3, cross: q.combinations.filter(c => c.group === 'cross').length});
+  assert.deepEqual(q.coverage.byGroup, {legs: 9, head: 15, torso: 6, cross: q.combinations.filter(c => c.group === 'cross').length});
   const group = Object.fromEntries(orc.kit.slots.map(s => [s.slot, s.group ?? 'legs']));
   const open = orc.kit.slots.filter(s => s.open);
   const crossed = q.combinations.filter(c => c.group === 'cross').map(c => c.picks);
@@ -112,17 +113,52 @@ test('orc kit coverage: groups in full, every cross-group option pair, triangle 
   assert.ok(t.maximum <= 30000 && t.maximum >= Math.max(...q.combinations.map(c => c.triangles)));
 });
 
-test('orc shoulders: no skin shows under either pauldron, bare shoulders are closed and really bare', () => {
+test('orc shoulders: no arm skin shows under any shoulder piece, bare shoulders and bare chests are closed and really bare', () => {
   const s = orc.qa.kitQa.shoulderSkin;
-  assert.equal(Object.keys(s).length, 3);
-  for (const id of ['kit-shoulders-hero_pauldron:L', 'kit-shoulders-leather_pauldron']) {
-    assert.ok(s[id].some(r => r.checkedFaces > 0) && s[id].every(r => r.visibleFaces === 0), id);
+  assert.deepEqual(Object.keys(s), slot('torso').options.map(o => `kit-torso-${o.option}`));
+  const covered = {cuirass_horn: ['Left'], cuirass_leather: ['Left', 'Right'], bare_chains: ['Left'], ring_fur: ['Left', 'Right'], warlord: ['Left', 'Right']};
+  for (const [option, sides] of Object.entries(covered)) {
+    const rows = s[`kit-torso-${option}`];
+    for (const side of sides) assert.ok(rows.some(r => r.part === `${side}UpperArm` && r.zone && r.checkedFaces > 0), `${option} ${side}`);
+    assert.ok(rows.every(r => r.visibleFaces === 0), option);
   }
-  assert.equal(s['kit-shoulders-none'].length, 2);
-  for (const r of s['kit-shoulders-none']) assert.ok(r.rays > 0 && r.backFacesSeen === 0 && r.bareArmSeen > 0, r.part);
-  assert.ok(!orc.qa.crossQa.allowed.some(a => a.styles.includes('hero_pauldron')), 'shoulder pairs moved to the kit pair table');
-  const pairs = orc.qa.kitQa.pairs.overlaps.filter(o => o.styles.includes('leather_pauldron'));
-  for (const pose of ['standing', 'bent']) assert.ok(pairs.some(o => o.pose === pose), pose);
+  // the torso flank under the shoulder piece is judged for every outfit that covers the chest
+  for (const option of ['cuirass_horn', 'cuirass_leather', 'warlord']) {
+    assert.ok(s[`kit-torso-${option}`].some(r => r.part === 'UpperTorso' && r.zone && r.checkedFaces > 0), option);
+  }
+  const bare = option => s[`kit-torso-${option}`].filter(r => r.zone === null);
+  assert.deepEqual(bare('cuirass_open').map(r => r.part), ['LeftUpperArm', 'RightUpperArm']);
+  assert.deepEqual(bare('bare_chains').map(r => r.part), ['RightUpperArm', 'UpperTorso']);
+  assert.deepEqual(bare('ring_fur').map(r => r.part), ['UpperTorso']);
+  for (const option of ['cuirass_horn', 'cuirass_leather', 'warlord']) assert.deepEqual(bare(option), []);
+  for (const o of slot('torso').options) for (const r of bare(o.option)) {
+    assert.ok(r.rays > 0 && r.backFacesSeen === 0 && (r.bareArmSeen ?? r.bareTorsoSeen) > 0, `${o.option} ${r.part}`);
+  }
+  const pieces = ['hero_pauldron', 'leather_pauldron', 'spiked_pauldron', 'fur_shoulders', 'warlord_pauldrons'];
+  assert.ok(!orc.qa.crossQa.allowed.some(a => a.styles.some(x => pieces.includes(x))), 'shoulder pairs are in the kit pair table');
+  for (const piece of pieces) {
+    const pairs = orc.qa.kitQa.pairs.overlaps.filter(o => o.styles.includes(piece));
+    for (const pose of ['standing', 'bent']) assert.ok(pairs.some(o => o.pose === pose), `${piece} ${pose}`);
+  }
+});
+
+test('orc outfits: four coupled outfits, nothing shared between them, each worn by a preset, cuirass presets unchanged', () => {
+  const t = slot('torso');
+  assert.ok(t.coupled);
+  const styles = Object.fromEntries(t.options.map(o => [o.option, o.styles.map(x => x.split(':')[0])]));
+  const kinds = ['cuirass_horn', 'bare_chains', 'ring_fur', 'warlord'];
+  for (const [i, a] of kinds.entries()) for (const b of kinds.slice(i + 1)) {
+    assert.deepEqual(styles[a].filter(x => styles[b].includes(x)), [], `${a} / ${b}`);
+  }
+  for (const o of t.options) {
+    const parts = new Set(Object.keys(o.modules).map(k => k.split('.')[0]));
+    for (const p of ['UpperTorso', 'LowerTorso', 'LeftLowerArm', 'RightLowerArm']) assert.ok(parts.has(p), `${o.option} dresses ${p}`);
+  }
+  const worn = Object.values(orc.kit.presetPicks).map(p => p.torso);
+  assert.deepEqual(['bare_chains', 'ring_fur', 'warlord'].map(o => worn.filter(w => w === o).length), [2, 2, 2]);
+  // triangle counts of the build before the outfits existed
+  const tris = Object.fromEntries(orc.recipes.map(r => [r.id, r.triangles]));
+  assert.deepEqual([tris.hero_orc_v1, tris.orc_scout_v1, tris.orc_brawler_v1], [28952, 29172, 25662]);
 });
 
 test('orc kit: the nine shin and footwear pairs keep the caps of the first kit slice', () => {

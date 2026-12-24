@@ -1,4 +1,4 @@
-"""ORC hero kit data and parts for heroes.py: headgear, face scars, shoulder options and the named presets.
+"""ORC hero kit data and parts for heroes.py: headgear, face scars, coupled torso outfits and the named presets.
 
 Loaded by heroes.py for the orc row only. Scars are GROOVES cut into the skull (grooves.py), never raised strips: every
 scarred head is a variant of the ONE uncut "brute" head and every garment is fitted on that uncut head (FACE_BASE).
@@ -11,6 +11,7 @@ from mathutils import Vector
 
 import chars_common as cc
 import grooves
+import hero_orc_outfits as hoo
 import orc_body as ob
 import orc_variants as ov
 import variant_common as vc
@@ -118,7 +119,10 @@ def leather_pauldron(c):
             ellipsoid(c.geo, tuple(h[0] + h[1] * 0.005), (0.045, 0.045, 0.045), I, u=6, v=4)
 
 
-def register():
+def register(helpers):
+    """helpers: the shared builders of heroes.py (it imports this module, so they are handed over)."""
+    hoo.register(helpers)
+
     def S(name, cat, kind, desc, gen, slot, fn, attach=None, excludes=()):
         ov.part(ov.style(name, cat, kind, desc, excludes), gen, slot, fn, attach)
 
@@ -137,8 +141,26 @@ FACE_SLOT = {"slot": "face", "body": "Head", "group": "head", "options": [HEAD, 
              "descriptions": {HEAD: "uncut skin", **{k: v[0] for k, v in SCARS.items()}}}
 HEADGEAR_SLOT = {"slot": "headgear", "group": "head", "options": ["hero_helm", "orc_cap", "orc_topknot", "orc_mohawk", None],
                  "bulkCap": {"Head": 0.62}}
-SHOULDER_SLOT = {"slot": "shoulders", "group": "shoulders", "options": ["hero_pauldron:L", "leather_pauldron", None],
-                 "bulkCap": {"UpperArm": 0.56}, "seatGap": 0.02}  # the hero pauldron rests 0.0194 studs above the deltoid
+_CUIRASS = ("necklace_bone", "hero_mantle", "hero_plate", "hero_harness", None, "hero_bracers", "hero_kilt", "hero_tassets",
+            "hero_belt")  # None: where the shoulder piece goes
+
+
+def _cuirass(*shoulder):
+    return [m for e in _CUIRASS for m in (shoulder if e is None else (e,))]
+
+
+# One option = one coupled outfit: chest, mantle, shoulder pieces, forearms, belt and waist flaps. The pieces of different outfits
+# never mix, so an outfit is budgeted as one unit. The lists keep the assembly order of the former single slots.
+TORSO_SLOT = {
+    "slot": "torso", "group": "torso",
+    "sets": {"cuirass_horn": _cuirass("hero_pauldron:L"), "cuirass_leather": _cuirass("leather_pauldron"),
+             "cuirass_open": _cuirass(), **hoo.SETS},
+    "descriptions": {"cuirass_horn": "iron cuirass, fur mantle, one horned pauldron, kilt with tassets",
+                     "cuirass_leather": "iron cuirass, fur mantle, leather shoulder pieces, kilt with tassets",
+                     "cuirass_open": "iron cuirass, fur mantle, bare arms, kilt with tassets", **hoo.DESCRIPTIONS},
+    "kitStyles": ["hero_pauldron", "leather_pauldron", *hoo.SHOULDERS],
+    "bulkCap": {"UpperArm": 0.56}, "seatGap": 0.02}  # the hero pauldron rests 0.0194 studs above the deltoid
+TORSO_SLOT["options"] = list(TORSO_SLOT["sets"])
 
 # --------------------------------------------------------------------------- presets (plain data)
 IRON = {"OrcV_Iron": "OrcV_Hero_Iron", "OrcV_IronDark": "OrcV_Hero_IronBlack", "OrcV_Gold": "OrcV_Bronze"}
@@ -152,29 +174,33 @@ PALETTES = {  # base material -> material; every garment takes its colours from 
               "OrcV_Fur_Grey": "OrcV_Fur_White"},
     "bronze": {"OrcV_Iron": "OrcV_Bronze", "OrcV_IronDark": "OrcV_Hero_IronBlack", "OrcV_Cloth_Dark": "OrcV_LeatherDark",
                "OrcV_Cloth_Red": "OrcV_Cloth_Ochre", "OrcV_Cloth_Rag": "OrcV_LeatherTan", "OrcV_Fur_Grey": "OrcV_Fur_Dark"},
+    "pit": {"OrcV_Iron": "OrcV_Rust", "OrcV_IronDark": "OrcV_Hero_IronBlack", "OrcV_Cloth_Dark": "OrcV_LeatherTan",
+            "OrcV_Cloth_Red": "OrcV_Cloth_Sack", "OrcV_Cloth_Rag": "OrcV_Cloth_Dark", "OrcV_Leather": "OrcV_LeatherDark"},
+    "verdigris": {"OrcV_Iron": "OrcV_Bronze", "OrcV_IronDark": "OrcV_Hero_IronBlack", "OrcV_Gold": "OrcV_Hero_IronBlack",
+                  "OrcV_Cloth_Dark": "OrcV_LeatherDark", "OrcV_Cloth_Red": "OrcV_Cloth_Green", "OrcV_Cloth_Rag": "OrcV_LeatherTan"},
 }
 _BLACK, _GREY, _RED, _BROWN = "OrcV_Hair_Black", "OrcV_Hair_White", "OrcV_Hair_Red", "OrcV_Hair_Brown"
-# id, name, weaponClass, weaponId, twoHanded, skin tone, palette, hair, headgear, face, shoulders, shins, footwear
+# id, name, weaponClass, weaponId, twoHanded, skin tone, palette, hair, headgear, face, torso, shins, footwear
 ROWS = [
-    ("orc_ironjaw_v1", "Ironjaw", "hammer", "HammerOrcMaul", True, "dark_moss", "soot", _BLACK, "hero_helm", "brute_scar_claw", "leather_pauldron", "hero_greaves", "boots"),
-    ("orc_redcrest_v1", "Redcrest", "axe", "AxeOrcWar", True, "olive", "soot", _RED, "orc_mohawk", "brute_scar_slash", "hero_pauldron:L", "hero_greaves", "hero_boots"),
-    ("orc_topknot_v1", "Knotted Reaver", "sword", "SwordOrcSlab", True, "brown_olive", "rawhide", _BLACK, "orc_topknot", "brute_scar_claw", None, "hero_splints", "foot_wraps"),
-    ("orc_pitfighter_v1", "Pit Fighter", "hammer", "HammerOrcMaul", True, "olive", "rawhide", _BLACK, None, "brute_scar_slash", "leather_pauldron", None, "foot_wraps"),
-    ("orc_scout_v1", "Trail Scout", "axe", "AxeOrcWar", True, "brown_olive", "rawhide", _BROWN, "orc_cap", "brute", "leather_pauldron", "hero_splints", "hero_boots"),
-    ("orc_frostfang_v1", "Frostfang", "axe", "AxeOrcWar", True, "dark_moss", "frost", _GREY, "orc_topknot", "brute", "hero_pauldron:L", "hero_splints", "boots"),
-    ("orc_bronzeguard_v1", "Bronze Guard", "sword", "SwordOrcSlab", True, "brown_olive", "bronze", _BLACK, "hero_helm", "brute_scar_slash", "hero_pauldron:L", "hero_greaves", "hero_boots"),
-    ("orc_brawler_v1", "Bronze Brawler", "axe", "AxeOrcWar", True, "dark_moss", "bronze", _BLACK, "orc_mohawk", "brute_scar_claw", None, None, "boots"),
+    ("orc_ironjaw_v1", "Ironjaw", "hammer", "HammerOrcMaul", True, "dark_moss", "soot", _BLACK, "hero_helm", "brute_scar_claw", "warlord", "hero_greaves", "boots"),
+    ("orc_redcrest_v1", "Redcrest", "axe", "AxeOrcWar", True, "olive", "soot", _RED, "orc_mohawk", "brute_scar_slash", "bare_chains", "hero_greaves", "hero_boots"),
+    ("orc_topknot_v1", "Knotted Reaver", "sword", "SwordOrcSlab", True, "brown_olive", "rawhide", _BLACK, "orc_topknot", "brute_scar_claw", "ring_fur", "hero_splints", "foot_wraps"),
+    ("orc_pitfighter_v1", "Pit Fighter", "hammer", "HammerOrcMaul", True, "olive", "pit", _BLACK, None, "brute_scar_slash", "bare_chains", None, "foot_wraps"),
+    ("orc_scout_v1", "Trail Scout", "axe", "AxeOrcWar", True, "brown_olive", "rawhide", _BROWN, "orc_cap", "brute", "cuirass_leather", "hero_splints", "hero_boots"),
+    ("orc_frostfang_v1", "Frostfang", "axe", "AxeOrcWar", True, "dark_moss", "frost", _GREY, "orc_topknot", "brute", "ring_fur", "hero_splints", "boots"),
+    ("orc_bronzeguard_v1", "Bronze Guard", "sword", "SwordOrcSlab", True, "brown_olive", "verdigris", _BLACK, "hero_helm", "brute_scar_slash", "warlord", "hero_greaves", "hero_boots"),
+    ("orc_brawler_v1", "Bronze Brawler", "axe", "AxeOrcWar", True, "dark_moss", "bronze", _BLACK, "orc_mohawk", "brute_scar_claw", "cuirass_open", None, "boots"),
 ]
 
 
 def preset_rows():
     out = []
-    for pid, name, wclass, weapon, two, skin, pal, hair, headgear, face, shoulders, shins, footwear in ROWS:
+    for pid, name, wclass, weapon, two, skin, pal, hair, headgear, face, torso, shins, footwear in ROWS:
         out.append({"id": pid, "name": name, "role": "hero", "weaponClass": wclass, "weaponId": weapon, "twoHanded": two,
                     "skin": skin, "palette": pal,
                     "recolor": {**PALETTES[pal], "OrcV_Hair_Red": hair, "OrcV_Hair_Grey": hair},
                     "body": {"Head": HEAD, "Hand": "hero_grip"},
-                    "picks": {"headgear": headgear, "face": face, "shoulders": shoulders, "shins": shins, "footwear": footwear}})
+                    "picks": {"headgear": headgear, "face": face, "torso": torso, "shins": shins, "footwear": footwear}})
     return out
 
 

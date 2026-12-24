@@ -147,16 +147,17 @@ test('no skin is visible in the pauldron zone (arm top and torso side)', () => {
 });
 
 const openSlots = spec.kit.slots.filter(s => s.open);
+const shoulderPiece = style => spec.modules.some(m => m.style === style.split(':')[0] && /UpperArm$/.test(m.r15Part));
 const groupOf = s => s.group ?? 'legs';
 const product = rows => rows.reduce((acc, s) => acc.flatMap(c => s.options.map(o => ({...c, [s.slot]: o.option}))), [{}]);
-const groups = ['legs', 'head', 'shoulders'].map(g => ({group: g, slots: openSlots.filter(s => groupOf(s) === g)}))
+const groups = ['legs', 'head', 'torso'].map(g => ({group: g, slots: openSlots.filter(s => groupOf(s) === g)}))
   .map(g => ({...g, combos: product(g.slots)}));
 
 test('kit slot table: open slots and their options, every option is one mesh per part', () => {
   assert.deepEqual(openSlots.map(s => [s.slot, s.options.map(o => o.option)]), [
     ['headgear', ['hero_helm', 'orc_cap', 'orc_topknot', 'orc_mohawk', 'none']],
     ['face', ['brute', 'brute_scar_slash', 'brute_scar_claw']],
-    ['shoulders', ['hero_pauldron:L', 'leather_pauldron', 'none']],
+    ['torso', ['cuirass_horn', 'cuirass_leather', 'cuirass_open', 'bare_chains', 'ring_fur', 'warlord']],
     ['shins', ['hero_greaves', 'hero_splints', 'none']],
     ['footwear', ['hero_boots', 'boots', 'foot_wraps']]]);
   assert.equal(spec.kit.combinations, product(openSlots).length);
@@ -166,9 +167,16 @@ test('kit slot table: open slots and their options, every option is one mesh per
     for (const o of s.options) {
       if (o.option === 'none') continue;
       assert.ok(Object.keys(o.modules).length > 0, o.option);
-      for (const [part, id] of Object.entries(o.modules)) {
+      const styles = (o.styles ?? [o.option]).map(x => x.split(':')[0]); // a coupled slot (outfit) lists its styles
+      assert.equal(Boolean(s.coupled), Boolean(o.styles), s.slot);
+      const built = new Set(Object.values(o.modules).map(id => spec.modules.find(m => m.id === id)?.style));
+      if (o.styles) assert.deepEqual([...built].sort(), [...styles].sort(), `${o.option}: every piece of the outfit is built`);
+      for (const [key, id] of Object.entries(o.modules)) {
+        const part = key.split('.')[0]; // outfits have several modules per part: "<part>.<module slot>"
         assert.ok(ids.has(id), id);
-        const same = spec.modules.filter(m => m.style === o.option.split(':')[0] && m.r15Part === part);
+        const style = spec.modules.find(m => m.id === id).style;
+        assert.ok(styles.includes(style), `${o.option}: ${id}`);
+        const same = spec.modules.filter(m => m.style === style && m.r15Part === part);
         assert.equal(same.length, 1, `${o.option} on ${part} is built exactly once`);
       }
     }
@@ -183,13 +191,15 @@ test('kit slot table: open slots and their options, every option is one mesh per
 
 test('kit QA: all combinations and each option alone, no layer or skin shows through, budgets and caps hold', () => {
   const q = spec.qa.kitQa;
-  const cases = openSlots.filter(s => s.slot !== 'face').flatMap(s => s.options.map(o => o.option.split(':')[0])).filter(o => o !== 'none').map(o => `alone-${o}`);
+  const cases = [...new Set(openSlots.filter(s => s.slot !== 'face')
+    .flatMap(s => s.options.flatMap(o => o.styles ? o.styles.filter(x => shoulderPiece(x)) : [o.option])).map(o => o.split(':')[0]))]
+    .filter(o => o !== 'none').map(o => `alone-${o}`);
   for (const {group, slots, combos} of groups) {
     const key = c => slots.map(s => c[s.slot] ?? 'none').join('-');
     assert.deepEqual(q.combinations.filter(c => c.group === group).map(c => key(c.picks)).sort(), combos.map(key).sort(), group);
     cases.push(...combos.map(c => `kit-${group === 'legs' ? '' : `${group}-`}${key(c)}`));
   }
-  assert.equal(cases.length, 11 + 9 + 15 + 3);
+  assert.equal(cases.length, 14 + 9 + 15 + 6);
   assert.ok(Math.max(...q.combinations.map(c => c.triangles), q.triangleMaximum.maximum) <= 30000);
   for (const id of cases) {
     if (!/none|topknot|mohawk/.test(id)) assert.ok(q.bodyPokes[id].checked > 0, id); // hair and empty slots declare no coverage
