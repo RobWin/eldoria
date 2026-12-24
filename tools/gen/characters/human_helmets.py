@@ -6,7 +6,7 @@ Imported by human_people.py, which builds, checks (human_armour.qa) and exports 
 dark ones. One mesh per head kind, rigid on Head. Built in the frame of the reference man's head: the other heads are scaled into it, and wherever a head or a beard needs more room
 than the drawn shape gives, the shape is pushed out.
 
-These meshes carry the look UV layout: each material has one fixed cell of a palette PNG
+These meshes and, through `piece_unroll`, the rest of the knight set carry the look UV layout: each material has one fixed cell of a palette PNG
 (assets/characters/human-armour-looks.json), so new, worn, black or bronze is a texture, never another mesh. Steel is
 unrolled round the head over its whole cell, where worn looks have their rust.
 phi = angle round the helmet: 0 = front, + = +X (the character's right).
@@ -60,16 +60,53 @@ def folded_down(verts):
     return [Vector((v.x, v.y - 0.5 * max(0.0, math.hypot(v.x, v.z - AXIS_Z) - 0.62), v.z)) for v in verts]
 
 
-def look_uvs(me, frame):
+# Body plates, the same unrolled round each piece's own axis. kind -> (axis, centre of the axis on a LEFT piece: (x, z)
+# round y, (x, y) round z; lower and upper end of v along the axis; u = 0.5 on the outer side of the limb, not in front).
+# One fixed range per kind over all body families, about half the circumference high, so rust is not stretched.
+AROUND = {"Chest": ("y", (0.0, 0.0), -0.85, 1.45, False), "Fauld": ("y", (0.0, 0.0), -0.50, 2.30, False),
+          "Pauldron": ("y", (0.04, 0.0), -0.72, 0.78, True), "Bracer": ("y", (0.0, 0.0), -0.52, 0.42, True),
+          "Gauntlet": ("y", (0.0, 0.0), -0.47, 0.40, True), "Cuisse": ("y", (0.0, 0.0), -0.70, 0.75, True),
+          "Greave": ("y", (0.0, 0.0), -0.62, 0.48, True), "Sabaton": ("z", (0.0, 0.0), -0.76, 0.34, False)}
+CAP = 0.2  # beyond this radius the pauldron's v also runs with the way outwards: its domed cap is nearly level
+
+
+def piece_unroll(kind, side):
+    """`unrolled` for one body piece. side: -1 left, +1 right (the mirrored piece), 0 on the body's middle. Lengthwise
+    pieces (the sabaton) have u = 0.5 on top, the seam under the sole and the toe at v = 0."""
+    axis, (cx, c2), lo, hi, outward = AROUND[kind]
+    cx *= -side
+    turn = side * PI / 2 if outward else 0.0
+
+    def unroll(pts):
+        if axis == "y":
+            arms = [Vector((p.x - cx, c2 - p.z)) for p in pts]  # to the character's right, to the front
+            along = [p.y - (0.5 * max(0.0, arm.length - CAP) if kind == "Pauldron" else 0.0)
+                     for p, arm in zip(pts, arms)]
+        else:
+            arms = [Vector((p.x - cx, p.y - c2)) for p in pts]  # to the character's right, up
+            along = [p.z for p in pts]
+        mid = sum(arms, Vector((0.0, 0.0)))
+        mid = math.remainder(math.atan2(mid.x, mid.y) - turn, TAU)
+        out = []
+        for w, arm in zip(along, arms):
+            phi = mid if arm.length < 0.05 else mid + math.remainder(math.atan2(arm.x, arm.y) - turn - mid, TAU)
+            out.append((min(1.0, max(0.0, phi / TAU + 0.5)), min(1.0, max(0.0, (w - lo) / (hi - lo)))))
+        return out
+
+    return unroll
+
+
+def look_uvs(me, frame, unroll=unrolled):
     """Put every face on its material's cell of the look palettes, whatever the order of the material slots: steel
-    unrolled over the cell, everything else on its centre. frame: the vertices in the hull frame."""
+    unrolled over the cell, everything else on its centre. frame: the vertices in the hull frame for `unrolled`, in the
+    host part's frame for `piece_unroll`."""
     if len(frame) != len(me.vertices):
         raise ValueError(f"{me.name}: {len(me.vertices)} vertices, {len(frame)} in the hull frame")
     uv = me.uv_layers[0]
     for poly in me.polygons:
         name = me.materials[poly.material_index].name
         u0, v0, u1, v1 = cell_box(name)
-        at = unrolled([frame[i] for i in poly.vertices]) if name == METAL else [(0.5, 0.5)] * len(poly.vertices)
+        at = unroll([frame[i] for i in poly.vertices]) if name == METAL else [(0.5, 0.5)] * len(poly.vertices)
         for li, (u, v) in zip(poly.loop_indices, at):
             uv.data[li].uv = (u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
 
