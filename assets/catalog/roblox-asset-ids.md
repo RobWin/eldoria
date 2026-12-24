@@ -140,3 +140,13 @@ Moderation: the water and lava ids (and the unused foam id) loaded in a Studio p
 | hero_orc_v1 (sRGB colours) | Model | 118555624790828 | Approved |
 
 Inserted and walk-tested in a local test place (scale x3.5714); colours import too dark (linear vertex colours).
+
+## Dwarf and elf hero drafts (2026-12-24, Open Cloud upload)
+
+| Asset | Type | Id | Moderation |
+|---|---|---|---|
+| hero_dwarf_v1 | Model | 133142309539235 | Approved |
+| hero_elf_m_v1 | Model | 122467941474376 | Approved |
+| hero_elf_f_v1 | Model | 139438365208573 | Approved |
+
+Walk-tested in a local test place only.
