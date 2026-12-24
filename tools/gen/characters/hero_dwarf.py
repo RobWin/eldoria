@@ -12,6 +12,7 @@ import math
 from mathutils import Vector
 
 import chars_common as cc
+import grooves
 import hands
 import hero_body as hbd
 import human_body as hb
@@ -23,6 +24,7 @@ import variant_common as vc
 M = ov.M
 TONE = "dwarf_ruddy"
 BEARD, GREY, IRIS = "DwarfH_Beard", "DwarfH_BeardGrey", "DwarfH_Iris"
+GROOVE_QA = {}  # measured by grooves.check on the head of this run
 MAX_HEAD_TRIS = 3000  # the shared human head (human_body.MAX_HEAD_TRIS); every other body part stays below 2000
 
 TROUSER_VISIBLE = 0.14  # least visible share of the lower trouser legs (kit default 0.20), see finish_spec
@@ -38,8 +40,8 @@ PALETTE = {
 
 # --------------------------------------------------------------------------- head
 def build_head():
-    """Heavy human head made old and weathered: big broad nose, bushy grizzled brows, sunken cheeks, furrows, crow's feet,
-    eye bags and folds beside the nose; ears tagged for the helm (wrap_noear)."""
+    """Heavy human head made old and weathered: big broad nose, bushy grizzled brows, sunken cheeks, and wrinkles
+    cut into the skin (forehead, frown, crow's feet, under the eyes, beside the nose); ears tagged for the helm (wrap_noear)."""
     g = hp.build_head("heavy-man")
     remap = {hb.SKIN: ob.SKIN, hb.WHITE: ob.EYE, hp.IRIS: IRIS, hb.HAIR: GREY, hb.LIP: ob.DARK}
     ears, drop = set(), []  # drop: islands that are never seen
@@ -98,29 +100,21 @@ def build_head():
 
 
 def _wrinkles(g):
-    """Age as geometry: dark creases seated in the skin (half buried tubes) and soft skin folds. Lines are (x, y) points
-    projected onto the face; every line but the furrow over the nose root is mirrored."""
-    face = vc.Surface(g)
-
-    def line(pts, r, mat):
-        p = []
-        for x, y in pts:
-            h = face.ray((x, y, -4.0), (0, 0, 1))
-            p.append(Vector((x, y, h[0].z + r * 0.4)))
-        n = len(p)
-        hb.sweep(g, p, [r * (0.55 if k in (0, n - 1) else 1.0) for k in range(n)], mat, segs=4)
-
-    for y in (0.285,):  # forehead furrow (seen with the helm off)
-        line([(-0.24, y - 0.01), (0.0, y + 0.012), (0.24, y - 0.01)], 0.018, ob.DARK)
-    line([(-0.050, 0.165), (0.0, 0.150), (0.050, 0.165)], 0.018, ob.DARK)  # furrow across the nose root
+    """Age as geometry: creases cut INTO the skull skin (grooves.py; its gate rejects anything raised). Points are (x, y)
+    on the face; every line but the forehead is mirrored."""
+    cut = [grooves.Groove([(-0.250, 0.272), (-0.110, 0.292), (0.0, 0.288), (0.110, 0.292), (0.250, 0.272)], 0.015, 0.016, 7),
+           grooves.Groove([(-0.160, 0.342), (0.010, 0.353), (0.180, 0.340)], 0.013, 0.014, 6)]  # forehead, seen with the helm off
     for s in (1, -1):
-        line([(0.030 * s, 0.245), (0.036 * s, 0.205), (0.028 * s, 0.170)], 0.017, ob.DARK)  # frown line
-        for dy, end in ((0.028, 0.050), (-0.018, -0.040)):  # crow's feet
-            line([(0.285 * s, 0.100 + dy * 0.6), (0.325 * s, 0.100 + (dy + end) / 2), (0.362 * s, 0.100 + end)], 0.016, ob.DARK)
-        line([(0.095 * s, 0.050), (0.180 * s, 0.030), (0.270 * s, 0.056)], 0.026, ob.SKIN)  # eye bag
-        line([(0.095 * s, 0.018), (0.185 * s, -0.004), (0.275 * s, 0.028)], 0.016, ob.DARK)  # its crease
-        line([(0.135 * s, -0.030), (0.185 * s, -0.085), (0.225 * s, -0.150)], 0.019, ob.DARK)  # fold beside the nose
-        line([(0.290 * s, -0.030), (0.315 * s, -0.075), (0.322 * s, -0.125)], 0.017, ob.DARK)  # cheek crease
+        for pts, width, depth, steps in (
+                ([(0.041, 0.264), (0.031, 0.232), (0.040, 0.196)], 0.012, 0.013, 5),  # frown line
+                ([(0.283, 0.112), (0.325, 0.128), (0.374, 0.160)], 0.012, 0.013, 5),  # crow's feet
+                ([(0.283, 0.086), (0.328, 0.074), (0.372, 0.044)], 0.012, 0.013, 5),
+                ([(0.110, 0.024), (0.160, 0.006), (0.220, 0.003), (0.288, 0.024)], 0.014, 0.015, 6),  # under the eye bag
+                ([(0.186, -0.022), (0.220, -0.075), (0.240, -0.160)], 0.015, 0.016, 6),  # fold beside the nose
+                ([(0.296, -0.020), (0.316, -0.075), (0.312, -0.140)], 0.012, 0.013, 5)):  # cheek crease
+            cut.append(grooves.Groove([(x * s, y) for x, y in pts], width, depth, steps))
+    GROOVE_QA.clear()
+    GROOVE_QA.update(grooves.carve(g, cut, ob.SKIN, ob.DARK))
 
 
 # --------------------------------------------------------------------------- beard
@@ -347,7 +341,7 @@ def finish_spec(spec):
     spec["description"] = ("Selectable dwarf hero (male, one body shape) on the 15-part R15 rig: a recipe of hero garment "
                            "modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT "
                            "generator output, not production art; unverified in Studio.")
-    spec["generator"] = ("tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_body.py, human_people.py, "
+    spec["generator"] = ("tools/gen/characters/heroes.py --race dwarf (+ hero_dwarf.py, hero_body.py, human_people.py, grooves.py, "
                          "orc_variants.py, variant_common.py, hands.py)")
     spec["provenance"] = ("procedural (no external mesh or texture); body from hero_body.py (dwarf row), head and beard "
                           "from human_people.py, reshaped in hero_dwarf.py, hands from hands.py (dwarf preset)")
@@ -357,6 +351,10 @@ def finish_spec(spec):
                             "together). Child origin = parent origin + S_parent*parentAttachment - "
                             "S_child*childAttachment. Studio fit is UNVERIFIED.")
     spec["budgets"]["bodyPartNote"] = f"{MAX_HEAD_TRIS} applies to the head; every other body part is checked against 2000"
+    spec["qa"]["faceGrooves"] = {
+        "module": "body.Head.dwarf_broadnose", **GROOVE_QA, "vertexToleranceStuds": grooves.TOL,
+        "skinFaceToleranceStuds": grooves.FACE_TOL, "minRecessStuds": grooves.MIN_RECESS,
+        "note": "wrinkles are cut into the skull skin (grooves.py), measured against the uncut skin; before bodyScale"}
     spec["qa"]["relaxedVisibility"] = [{
         "style": "hero_legs", "part": "LowerLeg", "minVisibleFraction": TROUSER_VISIBLE, "kitDefault": 0.20,
         "reason": "the dwarf's shin is short: boot shaft and greave or gaiter cover most of the lower trouser leg by design"}]
