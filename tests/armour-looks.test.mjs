@@ -113,6 +113,12 @@ test('looks: the spec names layout and looks of every armour mesh, apart from th
   for (const name of [...helmets, 'People_Armour_Helm_head-man', 'People_Armour_Sabaton_Left']) assert.ok(expected.includes(name), name);
   // Each mesh has its own style's looks; a style without looks gets none.
   assert.deepEqual(armourStyles.steel.looks, STEEL_LOOKS);
+  assert.deepEqual(armourStyles.leather.looks, ['leather_new', 'leather_worn', 'leather_dark']);
+  // Cuirass and skirt on the three families the leather armour is fitted to.
+  const leather = armour.filter(n => styleOf[n] === 'leather');
+  assert.equal(leather.length, 6);
+  for (const name of leather) assert.deepEqual(Object.keys(spec.meshLooks[name]?.looks ?? {}), armourStyles.leather.looks, name);
+  assert.equal(Object.keys(spec.meshLooks).length, 96);
   assert.deepEqual(Object.keys(spec.meshLooks).sort(), armour.filter(n => armourStyles[styleOf[n]].looks?.length).sort());
   for (const [name, {looks}] of Object.entries(spec.meshLooks)) assert.deepEqual(Object.keys(looks), armourStyles[styleOf[name]].looks, name);
   assert.ok(spec.meshes.every(m => !('looks' in m) && !('uvLayout' in m)));
