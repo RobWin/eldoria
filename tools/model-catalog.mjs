@@ -108,6 +108,11 @@ export function adaptSpec(name, j) {
     return {[id]: {...base, realms: j.race && !/bandit/.test(id) ? [String(j.race).toLowerCase()] : [], tags: ['clothing'], size: unknownSize(),
       front: frontOf(j), pivot: 'per piece: host R15 part', pieces: j.pieces.map(p => r15Piece(p.name, p.sizeStuds))}};
   }
+  if (j.category === 'character-variants' && Array.isArray(j.modules) && Array.isArray(j.recipes)) {
+    // Modules differ per body type and recipe, so the record lists the assembled variants, not 300 meshes.
+    return {[id]: {...base, realms: j.race ? [String(j.race).toLowerCase()] : [], tags: ['variants'], size: unknownSize(),
+      front: frontOf(j), pivot: j.meshOrigin ?? 'unknown', pieces: j.recipes.map(r => ({name: r.id}))}};
+  }
   if (j.category === 'creature' && Array.isArray(j.parts)) {
     const b = j.bboxStuds?.size; // Roblox axes: y is up
     const box = isVec(b) ? size(b[0], b[2], b[1], 'spec bboxStuds, Roblox axes')

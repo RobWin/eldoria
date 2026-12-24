@@ -27,16 +27,16 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | weapon | 47 | 59 | 9 | 0 | 115 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
-| character-kit | 0 | 2 | 4 | 0 | 6 |
+| character-kit | 0 | 3 | 4 | 0 | 7 |
 | character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 167 | 268 | 72 | 554 |
+| **all** | 47 | 168 | 268 | 72 | 555 |
 
 ## Gaps
 
 - **missing summary** (0): none
 - **missing placement or usage** (255): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (214): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (215): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -615,6 +615,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `characters-human-mage-v1` | ?x?x? | built | human | beard,boss,characters,cloak | Dark gaunt old-sorcerer clothing kit fitted to the tall human body: charcoal...
 - `characters-human-v2` | ?x?x? | uploaded | human | Baumeister,Krieger,Magier,Schmied | Stage 1 Human accessory kit for the standard R15 avatar (rigid accessories, f...
 - `characters-orc-v2` | ?x?x? | uploaded | orc | Aschenkrieger,characters,orc | Stage 2 Orc accessory kit 'Aschenkrieger' (Ashlands) for the standard R15 ava...
+- `characters-orc-variants-v1` | ?x?x? | built | orc | characters,enemy,modular,orc | Modular orc R15 kit with assembled enemy variants: body shapes, heads, injuri...
 
 ## character-body
 
