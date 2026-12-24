@@ -42,6 +42,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 ## Part kits
 
 - `characters-human-people-v1`: parts in `assets/characters/human-people.parts.json`
+- `characters-orc-variants-v1`: parts in `assets/characters/orc-variants.parts.json`
 
 ## vegetation
 
