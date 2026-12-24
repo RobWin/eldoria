@@ -1,6 +1,6 @@
 {
   "id": "characters-human-casters-v1",
-  "summary": "Modular human casters, slices 1 and 2a (men only): the dark sorcerer pieces of the mage kit as options of a seeded composer (tools/caster-compose.mjs): robe (long or simple with bell sleeves), cloak, over-sleeves, cowl or grey pointed wizard hat, belt, white beard, recolours, on the male body types that pass the mage gates. Draft, unverified in Studio.",
+  "summary": "Modular human casters, slices 1, 2a and 2b (men only): the dark sorcerer pieces of the mage kit as options of a seeded composer (tools/caster-compose.mjs): robe (long or simple with bell sleeves), cloak, over-sleeves, cowl or grey pointed wizard hat, belt, white beard, recolours, on the male body types that pass the mage gates. Draft, unverified in Studio.",
   "category": "character-body",
   "realms": [],
   "tags": [
