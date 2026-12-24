@@ -496,13 +496,21 @@ local directionalMeleeRules = jointWriterSubject.load("src/shared/Eldoria/Direct
 		return module
 	end,
 })
+local directionalSwing = jointWriterSubject.load("src/shared/Eldoria/DirectionalSwing.luau", {
+	script = { Parent = { DirectionalMeleeRules = directionalMeleeRules } },
+	require = function(module: any): any
+		assert(module == directionalMeleeRules, "DirectionalSwing may only require DirectionalMeleeRules")
+		return module
+	end,
+})
+local directionIntent = loadPure("src/shared/Eldoria/DirectionIntent.luau", "DirectionIntent")
 for _, case in ipairs(require("./shared/DirectionalMeleeCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
 			config = loadPure("src/shared/Eldoria/DirectionalMeleeConfig.luau", "DirectionalMeleeConfig"),
 			rules = directionalMeleeRules,
-			intent = loadPure("src/shared/Eldoria/DirectionIntent.luau", "DirectionIntent"),
+			intent = directionIntent,
 			block = blockRulesPure,
 			read = fs.readFile,
 		},
@@ -514,45 +522,51 @@ for _, case in ipairs(require("./shared/BowIntentCases")) do
 		subject = { intent = bowIntent, aim = bowAim, pose = rangedPose, Vector3 = roblox.Vector3 },
 	})
 end
-for _, case in ipairs(require("./shared/BowClientCases")) do
-	table.insert(suites, {
-		case = case,
-		subject = {
-			roblox = roblox,
-			load = jointWriterSubject.load,
-			fakes = require("./shared/RobloxFakes"),
-			read = fs.readFile,
-			modules = {
-				BowAim = bowAim,
-				BowIntent = bowIntent,
-				ItemData = catalog,
-				MeleeAnimations = meleePoseSubject.animations,
-				MeleeCombo = meleeCombo,
-				MeleePathReport = jointWriterSubject.pathReport,
-				MeleePoseData = meleePoseSubject.poses,
-				MeleePoseDriver = meleePoseDriver,
-				MouseAim = mouseAim,
-				MovementPose = movementPose,
-				PoseSample = poseSample,
-				RangedPose = rangedPose,
-				RangedPoseData = rangedPoseData,
-				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
-				ShotPath = shotPath,
-				SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
-				SpellCastContexts = spellCastContexts,
-				SpellCastRules = spellCastRules,
-				SpellCatalog = spellCatalog,
-				SwingObserver = { -- only the counter name and the distance rule are used
-					SEQ_ATTRIBUTE = "EldoriaSwingSeq",
-					inRange = function(distance: number): boolean
-						return distance <= 150
-					end,
-				},
-				TrailMarkers = meleePoseSubject.trail,
-				WeaponDefs = weaponDefs,
-			},
+local clientWorldSubject = {
+	roblox = roblox,
+	load = jointWriterSubject.load,
+	fakes = require("./shared/RobloxFakes"),
+	read = fs.readFile,
+	modules = {
+		BowAim = bowAim,
+		BowIntent = bowIntent,
+		DirectionIntent = directionIntent,
+		DirectionalMeleeRules = directionalMeleeRules,
+		DirectionalSwing = directionalSwing,
+		ItemData = catalog,
+		MeleeAnimations = meleePoseSubject.animations,
+		MeleeCombo = meleeCombo,
+		MeleePathReport = jointWriterSubject.pathReport,
+		MeleePoseData = meleePoseSubject.poses,
+		MeleePoseDriver = meleePoseDriver,
+		MouseAim = mouseAim,
+		MovementPose = movementPose,
+		PoseSample = poseSample,
+		RangedPose = rangedPose,
+		RangedPoseData = rangedPoseData,
+		RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+		ShieldDefs = shieldDefs,
+		ShotPath = shotPath,
+		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
+		SpellCastContexts = spellCastContexts,
+		SpellCastRules = spellCastRules,
+		SpellCatalog = spellCatalog,
+		SwingObserver = { -- only the counter name and the distance rule are used
+			SEQ_ATTRIBUTE = "EldoriaSwingSeq",
+			inRange = function(distance: number): boolean
+				return distance <= 150
+			end,
 		},
-	})
+		TrailMarkers = meleePoseSubject.trail,
+		WeaponDefs = weaponDefs,
+	},
+}
+for _, case in ipairs(require("./shared/BowClientCases")) do
+	table.insert(suites, { case = case, subject = clientWorldSubject })
+end
+-- Directional melee prototype, client half, in the same fake client world.
+for _, case in ipairs(require("./shared/DirectionalClientCases")) do
+	table.insert(suites, { case = case, subject = clientWorldSubject })
 end
 -- Death ragdoll: pure rules on fake rigs, the server and client scripts against fakes, the applyRace death guard.
 for _, case in ipairs(require("./shared/DeathRagdollCases")) do
@@ -696,6 +710,8 @@ local raceSubject: any = {
 	read = fs.readFile,
 	roblox = roblox,
 	modules = {
+		DirectionalMeleeRules = directionalMeleeRules,
+		DirectionalSwing = directionalSwing,
 		ItemData = catalog,
 		MeleeAnimations = meleePoseSubject.animations,
 		MeleeCombo = meleeCombo,
@@ -1648,6 +1664,8 @@ for _, case in ipairs(require("./shared/SwingObserverCases")) do
 			read = fs.readFile,
 			roblox = roblox,
 			modules = {
+				DirectionalMeleeRules = directionalMeleeRules,
+				DirectionalSwing = directionalSwing,
 				ItemData = catalog,
 				MeleeAnimations = meleePoseSubject.animations,
 				MeleeCombo = meleeCombo,

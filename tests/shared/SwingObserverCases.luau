@@ -671,6 +671,80 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "swing observer client: a directional swing starts at the elapsed server time, fades in and lands with the server",
+		run = function(s)
+			local world, character = watching(s)
+			local now = world.workspace.GetServerTimeNow
+			local function intent(sequence: number, direction: string, ago: number)
+				local rules = s.modules.DirectionalMeleeRules
+				character.set("EldoriaDirSwing", rules.pack(sequence, direction, now() - ago, 0.6))
+			end
+			local writer = world.writers.forCharacter(character)
+			local function marker(name: string): number
+				return writer:swing().markers[name]
+			end
+			intent(1, "left", 0.2)
+			eq(writer:swing().stepIndex, 2, "left = sword_2")
+			world.frames(1)
+			assert(character.posed(), "moves at once")
+			assert(writer:swing().weight < 0.5, "no jump into the wind-up")
+			world.frames(17) -- 0.5 s
+			assert(writer:swing().elapsed < marker("TrailOn"), "holds")
+			eq(writer:swing().weight, 1, "faded in")
+			world.frames(7) -- 0.617 s
+			assert(
+				writer:swing().elapsed >= marker("Hit"),
+				"hits at 0.6 s of server time, not 0.6 s after it was seen"
+			)
+			character.set("EldoriaDirSwing", nil)
+			assert(writer:swing(), "landed: the follow-through finishes")
+			world.frames(60)
+			eq(world.signal:connectionCount(), 0, "ended by itself")
+
+			intent(2, "right", 0)
+			world.frames(12)
+			character.set("EldoriaDirSwing", nil)
+			eq(character.posed(), false, "cancelled in the wind-up")
+			intent(3, "thrust", 0)
+			world.frames(6)
+			character.set("EldoriaGuardDir", "left")
+			eq(character.posed(), false, "a raised sword guard ends it")
+			intent(4, "right", 0)
+			eq(writer:swing(), nil, "none while guarding")
+			character.set("EldoriaGuardDir", nil)
+			character.hold("StoneAxe")
+			intent(5, "right", 0)
+			eq(writer:swing(), nil, "not a one-handed sword")
+			eq(world.take(), "", "never through playRemote")
+		end,
+	},
+	{
+		name = "swing observer client: a directional swing that is already there at first sight is not shown, the next one is",
+		run = function(s)
+			local world = watching(s)
+			local rules = s.modules.DirectionalMeleeRules
+			local late = newCharacter(s)
+			late.hold("IronSword")
+			local function text(sequence: number): any
+				return rules.pack(sequence, "right", world.workspace.GetServerTimeNow(), 0.6)
+			end
+			late.attributes.EldoriaDirSwing = text(7)
+			local other = newPlayer(s, late)
+			world.players.PlayerAdded:Fire(other)
+			local writer = world.writers.forCharacter(late)
+			late:GetAttributeChangedSignal("EldoriaDirSwing"):Fire()
+			eq(writer:swing(), nil, "old swing")
+			late.set("EldoriaDirSwing", nil)
+			late.set("EldoriaDirSwing", text(8))
+			assert(writer:swing(), "next swing")
+			world.players.PlayerRemoving:Fire(other)
+			eq(world.signal:connectionCount(), 0, "leaving ends it")
+			for _, name in ipairs({ "EldoriaDirSwing", "EldoriaGuardDir" }) do
+				eq(late:GetAttributeChangedSignal(name):connectionCount(), 0, name .. " listener")
+			end
+		end,
+	},
+	{
 		name = "swing observer client: walking by root velocity keeps the leg and root keys out",
 		run = function(s)
 			local world, character = watching(s)

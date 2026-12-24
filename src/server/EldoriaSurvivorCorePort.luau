@@ -280,8 +280,7 @@ local function directionalCombat()
 		rules = DirectionalMeleeRules,
 		-- One-handed swords. The registry does not know the weaponType, so ItemData decides.
 		isDirectional = function(itemId)
-			local def = ItemData.Items[itemId]
-			return def ~= nil and def.weaponType == "sword" and def.twoHanded ~= true
+			return DirectionalMeleeRules.isOneHandedSword(ItemData.Items[itemId])
 		end,
 		-- The worn piece the held Tool stands for, or nil.
 		identity = function(player, tool, itemId)

@@ -1256,6 +1256,23 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "EldoriaMovementPose client: the sword guard raises the same left arm for every direction, until it goes down",
+		run = function(s)
+			local character = newCharacter(s)
+			local client = newClient(s, { newPlayer(character) })
+			local target = s.pose.applyBlock(1, "LeftLowerArm", s.CFrame.identity)
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+				character.set("EldoriaGuardDir", direction)
+				client.frames(60)
+				expect(sameFrame(character.joints.LeftLowerArm.Transform, target, 1e-4), direction)
+			end
+			character.set("EldoriaGuardDir", nil)
+			client.frames(60)
+			expect(character.joints.LeftLowerArm.Transform == s.CFrame.identity, "lowered")
+			expect(#client.signal.connections == 0, "nothing left running")
+		end,
+	},
+	{
 		name = "EldoriaMovementPose client: a block waits for the arm, survives replaced joints and shares the wait with the crouch",
 		run = function(s)
 			local character = newCharacter(s)
@@ -1480,6 +1497,7 @@ local cases: { Case } = {
 				"CharacterJointWriter.forCharacter(character)",
 				'"EldoriaSneaking"',
 				'"EldoriaBlocking"',
+				'"EldoriaGuardDir"',
 				'"EldoriaDodgeSeq"',
 				"DodgeDash.DEFAULTS.staleWindow",
 				"Players.PlayerRemoving:Connect",

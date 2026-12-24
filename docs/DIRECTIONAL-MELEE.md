@@ -1,8 +1,8 @@
 # Directional melee (prototype)
 
 Studio-only trial of a four-direction sword attack (`left`, `right`, `overhead`, `thrust`) for one-handed swords. Off by
-default; it cannot be turned on in a live server. Status: the pure rules, the server attack and the server guard exist
-and pass Lune tests. The client input and the animation do not exist yet. Nothing here has run in Studio.
+default; it cannot be turned on in a live server. Status: rules, server attack, server guard, client input, marker and
+animation exist and pass Lune tests with fakes. Nothing here has run in Studio.
 
 ## Turn it on
 
@@ -60,19 +60,51 @@ intent and on the tick. `EldoriaBlocking` stays false: it means the shield.
 `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` rise for sword blocks too. They also drive the shield feedback in
 `EldoriaHitFeedback`, so a sword block shows the shield's sparks and sound for now.
 
+## Client
+
+The client looks for the `MeleeIntent` remote at every use and never waits for it. Without it, attack and block work as
+before and `BlockIntent` carries one argument.
+
+**Direction.** `DirectionInput` sums the mouse movement of the last 0.15 s (`DirectionIntent`): left, right, up =
+`overhead`, down = `thrust`. Without new movement the last direction stays; it starts with `right`. It works only while the
+mouse is locked for aiming, and forgets the direction on a free cursor, an open panel, focus loss, death and respawn. Four
+small marks around the screen centre show the direction while a one-handed sword is held. They hide while the block button
+is held with a worn shield, because a shield stops every direction.
+
+**Attack.** A click with a one-handed sword sends `MeleeIntent(direction)` and never `CombatSwing`. With a free cursor or
+inside the swing time the click does nothing and is not buffered.
+
+**Guard.** The direction goes out when the block button is pressed and again when it changes, at most every 0.1 s. The last
+change is always sent; releasing the button drops a waiting one.
+
+**Animation** (`DirectionalSwing`, `MeleeAnimator:playDirectional`). The existing sword clips are used: `right` =
+`sword_1`, `left` = `sword_2`, `overhead` = `sword_3`. The clip starts at the click, holds at the end of its wind-up and
+strikes at normal speed, so its `Hit` marker falls on 0.6 s. The swing sound plays with the strike, for the own swing only.
+If `EldoriaDirSwing` goes away more than 0.05 s before the end of the wind-up, the swing was cancelled and the animation
+stops; later than that the follow-through finishes.
+
+Other players see the swing through `EldoriaSwingObserver`, which starts it at the server time that has already passed. A
+swing that was already running when a character is first seen is not shown.
+
 ## Known limits
 
-- One-handed swords deal no damage in this mode until the client sends `MeleeIntent`: their `CombatSwing` is refused.
+- `thrust` has no clip of its own yet and shows the overhead cut.
+- The sword guard shows the raised left arm of the shield block, the same for every direction.
+- Gamepad and touch cannot attack with a one-handed sword in this mode. They can block; the server then keeps the last
+  direction.
+- The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
 - The mode turns `FriendlyFire` on for everything, so bows, spears, axes and hammers hit players too.
 - Spell casts during the wind-up or behind the sword guard are not gated.
-- Mob hits have no direction yet, so the sword guard never stops them. Arrows and thrown spears have none either.
+- Only one-handed sword swings have a direction, so the sword guard stops nothing else: no mob hits, no axes, hammers,
+  spears or two-handed swords of other players, no arrows and no thrown spears.
 - A broken sword still guards.
 
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
-(mouse direction, not used yet), `src/shared/SurvivorCore/systems/Combat.luau` (attack),
-`Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
+(mouse direction), `DirectionalSwing.luau` (clips and their timing), `src/client/DirectionInput.luau` (sampler and marker),
+`EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
+`src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
-`DirectionalSwingCases`, `MovementBehaviourCases`, `PortMovementCases`, `BlockRulesCases` and `HealingCases` in
-`tests/shared`.
+`DirectionalClientCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
+`PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.

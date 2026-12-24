@@ -231,7 +231,13 @@ local function newWorld(s: any): any
 
 	local input: any =
 		{ MouseEnabled = true, last = Enum.UserInputType.MouseMovement, alt = false, textBox = nil }
-	for _, event in ipairs({ "InputBegan", "InputEnded", "WindowFocusReleased", "TextBoxFocused" }) do
+	for _, event in ipairs({
+		"InputBegan",
+		"InputEnded",
+		"WindowFocusReleased",
+		"WindowFocused",
+		"TextBoxFocused",
+	}) do
 		input[event] = signal()
 	end
 	function input.GetLastInputType(): any
@@ -243,9 +249,13 @@ local function newWorld(s: any): any
 	function input.GetFocusedTextBox(): any
 		return input.textBox
 	end
+	world.mouse = { X = 0, Y = 0 } -- what GetMouseDelta reports in every frame
+	function input.GetMouseDelta(): any
+		return world.mouse
+	end
 	world.input = input
 	world.panels = {}
-	local runService = { Heartbeat = signal(), PreSimulation = signal() }
+	local runService = { Heartbeat = signal(), PreSimulation = signal(), RenderStepped = signal() }
 	world.runService = runService
 	local services: any = {
 		Players = players,
@@ -340,6 +350,7 @@ local function newWorld(s: any): any
 				timer.fn()
 			end
 		end
+		runService.RenderStepped:Fire(0)
 		runService.Heartbeat:Fire(0)
 		runService.PreSimulation:Fire(0)
 	end
@@ -1765,4 +1776,8 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- The fake client world for other case files (DirectionalClientCases); the runner only iterates the list part.
+local exported: any = cases
+exported.kit = { newWorld = newWorld }
+
+return exported

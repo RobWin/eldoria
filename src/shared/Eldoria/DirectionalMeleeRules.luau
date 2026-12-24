@@ -15,6 +15,8 @@
 	  WINDUP + SWING_RECOVERY), FRONT_ARC_DEGREES 120, SHIELD_COVERS_ALL_DIRECTIONS true (OWNER DECISION PENDING:
 	  true = a worn shield stops every direction, false = the shield also needs the matching guard direction).
 
+	isOneHandedSword(item) -> boolean        the ItemData row swings and guards in this mode (server and client ask this)
+
 	GUARD STATE (pure, mutated in place)
 	  newState(direction?) -> state            lowered; direction defaults to "left"
 	  raise(state, now, direction)             raise the guard (no restart if already raised), wish `direction`.
@@ -75,6 +77,11 @@ end
 
 function DirectionalMeleeRules.isDirection(value: any): boolean
 	return type(value) == "string" and MIRROR[value] ~= nil
+end
+
+-- item: a row of ItemData.Items, or nil.
+function DirectionalMeleeRules.isOneHandedSword(item: any): boolean
+	return type(item) == "table" and item.weaponType == "sword" and item.twoHanded ~= true
 end
 
 -- The guard direction (screen side) that stops an attack direction; nil for an invalid direction.
