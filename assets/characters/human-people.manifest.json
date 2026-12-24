@@ -2,10 +2,10 @@
   "version": 1,
   "note": "Modular human people: slots, compatibility and role weights for tools/human-compose.mjs. Draft art, unverified in Studio. Mesh names and triangle counts come from assets/specs/characters-human-people-v1.json.",
   "spec": "assets/specs/characters-human-people-v1.json",
-  "maxTriangles": 24000,
+  "maxTriangles": 30000,
   "kit": "human-people",
   "race": "human",
-  "recipeVersion": 1,
+  "recipeVersion": 3,
   "baseSpec": "assets/specs/characters-human-bandits-v1.json",
   "partsFile": "assets/characters/human-people.parts.json",
   "names": {
@@ -19,144 +19,1191 @@
     "beard": "People_Beard_{style}{suffix}",
     "dye": "Bandit_{name}"
   },
-  "bodySwapFamilies": ["female", "heavy-man", "heavy-woman"],
-  "familyAddons": {"fat": ["Human_Belly_Shell"]},
-  "beardSuffix": {"heavy-man": "_heavy"},
-  "sexOfHeadKind": {"man": "male", "woman": "female", "heavy-man": "male", "heavy-woman": "female"},
-  "faceExcludes": {"beard": ["beard"]},
+  "bodySwapFamilies": [
+    "female",
+    "heavy-man",
+    "heavy-woman"
+  ],
+  "familyAddons": {
+    "fat": [
+      "Human_Belly_Shell"
+    ]
+  },
+  "beardSuffix": {
+    "heavy-man": "_heavy"
+  },
+  "sexOfHeadKind": {
+    "man": "male",
+    "woman": "female",
+    "heavy-man": "male",
+    "heavy-woman": "female"
+  },
+  "faceExcludes": {
+    "beard": [
+      "beard"
+    ]
+  },
   "dropOrder": [
-    {"slot": "pouch", "to": "none"},
-    {"slot": "arms", "to": "none"},
-    {"slot": "footwear", "to": "shoes"},
-    {"slot": "belt", "to": "none"},
-    {"slot": "outer", "from": "coat", "to": "vest", "set": {"sleeves": "short"}}
+    {
+      "slot": "pouch",
+      "to": "none"
+    },
+    {
+      "slot": "arms",
+      "to": "none"
+    },
+    {
+      "slot": "footwear",
+      "to": "shoes"
+    },
+    {
+      "slot": "belt",
+      "to": "none"
+    },
+    {
+      "slot": "outer",
+      "from": "coat",
+      "to": "vest",
+      "set": {
+        "sleeves": "short"
+      }
+    }
   ],
   "materialSlots": {
-    "Sack": "cloth", "Olive": "cloth", "Mud": "cloth", "Jerkin": "cloth", "Rust": "cloth", "Slate": "cloth", "Soot": "cloth", "Wine": "cloth",
-    "Leather": "leather", "LeatherDark": "leather", "Iron": "metal", "Rope": "trim", "Bone": "trim",
-    "HairAsh": null, "HairBlack": null, "HairSheen": null, "HairGinger": null
+    "Sack": "cloth",
+    "Olive": "cloth",
+    "Mud": "cloth",
+    "Jerkin": "cloth",
+    "Rust": "cloth",
+    "Slate": "cloth",
+    "Soot": "cloth",
+    "Wine": "cloth",
+    "Leather": "leather",
+    "LeatherDark": "leather",
+    "Iron": "metal",
+    "Rope": "trim",
+    "Bone": "trim",
+    "HairAsh": null,
+    "HairBlack": null,
+    "HairSheen": null,
+    "HairGinger": null,
+    "FolkStraw": "cloth",
+    "FolkGreen": "cloth",
+    "FolkRust": "cloth",
+    "FolkWhite": "cloth",
+    "FolkGrey": "cloth",
+    "FolkBlue": "cloth",
+    "FolkEarth": "cloth",
+    "FolkOchre": "cloth",
+    "FolkDyed": "cloth",
+    "FolkLinen": "cloth",
+    "FolkMoss": "cloth",
+    "FolkBark": "cloth",
+    "FolkStorm": "cloth",
+    "FolkFur": "trim"
   },
-  "rarities": {"Common": "plain", "Uncommon": "dyed", "Rare": "fine", "Epic": "ornate", "Legendary": "heirloom"},
-  "cultures": {"default": ["common"], "parts": {"hat.hood": ["common", "bandit"], "mask.face-mask": ["bandit"], "arms.armband": ["bandit"]}},
-  "tags": {"injury.peg-leg": ["injury"], "injury.hook-hand": ["injury"], "injury.eyepatch": ["injury"]},
-  "itemIds": {"outer.vest": "LeatherJerkin", "legwear.trousers": "PaddedTrousers", "footwear.boots": "TravelBoots"},
+  "rarities": {
+    "Common": "plain",
+    "Uncommon": "dyed",
+    "Rare": "fine",
+    "Epic": "ornate",
+    "Legendary": "heirloom"
+  },
+  "cultures": {
+    "default": [
+      "lowfolk"
+    ],
+    "parts": {}
+  },
+  "tags": {
+    "injury.peg-leg": [
+      "injury"
+    ],
+    "injury.hook-hand": [
+      "injury"
+    ],
+    "injury.eyepatch": [
+      "injury"
+    ],
+    "hat.hood": [
+      "common",
+      "bandit"
+    ],
+    "mask.face-mask": [
+      "bandit"
+    ],
+    "arms.armband": [
+      "bandit"
+    ]
+  },
+  "itemIds": {
+    "outer.vest": "LeatherJerkin",
+    "legwear.trousers": "PaddedTrousers",
+    "footwear.boots": "TravelBoots"
+  },
   "bodies": {
-    "reference": {"family": "male", "headKind": "man"},
-    "thin": {"family": "male", "headKind": "man"},
-    "lean": {"family": "male", "headKind": "man"},
-    "strong": {"family": "male", "headKind": "man"},
-    "short": {"family": "male", "headKind": "man"},
-    "tall": {"family": "male", "headKind": "man"},
-    "fat": {"family": "fat", "headKind": "man"},
-    "female": {"family": "female", "headKind": "woman"},
-    "heavy-man": {"family": "heavy-man", "headKind": "heavy-man"},
-    "heavy-woman": {"family": "heavy-woman", "headKind": "heavy-woman"}
+    "reference": {
+      "family": "male",
+      "headKind": "man"
+    },
+    "thin": {
+      "family": "male",
+      "headKind": "man"
+    },
+    "lean": {
+      "family": "male",
+      "headKind": "man"
+    },
+    "strong": {
+      "family": "male",
+      "headKind": "man"
+    },
+    "short": {
+      "family": "male",
+      "headKind": "man"
+    },
+    "tall": {
+      "family": "male",
+      "headKind": "man"
+    },
+    "fat": {
+      "family": "fat",
+      "headKind": "man"
+    },
+    "female": {
+      "family": "female",
+      "headKind": "woman"
+    },
+    "heavy-man": {
+      "family": "heavy-man",
+      "headKind": "heavy-man"
+    },
+    "heavy-woman": {
+      "family": "heavy-woman",
+      "headKind": "heavy-woman"
+    }
   },
-  "skin": ["fair", "medium", "tan", "brown", "dark"],
-  "hairColour": ["brown", "black", "blond", "red", "grey", "white"],
+  "skin": [
+    "fair",
+    "medium",
+    "tan",
+    "brown",
+    "dark"
+  ],
+  "hairColour": [
+    "brown",
+    "black",
+    "blond",
+    "red",
+    "grey",
+    "white"
+  ],
   "hairStyle": {
-    "man": ["none", "crop", "buzz", "side-part", "swept", "curly", "shoulder", "horseshoe", "topknot", "Hair_Messy", "Hair_Ponytail", "Mohawk"],
-    "woman": ["long", "wavy", "bob", "bun", "ponytail", "braids", "crown-braid", "pixie", "Hair_Messy", "Hair_Ponytail"],
-    "heavy-man": ["none", "crop", "buzz", "side-part", "swept", "curly", "shoulder", "horseshoe", "topknot", "Hair_Messy", "Hair_Ponytail", "Mohawk"],
-    "heavy-woman": ["long", "wavy", "bob", "bun", "ponytail", "braids", "crown-braid", "pixie", "Hair_Messy", "Hair_Ponytail"]
+    "man": [
+      "none",
+      "crop",
+      "buzz",
+      "side-part",
+      "swept",
+      "curly",
+      "shoulder",
+      "horseshoe",
+      "topknot",
+      "Hair_Messy",
+      "Hair_Ponytail",
+      "Mohawk"
+    ],
+    "woman": [
+      "long",
+      "wavy",
+      "bob",
+      "bun",
+      "ponytail",
+      "braids",
+      "crown-braid",
+      "pixie",
+      "Hair_Messy",
+      "Hair_Ponytail"
+    ],
+    "heavy-man": [
+      "none",
+      "crop",
+      "buzz",
+      "side-part",
+      "swept",
+      "curly",
+      "shoulder",
+      "horseshoe",
+      "topknot",
+      "Hair_Messy",
+      "Hair_Ponytail",
+      "Mohawk"
+    ],
+    "heavy-woman": [
+      "long",
+      "wavy",
+      "bob",
+      "bun",
+      "ponytail",
+      "braids",
+      "crown-braid",
+      "pixie",
+      "Hair_Messy",
+      "Hair_Ponytail"
+    ]
   },
   "underHat": {
-    "man": {"under-crop": ["none", "crop", "buzz", "side-part", "swept", "curly", "horseshoe", "Mohawk"], "under-long": ["shoulder", "Hair_Messy"], "under-tail": ["topknot", "Hair_Ponytail"]},
-    "woman": {"under-bob": ["bob", "pixie", "crown-braid"], "under-long": ["long", "wavy", "Hair_Messy"], "under-braid": ["braids", "bun", "ponytail", "Hair_Ponytail"]},
-    "heavy-man": {"under-crop": ["none", "crop", "buzz", "side-part", "swept", "curly", "horseshoe", "Mohawk"], "under-long": ["shoulder", "Hair_Messy"], "under-tail": ["topknot", "Hair_Ponytail"]},
-    "heavy-woman": {"under-bob": ["bob", "pixie", "crown-braid"], "under-long": ["long", "wavy", "Hair_Messy"], "under-braid": ["braids", "bun", "ponytail", "Hair_Ponytail"]}
+    "man": {
+      "under-crop": [
+        "none",
+        "crop",
+        "buzz",
+        "side-part",
+        "swept",
+        "curly",
+        "horseshoe",
+        "Mohawk"
+      ],
+      "under-long": [
+        "shoulder",
+        "Hair_Messy"
+      ],
+      "under-tail": [
+        "topknot",
+        "Hair_Ponytail"
+      ]
+    },
+    "woman": {
+      "under-bob": [
+        "bob",
+        "pixie",
+        "crown-braid"
+      ],
+      "under-long": [
+        "long",
+        "wavy",
+        "Hair_Messy"
+      ],
+      "under-braid": [
+        "braids",
+        "bun",
+        "ponytail",
+        "Hair_Ponytail"
+      ]
+    },
+    "heavy-man": {
+      "under-crop": [
+        "none",
+        "crop",
+        "buzz",
+        "side-part",
+        "swept",
+        "curly",
+        "horseshoe",
+        "Mohawk"
+      ],
+      "under-long": [
+        "shoulder",
+        "Hair_Messy"
+      ],
+      "under-tail": [
+        "topknot",
+        "Hair_Ponytail"
+      ]
+    },
+    "heavy-woman": {
+      "under-bob": [
+        "bob",
+        "pixie",
+        "crown-braid"
+      ],
+      "under-long": [
+        "long",
+        "wavy",
+        "Hair_Messy"
+      ],
+      "under-braid": [
+        "braids",
+        "bun",
+        "ponytail",
+        "Hair_Ponytail"
+      ]
+    }
   },
   "beard": {
-    "man": ["none", "stubble-short", "boxed", "full", "long", "very-long", "goatee", "moustache"],
-    "woman": ["none"],
-    "heavy-man": ["none", "stubble-short", "boxed", "full", "long", "very-long", "goatee", "moustache"],
-    "heavy-woman": ["none"]
+    "man": [
+      "none",
+      "stubble-short",
+      "boxed",
+      "full",
+      "long",
+      "very-long",
+      "goatee",
+      "moustache"
+    ],
+    "woman": [
+      "none"
+    ],
+    "heavy-man": [
+      "none",
+      "stubble-short",
+      "boxed",
+      "full",
+      "long",
+      "very-long",
+      "goatee",
+      "moustache"
+    ],
+    "heavy-woman": [
+      "none"
+    ]
   },
   "face": {
-    "man": ["plain", "stubble", "beard"],
-    "woman": ["plain"],
-    "heavy-man": ["plain"],
-    "heavy-woman": ["plain"]
+    "man": [
+      "plain",
+      "stubble",
+      "beard"
+    ],
+    "woman": [
+      "plain"
+    ],
+    "heavy-man": [
+      "plain"
+    ],
+    "heavy-woman": [
+      "plain"
+    ]
   },
   "injury": {
-    "none": {"weight": 8},
-    "eyepatch": {"pieces": ["Eyepatch_Left"]},
-    "broken-nose": {"face": "broken-nose", "headKinds": ["man"]},
-    "scar": {"face": "scar", "headKinds": ["man"]},
-    "missing-tooth": {"face": "missing-tooth", "headKinds": ["man"]},
-    "missing-ear": {"face": "missing-ear", "headKinds": ["man"]},
-    "peg-leg": {"families": ["male", "fat"], "swaps": ["Human_RightLowerLeg_Peg", "Human_RightFoot_Peg"], "removes": ["Trousers_Shin_Right", "Boot_Shaft_Right", "Boot_Foot_Right", "Wraps_Leg_Right"]},
-    "hook-hand": {"families": ["male", "fat"], "swaps": ["Human_LeftHand_Stump"], "addons": ["Human_Hook_Left"]}
+    "none": {
+      "weight": 8
+    },
+    "eyepatch": {
+      "pieces": [
+        "Eyepatch_Left"
+      ]
+    },
+    "broken-nose": {
+      "face": "broken-nose",
+      "headKinds": [
+        "man"
+      ]
+    },
+    "scar": {
+      "face": "scar",
+      "headKinds": [
+        "man"
+      ]
+    },
+    "missing-tooth": {
+      "face": "missing-tooth",
+      "headKinds": [
+        "man"
+      ]
+    },
+    "missing-ear": {
+      "face": "missing-ear",
+      "headKinds": [
+        "man"
+      ]
+    },
+    "peg-leg": {
+      "families": [
+        "male",
+        "fat"
+      ],
+      "swaps": [
+        "Human_RightLowerLeg_Peg",
+        "Human_RightFoot_Peg"
+      ],
+      "removes": [
+        "Trousers_Shin_Right",
+        "Boot_Shaft_Right",
+        "Boot_Foot_Right",
+        "Wraps_Leg_Right",
+        "Folk_Horse_Shin_Right",
+        "Folk_Horse_Boot_Right",
+        "Folk_Horse_Foot_Right",
+        "Folk_Stone_Shin_Right",
+        "Folk_Stone_Boot_Right",
+        "Folk_Stone_Foot_Right",
+        "Folk_Village_Shin_Right",
+        "Folk_Village_Boot_Right",
+        "Folk_Village_Foot_Right",
+        "Folk_Ranger_Shin_Right",
+        "Folk_Ranger_Boot_Right",
+        "Folk_Ranger_Foot_Right",
+        "Folk_Horse_Wraps_Right"
+      ]
+    },
+    "hook-hand": {
+      "families": [
+        "male",
+        "fat"
+      ],
+      "swaps": [
+        "Human_LeftHand_Stump"
+      ],
+      "addons": [
+        "Human_Hook_Left"
+      ]
+    }
   },
   "top": {
-    "shirt": {"pieces": ["Shirt_Torn"]},
-    "tunic": {"pieces": ["Tunic_Top", "Tunic_Skirt"]}
+    "shirt": {
+      "pieces": [
+        "Shirt_Torn"
+      ]
+    },
+    "tunic": {
+      "pieces": [
+        "Tunic_Top",
+        "Tunic_Skirt"
+      ]
+    },
+    "horse-top": {
+      "pieces": [
+        "Folk_Horse_Tunic",
+        "Folk_Horse_Coat",
+        "Folk_Horse_Mantle",
+        "Folk_Horse_Panel_Left",
+        "Folk_Horse_Panel_Right",
+        "Folk_Horse_Cap_Left",
+        "Folk_Horse_Cap_Right"
+      ]
+    },
+    "stone-top": {
+      "pieces": [
+        "Folk_Stone_Coat",
+        "Folk_Stone_Skirt",
+        "Folk_Stone_Mantle",
+        "Folk_Stone_Panel_Left",
+        "Folk_Stone_Panel_Right",
+        "Folk_Stone_Cap_Left",
+        "Folk_Stone_Cap_Right"
+      ]
+    },
+    "village-top": {
+      "pieces": [
+        "Folk_Village_Smock",
+        "Folk_Village_Skirt",
+        "Folk_Village_Panel_Left",
+        "Folk_Village_Panel_Right"
+      ]
+    },
+    "ranger-top": {
+      "pieces": [
+        "Folk_Ranger_Jerkin",
+        "Folk_Ranger_Skirt",
+        "Folk_Ranger_Mantle",
+        "Folk_Ranger_Cap_Left",
+        "Folk_Ranger_Cap_Right"
+      ]
+    }
   },
   "sleeves": {
-    "shirt": {"short": ["Sleeve_Upper_Left", "Sleeve_Upper_Right"], "one-long": ["Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Lower_Left"], "none": []},
-    "tunic": {"short": ["TunicSleeve_Left", "TunicSleeve_Right"], "none": []}
+    "shirt": {
+      "short": [
+        "Sleeve_Upper_Left",
+        "Sleeve_Upper_Right"
+      ],
+      "one-long": [
+        "Sleeve_Upper_Left",
+        "Sleeve_Upper_Right",
+        "Sleeve_Lower_Left"
+      ],
+      "none": []
+    },
+    "tunic": {
+      "short": [
+        "TunicSleeve_Left",
+        "TunicSleeve_Right"
+      ],
+      "none": []
+    },
+    "horse-top": {
+      "long": [
+        "Folk_Horse_Sleeve_Upper_Left",
+        "Folk_Horse_Sleeve_Upper_Right",
+        "Folk_Horse_Sleeve_Lower_Left",
+        "Folk_Horse_Sleeve_Lower_Right"
+      ]
+    },
+    "stone-top": {
+      "long": [
+        "Folk_Stone_Sleeve_Upper_Left",
+        "Folk_Stone_Sleeve_Upper_Right",
+        "Folk_Stone_Sleeve_Lower_Left",
+        "Folk_Stone_Sleeve_Lower_Right"
+      ]
+    },
+    "village-top": {
+      "long": [
+        "Folk_Village_Sleeve_Upper_Left",
+        "Folk_Village_Sleeve_Upper_Right",
+        "Folk_Village_Sleeve_Lower_Left",
+        "Folk_Village_Sleeve_Lower_Right"
+      ]
+    },
+    "ranger-top": {
+      "long": [
+        "Folk_Ranger_Sleeve_Upper_Left",
+        "Folk_Ranger_Sleeve_Upper_Right",
+        "Folk_Ranger_Sleeve_Lower_Left",
+        "Folk_Ranger_Sleeve_Lower_Right"
+      ]
+    }
   },
   "legwear": {
-    "trousers": {"pieces": ["Trousers_Hips", "Trousers_Upper_Left", "Trousers_Upper_Right", "Trousers_Shin_Left", "Trousers_Shin_Right"]}
+    "trousers": {
+      "pieces": [
+        "Trousers_Hips",
+        "Trousers_Upper_Left",
+        "Trousers_Upper_Right",
+        "Trousers_Shin_Left",
+        "Trousers_Shin_Right"
+      ]
+    },
+    "horse-trousers": {
+      "pieces": [
+        "Folk_Horse_Hips",
+        "Folk_Horse_Leg_Left",
+        "Folk_Horse_Leg_Right",
+        "Folk_Horse_Shin_Left",
+        "Folk_Horse_Shin_Right"
+      ]
+    },
+    "stone-trousers": {
+      "pieces": [
+        "Folk_Stone_Hips",
+        "Folk_Stone_Leg_Left",
+        "Folk_Stone_Leg_Right",
+        "Folk_Stone_Shin_Left",
+        "Folk_Stone_Shin_Right"
+      ]
+    },
+    "village-trousers": {
+      "pieces": [
+        "Folk_Village_Hips",
+        "Folk_Village_Leg_Left",
+        "Folk_Village_Leg_Right",
+        "Folk_Village_Shin_Left",
+        "Folk_Village_Shin_Right"
+      ]
+    },
+    "ranger-trousers": {
+      "pieces": [
+        "Folk_Ranger_Hips",
+        "Folk_Ranger_Leg_Left",
+        "Folk_Ranger_Leg_Right",
+        "Folk_Ranger_Shin_Left",
+        "Folk_Ranger_Shin_Right"
+      ]
+    }
   },
   "outer": {
     "none": {},
-    "vest": {"tops": ["shirt"], "pieces": ["Vest_Patched"]},
-    "coat": {"tops": ["shirt"], "pieces": ["Coat_Upper", "Coat_Flaps", "CoatSleeve_Upper_Left", "CoatSleeve_Upper_Right", "CoatSleeve_Lower_Left", "CoatSleeve_Lower_Right"], "replacesSleeves": true, "blocks": ["arms"]}
+    "vest": {
+      "tops": [
+        "shirt"
+      ],
+      "pieces": [
+        "Vest_Patched"
+      ]
+    },
+    "coat": {
+      "tops": [
+        "shirt"
+      ],
+      "pieces": [
+        "Coat_Upper",
+        "Coat_Flaps",
+        "CoatSleeve_Upper_Left",
+        "CoatSleeve_Upper_Right",
+        "CoatSleeve_Lower_Left",
+        "CoatSleeve_Lower_Right"
+      ],
+      "replacesSleeves": true,
+      "blocks": [
+        "arms"
+      ]
+    },
+    "ranger-cloak": {
+      "tops": [
+        "ranger-top"
+      ],
+      "pieces": [
+        "Folk_Ranger_Cloak"
+      ]
+    }
   },
   "arms": {
     "none": [],
-    "wraps": ["Wraps_Arm_Left", "Wraps_Arm_Right"],
-    "wrap-right": ["Wraps_Arm_Right"],
-    "armband": ["ArmBand_Left"]
+    "wraps": [
+      "Wraps_Arm_Left",
+      "Wraps_Arm_Right"
+    ],
+    "wrap-right": [
+      "Wraps_Arm_Right"
+    ],
+    "armband": [
+      "ArmBand_Left"
+    ]
   },
   "hat": {
     "none": {},
-    "hood": {"pieces": ["Hood_Ragged"], "hidesHair": true},
-    "headscarf": {"pieces": ["Headscarf"], "underHat": true},
-    "floppy": {"pieces": ["Hat_Floppy"], "underHat": true}
+    "hood": {
+      "pieces": [
+        "Hood_Ragged"
+      ],
+      "hidesHair": true
+    },
+    "headscarf": {
+      "pieces": [
+        "Headscarf"
+      ],
+      "underHat": true
+    },
+    "floppy": {
+      "pieces": [
+        "Hat_Floppy"
+      ],
+      "underHat": true
+    },
+    "village-hood": {
+      "pieces": [
+        "Folk_Village_Hood"
+      ],
+      "hidesHair": true
+    },
+    "ranger-hood": {
+      "pieces": [
+        "Folk_Ranger_Hood"
+      ],
+      "hidesHair": true
+    }
   },
   "mask": {
     "none": {},
-    "face-mask": {"pieces": ["Face_Mask"], "hidesBeard": true}
+    "face-mask": {
+      "pieces": [
+        "Face_Mask"
+      ],
+      "hidesBeard": true
+    }
   },
   "footwear": {
-    "boots": ["Boot_Shaft_Left", "Boot_Shaft_Right", "Boot_Foot_Left", "Boot_Foot_Right"],
-    "shoes": ["Boot_Foot_Left", "Boot_Foot_Right"],
-    "wraps": ["Boot_Foot_Left", "Boot_Foot_Right", "Wraps_Leg_Left", "Wraps_Leg_Right"]
+    "boots": [
+      "Boot_Shaft_Left",
+      "Boot_Shaft_Right",
+      "Boot_Foot_Left",
+      "Boot_Foot_Right"
+    ],
+    "shoes": [
+      "Boot_Foot_Left",
+      "Boot_Foot_Right"
+    ],
+    "wraps": [
+      "Boot_Foot_Left",
+      "Boot_Foot_Right",
+      "Wraps_Leg_Left",
+      "Wraps_Leg_Right"
+    ],
+    "horse-boots": [
+      "Folk_Horse_Boot_Left",
+      "Folk_Horse_Boot_Right",
+      "Folk_Horse_Foot_Left",
+      "Folk_Horse_Foot_Right"
+    ],
+    "stone-boots": [
+      "Folk_Stone_Boot_Left",
+      "Folk_Stone_Boot_Right",
+      "Folk_Stone_Foot_Left",
+      "Folk_Stone_Foot_Right"
+    ],
+    "village-boots": [
+      "Folk_Village_Boot_Left",
+      "Folk_Village_Boot_Right",
+      "Folk_Village_Foot_Left",
+      "Folk_Village_Foot_Right"
+    ],
+    "ranger-boots": [
+      "Folk_Ranger_Boot_Left",
+      "Folk_Ranger_Boot_Right",
+      "Folk_Ranger_Foot_Left",
+      "Folk_Ranger_Foot_Right"
+    ]
   },
-  "belt": {"rope": ["Belt_Rope"], "leather": ["Belt_Leather"]},
-  "pouch": {"none": [], "left": ["Pouch_Left"], "right": ["Pouch_Right"], "both": ["Pouch_Left", "Pouch_Right"]},
+  "belt": {
+    "rope": [
+      "Belt_Rope"
+    ],
+    "leather": [
+      "Belt_Leather"
+    ],
+    "horse-belt": [
+      "Folk_Horse_Belt"
+    ],
+    "ranger-belt": [
+      "Folk_Ranger_Belt"
+    ]
+  },
+  "pouch": {
+    "none": [],
+    "left": [
+      "Pouch_Left"
+    ],
+    "right": [
+      "Pouch_Right"
+    ],
+    "both": [
+      "Pouch_Left",
+      "Pouch_Right"
+    ]
+  },
   "dye": {
-    "top": {"shirt": {"material": "Sack", "colours": ["Sack", "Linen", "Bone", "Ochre", "Slate", "Rust"]}, "tunic": {"material": "Rust", "colours": ["Rust", "Linen", "Ochre", "Moss", "Plum", "Slate"]}},
-    "legwear": {"material": "Mud", "colours": ["Mud", "SlateDark", "MossDark", "Soot", "Jerkin", "Wine"]},
-    "outer": {"vest": {"material": "Jerkin", "colours": ["Jerkin", "Moss", "Rust", "Slate", "Plum", "Ochre"]}, "coat": {"material": "Slate", "colours": ["Slate", "Mud", "Plum", "Ochre", "Moss", "SlateDark"]}},
-    "hat": {"hood": {"material": "Olive", "colours": ["Olive", "Slate", "Soot", "Wine", "Moss"]}, "headscarf": {"material": "Wine", "colours": ["Wine", "Ochre", "Moss", "Slate", "Plum"]}, "floppy": {"material": "Mud", "colours": ["Mud", "Soot", "Jerkin", "SlateDark"]}},
-    "mask": {"face-mask": {"material": "Soot", "colours": ["Soot", "Wine", "MossDark", "SlateDark"]}}
+    "top": {
+      "shirt": {
+        "material": "Sack",
+        "colours": [
+          "Sack",
+          "Linen",
+          "Bone",
+          "Ochre",
+          "Slate",
+          "Rust"
+        ]
+      },
+      "tunic": {
+        "material": "Rust",
+        "colours": [
+          "Rust",
+          "Linen",
+          "Ochre",
+          "Moss",
+          "Plum",
+          "Slate"
+        ]
+      },
+      "horse-top": {
+        "material": "FolkGreen",
+        "colours": [
+          "FolkGreen",
+          "FolkStraw",
+          "FolkRust"
+        ]
+      },
+      "stone-top": {
+        "material": "FolkBlue",
+        "colours": [
+          "FolkBlue"
+        ]
+      },
+      "village-top": {
+        "material": "FolkEarth",
+        "colours": [
+          "FolkEarth",
+          "FolkOchre",
+          "FolkDyed"
+        ]
+      },
+      "ranger-top": {
+        "material": "FolkMoss",
+        "colours": [
+          "FolkMoss",
+          "FolkBark",
+          "FolkStorm"
+        ]
+      }
+    },
+    "legwear": {
+      "material": "Mud",
+      "colours": [
+        "Mud",
+        "SlateDark",
+        "MossDark",
+        "Soot",
+        "Jerkin",
+        "Wine"
+      ],
+      "horse-trousers": {
+        "material": "FolkBark",
+        "colours": [
+          "FolkBark",
+          "FolkEarth"
+        ]
+      },
+      "stone-trousers": {
+        "material": "FolkGrey",
+        "colours": [
+          "FolkGrey",
+          "FolkStorm"
+        ]
+      },
+      "village-trousers": {
+        "material": "FolkBark",
+        "colours": [
+          "FolkBark",
+          "FolkEarth"
+        ]
+      },
+      "ranger-trousers": {
+        "material": "FolkStorm",
+        "colours": [
+          "FolkStorm",
+          "FolkBark"
+        ]
+      }
+    },
+    "outer": {
+      "vest": {
+        "material": "Jerkin",
+        "colours": [
+          "Jerkin",
+          "Moss",
+          "Rust",
+          "Slate",
+          "Plum",
+          "Ochre"
+        ]
+      },
+      "coat": {
+        "material": "Slate",
+        "colours": [
+          "Slate",
+          "Mud",
+          "Plum",
+          "Ochre",
+          "Moss",
+          "SlateDark"
+        ]
+      },
+      "ranger-cloak": {
+        "material": "FolkStorm",
+        "colours": [
+          "FolkStorm",
+          "FolkMoss",
+          "FolkBark"
+        ]
+      }
+    },
+    "hat": {
+      "hood": {
+        "material": "Olive",
+        "colours": [
+          "Olive",
+          "Slate",
+          "Soot",
+          "Wine",
+          "Moss"
+        ]
+      },
+      "headscarf": {
+        "material": "Wine",
+        "colours": [
+          "Wine",
+          "Ochre",
+          "Moss",
+          "Slate",
+          "Plum"
+        ]
+      },
+      "floppy": {
+        "material": "Mud",
+        "colours": [
+          "Mud",
+          "Soot",
+          "Jerkin",
+          "SlateDark"
+        ]
+      },
+      "village-hood": {
+        "material": "FolkOchre",
+        "colours": [
+          "FolkOchre",
+          "FolkEarth",
+          "FolkDyed"
+        ]
+      },
+      "ranger-hood": {
+        "material": "FolkStorm",
+        "colours": [
+          "FolkStorm",
+          "FolkMoss",
+          "FolkBark"
+        ]
+      }
+    },
+    "mask": {
+      "face-mask": {
+        "material": "Soot",
+        "colours": [
+          "Soot",
+          "Wine",
+          "MossDark",
+          "SlateDark"
+        ]
+      }
+    }
   },
   "roles": {
     "commoner": {
       "weight": 4,
       "weights": {
-        "injury": {"eyepatch": 0.2, "peg-leg": 0.3, "hook-hand": 0, "scar": 0.3},
-        "mask": {"face-mask": 0},
-        "hat": {"none": 6, "hood": 0.5},
-        "outer": {"none": 4, "coat": 0.3},
-        "arms": {"none": 5},
-        "pouch": {"none": 3}
+        "injury": {
+          "eyepatch": 0.2,
+          "peg-leg": 0.3,
+          "hook-hand": 0,
+          "scar": 0.3
+        },
+        "mask": {
+          "face-mask": 0
+        },
+        "hat": {
+          "none": 6,
+          "hood": 0.5
+        },
+        "outer": {
+          "none": 4,
+          "coat": 0.3
+        },
+        "arms": {
+          "none": 5
+        },
+        "pouch": {
+          "none": 3
+        }
       }
     },
     "bandit-thug": {
       "weight": 3,
-      "weights": {"hat": {"none": 4}, "mask": {"none": 4}, "outer": {"coat": 0.5}}
+      "weights": {
+        "hat": {
+          "none": 4
+        },
+        "mask": {
+          "none": 4
+        },
+        "outer": {
+          "coat": 0.5
+        }
+      }
     },
     "bandit-lurker": {
       "weight": 2,
-      "weights": {"hat": {"hood": 6, "floppy": 0.5}, "mask": {"face-mask": 3}, "outer": {"coat": 2}}
+      "weights": {
+        "hat": {
+          "hood": 6,
+          "floppy": 0.5
+        },
+        "mask": {
+          "face-mask": 3
+        },
+        "outer": {
+          "coat": 2
+        }
+      }
     },
     "bandit-captain": {
       "weight": 1,
-      "weights": {"top": {"tunic": 0}, "outer": {"none": 0, "coat": 5}, "hat": {"floppy": 3, "hood": 0.3}, "footwear": {"boots": 6, "shoes": 0, "wraps": 0}, "belt": {"leather": 4}}
+      "weights": {
+        "top": {
+          "tunic": 0
+        },
+        "outer": {
+          "none": 0,
+          "coat": 5
+        },
+        "hat": {
+          "floppy": 3,
+          "hood": 0.3
+        },
+        "footwear": {
+          "boots": 6,
+          "shoes": 0,
+          "wraps": 0
+        },
+        "belt": {
+          "leather": 4
+        }
+      }
     }
+  },
+  "defaultTags": [
+    "common"
+  ],
+  "legwraps": {
+    "none": [],
+    "horse-shinwraps": [
+      "Folk_Horse_Wraps_Left",
+      "Folk_Horse_Wraps_Right"
+    ]
+  },
+  "overlay": {
+    "none": [],
+    "stone-sash": [
+      "Folk_Stone_Sash"
+    ],
+    "village-apron": [
+      "Folk_Village_Apron",
+      "Folk_Village_Bib",
+      "Folk_Village_Hem_Left",
+      "Folk_Village_Hem_Right"
+    ]
+  },
+  "cultureGroups": {
+    "lowfolk": {
+      "weight": 4
+    },
+    "horsefolk": {
+      "weight": 1.5,
+      "slots": {
+        "top": [
+          "horse-top"
+        ],
+        "legwear": [
+          "horse-trousers"
+        ],
+        "footwear": [
+          "horse-boots"
+        ],
+        "belt": [
+          "horse-belt"
+        ],
+        "legwraps": [
+          "horse-shinwraps"
+        ],
+        "pouch": [
+          "none",
+          "left",
+          "right",
+          "both"
+        ],
+        "hat": [
+          "none",
+          "headscarf"
+        ],
+        "arms": [
+          "none",
+          "wraps",
+          "wrap-right",
+          "armband"
+        ]
+      }
+    },
+    "stonecity": {
+      "weight": 1.5,
+      "slots": {
+        "top": [
+          "stone-top"
+        ],
+        "legwear": [
+          "stone-trousers"
+        ],
+        "footwear": [
+          "stone-boots"
+        ],
+        "overlay": [
+          "stone-sash"
+        ],
+        "pouch": [
+          "none",
+          "left",
+          "right",
+          "both"
+        ],
+        "hat": [
+          "none",
+          "headscarf"
+        ],
+        "arms": [
+          "none",
+          "armband"
+        ]
+      }
+    },
+    "village": {
+      "weight": 1.5,
+      "slots": {
+        "top": [
+          "village-top"
+        ],
+        "legwear": [
+          "village-trousers"
+        ],
+        "footwear": [
+          "village-boots"
+        ],
+        "overlay": [
+          "village-apron"
+        ],
+        "hat": [
+          "village-hood",
+          "headscarf"
+        ],
+        "pouch": [
+          "none",
+          "left",
+          "right",
+          "both"
+        ],
+        "arms": [
+          "none",
+          "wraps",
+          "wrap-right",
+          "armband"
+        ]
+      }
+    },
+    "rangers": {
+      "weight": 1.5,
+      "slots": {
+        "top": [
+          "ranger-top"
+        ],
+        "legwear": [
+          "ranger-trousers"
+        ],
+        "footwear": [
+          "ranger-boots"
+        ],
+        "outer": [
+          "ranger-cloak"
+        ],
+        "belt": [
+          "ranger-belt"
+        ],
+        "hat": [
+          "ranger-hood"
+        ],
+        "arms": [
+          "none",
+          "wraps",
+          "wrap-right",
+          "armband"
+        ],
+        "pouch": [
+          "none",
+          "left",
+          "right",
+          "both"
+        ]
+      }
+    }
+  },
+  "sharedOptions": {
+    "pouch": [
+      "left",
+      "right",
+      "both"
+    ],
+    "hat": [
+      "headscarf"
+    ],
+    "arms": [
+      "wraps",
+      "wrap-right",
+      "armband"
+    ]
   }
 }

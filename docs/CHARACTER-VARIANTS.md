@@ -231,7 +231,7 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
 
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
-mesh ids without the content signature, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
+mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
 
 `compose` (seeded) and `select` (explicit ids, also `node tools/human-compose.mjs select --pick body.female ...`) run
 the same rule function; recipes carry `recipeVersion`. `select` rejects anything a rule would change, including an
@@ -241,8 +241,8 @@ The `dropOrder` targets (a belt of "none") can be picked too, so every seeded pe
 **Planned, unverified in Studio:** tier and wear. Only `select` accepts them and nothing renders them; the rarity to
 material set mapping is a placeholder. Rarity belongs to the item instance. Only NPC recipes store wear; a player's
 wear is derived from `durability / maxDurability` (`wearFromDurability`) and never stored. The `itemId` links are a
-proposed visual mapping. **Planned:** per-slot random substreams come with the next `recipeVersion` (B2b-2); until
-then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.jsonl`).
+proposed visual mapping. Every slot draws from its own random substream (`recipeVersion` 3);
+`tests/fixtures/human-compose/seeds-0-999.sha256` guards the resulting recipes.
 
 ## Dwarves — second session
 
@@ -250,3 +250,48 @@ then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.j
 |---|---|
 | Dwarf body, shapes, faces, beards | planned |
 | Clothes, armour, assembled variants | planned |
+
+## Human culture clothes (draft, not verified in Studio)
+
+Original designs; films and series are a mood reference only, no emblems. The composer draws the culture first
+(`cultureGroups` in the people manifest). `lowfolk` is the earlier look (old `common`/`bandit` values are now tags).
+
+| culture | silhouette (signature pieces are always worn) | palette | tells it apart from the front |
+|---|---|---|---|
+| horsefolk | flared split riding coat to above the knee, leather shoulder yoke with fur, braid trim, wrapped shins | green, straw, rust | brown yoke, wavy hem, wrapped shins |
+| stonecity | straight long coat, tall collar, short shoulder capelet, broad sash | deep blue; white and grey as trim only | collar above the chin line, all blue, grey sash |
+| village | loose smock with rolled sleeves, full apron (bib and skirt), hood or headscarf | earth brown, linen, ochre | pale apron, bare forearms |
+| rangers | hip-length layered jerkin, hood up, fur-collared mantle with clasp, long asymmetric cloak, cross-straps | moss, bark, storm grey | hood and mantle, no coat skirt |
+
+Compared on one sheet with the same two bodies: `assets/previews/characters-human-people-v1/cultures/lineup-*.png`
+(local renders, not committed). Weakest pair: stonecity and horsefolk share the knee-coat outline; collar, sash,
+colour and shin wraps separate them.
+
+Long garments are split: the hip band is rigid on LowerTorso, two overlapping halves below it are rigid on the
+UpperLegs, so there is no open slit. Shoulder caps are rigid on the UpperArms.
+
+Meshes come from `tools/gen/characters/human_outfits.py`, fitted to five body families; at most 2000 triangles per
+piece (head pieces 3000). A person may use at most `maxTriangles` = 30000; culture pieces are never dropped.
+Every slot draws from its own seed stream (`recipeVersion` 3). Seeds 0..999 are pinned by sha256.
+
+Gates (`qa_folk`, five body families, each with a counter-check):
+
+- cloak (rangers) and every long hem end above the knee;
+- cloak: at most 6 leg vertices through it standing, bent, raised or in a stride; arm vertices 0 standing, at most
+  50 posed;
+- thigh halves: at most 6 vertices of the own shin or of the other leg beyond them in any of the four poses;
+- hip seam: at most 6 of 384 rays reach the trousers through the coat (standing) or skin through coat and trousers
+  (posed).
+
+Known flaws (draft art, not verified in Studio or with real animations):
+
+- the rigid ranger cloak does not give way to a swung arm and shows little from the front;
+- sitting and running are not checked; thigh halves tip and show their inner side in the bent pose, and the band
+  shows as a ledge above them;
+- cloak against the thigh halves, mantle and caps against hair and hood, and pouches or arm wraps against the
+  culture clothes are not checked;
+- raised arms separate the shoulder caps from the mantle;
+- female bodies can show a small patch of smock through the apron bib;
+- bare-skin coverage (rolled sleeves included) is not sampled for culture outfits;
+- the trouser layer check is only meaningful where its counter-check is non-zero;
+- arm wraps, armbands and pouches are shared by several cultures and do not identify one.
