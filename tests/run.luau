@@ -448,6 +448,14 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 		subject = {
 			pose = movementPose,
 			dash = dodgeDash,
+			driver = meleePoseDriver,
+			melee = meleePoseSubject.poses,
+			animations = meleePoseSubject.animations,
+			trail = meleePoseSubject.trail,
+			combo = meleeCombo,
+			pathReport = jointWriterSubject.pathReport,
+			grips = weaponGrips,
+			defs = weaponDefs,
 			CFrame = roblox.CFrame,
 			load = jointWriterSubject.load,
 			read = fs.readFile,
@@ -485,6 +493,8 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				RangedPoseData = rangedPoseData,
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
 				ShotPath = shotPath,
+				SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
+				WeaponDefs = weaponDefs,
 			},
 		},
 	})
@@ -1167,6 +1177,10 @@ local function newCombat(defs: { [string]: any })
 		players = {} :: { any }, -- Players:GetPlayers (default: nobody, so no BowShot is sent)
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
+		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
+		incoming = {} :: { { victim: any, damage: number, source: any } }, -- IncomingDamage.apply calls
+		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
+		friendlyFire = false,
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
 		-- by AimCompensationCases).
 		bowConfig = {
@@ -1210,7 +1224,8 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/IncomingDamage"] = {
-			apply = function(_, damage)
+			apply = function(victim, damage, source)
+				table.insert(rec.incoming, { victim = victim, damage = damage, source = source })
 				return damage
 			end,
 		},
@@ -1226,7 +1241,11 @@ local function newCombat(defs: { [string]: any })
 				return rec.removeResult
 			end,
 		},
-		["foundation/Hooks"] = { run = noop },
+		["foundation/Hooks"] = {
+			run = function(name, ctx)
+				table.insert(rec.hooks, { name = name, ctx = ctx })
+			end,
+		},
 		["foundation/EventBridge"] = { fire = noop },
 		["shared/Remotes"] = {
 			event = function(name: string)
@@ -1255,7 +1274,7 @@ local function newCombat(defs: { [string]: any })
 			get = function()
 				return {
 					RequireLineOfSight = true,
-					FriendlyFire = false,
+					FriendlyFire = rec.friendlyFire,
 					MeleeCooldown = 0.6,
 					MeleeRange = 8,
 					Bow = rec.bowConfig,
@@ -1268,8 +1287,8 @@ local function newCombat(defs: { [string]: any })
 			GetPlayers = function()
 				return rec.players
 			end,
-			GetPlayerFromCharacter = function()
-				return nil
+			GetPlayerFromCharacter = function(_, character)
+				return rec.playerOf[character]
 			end,
 			PlayerRemoving = rec.playerRemoving,
 		},
@@ -1446,6 +1465,45 @@ for _, case in ipairs(require("./shared/BowShotCases")) do
 	})
 end
 
+-- Swings of other players: the pure rules, the counter in the same real Combat.luau, MeleeAnimator:playRemote and the
+-- real observer client script with fakes.
+local swingObserver = jointWriterSubject.load("src/shared/Eldoria/SwingObserver.luau", {
+	script = {
+		Parent = {
+			MeleeAnimations = meleePoseSubject.animations,
+			MeleeCombo = meleeCombo,
+			RangedWeapon = rangedWeapon,
+		},
+	},
+	require = function(module: any): any
+		return module
+	end,
+})
+for _, case in ipairs(require("./shared/SwingObserverCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			observer = swingObserver,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+			roblox = roblox,
+			modules = {
+				ItemData = catalog,
+				MeleeAnimations = meleePoseSubject.animations,
+				MeleeCombo = meleeCombo,
+				MeleePathReport = jointWriterSubject.pathReport,
+				MeleePoseDriver = meleePoseDriver,
+				MovementPose = movementPose,
+				SwingObserver = swingObserver,
+				TrailMarkers = meleePoseSubject.trail,
+			},
+		},
+	})
+end
+
 -- G2b-2b-1: pure grant logic of the Port (InventoryGrants) on the REAL vendor Inventory + Crafting.
 local inventoryGrants = luau.load(fs.readFile("src/shared/Eldoria/InventoryGrants.luau"), {
 	debugName = "InventoryGrants",
@@ -1545,6 +1603,8 @@ for _, case in ipairs(require("./shared/InventoryCommandsCases")) do
 			grants = inventoryGrants,
 			protocol = inventoryProtocol,
 			items = catalog.Items,
+			equip = loadPure("src/server/EquipmentOwner.luau", "EquipmentOwner"),
+			equipCore = loadPure("src/shared/Eldoria/EquipmentCore.luau", "EquipmentCore"),
 			newVendor = newVendor,
 			read = fs.readFile,
 			listAll = listAll,
@@ -1745,6 +1805,60 @@ for _, case in ipairs(require("./shared/SpellFxCases")) do
 	table.insert(suites, { case = case, subject = spellFxSubject })
 end
 
+-- The 13 spell visuals: pure catalogue, layout and budget rules, then the REAL client modules against a fake world.
+local spellSetSubject = {
+	catalog = loadPure("src/shared/Eldoria/SpellCatalog.luau", "SpellCatalog"),
+	layout = loadPure("src/shared/Eldoria/SpellLayout.luau", "SpellLayout"),
+	budget = loadPure("src/shared/Eldoria/SpellBudget.luau", "SpellBudget"),
+	defs = spellFxSubject.defs,
+	logic = spellFxSubject.logic,
+	makeWorld = function()
+		return require("./shared/SpellFxWorld").new({
+			roblox = roblox,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+		})
+	end,
+}
+for _, case in ipairs(require("./shared/SpellSetCases")) do
+	table.insert(suites, { case = case, subject = spellSetSubject })
+end
+
+-- The ember_lance visual: pure data and screen-effect rules, source guards and the REAL ScreenFx/SpellFxEmber in the fake world.
+local emberSubject = {
+	ember = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
+	bolts = loadPure("src/shared/Eldoria/SpellBoltDefs.luau", "SpellBoltDefs"),
+	ground = loadPure("src/shared/Eldoria/SpellGroundDefs.luau", "SpellGroundDefs"),
+	wards = loadPure("src/shared/Eldoria/SpellWardDefs.luau", "SpellWardDefs"),
+	heals = loadPure("src/shared/Eldoria/SpellHealDefs.luau", "SpellHealDefs"),
+	staff = loadPure("src/shared/Eldoria/SpellStaffDefs.luau", "SpellStaffDefs"),
+
+	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
+	hitFeedback = hitFeedback,
+	catalog = spellSetSubject.catalog,
+	defs = spellSetSubject.defs,
+	makeWorld = spellSetSubject.makeWorld,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/SpellEmberCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellGroundCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellWardCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellHealCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellStaffCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellBoltCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+
 -- Pure expedition run state machine; fake grantor only, nothing wired (#3 slice 1).
 local expeditionRun = luau.load(fs.readFile("src/server/ExpeditionRun.luau"), {
 	debugName = "ExpeditionRun",
@@ -1795,10 +1909,20 @@ local campSubject = {
 for _, case in ipairs(require("./shared/CampDirectorCases")) do
 	table.insert(suites, { case = case, subject = campSubject })
 end
+local campGuardsSubject = {
+	load = function(): any
+		return loadPure("src/server/CampGuards.luau", "CampGuards") -- fresh: it holds the registered function
+	end,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/CampGuardsCases")) do
+	table.insert(suites, { case = case, subject = campGuardsSubject })
+end
 -- RealmLayout: the real module over the real RealmPlan, a fake RealmWorld and flat dry ground.
 local navRealmData = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData")
 local realmLayoutSubject = {
 	read = fs.readFile,
+	enemies = campSubject.enemies,
 	-- The real RealmWorld with fake services; only what the point and prompt functions touch.
 	loadWorld = function(terrain: any, placeId: number?): any
 		local vector = {}
@@ -2112,6 +2236,20 @@ for _, case in ipairs(require("./shared/CampRecordCases")) do
 	table.insert(suites, { case = case, subject = campRecordSubject })
 end
 
+-- #132 (part): pure, unwired camp deposit and withdraw on the real Settlement rules.
+local campOpsSubject = {
+	CO = luau.load(fs.readFile("src/server/CampOps.luau"), { debugName = "CampOps", injectGlobals = true })(),
+	CR = campRecordSubject.CR,
+	Settlement = settlement,
+	CooldownGate = cooldownGate,
+	getItem = catalog.Get,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/CampOpsCases")) do
+	table.insert(suites, { case = case, subject = campOpsSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",
@@ -2415,6 +2553,48 @@ for _, case in ipairs(require("./shared/WeaponInstancesCases")) do
 	})
 end
 
+-- Thrown spears: the pure rules, the real Combat.luau, and one world of real vendor Inventory, grid, grants,
+-- equipment, weapon records, ground bags and InventoryCommands joined by code cut out of the Port and EldoriaServer.
+local spearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow")
+for _, case in ipairs(require("./shared/SpearThrowCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			spear = spearThrow,
+			path = shotPath,
+			newCombat = newCombat,
+			newArcher = newArcher,
+			newVendor = newVendor,
+			Vector3 = roblox.Vector3,
+			adapter = survivorCoreAdapter,
+			items = catalog,
+			gate = inventoryGate,
+			owner = gridOwner,
+			grid = gridInventoryForOwner,
+			grants = inventoryGrants,
+			commands = inventoryCommands,
+			service = groundBagService,
+			core = groundBagCore,
+			protocol = inventoryProtocol,
+			instances = weaponInstances,
+			rules = itemRules,
+			defs = weaponDefs,
+			equip = equipmentOwner,
+			equipCore = equipmentCore,
+			hands = loadPure("src/server/HandTools.luau", "HandTools"),
+			read = fs.readFile,
+			listAll = listAll,
+			load = function(source: string, environment: any): any
+				return luau.load(source, {
+					debugName = "SpearThrowProvider",
+					environment = environment,
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
 -- Per-weapon reach, cooldown and damage: the rules, the item fields, the real Combat.luau and the client send gate.
 local weaponStatsSubject = {
 	stats = weaponStats,
@@ -2685,6 +2865,7 @@ end
 local hudSubject = {
 	rules = loadPure("src/shared/Eldoria/HudRules.luau", "HudRules"),
 	layout = uiLayout,
+	icons = loadPure("src/shared/Eldoria/NavigationIcons.luau", "NavigationIcons"),
 	outbox = loadPure("src/shared/Eldoria/PingOutbox.luau", "PingOutbox"),
 	read = fs.readFile,
 }
@@ -2794,6 +2975,28 @@ local soundSubject = {
 }
 for _, case in ipairs(require("./shared/SoundCases")) do
 	table.insert(suites, { case = case, subject = soundSubject })
+end
+
+-- Eldoria tools (Studio plugin core, tools/studio/eldoria-tools): every tests/studio-tools/*.test.luau is its own Lune
+-- script (support.luau holds the shared fakes); a non-zero exit code is a failure. Files from other modules are picked up
+-- automatically.
+local studioTests = {}
+for _, file in ipairs(fs.readDir("tests/studio-tools")) do
+	if string.match(file, "%.test%.luau$") then
+		table.insert(studioTests, file)
+	end
+end
+table.sort(studioTests)
+for _, file in ipairs(studioTests) do
+	table.insert(suites, {
+		case = {
+			name = "studio-tools/" .. file,
+			run = function()
+				local result = process.exec("lune", { "run", "tests/studio-tools/" .. file })
+				assert(result.ok, result.stdout .. result.stderr)
+			end,
+		},
+	})
 end
 
 local passed, failed = 0, 0

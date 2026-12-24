@@ -139,7 +139,7 @@ class Wrap:
     """One garment panel round an envelope. y0/y1 are floats or functions of the angle."""
 
     def __init__(self, env, y0, y1, gap=0.022, th=0.024, segs=26, rows=8, arc=None, flare=None, hang=False,
-                 floor=0.0, ts=None, snug=False):
+                 floor=0.0, ts=None, snug=False, sloped=False):
         self.env, self.gap, self.th = env, gap, th
         self.closed = arc is None
         segs, rows = cells_of(segs, least=8), cells_of(rows, ROWS)
@@ -155,7 +155,12 @@ class Wrap:
             hi = y1(a) if callable(y1) else y1
             ys = [lo + (hi - lo) * t for t in ts]
             dy = (hi - lo) / self.nv
-            r = [max(env.radius(y, a, dy, da, -0.15 if j == self.nv else -0.5), floor) for j, y in enumerate(ys)]
+            if sloped:  # sample the shoulder slope at its own row spacing, or the garment turns square there
+                r = [max(env.radius(y, a, ys[j] - ys[j - 1] if j else dy, da, -0.2), floor)
+                     for j, y in enumerate(ys)]
+            else:
+                r = [max(env.radius(y, a, dy, da, -0.15 if j == self.nv else -0.5), floor)
+                     for j, y in enumerate(ys)]
             if snug:
                 r[-1] = max(env.radius(hi, a, 0.0, da), floor) - 0.012
             if hang:  # loose cloth never tucks back in below a wider place
@@ -171,9 +176,17 @@ class Wrap:
         if flare:
             rad = [[r + flare(a, t) for r, t in zip(row, ts)] for a, row in zip(self.angles, rad)]
         self.rad = rad
+        self.sloped = sloped
 
     def point(self, i, j, extra):
-        return self.env.point(self.ys[i][j], self.angles[i], self.rad[i][j] + extra)
+        """Garment vertex, extra studs off the sampled surface: outward, or with sloped along the profile
+        normal, so that layers keep their distance where the shoulders run almost flat."""
+        ys, rad = self.ys[i], self.rad[i]
+        out = Vector((1.0, 0.0))
+        if self.sloped:
+            lo, hi = max(j - 1, 0), min(j + 1, self.nv)
+            out = Vector((ys[hi] - ys[lo], max(rad[lo] - rad[hi], 0.0))).normalized()
+        return self.env.point(ys[j] + extra * out.y, self.angles[i], rad[j] + extra * out.x)
 
     def add(self, g, mat, cells=None):
         grid_shell(g, self.nu, self.nv, self.closed, lambda i, j: self.point(i, j, self.gap + self.th),
@@ -224,7 +237,7 @@ def shirt(e, fat):
         front = math.exp(-(math.remainder(a - FRONT, TAU) / 0.30) ** 2)
         return 0.815 - 0.34 * front
 
-    w = Wrap(e, ragged(bottom, 0.055, 1.0), neck, segs=30, ts=NECK_TS, snug=True)
+    w = Wrap(e, ragged(bottom, 0.055, 1.0), neck, segs=30, ts=NECK_TS, snug=True, sloped=True)
     c, m = w.col(FRONT), w.col(BACK)
     holes = {(c + 2, 1), (c - 3, 3), (m + 1, 2), (m + 2, 2), (m + 2, 3)}
     w.add(g, SACK, cells=lambda i, j: (i, j) not in holes)
@@ -240,8 +253,8 @@ def shirt(e, fat):
 def vest(e, fat):
     g = orc.Geo()
     half = 0.30 if fat else 0.34
-    w = Wrap(e, ragged(-0.92 if fat else -0.74, 0.035, 2.0), ragged(0.765, 0.01, 0.0), gap=0.074, th=0.033,
-             segs=30, ts=NECK_TS, arc=(FRONT + half, FRONT + TAU - half))
+    w = Wrap(e, ragged(-0.92 if fat else -0.74, 0.035, 2.0), ragged(0.765, 0.01, 0.0), gap=0.066, th=0.028,
+             segs=30, ts=NECK_TS, sloped=True, arc=(FRONT + half, FRONT + TAU - half))
     w.add(g, JERKIN)
     w.patch(g, 2, 1, 4, 3, RUST)
     w.patch(g, 22, 5, 4, 2, SACK)
@@ -253,7 +266,7 @@ def vest(e, fat):
 
 def coat_upper(e, fat):
     g = orc.Geo()
-    w = Wrap(e, -0.97 if fat else -0.86, 0.805, gap=0.085, th=0.033, segs=30, ts=NECK_TS,
+    w = Wrap(e, -0.97 if fat else -0.86, 0.805, gap=0.072, th=0.030, segs=30, ts=NECK_TS, sloped=True,
              arc=(FRONT + 0.27, FRONT + TAU - 0.27))
     w.add(g, SLATE)
     w.patch(g, 3, 3, 3, 3, MUD)
@@ -268,6 +281,11 @@ def coat_upper(e, fat):
     return g
 
 
+def beside_hand(a):
+    """Skirt flare factor: full at the front and back, almost none at the sides where the hands hang."""
+    return 1.0 - 0.85 * math.cos(a) ** 2
+
+
 def coat_flaps(e, fat):
     g = orc.Geo()
     # Two tails split at the back, open at the front.
@@ -277,7 +295,7 @@ def coat_flaps(e, fat):
             return low + 0.13 * noise(a * 1.7, 3.0 + k)
 
         w = Wrap(e, hem, 0.21, gap=0.085, th=0.032, segs=13, rows=8, arc=(a0, a1), hang=True,
-                 flare=lambda a, t: 0.12 * (1 - t) ** 2 + 0.025 * (1 - t) * math.sin(9 * a))
+                 flare=lambda a, t: 0.12 * beside_hand(a) * (1 - t) ** 2 + 0.025 * (1 - t) * math.sin(9 * a))
         w.add(g, SLATE)
         w.patch(g, 3 + 3 * k, 1 + k, 3, 2, MUD if k else WINE)
     return g
@@ -289,7 +307,8 @@ def tunic_top(e, fat):
     def neck(a):
         return 0.81 - 0.22 * math.exp(-(math.remainder(a - FRONT, TAU) / 0.42) ** 2)
 
-    w = Wrap(e, -0.98 if fat else -0.85, neck, gap=0.03, th=0.03, segs=30, ts=NECK_TS, snug=True)
+    w = Wrap(e, -0.98 if fat else -0.85, neck, gap=0.03, th=0.03, segs=30, ts=NECK_TS, snug=True,
+             sloped=True)
     w.add(g, RUST)
     w.patch(g, 16, 5, 5, 3, SACK)
     w.patch(g, 25, 1, 4, 3, MUD)
@@ -302,7 +321,7 @@ def tunic_top(e, fat):
 def tunic_skirt(e, fat):
     g = orc.Geo()
     w = Wrap(e, lambda a: -0.70 + 0.12 * noise(a * 1.3, 5.0), 0.215, gap=0.05, th=0.028, segs=30, rows=7,
-             hang=True, flare=lambda a, t: 0.07 * (1 - t) ** 2 + 0.02 * (1 - t) * math.sin(11 * a))
+             hang=True, flare=lambda a, t: 0.07 * beside_hand(a) * (1 - t) ** 2 + 0.02 * (1 - t) * math.sin(11 * a))
     slits = {w.col(0.0), w.col(math.pi), w.col(FRONT) + 1}
     w.add(g, RUST, cells=lambda i, j: not (i in slits and j < 2))
     w.patch(g, 8, 2, 4, 3, OLIVE)
@@ -323,7 +342,9 @@ def trousers_hips(e, fat):
 
 
 def belt_ring(e, y, gap, tilt=0.0, n=22):
-    return [e.point(y + tilt * math.cos(a), a, e.radius(y + tilt * math.cos(a), a, 0.08, TAU / n) + gap)
+    """Belt line; it lies closer at the sides, where the forearms hang."""
+    return [e.point(y + tilt * math.cos(a), a, e.radius(y + tilt * math.cos(a), a, 0.08, TAU / n)
+                    + gap - 0.03 * math.cos(a) ** 4)
             for a in (TAU * i / n for i in range(n))]
 
 
@@ -400,7 +421,7 @@ def band(y0, y1, mat, gap=0.022, th=0.024, segs=18, rows=4, rag=0.0, seed=0.0, p
                  flare=(lambda a, t: flare * (1 - t) ** 2) if flare else None, ts=ts or (CAP_TS if cap else None))
         if cap:  # close over the shoulder / hip dome
             for i in range(len(w.angles)):
-                w.rad[i][-1] = 0.006 - w.gap  # no hole at the top: slanted rays would see the dome through it
+                w.rad[i][-1] = 0.0015 - w.gap  # no hole at the top: slanted rays would see the dome through it
                 w.rad[i][-2] += 0.02
         if knee:  # close the thigh hem into a bag over the knee ball (no skin seen from below when bent)
             for i in range(len(w.angles)):
@@ -698,16 +719,18 @@ def envelopes(items):
         cz = 0.03 if part == "Head" else 0.0
         geos = [head if part == "Head" else shifted(items["Human_" + part])]
         out[part, False] = out[part, True] = Envelope(geos, cz=cz)
-    waist = orc.att("UpperTorso", "WaistRigAttachment")
-    lift = orc.att("LowerTorso", "WaistRigAttachment") - waist
-    out["UpperTorso", True] = Envelope([shifted(items["Human_UpperTorso"]), shifted(belly)])
+    lift = hb.att("LowerTorso", "WaistRigAttachment") - hb.att("UpperTorso", "WaistRigAttachment")
+    # Cloth of the upper torso hangs over the pelvis, so it is sampled round both.
+    chest = [shifted(items["Human_UpperTorso"]), shifted(items["Human_LowerTorso"], -lift)]
+    out["UpperTorso", False] = Envelope(chest)
+    out["UpperTorso", True] = Envelope([*chest, shifted(belly)])
     legs = []
     for side in ("Left", "Right"):
-        hip = orc.att("LowerTorso", side + "HipRigAttachment") - orc.att(side + "UpperLeg", side + "HipRigAttachment")
+        hip = hb.att("LowerTorso", side + "HipRigAttachment") - hb.att(side + "UpperLeg", side + "HipRigAttachment")
         legs.append(shifted(items[f"Human_{side}UpperLeg"], hip))
     lower = shifted(items["Human_LowerTorso"])
     out["LowerTorso", False] = Envelope([lower, *legs])
-    out["LowerTorso", True] = Envelope([lower, *legs, shifted(belly, -lift if lift.y < 0 else lift)])
+    out["LowerTorso", True] = Envelope([lower, *legs, shifted(belly, lift)])
     return out
 
 
@@ -736,22 +759,22 @@ def pieces_table():
     }
     limb = {
         # arms
-        "Sleeve_Upper_Left": ("LeftUpperArm", band(-0.33, 0.585, SACK, rows=7, rag=0.06, seed=1.0, cap=True,
+        "Sleeve_Upper_Left": ("LeftUpperArm", band(-0.33, 0.64, SACK, rows=7, rag=0.06, seed=1.0, cap=True,
                                                    patches=[(12, 2, 3, 2, OLIVE)])),
-        "Sleeve_Upper_Right": ("RightUpperArm", band(-0.24, 0.585, SACK, rows=6, rag=0.08, seed=4.0, cap=True)),
-        "TunicSleeve_Left": ("LeftUpperArm", band(0.06, 0.585, RUST, segs=16, rag=0.05, seed=6.0, cap=True)),
-        "TunicSleeve_Right": ("RightUpperArm", band(0.10, 0.585, RUST, segs=16, rag=0.06, seed=7.0, cap=True)),
+        "Sleeve_Upper_Right": ("RightUpperArm", band(-0.24, 0.64, SACK, rows=6, rag=0.08, seed=4.0, cap=True)),
+        "TunicSleeve_Left": ("LeftUpperArm", band(-0.13, 0.64, RUST, segs=16, rag=0.05, seed=6.0, cap=True)),
+        "TunicSleeve_Right": ("RightUpperArm", band(-0.10, 0.64, RUST, segs=16, rag=0.06, seed=7.0, cap=True)),
         "Sleeve_Lower_Left": ("LeftLowerArm", band(-0.34, 0.33, SACK, rag=0.05, seed=2.0, rows=5,
                                                    patches=[(8, 2, 3, 2, MUD)])),
-        "CoatSleeve_Upper_Left": ("LeftUpperArm", band(-0.48, 0.585, SLATE, gap=0.05, th=0.035, rows=8, cap=True,
+        "CoatSleeve_Upper_Left": ("LeftUpperArm", band(-0.53, 0.64, SLATE, gap=0.05, th=0.035, rows=8, cap=True,
                                                        patches=[(9, 1, 3, 2, SOOT)])),
-        "CoatSleeve_Upper_Right": ("RightUpperArm", band(-0.48, 0.585, SLATE, gap=0.05, th=0.035, rows=8, cap=True,
+        "CoatSleeve_Upper_Right": ("RightUpperArm", band(-0.53, 0.64, SLATE, gap=0.05, th=0.035, rows=8, cap=True,
                                                          patches=[(0, 3, 3, 2, MUD)])),
         "CoatSleeve_Lower_Left": ("LeftLowerArm", band(-0.36, 0.34, SLATE, gap=0.05, th=0.035, rows=6,
                                                        flare=0.07, hems=[(0, SOOT), (1, SOOT)])),
         "CoatSleeve_Lower_Right": ("RightLowerArm", band(-0.28, 0.34, SLATE, gap=0.05, th=0.035, rows=6,
                                                          rag=0.07, seed=3.0, flare=0.05)),
-        "ArmBand_Left": ("LeftUpperArm", band(-0.10, 0.07, WINE, rows=2, hems=[(1, SOOT)])),
+        "ArmBand_Left": ("LeftUpperArm", band(-0.33, -0.17, WINE, rows=2, hems=[(1, SOOT)])),
         "Wraps_Arm_Left": ("LeftLowerArm", wraps(-0.45, 0.02, 4, DARK, BONE)),
         "Wraps_Arm_Right": ("RightLowerArm", wraps(-0.45, 0.10, 4, DARK, LEATHER)),
         # legs
@@ -782,7 +805,7 @@ def make_pieces(items):
             g = fn(envs[host, fat and name != "Trousers_Hips"], fat)
             size, centre = hb.recentre(g)
             out[PREFIX + name + ("_Belly" if fat else "")] = {
-                "geo": g, "size": size, "centre": centre, "host": host, "fit": None}
+                "geo": g, "size": size, "centre": centre, "host": host}
     return out
 
 
@@ -986,7 +1009,7 @@ def coverage_sample(items, sample, pose, log=None, windows=None):
             out["shin"] += band_rays("shin", lower, low, 0.40, {lower}, c.x, c.z)
         if "Trousers_Upper_" + side in worn:
             windows.add("leg")
-            joint = local(lower, orc.att(lower, side + "KneeRigAttachment"))
+            joint = local(lower, hb.att(lower, side + "KneeRigAttachment"))
             rot = [cf[upper].to_3x3(), cf[lower].to_3x3()]
             f = sum((r @ Vector((0, 0, -1)) for r in rot), Vector()).normalized()
             up = sum((r @ Vector((0, 1, 0)) for r in rot), Vector()).normalized()
@@ -1001,7 +1024,7 @@ def coverage_sample(items, sample, pose, log=None, windows=None):
         if any(w in worn for w in TORSO_WEAR):
             windows.add("torso")
             sleeved = any(w + side in worn for w in SLEEVE_WEAR)
-            joint = local(arm, orc.att(arm, side + "ShoulderRigAttachment"))
+            joint = local(arm, hb.att(arm, side + "ShoulderRigAttachment"))
             for az in range(-90, 91, 6):
                 for el in range(0, 91, 6):
                     a, e = math.radians(az), math.radians(el)

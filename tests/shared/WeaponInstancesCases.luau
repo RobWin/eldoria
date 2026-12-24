@@ -152,6 +152,10 @@ local function swing(s: any, resolver: any, seen: { any }?): any
 		local root = { Position = position }
 		return {
 			PrimaryPart = root,
+			GetAttribute = function(): any
+				return nil
+			end,
+			SetAttribute = function() end,
 			FindFirstChildOfClass = function(_: any, class: string): any
 				return if class == "Humanoid" then hum elseif class == "Tool" then tool else nil
 			end,

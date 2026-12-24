@@ -50,6 +50,7 @@ local function expectBowClosed(rec: any, label: string)
 	expect(not has(rec.created, "BowRelease"), label .. ": BowRelease remote must not be created")
 	expect(not has(rec.created, "BowState"), label .. ": BowState remote must not be created")
 	expect(not has(rec.created, "BowShot"), label .. ": BowShot remote must not be created")
+	expect(not has(rec.created, "SpearShot"), label .. ": SpearShot remote must not be created")
 	expect(handlerCount(rec, "BowDraw") == 0, label .. ": no BowDraw handler")
 	expect(handlerCount(rec, "BowRelease") == 0, label .. ": no BowRelease handler")
 	expect(has(rec.created, "CombatResult"), label .. ": CombatResult must be created")
@@ -398,8 +399,13 @@ local cases: { Case } = {
 			)
 			expect(string.find(port, "present == bowEnabled", 1, true) ~= nil, "remotes checked both ways")
 			expect(
-				string.find(port, '{ "BowDraw", "BowRelease", "BowState", "BowShot" }', 1, true) ~= nil,
-				"all four bow remotes are checked"
+				string.find(
+					port,
+					'{ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }',
+					1,
+					true
+				) ~= nil,
+				"all four bow remotes and both spear remotes are checked"
 			)
 			expect(string.find(port, "bow = true", 1, true) == nil, "port must not hard-enable the bow")
 			expect(

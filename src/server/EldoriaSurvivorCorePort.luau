@@ -113,7 +113,7 @@ local itemUse = nil -- HealingService (isUsing, cancel); installed by Port.setIt
 
 -- #12 slice 1b: true only when the player's EldoriaLoadState attribute is exactly "Ready" (nil,
 -- "Loading" and "Failed" are not loaded; LoadReadiness.isReady). Checked by every inventory MUTATOR
--- below (add, addBasket, addUpTo, remove, drainForDeath, craft, harvest, layout, dropStack; equip and
+-- below (add, addBasket, addUpTo, remove, drainForDeath, craft, harvest, layout, dropStack, dropWorn; equip and
 -- unequip through the EquipmentOwner isLoaded seam); refusals answer LoadReadiness.refusalCode
 -- ("unavailable"). NOT checked by ready(player) (read paths: gridSnapshot, weaponAllowed, armor), by
 -- Port.replace (the persistence apply path, runs while "Loading") or by Port.restoreDropped (puts
@@ -252,8 +252,8 @@ local damageProbe = {
 	  require(shared.MobsConfig / shared.CombatConfig)   -- define the "Mobs" / "Combat" sections
 	  Mobs.damage wrapped (see below)                    -- Combat applyDamage resolves it per call
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
-	  Combat.start({ bow = ..., owns = ... })            -- systems/Combat.luau Combat.start: CombatSwing and
-	                                                        CombatResult; the bow remotes only in Studio
+	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
+	                                                        CombatResult; the bow and throw remotes only in Studio
 	                                                        (BowConfig, SC-03), never in a live server
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
@@ -293,20 +293,21 @@ function Port.startCombat()
 
 		mobs.start()
 		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
-		-- Studio (docs/RANGED-ANIMATION.md section 9). Only a worn bow can be drawn.
+		-- Studio (docs/RANGED-ANIMATION.md section 9). Only a worn bow can be drawn, only a worn spear thrown.
 		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
 		combat.start({
 			bow = bowEnabled,
 			owns = function(player, itemId)
 				return Port.isWorn(player, itemId)
 			end,
+			throw = bowEnabled, -- thrown spears share the release gate of the bow
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
-		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot" }) do
+		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
 			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
 			assert(
 				present == bowEnabled,
-				"SurvivorCore bow remote does not match the bow switch (SC-03): " .. name
+				"SurvivorCore ranged remote does not match the bow switch (SC-03): " .. name
 			)
 		end
 
@@ -345,6 +346,16 @@ function Port.setWeaponResolver(fn)
 		return false
 	end
 	Combat.setWeaponResolver(fn)
+	return true
+end
+
+-- Installs the inventory half of a thrown spear, { rules, prepare, commit } (vendor Combat.setThrowProvider). Without it
+-- every throw is refused. Returns false before Port.startCombat succeeded.
+function Port.setThrowProvider(provider)
+	if not combatStarted or Combat == nil or type(provider) ~= "table" then
+		return false
+	end
+	Combat.setThrowProvider(provider)
 	return true
 end
 
@@ -1630,7 +1641,7 @@ function Port.addUpTo(player, itemId, n)
 end
 
 -- The worn part of a death: { [itemId] = count } of the pieces that dropped, whose weapon records leave with them.
-local function dropWorn(player)
+local function dropWornAtDeath(player)
 	if equipment == nil then
 		return {}
 	end
@@ -1681,7 +1692,7 @@ function Port.drainForDeath(player, starters)
 	-- the death basket. If the body bag cannot be spawned (or cuts entries), GroundBagService's
 	-- _rollback adds the basket back with addUpTo, so dropped gear lands in the GRID, not in its
 	-- slot; what does not fit is reported there.
-	local wornDrop = dropWorn(player)
+	local wornDrop = dropWornAtDeath(player)
 	local keepIds = {}
 	local seen = {}
 	for _, piece in ipairs(Port.wornPieces(player)) do
@@ -1746,6 +1757,8 @@ end
 	      destroys no Tool: the later caller (G3b) spawns the 'drop' bag with removedBasket
 	      { itemId, count, extras }, puts back what the spawn could not take (its `cut` list) or
 	      everything on a failed spawn with Port.restoreDropped, and only then destroys Tools.
+	  Port.dropWorn(player, instanceId) -> (ok, code, removedBasket): the same for one WORN piece (a thrown
+	      spear), out of its slot; the grid is not touched. A restore puts it into the grid, not into the slot.
 	  Port.restoreDropped(player, basket) -> (ok, code): all-or-nothing add-back (addBasket);
 	      false, "full" when it does not fit.
 ]]
@@ -1837,11 +1850,28 @@ function Port.dropStack(player, instanceId, n)
 	local function drop()
 		return grants.dropStack(player, instanceId, n)
 	end
-	-- The only pinned weapon removal: the record of exactly this stack leaves with it.
+	-- A pinned weapon removal, like Port.dropWorn: the record of exactly this stack leaves with it.
 	if weaponRecords == nil then
 		return drop()
 	end
 	return weaponRecords.releaseStack(player, instanceId, drop)
+end
+
+-- The Tool of the piece goes with the next inventory sync (HandTools.reconcile).
+function Port.dropWorn(player, instanceId)
+	if not ready(player) or equipment == nil then
+		return false, "unavailable", nil
+	end
+	if not Port.isLoaded(player) then
+		return false, LoadReadiness.refusalCode, nil
+	end
+	local function take()
+		return equipment.takeWorn(player, instanceId)
+	end
+	if weaponRecords == nil then
+		return take()
+	end
+	return weaponRecords.releaseStack(player, instanceId, take)
 end
 
 function Port.restoreDropped(player, basket)
