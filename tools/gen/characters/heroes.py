@@ -106,7 +106,12 @@ def hero_helm(c):
 PAULDRON_CROWN = 0.12  # studs the first lame extends above its shape top (0.74 -> 0.86, above the arm top 0.80)
 
 
-def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16):
+PAULDRON_LAMES = ((0.22, 0.74, 0.07, 0.20, 0.08), (-0.02, 0.34, 0.07, 0.26, 0.10), (-0.26, 0.10, 0.14, 0.34, 0.12))
+# the orc's shoulder joint sits high (4.0 studs) and its deltoid dome is low (arm top y 0.70): a lower top lame keeps clear of the jaw
+ORC_LAMES = ((0.20, 0.64, 0.07, 0.20, 0.08), (0.00, 0.32, 0.07, 0.25, 0.10), (-0.19, 0.12, 0.14, 0.30, 0.12))
+
+
+def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=PAULDRON_LAMES):
     """Oversized shoulder armour: three overlapping curved lames with rolled rims and large rivets, plus a horn."""
     I, D, B = M("Iron"), M("IronDark"), M("Bone")
     ox = c.outx
@@ -120,7 +125,6 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16):
             return r + r_top + (r_bot - r_top) * f + extra * outer(a) * f
         return shape
 
-    specs = ((0.22, 0.74, 0.07, 0.20, 0.08), (-0.02, 0.34, 0.07, 0.26, 0.10), (-0.26, 0.10, 0.14, 0.34, 0.12))
     for k, (yb, yt, r0, r1, ex) in enumerate(specs):
         sh = lame(yt, yb, r0, r1 * flare, ex * flare)
         # the top lame runs 0.12 above its shape top so it (and its declared region, which the poke check honours up
@@ -132,7 +136,7 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16):
     for reg in c.regions:  # the torso side is covered by the torso/mantle layers, not claimed by the pauldron
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
     surf = vc.Surface(c.geo)
-    for y in (0.29, 0.07, -0.17):  # three large rivets per lame, on the outer face
+    for y in (0.29, 0.07, specs[2][0] + 0.09):  # three large rivets per lame, on the outer face
         for da in rivets:
             a = 90 * ox + da
             d = Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
@@ -151,21 +155,37 @@ def _mantle_hem(a):
     return -(0.05 + 0.055 * (0.5 + 0.5 * math.cos(14 * ra)) + 0.025 * (0.5 + 0.5 * math.sin(5 * ra + 0.7)))
 
 
+MANTLE_WIDE = [(0.20, 1.12), (0.45, 1.08), (0.60, 0.97), (0.70, 0.78), (0.80, 0.56)]
+MANTLE_FRONT = [(0.20, 0.89), (0.45, 0.81), (0.60, 0.65), (0.70, 0.49), (0.80, 0.36)]
+MANTLE_BACK = [(0.20, 0.84), (0.45, 0.81), (0.60, 0.70), (0.70, 0.57), (0.80, 0.44)]
+
+
+def _lerp_table(table, y):
+    for (y0, v0), (y1, v1) in zip(table, table[1:]):
+        if y <= y1:
+            return v0 + (v1 - v0) * max(0.0, y - y0) / (y1 - y0)
+    return table[-1][1]
+
+
 def hero_mantle(c):
-    """Fur mantle with a raised, strongly serrated hem (phase pi/2 so the teeth are sampled), fur tufts, extra clearance."""
+    """Fur mantle with a strongly serrated hem and fur tufts. Own smooth superellipse over the cuirass top: following the
+    shoulder, which is almost flat, would fold the fur. The sides end inside the deltoids and are not claimed."""
     F, D = M("Fur_Grey"), M("Fur_Dark")
 
     def collar(y, a, r):
-        return r * (1 - 0.32 * vc.smoothstep(0.30, 0.66, y)) + 0.05
+        si, co = abs(math.sin(math.radians(a))), math.cos(math.radians(a))
+        deep = _lerp_table(MANTLE_FRONT if co >= 0 else MANTLE_BACK, y)
+        return ((si / _lerp_table(MANTLE_WIDE, y)) ** 2.2 + (abs(co) / deep) ** 2.2) ** (-1 / 2.2)
 
-    c.wrap(D, 0.16, 0.52, rows=5, cols=28, t=0.12, emb=0.08, dilate=1, shape=collar)  # straight underlayer
-    c.wrap(F, 0.36, 0.66, rows=6, cols=28, t=0.19, emb=0.08, hem=_mantle_hem, dilate=1, shape=collar, check=False)
+    reg = c.wrap(D, 0.20, 0.56, rows=5, cols=28, t=0.06, emb=0.08, dilate=1, shape=collar)  # straight underlayer
+    reg["mask"] = lambda y, a: abs(math.cos(math.radians(a))) > 0.52
+    c.wrap(F, 0.34, 0.74, rows=6, cols=28, t=0.13, emb=0.08, hem=_mantle_hem, dilate=1, shape=collar, check=False)
     surf = vc.Surface(c.geo)
     for k in range(0, 28, 2):
         a = k * 360 / 28
         if 70 < a < 110 or 250 < a < 290:
             continue
-        y = 0.36 + _mantle_hem(a) + 0.06
+        y = 0.34 + _mantle_hem(a) + 0.06
         d = Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
         h = surf.ray(vc.pol(y, a, 3.0), -d)
         if h:
@@ -311,11 +331,12 @@ def _strap(c, ctrl, n, width, height, emb, mat):
     """Strap on the outermost surface, oriented by the radial direction (surface normals flip on plate edges)."""
     rings, pts = [], []
     for y, a in vc.interp_path(ctrl, n):
-        rs = [c.surf.radius(y + dy, a) for dy in (-0.1, 0.0, 0.1)]
+        rs = [c.surf.radius(y + dy, a + da) for dy in (-0.1, 0.0, 0.1) for da in (-5, 0, 5)]
         rs = [r for r in rs if r]
         if rs:
             d = Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
-            pts.append((vc.pol(y, a, max(rs)), d))
+            pts.append([y, a, max(rs), d])
+    pts = [(vc.pol(y, a, max(q[2] for q in pts[max(0, k - 1):k + 2])), d) for k, (y, a, _r, d) in enumerate(pts)]
     for k, (p, d) in enumerate(pts):
         tg = (pts[min(k + 1, len(pts) - 1)][0] - pts[max(k - 1, 0)][0]).normalized()
         side = d.cross(tg).normalized() * width / 2
@@ -326,11 +347,11 @@ def _strap(c, ctrl, n, width, height, emb, mat):
 def hero_harness(c):
     """Diagonal leather straps over the plate with a ring at the crossing (the sash slot of ut_harness)."""
     D, I = M("LeatherDark"), M("IronDark")
-    _strap(c, [(0.12, -40), (-0.42, 40)], 16, 0.15, 0.055, 0.05, D)
-    _strap(c, [(0.12, 40), (-0.42, -40)], 16, 0.15, 0.055, 0.05, D)
-    r = c.surf.radius(-0.15, 0.0)
+    _strap(c, [(0.19, -41), (-0.42, 40)], 16, 0.15, 0.065, 0.07, D)
+    _strap(c, [(0.19, 41), (-0.42, -40)], 16, 0.15, 0.065, 0.07, D)
+    r = c.surf.radius(-0.11, 0.0)
     if r:
-        ov.pad(c.geo, vc.pol(-0.15, 0.0, r), Vector((0, 0, -1)), 0.15, 0.15, 0.1, 0.05, I)
+        ov.pad(c.geo, vc.pol(-0.11, 0.0, r + 0.08), Vector((0, 0, -1)), 0.15, 0.15, 0.1, 0.05, I)
 
 
 def hero_belt(c, trophies=True):
@@ -346,7 +367,10 @@ def hero_belt(c, trophies=True):
         r = c.surf.radius(y, a)
         if r:
             p = vc.pol(y, a, r + 0.05)
-            ov.skull(c.geo, (p.x, p.y, p.z), 0.9, B)
+            g = vc.Geo()
+            ov.skull(g, (0, 0, 0), 0.9, B)
+            k = 1.0 / hbd.PROPORTIONS["orc"]["bodyScale"]["LowerTorso"][1]  # undo the part's Y scale: round skulls
+            c.geo.merge(g.mapped(lambda v: Vector((p.x + v.x, p.y + v.y * k, p.z + v.z))))
 
 
 def hero_tassets(c, y0=-0.66):
@@ -358,15 +382,15 @@ def hero_tassets(c, y0=-0.66):
                       emb=0.04, shape=flare, bot=lambda u: -0.07 * (1 - u * u))
 
 
-def hero_bracer(c):
+def hero_bracer(c, y1=0.14):
     """Iron vambrace tapering from the elbow end to the wrist, rolled rims."""
     I, D = M("Iron"), M("IronDark")
     taper = lambda y, a, r: r + 0.005 + 0.03 * vc.smoothstep(-0.46, 0.14, y)  # noqa: E731
     inward = -90.0 * c.outx  # the torso side of the forearm hangs 0.05 studs from the hip: open vambrace, 280 deg
     arc = (inward + 40.0, inward + 320.0)
-    c.wrap(I, -0.46, 0.14, rows=6, cols=14, arc=arc, t=0.05, emb=0.045, shape=taper)
+    c.wrap(I, -0.46, y1, rows=6, cols=14, arc=arc, t=0.05, emb=0.045, shape=taper)
     c.wrap(D, -0.49, -0.41, rows=2, cols=14, arc=arc, t=0.075, emb=0.06, shape=taper, check=False)
-    c.wrap(D, 0.08, 0.16, rows=2, cols=14, arc=arc, t=0.075, emb=0.06, shape=taper, check=False)
+    c.wrap(D, y1 - 0.06, y1 + 0.02, rows=2, cols=14, arc=arc, t=0.075, emb=0.06, shape=taper, check=False)
 
 
 def hero_kilt(c, y0=-0.72):
@@ -403,17 +427,17 @@ def hero_legs_lower(c):
 SHIN_EMB = 0.047  # shin options reach deeper into the leg than footwear shafts (0.045), so no buried faces coincide
 
 
-def hero_greaves(c):
+def hero_greaves(c, knee=1.0):
     """Tapered shin plate (wide below the knee, narrow at the ankle, curved lower edge) over the boot shaft, plus a
-    knee plate centred on y 0.413 (the knee target row of the proportion table)."""
+    knee plate centred on y 0.413 (the knee target row of the proportion table); knee = height factor of that plate."""
     I, D = M("Iron"), M("IronDark")
     tapered_plate(c, I, -0.40, 0.38, lambda v: 40 + 24 * vc.smoothstep(0.0, 0.9, v), rows=9, cols=9, t=0.045, emb=SHIN_EMB,
                   shape=lambda y, a, r: -0.012 + 0.035 * vc.smoothstep(-0.38, -0.16, y),
                   bot=lambda u: -0.07 * u * u, lining=M("LeatherDark"))
     h = ov.front_hit(c, 0.0, 0.413)
     if h:
-        ov.pad(c.geo, h[0], h[1], 0.30, 0.25, 0.05, 0.07, D)
-        ov.pad(c.geo, h[0] + h[1] * 0.03, h[1], 0.25, 0.20, 0.11, 0.05, I)
+        ov.pad(c.geo, h[0], h[1], 0.30 * knee, 0.25, 0.05, 0.07, D)
+        ov.pad(c.geo, h[0] + h[1] * 0.03, h[1], 0.25 * knee, 0.20, 0.11, 0.05, I)
 
 
 def hero_splints(c):
@@ -548,6 +572,19 @@ def register_hero_styles():
       [("LowerLeg", "footwear", hero_boot_leg), ("Foot", "footwear", hero_boot_foot)])
 
 
+def register_orc_styles():
+    """The shared hero styles, with the orc's own fit where its proportions need one (the other races keep the shared one)."""
+    register_hero_styles()
+    for style, gen, slot, fn in (
+            ("hero_pauldron", "UpperArm", "armour", lambda c: hero_pauldron(c, specs=ORC_LAMES)),
+            ("hero_tassets", "LowerTorso", "armour", lambda c: hero_tassets(c, y0=-0.85)),
+            ("hero_kilt", "LowerTorso", "cloth", lambda c: hero_kilt(c, y0=-0.92)),
+            ("hero_bracers", "LowerArm", "armour", lambda c: hero_bracer(c, y1=0.03)),
+            ("hero_greaves", "LowerLeg", "armour", lambda c: hero_greaves(c, knee=0.85))):
+        ov.part(ov.STYLES[style], gen, slot, fn)
+    ov.FIT_SKIP |= {"hero_mantle", "hero_harness"}  # own smooth shapes; both stay in the layer and poke checks
+
+
 def _world_tree(inst, m):
     mat, sc = inst.cf[m.part], inst.scales[m.part]
     verts = [mat @ vc.vmul(sc, v) for v in m.geo.verts]
@@ -560,20 +597,18 @@ def _world_tree(inst, m):
 # overlaps in either pose is stale and is an error too. Filled from the measured overlaps (report-only prints them).
 _RIGID = "rigid pieces without joint relief or cloth simulation"
 CROSS_OK = {frozenset(k): v for k, v in {
-    ("necklace_bone", "hero_pauldron"): (40, "bone pendants hang on the shoulder where the inner pauldron lame sits"),
-    ("necklace_bone", "hero_bracers"): (60, f"bent elbow: the forearm bracer swings into the hanging pendants ({_RIGID})"),
-    ("hero_mantle", "hero_pauldron"): (340, "the pauldron is worn over the fur mantle; its inner lames embed in the fur"),
-    ("hero_mantle", "hero_bracers"): (40, f"bent elbow: the bracer swings into the mantle hem ({_RIGID})"),
-    ("hero_plate", "hero_pauldron"): (400, "pauldron lames overlap the cuirass top at the arm hole by design"),
-    ("hero_plate", "hero_kilt"): (230, "the kilt waist band lies under the cuirass lower lame"),
-    ("hero_plate", "hero_belt"): (40, "the belt is worn over the cuirass lower edge"),
+    ("necklace_bone", "hero_pauldron"): (34, "bone pendants hang on the shoulder where the inner pauldron lame sits"),
+    ("hero_mantle", "hero_pauldron"): (284, "the pauldron is worn over the fur mantle; its inner lames embed in the fur"),
+    ("hero_plate", "hero_pauldron"): (363, "pauldron lames overlap the cuirass top at the arm hole by design"),
+    ("hero_plate", "hero_kilt"): (206, "the kilt waist band lies under the cuirass lower lame"),
+    ("hero_plate", "hero_belt"): (16, "the belt is worn over the cuirass lower edge"),
     ("hero_pauldron", "hero_bracers"): (100, f"bent elbow: the bracer swings into the pauldron lames ({_RIGID})"),
-    ("hero_kilt", "hero_legs"): (160, f"the kilt is a rigid cloth panel over the thighs; hip flexion moves the thigh "
+    ("hero_kilt", "hero_legs"): (134, f"the kilt is a rigid cloth panel over the thighs; hip flexion moves the thigh "
                                       f"into it ({_RIGID})"),
-    ("hero_tassets", "hero_legs"): (100, f"KNOWN LIMITATION (trousers pierce the tassets in the bent pose): rigid "
+    ("hero_tassets", "hero_legs"): (92, f"KNOWN LIMITATION (trousers pierce the tassets in the bent pose): rigid "
                                          f"tassets hang over the front of the thighs and a 45 degree hip flexion moves "
                                          f"the thigh into them; no articulated tasset or skinning ({_RIGID})"),
-    ("hero_belt", "hero_legs"): (50, f"bent hip: the thigh top moves into the belt skull trophies ({_RIGID})"),
+    ("hero_belt", "hero_legs"): (34, f"bent hip: the thigh top moves into the belt skull trophies ({_RIGID})"),
 }.items()}
 
 
@@ -806,25 +841,23 @@ _SEAT = "shin option over the boot shaft: both are seated in the leg, so their b
 _TROUSER = "worn over the trouser leg and seated in the leg below it: the trouser passes through the rim"
 _ANKLE = "the trouser hem ends inside the closed shoe"
 _SHAFT = "the boot shaft ends inside the shoe of the same boot"
-_TOE = "the lower edge of the greave reaches into the instep of the shoe"
 _KNEE = "knee: the thigh trouser leg overlaps the upper end of the shin option, more when bent (rigid pieces)"
 KIT_PAIR_OK = {
-    ("boots", "boots", "cross"): (80, _SHAFT),
-    ("hero_boots", "hero_boots", "cross"): (78, _SHAFT),
-    ("boots", "hero_legs", "cross"): (70, _ANKLE),
-    ("hero_boots", "hero_legs", "cross"): (72, _ANKLE),
-    ("foot_wraps", "hero_legs", "cross"): (74, _ANKLE),
-    ("boots", "hero_legs", "same"): (106, _TROUSER),
-    ("hero_boots", "hero_legs", "same"): (108, _TROUSER),
-    ("hero_greaves", "hero_legs", "same"): (185, _TROUSER),
-    ("hero_legs", "hero_splints", "same"): (122, _TROUSER),
-    ("boots", "hero_greaves", "same"): (117, _SEAT),
-    ("hero_boots", "hero_greaves", "same"): (110, _SEAT),
-    ("boots", "hero_splints", "same"): (274, _SEAT),
-    ("hero_boots", "hero_splints", "same"): (220, _SEAT),
-    ("boots", "hero_greaves", "cross"): (4, _TOE),
-    ("hero_greaves", "hero_legs", "cross"): (150, _KNEE),
-    ("hero_legs", "hero_splints", "cross"): (82, _KNEE),
+    ("boots", "boots", "cross"): (77, _SHAFT),
+    ("hero_boots", "hero_boots", "cross"): (74, _SHAFT),
+    ("boots", "hero_legs", "cross"): (63, _ANKLE),
+    ("hero_boots", "hero_legs", "cross"): (62, _ANKLE),
+    ("foot_wraps", "hero_legs", "cross"): (69, _ANKLE),
+    ("boots", "hero_legs", "same"): (102, _TROUSER),
+    ("hero_boots", "hero_legs", "same"): (101, _TROUSER),
+    ("hero_greaves", "hero_legs", "same"): (180, _TROUSER),
+    ("hero_legs", "hero_splints", "same"): (110, _TROUSER),
+    ("boots", "hero_greaves", "same"): (112, _SEAT),
+    ("hero_boots", "hero_greaves", "same"): (102, _SEAT),
+    ("boots", "hero_splints", "same"): (251, _SEAT),
+    ("hero_boots", "hero_splints", "same"): (206, _SEAT),
+    ("hero_greaves", "hero_legs", "cross"): (132, _KNEE),
+    ("hero_legs", "hero_splints", "cross"): (75, _KNEE),
 }
 
 
@@ -1161,6 +1194,13 @@ def render_kit(insts, out_dir, threads, prefix=""):
     return written
 
 
+def finish_orc_spec(spec):
+    spec["heroBody"]["note"] = (
+        "X/Z authored at final size, height through bodyScale (torso 0.838, upper arms 0.98, forearms 0.91, legs 1.176, feet 1.0, "
+        "head 1.04 on all axes); sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale, the final values are "
+        "bodyTypes.hero_orc.scaled*; joint balls are checked at final size; wrist and grip attachments of the hands untouched")
+
+
 # --------------------------------------------------------------------------- race table (others: RACE_MODULES)
 RACES = {
     "orc": {
@@ -1168,7 +1208,7 @@ RACES = {
         "kit": ov,
         "hands": hands.RACES["orc"],
         "handPose": "grip",
-        "register": register_hero_styles,
+        "register": register_orc_styles, "finishSpec": finish_orc_spec,
         "slots": ORC_SLOTS,
         "bodyType": "hero_orc",
         "proportions": "orc",  # hero_body.PROPORTIONS row: rounder, slimmer body, authored at final size
@@ -1205,20 +1245,8 @@ ACCEPTED_FINDINGS = [
      "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 37,
      "reason": _WRIST_REASON},
 ]
-# Failures that could not be fixed in this slice: named, capped, listed in the spec as unresolved (never dropped).
-_SHOULDER_REASON = ("UNRESOLVED: the hero shoulder pivot (kept) sits at x 1.08, y 0.42 in the upper torso frame; the "
-                    "kit's 0.15 half ball reaches down to y 0.27 and out to x 1.07, but the chest target row pins "
-                    "the torso at half width 0.95 at y 0.30. The torso is widened to 1.12 at y 0.45 (shoulder row) "
-                    "so the upper part is covered; the part of the ball below y 0.35 stays outside and the arm "
-                    "joint relies on the 0.22 ball of the upper arm there.")
-UNRESOLVED_FAILURES = [
-    {"id": "orc-torso-shoulder-ball-left", "kind": "jointBall", "module": "body.UpperTorso.hero_orc",
-     "attachment": "LeftShoulderRigAttachment", "radius": 0.15, "mode": "half+X", "samples": 76, "maxOutside": 19,
-     "reason": _SHOULDER_REASON},
-    {"id": "orc-torso-shoulder-ball-right", "kind": "jointBall", "module": "body.UpperTorso.hero_orc",
-     "attachment": "RightShoulderRigAttachment", "radius": 0.15, "mode": "half-X", "samples": 76, "maxOutside": 19,
-     "reason": _SHOULDER_REASON},
-]
+# Failures that could not be fixed: named, capped, listed in the spec as unresolved (never dropped). None for the orc.
+UNRESOLVED_FAILURES = []
 
 
 RACE_MODULES = {"dwarf": ("hero_dwarf", ()), "elf_m": ("hero_elf", ("m",)), "elf_f": ("hero_elf", ("f",))}  # module, race_row args

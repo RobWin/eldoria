@@ -137,7 +137,7 @@ Moderation: the water and lava ids (and the unused foam id) loaded in a Studio p
 | Asset | Type | Id | Moderation |
 |---|---|---|---|
 | hero_orc_v1 (15 meshes, vertex colours) | Model | 133746248013975 (superseded, too dark) | Approved |
-| hero_orc_v1 (sRGB colours) | Model | 118555624790828 | Approved |
+| hero_orc_v1 (sRGB colours) | Model | 118555624790828 (superseded: old proportions; reworked version not uploaded) | Approved |
 
 Inserted and walk-tested in a local test place (scale x3.5714); colours import too dark (linear vertex colours).
 
@@ -145,8 +145,8 @@ Inserted and walk-tested in a local test place (scale x3.5714); colours import t
 
 | Asset | Type | Id | Moderation |
 |---|---|---|---|
-| hero_dwarf_v1 | Model | 133142309539235 | Approved |
+| hero_dwarf_v1 | Model | 133142309539235 | Approved, superseded (old proportions) |
 | hero_elf_m_v1 | Model | 122467941474376 (superseded: old proportions; reworked version not uploaded) | Approved |
-| hero_elf_f_v1 | Model | 139438365208573 | Approved |
+| hero_elf_f_v1 | Model | 139438365208573 | Approved, superseded (old proportions) |
 
 Walk-tested in a local test place only.

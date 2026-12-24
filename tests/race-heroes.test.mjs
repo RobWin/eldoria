@@ -118,9 +118,7 @@ test('hero joint coverage: every body part, relaxations vs the kit and unresolve
   assert.deepEqual([elbow.hero, elbow.kit], [[0.2, 1], [0.24, 1.3]]);
   assert.deepEqual([knee.hero, knee.kit], [[0.21, 1], [0.21, 1.3]]);
   assert.ok(rel.every(r => r.kitValuesMeasured.outside > 0), 'a relaxation is only listed where the kit value really fails');
-  assert.deepEqual(spec.qa.unresolvedFailures.map(f => f.id).sort(),
-    ['orc-torso-shoulder-ball-left', 'orc-torso-shoulder-ball-right']);
-  for (const f of spec.qa.unresolvedFailures) assert.ok(f.outside > 0 && f.outside <= f.maxOutside && f.reason);
+  assert.deepEqual(spec.qa.unresolvedFailures, [], 'the shoulder half ball is contained since the shoulder rows were rebuilt');
   for (const r of rows.filter(r => r.outside)) {
     const named = [...spec.qa.acceptedFindings, ...spec.qa.unresolvedFailures];
     assert.ok(named.some(f => f.module === r.module && f.attachment === r.attachment), `unnamed uncovered ball ${r.module} ${r.attachment}`);
