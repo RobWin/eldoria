@@ -1,6 +1,6 @@
 """Fills summary, tags and placement of the env-surprise-* sidecars in assets/catalog/models (pure Python).
 
-  py -I tools/gen/fill_surprise_catalog.py     then: node tools/model-catalog.mjs generate
+  py -I tools/gen/fill_surprise_catalog.py     then: node --test tests/model-catalog.test.mjs
 Humans pieces carry hand-written placement; the other realms get a size-based default marked as unreviewed in `notes`.
 """
 import json
