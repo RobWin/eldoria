@@ -287,7 +287,8 @@ local function newPlayer(character: any): any
 end
 
 -- Runs the real client script. The fake modules ARE their own require result. extra: { modules = { [name] = module },
--- scripts = { client script paths loaded after it }, services = { [name] = any } } for LegStanceCases.
+-- scripts = { client script paths loaded after it }, services = { [name] = any }, storage = { children of
+-- ReplicatedStorage }, client = { [name] = client module }, globals = { [name] = any } } for LegStanceCases and BowStanceCases.
 local function newClient(s: any, players: { any }, extra: any?): any
 	local client: any = { time = 100, signal = newSignal(), delayed = {} }
 	client.writers = loadWriter(s, client.signal)
@@ -315,6 +316,9 @@ local function newClient(s: any, players: { any }, extra: any?): any
 	for name, service in pairs(if extra then extra.services else {}) do
 		services[name] = service
 	end
+	for _, child in ipairs(if extra and extra.storage then extra.storage else {}) do
+		attach(child, replicated)
+	end
 	local environment: any = {
 		CFrame = s.CFrame,
 		game = {
@@ -325,6 +329,10 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		script = {
 			Parent = {
 				WaitForChild = function(_: any, name: string): any
+					local module = if extra and extra.client then extra.client[name] else nil
+					if module then
+						return { module = module }
+					end
 					return { module = if name == "ShieldWatch" then client.shieldWatch else client.writers }
 				end,
 			},
@@ -352,6 +360,9 @@ local function newClient(s: any, players: { any }, extra: any?): any
 			end,
 		},
 	}
+	for name, value in pairs(if extra and extra.globals then extra.globals else {}) do
+		environment[name] = value
+	end
 	client.shieldWatch = s.load("src/client/ShieldWatch.luau", environment)
 	s.load("src/client/EldoriaMovementPose.client.luau", environment)
 	for _, path in ipairs(if extra then extra.scripts else {}) do

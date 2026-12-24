@@ -18,6 +18,7 @@ export type Sample = {
 	alpha: number, -- eased 0..1 between from and to
 	fromNeutral: boolean?, -- keyframes() only: the key before / after t is a `neutral` one
 	toNeutral: boolean?,
+	target: Sample?, -- RangedPose only: `to` is this sample, so its neutral ends can still be resolved (RangedPose.resolve)
 }
 type Quat = { number } -- w, x, y, z
 
@@ -161,6 +162,36 @@ local function fromQuat(q: Quat, x: number, y: number, z: number): Pose
 		rz = math.atan2(2 * (i * j + w * k), 1 - 2 * (i * i + k * k))
 	end
 	return { rx = math.deg(math.asin(sinX)), ry = math.deg(ry), rz = math.deg(rz), x = x, y = y, z = z }
+end
+
+-- Pose of a rotation matrix (row major) and a position, in the order of CFrame:GetComponents(). Through a quaternion, so
+-- it is also exact next to the gimbal angles, where reading Euler angles off a float matrix is not.
+function PoseSample.fromComponents(
+	x: number,
+	y: number,
+	z: number,
+	r00: number,
+	r01: number,
+	r02: number,
+	r10: number,
+	r11: number,
+	r12: number,
+	r20: number,
+	r21: number,
+	r22: number
+): Pose
+	local trace = r00 + r11 + r22
+	local q: Quat
+	if trace > 0 then
+		q = { trace + 1, r21 - r12, r02 - r20, r10 - r01 }
+	elseif r00 > r11 and r00 > r22 then
+		q = { r21 - r12, 1 + r00 - r11 - r22, r01 + r10, r02 + r20 }
+	elseif r11 > r22 then
+		q = { r02 - r20, r01 + r10, 1 + r11 - r00 - r22, r12 + r21 }
+	else
+		q = { r10 - r01, r02 + r20, r12 + r21, 1 + r22 - r00 - r11 }
+	end
+	return fromQuat(q, x, y, z)
 end
 
 -- The pose the client really shows for CFrame(from):Lerp(CFrame(to), alpha): shortest-path rotation slerp, linear

@@ -615,8 +615,8 @@ cooldown, combo and the server are untouched, `MeleePoseData` too.
 | Dwarf | bent 32 to 34 degrees, weapon across the chest, left fist low and close; spear low at the hip | bent, haft low across the belly |
 | Orc | hunched, left arm wide, weapon up over the right shoulder pointing back; spear and dagger raised | hunched, weapon raised in front (spear: held at the chest) |
 
-- Data: `src/shared/Eldoria/RaceGuard.luau`, 4 races x 9 types of `MeleeAnimations.typeFor` (no staff, bow, tools; unknown
-  race = Human). UpperTorso, Head, arms and hands only. The arms were solved offline for the grips of `WeaponGrips`; the
+- Data: `src/shared/Eldoria/RaceGuard.luau`, 4 races x 9 types of `MeleeAnimations.typeFor` (no staff, tools; unknown
+  race = Human). Bow and crossbow have a ready stance in a table of their own ([RANGED-ANIMATION](RANGED-ANIMATION.md), Ready stance). UpperTorso, Head, arms and hands only. The arms were solved offline for the grips of `WeaponGrips`; the
   two arms of a two-handed guard and the torso belong together, do not change one alone.
 - Client: `src/client/EldoriaRaceGuard.client.luau`, for the own and all other players, from the held Tool and the
   character attribute `RaceId`. Events (Tool, `RaceId`, `EldoriaSneaking`) choose the stance; a change blends. It fades out
@@ -681,11 +681,16 @@ With a worn shield and a one-handed weapon the left arm of the guard is replaced
 - Layer 120 lies over the swing and its left-arm keys, so the shield is held through the whole combo. No step cuts through the
   disc or the shield arm, so no step yields the arm and no strike key changed. The arm fades with the guard (sneaking, unequip,
   distance), stays at death and lies under block and roll. Running keeps it up fully (a free arm without a shield keeps 30 %);
-  the torso part of the guard is then 60 %, so the disc angle shifts by the missing torso turn. Two-handed weapons ignore the
-  shield: the left hand stays on the haft.
+  the torso part of the guard is then 60 %, so the disc angle shifts by the missing torso turn. Two-handed weapons and
+  bows ignore the shield: the left hand stays on the haft or the string.
+- Weapon change: layer 120 would fade out over the new swing or draw. So when the next weapon has no shield arm, or the hands are
+  empty, the shown arm moves at once into the guard layer (40) at full weight and eases from there. If the next weapon takes the shield,
+  as when the old Tool leaves first in a change from sword to axe, layer 120 takes the arm back from the same pose, without a dip.
+  While the same Tool still swings (shield taken off, sneaking) the arm keeps fading in layer 120.
 - Block: the upper arm of `RaceGuard.blocks` is a direction in root space. `MovementPose.shieldBlock` takes the torso out of it,
   which the writer composes in the same frame (`CharacterJointWriter:composed(joint)`, each joint once per frame whatever the
   order). So the disc stays forward with every weapon, crouched, running or empty-handed. The race is latched per block.
+  The turn of a roll is left out of that torso, so the arm rolls with the body instead of turning against it.
 
 Evidence: `tests/shared/ShieldPoseCases.luau` (Lune; the real guard, movement, watch, swing and writer scripts), block and
 Studio-measured legs, the Orc also at its body scales, combat legs included. Smallest distances in studs, asserted (measured):

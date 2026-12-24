@@ -512,6 +512,7 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				MeleePoseDriver = meleePoseDriver,
 				MouseAim = mouseAim,
 				MovementPose = movementPose,
+				PoseSample = poseSample,
 				RangedPose = rangedPose,
 				RangedPoseData = rangedPoseData,
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
@@ -728,6 +729,23 @@ end
 -- Combat poses with a shield: the disc on the race bodies, guard, block and swings through the same real scripts.
 for _, case in ipairs(require("./shared/ShieldPoseCases")) do
 	table.insert(suites, { case = case, subject = fighterSubject })
+end
+-- Ready stances with bow and crossbow: the real bow, guard, movement and swing scripts on one joint writer.
+local bowSubject = table.clone(fighterSubject)
+bowSubject.ranged = rangedPoseData
+bowSubject.parts = rangedParts
+bowSubject.roblox = roblox
+bowSubject.bowModules = {
+	BowAim = bowAim,
+	BowIntent = bowIntent,
+	MouseAim = mouseAim,
+	PoseSample = poseSample,
+	RangedPose = rangedPose,
+	RangedPoseData = rangedPoseData,
+	RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+}
+for _, case in ipairs(require("./shared/BowStanceCases")) do
+	table.insert(suites, { case = case, subject = bowSubject })
 end
 
 -- Vendored SurvivorCore: provenance plus the mapping, single-authority and read-only-persistence guards.

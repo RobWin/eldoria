@@ -3,7 +3,8 @@
 	RaceGuard - weapon-drawn guard stance per race and weapon animation type (pure, presentation only; no requires, no
 	Roblox services). EldoriaRaceGuard.client puts it on the CharacterJointWriter below the crouch and the melee swing.
 
-	Types are the ones of MeleeAnimations.typeFor. staff, bow, crossbow, torch and tools have no guard (get returns nil).
+	Types are the ones of MeleeAnimations.typeFor. staff, torch and tools have no guard (get returns nil). bow and crossbow
+	have a ready stance in a table of their own (bows, bow): it is no guard for a swing, and get returns nil for them too.
 	Conventions are the ones of MeleePoseData: R15 part names, degrees, CFrame.fromEulerAnglesYXZ, character looks along -Z.
 	A guard has only UpperTorso, Head, arms and hands. The legs are foot targets (stances, legs), not joint angles:
 	MovementPose solves them with its foot IK and lowers the pelvis to match.
@@ -51,6 +52,10 @@ end
 
 RaceGuard.TWO_HANDED =
 	{ sword2h = true, axe2h = true, hammer2h = true, spear2h = true } :: { [string]: boolean }
+
+-- Weapons with a ready stance (bows) and their `free` for partWeight: while running the hand of a bow lets go of the string,
+-- the one of a crossbow stays on the fore-end.
+RaceGuard.BOWS = { bow = 1, crossbow = 0 } :: { [string]: number }
 
 -- Largest allowed angle per part and axis (degrees), checked by validate.
 RaceGuard.BOUNDS = {
@@ -446,6 +451,103 @@ RaceGuard.guards = {
 	},
 } :: { [string]: { [string]: Guard } }
 
+-- Ready stance with a bow or crossbow in hand, not drawing. Same conventions as guards. The right fist holds the bow (grip)
+-- or the stock; the left hand waits beside the string (Orc: arm wide) or holds the fore-end, the muzzle then points left.
+RaceGuard.bows = {
+	-- bow low in front, slightly canted; crossbow across the hip, muzzle low
+	Human = {
+		bow = {
+			UpperTorso = { rx = -3, ry = 20 },
+			Head = { rx = 2.8, ry = -20, rz = -1 },
+			RightUpperArm = { rx = 56.7, ry = -17, rz = -15.8 },
+			RightLowerArm = { rx = -0.1 },
+			RightHand = { rx = 6.7, ry = 19.3, rz = 7.2 },
+			LeftUpperArm = { rx = 11.7, ry = -46.9, rz = -24.6 },
+			LeftLowerArm = { rx = 68 },
+			LeftHand = { rx = -9.7, ry = 10.5, rz = 29.2 },
+		},
+		crossbow = {
+			UpperTorso = { rx = -3, ry = -24 },
+			Head = { rx = 2.7, ry = 24, rz = 1.2 },
+			RightUpperArm = { rx = 42.5, ry = 31.1, rz = 2.8 },
+			RightLowerArm = { rx = 47 },
+			RightHand = { rx = -51.5, ry = -33.9, rz = -31.3 },
+			LeftUpperArm = { rx = 40.6, ry = -46.3, rz = -16 },
+			LeftLowerArm = { rx = 8.7 },
+			LeftHand = { rx = 8.1, ry = 20.3, rz = 10.1 },
+		},
+	},
+	-- upright and side-on; bow nearly vertical, crossbow muzzle up
+	Elf = {
+		bow = {
+			UpperTorso = { rx = 4, ry = 38 },
+			Head = { rx = -3.2, ry = -38.1, rz = 2.5 },
+			RightUpperArm = { rx = 6.5, ry = 15.8, rz = 7.7 },
+			RightLowerArm = { rx = 82 },
+			RightHand = { rx = -4.3, ry = -16.2, rz = 41.6 },
+			LeftUpperArm = { rx = -22.7, ry = -55.3, rz = -54.2 },
+			LeftLowerArm = { rx = 89.3 },
+			LeftHand = { rx = 5, ry = 21.4, rz = 10.8 },
+		},
+		crossbow = {
+			UpperTorso = { rx = 4, ry = -36 },
+			Head = { rx = -3.2, ry = 36.1, rz = -2.4 },
+			RightUpperArm = { rx = 74.3, ry = 34.5, rz = 5.5 },
+			RightLowerArm = { rx = -2.8 },
+			RightHand = { rx = 56.4, ry = 11.6, rz = -45.7 },
+			LeftUpperArm = { rx = 51.3, ry = -18.2, rz = 4.4 },
+			LeftLowerArm = { rx = 65 },
+			LeftHand = { rx = 11.4, ry = -19.9, rz = -2.1 },
+		},
+	},
+	-- bent and compact; bow slanted over the lead knee, crossbow level in front of the belly
+	Dwarf = {
+		bow = {
+			UpperTorso = { rx = -30, ry = 14 },
+			Head = { rx = 23.1, ry = -15.2, rz = -7.6 },
+			RightUpperArm = { rx = 22, ry = 25.3, rz = 14.4 },
+			RightLowerArm = { rx = 98 },
+			RightHand = { rx = -1.8, ry = -37.5, rz = 23.2 },
+			LeftUpperArm = { rx = 10.5, ry = -62.1, rz = -51.4 },
+			LeftLowerArm = { rx = 72.6 },
+			LeftHand = { rx = 0.2, ry = 8.6, rz = 22.7 },
+		},
+		crossbow = {
+			UpperTorso = { rx = -30, ry = -12 },
+			Head = { rx = 23.3, ry = 13, rz = 6.5 },
+			RightUpperArm = { rx = 40.2, ry = 63.8, rz = 34.3 },
+			RightLowerArm = { rx = 48.1 },
+			RightHand = { rx = 5.7, ry = -12.1, rz = -41.2 },
+			LeftUpperArm = { rx = 47, ry = -12.2, rz = 3.6 },
+			LeftLowerArm = { rx = 56.4 },
+			LeftHand = { rx = 2.9, ry = -21.6, rz = 3.6 },
+		},
+	},
+	-- bent and wide; bow off to the side, crossbow slung low
+	Orc = {
+		bow = {
+			UpperTorso = { rx = -22, ry = 16 },
+			Head = { rx = 17.1, ry = -16.7, rz = -6.2 },
+			RightUpperArm = { rx = 4.9, ry = -18.1, rz = 18.7 },
+			RightLowerArm = { rx = 84.1 },
+			RightHand = { rx = -0.5, ry = -5.5, rz = -2 },
+			LeftUpperArm = { rx = -14.1, ry = -14.7, rz = -47.3 },
+			LeftLowerArm = { rx = 74.6 },
+			LeftHand = { rx = 1, ry = -0.3, rz = -0.2 },
+		},
+		crossbow = {
+			UpperTorso = { rx = -22, ry = -26 },
+			Head = { rx = 15.7, ry = 27, rz = 9.8 },
+			RightUpperArm = { rx = 5.5, ry = 71, rz = 59.9 },
+			RightLowerArm = { rx = 72.4 },
+			RightHand = { rx = 25.5, ry = 7.3, rz = -15.3 },
+			LeftUpperArm = { rx = 17.6, ry = -55.8, rz = -32.8 },
+			LeftLowerArm = { rx = 71.3 },
+			LeftHand = { rx = 28.3, ry = 41.5, rz = 20.4 },
+		},
+	},
+} :: { [string]: { [string]: Guard } }
+
 -- Left arm with a worn shield, instead of the one of the guard, per race and one-handed type. Relative to the guard's own
 -- torso key, like every arm here: the disc was solved in root space, so an arm depends on that key. The disc sits in front
 -- of the forearm (EquipmentVisualDefs, -Z of LeftLowerArm); `twist` turns the forearm, and the disc, about its length.
@@ -574,9 +676,22 @@ function RaceGuard.get(raceId: any, weaponType: any): Guard?
 	return (race or RaceGuard.guards[RaceGuard.FALLBACK_RACE])[weaponType]
 end
 
--- Shield arm of a race for a one-handed type; nil for two-handed types and types without a guard.
+-- Ready stance of a race with a bow or crossbow, not drawing; nil for every other type.
+function RaceGuard.bow(raceId: any, weaponType: any): Guard?
+	if type(weaponType) ~= "string" or not RaceGuard.BOWS[weaponType] then
+		return nil
+	end
+	local race = if type(raceId) == "string" then RaceGuard.bows[raceId] else nil
+	return (race or RaceGuard.bows[RaceGuard.FALLBACK_RACE])[weaponType]
+end
+
+-- Shield arm of a race for a one-handed type; nil for two-handed types, bows (both hands work) and types without a guard.
 function RaceGuard.shield(raceId: any, weaponType: any): Guard?
-	if not RaceGuard.get(raceId, weaponType) or RaceGuard.TWO_HANDED[weaponType] then
+	if
+		not RaceGuard.get(raceId, weaponType)
+		or RaceGuard.TWO_HANDED[weaponType]
+		or RaceGuard.BOWS[weaponType]
+	then
 		return nil
 	end
 	local race = (if type(raceId) == "string" then RaceGuard.shields[raceId] else nil)
@@ -591,9 +706,10 @@ function RaceGuard.block(raceId: any): Guard
 end
 
 -- Combat legs of a race for MovementPose (left foot, right foot; radians), nil without a guard. The foot under the
--- shoulder that the guard's torso turns forward is ahead: turned left (ry > 0) means the right one.
+-- shoulder that the guard's torso turns forward is ahead: turned left (ry > 0) means the right one. The ready stances turn
+-- the same way as the full draw (bow left, crossbow right), so the feet stay where they are for the whole shot.
 function RaceGuard.legs(raceId: any, weaponType: any): any?
-	local guard = RaceGuard.get(raceId, weaponType)
+	local guard = RaceGuard.get(raceId, weaponType) or RaceGuard.bow(raceId, weaponType)
 	if not guard then
 		return nil
 	end

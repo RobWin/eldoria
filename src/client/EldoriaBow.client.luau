@@ -13,11 +13,12 @@
 
 	Poses go through the one CharacterJointWriter per character; its own frame drives them. LAYER_ORDER equals the melee
 	swing: over the crouched upper body (50), under block (150) and roll (200). A character holds one Tool, so the two
-	never run together. Joint Transforms do not replicate: other players' draws are posed here from the server's
-	character attribute EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a
-	cancel alike, so a cancelled draw of another player also shows the recoil.
+	never run together. The ready stance of the race lies below (EldoriaRaceGuard, 40): a draw starts from what is below this
+	layer and fades back to it, and every change of state continues from the pose really shown.
+	Joint Transforms do not replicate: other players' draws are posed here from the server's character attribute
+	EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a cancel alike, so a cancelled draw of another player also shows the recoil.
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
-	The crossbow has no pose data: input and reticle only. EldoriaMovement alone turns the character.
+	EldoriaMovement alone turns the character.
 	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
 ]]
 
@@ -45,6 +46,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
 	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 	local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
+	local PoseSample = require(Eldoria:WaitForChild("PoseSample"))
 	local RangedPose = require(Eldoria:WaitForChild("RangedPose"))
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
@@ -79,17 +81,16 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			* CFrame.fromEulerAnglesYXZ(math.rad(pose.rx), math.rad(pose.ry), math.rad(pose.rz))
 	end
 
-	-- What is shown now. A draw seen late (network, streaming) starts in the middle, so it is faded in as well.
-	local function shown(pose, now)
-		local result =
-			RangedPose.evaluate(pose.weaponType, pose.state, now - pose.startedAt, pose.drawTime, pose.from)
-		result.weight = math.min(result.weight, (now - pose.bornAt) / RangedPose.FADE_IN)
-		return result
-	end
-
+	-- The hold goes on with the draw and its blend. Every other state continues from the pose of the last frame.
 	local function enterState(pose, state)
 		local now = os.clock()
-		pose.from = RangedPose.snapshot(shown(pose, now))
+		if state ~= "holding" then
+			pose.from = if next(pose.shown) then table.clone(pose.shown) else nil
+			pose.shownAt = now
+			if state == "releasing" and not pose.from then
+				state = "idle" -- released before its first frame: nothing to recoil from
+			end
+		end
 		pose.state = state
 		pose.startedAt = now
 	end
@@ -132,15 +133,23 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if state ~= pose.state then
 			enterState(pose, state)
 		end
-		local result = shown(pose, now)
+		-- A draw seen late (network, streaming) starts in the middle, so it is blended in on its own clock.
+		local result = RangedPose.evaluate(
+			pose.weaponType,
+			pose.state,
+			now - pose.startedAt,
+			pose.drawTime,
+			pose.from,
+			now - pose.shownAt
+		)
 		if pose.state == "idle" and #result.samples == 0 then
 			stopPose(character)
 			return
 		end
 		pose.weight = result.weight
-		table.clear(pose.targets)
+		table.clear(pose.samples)
 		for _, sample in ipairs(result.samples) do
-			pose.targets[sample.part] = toCFrame(sample.from):Lerp(toCFrame(sample.to), sample.alpha)
+			pose.samples[sample.part] = sample
 		end
 	end
 
@@ -175,11 +184,12 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 				state = "idle",
 				pending = false,
 				startedAt = now,
-				bornAt = now,
+				shownAt = now, -- when the blend into the present state began on this client
 				drawTime = item.weaponDrawTime,
 				from = nil,
 				weight = 0,
-				targets = {},
+				samples = {}, -- [part] = sample of this frame
+				shown = {}, -- [part] = pose this layer gave last
 			}
 			new.layer = writer:addLayer({
 				order = LAYER_ORDER,
@@ -188,10 +198,13 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 					poseFrame(character, new)
 				end,
 				skip = function(part)
-					return new.targets[part] == nil
+					return new.samples[part] == nil
 				end,
 				apply = function(part, below)
-					return below:Lerp(new.targets[part], new.weight)
+					local under = PoseSample.fromComponents(below:GetComponents())
+					local shown = RangedPose.resolve(new.samples[part], new.weight, under)
+					new.shown[part] = shown
+					return toCFrame(shown)
 				end,
 			})
 			if not new.layer then

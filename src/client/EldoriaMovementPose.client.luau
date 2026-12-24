@@ -331,9 +331,13 @@ local function shieldShare(session)
 	return if session.shield.equipped then 1 else 0
 end
 
--- Orientation of the UpperTorso in root space as the writer composes it in this frame.
-local function torsoOf(body)
+-- Orientation of the UpperTorso in root space as the writer composes it in this frame. Without the turn of a roll: the
+-- arm rolls with the body instead of turning against it.
+local function torsoOf(session, body)
 	local torso = body.writer:composed(body.joints.LowerTorso).Rotation
+	if session.roll then
+		torso = session.roll.frame.root.Rotation:Inverse() * torso
+	end
 	local waist = body.joints.UpperTorso
 	return if waist then torso * body.writer:composed(waist).Rotation else torso
 end
@@ -402,7 +406,7 @@ function startBlock(session, weight)
 			if block.share <= 0 then
 				return MovementPose.applyBlock(block.weight, key, below)
 			end
-			local torso = if key == "LeftUpperArm" then torsoOf(body) else CFrame.identity
+			local torso = if key == "LeftUpperArm" then torsoOf(session, body) else CFrame.identity
 			local target = MovementPose.shieldBlock(arm, torso, key)
 			return MovementPose.applyBlock(block.weight, key, below, target, block.share)
 		end,
