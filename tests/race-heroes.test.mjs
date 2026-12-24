@@ -333,8 +333,9 @@ const skullTop = (s, bt) => {
   return b.partOriginsStuds.Head[1] + 0.591 * b.scalesByPart.Head[1] - sole;
 };
 
-test('elf hero: one male preset, one-handed leaf blade that exists as hands = 1, strict QA within budgets', () => {
-  assert.deepEqual(elf.recipes.map(r => r.id), ['hero_elf_m_v1']);
+test('elf hero: the first male preset plus eight kit presets, one-handed leaf blade that exists as hands = 1, strict QA within budgets', () => {
+  assert.deepEqual(elf.recipes.map(r => r.id), ['hero_elf_m_v1', 'elf_m_dawnblade_v1', 'elf_m_frostwarden_v1', 'elf_m_pathfinder_v1',
+    'elf_m_foxrunner_v1', 'elf_m_starseer_v1', 'elf_m_sunscribe_v1', 'elf_m_swanguard_v1', 'elf_m_duskguard_v1']);
   assert.equal(elf.race, 'Elf');
   assert.equal(er.role, 'hero');
   assert.equal(er.weaponClass, 'sword');
@@ -346,7 +347,7 @@ test('elf hero: one male preset, one-handed leaf blade that exists as hands = 1,
   assert.deepEqual(elf.qa.moduleErrors, []);
   assert.deepEqual(elf.qa.unresolvedFailures, []);
   assert.deepEqual(elf.qa.crossQa.unused, []);
-  assert.ok(Math.max(er.triangles, ...elf.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
+  assert.ok(Math.max(...elf.recipes.map(r => r.triangles), elf.qa.kitQa.triangleMaximum.maximum, ...elf.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
   for (const m of elf.modules) {
     const cap = m.r15Part === 'Head' && m.kind === 'body' ? 3000 : {body: 2000, shell: 1500, accessory: 4000}[m.kind];
     assert.ok(m.triangles <= cap, `${m.id}: ${m.triangles}`);
@@ -410,10 +411,10 @@ test('elf hero: leg and arm lengths are those of a tall human, unlike the first 
 });
 
 test('elf hero: nothing of orc or dwarf carries over, arms and legs are cloth, joint balls are contained or named', () => {
-  assert.deepEqual(Object.keys(elf.skinTones), ['elf_fair']);
-  assert.ok(er.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!elf_)/.test(m)));
+  assert.deepEqual(Object.keys(elf.skinTones), ['elf_fair', 'elf_pale', 'elf_tan', 'elf_deep']);
+  for (const r of elf.recipes) assert.ok(r.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!elf_)/.test(m)));
   assert.ok(!elf.modules.some(m => /dwarf|hero_orc/.test(m.id)));
-  assert.ok(!/dwarf|orc_|mantle/.test(JSON.stringify(elf.qa.crossQa.allowed)));
+  assert.ok(!/dwarf|orc_|mantle/.test(JSON.stringify([elf.qa.crossQa.allowed, elf.qa.kitQa.pairs.allowed])));
   for (const m of elf.modules.filter(m => m.kind === 'body' && /(Arm|Leg)$/.test(m.r15Part))) {
     assert.deepEqual(m.materials, ['OrcV_Cloth_Dark'], `${m.id} is cloth, so no skin can show at the shoulder`);
   }
@@ -427,21 +428,23 @@ test('elf hero: long hair touches no collar, back plate or pauldron, standing or
   assert.deepEqual(c.poses, ['standing', 'bent']);
   assert.ok(elf.modules.some(m => m.style === 'elf_hair'));
   assert.ok(!c.overlaps.some(o => o.styles.includes('elf_hair')) && !c.allowed.some(a => a.styles.includes('elf_hair')));
+  const touching = elf.qa.kitQa.pairs.overlaps.filter(o => o.styles.includes('elf_hair')); // every head with every outfit
+  assert.ok(touching.length > 0 && touching.every(o => o.styles.includes('elf_circlet')), 'long hair only touches its circlet');
   const cap = new Map(c.allowed.map(a => [a.styles.join('|'), a.capPerModulePair]));
   for (const o of c.overlaps) assert.ok(o.triangles <= cap.get(o.styles.join('|')), JSON.stringify(o));
-  assert.ok(elf.qa.namedExemptions.every(e => e.garment === 'elf_circlet' && e.lower === 'elf_hair' && e.reason));
-  for (const v of Object.values(elf.qa.layerQa.hero_elf_m_v1.verified)) assert.ok(v.verified > 0);
+  assert.ok(elf.qa.namedExemptions.every(e => ['elf_circlet|elf_hair', 'elf_hood|elf_hood_hair'].includes(`${e.garment}|${e.lower}`) && e.reason));
+  for (const x of elf.recipes) for (const v of Object.values(elf.qa.layerQa[x.id].verified)) assert.ok(v.verified > 0);
   assert.ok(elf.qa.notChecked.length >= 2, 'gaps are listed');
 });
 
 test('elf hero: slots, swappable shins and footwear, catalogue entry', () => {
   const by = Object.fromEntries(elf.kit.slots.map(s => [s.slot, s]));
-  for (const s of ['hair', 'helm', 'collar', 'chest', 'shoulders', 'forearms', 'skirt', 'belt']) assert.ok(by[s], s);
-  assert.deepEqual(elf.kit.slots.filter(s => s.open).map(s => s.slot), ['shins', 'footwear']);
-  assert.equal(elf.kit.combinations, 4);
-  assert.equal(elf.qa.kitQa.combinations.length, 4);
+  for (const s of ['head', 'torso', 'shins', 'footwear']) assert.ok(by[s], s);
+  assert.deepEqual(elf.kit.slots.filter(s => s.open).map(s => s.slot), ['head', 'torso', 'shins', 'footwear']);
+  assert.equal(elf.kit.combinations, 64);
+  assert.deepEqual(elf.qa.kitQa.coverage.byGroup, {legs: 4, head: 4, torso: 4, cross: elf.qa.kitQa.combinations.length - 12});
   assert.equal(elf.qa.kitQa.visibility.lowerLayerSeen, 0);
-  assert.ok(elf.qa.kitQa.modules.every(m => m.bulkStuds <= m.bulkCapStuds && m.innerSurfaceMaxOffBodyStuds <= 0));
+  assert.ok(elf.qa.kitQa.modules.every(m => m.bulkStuds <= m.bulkCapStuds && (m.innerSurfaceMaxOffBodyStuds ?? m.deepestVertexOffBodyStuds) <= 0));
   assert.ok(buildCatalog().some(r => r.id === 'characters-hero-elf-m-v1' && r.tags.includes('hero')));
 });
 

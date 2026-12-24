@@ -295,10 +295,13 @@ def elf_circlet(c, tight=0.0):
         hb.sweep(c.geo, pts, [0.022, 0.048, 0.036, 0.005], G, segs=6, flat=0.40, flat_axis=vc.pol(0.0, 44 * s, 1.0))
 
 
+INNER_HAIR = {("elf_circlet", "elf_hair"), ("elf_circlet", "elf_hair_f")}  # (headgear, hair) pairs of the exemption below
+
+
 def _inner_hair(low, vi, g):
-    """Hair vertices that lie more than 0.01 studs below the hair's own outer side, judged for the circlet only: nobody sees
+    """Hair vertices that lie more than 0.01 studs below the hair's own outer side, judged for INNER_HAIR only: nobody sees
     them, but the poke probe starts 0.3 studs inside the skull and reports them. The outer side of the hair still counts."""
-    if g is None or getattr(g, "style", "") != "elf_circlet" or low.style not in ("elf_hair", "elf_hair_f"):
+    if g is None or (getattr(g, "style", ""), low.style) not in INNER_HAIR:
         return False
     if not hasattr(low, "outer_side"):
         low.outer_side = vc.Surface(low.geo)
@@ -593,10 +596,11 @@ def race_row(H, sex="m"):
         import hero_elf_f  # imports this module, so only on demand
         row = hero_elf_f.ROW_F
     else:
-        row = ROW_M
+        import hero_elf_kit
+        row = {**ROW_M, "kitFit": hero_elf_kit.FIT_M}
     body = row["body"]
     hbd.PROPORTIONS[row["proportions"]] = body
-    return {
+    race = {
         "kitId": row["kitId"], "source": row["source"],
         "renderPrefix": f"{row['presetId']}-", "meshPrefix": row["meshPrefix"],
         "hands": dict(row["hands"], skin_mat=ob.SKIN, skin_tris=1200), "handPose": {"Right": "grip", "Left": "open"},
@@ -619,3 +623,9 @@ def race_row(H, sex="m"):
             "picks": {"shins": "elf_greaves", "footwear": "elf_boots"},
         }],
     }
+    if "kitFit" not in row:
+        return race
+    import hero_elf_kit
+    race = hero_elf_kit.extend(race, row)
+    kit_register = race["register"]
+    return {**race, "register": lambda: kit_register(H)}
