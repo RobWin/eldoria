@@ -511,7 +511,7 @@ frame (-0.95 to 0.90 stud round the reference head, the same on every head kind)
 wing tips, is clamped to the top edge of the cell. On the kettle hat, the officer helm, the sallet, the bascinet and the warlord mask v also runs on
 with the way outwards past the skull (`folded_down`), so brim, nape guard, tail and beak do not smear one row of rust. All other materials sit on their cell's centre. UVs keep 8 px away
 from the cell border (`inset`). That is one texel at mip level 3, so up to there no neighbouring cell bleeds in;
-smaller mips are not covered. In worn looks the steel cell carries a computed rust pattern: blotches and specks,
+smaller mips are not covered. In rusty looks the steel cell carries a computed rust pattern: blotches and specks,
 denser towards the bottom, continuous across the seam. Cell 6 (`Armour_Patch` in the table) only holds the rust colour
 for that pattern; no mesh uses it.
 
@@ -522,6 +522,11 @@ for that pattern; no mesh uses it.
 | `steel_battered` | dark steel, dull brass and cloth | much, red-brown |
 | `black_iron` | near-black iron, old gold, dark red | none |
 | `bronze` | bronze, light rims, blue accent | none |
+
+Leather palettes (state: PNGs only, **no mesh uses them**; the leather style lists no looks): `leather_new` (warm tan),
+`leather_worn` (dull brown with dark stains and pale scuffs) and `leather_dark`. `scuff` (0..1) and `scuffColour` are
+fields of the look and paint the `Armour_Leather` cell; a look is `worn` if it has rust or scuffs. `look_uvs` puts every
+non-steel face on its cell's centre, so scuffs would not show on a mesh until leather faces are unrolled over the cell.
 
 - Source: `assets/characters/human-armour-looks.json` (cells, inset, colours and amount of rust, read by both generators). Palettes:
   `assets/characters/human-armour-looks/<id>.png`, written by `node tools/armour-looks.mjs generate` (`--check` compares
