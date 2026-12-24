@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-glow-cave-mouth",
+  "summary": "Cliff arch with crystal clusters and moss cap (ELF-03/09).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "139919183714518",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 19,
+    "density": "1 per site"
+  }
+}

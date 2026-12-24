@@ -62,4 +62,29 @@ function HudIcons.foot(parent: Instance, size: number, rgb: { number }): Frame
 	return c
 end
 
+-- Icon from a data list of parts (SlotKinds.get(kind).parts: { x, y, w, h, round, rot } as fractions of the square).
+-- size nil = fills its parent (scale), else a square in pixels. The caller positions it. Frames only, no text.
+function HudIcons.fromParts(parent: Instance, size: number?, parts: { any }, rgb: { number }): Frame
+	local c = Instance.new("Frame")
+	c.Name = "KindIcon"
+	c.BackgroundTransparency = 1
+	c.BorderSizePixel = 0
+	c.Size = if size then UDim2.fromOffset(size, size) else UDim2.fromScale(1, 1)
+	c.Parent = parent
+	local color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	for _, p in parts do
+		part(c, p.x, p.y, p.w, p.h, color, p.round, p.rot)
+	end
+	return c
+end
+
+-- Sets the transparency of the drawn parts of a fromParts icon (0 = solid). Only the parts: the container stays clear.
+function HudIcons.setTransparency(icon: Instance, transparency: number)
+	for _, child in icon:GetChildren() do
+		if child:IsA("Frame") then
+			child.BackgroundTransparency = transparency
+		end
+	end
+end
+
 return HudIcons

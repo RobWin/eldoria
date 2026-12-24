@@ -1,0 +1,32 @@
+{
+  "id": "env-surprise-hum-old-well",
+  "summary": "Stone well ring with timber frame, winch, bucket and tiled roof (HUM-09).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-09",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "71301730259935",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 8,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-wayshrine"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-shipwreck"
+    ]
+  }
+}

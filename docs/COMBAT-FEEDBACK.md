@@ -24,7 +24,7 @@ connections are disconnected when the model leaves the DataModel (enemies are de
   `BindToRenderStep` after the Camera priority; bound only while active, no persistent offsets.
 - Hitstop: when `CombatResult` reports `source == "melee"` and `hit == true`, the local player's playing
   tracks with `AnimationPriority.Action` are set to speed 0 for about 0.06 s and then restored.
-- Sounds: cues `hitEnemy` and `hitSelf` through `SoundHub` ([AUDIO](AUDIO.md)), silent while they have no ids.
+- Sounds: cues `hitEnemy`, `hitSelf`, `shieldBlock` and `shieldBreak` through `SoundHub` ([AUDIO](AUDIO.md)), silent while they have no ids.
 
 ## Tuning
 
@@ -62,7 +62,7 @@ slightly after the click, near the animation's strike frame, so feedback lines u
 Hitstop pauses `Action` tracks, which includes an authored melee track. With no animation ids configured, sword
 and axe steps run the procedural driver (client-written joint Transforms, `docs/MELEE-ANIMATION.md`): the send is
 still delayed by `hitDelay`, but hitstop is a no-op for that swing (no Action track; left as is), and other
-players do not see the procedural swing (not replicated). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
+players see a locally re-simulated copy (Replication in that document). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
 damage-number anchors equalled the accepted hits. The look of the alignment was not judged.
 
 ## Integration scenario (manual Studio tools)
@@ -94,8 +94,8 @@ continue across respawns. The Port IncomingDamage hook, `resolveHit` and `Mobs.d
 
 Client (`EldoriaHitFeedback.client.luau`, decision in `HitFeedback.sequenceStep`): per character and per
 attribute a baseline is kept (missing = 0, first read never plays, a lower value resets without effect). A
-rise plays one effect at the shield (left forearm): a short spark plus `rbxasset://sounds/action_jump_land.mp3`.
-A guard break uses another colour, a bigger burst and a lower `PlaybackSpeed`. Anchor, emitter and sound are
+rise plays one effect at the shield (left forearm): a short spark plus the cue `shieldBlock` or `shieldBreak`.
+A guard break uses another colour, a bigger burst and its own sound. Anchor and emitter are
 removed by `Debris`; connections are dropped when the character leaves. No remote, no client input, no upload.
 The look and sound are UNVERIFIED in Studio. The Studio-only test kit now also grants one `WoodenShield`
 (see `docs/RANGED-ANIMATION.md`, slice 3b).

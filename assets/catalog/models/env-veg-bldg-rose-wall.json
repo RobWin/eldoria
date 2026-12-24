@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-rose-wall",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "wall-mounted"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "131348202295569",
+      "state": "current"
+    }
+  ]
+}

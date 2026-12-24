@@ -4,7 +4,7 @@ local LogService = game:GetService("LogService")
 local SmokeConfig = {}
 
 -- Number of step() calls in SmokeClient. A run that reports fewer or more results has failed.
-SmokeConfig.EXPECTED_CHECKS = 21
+SmokeConfig.EXPECTED_CHECKS = 22
 SmokeConfig.REMOTE_NAME = "EldoriaSmokeControl"
 -- The server ends the run with a failure when the client has not finished after this many seconds.
 SmokeConfig.RUN_DEADLINE = 600

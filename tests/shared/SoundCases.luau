@@ -74,7 +74,7 @@ add("every cue a client script plays exists and has the matching kind", function
 		"src/client/EldoriaHitFeedback.client.luau",
 	}) do
 		local text = s.read(path)
-		for _, pattern in ipairs({ 'SoundHub%.play%("(%a+)"', 'sounds:play%("(%a+)"' }) do
+		for _, pattern in ipairs({ 'SoundHub%.play%("(%a+)"', 'sounds:play%("(%a+)"', '%scue = "(%a+)"' }) do
 			for id in string.gmatch(text, pattern) do
 				found += 1
 				assert(cues[id] ~= nil and not cues[id].loop, path .. " plays unknown cue " .. id)
@@ -95,35 +95,149 @@ local function scene(changes: { [string]: any }): any
 	return result
 end
 
-add("music follows place and recent threat", function(s)
-	local music = s.Director.music
-	assert(music(scene({ role = "hub" })) == "musicHub", "hub")
-	assert(music(scene({})) == "musicRealm", "realm")
-	assert(music(scene({ lastThreat = 95 })) == "musicCombat", "fight")
-	assert(music(scene({ lastThreat = 100 - s.Director.COMBAT_HOLD })) == "musicRealm", "fight is over")
+add("music plays in the hub only", function(s)
+	assert(s.Director.music(scene({ role = "hub" })) == "musicHub", "hub")
+	assert(s.Director.music(scene({})) == nil, "a run has no music")
+	assert(s.Director.music(scene({ role = "sandbox" })) == nil, "sandbox")
 end)
 
-add("ambience follows weather, then time of day", function(s)
+add("ambience follows weather, then time of day, then place", function(s)
 	local ambience = s.Director.ambience
-	assert(ambience(scene({})) == "ambienceDay", "day")
+	assert(ambience(scene({})) == "ambienceForest", "day in a realm")
+	assert(ambience(scene({ role = "hub" })) == "ambienceDay", "day in the hub")
 	assert(ambience(scene({ clock = 5.9 })) == "ambienceNight", "before dawn")
 	assert(ambience(scene({ clock = 19 })) == "ambienceNight", "dusk")
-	assert(ambience(scene({ weather = "Storm", clock = 2 })) == "ambienceRain", "storm at night")
+	assert(ambience(scene({ weather = "Rain" })) == "ambienceRain", "rain")
+	assert(ambience(scene({ weather = "Storm", clock = 2 })) == "ambienceStorm", "storm at night")
+	assert(s.Director.wind(scene({ weather = "Storm" })) == "windStrong", "storm wind")
+	assert(s.Director.wind(scene({})) == "windLight", "wind")
 end)
 
 add("director only names loop cues that exist", function(s)
 	local cues = s.SD.build(s.DR)
 	for _, role in ipairs({ "hub", "realm", "sandbox" }) do
-		for _, weather in ipairs({ "Clear", "Rain" }) do
+		for _, weather in ipairs({ "Clear", "Cloudy", "Rain", "Storm", "Fog" }) do
 			for _, clock in ipairs({ 2, 12 }) do
-				for _, threat in ipairs({ -1000, 99 }) do
-					local at = scene({ role = role, weather = weather, clock = clock, lastThreat = threat })
-					assert(cues[s.Director.music(at)].loop, "music")
-					assert(cues[s.Director.ambience(at)].loop, "ambience")
-				end
+				local at = scene({ role = role, weather = weather, clock = clock })
+				local music = s.Director.music(at)
+				assert(music == nil or cues[music].loop, "music")
+				assert(cues[s.Director.ambience(at)].loop, "ambience")
+				assert(cues[s.Director.wind(at)].loop, "wind")
 			end
 		end
 	end
+end)
+
+add("every spot is a one-shot cue that can be heard at its distance", function(s)
+	local cues = s.SD.build(s.DR)
+	for _, spot in ipairs(s.Director.SPOTS) do
+		if spot.id ~= "enemyIdle" then
+			local entry = cues[spot.id]
+			assert(entry ~= nil and not entry.loop and #entry.ids > 0, spot.id)
+			local far = math.sqrt(spot.distance[2] ^ 2 + spot.height ^ 2)
+			assert(entry.range == nil or far < entry.range, spot.id .. " is out of earshot")
+		end
+	end
+end)
+
+add("spots wait one gap, repeat, and stop when the scene changes", function(s)
+	local due = s.Director.newSpots(function()
+		return 0
+	end)
+	local function has(now: number, at: any, id: string): boolean
+		for _, spot in ipairs(due(now, at)) do
+			if spot.id == id then
+				return true
+			end
+		end
+		return false
+	end
+	local storm, clear = scene({ weather = "Storm" }), scene({})
+	assert(not has(0, storm, "thunderFar"), "no thunder at the first moment")
+	assert(not has(11, storm, "thunderFar") and has(12, storm, "thunderFar"), "after the gap")
+	assert(not has(13, storm, "thunderFar") and has(24, storm, "thunderFar"), "repeats")
+	assert(not has(40, clear, "thunderFar"), "no thunder without a storm")
+	assert(not has(41, storm, "thunderFar"), "a new storm waits again")
+end)
+
+add("animals follow place, time and weather", function(s)
+	local function active(id: string, at: any): boolean
+		for _, spot in ipairs(s.Director.SPOTS) do
+			if spot.id == id then
+				return spot.active(at)
+			end
+		end
+		error("no spot " .. id)
+	end
+	local night = scene({ clock = 1 })
+	assert(active("raven", scene({})) and not active("raven", night), "raven by day")
+	assert(active("owl", night) and not active("owl", scene({})), "owl at night")
+	assert(
+		active("wolfHowl", night) and not active("wolfHowl", scene({ clock = 1, weather = "Rain" })),
+		"howl"
+	)
+	assert(not active("owl", scene({ clock = 1, role = "hub" })), "no wild animals in the hub")
+	assert(not active("enemyIdle", scene({ role = "hub" })), "no enemies in the hub")
+	assert(active("thunderNear", scene({ role = "hub", weather = "Storm" })), "thunder everywhere")
+end)
+
+add("every enemy voice names cues that exist and carry a range", function(s)
+	local cues = s.SD.build(s.DR)
+	for enemyType, voice in pairs(s.SD.ENEMY_VOICES) do
+		assert(cues[voice .. "Attack"] ~= nil, enemyType .. " has no attack voice")
+		for _, kind in ipairs({ "Idle", "Attack", "Death" }) do
+			local entry = cues[voice .. kind]
+			assert(entry == nil or (entry.range ~= nil and not entry.loop), voice .. kind)
+		end
+	end
+	for _, enemyType in ipairs({ "Goblin", "Kobold", "Bandit", "Wolf", "WildBoar", "Skeleton", "GiantRat" }) do
+		assert(s.SD.ENEMY_VOICES[enemyType] ~= nil, enemyType .. " of the realm camps is silent")
+	end
+end)
+
+add("bump needs speed, push and ground", function(s)
+	local bumped = s.Director.bumped
+	assert(bumped(16, 0, true, true), "ran into a wall")
+	assert(not bumped(16, 0, false, true), "stopped on purpose")
+	assert(not bumped(16, 0, true, false), "in the air")
+	assert(not bumped(5, 0, true, true), "too slow")
+	assert(not bumped(16, 10, true, true), "slides along")
+end)
+
+add("taunt follows an own kill after the fight", function(s)
+	local may = s.Director.mayTaunt
+	assert(may(true, 100, 99, 0), "last enemy down")
+	assert(not may(true, 100, 99, 1), "still fighting another one")
+	assert(may(true, 100, 95, 1), "the other one is calm")
+	assert(not may(false, 100, nil, 0), "someone else's kill")
+	assert(not may(true, 100, nil, 0, 80) and may(true, 105, nil, 0, 80), "one gap for all kinds of taunts")
+end)
+
+add("taunt speaks the player's language and laughs without recordings", function(s)
+	local function all(): boolean
+		return true
+	end
+	local cue = s.Director.tauntCue
+	assert(cue("de-de", 0.5, all) == "heroTauntGerman" and cue("DE", 0.5, all) == "heroTauntGerman", "German")
+	assert(cue("en-us", 0.5, all) == "heroTauntEnglish", "English")
+	assert(cue("fr-fr", 0.5, all) == "heroTauntEnglish", "everything else is English")
+	assert(cue("de-de", 0.1, all) == "heroTaunt", "sometimes a laugh")
+	assert(cue("de-de", 0.9, function()
+		return false
+	end) == "heroTaunt", "no recordings yet")
+	local cues = s.SD.build(s.DR)
+	for _, id in ipairs({ "heroTaunt", "heroTauntGerman", "heroTauntEnglish" }) do
+		assert(cues[id] ~= nil and not cues[id].loop, id)
+	end
+end)
+
+add("weapons clash only against an armed enemy that is swinging", function(s)
+	local clashes = s.Director.clashes
+	assert(clashes(true, 10, 9.5), "swinging")
+	assert(
+		not clashes(false, 10, 9.5) and not clashes(true, 10, 9) and not clashes(true, 10, nil),
+		"otherwise"
+	)
 end)
 
 add("run cue tells start, cancel, success and death apart", function(s)
@@ -174,7 +288,7 @@ local function cue(id: string, changes: { [string]: any }?): any
 	return result
 end
 
-local function rig(s: any, cues: { any }): any
+local function rig(s: any, cues: { any }, roll: number?): any
 	local byId = {}
 	for _, entry in ipairs(cues) do
 		byId[entry.id] = entry
@@ -188,7 +302,7 @@ local function rig(s: any, cues: { any }): any
 			return r.time
 		end,
 		random = function()
-			return 0.5
+			return roll or 0.5
 		end,
 		spawn = function(request: any)
 			table.insert(r.requests, request)
@@ -215,6 +329,16 @@ add("player applies bus gain and refuses unknown, silent, loop and misplaced cue
 	assert(not r.player:play("song") and not r.player:play("far"), "loop, range without position")
 	assert(r.player:play("far", "here"), "positional")
 	assert(r.requests[2].position == "here" and r.requests[2].range == 50, "position reaches the backend")
+end)
+
+add("player skips a cue by its chance without starting the cooldown", function(s)
+	local rare = cue("rare", { chance = 0.35, minGap = 25 })
+	local quiet = rig(s, { rare })
+	assert(not quiet.player:play("rare") and #quiet.requests == 0, "roll 0.5 is above the chance")
+	local loud = rig(s, { rare }, 0.2)
+	assert(loud.player:play("rare"), "roll 0.2 is below the chance")
+	loud.time = 24
+	assert(not loud.player:play("rare"), "cooldown")
 end)
 
 add("player limits rate and voices and frees a voice when it ends", function(s)

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-vent-face",
+  "summary": "Rock face with a vent hood cut into it, soot streaks, ember glow and rune dashes; smoke source for forges (no free-standing chimney).",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "136285384865713",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 19,
+    "density": "1 per site"
+  }
+}
