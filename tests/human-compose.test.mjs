@@ -248,6 +248,7 @@ test('armour: every body type wears the full set within the triangle limits, hai
   const bodies = Object.keys(data.manifest.bodies);
   assert.equal(bodies.length, 13);
   const triangles = data.spec.triangles;
+  assert.equal(data.manifest.maxTriangles, 36000); // project target for people; the orc kit keeps its own 30000
   const rejected = data.manifest.armour.steel_cuirass.rejects;
   for (const body of bodies) {
     const {headKind} = data.manifest.bodies[body];
@@ -260,8 +261,8 @@ test('armour: every body type wears the full set within the triangle limits, hai
       const steel = p.addons.filter(n => n.startsWith('People_Armour_'));
       assert.equal(steel.length, 15, body);
       const set = steel.reduce((sum, n) => sum + triangles[n], 0);
-      assert.ok(set <= 10000, `${body}: armour ${set}`);
-      for (const n of steel.filter(n => /_(Helm|Chest)_/.test(n))) assert.ok(triangles[n] <= 1800, `${n}: ${triangles[n]}`);
+      assert.ok(set <= 15000, `${body}: armour ${set}`);
+      for (const n of steel) assert.ok(triangles[n] <= (n.includes('_Chest_') ? 3000 : 2000), `${n}: ${triangles[n]}`);
       if (process.env.PRINT_WORST) console.log(body, beard, p.triangles, set);
     }
   }
@@ -341,10 +342,17 @@ test('armour: a beard the cuirass rejects is refused with it and allowed without
   }
 });
 
+// The material rule of human_armour.py: only these four, and the primary metal over at least half of the outer area.
+const ARMOUR_MATERIALS = ['Armour_Brass', 'Armour_Dark', 'Armour_Leather', 'Armour_Metal'];
+const materialFlaws = (materials, share) => [
+  ...materials.filter(m => !ARMOUR_MATERIALS.includes(m)).map(m => `${m} not allowed`),
+  ...materials.includes('Armour_Metal') && share >= 0.5 ? [] : ['Armour_Metal not dominant'],
+];
+
 test('armour: parts are steel, plain or dyed only, with their exclusions', () => {
   for (const id of STEEL) {
     const part = parts[id];
-    assert.deepEqual(part.materialSlots, ['metal'], id);
+    assert.ok(part.materialSlots.includes('metal') && part.materialSlots.every(m => ['leather', 'metal'].includes(m)), id);
     assert.deepEqual(part.tiers, ['Common', 'Uncommon'], id);
   }
   assert.ok(parts['headgear.steel_helm'].excludes.includes('slot:hair'));
@@ -353,5 +361,12 @@ test('armour: parts are steel, plain or dyed only, with their exclusions', () =>
   assert.throws(() => select({picks: knight('reference'), tier: {armour: 'Rare'}}, data), /no tier/);
   const steel = data.spec.meshes.filter(m => m.name.startsWith('People_Armour_'));
   assert.equal(steel.length, 50);
-  for (const m of steel) assert.deepEqual(m.materials, ['Armour_Metal'], m.name);
+  const share = data.spec.fitQa.armour.metalShare;
+  for (const m of steel) assert.deepEqual(materialFlaws(m.materials, share[m.name]), [], m.name);
+  assert.deepEqual([...new Set(steel.flatMap(m => m.materials))].sort(), ARMOUR_MATERIALS);
+  for (const m of ARMOUR_MATERIALS) assert.ok(data.manifest.materialSlots[m], m);
+  // Red counter-cases: a foreign material, too little steel, no steel at all.
+  assert.deepEqual(materialFlaws(['Armour_Metal', 'Steel'], 0.9), ['Steel not allowed']);
+  assert.deepEqual(materialFlaws(['Armour_Brass', 'Armour_Metal'], 0.3), ['Armour_Metal not dominant']);
+  assert.deepEqual(materialFlaws(['Armour_Leather'], undefined), ['Armour_Metal not dominant']);
 });
