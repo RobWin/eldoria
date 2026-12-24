@@ -633,11 +633,11 @@ end
 
 -- ===== shield block =====
 
--- The forearm lies across the chest (elbow left, hand toward the right hip) with its X axis, the normal of the worn
--- shield disc (EquipmentVisualDefs.WoodenShield on LeftLowerArm), pointing along the look direction.
-local BLOCK_UPPER = CFrame.fromEulerAnglesYXZ(math.rad(55), math.rad(-40), 0)
-local BLOCK_FOREARM = CFrame.fromEulerAnglesYXZ(0, 0, math.rad(-35))
-	* CFrame.new(0, 0, 0, 0, -1, 0, 0, 0, -1, 1, 0, 0)
+-- The forearm lies across the chest (elbow left, hand toward the right hip) with its Z axis, the normal of the worn
+-- shield disc (EquipmentVisualDefs.WoodenShield on LeftLowerArm, turned 90 degrees about Y so the disc faces the limb's
+-- -Z), pointing along the look direction: the limb keeps its rest facing and only rolls 75 degrees about Z.
+local BLOCK_UPPER = CFrame.fromEulerAnglesYXZ(math.rad(55), math.rad(-60), 0)
+local BLOCK_FOREARM = CFrame.fromEulerAnglesYXZ(0, 0, math.rad(75))
 local BLOCK: { [string]: CFrame } = {
 	LeftUpperArm = BLOCK_UPPER,
 	LeftLowerArm = BLOCK_UPPER:Inverse() * BLOCK_FOREARM,

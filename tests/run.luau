@@ -442,11 +442,16 @@ end
 -- script run against fakes.
 local movementPose =
 	jointWriterSubject.load("src/shared/Eldoria/MovementPose.luau", { CFrame = roblox.CFrame })
+local movementPoseShieldDefs = luau.load(fs.readFile("src/shared/Eldoria/EquipmentVisualDefs.luau"), {
+	debugName = "EquipmentVisualDefs",
+	injectGlobals = true,
+})()
 for _, case in ipairs(require("./shared/MovementPoseCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
 			pose = movementPose,
+			visualDefs = movementPoseShieldDefs,
 			dash = dodgeDash,
 			driver = meleePoseDriver,
 			melee = meleePoseSubject.poses,

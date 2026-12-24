@@ -577,7 +577,10 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
 - Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
-  worn shield disc faces forward. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
+  worn shield disc faces forward. The disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
+  `rotation` of its `EquipmentVisualDefs` part (applied to `part.CFrame` and `weld.C0` in `EquipmentVisuals`), so its
+  face points along the limb's Z axis: forward at rest, not a thin stick seen from the front. The block pose
+  (`BLOCK_UPPER` yaw -60 degrees, `BLOCK_FOREARM` 75 degrees about Z) keeps the limb facing and rolls only the hand toward the right hip. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
   the block rig in Lune; the look on real avatars is not verified in Studio.
 - Health 0, character removal and leaving stop all layers; at Health 0 without restoring the upright pose. Replaced joints are resolved again; an incomplete body is
   retried on `DescendantAdded` (debounced). Bodies without the R15 leg joints are skipped.
