@@ -145,3 +145,8 @@ Uploaded through Open Cloud under user 12232298137 with the owner's approval; te
 
 Checked by eye in the local place `Eldoria-Figuren-Test`: weathered face renders, and swapping `TextureID` on the
 `Helmet` MeshPart changes the look. Not checked: rig joints, animation, mobile, game distance.
+
+Own work, generated from the project's own Blender sources. SHA-256 of the uploaded files:
+GLB `ca50933eb5b4e50604b72ca094241fe1e9e093b80719ba98e7ad934f3ffa3846`, steel_new
+`848ec74a2ddf052b1323072e8ca5b2f293f2e22aa701488cbc42cb9be256aa79`, steel_battered
+`d9968f779433b034cbacc305e4d929068aee8ec553bd7ad8bb6ea06e92e1e7ab`.
