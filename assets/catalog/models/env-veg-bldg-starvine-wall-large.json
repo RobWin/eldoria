@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-starvine-wall-large",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "wall-mounted"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "99371503773074",
+      "state": "current"
+    }
+  ]
+}

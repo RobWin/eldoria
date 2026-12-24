@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-roof-moss-a",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "roof"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128380764240157",
+      "state": "current"
+    }
+  ]
+}
