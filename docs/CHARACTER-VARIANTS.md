@@ -231,7 +231,8 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
 
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
-mesh ids without the content signature, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
+mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the
+Orcs section.
 
 `compose` (seeded) and `select` (explicit ids, also `node tools/human-compose.mjs select --pick body.female ...`) run
 the same rule function; recipes carry `recipeVersion`. `select` rejects anything a rule would change, including an
@@ -241,8 +242,8 @@ The `dropOrder` targets (a belt of "none") can be picked too, so every seeded pe
 **Planned, unverified in Studio:** tier and wear. Only `select` accepts them and nothing renders them; the rarity to
 material set mapping is a placeholder. Rarity belongs to the item instance. Only NPC recipes store wear; a player's
 wear is derived from `durability / maxDurability` (`wearFromDurability`) and never stored. The `itemId` links are a
-proposed visual mapping. **Planned:** per-slot random substreams come with the next `recipeVersion` (B2b-2); until
-then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.jsonl`).
+proposed visual mapping. Every slot draws from its own random substream (`recipeVersion` 4);
+`tests/fixtures/human-compose/seeds-0-999.sha256` guards the resulting recipes.
 
 ## Dwarves — second session
 
@@ -250,3 +251,217 @@ then the draw order must not change (`tests/fixtures/human-compose/seeds-0-999.j
 |---|---|
 | Dwarf body, shapes, faces, beards | planned |
 | Clothes, armour, assembled variants | planned |
+
+## Human body types and exported rig data (draft, not verified in Studio)
+
+13 body types (`bodies` in the people manifest): reference, thin, lean, strong, fat, short, tall, female, heavy-man,
+heavy-woman, and since `recipeVersion` 4 female-thin, female-tall, female-short. The last three are scale tables only
+(female table times the male type's ratio to reference, per part) and wear the female meshes.
+
+Rule for a consumer, with `scale = bodyTypes[type][r15Part]` from `assets/specs/characters-human-people-v1.json`:
+
+- MeshPart `Size = sizeStuds * scale`;
+- attachment relative to the mesh centre `= (rigAttachment - centreInReferencePartStuds) * scale`;
+- `Human_` meshes (hands, feet, peg, stump) take `sizeStuds`, `centreInReferencePartStuds` and `rigAttachments` from
+  `characters-human-body-v1.json`, scaled with the people spec's `bodyTypes`. That older spec lacks `LeftGripAttachment`,
+  `LeftFootAttachment` and the `(-90, 0, 0)` rotation of `RightGripAttachment`: keep the reference rig's values for those;
+- `hipHeightStuds[type]` gives the hip height, assuming the HumanoidRootPart's `RootRigAttachment` on its bottom face.
+
+The generator checks this rule against its own assembly (tolerance 0.001 stud). Nothing is verified in Studio.
+
+## Human culture clothes (draft, not verified in Studio)
+
+Original designs; films and series are a mood reference only, no emblems. The composer draws the culture first
+(`cultureGroups` in the people manifest). `lowfolk` is the earlier look (old `common`/`bandit` values are now tags).
+
+| culture | silhouette (signature pieces are always worn) | palette | tells it apart from the front |
+|---|---|---|---|
+| horsefolk | flared split riding coat to above the knee, leather shoulder yoke with fur, braid trim, wrapped shins | green, straw, rust | brown yoke, wavy hem, wrapped shins |
+| stonecity | straight long coat, tall collar, short shoulder capelet, broad sash | deep blue; white and grey as trim only | collar above the chin line, all blue, grey sash |
+| village | loose smock with rolled sleeves, full apron (bib and skirt), hood or headscarf | earth brown, linen, ochre | pale apron, bare forearms |
+| rangers | hip-length layered jerkin, hood up, fur-collared mantle with clasp, long asymmetric cloak, cross-straps | moss, bark, storm grey | hood and mantle, no coat skirt |
+
+Compared on one sheet with the same two bodies: `assets/previews/characters-human-people-v1/cultures/lineup-*.png`
+(local renders, not committed). Weakest pair: stonecity and horsefolk share the knee-coat outline; collar, sash,
+colour and shin wraps separate them.
+
+Long garments are split: the hip band is rigid on LowerTorso, two overlapping halves below it are rigid on the
+UpperLegs, so there is no open slit. Shoulder caps are rigid on the UpperArms.
+
+Meshes come from `tools/gen/characters/human_outfits.py`, fitted to five body families; at most 2000 triangles per
+piece (head pieces 3000). A person may use at most `maxTriangles` = 30000; culture pieces are never dropped.
+Every slot draws from its own seed stream (`recipeVersion` 4). Seeds 0..999 are pinned by sha256.
+
+Gates (`qa_folk`, every body type of the manifest, each with a counter-check):
+
+- cloak (rangers) and every long hem end above the knee;
+- cloak: at most 6 leg vertices through it standing, bent, raised or in a stride; arm vertices 0 standing, at most
+  50 posed;
+- thigh halves: at most 6 vertices of the own shin or of the other leg beyond them in any of the four poses;
+- hip seam: at most 6 of 384 rays reach the trousers through the coat (standing) or skin through coat and trousers
+  (posed).
+
+Over-limit cases waived by the `knownFlaws` table in `assets/characters/human-people.manifest.json` (the only list;
+measured values are repeated in the people spec under `fitQa.folk.knownFlaws`). Only measured thigh-half and hip-seam
+counts can be waived, each up to its ceiling; a case above it, an unlisted case over the normal limit of 6, or a listed
+case back within the limit fails the generator, and "check vacuous" errors cannot be waived. These civilian garments
+are deferred by the owner and were not retuned:
+
+| Body types | Garment, pose | Measured (normal limit 6) |
+|---|---|---|
+| thin, tall | Horse_Panel, bent | shin 8, other leg 10 vertices |
+| thin, tall | Village_Panel, stride | 7-9 vertices |
+| female-thin, female-tall | Horse_Panel, bent | 16-29 vertices |
+| female-thin, female-tall | Stone_Panel, bent | 30-39 vertices |
+| female-thin, female-tall | Village_Panel, stride | 8-9 vertices |
+| female-short | Ranger hip seam, standing | 26 of 384 rays |
+
+These counts are measurements; the local renders under `assets/previews/characters-human-people-v1/female-types/` do not
+show the penetrations clearly.
+
+Other known flaws (draft art, not verified in Studio or with real animations):
+
+- the rigid ranger cloak does not give way to a swung arm and shows little from the front;
+- sitting and running are not checked; thigh halves tip and show their inner side in the bent pose, and the band
+  shows as a ledge above them;
+- cloak against the thigh halves, mantle and caps against hair and hood, and pouches or arm wraps against the
+  culture clothes are not checked;
+- raised arms separate the shoulder caps from the mantle;
+- female bodies can show a small patch of smock through the apron bib;
+- bare-skin coverage (rolled sleeves included) is not sampled for culture outfits;
+- the trouser layer check is only meaningful where its counter-check is non-zero;
+- arm wraps, armbands and pouches are shared by several cultures and do not identify one.
+
+## Knight armour (humans; draft, built in Blender only, not verified in Studio)
+
+One plain steel set, original design without emblems (`tools/gen/characters/human_armour.py`, built by
+`human_people.py`; renders: `-- --render DIR --only armour`, local folder
+`assets/previews/characters-human-people-v1/armour/`). Leather and ornate tiers and wear previews are not built.
+
+| Slot (orc vocabulary) | Part id | R15 part | Rules |
+|---|---|---|---|
+| headgear | `headgear.steel_helm` | Head | open face; hides hair (both sexes), keeps the beard; excludes hat and mask |
+| armour | `armour.steel_cuirass` | UpperTorso | top must be shirt; excludes outer; rejects the long and very long beard |
+| pelvis | `pelvis.steel_fauld` | LowerTorso | top shirt; excludes outer, belt, pouch |
+| pauldrons | `pauldrons.steel_pauldrons` | UpperArm | excludes outer, arms |
+| bracers | `bracers.steel_bracers` | LowerArm | excludes outer, arms |
+| gloves | `gloves.steel_gauntlets` | Hand | rejected with hook hand |
+| kneeguards | `kneeguards.steel_cuisses` | UpperLeg | thigh plates and knee cop; top shirt; excludes outer, pouch |
+| shins | `shins.steel_greaves` | LowerLeg | footwear shoes or sabatons; rejected with peg leg |
+| footwear | `footwear.steel_sabatons` | Foot | existing slot; rejected with peg leg |
+
+No slot name is new against the orc parts file. Armour is picked only through `select`: seeded people never wear it
+(`pickOnly` footwear, armour slot keys absent from their recipes), so recipes and `recipeVersion` 4 are unchanged.
+Cultures other than lowfolk cannot pick it. The eyepatch stays allowed: its strap lies inside the helm.
+
+**Wear and rarity rule.** A mesh never differs by wear or rarity. Each armour mesh has exactly one material, named by
+its role (`Armour_Metal`; `Armour_Leather` is mapped but no mesh uses it yet). A runtime shows wear by changing
+`Color` and `Enum.Material` of the MeshParts with that material (player wear from `wearFromDurability`, NPC wear from
+the recipe); rarity stays on the item instance. The parts allow Common and Uncommon. No runtime does this yet.
+
+**Budget.** 50 meshes, each one mesh+material library entry: helmet 4 (head kinds), cuirass and fauld 5 each (body
+families), pauldrons, bracers, cuisses and greaves 8 each (four limb families, left and right; male and fat share),
+gauntlets 2, sabatons 2. The runtime bake (`tools/kit-bake.mjs` on `feat/character-kit-runtime`, not in this branch)
+allows 250 per race; its baked human data had 188 keys when this was written, so baking all 50 would reach 238.
+Set 9892 triangles (limit 10000), helmet and cuirass (gorget included) at most 1800 each; a full knight with
+shirt, trousers, sleeves and any allowed beard stays under 30000 on all 13 body types.
+
+**Colours.** Under picked armour a shirt defaults to `Slate` and trousers to `SlateDark` (manifest `armourColours`);
+an explicit colour wins. Patches on the clothes keep their own colours.
+
+**Gates** (`human_armour.qa`, all 13 body types, no `knownFlaws` waivers):
+
+- triangle budgets per mesh and set, one material per mesh;
+- poke rays: body or clothes of the same part outside a plate, standing, at most 12 rays; counter-check with the plate
+  shrunk to 0.65;
+- clearance to the body: share of a plate's outer area inside body or clothes of another part, per pose; the
+  counter-check uses the same solids, moved together into the plate;
+- armour against armour (cuisse/fauld, gauntlet/bracer, pauldron/cuirass, cuisse knee/greave): share of each plate
+  inside its partner's metal or behind it, both ways, at most 12 % standing and 18 % posed; counter-check by moving
+  the partner into the plate (for the direction in which the partner is large enough to reach the limit; fauld in
+  cuisse reaches only the 12 % standing limit and is counter-checked against that);
+- beards: share of each allowed beard style inside cuirass and gorget, standing, at most 12 %; counter-check by
+  moving the cuirass into the beard; rejected styles are not gated, their measured share is reported
+  (`fitQa.armour.beardsRejected`);
+- exported pivots (the kit's pivot gate); counter-check with a helmet exported 0.01 studs off;
+- breastplate side profile per body family (`fitQa.armour.profile`, held by `tests/human-compose.test.mjs` against the
+  first set's values): front-back depth of the lower rim over the greatest depth at chest level is 0.96 to 1.08 (first
+  set 1.17 to 1.27), and the rim stands at most 0.021 studs beyond the fauld's top lame (first set 0.09 to 0.14).
+
+**Shape.** The fauld is fitted to body and clothes only, not to the cuisses, is short over the thighs and lies with its
+top lame under the cuirass. The cuirass is drawn in towards the waist (more for women, also at the sides) and the
+plackart follows its surface; women have a more pointed plackart and slimmer pauldrons, without breast cups. The
+cuisses reach round the outer back of the thigh, with their front and back edges set per limb family (`CUISSE`).
+
+The ceilings against the body (standing / bent, raised, stride) record overlap of rigid parts, they do not remove it:
+helmet 2/2 %, cuirass 20/20, fauld 10/5, pauldrons 5/22, bracers 30/25, gauntlets 18/10, cuisses 8/25, greaves
+2/12, sabatons 10/10. The largest values are on the heavy bodies, where the hanging arms rest inside hips and belly.
+
+**Beard rule.** The steel cuirass is rejected together with `beard.long` and `beard.very-long` (they would sit more
+than 12 % inside it); civilians keep them unchanged. The only source is `rejects` of `armour.steel_cuirass` in
+`human-people.manifest.json`, read by `select` and by the Blender beard gate. Gap: the parts file does not show this
+rule, because `excludes` there holds `slot:<name>` entries only. A consumer of `human-people.parts.json` alone would
+allow the pair; it has to use `select` or read the manifest.
+
+Still weak: a smaller V of trousers stays between cuisses and fauld in front (a higher cuisse edge runs into the fauld
+in the bent pose); the middle and inner side of the backs of the thighs and the whole backs of the knees show trousers;
+heavy bodies keep a rim slightly deeper than the chest (ratio 1.06 to 1.08); the neck between helm and gorget, the right
+forearm and elbows show skin or cloth (a bracer long enough to matter puts more than 11.5 % of itself inside the
+gauntlet, standing); knees open in bent poses; the female form is still modest and its plackart faceted; sabaton toes
+can show specks of the foot. Unverified: how cuirass over fauld and helm over gorget fit under Waist and Neck rotation,
+because no test pose turns those joints.
+
+## Hero and enemy presets (humans; data only)
+
+`assets/characters/human-presets.json` holds 1 armoured hero, 12 knights and 11 bandits in the schema of the runtime
+kit presets (`kit-presets.json` of the character-kit runtime), plus `weaponClass`, `rank`, `combatRole` and `faction`.
+`heroes.human` is a proposed replacement of the runtime pointer `human-hero`; that commoner preset keeps existing.
+The roles `knight-soldier`, `knight-guard` and `knight-captain` have weight 0: seeded people never draw them.
+Checked by `tests/human-presets.test.mjs`.
+
+Nothing bakes or spawns these presets yet. `rank`, `combatRole` and `weaponId` are hints only: server stats
+(`src/server/EnemyStats.luau`) stay authoritative and unchanged.
+
+| id | faction | role | rank | combatRole | weapon |
+|---|---|---|---|---|---|
+| human-hero-knight | hero | knight-captain | - | - | SwordHumanArming |
+| human-knight-footman | knight | knight-soldier | Normal | brawler | SwordHumanArming |
+| human-knight-spearman | knight | knight-guard | Normal | guard | SpearHuman |
+| human-knight-man-at-arms | knight | knight-soldier | Normal | brawler | HammerHumanFlangedmace |
+| human-knight-axeman | knight | knight-soldier | Veteran | brawler | AxeHumanHatchet |
+| human-knight-sergeant | knight | knight-soldier | Veteran | skirmisher | SwordHumanArming |
+| human-knight-sentinel | knight | knight-guard | Veteran | guard | SpearHalberd |
+| human-knight-gatewarden | knight | knight-guard | Normal | guard | SpearHuman |
+| human-knight-captain | knight | knight-captain | Elite | brawler | SwordHumanBastard |
+| human-knight-champion | knight | knight-captain | Boss | brawler | HammerHumanWarhammer |
+| human-knight-maiden-guard | knight | knight-guard | Normal | guard | SpearHuman |
+| human-knight-swordswoman | knight | knight-soldier | Veteran | skirmisher | SwordHumanArming |
+| human-knight-dame | knight | knight-captain | Elite | guard | SwordHumanBastard |
+| human-bandit-cutpurse | bandit | bandit-thug | Normal | skirmisher | DaggerBandit |
+| human-bandit-bruiser | bandit | bandit-thug | Normal | brawler | HammerBanditMace |
+| human-bandit-poacher | bandit | bandit-lurker | Normal | guard | SpearBandit |
+| human-bandit-hooded-knife | bandit | bandit-lurker | Veteran | skirmisher | DaggerBanditStiletto |
+| human-bandit-scarfed-woman | bandit | bandit-thug | Normal | skirmisher | DaggerBanditShort |
+| human-bandit-red-axe | bandit | bandit-thug | Normal | brawler | AxeHumanHatchet |
+| human-bandit-old-hand | bandit | bandit-lurker | Veteran | guard | DaggerBanditBoot |
+| human-bandit-scarred | bandit | bandit-thug | Veteran | brawler | AxeHumanHatchet |
+| human-bandit-enforcer | bandit | bandit-thug | Veteran | guard | HammerBanditMace |
+| human-bandit-lieutenant | bandit | bandit-captain | Elite | skirmisher | SwordHumanArming |
+| human-bandit-chief | bandit | bandit-captain | Boss | brawler | SwordHumanBastard |
+
+**Visible difference.** Every pair with one of these presets, among themselves and against the runtime human presets
+(snapshot of commit `cc4684d7` in the test), differs on the composed person in at least 3 areas: body mesh family,
+hair with colour, beard, headwear, mask, top with colour, sleeves, outer with colour, legwear colour, footwear,
+injury, each armour slot. Belt, pouch and arm wraps do not count; a hider and what it hides count once. A pair with a
+bandit also differs in body mesh family, top, outer or legwear colour. Two judgement calls: beards count by shape, not
+colour; under a headscarf or floppy hat hair counts only if both show hair and the colours differ. Legwear colour counts
+in full although cuisses and greaves leave only small parts of it visible.
+
+**Variant cost.** Measured with a scratch copy of `tools/kit-bake.mjs` of the character-kit runtime (commit `cc4684d7`)
+over its presets plus these: human mesh variants 188 -> 244 (limit 250, agreed budget 245), presets 14 -> 38, baked text
+102650 -> 130957 characters (limit 190000; the text includes the orc presets). The 6 free variants leave almost no room
+for new pieces or colours.
+
+Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ by scale only; several knights differ
+mainly by the other armour pieces, trouser colour, hair and beard; helm knights look alike from behind; weapons are not rendered; the
+lineup is Blender only, not verified in Studio.
