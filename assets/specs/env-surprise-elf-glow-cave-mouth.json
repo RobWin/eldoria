@@ -1,0 +1,469 @@
+{
+  "id": "env-surprise-elf-glow-cave-mouth",
+  "category": "environment",
+  "description": "Cliff arch with crystal clusters and moss cap (ELF-03/09).",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    38.307,
+    31.234,
+    23.479
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground z=0, centred on x/y, front -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "surprise-piece",
+      "triangles": 420,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet",
+        "Silverwood | moon glow_Neon",
+        "Silverwood | teal glow_Neon"
+      ],
+      "note": "single mesh, ground pivot, front -Y",
+      "extentStuds": [
+        38.31,
+        31.23,
+        23.48
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-surprise-elf-glow-cave-mouth-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall L",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall R",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 0",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 1",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 2",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 3",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 4",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 5",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 6",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 7",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 8",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 9",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 10",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL auto 11",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Silverwood | trim sheet",
+    "Silverwood | moon glow_Neon",
+    "Silverwood | teal glow_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "silverwood-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter), exterior sheet reused, nothing new generated",
+    "files": [
+      "assets/textures/silverwood/silverwood-trim-albedo.png",
+      "assets/textures/silverwood/silverwood-trim-normal.png",
+      "assets/textures/silverwood/silverwood-trim-roughness.png"
+    ],
+    "cellMap": {
+      "bark dark": {
+        "cell": "bark dark",
+        "by": "alias"
+      },
+      "moss": {
+        "cell": "moss vine",
+        "by": "alias"
+      },
+      "stone": {
+        "cell": "ivory ashlar",
+        "by": "alias"
+      }
+    },
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "glowFaces": {
+      "lod0": 120
+    },
+    "glowSplitObjects": {
+      "lod0": 2
+    },
+    "provenance": "procedural, reused: sheet generated by tools/gen/gv_trim.py / realm_trim.py from fixed seeds; no photo, scan, external image, generative service, concept board or Design Pack content",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified; glow (_Neon) faces stay flat in a sibling mesh, emissive mask is a later step"
+  },
+  "source": "assets/source/env-surprise-elf-glow-cave-mouth.blend",
+  "generator": "tools/gen/surprises.py (tools/gen/surprises_elf.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Surprise-site piece for docs/maps/SURPRISES-CONCEPT.md; static, anchored; not uploaded.",
+  "collisionSpec": {
+    "rule": "Proxies are separate low-poly Box/Hull meshes in <id>-collision.glb (names 'COL ...'); set MeshPart.CollisionFidelity Box/Hull and CanCollide true on them, CanCollide false on the visual mesh. Visual and glow meshes never collide.",
+    "proxies": [
+      {
+        "name": "COL wall L",
+        "fidelity": "Box",
+        "centerStuds": [
+          -10.18,
+          3.57,
+          8.93
+        ],
+        "sizeStuds": [
+          11.79,
+          21.43,
+          17.86
+        ]
+      },
+      {
+        "name": "COL wall R",
+        "fidelity": "Box",
+        "centerStuds": [
+          10.18,
+          3.57,
+          8.93
+        ],
+        "sizeStuds": [
+          11.79,
+          21.43,
+          17.86
+        ]
+      },
+      {
+        "name": "COL roof",
+        "fidelity": "Box",
+        "centerStuds": [
+          0.0,
+          3.57,
+          13.57
+        ],
+        "sizeStuds": [
+          8.57,
+          21.43,
+          8.57
+        ]
+      },
+      {
+        "name": "COL auto 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          -1.79,
+          -6.25,
+          22.32
+        ],
+        "sizeStuds": [
+          17.86,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          1.79,
+          -6.25,
+          20.54
+        ],
+        "sizeStuds": [
+          14.29,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          -18.75,
+          4.46,
+          5.36
+        ],
+        "sizeStuds": [
+          1.79,
+          5.36,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          4.46,
+          16.96,
+          2.68
+        ],
+        "sizeStuds": [
+          8.93,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 4",
+        "fidelity": "Box",
+        "centerStuds": [
+          -2.68,
+          -9.82,
+          22.32
+        ],
+        "sizeStuds": [
+          8.93,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 5",
+        "fidelity": "Box",
+        "centerStuds": [
+          5.36,
+          -9.82,
+          14.29
+        ],
+        "sizeStuds": [
+          3.57,
+          1.79,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 6",
+        "fidelity": "Box",
+        "centerStuds": [
+          5.36,
+          -9.82,
+          18.75
+        ],
+        "sizeStuds": [
+          7.14,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 7",
+        "fidelity": "Box",
+        "centerStuds": [
+          1.79,
+          16.96,
+          10.71
+        ],
+        "sizeStuds": [
+          3.57,
+          1.79,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 8",
+        "fidelity": "Box",
+        "centerStuds": [
+          -5.36,
+          -9.82,
+          17.86
+        ],
+        "sizeStuds": [
+          3.57,
+          1.79,
+          3.57
+        ]
+      },
+      {
+        "name": "COL auto 9",
+        "fidelity": "Box",
+        "centerStuds": [
+          -7.14,
+          -1.79,
+          22.32
+        ],
+        "sizeStuds": [
+          3.57,
+          3.57,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 10",
+        "fidelity": "Box",
+        "centerStuds": [
+          -5.36,
+          -8.04,
+          22.32
+        ],
+        "sizeStuds": [
+          7.14,
+          1.79,
+          1.79
+        ]
+      },
+      {
+        "name": "COL auto 11",
+        "fidelity": "Box",
+        "centerStuds": [
+          -11.61,
+          -5.36,
+          22.32
+        ],
+        "sizeStuds": [
+          1.79,
+          7.14,
+          1.79
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "tunnel lane",
+        "centerStuds": [
+          0.0,
+          3.57,
+          4.64
+        ],
+        "sizeStuds": [
+          8.57,
+          21.43,
+          9.29
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "banners, cloth, drapes",
+      "flames and glow meshes (sibling '| glow' objects)",
+      "spike tips, ropes, chains, hanging decor",
+      "small clutter under about 0.5 m (skulls, tankards, bones, rubble stones)",
+      "crystals",
+      "moss cap",
+      "cave arch trim"
+    ],
+    "autoProxies": 12,
+    "surfaceCoverage": 0.86,
+    "coverageNote": "share of visible solid surface area within 0.35 m of a proxy box (area-weighted samples); low values mean decoration or thin parts, not gaps in walkable space"
+  },
+  "snapPoints": [
+    {
+      "name": "Front",
+      "kind": "front",
+      "posStuds": [
+        0.0,
+        -3.57,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "tunnel mouth",
+      "kind": "entrance",
+      "posStuds": [
+        0.0,
+        -7.86,
+        0.0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "name": "tunnel end",
+      "kind": "interior-link",
+      "posStuds": [
+        0.0,
+        14.29,
+        0.0
+      ],
+      "yawDeg": 0
+    }
+  ]
+}

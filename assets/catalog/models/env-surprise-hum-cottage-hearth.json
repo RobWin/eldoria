@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-hum-cottage-hearth",
+  "summary": "Stone hearth with mantel, chimney breast, crane and pot, stool and broom: cottage focal prop with a story prop (HUM interiors).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72283006398780",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

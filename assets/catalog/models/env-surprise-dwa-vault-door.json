@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-vault-door",
+  "summary": "Stone vault door in a stepped frame with rune bands and three bronze lock plates in a cliff face (DWA-03/08).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76782521718806",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 14,
+    "density": "1 per site"
+  }
+}

@@ -31,6 +31,7 @@ local KEPT =
 	"Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it."
 
 local player = Players.LocalPlayer
+local UiLayout = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("UiLayout"))
 local palette = UiTheme.palette
 local color = UiKit.color
 
@@ -97,11 +98,18 @@ lostLabel.Text = LOST
 keptLabel.Text = KEPT
 
 -- Not a cursor panel: the player must still be able to aim during the channel.
+-- Its own gui with the default insets, so that it shares the coordinates of the top-centre stack.
+local progressGui = Instance.new("ScreenGui")
+progressGui.Name = "EldoriaRealmExitProgress"
+progressGui.ResetOnSpawn = false
+progressGui.DisplayOrder = 20
+progressGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
 local progress, progressContent = UiKit.panel({
-	parent = gui,
+	parent = progressGui,
 	name = "RealmExitProgress",
-	size = UDim2.fromOffset(300, 84),
-	position = UDim2.new(0.5, 0, 0, 172), -- below the expedition HUD
+	size = UDim2.fromOffset(300, UiLayout.EXIT_PROGRESS_HEIGHT),
+	position = UDim2.new(0.5, 0, 0, UiLayout.EXIT_PROGRESS_TOP), -- below the run panel
 	anchorPoint = Vector2.new(0.5, 0),
 	visible = false,
 })
@@ -226,3 +234,4 @@ end)
 
 onChanged()
 gui.Parent = player:WaitForChild("PlayerGui")
+progressGui.Parent = gui.Parent

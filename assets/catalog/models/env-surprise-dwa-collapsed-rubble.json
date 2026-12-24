@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-collapsed-rubble",
+  "summary": "Collapsed mine mouth filled with rubble, broken timber and bent rail (DWA-01).",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72639719111641",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 11,
+    "density": "1 per site"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "id": "env-surprise-hum-inn-house",
+  "summary": "Plaster inn with double door, eight windows, sign and lantern; large room for bar, tables and loot.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "enterable",
+    "hum-interior",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "135643904478627",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat, door facing a road",
+    "maxSlopeDeg": 4,
+    "clearanceStuds": 12,
+    "density": "1 per village",
+    "goesWith": [
+      "env-surprise-hum-inn-bar",
+      "env-surprise-hum-tavern-table",
+      "env-surprise-hum-barrel",
+      "env-surprise-hum-cottage-shelf"
+    ]
+  }
+}

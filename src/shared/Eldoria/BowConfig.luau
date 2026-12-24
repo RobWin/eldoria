@@ -1,5 +1,6 @@
 --!strict
--- Studio-only switch of the bow path (docs/RANGED-ANIMATION.md sections 6 and 9, slice 3a). Pure, no services.
+-- Studio-only switch of the bow path (docs/RANGED-ANIMATION.md sections 6 and 9, slice 3a) and of thrown spears
+-- (section 13): one release gate for both. Pure, no services.
 --
 -- Read by the SERVER only (Port.startCombat and the Studio-only test kit). The module is replicated like
 -- every shared module, but a

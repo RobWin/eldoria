@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-cliff-hut",
+  "summary": "Slate hut on a rock ledge with stilted balcony, chimney and snow roof (DWA-04).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128238765769368",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 15,
+    "density": "1 per site"
+  }
+}

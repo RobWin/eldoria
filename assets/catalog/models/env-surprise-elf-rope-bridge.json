@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-rope-bridge",
+  "summary": "15 m sagging plank bridge with end posts and rope rails (ELF-02).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "94593791365885",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 27,
+    "density": "1 per site"
+  }
+}
