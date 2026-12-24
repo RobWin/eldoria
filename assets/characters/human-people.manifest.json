@@ -2,7 +2,7 @@
   "version": 1,
   "note": "Modular human people: slots, compatibility and role weights for tools/human-compose.mjs. Draft art, unverified in Studio. Mesh names and triangle counts come from assets/specs/characters-human-people-v1.json.",
   "spec": "assets/specs/characters-human-people-v1.json",
-  "maxTriangles": 30000,
+  "maxTriangles": 36000,
   "kit": "human-people",
   "race": "human",
   "recipeVersion": 4,
@@ -130,6 +130,8 @@
     "FolkStorm": "cloth",
     "FolkFur": "trim",
     "Armour_Metal": "metal",
+    "Armour_Dark": "metal",
+    "Armour_Brass": "metal",
     "Armour_Leather": "leather"
   },
   "rarities": {

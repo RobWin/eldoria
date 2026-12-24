@@ -265,7 +265,9 @@ Long garments are split: the hip band is rigid on LowerTorso, two overlapping ha
 UpperLegs, so there is no open slit. Shoulder caps are rigid on the UpperArms.
 
 Meshes come from `tools/gen/characters/human_outfits.py`, fitted to five body families; at most 2000 triangles per
-piece (head pieces 3000). A person may use at most `maxTriangles` = 30000; culture pieces are never dropped.
+piece (head pieces 3000). A person may use at most `maxTriangles` = 36000
+(a project target, not a verified Roblox limit; raised from 30000 for the detailed armour, seeded civilians stay below
+30000); culture pieces are never dropped. The orc kit keeps its own limit of 30000.
 Every slot draws from its own seed stream (`recipeVersion` 4). Seeds 0..999 are pinned by sha256.
 
 Gates (`qa_folk`, every body type of the manifest, each with a counter-check):
@@ -310,9 +312,10 @@ Other known flaws (draft art, not verified in Studio or with real animations):
 
 ## Knight armour (humans; draft, built in Blender only, not verified in Studio)
 
-One plain steel set, original design without emblems (`tools/gen/characters/human_armour.py`, built by
-`human_people.py`; renders: `-- --render DIR --only armour`, local folder
-`assets/previews/characters-human-people-v1/armour/`). Leather and ornate tiers and wear previews are not built.
+One steel set with brass trim and leather straps, original design with its own emblem: a lantern above two river waves,
+raised on a dark roundel on the breastplate (`tools/gen/characters/human_armour.py`, built by `human_people.py`; renders:
+`-- --render DIR --only armour`, local folder `assets/previews/characters-human-people-v1/armour/`, closest view
+`emblem-front.png`). Leather and ornate tiers and wear previews are not built.
 
 | Slot (orc vocabulary) | Part id | R15 part | Rules |
 |---|---|---|---|
@@ -330,24 +333,33 @@ No slot name is new against the orc parts file. Armour is picked only through `s
 (`pickOnly` footwear, armour slot keys absent from their recipes), so recipes and `recipeVersion` 4 are unchanged.
 Cultures other than lowfolk cannot pick it. The eyepatch stays allowed: its strap lies inside the helm.
 
-**Wear and rarity rule.** A mesh never differs by wear or rarity. Each armour mesh has exactly one material, named by
-its role (`Armour_Metal`; `Armour_Leather` is mapped but no mesh uses it yet). A runtime shows wear by changing
-`Color` and `Enum.Material` of the MeshParts with that material (player wear from `wearFromDurability`, NPC wear from
-the recipe); rarity stays on the item instance. The parts allow Common and Uncommon. No runtime does this yet.
+**Materials.** Flat colours, no textures. The allowed set is `Armour_Metal` (steel, primary), `Armour_Dark` (recesses,
+emblem field), `Armour_Brass` (rims, crest edge, emblem) and `Armour_Leather` (belt, straps, thumb of the gauntlet).
+The primary steel covers at least 50 % of the outward-facing area of every mesh (measured 61 to 88 %,
+`fitQa.armour.metalShare`). In `materialSlots` dark steel and brass count as `metal`.
 
-**Budget.** 50 meshes, each one mesh+material library entry: helmet 4 (head kinds), cuirass and fauld 5 each (body
+**Wear and rarity rule.** A mesh never differs by wear or rarity. A runtime can show wear by changing `Color` and
+`Enum.Material` of a MeshPart (player wear from `wearFromDurability`, NPC wear from the recipe). There is one MeshPart
+per mesh key, so such a change acts on the whole piece, brass trim, recesses and leather included; wear on the steel
+alone would need separate parts or textures. Rarity stays on the item instance. The parts allow Common and Uncommon. No
+runtime does this yet, and how the four materials of one mesh arrive in Studio is not verified.
+
+**Budget.** 50 meshes, each one mesh library entry: helmet 4 (head kinds), cuirass and fauld 5 each (body
 families), pauldrons, bracers, cuisses and greaves 8 each (four limb families, left and right; male and fat share),
 gauntlets 2, sabatons 2. The runtime bake (`tools/kit-bake.mjs` on `feat/character-kit-runtime`, not in this branch)
 allows 250 per race; its baked human data had 188 keys when this was written, so baking all 50 would reach 238.
-Set 9892 triangles (limit 10000), helmet and cuirass (gorget included) at most 1800 each; a full knight with
-shirt, trousers, sleeves and any allowed beard stays under 30000 on all 13 body types.
+Set 14990 triangles (limit 15000): helmet 1516 (2000), cuirass with gorget and emblem 2962 (3000), fauld 1088 (1200),
+and per side pauldron 1192 (1300), bracer 600 (700), gauntlet 608 (700), cuisse with tasset 1308 (1500), greave 718
+(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves and any allowed beard has at most 33898 triangles
+(limit 36000) on all 13 body types. All limits are project targets.
 
 **Colours.** Under picked armour a shirt defaults to `Slate` and trousers to `SlateDark` (manifest `armourColours`);
 an explicit colour wins. Patches on the clothes keep their own colours.
 
 **Gates** (`human_armour.qa`, all 13 body types, no `knownFlaws` waivers):
 
-- triangle budgets per mesh and set, one material per mesh;
+- triangle budgets per mesh and set; only the four allowed materials, steel on at least 50 % of the outer area;
+  counter-checks with a foreign material and with brass in place of the steel;
 - poke rays: body or clothes of the same part outside a plate, standing, at most 12 rays; counter-check with the plate
   shrunk to 0.65;
 - clearance to the body: share of a plate's outer area inside body or clothes of another part, per pose; the
@@ -361,13 +373,18 @@ an explicit colour wins. Patches on the clothes keep their own colours.
   (`fitQa.armour.beardsRejected`);
 - exported pivots (the kit's pivot gate); counter-check with a helmet exported 0.01 studs off;
 - breastplate side profile per body family (`fitQa.armour.profile`, held by `tests/human-compose.test.mjs` against the
-  first set's values): front-back depth of the lower rim over the greatest depth at chest level is 0.96 to 1.08 (first
-  set 1.17 to 1.27), and the rim stands at most 0.021 studs beyond the fauld's top lame (first set 0.09 to 0.14).
+  first set's values): front-back depth of the lower rim over the greatest depth at chest level is 0.93 to 1.07 (first
+  set 1.17 to 1.27), and the rim does not stand out beyond the fauld's top lame (first set 0.09 to 0.14). The emblem is
+  left out of this measurement, or it would flatter the ratio.
 
 **Shape.** The fauld is fitted to body and clothes only, not to the cuisses, is short over the thighs and lies with its
 top lame under the cuirass. The cuirass is drawn in towards the waist (more for women, also at the sides) and the
 plackart follows its surface; women have a more pointed plackart and slimmer pauldrons, without breast cups. The
-cuisses reach round the outer back of the thigh, with their front and back edges set per limb family (`CUISSE`).
+cuisses reach round the outer back of the thigh, with their front and back edges set per limb family (`CUISSE`), and a
+leather strap crosses the open back. A pointed tasset hangs on each cuisse mesh (UpperLeg) in front, outside the thigh
+plate. Its size per limb family (`TASSET_SIZE`) is limited by the pair gate: cuisse in fauld is 0 % standing and 17.1 %
+bent (limits 12 and 18 %). Larger tassets, or thigh plates reaching up under them, measured 19 to 28 % bent.
+Pauldron caps, helm and knee wings are rounded; the helm has a low crest with a brass edge.
 
 The ceilings against the body (standing / bent, raised, stride) record overlap of rigid parts, they do not remove it:
 helmet 2/2 %, cuirass 20/20, fauld 10/5, pauldrons 5/22, bracers 30/25, gauntlets 18/10, cuisses 8/25, greaves
@@ -379,13 +396,15 @@ than 12 % inside it); civilians keep them unchanged. The only source is `rejects
 rule, because `excludes` there holds `slot:<name>` entries only. A consumer of `human-people.parts.json` alone would
 allow the pair; it has to use `select` or read the manifest.
 
-Still weak: a smaller V of trousers stays between cuisses and fauld in front (a higher cuisse edge runs into the fauld
-in the bent pose); the middle and inner side of the backs of the thighs and the whole backs of the knees show trousers;
-heavy bodies keep a rim slightly deeper than the chest (ratio 1.06 to 1.08); the neck between helm and gorget, the right
-forearm and elbows show skin or cloth (a bracer long enough to matter puts more than 11.5 % of itself inside the
-gauntlet, standing); knees open in bent poses; the female form is still modest and its plackart faceted; sabaton toes
-can show specks of the foot. Unverified: how cuirass over fauld and helm over gorget fit under Waist and Neck rotation,
-because no test pose turns those joints.
+Still weak: a curved band of trousers stays visible between tasset and cuisse and between the two tassets (closing it
+runs into the fauld in the bent pose); on the bent thigh the fauld swallows most of the tasset; bracer against the
+body on the heavy woman is at 29.6 % of 30, standing (also near their limits: gauntlets 17.2 of 18 standing, cuisse
+in fauld 17.1 of 18 bent); the middle and inner side of the backs of the thighs and the
+whole backs of the knees show trousers; heavy bodies keep a rim slightly deeper than the chest (ratio 1.06 to 1.07);
+the neck between helm and gorget, the right forearm and elbows show skin or cloth (a bracer long enough to matter puts
+more than 11.5 % of itself inside the gauntlet, standing); knees open in bent poses; the female form is still modest;
+the back plate is plain; sabaton toes can show specks of the foot. Unverified: how cuirass over fauld and helm over
+gorget fit under Waist and Neck rotation, because no test pose turns those joints.
 
 ## Hero and enemy presets (humans; data only)
 
@@ -435,7 +454,7 @@ in full although cuisses and greaves leave only small parts of it visible.
 
 **Variant cost.** Measured with a scratch copy of `tools/kit-bake.mjs` of the character-kit runtime (commit `cc4684d7`)
 over its presets plus these: human mesh variants 188 -> 244 (limit 250, agreed budget 245), presets 14 -> 38, baked text
-102650 -> 130957 characters (limit 190000; the text includes the orc presets). The 6 free variants leave almost no room
+102650 -> 130918 characters (limit 190000; the text includes the orc presets). The 6 free variants leave almost no room
 for new pieces or colours.
 
 Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ by scale only; several knights differ

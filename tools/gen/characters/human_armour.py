@@ -1,8 +1,9 @@
-"""Plain steel knight armour of the modular human kit. Original design, no emblems, draft art.
+"""Trimmed steel knight armour of the modular human kit. Original design with its own emblem (a lantern above a river
+wave), draft art.
 
-Imported by human_people.py. Every mesh is People_Armour_*, rigid on ONE R15 part, one material (Armour_Metal);
-right pieces are the mirrored left ones. Each plate is sampled round what is really worn under it (body plus shirt,
-trousers and sleeves), so it follows the body. Torso plates are fitted per body family, the helmet per head kind,
+Imported by human_people.py. Every mesh is People_Armour_*, rigid on ONE R15 part, in the flat materials of
+MATERIALS with Armour_Metal dominant (METAL_SHARE); right pieces are the mirrored left ones. Each plate is sampled
+round what is really worn under it (body plus shirt, trousers and sleeves), so it follows the body. Torso plates are fitted per body family, the helmet per head kind,
 limb plates per limb family (male and fat share their limbs); hands and feet are shared by all. Wear and rarity are
 never part of a mesh (docs/CHARACTER-VARIANTS.md, "Knight armour").
 """
@@ -16,8 +17,11 @@ import human_body as hb
 import orc_body as orc
 
 PREFIX = "People_Armour_"
-METAL = "Armour_Metal"
-cc.PALETTE[METAL] = ((158, 165, 176), 0.55, 0.36)
+METAL, DARK, BRASS, LEATHER = "Armour_Metal", "Armour_Dark", "Armour_Brass", "Armour_Leather"
+cc.PALETTE.update({METAL: ((166, 173, 184), 0.55, 0.36), DARK: ((62, 67, 78), 0.50, 0.50),
+                   BRASS: ((196, 146, 66), 0.55, 0.36), LEATHER: ((96, 60, 38), 0.0, 0.75)})
+MATERIALS = {METAL, DARK, BRASS, LEATHER}  # the allowed set; nothing else may appear on an armour mesh
+METAL_SHARE = 0.50  # least share of the primary metal in the outward-facing area of every mesh
 TAU = math.tau
 # Cuisse outline per limb family: how far the top edge dips in front, how far the plate reaches round the back and the
 # inside of the thigh (radians from the outer side and from the front), and how far the top edge drops at the back.
@@ -30,9 +34,9 @@ TORSO_FAMILIES = ("male", "fat", "female", "heavy-man", "heavy-woman")
 LIMB_FAMILY = {f: "male" if f == "fat" else f for f in TORSO_FAMILIES}
 HEAD_KINDS = ("man", "woman", "heavy-man", "heavy-woman")
 # fit piece -> triangle budget of its mesh
-BUDGET = {"Helm": 1800, "Chest": 1800, "Fauld": 1200, "Pauldron": 800, "Bracer": 600, "Gauntlet": 700,
-          "Cuisse": 900, "Greave": 800, "Sabaton": 500}
-SET_BUDGET = 10000
+BUDGET = {"Helm": 2000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
+          "Cuisse": 1500, "Greave": 950, "Sabaton": 500}
+SET_BUDGET = 15000
 HOSTS = {"Chest": "UpperTorso", "Fauld": "LowerTorso", "Pauldron": "UpperArm", "Bracer": "LowerArm",
          "Gauntlet": "Hand", "Cuisse": "UpperLeg", "Greave": "LowerLeg", "Sabaton": "Foot"}
 
@@ -98,8 +102,165 @@ def smooth(w, passes=2):
                 w.rad[i][j] = max(old[i][j], near)
 
 
+def walk(w, i, d, extra, top=False):
+    """Point on column i of a plate, d studs along its surface from the lower (or upper) edge; d < 0 lies beyond it."""
+    pts = [w.point(i, j, extra) for j in (range(w.nv, -1, -1) if top else range(w.nv + 1))]
+    if d < 0:
+        return pts[0] + (pts[0] - pts[1]).normalized() * -d
+    for a, b in zip(pts, pts[1:]):
+        step = (b - a).length
+        if d <= step:
+            return a.lerp(b, d / step)
+        d -= step
+    return pts[-1]
+
+
+def band(g, at, n, closed, profile, mats):
+    """A solid strip along n stations: at(i, x, y) places the profile point (x, y) of station i. mats: one material per
+    profile side."""
+    m = len(profile)
+    verts = [at(i, *p) for i in range(n) for p in profile]
+    faces, out = [], []
+    for i in range(n if closed else n - 1):
+        k = (i + 1) % n
+        for a in range(m):
+            b = (a + 1) % m
+            faces.append([i * m + a, i * m + b, k * m + b, k * m + a])
+            out.append(mats[a])
+    if not closed:
+        for i, rev in ((0, True), (n - 1, False)):
+            for a in range(1, m - 1):
+                f = [i * m, i * m + a, i * m + a + 1]
+                faces.append(f[::-1] if rev else f)
+                out.append(mats[0])
+    g.add(verts, faces, out)
+
+
+def trim(g, w, edge, width=0.036, lift=0.010, dark=0.0, mat=BRASS):
+    """Raised rim along the lower or upper edge of a plate; dark: width of the dark recess line drawn beside it."""
+    n, base, top = len(w.angles), w.gap + w.th, edge == "hi"
+    ends = [w.point(i, w.nv if top else 0, base) for i in range(n)]
+    wide = []
+    for i in range(n):  # equally wide where the edge climbs across the columns
+        d = ends[(i + 1) % n if w.closed else min(i + 1, n - 1)] - ends[i - 1 if w.closed else max(i - 1, 0)]
+        wide.append(min(3.0, d.length / max(math.hypot(d.x, d.z), 1e-6)))
+
+    def at(i, d, e):
+        return walk(w, i, d * wide[i] if d > 0 else d, base + e, top)
+
+    if dark:
+        band(g, at, n, w.closed, [(-0.004, -0.012), (-0.004, lift), (width, lift), (width, 0.003),
+                                  (width + dark, 0.003), (width + dark, -0.012)], [mat, mat, mat, DARK, DARK, DARK])
+    else:
+        band(g, at, n, w.closed, [(-0.004, -0.012), (-0.004, lift), (width, lift), (width, -0.012)], [mat] * 4)
+
+
+def hoop(g, over, y0, y1, lift=0.012, n=16, arc=None, mat=LEATHER):
+    """A strap round everything in the envelope `over`, between two heights (numbers or functions of the angle)."""
+    a0, a1 = arc or (0.0, TAU)
+    angles = [a0 + (a1 - a0) * i / (n - 1 if arc else n) for i in range(n)]
+    lo, hi = ([y(a) if callable(y) else y for a in angles] for y in (y0, y1))
+    rad = [over.radius((p + q) / 2, a, q - p, (a1 - a0) / n) for a, p, q in zip(angles, lo, hi)]
+    band(g, lambda i, t, e: over.point(lo[i] + (hi[i] - lo[i]) * t, angles[i], rad[i] + e), n, arc is None,
+         [(0, -0.014), (0, lift), (1, lift), (1, -0.014)], [mat] * 4)
+
+
+def strap(g, w, y0, y1, lift=0.014, cols=None):
+    """A leather strap drawn tight over one plate, on the plate's own columns so that it cannot sink into them."""
+    cols = cols or range(len(w.angles))
+    closed = len(cols) == len(w.angles) and w.closed
+
+    def at(k, y, e):
+        i = cols[k]
+        ys = w.ys[i]
+        j = next((j for j in range(w.nv) if y <= ys[j + 1]), w.nv - 1)
+        u = (y - ys[j]) / (ys[j + 1] - ys[j])
+        return w.point(i, j, w.gap + w.th + e).lerp(w.point(i, j + 1, w.gap + w.th + e), u)
+
+    band(g, at, len(cols), closed, [(y0, -0.012), (y0, lift), (y1, lift), (y1, -0.012)], [LEATHER] * 4)
+
+
+def face_of(g, reach=0.0):
+    """Front surface (smallest z) of what is built so far, over a small neighbourhood."""
+    tree = orc.BVHTree.FromPolygons(g.verts, g.faces)
+
+    def z(x, y):
+        hits = [tree.ray_cast(Vector((x + dx * reach, y + dy * reach, -4.0)), Vector((0, 0, 1)))[0]
+                for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]
+        return min((h.z for h in hits if h is not None), default=0.0)
+
+    return z
+
+
+def ribbon(g, z, pts, width, lo, hi, mat, closed=False):
+    """A raised line on the front: pts are (x, y), lo and hi its depth and height over the surface z."""
+    n = len(pts)
+    pts = [Vector(p) for p in pts]
+    widths = width if isinstance(width, list) else [width] * n
+
+    def at(i, side, e):
+        t = pts[(i + 1) % n if closed else min(i + 1, n - 1)] - pts[i - 1 if closed else max(i - 1, 0)]
+        p = pts[i] + Vector((-t.y, t.x)).normalized() * side * widths[i] / 2
+        return Vector((p.x, p.y, z(p.x, p.y) - e))
+
+    band(g, at, n, closed, [(-1, lo), (-1, hi), (1, hi), (1, lo)], [mat] * 4)
+
+
+def relief(g, z, pts, lo, hi, mat, dome=0.0):
+    """A raised flat shape on the front, from its outline (x, y), convex enough for a fan round its middle."""
+    n = len(pts)
+    mid = (sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n)
+    half = [((p[0] + mid[0]) / 2, (p[1] + mid[1]) / 2) for p in pts] if n > 8 else []
+    verts = [Vector((x, y, z(x, y) - e)) for e, ring in ((lo, pts), (hi, pts), (hi, half)) for x, y in ring]
+    verts += [Vector((*mid, z(*mid) - lo)), Vector((*mid, z(*mid) - hi - dome))]
+    back, front = len(verts) - 2, len(verts) - 1
+    faces = []
+    for i in range(n):
+        k = (i + 1) % n
+        faces += [[k, i, back], [i, k, n + k, n + i]]
+        if half:
+            faces += [[n + i, n + k, 2 * n + k, 2 * n + i], [2 * n + i, 2 * n + k, front]]
+        else:
+            faces.append([n + i, n + k, front])
+    g.add(verts, faces, mat)
+
+
+def emblem(g, cy, r):
+    """The set's own badge, raised on the breastplate: a brass lantern over two river waves on a dark roundel."""
+    face = face_of(g, 0.05)
+
+    def z(x, y):  # clear of the plate's own curve between two points of the badge
+        return face(x, y) - 0.014
+
+    def at(*pts):
+        return [(x * r, cy + y * r) for x, y in pts]
+
+    circle = at(*((math.cos(TAU * i / 20), math.sin(TAU * i / 20)) for i in range(20)))
+    relief(g, z, circle, -0.045, 0.012, DARK)
+    ribbon(g, z, circle, 0.13 * r, -0.045, 0.032, BRASS, closed=True)
+    for y, half, lift in ((-0.42, 0.80, 0.026), (-0.64, 0.66, 0.026)):  # the river
+        xs = [half * (i / 5 - 1) for i in range(11)]
+        ribbon(g, z, at(*((x, y + 0.075 * math.sin(x * 10.5)) for x in xs)),
+               [0.03 * r] + [0.115 * r] * 9 + [0.03 * r], 0.0, lift, METAL)
+    relief(g, z, at((-0.36, -0.26), (0.36, -0.26), (0.30, -0.13), (-0.30, -0.13)), 0.0, 0.034, BRASS)
+    relief(g, z, at((-0.40, 0.33), (0.40, 0.33), (0.15, 0.56), (-0.15, 0.56)), 0.0, 0.034, BRASS)
+    for s in (-1, 1):
+        ribbon(g, z, at((s * 0.25, -0.15), (s * 0.29, 0.35)), 0.085 * r, 0.0, 0.030, BRASS)
+    relief(g, z, at((0, -0.08), (0.12, 0.03), (0.09, 0.14), (0, 0.29), (-0.09, 0.14), (-0.12, 0.03)), 0.0, 0.028, METAL,
+           dome=0.010)
+    ribbon(g, z, at(*((0.13 * math.cos(TAU * i / 8), 0.68 + 0.13 * math.sin(TAU * i / 8)) for i in range(8))),
+           0.06 * r, 0.0, 0.030, BRASS, closed=True)
+
+
+def buckle(g, z, x, y, w, h):
+    ribbon(g, z, [(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)], 0.026, -0.02, 0.022, BRASS,
+           closed=True)
+    ribbon(g, z, [(x - w, y), (x + w * 0.8, y)], 0.016, -0.02, 0.018, BRASS)
+
+
 def plate(g, env, y0, y1, gap=0.014, th=0.028, segs=30, rows=6, arc=None, flare=None, ts=None, passes=2,
-          rim=(), rim_r=0.016, floor=0.0, close=None, sloped=False, dome=None, crown=None, shape=None):
+          rim=(), width=0.036, dark=0.0, rim_mat=BRASS, floor=0.0, close=None, sloped=False, dome=None, crown=None,
+          shape=None):
     """One forged plate round an envelope. rim: "lo", "hi", "ends"; close: radius of the closed top ring."""
     w = hbn.Wrap(env, y0, y1, gap=gap, th=th, segs=segs, rows=rows, arc=arc, flare=flare, ts=ts, floor=floor,
                  sloped=sloped)
@@ -107,28 +268,29 @@ def plate(g, env, y0, y1, gap=0.014, th=0.028, segs=30, rows=6, arc=None, flare=
     if shape:  # forged form on top of the sampled body, by height, so overlapping plates share it
         for i, a in enumerate(w.angles):
             w.rad[i] = [r + shape(a, y) for r, y in zip(w.rad[i], w.ys[i])]
-    if dome:  # (spring line, top, radius): above the spring line the plate curves over as one dome
+    if dome:  # (spring line, top, radius or None): above the spring line the plate curves over as one dome
         spring, peak, radius = dome
         for i in range(len(w.angles)):
+            own = radius or max(r for r, y in zip(w.rad[i], w.ys[i]) if y <= spring + 0.06)
             for j, y in enumerate(w.ys[i]):
-                if y > spring:
+                if y <= spring:
+                    w.rad[i][j] = max(w.rad[i][j], radius or 0.0)
+                else:
                     k = min(1.0, (y - spring) / (peak - spring))
-                    w.rad[i][j] = max(radius * max(0.0, 1 - k ** 1.8) ** 0.55, 0.012)
+                    r = max(own * math.sqrt(max(0.0, 1 - k * k)), 0.012)
+                    w.rad[i][j] = r if radius else max(r, w.rad[i][j] if j < w.nv else 0.0)
     if close is not None:
         for i in range(len(w.angles)):
             w.rad[i][-1] = close - gap
             if crown:
                 w.ys[i][-1] = crown
     w.add(g, METAL)
-    lines = []
-    if "lo" in rim:
-        lines.append(([w.point(i, 0, gap + th) for i in range(len(w.angles))], w.closed))
-    if "hi" in rim:
-        lines.append(([w.point(i, w.nv, gap + th) for i in range(len(w.angles))], w.closed))
+    for edge in ("lo", "hi"):
+        if edge in rim:
+            trim(g, w, edge, width, dark=dark, mat=rim_mat)
     if "ends" in rim and not w.closed:
-        lines += [([w.point(i, j, gap + th) for j in range(w.nv + 1)], False) for i in (0, len(w.angles) - 1)]
-    for pts, closed in lines:
-        hbn.cord(g, pts, rim_r, METAL, segs=3, closed=closed)
+        for i in (0, len(w.angles) - 1):
+            hbn.cord(g, [w.point(i, j, gap + th) for j in range(w.nv + 1)], 0.014, rim_mat, segs=3)
     return w
 
 
@@ -137,7 +299,7 @@ def ridge(a, half):
     return max(0.0, 1 - abs(turn(a, FRONT)) / half)
 
 
-def slab(g, pts, normal, th):
+def slab(g, pts, normal, th, mat=METAL):
     """A thick flat plate from its outline (a fan), used for the knee wings."""
     n = len(pts)
     normal = Vector(normal).normalized() * th / 2
@@ -147,11 +309,11 @@ def slab(g, pts, normal, th):
     for i in range(n):
         k = (i + 1) % n
         faces += [[i, k, 2 * n], [n + k, n + i, 2 * n + 1], [k, i, n + i, n + k]]
-    g.add(verts, faces, METAL)
+    g.add(verts, faces, mat)
 
 
 def rivet(g, p, r=0.028):
-    orc.ellipsoid(g, p, (r, r, r), METAL, u=5, v=3)
+    orc.ellipsoid(g, p, (r, r, r), BRASS, u=6, v=3)
 
 
 # --------------------------------------------------------------------------- pieces (left side / centre)
@@ -167,24 +329,36 @@ def helm(env):
                 return ya + (yb - ya) * (d - da) / (db - da)
         return keys[-1][1]
 
-    ts = [0, 0.16, 0.34, 0.54, 0.72, 0.87, 0.96, 1.0]
-    w = plate(g, env, low, 0.585, gap=0.018, th=0.032, segs=30, ts=ts, passes=1, close=0.006, crown=0.655,
-              flare=lambda a, t: 0.022 * max(0.0, math.sin(a)) * (1 - min(t * 5, 1.0)), rim=("lo",), rim_r=0.018)
-    brow = [env.point(0.285, a, env.radius(0.285, a, 0.03, 0.2) + 0.058)
+    ts = [0, 0.18, 0.38, 0.56, 0.72, 0.85, 0.94, 0.985, 1.0]
+    w = plate(g, env, low, 0.695, gap=0.018, th=0.032, segs=39, ts=ts, passes=2, close=0.006, crown=0.708,
+              flare=lambda a, t: 0.022 * max(0.0, math.sin(a)) * (1 - min(t * 5, 1.0)), rim=("lo",), width=0.034,
+              dark=0.014, dome=(0.28, 0.704, None))
+    brow = [env.point(0.300, a, env.radius(0.300, a, 0.03, 0.2) + 0.056)
             for a in (FRONT + 1.25 * k / 6 for k in range(-6, 7))]
-    hbn.cord(g, brow, [0.012] + [0.026] * 11 + [0.012], METAL, segs=4, flat=0.6, flat_axis=(0, 1, 0))
-    nasal = [(y, env.radius(y, FRONT, 0.02, 0.1) + z) for y, z in ((0.30, 0.062), (0.17, 0.040), (0.04, 0.030))]
-    hbn.cord(g, [env.point(y, FRONT, r) for y, r in nasal], [0.030, 0.026, 0.018], METAL, segs=4, flat=0.5,
+    hbn.cord(g, brow, [0.012] + [0.030] * 11 + [0.012], BRASS, segs=4, flat=0.6, flat_axis=(0, 1, 0))
+    nasal = [(y, env.radius(y, FRONT, 0.02, 0.1) + z) for y, z in ((0.32, 0.066), (0.17, 0.040), (0.04, 0.030))]
+    hbn.cord(g, [env.point(y, FRONT, r) for y, r in nasal], [0.034, 0.028, 0.020], METAL, segs=4, flat=0.5,
              flat_axis=(0, 0, 1))
+    # the crest: a low fin over the midline with a brass edge, highest behind the crown
     front, back = w.col(FRONT), w.col(BACK)
-    comb = [w.point(front, j, w.gap + w.th + 0.004) for j in range(2, w.nv)]
-    comb += [Vector((0.0, 0.705, 0.03))]
-    comb += [w.point(back, j, w.gap + w.th + 0.004) for j in range(w.nv - 1, 1, -1)]
-    hbn.cord(g, comb, [0.012] + [0.030] * (len(comb) - 2) + [0.012], METAL, segs=4, flat=0.5, flat_axis=(1, 0, 0))
-    for s in (-1, 1):
-        a = FRONT + s * 1.25
-        rivet(g, env.point(0.02, a, env.radius(0.02, a, 0.05, 0.2) + 0.052), 0.036)
+    line = [w.point(front, j, w.gap + w.th) for j in range(3, w.nv)]
+    line.append(Vector((0.0, w.ys[0][-1], 0.03)))
+    line += [w.point(back, j, w.gap + w.th) for j in range(w.nv - 1, 1, -1)]
+    n = len(line)
+
+    def fin(i, x, h):
+        t = line[min(i + 1, n - 1)] - line[max(i - 1, 0)]
+        up = Vector((0.0, t.z, -t.y)).normalized()
+        k = i / (n - 1)
+        rise = 0.030 + 0.070 * math.sin(math.pi * min(1.0, k * 0.95 + 0.02)) ** 0.8
+        return Vector((x, line[i].y, line[i].z)) + up * (h * rise if h > 0 else h)
+
+    band(g, fin, n, False, [(-0.026, -0.02), (-0.018, 0.62), (-0.014, 1.0), (0.014, 1.0), (0.018, 0.62),
+                            (0.026, -0.02)], [METAL, BRASS, BRASS, BRASS, METAL, METAL])
     return g
+
+
+FAULD_HEM = -0.09  # height of the lower edge over the thighs, LowerTorso frame
 
 
 def fauld(env):
@@ -192,14 +366,16 @@ def fauld(env):
     g = orc.Geo()
 
     def low(a):
-        return -0.19 + 0.10 * gauss(turn(a, FRONT), 0.55) + 0.06 * math.cos(a) ** 4  # short over the thighs
+        return FAULD_HEM - 0.10 + 0.10 * gauss(turn(a, FRONT), 0.55) + 0.06 * math.cos(a) ** 4  # short over the thighs
 
-    for k, (gap, rim) in enumerate(((0.034, ("lo",)), (0.022, ("lo",)), (0.008, ("hi",)))):
+    for k, (gap, rim) in enumerate(((0.034, ("lo",)), (0.022, ()), (0.008, ()))):  # each lies over the one above it
         y0 = (lambda a, k=k: low(a) + (0.27 - low(a)) * (k / 3))
         y1 = (lambda a, k=k: low(a) + (0.27 - low(a)) * min(1.0, (k + 1.25) / 3))
-        plate(g, env, y0, y1, gap=gap, th=0.022, segs=24, ts=[0, 1], passes=1, rim=rim, rim_r=0.012 if k < 2 else 0.003,  # the top one lies under the cuirass
-              flare=lambda a, t, k=k: (0.018 - 0.006 * k) * (1 - t),
-              shape=lambda a, y: 0.010 * ridge(a, 0.5))
+        w = plate(g, env, y0, y1, gap=gap, th=0.022, segs=30, ts=[0, 1], passes=1, rim=rim, width=0.034, dark=0.014,
+                  flare=lambda a, t, k=k: (0.018 - 0.006 * k) * (1 - t),
+                  shape=lambda a, y: 0.010 * ridge(a, 0.5))
+        if k < 2:
+            trim(g, w, "hi", 0.022, lift=0.012)
     for s in (-1, 1):
         a = FRONT + s * 1.2
         rivet(g, env.point(0.12, a, env.radius(0.12, a, 0.04, 0.2) + 0.065))
@@ -208,7 +384,7 @@ def fauld(env):
 
 def gorget(g, env, neck):
     """Neck plate, part of the cuirass mesh: from the neckline of breast and back up round the neck."""
-    n = 16
+    n = 20
 
     def top(a):
         return 0.965 - 0.11 * gauss(turn(a, FRONT), 0.8)
@@ -235,8 +411,16 @@ def gorget(g, env, neck):
         return at
 
     hbn.grid_shell(g, n, 2, True, point(0.026), point(0.0), None, METAL)
-    for j, r in ((0, 0.016), (2, 0.018)):
-        hbn.cord(g, [point(0.028)(i, j) for i in range(n)], r, METAL, segs=3, closed=True, flat_axis=(0, 1, 0))
+    for j, other, wide in ((0, 1, 0.034), (2, 1, 0.034)):
+
+        def at(i, d, e, j=j, other=other):
+            p = point(0.026 + e)(i, j)
+            return p + (point(0.026 + e)(i, other) - p).normalized() * d
+
+        band(g, at, n, True, [(-0.005, -0.012), (-0.005, 0.012), (wide, 0.010), (wide, -0.012)], [BRASS] * 4)
+
+
+SHOULDER = (0.50, 0.44)  # middle of the shoulder strap, men and women
 
 
 def chest(env, under_env, fauld_env, neck, female, heavy):
@@ -274,14 +458,14 @@ def chest(env, under_env, fauld_env, neck, female, heavy):
         # the rim closes over the fauld's top lame, or the gap between the two shows as a dark slit
         w.rad[i][0] = max(w.rad[i][0], fauld_env.radius(-0.775, a, 0.01, 0.2) + 0.012 - w.gap - w.th)
     w.add(g, METAL)
-    for j, r in ((0, 0.012), (w.nv, 0.022)):
-        hbn.cord(g, [w.point(i, j, w.gap + w.th) for i in range(len(w.angles))], r, METAL, segs=3, closed=True)
+    trim(g, w, "lo", 0.040, lift=0.008)
+    hbn.cord(g, [w.point(i, w.nv, w.gap + w.th) for i in range(len(w.angles))], 0.022, BRASS, segs=3, closed=True)
     front = w.col(FRONT)
     hbn.cord(g, [w.point(front, j, w.gap + w.th - 0.006) for j in range(w.nv + 1)],
              [0.012, 0.016, 0.018, 0.018, 0.016, 0.014, 0.008], METAL, segs=3)
 
     def plack(a):
-        point_, reach = (0.50, 0.75) if female else (0.26, 0.9)
+        point_, reach = (0.32, 0.75) if female else (0.26, 0.9)
         return -0.50 + point_ * max(0.0, 1 - abs(turn(a, FRONT)) / reach) + (0.04 if female else 0.0)
 
     def chest_radius(i, y):
@@ -304,12 +488,28 @@ def chest(env, under_env, fauld_env, neck, female, heavy):
         r1 = max(r1, 2 * under(a, (y0 + y1) / 2) - r0, 2 * under(a, (y1 + y2) / 2) - r2)
         low.rad[i] = [r0, r1, r2]
     low.add(g, METAL)
-    hbn.cord(g, [low.point(i, low.nv, low.gap + low.th) for i in range(len(low.angles))], 0.014, METAL, segs=3)
+    trim(g, low, "hi", 0.034, lift=0.010, dark=0.014)
+    hoop(g, hbn.Envelope([g]), -0.63, -0.53, lift=0.016, n=22)  # the belt, above the rim the profile gate measures
+    z = face_of(g, 0.01)
+    buckle(g, z, 0.0, -0.58, 0.085, 0.062)
+    back = w.col(BACK)
+    hbn.cord(g, [w.point(back, j, w.gap + w.th - 0.004) for j in range(1, w.nv + 1)], 0.016, METAL, segs=3)
+    worn = [*env.trees, orc.BVHTree.FromPolygons(g.verts, g.faces)]
+
+    def over(x, z_):  # what lies on the shoulder, from above
+        hits = [t.ray_cast(Vector((x, 3.0, z_)), Vector((0, -1, 0)))[0] for t in worn]
+        return max(h.y for h in hits if h is not None)
+
+    for s in (-1, 1):  # leather over the shoulders joins breast and back plate
+        x = SHOULDER[1 if female else 0]
+        zs = [-0.30, -0.20, -0.10, 0.0, 0.10, 0.20, 0.30]
+        ys = [max(over(s * (x + d), q) for d in (-0.07, 0.0, 0.07)) for q in zs]
+        band(g, lambda k, t, e: Vector((s * (x + t), over(s * (x + t), zs[k]) * 0.5 + ys[k] * 0.5 + e, zs[k])), len(zs),
+             False, [(-0.075, -0.02), (-0.075, 0.016), (0.075, 0.016), (0.075, -0.02)], [LEATHER] * 4)
     gorget(g, env, neck)
-    for s in (-1, 1):
-        for y in (-0.45, -0.05):
-            a = FRONT + s * 1.62
-            rivet(g, env.point(y, a, env.radius(y, a, 0.04, 0.2) + 0.05))
+    start = len(g.faces)
+    emblem(g, 0.045 if female else 0.02, 0.225 if female else 0.285 if heavy else 0.265)
+    g.emblem = (start, len(g.faces))  # left out of the side-profile measurement
     return g
 
 
@@ -324,53 +524,91 @@ def pauldron(env, slim=False):
 
     wide = max(env.radius(y, a, 0.05, 0.3) for y in (0.25, 0.40) for a in (OUT - 1.3, OUT, OUT + 1.3)) + (0.058 if slim else 0.080)
     k = 0.8 if slim else 1.0  # how far the plates stand off the arm
-    w = plate(g, env, edge(0.29, 0.10), 0.69, gap=0.058 * k, th=0.026, segs=15, ts=[0, 0.34, 0.64, 0.86, 1.0],
-              arc=arc, passes=2, rim=("lo",), dome=(0.36, 0.69, wide))
+    w = plate(g, env, edge(0.27, 0.10), 0.714, gap=0.058 * k, th=0.026, segs=24, ts=[0, 0.26, 0.52, 0.74, 0.92, 1.0],
+              arc=arc, passes=2, rim=("lo",), width=0.044, dark=0.014, dome=(0.27, 0.715, wide))
     mid = w.col(OUT)
-    hbn.cord(g, [w.point(mid, j, w.gap + w.th) for j in range(w.nv + 1)], [0.022, 0.024, 0.020, 0.016, 0.010],
+    hbn.cord(g, [w.point(mid, j, w.gap + w.th) for j in range(w.nv + 1)], [0.024, 0.026, 0.024, 0.020, 0.016, 0.010],
              METAL, segs=3)
-    for base, top, dip, gap, out_ in ((0.11, 0.36, 0.11, 0.042, 0.030), (-0.09, 0.19, 0.11, 0.028, 0.028),
+    for base, top, dip, gap, out_ in ((0.10, 0.34, 0.11, 0.042, 0.030), (-0.09, 0.18, 0.11, 0.028, 0.028),
                                       (-0.34, -0.01, 0.15, 0.014, 0.024)):
-        plate(g, env, edge(base, dip), edge(top, dip * 0.6), gap=gap * k, th=0.022, segs=15, ts=[0, 1], arc=arc,
-              rim=("lo",), flare=lambda a, t, out_=out_: out_ * k * (1 - t))
+        plate(g, env, edge(base, dip), edge(top, dip * 0.6), gap=gap * k, th=0.022, segs=16, ts=[0, 1], arc=arc,
+              rim=("lo",), width=0.026, flare=lambda a, t, out_=out_: out_ * k * (1 - t))
     return g
 
 
 def bracer(env):
     """Closed forearm plate, longer on the outside towards the elbow, with a ridge along the outer side."""
     g = orc.Geo()
-    w = plate(g, env, -0.43, lambda a: 0.05 + 0.13 * gauss(turn(a, OUT), 0.8), gap=0.012, th=0.026, segs=18,
-              ts=[0, 0.5, 1], rim=("lo", "hi"), flare=lambda a, t: 0.014 * gauss(turn(a, OUT), 0.3) + 0.012 * t * t)
-    for y in (-0.30, -0.04):
-        rivet(g, w.surface(y, OUT + 0.55, 0.0), 0.024)
+    w = plate(g, env, -0.43, lambda a: 0.05 + 0.13 * gauss(turn(a, OUT), 0.8), gap=0.012, th=0.026, segs=24,
+              ts=[0, 0.5, 1], rim=("lo", "hi"), width=0.032,
+              flare=lambda a, t: 0.014 * gauss(turn(a, OUT), 0.3) + 0.012 * t * t)
+    strap(g, w, -0.17, -0.09)
+    i = w.col(OUT + 0.4)
+    rivet(g, w.point(i, 1, w.gap + w.th + 0.012), 0.034)
     return g
 
 
-def cuisse(env, knee_env, dip, back, inner, rear):
-    """Thigh plate with hanging tasset lame, knee lames and a pointed knee cop with side wings. See CUISSE."""
+# Tasset: its top above the fauld's hem and its stand-off from what lies under it. Size per limb family: length in the
+# middle and half arc; a larger one, or a cuisse reaching up under it, is swallowed by the fauld on a raised thigh (pair
+# gate cuisse/fauld, bent), so a narrow band of trousers stays between the two.
+TASSET = {"over": -0.08, "off": 0.030}
+TASSET_SIZE = {"male": (0.30, 0.64), "female": (0.33, 0.67), "heavy-man": (0.27, 0.62), "heavy-woman": (0.32, 0.66)}
+TASSET_MID = FRONT - 0.12
+
+
+def tasset(g, env, hem, size):
+    """A pointed plate hung over the front of the thigh, outside the cuisse, over the gap below the fauld."""
+    over = hbn.Envelope([g], env.cx, env.cz)
+    middle, high, half = TASSET_MID, hem + TASSET["over"], size[1]
+
+    def low(a):
+        return high - size[0] * (1 - 0.28 * (abs(turn(a, middle)) / half) ** 1.6)
+
+    w = hbn.Wrap(env, low, lambda a: high - 0.05 * (abs(turn(a, middle)) / half) ** 2, gap=0.0, th=0.024, segs=14,
+                 ts=[0, 0.5, 1], arc=(middle - half, middle + half))
+    for i, a in enumerate(w.angles):  # straight from the thickest place under it, with a crease down the middle
+        far = max(max(over.ray(y, a) for y in w.ys[i]), max(w.rad[i])) + TASSET["off"]
+        w.rad[i] = [far + 0.022 * max(0.0, 1 - abs(turn(a, middle)) / 0.5) - 0.012 * t for t in w.ts]
+    w.add(g, METAL)
+    trim(g, w, "lo", 0.034, dark=0.014)
+    for i in (0, len(w.angles) - 1):
+        hbn.cord(g, [w.point(i, j, w.th) for j in range(w.nv + 1)], 0.014, BRASS, segs=3)
+
+
+def cuisse(env, knee_env, hem, size, dip, back, inner, rear):
+    """Thigh plate with a hanging tasset, knee lames and a pointed knee cop with side wings. See CUISSE."""
     g = orc.Geo()
 
     def top(a):  # low in front, or a raised thigh drives it into the waist plates
-        return (0.33 + 0.08 * gauss(turn(a, OUT), 1.1) - dip * gauss(turn(a, FRONT + 0.25), 1.0)
+        return (0.25 + 0.08 * gauss(turn(a, OUT), 1.1) - dip * gauss(turn(a, FRONT + 0.25), 1.0)
                 - rear * gauss(turn(a, BACK), 0.9))
 
     main = (OUT - back, FRONT + inner)
-    plate(g, env, lambda a: -0.27 - 0.03 * gauss(turn(a, FRONT), 0.4), top, gap=0.012, th=0.026, segs=16,
-          ts=[0, 0.5, 1], arc=main, rim=("hi", "ends"), flare=lambda a, t: 0.022 * ridge(a, 0.7))
-    plate(g, env, lambda a: top(a) - 0.20 - 0.06 * gauss(turn(a, OUT), 0.6), lambda a: top(a) - 0.03,
-          gap=0.040, th=0.022, segs=12, ts=[0, 1], arc=(OUT - back + 0.05, FRONT + inner - 0.25), rim=("lo",))
+    plate(g, env, lambda a: -0.27 - 0.03 * gauss(turn(a, FRONT), 0.4), top, gap=0.012, th=0.026, segs=20,
+          ts=[0, 0.5, 1], arc=main, rim=("hi", "ends"), width=0.020, flare=lambda a, t: 0.022 * ridge(a, 0.7))
+    hoop(g, hbn.Envelope([*env.geos, g], env.cx, env.cz), -0.12, -0.04, lift=0.010, n=7,  # closes the plate at the back
+         arc=(FRONT + inner - 0.06, OUT - back + TAU + 0.06))
+    tasset(g, env, hem, size)
     knee = (FRONT - 1.30, FRONT + 1.10)
-    plate(g, knee_env, -0.34, -0.22, gap=0.024, th=0.020, segs=14, ts=[0, 1], arc=knee, rim=("lo",))
-    w = plate(g, knee_env, lambda a: -0.53 - 0.05 * ridge(a, 0.8), lambda a: -0.33 + 0.05 * ridge(a, 0.8), gap=0.040,
-              th=0.024, segs=15, ts=[0, 0.5, 1], arc=knee, rim=("lo", "hi"),
-              flare=lambda a, t: 0.115 * math.sin(math.pi * t) ** 0.8 * ridge(a, 1.25))
+    plate(g, knee_env, -0.34, -0.22, gap=0.024, th=0.020, segs=18, ts=[0, 1], arc=knee)
+    plate(g, knee_env, lambda a: -0.53 - 0.05 * ridge(a, 0.8), lambda a: -0.33 + 0.05 * ridge(a, 0.8), gap=0.040,
+          th=0.024, segs=18, ts=[0, 0.3, 0.7, 1], arc=knee, rim=("lo", "hi"), width=0.026,
+          flare=lambda a, t: 0.115 * math.sin(math.pi * t) ** 0.8 * ridge(a, 1.25))
     for side, big in ((OUT, 1.2), (0.0, 0.5)):  # fan wings beside the joint, the outer one large
         r = knee_env.radius(-0.43, side, 0.05, 0.2) + 0.070
         x = math.cos(side)
-        outline = [(0.02, 0.11), (0.14, 0.15), (0.20, 0.07), (0.17, 0.0), (0.20, -0.07), (0.14, -0.15), (0.02, -0.11),
-                   (-0.07, -0.05), (-0.07, 0.05)]
-        slab(g, [Vector((knee_env.cx + x * (r + 0.02 * big - 0.3 * max(0.0, -dz)), -0.43 + dy * big,
-                         knee_env.cz + dz * big)) for dz, dy in outline], (x, 0, 0), 0.030)
+        n = 12 if big > 1 else 8
+        outline = []
+        for i in range(n):  # a round shell, lobed towards the back
+            a = TAU * i / n
+            q = 0.150 * (1 + 0.10 * math.cos(2 * a))
+            outline.append((0.055 + q * math.cos(a) * 0.95, q * math.sin(a)))
+        pts = [Vector((knee_env.cx + x * (r + 0.02 * big - 0.3 * max(0.0, -dz)), -0.43 + dy * big,
+                       knee_env.cz + dz * big)) for dz, dy in outline]
+        slab(g, pts, (x, 0, 0), 0.030)
+        if big > 1:
+            hbn.cord(g, pts, 0.018, BRASS, segs=3, closed=True)
+            rivet(g, sum(pts, Vector()) / n + Vector((x * 0.036, 0, 0)), 0.034)
     return g
 
 
@@ -381,13 +619,16 @@ def greave(env):
     def calf(a, t):
         return 0.014 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.3) / 0.7))) * (1 - 0.6 * ridge(a, 1.4))
 
-    w = plate(g, env, -0.55, lambda a: 0.16 + 0.19 * max(0.0, -math.sin(a)) ** 2, gap=0.010, th=0.024, segs=21,
-              ts=[0, 0.16, 0.40, 0.64, 0.84, 1.0], rim=("lo", "hi"), passes=1,
+    w = plate(g, env, -0.55, lambda a: 0.16 + 0.19 * max(0.0, -math.sin(a)) ** 2, gap=0.010, th=0.024, segs=26,
+              ts=[0, 0.20, 0.45, 0.72, 1.0], rim=("lo", "hi"), width=0.034, passes=1,
               shape=lambda a, y: 0.045 * max(0.0, (-0.36 - y) / 0.19),  # a straight taper, not a jug with a pinched neck
               flare=lambda a, t: calf(a, t) + (0.006 + 0.040 * min(1.0, t * 1.6)) * ridge(a, 0.65))
     front = w.col(FRONT)
     hbn.cord(g, [w.point(front, j, w.gap + w.th - 0.004) for j in range(w.nv + 1)],
-             [0.008, 0.012, 0.015, 0.016, 0.014, 0.010], METAL, segs=3)
+             [0.008, 0.014, 0.017, 0.016, 0.010], METAL, segs=3)
+    behind = [i for i, a in enumerate(w.angles) if math.sin(a) > -0.35]  # strap over the calf
+    behind.sort(key=lambda i: turn(w.angles[i], BACK))
+    strap(g, w, -0.08, 0.0, cols=behind)
     return g
 
 
@@ -422,20 +663,22 @@ def sabaton(env):
         return pts + [Vector((pts[-1].x, sole, z)), Vector((pts[0].x, sole, z))]
 
     back, front, length = hi.z + 0.035, lo.z + 0.02, hi.z - lo.z
-    rows = [ring(back, -0.005, 0.85, 0.9), ring(back - 0.06, 0.052)]
+    rows, rims = [ring(back, -0.005, 0.85, 0.9), ring(back - 0.06, 0.052)], []
     for k in range(4):  # lames: each rear edge stands proud of the one behind it
         z0 = back - 0.06 - (back - 0.06 - front) * (k + 1) / 4
         z1 = back - 0.06 - (back - 0.06 - front) * k / 4
         if k:
-            rows.append(ring(z1 - 0.004, 0.056))
+            rims.append(len(rows))
+            rows += [ring(z1 - 0.004, 0.058), ring(z1 - 0.036, 0.055)]
         rows.append(ring(z0, 0.038))
     rows.append(ring(front - 0.06, 0.036, 0.82, 0.85))
     n = len(rows[0])
     verts = [p for row in rows for p in row]
-    faces = []
+    faces, mats = [], []
     for j in range(len(rows) - 1):
         for i in range(n):
             k = (i + 1) % n
+            mats.append(BRASS if j in rims else DARK if j + 1 in rims else METAL)
             faces.append([j * n + i, (j + 1) * n + i, (j + 1) * n + k, j * n + k])
     tip = Vector((cx, sole + 0.035, front - 0.13 - length * 0.04))
     for j, p, rev in ((0, Vector((cx, lo.y + 0.05, back + 0.005)), False), (len(rows) - 1, tip, True)):
@@ -444,7 +687,8 @@ def sabaton(env):
         for i in range(n):
             a, b = j * n + i, j * n + (i + 1) % n
             faces.append([b, a, v] if rev else [a, b, v])
-    g.add(verts, faces, METAL)
+            mats.append(METAL)
+    g.add(verts, faces, mats)
     return g
 
 
@@ -461,10 +705,10 @@ def gauntlet(env):
                      (0.065, -0.270 + drop, z), (0.082, -0.185 + drop, z)],
                  [r + e * 0.9, r + e * 1.0, r * 0.95 + e * 1.0, r * 0.88 + e * 1.0, r * 0.70 + e * 1.0], METAL, segs=4)
     hb.sweep(g, [(0.000, 0.030, -0.115), (0.055, -0.050, -0.192), (0.085, -0.135, -0.200), (0.080, -0.215, -0.160)],
-             [0.070 + e, 0.064 + e, 0.055 + e, 0.040 + e], METAL, segs=6)
+             [0.070 + e, 0.064 + e, 0.055 + e, 0.040 + e], LEATHER, segs=6)
     hbn.cord(g, [(-0.112, -0.105, -0.185), (-0.135, -0.115, -0.06), (-0.138, -0.115, 0.05), (-0.112, -0.10, 0.19)],
-             [0.026, 0.036, 0.036, 0.024], METAL, segs=4)
-    plate(g, env, 0.07, 0.25, gap=0.004, th=0.020, segs=14, ts=[0, 1], rim=("hi",),
+             [0.026, 0.036, 0.036, 0.024], BRASS, segs=4)
+    plate(g, env, 0.07, 0.25, gap=0.004, th=0.020, segs=21, ts=[0, 1], rim=("hi",), width=0.030,
           flare=lambda a, t: 0.008 * t ** 1.5)
     return g
 
@@ -524,7 +768,11 @@ def make_items(items, ctx):
         knee_env = hbn.Envelope([*thigh_geos, own(mesh_name("Greave", "Left", family), knee),
                                  shifted(items, part["LeftLowerLeg"], knee),
                                  shifted(items, fit["Trousers_Shin_Left"], knee)])
-        pair("Cuisse", family, cuisse(hbn.Envelope(thigh_geos), knee_env, *CUISSE[family]))
+        thigh = hbn.Envelope(thigh_geos)
+        thigh.geos = thigh_geos
+        hem = FAULD_HEM + offset("LowerTorso", "LeftUpperLeg", "LeftHip").y  # the fauld's front edge, thigh frame
+        pair("Cuisse", family, cuisse(thigh, knee_env, hem, TASSET_SIZE[family],
+                                      *CUISSE[family]))
     for family in TORSO_FAMILIES:
         fit, part = ctx["fits"][family], ctx["names"](family)
         lift = offset("LowerTorso", "UpperTorso", "Waist")
@@ -625,11 +873,12 @@ def poke_count(under, plate_geo, cz, domed):
     return n
 
 
-def outer_faces(g, cz):
-    """(centroid, area) of the faces looking away from the part axis: what is seen of a plate. The outward
+def outer_faces(g, cz, index=False):
+    """(centroid, area) - or with index (face number, area) - of the faces looking away from the part axis: what is
+    seen of a plate. The outward
     direction comes from the plate's own solid, not from the winding."""
     own, out = orc.Solid(g), []
-    for f in g.faces:
+    for k, f in enumerate(g.faces):
         pts = [g.verts[i] for i in f]
         c = sum(pts, Vector()) / len(pts)
         normal = Vector()
@@ -642,8 +891,21 @@ def outer_faces(g, cz):
         if own.inside(c + normal * 0.003):
             normal.negate()
         if normal.dot(c - Vector((0.0, c.y, cz))) > 0:
-            out.append((c, area))
+            out.append((k if index else c, area))
     return out
+
+
+def material_errors(name, mats, share):
+    """The material rule: only MATERIALS, and the primary metal over at least METAL_SHARE of the outward area."""
+    errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - MATERIALS)]
+    if share < METAL_SHARE:
+        errors.append(f"{name}: {METAL} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
+    return errors
+
+
+def metal_share(g, cz):
+    faces = outer_faces(g, cz, index=True)
+    return sum(a for k, a in faces if g.mats[k] == METAL) / sum(a for _k, a in faces)
 
 
 def buried(faces, matrix, movers, shift=Vector()):
@@ -770,6 +1032,8 @@ def breast_profile(items, family):
     """Side view of one body family's cuirass: depth at its lower rim over its greatest depth at chest level, and how
     far that rim stands out beyond the fauld's top lame (front or back, the larger)."""
     chest_ = hbn.shifted(items[mesh_name("Chest", family=family)])
+    start, stop = items[mesh_name("Chest", family=family)]["geo"].emblem  # the badge must not flatter the ratio
+    chest_.faces = [f for k, f in enumerate(chest_.faces) if not start <= k < stop]
     fauld_ = hbn.shifted(items[mesh_name("Fauld", family=family)], offset("LowerTorso", "UpperTorso", "Waist"))
     low, top = min(v.y for v in chest_.verts), max(v.y for v in fauld_.verts)
     rim = depth_span(chest_, low + 0.01, low + 0.12)
@@ -780,7 +1044,7 @@ def breast_profile(items, family):
 
 
 def qa(items, objs, ctx):
-    errors, report = [], {"meshes": {}, "set": {}, "poke": {}, "buried": {}, "pairs": {}, "beards": {},
+    errors, report = [], {"meshes": {}, "metalShare": {}, "set": {}, "poke": {}, "buried": {}, "pairs": {}, "beards": {},
                   "beardsRejected": {}, "nonVacuity": {},
                   "profile": {f: breast_profile(items, f) for f in TORSO_FAMILIES}}
     mine = [n for n in items if n.startswith(PREFIX)]
@@ -789,11 +1053,21 @@ def qa(items, objs, ctx):
         r = cc.qa_mesh(objs[name], max_tris=budget)
         errors += [f"{name}: {e}" for e in r["errors"]]
         report["meshes"][name] = r["triangles"]
-        if set(items[name]["geo"].mats) != {METAL}:
-            errors.append(f"{name}: not exactly one material")
+        geo = hbn.shifted(items[name])
+        share = metal_share(geo, _axis_z(items[name]["host"]))
+        report["metalShare"][name] = round(share, 3)
+        errors += material_errors(name, geo.mats, share)
     probe = mine[0]
     if not cc.qa_mesh(objs[probe], max_tris=report["meshes"][probe] - 1)["errors"]:
         errors.append("armour budget check vacuous")
+    # counter-checks of the material rule: a foreign material, and brass where the steel should be
+    geo = hbn.shifted(items[probe])
+    geo.mats = [BRASS if m == METAL else m for m in geo.mats]
+    swapped = metal_share(geo, _axis_z(items[probe]["host"]))
+    report["nonVacuity"]["materials"] = {"foreign": len(material_errors(probe, [METAL, "Steel"], 1.0)),
+                                         "brassForMetal": len(material_errors(probe, geo.mats, swapped))}
+    if not all(report["nonVacuity"]["materials"].values()):
+        errors.append("armour material check vacuous")
     for body in ctx["bodies"]:
         swaps, under, armour = ctx["loadout"](body)
         total = sum(report["meshes"][n] for n in armour)

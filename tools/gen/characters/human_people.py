@@ -1748,8 +1748,8 @@ def add_orc(x):
 
 
 def render_armour(items, objs, out, threads):
-    """The knight loadout in its own colours: standing front, side, back, three-quarter, the three test poses and
-    two bearded knights."""
+    """The knight loadout in its own colours: standing front, side, back, three-quarter, the three test poses,
+    two bearded knights and a closer view of the breastplate emblem."""
     people = (("man", "reference", "medium"), ("woman", "female", "fair"), ("heavy-man", "heavy-man", "tan"),
               ("heavy-woman", "heavy-woman", "medium"), ("fat", "fat", "brown"))
     colours = PEOPLE["armourColours"]
@@ -1782,6 +1782,8 @@ def render_armour(items, objs, out, threads):
                                dict(i=2, body="heavy-man", tone="tan", turn=0, beard_="People_Beard_full_heavy"),
                                dict(i=3, body="heavy-man", tone="tan", turn=-70, beard_="People_Beard_boxed_heavy")],
                    (2000, 1100)))
+    sheets.append(("emblem", [dict(i=0, body="reference", tone="medium", turn=0),
+                              dict(i=1, body="female", tone="fair", turn=25)], (1800, 1400)))
     for label, columns, resolution in sheets:
         cols = [column(label, **c) for c in columns]
         orc.set_visible({c.name for c in cols})
@@ -1789,6 +1791,8 @@ def render_armour(items, objs, out, threads):
         boxes = [orc.world_bounds(c) for c in cols]
         lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
         hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+        if label == "emblem":  # hip to crest only
+            lo.z += 0.42 * (hi.z - lo.z)
         cc.render_views(out, f"{label}-", lo, hi, views=("front",), resolution=resolution, threads=threads,
                         samples=24, margin=1.04)
         for c in cols:
