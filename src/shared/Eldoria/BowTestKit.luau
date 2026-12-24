@@ -37,6 +37,7 @@ BowTestKit.KIT = table.freeze({
 	table.freeze({ itemId = "HuntingCrossbow", count = 1 }),
 	table.freeze({ itemId = "WoodenShield", count = 1 }),
 	table.freeze({ itemId = "SpearHuman", count = 1 }), -- one-handed spear: tests the spear throw (docs/RANGED-ANIMATION.md section 13)
+	table.freeze({ itemId = "ElderStaff", count = 1 }), -- spell cast preview (docs/CASTING-ANIMATION.md); two-handed: refused while a shield is worn
 	table.freeze({ itemId = "Arrow", count = 40 }),
 	table.freeze({ itemId = "WarArrow", count = 40 }),
 	table.freeze({ itemId = "FireArrow", count = 40 }),

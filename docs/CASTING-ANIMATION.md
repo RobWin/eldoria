@@ -2,7 +2,8 @@
 
 Status: IMPLEMENTED AS DATA, TUNED OFFLINE, NOT STUDIO-VERIFIED. The numbers come from an offline forward-kinematics
 (FK) model in `tests/shared/WeaponGripCases.luau` (STAFF BLOCK), not from Studio. The repo owner tests the feel in
-game. Real spell casting (costs, cooldowns, effects) belongs to BB-034 and ADR-0009 (#9, #34, #40) and is not built.
+game. Real spell casting (costs, cooldowns, effects) belongs to BB-034 and ADR-0009 (#9, #34, #40) and is not built; a
+Studio-only, visual-only cast preview exists (section "Cast preview").
 
 ## What exists
 
@@ -38,9 +39,35 @@ game. Real spell casting (costs, cooldowns, effects) belongs to BB-034 and ADR-0
 - Not verified in Studio at all (offline FK only). Lower legs and the left upper arm are not modelled in the FK model.
 - A channel longer than 0.09 s (raise plus hold ends at TrailOn 0.09 because `hitDelay` is 0.15) and a persistent held
   stance are not built.
-- No spells, damage, mana, cost, cooldown or server logic; no effects, VFX or projectiles. If the clearance fails, change
+- No spell damage, mana, cost, cooldown or learning; the cast preview below only shows effects. If the clearance fails, change
   the pose or grip data, never the server.
 - The code-mesh path for a staff model is unbuilt (see `WEAPON-ITEMS.md`).
+
+## Cast preview (Studio only, visual only)
+
+Status: implemented, Lune-tested with fakes, NOT run in Studio. It exists to look at the 13 spell visuals in the game.
+
+- **Use**: the Studio test kit grants one `ElderStaff`. Equip it (it is two-handed: take a worn shield off first, the
+  offhand blocks it), draw it, close all panels. `Q` casts the selected spell, `T` selects the next one and shows its
+  name for 1.5 s. The first spell is `ember_lance`. The keys do nothing while a text box has the focus, a panel tagged
+  `EldoriaCursorPanel` is visible, Alt is held or another item is in hand.
+- **Switch**: `SpellCastConfig` (its own, not `BowConfig`), read by the server only and false outside Studio. A live
+  server creates no remote folder, and the client script stays inert without it.
+- **Server** (`EldoriaSpellCast.server.luau`, rules in `SpellCastRules`): remotes in their own folder
+  `ReplicatedStorage.EldoriaSpellCast`, because the Port destroys unknown remotes in `SurvivorCoreRemotes`. A cast needs
+  a catalogue id, a finite aim point inside the range of the spell (plus 10 studs for a moving caster), a loaded and
+  living player, the `ElderStaff` in hand, no raised shield and no action lock, and 1.5 s since the last accepted
+  cast. Then the players within 250 studs of the caster or the aim point (`Port.shotRecipients`) get caster, spell, aim
+  point and a seed. The 1.5 s is a flood limit, not a cooldown decision. No damage, mana or item use.
+- **Pose**: every client plays `staff_cast` through `MeleeAnimator:playRemote` on the shared joint writer; no
+  `CombatSwing`, no sound. It ends when the Tool goes, on block, action lock, death, or when the character is removed.
+- **Swing against cast**: the melee swing wins. A cast shown during a swing gets the effect but no pose. A left click
+  during a cast pose lays the swing over it at once, and the server's swing counter then removes the cast pose. The cast
+  pose never uses the weapon trail, so it cannot cut the trail of the swing.
+- What each spell is aimed at: [FX-KIT.md](FX-KIT.md), "Cast preview".
+- Tests: `tests/shared/SpellCastCases.luau`, `spell cast client` cases in `tests/shared/BowClientCases.luau`.
+- Open in Studio: key handling, aim feel, effect start at the real staff tip, pose timing against the build-up of the
+  effects, a second player. FR-022 and BB-034 stay open.
 
 ## Owner decisions
 
@@ -55,7 +82,7 @@ game. Real spell casting (costs, cooldowns, effects) belongs to BB-034 and ADR-0
 5. One-handed or two-handed presentation: implemented one-handed although `ElderStaff` is `twoHanded`; implemented,
    owner confirmation open.
 6. Optional melee bash as a second step: OPEN, not built (one step only).
-7. Spell effects, VFX, projectiles: OPEN, out of scope; the first-party candidate Arcane_amethyst_staff (GEAR-007,
+7. Spell effects of real casts: OPEN (the visuals exist, see the preview above); the first-party candidate Arcane_amethyst_staff (GEAR-007,
    `ENVIRONMENT-SLICE-CATALOG.md`) is not wired.
 
 ## Next

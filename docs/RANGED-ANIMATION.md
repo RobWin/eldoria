@@ -307,7 +307,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
   strict validation and registers `weaponKind = "bow"`; `WeaponLoot.validate` rejects both as a row and as a class weight.
 - **Test kit**: `EldoriaBowTestKit.server.luau` returns at once unless `BowTestKit.shouldGrant(RunService:IsStudio())`
   (the same `BowConfig` switch as the remotes). It runs in the sandbox, the hub and all four realms
-  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits), 1 `SpearHuman` (to test the spear throw, section 13; added with the throw) and 40 of each ammunition
+  (`BowTestKit.grantsInRole`). It grants 1 `Shortbow`, 1 `HuntingCrossbow`, 1 `WoodenShield` (to test shield blocking, placed before the ammunition so the grid still fits), 1 `SpearHuman` (to test the spear throw, section 13; added with the throw), 1 `ElderStaff` (spell cast preview, [CASTING-ANIMATION.md](CASTING-ANIMATION.md)) and 40 of each ammunition
   through `EldoriaGrantItem`, once per player and session when `EldoriaLoadState` reaches `Ready`; never on `Failed`
   and never on a respawn. After a death the kit lies in the ground bag; rejoin for a new one. `unavailable` is retried
   (10 tries in total, 0.5 s apart, cancelled on leave); `full` or an error skips that entry; one warning per player.
@@ -321,7 +321,7 @@ Implemented; evidence is Lune only, nothing was run in Studio. SC-03 stays open.
   (off as shipped) still refuses a start with the kit (`not_empty`). In a realm everything beyond the starter kit is
   extracted, so with the kit "nothing to extract yet" does not appear; death and "Abort run" lose the kit, and the
   return to the hub brings no new one.
-- **Hub chest**: it accepts the kit, which takes up to 8 of its 20 stacks. An arrival may exceed the capacity; until it
+- **Hub chest**: it accepts the kit, which takes up to 9 of its 20 stacks. An arrival may exceed the capacity; until it
   fits again, deposits answer `stash-full`.
 - **Precondition for #12**: remove the kit (`EldoriaBowTestKit.server.luau`, `BowTestKit.luau`) before save writes are
   enabled, in the sandbox, the hub and the realms. A saved kit would be granted again in every session.

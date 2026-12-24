@@ -69,7 +69,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 
 ### Bow test kit (Studio only)
 
-In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, WoodenShield, one `SpearHuman` for the spear throw with key `X`, 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
+In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, HuntingCrossbow, WoodenShield, one `SpearHuman` for the spear throw with key `X`, one `ElderStaff` for the spell cast preview with `Q` and `T` ([CASTING-ANIMATION.md](CASTING-ANIMATION.md)), 40 of each ammunition; [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 9). In the Roblox client there is no kit and no working bow, so the fallback of step 1 cannot test the bow.
 
 - The kit goes through the gate as carried gear. An arrival by teleport grants no second one: count one bow after steps 1 and 13.
 - With the kit you always have something to extract. For the "nothing to extract yet" part of step 12, drop it first.
