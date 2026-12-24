@@ -147,6 +147,9 @@ add("region mood rows build, differ from each other and keep every weather state
 				region .. " clouds"
 			)
 			expect(t.brightnessBase >= 0.5 * state.brightness, region .. " stays playable in " .. state.id)
+			if state.id == "Clear" then
+				expect(t.density <= 0.25 + 1e-9, region .. " Clear density keeps the backdrop visible")
+			end
 		end
 	end
 	expect(

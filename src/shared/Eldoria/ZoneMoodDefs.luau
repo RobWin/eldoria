@@ -95,12 +95,12 @@ function ZoneMoodDefs.content(): any
 			},
 			-- Combined place "four": one mood per realm region, blended by position (RealmRegions). Offsets are
 			-- added to the weather values. Weather Clear = density 0.35, haze 1.5, cover 0.35, brightness 1.0.
-			-- Humans: near neutral, warm and clear.
+			-- Humans: warm and clear; thinner atmosphere (density -0.11, haze -0.5).
 			{
 				id = "region_humans",
 				displayName = "Human lands",
-				densityOffset = 0,
-				hazeOffset = -0.2,
+				densityOffset = -0.11,
+				hazeOffset = -0.5,
 				glareOffset = 0.02,
 				coverOffset = 0,
 				cloudDensityOffset = 0,
@@ -111,12 +111,12 @@ function ZoneMoodDefs.content(): any
 				saturation = 0.05,
 				contrast = 0,
 			},
-			-- Elves: lighter, slightly hazy, soft mint tint.
+			-- Elves: lighter, thinner atmosphere (density -0.12, haze -0.3), soft mint tint.
 			{
 				id = "region_elves",
 				displayName = "Elven woods",
-				densityOffset = -0.05,
-				hazeOffset = 0.4,
+				densityOffset = -0.12,
+				hazeOffset = -0.3,
 				glareOffset = 0.05,
 				coverOffset = -0.05,
 				cloudDensityOffset = -0.1,
@@ -127,12 +127,13 @@ function ZoneMoodDefs.content(): any
 				saturation = 0.1,
 				contrast = -0.05,
 			},
-			-- Dwarves: thicker clouds, more cover, darker, cool and desaturated.
+			-- Dwarves: thicker clouds, more cover, darker, cool and desaturated; thinner atmosphere
+			-- (density -0.10, haze -0.3).
 			{
 				id = "region_dwarves",
 				displayName = "Dwarven mountains",
-				densityOffset = 0.05,
-				hazeOffset = 0.6,
+				densityOffset = -0.1,
+				hazeOffset = -0.3,
 				glareOffset = -0.05,
 				coverOffset = 0.25,
 				cloudDensityOffset = 0.2,
@@ -143,12 +144,12 @@ function ZoneMoodDefs.content(): any
 				saturation = -0.1,
 				contrast = 0.08,
 			},
-			-- Orcs: dense, hazy, darkest, warm-red desaturated grade.
+			-- Orcs: darkest, warm-red desaturated grade, slightly hazier (density -0.10, haze +0.1).
 			{
 				id = "region_orcs",
 				displayName = "Orc wastes",
-				densityOffset = 0.12,
-				hazeOffset = 1.6,
+				densityOffset = -0.1,
+				hazeOffset = 0.1,
 				glareOffset = -0.1,
 				coverOffset = 0.3,
 				cloudDensityOffset = 0.3,
