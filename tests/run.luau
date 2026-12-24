@@ -487,6 +487,27 @@ local function loadSpellCast(name: string): any
 end
 local spellCastRules = loadSpellCast("SpellCastRules")
 local spellCastContexts = loadSpellCast("SpellCastContexts")
+-- Directional melee prototype, slice 1 (pure): config switch, rules with the real BlockRules, direction sampler.
+local blockRulesPure = loadPure("src/shared/Eldoria/BlockRules.luau", "BlockRules")
+local directionalMeleeRules = jointWriterSubject.load("src/shared/Eldoria/DirectionalMeleeRules.luau", {
+	script = { Parent = { BlockRules = blockRulesPure } },
+	require = function(module: any): any
+		assert(module == blockRulesPure, "DirectionalMeleeRules may only require BlockRules")
+		return module
+	end,
+})
+for _, case in ipairs(require("./shared/DirectionalMeleeCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			config = loadPure("src/shared/Eldoria/DirectionalMeleeConfig.luau", "DirectionalMeleeConfig"),
+			rules = directionalMeleeRules,
+			intent = loadPure("src/shared/Eldoria/DirectionIntent.luau", "DirectionIntent"),
+			block = blockRulesPure,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/BowIntentCases")) do
 	table.insert(suites, {
 		case = case,
