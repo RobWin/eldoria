@@ -28839,12 +28839,12 @@
       "name": "People_Armour_LeatherChest_male",
       "r15Part": "UpperTorso",
       "sizeStuds": [
-        1.8735,
+        1.932,
         1.5637,
         1.3837
       ],
       "centreInReferencePartStuds": [
-        0.0005,
+        0.0,
         0.0426,
         -0.0184
       ],
@@ -28895,7 +28895,7 @@
           0.0
         ]
       },
-      "triangles": 2678,
+      "triangles": 3086,
       "materials": [
         "Armour_Brass",
         "Armour_Dark",
@@ -28962,7 +28962,7 @@
           0.0
         ]
       },
-      "triangles": 2678,
+      "triangles": 3086,
       "materials": [
         "Armour_Brass",
         "Armour_Dark",
@@ -29029,7 +29029,7 @@
           0.0
         ]
       },
-      "triangles": 2678,
+      "triangles": 3086,
       "materials": [
         "Armour_Brass",
         "Armour_Dark",
@@ -33590,9 +33590,9 @@
     "People_Armour_Chest_heavy-man": 2962,
     "People_Armour_Fauld_heavy-woman": 1088,
     "People_Armour_Chest_heavy-woman": 2962,
-    "People_Armour_LeatherChest_male": 2678,
-    "People_Armour_LeatherChest_female": 2678,
-    "People_Armour_LeatherChest_heavy-man": 2678,
+    "People_Armour_LeatherChest_male": 3086,
+    "People_Armour_LeatherChest_female": 3086,
+    "People_Armour_LeatherChest_heavy-man": 3086,
     "People_Armour_Helm_head-man": 1516,
     "People_Armour_Helm_head-woman": 1516,
     "People_Armour_Helm_head-heavy-man": 1516,
@@ -44065,27 +44065,27 @@
     },
     "armour_leather": {
       "meshes": {
-        "People_Armour_LeatherChest_male": 2678,
-        "People_Armour_LeatherChest_female": 2678,
-        "People_Armour_LeatherChest_heavy-man": 2678
+        "People_Armour_LeatherChest_male": 3086,
+        "People_Armour_LeatherChest_female": 3086,
+        "People_Armour_LeatherChest_heavy-man": 3086
       },
       "metalShare": {
-        "People_Armour_LeatherChest_male": 0.78,
-        "People_Armour_LeatherChest_female": 0.776,
-        "People_Armour_LeatherChest_heavy-man": 0.735
+        "People_Armour_LeatherChest_male": 0.778,
+        "People_Armour_LeatherChest_female": 0.774,
+        "People_Armour_LeatherChest_heavy-man": 0.736
       },
       "set": {
-        "reference": 2678,
-        "thin": 2678,
-        "lean": 2678,
-        "strong": 2678,
-        "short": 2678,
-        "tall": 2678,
-        "female": 2678,
-        "female-thin": 2678,
-        "female-tall": 2678,
-        "female-short": 2678,
-        "heavy-man": 2678
+        "reference": 3086,
+        "thin": 3086,
+        "lean": 3086,
+        "strong": 3086,
+        "short": 3086,
+        "tall": 3086,
+        "female": 3086,
+        "female-thin": 3086,
+        "female-tall": 3086,
+        "female-short": 3086,
+        "heavy-man": 3086
       },
       "poke": {
         "reference": {
@@ -44141,10 +44141,10 @@
         },
         "lean": {
           "People_Armour_LeatherChest_male": {
-            "standing": 0.081,
+            "standing": 0.079,
             "bent": 0.066,
             "raised": 0.034,
-            "stride": 0.078
+            "stride": 0.076
           }
         },
         "strong": {
@@ -44165,10 +44165,10 @@
         },
         "tall": {
           "People_Armour_LeatherChest_male": {
-            "standing": 0.079,
+            "standing": 0.077,
             "bent": 0.063,
             "raised": 0.045,
-            "stride": 0.078
+            "stride": 0.079
           }
         },
         "female": {
@@ -44321,28 +44321,149 @@
         },
         "unknown piece kind": 1,
         "helmetless loadout": {
-          "triangles": 2678,
+          "triangles": 3086,
           "errorsWithHelmPair": 0
         },
         "undeclared pair": 0,
+        "reference/People_Armour_LeatherChest_male: flaps buried, standing": 0.903,
+        "reference/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.002,
+        "reference/People_Armour_LeatherChest_male: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
         "reference/People_Armour_LeatherChest_male": {
-          "poke": 938,
+          "poke": 988,
           "buried": 0.341
         },
+        "reference/People_Armour_LeatherChest_male: flaps buried, bent": 0.976,
+        "reference/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
+        "reference/People_Armour_LeatherChest_male: flaps buried, stride": 0.896,
         "reference/beard stubble-short": 1.0,
         "reference/beard boxed": 1.0,
         "reference/beard full": 1.0,
         "reference/beard long": 1.0,
         "reference/beard goatee": 1.0,
         "reference/beard moustache": 1.0,
+        "thin/People_Armour_LeatherChest_male: flaps buried, standing": 0.883,
+        "thin/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.0,
+        "thin/People_Armour_LeatherChest_male: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "thin/People_Armour_LeatherChest_male: flaps buried, bent": 0.96,
+        "thin/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
+        "thin/People_Armour_LeatherChest_male: flaps buried, stride": 0.905,
+        "lean/People_Armour_LeatherChest_male: flaps buried, standing": 0.879,
+        "lean/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.0,
+        "lean/People_Armour_LeatherChest_male: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "lean/People_Armour_LeatherChest_male: flaps buried, bent": 0.973,
+        "lean/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
+        "lean/People_Armour_LeatherChest_male: flaps buried, stride": 0.914,
+        "strong/People_Armour_LeatherChest_male: flaps buried, standing": 0.938,
+        "strong/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.0,
+        "strong/People_Armour_LeatherChest_male: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "strong/People_Armour_LeatherChest_male: flaps buried, bent": 0.993,
+        "strong/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
+        "strong/People_Armour_LeatherChest_male: flaps buried, stride": 0.925,
+        "short/People_Armour_LeatherChest_male: flaps buried, standing": 0.888,
+        "short/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.0,
+        "short/People_Armour_LeatherChest_male: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "short/People_Armour_LeatherChest_male: flaps buried, bent": 0.975,
+        "short/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
+        "short/People_Armour_LeatherChest_male: flaps buried, stride": 0.905,
+        "tall/People_Armour_LeatherChest_male: flaps buried, standing": 0.881,
+        "tall/People_Armour_LeatherChest_male: flaps sunk, standing visible": 0.0,
+        "tall/People_Armour_LeatherChest_male: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tall/People_Armour_LeatherChest_male: flaps buried, bent": 0.968,
+        "tall/People_Armour_LeatherChest_male: flaps sunk, raised visible": 0.0,
+        "tall/People_Armour_LeatherChest_male: flaps buried, stride": 0.912,
+        "female/People_Armour_LeatherChest_female: flaps buried, standing": 0.865,
+        "female/People_Armour_LeatherChest_female: flaps sunk, standing visible": 0.04,
+        "female/People_Armour_LeatherChest_female: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
         "female/People_Armour_LeatherChest_female": {
-          "poke": 1119,
-          "buried": 0.341
+          "poke": 1160,
+          "buried": 0.34
         },
+        "female/People_Armour_LeatherChest_female: flaps buried, bent": 0.954,
+        "female/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.031,
+        "female/People_Armour_LeatherChest_female: flaps buried, stride": 0.883,
+        "female-thin/People_Armour_LeatherChest_female: flaps buried, standing": 0.863,
+        "female-thin/People_Armour_LeatherChest_female: flaps sunk, standing visible": 0.031,
+        "female-thin/People_Armour_LeatherChest_female: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "female-thin/People_Armour_LeatherChest_female: flaps buried, bent": 0.944,
+        "female-thin/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.024,
+        "female-thin/People_Armour_LeatherChest_female: flaps buried, stride": 0.867,
+        "female-tall/People_Armour_LeatherChest_female: flaps buried, standing": 0.862,
+        "female-tall/People_Armour_LeatherChest_female: flaps sunk, standing visible": 0.049,
+        "female-tall/People_Armour_LeatherChest_female: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "female-tall/People_Armour_LeatherChest_female: flaps buried, bent": 0.944,
+        "female-tall/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.043,
+        "female-tall/People_Armour_LeatherChest_female: flaps buried, stride": 0.868,
+        "female-short/People_Armour_LeatherChest_female: flaps buried, standing": 0.873,
+        "female-short/People_Armour_LeatherChest_female: flaps sunk, standing visible": 0.022,
+        "female-short/People_Armour_LeatherChest_female: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "female-short/People_Armour_LeatherChest_female: flaps buried, bent": 0.964,
+        "female-short/People_Armour_LeatherChest_female: flaps sunk, raised visible": 0.022,
+        "female-short/People_Armour_LeatherChest_female: flaps buried, stride": 0.892,
+        "heavy-man/People_Armour_LeatherChest_heavy-man: flaps buried, standing": 0.951,
+        "heavy-man/People_Armour_LeatherChest_heavy-man: flaps sunk, standing visible": 0.0,
+        "heavy-man/People_Armour_LeatherChest_heavy-man: old shoulder rivets": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
         "heavy-man/People_Armour_LeatherChest_heavy-man": {
-          "poke": 343,
+          "poke": 375,
           "buried": 0.31
         },
+        "heavy-man/People_Armour_LeatherChest_heavy-man: flaps buried, bent": 0.999,
+        "heavy-man/People_Armour_LeatherChest_heavy-man: flaps sunk, raised visible": 0.0,
+        "heavy-man/People_Armour_LeatherChest_heavy-man: flaps buried, stride": 0.938,
         "heavy-man/beard stubble-short": 1.0,
         "heavy-man/beard boxed": 1.0,
         "heavy-man/beard full": 1.0,
@@ -44369,6 +44490,384 @@
           0.001,
           0.002,
           0.004
+        ]
+      },
+      "flaps": {
+        "reference": {
+          "standing": {
+            "buried": 0.025,
+            "visible": 0.8
+          },
+          "bent": {
+            "buried": 0.092,
+            "visible": 0.699
+          },
+          "raised": {
+            "buried": 0.3,
+            "visible": 0.495
+          },
+          "stride": {
+            "buried": 0.057,
+            "visible": 0.744
+          }
+        },
+        "thin": {
+          "standing": {
+            "buried": 0.027,
+            "visible": 0.779
+          },
+          "bent": {
+            "buried": 0.031,
+            "visible": 0.808
+          },
+          "raised": {
+            "buried": 0.18,
+            "visible": 0.562
+          },
+          "stride": {
+            "buried": 0.055,
+            "visible": 0.761
+          }
+        },
+        "lean": {
+          "standing": {
+            "buried": 0.025,
+            "visible": 0.79
+          },
+          "bent": {
+            "buried": 0.052,
+            "visible": 0.775
+          },
+          "raised": {
+            "buried": 0.268,
+            "visible": 0.534
+          },
+          "stride": {
+            "buried": 0.056,
+            "visible": 0.759
+          }
+        },
+        "strong": {
+          "standing": {
+            "buried": 0.046,
+            "visible": 0.826
+          },
+          "bent": {
+            "buried": 0.091,
+            "visible": 0.6
+          },
+          "raised": {
+            "buried": 0.4,
+            "visible": 0.352
+          },
+          "stride": {
+            "buried": 0.033,
+            "visible": 0.741
+          }
+        },
+        "short": {
+          "standing": {
+            "buried": 0.032,
+            "visible": 0.812
+          },
+          "bent": {
+            "buried": 0.083,
+            "visible": 0.646
+          },
+          "raised": {
+            "buried": 0.378,
+            "visible": 0.436
+          },
+          "stride": {
+            "buried": 0.048,
+            "visible": 0.742
+          }
+        },
+        "tall": {
+          "standing": {
+            "buried": 0.044,
+            "visible": 0.767
+          },
+          "bent": {
+            "buried": 0.044,
+            "visible": 0.784
+          },
+          "raised": {
+            "buried": 0.193,
+            "visible": 0.559
+          },
+          "stride": {
+            "buried": 0.039,
+            "visible": 0.732
+          }
+        },
+        "female": {
+          "standing": {
+            "buried": 0.0,
+            "visible": 0.868
+          },
+          "bent": {
+            "buried": 0.005,
+            "visible": 0.866
+          },
+          "raised": {
+            "buried": 0.066,
+            "visible": 0.773
+          },
+          "stride": {
+            "buried": 0.003,
+            "visible": 0.866
+          }
+        },
+        "female-thin": {
+          "standing": {
+            "buried": 0.0,
+            "visible": 0.844
+          },
+          "bent": {
+            "buried": 0.0,
+            "visible": 0.844
+          },
+          "raised": {
+            "buried": 0.011,
+            "visible": 0.813
+          },
+          "stride": {
+            "buried": 0.0,
+            "visible": 0.844
+          }
+        },
+        "female-tall": {
+          "standing": {
+            "buried": 0.0,
+            "visible": 0.847
+          },
+          "bent": {
+            "buried": 0.0,
+            "visible": 0.847
+          },
+          "raised": {
+            "buried": 0.009,
+            "visible": 0.815
+          },
+          "stride": {
+            "buried": 0.0,
+            "visible": 0.847
+          }
+        },
+        "female-short": {
+          "standing": {
+            "buried": 0.0,
+            "visible": 0.875
+          },
+          "bent": {
+            "buried": 0.005,
+            "visible": 0.869
+          },
+          "raised": {
+            "buried": 0.083,
+            "visible": 0.731
+          },
+          "stride": {
+            "buried": 0.0,
+            "visible": 0.872
+          }
+        },
+        "heavy-man": {
+          "standing": {
+            "buried": 0.005,
+            "visible": 0.874
+          },
+          "bent": {
+            "buried": 0.082,
+            "visible": 0.624
+          },
+          "raised": {
+            "buried": 0.436,
+            "visible": 0.35
+          },
+          "stride": {
+            "buried": 0.042,
+            "visible": 0.802
+          }
+        }
+      },
+      "rivets": {
+        "reference/People_Armour_LeatherChest_male": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "thin/People_Armour_LeatherChest_male": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "lean/People_Armour_LeatherChest_male": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "strong/People_Armour_LeatherChest_male": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "short/People_Armour_LeatherChest_male": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "tall/People_Armour_LeatherChest_male": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "female/People_Armour_LeatherChest_female": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "female-thin/People_Armour_LeatherChest_female": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "female-tall/People_Armour_LeatherChest_female": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "female-short/People_Armour_LeatherChest_female": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "heavy-man/People_Armour_LeatherChest_heavy-man": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
         ]
       }
     }

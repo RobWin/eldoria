@@ -339,17 +339,24 @@ UpperTorso names their piece kind as `chest` (checked against the meshes; the be
 
 Armour of the poorer warrior, style `leather`: so far one banded cuirass (`armour.leather_cuirass`, UpperTorso, mesh
 `People_Armour_LeatherChest_<family>`): overlapping horizontal hoops, laced front with brass rivets, narrow shoulder
-straps from the breast to the back rim; no shoulder flaps, no skirt. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
+straps from the breast to the back rim, three overlapping shoulder flaps per side outside the strap; no skirt. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
 Common, over the shirt, not with outer, belt, pouch or arms. Flat colours, no looks. Renders:
 `assets/previews/characters-human-people-v1/leather/` (local).
 
 | Measure | Measured | Limit |
 |---|---|---|
-| triangles per mesh | 2678 | 3500 |
+| triangles per mesh | 3086 | 3500 |
 | buried, standing / other poses | up to 14% / 12% (burial counter-check 31-34%) | 20% / 15% |
-| leather share of the outer area | 73-78% | at least 60% |
+| leather share of the outer area | 74-78% | at least 60% |
 | beards inside the cuirass | long up to 9%, very-long 19-25% | 12% (`very-long` rejected) |
 | shoulder strap ends off breast and back plate | at most 0.004 studs (counter-case, former fixed ends: 0.09-0.13) | 0.02 studs |
+| flaps buried, standing / bent / stride | up to 5% / 9% / 6% (counter-check 86% or more); raised up to 44%, reported only | 25% / 50% / 50% |
+| flaps visible, standing / raised | at least 76% / 35% (counter-case, flaps sunk: at most 5%) | at least 60% / 30% |
+| rivets visible, standing | 100% (counter-case, former shoulder rivets: 0%) | at least 50% |
+
+Rivet visibility definition: a rivet counts as seen only along its own stored outward vector (breast rivets to the
+front, strap rivets up), over the samples of its outward half. A slanted ray from another side does not show that the
+rivet can be seen where it sits. The flaps use the full set of level and 45-degree views and the straight top view.
 
 ## Knight armour (humans; draft, built in Blender only, not verified in Studio)
 

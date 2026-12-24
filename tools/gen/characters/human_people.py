@@ -1945,11 +1945,11 @@ LEATHER_BODIES = (("reference", "medium"), ("female", "fair"), ("heavy-man", "ta
 
 
 def render_leather(items, objs, out, threads):
-    """The leather cuirass on each family it is fitted to, four views per body."""
+    """The leather cuirass on each family it is fitted to: four standing views and one with raised arms per body."""
     for body, tone in LEATHER_BODIES:
-        cols = [armour_column(items, objs, f"leather-{body}", i, body, tone, turn=turn, style="leather")
-                for i, turn in enumerate((0, -90, 180, 35))]
-        render_columns(cols, out, f"leather/{body}-", (2600, 1100), threads)
+        cols = [armour_column(items, objs, f"leather-{body}", i, body, tone, pose=pose, turn=turn, style="leather")
+                for i, (turn, pose) in enumerate(((0, None), (-90, None), (180, None), (35, None), (20, hb.RAISED_POSE)))]
+        render_columns(cols, out, f"leather/{body}-", (3200, 1100), threads)
 
 
 def render_armour(items, objs, out, threads):

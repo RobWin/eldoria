@@ -38,8 +38,8 @@ HELM_STYLES = ("Winged", "Hoplite", "Great", "Kettle", "Officer", "Sallet", "Bas
 # fit piece -> triangle budget of its mesh
 BUDGET = {"Helm": 3000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
           "Cuisse": 1500, "Greave": 950, "Sabaton": 500, "LeatherChest": 3500}
-# LeatherChest, measured: 2678 tris (budget 3500); buried standing max 0.14, other poses 0.12 (limits 0.20, 0.15),
-# counter-check 0.31-0.34; leather share 0.73-0.78 (least 0.6); worst beard kept (long) 0.09 (limit 0.12), very-long 0.25;
+# LeatherChest, measured: 3086 tris (budget 3500); buried standing max 0.14, other poses 0.12 (limits 0.20, 0.15),
+# counter-check 0.31-0.34; leather share 0.74-0.78 (least 0.6); worst beard kept (long) 0.09 (limit 0.12), very-long 0.25;
 # shoulder strap ends off the plates at most 0.004 (limit 0.02; former fixed ends 0.09-0.13)
 SET_BUDGET = 16500  # body pieces and the most expensive helmet
 HOSTS = {"Chest": "UpperTorso", "Fauld": "LowerTorso", "Pauldron": "UpperArm", "Bracer": "LowerArm",
@@ -431,6 +431,7 @@ def gorget(g, env, neck):
         band(g, at, n, True, [(-0.005, -0.012), (-0.005, 0.012), (wide, 0.010), (wide, -0.012)], [BRASS] * 4)
 
 
+FLAP_DEPTH = 0.28  # half the run of a shoulder flap from front to back
 SHOULDER = (0.50, 0.44)  # middle of the shoulder strap, men and women
 STRAP_GAP = 0.02  # most a leather shoulder strap's end may stand off the breast or back plate
 OLD_STRAP_ZS = (-0.30, -0.20, -0.10, 0.0, 0.10, 0.20, 0.30)  # the former fixed ends: the strap gate's counter-case
@@ -541,7 +542,8 @@ def end_gaps(verts, plate_faces, strap_faces):
 
 def leather_chest(env, female):
     """Banded leather cuirass of the poorer warrior: horizontal hoops, each lying over the one below, two breast rows up
-    to the armholes and neck, a laced front with brass rivets, narrow straps over the shoulders."""
+    to the armholes and neck, a laced front with brass rivets, narrow straps over the shoulders and three overlapping
+    bands on each shoulder outside the strap."""
     g = orc.Geo()
 
     def high(a):
@@ -577,14 +579,17 @@ def leather_chest(env, female):
     top = w.ys[front][-1]
     hbn.cord(g, [surface(front, -0.72 + (top + 0.70) * k / 12, 0.052) for k in range(13)], 0.014, DARK, segs=3)
     z = face_of(g, 0.01)
+    g.rivets, g.old_rivets = [], {}  # (first face, end face, outward); former offset of the shoulder rivets
     for y in (-0.66, -0.46, -0.26, -0.06, 0.14):  # one pair per row, holding the lacing
         for x in (-0.085, 0.085):
+            start = len(g.faces)
             rivet(g, Vector((x, y, z(x, y) - 0.004)), 0.026)
+            g.rivets.append((start, len(g.faces), Vector((0.0, 0.0, -1.0))))
     worn = [*env.trees, orc.BVHTree.FromPolygons(g.verts, g.faces)]
 
     def over(x, z_):
         hits = [t.ray_cast(Vector((x, 3.0, z_)), Vector((0, -1, 0)))[0] for t in worn]
-        return max(h.y for h in hits if h is not None)
+        return max((h.y for h in hits if h is not None), default=None)
 
     x = SHOULDER[1 if female else 0]
 
@@ -597,6 +602,7 @@ def leather_chest(env, female):
         ys = [max(over(s * (x + d), q) for d in (-0.05, 0.0, 0.05)) for q in zs]
         band(to, lambda k, t, e: Vector((s * (x + t), ys[k] + e, zs[k])), len(zs), False,
              [(-0.055, -0.03), (-0.055, 0.008), (0.055, 0.008), (0.055, -0.03)], [LEATHER] * 4)
+        return ys
 
     g.straps, g.old_gaps = [], []
     for s in (-1, 1):
@@ -607,11 +613,32 @@ def leather_chest(env, female):
         g.old_gaps += end_gaps(g.verts + old.verts, g.faces[:plate_faces],
                                [[len(g.verts) + i for i in f] for f in old.faces])
         start = len(g.faces)
-        shoulder(g, s, zs)
+        ys = shoulder(g, s, zs)
         g.straps.append((start, len(g.faces)))
-        for q in (lo + 0.025, hi - 0.025):  # just in from the ends, where the strap lies on the plates
-            rivet(g, Vector((s * x, over(s * x, q) + 0.012, q)), 0.024)
+        for q in (lo + 0.025, hi - 0.025):  # just in from the ends, on the strap's own top face
+            k = next(k for k in range(6) if q <= zs[k + 1])
+            y = ys[k] + (ys[k + 1] - ys[k]) * (q - zs[k]) / (zs[k + 1] - zs[k]) + 0.008
+            g.old_rivets[len(g.rivets)] = Vector((0.0, over(s * x, q) + 0.012 - y, 0.0))
+            start = len(g.faces)
+            rivet(g, Vector((s * x, y, q)), 0.024)
+            g.rivets.append((start, len(g.faces), Vector((0.0, 1.0, 0.0))))
     g.plate_faces = plate_faces
+
+    # shoulder flaps: each band arches from front to back and lies over the inner edge of the next one out
+    first, g.flap_outer = len(g.faces), []
+    x0, wide, zs = x + 0.066, 0.16, [-FLAP_DEPTH + FLAP_DEPTH * k / 4 for k in range(9)]
+    for s in (-1, 1):
+        inner = [over(s * x0, q) + 0.042 for q in zs]
+        for j in range(3):
+            xa = x0 + j * (wide - 0.04)
+            outer = [y - 0.022 for y in inner]
+            start = len(g.faces)
+            band(g, lambda k, t, e: Vector((s * (xa + wide * t), inner[k] + (outer[k] - inner[k]) * t + e, zs[k])),
+                 len(zs), False, [(0, -0.028), (0, 0.008), (1, 0.008), (1, -0.028)], [DARK, LEATHER, DARK, DARK])
+            # all but the underside and the two end caps: what is meant to be seen
+            g.flap_outer += [start + f for f in range((len(zs) - 1) * 4) if f % 4 != 3]
+            inner = [y - 0.026 for y in outer]
+    g.flaps = (first, len(g.faces))
     return g
 
 
@@ -1212,6 +1239,116 @@ def breast_profile(items, family):
             "overhang": round(max(lame[0] - rim[0], rim[1] - lame[1]), 3)}
 
 
+# Leather shoulder flaps: rays come from these directions only, level and from above (rivets: see qa_flaps)
+VIEWS = [Vector((math.cos(TAU * i / 8) * math.cos(e), math.sin(e), math.sin(TAU * i / 8) * math.cos(e)))
+         for e in (0.0, math.radians(45)) for i in range(8)] + [Vector((0.0, 1.0, 0.0))]
+FLAP_BURIED = {"standing": 0.25, "bent": 0.50, "stride": 0.50}  # raised: reported only
+FLAP_VISIBLE = {"standing": 0.60, "raised": 0.30}
+RIVET_VISIBLE = 0.50  # of the outward half, standing, seen along the rivet's own outward vector only
+FLAP_RED_SHIFT = Vector((0.0, -0.15, 0.0))  # the visibility counter-case: flaps sunk into the shoulder
+
+
+def _samples(verts, geo, faces):
+    """(centroid, outward normal, area) of the fan triangles of `faces`; outward by the island's signed volume."""
+    sign = {}
+    for a, b in geo.islands:
+        volume = sum(verts[f[0]].dot(verts[f[i]].cross(verts[f[i + 1]]))
+                     for f in geo.faces[a:b] for i in range(1, len(f) - 1))
+        sign.update({k: 1.0 if volume >= 0 else -1.0 for k in range(a, b)})
+    out = []
+    for k in faces:
+        f = geo.faces[k]
+        for i in range(1, len(f) - 1):
+            p, q, r = verts[f[0]], verts[f[i]], verts[f[i + 1]]
+            n = (q - p).cross(r - p)
+            if n.length > 1e-9:
+                out.append(((p + q + r) / 3, n.normalized() * sign[k], n.length / 2))
+    return out
+
+
+def _visible(tree, samples, views=VIEWS):
+    """Area share of the samples that a ray from outside, along one of `views`, reaches first."""
+    def seen(p, n):
+        for d in views:
+            if n.dot(d) > 0.1:
+                hit = tree.ray_cast(p + d * 6.0, -d, 7.0)[3]
+                if hit is None or hit > 6.0 - 0.004:
+                    return True
+        return False
+
+    return sum(a for p, n, a in samples if seen(p, n)) / max(sum(a for _p, _n, a in samples), 1e-9)
+
+
+def qa_flaps(items, name, body, label, placed, errors, report):
+    """Shoulder flaps (burial and visibility) and, standing, the rivets, against everything worn, the mesh itself too."""
+    raw = items[name]["geo"]
+    world = [(n, [m @ v for v in verts]) for n, m, verts, _s in placed]
+    matrix = next(m for n, m, _v, _s in placed if n == name)
+    turn_ = matrix.to_3x3().normalized()
+    own = next(v for n, v in world if n == name)
+    geos = {n: _local(items, n, Matrix.Identity(4), v) for n, v in world}
+
+    def tree_with(moved):
+        geo = _local(items, name, Matrix.Identity(4), moved)
+        return _tree([geo if n == name else g for n, g in geos.items()])
+
+    def shifted_verts(ranges):
+        out = list(own)
+        for faces, delta in ranges:
+            for i in {i for f in faces for i in raw.faces[f]}:
+                out[i] = own[i] + turn_ @ delta
+        return out
+
+    movers = {}
+    for n, v in world:
+        lo, hi = hb.bbox(v)
+        movers[n] = (lo, hi, orc.Solid(geos[n]).inside)
+    samples = _samples(own, raw, raw.flap_outer)
+    points = [(p + n * 0.003, a) for p, n, a in samples]
+    tree = tree_with(own)
+    row = {"buried": round(buried(points, Matrix.Identity(4), movers.values()), 3),
+           "visible": round(_visible(tree, samples), 3)}
+    report.setdefault("flaps", {}).setdefault(body, {})[label] = row
+    where = f"{body}/{name}"
+    if label in FLAP_BURIED:
+        if row["buried"] > FLAP_BURIED[label]:
+            errors.append(f"{where}: flaps {row['buried']:.0%} buried ({label}, limit {FLAP_BURIED[label]:.0%})")
+        inside = moved_in(points, Matrix.Identity(4), [v for n, v in movers.items() if n != name])
+        report["nonVacuity"][f"{where}: flaps buried, {label}"] = round(inside, 3)
+        if inside <= FLAP_BURIED[label]:
+            errors.append(f"{where}: flap burial check vacuous ({label}, {inside:.0%})")
+    if label in FLAP_VISIBLE:
+        least = FLAP_VISIBLE[label]
+        if row["visible"] < least:
+            errors.append(f"{where}: flaps {row['visible']:.0%} visible ({label}, least {least:.0%})")
+        faces = range(*raw.flaps)
+        sunk = shifted_verts([(faces, FLAP_RED_SHIFT)])
+        red = _visible(tree_with(sunk), _samples(sunk, raw, raw.flap_outer))
+        report["nonVacuity"][f"{where}: flaps sunk, {label} visible"] = round(red, 3)
+        if red >= least:
+            errors.append(f"{where}: flap visibility check vacuous ({label}, {red:.0%})")
+    if label != "standing":
+        return
+
+    def rivet_shares(verts, tree_, which):
+        out = []
+        for k in which:
+            a, b, outward = raw.rivets[k]
+            d = turn_ @ outward
+            out.append(_visible(tree_, [s for s in _samples(verts, raw, range(a, b)) if s[1].dot(d) > 0], [d]))
+        return [round(v, 3) for v in out]
+
+    shares = rivet_shares(own, tree, range(len(raw.rivets)))
+    report.setdefault("rivets", {})[where] = shares
+    if min(shares) < RIVET_VISIBLE:
+        errors.append(f"{where}: rivets {shares} visible (least {RIVET_VISIBLE:.0%})")
+    old = shifted_verts([(range(*raw.rivets[k][:2]), delta) for k, delta in raw.old_rivets.items()])
+    red = rivet_shares(old, tree_with(old), raw.old_rivets)
+    report["nonVacuity"][f"{where}: old shoulder rivets"] = red
+    if len(red) != 4 or max(red) >= RIVET_VISIBLE:
+        errors.append(f"{where}: rivet check vacuous {red}")
+
+
 def qa(items, objs, ctx):
     style = ctx["style"]
     rule, burial, declared = style["materials"], style["buried"], style["pairs"]
@@ -1306,7 +1443,15 @@ def qa(items, objs, ctx):
                 part = items[name]["host"]
                 cz, inv = _axis_z(part), cf[part].inverted()
                 local = _local(items, name, inv @ m, verts)
-                faces = outer_faces(local, cz)
+                if kind_of(name) == "LeatherChest":  # its flaps have their own gates
+                    qa_flaps(items, name, body, label, placed, errors, report)
+                    end = items[name]["geo"].flaps[0]
+                    plates = _local(items, name, inv @ m, verts)
+                    plates.faces, plates.mats = plates.faces[:end], plates.mats[:end]
+                    plates.islands = [i for i in plates.islands if i[1] <= end]
+                    faces = outer_faces(plates, cz)
+                else:
+                    faces = outer_faces(local, cz)
                 others = [s[4] for s in solids if s[0] != part]  # the gate's filter, counter-check included
                 share = buried(faces, cf[part], others)
                 report["buried"][body].setdefault(name, {})[label] = round(share, 3)
