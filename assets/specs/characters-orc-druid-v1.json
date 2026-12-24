@@ -1667,19 +1667,19 @@
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        0.6408,
-        0.3125,
-        0.6303
+        0.6564,
+        0.3202,
+        0.6452
       ],
       "bboxCentreOffsetStuds": [
         -0.0014,
-        -0.6876,
-        -0.0245
+        -0.6844,
+        -0.025
       ],
       "bboxCentreInPartStuds": [
         -0.0014,
-        -0.2996,
-        -0.0245
+        -0.2964,
+        -0.025
       ],
       "partSizeStuds": [
         1.001,
@@ -1711,19 +1711,19 @@
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        0.6414,
-        0.3125,
-        0.6308
+        0.657,
+        0.3202,
+        0.6456
       ],
       "bboxCentreOffsetStuds": [
         -0.001,
-        -0.6876,
-        -0.0248
+        -0.6844,
+        -0.0252
       ],
       "bboxCentreInPartStuds": [
         -0.001,
-        -0.2996,
-        -0.0248
+        -0.2964,
+        -0.0252
       ],
       "partSizeStuds": [
         1.001,
@@ -1965,7 +1965,7 @@
         0.849,
         0.0
       ],
-      "triangles": 660,
+      "triangles": 684,
       "materials": [
         "OrcV_Leaf_Moss",
         "OrcV_Leaf_Dark",
@@ -2210,7 +2210,7 @@
         0.0,
         -0.581
       ],
-      "triangles": 96,
+      "triangles": 88,
       "materials": [
         "OrcV_Scar"
       ],
@@ -2221,19 +2221,19 @@
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        0.0833,
-        0.1834,
-        0.177
+        0.0873,
+        0.1936,
+        0.1943
       ],
       "bboxCentreOffsetStuds": [
-        -0.4617,
-        0.0306,
-        0.3927
+        -0.4637,
+        0.0255,
+        0.4014
       ],
       "bboxCentreInPartStuds": [
-        -0.4617,
-        0.0306,
-        -0.1883
+        -0.4637,
+        0.0255,
+        -0.1796
       ],
       "partSizeStuds": [
         1.159,
@@ -3006,10 +3006,10 @@
         "druid_belt.LowerTorso.hero_orc@hero_orc~a10425",
         "druid_scar_claw.Head.elder@hero_orc~ee3342"
       ],
-      "triangles": 29982,
+      "triangles": 29998,
       "trianglesByPart": {
-        "Head": 5370,
-        "UpperTorso": 3600,
+        "Head": 5362,
+        "UpperTorso": 3624,
         "LowerTorso": 2226,
         "LeftUpperArm": 2274,
         "LeftLowerArm": 1784,
@@ -3164,7 +3164,7 @@
         "cap": 14,
         "example": "orc_druid_v1: 14 vertices of body.RightLowerArm.hero_orc poke through druid_arm_paint.RightLowerArm.hero_orc@hero_orc (worst 0.112 studs)",
         "reason": "Mirror of the left forearm paint strips: wrist taper vertices sit inside the lofted strip corners. Capped at the measured value; unchanged by the redesign.",
-        "measured": 11
+        "measured": 14
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LowerTorso\\.hero_orc\\ poke\\ through\\ druid_robe\\.LeftUpperLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
@@ -3441,13 +3441,13 @@
             "garment": "druid_arm_paint.LeftLowerArm.hero_orc@hero_orc~6de3b5",
             "lower": "body.LeftLowerArm.hero_orc",
             "vertices": 18,
-            "worstStuds": 0.1066
+            "worstStuds": 0.1115
           },
           {
             "garment": "druid_arm_paint.RightLowerArm.hero_orc@hero_orc~872996",
             "lower": "body.RightLowerArm.hero_orc",
-            "vertices": 11,
-            "worstStuds": 0.1052
+            "vertices": 14,
+            "worstStuds": 0.1116
           },
           {
             "garment": "druid_robe.LeftUpperLeg.hero_orc@hero_orc~fc90a1",
@@ -3511,7 +3511,7 @@
           },
           "druid_beard.Head.elder@hero_orc~2046d1": {
             "verified": 140,
-            "tested": 1342
+            "tested": 1351
           },
           "druid_paint.Head.elder@hero_orc~757314": {
             "verified": 57,
@@ -3522,7 +3522,7 @@
             "tested": 63
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258": {
-            "verified": 132,
+            "verified": 134,
             "tested": 3807
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450": {
@@ -3558,12 +3558,12 @@
             "tested": 100
           },
           "druid_arm_paint.LeftLowerArm.hero_orc@hero_orc~6de3b5": {
-            "verified": 70,
-            "tested": 466
+            "verified": 87,
+            "tested": 467
           },
           "druid_arm_paint.RightLowerArm.hero_orc@hero_orc~872996": {
-            "verified": 63,
-            "tested": 759
+            "verified": 83,
+            "tested": 761
           },
           "druid_robe.LeftUpperLeg.hero_orc@hero_orc~fc90a1": {
             "verified": 256,
@@ -3574,7 +3574,7 @@
             "tested": 385
           },
           "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d": {
-            "verified": 407,
+            "verified": 406,
             "tested": 1182
           },
           "druid_yoke.LowerTorso.hero_orc@hero_orc~358455": {
@@ -3608,17 +3608,17 @@
             "required": 0.25
           },
           "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3": {
-            "fraction": 0.532,
+            "fraction": 0.528,
             "area": 5.885,
             "required": 0.2
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258": {
-            "fraction": 0.644,
-            "area": 2.572,
+            "fraction": 0.639,
+            "area": 2.697,
             "required": 0.2
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450": {
-            "fraction": 0.634,
+            "fraction": 0.633,
             "area": 10.832,
             "required": 0.2
           },
@@ -3638,7 +3638,7 @@
             "required": 0.2
           },
           "druid_wraps.LeftLowerArm.hero_orc@hero_orc~c069ed": {
-            "fraction": 0.368,
+            "fraction": 0.357,
             "area": 3.521,
             "required": 0.2
           },
@@ -3658,13 +3658,13 @@
             "required": 0.2
           },
           "druid_arm_paint.LeftLowerArm.hero_orc@hero_orc~6de3b5": {
-            "fraction": 0.355,
-            "area": 0.653,
+            "fraction": 0.241,
+            "area": 0.955,
             "required": 0.2
           },
           "druid_arm_paint.RightLowerArm.hero_orc@hero_orc~872996": {
-            "fraction": 0.289,
-            "area": 0.657,
+            "fraction": 0.206,
+            "area": 0.955,
             "required": 0.2
           },
           "druid_robe.LeftUpperLeg.hero_orc@hero_orc~fc90a1": {
@@ -3683,18 +3683,18 @@
             "required": 0.2
           },
           "druid_yoke.LowerTorso.hero_orc@hero_orc~358455": {
-            "fraction": 0.303,
-            "area": 2.983,
+            "fraction": 0.306,
+            "area": 2.954,
             "required": 0.2
           },
           "druid_belt.LowerTorso.hero_orc@hero_orc~a10425": {
-            "fraction": 0.732,
+            "fraction": 0.73,
             "area": 3.481,
             "required": 0.5
           },
           "druid_scar_claw.Head.elder@hero_orc~ee3342": {
-            "fraction": 0.532,
-            "area": 0.026,
+            "fraction": 0.63,
+            "area": 0.025,
             "required": 0.25
           }
         },
@@ -4831,7 +4831,7 @@
             "LeftLowerArm",
             "LeftUpperArm"
           ],
-          "triangles": 28,
+          "triangles": 37,
           "pair": "druid_arm_paint+druid_shoulders"
         },
         {
@@ -4870,7 +4870,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 40,
+          "triangles": 50,
           "pair": "druid_arm_paint+druid_shoulders"
         },
         {
@@ -6162,7 +6162,7 @@
         "cast": 770
       },
       "measuredMaxPerStylePair": {
-        "druid_arm_paint+druid_shoulders": 40,
+        "druid_arm_paint+druid_shoulders": 50,
         "druid_beard+druid_collar": 207,
         "druid_beard+druid_mantle": 64,
         "druid_beard+skin": 487,
@@ -6846,7 +6846,7 @@
       "clearance": "measured, fail-closed: crossQa.staff rows against crossQa.allowed caps (staff+X styles)"
     },
     "triangleTotals": {
-      "orc_druid_v1": 29982
+      "orc_druid_v1": 29998
     },
     "posesChecked": [
       "standing",

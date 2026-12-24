@@ -59,7 +59,7 @@ for _n, _v in {"Paint_Ochre": ((196, 142, 48), 0.0, 0.8), "Paint_Teal": ((40, 13
                "Hide": ((120, 88, 58), 0.0, 0.85), "HideDark": ((74, 54, 40), 0.0, 0.85),
                "Wrap": ((150, 122, 78), 0.0, 0.85),
                "Fur_Umber": ((88, 58, 38), 0.0, 0.95), "Fur_Tip": ((184, 142, 88), 0.0, 0.95),
-               "Scar": ((138, 76, 74), 0.0, 0.8)}.items():
+               "Scar": ((128, 80, 60), 0.0, 0.8)}.items():
     cc.PALETTE[f"OrcV_{_n}"] = _v
 ov.SLOT_RANK["wrap"] = 1.5
 ov.SLOT_RANK["scar"] = 1.1  # druid-local slot just above facemark: a scar can coexist with the face paint
@@ -231,9 +231,9 @@ def druid_scar_cheek(c):
 
 
 def druid_scar_claw(c):
-    """Three diagonal tapered claw lines of different lengths on the smooth side of the face, 4 rays each."""
-    for (y0, a0, y1, a1) in CLAW:
-        _scar(c, [(y0, a0), (y1, a1)], 4, 0.030)
+    """Three diagonal tapered claw lines of different lengths on the smooth side of the face: (rays, peak width) per line."""
+    for (y0, a0, y1, a1), (n, peak) in zip(CLAW, ((4, 0.030), (3, 0.030), (4, 0.020))):
+        _scar(c, [(y0, a0), (y1, a1)], n, peak)
 
 
 def druid_scar_temple(c):
@@ -242,7 +242,7 @@ def druid_scar_temple(c):
 
 
 CHEEK = (0.10, -72.0, 0.02, -61.0, -0.06, -52.0)
-CLAW = ((0.12, -66.0, -0.06, -58.0), (0.11, -72.0, -0.01, -65.0), (0.10, -78.0, 0.02, -73.0))  # (y0, az0, y1, az1) per line, different lengths
+CLAW = ((0.12, -66.0, -0.06, -58.0), (0.11, -72.0, -0.01, -65.0), (0.10, -80.0, -0.07, -74.0))  # (y0, az0, y1, az1) per line, different lengths
 TEMPLE = (0.14, -62.0, 0.05, -70.0, -0.05, -79.0)
 
 
@@ -269,8 +269,6 @@ def druid_mantle_leaves(c):
             if row <= 1 and arc == ARCS[0]:
                 continue  # the front arc starts one row lower so the beard braids hang over fur, not over leaf blades
             for j in range(n):
-                if row == 2 and arc == ARCS[1] and j == n - 1:
-                    continue  # rear-most leaf of the lowest row, hidden behind the collar and cloak: dropped to pay for the tapered scars
                 a = arc[0] + 6 + (arc[1] - arc[0] - 12) * (j + 0.5 * (row % 2)) / n
                 r = c.surf.radius(y, a)
                 if r is None:
@@ -382,7 +380,7 @@ def druid_arm_paint(c):
     T, O = M("Paint_Teal"), M("Paint_Ochre")
     for k, y in enumerate((-0.42, -0.30, -0.18) if c.gen == "LowerArm" else (0.0, 0.10)):
         c.strip(T if k % 2 == 0 else O, vc.cyl_rays([(y, -150), (y, -90), (y, -20), (y, 40), (y, 100)], 18), width=0.07,
-                height=0.012, emb=0.012)
+                height=0.02, emb=0.05)
 
 
 def druid_robe(c):
