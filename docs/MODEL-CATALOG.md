@@ -24,19 +24,19 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | terrain | 0 | 9 | 0 | 0 | 9 |
 | structure | 0 | 33 | 13 | 8 | 54 |
 | prop | 0 | 24 | 2 | 0 | 26 |
-| weapon | 47 | 58 | 9 | 0 | 114 |
+| weapon | 47 | 59 | 9 | 0 | 115 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
 | character-kit | 0 | 2 | 4 | 0 | 6 |
 | character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 164 | 166 | 72 | 449 |
+| **all** | 47 | 165 | 166 | 72 | 450 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (254): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (211): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (255): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (212): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -431,6 +431,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-spear-wraith-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | - | spear,undead,weapon,wraith | Wraith spear
 - `eldoria-weapon-staff-dwarf-runic-v1` | ?x?x? | built (built on branch claude/model-staff-dwarf, unmerged) | dwarf | dwarf,runic,staff,weapon | Dwarven runic staff
 - `eldoria-weapon-staff-elf-moonwood-v1` | 0.4x0.4x5.6 | built | elf | elf,moonwood,staff,weapon | Elven moonwood staff v1
+- `eldoria-weapon-staff-human-archmage-v1` | 1x1.1x6.5 | built | human | archmage,boss,human,staff | Human archmage boss staff: ebony shaft, tarnished gold wire, armillary orb he...
 - `eldoria-weapon-undead-grave-sword-v3` | 0.2x4x1.1 | uploaded | - | grave,sword,undead,weapon | Rusted grave sword v3
 - `planned-weapon-b01` | ?x?x? | planned | - | bandit,sword,weapon | Cutlass: curved blade, shell guard, wood grip
 - `planned-weapon-b02` | ?x?x? | planned | - | bandit,sword,weapon | Notched shortsword: cheap blade with chips, wrapped grip
