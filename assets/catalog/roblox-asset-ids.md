@@ -138,4 +138,4 @@ Moderation: the water and lava ids (and the unused foam id) loaded in a Studio p
 |---|---|---|---|
 | hero_orc_v1 (15 meshes, vertex colours) | Model | 133746248013975 | Approved |
 
-Not yet inserted or tested in Studio.
+Inserted and walk-tested in a local test place (scale x3.5714); colours import too dark (linear vertex colours).
