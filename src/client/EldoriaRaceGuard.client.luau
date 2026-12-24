@@ -8,6 +8,7 @@
 	- guard (RaceGuard.ORDER 40): torso, head and arms from RaceGuard. MeleeAnimator starts and ends a swing in it
 	  (writer:guard()). Crouch, swing, cast, block and roll lie above and win.
 	- character (105): the race lean of RaceMotion.swingOffset over the running melee swing, UpperTorso only.
+	EldoriaMovementPose takes the combat legs of the race from here (writer:stance()) and solves them with the crouch.
 	The guard fades out while EldoriaSneaking is set and on unequip; death drops it (the writer keeps the last pose). While
 	running, a free left arm mostly follows the run cycle. Beyond SwingObserver.MAX_DISTANCE nothing is written.
 	Events choose the stance (Tool, RaceId, EldoriaSneaking); the layer step only blends and removes itself when faded.
@@ -85,7 +86,12 @@ local function stanceOf(character)
 		targets[key] =
 			CFrame.fromEulerAnglesYXZ(math.rad(pose.rx or 0), math.rad(pose.ry or 0), math.rad(pose.rz or 0))
 	end
-	return { targets = targets, race = race, free = if RaceGuard.TWO_HANDED[weaponType] then 0 else 1 }
+	return {
+		targets = targets,
+		race = race,
+		free = if RaceGuard.TWO_HANDED[weaponType] then 0 else 1,
+		legs = RaceGuard.legs(race, weaponType),
+	}
 end
 
 local function visible(session, root)
@@ -231,6 +237,9 @@ local function startGuard(session, weight)
 		joints = joints,
 		guard = function()
 			return if guard.visible then GUARDED else nil
+		end,
+		stance = function()
+			return if guard.visible and session.stance then session.stance.legs else nil
 		end,
 		step = function()
 			guardFrame(session, guard)

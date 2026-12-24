@@ -39,16 +39,19 @@ local function near(a: number, b: number, tolerance: number): boolean
 	return math.abs(a - b) <= tolerance
 end
 
-local function measured(CFrame: any, scale: number): { [string]: any }
+-- scale: one number or { width, height, depth }.
+local function measured(CFrame: any, scale: any): { [string]: any }
 	local out: { [string]: any } = {}
+	local axes: { number } = if type(scale) == "table" then scale else { scale, scale, scale }
+	local sx, sy, sz = axes[1], axes[2], axes[3]
 	for key, data in pairs(BODY) do
 		local c0, c1, size = data[1], data[2], data[3]
 		out[key] = {
-			c0 = CFrame.new(c0[1] * scale, c0[2] * scale, c0[3] * scale),
-			c1 = CFrame.new(c1[1] * scale, c1[2] * scale, c1[3] * scale),
-			width = size[1] * scale,
-			height = size[2] * scale,
-			depth = size[3] * scale,
+			c0 = CFrame.new(c0[1] * sx, c0[2] * sy, c0[3] * sz),
+			c1 = CFrame.new(c1[1] * sx, c1[2] * sy, c1[3] * sz),
+			width = size[1] * sx,
+			height = size[2] * sy,
+			depth = size[3] * sz,
 		}
 	end
 	return out
@@ -282,8 +285,9 @@ local function newPlayer(character: any): any
 	return { CharacterAdded = newSignal(), CharacterRemoving = newSignal(), Character = character }
 end
 
--- Runs the real client script. The fake modules ARE their own require result.
-local function newClient(s: any, players: { any }): any
+-- Runs the real client script. The fake modules ARE their own require result. extra: { modules = { [name] = module },
+-- scripts = { client script paths loaded after it }, services = { [name] = any } } for LegStanceCases.
+local function newClient(s: any, players: { any }, extra: any?): any
 	local client: any = { time = 100, signal = newSignal(), delayed = {} }
 	client.writers = loadWriter(s, client.signal)
 	local eldoria = newInstance("Folder", "Eldoria")
@@ -299,7 +303,14 @@ local function newClient(s: any, players: { any }): any
 		end,
 	}
 	local services: any = { Players = client.players, ReplicatedStorage = replicated }
-	s.load("src/client/EldoriaMovementPose.client.luau", {
+	for name, module in pairs(if extra then extra.modules else {}) do
+		table.insert(eldoria.children, { Name = name, module = module })
+	end
+	for name, service in pairs(if extra then extra.services else {}) do
+		services[name] = service
+	end
+	local environment: any = {
+		CFrame = s.CFrame,
 		game = {
 			GetService = function(_: any, name: string): any
 				return services[name]
@@ -334,7 +345,11 @@ local function newClient(s: any, players: { any }): any
 				client.delayed[fn] = nil
 			end,
 		},
-	})
+	}
+	s.load("src/client/EldoriaMovementPose.client.luau", environment)
+	for _, path in ipairs(if extra then extra.scripts else {}) do
+		s.load(path, environment)
+	end
 	function client.frames(count: number, dt: number?)
 		for _ = 1, count do
 			client.time += dt or 1 / 60
@@ -359,8 +374,8 @@ end
 
 -- The body whose HumanoidRootPart is 2.57 above the floor, as measured in Studio (WeaponGripCases, GROUND_Y): shorter
 -- legs, so the arms and the weapon are nearer to the floor than on the block body.
-local function calibratedBody(s: any): any
-	local body = measured(s.CFrame, 1)
+local function calibratedBody(s: any, scale: any?): any
+	local body = measured(s.CFrame, scale or 1)
 	local factor = (0.822 + 0.926 - 0.43) / (0.822 + 0.926)
 	local function shorten(frame: any): any
 		return s.CFrame.new(0, frame.Y * factor, 0)
@@ -1457,4 +1472,22 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- The block body and the fakes for other case files (LegStanceCases); the runner only iterates the list part.
+local exported: any = cases
+exported.kit = {
+	measured = measured,
+	calibratedBody = calibratedBody,
+	kinematics = kinematics,
+	cornersLow = cornersLow,
+	newInstance = newInstance,
+	newSignal = newSignal,
+	attach = attach,
+	newCharacter = newCharacter,
+	newPlayer = newPlayer,
+	newClient = newClient,
+	transformsOf = transformsOf,
+	weaponEnvelope = weaponEnvelope,
+	dodge = dodge,
+}
+
+return exported

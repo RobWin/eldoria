@@ -6,6 +6,10 @@
 	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
 	characters itself through the one CharacterJointWriter per character (forCharacter).
 
+	The combat stance: while a race guard shows (EldoriaRaceGuard, writer:stance()) and the character stands still on the
+	ground, its legs take the race's foot placement. Crouch and stance share ONE leg solve and one pair of layers: a
+	stance below the melee swing would lose its pelvis height to the swing's root key and the feet would float.
+
 	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it; solved once per
 	frame in the step of the upper layer, sneak walk from the replicated root velocity, shallower during a deep swing),
 	block arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
@@ -34,6 +38,18 @@ local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
 local WEIGHT_TIME = 0.07 -- smoothing time constants, seconds
 local RETRY_DELAY = 0.25
+-- Humanoid states without standing legs. The state and FloorMaterial of other players' characters are not relied on for
+-- the ground: their jumps show in the vertical speed (MovementPose.stanceStill).
+local NO_STANCE = {
+	Climbing = true,
+	Swimming = true,
+	Seated = true,
+	PlatformStanding = true,
+	Physics = true,
+	Ragdoll = true,
+	FallingDown = true,
+}
+local AIRBORNE = { Jumping = true, Freefall = true } -- own character only
 
 local requests = {}
 for _, part in ipairs(MovementPose.PARTS) do
@@ -144,10 +160,15 @@ end
 local startCrouch
 local startBlock
 
--- Ends the wait for a complete body unless a crouch or a block still needs one.
+-- A crouch or a weapon guard needs the leg layers.
+local function legsWanted(character)
+	return character:GetAttribute(SNEAK_ATTRIBUTE) == true or (CharacterJointWriter.stanceOf(character))
+end
+
+-- Ends the wait for a complete body unless a crouch, a stance or a block still needs one.
 local function releaseRetry(session)
 	local character = session.character
-	local crouchWaits = not session.crouch and character:GetAttribute(SNEAK_ATTRIBUTE) == true
+	local crouchWaits = not session.crouch and legsWanted(character)
 	local blockWaits = not session.block and character:GetAttribute(BLOCK_ATTRIBUTE) == true
 	if not (character.Parent and (crouchWaits or blockWaits)) then
 		stopRetry(session)
@@ -171,12 +192,52 @@ local function awaitBody(session)
 	end)
 end
 
+-- The combat stance may show: standing still on the ground, no roll, no swing that began while walking (its raise does
+-- not keep the weapon off the ground for a lower pelvis).
+local function standing(session, crouch, humanoid, velocity)
+	local swing = crouch.body.writer:swing()
+	if session.roll or humanoid.Sit or (swing and swing.moving) then
+		return false
+	end
+	local state = humanoid:GetState().Name
+	if NO_STANCE[state] then
+		return false
+	end
+	if
+		session.player == Players.LocalPlayer and (AIRBORNE[state] or humanoid.FloorMaterial.Name == "Air")
+	then
+		return false
+	end
+	return MovementPose.stanceStill(crouch.gait, velocity.X, velocity.Y, velocity.Z)
+end
+
+-- Weight and foot targets of the stance for this frame; false once neither guard nor stance is left.
+local function stanceFrame(session, crouch, humanoid, velocity, sneaking, dt)
+	local guarded, wanted = crouch.body.writer:stance()
+	if not guarded and crouch.stanceWeight <= 0 then
+		crouch.stance = nil
+		return false
+	end
+	local still = standing(session, crouch, humanoid, velocity)
+	local target = if wanted and still then 1 else 0
+	if wanted then
+		local former = if crouch.stanceWeight > 0 then crouch.stance else nil
+		crouch.stance = MovementPose.approachStance(former, wanted, dt, WEIGHT_TIME)
+	end
+	if crouch.weight >= 1 then
+		crouch.stanceWeight = target -- hidden under the full crouch: no fade, so standing up ends in the stance
+	elseif not (sneaking and still) then -- on the way down it stays, the crouch blends out of it
+		crouch.stanceWeight = MovementPose.approach(crouch.stanceWeight, target, dt, WEIGHT_TIME)
+	end
+	return true
+end
+
 local function crouchFrame(session, crouch, writing)
 	if session.crouch ~= crouch then
 		return
 	end
 	local character = session.character
-	local _, root = living(character)
+	local humanoid, root = living(character)
 	if not root then
 		stopCrouch(session)
 		stopRoll(session)
@@ -184,31 +245,33 @@ local function crouchFrame(session, crouch, writing)
 	end
 	if not intact(character, crouch.body) then
 		stopCrouch(session)
-		startCrouch(session, crouch.weight, crouch.gait)
+		startCrouch(session, crouch.weight, crouch)
 		return
 	end
 	local now = os.clock()
 	local dt = now - crouch.clock
 	crouch.clock = now
 	local sneaking = character:GetAttribute(SNEAK_ATTRIBUTE) == true
-	crouch.weight = MovementPose.approach(crouch.weight, if sneaking then 1 else 0, dt, WEIGHT_TIME)
-	if not sneaking and crouch.weight <= 0 then
-		stopCrouch(session)
-		return
-	end
 	local velocity, look = root.AssemblyLinearVelocity, root.CFrame.LookVector
 	local move = MovementPose.toRootSpace({ x = velocity.X, z = velocity.Z }, { x = look.X, z = look.Z })
 	local rig, gait = crouch.body.rig, crouch.gait
 	MovementPose.stepRaise(gait, crouch.body.writer:swing(), dt)
 	MovementPose.stepGait(rig, gait, move.x, velocity.Y, move.z, dt, session.roll ~= nil)
+	local stanceLeft = stanceFrame(session, crouch, humanoid, velocity, sneaking, dt) -- reads the former crouch weight
+	crouch.weight = MovementPose.approach(crouch.weight, if sneaking then 1 else 0, dt, WEIGHT_TIME)
+	if not sneaking and crouch.weight <= 0 and not stanceLeft then
+		stopCrouch(session)
+		return
+	end
 	if writing then
-		crouch.pose = MovementPose.solveCrouch(rig, crouch.weight, gait)
+		crouch.pose = MovementPose.solveCrouch(rig, crouch.weight, gait, crouch.stance, crouch.stanceWeight)
 	end
 end
 
-function startCrouch(session, weight, gait)
+-- former: the crouch this one continues on replaced joints.
+function startCrouch(session, weight, former)
 	local character = session.character
-	if session.crouch or not character.Parent or character:GetAttribute(SNEAK_ATTRIBUTE) ~= true then
+	if session.crouch or not character.Parent or not legsWanted(character) then
 		releaseRetry(session)
 		return
 	end
@@ -223,8 +286,15 @@ function startCrouch(session, weight, gait)
 		awaitBody(session)
 		return
 	end
-	local crouch = { body = body, weight = weight, gait = gait or MovementPose.newGait(), clock = os.clock() }
-	crouch.pose = MovementPose.solveCrouch(body.rig, weight, crouch.gait)
+	local crouch = {
+		body = body,
+		weight = weight,
+		gait = if former then former.gait else MovementPose.newGait(),
+		stance = if former then former.stance else nil,
+		stanceWeight = if former then former.stanceWeight else 0,
+		clock = os.clock(),
+	}
+	crouch.pose = MovementPose.solveCrouch(body.rig, weight, crouch.gait, crouch.stance, crouch.stanceWeight)
 	session.crouch = crouch
 	releaseRetry(session)
 	local function apply(key, below)
@@ -236,11 +306,17 @@ function startCrouch(session, weight, gait)
 		step = function(writing)
 			crouchFrame(session, crouch, writing)
 		end,
+		skip = function()
+			return crouch.pose.upper <= 0
+		end,
 		apply = apply,
 	})
 	crouch.lower = body.writer:addLayer({
 		order = MovementPose.LOWER_ORDER,
 		joints = subset(body.joints, true),
+		skip = function()
+			return crouch.pose.weight <= 0
+		end,
 		apply = apply,
 	})
 end
@@ -320,7 +396,7 @@ local function rollFrame(session, roll)
 		return
 	end
 	-- The crouch layer steps first (lower order), so this is the pose it puts below the roll in this frame.
-	local below = if session.crouch then session.crouch.pose else nil
+	local below = if session.crouch then session.crouch.pose else nil -- the crouch or the combat stance
 	roll.frame = MovementPose.roll(roll.body.rig, t, roll.direction, below)
 end
 
@@ -420,7 +496,7 @@ local function onCharacter(player, character)
 	table.insert(
 		session.connections,
 		character:GetAttributeChangedSignal(SNEAK_ATTRIBUTE):Connect(function()
-			startCrouch(session, 0) -- no-op when not sneaking; a running crouch fades by itself
+			startCrouch(session, 0) -- no-op when not wanted; a running crouch fades by itself
 		end)
 	)
 	table.insert(
@@ -476,6 +552,14 @@ local function onPlayer(player)
 	end
 end
 
+CharacterJointWriter.onStance(function(character)
+	for _, session in pairs(sessions) do
+		if session.character == character then
+			startCrouch(session, 0) -- a weapon guard started
+			return
+		end
+	end
+end)
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	for _, connection in ipairs(playerConnections[player] or {}) do

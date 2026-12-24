@@ -658,45 +658,67 @@ for _, case in ipairs(require("./shared/RaceMotionCases")) do
 end
 -- Weapon-drawn guard stance per race: pose data on the offline model of WeaponGripCases and the real client scripts.
 local raceGuard = loadPure("src/shared/Eldoria/RaceGuard.luau", "RaceGuard")
+local raceSubject: any = {
+	guard = raceGuard,
+	motion = raceMotion,
+	driver = meleePoseDriver,
+	animations = meleePoseSubject.animations,
+	poses = meleePoseSubject.poses,
+	grips = weaponGrips,
+	defs = weaponDefs,
+	model = (require("./shared/WeaponGripCases") :: any).model,
+	fakes = require("./shared/RobloxFakes"),
+	load = jointWriterSubject.load,
+	read = fs.readFile,
+	roblox = roblox,
+	modules = {
+		ItemData = catalog,
+		MeleeAnimations = meleePoseSubject.animations,
+		MeleeCombo = meleeCombo,
+		MeleePathReport = jointWriterSubject.pathReport,
+		MeleePoseDriver = meleePoseDriver,
+		MovementPose = movementPose,
+		RaceGuard = raceGuard,
+		RaceMotion = raceMotion,
+		SwingObserver = jointWriterSubject.load("src/shared/Eldoria/SwingObserver.luau", {
+			script = {
+				Parent = {
+					MeleeAnimations = meleePoseSubject.animations,
+					MeleeCombo = meleeCombo,
+					RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+				},
+			},
+			require = function(module: any): any
+				return module
+			end,
+		}),
+		TrailMarkers = meleePoseSubject.trail,
+	},
+}
 for _, case in ipairs(require("./shared/RaceGuardCases")) do
+	table.insert(suites, { case = case, subject = raceSubject })
+end
+-- Combat legs per race: the foot IK of MovementPose with the real movement, guard and swing scripts together.
+for _, case in ipairs(require("./shared/LegStanceCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
+			race = raceSubject,
 			guard = raceGuard,
-			motion = raceMotion,
+			pose = movementPose,
+			dash = dodgeDash,
 			driver = meleePoseDriver,
+			melee = meleePoseSubject.poses,
 			animations = meleePoseSubject.animations,
-			poses = meleePoseSubject.poses,
+			trail = meleePoseSubject.trail,
+			combo = meleeCombo,
+			pathReport = jointWriterSubject.pathReport,
 			grips = weaponGrips,
 			defs = weaponDefs,
-			model = (require("./shared/WeaponGripCases") :: any).model,
-			fakes = require("./shared/RobloxFakes"),
+			CFrame = roblox.CFrame,
+			Vector3 = roblox.Vector3,
 			load = jointWriterSubject.load,
 			read = fs.readFile,
-			roblox = roblox,
-			modules = {
-				ItemData = catalog,
-				MeleeAnimations = meleePoseSubject.animations,
-				MeleeCombo = meleeCombo,
-				MeleePathReport = jointWriterSubject.pathReport,
-				MeleePoseDriver = meleePoseDriver,
-				MovementPose = movementPose,
-				RaceGuard = raceGuard,
-				RaceMotion = raceMotion,
-				SwingObserver = jointWriterSubject.load("src/shared/Eldoria/SwingObserver.luau", {
-					script = {
-						Parent = {
-							MeleeAnimations = meleePoseSubject.animations,
-							MeleeCombo = meleeCombo,
-							RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
-						},
-					},
-					require = function(module: any): any
-						return module
-					end,
-				}),
-				TrailMarkers = meleePoseSubject.trail,
-			},
 		},
 	})
 end

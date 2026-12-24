@@ -40,6 +40,7 @@ Values are multipliers relative to Human (1.0) unless noted. `lean` is degrees, 
 | Melee style (not consumed) | swing amplitude 1.0 | 0.9 (light, precise) | 0.85 (short, chopping) | 1.2 (wide, heavy) |
 | Follow-through lean / twist, degrees (`followLeanDeg`, `followTwistDeg`) | 0 / 0 | -5 / 5 | 7 / -4 | 9 / 11 |
 | Weapon guard | upright, weapon forward, off-hand forward | upright, side-on, blade light | bent low, weapon close | hunched, wide, weapon raised |
+| Combat legs (standing, weapon drawn) | one foot ahead | narrow, rear foot turned side-on | wide, square, low | wide, long, low, rear heel up |
 | Hit reaction (future) | not designed | not designed | not designed | not designed |
 
 Jump values are JumpPower at the shipped base 50 before any clamp (factor clamp 0.5..1.2, so at most 60).
@@ -74,8 +75,12 @@ second writer. Clean-up on respawn, despawn and disconnect is required (ADR-0008
 Explicit exception to "no Root or leg offsets": the crouch and the dodge roll (`EldoriaMovementPose`, implemented) do write Root and legs, because they compensate for the feet: the crouch blends
 the legs toward an absolute pose (not additive over the idle), derives the root drop from the measured leg lengths
 and puts the feet on the floor by two-bone IK (Lune only; the deeper crouch and its sneak walk are not seen in Studio), the roll fits the lowest body point to the ground. They
-are layers on the shared `CharacterJointWriter`, not a second writer, and are not race-specific. The rule stays in
-force for the race offsets. See [MELEE-ANIMATION](MELEE-ANIMATION.md), section Crouch and roll layers.
+are layers on the shared `CharacterJointWriter`, not a second writer.
+
+Second exception, race-specific: the combat legs (`RaceGuard.stances`). They are no offsets on Root or legs either, but foot
+targets for the same IK solve and the same layer (110) as the crouch, which lowers the pelvis to match, so the feet stay on
+the floor. They show only while a race guard shows and the character stands still on the ground. The rule stays in force for
+every additive race offset (idle, walk, run, landing). See [MELEE-ANIMATION](MELEE-ANIMATION.md), section Crouch and roll layers.
 
 ## PR3 note (uploaded animations)
 
@@ -98,6 +103,7 @@ unverified. Uploads go to a disposable test place only; rights and moderation ar
 | `RaceMotion.luau` data, `getProfile`, `validate` | implemented; Lune tests pass |
 | `RaceData.JumpMult` + `EldoriaJumpMult` attribute + vendor `desiredJumpPower` | implemented; Lune tests and source guards pass |
 | Weapon-drawn guard per race (`RaceGuard.luau`, `EldoriaRaceGuard.client.luau`) and swing lean (`RaceMotion.swingOffset`) | implemented (#68 PR2b); Lune tests pass; NOT verified in Studio |
+| Combat legs per race (`RaceGuard.stances`, solved in `MovementPose.solveCrouch`) | implemented; Lune tests pass; NOT verified in Studio |
 | Client use of the idle, walk, run and land profiles and of `swingAmplitudeMult` | NOT implemented |
 | Animate swap, uploaded animations, mobs, hit reactions, swing timeScale | NOT implemented |
 | Anything verified in Studio | PARTIAL: Jump readback and standing jump heights were observed at commit 0ae9524 in a scratch place (Human 7.27, Elf 9.59, Dwarf 5.27, Orc 6.56 studs, mean of 3; ratios 1.32 / 0.725 / 0.903 against JumpPower-squared ratios 1.3225 / 0.7225 / 0.9025). Method: ServerStorage.EldoriaSetRace, not the real SelectRace remote; one player re-assigned per race; standing jumps only. Sprint, Energy, the WalkSpeed/JumpPower readback tolerance and everything else are NOT verified; the tolerance change was not re-measured |
