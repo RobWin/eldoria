@@ -902,6 +902,18 @@
         }
       }
     },
+    "druid_scar_claw": {
+      "category": "injury",
+      "kind": "accessory",
+      "description": "three claw scars on the side of the face",
+      "excludesSlots": [],
+      "parts": {
+        "Head": {
+          "slot": "Head.scar",
+          "attachment": "FaceFrontAttachment"
+        }
+      }
+    },
     "druid_shoulders": {
       "category": "armour",
       "kind": "shell",
@@ -1566,7 +1578,7 @@
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
     {
-      "id": "druid_antlers.Head.elder@hero_orc~f7863a",
+      "id": "druid_antlers.Head.elder@hero_orc~19d169",
       "kind": "shell",
       "r15Part": "Head",
       "slot": "Head.headgear",
@@ -1588,10 +1600,11 @@
         "OrcV_Leaf_Moss"
       ],
       "layersWorn": [
-        "druid_beard.Head.elder@hero_orc~602449",
-        "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
+        "druid_beard.Head.elder@hero_orc~2046d1",
+        "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
         "druid_paint.Head.elder@hero_orc~757314",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6"
+        "druid_scar_claw.Head.elder@hero_orc~ee3342",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d"
       ],
       "fitPass": null,
       "fittedForBodyType": "hero_orc",
@@ -1720,7 +1733,7 @@
       "meshOriginNote": "measured rig attachment RightElbowRigAttachment"
     },
     {
-      "id": "druid_beard.Head.elder@hero_orc~602449",
+      "id": "druid_beard.Head.elder@hero_orc~2046d1",
       "kind": "shell",
       "r15Part": "Head",
       "slot": "Head.beard",
@@ -1739,7 +1752,8 @@
       ],
       "layersWorn": [
         "druid_paint.Head.elder@hero_orc~757314",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6"
+        "druid_scar_claw.Head.elder@hero_orc~ee3342",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d"
       ],
       "fitPass": {
         "iterations": 3,
@@ -1772,7 +1786,7 @@
       "meshOriginNote": "measured rig attachment HatAttachment"
     },
     {
-      "id": "druid_belt.LowerTorso.hero_orc@hero_orc~455671",
+      "id": "druid_belt.LowerTorso.hero_orc@hero_orc~a10425",
       "kind": "shell",
       "r15Part": "LowerTorso",
       "slot": "LowerTorso.belt",
@@ -1794,10 +1808,10 @@
         "OrcV_Leaf_Moss"
       ],
       "layersWorn": [
-        "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
+        "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
         "druid_robe.LeftUpperLeg.hero_orc@hero_orc~fc90a1",
         "druid_robe.RightUpperLeg.hero_orc@hero_orc~69396d",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
         "druid_yoke.LowerTorso.hero_orc@hero_orc~358455"
       ],
       "fitPass": null,
@@ -1839,7 +1853,7 @@
       "meshOriginNote": "measured rig attachment WaistCenterAttachment"
     },
     {
-      "id": "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
+      "id": "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
       "kind": "shell",
       "r15Part": "UpperTorso",
       "slot": "UpperTorso.armour",
@@ -1858,7 +1872,8 @@
       ],
       "layersWorn": [
         "druid_paint.Head.elder@hero_orc~757314",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+        "druid_scar_claw.Head.elder@hero_orc~ee3342",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
         "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5",
         "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0",
         "druid_yoke.LowerTorso.hero_orc@hero_orc~358455"
@@ -1938,7 +1953,7 @@
       "meshOriginNote": "measured rig attachment BodyFrontAttachment"
     },
     {
-      "id": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
+      "id": "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258",
       "kind": "shell",
       "r15Part": "UpperTorso",
       "slot": "UpperTorso.cape",
@@ -1958,14 +1973,15 @@
         "OrcV_Bone"
       ],
       "layersWorn": [
-        "druid_antlers.Head.elder@hero_orc~f7863a",
-        "druid_beard.Head.elder@hero_orc~602449",
-        "druid_belt.LowerTorso.hero_orc@hero_orc~455671",
-        "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
+        "druid_antlers.Head.elder@hero_orc~19d169",
+        "druid_beard.Head.elder@hero_orc~2046d1",
+        "druid_belt.LowerTorso.hero_orc@hero_orc~a10425",
+        "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
         "druid_paint.Head.elder@hero_orc~757314",
-        "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
-        "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+        "druid_scar_claw.Head.elder@hero_orc~ee3342",
+        "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
+        "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
         "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5",
         "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0",
         "druid_yoke.LowerTorso.hero_orc@hero_orc~358455"
@@ -2182,7 +2198,52 @@
       "meshOriginNote": "measured rig attachment RightHipRigAttachment"
     },
     {
-      "id": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+      "id": "druid_scar_claw.Head.elder@hero_orc~ee3342",
+      "kind": "accessory",
+      "r15Part": "Head",
+      "slot": "Head.scar",
+      "style": "druid_scar_claw",
+      "bodyStyle": "elder",
+      "attachment": "FaceFrontAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.0,
+        -0.581
+      ],
+      "triangles": 72,
+      "materials": [
+        "OrcV_ScarPink"
+      ],
+      "layersWorn": [
+        "druid_paint.Head.elder@hero_orc~757314"
+      ],
+      "fitPass": null,
+      "fittedForBodyType": "hero_orc",
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.1955,
+        0.2174,
+        0.2392
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.4279,
+        0.011,
+        0.3445
+      ],
+      "bboxCentreInPartStuds": [
+        -0.4279,
+        0.011,
+        -0.2365
+      ],
+      "partSizeStuds": [
+        1.159,
+        1.182,
+        1.161
+      ],
+      "meshOriginNote": "measured rig attachment FaceFrontAttachment"
+    },
+    {
+      "id": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
       "kind": "shell",
       "r15Part": "LeftUpperArm",
       "slot": "LeftUpperArm.armour",
@@ -2205,7 +2266,7 @@
       ],
       "layersWorn": [
         "druid_arm_paint.LeftLowerArm.hero_orc@hero_orc~6de3b5",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
         "druid_wraps.LeftLowerArm.hero_orc@hero_orc~c069ed",
         "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5"
       ],
@@ -2272,7 +2333,7 @@
       "meshOriginNote": "measured rig attachment LeftShoulderAttachment"
     },
     {
-      "id": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+      "id": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
       "kind": "shell",
       "r15Part": "RightUpperArm",
       "slot": "RightUpperArm.armour",
@@ -2295,7 +2356,7 @@
       ],
       "layersWorn": [
         "druid_arm_paint.RightLowerArm.hero_orc@hero_orc~872996",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
         "druid_wraps.RightLowerArm.hero_orc@hero_orc~7c27a8",
         "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0"
       ],
@@ -2362,7 +2423,7 @@
       "meshOriginNote": "measured rig attachment RightShoulderAttachment"
     },
     {
-      "id": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+      "id": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
       "kind": "shell",
       "r15Part": "UpperTorso",
       "slot": "UpperTorso.cloth",
@@ -2382,6 +2443,7 @@
       ],
       "layersWorn": [
         "druid_paint.Head.elder@hero_orc~757314",
+        "druid_scar_claw.Head.elder@hero_orc~ee3342",
         "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5",
         "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0"
       ],
@@ -2834,7 +2896,7 @@
       "meshOriginNote": "measured rig attachment WaistCenterAttachment"
     },
     {
-      "id": "tusks_short.Head.elder@hero_orc~602449",
+      "id": "tusks_short.Head.elder@hero_orc~2046d1",
       "kind": "accessory",
       "r15Part": "Head",
       "slot": "Head.tusks",
@@ -2852,7 +2914,8 @@
       ],
       "layersWorn": [
         "druid_paint.Head.elder@hero_orc~757314",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6"
+        "druid_scar_claw.Head.elder@hero_orc~ee3342",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d"
       ],
       "fitPass": null,
       "fittedForBodyType": "hero_orc",
@@ -2920,14 +2983,14 @@
         "body.RightUpperLeg.hero_orc",
         "body.RightLowerLeg.hero_orc",
         "body.RightFoot.hero_orc",
-        "druid_antlers.Head.elder@hero_orc~f7863a",
-        "druid_beard.Head.elder@hero_orc~602449",
+        "druid_antlers.Head.elder@hero_orc~19d169",
+        "druid_beard.Head.elder@hero_orc~2046d1",
         "druid_paint.Head.elder@hero_orc~757314",
-        "tusks_short.Head.elder@hero_orc~602449",
-        "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
-        "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
-        "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
-        "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+        "tusks_short.Head.elder@hero_orc~2046d1",
+        "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
+        "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258",
+        "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
+        "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
         "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5",
         "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0",
         "druid_wraps.LeftLowerArm.hero_orc@hero_orc~c069ed",
@@ -2938,13 +3001,14 @@
         "druid_arm_paint.RightLowerArm.hero_orc@hero_orc~872996",
         "druid_robe.LeftUpperLeg.hero_orc@hero_orc~fc90a1",
         "druid_robe.RightUpperLeg.hero_orc@hero_orc~69396d",
-        "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+        "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
         "druid_yoke.LowerTorso.hero_orc@hero_orc~358455",
-        "druid_belt.LowerTorso.hero_orc@hero_orc~455671"
+        "druid_belt.LowerTorso.hero_orc@hero_orc~a10425",
+        "druid_scar_claw.Head.elder@hero_orc~ee3342"
       ],
-      "triangles": 29910,
+      "triangles": 29982,
       "trianglesByPart": {
-        "Head": 5274,
+        "Head": 5346,
         "UpperTorso": 3624,
         "LowerTorso": 2226,
         "LeftUpperArm": 2274,
@@ -2983,7 +3047,8 @@
         "druid_robe",
         "druid_tunic",
         "druid_yoke",
-        "druid_belt"
+        "druid_belt",
+        "druid_scar_claw"
       ],
       "hands": {
         "right": "grip pose, hands.py hand_geo unchanged",
@@ -3212,25 +3277,25 @@
     "pokeCheck": {
       "orc_druid_v1": [
         {
-          "module": "druid_antlers.Head.elder@hero_orc~f7863a",
+          "module": "druid_antlers.Head.elder@hero_orc~19d169",
           "checkedVertices": 62,
           "poking": 1,
           "worstStuds": 0.0354
         },
         {
-          "module": "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
+          "module": "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
           "checkedVertices": 59,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+          "module": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
           "checkedVertices": 74,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
-          "module": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+          "module": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
           "checkedVertices": 74,
           "poking": 0,
           "worstStuds": 0.0
@@ -3284,7 +3349,7 @@
           "worstStuds": 0.0
         },
         {
-          "module": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+          "module": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
           "checkedVertices": 234,
           "poking": 0,
           "worstStuds": 0.0
@@ -3296,7 +3361,7 @@
           "worstStuds": 0.0
         },
         {
-          "module": "druid_belt.LowerTorso.hero_orc@hero_orc~455671",
+          "module": "druid_belt.LowerTorso.hero_orc@hero_orc~a10425",
           "checkedVertices": 52,
           "poking": 0,
           "worstStuds": 0.0
@@ -3307,13 +3372,13 @@
       "orc_druid_v1": {
         "pokes": [
           {
-            "garment": "druid_antlers.Head.elder@hero_orc~f7863a",
+            "garment": "druid_antlers.Head.elder@hero_orc~19d169",
             "lower": "body.Head.elder",
             "vertices": 22,
             "worstStuds": 0.1185
           },
           {
-            "garment": "druid_antlers.Head.elder@hero_orc~f7863a",
+            "garment": "druid_antlers.Head.elder@hero_orc~19d169",
             "lower": "druid_paint.Head.elder@hero_orc~757314",
             "vertices": 9,
             "worstStuds": 0.1051
@@ -3325,26 +3390,26 @@
             "worstStuds": 0.117
           },
           {
-            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
-            "lower": "druid_beard.Head.elder@hero_orc~602449",
+            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258",
+            "lower": "druid_beard.Head.elder@hero_orc~2046d1",
             "vertices": 12,
             "worstStuds": 0.0787
           },
           {
-            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
-            "lower": "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
+            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258",
+            "lower": "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3",
             "vertices": 1,
             "worstStuds": 0.0706
           },
           {
-            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
-            "lower": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258",
+            "lower": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
             "vertices": 3,
             "worstStuds": 0.0841
           },
           {
-            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
-            "lower": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258",
+            "lower": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
             "vertices": 1,
             "worstStuds": 0.1181
           },
@@ -3409,62 +3474,62 @@
             "worstStuds": 0.1008
           },
           {
-            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
             "lower": "body.LeftUpperArm.hero_orc",
             "vertices": 1,
             "worstStuds": 0.0112
           },
           {
-            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
             "lower": "body.RightUpperArm.hero_orc",
             "vertices": 1,
             "worstStuds": 0.0484
           },
           {
-            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
             "lower": "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5",
             "vertices": 8,
             "worstStuds": 0.0891
           },
           {
-            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+            "garment": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
             "lower": "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0",
             "vertices": 8,
             "worstStuds": 0.1166
           },
           {
-            "garment": "druid_belt.LowerTorso.hero_orc@hero_orc~455671",
-            "lower": "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6",
+            "garment": "druid_belt.LowerTorso.hero_orc@hero_orc~a10425",
+            "lower": "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d",
             "vertices": 4,
             "worstStuds": 0.1073
           }
         ],
         "verified": {
-          "druid_antlers.Head.elder@hero_orc~f7863a": {
+          "druid_antlers.Head.elder@hero_orc~19d169": {
             "verified": 124,
             "tested": 192
           },
-          "druid_beard.Head.elder@hero_orc~602449": {
+          "druid_beard.Head.elder@hero_orc~2046d1": {
             "verified": 140,
-            "tested": 1330
+            "tested": 1347
           },
           "druid_paint.Head.elder@hero_orc~757314": {
             "verified": 57,
             "tested": 974
           },
-          "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e": {
+          "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3": {
             "verified": 63,
             "tested": 63
           },
-          "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
+          "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258": {
             "verified": 134,
             "tested": 3807
           },
-          "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
+          "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450": {
             "verified": 116,
             "tested": 118
           },
-          "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039": {
+          "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec": {
             "verified": 115,
             "tested": 117
           },
@@ -3508,56 +3573,56 @@
             "verified": 256,
             "tested": 385
           },
-          "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6": {
-            "verified": 405,
+          "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d": {
+            "verified": 407,
             "tested": 1182
           },
           "druid_yoke.LowerTorso.hero_orc@hero_orc~358455": {
             "verified": 198,
             "tested": 436
           },
-          "druid_belt.LowerTorso.hero_orc@hero_orc~455671": {
+          "druid_belt.LowerTorso.hero_orc@hero_orc~a10425": {
             "verified": 82,
             "tested": 340
           }
         },
         "visible": {
-          "druid_antlers.Head.elder@hero_orc~f7863a": {
-            "fraction": 0.737,
-            "area": 5.025,
+          "druid_antlers.Head.elder@hero_orc~19d169": {
+            "fraction": 0.741,
+            "area": 4.996,
             "required": 0.2
           },
-          "druid_beard.Head.elder@hero_orc~602449": {
+          "druid_beard.Head.elder@hero_orc~2046d1": {
             "fraction": 0.468,
             "area": 3.179,
             "required": 0.2
           },
           "druid_paint.Head.elder@hero_orc~757314": {
-            "fraction": 0.65,
+            "fraction": 0.645,
             "area": 0.325,
             "required": 0.2
           },
-          "tusks_short.Head.elder@hero_orc~602449": {
+          "tusks_short.Head.elder@hero_orc~2046d1": {
             "fraction": 0.648,
             "area": 0.147,
             "required": 0.25
           },
-          "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e": {
+          "druid_collar.UpperTorso.hero_orc@hero_orc~f4c7c3": {
             "fraction": 0.528,
             "area": 5.885,
             "required": 0.2
           },
-          "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
+          "druid_mantle.UpperTorso.hero_orc@hero_orc~f30258": {
             "fraction": 0.639,
             "area": 2.697,
             "required": 0.2
           },
-          "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
+          "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450": {
             "fraction": 0.633,
             "area": 10.832,
             "required": 0.2
           },
-          "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039": {
+          "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec": {
             "fraction": 0.597,
             "area": 10.964,
             "required": 0.2
@@ -3612,7 +3677,7 @@
             "area": 4.45,
             "required": 0.2
           },
-          "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6": {
+          "druid_tunic.UpperTorso.hero_orc@hero_orc~b4631d": {
             "fraction": 0.473,
             "area": 7.336,
             "required": 0.2
@@ -3622,10 +3687,15 @@
             "area": 2.954,
             "required": 0.2
           },
-          "druid_belt.LowerTorso.hero_orc@hero_orc~455671": {
+          "druid_belt.LowerTorso.hero_orc@hero_orc~a10425": {
             "fraction": 0.73,
             "area": 3.481,
             "required": 0.5
+          },
+          "druid_scar_claw.Head.elder@hero_orc~ee3342": {
+            "fraction": 0.399,
+            "area": 0.124,
+            "required": 0.25
           }
         },
         "eyes": {
@@ -6145,7 +6215,7 @@
             "druid_mantle"
           ],
           "cap": 64,
-          "reason": "The braid tips and beads reach the front leaf rows of the mantle. Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar.",
+          "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar.",
           "previousCap": 34
         },
         {
@@ -6232,7 +6302,7 @@
             "druid_wraps"
           ],
           "cap": 58,
-          "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because the front leaf rows were removed and the shoulder fur now covers the arm top.",
+          "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because two of the three front leaf rows were removed (the lowest one remains) and the shoulder fur now covers the arm top.",
           "previousCap": 130
         },
         {
@@ -6241,7 +6311,7 @@
             "skin"
           ],
           "cap": 18,
-          "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because the front leaf rows were removed.",
+          "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because two of the three front leaf rows were removed (the lowest one remains).",
           "previousCap": 34
         },
         {
@@ -6302,7 +6372,7 @@
             "skin"
           ],
           "cap": 172,
-          "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 134 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm.",
+          "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 147 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm.",
           "previousCap": 190
         },
         {
@@ -6360,42 +6430,42 @@
         "checkedFaces": 10,
         "visibleFaces": 0,
         "visibleAt": [],
-        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
         "part": "LeftLowerArm"
       },
       {
         "checkedFaces": 240,
         "visibleFaces": 0,
         "visibleAt": [],
-        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
         "part": "LeftUpperArm"
       },
       {
         "checkedFaces": 31,
         "visibleFaces": 0,
         "visibleAt": [],
-        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~6df450",
         "part": "UpperTorso"
       },
       {
         "checkedFaces": 10,
         "visibleFaces": 0,
         "visibleAt": [],
-        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
         "part": "RightLowerArm"
       },
       {
         "checkedFaces": 240,
         "visibleFaces": 0,
         "visibleAt": [],
-        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
         "part": "RightUpperArm"
       },
       {
         "checkedFaces": 31,
         "visibleFaces": 0,
         "visibleAt": [],
-        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~5eb8ec",
         "part": "UpperTorso"
       }
     ],
@@ -6776,7 +6846,7 @@
       "clearance": "measured, fail-closed: crossQa.staff rows against crossQa.allowed caps (staff+X styles)"
     },
     "triangleTotals": {
-      "orc_druid_v1": 29910
+      "orc_druid_v1": 29982
     },
     "posesChecked": [
       "standing",

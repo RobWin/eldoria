@@ -83,3 +83,29 @@ test('catalog: both specs adapt, planned O15 row is replaced by the built staff'
   assert.ok(ids.includes('eldoria-weapon-staff-orc-druid-v1'));
   assert.ok(!ids.includes('planned-weapon-o15'));
 });
+
+test('druid scars: --scar option, guards for non-default variants, default scar in the spec', () => {
+  const src = fs.readFileSync(new URL('../tools/gen/characters/orc_druid.py', import.meta.url), 'utf8');
+  assert.match(src, /SCAR_CHOICES = \("none", "cheek", "claw", "temple"\)/);
+  const def = src.match(/DEFAULT_SCAR = "(\w+)"/)[1];
+  assert.ok(['cheek', 'claw', 'temple'].includes(def), 'the default is a real scar');
+  assert.match(src, /p\.add_argument\("--scar", choices=SCAR_CHOICES, default=DEFAULT_SCAR/);
+  // druid-local scar slot above facemark, accessory kind (registered directly, not through the shell-only S())
+  assert.match(src, /ov\.SLOT_RANK\["scar"\] = 1\.1/);
+  assert.match(src, /ov\.style\(f"druid_scar_\{name\}", "injury", "accessory"/);
+  // a non-default variant is a preview: write-caps refused, no overwrite guard, head renders in a subdirectory, return before the blend and the spec
+  assert.match(src, /variant_run = args\.scar != DEFAULT_SCAR/);
+  assert.match(src, /if variant_run and args\.write_caps:\s+raise SystemExit/);
+  assert.match(src, /not args\.report_only and not variant_run:/);
+  const run = src.indexOf('if variant_run:  # preview only');
+  assert.ok(run > 0 && run < src.indexOf('druid_blend.save_clean(out)') && run < src.indexOf('spec = build_spec('), 'variant run returns before save and spec');
+  assert.match(src, /f"scar-\{args\.scar\}"/);
+  // the committed spec carries exactly the default scar and no other variant
+  const r = chr.recipes.find(x => x.id === 'orc_druid_v1');
+  assert.deepEqual(r.recipeModules.filter(m => m.startsWith('druid_scar_')), [`druid_scar_${def}`]);
+  const scar = chr.modules.filter(m => m.style === `druid_scar_${def}`);
+  assert.equal(scar.length, 1);
+  assert.equal(scar[0].kind, 'accessory');
+  assert.ok(!chr.modules.some(m => m.style && m.style.startsWith('druid_scar_') && m.style !== `druid_scar_${def}`));
+  assert.ok(chr.qa.triangleTotals.orc_druid_v1 <= 30000);
+});

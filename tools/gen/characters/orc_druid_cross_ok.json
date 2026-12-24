@@ -23,7 +23,7 @@
    "druid_mantle"
   ],
   "cap": 64,
-  "reason": "The braid tips and beads reach the front leaf rows of the mantle. Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar.",
+  "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar.",
   "previousCap": 34
  },
  {
@@ -110,7 +110,7 @@
    "druid_wraps"
   ],
   "cap": 58,
-  "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because the front leaf rows were removed and the shoulder fur now covers the arm top.",
+  "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because two of the three front leaf rows were removed (the lowest one remains) and the shoulder fur now covers the arm top.",
   "previousCap": 130
  },
  {
@@ -119,7 +119,7 @@
    "skin"
   ],
   "cap": 18,
-  "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because the front leaf rows were removed.",
+  "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because two of the three front leaf rows were removed (the lowest one remains).",
   "previousCap": 34
  },
  {
@@ -180,7 +180,7 @@
    "skin"
   ],
   "cap": 172,
-  "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 134 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm.",
+  "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 147 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm.",
   "previousCap": 190
  },
  {

@@ -58,9 +58,13 @@ for _n, _v in {"Paint_Ochre": ((196, 142, 48), 0.0, 0.8), "Paint_Teal": ((40, 13
                "Antler": ((186, 168, 128), 0.0, 0.7), "Hair_MossGrey": ((172, 178, 150), 0.0, 0.8),
                "Hide": ((120, 88, 58), 0.0, 0.85), "HideDark": ((74, 54, 40), 0.0, 0.85),
                "Wrap": ((150, 122, 78), 0.0, 0.85),
-               "Fur_Umber": ((88, 58, 38), 0.0, 0.95), "Fur_Tip": ((184, 142, 88), 0.0, 0.95)}.items():
+               "Fur_Umber": ((88, 58, 38), 0.0, 0.95), "Fur_Tip": ((184, 142, 88), 0.0, 0.95),
+               "ScarPink": ((206, 150, 138), 0.0, 0.6)}.items():
     cc.PALETTE[f"OrcV_{_n}"] = _v
 ov.SLOT_RANK["wrap"] = 1.5
+ov.SLOT_RANK["scar"] = 1.1  # druid-local slot just above facemark: a scar can coexist with the face paint
+SCAR_CHOICES = ("none", "cheek", "claw", "temple")
+DEFAULT_SCAR = "claw"  # the most readable in the head close-ups: three separate pink marks, clear in front and three-quarter view
 
 
 # --------------------------------------------------------------------------- helpers
@@ -208,6 +212,34 @@ def druid_paint(c):
         h = ov.front_hit(c, 0.18 * s, -0.34)
         if h:
             ellipsoid(c.geo, tuple(h[0]), (0.05, 0.10, 0.05), T, u=8, v=4)
+
+
+def _scar(c, ctrl, n, width=0.05):
+    """Raised scar strip on free skin: (y, azimuth) polyline probed from the head axis (the side of the face, where the
+    front rays graze and the tusks hide the inner cheek)."""
+    c.strip(M("ScarPink"), vc.cyl_rays(ctrl, n), width=width, height=0.03, emb=0.05)
+
+
+def druid_scar_cheek(c):
+    """Diagonal slash on the side cheek of the character's left (-X, Roblox) face, below the eye, clear of the ochre cheek bar and the tusk."""
+    _scar(c, [(CHEEK[0], CHEEK[1]), (CHEEK[2], CHEEK[3]), (CHEEK[4], CHEEK[5])], 10, 0.085)
+
+
+def druid_scar_claw(c):
+    """Three short parallel claw lines on the side of the face, 3 rays each."""
+    for k in range(3):
+        a0 = CLAW[1] - 8.0 * k
+        _scar(c, [(CLAW[0], a0), (CLAW[2], a0 + CLAW[3]), (CLAW[4], a0 + 2 * CLAW[3])], 3, 0.045)
+
+
+def druid_scar_temple(c):
+    """Short cut at the temple, below the rope band, running down towards the cheek bone."""
+    _scar(c, [(TEMPLE[0], TEMPLE[1]), (TEMPLE[2], TEMPLE[3]), (TEMPLE[4], TEMPLE[5])], 10, 0.065)
+
+
+CHEEK = (0.10, -72.0, 0.02, -61.0, -0.06, -52.0)
+CLAW = (0.11, -50.0, 0.01, -3.0, -0.09)
+TEMPLE = (0.14, -62.0, 0.05, -70.0, -0.05, -79.0)
 
 
 # --------------------------------------------------------------------------- torso, shoulders
@@ -432,6 +464,10 @@ def register_druid_styles():
     S("druid_antlers", "headgear", "antlers on a braided circlet with moss and leaves", [("Head", "headgear", druid_antlers, "HatAttachment")])
     S("druid_beard", "beard", "moss-grey beard of tapered locks with three braids and bone beads", [("Head", "beard", druid_beard)])
     S("druid_paint", "facemark", "ochre and teal face paint", [("Head", "facemark", druid_paint)])
+    for name, fn, desc in (("cheek", druid_scar_cheek, "diagonal battle scar on the side cheek"), ("claw", druid_scar_claw, "three claw scars on the side of the face"),
+                           ("temple", druid_scar_temple, "scar cut at the temple")):
+        # an accessory in its own slot ("scar"): it coexists with druid_paint and is not a shell (no shell poke QA); S() would register a shell
+        ov.part(ov.style(f"druid_scar_{name}", "injury", "accessory", desc), "Head", "scar", fn, "FaceFrontAttachment")
     S("druid_collar", "armour", "grey fur collar ring around the neck base", [("UpperTorso", "armour", druid_collar_fur)])
     S("druid_mantle", "clothes", "three rows of leaves with bone studs hanging over the collar", [("UpperTorso", "cape", druid_mantle_leaves, "NeckAttachment")])
     S("druid_shoulders", "armour", "three-tier fur shoulder caps with leaves", [("UpperArm", "armour", druid_shoulders)])
@@ -832,12 +868,12 @@ def layer_findings(errors, caps):
 
 
 # --------------------------------------------------------------------------- build
-def recipe():
+def recipe(scar=DEFAULT_SCAR):
     body = {gen: hbd.style_name("orc") for gen in hbd.BUILDERS}
     body.update({"Head": "elder", "LeftHand": "druid_open", "RightHand": "druid_grip"})
     return {"id": "orc_druid_v1", "name": "Orc druid", "bodyType": "hero_orc", "skin": SKIN_TONE, "recolor": {}, "body": body,
             "mods": ["druid_antlers", "druid_beard", "druid_paint", "tusks_short", "druid_collar", "druid_mantle", "druid_shoulders", "druid_wraps",
-                     "druid_arm_paint", "druid_robe", "druid_tunic", "druid_yoke", "druid_belt"]}
+                     "druid_arm_paint", "druid_robe", "druid_tunic", "druid_yoke", "druid_belt"] + ([f"druid_scar_{scar}"] if scar != "none" else [])}
 
 
 def parse_args():
@@ -851,6 +887,8 @@ def parse_args():
     p.add_argument("--quick", action="store_true", help="small low-sample renders")
     p.add_argument("--write-caps", action="store_true", help="write the measured caps of the accepted findings to the two JSON tables and exit")
     p.add_argument("--report-only", action="store_true", help="print all QA findings and write nothing (no renders, no blend, no spec), exit 0")
+    p.add_argument("--scar", choices=SCAR_CHOICES, default=DEFAULT_SCAR,
+                   help="battle-scar variant; only the default is written to the .blend and spec, another one renders head views to a preview subdirectory")
     p.add_argument("--threads", type=int, default=4)
     return p.parse_args(argv)
 
@@ -858,7 +896,10 @@ def parse_args():
 def main():
     args = parse_args()
     out = Path(args.out).resolve()
-    if out.exists() and not args.force and not args.report_only:
+    variant_run = args.scar != DEFAULT_SCAR  # a non-default scar is a preview: no blend, no spec, no caps
+    if variant_run and args.write_caps:
+        raise SystemExit(f"--write-caps refused for --scar {args.scar}: the caps tables describe the default scar ({DEFAULT_SCAR}) only")
+    if out.exists() and not args.force and not args.report_only and not variant_run:
         raise SystemExit(f"{out} exists; refusing to overwrite (use --force for your own file)")
     caps = json.loads(JB_CAPS_PATH.read_text(encoding="utf-8")) if JB_CAPS_PATH.exists() else {}
     ok_table = load_cross_ok()
@@ -882,7 +923,7 @@ def main():
     ov.KIT_ID, ov.SOURCE_REL = KIT_ID, SOURCE_REL
     ov.LIB_NAME, ov.VAR_NAME = "Eldoria | Orc Druid Modules", "Eldoria | Orc Druid"
     ov.FIT_SKIP.update({"druid_wraps", "druid_robe", "druid_yoke", "druid_tunic", "druid_arm_paint", "druid_paint", "druid_mantle", "druid_collar", "druid_antlers", "druid_shoulders", "druid_belt"})
-    rc = recipe()
+    rc = recipe(args.scar)
     errs = ov.validate_recipes([rc])
     if errs:
         raise SystemExit("recipe validation failed:\n" + "\n".join(errs))
@@ -958,6 +999,10 @@ def main():
     if errors and not args.report_only:
         raise SystemExit(f"QA failed: {len(errors)} errors")
     # ---- posed instances + staff objects + renders
+    if variant_run:  # preview only: head views into their own subdirectory, then return before the blend and the spec are touched
+        if not args.report_only and not args.no_render:
+            render_heads(inst, (REPO / args.render if args.render else REPO / PREVIEW_REL) / f"scar-{args.scar}", args)
+        return
     if not args.no_render and not args.report_only:  # --report-only writes nothing, not even renders
         render_all(inst, lib, handle, roll, slide, (REPO / args.render) if args.render else REPO / PREVIEW_REL, args)
     if args.report_only:
@@ -1002,6 +1047,21 @@ def build_spec(lib, fits, rc, insts, qa, race):
     return spec
 
 
+def render_heads(inst, out_dir, args):
+    """Head close-ups only (front, three-quarter, side) of a scar preview; nothing else is rendered or saved."""
+    k = 0.45 if args.quick else 1.0
+    spp = 14 if args.quick else 48
+    res = (int(1500 * k), int(1500 * k))
+    heads = [o for o, m in inst.objs if m.part == "Head"]
+    for o in inst.objs:
+        o[0].hide_render = True
+    vc.set_render_visible(heads)
+    bpy.context.view_layer.update()
+    lo, hi = vc.objs_bounds([o for o, m in inst.objs if m.part == "Head" and m.kind == "body"])  # the bare head: antlers and braids stay out of the framing
+    for view, d in (("head-front", (0, -1, 0.04)), ("head-three-quarter", (0.7, -1, 0.15)), ("head-side", (1, -0.2, 0.04))):
+        print("RENDER", vc.render_ortho(out_dir / f"{view}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.1))
+
+
 def render_all(inst, lib, handle, roll, slide, out_dir, args):
     k = 0.45 if args.quick else 1.0
     spp = 14 if args.quick else 48
@@ -1038,7 +1098,7 @@ def render_all(inst, lib, handle, roll, slide, out_dir, args):
         written.append(vc.render_ortho(out_dir / f"{view}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.08))
     heads = [o for o, m in inst.objs if m.part == "Head"]
     vc.set_render_visible(heads)
-    lo, hi = vc.objs_bounds(heads)
+    lo, hi = vc.objs_bounds([o for o, m in inst.objs if m.part == "Head" and m.kind == "body"])  # bare head: antlers and braids stay out of the framing
     for view, d in (("head-front", (0, -1, 0.04)), ("head-three-quarter", (0.7, -1, 0.15))):
         written.append(vc.render_ortho(out_dir / f"{view}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.1))
     bpy.data.objects.remove(pl)

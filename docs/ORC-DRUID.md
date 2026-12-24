@@ -17,7 +17,7 @@ From the repository root (both refuse to overwrite without `--force`):
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/build_staff_orc_druid.py -- --only eldoria-weapon-staff-orc-druid-v1 [--force] [--hash-only]
-mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/characters/orc_druid.py -- [--force] [--no-render] [--quick] [--report-only] [--write-caps]
+mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/characters/orc_druid.py -- [--force] [--no-render] [--quick] [--report-only] [--write-caps] [--scar none|cheek|claw|temple]
 ```
 
 `--report-only` prints every QA finding and writes nothing (no renders, blend or spec). `--write-caps` rewrites `orc_druid_caps.json` and
@@ -28,10 +28,11 @@ mise exec -- blender --background --factory-startup --disable-autoexec --python-
 - Character: the shared hero orc body, head and hands (`hero_body.py`, `heroes.py`, `hands.py`, used as a library, unchanged).
   Druid garments are styles registered in `orc_druid.py`: a rope band hugging the skull with antlers growing from burrs on it
   (irregular moss clumps and leaves), a beard of 16 tapered locks (9 plus 7) plus three plaited braids of different length with two barrel-shaped bone beads each: the middle braid hangs straight and is the longest, the outer two start at x +-0.36 and swing out and forward so they hang over the leaf rows beside it (60 percent or more of the bead faces visible from the front in standing and hold is a fail-closed check, it cannot prove that each braid reads; measured 68.3 percent, 41 of 60; the renders were looked at). Mouth, tusks
-  and eyes stay free, face and arm paint (ochre, teal), a separate grey fur collar (`druid_collar`) and a leaf mantle (`druid_mantle`), three-tier shaggy fur shoulder caps (rows 5, 3 and 3: umber fur with light tips, dark under-layer, jagged hem tufts, and up to 11 tufts standing on the dome, none on the side facing the body) with
+  and eyes stay free, face and arm paint (ochre, teal), a separate grey fur collar (`druid_collar`) and a leaf mantle (`druid_mantle`), three-tier shaggy fur shoulder caps (rows 5, 3 and 3: umber fur with light tips, dark under-layer, jagged hem tufts, and 9 tufts on the left and 8 on the right standing on the dome, none on the side facing the body) with
   leaves, a hide chest tunic with strap and bone toggles, spiral cloth wraps with straps, toggles and tabs on the arms and
   shins, a split hide skirt (long front panel with tongue hem to below the knee plus a dark under-layer, shorter back panel,
   open over the hips so bending works), hip yoke, belt with pouches, small skull and fetishes.
+- Battle scar (`--scar`, owner-approved): a druid-local accessory style `druid_scar_<variant>` in its own slot `scar` (rank just above `facemark`, so it coexists with the face paint; it is not a shell, so it skips the shell poke checks), raised pink strips (material `OrcV_ScarPink`, paler and pinker than the stock Scar, which has no contrast on the grey-green skin) on free skin on the character's left (-X) face, clear of eyes, nose, mouth, tusks, rope band, paint bars and braids. Variants: `cheek` (diagonal slash on the side cheek, 10 rays), `claw` (three short parallel claw marks, 3 rays each), `temple` (cut at the temple below the rope band, 10 rays) and `none`. The default, `claw`, is the only variant in the committed .blend and spec (it was the most readable in the head close-ups). Another `--scar` value is a preview only: it runs the full QA, renders head views (front, three-quarter, side) to `assets/previews/characters-orc-druid-v1/scar-<variant>/` and returns before the .blend, spec or caps are touched; it does not need `--force`, and `--write-caps` with it is refused. With `--report-only` nothing is rendered. Triangles: none 29910, claw 29982, cheek 29990, temple 29990 (a strip costs 8n-4 for n rays).
 - Poses: standing, bent, hold and cast. In hold the right elbow is solved so the staff stands 6 degrees forward of vertical;
   the staff transform comes from the right-hand grip frame and the foot touches the ground.
 - Staff: bark shaft with knots, root claws at the foot, five thick roots cradling the amber seed, orc skull, crossed bones,
@@ -40,7 +41,7 @@ mise exec -- blender --background --factory-startup --disable-autoexec --python-
 
 ## Limits
 
-- Character 29910 of 30000 triangles (29808 before the cap tufts); shells at most 1500 (largest 1472, the antlers; each shoulder cap shell now has 956 plus its tufts), body parts at most 2000 (largest 1920), at most 6 materials per mesh.
+- Character 29982 of 30000 triangles with the default claw scar (29910 without a scar, 29808 before the cap tufts; cheek 29990, temple 29990); shells at most 1500 (largest 1472, the antlers; each shoulder cap shell now has 956 plus its tufts), body parts at most 2000 (largest 1920), at most 6 materials per mesh.
 - Staff 4892 triangles (maxTris 5000). This exceeds the 3000 per weapon and 4000 accessory limits in
   `docs/WEAPON-ARSENAL.md`: the staff is not accessory-ready until it is reduced or the owner accepts the exception.
 - QA: strict and druid specific; findings not in the capped tables fail the build. Accepted findings are listed in the spec
