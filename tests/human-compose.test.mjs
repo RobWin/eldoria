@@ -300,6 +300,19 @@ test('armour: seeded people carry no armour slot, picked armour rebuilds from it
   assert.ok(!('headgear' in select({picks: [...BASE, 'headgear.none']}, data).slots));
 });
 
+test('armour: the breastplate tapers to the waist in side view and does not jut out over the fauld', () => {
+  // Measured on the first armour set (a bell with a lip); front-back depth of the lower rim over the chest's, and how
+  // far the rim stands out beyond the fauld's top lame (studs).
+  const before = {male: [1.176, 0.119], fat: [1.169, 0.095], female: [1.273, 0.14], 'heavy-man': [1.171, 0.092],
+    'heavy-woman': [1.165, 0.137]};
+  const {profile} = data.spec.fitQa.armour;
+  assert.deepEqual(Object.keys(profile).sort(), Object.keys(before).sort());
+  for (const [family, [ratio, overhang]] of Object.entries(before)) {
+    assert.ok(profile[family].ratio <= ratio - 0.07, `${family}: rim/chest depth ${profile[family].ratio}`);
+    assert.ok(profile[family].overhang <= overhang - 0.06, `${family}: rim overhang ${profile[family].overhang}`);
+  }
+});
+
 test('armour: what would clip or does not fit is rejected', () => {
   const rejects = (picks, message = /not allowed|ruled out/) => assert.throws(() => select({picks}, data), message, picks.join(' '));
   for (const pick of ['hat.hood', 'hat.floppy', 'mask.face-mask', 'belt.rope', 'pouch.left', 'outer.vest', 'outer.coat',

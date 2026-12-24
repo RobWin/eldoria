@@ -19,6 +19,10 @@ PREFIX = "People_Armour_"
 METAL = "Armour_Metal"
 cc.PALETTE[METAL] = ((158, 165, 176), 0.55, 0.36)
 TAU = math.tau
+# Cuisse outline per limb family: how far the top edge dips in front, how far the plate reaches round the back and the
+# inside of the thigh (radians from the outer side and from the front), and how far the top edge drops at the back.
+CUISSE = {"male": (0.23, 1.9, 1.15, 0.13), "female": (0.23, 1.9, 1.15, 0.13), "heavy-man": (0.30, 1.9, 1.1, 0.13),
+          "heavy-woman": (0.29, 1.9, 1.15, 0.15)}
 FRONT, BACK = hbn.FRONT, hbn.BACK
 OUT = math.pi  # outer side of a LEFT limb (-X); its torso / other-leg side is angle 0
 SIDES = ("Left", "Right")
@@ -188,14 +192,14 @@ def fauld(env):
     g = orc.Geo()
 
     def low(a):
-        return -0.19 + 0.10 * gauss(turn(a, FRONT), 0.55)
+        return -0.19 + 0.10 * gauss(turn(a, FRONT), 0.55) + 0.06 * math.cos(a) ** 4  # short over the thighs
 
-    for k, (gap, rim) in enumerate(((0.052, ("lo",)), (0.034, ("lo",)), (0.014, ("hi",)))):
+    for k, (gap, rim) in enumerate(((0.034, ("lo",)), (0.022, ("lo",)), (0.008, ("hi",)))):
         y0 = (lambda a, k=k: low(a) + (0.27 - low(a)) * (k / 3))
         y1 = (lambda a, k=k: low(a) + (0.27 - low(a)) * min(1.0, (k + 1.25) / 3))
-        plate(g, env, y0, y1, gap=gap, th=0.022, segs=24, ts=[0, 1], passes=3, rim=rim, rim_r=0.014,
-              flare=lambda a, t, k=k: (0.024 - 0.006 * k) * (1 - t),
-              shape=lambda a, y: 0.020 * ridge(a, 0.5))
+        plate(g, env, y0, y1, gap=gap, th=0.022, segs=24, ts=[0, 1], passes=1, rim=rim, rim_r=0.012 if k < 2 else 0.003,  # the top one lies under the cuirass
+              flare=lambda a, t, k=k: (0.018 - 0.006 * k) * (1 - t),
+              shape=lambda a, y: 0.010 * ridge(a, 0.5))
     for s in (-1, 1):
         a = FRONT + s * 1.2
         rivet(g, env.point(0.12, a, env.radius(0.12, a, 0.04, 0.2) + 0.065))
@@ -207,7 +211,7 @@ def gorget(g, env, neck):
     n = 16
 
     def top(a):
-        return 0.93 - 0.11 * gauss(turn(a, FRONT), 0.8)
+        return 0.965 - 0.11 * gauss(turn(a, FRONT), 0.8)
 
     def base(a):
         return neck + 0.120 - 0.055 * gauss(turn(a, FRONT), 0.9)
@@ -235,7 +239,7 @@ def gorget(g, env, neck):
         hbn.cord(g, [point(0.028)(i, j) for i in range(n)], r, METAL, segs=3, closed=True, flat_axis=(0, 1, 0))
 
 
-def chest(env, neck, female, heavy):
+def chest(env, under_env, fauld_env, neck, female, heavy):
     """Breast and back plate with gorget: medial ridge, narrow waist, plackart; a rounder, higher-waisted form for
     women, a barrel instead of a bell for the heavy bodies."""
     g = orc.Geo()
@@ -249,13 +253,12 @@ def chest(env, neck, female, heavy):
     def shape(a, y):
         front = max(0.0, -math.sin(a))
         u = min(1.0, max(0.0, (y + 0.72) / 1.30))
-        crease = (0.048 if female else 0.070) * ridge(a, half) * math.sin(math.pi * (0.12 + 0.88 * u))
-        swell = (0.030 if female else 0.040) * front * gauss(y - (0.10 if female else 0.02), 0.28)
-        hip = (0.016 if female else 0.0) * max(0.0, 1 - (y + 0.765) / 0.20)  # flared edge over the fauld
-        return crease + swell + hip
+        crease = (0.048 if female else 0.070) * ridge(a, half) * math.sin(math.pi * u)
+        swell = (0.055 if female else 0.070) * front * gauss(y - 0.15, 0.30)
+        return crease + swell
 
     ts = [0, 0.11, 0.30, 0.52, 0.72, 0.89, 1.0]
-    w = hbn.Wrap(env, -0.765, high, gap=0.024 if female else 0.016, th=0.030, segs=36, ts=ts, sloped=True)
+    w = hbn.Wrap(env, -0.79, high, gap=0.024 if female else 0.016, th=0.030, segs=36, ts=ts, sloped=True)
     smooth(w, 2 if female else 3)
     for i, a in enumerate(w.angles):
         if heavy:  # carry the belly's fullness up into the chest, front and back only
@@ -263,16 +266,23 @@ def chest(env, neck, female, heavy):
             keep = 0.80 * math.sin(a) ** 2
             w.rad[i] = [max(r, peak * keep * min(1.0, max(0.0, (0.72 - y) / 0.35))) for r, y in zip(w.rad[i], w.ys[i])]
         w.rad[i] = [r + shape(a, y) for r, y in zip(w.rad[i], w.ys[i])]
+        # drawn in towards the waist (women pinched at the sides too), never into what is worn under it
+        side = math.cos(a) ** 2
+        w.rad[i] = [max(r - (0.15 if female else 0.11) * min(1.0, max(0.0, (-0.10 - y) / 0.45))
+                        - (0.09 * side * gauss(y + 0.36, 0.22) if female else 0.0),
+                        min(r, under_env.radius(y, a, 0.08, 0.2) - w.gap + 0.006)) for r, y in zip(w.rad[i], w.ys[i])]
+        # the rim closes over the fauld's top lame, or the gap between the two shows as a dark slit
+        w.rad[i][0] = max(w.rad[i][0], fauld_env.radius(-0.775, a, 0.01, 0.2) + 0.012 - w.gap - w.th)
     w.add(g, METAL)
-    for j in (0, w.nv):
-        hbn.cord(g, [w.point(i, j, w.gap + w.th) for i in range(len(w.angles))], 0.022, METAL, segs=3, closed=True)
+    for j, r in ((0, 0.012), (w.nv, 0.022)):
+        hbn.cord(g, [w.point(i, j, w.gap + w.th) for i in range(len(w.angles))], r, METAL, segs=3, closed=True)
     front = w.col(FRONT)
     hbn.cord(g, [w.point(front, j, w.gap + w.th - 0.006) for j in range(w.nv + 1)],
              [0.012, 0.016, 0.018, 0.018, 0.016, 0.014, 0.008], METAL, segs=3)
 
     def plack(a):
-        point_ = 0.34 if female else 0.26
-        return -0.50 + point_ * max(0.0, 1 - abs(turn(a, FRONT)) / 0.9) + (0.06 if female else 0.0)
+        point_, reach = (0.50, 0.75) if female else (0.26, 0.9)
+        return -0.50 + point_ * max(0.0, 1 - abs(turn(a, FRONT)) / reach) + (0.04 if female else 0.0)
 
     def chest_radius(i, y):
         ys, rad = w.ys[i], w.rad[i]
@@ -282,12 +292,19 @@ def chest(env, neck, female, heavy):
                 return rad[k] + (rad[k + 1] - rad[k]) * u
         return rad[-1]
 
-    def under(a, y):  # follows the plate it lies on, or the two cut through each other
-        r = max(chest_radius(i, y) for i in range(len(w.angles)) if abs(turn(w.angles[i], a)) < TAU / len(w.angles))
-        return max(shape(a, y), r - env.radius(y, a, 0.1, 0.2))
+    def under(a, y):  # the chest plate's own radius: sampled off the envelope again, it reached the fauld twice
+        return max(chest_radius(i, y) for i in range(len(w.angles)) if abs(turn(w.angles[i], a)) < TAU / len(w.angles))
 
-    plate(g, env, -0.72, plack, gap=0.064 if female else 0.056, th=0.022, segs=24, ts=[0, 0.5, 1], arc=(FRONT - 1.55, FRONT + 1.55),
-          passes=2 if female else 3, rim=("hi",), rim_r=0.018, shape=under)
+    low = hbn.Wrap(env, -0.72, plack, gap=w.gap + w.th + (0.008 if female else 0.0), th=0.016, segs=24, ts=[0, 0.5, 1],
+                   arc=(FRONT - 1.55, FRONT + 1.55))
+    for i, a in enumerate(low.angles):
+        y0, y1, y2 = low.ys[i]
+        r0, r1, r2 = (under(a, y) for y in (y0, y1, y2))
+        # the middle row is pushed out where the chord to its neighbours would cut into the chest plate
+        r1 = max(r1, 2 * under(a, (y0 + y1) / 2) - r0, 2 * under(a, (y1 + y2) / 2) - r2)
+        low.rad[i] = [r0, r1, r2]
+    low.add(g, METAL)
+    hbn.cord(g, [low.point(i, low.nv, low.gap + low.th) for i in range(len(low.angles))], 0.014, METAL, segs=3)
     gorget(g, env, neck)
     for s in (-1, 1):
         for y in (-0.45, -0.05):
@@ -296,25 +313,26 @@ def chest(env, neck, female, heavy):
     return g
 
 
-def pauldron(env):
+def pauldron(env, slim=False):
     """Four overlapping lames set at a slant: a ridged cap and three that run down the upper arm, the lowest one
-    long and pointed on the outside. Open towards the body."""
+    long and pointed on the outside. Open towards the body. slim: the female limb family, closer to the arm."""
     g = orc.Geo()
     arc = (OUT - 1.80, OUT + 1.80)
 
     def edge(base, dip, tilt=0.07):
         return lambda a: base - dip * max(0.0, 1 - abs(turn(a, OUT)) / 1.5) - tilt * math.sin(a)
 
-    wide = max(env.radius(y, a, 0.05, 0.3) for y in (0.25, 0.40) for a in (OUT - 1.3, OUT, OUT + 1.3)) + 0.080
-    w = plate(g, env, edge(0.29, 0.10), 0.69, gap=0.058, th=0.026, segs=15, ts=[0, 0.34, 0.64, 0.86, 1.0],
+    wide = max(env.radius(y, a, 0.05, 0.3) for y in (0.25, 0.40) for a in (OUT - 1.3, OUT, OUT + 1.3)) + (0.058 if slim else 0.080)
+    k = 0.8 if slim else 1.0  # how far the plates stand off the arm
+    w = plate(g, env, edge(0.29, 0.10), 0.69, gap=0.058 * k, th=0.026, segs=15, ts=[0, 0.34, 0.64, 0.86, 1.0],
               arc=arc, passes=2, rim=("lo",), dome=(0.36, 0.69, wide))
     mid = w.col(OUT)
     hbn.cord(g, [w.point(mid, j, w.gap + w.th) for j in range(w.nv + 1)], [0.022, 0.024, 0.020, 0.016, 0.010],
              METAL, segs=3)
-    for base, top, dip, gap, out_ in ((0.13, 0.36, 0.11, 0.042, 0.030), (-0.02, 0.20, 0.11, 0.028, 0.028),
-                                      (-0.25, 0.05, 0.15, 0.014, 0.024)):
-        plate(g, env, edge(base, dip), edge(top, dip * 0.6), gap=gap, th=0.022, segs=15, ts=[0, 1], arc=arc,
-              rim=("lo",), flare=lambda a, t, out_=out_: out_ * (1 - t))
+    for base, top, dip, gap, out_ in ((0.11, 0.36, 0.11, 0.042, 0.030), (-0.09, 0.19, 0.11, 0.028, 0.028),
+                                      (-0.34, -0.01, 0.15, 0.014, 0.024)):
+        plate(g, env, edge(base, dip), edge(top, dip * 0.6), gap=gap * k, th=0.022, segs=15, ts=[0, 1], arc=arc,
+              rim=("lo",), flare=lambda a, t, out_=out_: out_ * k * (1 - t))
     return g
 
 
@@ -328,24 +346,25 @@ def bracer(env):
     return g
 
 
-def cuisse(env, knee_env):
-    """Thigh plate with hanging tasset lame, knee lames and a pointed knee cop with side wings."""
+def cuisse(env, knee_env, dip, back, inner, rear):
+    """Thigh plate with hanging tasset lame, knee lames and a pointed knee cop with side wings. See CUISSE."""
     g = orc.Geo()
 
     def top(a):  # low in front, or a raised thigh drives it into the waist plates
-        return 0.33 + 0.08 * gauss(turn(a, OUT), 1.1) - 0.38 * gauss(turn(a, FRONT + 0.25), 1.0)
+        return (0.33 + 0.08 * gauss(turn(a, OUT), 1.1) - dip * gauss(turn(a, FRONT + 0.25), 1.0)
+                - rear * gauss(turn(a, BACK), 0.9))
 
-    main = (OUT - 0.75, FRONT + 1.0)
+    main = (OUT - back, FRONT + inner)
     plate(g, env, lambda a: -0.27 - 0.03 * gauss(turn(a, FRONT), 0.4), top, gap=0.012, th=0.026, segs=16,
           ts=[0, 0.5, 1], arc=main, rim=("hi", "ends"), flare=lambda a, t: 0.022 * ridge(a, 0.7))
     plate(g, env, lambda a: top(a) - 0.20 - 0.06 * gauss(turn(a, OUT), 0.6), lambda a: top(a) - 0.03,
-          gap=0.040, th=0.022, segs=12, ts=[0, 1], arc=(OUT - 0.7, FRONT + 0.75), rim=("lo",))
+          gap=0.040, th=0.022, segs=12, ts=[0, 1], arc=(OUT - back + 0.05, FRONT + inner - 0.25), rim=("lo",))
     knee = (FRONT - 1.30, FRONT + 1.10)
     plate(g, knee_env, -0.34, -0.22, gap=0.024, th=0.020, segs=14, ts=[0, 1], arc=knee, rim=("lo",))
     w = plate(g, knee_env, lambda a: -0.53 - 0.05 * ridge(a, 0.8), lambda a: -0.33 + 0.05 * ridge(a, 0.8), gap=0.040,
               th=0.024, segs=15, ts=[0, 0.5, 1], arc=knee, rim=("lo", "hi"),
               flare=lambda a, t: 0.115 * math.sin(math.pi * t) ** 0.8 * ridge(a, 1.25))
-    for side, big in ((OUT, 1.0), (0.0, 0.45)):  # fan wings beside the joint, the outer one large
+    for side, big in ((OUT, 1.2), (0.0, 0.5)):  # fan wings beside the joint, the outer one large
         r = knee_env.radius(-0.43, side, 0.05, 0.2) + 0.070
         x = math.cos(side)
         outline = [(0.02, 0.11), (0.14, 0.15), (0.20, 0.07), (0.17, 0.0), (0.20, -0.07), (0.14, -0.15), (0.02, -0.11),
@@ -360,11 +379,12 @@ def greave(env):
     g = orc.Geo()
 
     def calf(a, t):
-        return 0.022 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.2) / 0.8))) * (1 - 0.6 * ridge(a, 1.4))
+        return 0.014 * math.sin(math.pi * min(1.0, max(0.0, (t - 0.3) / 0.7))) * (1 - 0.6 * ridge(a, 1.4))
 
     w = plate(g, env, -0.55, lambda a: 0.16 + 0.19 * max(0.0, -math.sin(a)) ** 2, gap=0.010, th=0.024, segs=21,
               ts=[0, 0.16, 0.40, 0.64, 0.84, 1.0], rim=("lo", "hi"), passes=1,
-              flare=lambda a, t: calf(a, t) + (0.020 + 0.030 * min(1.0, t * 1.6)) * ridge(a, 0.65))
+              shape=lambda a, y: 0.045 * max(0.0, (-0.36 - y) / 0.19),  # a straight taper, not a jug with a pinched neck
+              flare=lambda a, t: calf(a, t) + (0.006 + 0.040 * min(1.0, t * 1.6)) * ridge(a, 0.65))
     front = w.col(FRONT)
     hbn.cord(g, [w.point(front, j, w.gap + w.th - 0.004) for j in range(w.nv + 1)],
              [0.008, 0.012, 0.015, 0.016, 0.014, 0.010], METAL, segs=3)
@@ -482,7 +502,7 @@ def make_items(items, ctx):
         arm = hbn.Envelope([*both(shifted(items, part["LeftUpperArm"]), shifted(items, part["RightUpperArm"])),
                             *both(shifted(items, fit["Sleeve_Upper_Left"]), shifted(items, fit["Sleeve_Upper_Right"]))],
                            cx=0.04)
-        pair("Pauldron", family, pauldron(arm))
+        pair("Pauldron", family, pauldron(arm, family == "female"))
         fore = hbn.Envelope([shifted(items, part["LeftLowerArm"]), shifted(items, fit["Sleeve_Lower_Left"])])
         pair("Bracer", family, bracer(fore))
     # hands and feet are one mesh each for everybody; the cuff lies over the reference bracer
@@ -494,11 +514,9 @@ def make_items(items, ctx):
     pair("Sabaton", "male", sabaton(Foot(shifted(items, "Human_LeftFoot"))))
     for family in ("male", "female", "heavy-man", "heavy-woman"):
         fit, part = ctx["fits"][family], ctx["names"](family)
-        ankle = offset("LeftFoot", "LeftLowerLeg", "LeftAnkle")
         shin = hbn.Envelope([*both(shifted(items, part["LeftLowerLeg"]), shifted(items, part["RightLowerLeg"])),
                              *both(shifted(items, fit["Trousers_Shin_Left"]),
-                                   shifted(items, fit["Trousers_Shin_Right"])),
-                             own(mesh_name("Sabaton", "Left", family), ankle)])
+                                   shifted(items, fit["Trousers_Shin_Right"]))])
         pair("Greave", family, greave(shin))
         thigh_geos = [*both(shifted(items, part["LeftUpperLeg"]), shifted(items, part["RightUpperLeg"])),
                       *both(shifted(items, fit["Trousers_Upper_Left"]), shifted(items, fit["Trousers_Upper_Right"]))]
@@ -506,7 +524,7 @@ def make_items(items, ctx):
         knee_env = hbn.Envelope([*thigh_geos, own(mesh_name("Greave", "Left", family), knee),
                                  shifted(items, part["LeftLowerLeg"], knee),
                                  shifted(items, fit["Trousers_Shin_Left"], knee)])
-        pair("Cuisse", family, cuisse(hbn.Envelope(thigh_geos), knee_env))
+        pair("Cuisse", family, cuisse(hbn.Envelope(thigh_geos), knee_env, *CUISSE[family]))
     for family in TORSO_FAMILIES:
         fit, part = ctx["fits"][family], ctx["names"](family)
         lift = offset("LowerTorso", "UpperTorso", "Waist")
@@ -517,18 +535,20 @@ def make_items(items, ctx):
         for side in SIDES:
             hip = offset(side + "UpperLeg", "LowerTorso", side + "Hip")
             pelvis += [shifted(items, part[side + "UpperLeg"], hip), shifted(items, fit[f"Trousers_Upper_{side}"], hip),
-                       own(mesh_name("Cuisse", side, family), hip)]
+                       ]
         add(mesh_name("Fauld", family=family), fauld(hbn.Envelope(pelvis)), "LowerTorso")
+        tucked = own(mesh_name("Fauld", family=family), lift)
         torso = [shifted(items, part["UpperTorso"]), shifted(items, part["LowerTorso"], lift),
                  shifted(items, fit["Shirt_Torn"]), shifted(items, fit["Trousers_Hips"], lift),
-                 own(mesh_name("Fauld", family=family), lift), *belly]
+                 tucked, *belly]
         female = family.endswith(("female", "woman"))
         head = items[ctx["head_item"]({"female": "woman", "male": "man", "fat": "man"}.get(family, family))]
         start, stop = head["geo"].islands[1]  # the neck
         neck = max(math.hypot(v.x, v.z - 0.02) for f in head["geo"].faces[start:stop] for v in
                    (head["geo"].verts[i] + head["centre"] for i in f))
         add(mesh_name("Chest", family=family),
-            chest(hbn.Envelope(torso), neck, female, family.startswith("heavy") or family == "fat"), "UpperTorso")
+            chest(hbn.Envelope(torso), hbn.Envelope([g for g in torso if g is not tucked]),
+                  hbn.Envelope([tucked]), neck, female, family.startswith("heavy") or family == "fat"), "UpperTorso")
     for kind in HEAD_KINDS:
         heads = [hb.head_name(k) for k in hb.HEADS] if kind == "man" else [ctx["head_item"](kind)]
         worn = [shifted(items, n) for n in heads]
@@ -731,9 +751,38 @@ def qa_beards(items, ctx, body, errors, report):
                 errors.append(f"{body}/beard {suffix}: beard check vacuous ({inside:.0%})")
 
 
+def depth_span(g, lo, hi, steps=8):
+    """(front z, back z) of the silhouette of `g` seen from the side, over the band of heights lo..hi."""
+    front, back = [], []
+    for k in range(steps + 1):
+        y = lo + (hi - lo) * k / steps
+        for f in g.faces:
+            for i, j in zip(f, f[1:] + f[:1]):
+                p, q = g.verts[i], g.verts[j]
+                if p.y != q.y and (p.y - y) * (q.y - y) <= 0:
+                    z = p.z + (q.z - p.z) * (y - p.y) / (q.y - p.y)
+                    front.append(z)
+                    back.append(z)
+    return min(front), max(back)
+
+
+def breast_profile(items, family):
+    """Side view of one body family's cuirass: depth at its lower rim over its greatest depth at chest level, and how
+    far that rim stands out beyond the fauld's top lame (front or back, the larger)."""
+    chest_ = hbn.shifted(items[mesh_name("Chest", family=family)])
+    fauld_ = hbn.shifted(items[mesh_name("Fauld", family=family)], offset("LowerTorso", "UpperTorso", "Waist"))
+    low, top = min(v.y for v in chest_.verts), max(v.y for v in fauld_.verts)
+    rim = depth_span(chest_, low + 0.01, low + 0.12)
+    full = depth_span(chest_, -0.15, 0.45, 24)
+    lame = depth_span(fauld_, top - 0.09, top - 0.01)
+    return {"ratio": round((rim[1] - rim[0]) / (full[1] - full[0]), 3),
+            "overhang": round(max(lame[0] - rim[0], rim[1] - lame[1]), 3)}
+
+
 def qa(items, objs, ctx):
     errors, report = [], {"meshes": {}, "set": {}, "poke": {}, "buried": {}, "pairs": {}, "beards": {},
-                  "beardsRejected": {}, "nonVacuity": {}}
+                  "beardsRejected": {}, "nonVacuity": {},
+                  "profile": {f: breast_profile(items, f) for f in TORSO_FAMILIES}}
     mine = [n for n in items if n.startswith(PREFIX)]
     for name in mine:
         budget = BUDGET[kind_of(name)]

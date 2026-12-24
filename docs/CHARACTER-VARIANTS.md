@@ -359,7 +359,15 @@ an explicit colour wins. Patches on the clothes keep their own colours.
 - beards: share of each allowed beard style inside cuirass and gorget, standing, at most 12 %; counter-check by
   moving the cuirass into the beard; rejected styles are not gated, their measured share is reported
   (`fitQa.armour.beardsRejected`);
-- exported pivots (the kit's pivot gate); counter-check with a helmet exported 0.01 studs off.
+- exported pivots (the kit's pivot gate); counter-check with a helmet exported 0.01 studs off;
+- breastplate side profile per body family (`fitQa.armour.profile`, held by `tests/human-compose.test.mjs` against the
+  first set's values): front-back depth of the lower rim over the greatest depth at chest level is 0.96 to 1.08 (first
+  set 1.17 to 1.27), and the rim stands at most 0.021 studs beyond the fauld's top lame (first set 0.09 to 0.14).
+
+**Shape.** The fauld is fitted to body and clothes only, not to the cuisses, is short over the thighs and lies with its
+top lame under the cuirass. The cuirass is drawn in towards the waist (more for women, also at the sides) and the
+plackart follows its surface; women have a more pointed plackart and slimmer pauldrons, without breast cups. The
+cuisses reach round the outer back of the thigh, with their front and back edges set per limb family (`CUISSE`).
 
 The ceilings against the body (standing / bent, raised, stride) record overlap of rigid parts, they do not remove it:
 helmet 2/2 %, cuirass 20/20, fauld 10/5, pauldrons 5/22, bracers 30/25, gauntlets 18/10, cuisses 8/25, greaves
@@ -371,7 +379,10 @@ than 12 % inside it); civilians keep them unchanged. The only source is `rejects
 rule, because `excludes` there holds `slot:<name>` entries only. A consumer of `human-people.parts.json` alone would
 allow the pair; it has to use `select` or read the manifest.
 
-Still weak: the fronts of the upper thighs and the whole backs of thighs and knees show trousers; the neck between
-helm and gorget, the right forearm and elbows show skin or cloth; the breastplate flares into a bell seen from the
-side; greaves stay thick above the ankle; knees open in bent poses; the female form differs only slightly; sabaton
-toes can show specks of the foot.
+Still weak: a smaller V of trousers stays between cuisses and fauld in front (a higher cuisse edge runs into the fauld
+in the bent pose); the middle and inner side of the backs of the thighs and the whole backs of the knees show trousers;
+heavy bodies keep a rim slightly deeper than the chest (ratio 1.06 to 1.08); the neck between helm and gorget, the right
+forearm and elbows show skin or cloth (a bracer long enough to matter puts more than 11.5 % of itself inside the
+gauntlet, standing); knees open in bent poses; the female form is still modest and its plackart faceted; sabaton toes
+can show specks of the foot. Unverified: how cuirass over fauld and helm over gorget fit under Waist and Neck rotation,
+because no test pose turns those joints.
