@@ -13,6 +13,8 @@
 	solveCrouch(rig, w, gait) one frame of the deep crouch for weight w (0..1): two-bone IK from the lowered, upright
 	                 pelvis to foot targets on the floor (staggered while standing, the walk cycle of `gait` while
 	                 moving). w interpolates the joint rotations; the root drop is computed from the SAME rotations.
+	                 stance, stanceWeight: the race's combat legs (RaceGuard.legs) under the crouch, solved by the same IK: the
+	                 foot targets and the pelvis height are blended, never two solved poses.
 	applyCrouch(crouch, key, below) the solved crouch over the value below. The legs BLEND toward the crouch (the default
 	                 idle already bends them; adding the angles made the feet float), the root height blends with
 	                 them, the root's rotation and X/Z below (melee twist and lunge) are kept. Upper body: offset * below.
@@ -70,8 +72,13 @@ export type Gait = {
 }
 -- Running melee swing as MeleeAnimator publishes it on the joint writer. moving: its root pose is left out.
 export type Swing = { weaponType: string, moving: boolean }
--- One solved crouch: what the layers put over the pose below. legs = full-weight joint targets.
-export type Crouch = { rig: Rig, weight: number, drop: number, legs: { [string]: CFrame } }
+-- Combat legs of one race: root drop and per foot (left, right) the offset from its standing place (x outward, z
+-- backward), turn-out and heel pitch. Studs of the reference leg and radians.
+export type StanceFoot = { x: number, z: number, turn: number, heel: number }
+export type Stance = { drop: number, feet: { StanceFoot } }
+-- One solved frame of the legs: what the layers put over the pose below. legs = full-weight joint targets; weight = legs
+-- and root (crouch and stance together), upper = the crouch alone (torso, head, arms).
+export type Crouch = { rig: Rig, weight: number, upper: number, drop: number, legs: { [string]: CFrame } }
 
 MovementPose.ROOT = "LowerTorso"
 MovementPose.UPPER_ORDER = 50 -- below the melee swing (100)
@@ -133,6 +140,7 @@ local SWING_RAISE: { [string]: { still: number, moving: number } } = {
 local RAISE_UP, RAISE_DOWN, RAISE_HOLD = 0.08, 0.25, 0.4 -- seconds; up before the earliest contact (0.10)
 local AIR_SPEED, AIR_SLOPE, AIR_HOLD = 4, 1.2, 0.15
 local REMOTE_MIN_SPEED = 2
+local STANCE_SPEED, STANCE_VERTICAL = 0.6, 1.5 -- studs/s: above these the combat stance gives the legs back
 local ROLL_EASE = 1.485 -- 70 % of the turn after 1/1.8 of the duration (the published dash)
 local TUCK_IN, TUCK_OUT = 0.2, 0.62
 
@@ -389,13 +397,17 @@ local function depth(rig: Rig, gait: Gait?): number
 	return math.max(rig.drop - (if gait then gait.raise else 0), 0)
 end
 
--- Factor for all foot offsets so that the ankles stay in reach (offset = the largest one, studs): below 1 only while a
--- swing raises the pelvis.
-local function reachScale(rig: Rig, gait: Gait, offset: number): number
+-- Factor for a foot offset (reference studs) so that the ankle stays in reach of a pelvis `drop` lower.
+local function dropScale(rig: Rig, drop: number, offset: number): number
 	local leg = rig.thigh + rig.shin
-	local height = leg - depth(rig, gait)
+	local height = leg - drop
 	local radius = math.sqrt(math.max((0.985 * leg) ^ 2 - height * height, 0))
-	return math.clamp(radius / (offset * rig.unit), 0, 1)
+	return math.clamp(radius / math.max(offset * rig.unit, 1e-6), 0, 1)
+end
+
+-- The same for all foot offsets of the crouch (offset = the largest one): below 1 only while a swing raises the pelvis.
+local function reachScale(rig: Rig, gait: Gait, offset: number): number
+	return dropScale(rig, depth(rig, gait), offset)
 end
 
 -- Studs per full cycle for a smoothed root-space velocity: shorter sideways (the feet must not cross) and slower.
@@ -480,6 +492,47 @@ local function footTarget(rig: Rig, leg: Leg, gait: Gait?): (number, number, num
 	return x * rig.unit, z * rig.unit, turn, lift * rig.unit, heel
 end
 
+-- ===== combat stance =====
+
+-- True while the combat legs may show: standing still on the ground. The vertical speed catches jumps of remote players,
+-- gait.air bridges the top of a jump.
+function MovementPose.stanceStill(gait: Gait, vx: number, vy: number, vz: number): boolean
+	return gait.air <= 0
+		and math.abs(vy) <= STANCE_VERTICAL -- `<=` also rejects NaN
+		and vx * vx + vz * vz <= STANCE_SPEED ^ 2
+end
+
+-- Moves the shown stance toward another one (new weapon or race), so the feet slide instead of jumping.
+function MovementPose.approachStance(
+	current: Stance?,
+	target: Stance,
+	dt: number,
+	timeConstant: number
+): Stance
+	if not current then
+		return target
+	end
+	local feet = {}
+	for index, foot in ipairs(target.feet) do
+		local from = current.feet[index]
+		feet[index] = {
+			x = MovementPose.approach(from.x, foot.x, dt, timeConstant),
+			z = MovementPose.approach(from.z, foot.z, dt, timeConstant),
+			turn = MovementPose.approach(from.turn, foot.turn, dt, timeConstant),
+			heel = MovementPose.approach(from.heel, foot.heel, dt, timeConstant),
+		}
+	end
+	return { drop = MovementPose.approach(current.drop, target.drop, dt, timeConstant), feet = feet }
+end
+
+-- Root drop of the stance. Never deeper than the crouch of this moment, so the raise of a deep swing holds here too; on
+-- long legs neither than the crouch of the reference body (0.18 studs in an axe swing).
+local function stanceDrop(rig: Rig, stance: Stance, gait: Gait?): number
+	local raise = if gait then gait.raise else 0
+	local reference = math.max(MovementPose.DROP_FRACTION * REFERENCE_LEG - raise, 0)
+	return math.min(stance.drop * rig.unit, depth(rig, gait), reference)
+end
+
 -- Lowest sole point for the leg joints from:Lerp(legs, weight) and an unmoved root. from nil = neutral legs.
 local function lowestSole(
 	rig: Rig,
@@ -509,17 +562,48 @@ end
 -- body only through `below` of the Root in applyCrouch. gait nil = standing.
 -- The heel rises with the weight (a full heel lift on nearly straight legs would push the pelvis up).
 -- Partial weight interpolates the joint rotations; the drop comes from exactly those, so the lower foot is on the floor.
-function MovementPose.solveCrouch(rig: Rig, weight: number, gait: Gait?): Crouch
-	local w = clamp01(weight)
+-- The stance lies under the crouch: w = both together, mix = the crouch's share of it. Blending the targets keeps both
+-- feet on the floor from the full stance to the full crouch, where w stays 1.
+function MovementPose.solveCrouch(
+	rig: Rig,
+	weight: number,
+	gait: Gait?,
+	stance: Stance?,
+	stanceWeight: number?
+): Crouch
+	local upper = clamp01(weight)
+	local below = if stance then clamp01(stanceWeight or 0) else 0
+	local w, mix = upper, 1
+	if below > 0 then
+		w = 1 - (1 - upper) * (1 - below)
+		mix = upper / w
+	end
 	local drop = depth(rig, gait)
+	local low = if stance then stanceDrop(rig, stance, gait) else drop
 	local legs: { [string]: CFrame } = {}
-	for _, leg in ipairs(rig.legs) do
+	for index, leg in ipairs(rig.legs) do
 		local x, z, turn, lift, heel = footTarget(rig, leg, gait)
-		local hip, knee, ankle = solveLeg(rig, leg, drop, x, z, turn, lift, heel * w * w)
+		heel *= w * w
+		if stance and mix < 1 then
+			local foot = stance.feet[index]
+			local near = dropScale(rig, low, math.sqrt(foot.x * foot.x + foot.z * foot.z)) * rig.unit
+			local function blend(from: number, to: number): number
+				return from + (to - from) * mix
+			end
+			x, z = blend(leg.sign * foot.x * near, x), blend(foot.z * near, z)
+			turn, lift, heel = blend(foot.turn, turn), blend(0, lift), blend(foot.heel * w * w, heel)
+		end
+		local hip, knee, ankle = solveLeg(rig, leg, low + (drop - low) * mix, x, z, turn, lift, heel)
 		legs[leg.side .. "UpperLeg"], legs[leg.side .. "LowerLeg"], legs[leg.side .. "Foot"] =
 			hip, knee, ankle
 	end
-	return { rig = rig, weight = w, drop = lowestSole(rig, legs, w) - rig.floorY, legs = legs }
+	return {
+		rig = rig,
+		weight = w,
+		upper = upper,
+		drop = lowestSole(rig, legs, w) - rig.floorY,
+		legs = legs,
+	}
 end
 
 -- Root height over the height below. An animated pose that lowers the root by b has its legs bent by about that much,
@@ -552,7 +636,7 @@ function MovementPose.applyCrouch(crouch: Crouch, key: string, below: CFrame): C
 		return CFrame.new(0, rootHeight(crouch, below.Y) - below.Y, 0) * below -- rotation, X and Z are kept
 	end
 	local degrees = CROUCH_UPPER[key]
-	return if degrees then pitch(degrees * w) * below else below
+	return if degrees then pitch(degrees * crouch.upper) * below else below
 end
 
 -- The crouch over a neutral body.

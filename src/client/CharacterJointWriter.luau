@@ -67,6 +67,23 @@ function CharacterJointWriter.forCharacter(character)
 	return writer
 end
 
+local stanceListeners = {}
+
+-- fn(character) runs whenever a layer with a stance is added (a weapon guard starts). For scripts that live as long as
+-- the client: there is no disconnect.
+function CharacterJointWriter.onStance(fn)
+	table.insert(stanceListeners, fn)
+end
+
+-- stance() of the character's existing writer, without creating one.
+function CharacterJointWriter.stanceOf(character)
+	local writer = shared[character]
+	if writer then
+		return writer:stance()
+	end
+	return false, nil
+end
+
 local function drives(candidate, part)
 	if candidate:IsA("Motor6D") then
 		return candidate.Part1 == part
@@ -137,7 +154,7 @@ end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
 -- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns),
--- guard: (() -> { [key]: true }?)? (what guard() returns) }. Returns the layer handle, or nil after destroy.
+-- guard: (() -> { [key]: true }?)? (what guard() returns), stance: (() -> any?)? (what stance() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -151,6 +168,7 @@ function CharacterJointWriter:addLayer(spec)
 		step = spec.step,
 		swing = spec.swing,
 		guard = spec.guard,
+		stance = spec.stance,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -181,6 +199,11 @@ function CharacterJointWriter:addLayer(spec)
 			self:_frame()
 		end)
 	end
+	if layer.stance then
+		for _, listener in ipairs(table.clone(stanceListeners)) do
+			listener(self.character)
+		end
+	end
 	return layer
 end
 
@@ -203,6 +226,16 @@ function CharacterJointWriter:guard()
 		end
 	end
 	return nil
+end
+
+-- Combat legs the weapon guard asks for: whether a guard layer exists at all, and its MovementPose.Stance (nil = none now).
+function CharacterJointWriter:stance()
+	for _, layer in ipairs(self.layers) do
+		if layer.stance then
+			return true, layer.stance()
+		end
+	end
+	return false, nil
 end
 
 local function isDead(character)

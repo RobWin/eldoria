@@ -151,8 +151,15 @@ local ONE_HANDED: { [string]: any } = {
 	},
 }
 
--- World frames of the scaled body; the weapon does not scale with it.
-local function bodyFrames(s: any, pose: { [string]: any }, weaponType: string, scale: { number }): any
+-- World frames of the scaled body; the weapon does not scale with it. Thighs without a Transform use the idle flexion.
+-- shins: world frames of the lower legs { frame, half size }, only for LegStanceCases.
+local function bodyFrames(
+	s: any,
+	pose: { [string]: any },
+	weaponType: string,
+	scale: { number },
+	shins: { any }?
+): any
 	local m = s.model
 	local function rigid(frame: any): any
 		if not frame then
@@ -175,8 +182,9 @@ local function bodyFrames(s: any, pose: { [string]: any }, weaponType: string, s
 		m.T(0, -m.NECK[2].p[2] * scale[4], 0)
 	)
 	local flex = m.cf(m.rotX(m.IDLE_HIP_FLEX))
-	f.rightThigh = joint(f.lower, m.RIG.rightHip, flex)
-	f.leftThigh = joint(f.lower, m.RIG.leftHip, flex)
+	f.rightThigh =
+		joint(f.lower, m.RIG.rightHip, if pose.RightUpperLeg then rigid(pose.RightUpperLeg) else flex)
+	f.leftThigh = joint(f.lower, m.RIG.leftHip, if pose.LeftUpperLeg then rigid(pose.LeftUpperLeg) else flex)
 	for _, side in ipairs({ "Right", "Left" }) do
 		local shoulder = if side == "Right" then m.RIG.rightShoulder else m.LEFT_SHOULDER
 		local arm = joint(f.upper, shoulder, rigid(pose[side .. "UpperArm"]))
@@ -190,6 +198,10 @@ local function bodyFrames(s: any, pose: { [string]: any }, weaponType: string, s
 		m.inv(m.cmul(m.T(0, 0, grip.gripPosZ), m.cf(m.rotX(grip.gripPitchDeg))))
 	)
 	f.gripZ = grip.gripPosZ
+	f.shins = {}
+	for _, shin in ipairs(shins or {}) do
+		table.insert(f.shins, { rigid(shin[1]), shin[2] })
+	end
 	return f
 end
 
@@ -209,6 +221,9 @@ local function clearance(s: any, f: any, weaponType: string, scale: { number }):
 		{ f.rightThigh, { 0.5 * w, 0.61 * h, 0.5 * d } },
 		{ f.leftThigh, { 0.5 * w, 0.61 * h, 0.5 * d } },
 	}
+	for _, shin in ipairs(f.shins) do
+		table.insert(boxes, shin)
+	end
 	local ground, body, head = math.huge, math.huge, math.huge
 	for _, sample in ipairs(samples) do
 		local p = m.point(f.handle, sample.p)
@@ -1102,4 +1117,17 @@ case("client: leaving disconnects everything", function(s)
 	eq(player.CharacterAdded:connectionCount() + player.CharacterRemoving:connectionCount(), 0, "player")
 end)
 
-return cases
+-- The weapon model for other case files (LegStanceCases); the runner only iterates the list part.
+local exported: any = cases
+exported.kit = {
+	RACES = RACES,
+	TYPES = TYPES,
+	DEFAULT_SCALE = DEFAULT_SCALE,
+	ORC_SCALE = ORC_SCALE,
+	guardFrames = guardFrames,
+	bodyFrames = bodyFrames,
+	clearance = clearance,
+	angleBetween = angleBetween,
+}
+
+return exported

@@ -546,7 +546,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
 | 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
-| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
+| 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
@@ -631,6 +631,37 @@ cooldown, combo and the server are untouched, `MeleePoseData` too.
   5 degrees back and 5 further round, Dwarf 7 forward and 4 less round, Orc 9 forward and 11 further round. Exactly 0 at the
   start, from TrailOn to TrailOff and at End, so the strike keeps its tuned path.
 
+### Combat legs
+
+| Race | Feet | Pelvis drop (reference leg) |
+| --- | --- | --- |
+| Human | one foot ahead, hip-wide | 0.17 |
+| Elf | nearly on one line, rear foot turned out 60 degrees | 0.16 |
+| Dwarf | widest, almost square, flat | 0.36 |
+| Orc | wide and long, rear heel up | 0.42 |
+
+- Data: `RaceGuard.stances`, foot targets in studs of the reference leg, scaled with the measured one. The foot under the
+  shoulder that the guard turns forward is ahead (`RaceGuard.legs`), so it can change with the weapon; the feet then slide.
+- The guard layer publishes the legs (`CharacterJointWriter:stance()`), `EldoriaMovementPose` solves them. Crouch and stance
+  share one IK solve in layer 110: foot targets and pelvis height are blended, so both feet stay down on the way into and
+  out of the crouch. Below the swing (100) the stance would lose its pelvis height to the swing's LowerTorso key.
+- Shown while the guard shows and the character stands still on the ground: below 0.6 studs/s, vertical speed below 1.5 and
+  0.15 s after a jump, not rolling, seated, climbing or swimming, and not during a swing that began while walking. Ground
+  contact and jump state are read for the own character only. Otherwise the legs ease back to the Animator (0.07 s).
+- Axe swings reuse the raise of the crouch: the drop is at most 0.18 studs, on the short measured legs 0, so the legs straighten
+  and the feet move in for the swing. The longest axe needs that.
+- The roll gets the solved stance like the crouch, so the body does not sink.
+
+Evidence: `tests/shared/LegStanceCases.luau` (Lune; the real movement, guard, swing and writer scripts), block body and the
+legs measured in Studio, the Orc also at its body scales. Feet within 0.002 studs of the ground at full weight (0.003 in the
+crouch transition), knees never inverted. Weapon in the guard at least 0.72 from the ground and 0.42 from torso, thighs and
+shins; in the swings 0.1 (measured 0.12, axe_1) and 0.2 (measured 0.25). Per 1/60 s frame no leg joint turns more than 35
+degrees and the pelvis moves at most 0.2 studs, except in the roll. Known limits: NOT verified in Studio; a swing's root
+twist and lunge still move the feet with the pelvis; slopes and steps are not followed; partly faded one foot is up to
+0.16 studs off; whether `Humanoid:GetState()` reports climbing and swimming of other players is not checked.
+
+### Guard evidence
+
 Evidence: `tests/shared/RaceGuardCases.luau` (Lune, the offline model of `WeaponGripCases`, the real client scripts with
 fakes), STANDING only. Asserted for all 36 race and weapon guards, for the Orc on the default body and on its body scales:
 
@@ -654,7 +685,8 @@ fakes), STANDING only. Asserted for all 36 race and weapon guards, for the Orc o
 Known limits: NOT verified in Studio (look, feel, remote players, real meshes and armour). At the Orc body scales the left hand
 is visibly off the haft, also in the untouched strike keys. The Dwarf hides a short weapon behind its body when seen from
 behind. Not checked: running, crouching, other avatar proportions, arms against the body or weapon, frames that are not
-aligned to 1/60 s, and the left arm against a worn shield.
+aligned to 1/60 s, and the left arm against a worn shield. The cases of `RaceGuardCases` use the idle legs; the combat legs
+are checked in `LegStanceCases`.
 
 ## Death ragdoll (players)
 

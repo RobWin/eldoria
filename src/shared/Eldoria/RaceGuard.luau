@@ -5,7 +5,8 @@
 
 	Types are the ones of MeleeAnimations.typeFor. staff, bow, crossbow, torch and tools have no guard (get returns nil).
 	Conventions are the ones of MeleePoseData: R15 part names, degrees, CFrame.fromEulerAnglesYXZ, character looks along -Z.
-	Only UpperTorso, Head, arms and hands: legs, LowerTorso and the root stay with the Animator.
+	A guard has only UpperTorso, Head, arms and hands. The legs are foot targets (stances, legs), not joint angles:
+	MovementPose solves them with its foot IK and lowers the pelvis to match.
 
 	The torso and head turns are ADDED to the Animator pose (idle breathing and the run keep showing); the arms are
 	absolute, so the weapon points where it was solved for. While running, a free left arm gives most of its weight back
@@ -434,6 +435,36 @@ RaceGuard.guards = {
 	},
 } :: { [string]: { [string]: Guard } }
 
+-- Combat legs per race, standing. drop: the pelvis, studs; x: a foot out from its standing place, z: ahead (negative) or
+-- behind, studs, both for the reference leg of MovementPose (1.748) and scaled with the measured one; turn: toes outward,
+-- heel: raised over the toes, degrees. Own starting values, not seen in Studio.
+RaceGuard.stances = {
+	-- one foot ahead, hip-wide, knees soft
+	Human = {
+		drop = 0.17,
+		lead = { x = 0.08, z = -0.42, turn = 6, heel = 0 },
+		rear = { x = 0.12, z = 0.42, turn = 30, heel = 8 },
+	},
+	-- both feet nearly on one line, rear foot turned side-on, tall and light on the rear toes
+	Elf = {
+		drop = 0.16,
+		lead = { x = -0.2, z = -0.42, turn = 0, heel = 0 },
+		rear = { x = -0.2, z = 0.4, turn = 60, heel = 16 },
+	},
+	-- square, widest, low, both feet flat
+	Dwarf = {
+		drop = 0.36,
+		lead = { x = 0.5, z = 0, turn = 30, heel = 0 },
+		rear = { x = 0.5, z = 0.36, turn = 14, heel = 0 },
+	},
+	-- long, wide and low, rear heel up: about to jump
+	Orc = {
+		drop = 0.42,
+		lead = { x = 0.34, z = -0.62, turn = 20, heel = 0 },
+		rear = { x = 0.36, z = 0.5, turn = 42, heel = 26 },
+	},
+} :: { [string]: any }
+
 -- Guard of a race and animation type; unknown races use Human, types without a guard give nil.
 function RaceGuard.get(raceId: any, weaponType: any): Guard?
 	if type(weaponType) ~= "string" then
@@ -441,6 +472,23 @@ function RaceGuard.get(raceId: any, weaponType: any): Guard?
 	end
 	local race = if type(raceId) == "string" then RaceGuard.guards[raceId] else nil
 	return (race or RaceGuard.guards[RaceGuard.FALLBACK_RACE])[weaponType]
+end
+
+-- Combat legs of a race for MovementPose (left foot, right foot; radians), nil without a guard. The foot under the
+-- shoulder that the guard's torso turns forward is ahead: turned left (ry > 0) means the right one.
+function RaceGuard.legs(raceId: any, weaponType: any): any?
+	local guard = RaceGuard.get(raceId, weaponType)
+	if not guard then
+		return nil
+	end
+	local stance = (if type(raceId) == "string" then RaceGuard.stances[raceId] else nil)
+		or RaceGuard.stances[RaceGuard.FALLBACK_RACE]
+	local function foot(data: any): any
+		return { x = data.x, z = data.z, turn = math.rad(data.turn), heel = math.rad(data.heel) }
+	end
+	local lead, rear = foot(stance.lead), foot(stance.rear)
+	local rightAhead = (guard.UpperTorso.ry or 0) > 0
+	return { drop = stance.drop, feet = if rightAhead then { rear, lead } else { lead, rear } }
 end
 
 -- Weight of one part. weight: the whole guard, 0..1; moving: 0 standing .. 1 running; free: 1 = the left hand is free,
