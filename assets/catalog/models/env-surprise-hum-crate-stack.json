@@ -1,0 +1,30 @@
+{
+  "id": "env-surprise-hum-crate-stack",
+  "summary": "Strapped crates and two sacks: loot container variant 'crate', tier low-mid.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "loot-container",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "70942158292372",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-barrel"
+    ]
+  }
+}

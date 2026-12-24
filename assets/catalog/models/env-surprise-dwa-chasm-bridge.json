@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-chasm-bridge",
+  "summary": "Rail-less arched stone slab bridge, 16 m, with abutments and edge runes.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "94894715854102",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 31,
+    "density": "1 per site"
+  }
+}

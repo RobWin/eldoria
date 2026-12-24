@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-barrel",
+  "summary": "Blackened barrel with iron hoops and a pitch drip: loot container 'barrel', tier low.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "74755424773118",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

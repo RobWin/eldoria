@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-obsidian-ring",
+  "summary": "Nine obsidian shards around a glowing core crystal on a basalt pedestal (ORC-03).",
+  "category": "rock",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "90401671705354",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 20,
+    "density": "1 per site"
+  }
+}

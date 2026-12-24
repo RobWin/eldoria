@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-hum-wardrobe",
+  "summary": "Farmhouse wardrobe with moulding, handles and hanging cloth.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "125376593027352",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

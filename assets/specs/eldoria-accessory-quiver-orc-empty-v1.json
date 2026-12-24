@@ -1,0 +1,661 @@
+{
+  "id": "eldoria-accessory-quiver-orc-empty-v1",
+  "kind": "ACCESSORY",
+  "name": "Orc quiver, empty v1",
+  "category": "character-accessory",
+  "accessoryName": "Quiver_Orc_Empty",
+  "race": "orc",
+  "fill": "empty",
+  "arrowsInMesh": 0,
+  "status": "wip - model built locally, not uploaded, not imported in Studio, not wired into the character kits",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local FBX export; no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-accessory-quiver-orc-empty-v1.blend",
+  "sourceSha256": "3a217fb4e2ae87c99544119a54f50f5bb0029e548bfc3242e3018f4c1973ba62",
+  "generator": "tools/gen/build_quiver_set.py",
+  "generatorParams": "ORC_BODY, ORC_ARROW and SETS['eldoria-accessory-quiver-orc-empty-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design, no concept pixels; palette and fur ring idea of tools/gen/characters/orc.py",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "mise.toml pins 5.2.5; this asset was generated with the version above",
+  "triangles": 2776,
+  "vertexCount": 1472,
+  "maxTriangles": 2900,
+  "budgetNote": "project target per accessory: 4000 triangles (docs/CHARACTER-PIPELINE.md, PC decision of 2026-12-20). orc.py enforces the older 900 (small accessory) on its own kit; this quiver is above that number and is not part of that kit.",
+  "meshSha256": "6692be1b9d48b6beec5888cd288ec6d650ada08b9cf1bf018331e7f579b40c19",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "all three variants are built twice per run and compared (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend and FBX are not claimed to be reproducible.",
+  "attachment": "BodyBackAttachment",
+  "bodyPart": "UpperTorso",
+  "origin": "BodyBackAttachment (Blender origin of all three variants)",
+  "handleAttachmentPositionStuds": [
+    0.0,
+    0.2334,
+    -0.0055
+  ],
+  "handleAttachmentNote": "Position of the Attachment 'BodyBackAttachment' inside the Handle, Roblox axes: the attachment relative to the centre of THIS mesh's bounding box. A MeshPart pivots on that centre and the arrows move it, so every variant has its own value; with it the body stays in place when the variant is swapped. PREDICTED - not measured in Studio",
+  "approxBodyAttachmentPositionStuds": [
+    0.0,
+    -0.212,
+    0.502
+  ],
+  "sharedBody": {
+    "pass": true,
+    "variants": [
+      "eldoria-accessory-quiver-orc-empty-v1",
+      "eldoria-accessory-quiver-orc-few-v1",
+      "eldoria-accessory-quiver-orc-full-v1"
+    ],
+    "bodySha256": "831f5f152d59b6f3826e913457847e8cdf981a68b4b4a3f8aab0fea816cfccff",
+    "bodyVertices": 1472,
+    "bodyFaces": 1557,
+    "maxBodyShiftStuds": 5.7e-05,
+    "jumpWithoutOffsetStuds": 0.218,
+    "handleAttachmentPositionStuds": {
+      "eldoria-accessory-quiver-orc-empty-v1": [
+        0.0,
+        0.2334,
+        -0.0055
+      ],
+      "eldoria-accessory-quiver-orc-few-v1": [
+        0.0,
+        0.0335,
+        -0.0319
+      ],
+      "eldoria-accessory-quiver-orc-full-v1": [
+        0.0,
+        0.0168,
+        -0.0312
+      ]
+    }
+  },
+  "bbox": {
+    "buildMinM": [
+      -0.3153,
+      -0.3526,
+      -0.3016
+    ],
+    "buildMaxM": [
+      0.3153,
+      0.3557,
+      0.1709
+    ],
+    "sizeM": [
+      0.6306,
+      0.7083,
+      0.4726
+    ],
+    "centreM": [
+      0.0,
+      0.0015,
+      -0.0653
+    ]
+  },
+  "expectedMeshSizeStuds": {
+    "robloxAxes": [
+      2.252,
+      1.688,
+      2.53
+    ],
+    "axisOrder": "X = character width, Y = up, Z = depth",
+    "blenderAxes": [
+      2.252,
+      2.53,
+      1.688
+    ]
+  },
+  "quiverHeightStuds": {
+    "thisVariant": 1.688,
+    "oldQuiver": null,
+    "note": "tube and arrow tops, without the strap; there is no older orc quiver"
+  },
+  "frames": {
+    "build": "metres, Z up, character faces -Y, character left +X, origin = BodyBackAttachment",
+    "file": "vertices in metres with Lcl Rotation (-90, 0, 0) and Lcl Scaling 100, as every existing character accessory; effective (x, z, -y) in cm (asserted on the file)",
+    "predictedRoblox": "(-x, z, y): up +Y, character faces -Z, character left -X. PREDICTED - not measured in Studio",
+    "orientation": "identity rotation between Handle and attachment, like the existing accessories of the Aschenkrieger kit",
+    "studioImport": "3D Importer, Mesh Scale Unit = Meter, as docs/CHARACTER-PIPELINE.md; if the import is turned by 180 degrees, negate x and z of the offset"
+  },
+  "side": {
+    "leansToward": "character's right shoulder",
+    "leanDeg": 12.0,
+    "pitchDeg": 11.0,
+    "buildAxis": [
+      -0.2041,
+      0.1908,
+      0.9602
+    ],
+    "predictedRobloxAxis": [
+      0.2041,
+      0.9602,
+      0.1908
+    ],
+    "reason": "a right-handed archer reaches over the right shoulder",
+    "differsFrom": "same side as the other sets of this generator, but it hangs left of the middle, leans only 12 degrees and tips 11 degrees backwards, because the braid hangs on the right and the fur collar stands out behind the neck"
+  },
+  "torsoFit": {
+    "pass": true,
+    "box": {
+      "part": "UpperTorso",
+      "centreStuds": [
+        0.0,
+        -0.002,
+        3.412
+      ],
+      "sizeStuds": [
+        1.943,
+        1.004,
+        1.698
+      ],
+      "source": "assets/specs/r15-reference-rig.json (default R15 at scale 1.0, read in Studio on 2026-12-20; design frame with BodyBackAttachment at (0, 0.5, 3.2))"
+    },
+    "clothMarginM": 0.01,
+    "clothMarginStuds": 0.0357,
+    "minDistance": {
+      "studs": 0.0991,
+      "mm": 27.7
+    },
+    "nearestPart": "strap",
+    "strapGap": {
+      "midChest": {
+        "studs": 0.19,
+        "mm": 53.2
+      },
+      "front": {
+        "studs": 0.1066,
+        "mm": 29.8
+      },
+      "back": {
+        "studs": 0.113,
+        "mm": 31.6
+      },
+      "leftSide": {
+        "studs": 0.1068,
+        "mm": 29.9
+      },
+      "rightSide": {
+        "studs": 0.1068,
+        "mm": 29.9
+      }
+    },
+    "quiverGap": {
+      "studs": 0.4046,
+      "mm": 113.3
+    },
+    "alsoFree": [
+      "LowerTorso box",
+      "Head box (without hair or hat)"
+    ],
+    "note": "the gap is taken up by Orc_WarHarness; without the harness the strap stands off the bare torso by strapGap"
+  },
+  "outfitFit": {
+    "pass": true,
+    "source": "assets/source/eldoria-characters-orc-v2.blend",
+    "sourceSha256": "ebe41888f0af090bf51498f3f24e5bcbf904352bfa496a2fa36f624a60518396",
+    "kit": [
+      "Orc_Topknot",
+      "Orc_Braid",
+      "Orc_Tusks",
+      "Orc_BrowRidge",
+      "Orc_FurCollar",
+      "Orc_FurPauldron_L",
+      "Orc_FurPauldron_R",
+      "Orc_IronPauldron",
+      "Orc_WarHarness",
+      "Orc_WarKilt",
+      "Orc_Belt",
+      "Orc_Bracer_L",
+      "Orc_Bracer_R"
+    ],
+    "tubeCentreStuds": [
+      0.22,
+      1.3,
+      3.03
+    ],
+    "tubeRadiusStuds": 0.304,
+    "mouthRadiusStuds": 0.304,
+    "marginM": 0.005,
+    "marginStuds": 0.0179,
+    "minDistance": {
+      "studs": 0.2033,
+      "mm": 56.9,
+      "to": "harness straps",
+      "part": "rivets lower"
+    },
+    "tubeTrimAndArrows": {
+      "topknot": {
+        "studs": 0.8476,
+        "mm": 237.3,
+        "part": "rim"
+      },
+      "braid": {
+        "studs": 0.3576,
+        "mm": 100.1,
+        "part": "rim"
+      },
+      "tusks": {
+        "studs": 1.7554,
+        "mm": 491.5,
+        "part": "ruff"
+      },
+      "brow ridge": {
+        "studs": 2.0714,
+        "mm": 580.0,
+        "part": "rim"
+      },
+      "fur collar": {
+        "studs": 0.2598,
+        "mm": 72.7,
+        "part": "rim"
+      },
+      "tooth necklace": {
+        "studs": 1.5909,
+        "mm": 445.4,
+        "part": "ruff"
+      },
+      "left fur pauldron": {
+        "studs": 0.5374,
+        "mm": 150.5,
+        "part": "ruff"
+      },
+      "right fur pauldron": {
+        "studs": 0.7221,
+        "mm": 202.2,
+        "part": "rim"
+      },
+      "iron pauldron": {
+        "studs": 0.8132,
+        "mm": 227.7,
+        "part": "rim"
+      },
+      "harness vest and rags": {
+        "studs": 0.2783,
+        "mm": 77.9,
+        "part": "rivets lower"
+      },
+      "harness straps": {
+        "studs": 0.2033,
+        "mm": 56.9,
+        "part": "rivets lower"
+      },
+      "harness rivets": {
+        "studs": 0.5309,
+        "mm": 148.6,
+        "part": "ruff"
+      },
+      "harness boss and skull": {
+        "studs": 1.536,
+        "mm": 430.1,
+        "part": "rivets lower"
+      },
+      "war kilt": {
+        "studs": 0.2834,
+        "mm": 79.3,
+        "part": "tube"
+      },
+      "belt": {
+        "studs": 0.23,
+        "mm": 64.4,
+        "part": "tube"
+      },
+      "left bracer": {
+        "studs": 0.6288,
+        "mm": 176.1,
+        "part": "rib 2"
+      },
+      "right bracer": {
+        "studs": 1.0222,
+        "mm": 286.2,
+        "part": "ruff"
+      }
+    },
+    "strapAndLugs": {
+      "topknot": {
+        "studs": 1.0195,
+        "mm": 285.5,
+        "part": "carrier"
+      },
+      "braid": {
+        "studs": 0.0252,
+        "mm": 7.0,
+        "part": "strap"
+      },
+      "tusks": {
+        "studs": 1.0924,
+        "mm": 305.9,
+        "part": "strap"
+      },
+      "brow ridge": {
+        "studs": 1.7246,
+        "mm": 482.9,
+        "part": "strap"
+      },
+      "fur collar": {
+        "studs": 0.3564,
+        "mm": 99.8,
+        "part": "carrier"
+      },
+      "tooth necklace": {
+        "studs": 0.5117,
+        "mm": 143.3,
+        "part": "strap"
+      },
+      "left fur pauldron": {
+        "studs": 0.0452,
+        "mm": 12.7,
+        "part": "strap"
+      },
+      "right fur pauldron": {
+        "studs": 0.0452,
+        "mm": 12.7,
+        "part": "strap"
+      },
+      "iron pauldron": {
+        "studs": 0.542,
+        "mm": 151.8,
+        "part": "strap"
+      },
+      "harness vest and rags": {
+        "studs": 0.0086,
+        "mm": 2.4,
+        "part": "strap"
+      },
+      "harness straps": {
+        "studs": 0.013,
+        "mm": 3.6,
+        "part": "strap"
+      },
+      "harness rivets": {
+        "studs": 0.3579,
+        "mm": 100.2,
+        "part": "carrier"
+      },
+      "harness boss and skull": {
+        "studs": 0.0616,
+        "mm": 17.2,
+        "part": "strap"
+      },
+      "war kilt": {
+        "studs": 0.3808,
+        "mm": 106.6,
+        "part": "strap"
+      },
+      "belt": {
+        "studs": 0.1445,
+        "mm": 40.5,
+        "part": "strap"
+      },
+      "left bracer": {
+        "studs": 0.041,
+        "mm": 11.5,
+        "part": "strap"
+      },
+      "right bracer": {
+        "studs": 0.041,
+        "mm": 11.5,
+        "part": "strap"
+      }
+    },
+    "strapFacePairsCut": {},
+    "positiveControl": {
+      "tubeProbe": {
+        "centreStuds": [
+          0.22,
+          0.95,
+          3.35
+        ],
+        "radiusStuds": 0.28,
+        "cuts": "fur collar",
+        "facePairs": 42
+      },
+      "frameProbe": {
+        "centreStuds": [
+          0.0,
+          0.84,
+          4.4
+        ],
+        "sizeStuds": [
+          0.2,
+          0.1,
+          0.06
+        ],
+        "cuts": "fur collar",
+        "facePairs": 1,
+        "facePairsIfThePieceSatInTheApproximateFrame": 0,
+        "frameShiftStuds": [
+          0.0,
+          -0.002,
+          0.261
+        ]
+      },
+      "note": "both probes must cut and the shifted one must not; the build aborts otherwise. Same frame as the fit check"
+    },
+    "frame": "kit pieces placed at the attachments of assets/specs/r15-reference-rig.json, parts joined by their RigAttachments; the elf set still uses the approximate table of chars_common",
+    "method": "triangles of the saved kit .blend at rest pose, read-only; exact mesh distance, 0 = cut"
+  },
+  "tubeWall": {
+    "pass": true,
+    "minThickness": {
+      "studs": 0.0249,
+      "mm": 7.0
+    },
+    "required": {
+      "studs": 0.02,
+      "mm": 5.6
+    }
+  },
+  "knownAccessoryCuts": {
+    "status": "none with the Aschenkrieger kit at rest pose and scale 1.0; measured by every build on the real kit meshes, any cut aborts the build",
+    "note": "braid, fur collar and iron pauldron are avoided by place, lean and tip of the tube and by the girth strap"
+  },
+  "contacts": {
+    "pass": true,
+    "bodySolids": 34,
+    "requiredContacts": [
+      "strap / carrier",
+      "lug upper / carrier",
+      "lug lower / carrier",
+      "lug upper / tube",
+      "lug lower / tube",
+      "strap end / strap",
+      "toggle / cord 0",
+      "toggle / cord 1",
+      "cord 0 / strap",
+      "cord 1 / strap",
+      "rim / tube",
+      "ruff / tube",
+      "claw / tube",
+      "skull / tube",
+      "skull snout / skull",
+      "rib 0 / hoop lower",
+      "rib 1 / hoop lower",
+      "rib 2 / hoop lower",
+      "rib 3 / hoop lower",
+      "stitch 0 / tube",
+      "stitch 1 / tube",
+      "stitch 2 / tube",
+      "stitch 3 / tube",
+      "stitch 4 / tube",
+      "stitch 5 / tube"
+    ]
+  },
+  "armNote": "on both sides the strap runs under the arm, where the block R15 has no gap between arm and torso, so it lies inside the arm boxes and is covered while the arms hang down",
+  "arrows": {
+    "pass": true,
+    "count": 0,
+    "topLengthM": 0.285,
+    "shareOfPlainArrow": 0.38,
+    "trianglesEach": 56,
+    "note": "only the top with nock and vanes exists; it stands in the floor of the opening. No arrow head and no lower shaft are modelled"
+  },
+  "fillRule": {
+    "unit": "absolute number of arrows the character carries, not a share of maxStack",
+    "rule": [
+      {
+        "minArrows": 0,
+        "maxArrows": 0,
+        "fill": "empty",
+        "id": "eldoria-accessory-quiver-orc-empty-v1"
+      },
+      {
+        "minArrows": 1,
+        "maxArrows": 9,
+        "fill": "few",
+        "id": "eldoria-accessory-quiver-orc-few-v1"
+      },
+      {
+        "minArrows": 10,
+        "maxArrows": null,
+        "fill": "full",
+        "id": "eldoria-accessory-quiver-orc-full-v1"
+      }
+    ],
+    "note": "maxStack 99 of Arrow in ItemData is only a placeholder, so the limits do not depend on it. Used by slice 3e (docs/RANGED-ANIMATION.md section 9); nothing reads it yet.",
+    "thisVariant": {
+      "minArrows": 0,
+      "maxArrows": 0
+    }
+  },
+  "fallback": {
+    "accessory": null,
+    "assetId": null,
+    "note": "none: the orc kit has no quiver; until these models are uploaded and approved an orc shows no quiver"
+  },
+  "materials": [
+    {
+      "name": "Orc_Hide",
+      "baseColour": "#60402A",
+      "roughness": 0.8,
+      "metalness": 0.0
+    },
+    {
+      "name": "Orc_HideDark",
+      "baseColour": "#38271D",
+      "roughness": 0.8,
+      "metalness": 0.0
+    },
+    {
+      "name": "Orc_Rust",
+      "baseColour": "#8A4424",
+      "roughness": 0.8,
+      "metalness": 0.15
+    },
+    {
+      "name": "Orc_Bone",
+      "baseColour": "#DACCAA",
+      "roughness": 0.7,
+      "metalness": 0.0
+    },
+    {
+      "name": "Orc_Fur",
+      "baseColour": "#AA9C84",
+      "roughness": 0.95,
+      "metalness": 0.0
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB"
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-accessory-quiver-orc-empty-v1/eldoria-accessory-quiver-orc-empty-v1.fbx",
+      "sha256": "9d53db64748f135bc28e84c997cf3bcb0e48ae5afc8628323c6b1662874c2899",
+      "readBack": {
+        "pass": true,
+        "models": [
+          "Quiver_Orc_Empty"
+        ],
+        "geometries": 1,
+        "lclTransforms": {
+          "Lcl Rotation": [
+            -90.0,
+            0.0,
+            0.0
+          ],
+          "Lcl Scaling": [
+            100.0,
+            100.0,
+            100.0
+          ]
+        },
+        "unitScaleFactor": 1.0,
+        "fbxVersion": 7400,
+        "fileBboxMinCm": [
+          -31.531,
+          -30.162,
+          -35.568
+        ],
+        "fileBboxMaxCm": [
+          31.531,
+          17.094,
+          35.262
+        ],
+        "bboxWorstDeviationM": 0.0,
+        "triangles": 2776,
+        "rawVertexCount": 1472,
+        "materials": [
+          "Orc_Hide",
+          "Orc_HideDark",
+          "Orc_Bone",
+          "Orc_Fur",
+          "Orc_Rust"
+        ],
+        "colourLayers": 1,
+        "meanVertexColourSrgb": [
+          0.5086,
+          0.4268,
+          0.3438
+        ],
+        "bodyVertexSha256": "61693108c96fe5e1aaafdd49babd6af54942debb9eff57037e2a55d1b8511ac2"
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/back.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/side.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/three-quarter.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/top-down.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/detail-opening.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/strap-loop.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/detail-buckle.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/torso-fit-front.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/torso-fit-side.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/worn-back.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/worn-three-quarter.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/worn-front.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/worn-side.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/worn-above.png",
+      "assets/previews/eldoria-accessory-quiver-orc-empty-v1/front.png"
+    ],
+    "tracked": false,
+    "renderer": "Workbench, vertex colours (local preview, not Roblox rendering); worn-* show the block dummy at measured size and scale 1.0 with the real Aschenkrieger kit without boots"
+  },
+  "notDone": [
+    "UV map",
+    "texture bake",
+    "textured FBX",
+    "icon",
+    "upload",
+    "Studio import",
+    "wiring into characters or HUD (slice 3e)",
+    "arrow models for war or fire arrows in the quiver"
+  ],
+  "notVerified": [
+    "scale, orientation, pivot and offset in Studio",
+    "vertex colours in Roblox",
+    "the measured rig is the default R15 at scale 1.0; other body types are not checked",
+    "fit during animation, with raised arms, with a swinging braid or with other chest armor; outfitFit covers the rest pose of the Aschenkrieger kit without boots only",
+    "readability at game distance",
+    "the non-uniform orc scaling at runtime (BODY_SCALES in EldoriaRaceSystem: width 1.25, depth 1.15, height 1.1, head 0.92): the model and the fit are unscaled",
+    "head pieces (topknot, braid) scale and move with the head, the quiver with the torso: their shift against each other is not checked",
+    "the custom orc body meshes (orc_body.py)"
+  ]
+}

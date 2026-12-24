@@ -173,6 +173,29 @@ as hard-rimmed hats; rigid kilts, manes and braids are likely to clip in motion.
 object material overrides, so Roblox needs per-tone meshes or an atlas. Modules such as the hook hand and peg
 foot differ from the R15 part box and must be sized from the spec. Nothing exported, uploaded or tried in Studio.
 
+Parts file (same shape as the human kit, see "Part schema" below): `assets/characters/orc-variants.parts.json`, generated
+by `node tools/orc-parts.mjs` (`--check` fails when stale) from the hand-authored
+`assets/characters/orc-variants.manifest.json` and the spec; do not edit it. Query it with plain JSON: filter `parts`
+by `slot`, `bodyFamily` (orc body types), `sex`, `cultures`, `tags` or `tiers`; each entry in `meshes` names a full
+spec module id (content signature included) with its `r15Part`, `bodyType`, `bodyStyle` and `triangles`. The `slot` is
+the occupied composer slot (top, legwear, armour, belt, sash, back, cape, neck, headgear, eyewear, facemark, tusks,
+nosering, ears, beard, hair, plus sleeves, pauldrons, bracers, gloves, pelvis, kneeguards, shins, footwear and body);
+garments that fill several slots list the others as `slot:<name>` in `excludes`. Tusks, hair, beards, face marks and
+body parts take no rarity tiers; bone, gold and wood map to no material slot. Styles the spec declares without any
+module (hair_crop, hair_wild, scar_claw) are not listed.
+Rules and quirks of this file (`tests/orc-parts.test.mjs` pins them, except the id-scheme note):
+
+- One option per slot per r15Part: a recipe never holds two parts of one slot on the same r15Part. This covers per-leg legwear, per-shoulder pauldrons and mixed body pieces. The `body` slot stays single: `body.<style>` parts each carry a style's pieces, and a recipe picks one piece per r15Part (base hand or hook hand, never both). Every recipe has exactly one body mesh on each of the 15 r15Parts, and obeys `excludes`.
+- Ambiguous meshes: 16 keys (part, r15Part, bodyType, bodyStyle) hold two meshes, differing in the layers worn or the torso underneath. `meshFor` in `tools/kit-parts.mjs` picks the wrong one for 18 of the 555 recipe modules (8 recipes). The exact ids come from `spec.recipes[].moduleIds`, not from `orcPreset` picks or from `meshFor`.
+- Hook and peg need no extra field: a pick is invalid when no mesh exists for the chosen bodyStyle (`PEG_BAD`, `HOOK_BAD` in `orc_variants.py`, around lines 1529 and 1683). The banned styles have no hook or peg mesh on the affected r15Parts.
+- `sex` is style intent: "any" for every non-body part, "female" only for the female body parts. Meshes decide availability.
+- Two id schemes: `orcPreset` and `orcKit` use category ids (`clothes.jerkin`), this file uses slot ids (`top.jerkin`). Map via the spec style's `parts` slots and the manifest `slotOf`.
+- There are no `hairColours` and no `recolour` fields; skin tones and recolours are in the spec recipes only.
+
+Limits: a part is fitted per body type and over specific layers, so only the 18 recipes in the spec are checked
+combinations (`tests/orc-parts.test.mjs`: every recipe module is in the file and the triangles add up). There is no
+orc random composer yet and no `requires` rule; picking other combinations is unchecked. Not Studio-tested.
+
 Render review (2026-12-23, independent agent reviewer): all line-up (front, three-quarter, rear), head, injury
 and bent-pose renders were looked at, then the fixes were re-checked on the affected views. There is no standing
 side view of the line-up. Validation is the generator's own QA (it replaces `validate_kit.py`, which is for
@@ -208,7 +231,7 @@ points at it. Kit fields: `kit`, `race`, `maxTriangles` (per kit, from the manif
 | `itemId` | optional link into `src/shared/Eldoria/ItemData.luau`; no stat values are copied into the kit |
 
 The orc variant spec reads into the same shape through `orcKit` / `orcPreset` in `tools/kit-parts.mjs` (read-only,
-mesh refs keep the `~signature`, recipes as presets with every pick explicit); no orc parts file exists.
+mesh refs keep the `~signature`, recipes as presets with every pick explicit); the orc parts file is described in the Orcs section.
 
 `compose` (seeded) and `select` (explicit ids, also `node tools/human-compose.mjs select --pick body.female ...`) run
 the same rule function; recipes carry `recipeVersion`. `select` rejects anything a rule would change, including an
