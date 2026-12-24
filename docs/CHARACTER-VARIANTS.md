@@ -325,7 +325,7 @@ Other known flaws (draft art, not verified in Studio or with real animations):
 - the trouser layer check is only meaningful where its counter-check is non-zero;
 - arm wraps, armbands and pouches are shared by several cultures and do not identify one.
 
-## Armour styles (plumbing; one style, `steel`, built)
+## Armour styles (`steel` and `leather` built)
 
 `armourStyles.<id>` in the human manifest declares a style's `families`, allowed `looks`, material rule, burial limits
 per piece kind, checked plate `pairs` and beard rule. An option in an armour slot is `steel` unless it names another
@@ -334,6 +334,22 @@ person wears one style only, helmets and sabatons included (`human-compose.mjs`,
 the options (`rejects`). A style without helmets declares no `helm/gorget` pair. The Blender QA runs for every
 declared style (`steel` reports at `fitQa.armour`, another style at `fitQa.armour_<style>`). A style with meshes on the
 UpperTorso names their piece kind as `chest` (checked against the meshes; the beard rule and the chest pairs use it).
+
+## Leather armour (humans; draft, first piece only, built in Blender only, not verified in Studio)
+
+Armour of the poorer warrior, style `leather`: so far one banded cuirass (`armour.leather_cuirass`, UpperTorso, mesh
+`People_Armour_LeatherChest_<family>`): overlapping horizontal hoops, laced front with brass rivets, narrow shoulder
+straps from the breast to the back rim; no shoulder flaps, no skirt. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
+Common, over the shirt, not with outer, belt, pouch or arms. Flat colours, no looks. Renders:
+`assets/previews/characters-human-people-v1/leather/` (local).
+
+| Measure | Measured | Limit |
+|---|---|---|
+| triangles per mesh | 2678 | 3500 |
+| buried, standing / other poses | up to 14% / 12% (burial counter-check 31-34%) | 20% / 15% |
+| leather share of the outer area | 73-78% | at least 60% |
+| beards inside the cuirass | long up to 9%, very-long 19-25% | 12% (`very-long` rejected) |
+| shoulder strap ends off breast and back plate | at most 0.004 studs (counter-case, former fixed ends: 0.09-0.13) | 0.02 studs |
 
 ## Knight armour (humans; draft, built in Blender only, not verified in Studio)
 
