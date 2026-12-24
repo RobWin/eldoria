@@ -24,19 +24,19 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | terrain | 0 | 9 | 0 | 0 | 9 |
 | structure | 0 | 33 | 13 | 8 | 54 |
 | prop | 0 | 24 | 2 | 0 | 26 |
-| weapon | 47 | 58 | 9 | 0 | 114 |
+| weapon | 46 | 59 | 9 | 0 | 114 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 6 | 0 | 0 | 6 |
-| character-kit | 0 | 2 | 5 | 0 | 7 |
+| character-kit | 0 | 3 | 5 | 0 | 8 |
 | character-body | 0 | 2 | 1 | 0 | 3 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 159 | 150 | 72 | 428 |
+| **all** | 46 | 161 | 150 | 72 | 429 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (254): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (206): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (253): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (207): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## Part kits
@@ -419,6 +419,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-spear-wraith-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | - | spear,undead,weapon,wraith | Wraith spear
 - `eldoria-weapon-staff-dwarf-runic-v1` | ?x?x? | built (built on branch claude/model-staff-dwarf, unmerged) | dwarf | dwarf,runic,staff,weapon | Dwarven runic staff
 - `eldoria-weapon-staff-elf-moonwood-v1` | 0.4x0.4x5.6 | built | elf | elf,moonwood,staff,weapon | Elven moonwood staff v1
+- `eldoria-weapon-staff-orc-druid-v1` | 0.8x0.8x5.5 | built | orc | caster,draft,druid,orc | Orc druid totem staff (arsenal row O15): gnarled bark shaft with root claws a...
 - `eldoria-weapon-undead-grave-sword-v3` | 0.2x4x1.1 | uploaded | - | grave,sword,undead,weapon | Rusted grave sword v3
 - `planned-weapon-b01` | ?x?x? | planned | - | bandit,sword,weapon | Cutlass: curved blade, shell guard, wood grip
 - `planned-weapon-b02` | ?x?x? | planned | - | bandit,sword,weapon | Notched shortsword: cheap blade with chips, wrapped grip
@@ -455,7 +456,6 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `planned-weapon-o10` | ?x?x? | planned | orc | axe,orc,weapon | Skull axe: head with a skull relief
 - `planned-weapon-o11` | ?x?x? | planned | orc | hammer,orc,weapon | Spiked club: club with iron spikes
 - `planned-weapon-o14` | ?x?x? | planned | orc | orc,ranged,weapon | Horn bow: crude short bow with horn tips
-- `planned-weapon-o15` | ?x?x? | planned | orc | orc,staff,weapon | Totem staff: shaman staff with bones and a skull
 - `planned-weapon-t01` | ?x?x? | planned | - | hammer,ogre,weapon | Tree-trunk club: gnarled trunk club
 - `planned-weapon-t02` | ?x?x? | planned | - | axe,ogre,weapon | Giant's cleaver: huge slab cleaver
 - `planned-weapon-t03` | ?x?x? | planned | - | hammer,ogre,weapon | Boulder hammer: boulder bound to a log
@@ -490,6 +490,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `characters-elf-v2` | ?x?x? | uploaded | elf | Silberwacht,characters,elf | Stage 2 Elf accessory kit 'Silberwacht' for the standard R15 avatar (rigid ac...
 - `characters-human-bandits-v1` | ?x?x? | built | - | bandit,characters,clothing,human | Bandit clothing (no armour) as closed shells, one R15 host part each. DRAFT g...
 - `characters-human-v2` | ?x?x? | uploaded | human | Baumeister,Krieger,Magier,Schmied | Stage 1 Human accessory kit for the standard R15 avatar (rigid accessories, f...
+- `characters-orc-druid-v1` | ?x?x? | built | orc | caster,characters,draft,druid | Orc druid caster on the shared hero orc body (R15 rig): rope band with antler...
 - `characters-orc-v2` | ?x?x? | uploaded | orc | Aschenkrieger,characters,orc | Stage 2 Orc accessory kit 'Aschenkrieger' (Ashlands) for the standard R15 ava...
 - `characters-orc-variants-v1` | ?x?x? | built | orc | characters,enemy,modular,orc | Modular orc R15 kit with assembled enemy variants: body shapes, heads, injuri...
 - `characters-race-heroes-v1` | ?x?x? | uploaded | orc | characters,hero,heroes,modular | Selectable hero presets on the R15 rig. Slice 1: the orc war-leader (hero_orc...
