@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-root-table",
+  "summary": "Round table on four living-root legs with bowls, a moonstone lantern and stump seats (root-hall focal prop).",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "103650455460296",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

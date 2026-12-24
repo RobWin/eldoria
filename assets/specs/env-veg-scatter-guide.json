@@ -681,6 +681,685 @@
       "collision": "trunk-only separate GLB",
       "notes": "Plant in loose groups of 3-6."
     },
+    "env-veg-bldg-ash-creeper-wall": {
+      "group": "ground",
+      "sheet": "ash",
+      "role": "wall-dressing",
+      "realms": [
+        "orc"
+      ],
+      "biome": "orc palisades, burnt walls, ruined forts",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ash-weeds-strip"
+      ],
+      "baseDimensionsStuds": [
+        20.844,
+        2.236,
+        13.289
+      ],
+      "baseHeightStuds": 13.289,
+      "heightRangeStuds": [
+        12.0,
+        15.9
+      ],
+      "trianglesLod0": 1312,
+      "trianglesLod1": 945,
+      "trianglesLod2": 164,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-ash-weeds-strip": {
+      "group": "ground",
+      "sheet": "ash",
+      "role": "groundcover",
+      "realms": [
+        "orc"
+      ],
+      "biome": "orc camps, wall bases in ashlands",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ash-creeper-wall"
+      ],
+      "baseDimensionsStuds": [
+        16.476,
+        1.881,
+        0.978
+      ],
+      "baseHeightStuds": 0.978,
+      "heightRangeStuds": [
+        0.9,
+        1.2
+      ],
+      "trianglesLod0": 1540,
+      "trianglesLod1": 880,
+      "trianglesLod2": 440,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-frost-creeper-wall": {
+      "group": "ground",
+      "sheet": "frost",
+      "role": "wall-dressing",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak halls, stone houses, gate walls",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-frost-moss-strip"
+      ],
+      "baseDimensionsStuds": [
+        21.608,
+        2.211,
+        14.603
+      ],
+      "baseHeightStuds": 14.603,
+      "heightRangeStuds": [
+        13.1,
+        17.5
+      ],
+      "trianglesLod0": 1500,
+      "trianglesLod1": 1045,
+      "trianglesLod2": 194,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-frost-moss-strip": {
+      "group": "ground",
+      "sheet": "frost",
+      "role": "groundcover",
+      "realms": [
+        "dwarf"
+      ],
+      "biome": "ironpeak foundations, stairs, forge walls",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-frost-creeper-wall"
+      ],
+      "baseDimensionsStuds": [
+        18.946,
+        5.058,
+        2.872
+      ],
+      "baseHeightStuds": 2.872,
+      "heightRangeStuds": [
+        2.6,
+        3.4
+      ],
+      "trianglesLod0": 600,
+      "trianglesLod1": 600,
+      "trianglesLod2": 420,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-grass-fringe": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "all building foundations in grass land",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        16.696,
+        2.673,
+        1.54
+      ],
+      "baseHeightStuds": 1.54,
+      "heightRangeStuds": [
+        1.4,
+        1.8
+      ],
+      "trianglesLod0": 1540,
+      "trianglesLod1": 880,
+      "trianglesLod2": 440,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-ivy-wall-a": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "wall-dressing",
+      "realms": [
+        "human"
+      ],
+      "biome": "walls of houses, barns, mills, ruins",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain",
+        "env-veg-bldg-moss-strip-a"
+      ],
+      "baseDimensionsStuds": [
+        21.751,
+        2.127,
+        15.879
+      ],
+      "baseHeightStuds": 15.879,
+      "heightRangeStuds": [
+        14.3,
+        19.1
+      ],
+      "trianglesLod0": 2012,
+      "trianglesLod1": 1362,
+      "trianglesLod2": 286,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-ivy-wall-b": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "wall-dressing",
+      "realms": [
+        "human"
+      ],
+      "biome": "castle towers, keeps, tall house gables",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain",
+        "env-veg-bldg-moss-strip-a"
+      ],
+      "baseDimensionsStuds": [
+        25.472,
+        2.204,
+        29.126
+      ],
+      "baseHeightStuds": 29.126,
+      "heightRangeStuds": [
+        26.2,
+        35.0
+      ],
+      "trianglesLod0": 1814,
+      "trianglesLod1": 1207,
+      "trianglesLod2": 268,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-moss-strip-a": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "foundations, wall bases, damp north sides",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        17.53,
+        4.59,
+        1.042
+      ],
+      "baseHeightStuds": 1.042,
+      "heightRangeStuds": [
+        0.9,
+        1.3
+      ],
+      "trianglesLod0": 456,
+      "trianglesLod1": 312,
+      "trianglesLod2": 240,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-moss-strip-b": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "stone foundations, old castle walls, mills near water",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        18.36,
+        4.912,
+        4.762
+      ],
+      "baseHeightStuds": 4.762,
+      "heightRangeStuds": [
+        4.3,
+        5.7
+      ],
+      "trianglesLod0": 1216,
+      "trianglesLod1": 1072,
+      "trianglesLod2": 660,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-moss-strip-elf": {
+      "group": "ground",
+      "sheet": "lumen",
+      "role": "groundcover",
+      "realms": [
+        "elf"
+      ],
+      "biome": "silverwood foundations and wall bases",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-starvine-wall-large"
+      ],
+      "baseDimensionsStuds": [
+        18.267,
+        4.547,
+        3.916
+      ],
+      "baseHeightStuds": 3.916,
+      "heightRangeStuds": [
+        3.5,
+        4.7
+      ],
+      "trianglesLod0": 956,
+      "trianglesLod1": 812,
+      "trianglesLod2": 480,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-roof-moss-a": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "old thatch and shingle roofs, barns, ruins",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        6.333,
+        5.221,
+        1.018
+      ],
+      "baseHeightStuds": 1.018,
+      "heightRangeStuds": [
+        0.9,
+        1.2
+      ],
+      "trianglesLod0": 312,
+      "trianglesLod1": 192,
+      "trianglesLod2": 120,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-roof-moss-b": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "old roofs, wall tops, ruin crowns",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        10.614,
+        9.82,
+        0.642
+      ],
+      "baseHeightStuds": 0.642,
+      "heightRangeStuds": [
+        0.6,
+        0.8
+      ],
+      "trianglesLod0": 180,
+      "trianglesLod1": 180,
+      "trianglesLod2": 180,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-rose-wall": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "wall-dressing",
+      "realms": [
+        "human"
+      ],
+      "biome": "cottages, inns, gardens, house fronts",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-vine-curtain",
+        "env-veg-bldg-moss-strip-a"
+      ],
+      "baseDimensionsStuds": [
+        18.739,
+        2.211,
+        11.647
+      ],
+      "baseHeightStuds": 11.647,
+      "heightRangeStuds": [
+        10.5,
+        14.0
+      ],
+      "trianglesLod0": 2356,
+      "trianglesLod1": 1079,
+      "trianglesLod2": 212,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-shrub-row": {
+      "group": "shrubs",
+      "sheet": "base",
+      "role": "barrier",
+      "realms": [
+        "human"
+      ],
+      "biome": "house fronts, manor walls, village gardens",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        20.77,
+        11.614,
+        5.644
+      ],
+      "baseHeightStuds": 5.644,
+      "heightRangeStuds": [
+        5.1,
+        6.8
+      ],
+      "trianglesLod0": 2362,
+      "trianglesLod1": 1356,
+      "trianglesLod2": 600,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-starvine-wall-large": {
+      "group": "ground",
+      "sheet": "lumen",
+      "role": "wall-dressing",
+      "realms": [
+        "elf"
+      ],
+      "biome": "silverwood buildings, tree houses, shrine walls",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-moss-strip-elf"
+      ],
+      "baseDimensionsStuds": [
+        19.233,
+        2.16,
+        14.442
+      ],
+      "baseHeightStuds": 14.442,
+      "heightRangeStuds": [
+        13.0,
+        17.3
+      ],
+      "trianglesLod0": 2852,
+      "trianglesLod1": 1348,
+      "trianglesLod2": 284,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-vine-curtain": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "wall-dressing",
+      "realms": [
+        "human"
+      ],
+      "biome": "castle walls, arches, bridges, ledges",
+      "densityPer100x100": [
+        0,
+        6
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 90,
+      "ground": "vertical wall plane (yaw to the wall, never mirror)",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-moss-strip-a"
+      ],
+      "baseDimensionsStuds": [
+        14.975,
+        0.309,
+        14.557
+      ],
+      "baseHeightStuds": 14.557,
+      "heightRangeStuds": [
+        13.1,
+        17.5
+      ],
+      "trianglesLod0": 1406,
+      "trianglesLod1": 939,
+      "trianglesLod2": 132,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
+    "env-veg-bldg-wall-weeds": {
+      "group": "ground",
+      "sheet": "base",
+      "role": "groundcover",
+      "realms": [
+        "human"
+      ],
+      "biome": "stone bases, cracks, ruin walls, castle foot",
+      "densityPer100x100": [
+        0,
+        10
+      ],
+      "scaleRange": [
+        0.9,
+        1.2
+      ],
+      "maxSlopeDeg": 30,
+      "ground": "ground at the foot of a wall or on a roof",
+      "minSpacingStuds": 10,
+      "clusterWith": [
+        "env-veg-bldg-ivy-wall-a",
+        "env-veg-bldg-ivy-wall-b",
+        "env-veg-bldg-rose-wall",
+        "env-veg-bldg-vine-curtain"
+      ],
+      "baseDimensionsStuds": [
+        16.129,
+        2.259,
+        1.747
+      ],
+      "baseHeightStuds": 1.747,
+      "heightRangeStuds": [
+        1.6,
+        2.1
+      ],
+      "trianglesLod0": 828,
+      "trianglesLod1": 330,
+      "trianglesLod2": 220,
+      "collision": "none (foliage never collides)",
+      "notes": "Building integration: place against a wall, overlap neighbouring segments by about 0.3 m and vary scale and rotate 180 degrees. Not freestanding."
+    },
     "env-veg-blossom-tree": {
       "group": "trees",
       "sheet": "base",

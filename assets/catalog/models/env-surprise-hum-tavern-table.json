@@ -1,0 +1,30 @@
+{
+  "id": "env-surprise-hum-tavern-table",
+  "summary": "Round pedestal table, three stools, tankards and a lantern (inn dining prop).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "99973838109190",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-inn-bar",
+      "env-surprise-hum-inn-house"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "env-surprise-hum-ornate-chest",
+  "summary": "Oak chest with brass bands, lock and corners (noble manor container).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "106934974660042",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-wardrobe",
+      "env-surprise-hum-reliquary"
+    ]
+  }
+}

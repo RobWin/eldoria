@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-ruined-moon-arch",
+  "summary": "Broken moon arch with fallen blocks and two mirror plinths with gems (ELF-08).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "127378041407709",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 14,
+    "density": "1 per site"
+  }
+}

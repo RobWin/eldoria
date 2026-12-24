@@ -442,11 +442,16 @@ end
 -- script run against fakes.
 local movementPose =
 	jointWriterSubject.load("src/shared/Eldoria/MovementPose.luau", { CFrame = roblox.CFrame })
+local movementPoseShieldDefs = luau.load(fs.readFile("src/shared/Eldoria/EquipmentVisualDefs.luau"), {
+	debugName = "EquipmentVisualDefs",
+	injectGlobals = true,
+})()
 for _, case in ipairs(require("./shared/MovementPoseCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
 			pose = movementPose,
+			visualDefs = movementPoseShieldDefs,
 			dash = dodgeDash,
 			driver = meleePoseDriver,
 			melee = meleePoseSubject.poses,
@@ -1779,6 +1784,16 @@ moodSubject.WeatherClientSources = {
 for _, case in ipairs(require("./shared/WeatherApplierCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
+-- Rotating skies: SkyDefs, the WeatherService sky publication, the client SkyApplier, ownership and the catalogue.
+local skyApplierSource = fs.readFile("src/client/SkyApplier.luau")
+moodSubject.SK = loadPure("src/shared/Eldoria/SkyDefs.luau", "SkyDefs")
+moodSubject.SASource = skyApplierSource
+moodSubject.SA = luau.load(skyApplierSource, { debugName = "SkyApplier", injectGlobals = true })()
+moodSubject.read = fs.readFile
+moodSubject.listAll = listAll
+for _, case in ipairs(require("./shared/SkyCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
 
 -- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
 -- per use) and source guards for the client modules.
@@ -2823,6 +2838,11 @@ end
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
 for _, case in ipairs(require("./shared/ChestPlacementCases")) do
 	table.insert(suites, { case = case, subject = chestPlacement })
+end
+
+local loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
+for _, case in ipairs(require("./shared/LocCases")) do
+	table.insert(suites, { case = case, subject = { loc = loc, read = fs.readFile } })
 end
 
 local expeditionNav = loadPure("src/shared/Eldoria/ExpeditionNav.luau", "ExpeditionNav")

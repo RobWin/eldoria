@@ -542,6 +542,10 @@ local cases: { Case } = {
 			)
 			local kept = n.port.drainForDeath(n.player, {})
 			expect(kept.LeatherCap == nil, "normal mode must keep worn gear: " .. serialize(kept))
+			n.dead = true
+			expect(n.port.wornItems(n.player).head == "LeatherCap", "readable after the death")
+			n.port.detachWorn(n.player)
+			expect(next(n.port.wornItems(n.player)) == nil, "and it comes off without a living player")
 			-- Hardcore, not Ready: refused, no basket, and the armor is still worn afterwards.
 			for _, state in ipairs(NOT_READY) do
 				local h = started(s, { LeatherCap = 1 }, "hardcore")

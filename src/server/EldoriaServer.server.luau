@@ -2487,6 +2487,11 @@ discardCarried = function(player)
 	end
 end
 
+-- GameMode.CURRENT is "normal" or "hardcore" (GameMode.MODES). One source for the death drain and the way home.
+local function currentMode()
+	return GameMode.CURRENT
+end
+
 -- Gated extraction-run test slice (EXPEDITION-DESIGN 5a, interim, non-durable). With
 -- ExpeditionConfig.ENABLED false (the default) start() creates nothing at all outside a realm place.
 expeditionWorld = require(script.Parent.ExpeditionWorld).start({
@@ -2523,6 +2528,7 @@ expeditionWorld = require(script.Parent.ExpeditionWorld).start({
 	wornItems = SurvivorCorePort.wornItems,
 	detachWorn = SurvivorCorePort.detachWorn,
 	equipArrived = SurvivorCorePort.equipArrived,
+	mode = currentMode,
 	-- Loadout of an arrival: as much as fits goes into the backpack, the records with it.
 	grant = function(p, itemId, count)
 		SurvivorCorePort.stashGrant(p, itemId, count, function()
@@ -2592,10 +2598,7 @@ if
 			local id = tool and tool:GetAttribute("ItemId")
 			return if type(id) == "string" then id else nil
 		end,
-		-- GameMode.CURRENT is "normal" or "hardcore" (GameMode.MODES).
-		mode = function()
-			return GameMode.CURRENT
-		end,
+		mode = currentMode,
 		isStarter = function(entry)
 			return type(entry) == "table" and table.find(Adapter.STARTER_TOOLS, entry.itemId) ~= nil
 		end,

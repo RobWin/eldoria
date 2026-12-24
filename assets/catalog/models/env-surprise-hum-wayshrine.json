@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-wayshrine",
+  "summary": "Small roadside votive shrine with niche, candle bowl and tiled roof (HUM-01/02).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-02",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88980860034901",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "roadside or hilltop, flat",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 6,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-ruin-chapel"
+    ]
+  }
+}
