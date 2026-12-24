@@ -4,7 +4,7 @@
 -- HandTools, weapon records, ground bags and InventoryCommands, joined by Port.dropWorn cut out of the Port and by
 -- spillPosition and the provider block cut out of EldoriaServer. Weapons in hand are worn, never in the grid.
 -- Lune only: fake clock, characters, Tools and a scene of planes and one box; nothing here ran in Studio.
--- Subject: { spear, newCombat, newArcher, newVendor, Vector3, adapter, items = ItemData, gate, owner, grid, grants,
+-- Subject: { spear, path = ShotPath, newCombat, newArcher, newVendor, Vector3, adapter, items = ItemData, gate, owner, grid, grants,
 -- equip = EquipmentOwner, equipCore = EquipmentCore, hands = HandTools, commands, service, core, protocol, instances,
 -- rules, defs, read, listAll, load }.
 type Case = { name: string, run: (any) -> () }
@@ -179,6 +179,17 @@ local function setup(s: any, options: any?): any
 		eq(#t.commits, before + 1, label .. ": the control throw is accepted (" .. t.last() .. ")")
 	end
 	return t
+end
+
+-- The SpearShot messages so far, of one player or of all.
+local function shots(t: any, player: any?): { any }
+	local out = {}
+	for _, entry in ipairs(t.rec.fired) do
+		if entry.name == "SpearShot" and (player == nil or entry.player == player) then
+			table.insert(out, entry)
+		end
+	end
+	return out
 end
 
 local function slice(text: string, first: string, last: string): string
@@ -629,6 +640,7 @@ local cases: { Case } = {
 				rec.module.start(options)
 				expect(not table.find(rec.created, "SpearThrow"), "closed")
 				expect(rec.handlers.SpearThrow == nil, "no handler")
+				expect(not table.find(rec.created, "SpearShot"), "no flight remote either")
 			end
 			local bare = s.newCombat({})
 			bare.module.start()
@@ -638,6 +650,8 @@ local cases: { Case } = {
 			open.module.start({ throw = true })
 			open.module.start({ throw = true })
 			eq(#open.handlers.SpearThrow, 1, "one handler")
+			expect(table.find(open.created, "SpearShot"), "the flight remote exists before any throw")
+			eq(open.handlers.SpearShot, nil, "server to client only")
 			expect(not table.find(open.created, "BowDraw"), "a throw switch opens no bow")
 			for _, bad in ipairs({ true, {}, { rules = {} }, { rules = {}, prepare = print } } :: { any }) do
 				expect(not pcall(open.module.setThrowProvider, bad), "malformed provider")
@@ -935,6 +949,137 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after commit and damage, before the result",
+		run = function(s)
+			local V = s.Vector3
+			local t = setup(s)
+			local function join(position: any): any
+				local other = s.newArcher()
+				other.player.Character.PrimaryPart.Position = position
+				table.insert(t.rec.players, other.player)
+				return other
+			end
+			t.rec.players = { t.player }
+			local close, far = join(V.new(50, 3, 0)), join(V.new(0, 3, 900))
+			local dead, edge = join(V.new(20, 3, 0)), join(V.new(0, 3, -265))
+			dead.die()
+			-- With friendly fire the damage runs through the victim here: nothing may be sent before it.
+			local victim = newVictim(V.new(0, 3, -20))
+			local sentAtDamage = -1
+			local takeDamage = victim.hum.TakeDamage
+			function victim.hum.TakeDamage(self: any, damage: number)
+				sentAtDamage = #shots(t)
+				takeDamage(self, damage)
+			end
+			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
+			t.rec.friendlyFire = true
+			t.scene.victim, t.aim = victim, V.new(0, 3, -20)
+			t.throw(t.aim)
+			eq(t.last(), "hit", "hit")
+			eq(sentAtDamage, 0, "damage first")
+			eq(#shots(t), 3, "three recipients")
+			eq(#shots(t, t.player), 1, "the thrower, once")
+			eq(#shots(t, close.player), 1, "a near player, once")
+			eq(#shots(t, edge.player), 1, "a player near the impact only")
+			eq(#shots(t, far.player) + #shots(t, dead.player), 0, "not the far and the dead")
+			local fired = t.rec.fired
+			eq(fired[#fired].name, "CombatResult", "the result is the last message")
+			local payload, result = shots(t)[1].payload, fired[#fired].payload
+			local keys = {}
+			for key in pairs(payload) do
+				table.insert(keys, key)
+			end
+			table.sort(keys)
+			eq(table.concat(keys, ","), "itemId,path,speed", "names nobody")
+			expect(payload.itemId == SPEAR and payload.speed == s.spear.SPEED, "item and flight speed")
+			eq(payload.path[1], result.path[1], "starts where the spear started")
+			eq(payload.path[#payload.path], t.commits[1].impact, "ends at the impact")
+			expect(s.path.validate(payload) ~= nil, "the client accepts it")
+			-- A flight far beyond the arc cap of the rules is thinned out to 48 points; the radius of the bow counts.
+			local rules = table.clone(s.spear)
+			rules.MAX_ARC = 1000
+			t.rec.module.setThrowProvider({
+				rules = rules,
+				prepare = function(): any
+					return t.plan
+				end,
+				commit = function(): boolean
+					return true
+				end,
+			})
+			t.scene.victim = nil
+			t.rec.bowConfig.ShotBroadcastRadius = 10
+			t.rec.now += 2
+			t.scene.ground = false
+			t.throw(V.new(0, 4.5, -5000))
+			eq(t.last(), "ok", "second throw")
+			expect(#t.rec.fired[#t.rec.fired].payload.path > s.path.MAX_POINTS, "a long path")
+			eq(#shots(t), 4, "radius 10: the thrower only")
+			local long = shots(t)[4]
+			expect(long.player == t.player and #long.payload.path == s.path.MAX_POINTS, "bounded points")
+			expect(s.path.validate(long.payload) ~= nil, "accepted too")
+		end,
+	},
+	{
+		name = "Spear flight: a refused throw and a failed commit send no SpearShot",
+		run = function(s)
+			local t = setup(s)
+			t.rec.players = { t.player }
+			local function silent(reason: string, on: () -> (), off: () -> (), point: any?)
+				on()
+				t.rec.now += 2
+				t.throw(point or t.aim)
+				eq(t.last(), reason, "refusal")
+				eq(#shots(t), 0, reason .. ": nothing sent")
+				off()
+			end
+			local none = function() end
+			silent("invalid_aim", none, none, s.Vector3.new(0 / 0, 0, 0))
+			silent("dead", function()
+				t.player.Character.humanoid.Health = 0
+			end, function()
+				t.player.Character.humanoid.Health = 100
+			end)
+			silent("no_weapon", function()
+				t.archer.hold(nil)
+			end, function()
+				t.archer.hold(SPEAR)
+			end)
+			silent("not_owned", function()
+				t.rec.notOwned[SPEAR] = true
+			end, function()
+				t.rec.notOwned[SPEAR] = nil
+			end)
+			-- The bag limits and "leaving" are refusals of prepare.
+			silent("not_allowed", function()
+				t.plan, t.reason = nil, "not_allowed"
+			end, function()
+				t.plan, t.reason = { stackId = "g1", damage = 12 }, nil
+			end)
+			silent("attack_locked", function()
+				t.rec.module.setAttackGate(function(): boolean
+					return false
+				end)
+			end, function()
+				t.rec.module.setAttackGate(nil)
+			end)
+			for _, result in ipairs({ false, "raise" } :: { any }) do
+				silent("not_thrown", function()
+					t.commitResult = result
+				end, function()
+					t.commitResult = true
+				end)
+			end
+			t.rec.now += 2
+			t.throw(t.aim)
+			eq(#shots(t), 1, "control: the accepted throw")
+			t.rec.now += 0.2
+			t.throw(t.aim)
+			eq(t.last(), "cooldown", "replay")
+			eq(#shots(t), 1, "exactly once")
+		end,
+	},
+	{
 		name = "Spear throw world: the held Common spear leaves, not the better one in the grid, with its own damage and wear",
 		run = function(s)
 			local w = newWorld(s, { [SPEAR] = 2 })
@@ -1166,7 +1311,10 @@ local cases: { Case } = {
 			)
 			local port = s.read(PORT)
 			expect(string.find(port, "throw = bowEnabled,", 1, true), "the same switch as the bow")
-			expect(string.find(port, '"BowShot", "SpearThrow" }', 1, true), "remote checked both ways")
+			expect(
+				string.find(port, '"BowShot", "SpearThrow", "SpearShot" }', 1, true),
+				"remotes checked both ways"
+			)
 			local _, hard = string.gsub(port, "throw = true", "")
 			eq(hard, 0, "never hard-enabled")
 			local bound = {}

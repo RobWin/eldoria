@@ -908,6 +908,63 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "rarity panels equipment: a worn item shows the inventory icon and a name label, no button text, nothing stacks on rerender",
+		run = function(s)
+			local w = newWorld(s)
+			w.stacks = { e1 = rec("Rare", 85, 170) }
+			local panel = w.run(EQUIPMENT).init({ gui = w.gui, kit = w.kit })
+			local shield = { slot = "offhand", instanceId = "e1", itemId = "WoodenShield" }
+			local cap = { slot = "head", instanceId = "e2", itemId = "LeatherCap" }
+			local function cell(slot: string): any
+				return w.gui.EquipmentPanel.Doll["Slot_" .. slot]
+			end
+			local function named(parent: any, name: string): number
+				local n = 0
+				for _, child in ipairs(parent:GetChildren()) do
+					if child.Name == name then
+						n += 1
+					end
+				end
+				return n
+			end
+			panel.onOwnModel({ stacks = {}, equipment = { shield, cap } })
+			local c = cell("offhand")
+			eq(c.Text, "", "no text on an item cell")
+			local icon = c:FindFirstChild("Icon")
+			check(icon ~= nil and icon:IsA("Frame"), "icon frame")
+			eq(icon.Size.X.Offset, icon.Size.Y.Offset, "square")
+			check(icon.Size.X.Offset >= 16, "readable")
+			check(#icon:GetChildren() > 0, "drawIcon filled it")
+			check(icon.Active == false, "the icon does not take clicks")
+			local label = c:FindFirstChild("ItemName")
+			check(label ~= nil and label.Text ~= "" and label.Active == false, "name label, not clickable")
+			check(label.ZIndex > icon.ZIndex, "label above the icon")
+			check(c:FindFirstChild("WearBar") ~= nil, "wear bar kept")
+			-- Rerender with the same item: still exactly one icon and one label.
+			w.update({})
+			c = cell("offhand")
+			eq(named(c, "Icon"), 1, "one icon after a rerender")
+			eq(named(c, "ItemName"), 1, "one label after a rerender")
+			-- A different item in the slot: the new item's icon, the old state gone.
+			panel.onOwnModel({
+				stacks = {},
+				equipment = { { slot = "offhand", instanceId = "e3", itemId = "LeatherCap" } },
+			})
+			c = cell("offhand")
+			eq(named(c, "Icon"), 1, "one icon after a change")
+			eq(c:FindFirstChild("ItemName").Text ~= label.Text, true, "the new name")
+			-- Emptied: label text again, no icon, no item name.
+			panel.onOwnModel({ stacks = {}, equipment = {} })
+			c = cell("offhand")
+			check(c.Text ~= "", "empty cell shows its slot label")
+			check(
+				c:FindFirstChild("Icon") == nil and c:FindFirstChild("ItemName") == nil,
+				"no icon on an empty cell"
+			)
+			panel.destroy()
+		end,
+	},
+	{
 		name = "rarity panels chest: without stack ids a worn and a carried shield show ? (the list counts the worn one)",
 		run = function(s)
 			local w = newChest(s)

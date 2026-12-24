@@ -667,7 +667,7 @@ add("produced workbench and tier ids exist in the camp definitions", function(s)
 	)
 end)
 
-add("source guard: CampRecord is pure and referenced by no other file in src", function(s)
+add("source guard: CampRecord is pure and referenced only by CampOps in src", function(s)
 	local text = s.read("src/server/CampRecord.luau")
 	expect(string.find(text, "require(", 1, true) == nil, "no require")
 	expect(
@@ -677,7 +677,8 @@ add("source guard: CampRecord is pure and referenced by no other file in src", f
 	expect(string.find(text, "DataStore", 1, true) == nil, "no persistence")
 	expect(string.find(text, "CampDefs", 1, true) == nil, "does not mention CampDefs")
 	for _, path in ipairs(s.listAll("src")) do
-		if path ~= "src/server/CampRecord.luau" then
+		-- CampOps (#132) names it in its header; it gets the module injected.
+		if path ~= "src/server/CampRecord.luau" and path ~= "src/server/CampOps.luau" then
 			expect(string.find(s.read(path), "CampRecord", 1, true) == nil, path .. " mentions CampRecord")
 		end
 	end

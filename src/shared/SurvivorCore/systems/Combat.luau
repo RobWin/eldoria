@@ -72,6 +72,7 @@ local lastDrawRequest: { [Player]: number } = {}
 local lastReject: { [Player]: number } = {}
 local bowStateRemote: any = nil -- created by Combat.start only when the bow is enabled
 local bowShotRemote: any = nil -- the same
+local spearShotRemote: any = nil -- created by Combat.start only when the throw is enabled
 local lastThrowAttempt: { [Player]: number } = {} -- time of the last PROCESSED SpearThrow request
 -- Ledger check of the bow and the throw (carried or worn): options.owns, else vendor Inventory.has.
 local ownsItem: (player: any, itemId: string) -> any = function(player, itemId)
@@ -396,13 +397,14 @@ local function sendBowState(player: Player, state: string, reason: string?)
 	end
 end
 
--- BowShot goes to the shooter and everyone near the start or the end of the flight, so that they can show it:
--- { path, speed }. Display only: the hit is decided here and no client answers.
-local function broadcastShot(shooter: Player, path: { Vector3 }, speed: number)
-	local payload = ShotBroadcast.payload(path, speed)
-	if not payload or not bowShotRemote then
+-- BowShot and SpearShot go to the shooter and everyone near the start or the end of the flight, so that they can show
+-- it: { path, speed }, for a spear also itemId (what flies). Display only: the hit is decided here and no client answers.
+local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, speed: number, itemId: string?)
+	local payload: any = ShotBroadcast.payload(path, speed)
+	if not payload or not remote then
 		return
 	end
+	payload.itemId = itemId
 	local candidates = {}
 	for _, player in Players:GetPlayers() do
 		local root = if isAlive(player) then playerRoot(player) else nil
@@ -410,7 +412,7 @@ local function broadcastShot(shooter: Player, path: { Vector3 }, speed: number)
 	end
 	local radius = ShotBroadcast.radius(CombatConfig.get().Bow.ShotBroadcastRadius)
 	for _, player in ShotBroadcast.recipients(candidates, payload.path, radius, shooter) do
-		bowShotRemote:FireClient(player, payload)
+		remote:FireClient(player, payload)
 	end
 end
 
@@ -690,7 +692,7 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 			hit = true
 		end
 	end
-	broadcastShot(player, path, speed)
+	broadcastShot(bowShotRemote, player, path, speed)
 	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
 	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
 end
@@ -801,6 +803,8 @@ local function onSpearThrow(player: Player, targetPoint: any)
 		applyDamage(player, model, hum, damage, itemId :: string, "throw")
 		hit = true
 	end
+	-- The Tool left the hand in the commit, so clients build the flying spear from the item id of this message.
+	broadcastShot(spearShotRemote, player, path, rules.SPEED, itemId :: string)
 	fireResult(player, { ok = true, source = "throw", hit = hit, path = path })
 end
 
@@ -808,8 +812,8 @@ end
 -- only way to create the BowDraw / BowRelease / BowState / BowShot remotes and listen on the first two (SC-03: no
 -- unused client-fireable bow handlers; BowState and BowShot are server to client only).
 -- Melee (CombatSwing) and CombatResult are always registered. The first call wins: a later start() returns early and never enables the bow path afterwards.
--- `options.throw == true` (the same strict rule) is the only way to create the SpearThrow remote; it also needs
--- Combat.setThrowProvider.
+-- `options.throw == true` (the same strict rule) is the only way to create the SpearThrow remote and SpearShot, which is
+-- server to client only; a throw also needs Combat.setThrowProvider.
 -- Both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check of bow and throw (must not
 -- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
 -- clock of the replicated draw attribute (bow only).
@@ -830,6 +834,7 @@ function Combat.start(options: { [string]: any }?)
 		ownsItem = options.owns
 	end
 	if options ~= nil and options.throw == true then
+		spearShotRemote = Remotes.event("SpearShot")
 		Remotes.event("SpearThrow").OnServerEvent:Connect(function(player, targetPoint)
 			onSpearThrow(player, targetPoint)
 		end)

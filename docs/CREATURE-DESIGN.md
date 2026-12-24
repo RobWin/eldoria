@@ -39,7 +39,7 @@ Not verified in a Studio playtest. Open points to check there: whether the Human
 
 ### Weapon arm swing
 
-Goblin, Kobold, Bandit and Skeleton (and the bosses that reuse these templates) swing the right arm in an attack. The FireImp has no weapon and no arm joint; approved Studio templates are not changed.
+Goblin, Kobold, Bandit, Skeleton and FireImp (and the bosses that reuse these templates) swing the right arm in an attack. ForestGuardian and StoneCreature hold a weapon too, but have no arm joint and no swing: the weapon is welded to `Body` and moves only with the body cue (lunge). Approved Studio templates are not changed.
 
 - `WeaponArm` (Motor6D, `Body` to the right `Arm`, built by `CreatureFactory`): pivot at the upper end of the arm. Built-in part weapons are welded to the arm.
 - `WeaponWrist` (Motor6D, arm to the weapon Handle, built by `attachEnemyWeapon`): pivot at the fist, see `docs/WEAPON-ITEMS.md`.
@@ -54,7 +54,7 @@ Goblin, Kobold, Bandit and Skeleton (and the bosses that reuse these templates) 
 
 The strike pose is held for 0.12 s, then the arm returns to rest in 0.30 s. `EldoriaCreatureAnim` writes `Root`, `WeaponArm` and `WeaponWrist` once per frame each. The arm joints are optional and are looked up again if they replicate late; they are reset on cull, removal and death. No remote and no server timing changed. The Grave Knight moves only the right arm.
 
-Tested offline only (joint math on the real factory and attachment code). **Not verified in Studio:** the look, and the ground and body clearance of the long weapons (spears, prototype sword, maul). The enemy prototype sword scales to its row length (the player's stays 5.1 studs); this is by calculation only.
+Tested offline only (joint math on the real factory and attachment code). **Not verified in Studio:** the look (including the FireImp swing and the weapons on the two giants), and the ground and body clearance of the long weapons (spears, prototype sword, maul). The enemy prototype sword scales to its row length (the player's stays 5.1 studs); this is by calculation only.
 
 ## Attack wind-up
 
