@@ -471,6 +471,19 @@ end
 local bowIntent = loadPure("src/shared/Eldoria/BowIntent.luau", "BowIntent")
 local bowAim = loadPure("src/shared/Eldoria/BowAim.luau", "BowAim")
 local shotPath = loadPure("src/shared/Eldoria/ShotPath.luau", "ShotPath")
+-- Studio-only spell cast preview: the pure rules and contexts on the real catalogue.
+local spellCatalog = loadPure("src/shared/Eldoria/SpellCatalog.luau", "SpellCatalog")
+local function loadSpellCast(name: string): any
+	return jointWriterSubject.load("src/shared/Eldoria/" .. name .. ".luau", {
+		script = { Parent = { SpellCatalog = spellCatalog } },
+		require = function(module: any): any
+			return module
+		end,
+		Vector3 = roblox.Vector3,
+	})
+end
+local spellCastRules = loadSpellCast("SpellCastRules")
+local spellCastContexts = loadSpellCast("SpellCastContexts")
 for _, case in ipairs(require("./shared/BowIntentCases")) do
 	table.insert(suites, {
 		case = case,
@@ -490,8 +503,10 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				BowIntent = bowIntent,
 				ItemData = catalog,
 				MeleeAnimations = meleePoseSubject.animations,
+				MeleeCombo = meleeCombo,
 				MeleePathReport = jointWriterSubject.pathReport,
 				MeleePoseData = meleePoseSubject.poses,
+				MeleePoseDriver = meleePoseDriver,
 				MouseAim = mouseAim,
 				MovementPose = movementPose,
 				RangedPose = rangedPose,
@@ -499,6 +514,16 @@ for _, case in ipairs(require("./shared/BowClientCases")) do
 				RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
 				ShotPath = shotPath,
 				SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
+				SpellCastContexts = spellCastContexts,
+				SpellCastRules = spellCastRules,
+				SpellCatalog = spellCatalog,
+				SwingObserver = { -- only the counter name and the distance rule are used
+					SEQ_ATTRIBUTE = "EldoriaSwingSeq",
+					inRange = function(distance: number): boolean
+						return distance <= 150
+					end,
+				},
+				TrailMarkers = meleePoseSubject.trail,
 				WeaponDefs = weaponDefs,
 			},
 		},
@@ -2142,6 +2167,28 @@ for _, case in ipairs(require("./shared/BowTestKitCases")) do
 			owner = gridOwner,
 			grid = gridInventoryForOwner,
 			newVendor = newVendor,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
+for _, case in ipairs(require("./shared/SpellCastCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			config = loadPure("src/shared/Eldoria/SpellCastConfig.luau", "SpellCastConfig"),
+			rules = spellCastRules,
+			contexts = spellCastContexts,
+			catalog = spellCatalog,
+			healing = loadPure("src/shared/Eldoria/HealingUse.luau", "HealingUse"),
+			items = catalog.Items,
+			gate = cooldownGate,
+			readiness = loadReadiness,
+			broadcast = shotBroadcast,
+			roblox = roblox,
+			fakes = require("./shared/RobloxFakes"),
+			makeWorld = spellSetSubject.makeWorld,
+			load = jointWriterSubject.load,
 			read = fs.readFile,
 			listAll = listAll,
 		},

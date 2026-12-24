@@ -238,7 +238,7 @@ in opposite directions, rising motes, ground glow and a light, scaled by the rad
 the XZ plane, not from emitters, because a `Disc` emitter only renders camera-facing dots. Six element
 variants share one palette each: `arcane` (default, also the fallback for any unknown name), `fire`, `frost`, `nature`, `moon`, `storm`.
 
-**Nothing in the game calls it yet.** There is no damage, hit detection, mana, cooldown, remote or input binding here;
+**Nothing in the game calls these four yet** (the 13 catalogue spells below have a Studio-only preview). There is no damage, hit detection, mana, cooldown, remote or input binding here;
 the ADR-0009 ability model does not exist yet, so FR-022 and BB-034 (ranged combat, magic and ability lifecycle) stay
 open. A later ability slice calls these functions on the client from an accepted server activation.
 
@@ -292,7 +292,7 @@ the bolt ends there. A projectile that starts beyond the cull distance has no in
 Client-only visuals of 13 spells, inspired by the genre only (own look, no copied names or visuals). **Visual only:**
 no damage, mana, cooldown, targeting rule, remote or input lives in this code; the real spells belong to issue #34 /
 FR-134 and the UI owns every display name (the catalogue holds stable English ids only).
-Nothing in the game calls it yet.
+The only caller is the Studio-only cast preview (section "Cast preview"); a live server has none.
 
 Structure: `SpellFxCore` is the ONE owner of the registry of running effects, the folder `workspace.EldoriaSpellFxLocal`,
 the single Heartbeat connection (alive only while something is active), budgets, cleanup and the part, beam, emitter, light
@@ -359,6 +359,25 @@ Anchor following: `rime_ring`, `shard_rain` and `thorn_grasp` do not follow a mo
 they still end when the anchor is lost. The other anchored spells follow their anchor. An `onArrive` that is still owed
 when a very long frame skips the step (expiry) is delivered once at expiry; a callback may `stop()` or recast safely
 because it runs after the burst update.
+
+### Cast preview (Studio only)
+
+`EldoriaSpellCast.client.luau` calls `playSpell` for every cast the server broadcasts (keys, checks and pose:
+[CASTING-ANIMATION.md](CASTING-ANIMATION.md), "Cast preview"). The pure table `SpellCastContexts` turns a broadcast
+(caster, spell, aim point, seed) into the context; `owner` is always the caster's UserId and `seed` the server's.
+
+| Spells | Aim | Context |
+|---|---|---|
+| `ember_lance`, `moon_crescent` | screen centre, 120 / 130 studs | `from` staff, `to` 3 studs to the range from the tip; the lance gets `groundY` when there is ground within 12 studs below the target and it is within 6 studs of the caster's ground, else rings at the tip and no scorch |
+| `storm_thread` | screen centre, 120 studs | `points`: one per 24 studs, at most 5, inner ones swaying 3 studs, all inside the reach |
+| `light_thread` | screen centre, 55 studs | `target`: a player within 8 studs of the aim point, else the aim point |
+| `shard_rain`, `thorn_grasp`, `rime_ring`, `leaf_wall`, `silver_pool` | ground under the screen centre, 60 studs | `center` |
+| `prism_ward`, `bark_mantle`, `dew_blessing` | the caster | `target` |
+| `grove_bloom` | the caster | `targets`: the caster and up to 4 players within 20 studs |
+
+Without a visible caster (streamed out) only the `center` spells are shown; without a Tool the effect starts at the
+caster's root. The ground under a placed spell is found by the casting client; over a chasm it floats at the aim point.
+Tests: `tests/shared/SpellCastCases.luau` plays all 13 through the real validators in the fake world. Not run in Studio.
 
 ### ember_lance details
 

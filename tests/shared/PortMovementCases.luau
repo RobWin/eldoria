@@ -136,6 +136,7 @@ local function harness(s: any, opts: any?): any
 			return {}
 		end,
 	}
+	vendor["systems/ShotBroadcast"] = loadVendor("systems/ShotBroadcast")
 	vendor["shared/ItemData"] = { publish = noop }
 	vendor["shared/RecipeData"] = { publish = noop }
 	vendor["shared/InventoryTypes"] = loadVendor("shared/InventoryTypes")
@@ -2080,6 +2081,25 @@ local cases: { Case } = {
 			h.players:leave(player)
 			expect(near(h.mult(player, humanoid), 1), "PlayerRemoving must clear the hit-slow")
 			expect(near(h.mult(other, otherHum), HIT_SLOW), "control: the other player is still slowed")
+		end,
+	},
+	{
+		name = "shot recipients: the Port applies the vendor rule (near either end, the shooter always)",
+		run = function(s)
+			local h = harness(s)
+			local V = s.Vector3
+			local path = { V.new(0, 0, 0), V.new(0, 0, -100) }
+			local seen = h.port.shotRecipients({
+				{ player = "shooter", position = nil },
+				{ player = "near", position = V.new(249, 0, 0) },
+				{ player = "at the end", position = V.new(0, 0, -340) },
+				{ player = "far", position = V.new(251, 0, 0) },
+				{ player = "gone", position = nil },
+			}, path, "shooter")
+			expect(
+				table.concat(seen, ", ") == "shooter, near, at the end",
+				"got " .. table.concat(seen, ", ")
+			)
 		end,
 	},
 }

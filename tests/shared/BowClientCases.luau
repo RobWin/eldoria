@@ -10,6 +10,7 @@ local COMBAT = "src/client/EldoriaCombat.client.luau"
 local ARROW_VIEW = "src/client/BowArrowView.luau"
 local THROW = "src/client/EldoriaSpearThrow.client.luau"
 local SPEAR_VIEW = "src/client/SpearFlightView.luau"
+local SPELL_CAST = "src/client/EldoriaSpellCast.client.luau"
 
 local function eq(actual: any, expected: any, label: string)
 	assert(
@@ -324,6 +325,12 @@ local function newWorld(s: any): any
 	function world.run(path: string)
 		s.load(path, environment)
 	end
+	function world.loadScript(name: string, path: string): any
+		local node = instance("ModuleScript", name)
+		moduleOf[node] = s.load(path, environment)
+		node.Parent = scripts
+		return moduleOf[node]
+	end
 	-- One rendered frame: clock, timers, input watch, joint writers.
 	function world.frame(seconds: number?)
 		clock:advance(seconds or 1 / 60)
@@ -390,6 +397,94 @@ local function throwing(s: any, itemId: string): (any, any, any)
 		return world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSpearDot").Enabled
 	end
 	return world, character, tool
+end
+
+-- World with the running spell cast client (real MeleeAnimator and joint writer, recording effect modules), a floor at
+-- y = 0 and the Elder Staff in hand.
+local function casting(s: any, withRemotes: boolean?): (any, any, any)
+	local world = newWorld(s)
+	local Vector3, Enum = s.roblox.Vector3, s.roblox.Enum
+	world.effects = {}
+	local tip = Vector3.new(0, 6, -1)
+	local function addScript(name: string, module: any)
+		local node = world.instance("ModuleScript", name)
+		world.moduleOf[node] = module
+		node.Parent = world.scripts
+	end
+	addScript("SpellFxCore", {
+		tipPosition = function(): any
+			return tip
+		end,
+	})
+	addScript("SpellFxSpells", {
+		playSpell = function(id: string, context: any)
+			table.insert(world.effects, { id = id, context = context })
+		end,
+	})
+	world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
+	world.player.UserId = 1
+	world.players.GetPlayerByUserId = function(_: any, userId: number): any
+		for _, player in ipairs(world.players.GetPlayers()) do
+			if player.UserId == userId then
+				return player
+			end
+		end
+		return nil
+	end
+	-- Downward rays hit the floor, all others world.hit.
+	world.workspace.Raycast = function(_: any, from: any, span: any): any
+		if span.Y < 0 and span.X == 0 and span.Z == 0 then
+			if world.noFloor or from.Y + span.Y > 0 then
+				return nil
+			end
+			local floor = world.instance("Part", "Floor")
+			floor.FindFirstAncestorWhichIsA = function() end
+			return { Position = Vector3.new(from.X, 0, from.Z), Instance = floor }
+		end
+		return world.hit
+	end
+	function world.addSpellRemotes()
+		local folder = world.instance("Folder", "EldoriaSpellCast")
+		world.instance("RemoteEvent", "Cast").Parent = folder
+		world.shown = world.instance("RemoteEvent", "Shown")
+		world.shown.Parent = folder
+		folder.Parent = world.storage
+	end
+	if withRemotes ~= false then
+		world.addSpellRemotes()
+	end
+	world.run(SPELL_CAST)
+	local function dress(character: any): any
+		character:FindFirstChild("HumanoidRootPart").AssemblyLinearVelocity = Vector3.zero
+		local tool = world.newTool("ElderStaff")
+		world.instance("Part", "Blade").Parent = tool
+		world.instance("Trail", "EldoriaMeleeTrail").Parent = tool:FindFirstChild("Blade")
+		tool.Parent = character
+		return tool
+	end
+	world.dress = dress
+	local character = world.spawn(world.player)
+	function world.key(name: string, processed: boolean?)
+		world.input.InputBegan:Fire({ KeyCode = Enum.KeyCode[name] }, processed == true)
+	end
+	function world.show(userId: number, spellId: string?, aim: any?)
+		world.shown.OnClientEvent:Fire({
+			userId = userId,
+			spellId = spellId or "ember_lance",
+			aim = aim or Vector3.new(0, 1, -30),
+			seed = 9,
+		})
+	end
+	function world.casts(who: any): boolean
+		return who:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder").Transform
+			~= s.roblox.CFrame.identity
+	end
+	function world.frames(count: number)
+		for _ = 1, count do
+			world.frame()
+		end
+	end
+	return world, character, dress(character)
 end
 
 -- World with the running client, a living own character and the given item in hand.
@@ -1423,6 +1518,249 @@ local cases: { Case } = {
 			assert(#outside < #code, "start found")
 			assert(not string.find(outside, "WaitForChild", 1, true), "no wait before the start")
 			assert(not string.find(outside, "require(", 1, true), "nothing loaded before the start")
+		end,
+	},
+	{
+		name = "spell cast client: inert without the remote folder, starts when it appears",
+		run = function(s)
+			local world = casting(s, false)
+			world.key("Q")
+			world.key("T")
+			eq(#world.sent, 0, "nothing sent")
+			eq(#world.created, 0, "no gui")
+			eq(world.input.InputBegan:connectionCount(), 0, "no input listener")
+			world.addSpellRemotes()
+			world.key("Q")
+			eq(#world.sent, 1, "one cast after the folder appeared")
+		end,
+	},
+	{
+		name = "spell cast client: Q sends spell and clamped aim, shows nothing by itself, waits between casts",
+		run = function(s)
+			local world, character = casting(s)
+			world.key("Q")
+			world.key("Q")
+			eq(#world.sent, 1, "one cast")
+			eq(world.sent[1].name, "Cast", "remote")
+			eq(world.sent[1].args[1], "ember_lance", "first spell")
+			local root = character:FindFirstChild("HumanoidRootPart").Position
+			assert((world.sent[1].args[2] - root).Magnitude <= 120.01, "inside the range")
+			eq(#world.effects, 0, "the effect waits for the server")
+			world.frame(1.7)
+			world.key("Q")
+			eq(#world.sent, 2, "after the interval")
+		end,
+	},
+	{
+		name = "spell cast client: T selects and names the next spell; ground spells land on the floor, wards on the caster",
+		run = function(s)
+			local world, character = casting(s)
+			local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSpellName")
+			local label = gui:FindFirstChild("TextLabel")
+			eq(gui.Enabled, false, "hidden")
+			local root = character:FindFirstChild("HumanoidRootPart").Position
+			for _, id in ipairs(s.modules.SpellCatalog.IDS) do
+				world.frame(2)
+				world.key("Q")
+				local call = world.sent[#world.sent]
+				eq(call.args[1], id, "cast")
+				local mode = s.modules.SpellCastRules.AIM[id]
+				if mode == "ground" then
+					assert(math.abs(call.args[2].Y) < 0.01, id .. " on the floor")
+				elseif mode == "self" then
+					eq(call.args[2], root, id .. " at the caster")
+				end
+				world.key("T")
+				eq(gui.Enabled, true, "name shown")
+			end
+			eq(label.Text, "Ember Lance", "back at the first")
+			eq(#world.sent, 13, "T sends nothing")
+			world.key("T")
+			world.frame(1)
+			world.key("T")
+			world.frame(1)
+			eq(gui.Enabled, true, "the newer name stays its full time")
+			world.frame(0.6)
+			eq(gui.Enabled, false, "then goes")
+			world.noFloor = true
+			world.frame(2)
+			world.key("Q")
+			eq(#world.sent, 14, "no floor: still a cast at the aim point")
+		end,
+	},
+	{
+		name = "spell cast client: keys are ignored while typing, with a panel, Alt, no staff, block, lock or death",
+		run = function(s)
+			local world, character, tool = casting(s)
+			local function silent(label: string)
+				world.key("Q")
+				world.key("T")
+				eq(#world.sent, 0, label)
+				eq(world.created[1].Enabled, false, label .. ": no name")
+			end
+			world.input.textBox = {}
+			silent("text box")
+			world.input.textBox = nil
+			world.input.alt = true
+			silent("Alt")
+			world.input.alt = false
+			local panel = world.instance("Frame", "Panel")
+			panel.Visible = true
+			world.panels = { panel }
+			silent("panel")
+			panel.Visible = false
+			world.key("Q", true)
+			eq(#world.sent, 0, "processed by the game")
+			tool.Parent = nil
+			world.newTool("IronSword").Parent = character
+			silent("no staff")
+			character:FindFirstChildOfClass("Tool").Parent = nil
+			tool.Parent = character
+			character:SetAttribute("EldoriaBlocking", true)
+			world.key("Q")
+			character:SetAttribute("EldoriaBlocking", nil)
+			character:SetAttribute("EldoriaActionLockUntil", world.workspace.GetServerTimeNow() + 1)
+			world.key("Q")
+			eq(#world.sent, 0, "block and action lock")
+			world.frame(2)
+			character:FindFirstChildOfClass("Humanoid").Health = 0
+			silent("dead")
+			character:FindFirstChildOfClass("Humanoid").Health = 100
+			world.key("Q")
+			eq(#world.sent, 1, "works again")
+		end,
+	},
+	{
+		name = "spell cast client: a broadcast plays effect and pose for the own and another character, bad ones nothing",
+		run = function(s)
+			local world, character, tool = casting(s)
+			local other, body = world.join("Other", s.roblox.Vector3.new(8, 3, 0))
+			other.UserId = 2
+			local staff = world.dress(body)
+			world.show(1)
+			world.show(2, "grove_bloom")
+			world.frames(6)
+			assert(world.casts(character) and world.casts(body), "both posed")
+			local mine, theirs = world.effects[1].context, world.effects[2].context
+			eq(mine.owner, 1, "owner")
+			eq(mine.seed, 9, "seed")
+			eq(mine.from, tool, "from the staff")
+			eq(mine.groundY, 0, "ground")
+			eq(theirs.owner, 2, "other owner")
+			eq(theirs.from, staff, "other staff")
+			eq(#theirs.targets, 2, "the caster and the near own player")
+			world.frames(60)
+			assert(not world.casts(character) and not world.casts(body), "both released")
+			eq(#world.sent, 0, "a pose sends nothing")
+			eq(#world.sounds, 0, "and makes no sound")
+			world.shown.OnClientEvent:Fire(nil)
+			world.show(1, "nope")
+			eq(#world.effects, 2, "malformed")
+		end,
+	},
+	{
+		name = "spell cast client: a missing caster, character or Tool never raises; placed spells still show",
+		run = function(s)
+			local world, character, tool = casting(s)
+			world.show(99)
+			eq(#world.effects, 0, "unknown player: no lance")
+			world.show(99, "shard_rain")
+			eq(#world.effects, 1, "but the rain")
+			tool.Parent = nil
+			world.show(1)
+			eq(
+				world.effects[2].context.from,
+				character:FindFirstChild("HumanoidRootPart").Position,
+				"no Tool"
+			)
+			world.frames(3)
+			assert(not world.casts(character), "no Tool, no pose")
+			character.Parent = nil
+			world.show(1)
+			eq(#world.effects, 2, "streamed out")
+		end,
+	},
+	{
+		name = "spell cast client: tool removal, block, action lock and death end the pose, removal ends the session",
+		run = function(s)
+			local ends: { [string]: (any, any, any) -> () } = {
+				tool = function(_world, _character, tool)
+					tool.Parent = nil
+				end,
+				block = function(_world, character)
+					character:SetAttribute("EldoriaBlocking", true)
+				end,
+				lock = function(world, character)
+					character:SetAttribute("EldoriaActionLockUntil", world.workspace.GetServerTimeNow() + 1)
+				end,
+				death = function(_world, character)
+					character:FindFirstChildOfClass("Humanoid").Health = 0
+				end,
+				removal = function(world, character)
+					world.player.CharacterRemoving:Fire(character)
+					character.Parent = nil
+				end,
+			}
+			for name, stop in pairs(ends) do
+				local world, character, tool = casting(s)
+				world.show(1)
+				world.frames(6)
+				assert(world.casts(character), name .. ": posed")
+				stop(world, character, tool)
+				world.frame()
+				eq(world.runService.PreSimulation:connectionCount(), 0, name .. ": no layer left")
+				if name == "removal" then
+					eq(world.player.CharacterRemoving:connectionCount(), 0, "session connections gone")
+				end
+			end
+			local world, character = casting(s)
+			character:SetAttribute("EldoriaBlocking", true)
+			world.show(1)
+			world.frames(6)
+			assert(not world.casts(character), "no pose behind a shield")
+			eq(#world.effects, 1, "the effect still plays")
+		end,
+	},
+	{
+		name = "spell cast client: a melee swing wins over the cast pose in both orders and keeps its trail",
+		run = function(s)
+			local world, character, tool = casting(s)
+			local scripts = world.scripts
+			local writers = world.moduleOf[scripts:FindFirstChild("CharacterJointWriter")]
+			local animators = world.moduleOf[scripts:FindFirstChild("MeleeAnimator")]
+			local writer = writers.forCharacter(character)
+			local swing = animators.new(
+				character,
+				function() end,
+				function() end,
+				nil,
+				{ report = function() end }
+			)
+			local trail = tool:FindFirstChild("Blade"):FindFirstChild("EldoriaMeleeTrail")
+
+			-- LMB during a cast: the swing layer lies above at once; the server's counter then ends the cast.
+			world.show(1)
+			world.frames(6)
+			swing:playRemote(tool, "staff", 1, writer)
+			eq(#writer.layers, 2, "cast and swing")
+			local running = writer:swing()
+			eq(running, swing.procedural, "the swing is on top")
+			world.frames(7)
+			eq(trail.Enabled, true, "swing trail on")
+			character:SetAttribute("EldoriaSwingSeq", 1)
+			eq(#writer.layers, 1, "cast gone")
+			eq(writer:swing(), running, "swing goes on")
+			eq(trail.Enabled, true, "its trail too")
+
+			-- A cast during the swing: effect, but no pose.
+			world.show(1)
+			eq(#writer.layers, 1, "no cast layer")
+			eq(writer:swing(), running, "still the swing")
+			eq(#world.effects, 2, "both effects")
+			world.frames(60)
+			eq(#writer.layers, 0, "swing over")
+			world.show(1)
+			eq(#writer.layers, 1, "the next cast is posed again")
 		end,
 	},
 }

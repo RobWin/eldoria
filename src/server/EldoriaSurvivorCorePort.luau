@@ -359,6 +359,17 @@ function Port.setThrowProvider(provider)
 	return true
 end
 
+-- Which of `candidates` ({ player, position }) see something that goes from path[1] to path[#path]: the vendor
+-- ShotBroadcast rule of visible arrows, also used by the Studio-only spell cast preview. Needs no started system.
+function Port.shotRecipients(candidates, path, shooter)
+	local root = ReplicatedStorage:FindFirstChild("SurvivorCore")
+	if not root then
+		return {}
+	end
+	local ShotBroadcast = require(root.systems.ShotBroadcast)
+	return ShotBroadcast.recipients(candidates, path, ShotBroadcast.DEFAULT_RADIUS, shooter)
+end
+
 -- The gate's add order for a basket (larger footprint first), for deliveries that add one id at a time.
 function Port.addOrder(basket)
 	return gate.addOrder(basket)

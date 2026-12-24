@@ -1484,7 +1484,8 @@ local cases: { Case } = {
 			-- 5: the weather slice removed WeatherChanged, #2 added the one creation helper in
 			-- EldoriaSettlement and the realm exit added its one intent remote in ExpeditionWorld.
 			-- 6: WeaponCondition in EldoriaServer (server to owner only).
-			expect(remotes == 6, "remote count stays 6, got " .. remotes)
+			-- 8: the two Studio-only, display-only remotes of EldoriaSpellCast (SpellCastCases).
+			expect(remotes == 8, "remote count stays 8, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")

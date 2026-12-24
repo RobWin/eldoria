@@ -219,10 +219,12 @@ local cases: { Case } = {
 			-- G3b-2B: one of the remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. WeatherChanged was
 			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
 			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
-			-- EldoriaServer only sends display data to the owner.
+			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
+			-- and only show effects (SpellCastCases).
 			check(
-				remotes == 6,
-				"remote creation count is 6 (4 + settlement helper + realm exit), got " .. remotes
+				remotes == 8,
+				"remote creation count is 8 (4 + settlement helper + realm exit + 2 spell preview), got "
+					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
