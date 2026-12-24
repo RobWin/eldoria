@@ -5,9 +5,12 @@
 -- Points authored in Studio win: any RunStart or EnemyCamp marker replaces the computed list of that
 -- kind, authored extraction points are always kept. tools/studio/realm-layout-bake.luau writes the
 -- computed plan into the place as such markers, to be moved by hand.
+-- A camp marker with a guard id (attribute GuardSite) is a guard camp: it is added to the other camps, guards
+-- exactly the containers linked to its site, and is never dropped. Containers with a guard id belong to nobody else.
 -- Distances are horizontal studs. ALL NUMBERS ARE PLACEHOLDERS until playtests.
 
-export type Spot = { x: number, y: number, z: number, instance: any? } -- instance: the marker, opaque here
+-- instance: the marker, opaque here. guard: the id of the guarded site a container belongs to.
+export type Spot = { x: number, y: number, z: number, instance: any?, guard: string? }
 export type Camp = {
 	x: number,
 	y: number,
@@ -15,13 +18,15 @@ export type Camp = {
 	boss: boolean,
 	containers: { Spot }, -- the loot markers this camp guards
 	spawns: { Spot }, -- enemy places; the first one is the boss's in a boss camp
+	guard: string?, -- only a guard camp: the id of its site
+	guardKind: string?, -- for example "bandit" (RealmEnemies)
 }
 export type Extraction = { x: number, y: number, z: number, authored: boolean, instance: any? }
 export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
 export type Input = {
 	containers: { Spot },
 	starts: { Spot },
-	camps: { any }, -- Spot plus boss: boolean?
+	camps: { any }, -- Spot plus boss: boolean?, guardKind: string?
 	extraction: { Spot },
 	fallbackStarts: { Spot }?, -- SpawnZone centres, used when no start can be computed
 	bounds: Bounds?, -- the 2D map; computed extraction points stay inside it
@@ -34,7 +39,9 @@ export type Plan = {
 	starts: { Spot },
 	camps: { Camp },
 	extraction: { Extraction },
+	guards: { [any]: string }, -- container instance -> guard id; its loot is locked until the camps are cleared
 	problems: { string },
+	unknownGuards: boolean?, -- RealmLayout only: the guard links could not be read, so every container counts as guarded
 }
 
 local RealmPlan = {}
@@ -59,6 +66,7 @@ RealmPlan.EXTRACT_MAP_MARGIN = 100 -- to the edge of the 2D map, so the marker c
 local START_RINGS = { 300, 450 }
 local EXTRACT_RINGS = { 1500, 1250, 1800, 2200 }
 local SPAWN_RINGS = { 16, 24, 32 }
+local GUARD_SPAWN_RINGS = { 16, 24, 32, 40, 52, 64, 80 } -- a wreck or a mound covers the inner ones
 local FLAT_SAMPLE = 6 -- studs around a point
 local FLAT_SPREAD = 5 -- largest height difference there
 local ROUTE_SAMPLES = 48
@@ -135,9 +143,9 @@ local function sorted(list: { any }): { any }
 end
 
 -- Enemy places around a camp, spread over the directions.
-local function enemySpots(centre: any, probes: Probes): { Spot }
+local function enemySpots(centre: any, rings: { number }, probes: Probes): { Spot }
 	local out: { Spot } = {}
-	for _, radius in ipairs(SPAWN_RINGS) do
+	for _, radius in ipairs(rings) do
 		for _, index in ipairs({ 0, 4, 2, 6, 1, 5, 3, 7 }) do
 			if #out >= RealmPlan.MAX_SPAWNS then
 				return out
@@ -174,15 +182,40 @@ local function makeCamp(centre: any, boss: boolean, containers: { Spot }, probes
 		z = centre.z,
 		boss = boss,
 		containers = guarded,
-		spawns = enemySpots(centre, probes),
+		spawns = enemySpots(centre, SPAWN_RINGS, probes),
+		guardKind = centre.guardKind,
 	}
 end
 
--- Loot sites: containers thinned out to one per SITE_SPACING, only where enemies can stand.
-local function lootSites(containers: { Spot }, probes: Probes): { Camp }
+-- A guard camp takes every container of its site, at any distance and in any number.
+local function makeGuardCamp(marker: any, containers: { Spot }, probes: Probes): Camp
+	local linked: { Spot } = {}
+	for _, container in ipairs(containers) do
+		if container.guard == marker.guard then
+			table.insert(linked, container)
+		end
+	end
+	return {
+		x = marker.x,
+		y = marker.y,
+		z = marker.z,
+		boss = marker.boss == true,
+		containers = linked,
+		spawns = enemySpots(marker, GUARD_SPAWN_RINGS, probes),
+		guard = marker.guard,
+		guardKind = marker.guardKind,
+	}
+end
+
+-- Loot sites: containers thinned out to one per SITE_SPACING, only where enemies can stand and
+-- not next to a guard camp.
+local function lootSites(containers: { Spot }, guardCamps: { Camp }, probes: Probes): { Camp }
 	local sites: { Camp } = {}
 	for _, container in ipairs(containers) do
-		if nearestDistance(container, sites) >= RealmPlan.SITE_SPACING then
+		if
+			nearestDistance(container, sites) >= RealmPlan.SITE_SPACING
+			and nearestDistance(container, guardCamps) >= RealmPlan.SITE_SPACING
+		then
 			local camp = makeCamp(container, false, containers, probes)
 			if #camp.spawns > 0 then
 				table.insert(sites, camp)
@@ -207,7 +240,12 @@ local function campsAround(start: Spot, sites: { Camp }): { Camp }
 end
 
 -- Farthest-first choice, so the starts spread over the whole map.
-local function chooseStarts(sites: { Camp }, containers: { Spot }, probes: Probes): { Spot }
+local function chooseStarts(
+	sites: { Camp },
+	guardCamps: { Camp },
+	containers: { Spot },
+	probes: Probes
+): { Spot }
 	local candidates: { any } = {}
 	for _, site in ipairs(sites) do
 		for _, radius in ipairs(START_RINGS) do
@@ -217,6 +255,7 @@ local function chooseStarts(sites: { Camp }, containers: { Spot }, probes: Probe
 				-- Every container counts, also one without a camp: chests attract players and fights.
 				if
 					nearestDistance(candidate, containers) >= RealmPlan.SAFE_RADIUS
+					and nearestDistance(candidate, guardCamps) >= RealmPlan.SAFE_RADIUS
 					and #campsAround(candidate, sites) >= RealmPlan.MIN_CAMPS_PER_START
 				then
 					table.insert(candidates, candidate)
@@ -336,8 +375,76 @@ local function addExtraction(
 	end
 end
 
-local function findProblems(plan: Plan, input: Input, computed: number, probes: Probes): { string }
+-- What is wrong with the guarded sites; a person has to fix the markers in Studio.
+local function guardProblems(camps: { Camp }, containers: { Spot }): { string }
 	local problems: { string } = {}
+	local campsOf: { [string]: number } = {}
+	for _, camp in ipairs(camps) do
+		if camp.guard ~= nil then
+			campsOf[camp.guard] = (campsOf[camp.guard] or 0) + 1
+			if campsOf[camp.guard] == 2 then
+				table.insert(
+					problems,
+					string.format("guard site %s: several camps, all of them must be cleared", camp.guard)
+				)
+			end
+			if #camp.containers == 0 then
+				table.insert(problems, string.format("guard camp %s: no linked loot container", camp.guard))
+			end
+			if #camp.spawns == 0 then
+				table.insert(
+					problems,
+					string.format("guard camp %s: no enemy place, it locks nothing", camp.guard)
+				)
+			end
+		end
+	end
+	for _, camp in ipairs(camps) do
+		local near: Camp? = nil
+		for _, other in ipairs(camps) do
+			if
+				camp.guard == nil
+				and other.guard ~= nil
+				and distance(camp, other) < RealmPlan.SITE_SPACING
+				and (near == nil or distance(camp, other) < distance(camp, near))
+			then
+				near = other
+			end
+		end
+		if near then
+			table.insert(
+				problems,
+				string.format(
+					"camp (%.0f, %.0f): only %.0f studs from guard camp %s",
+					camp.x,
+					camp.z,
+					distance(camp, near),
+					tostring(near.guard)
+				)
+			)
+		end
+	end
+	local reported: { [string]: boolean } = {}
+	for _, container in ipairs(containers) do
+		local guard = container.guard
+		if guard ~= nil and campsOf[guard] == nil and not reported[guard] then
+			reported[guard] = true
+			table.insert(
+				problems,
+				string.format(
+					"container (%.0f, %.0f): guard site %s has no camp, its loot stays locked",
+					container.x,
+					container.z,
+					guard
+				)
+			)
+		end
+	end
+	return problems
+end
+
+local function findProblems(plan: Plan, input: Input, computed: number, probes: Probes): { string }
+	local problems = guardProblems(plan.camps, sorted(input.containers))
 	local function report(start: Spot, text: string)
 		table.insert(problems, string.format("start (%.0f, %.0f): %s", start.x, start.z, text))
 	end
@@ -351,7 +458,7 @@ local function findProblems(plan: Plan, input: Input, computed: number, probes: 
 		table.insert(problems, "no camps")
 	end
 	for _, camp in ipairs(plan.camps) do
-		if #camp.spawns == 0 then
+		if #camp.spawns == 0 and camp.guard == nil then
 			table.insert(problems, string.format("camp (%.0f, %.0f): no enemy place", camp.x, camp.z))
 		end
 	end
@@ -411,12 +518,26 @@ end
 
 function RealmPlan.build(input: Input, probes: Probes): Plan
 	local containers = sorted(input.containers)
+	local free: { Spot } = {} -- containers no guard camp owns
+	local guards: { [any]: string } = {}
+	for _, container in ipairs(containers) do
+		if container.guard == nil then
+			table.insert(free, container)
+		elseif container.instance ~= nil then
+			guards[container.instance] = container.guard
+		end
+	end
 	local authoredCamps: { Camp } = {}
+	local guardCamps: { Camp } = {}
 	for _, marker in ipairs(sorted(input.camps)) do
-		table.insert(authoredCamps, makeCamp(marker, marker.boss == true, containers, probes))
+		if marker.guard ~= nil then
+			table.insert(guardCamps, makeGuardCamp(marker, containers, probes))
+		else
+			table.insert(authoredCamps, makeCamp(marker, marker.boss == true, free, probes))
+		end
 	end
 	local hasCamps = #authoredCamps > 0
-	local sites = if hasCamps then authoredCamps else lootSites(containers, probes)
+	local sites = if hasCamps then authoredCamps else lootSites(free, guardCamps, probes)
 
 	local starts: { Spot } = {}
 	if #input.starts > 0 then
@@ -425,7 +546,7 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 			table.insert(starts, { x = marker.x, y = y, z = marker.z })
 		end
 	else
-		starts = chooseStarts(sites, containers, probes)
+		starts = chooseStarts(sites, guardCamps, containers, probes)
 	end
 	local computed = if #input.starts > 0 then 0 else #starts
 	if #starts == 0 and input.fallbackStarts ~= nil then
@@ -435,7 +556,8 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 				table.insert(starts, { x = marker.x, y = y, z = marker.z })
 			end
 		end
-		-- These starts were not chosen for safety: drop what lies too near to them.
+		-- These starts were not chosen for safety: drop what lies too near to them. Guard camps stay: without
+		-- them their loot would be locked for good.
 		local function clear(list: { Camp }): { Camp }
 			local out: { Camp } = {}
 			for _, camp in ipairs(list) do
@@ -448,6 +570,9 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 		sites, authoredCamps = clear(sites), clear(authoredCamps)
 	end
 	local camps = if hasCamps then authoredCamps else chooseCamps(starts, sites)
+	for _, camp in ipairs(guardCamps) do
+		table.insert(camps, camp) -- after the others, so the enemies of those stay the same
+	end
 
 	local extraction: { Extraction } = {}
 	for _, marker in ipairs(sorted(input.extraction)) do
@@ -458,7 +583,8 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 	end
 	addExtraction(starts, camps, containers, extraction, input.bounds, probes)
 
-	local plan: Plan = { starts = starts, camps = camps, extraction = extraction, problems = {} }
+	local plan: Plan =
+		{ starts = starts, camps = camps, extraction = extraction, guards = guards, problems = {} }
 	plan.problems = findProblems(plan, input, computed, probes)
 	return plan
 end

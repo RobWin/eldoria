@@ -77,4 +77,40 @@ function ExpeditionNav.arrow(dx: number, dz: number, lookX: number, lookZ: numbe
 	return ARROWS[eighth % 8 + 1]
 end
 
+export type RingEntry = {
+	angle: number,
+	dx: number,
+	dz: number,
+	ex: number,
+	ez: number,
+	yaw: number,
+	length: number,
+}
+
+-- `count` evenly spaced stations on a ground-plane circle of `radius` around a centre. Each has the
+-- offset (dx, dz) from the centre, the offset (ex, ez) of the next station (the end of its ring segment),
+-- the Y rotation (radians, for CFrame.Angles(0, yaw, 0)) that turns a part's X axis along the circle's
+-- tangent, and the chord `length` to the next station. Pure: the HUD builds the ring marker from it.
+function ExpeditionNav.ringLayout(radius: number, count: number): { RingEntry }
+	local entries: { RingEntry } = {}
+	if not finite(radius) or radius <= 0 or count < 3 or count % 1 ~= 0 then
+		return entries
+	end
+	local length = 2 * radius * math.sin(math.pi / count)
+	for i = 0, count - 1 do
+		local angle = i / count * 2 * math.pi
+		local nextAngle = (i + 1) % count / count * 2 * math.pi
+		table.insert(entries, {
+			angle = angle,
+			dx = radius * math.cos(angle),
+			dz = radius * math.sin(angle),
+			ex = radius * math.cos(nextAngle),
+			ez = radius * math.sin(nextAngle),
+			yaw = -(angle + math.pi / 2),
+			length = length,
+		})
+	end
+	return entries
+end
+
 return ExpeditionNav

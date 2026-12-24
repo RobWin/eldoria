@@ -12,7 +12,7 @@ parent: "[[BB-002-roblox-client-presentation]]"
 drivers: ["[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[QR-016-responsive-combat-feedback]]"]
 decisions: ["[[DR-015-survivorcore-adopted-as-eldoria-code]]","[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]"]
 uses: ["[[BB-045-adopted-melee-and-mob-simulation]]","[[BB-046-combat-hit-feedback]]"]
-location: "src/client/MeleeAnimator.luau; EldoriaCombat.client.luau; src/shared/Eldoria/MeleeCombo.luau; MeleeAnimations.luau"
+location: "src/client/MeleeAnimator.luau; EldoriaCombat.client.luau; src/shared/Eldoria/MeleeCombo.luau; MeleeAnimations.luau; src/client/EldoriaSwingObserver.client.luau; src/shared/Eldoria/SwingObserver.luau"
 state: "current"
 superseded-by: 
 ---

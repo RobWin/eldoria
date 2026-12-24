@@ -31,6 +31,14 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "mouseaim look sensitivity is lowered only while the cursor is locked",
+		run = function(m)
+			assert(m.lookSensitivity(true) == 0.5, "locked -> 0.5")
+			assert(m.lookSensitivity(true) < 1, "locked is slower than default")
+			assert(m.lookSensitivity(false) == 1, "released -> untouched default")
+		end,
+	},
+	{
 		name = "mouseaim flat facing passes horizontal components through",
 		run = function(m)
 			local x, z = m.flatFacing(0.6, -0.8)

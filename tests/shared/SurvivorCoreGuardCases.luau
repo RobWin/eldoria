@@ -581,7 +581,7 @@ local cases: { Case } = {
 			assert(
 				string.find(
 					server,
-					"Adapter.starterTopUp(inventories[player], Adapter.STARTER_TOOLS)",
+					"Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)",
 					1,
 					true
 				),
@@ -1900,7 +1900,7 @@ local cases: { Case } = {
 			}) do
 				assert(not string.find(client, needle, 1, true), "sprint client must not use " .. needle)
 			end
-			-- Movement 2a stance client: hold-to-sneak, absolute boolean only, tolerant of a missing remote.
+			-- Movement 2a stance client: toggle from the authoritative attribute, absolute boolean only, tolerant of a missing remote.
 			local stance = io.read("src/client/EldoriaStance.client.luau")
 			assert(
 				string.find(stance, 'remotes:WaitForChild("StanceIntent", 30)', 1, true),
@@ -1909,8 +1909,18 @@ local cases: { Case } = {
 			local _, stanceFires = string.gsub(stance, "FireServer%(", "")
 			assert(stanceFires == 1, "exactly one stance FireServer call")
 			assert(string.find(stance, "stanceRemote:FireServer(wants)", 1, true), "fires the boolean only")
-			assert(string.find(stance, "local wants = next(held) ~= nil", 1, true), "wants is a boolean")
-			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl hold")
+			assert(string.find(stance, "request(not stance)", 1, true), "toggle sends the negated stance")
+			assert(
+				string.find(stance, "character:GetAttribute(SNEAK_ATTRIBUTE) == true", 1, true),
+				"toggle reads the authoritative attribute"
+			)
+			assert(not string.find(stance, "sneaking =", 1, true), "no client-side stance copy")
+			assert(not string.find(stance, "InputEnded", 1, true), "no hold: key release is not used")
+			assert(not string.find(stance, "WindowFocusReleased", 1, true), "focus loss keeps the stance")
+			assert(not string.find(stance, "CharacterAdded", 1, true), "no re-send after a respawn")
+			assert(string.find(stance, "panelOpen()", 1, true), "cursor panels ignore the key")
+			assert(string.find(stance, "Enum.KeyCode.LeftShift", 1, true), "sprint key stands up")
+			assert(string.find(stance, "Enum.KeyCode.LeftControl", 1, true), "LeftControl toggle")
 			assert(string.find(stance, "if gameProcessed or", 1, true), "gameProcessed ignored")
 			assert(string.find(stance, "GetFocusedTextBox()", 1, true), "typing ignored")
 			for _, needle in ipairs({
@@ -1919,7 +1929,7 @@ local cases: { Case } = {
 				"JumpPower",
 				"SetAttribute",
 				'SurvivorCore"',
-				"require(",
+				"require(remotes",
 			}) do
 				assert(not string.find(stance, needle, 1, true), "stance client must not use " .. needle)
 			end
@@ -1994,6 +2004,12 @@ local cases: { Case } = {
 				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
 				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
 				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
+				-- Navigation race icons (owner upload 2026-12-23, Blender renders): src/shared/Eldoria/NavigationIcons.luau.
+				["112726368403657"] = true, -- Human, assets/catalog/roblox-asset-ids.md
+				["89609658122449"] = true, -- Elf
+				["100663803934310"] = true, -- Orc
+				["103642693639453"] = true, -- Dwarf
+
 				-- 8 enemy weapon meshes (owner's upload). Only src/shared/Eldoria/WeaponDefs.luau references them;
 				-- recorded in assets/catalog/roblox-landscape-asset-ids.md.
 				["96535246178157"] = true, -- DaggerGoblin
@@ -2008,7 +2024,36 @@ local cases: { Case } = {
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
 				["124667894175275"] = true, -- lava_flow
+				-- Store fire textures (Creator Store model 12136850996), only in FxDefs.luau. Origin unverifiable;
+				-- release-blocking exceptions in assets/catalog/license-exceptions.json (checked below).
+				["11414939890"] = true,
+				["11414936089"] = true,
+				["11489199156"] = true,
+				["11490546802"] = true,
+				["14202464705"] = true,
+				["18856103258"] = true,
+				["251657030"] = true,
 			}
+			local exceptions = io.decodeJson(io.read("assets/catalog/license-exceptions.json"))
+			for _, id in ipairs({
+				"11414939890",
+				"11414936089",
+				"11489199156",
+				"11490546802",
+				"14202464705",
+				"18856103258",
+				"251657030",
+			}) do
+				local entry = exceptions.assets[id]
+				assert(entry ~= nil, id .. " needs a license exception entry")
+				for _, field in ipairs({ "owner", "rationale", "approval", "expiry" }) do
+					assert(
+						type(entry[field]) == "string" and entry[field] ~= "",
+						id .. " exception needs " .. field
+					)
+				end
+				assert(entry.releaseBlocking == true, id .. " exception must be releaseBlocking")
+			end
 			local files = io.listAll("src")
 			assert(#files >= 100, "asset walk visited only " .. #files .. " files")
 			local seen = {}

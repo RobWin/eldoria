@@ -9,7 +9,13 @@
 	  EnemyCamp         one per loot camp, attribute Boss
 	  ExtractionPoint   one per COMPUTED extraction point, attribute Kind = "Free"
 	From then on the markers win: the game reads them instead of computing that kind. To compute again,
-	delete the folder yourself and run the tool once more.
+	delete the baked markers yourself and run the tool once more.
+
+	GUARD MARKERS
+	EnemyCamp markers with the attribute GuardSite are placed by hand (docs/EXPEDITION-DESIGN.md, guarded
+	sites) and lie in the same folder. This tool never writes or changes them. WARNING: deleting the whole
+	folder workspace.RunLayout deletes them too, and the loot of those sites is then unguarded. Delete only
+	the children without GuardSite.
 
 	USE
 	Studio command bar, Edit mode, after Rojo has synced the code. The Parts are invisible and do not
@@ -17,7 +23,7 @@
 
 	SAFETY
 	Only in a realm place (PlaceConfig) or an unsaved scratch file (PlaceId 0). Refuses when the folder
-	exists. Nothing is saved, uploaded or published here.
+	holds anything but guard markers; with only those it adds to the same folder. Nothing is saved, uploaded or published here.
 	Status: NOT yet run in Studio.
 ]]
 
@@ -34,17 +40,30 @@ local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 if game.PlaceId ~= 0 and PlaceConfig.role(game.PlaceId, game.GameId) ~= "realm" then
 	error("[layout bake] refusing to run: this is not a realm place.")
 end
-if workspace:FindFirstChild("RunLayout") then
-	error("[layout bake] refusing to run: workspace.RunLayout already exists.")
+local existing = workspace:FindFirstChild("RunLayout")
+if existing then
+	for _, child in ipairs(existing:GetChildren()) do
+		local site = child:GetAttribute("GuardSite")
+		if type(site) ~= "string" or site == "" then
+			error("[layout bake] refusing to run: workspace.RunLayout already holds " .. child.Name .. ".")
+		end
+	end
 end
 
 local plan = require(ServerScriptService.RealmLayout).compute()
-if #plan.starts == 0 and #plan.camps == 0 and #plan.extraction == 0 then
+local camps = {}
+for _, camp in ipairs(plan.camps) do
+	if camp.guard == nil then -- a guard camp is an authored marker already
+		table.insert(camps, camp)
+	end
+end
+if #plan.starts == 0 and #camps == 0 and #plan.extraction == 0 then
 	error("[layout bake] the plan is empty; nothing was written.")
 end
 
-local folder = Instance.new("Folder")
+local folder = existing or Instance.new("Folder")
 folder.Name = "RunLayout"
+local written = 0
 
 local function marker(tag, spot, index)
 	local part = Instance.new("Part")
@@ -58,13 +77,14 @@ local function marker(tag, spot, index)
 	part.Transparency = 1
 	part.Parent = folder
 	CollectionService:AddTag(part, tag)
+	written += 1
 	return part
 end
 
 for index, start in ipairs(plan.starts) do
 	marker("RunStart", start, index)
 end
-for index, camp in ipairs(plan.camps) do
+for index, camp in ipairs(camps) do
 	marker("EnemyCamp", camp, index):SetAttribute("Boss", camp.boss)
 end
 for index, point in ipairs(plan.extraction) do
@@ -74,4 +94,4 @@ for index, point in ipairs(plan.extraction) do
 end
 
 folder.Parent = workspace
-print("[layout bake] wrote " .. #folder:GetChildren() .. " markers into workspace.RunLayout (not saved)")
+print("[layout bake] wrote " .. written .. " markers into workspace.RunLayout (not saved)")

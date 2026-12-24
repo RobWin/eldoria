@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-raider-tent",
+  "summary": "Hide tent with crates, barrel, spear rack and fire ring (ORC-05).",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "81033515911627",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 13,
+    "density": "1 per site"
+  }
+}

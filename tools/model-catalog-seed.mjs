@@ -93,14 +93,14 @@ assign('vegetation', surprise('elf', 'fairy-ring'));
 assign('structure', [
   ...surprise('dwa', 'chain-lift chasm-bridge chasm-bridge-broken cliff-facade cliff-hut forge-furnace forge-ruin gate-portal gate-recess hall-column hall-corner hall-wall ice-cave-mouth king-statue mine-shaft-entrance rock-stair switchback-landing terrace-ledge vault-door'),
   ...surprise('elf', 'canopy-platform crystal-vault-door glow-cave-mouth hollow-tree-door moon-shrine root-portal rope-bridge ruined-moon-arch'),
-  ...surprise('hum', 'bandit-tent bandit-watch cellar-hatch crypt-entrance far-chapel-hill far-village hermit-hut old-well ruin-chapel rune-dais shipwreck standing-stones wayshrine'),
+  ...surprise('hum', 'bandit-tent bandit-watch cellar-hatch crypt-entrance far-chapel-hill far-village hermit-hut inn-house old-well ruin-chapel rune-dais shipwreck smithy-house standing-stones wayshrine'),
   ...surprise('orc', 'ash-cave-mouth iron-gate raider-tent scaffold-lift spiked-tower'),
 ]);
 assign('structure', surprise('dwa', 'frozen-wreck'));
 assign('prop', [
   ...surprise('dwa', 'barrel bunk great-throne hall-table kitchen-hearth mine-cart ore-crates rune-chest rune-stone tool-locker vault-hoard vent-face weapon-rack'),
   ...surprise('elf', 'carved-chest leaf-shelf root-table spirit-totem talan-bed'),
-  ...surprise('hum', 'barrel captain-desk cottage-bed cottage-hearth cottage-shelf cottage-table crate-stack giant-ribcage haystack hermit-cauldron inn-bar ornate-chest prisoner-cage reliquary sarcophagus smithy-anvil tavern-table wardrobe weapon-rack'),
+  ...surprise('hum', 'barrel captain-desk cottage-bed cottage-hearth cottage-shelf cottage-table crate-stack giant-ribcage hermit-cauldron inn-bar ornate-chest prisoner-cage reliquary sarcophagus smithy-anvil tavern-table wardrobe'),
   ...surprise('orc', 'armoury-rack barrel bone-pit burnt-wagon catapult fire-altar forge-pit giant-skull gibbet-cage loot-chest prison-cage siege-ram skull-totem war-brazier war-table'),
 ]);
 const SURPRISE_REALMS = {dwa: 'dwarf', elf: 'elf', hum: 'human', orc: 'orc'};

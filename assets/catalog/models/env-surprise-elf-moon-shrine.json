@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-moon-shrine",
+  "summary": "Pool with moon arch, crescent, altar gem and rim stones (ELF-05).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138301696265247",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 12,
+    "density": "1 per site"
+  }
+}

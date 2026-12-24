@@ -30,7 +30,7 @@ Source quality is weak: primary wikis blocked fetches, so most facts come from t
 5. Dupes recur for months in shipped games: idempotent operations, audit log, stash-wide invariant checks and rollback from day one.
 
 ## 2. Existing facts the plan must respect **[Y]** (from repo mapping)
-- Nothing for stash, shop or hub is wired at runtime: `Settlement`, `PolicyGate`, `ProductCatalog`, `ReceiptLedger`, `ProfileStore`, `TransactionCore` are required by no runtime script. Persistence is read-only; store `EldoriaPlayerData_v1` has no schema version.
+- Shop and persistence are not wired at runtime: `PolicyGate`, `ProductCatalog`, `ReceiptLedger`, `ProfileStore`, `TransactionCore` are required by no runtime script. `Settlement` is wired session-only (nothing saved) through `src/server/EldoriaSettlement.server.luau`. Persistence is read-only; store `EldoriaPlayerData_v1` has no schema version.
 - `Settlement` (SchemaVersion 1): `{revision, workbenchLevel 1..3, stash{capacity=20 stacks, instances[{instanceId,itemId,quantity,secured}]}, ledger<=32}`; deposit/withdraw/upgrade take `(inv, section, req, catalog, policy)`; deposit blocked unless `policy.securedItems`.
 - Grid inventory (ADR 0022): 10x6, all-or-nothing gate; stash currently counts stacks, not footprints.
 - Monetization: ADR 0018 nothing sellable, `PolicyGate` fail-closed, `ProductCatalog`, `ReceiptLedger` (pure). No MarketplaceService/ProcessReceipt code.
@@ -57,11 +57,12 @@ Owned state (profile section `camp`, schema version tracked separately from inve
 camp = {
   schema = 1, revision = n,
   level = 1,
-  stash = { tierId, tabs = { [i] = { w, h, instances = { {instanceId, itemId, x, y, rot, qty} } } } },
-  upgrades = { ["camp.workbench.1"] = { at = opId } },
+  stash = { tierId, capacity, overflow?, instances = { {instanceId, itemId, quantity, secured} } },  -- implemented (#131); grid tabs (w, h, x, y, rot) come later
+  upgrades = { ["camp.workbench.1"] = { source = "settlement-v1" } },                                  -- implemented (#131); later upgrades record their opId
   placed = { [slotId] = { furnitureId } },
   land = { [plotId] = { acquiredBy = "earn"|"receipt", receiptId?, placedBuild = {...} } },
   ledger = { last N opIds -> outcome }   -- idempotency, bounded
+  legacy = { section, stash }            -- unknown v1 fields, restored on the way back (#131)
 }
 ```
 Rules: definition IDs never double as instance IDs (ADR 0006); instance IDs `stash-<opId>-<n>`; no visual Instance is durable identity; `Settlement` is migrated into `camp.stash` (single stash authority, no second store - #2/#24).
@@ -73,6 +74,7 @@ Intent -> validate -> plan -> commit -> replicate (ADR 0005/0011):
 3. **Plan**: build a pure plan (no mutation) - debit gold/materials, place items in grid, unlock upgrade, assign plot. Reject whole on any failure.
 4. **Commit**: apply atomically on the in-memory profile through the same transaction core as inventory (TransactionCore/InventoryGate, #12); bump `revision`; record `opId` in the ledger; durable write only when saves are enabled.
 5. **Replicate**: owner-scoped snapshot + revision; client predicts presentation only and reconciles stale/gapped revisions. Telemetry after commit (ADR 0023).
+Status (#132, part): `src/server/CampOps.luau` covers part of steps 1-4, for deposit and withdraw only and in memory (no presence check, `PolicyGate` or `TransactionCore`): owner check, `CooldownGate` rate limit, bounded intent, revision, ledger replay (last 32 successes) and the `camp.enabled` switch (default off). It runs the existing `Settlement` rules on the camp record; an outcome that cannot be verified locks the session and may lose items but never duplicates them. Pure, unwired, Lune only; no remotes, replication, telemetry, saves or crash recovery. Once wired it replaces the `SettlementSession` stash path and never runs beside it.
 Operations: `StashMove`, `StashDeposit/Withdraw` (reusing grid owner), `StashTierUnlock`, `CampUpgrade`, `FurniturePlace/Remove`, `PlotClaim` (earned), `PlotGrant` (from receipt).
 Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `ReceiptLedger.process` -> idempotent `PlotGrant`/`StashTierUnlock(source=receipt)`; grant is recorded before returning `PurchaseGranted`; unprocessed receipts retry.
 
@@ -101,7 +103,7 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 0. **Definitions only** (`StashTierDef`, `CampUpgradeDef`, `LandPlotDef`, catalog validation, docs). No runtime.
 1. **Camp state + migration** of `Settlement` into `camp` (pure), invariants, tests.
 2. **Stash planner on grid** (footprints, tabs), pure; resolves 20-stack vs grid gap and level cap gap.
-3. **Operations service** (intent->validate->plan->commit) with ledger/idempotency, flag-gated, fake clock/RNG.
+3. **Operations service** (intent->validate->plan->commit) with ledger/idempotency, flag-gated, fake clock/RNG. Partly done (#132): stack-based deposit and withdraw, pure and unwired (`CampOps`); open: move, unlock, upgrade, furniture, plots, telemetry, wiring, and crash recovery (#12).
 4. **Earned upgrades** (tiers, station/furniture unlock) using gold/material sinks (#10).
 5. **Hub camp presentation**: starter camp objects (fire pit + stash box), `HideoutSlot` binding, owner-only prompts (no persistence).
 6. **Land plots, earned path** (`PlotClaim`), plot grid assignment per district shard.
