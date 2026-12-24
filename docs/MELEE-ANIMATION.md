@@ -632,15 +632,29 @@ cooldown, combo and the server are untouched, `MeleePoseData` too.
   start, from TrailOn to TrailOff and at End, so the strike keeps its tuned path.
 
 Evidence: `tests/shared/RaceGuardCases.luau` (Lune, the offline model of `WeaponGripCases`, the real client scripts with
-fakes). In the guard the weapon stays at least 0.72 above the ground and 0.42 from torso, thighs and head, the left hand at
-most 0.25 off the haft, for the Orc on the default body and on its body scales. From the guard into the wind-up and back
-nothing passes through the body, but the margin is small (frozen limits: body 0.2, head 0.05) and no joint turns more than
-60 degrees per frame.
+fakes), STANDING only. Asserted for all 36 race and weapon guards, for the Orc on the default body and on its body scales:
 
-Known limits: NOT verified in Studio (look, feel, remote players, real meshes and armour). In the hand-over the left hand is up
-to 0.3 off the haft, for the Orc up to 0.55; at the Orc body scales the untouched strike keys alone are 0.4 to 0.5 off. The
-Dwarf hides a short weapon behind its body when seen from behind. The model was checked standing: not while running, crouching
-or with other avatar proportions. The left arm is not checked against a worn shield.
+- Guard: the weapon stays at least 0.72 above the ground and 0.42 from torso, thighs and head, the left hand at most 0.25
+  off the haft.
+- From the guard into the wind-up and back (every combo step): the weapon does not pass through torso, thighs, head or
+  ground. The margin is small: frozen limits body 0.2 and head 0.05; ground 0.6, or for a strike that is lower itself its
+  lowest point minus 0.05 (measured 0.02 for the longest axe in axe_1).
+- Strike (TrailOn to TrailOff): only the weapon above the ground (limit 0.05, Orc body scales 0.15; measured 0.057 and 0.186,
+  axe_1) and the left hand on the haft (table). Strike clearance from body and head is NOT checked here.
+- Pops, per 1/60 s frame from the start until the fade-out is over, race lean included: no joint turns more than 60 degrees;
+  the weapon rolls at most 45 degrees about its blade axis and turns less than 90 in total. Measured maxima: roll 44.7 (Elf
+  axe_2), total 62.3 (Dwarf axe_2). The unguarded axe_2 rolls 45.6 in frame 3; that swing is not part of this gate.
+
+| Left hand off the haft: limit (measured) | Hand-over | Strike |
+| --- | --- | --- |
+| Human, Elf, Dwarf | 0.3 (0.26) | 0.1 (0.06) |
+| Orc, default body | 0.5 (0.48) | 0.1 (0.06) |
+| Orc, body scales | 0.53 (0.51) | 0.5 (0.49) |
+
+Known limits: NOT verified in Studio (look, feel, remote players, real meshes and armour). At the Orc body scales the left hand
+is visibly off the haft, also in the untouched strike keys. The Dwarf hides a short weapon behind its body when seen from
+behind. Not checked: running, crouching, other avatar proportions, arms against the body or weapon, frames that are not
+aligned to 1/60 s, and the left arm against a worn shield.
 
 ## Death ragdoll (players)
 

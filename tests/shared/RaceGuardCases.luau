@@ -487,13 +487,87 @@ case(
 	end
 )
 
+-- Pop gate of the weapon itself (the limits of the sword, axe, hammer, spear and dagger steps in WeaponGripCases): the
+-- joint limit above does not bound the handle, whose turn is the sum of the whole arm chain. Frames k/60 from the guard
+-- (k = 0) until the fade-out is over, race lean included. The body scales do not change rotations.
+local POP = { roll = 45, total = 90 }
+local function handlePops(s: any, race: string, weaponType: string, step: number): ({ string }, number)
+	local list: { string } = {}
+	local worst = 0
+	local previous: any = nil
+	for k = 0, math.ceil((s.driver.stepDuration(weaponType, step) + s.driver.FADE_OUT) * 60) do
+		local pose = swingFrames(s, race, weaponType, step, k / 60)
+		local handle = bodyFrames(s, pose, weaponType, DEFAULT_SCALE).handle.R
+		if previous then
+			local roll, total = s.model.handleTurn(previous, handle)
+			worst = math.max(worst, roll)
+			-- `not (<=)` also rejects NaN.
+			if not (roll <= POP.roll and total < POP.total) then
+				table.insert(
+					list,
+					string.format("%s %s_%d frame %d %.1f/%.1f", race, weaponType, step, k, roll, total)
+				)
+			end
+		end
+		previous = handle
+	end
+	return list, worst
+end
+local function withGuard(s: any, guard: any): any
+	return setmetatable({
+		guard = {
+			get = function()
+				return guard
+			end,
+		},
+	}, { __index = s })
+end
+
+case("the weapon rolls <= 45 and turns < 90 deg per frame in every guarded swing incl. fade-out", function(s)
+	local failures, swings = {}, 0
+	eachStep(s, function(race, weaponType, step)
+		swings += 1
+		for _, text in ipairs((handlePops(s, race, weaponType, step))) do
+			table.insert(failures, text)
+		end
+	end)
+	eq(table.concat(failures, "; "), "", "failures")
+	eq(swings, 92, "4 races x 23 steps")
+end)
+
+case(
+	"negative control: the first Dwarf axe guard pops; the unguarded axe_2 is at the limit itself",
+	function(s)
+		local old = table.clone(s.guard.guards.Dwarf.axe)
+		old.RightUpperArm = { rx = 19.3, ry = 27.9, rz = 30.5 }
+		old.RightLowerArm = { rx = 90.9 }
+		old.RightHand = { rx = -13.2, ry = -13.9, rz = -42.3 }
+		local list = handlePops(withGuard(s, old), "Dwarf", "axe", 2)
+		eq(#list, 2, table.concat(list, "; "))
+		assert(
+			string.find(list[1], "frame 2 ", 1, true) and string.find(list[2], "frame 3 ", 1, true),
+			"frames"
+		)
+		-- The tuned strike without any guard: 45.6 in frame 3. Not played with a guard, so no limit here.
+		local _, roll = handlePops(withGuard(s, s.poses.NEUTRAL), "Human", "axe", 2)
+		assert(math.abs(roll - 45.6) < 0.2, "NEUTRAL axe_2 roll " .. roll)
+		-- A turn across the blade axis counts as total only.
+		local across, total = s.model.handleTurn(s.model.rotX(0), s.model.rotX(100))
+		assert(across < 0.1 and math.abs(total - 100) < 0.1, "total")
+	end
+)
+
 -- FROZEN limits of the hand-over (guard -> wind-up and follow-through -> guard) on the same model. Smaller than in the
 -- guard itself: the weapon passes the head in the 0.06 - 0.09 s wind-up. They prove "nothing goes through", not a margin
--- for the model error. The left hand leaves the haft by up to `gap`; the Orc body scales alone cost about 0.5, also in the
--- untouched strike keys.
-local HANDOVER = { body = 0.2, head = 0.05, gap = 0.3, orcGap = 0.55 }
+-- for the model error. The left hand leaves the haft by up to `gap`: the Orc guards are a compromise between two bodies, so
+-- they have own limits per scale (measured 0.48 and 0.51).
+local HANDOVER = { body = 0.2, head = 0.05, gap = 0.3, orcGap = 0.5, orcScaledGap = 0.53 }
+-- The strike itself (TrailOn .. TrailOff, untouched keys), default body and Orc body scales: lowest weapon point above the
+-- ground (axe_1 with the longest axe: 0.057 and 0.186) and left hand off the haft (0.058 and 0.491). Body and head
+-- clearance of the strike are NOT checked here.
+local STRIKE = { ground = 0.05, gap = 0.1, scaledGround = 0.15, scaledGap = 0.5 }
 case(
-	"model: from the guard into the wind-up and back nothing passes through body, head or ground",
+	"model: guard to wind-up and back clears body, head and ground; the strike clears the ground and keeps the haft",
 	function(s)
 		local failures = {}
 		eachStep(s, function(race, weaponType, step, markers, duration)
@@ -511,12 +585,32 @@ case(
 					end
 					return ground, body, head, gap
 				end
-				local strike = measure(markers.TrailOn, markers.TrailOff)
+				local scaled = scale == ORC_SCALE
+				local strikeGround, _, _, strikeGap = measure(markers.TrailOn, markers.TrailOff)
+				if
+					strikeGround < (if scaled then STRIKE.scaledGround else STRIKE.ground)
+					or strikeGap > (if scaled then STRIKE.scaledGap else STRIKE.gap)
+				then
+					table.insert(
+						failures,
+						string.format(
+							"%s %s_%d strike %.3f gap %.3f",
+							race,
+							weaponType,
+							step,
+							strikeGround,
+							strikeGap
+						)
+					)
+				end
+				local limit = if scaled
+					then HANDOVER.orcScaledGap
+					elseif race == "Orc" then HANDOVER.orcGap
+					else HANDOVER.gap
 				for _, span in ipairs({ { 0, markers.TrailOn }, { markers.TrailOff, duration } }) do
 					local ground, body, head, gap = measure(span[1], span[2])
-					local limit = if race == "Orc" then HANDOVER.orcGap else HANDOVER.gap
 					-- The longest axe skims the ground in the tuned strike already; the race lean may not lower it.
-					local floor = math.min(0.6, strike - 0.05)
+					local floor = math.min(0.6, strikeGround - 0.05)
 					if ground < floor or body < HANDOVER.body or head < HANDOVER.head or gap > limit then
 						table.insert(
 							failures,

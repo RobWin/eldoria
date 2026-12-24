@@ -657,6 +657,13 @@ local function handleRotation(neutralPoses: any, keyframes: any, t: number, pitc
 	end
 	return mul(mul(m, rotX(-90)), rotX(-pitch))
 end
+-- Handle roll about the blade axis and total rotation (degrees) between two handle rotations.
+local function handleTurn(previous: Mat, current: Mat): (number, number)
+	local q = quat(mul(inv(cf(previous)).R, current))
+	local w = math.abs(q[1])
+	local z = if q[1] < 0 then -q[4] else q[4]
+	return math.abs(math.deg(2 * math.atan2(z, w))), math.deg(2 * math.acos(math.clamp(w, -1, 1)))
+end
 -- Frames k/60 from `from` (default the swing start) to the last keyframe (recovery included).
 local function rollPerFrame(neutralPoses: any, keyframes: any, pitch: number, from: number?): (number, number)
 	local maxRoll, maxTotal = 0, 0
@@ -664,11 +671,9 @@ local function rollPerFrame(neutralPoses: any, keyframes: any, pitch: number, fr
 	local previous = handleRotation(neutralPoses, keyframes, (first - 1) / 60, pitch)
 	for k = first, math.ceil(keyframes[#keyframes].time * 60) do
 		local current = handleRotation(neutralPoses, keyframes, k / 60, pitch)
-		local q = quat(mul(inv(cf(previous)).R, current))
-		local w = math.abs(q[1])
-		local z = if q[1] < 0 then -q[4] else q[4]
-		maxRoll = math.max(maxRoll, math.abs(math.deg(2 * math.atan2(z, w))))
-		maxTotal = math.max(maxTotal, math.deg(2 * math.acos(math.clamp(w, -1, 1))))
+		local roll, total = handleTurn(previous, current)
+		maxRoll = math.max(maxRoll, roll)
+		maxTotal = math.max(maxTotal, total)
 		previous = current
 	end
 	return maxRoll, maxTotal
@@ -3427,6 +3432,7 @@ exported.model = {
 	inv = inv,
 	point = point,
 	rotX = rotX,
+	handleTurn = handleTurn,
 	boxDistance = boxDistance,
 	envelopeSamples = envelopeSamples,
 	RIG = RIG,
