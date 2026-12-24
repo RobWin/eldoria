@@ -453,10 +453,11 @@ const elfF = JSON.parse(text('assets/specs/characters-hero-elf-f-v1.json'));
 const fr = elfF.recipes[0];
 const target = (s, name) => s.heroBody.targets.find(t => t.target === name).got;
 
-test('female elf hero: one preset with the leaf blade, strict QA within budgets, own caps', () => {
-  assert.deepEqual(elfF.recipes.map(r => r.id), ['hero_elf_f_v1']);
+test('female elf hero: the first female preset plus eight kit presets, leaf blade, strict QA within budgets, own caps', () => {
+  assert.deepEqual(elfF.recipes.map(r => r.id), ['hero_elf_f_v1', 'elf_f_moonblade_v1', 'elf_f_rosethorn_v1', 'elf_f_wildwalker_v1',
+    'elf_f_sparrowhawk_v1', 'elf_f_tidecaller_v1', 'elf_f_embersage_v1', 'elf_f_doveguard_v1', 'elf_f_ivyguard_v1']);
   assert.equal(elfF.race, 'Elf');
-  assert.match(elfF.description, /female elf hero/);
+  assert.match(elfF.description, /female elf heroes \(hero_elf_f_v1 plus eight kit presets\)/);
   assert.match(elfF.generator, /--race elf_f /);
   assert.equal(fr.role, 'hero');
   assert.equal(fr.weaponId, 'SwordElfLeafBlade');
@@ -465,7 +466,7 @@ test('female elf hero: one preset with the leaf blade, strict QA within budgets,
   assert.deepEqual(elfF.qa.moduleErrors, []);
   assert.deepEqual(elfF.qa.unresolvedFailures, []);
   assert.deepEqual(elfF.qa.crossQa.unused, []);
-  assert.ok(Math.max(fr.triangles, ...elfF.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
+  assert.ok(Math.max(...elfF.recipes.map(r => r.triangles), elfF.qa.kitQa.triangleMaximum.maximum, ...elfF.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
   for (const m of elfF.modules) {
     const cap = m.r15Part === 'Head' && m.kind === 'body' ? 3000 : {body: 2000, shell: 1500, accessory: 4000}[m.kind];
     assert.ok(m.triangles <= cap, `${m.id}: ${m.triangles}`);
@@ -529,8 +530,10 @@ test('female elf hero: own hair touches no garment standing or bent, own head, c
   assert.deepEqual(c.poses, ['standing', 'bent']);
   assert.ok(elfF.modules.some(m => m.style === 'elf_hair_f') && !elfF.modules.some(m => m.style === 'elf_hair'));
   assert.ok(!c.overlaps.some(o => o.styles.includes('elf_hair_f')) && !c.allowed.some(a => a.styles.includes('elf_hair_f')));
+  const touching = elfF.qa.kitQa.pairs.overlaps.filter(o => o.styles.includes('elf_hair_f')); // every head with every outfit
+  assert.ok(touching.length > 0 && touching.every(o => o.styles.includes('elf_circlet')), 'long hair only touches its circlet');
   assert.equal(fr.bodyStyles.Head, 'elf_woman');
   assert.ok(fr.colours.materialsUsed.includes('ElfH_HairAuburn') && !er.colours.materialsUsed.includes('ElfH_HairAuburn'));
-  assert.ok(elfF.qa.namedExemptions.every(e => e.garment === 'elf_circlet' && e.lower === 'elf_hair_f' && e.reason));
+  assert.ok(elfF.qa.namedExemptions.every(e => ['elf_circlet|elf_hair_f', 'elf_hood|elf_hood_hair'].includes(`${e.garment}|${e.lower}`) && e.reason));
   assert.ok(buildCatalog().some(r => r.id === 'characters-hero-elf-f-v1' && r.tags.includes('hero') && r.tags.includes('female')));
 });

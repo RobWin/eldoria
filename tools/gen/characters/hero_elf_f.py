@@ -1,4 +1,4 @@
-"""Female ELF hero row for heroes.py --race elf_f: body, face, hair, fit and QA tables. The builders are in hero_elf.py.
+"""Female ELF hero row for heroes.py --race elf_f: body, face, hair, fit, kit and QA tables. The builders are in hero_elf.py and hero_elf_kit.py.
 
 All numbers are her own (frozen); only the builders come from the male module. An adult woman, slender
 and noble: shorter than the male elf (skull top about 5.5 studs), narrower shoulders and waist, hips wider than
@@ -7,20 +7,30 @@ the waist, a modest bust in the chest relief. Proportions follow a slim adult hu
 """
 import math
 
+import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 import hands
 import hero_body as hbd
 import hero_elf as E
+import hero_elf_kit as K
 import human_body as hb
 import human_people as hp
 import orc_body as ob
 import orc_variants as ov
 import variant_common as vc
 
+STUD = vc.STUD_M  # metres per stud in the built scene
+
 HAIR, HAIR_DARK = "ElfH_HairAuburn", "ElfH_HairAuburnDark"
 PALETTE = {HAIR: ((150, 66, 34), 0.0, 0.55), HAIR_DARK: ((122, 52, 28), 0.0, 0.6), "ElfH_Brow": ((74, 36, 24), 0.0, 0.8),
-           "ElfH_Lip": ((206, 126, 114), 0.0, 0.55)}
+           "ElfH_Lip": ((206, 126, 114), 0.0, 0.55),
+           # garment colours of her own presets; the shared kit colours are in hero_elf_kit.PALETTE
+           "ElfH_Rose": ((170, 86, 98), 0.0, 0.75), "ElfH_Lilac": ((150, 128, 182), 0.0, 0.75), "ElfH_Sage": ((134, 152, 116), 0.0, 0.8),
+           "ElfH_Pearl": ((164, 168, 184), 0.0, 0.8), "ElfH_Honey": ((206, 160, 84), 0.0, 0.55), "ElfH_Sea": ((58, 128, 134), 0.0, 0.75),
+           "ElfH_HairHoney": ((196, 146, 78), 0.0, 0.55), "ElfH_HairHoneyDark": ((160, 114, 58), 0.0, 0.6),
+           "ElfH_Berry": ((94, 40, 62), 0.0, 0.75)}
 
 
 # --------------------------------------------------------------------------- body
@@ -236,7 +246,130 @@ def chest_coverage(spec):
         "note": "part-local studs before bodyScale; lowest edge of a skin-coloured torso face (None: no skin face on the part). "
                 "The plate edges and the pivot are read from FIT_F and the pivot table",
         "lowestSkinY": lowest, "shoulderPivotY": SHOULDER_Y, "cuirassTopY": FIT_F["cuirassTop"][0],
-        "gorgetLowerEdgeY": {"front": round(low - tip, 4), "back": round(low - back, 4), "sides": low}}
+        "gorgetLowerEdgeY": {"front": round(low - tip, 4), "back": round(low - back, 4), "sides": low},
+        "outfitNote": f"measured on the built scene, one preset per outfit: level rays from all sides to the torso axis, hips to neck base (y {NECK_BASE}); "
+                      "what is hit first (back pieces, arms and head left out). ClothBody is the cloth-coloured torso, not skin",
+        "outfits": outfit_coverage(spec)}
+
+
+NECK_BASE = 0.80  # part-local height up to which every outfit must hide torso skin (the lowest collar ends at 0.87)
+
+
+def outfit_coverage(spec):
+    """Looks at the built torso of one preset per outfit from all sides, level, from the hips to the neck base: what is seen first?"""
+    rows, picks = {}, spec["kit"]["presetPicks"]
+    for rid, p in picks.items():
+        col = bpy.data.collections.get(f"VARIANT | {rid}")
+        if p["torso"] in rows or col is None:
+            continue
+        verts, faces, kind = [], [], []
+        for o in col.objects:
+            if o["eldoria_part"] not in ("UpperTorso", "LowerTorso") or o["eldoria_slot"] == "back":
+                continue
+            n, body = len(verts), o["eldoria_module"].startswith("body.")
+            verts += [o.matrix_world @ v.co for v in o.data.vertices]
+            faces += [[n + i for i in f.vertices] for f in o.data.polygons]
+            kind += [("skin" if o.data.materials[f.material_index].name in (ELF_F["skin"], ELF_F["dark"]) else "cloth") if body else "garment"
+                     for f in o.data.polygons]
+        tree = BVHTree.FromPolygons(verts, faces)
+        upper = next(o for o in col.objects if o["eldoria_module"].startswith("body.UpperTorso"))
+        axis, k = upper.matrix_world.translation, upper.matrix_world.to_scale().z * STUD
+        top = max((upper.matrix_world @ v.co).z for v in upper.data.vertices)  # the upper edge of the torso loft
+        lo, hi = top - (ELF_F["torsoUpper"]["top"] + 1.20) * k, top - (ELF_F["torsoUpper"]["top"] - NECK_BASE) * k
+        seen = {"garment": 0, "cloth": 0, "skin": 0}
+        for i in range(40):
+            z = lo + (hi - lo) * i / 39
+            for a in range(0, 360, 6):
+                d = Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0.0))
+                hit = tree.ray_cast(Vector((axis.x, axis.y, z)) + d * 2.0, -d)
+                if hit[2] is not None:
+                    seen[kind[hit[2]]] += 1
+        rows[p["torso"]] = {"preset": rid, "raysGarment": seen["garment"], "raysClothBody": seen["cloth"], "raysSkin": seen["skin"]}
+    return rows
+
+
+# --------------------------------------------------------------------------- kit (outfits, heads and presets; builders in hero_elf_kit.py)
+KIT_FIT = {  # same keys as hero_elf_kit.FIT_M, on top of FIT_F
+    "row": "elf_f",
+    "top": (0.60, 0.21),
+    "cowl": {"gorgetDeep": {1: FIT_F["gorgetDeep"][1], -1: [(0.55, 0.440), (0.64, 0.405), (0.735, 0.340), (0.88, 0.275)]},
+             "gorget": (0.66, 0.90, 0.12, 0.25), "gorgetRims": ((0.640, 0.700), (0.875, 0.925))},
+    "robeCollar": {"gorget": (0.645, 0.935, 0.12, -0.06), "gorgetRims": ((0.630, 0.675), (0.910, 0.955))},
+    "guardCollar": {"gorget": (0.66, 0.900, 0.03, 0.03), "gorgetRims": ((0.645, 0.685), (0.875, 0.915))},
+    "tails": [(-1.30, 0.72, 0.50, 0.55), (-0.95, 0.675, 0.475, 0.51), (-0.42, 0.66, 0.44, 0.46)],
+    "robe": [(-3.00, 0.86, 0.71, 0.68), (-2.20, 0.79, 0.58, 0.61), (-1.30, 0.72, 0.50, 0.545), (-0.95, 0.68, 0.475, 0.51), (-0.42, 0.655, 0.44, 0.46)],
+    "tabard": [(-1.90, 0.75, 0.56, 0.57), (-0.95, 0.68, 0.475, 0.51), (-0.42, 0.655, 0.44, 0.46)],
+    "cloak": [(-3.10, 0.70, 0.87), (-1.90, 0.64, 0.74), (-0.90, 0.57, 0.61), (0.10, 0.52, 0.500), (0.62, 0.465, 0.450)],
+    "brooch": (0.36, 0.53),
+    "quiver": ((0.37, -0.66, 0.550), (0.54, 0.56, 0.580), 0.115),
+    "sashSlit": 0.10,
+    "strapBack": [(0.40, 136), (0.08, 147), (-0.24, 174), (-0.48, 232), (-0.66, 286)],  # steeper than his: passes below the wavy hair
+    "hoodSections": K.FIT_M["hoodSections"], "hoodLow": -0.60, "hoodCowl": (-0.75, -0.50, 0.500, 0.450),
+    "hem": HEM, "hairMats": (HAIR, HAIR_DARK),
+    "tail": K.FIT_M["tail"], "backPlait": K.FIT_M["backPlait"],
+}
+# caps: the largest value measured on her own build, standing or bent (heroes.py --race elf_f --report-only)
+KIT_CROSS_OK = {
+    ("guard_coat", "guard_tabard"): (58, K._WAIST),
+    ("mage_robe", "mage_sash"): (401, K._WAIST),
+    ("mage_robe", "mage_skirt"): (50, K._WAIST),
+    ("ranger_jerkin", "ranger_tails"): (62, K._WAIST),
+}
+KIT_PAIRS = {
+    ("elf_boots", "guard_tabard", "cross"): (74, K._SHIN),
+    ("elf_boots", "mage_sash", "cross"): (32, K._SHIN),
+    ("elf_boots", "mage_skirt", "cross"): (144, K._SHIN),
+    ("elf_braid_band", "elf_braids", "same"): (614, K._WORN),
+    ("elf_circlet", "elf_hair_f", "same"): (383, K._WORN),
+    ("elf_cuirass", "elf_hood", "cross"): (12, K._HOOD),
+    ("elf_gorget", "elf_hood", "cross"): (645, K._HOOD),
+    ("elf_greaves", "mage_skirt", "cross"): (68, K._SHIN),
+    ("elf_hood", "elf_hood_hair", "same"): (4, K._WORN),
+    ("elf_hood", "elf_pauldrons", "cross"): (64, K._RAISED),
+    ("elf_hood", "guard_clasps", "cross"): (140, K._HOOD),
+    ("elf_hood", "guard_coat", "cross"): (18, K._HOOD),
+    ("elf_hood", "guard_collar", "cross"): (476, K._HOOD),
+    ("elf_hood", "guard_shoulders", "cross"): (68, K._RAISED),
+    ("elf_hood", "mage_collar", "cross"): (429, K._HOOD),
+    ("elf_hood", "mage_robe", "cross"): (6, K._HOOD),
+    ("elf_hood", "mage_shoulders", "cross"): (64, K._RAISED),
+    ("elf_hood", "ranger_cowl", "cross"): (433, K._HOOD),
+    ("elf_hood", "ranger_shoulders", "cross"): (64, K._RAISED),
+    ("guard_clasps", "guard_shoulders", "cross"): (221, K._ARMHOLE),
+    ("guard_cloak", "guard_shoulders", "cross"): (12, K._ARMHOLE),
+    ("guard_coat", "guard_shoulders", "cross"): (262, K._ARMHOLE),
+    ("guard_collar", "guard_shoulders", "cross"): (242, K._ARMHOLE),
+    ("mage_collar", "mage_shoulders", "cross"): (146, K._ARMHOLE),
+    ("mage_robe", "mage_shoulders", "cross"): (172, K._ARMHOLE),
+    ("mage_shoulders", "mage_sleeves", "cross"): (96, K._ELBOW),
+    ("ranger_cowl", "ranger_shoulders", "cross"): (208, K._ARMHOLE),
+    ("ranger_jerkin", "ranger_shoulders", "cross"): (116, K._ARMHOLE),
+    ("ranger_quiver", "ranger_shoulders", "cross"): (25, K._ARMHOLE),
+}
+KIT_PALETTES = {**K.PALETTES,
+    "moon": {"OrcV_Cloth_Red": "ElfH_Lilac", "OrcV_Cloth_Green": "ElfH_Plum", "OrcV_Cloth_Dark": "ElfH_Night", "OrcV_Gold": "ElfH_Silver",
+             "OrcV_IronDark": "ElfH_Silver", "OrcV_Leather": "ElfH_LeatherGrey", E.GEM: "ElfH_Violet"},
+    "rose": {"OrcV_Cloth_Red": "ElfH_Rose", "OrcV_Cloth_Green": "ElfH_Berry", "OrcV_Cloth_Dark": "ElfH_Slate", "OrcV_Iron": "ElfH_Bronze", E.GEM: "ElfH_Ruby"},
+    "sage": {"OrcV_Cloth_Red": "ElfH_Sage", "OrcV_Cloth_Green": "ElfH_Bark", "OrcV_Cloth_Dark": "ElfH_Pine", "OrcV_Gold": "ElfH_Bronze"},
+    "heath": {"OrcV_Cloth_Red": "ElfH_Ochre", "OrcV_Cloth_Green": "ElfH_Berry", "OrcV_Cloth_Dark": "ElfH_Under", "OrcV_Leather": "ElfH_LeatherDark",
+              "OrcV_LeatherDark": "ElfH_LeatherGrey", "OrcV_Gold": "ElfH_Bronze"},
+    "tide": {"OrcV_Cloth_Red": "ElfH_Sea", "OrcV_Cloth_Green": "ElfH_Pearl", "OrcV_Cloth_Dark": "ElfH_Midnight", "OrcV_Gold": "ElfH_Silver", E.GEM: "ElfH_Blue"},
+    "ember": {"OrcV_Cloth_Red": "ElfH_Wine", "OrcV_Cloth_Green": "ElfH_Honey", "OrcV_Cloth_Dark": "ElfH_Berry", E.GEM: "ElfH_Ruby"},
+    "dove": {"OrcV_Cloth_Red": "ElfH_Pearl", "OrcV_Cloth_Green": "ElfH_Lilac", "OrcV_Cloth_Dark": "ElfH_Slate", "OrcV_IronDark": "ElfH_DarkSteel", E.GEM: "ElfH_Violet"},
+    "ivy": {"OrcV_Cloth_Red": "ElfH_Pine", "OrcV_Cloth_Green": "ElfH_Sage", "OrcV_Cloth_Dark": "ElfH_Night", "OrcV_IronDark": "ElfH_Bronze"},
+}
+KIT_ROWS = [  # columns as hero_elf_kit.ROWS; every head and outfit twice, no combination of the two twice
+    ("elf_f_moonblade_v1", "Moon Blade", ("sword", "SwordElfLeafBlade"), "elf_pale", "moon", "Black", "braids", "leaf", "elf_greaves", "elf_boots"),
+    ("elf_f_rosethorn_v1", "Rose Thorn", ("dagger", "DaggerElfThorn"), "elf_tan", "rose", "Chestnut", "hood", "leaf", None, "elf_boots"),
+    ("elf_f_wildwalker_v1", "Wild Walker", ("sword", "SwordElfShort"), "elf_fair", "sage", None, "tied", "ranger", None, "elf_boots"),
+    ("elf_f_sparrowhawk_v1", "Sparrowhawk", ("spear", "SpearElf"), "elf_deep", "heath", "Black", "braids", "ranger", None, "foot_wraps"),
+    ("elf_f_tidecaller_v1", "Tide Caller", ("dagger", "DaggerElf"), "elf_tan", "tide", "Silver", "circlet", "mage", None, "elf_boots"),
+    ("elf_f_embersage_v1", "Ember Sage", ("hammer", "HammerElfOakmace"), "elf_pale", "ember", "Copper", "hood", "mage", None, "foot_wraps"),
+    ("elf_f_doveguard_v1", "Dove Guard", ("spear", "SpearElf"), "elf_deep", "dove", "Silver", "circlet", "guard", "elf_greaves", "elf_boots"),
+    ("elf_f_ivyguard_v1", "Ivy Guard", ("sword", "SwordElfLeafBlade"), "elf_fair", "ivy", "Honey", "tied", "guard", "elf_greaves", "elf_boots"),
+]
+KIT_F = {"fit": KIT_FIT, "crossOk": KIT_CROSS_OK, "pairOk": KIT_PAIRS, "rows": KIT_ROWS, "palettes": KIT_PALETTES, "sheets": "elf-f-variants",
+         "headWords": {"circlet": "long wavy hair with a plaited crown and a gold circlet"}}
 
 
 ROW_F = {

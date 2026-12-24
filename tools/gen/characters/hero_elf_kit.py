@@ -1,7 +1,7 @@
 """ELF hero kit data and parts for heroes.py --race elf_m: coupled torso outfits, coupled heads and the named presets.
 
-Loaded by hero_elf.race_row for a row that names a kit fit ("kitFit"); so far that is the male row only. The builders read every body-specific
-number from the fit table they are handed (FIT_M below, on top of hero_elf.FIT_M), so a woman's row needs a table, not new builders.
+Loaded by hero_elf.race_row for both elf rows. The builders read every body-specific number from the fit table they are handed (FIT_M below, on
+top of hero_elf.FIT_M); what else differs is in the row's "kit" entry (KIT_M below, hero_elf_f.KIT_F): fit, presets, measured caps, sheet prefix.
 Outfit 1 (leaf) is the leaf armour of hero_elf_m_v1, built in hero_elf.py and unchanged. Original designs for this project:
   ranger   laced leather jerkin, cloth cowl with a short drape on the back, leaf-cut shoulder caps, quiver on a chest strap, split tails
   mage     long robe with crossed lapels, high collar, full shoulders, bell sleeves, broad sash with two hanging ends, split skirt panels
@@ -68,9 +68,14 @@ FIT_M = {  # what the kit adds to hero_elf.FIT_M; every number is part-local, be
     "cloak": [(-3.10, 0.74, 0.90), (-1.90, 0.68, 0.76), (-0.90, 0.62, 0.62), (0.10, 0.57, 0.535), (0.62, 0.52, 0.50)],  # height, half width, depth
     "brooch": (0.40, 0.55),
     "quiver": ((0.40, -0.66, 0.59), (0.585, 0.56, 0.62), 0.125),  # lower and upper end, radius
+    "sashSlit": 0.0,  # padding of the gold sash rims over the open sides of the robe near its upper edge
+    "strapBack": [(0.40, 138), (-0.09, 170), (-0.44, 226), (-0.66, 286)],  # height, azimuth of the strap on the back
     "hoodSections": [(-0.44, 0.47, 0.665), (-0.30, 0.56, 0.715), (-0.10, 0.63, 0.735), (0.12, 0.675, 0.735), (0.32, 0.665, 0.715), (0.52, 0.56, 0.665),
                      (0.70, 0.36, 0.580), (0.86, 0.012, 0.440)],  # depth, half width, crown height
     "hoodLow": -0.60, "hoodCowl": (-0.75, -0.50, 0.520, 0.470),  # lower edge; neck piece: from, to, half width, depth
+    "hem": E.HEM, "hairMats": (HAIR, HAIR_DARK),  # hairline and hair colour slots of the row's own hair
+    "tail": [(0.20, 0.62), (0.17, 0.74), (0.02, 0.815), (-0.28, 0.815), (-0.62, 0.800), (-0.90, 0.800), (-1.04, 0.806), (-1.14, 0.815)],  # height, depth
+    "backPlait": [(0.16, 0.600), (-0.02, 0.660), (-0.30, 0.755), (-0.62, 0.790), (-0.98, 0.800)],
 }
 
 
@@ -198,7 +203,7 @@ def ranger_strap(c, fit):
     """Quiver strap from the right shoulder across chest and back to the left hip, with a leaf buckle."""
     D = M("LeatherDark")
     H._strap(c, [(0.40, 42), (0.12, 16), (-0.30, -26), (-0.66, -70)], 14, 0.125, 0.045, 0.03, D)
-    H._strap(c, [(0.40, 138), (-0.09, 170), (-0.44, 226), (-0.66, 286)], 14, 0.125, 0.028, 0.03, D)
+    H._strap(c, fit["strapBack"], 14, 0.125, 0.028, 0.03, D)
     r = c.surf.radius(0.08, 12)
     g = vc.Geo()
     ellipsoid(g, (0, 0, 0), (0.060, 0.115, 0.035), M(TRIM), u=8, v=4)
@@ -297,9 +302,11 @@ def mage_sash(c, fit):
     """Broad wound sash, a gem clasp and two hanging ends."""
     B, G = M(SECOND), M(TRIM)
     thick = lambda y, a: 0.052 - 0.022 * sin2(a)  # noqa: E731  thinner where the arms hang
+    pad = fit["sashSlit"]
+    over = (lambda y, a, r: r + pad * vc.smoothstep(0.0, 0.16, y) * (abs(abs(ov.adiff(a, 0)) - 90) < 8.0)) if pad else None
     c.wrap(B, -0.20, 0.20, rows=5, cols=24, emb=0.05, dilate=0, t_fn=thick)
     for y in (-0.215, -0.02, 0.165):
-        c.wrap(G, y, y + 0.036, rows=2, cols=24, emb=0.05, dilate=0, check=False, t_fn=lambda y, a: thick(y, a) + 0.012)
+        c.wrap(G, y, y + 0.036, rows=2, cols=24, emb=0.05, dilate=0, check=False, shape=over, t_fn=lambda y, a: thick(y, a) + 0.012)
     sh = hull(fit["robe"], 0.0)
     for cen, w, low in ((-7.5, 6.0, -1.72), (7.5, 6.0, -1.50)):  # the two ends hang in front of the robe
         arc, lift = (cen - w, cen + w), lambda y, a, r: sh(y, a, r) + 0.075
@@ -413,21 +420,22 @@ def guard_belt(c, fit):
 
 
 # --------------------------------------------------------------------------- heads
-def scalp_region(c, hem=E.HEM):
+def scalp_region(c, hem):
     def scalp(y, a):
         side = abs(ov.adiff(a, 0))
         return y >= hp.interp(hem, side) + 0.06 and not (86 < side < 135 and y < 0.42)  # not the hairline, not the ears
     c.regions.append({"y0": 0.19, "y1": 0.60, "arc": [0, 360], "cx": 0.0, "cz": 0.0, "capTop": True, "capBottom": False, "mask": scalp})
 
 
-def merge_hair(c, g, **mats):
-    geo = vc.Geo.adopt(g)
-    table = {hb.HAIR: HAIR, **mats}
+def merge_hair(c, g, fit):
+    """Shared strand colours (human hair, hero_elf_f._plait) become the row's own hair slots."""
+    geo, (hair, dark) = vc.Geo.adopt(g), fit["hairMats"]
+    table = {hb.HAIR: hair, HAIR_DARK: dark, "ElfH_HairAuburn": hair}
     geo.mats = [table.get(m, m) for m in geo.mats]
     c.geo.merge(geo)
 
 
-def swept_locks(g, n, y_end, r=0.076, lift=0.094):
+def swept_locks(g, hem, n, y_end, r=0.076, lift=0.094):
     """Broad flat locks combed from the hairline to one point behind (azimuth 180, height y_end): seven over the crown, n round each side.
     Every lock starts thin inside the cap, so the hairline has no blunt ends."""
     def lock(pts, w):
@@ -438,13 +446,13 @@ def swept_locks(g, n, y_end, r=0.076, lift=0.094):
     for k in range(7):
         phi = -39 + 13 * k
         x, back = 0.36 * phi / 39, hp.skull_pt(0.50, 180 - 1.1 * phi, 0.055)
-        lock([hp.skull_pt(hp.interp(E.HEM, abs(phi)) + 0.020, phi, 0.002), hp.skull_pt(0.490, phi, 0.050), Vector((x * 1.05, 0.632 - 0.55 * x * x, -0.16)),
+        lock([hp.skull_pt(hp.interp(hem, abs(phi)) + 0.020, phi, 0.002), hp.skull_pt(0.490, phi, 0.050), Vector((x * 1.05, 0.632 - 0.55 * x * x, -0.16)),
               Vector((x * 1.05, 0.662 - 0.55 * x * x, 0.10)), Vector((x * 0.95, 0.615 - 0.45 * x * x, 0.33)), back.lerp(end, 0.25), end], 1.0)
     for s in (1, -1):
         for k in range(n):
             f = (k + 0.5) / n
             phi = 44 + 56 * f
-            y = hp.interp(E.HEM, phi) + 0.012
+            y = hp.interp(hem, phi) + 0.012
             pts = [hp.skull_pt(y, phi * s, 0.004)]
             for t in (0.14, 0.32, 0.5, 0.68, 0.85, 1.0):
                 yy = y + 0.05 + (y_end - y - 0.05) * t + (0.24 - 0.17 * f) * math.sin(math.pi * t) * (1 - 0.25 * t)
@@ -452,27 +460,27 @@ def swept_locks(g, n, y_end, r=0.076, lift=0.094):
             lock(pts, 0.92)
 
 
-def tied_hair(c):
+def tied_hair(c, fit):
     """Hair combed back over the ears into a tail that a gold ring holds at the back of the head."""
-    g = ob.Geo()
-    hp.cap(g, E.HEM, th=0.036, mat=HAIR_DARK, rows=7, segs=30, part=None, groove=0.10)
-    swept_locks(g, 5, 0.20)
+    g, hem = ob.Geo(), fit["hem"]
+    hp.cap(g, hem, th=0.036, mat=HAIR_DARK, rows=7, segs=30, part=None, groove=0.10)
+    swept_locks(g, hem, 5, 0.20)
     ob.ellipsoid(g, (0, 0.20, 0.575), (0.120, 0.120, 0.110), hb.HAIR, u=10, v=6)
-    path = [(0, 0.20, 0.62), (0, 0.17, 0.74), (0, 0.02, 0.815), (0, -0.28, 0.815), (0, -0.62, 0.800), (0, -0.90, 0.800), (0, -1.04, 0.806), (0, -1.14, 0.815)]
+    path = fit["tail"]
     for k, (dx, dz, w) in enumerate(((0.0, 0.0, 1.0), (0.085, -0.028, 0.8), (-0.085, -0.028, 0.8), (0.045, 0.035, 0.7), (-0.045, 0.035, 0.7))):
-        pts = [Vector((dx * min(1.0, j / 2.5) * (1.25 - 0.10 * j), y + (0.04 * (k % 3) if j == 7 else 0.0), z + dz * min(1.0, j / 2))) for j, (_x, y, z) in enumerate(path)]
+        pts = [Vector((dx * min(1.0, j / 2.5) * (1.25 - 0.10 * j), y + (0.04 * (k % 3) if j == 7 else 0.0), z + dz * min(1.0, j / 2))) for j, (y, z) in enumerate(path)]
         hb.sweep(g, pts, [q * w for q in (0.065, 0.085, 0.105, 0.120, 0.112, 0.090, 0.066, 0.034)], (hb.HAIR, HAIR_DARK)[k in (1, 2)], segs=7, flat=0.62)
-    merge_hair(c, g)
+    merge_hair(c, g, fit)
     vc.torus(c.geo, (0, 0.190, 0.690), (0, -0.35, 1), 0.092, 0.030, M(TRIM), major=14, minor=6)
-    scalp_region(c)
+    scalp_region(c, hem)
 
 
-def braided_hair(c):
+def braided_hair(c, fit):
     """Close combed hair, a thick clasped plait down the back, a slim plait in front of each ear, a narrow band."""
     import hero_elf_f as F  # her plait builder; imports hero_elf only
-    g = ob.Geo()
-    hp.cap(g, E.HEM, th=0.036, mat=HAIR_DARK, rows=7, segs=30, part=0, groove=0.10)
-    swept_locks(g, 5, 0.14)
+    g, hem = ob.Geo(), fit["hem"]
+    hp.cap(g, hem, th=0.036, mat=HAIR_DARK, rows=7, segs=30, part=0, groove=0.10)
+    swept_locks(g, hem, 5, 0.14)
     for s in (1, -1):  # slim plaits from the temple to below the jaw
         pts = []
         for phi, y, gap in ((44, 0.33, 0.050), (54, 0.20, 0.045), (60, 0.08, 0.050), (63, -0.07, 0.050), (62, -0.23, 0.045)):
@@ -481,12 +489,11 @@ def braided_hair(c):
         end = F._plait(g, pts, 0.042, 12, taper=0.25)[-1]
         ob.ellipsoid(g, end + Vector((0, -0.02, 0)), (0.034, 0.030, 0.034), M(TRIM), u=8, v=4)
         hb.sweep(g, [end, end + Vector((0, -0.07, 0)), end + Vector((0, -0.13, 0))], [0.018, 0.026, 0.004], hb.HAIR, segs=5)
-    pts = [(0, 0.16, 0.600), (0, -0.02, 0.660), (0, -0.30, 0.755), (0, -0.62, 0.790), (0, -0.98, 0.800)]
-    end = F._plait(g, pts, 0.120, 13, taper=0.35)[-1]
+    end = F._plait(g, [(0, y, z) for y, z in fit["backPlait"]], 0.120, 13, taper=0.35)[-1]
     ob.ellipsoid(g, end, (0.074, 0.055, 0.068), M(TRIM), u=10, v=4)
     hb.sweep(g, [end, end + Vector((0, -0.09, 0.006)), end + Vector((0, -0.22, 0.006))], [0.045, 0.066, 0.008], hb.HAIR, segs=7)
-    merge_hair(c, g, **{F.HAIR: HAIR})
-    scalp_region(c)
+    merge_hair(c, g, fit)
+    scalp_region(c, hem)
 
 
 def braid_band(c):
@@ -500,12 +507,12 @@ def braid_band(c):
         ov.pad(c.geo, h[0], Vector((0, 0, -1)), 0.040, 0.034, 0.024, 0.03, GEM, segs=8)
 
 
-def hood_hair(c):
+def hood_hair(c, fit):
     """What a hood leaves visible: combed front hair with a parting and a loose lock at each temple."""
-    g = ob.Geo()
-    hp.cap(g, E.HEM, th=0.046, rows=7, segs=30, part=0, groove=0.18, top=0.012)
-    hp.strands(g, E.HEM, 5, 0.066, 0.036, tail=0.0, span=(14, 80))
-    hp.strands(g, E.HEM, 5, 0.066, 0.036, tail=0.0, span=(280, 346))
+    g, hem = ob.Geo(), fit["hem"]
+    hp.cap(g, hem, th=0.046, rows=7, segs=30, part=0, groove=0.18, top=0.012)
+    hp.strands(g, hem, 5, 0.066, 0.036, tail=0.0, span=(14, 80))
+    hp.strands(g, hem, 5, 0.066, 0.036, tail=0.0, span=(280, 346))
     for s in (1, -1):
         for k, (p0, p1, y1, r) in enumerate(((46, 60, -0.34, 0.040), (56, 68, -0.20, 0.034))):
             pts = []
@@ -515,8 +522,8 @@ def hood_hair(c):
                 q = hp.skull_pt(max(y, -0.06), (p0 + (p1 - p0) * t) * s, 0.030 + 0.010 * math.sin(5 * t + k))
                 pts.append(Vector((q.x, y, q.z)))
             hb.sweep(g, pts, [r * f for f in (0.4, 0.9, 1.05, 1.05, 0.95, 0.65, 0.12)], (hb.HAIR, HAIR_DARK)[k], segs=6)
-    merge_hair(c, g)
-    scalp_region(c)
+    merge_hair(c, g, fit)
+    scalp_region(c, hem)
 
 
 ARCH = [(0.74, -1.0), (0.90, -0.62), (0.985, -0.25), (1.0, 0.10), (0.965, 0.42), (0.83, 0.72), (0.58, 0.91), (0.28, 0.985), (0.0, 1.0)]
@@ -570,20 +577,27 @@ DESCRIPTIONS = {
 SHOULDERS = ["elf_pauldrons", "ranger_shoulders", "mage_shoulders", "guard_shoulders"]
 TORSO_SLOT = {"slot": "torso", "group": "torso", "sets": SETS, "options": list(SETS), "descriptions": DESCRIPTIONS, "kitStyles": SHOULDERS,
               "bulkCap": {"UpperArm": 0.36}}
-HEAD_SETS = {"circlet": ["elf_hair", "elf_circlet"], "hood": ["elf_hood_hair", "elf_hood"], "tied": ["elf_tied_hair"], "braids": ["elf_braids", "elf_braid_band"]}
-HEAD_SLOT = {"slot": "head", "group": "head", "sets": HEAD_SETS, "options": list(HEAD_SETS),
-             "descriptions": {"circlet": "long loose hair with a gold circlet", "hood": "deep hood over combed front hair, ears covered",
-                              "tied": "hair tied back into a tail with a gold ring", "braids": "thick plait down the back, slim temple plaits, silver band"},
-             "kitStyles": ["elf_hair", "elf_hood_hair", "elf_hood", "elf_tied_hair", "elf_braids"], "bulkCap": {"Head": 1.0}}
+HEAD_WORDS = {"circlet": "long loose hair with a gold circlet", "hood": "deep hood over combed front hair, ears covered",
+              "tied": "hair tied back into a tail with a gold ring", "braids": "thick plait down the back, slim temple plaits, silver band"}
+
+
+def head_slot(row):
+    """The coupled head slot; "circlet" is the row's own long hair (hero_elf.elf_hair / hero_elf_f.elf_hair_f) with the circlet."""
+    own = row["hair"][0]
+    sets = {"circlet": [own, "elf_circlet"], "hood": ["elf_hood_hair", "elf_hood"], "tied": ["elf_tied_hair"], "braids": ["elf_braids", "elf_braid_band"]}
+    return {"slot": "head", "group": "head", "sets": sets, "options": list(sets), "descriptions": {**HEAD_WORDS, **row["kit"].get("headWords", {})},
+            "kitStyles": [own, "elf_hood_hair", "elf_hood", "elf_tied_hair", "elf_braids"], "bulkCap": {"Head": 1.0}}
+
+
 HOOD_HAIR_VISIBLE = 0.08  # smallest visible share of the hair under the hood (kit default 0.25): only its front is meant to be seen
 NEW_HEADS = {"elf_hood_hair", "elf_hood", "elf_tied_hair", "elf_braids", "elf_braid_band"}
 
 
 def register(helpers, row):
-    """helpers: shared builders of heroes.py; row: the elf row (hero_elf.ROW_M) with its garment fit and kit fit."""
+    """helpers: shared builders of heroes.py; row: the elf row (hero_elf.ROW_M, hero_elf_f.ROW_F) with its garment fit and kit."""
     global H
     H = hoo.H = helpers
-    fit = {**row["fit"], **row["kitFit"]}
+    fit = {**row["fit"], **row["kit"]["fit"]}
     hoo.BODY_ROW = fit["row"]
     cc.PALETTE.update(PALETTE)
     for name, (skin, dark) in TONES.items():
@@ -619,10 +633,10 @@ def register(helpers, row):
     S("guard_bracers", "armour", "shell", "cloth-lined forearm plates", "LowerArm", "armour", guard_bracer)
     S("guard_tabard", "clothes", "shell", "long tabard over a short coat skirt", "LowerTorso", "cloth", F(guard_tabard))
     S("guard_belt", "armour", "shell", "belt of silver plates", "LowerTorso", "belt", F(guard_belt))
-    S("elf_hood_hair", "hair", "accessory", "combed front hair under a hood", "Head", "hair", hood_hair, "HairAttachment")
+    S("elf_hood_hair", "hair", "accessory", "combed front hair under a hood", "Head", "hair", F(hood_hair), "HairAttachment")
     S("elf_hood", "clothes", "shell", "deep cloth hood with a neck piece", "Head", "headgear", F(elf_hood), "HatAttachment")
-    S("elf_tied_hair", "hair", "accessory", "hair tied back into a tail", "Head", "hair", tied_hair, "HairAttachment")
-    S("elf_braids", "hair", "accessory", "back plait and two temple plaits", "Head", "hair", braided_hair, "HairAttachment")
+    S("elf_tied_hair", "hair", "accessory", "hair tied back into a tail", "Head", "hair", F(tied_hair), "HairAttachment")
+    S("elf_braids", "hair", "accessory", "back plait and two temple plaits", "Head", "hair", F(braided_hair), "HairAttachment")
     S("elf_braid_band", "armour", "accessory", "narrow silver brow band", "Head", "headgear", braid_band, "HatAttachment")
     ov.FIT_SKIP.update(("ranger_cowl", "mage_collar", "guard_collar", *SHOULDERS, *NEW_HEADS))  # own shapes with built-in clearance
     E.INNER_HAIR.add(("elf_hood", "elf_hood_hair"))
@@ -632,7 +646,7 @@ def register(helpers, row):
     ov.lower_ok = lambda low, g: lower(low, g) and not (low.kind != "body" and low.style in NEW_HEADS and g.part != "Head")  # hair and hood hang OVER the chest pieces
 
 
-# --------------------------------------------------------------------------- measured overlaps (cap = largest value measured)
+# --------------------------------------------------------------------------- measured overlaps of the male (cap = largest value measured)
 _RIGID = "rigid pieces without joint relief or cloth simulation"
 _WAIST = "the waist of the skirt or sash lies over or under the lower edge of the chest piece"
 _ARMHOLE = "the shoulder piece overlaps the chest piece, collar or cloak edge at the arm hole by design"
@@ -695,7 +709,7 @@ PALETTES = {  # base material -> material; main cloth, second cloth, shirt and h
     "wine": {"OrcV_Cloth_Red": "ElfH_Wine", "OrcV_Cloth_Green": "ElfH_Night", "OrcV_Cloth_Dark": "ElfH_Slate", "OrcV_IronDark": "ElfH_DarkSteel", GEM: "ElfH_Ruby"},
 }
 _LIPS = {"elf_tan": "ElfH_LipTan", "elf_deep": "ElfH_LipDeep"}
-# id, name, (weaponClass, weaponId), skin tone, palette, hair, head, torso, shins, footwear. WeaponDefs has no bow and no staff: the rangers
+# male rows: id, name, (weaponClass, weaponId), skin tone, palette, hair, head, torso, shins, footwear. WeaponDefs has no bow and no staff: the rangers
 # and mages carry existing elf weapons
 ROWS = [
     ("elf_m_dawnblade_v1", "Dawn Blade", ("sword", "SwordElfLeafBlade"), "elf_tan", "dawn", "Chestnut", "braids", "leaf", "elf_greaves", "elf_boots"),
@@ -709,12 +723,16 @@ ROWS = [
 ]
 
 
+KIT_M = {"fit": FIT_M, "crossOk": CROSS_OK, "pairOk": KIT_PAIR_OK, "rows": ROWS, "palettes": PALETTES, "sheets": "elf-m-variants"}
+
+
 def preset_rows(row):
-    out = []
-    for pid, name, (wclass, weapon), skin, pal, hair, head, torso, shins, footwear in ROWS:
-        colours = {**_BASE, **PALETTES[pal], "Orc_Body_Nail": f"OrcV_Skin_{skin}"}
+    out, kit = [], row["kit"]
+    slots = kit["fit"]["hairMats"]
+    for pid, name, (wclass, weapon), skin, pal, hair, head, torso, shins, footwear in kit["rows"]:
+        colours = {**_BASE, **kit["palettes"][pal], "Orc_Body_Nail": f"OrcV_Skin_{skin}"}
         if hair:
-            colours.update({HAIR: f"ElfH_Hair{hair}", HAIR_DARK: f"ElfH_Hair{hair}Dark"})
+            colours.update(zip(slots, (f"ElfH_Hair{hair}", f"ElfH_Hair{hair}Dark")))
         if skin in _LIPS:
             colours[E.LIP] = _LIPS[skin]
         out.append({"id": pid, "name": name, "role": "hero", "weaponClass": wclass, "weaponId": weapon, "twoHanded": False, "skin": skin, "recolor": colours,
@@ -723,9 +741,9 @@ def preset_rows(row):
     return out
 
 
-def finish_spec(spec):
-    spec["description"] = spec["description"].replace("hero on the 15-part R15 rig: a recipe", "heroes (hero_elf_m_v1 plus eight kit presets) on the 15-part R15 rig: a preset is a recipe")
-    spec["generator"] = spec["generator"].replace("(+ hero_elf.py", "(+ hero_elf.py, hero_elf_kit.py, hero_elf_f.py (plait builder)", 1)
+def finish_spec(spec, row):
+    spec["description"] = spec["description"].replace("hero on the 15-part R15 rig: a recipe", f"heroes ({row['presetId']} plus eight kit presets) on the 15-part R15 rig: a preset is a recipe")
+    spec["generator"] = spec["generator"].replace(f"(+ {row['files']}", f"(+ {row['files']}, hero_elf_kit.py" + ("" if "hero_elf_f.py" in row["files"] else ", hero_elf_f.py (plait builder)"), 1)
     spec["qa"]["relaxedVisibility"] = [{"style": "elf_hood_hair", "part": "Head", "minVisibleFraction": HOOD_HAIR_VISIBLE, "kitDefault": 0.25,
                                         "reason": "the hood hides the back and the sides of this hair by design"}]
     spec["qa"]["namedExemptions"].append({
@@ -741,13 +759,13 @@ def finish_spec(spec):
 
 def extend(race, row):
     """Turn the single-preset race row of hero_elf.race_row into the kit: coupled head and torso slots, eight presets, contact sheets."""
-    base, finish = race["register"], race["finishSpec"]
+    base, finish, kit = race["register"], race["finishSpec"], row["kit"]
     race.update({
         "register": lambda helpers: (base(), register(helpers, row)),
-        "slots": [HEAD_SLOT, TORSO_SLOT, *[s for s in race["slots"] if s["slot"] in ("shins", "footwear")]],
+        "slots": [head_slot(row), TORSO_SLOT, *[s for s in race["slots"] if s["slot"] in ("shins", "footwear")]],
         "skinZoneStyle": tuple(SHOULDERS), "presets": race["presets"] + preset_rows(row),
-        "crossOk": {**{k: v for k, v in race["crossOk"].items() if not set(k) & set(SHOULDERS)}, **CROSS_OK},
-        "kitPairOk": {**race["kitPairOk"], **{(*k, "cross"): v for k, v in race["crossOk"].items() if set(k) & set(SHOULDERS)}, **KIT_PAIR_OK},
-        "finishSpec": lambda spec: (finish(spec), finish_spec(spec)),
-        "renderSheets": partial(hok.render_sheets, prefix="elf-m-variants", zoom=1.03, face_rows=0.62)})
+        "crossOk": {**{k: v for k, v in race["crossOk"].items() if not set(k) & set(SHOULDERS)}, **kit["crossOk"]},
+        "kitPairOk": {**race["kitPairOk"], **{(*k, "cross"): v for k, v in race["crossOk"].items() if set(k) & set(SHOULDERS)}, **kit["pairOk"]},
+        "finishSpec": lambda spec: (finish(spec), finish_spec(spec, row)),
+        "renderSheets": partial(hok.render_sheets, prefix=kit["sheets"], zoom=1.03, face_rows=0.62)})
     return race

@@ -592,12 +592,12 @@ ROW_M = {
 
 
 def race_row(H, sex="m"):
+    import hero_elf_kit  # these two import this module, so only on demand
     if sex == "f":
-        import hero_elf_f  # imports this module, so only on demand
-        row = hero_elf_f.ROW_F
+        import hero_elf_f
+        row = {**hero_elf_f.ROW_F, "kit": hero_elf_f.KIT_F}
     else:
-        import hero_elf_kit
-        row = {**ROW_M, "kitFit": hero_elf_kit.FIT_M}
+        row = {**ROW_M, "kit": hero_elf_kit.KIT_M}
     body = row["body"]
     hbd.PROPORTIONS[row["proportions"]] = body
     race = {
@@ -623,9 +623,6 @@ def race_row(H, sex="m"):
             "picks": {"shins": "elf_greaves", "footwear": "elf_boots"},
         }],
     }
-    if "kitFit" not in row:
-        return race
-    import hero_elf_kit
     race = hero_elf_kit.extend(race, row)
     kit_register = race["register"]
     return {**race, "register": lambda: kit_register(H)}
