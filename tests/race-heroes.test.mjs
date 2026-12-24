@@ -147,3 +147,61 @@ test('no skin is visible in the pauldron zone (arm top and torso side)', () => {
   const poke = spec.qa.pokeCheck.hero_orc_v1.find(r => r.module.startsWith('hero_pauldron'));
   assert.equal(poke.poking, 0);
 });
+
+const openSlots = spec.kit.slots.filter(s => s.open);
+const combos = openSlots.reduce((acc, s) => acc.flatMap(c => s.options.map(o => ({...c, [s.slot]: o.option}))), [{}]);
+
+test('kit slot table: footwear and shins are open, every option is one mesh per part', () => {
+  assert.deepEqual(openSlots.map(s => [s.slot, s.options.map(o => o.option)]), [
+    ['shins', ['hero_greaves', 'hero_splints', 'none']],
+    ['footwear', ['hero_boots', 'boots', 'foot_wraps']]]);
+  assert.equal(spec.kit.combinations, combos.length);
+  const ids = new Set(spec.modules.map(m => m.id));
+  for (const s of spec.kit.slots) {
+    assert.ok(s.options.some(o => o.option === s.default), s.slot);
+    for (const o of s.options) {
+      if (o.option === 'none') continue;
+      assert.ok(Object.keys(o.modules).length > 0, o.option);
+      for (const [part, id] of Object.entries(o.modules)) {
+        assert.ok(ids.has(id), id);
+        const same = spec.modules.filter(m => m.style === o.option.split(':')[0] && m.r15Part === part);
+        assert.equal(same.length, 1, `${o.option} on ${part} is built exactly once`);
+      }
+    }
+  }
+  const wanted = Object.entries(spec.kit.presetPicks.hero_orc_v1).filter(([, o]) => o !== 'none')
+    .flatMap(([slot, o]) => Object.values(spec.kit.slots.find(s => s.slot === slot).options.find(x => x.option === o).modules));
+  const worn = spec.recipes[0].moduleIds.filter(id => !id.startsWith('body.'));
+  assert.deepEqual([...worn].sort(), wanted.sort(), 'the preset is exactly its picks');
+});
+
+test('kit QA: all combinations and each option alone, no layer or skin shows through, budgets and caps hold', () => {
+  const q = spec.qa.kitQa;
+  const key = c => openSlots.map(s => c[s.slot] ?? 'none').join('|');
+  assert.deepEqual(q.combinations.map(c => key(c.picks)).sort(), combos.map(key).sort());
+  assert.ok(Math.max(...q.combinations.map(c => c.triangles)) <= 30000);
+  const options = openSlots.flatMap(s => s.options.map(o => o.option)).filter(o => o !== 'none');
+  const cases = [...options.map(o => `alone-${o}`), ...combos.map(c => `kit-${key(c).replaceAll('|', '-')}`)];
+  for (const id of cases) {
+    assert.ok(q.bodyPokes[id].checked > 0 && q.bodyPokes[id].poking === 0, id);
+    assert.deepEqual(q.layerPokes[id], [], id);
+    if (id.startsWith('kit-')) for (const n of Object.values(q.skinVisible[id])) assert.equal(n, 0, `${id}: skin on lower leg or foot`);
+  }
+  assert.ok(q.visibility.rays > 0);
+  assert.equal(q.visibility.lowerLayerSeen, 0);
+  assert.equal(q.modules.length, options.reduce((n, o) => n + spec.modules.filter(m => m.style === o).length, 0));
+  for (const m of q.modules) {
+    assert.ok(m.bulkStuds <= m.bulkCapStuds, m.module);
+    assert.ok(m.innerSurfaceMaxOffBodyStuds <= 0, `${m.module} floats over the body`);
+  }
+});
+
+test('kit pairs: overlaps are capped per option pair and scope, same body part included', () => {
+  const p = spec.qa.kitQa.pairs;
+  assert.deepEqual(p.poses, ['standing', 'bent']);
+  const cap = new Map(p.allowed.map(a => [[...a.styles, a.scope].join('|'), a.capPerModulePair]));
+  assert.ok(p.allowed.every(a => a.reason && a.capPerModulePair > 0));
+  assert.ok(p.overlaps.some(o => o.scope === 'same') && p.overlaps.some(o => o.pose === 'bent'));
+  assert.ok(!p.overlaps.some(o => o.scope === 'legs'), 'left and right leg gear never touch');
+  for (const o of p.overlaps) assert.ok(o.triangles <= cap.get([...o.styles, o.scope].join('|')), JSON.stringify(o));
+});
