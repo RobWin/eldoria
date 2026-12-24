@@ -25,7 +25,7 @@
 	The server drives, the client script executes commands and reports back through the RemoteEvent
 	ReplicatedStorage.MeleeIntegration.Link (client changes never replicate to the server, so no attributes).
 	IronSword is not part of the starter kit: it is added through the game's own bridges (ServerStorage
-	'EldoriaGrantItem' adds it to the inventory, 'EldoriaEquipTool' creates the Tool via makeToolInstance).
+	'EldoriaGrantItem' adds it to the inventory) and worn through the Port, which makes EldoriaServer create the Tool.
 
 	SAFETY
 	- Scratch place only: the script errors unless game.PlaceId == 0, game.GameId == 0 and the nonce marker
@@ -59,7 +59,7 @@
 	saw 18 deg Waist after settle, cause unproven); right-arm joints returned to exactly 0.0 deg in the standalone
 	driver tests. The client therefore asserts only RightShoulder/RightElbow/RightWrist/Waist (restore of
 	Neck/LeftShoulder/LeftElbow is only logged, a coverage loss). The 10 deg 'moved' check stays (swings deviated
-	62-171 deg). The committed combination (4 joints + 25 deg) has NOT been run yet.
+	62-171 deg). The committed combination (4 joints + 25 deg) was run in the held-weapon Studio rounds (pass=105 fail=0; see docs/MELEE-ANIMATION.md).
 ]]
 
 -- Set to true when a network delay/jitter is emulated (settings().Network). Default false = strict.
@@ -328,12 +328,13 @@ local function main()
 	check("starter kit StoneAxe", waitTool("StoneAxe", 15) ~= nil, "from the real SelectRace path")
 
 	local grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 15)
-	local equipBridge = ServerStorage:WaitForChild("EldoriaEquipTool", 15)
-	if grantBridge and equipBridge then
+	if grantBridge then
 		grantBridge:Invoke(player, "IronSword", 1) -- game bridge: all-or-nothing addItem to the SurvivorCore inventory
-		equipBridge:Fire(player, "IronSword") -- game bridge: makeToolInstance (the real Tool)
+		-- Only worn weapons have a Tool; the arrival path wears without a client command and syncs the Tools.
+		local port = require(game:GetService("ServerScriptService").EldoriaSurvivorCorePort)
+		port.equipArrived(player, "weapon2", "IronSword")
 	end
-	check("IronSword tool", waitTool("IronSword", 15) ~= nil, "via EldoriaGrantItem + EldoriaEquipTool")
+	check("IronSword tool", waitTool("IronSword", 15) ~= nil, "via EldoriaGrantItem + Port.equipArrived")
 
 	character = player.Character
 	addForceField(character)

@@ -1,0 +1,33 @@
+{
+  "id": "env-surprise-hum-shipwreck",
+  "summary": "Beached hulk: ribs, partial planking, keel, mast stump, torn sail, cargo (HUM-05).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-05",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "97709798180571",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "beach or shore, keel on sand",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 16,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-captain-desk",
+      "env-surprise-hum-crate-stack"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-old-well"
+    ]
+  }
+}

@@ -6,6 +6,8 @@ type Item = {
 	Color: any,
 	Damage: number?,
 	HealAmount: number?,
+	healFraction: number?,
+	healSeconds: number?,
 	weaponType: string?,
 }
 type Catalog = {
@@ -14,6 +16,17 @@ type Catalog = {
 	Get: (string) -> Item?,
 }
 type Case = { name: string, run: (Catalog) -> () }
+
+local WEAPON_TYPES: { [string]: boolean } = {
+	sword = true,
+	axe = true,
+	bow = true,
+	crossbow = true,
+	hammer = true,
+	spear = true,
+	dagger = true,
+	staff = true,
+}
 
 local cases: { Case } = {
 	{
@@ -37,9 +50,23 @@ local cases: { Case } = {
 					assert(damage ~= nil and damage > 0 and damage < math.huge, "Invalid damage: " .. id)
 				elseif item.Type == "Consumable" then
 					local heal = item.HealAmount
-					assert(heal ~= nil and heal > 0 and heal < math.huge, "Invalid healing: " .. id)
+					local fraction, seconds = item.healFraction, item.healSeconds
+					if id == "RepairKit" then
+						assert(heal == nil and fraction == nil and seconds == nil, "a repair kit never heals")
+					elseif fraction ~= nil then
+						assert(heal == nil, "one kind of healing only: " .. id)
+						assert(fraction > 0 and fraction <= 1, "Invalid healFraction: " .. id)
+						assert(seconds ~= nil and seconds > 0 and seconds < 60, "Invalid healSeconds: " .. id)
+					else
+						assert(heal ~= nil and heal > 0 and heal < math.huge, "Invalid healing: " .. id)
+					end
+				elseif item.Type == "Ammo" then
+					local ammo: any = item
+					assert(ammo.ammoDamage > 0 and ammo.ammoDamage < math.huge, "Invalid ammoDamage: " .. id)
+					assert(ammo.ammoDrop > 0 and ammo.ammoDrop < math.huge, "Invalid ammoDrop: " .. id)
+					assert(item.Damage == nil, "ammo is not a weapon: " .. id)
 				else
-					assert(item.Type == "Material", "Unknown legacy item type: " .. id)
+					assert(item.Type == "Material" or item.Type == "Armor", "Unknown item type: " .. id)
 				end
 			end
 		end,
@@ -60,22 +87,72 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponType is only sword or axe, on tools only, and absent on pickaxe and staff",
+		name = "weaponType is only sword, axe, bow, crossbow, hammer, spear, dagger or staff, on tools only, and absent on pickaxe",
 		run = function(catalog)
 			for id, item in pairs(catalog.Items) do
 				if item.weaponType ~= nil then
 					assert(item.Type == "Tool", "weaponType on non-tool: " .. id)
-					assert(
-						item.weaponType == "sword" or item.weaponType == "axe",
-						"Invalid weaponType: " .. id
-					)
+					assert(WEAPON_TYPES[item.weaponType] == true, "Invalid weaponType: " .. id)
 				end
 			end
 			assert(catalog.Items.OldSword.weaponType == "sword", "OldSword is a sword")
 			assert(catalog.Items.IronSword.weaponType == "sword", "IronSword is a sword")
 			assert(catalog.Items.StoneAxe.weaponType == "axe", "StoneAxe is an axe")
+			assert(catalog.Items.Shortbow.weaponType == "bow", "Shortbow is a bow")
+			assert(catalog.Items.HuntingCrossbow.weaponType == "crossbow", "HuntingCrossbow is a crossbow")
 			assert(catalog.Items.StonePickaxe.weaponType == nil, "pickaxe keeps toolslash")
-			assert(catalog.Items.ElderStaff.weaponType == nil, "staff keeps toolslash")
+			assert(catalog.Items.ElderStaff.weaponType == "staff", "elder staff uses the staff cast pose")
+		end,
+	},
+	{
+		name = "bow and arrow are plain data: one ammo id, no toolType, category or onConsume, no recipe",
+		run = function(catalog)
+			local bow: any = catalog.Items.Shortbow
+			local arrow: any = catalog.Items.Arrow
+			assert(bow.weaponAmmo == "Arrow" and arrow.Type == "Ammo", "the bow names its one ammo item")
+			assert(bow.weaponMaxRange <= 300, "bow range bound")
+			local crossbow: any = catalog.Items.HuntingCrossbow
+			assert(crossbow.weaponAmmo == "CrossbowBolt", "the crossbow names its one ammo item")
+			assert(crossbow.weaponMaxRange <= 300, "crossbow range bound")
+			assert(crossbow.weaponDrawTime > bow.weaponDrawTime, "the crossbow is slower")
+			assert(crossbow.Damage > bow.Damage, "the crossbow hits harder")
+			for _, id in ipairs({
+				"Shortbow",
+				"HuntingCrossbow",
+				"Arrow",
+				"WarArrow",
+				"FireArrow",
+				"CrossbowBolt",
+			}) do
+				local def: any = catalog.Items[id]
+				assert(def.Type == (if def.weaponAmmo then "Tool" else "Ammo"), "type of " .. id)
+				assert(def.toolType == nil and def.category == nil and def.onConsume == nil, id)
+				assert(def.ammoMods == nil and def.weaponKind == nil, "no vendor or effect field on " .. id)
+				-- WarArrow and FireArrow stay unfireable until ammo selection exists.
+				if def.weaponAmmo then
+					assert(def.weaponAmmo == "Arrow" or def.weaponAmmo == "CrossbowBolt", "ammo of " .. id)
+				end
+				assert(catalog.Recipes[id] == nil, "no recipe yet for " .. id)
+				for product, recipe in pairs(catalog.Recipes) do
+					assert(recipe.Ingredients[id] == nil, id .. " is an ingredient of " .. product)
+				end
+			end
+		end,
+	},
+	{
+		name = "twoHanded is a boolean on tools only and set on the staff and the placeholder bows",
+		run = function(catalog)
+			for id, item in pairs(catalog.Items) do
+				local flag = (item :: any).twoHanded
+				if flag ~= nil then
+					assert(type(flag) == "boolean", "twoHanded must be boolean: " .. id)
+					assert(item.Type == "Tool", "twoHanded on non-tool: " .. id)
+				end
+			end
+			assert((catalog.Items.ElderStaff :: any).twoHanded == true, "staff is two-handed")
+			assert((catalog.Items.Shortbow :: any).twoHanded == true, "bow is two-handed (placeholder)")
+			assert((catalog.Items.HuntingCrossbow :: any).twoHanded == true, "crossbow is two-handed")
+			assert((catalog.Items.OldSword :: any).twoHanded == nil, "sword is one-handed")
 		end,
 	},
 	{
@@ -90,7 +167,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 29, "29 item ids, got " .. count)
+			assert(count == 98, "98 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },
@@ -98,8 +175,10 @@ local cases: { Case } = {
 				StoneAxe = { 2, 3, 1 },
 				StonePickaxe = { 2, 3, 1 },
 				ElderStaff = { 1, 4, 1 },
+				Bandage = { 1, 1, 5 },
 				HealingSalve = { 1, 1, 5 },
 				MoonSalve = { 1, 1, 5 },
+				RepairKit = { 1, 1, 5 }, -- placeholder stack
 				WaterFlask = { 1, 2, 1 },
 				Bread = { 1, 1, 10 },
 				Wildberries = { 1, 1, 10 },
@@ -109,6 +188,12 @@ local cases: { Case } = {
 				BoarHide = { 2, 2, 5 },
 				WyvernScale = { 2, 2, 5 },
 				BanditCoin = { 1, 1, 99 },
+				Shortbow = { 2, 4, 1 }, -- placeholder size
+				Arrow = { 1, 1, 99 },
+				HuntingCrossbow = { 3, 2, 1 }, -- placeholder size
+				WarArrow = { 1, 1, 99 },
+				FireArrow = { 1, 1, 99 },
+				CrossbowBolt = { 1, 1, 99 },
 				Stone = { 1, 1, 20 },
 				IronOre = { 1, 1, 20 },
 				Herb = { 1, 1, 20 },
@@ -143,6 +228,7 @@ local cases: { Case } = {
 				shield = { 2, 4 },
 				helmet = { 2, 2 },
 				chest = { 2, 3 },
+				legs = { 2, 3 },
 				boots = { 2, 2 },
 				gloves = { 2, 2 },
 				ring = { 1, 1 },
@@ -155,7 +241,7 @@ local cases: { Case } = {
 				assert(fp.width == want[key][1] and fp.height == want[key][2], "footprint " .. key)
 				assert(catalog.Items[key] == nil, "category must not be an item id: " .. key)
 			end
-			assert(n == 7, "seven categories")
+			assert(n == 8, "eight categories")
 			for id in pairs(catalog.Items) do
 				assert(defaults[id] == nil, "item id in FootprintDefaults: " .. id)
 			end

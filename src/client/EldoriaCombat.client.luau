@@ -6,6 +6,9 @@
 	remote. The server (vendor systems/Combat.luau) validates the weapon, cooldown, range and line
 	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
 EldoriaHitFeedback.client.luau.
+	While the server refuses attacks (character attributes EldoriaActionLockUntil, server time: roll,
+	recovery, guard break; EldoriaBlocking: shield up) a click neither animates nor sends, and a buffered or pending swing is dropped.
+	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
 
@@ -22,6 +25,11 @@ if not swingRemote or not resultRemote then
 end
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
+local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
+local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
+local MeleePoseData = require(ReplicatedStorage.Eldoria.MeleePoseData)
+local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
 -- it fall back to the pre-controller path (default slash, immediate send).
@@ -45,7 +53,27 @@ end
 local player = Players.LocalPlayer
 local wired = setmetatable({}, { __mode = "k" }) -- [tool] = true
 local animators = setmetatable({}, { __mode = "k" }) -- [character] = MeleeAnimator
-local writers = setmetatable({}, { __mode = "k" }) -- [character] = CharacterJointWriter
+local pathState = setmetatable({}, { __mode = "k" }) -- [character] = last logged swing path category
+
+-- Swing path log (docs/MELEE-ANIMATION.md): the fallbacks that bypass MeleeAnimator's own report. One line per
+-- character, again only when the category changes. An animator that already reported this click is not repeated.
+local function reportDefaultSlash(tool, weaponType, animator)
+	if animator and animator.reported then
+		return
+	end
+	local reason = if MeleeAnimator == nil then "no-animator-module" else "swing-false"
+	local character = player.Character
+	local category = MeleePathReport.category(reason)
+	if character and MeleePathReport.shouldLog(pathState, character, category) then
+		print(MeleePathReport.describe({
+			category = category,
+			weaponType = weaponType,
+			poseRev = MeleePoseData.POSE_REV,
+			visual = tool:GetAttribute("EldoriaVisualStatus"),
+			gripPitch = MeleePathReport.gripPitch(tool.Grip),
+		}))
+	end
+end
 
 -- Swing animation: the default Animate script plays "toolslash" when a toolanim
 -- StringValue appears on the Tool (client-local presentation only).
@@ -58,6 +86,19 @@ end
 
 local function fireSwing()
 	swingRemote:FireServer()
+	SoundHub.play("swing")
+end
+
+-- Mirror of the server's attack gate (the server decides; this only avoids a swing it would refuse).
+local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
+local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local function attackLocked(character)
+	if not character then
+		return false
+	end
+	local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
+	return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+		or (type(lockUntil) == "number" and workspace:GetServerTimeNow() < lockUntil)
 end
 
 local function wireTool(tool)
@@ -76,17 +117,25 @@ local function wireTool(tool)
 	-- MeleeAnimations) go through MeleeAnimator (no default slash); everything else keeps the original behaviour.
 	tool.Activated:Connect(function()
 		local itemId = tool:GetAttribute("_ItemId")
-		if itemId == nil then
+		if itemId == nil or attackLocked(player.Character) then
 			return
+		end
+		local item = ItemData.Get(itemId)
+		if item and RangedWeapon.isRanged(item.weaponType) then
+			return -- no swing and no slash: EldoriaBow owns the input of ranged tools
 		end
 		local animator = animators[player.Character]
-		local item = ItemData.Get(itemId)
-		if animator and animator:swing(tool, item and item.weaponType) then
+		-- The same item field the server registers; nil (hand-made tools) means the shared default.
+		local cooldown = item and item.weaponCooldown
+		local animationType =
+			MeleeAnimations.typeFor(item and item.weaponType, itemId, item and item.twoHanded)
+		if animator and animator:swing(tool, animationType, cooldown) then
 			return
 		end
+		reportDefaultSlash(tool, animationType, animator)
 		playDefaultSlash(tool)
 		if animator then
-			animator:recordSend() -- server cooldown is per player across all tools
+			animator:recordSend(cooldown) -- server cooldown is per player across all tools
 		end
 		fireSwing()
 	end)
@@ -97,14 +146,18 @@ local function onCharacter(character)
 	if previous then
 		previous:destroy()
 	end
-	local previousWriter = writers[character]
-	if previousWriter then
-		previousWriter:destroy()
-	end
-	local writer = CharacterJointWriter and CharacterJointWriter.new(character)
-	writers[character] = writer
+	-- Shared with the crouch/roll layers; the writer module ends it when the character is removed.
+	local writer = CharacterJointWriter and CharacterJointWriter.forCharacter(character)
 	if MeleeAnimator then
 		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)
+	end
+	for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE }) do
+		character:GetAttributeChangedSignal(attribute):Connect(function()
+			local animator = animators[character]
+			if animator and attackLocked(character) then
+				animator:cancel()
+			end
+		end)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
@@ -121,11 +174,6 @@ local function onCharacter(character)
 			animators[character] = nil
 			if animator then
 				animator:destroy()
-			end
-			local characterWriter = writers[character]
-			writers[character] = nil
-			if characterWriter then
-				characterWriter:destroy() -- restores and disconnects whatever layer is left
 			end
 		end
 	end)

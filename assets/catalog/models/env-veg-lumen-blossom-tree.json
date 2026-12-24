@@ -1,0 +1,24 @@
+{
+  "id": "env-veg-lumen-blossom-tree",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "105423281913391",
+      "state": "current"
+    },
+    {
+      "type": "Model",
+      "id": "92761276964145",
+      "state": "superseded"
+    }
+  ],
+  "placed": {
+    "place": "Eldoria (test place)",
+    "date": "2026-12-22",
+    "evidence": "assets/catalog/roblox-vegetation-asset-ids.md: status 'in use' (placed by the realm sessions); not re-checked"
+  }
+}

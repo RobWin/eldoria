@@ -12,17 +12,18 @@
 	  protocol                         Eldoria.InventoryProtocol (validateCommand, encodeReject)
 	  layout(player, op) -> (ok, code)                       Port.layout
 	  dropStack(player, id, n?) -> (ok, code, basket)        Port.dropStack (basket { itemId, count, extras })
+	  dropWorn(player, id) -> (ok, code, basket)             optional, Port.dropWorn: one worn piece
 	  restoreDropped(player, basket) -> (ok, code)           Port.restoreDropped
 	  revision(player) -> integer                            Port.revision
 	  gridSnapshot(player) -> snapshot message?              Port.gridSnapshot
-	  spawnDrop(player, basket) -> (ok, cut, bagId)          see InventoryCommands.makeSpawnDrop
+	  spawnDrop(player, basket, at?) -> (ok, cut, bagId)     see InventoryCommands.makeSpawnDrop
 	  countDropBags(userId) -> number                        live drop bags of that owner (cap check,
 	                                                         and recount after a raising spawn)
 	  bagCount() -> number                                   all live ground bags
 	  maxBags                                                GroundBagCore.MAX_BAGS
 	  isAlive(player) -> boolean
 	  position(player) -> position?                          server-side root position only
-	  destroyTools(player, itemId)                           removes materialized Tools of itemId
+	  destroyTools(player, itemId)                           the Tools follow what is still worn
 	  ledgerCount(player, itemId) -> number                  units of itemId still owned
 	  known(itemId) -> boolean                               item catalog check
 	  send(player, message)                                  server -> client message
@@ -30,11 +31,21 @@
 	  spill(player, { [itemId] = count })                    last resort when a restore fails
 	  now() -> seconds                                       injected clock (token bucket)
 	  warn(text)                                             optional diagnostics sink
-	  lootTake(player, bagId, itemId) -> code                optional (G3c-2) GroundBagService:takeEntry
+	  lootTake(player, bagId, itemId, n?) -> code            optional (G3c-2) GroundBagService:takeEntry
+	                                                         (n nil = whole entry, else exactly n units)
 	  lootTakeAll(player, bagId) -> code                     optional (G3c-2) GroundBagService:takeAll
 	  lootClose(player, bagId)                               optional (G3c-2) GroundBagService:closeViewer
+	  equip(player, id, slot?) -> (ok, code, limboBasket)    optional (S2b-2b) Port.equip
+	  unequip(player, slot) -> (ok, code, limboBasket)       optional (S2b-2b) Port.unequip
 
-	API: InventoryCommands.new(deps) -> { handle(player, raw), forget(player) }. `handle` never
+	Equipment ops (S2b-2b) carry a rev: after the stale check they call the dep under pcall; a
+	non-ok code is forwarded only when it is in protocol.REJECT_CODES (else 'unavailable'); a raise
+	or a missing dep answers 'unavailable'; a non-empty limbo basket goes to `spill`; ALWAYS one
+	resync.
+
+	API: InventoryCommands.new(deps) -> { handle(player, raw), forget(player), canDropWorn(player, instanceId),
+	dropWornAt(player, instanceId, position) }. The last two are for server code (a thrown spear), take no
+	rate-limit token, answer (ok, code) and send no reject; see their comments. `handle` never
 	throws for any `raw`. Loot ops (G3c-2) carry no rev and trigger no extra resync: a take answers
 	nothing on 'ok' (the service pushes), otherwise a reject from LOOT_CODES ('unavailable' for an
 	unknown code, a raise or a missing dep); lootClose is never rejected and ALWAYS answers
@@ -98,8 +109,9 @@ function InventoryCommands.toBagBasket(basket: any): { [string]: number }?
 	return { [itemId] = count }
 end
 
--- Production adapter for deps.spawnDrop: converts the drop basket and spawns a 'drop' bag at the
--- player's server-side position. Returns (ok, cut, bagId) exactly like GroundBagService:spawnBag.
+-- Production adapter for deps.spawnDrop: converts the drop basket and spawns a 'drop' bag at `at` (a
+-- position of server code, never of a client), else at the player's server-side position. Returns
+-- (ok, cut, bagId) exactly like GroundBagService:spawnBag.
 --
 -- CONTRACT (G3b-2A): GroundBagService:spawnBag raises only BEFORE it mutates any state. A raise
 -- therefore means "no bag exists" and the handler restores the WHOLE dropped basket. The handler
@@ -107,12 +119,12 @@ end
 -- when the spawn raised but the owner's drop-bag count grew (or the count is unreadable), a bag
 -- may exist, so it warns "UNKNOWN loss", restores NOTHING (no duplication) and rejects unavailable.
 function InventoryCommands.makeSpawnDrop(bagService: any, positionOf: (any) -> any)
-	return function(player: any, basket: any): (boolean, { [string]: number }, number?)
+	return function(player: any, basket: any, at: any): (boolean, { [string]: number }, number?)
 		local bagBasket = InventoryCommands.toBagBasket(basket)
 		if bagBasket == nil then
 			return false, {}, nil
 		end
-		local position = positionOf(player)
+		local position = if at ~= nil then at else positionOf(player)
 		if position == nil then
 			return false, {}, nil
 		end
@@ -243,13 +255,27 @@ function InventoryCommands.new(deps: any)
 		return nil
 	end
 
-	-- Item id of the stack `instanceId` in the player's current snapshot, or nil.
-	local function stackItem(player: any, instanceId: string): (string?, string?)
+	-- Where a dropped unit comes from: the snapshot list that names it and the removal. The client command knows
+	-- only the grid.
+	type Source = { list: string, remove: (player: any, id: any, n: any) -> ...any }
+	local GRID: Source = { list = "stacks", remove = deps.dropStack }
+	local WORN: Source = {
+		list = "equipment",
+		remove = function(player: any, id: any): ...any
+			if type(deps.dropWorn) ~= "function" then
+				return false, "unavailable", nil
+			end
+			return deps.dropWorn(player, id)
+		end,
+	}
+
+	-- Item id of `instanceId` in that list of the player's current snapshot, or nil.
+	local function stackItem(player: any, source: Source, instanceId: string): (string?, string?)
 		local ok, snapshot = pcall(deps.gridSnapshot, player)
-		if not ok or type(snapshot) ~= "table" or type(snapshot.stacks) ~= "table" then
+		if not ok or type(snapshot) ~= "table" or type(snapshot[source.list]) ~= "table" then
 			return nil, "unavailable"
 		end
-		for _, stack in snapshot.stacks do
+		for _, stack in snapshot[source.list] do
 			if type(stack) == "table" and stack.instanceId == instanceId then
 				if type(stack.itemId) == "string" then
 					return stack.itemId, nil
@@ -286,25 +312,99 @@ function InventoryCommands.new(deps: any)
 		return clean
 	end
 
-	local function drop(player: any, cmd: any)
-		if not yes(deps.isAlive, player) then
-			reject(player, "not_allowed")
-			return
-		end
-		local okPos, position = pcall(deps.position, player)
-		if not okPos or position == nil then
+	-- S2b-2b equip / unequip (see the header). Never throws.
+	local function equipOp(player: any, cmd: any)
+		local fn = if cmd.op == "equip" then deps.equip else deps.unequip
+		if type(fn) ~= "function" then
 			reject(player, "unavailable")
+			resync(player)
 			return
 		end
-		local itemId, lookupCode = stackItem(player, cmd.id)
+		local okCall: boolean, ok: any, code: any, limbo: any
+		if cmd.op == "equip" then
+			okCall, ok, code, limbo = pcall(fn, player, cmd.id, cmd.slot)
+		else
+			okCall, ok, code, limbo = pcall(fn, player, cmd.slot)
+		end
+		if not okCall then
+			report(cmd.op .. " raised: " .. text(ok))
+			reject(player, "unavailable")
+		else
+			if type(limbo) == "table" and next(limbo) ~= nil then
+				local basket: { [string]: number } = {}
+				for id, n in limbo do
+					if type(id) == "string" and isCount(n) then
+						basket[id] = n
+					else
+						report(cmd.op .. " returned a malformed limbo entry")
+					end
+				end
+				if next(basket) ~= nil then
+					local okSpill, err = pcall(deps.spill, player, basket)
+					if not okSpill then
+						report(cmd.op .. " limbo spill failed: " .. text(err))
+					end
+				end
+			end
+			if ok ~= true then
+				local codes = protocol.REJECT_CODES
+				local known = type(code) == "string" and type(codes) == "table" and codes[code] == true
+				reject(player, if known then code else "unavailable")
+			end
+		end
+		resync(player)
+	end
+
+	local dropUnits: (
+		player: any,
+		source: Source,
+		stackId: any,
+		units: any,
+		at: any,
+		checkOnly: boolean?
+	) -> (boolean, string?, boolean)
+
+	-- The client command.
+	local function drop(player: any, cmd: any)
+		local ok, code, touched = dropUnits(player, GRID, cmd.id, cmd.n, nil)
+		if not ok then
+			reject(player, code)
+		end
+		if touched then
+			resync(player)
+		end
+	end
+
+	--[[
+		The drop itself, for the client command and for server code. Returns (ok, code, touched); `touched` = the
+		inventory may have changed, so the caller must resync. `at` = where the bag goes, nil = at the player.
+		`checkOnly` stops before the first change: the bag caps, the lookup and the position were then fine. A worn piece that
+		EquipmentOwner.takeWorn refuses (a starter piece, extras) is refused only at the removal itself.
+	]]
+	function dropUnits(
+		player: any,
+		source: Source,
+		stackId: any,
+		units: any,
+		at: any,
+		checkOnly: boolean?
+	): (boolean, string?, boolean)
+		if not yes(deps.isAlive, player) then
+			return false, "not_allowed", false
+		end
+		if at == nil then
+			local okPos, position = pcall(deps.position, player)
+			if not okPos or position == nil then
+				return false, "unavailable", false
+			end
+		end
+		local itemId, lookupCode = stackItem(player, source, stackId)
 		if itemId == nil then
-			reject(player, lookupCode)
-			return
+			return false, lookupCode, false
 		end
 		-- Unknown items are refused up front: a bag would drop them and a restore would refuse them.
 		if not yes(deps.known, itemId) then
-			reject(player, "not_allowed")
-			return
+			return false, "not_allowed", false
 		end
 		local okUser, userId = pcall(function()
 			return player.UserId
@@ -312,27 +412,28 @@ function InventoryCommands.new(deps: any)
 		local own = numberOf(deps.countDropBags, if okUser then userId else nil)
 		local all = numberOf(deps.bagCount)
 		if own == nil or all == nil then
-			reject(player, "unavailable")
-			return
+			return false, "unavailable", false
 		end
 		if own >= InventoryCommands.MAX_DROP_BAGS_PER_OWNER then
-			reject(player, "not_allowed")
-			return
+			return false, "not_allowed", false
 		end
 		-- A drop must never evict anyone's bags: refuse while the global cap is reached.
 		if all >= deps.maxBags then
-			reject(player, "not_allowed")
-			return
+			return false, "not_allowed", false
 		end
 
-		local okDrop, dropped, code, basket = pcall(deps.dropStack, player, cmd.id, cmd.n)
+		if checkOnly then
+			if source == WORN and type(deps.dropWorn) ~= "function" then
+				return false, "unavailable", false
+			end
+			return true, nil, false
+		end
+		local okDrop, dropped, code, basket = pcall(source.remove, player, stackId, units)
 		if not okDrop or dropped ~= true then
 			if not okDrop then
 				report("dropStack raised: " .. tostring(dropped))
 			end
-			reject(player, if okDrop then code else "unavailable")
-			resync(player)
-			return
+			return false, if okDrop then code else "unavailable", true
 		end
 		local okBasket, bagBasket = pcall(InventoryCommands.toBagBasket, basket)
 		if not okBasket or bagBasket == nil then
@@ -341,16 +442,14 @@ function InventoryCommands.new(deps: any)
 				string.format(
 					"UNKNOWN loss: dropStack ok with a malformed basket; player %s, instanceId %s, basket %s",
 					who(player),
-					text(cmd.id),
+					text(stackId),
 					rawBasket(basket)
 				)
 			)
-			reject(player, "unavailable")
-			resync(player)
-			return
+			return false, "unavailable", true
 		end
 
-		local okSpawn, spawned, cut, bagId = pcall(deps.spawnDrop, player, basket)
+		local okSpawn, spawned, cut, bagId = pcall(deps.spawnDrop, player, basket, at)
 		local cutEmpty = type(cut) == "table" and next(cut) == nil
 		if okSpawn and spawned == true and bagId ~= nil and cutEmpty then
 			-- Tools are destroyed only after the bag exists, and only when no unit is left. An
@@ -364,8 +463,7 @@ function InventoryCommands.new(deps: any)
 					report("drop could not destroy tools: " .. tostring(err))
 				end
 			end
-			resync(player)
-			return
+			return true, nil, true
 		end
 
 		-- Defensive check of the makeSpawnDrop contract: a raising spawn must not have left a bag.
@@ -380,13 +478,11 @@ function InventoryCommands.new(deps: any)
 						text(own),
 						text(after),
 						who(player),
-						text(cmd.id),
+						text(stackId),
 						rawBasket(basket)
 					)
 				)
-				reject(player, "unavailable")
-				resync(player)
-				return
+				return false, "unavailable", true
 			end
 		end
 
@@ -411,8 +507,7 @@ function InventoryCommands.new(deps: any)
 		if not restoreOrSpill(player, restore) then
 			report("drop failed and could not be restored completely")
 		end
-		reject(player, "unavailable")
-		resync(player)
+		return false, "unavailable", true
 	end
 
 	-- lootClose is NEVER rejected: the dep detaches only a matching viewer, and this handler ALWAYS
@@ -444,7 +539,8 @@ function InventoryCommands.new(deps: any)
 		end
 		local okCall: boolean, code: any
 		if cmd.op == "lootTake" then
-			okCall, code = pcall(fn, player, cmd.bagId, cmd.itemId)
+			-- cmd.n is nil (whole entry) or a validated integer 1..MAX_COUNT (exactly n units).
+			okCall, code = pcall(fn, player, cmd.bagId, cmd.itemId, cmd.n)
 		else
 			okCall, code = pcall(fn, player, cmd.bagId)
 		end
@@ -516,6 +612,10 @@ function InventoryCommands.new(deps: any)
 			resync(player)
 			return
 		end
+		if cmd.op == "equip" or cmd.op == "unequip" then
+			equipOp(player, cmd)
+			return
+		end
 		if cmd.op == "drop" then
 			drop(player, cmd)
 			return
@@ -531,6 +631,32 @@ function InventoryCommands.new(deps: any)
 			report("inventory command failed: " .. tostring(err))
 			pcall(reject, player, "unavailable")
 		end
+	end
+
+	-- Whether dropWornAt would get past every check that comes before the first change. Changes nothing.
+	function commands.canDropWorn(player: any, instanceId: any): (boolean, string?)
+		local okCall, ok, code = pcall(dropUnits, player, WORN, instanceId, 1, nil, true)
+		if not okCall then
+			report("drop check failed: " .. tostring(ok))
+			return false, "unavailable"
+		end
+		return ok, code
+	end
+
+	-- Drops the worn piece `instanceId` as a drop bag at `position` (server code only: a client position is never
+	-- accepted here). The same path as the drop command, with its caps, restore and spill; a restore puts the piece
+	-- into the grid, not back into its slot. Always resyncs; the caller reports a refusal.
+	function commands.dropWornAt(player: any, instanceId: any, position: any): (boolean, string?)
+		local okCall, ok, code = true, false, "unavailable" :: string?
+		if position ~= nil then
+			okCall, ok, code = pcall(dropUnits, player, WORN, instanceId, 1, position)
+		end
+		resync(player)
+		if not okCall then
+			report("drop failed: " .. tostring(ok))
+			return false, "unavailable"
+		end
+		return ok, code
 	end
 
 	-- Drops the player's bucket, including its rate_limited flag.

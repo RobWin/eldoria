@@ -70,7 +70,7 @@ end)
 -- Everything below is presentation. It is built in a pcall AFTER the intent and input section, so a UI
 -- failure (missing UiKit, a typo) can never remove sprinting.
 
-local LOW_PERCENT = 20
+local LOW_PERCENT = 25 -- same threshold as HudRules.lowPercent
 
 local function buildStaminaBar()
 	local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
@@ -89,29 +89,58 @@ local function buildStaminaBar()
 	-- offsets come from UiLayout.
 	local GameMode = require(Eldoria:WaitForChild("GameMode", 10))
 	local hud = UiLayout.hud(1280, 1, false, GameMode.rules(GameMode.CURRENT).survival)
+	local HudRules = require(Eldoria:WaitForChild("HudRules", 10))
+	local HudIcons = require(script.Parent:WaitForChild("HudIcons", 10))
+	local hudConfig = HudRules.resolve(nil)
+	local icon = HudIcons.foot(gui, 14, palette.energy)
+	icon.AnchorPoint = Vector2.new(0, 1)
+	icon.Position = UDim2.new(0, UiLayout.HUD_LEFT + 1, 1, -hud.staminaBottom)
 	local bar = UiKit.bar({
 		parent = gui,
 		name = "Energy",
 		anchorPoint = Vector2.new(0, 1),
-		position = UDim2.new(0, UiLayout.HUD_LEFT, 1, -hud.staminaBottom),
+		position = UDim2.new(0, UiLayout.HUD_LEFT + UiLayout.ICON_COL, 1, -hud.staminaBottom),
 		size = UDim2.fromOffset(UiLayout.NEEDS_BAR_WIDTH, UiLayout.STAMINA_BAR_HEIGHT),
 		label = "Stamina",
 		color = palette.energy,
 		textSize = 10,
 	})
 
+	-- Auto-hide when full (HudRules.staminaVisible): visible while not full and for a short while after the last
+	-- change. At most one pending delayed re-check at a time.
+	local lastChange: number? = nil
+	local lastFraction: number? = nil
+	local pending = false
+	local function applyVisibility()
+		local visible = HudRules.staminaVisible(lastFraction, lastChange, os.clock(), hudConfig)
+		bar.frame.Visible = visible
+		icon.Visible = visible
+		if visible and lastFraction ~= nil and lastFraction >= 0.995 and not pending then
+			pending = true
+			task.delay(hudConfig.staminaAutoHideSeconds + 0.1, function()
+				pending = false
+				applyVisibility()
+			end)
+		end
+	end
+
 	local function render()
 		local value = player:GetAttribute("Energy")
 		if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
 			bar.setMissing(true)
 			bar.setFraction(0, "--")
+			lastFraction = nil
+			applyVisibility()
 			return
 		end
 		local fraction = math.clamp(value / Adapter.ENERGY_MAX, 0, 1)
+		lastFraction = fraction
+		lastChange = os.clock()
 		local percent = math.floor(fraction * 100 + 0.5)
 		bar.setMissing(false)
 		bar.setColor(if percent <= LOW_PERCENT then palette.danger else palette.energy)
 		bar.setFraction(fraction, percent .. "%")
+		applyVisibility()
 	end
 
 	player:GetAttributeChangedSignal("Energy"):Connect(render)

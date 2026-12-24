@@ -1,0 +1,33 @@
+{
+  "id": "env-surprise-hum-bandit-watch",
+  "summary": "Timber watch platform with ladder, awning and palisade stubs (HUM-10).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-10",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76330483596288",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 8,
+    "clearanceStuds": 10,
+    "density": "1-2 per camp",
+    "goesWith": [
+      "env-surprise-hum-bandit-tent",
+      "env-surprise-hum-prisoner-cage"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-standing-stones"
+    ]
+  }
+}

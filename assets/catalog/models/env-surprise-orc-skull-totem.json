@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-skull-totem",
+  "summary": "Pole of four horned skulls with crossbar banner, cairn base and skull heap (ORC-02).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123103792770935",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 12,
+    "density": "1 per site"
+  }
+}

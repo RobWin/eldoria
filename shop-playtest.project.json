@@ -1,0 +1,44 @@
+{
+  "name": "EldoriaShopPlaytest",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": { "Anchored": true, "Size": [512, 16, 512], "Position": [0, -8, 0] }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": { "Anchored": true, "Size": [12, 1, 12], "Position": [0, 0.5, 0] }
+      }
+    },
+    "ReplicatedStorage": {
+      "Eldoria": {
+        "$className": "Folder",
+        "UiTheme": { "$path": "src/shared/Eldoria/UiTheme.luau" },
+        "ItemIcons": { "$path": "src/shared/Eldoria/ItemIcons.luau" },
+        "UiLayout": { "$path": "src/shared/Eldoria/UiLayout.luau" },
+        "ItemData": { "$path": "src/shared/Eldoria/ItemData.luau" },
+        "WeaponDefs": { "$path": "src/shared/Eldoria/WeaponDefs.luau" }
+      }
+    },
+    "ServerScriptService": {
+      "DevShop": { "$path": "tests/playtest/DevShop.server.luau" },
+      "DevShopModules": {
+        "$className": "Folder",
+        "DevShopSession": { "$path": "tests/playtest/DevShopSession.luau" },
+        "PolicyGate": { "$path": "src/server/PolicyGate.luau" },
+        "ProductCatalog": { "$path": "src/server/ProductCatalog.luau" },
+        "ReceiptLedger": { "$path": "src/server/ReceiptLedger.luau" }
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "DevShop": { "$path": "tests/playtest/DevShop.client.luau" },
+        "DevShopPresentation": { "$path": "tests/playtest/DevShopPresentation.luau" },
+        "DevShopView": { "$path": "tests/playtest/DevShopView.luau" },
+        "UiKit": { "$path": "src/client/UiKit.luau" }
+      }
+    }
+  }
+}

@@ -1,0 +1,1033 @@
+{
+  "id": "eldoria-weapon-goblin-scrap-sword-v3",
+  "kind": "WEAPON",
+  "name": "Goblin scrap sword v3",
+  "category": "weapon",
+  "arsenalId": "G01",
+  "arsenalLengthStuds": 2.6,
+  "itemId": "goblin_scrap_sword",
+  "weaponType": "sword",
+  "lengthStuds": 2.6,
+  "hands": "one",
+  "gripOffsetStuds": [
+    0.0,
+    0.0,
+    1.05
+  ],
+  "edge": "-Y",
+  "wearOverlay": "the rusty brown blade, guard and pommel already carry heavy baked rust and pits (colour/roughness noise only, metalness stays binary; NOT baked clean); a heavier rust/wear tint overlay would use the single-layer UV, the green rag wrap would take dirt. UNVERIFIED, spec field only, no overlay implemented",
+  "agreedKeysNote": "itemId, weaponType, lengthStuds, hands (one|two|oneAndHalf), gripOffsetStuds, edge ('+Y'|'-Y', rendered frame; '-Y' = neutral for a double-edged blade), wearOverlay: key names from a message of the combat-animation session; NO repo evidence yet. Values are UNVERIFIED: lengthStuds is measure() of the built mesh (gate +/-0.05 vs the arsenal target), gripOffsetStuds is the frames() prediction (informational, importer-centred rendered frame), hands/edge/wearOverlay are design intent; nothing is Studio-measured",
+  "length": {
+    "studs": 2.6,
+    "metres": 0.728,
+    "source": "measure() of the built mesh, not typed",
+    "targetStuds": 2.6,
+    "toleranceStuds": 0.05
+  },
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-goblin-scrap-sword-v3.blend",
+  "sourceSha256": "b744bbd90fc64ff1cbbd31a6ed8bed259f8201e6fc97c60accae8ff0f64dd102",
+  "generator": "tools/gen/build_sword_set_v2.py",
+  "generatorSha256": "49edc2e61058a0b841e589568cfa68772ec73a4593de3667b9285fe31e5ee00e",
+  "paramFile": "tools/gen/sword_params_v2/scrap_sword.py",
+  "paramFileSha256": "5e7fca6a02cc2f2f3ace816be3b63b1b6c5eac80c40aed73aa41ab9d75262c44",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "sharedModule": "tools/gen/weapon_bake_lib.py (not edited; sword materials are registered by the param file via the generator, recipes derived from the library steel/iron/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "none (rebuilt from scratch; proportions from docs/WEAPON-ARSENAL.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the lead-hand grip at the Blender origin)",
+  "triangles": 286,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "fe3d901e3f55a81ee8b43143390dff8dfc49886aa9a5da9f74e7e338994d2419",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Sword | scrap iron",
+    "Sword | scrap guard",
+    "Sword | scrap rag",
+    "Sword | scrap pommel"
+  ],
+  "metalness": {
+    "Sword | scrap iron": 1.0,
+    "Sword | scrap guard": 1.0,
+    "Sword | scrap rag": 0.0,
+    "Sword | scrap pommel": 1.0
+  },
+  "metalnessNote": "steel/iron/brass 1, leather 0 (binary map)",
+  "albedoMedians": {
+    "Sword | scrap iron": {
+      "medianRGB": [
+        129,
+        89,
+        61
+      ],
+      "medianGray": 93,
+      "samples": 376
+    },
+    "Sword | scrap guard": {
+      "medianRGB": [
+        106,
+        86,
+        72
+      ],
+      "medianGray": 88,
+      "samples": 304
+    },
+    "Sword | scrap rag": {
+      "medianRGB": [
+        54,
+        66,
+        38
+      ],
+      "medianGray": 53,
+      "samples": 304
+    },
+    "Sword | scrap pommel": {
+      "medianRGB": [
+        107,
+        87,
+        53
+      ],
+      "medianGray": 82,
+      "samples": 160
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Sword | scrap iron": 0.52,
+    "Sword | scrap guard": 0.56,
+    "Sword | scrap rag": 0.88,
+    "Sword | scrap pommel": 0.5
+  },
+  "scaling": {
+    "bladeSection": "hex",
+    "bladeParams": {
+      "section": "hex",
+      "y0": 0.118,
+      "tip": 0.728,
+      "bevelFrac": 0.3,
+      "half": [
+        [
+          0.0,
+          0.024
+        ],
+        [
+          0.1,
+          0.0285
+        ],
+        [
+          0.21,
+          0.0265
+        ],
+        [
+          0.3,
+          0.031
+        ],
+        [
+          0.4,
+          0.034
+        ],
+        [
+          0.5,
+          0.0325
+        ],
+        [
+          0.555,
+          0.0265
+        ],
+        [
+          0.585,
+          0.015
+        ]
+      ],
+      "thick": [
+        [
+          0.0,
+          0.0055
+        ],
+        [
+          0.585,
+          0.004
+        ]
+      ]
+    },
+    "nodeBevelRadiusM": {
+      "Sword | scrap iron": 0.0024,
+      "Sword | scrap guard": 0.0022,
+      "Sword | scrap rag": 0.0016,
+      "Sword | scrap pommel": 0.002
+    },
+    "nodeBevelRule": "~0.0022-0.0025 m on metal; blade face width >= 8x bevel (weapon_bake_lib.py:360 / flat-texel)",
+    "recipeScaleK": 0.85,
+    "recipeScaleNote": "metre-absolute recipe radii x k; noise/hammer/grain frequencies / k"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0216,
+      -0.07,
+      -0.06
+    ],
+    "bboxMax": [
+      0.0216,
+      0.658,
+      0.06
+    ],
+    "lengthM": 0.728,
+    "lengthStuds": 2.6,
+    "guardAxisSpanM": 0.12,
+    "thicknessM": 0.0432,
+    "trianglesPerMaterial": {
+      "Sword | scrap iron": 94,
+      "Sword | scrap guard": 76,
+      "Sword | scrap rag": 76,
+      "Sword | scrap pommel": 40
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 286,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 21,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3223,
+    "surfaceAreaM2": 0.09491,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1887.0,
+      "islandMin": 1763.1,
+      "islandMedian": 1895.9,
+      "islandMax": 1935.0,
+      "perMaterial": {
+        "Sword | scrap iron": 1893.9,
+        "Sword | scrap guard": 1898.5,
+        "Sword | scrap rag": 1816.8,
+        "Sword | scrap pommel": 1888.4
+      }
+    },
+    "seamEdges": 112,
+    "seamLengthM": 2.8198,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 140,
+    "agreeX": 140,
+    "samplesY": 109,
+    "agreeYOpenGL": 109,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Sword | scrap iron"
+      ],
+      "samples": [
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002380008576437831,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0159
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002380008576437831,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0159
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002380007179453969,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0159
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002380007179453969,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0159
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002275006612762809,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0152
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002275006612762809,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0152
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002194507047533989,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0133
+        },
+        {
+          "material": "Sword | scrap iron",
+          "smooth": false,
+          "area": 0.002194507047533989,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0133
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 703993,
+    "texels255": 344583,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Sword | scrap iron": {
+        "match": 94,
+        "of": 94
+      },
+      "Sword | scrap guard": {
+        "match": 76,
+        "of": 76
+      },
+      "Sword | scrap rag": {
+        "match": 76,
+        "of": 76
+      },
+      "Sword | scrap pommel": {
+        "match": 40,
+        "of": 40
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the sword recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "6171ad49c6dffe8080b0c1074fe6149d4dcdd72f86c41a3804f07ab891290316",
+      "normal": "ba13376905f5f35c65079a4a9ebd297617d694c2a3346068556ccc552a8d94c7",
+      "roughness": "e3483cebb47b29b1cdf3bf2cda7f02d14c87a7889f11c95e1bb18df452e28afb",
+      "metalness": "c7024551333768ea73743950a63a9bb6946983fb38943a0dd79b202391471168"
+    },
+    "bakeB": {
+      "colour": "6171ad49c6dffe8080b0c1074fe6149d4dcdd72f86c41a3804f07ab891290316",
+      "normal": "ba13376905f5f35c65079a4a9ebd297617d694c2a3346068556ccc552a8d94c7",
+      "roughness": "e3483cebb47b29b1cdf3bf2cda7f02d14c87a7889f11c95e1bb18df452e28afb",
+      "metalness": "c7024551333768ea73743950a63a9bb6946983fb38943a0dd79b202391471168"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-goblin-scrap-sword-v3/eldoria-weapon-goblin-scrap-sword-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "6171ad49c6dffe8080b0c1074fe6149d4dcdd72f86c41a3804f07ab891290316",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-goblin-scrap-sword-v3/eldoria-weapon-goblin-scrap-sword-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "ba13376905f5f35c65079a4a9ebd297617d694c2a3346068556ccc552a8d94c7",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-goblin-scrap-sword-v3/eldoria-weapon-goblin-scrap-sword-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "e3483cebb47b29b1cdf3bf2cda7f02d14c87a7889f11c95e1bb18df452e28afb",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-goblin-scrap-sword-v3/eldoria-weapon-goblin-scrap-sword-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "c7024551333768ea73743950a63a9bb6946983fb38943a0dd79b202391471168",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: 'edge on raw +Y' assert disabled (check_edge_y=False); tip assert and bbox prediction stay active",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.0,
+      1.05
+    ],
+    "gripFromPommelEndFraction": 0.096,
+    "gripNote": "informational prediction from frames() (importer centres the part on its bbox), no gate; the melee session's data is UNVERIFIED against this model"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0216,
+        -0.06,
+        -0.07
+      ],
+      "studs": [
+        -0.077,
+        -0.214,
+        -0.25
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0216,
+        0.06,
+        0.658
+      ],
+      "studs": [
+        0.077,
+        0.214,
+        2.35
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.294
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        1.05
+      ]
+    },
+    "sizeStuds": [
+      0.154,
+      0.429,
+      2.6
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.658
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.35
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.07
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.25
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.056
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.2
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.052
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.186
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.048
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.171
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.294
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.05
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.364
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.3
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.364
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.3
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.238
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.85
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.346
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.236
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.246
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.879
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0216,
+        -0.06,
+        -0.658
+      ],
+      "studs": [
+        -0.077,
+        -0.214,
+        -2.35
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0216,
+        0.06,
+        0.07
+      ],
+      "studs": [
+        0.077,
+        0.214,
+        0.25
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.294
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -1.05
+      ]
+    },
+    "sizeStuds": [
+      0.154,
+      0.429,
+      2.6
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.658
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.35
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.07
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.25
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.056
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.2
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.052
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.186
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.048
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.171
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.294
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.05
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.364
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.3
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.364
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.3
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.238
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.85
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.346
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.236
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.246
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.879
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-goblin-scrap-sword-v3/eldoria-weapon-goblin-scrap-sword-v3.fbx",
+      "sha256": "86cce9b48d9e47babfacb3eb049ea13f09c907bd42b4117f445d46f2555d897d",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | scrap iron",
+          "Sword | scrap guard",
+          "Sword | scrap rag",
+          "Sword | scrap pommel"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 4,
+        "rawBboxMinCm": [
+          -2.158,
+          -6.0,
+          -7.0
+        ],
+        "rawBboxMaxCm": [
+          2.158,
+          6.0,
+          65.8
+        ],
+        "rawMaxZ": 65.8,
+        "rawMaxY": 6.0,
+        "expectedHeadRawZ": 65.8,
+        "expectedEdgeRawY": 6.0,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "f35c5672360bf2c3837a3784b4508fc2412068a652c628836385797b679f88f8",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-goblin-scrap-sword-v3/eldoria-weapon-goblin-scrap-sword-v3-textured.fbx",
+      "sha256": "7580a92128ee71f0e34fb36502e2e3fb325f160bc9e00fe1533b07729f69eef5",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | scrap iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -2.158,
+          -6.0,
+          -7.0
+        ],
+        "rawBboxMaxCm": [
+          2.158,
+          6.0,
+          65.8
+        ],
+        "rawMaxZ": 65.8,
+        "rawMaxY": 6.0,
+        "expectedHeadRawZ": 65.8,
+        "expectedEdgeRawY": 6.0,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "f35c5672360bf2c3837a3784b4508fc2412068a652c628836385797b679f88f8",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Sword | scrap iron": [
+        0.1946,
+        0.1022,
+        0.0578,
+        1.0
+      ],
+      "Sword | scrap guard": [
+        0.15,
+        0.117,
+        0.0887,
+        1.0
+      ],
+      "Sword | scrap rag": [
+        0.1022,
+        0.1441,
+        0.0423,
+        1.0
+      ],
+      "Sword | scrap pommel": [
+        0.2542,
+        0.1812,
+        0.0648,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.658,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.07,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.056,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.052,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.048,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/front.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/side.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/rear.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-goblin-scrap-sword-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-goblin-scrap-sword-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": "batch S4 pre-run checks (commands actually run in this run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. mise run test:assets was NOT run (not runnable: mise too old). Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "bend (the core blade is straight)",
+    "nails and wire (no geometry for them)",
+    "chips and notches in the edge",
+    "asymmetry of blade and guard (the core is mirror-symmetric; the guard asymmetry option was not used because it contradicts the spec's edge note)",
+    "rust is colour/roughness noise only (no rust material, no geometry pitting, normals flat)",
+    "emission / glow",
+    "individual rag or stitch geometry"
+  ]
+}

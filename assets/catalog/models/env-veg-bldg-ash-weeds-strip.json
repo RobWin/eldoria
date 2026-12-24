@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-ash-weeds-strip",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "foundation"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133289681482804",
+      "state": "current"
+    }
+  ]
+}

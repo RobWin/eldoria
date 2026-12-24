@@ -8,12 +8,12 @@ updated: "2026-12-21"
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
 related: ["[[FR-008-trade-eligible-items]]","[[FR-009-buy-and-sell-items-across-servers]]","[[FR-112-implement-recoverable-item-and-currency-transactions]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[BB-032-persistent-profile-and-transaction-boundary]]","[[EIF-002-roblox-datastoreservice]]","[[DR-017-profilestore-adopted-as-eldoria-code-unwired]]"]
 tags: ["decision-record","persistence"]
-aliases: ["ADR-0024"]
+aliases: ["ADR-0025"]
 kind: "architecture"
 drivers: ["[[FR-112-implement-recoverable-item-and-currency-transactions]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-005-reject-unauthorized-gameplay-mutations]]"]
 ---
 
-# ADR 0024: Recoverable item and currency transactions (T01 facts, T02 design draft)
+# ADR 0025: Recoverable item and currency transactions (T01 facts, T02 design draft)
 
 **Status:** Proposed. Design draft. The design is not implemented and not wired into `src/`. T03 adds only a test-only, unwired Lune model of it under `tests/shared` (model-level evidence, not Studio, not the T06 crash test). Every guarantee below is a DESIGN GOAL, listed together with the evidence that is still missing.
 
@@ -239,4 +239,4 @@ OPEN QUESTIONS:
 
 Roblox facts come from page HTML fetched with `curl` on 2026-12-21 and may change. The design is documentation. The only code is the T03 test-only Lune model and its tests under `tests/shared`: unwired, model-level, not Studio, not the T06 crash test, no real store, no real fault or throttling behaviour. ProfileStore behaviour is described from reading comments and code, not from execution.
 
-[Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0024-recoverable-item-and-currency-transactions.md)
+[Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0025-recoverable-item-and-currency-transactions.md)

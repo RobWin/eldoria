@@ -1,5 +1,5 @@
 --!strict
--- TEST-ONLY MODEL of the ESCROW transaction state machine proposed in docs/adr/0024 (Status: Proposed).
+-- TEST-ONLY MODEL of the ESCROW transaction state machine proposed in docs/adr/0025 (Status: Proposed).
 -- Lives under tests/, runs under Lune only, is wired into nothing, and is NOT an implementation and
 -- NOT a contract. Pure: no Roblox APIs, no I/O, no require, no `script`; every dependency is injected.
 -- Guarantees checked against this model are MODEL-LEVEL guarantees, not the T06 crash-at-each-transition

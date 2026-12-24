@@ -9,12 +9,13 @@
 	`deps` (inventory grant/drain, notify, clock, timers, visual factory, player queries). The
 	module does not require the Port or any Roblox module; the production wiring is in
 	EldoriaServer.server.luau. Bags are session-only and lost when the server ends. Server
-	authoritative: clients never name a bag, an item or a count.
+	authoritative: the prompt path names nothing; the loot window sends intent only (bag, item and an
+	optional unit count), validated here before anything moves.
 
 	deps:
 	  core            Eldoria.GroundBagCore (normalize, planEviction, ttlFor, applyPickup)
 	  addUpTo(player, itemId, n) -> placed count
-	  drainForDeath(player, starters, equippedIds) -> basket
+	  drainForDeath(player, starters) -> basket
 	  notify(player, text)
 	  resync(player)
 	  now() -> seconds
@@ -36,6 +37,8 @@
 	  footprint(itemId) -> w, h   grid footprint for the loot message (1x1 when absent or invalid)
 	  send(player, message)       server -> client loot / lootClosed message
 	  gridRev(player) -> integer  the collector's grid revision (0 when unreadable)
+	takeEntry(player, bagId, itemId, n?) takes the whole entry (n nil) or exactly n units; the bag keeps
+	{ [itemId] = count } and an entry leaves it only when its count reaches 0.
 	The range sweep reuses `delay`/`cancel`. One open bag per player; every handler is synchronous
 	(no yields between the access check and the commit). takeEntry/takeAll skip tryAcquire: the
 	command token bucket limits the rate on this path.
@@ -147,7 +150,7 @@ function GroundBagService:count(): number
 end
 
 -- G3b-1: live bags of one owner and kind (kind nil = every kind). Used by the drop command for the
--- per-owner drop-bag cap; ownerUserId stays metadata for access (anyone in range may loot).
+-- per-owner drop-bag cap. ownerUserId is also read by the owner-only window of death bags (_access).
 function GroundBagService:countLive(ownerUserId: any, kind: any): number
 	local n = 0
 	for _, bag in self.bags do
@@ -313,8 +316,9 @@ end
 
 -- Returns ok, cutEntries (entries cut by the 64-entry cap: the caller keeps them), bagId.
 -- An empty basket spawns nothing (ok = true, no bagId). On ok = false nothing was spawned and the
--- caller still owns the whole basket. ownerUserId is metadata only: _checkAccess never reads it, so
--- anyone in range may loot any bag (death, drop or spill). When the 40-bag cap is reached the core
+-- caller still owns the whole basket. spawnBag itself sets no lock: anyone in range may loot the bag.
+-- Only onDeath marks its bag ownerOnly, and only then does _access compare ownerUserId with the
+-- collector for OWNER_ONLY_SECONDS (drop and spill bags stay open to everyone). When the 40-bag cap is reached the core
 -- evicts spill bags first, then drop bags, then death bodies; a spill or drop bag never evicts a
 -- death body (G2b-2b-3b): when only death bodies could make room the spawn is REFUSED (ok = false,
 -- the visual is destroyed, nothing is evicted) and the caller keeps the basket (spill re-queues).
@@ -405,25 +409,32 @@ function GroundBagService:spawnBag(
 	return true, cut, bagId
 end
 
--- Death hook. Drains everything except the starter kit and the materialized Tools, spawns one body
+-- Death hook. Drains everything except the starter kit and what stays worn, spawns one body
 -- container and always resyncs once. A failed spawn or cut entries are rolled back into the
 -- inventory with addUpTo; anything that does not fit is reported (never claimed lost-free).
-function GroundBagService:onDeath(player: any, equippedIds: any, deathPosition: any)
+function GroundBagService:onDeath(player: any, deathPosition: any)
 	local deps = self.deps
-	local okDrain, drained = pcall(deps.drainForDeath, player, nil, equippedIds)
+	local okDrain, drained = pcall(deps.drainForDeath, player, nil)
 	if not okDrain or type(drained) ~= "table" then
 		self:_warn("[GroundBag] drain failed: " .. tostring(drained))
 		pcall(deps.resync, player)
 		return
 	end
 	if next(drained) ~= nil then
-		local okSpawn, ok, cut = pcall(function()
+		local okSpawn, ok, cut, bagId = pcall(function()
 			return self:spawnBag(deathPosition, drained, "death", player.UserId)
 		end)
 		if not okSpawn or ok ~= true then
 			self:_rollback(player, drained)
-		elseif type(cut) == "table" and next(cut) ~= nil then
-			self:_rollback(player, cut)
+		else
+			-- Owner-only window: set here and nowhere else (manual drops and spills stay open).
+			local bag = if bagId ~= nil then self.bags[bagId] else nil
+			if bag ~= nil then
+				bag.ownerOnly = true
+			end
+			if type(cut) == "table" and next(cut) ~= nil then
+				self:_rollback(player, cut)
+			end
 		end
 	end
 	pcall(deps.resync, player)
@@ -450,7 +461,8 @@ function GroundBagService:_rollback(player: any, entries: { [string]: number })
 end
 
 -- Access check without the cooldown. Returns (bag, nil) or (bag?, reason) with the FIRST failing
--- reason in this order: "down", "bad_id", "gone", "busy", "dead", "far" (no root counts as far).
+-- reason in this order: "down", "bad_id", "gone", "busy", "dead", "far" (no root counts as far),
+-- "locked" (owner-only window of a death bag; mapped to the not_allowed family).
 -- A failing isAlive/rootPosition is treated like dead / far (fail closed).
 function GroundBagService:_access(player: any, bagId: any): (any, string?)
 	local deps = self.deps
@@ -480,13 +492,46 @@ function GroundBagService:_access(player: any, bagId: any): (any, string?)
 	if math.sqrt(dx * dx + dy * dy + dz * dz) > GroundBagService.PICKUP_RANGE then
 		return bag, "far"
 	end
+	-- Death bags are owner-only for OWNER_ONLY_SECONDS after creation (see _ownerLockLeft).
+	if self:_ownerLockLeft(player, bag) > 0 then
+		return bag, "locked"
+	end
 	return bag, nil
+end
+
+-- Seconds a non-owner must still wait for a death bag (0 = open to this player). Only bags marked
+-- ownerOnly (set by onDeath) are ever locked; manual drops and spills never are. Fails open on a bad clock.
+function GroundBagService:_ownerLockLeft(player: any, bag: any): number
+	if bag.ownerOnly ~= true or bag.ownerUserId == player.UserId then
+		return 0
+	end
+	local deps = self.deps
+	local okNow, now = pcall(deps.now)
+	if not okNow then
+		return 0
+	end
+	local okLeft, left = pcall(deps.core.ownerOnlyRemaining, bag.createdAt, now)
+	if okLeft and finite(left) and left > 0 then
+		return left
+	end
+	return 0
+end
+
+-- Tells a refused collector how long the owner-only window of a death bag still lasts.
+function GroundBagService:_notifyLocked(player: any, bag: any)
+	local left = math.ceil(self:_ownerLockLeft(player, bag))
+	if left > 0 then
+		pcall(self.deps.notify, player, "Only the owner can loot this body for " .. left .. " more seconds")
+	end
 end
 
 -- Shared checks for pickups (old behaviour): the bag when the collector may act on it, else nil.
 -- Adds the per-player cooldown on top of _access.
 function GroundBagService:_checkAccess(player: any, bagId: any): any
 	local bag, reason = self:_access(player, bagId)
+	if reason == "locked" then
+		self:_notifyLocked(player, bag)
+	end
 	if reason ~= nil then
 		return nil
 	end
@@ -624,6 +669,7 @@ local ACCESS_CODE = {
 	busy = "unavailable",
 	dead = "not_allowed",
 	far = "out_of_range",
+	locked = "not_allowed",
 }
 
 -- Opens the loot window of bagId for the player (alive, in range) and sends the contents. An open
@@ -633,6 +679,9 @@ function GroundBagService:openViewer(player: any, bagId: any): string
 		return "unavailable"
 	end
 	local bag, reason = self:_access(player, bagId)
+	if reason == "locked" then
+		self:_notifyLocked(player, bag)
+	end
 	if reason ~= nil then
 		return ACCESS_CODE[reason] or "unavailable"
 	end
@@ -720,11 +769,17 @@ function GroundBagService:_takeBasket(player: any, bag: any, entries: { [string]
 	return "ok"
 end
 
--- Removes the taken entries from the bag, resyncs the taker (fresh grid snapshot and revision),
--- then pushes the contents to the viewers, or removes the bag (closing every window) when empty.
+-- Decrements each entry by exactly the taken units (an entry leaves the bag only at 0), resyncs the
+-- taker (fresh grid snapshot and revision), then pushes the contents to the viewers, or removes the
+-- bag (closing every window) when empty.
 function GroundBagService:_afterTake(player: any, bag: any, entries: { [string]: number })
-	for id in entries do
-		bag.basket[id] = nil
+	for id, n in entries do
+		local left = (bag.basket[id] or 0) - n
+		if left > 0 then
+			bag.basket[id] = left
+		else
+			bag.basket[id] = nil
+		end
 	end
 	pcall(self.deps.resync, player)
 	if bag.gone then
@@ -737,8 +792,11 @@ function GroundBagService:_afterTake(player: any, bag: any, entries: { [string]:
 	end
 end
 
--- Takes ONE whole entry (all units of itemId) or nothing.
-function GroundBagService:takeEntry(player: any, bagId: any, itemId: any): string
+-- Takes ONE whole entry (all units of itemId, `count` nil) or exactly `count` units of it, or
+-- nothing. `count` must be an integer >= 1 (validated by InventoryProtocol); more than the entry
+-- holds answers not_found and changes nothing. A partial take is NOT idempotent by design: every
+-- accepted command takes its units once (the command token bucket bounds the rate).
+function GroundBagService:takeEntry(player: any, bagId: any, itemId: any, count: any): string
 	local bag, code = self:_takeAccess(player, bagId)
 	if bag == nil then
 		return code or "unavailable"
@@ -746,9 +804,19 @@ function GroundBagService:takeEntry(player: any, bagId: any, itemId: any): strin
 	if type(itemId) ~= "string" then
 		return "not_found"
 	end
-	local n = bag.basket[itemId]
-	if n == nil then
+	local have = bag.basket[itemId]
+	if have == nil then
 		return "not_found"
+	end
+	local n = have
+	if count ~= nil then
+		if not finite(count) or count < 1 or count % 1 ~= 0 then
+			return "not_found"
+		end
+		if count > have then
+			return "not_found"
+		end
+		n = count
 	end
 	return self:_takeBasket(player, bag, { [itemId] = n })
 end

@@ -1,5 +1,5 @@
 --!strict
--- Unwired telemetry core (issue #19, ADR 0023). No requires, no Roblox API calls, no work on
+-- Pure telemetry core (issue #19, ADR 0023); wired by EldoriaTelemetry.server.luau. No requires, no Roblox API calls, no work on
 -- require, no task.spawn/loops, no globals. Everything is injected: the adapter (four functions
 -- mirroring AnalyticsService), the event builders/definitions, a clock and the budgets.
 --

@@ -13,6 +13,23 @@ Choose a race and prepare with available supplies. Explore Greenvale, harvest re
 - Inventory/crafting panels and a starter supply chest.
 - Day/night and client-side rain/storm effects.
 
+## Combat: dodge and shield block
+
+Grounded sword combat: no jumps, no acrobatics, no parry. The server decides everything; the numbers are the tunable `DEFAULTS` of `DodgeRules` and `BlockRules`. Tested in Lune only, not verified in Studio.
+
+| Rule | Dodge roll (V / ButtonB) | Shield block (hold right mouse / ButtonL2) |
+| --- | --- | --- |
+| Needs | 25 Energy, 1.6 s since the last roll | a shield in the offhand (WoodenShield: 6 Wood) and 20 Energy to raise it |
+| Protection | first 0.35 s of the 0.45 s roll | from 0.15 s after raising, attacks from the front 120 degrees |
+| Price | 25 Energy | the raw damage of each blocked hit as Energy |
+| Vulnerable | rest of the roll and 0.4 s getting up: no attack, no block, half speed | sides and back; at 0 Energy the guard breaks: 1 s without block and attack |
+| Energy regeneration | pauses until 1 s after the roll | none while blocking |
+| Movement | recovery at half speed, no sprint | half speed, no sprint, no attack; a roll ends the block |
+
+- The hit that breaks the guard is still blocked. A block button held through a roll or a guard break raises the shield again afterwards, as soon as there are 20 Energy; after focus loss, an opened panel, death, respawn or taking the shield off it has to be pressed again.
+- The 20 Energy (`minRaiseEnergy`) gate only the raise; a shield that is already up stays up below that. While walking with the block button held, Energy does not regenerate; standing still it does, so after a guard break a held shield rises again once there are 20 Energy, but not while the player keeps walking (UNVERIFIED in Studio).
+- Known limits: a blocked hit has no own feedback yet (hit feedback observes health drops); the client learns about the lock one network trip late, so a swing in that window can animate and be refused; the facing of the victim is client-owned.
+
 ## Design work still needed
 
 Define the loss/recovery rules for death, resource respawn economy, race balance, crafting progression, enemy encounter pacing, tutorial/onboarding, multiplayer cooperation, and endgame goals. Add measurable acceptance criteria before implementation.

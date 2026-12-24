@@ -1,0 +1,923 @@
+{
+  "id": "eldoria-weapon-cleaver-v3",
+  "kind": "WEAPON",
+  "name": "Orc iron cleaver v3",
+  "category": "weapon",
+  "status": "candidate - not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural rebuild + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": "GEAR-004",
+  "source": "assets/source/eldoria-weapon-cleaver-v3.blend",
+  "sourceSha256": "39cbae701a9048988a37a2d2fd05aa93f29d0c77f5dc16c48c5e6352e9faa2a9",
+  "generator": "tools/gen/build_cleaver_v3.py",
+  "sharedModule": "tools/gen/weapon_bake_lib.py (per-material table, generic material builder, check_maps, fbx_asserts, frames)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read at all, rule LS-5)",
+  "provenanceNote": "geometry tables and Blender node recipes only, no external images. The library cleaver (upgrade_existing.py build_cleaver) was used as a proportion/orientation reference only; all meshes are rebuilt from scratch, nothing is cut from the library",
+  "libraryReference": {
+    "collection": "WEAPON | Orc iron cleaver",
+    "polygons": 578,
+    "objects": 6,
+    "bboxM": {
+      "x": [
+        -0.126,
+        0.215
+      ],
+      "y": [
+        -0.057,
+        0.067
+      ],
+      "z": [
+        -0.26,
+        0.99
+      ]
+    },
+    "note": "measured read-only with Blender 5.3.1 in this stage (library SHA-256 unchanged); the library head is +Z, the cutting edge +X, the thickness Y; per-material meshes, one object per material",
+    "baseColoursLinear": {
+      "Neutral | steel": [
+        0.366,
+        0.413,
+        0.468
+      ],
+      "Ashlands | iron": [
+        0.044,
+        0.037,
+        0.034
+      ],
+      "Ashlands | rust": [
+        0.258,
+        0.042,
+        0.018
+      ],
+      "Ashlands | bone": [
+        0.694,
+        0.624,
+        0.456
+      ],
+      "Ashlands | hide": [
+        0.156,
+        0.07,
+        0.033
+      ],
+      "Ashlands | fur": [
+        0.112,
+        0.061,
+        0.032
+      ]
+    },
+    "sha256": "8e823576fcd0143abf78ca83f6c467ecc29a9d4248cc663734a11c413d6ed0bc"
+  },
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: haft grip centre at the Blender origin)",
+  "triangles": 1916,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: owner decision for accessories (<= 4000, docs/ASSET-PIPELINE.md:13 and docs/CHARACTER-PIPELINE.md:40-44; 'PC first, max detail'); the earlier 1500/2000 weapon caps are retired. The owner should confirm the weapon budget.",
+  "meshSha256": "163350e3ba6a77e64494024d357be66d81e374564e43f4c3edbd3afe8a6456fb",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Ashlands | iron",
+    "Neutral | steel",
+    "Ashlands | bone",
+    "Ashlands | hide",
+    "Ashlands | fur"
+  ],
+  "metalness": {
+    "Ashlands | iron": 1.0,
+    "Neutral | steel": 1.0,
+    "Ashlands | bone": 0.0,
+    "Ashlands | hide": 0.0,
+    "Ashlands | fur": 0.0
+  },
+  "metalnessNote": "iron and steel 1, bone/hide/fur 0 (binary map; no rust material). Procedural rust inside the iron is colour + roughness only, so rusty iron stays metalness 1 (a rust-coloured metal; real rust is dielectric): known simplification",
+  "albedoDeviation": "library iron base colour (0.044, 0.037, 0.034) linear would render black at metalness 1; the baked iron base is #454342 (was #5F5A56; lowered with the painted key/gradient light because the baked iron came out pale). UNVERIFIED: an albedo <= ~75 at metalness 1 may render very dark in Roblox; nothing is verified in Studio",
+  "measure": {
+    "bboxMin": [
+      -0.076,
+      -0.212,
+      -0.1212
+    ],
+    "bboxMax": [
+      0.0768,
+      1.04,
+      0.218
+    ],
+    "lengthM": 1.252,
+    "widthAlongEdgeAxisM": 0.3392,
+    "thicknessM": 0.1528,
+    "trianglesPerMaterial": {
+      "Ashlands | iron": 532,
+      "Neutral | steel": 172,
+      "Ashlands | bone": 364,
+      "Ashlands | hide": 436,
+      "Ashlands | fur": 412
+    }
+  },
+  "libraryComparison": {
+    "lengthM": {
+      "library": 1.25,
+      "v3": 1.252
+    },
+    "edgeAxisSpanM": {
+      "library": 0.341,
+      "v3": 0.3392
+    },
+    "note": "library x span includes a bone spine tooth at -0.126; v3 span is spine tooth to cutting edge"
+  },
+  "droppedOrNotModelled": [
+    "through hole in the blade (the loft cannot; a squared toe and a hooked spine corner instead); rust plates (rust exists only in the baked colour/roughness maps, so the vertex-colour FBX has no rust)",
+    "individual fur hairs, stitch geometry and hide wrap strands (wrap and fur streaks are in the maps only)",
+    "more than one chipped notch plus one small nick on the cutting edge; no per-tooth rounding",
+    "bone and hide lashings as separate meshes (one hide lathe wrap only)",
+    "emission / glow: the library cleaver has none"
+  ],
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1916,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 151,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.4392,
+    "surfaceAreaM2": 0.75589,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 780.6,
+      "islandMin": 641.7,
+      "islandMedian": 756.9,
+      "islandMax": 803.9,
+      "perMaterial": {
+        "Ashlands | iron": 793.9,
+        "Neutral | steel": 779.4,
+        "Ashlands | bone": 759.1,
+        "Ashlands | hide": 753.0,
+        "Ashlands | fur": 748.9
+      }
+    },
+    "seamEdges": 750,
+    "seamLengthM": 18.9644,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 751,
+    "agreeX": 680,
+    "samplesY": 577,
+    "agreeYOpenGL": 556,
+    "agreeYDirectX": 21,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Neutral | steel"
+      ],
+      "samples": [
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0010960368672385812,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.009
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0010960367508232594,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.009
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0010349799413233995,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0085
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0010349799413233995,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0085
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0010053240694105625,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0089
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0010053240694105625,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0089
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0009684654069133103,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0085
+        },
+        {
+          "material": "Neutral | steel",
+          "smooth": false,
+          "area": 0.0009684654069133103,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0085
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 671890,
+    "texels255": 376686,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Ashlands | iron": {
+        "match": 532,
+        "of": 532
+      },
+      "Neutral | steel": {
+        "match": 172,
+        "of": 172
+      },
+      "Ashlands | bone": {
+        "match": 364,
+        "of": 364
+      },
+      "Ashlands | hide": {
+        "match": 436,
+        "of": 436
+      },
+      "Ashlands | fur": {
+        "match": 412,
+        "of": 412
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.MATERIALS + build_material; bake, UV, previews imported unedited from tools/gen/bake_weapon_textures.py",
+    "bevelRadiusM": {
+      "Ashlands | iron": 0.003,
+      "Neutral | steel": 0.0025,
+      "Ashlands | bone": 0.003,
+      "Ashlands | hide": 0.003,
+      "Ashlands | fur": 0.003
+    },
+    "surface": [
+      "iron: hammered bump, pits, scratches (colour/roughness), noise-masked rust patches and cavity rust (colour + roughness only, metalness stays 1), edge wear",
+      "steel cutting bevel: scratches in colour and roughness only, flat normal",
+      "bone: anisotropic grain streaks + grain bump; hide: helical wrap bump; fur: strand streaks and lighter tips",
+      "no emissive / glow: none in the library cleaver"
+    ]
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "6154344b6b171f5e8846250dbf82890d5c6cf6694e7f9829656b527dccd0d804",
+      "normal": "f1cf6474db9cec6da72d63cf500c63fb15c2f7ddd034ac02260f3776a308b591",
+      "roughness": "cecb86de9be2bd9f78637386847c062890cb5fad6b4ed9099d4abc17385f31c3",
+      "metalness": "3ab512bd18c09fcd38bd072c2c63280d58620a21db458985c1cf2f69e0fd4994"
+    },
+    "bakeB": {
+      "colour": "6154344b6b171f5e8846250dbf82890d5c6cf6694e7f9829656b527dccd0d804",
+      "normal": "f1cf6474db9cec6da72d63cf500c63fb15c2f7ddd034ac02260f3776a308b591",
+      "roughness": "cecb86de9be2bd9f78637386847c062890cb5fad6b4ed9099d4abc17385f31c3",
+      "metalness": "3ab512bd18c09fcd38bd072c2c63280d58620a21db458985c1cf2f69e0fd4994"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-cleaver-v3/eldoria-weapon-cleaver-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "6154344b6b171f5e8846250dbf82890d5c6cf6694e7f9829656b527dccd0d804",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-cleaver-v3/eldoria-weapon-cleaver-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "f1cf6474db9cec6da72d63cf500c63fb15c2f7ddd034ac02260f3776a308b591",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-cleaver-v3/eldoria-weapon-cleaver-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "cecb86de9be2bd9f78637386847c062890cb5fad6b4ed9099d4abc17385f31c3",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-cleaver-v3/eldoria-weapon-cleaver-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "3ab512bd18c09fcd38bd072c2c63280d58620a21db458985c1cf2f69e0fd4994",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "libraryFrame": "library head +Z, cutting edge +X, thickness Y (upgrade_existing.py:799-831; re-measured read-only: iron z up to 0.99, edge x up to 0.215, thickness +-0.027)",
+    "buildFrame": "library (x, y, z) -> build (y, z, x): thickness build X, length build Y (head +Y), cutting edge toward build +Z, grip centre at the origin; haft butt on -Y",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), (x, y, z) -> (-x, -y, z)",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): head on raw +Z, cutting edge on raw +Y, flats on raw +/-X (head and edge asserted from the read-back FBX)",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): head toward -Z, cutting edge toward +Y, flats +/-X, haft butt toward +Z (same Studio-measured importer behaviour as the longsword v1/v3: X and Z mirrored, cm read as studs, 28x)",
+    "headAxisExported": "+Z",
+    "headAxisPredictedRendered": "-Z",
+    "edgeAxisExported": "+Y",
+    "edgeAxisPredictedRendered": "+Y",
+    "unverified": "which flank of the head carries the edge in the game depends on the hold; the edge side (+Y) is predicted only",
+    "gripOffsetPredictedRenderedStuds": [
+      -0.001,
+      -0.173,
+      1.479
+    ],
+    "gripOffsetNote": "PREDICTED, not Studio-measured: grip point (haft grip centre) relative to the bbox centre in the rendered frame, same procedure as the longsword spec"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0768,
+        -0.1212,
+        -0.212
+      ],
+      "studs": [
+        -0.274,
+        -0.433,
+        -0.757
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.076,
+        0.218,
+        1.04
+      ],
+      "studs": [
+        0.271,
+        0.779,
+        3.714
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        -0.0004,
+        0.0484,
+        0.414
+      ],
+      "studs": [
+        -0.001,
+        0.173,
+        1.479
+      ]
+    },
+    "sizeStuds": [
+      0.546,
+      1.211,
+      4.471
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "headTop": {
+        "m": [
+          0.0,
+          0.02,
+          1.04
+        ],
+        "studs": [
+          0.0,
+          0.071,
+          3.714
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0,
+          0.209,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.746,
+          2.0
+        ]
+      },
+      "bigToothTip": {
+        "m": [
+          0.0,
+          -0.112,
+          0.71
+        ],
+        "studs": [
+          0.0,
+          -0.4,
+          2.536
+        ]
+      },
+      "buttTip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.212
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.757
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0004,
+          -0.0484,
+          -0.414
+        ],
+        "studs": [
+          0.001,
+          -0.173,
+          -1.479
+        ]
+      },
+      "headTop": {
+        "m": [
+          0.0004,
+          -0.0284,
+          0.626
+        ],
+        "studs": [
+          0.001,
+          -0.101,
+          2.236
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0004,
+          0.1606,
+          0.146
+        ],
+        "studs": [
+          0.001,
+          0.574,
+          0.521
+        ]
+      },
+      "bigToothTip": {
+        "m": [
+          0.0004,
+          -0.1604,
+          0.296
+        ],
+        "studs": [
+          0.001,
+          -0.573,
+          1.057
+        ]
+      },
+      "buttTip": {
+        "m": [
+          0.0004,
+          -0.0484,
+          -0.626
+        ],
+        "studs": [
+          0.001,
+          -0.173,
+          -2.236
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.076,
+        -0.1212,
+        -1.04
+      ],
+      "studs": [
+        -0.271,
+        -0.433,
+        -3.714
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0768,
+        0.218,
+        0.212
+      ],
+      "studs": [
+        0.274,
+        0.779,
+        0.757
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0004,
+        0.0484,
+        -0.414
+      ],
+      "studs": [
+        0.001,
+        0.173,
+        -1.479
+      ]
+    },
+    "sizeStuds": [
+      0.546,
+      1.211,
+      4.471
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "headTop": {
+        "m": [
+          0.0,
+          0.02,
+          -1.04
+        ],
+        "studs": [
+          0.0,
+          0.071,
+          -3.714
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          0.0,
+          0.209,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.746,
+          -2.0
+        ]
+      },
+      "bigToothTip": {
+        "m": [
+          0.0,
+          -0.112,
+          -0.71
+        ],
+        "studs": [
+          0.0,
+          -0.4,
+          -2.536
+        ]
+      },
+      "buttTip": {
+        "m": [
+          0.0,
+          0.0,
+          0.212
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.757
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          -0.0004,
+          -0.0484,
+          0.414
+        ],
+        "studs": [
+          -0.001,
+          -0.173,
+          1.479
+        ]
+      },
+      "headTop": {
+        "m": [
+          -0.0004,
+          -0.0284,
+          -0.626
+        ],
+        "studs": [
+          -0.001,
+          -0.101,
+          -2.236
+        ]
+      },
+      "edgeMid": {
+        "m": [
+          -0.0004,
+          0.1606,
+          -0.146
+        ],
+        "studs": [
+          -0.001,
+          0.574,
+          -0.521
+        ]
+      },
+      "bigToothTip": {
+        "m": [
+          -0.0004,
+          -0.1604,
+          -0.296
+        ],
+        "studs": [
+          -0.001,
+          -0.573,
+          -1.057
+        ]
+      },
+      "buttTip": {
+        "m": [
+          -0.0004,
+          -0.0484,
+          0.626
+        ],
+        "studs": [
+          -0.001,
+          -0.173,
+          2.236
+        ]
+      }
+    },
+    "note": "the importer centres the MeshPart on its bbox; Grip offsets use relativeToBboxCentre. Prediction only."
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-cleaver-v3/eldoria-weapon-cleaver-v3.fbx",
+      "sha256": "34b959816e09d68d6bf66432ae67d823c2837afe08566978a58eade7020805c7",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Ashlands | iron",
+          "Neutral | steel",
+          "Ashlands | bone",
+          "Ashlands | hide",
+          "Ashlands | fur"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 5,
+        "rawBboxMinCm": [
+          -7.68,
+          -12.119,
+          -21.2
+        ],
+        "rawBboxMaxCm": [
+          7.599,
+          21.8,
+          104.0
+        ],
+        "rawMaxZ": 104.0,
+        "rawMaxY": 21.8,
+        "expectedHeadRawZ": 104.0,
+        "expectedEdgeRawY": 21.8,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "0cdae73c53d2ea5896653c3055c486fcb55b7795e64c529c4866729b379b2461",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-cleaver-v3/eldoria-weapon-cleaver-v3-textured.fbx",
+      "sha256": "3916f1e796b5ad66e4cfeb5cb077464e96268c0f76862160ac1ef3ef28b6c27e",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Ashlands | iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -7.68,
+          -12.119,
+          -21.2
+        ],
+        "rawBboxMaxCm": [
+          7.599,
+          21.8,
+          104.0
+        ],
+        "rawMaxZ": 104.0,
+        "rawMaxY": 21.8,
+        "expectedHeadRawZ": 104.0,
+        "expectedEdgeRawY": 21.8,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "0cdae73c53d2ea5896653c3055c486fcb55b7795e64c529c4866729b379b2461",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Ashlands | iron": [
+        0.0595,
+        0.0561,
+        0.0545,
+        1.0
+      ],
+      "Neutral | steel": [
+        0.2542,
+        0.2705,
+        0.2918,
+        1.0
+      ],
+      "Ashlands | bone": [
+        0.6584,
+        0.5776,
+        0.3813,
+        1.0
+      ],
+      "Ashlands | hide": [
+        0.162,
+        0.0704,
+        0.0331,
+        1.0
+      ],
+      "Ashlands | fur": [
+        0.1119,
+        0.063,
+        0.0331,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "headTop": [
+        0.0,
+        1.04,
+        0.02
+      ],
+      "edgeMid": [
+        0.0,
+        0.56,
+        0.209
+      ],
+      "bigToothTip": [
+        0.0,
+        0.71,
+        -0.112
+      ],
+      "buttTip": [
+        0.0,
+        -0.212,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot (name of the first slot kept), no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-cleaver-v3/front.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/side.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/rear.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-cleaver-v3/three-quarter-minus-x.png"
+    ],
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "extraViews": "flat-minus-x and three-quarter-minus-x added: front/rear are end-on and no stock view shows the -X flat",
+    "tracked": false
+  },
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "which flank carries the cutting edge in the game hold"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template",
+    "mise run assets prepare (skipped: would overwrite the textured previews)"
+  ]
+}

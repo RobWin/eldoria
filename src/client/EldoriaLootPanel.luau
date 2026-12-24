@@ -5,17 +5,32 @@
 	InventoryCommand remote: it validates every server message and forwards `loot`, `lootClosed` and the
 	latest own-inventory model to this panel, and it passes `send` (the validated, throttled command path).
 	Presentation only: the container contents and the own grid come from the server; clicks only send
-	intents (lootTake, lootTakeAll, lootClose). Nothing is removed or added locally. The window closes
-	ONLY when the server sends lootClosed; after a close request it shows "Closing..." and blocks takes,
+	intents (lootTake, lootTakeAll, lootClose). Nothing is removed or added locally. A plain click takes
+	the whole entry; Shift+click, right-click or the [1] button takes one unit (lootTake with n = 1).
+	Mouse drag: pressing an entry and moving past a small threshold shows a ghost; releasing it over the own
+	inventory (this window's mirror or the main grid) sends the same lootTake (whole entry, or n = 1 with Shift
+	held at release). Only bagId, itemId and count are captured at the press, never the entry index; the
+	server takes its CURRENT count. The pointer is polled (GetMouseLocation) only while a drag is pending or
+	active; the connection and the ghost are removed on release, close, Escape, bag change and destroy.
+	No drag-detector instance (rejected, see docs). Touch stays tap-only.
+	The window closes ONLY when the server sends lootClosed; after a close request it shows "Closing..."
+	and blocks takes (no take command of any kind is built while closing),
 	and Close or Escape again resends the request. The "Take all" enabled state is a hint (own inventory
 	holds only starter tools); the server decides.
 
-	All decisions come from pure UiLayout functions (lootApply, lootTakeCmd, lootCloseCmd, lootView,
-	lootPack, lootTakeAllHint) that are tested in Lune. Studio rendering and input are UNVERIFIED.
+	Rarity: a rolled weapon in the container shows "?" (its record is not sent for bags). The own inventory asks the grid
+	(opts.resolveCondition); this panel neither loads nor subscribes to the weapon condition. No wear bars.
+
+	All decisions come from pure UiLayout functions (lootApply, lootTakeCmd, lootClickCmd, lootShowTakeOne,
+	lootCloseCmd, lootView, lootPack, lootTakeAllHint) that are tested in Lune. Studio rendering and
+	input (Shift detection, right-click, the [1] button overlap) are UNVERIFIED.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
 
 local LOAD_TIMEOUT = 10
 
@@ -48,6 +63,8 @@ local BOX_ROWS = 6
 local OWN_CELL = 28
 local OWN_GAP = 2
 local MID_GAP = 16
+local DRAG_THRESHOLD = 6 -- px the pointer must move before a press becomes a drag
+local GHOST_SIDE = 44
 
 local Panel = {}
 
@@ -62,12 +79,23 @@ function Panel.init(opts)
 	local send = opts.send or function()
 		return false
 	end
+	-- Optional hooks from EldoriaInventoryGrid (closures: its frame does not exist yet when this panel is made).
+	local isOverOwnGrid = opts.isOverOwnInventory -- (x, y) in ScreenGui coordinates -> boolean
+	local gridRightEdge = opts.gridRightEdge -- () -> number?, nil while the grid is hidden/absent
+	-- (itemId, units held) -> WeaponConditionView.Resolved?, nil while the condition is not loaded
+	local resolveCondition = opts.resolveCondition
 
 	local model = UiLayout.lootNewModel()
 	local own = { stacks = {}, cols = 10, rows = 6, hasSnapshot = false }
 	local connections = {}
 	local rootFrame, boxScroll, ownFrame, takeAllBtn, statusLabel
+	local ownCells = {} -- { frame, itemId } per stack of the own inventory; rebuilt by redrawOwn
 	local builtCols, builtRows = 0, 0
+	local panelW = 0
+	local panelH = 0
+	local drag = nil -- { bagId, itemId, count, sx, sy, active, ghost, conn } while a press is pending/active
+	local dragReleasedAt = -math.huge -- os.clock() of the last active-drag release; suppresses only the click right after it
+	local CLICK_AFTER_DRAG = 0.2 -- seconds
 
 	local controller = {}
 
@@ -112,17 +140,139 @@ function Panel.init(opts)
 		count.Parent = parent
 	end
 
-	local function styleBox(f)
+	-- Rarity border, glow and pips drawn inside the box (its size is already set). rarity as in slot.setItem:
+	-- nil = the definition, false = unknown ("?"). May be called again for the same frame.
+	local function styleRarity(f, itemId, rarity)
+		if rarity == false then
+			kit.styleMixedCell(f, "normal", { corner = 5 })
+		else
+			kit.styleCell(f, rarity or kit.rarityOf(itemId), "normal", { corner = 5 })
+		end
+	end
+
+	-- Rarity of a held item. The resolver is guarded: an error must not stop redrawOwn before refreshControls.
+	local function ownRarity(itemId)
+		if resolveCondition then
+			local units = 0
+			for _, s in ipairs(own.stacks) do
+				if s.itemId == itemId then
+					units += s.quantity
+				end
+			end
+			local ok, view = pcall(resolveCondition, itemId, units)
+			if ok and view then
+				return view.rarity or (if view.mixed then false else nil)
+			end
+		end
+		return kit.shownRarity(itemId)
+	end
+
+	local function styleBox(f, itemId, rarity)
 		f.BackgroundColor3 = rgb(palette.panel)
 		f.BorderSizePixel = 0
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 5)
 		corner.Parent = f
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = rgb(palette.border)
-		stroke.Thickness = 1
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = f
+		styleRarity(f, itemId, rarity)
+	end
+
+	-- ----- positioning -----
+
+	local function applyPosition()
+		if not rootFrame then
+			return
+		end
+		local right = if gridRightEdge then gridRightEdge() else nil
+		local x = UiLayout.lootPanelX(gui.AbsoluteSize.X, panelW, right or 0, right ~= nil)
+		rootFrame.AnchorPoint = Vector2.new(0, 0.5)
+		rootFrame.Position = UDim2.new(0, x, 0.5, 0)
+	end
+
+	-- ----- drag and drop (mouse only) -----
+
+	local function pointer()
+		local m = UserInputService:GetMouseLocation()
+		local inset = GuiService:GetGuiInset()
+		return m.X - inset.X, m.Y - inset.Y
+	end
+
+	local function cancelDrag()
+		local d = drag
+		drag = nil
+		if not d then
+			return
+		end
+		if d.conn then
+			d.conn:Disconnect()
+		end
+		if d.ghost then
+			d.ghost:Destroy()
+		end
+	end
+
+	local function overOwnInventory(x, y)
+		if ownFrame then
+			local pos, size = ownFrame.AbsolutePosition, ownFrame.AbsoluteSize
+			if UiLayout.pointInRect(x, y, { x = pos.X, y = pos.Y, w = size.X, h = size.Y }) then
+				return true
+			end
+		end
+		return isOverOwnGrid ~= nil and isOverOwnGrid(x, y) == true
+	end
+
+	local function finishDrag()
+		local d = drag
+		if not d then
+			return
+		end
+		local x, y = pointer()
+		cancelDrag()
+		if not d.active then
+			return -- below the threshold: this was a click, MouseButton1Click handles it
+		end
+		dragReleasedAt = os.clock()
+		local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+			or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+		local cmd = UiLayout.lootDropCmd(model, d.bagId, d.itemId, d.count, overOwnInventory(x, y), shift)
+		if cmd then
+			send(cmd)
+		end
+	end
+
+	local function beginDrag(it)
+		cancelDrag()
+		dragReleasedAt = -math.huge
+		if not model.open or model.closing or model.bagId == nil then
+			return
+		end
+		local sx, sy = pointer()
+		local d =
+			{ bagId = model.bagId, itemId = it.itemId, count = it.count, sx = sx, sy = sy, active = false }
+		drag = d
+		d.conn = RunService.RenderStepped:Connect(function()
+			if drag ~= d then
+				return
+			end
+			local x, y = pointer()
+			if not d.active then
+				if not UiLayout.dragStarted(d.sx, d.sy, x, y, DRAG_THRESHOLD) then
+					return
+				end
+				d.active = true
+				local ghost = Instance.new("Frame")
+				ghost.Name = "DragGhost"
+				ghost.Active = false
+				ghost.ZIndex = 100
+				ghost.Size = UDim2.fromOffset(GHOST_SIDE, GHOST_SIDE)
+				ghost.BackgroundColor3 = rgb(palette.panel)
+				ghost.BackgroundTransparency = 0.35
+				ghost.BorderSizePixel = 0
+				ghost.Parent = gui
+				addIcon(ghost, d.itemId, GHOST_SIDE - 8)
+				d.ghost = ghost
+			end
+			d.ghost.Position = UDim2.fromOffset(x - GHOST_SIDE / 2, y - GHOST_SIDE / 2)
+		end)
 	end
 
 	-- ----- drawing -----
@@ -132,6 +282,7 @@ function Panel.init(opts)
 			return
 		end
 		clearChildren(ownFrame)
+		ownCells = {}
 		for cy = 0, own.rows - 1 do
 			for cx = 0, own.cols - 1 do
 				local cell = Instance.new("Frame")
@@ -151,7 +302,8 @@ function Panel.init(opts)
 			local r = UiLayout.footprintRect(s.x, s.y, s.w, s.h, OWN_CELL, OWN_GAP)
 			f.Position = UDim2.fromOffset(r.x, r.y)
 			f.Size = UDim2.fromOffset(r.w, r.h)
-			styleBox(f)
+			styleBox(f, s.itemId, ownRarity(s.itemId))
+			table.insert(ownCells, { frame = f, itemId = s.itemId })
 			addIcon(f, s.itemId, math.max(8, math.min(r.w, r.h) - 6))
 			addCount(f, s.quantity)
 			f.Parent = ownFrame
@@ -174,17 +326,62 @@ function Panel.init(opts)
 			local r = UiLayout.footprintRect(p.x, p.y, p.w, p.h, BOX_CELL, GAP)
 			b.Position = UDim2.fromOffset(r.x, r.y)
 			b.Size = UDim2.fromOffset(r.w, r.h)
-			styleBox(b)
+			styleBox(b, it.itemId, kit.shownRarity(it.itemId))
 			addIcon(b, it.itemId, math.max(8, math.min(r.w, r.h) - 8))
 			addCount(b, it.count)
 			local index = p.index
+			-- Plain click = whole entry; Shift+click or right-click = one unit. Each click sends at
+			-- most one command; the throttled send path drops commands beyond its burst silently.
+			b.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 then
+					beginDrag(it)
+				end
+			end)
 			b.MouseButton1Click:Connect(function()
-				local cmd = UiLayout.lootTakeCmd(model, index)
+				if os.clock() - dragReleasedAt < CLICK_AFTER_DRAG then
+					dragReleasedAt = -math.huge
+					return -- the release of a drag is not also a click
+				end
+				local shift = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift)
+					or UserInputService:IsKeyDown(Enum.KeyCode.RightShift)
+				local cmd = UiLayout.lootClickCmd(model, index, shift)
 				if cmd then
 					send(cmd) -- the next loot push shows what really happened
 				end
 			end)
+			b.MouseButton2Click:Connect(function()
+				local cmd = UiLayout.lootTakeCmd(model, index, 1)
+				if cmd then
+					send(cmd)
+				end
+			end)
 			b.Parent = boxScroll
+			if UiLayout.lootShowTakeOne(it) then
+				-- A separate button ABOVE the entry (higher ZIndex, sibling, not a child): its click is
+				-- consumed by this button and never also fires the whole-entry take.
+				local one = Instance.new("TextButton")
+				one.Name = "TakeOne"
+				one.Text = "1"
+				one.Font = Enum.Font.GothamBold
+				one.TextSize = 11
+				one.TextColor3 = rgb(palette.accent)
+				one.BackgroundColor3 = rgb(palette.panelLight)
+				one.BorderSizePixel = 0
+				one.AutoButtonColor = not blocked
+				one.Position = UDim2.fromOffset(r.x + 2, r.y + 2)
+				one.Size = UDim2.fromOffset(16, 16)
+				one.ZIndex = 5
+				local oc = Instance.new("UICorner")
+				oc.CornerRadius = UDim.new(0, 3)
+				oc.Parent = one
+				one.MouseButton1Click:Connect(function()
+					local cmd = UiLayout.lootTakeCmd(model, index, 1)
+					if cmd then
+						send(cmd)
+					end
+				end)
+				one.Parent = boxScroll
+			end
 		end
 		local canvasH = if rows > 0 then rows * BOX_CELL + (rows - 1) * GAP else 0
 		boxScroll.CanvasSize = UDim2.fromOffset(0, canvasH)
@@ -211,15 +408,18 @@ function Panel.init(opts)
 		local bodyY = TITLE_H + PAD + LABEL_H
 		local areaH = math.max(boxH, ownH)
 		local buttonsY = bodyY + areaH + PAD
+		panelW = PAD + boxW + MID_GAP + ownW + PAD
+		panelH = buttonsY + BUTTON_H + 2 * INFO_H + PAD
 		rootFrame = kit.panel({
 			parent = gui,
 			name = "LootPanel",
 			title = "Loot",
-			size = UDim2.fromOffset(PAD + boxW + MID_GAP + ownW + PAD, buttonsY + BUTTON_H + INFO_H + PAD),
-			position = UDim2.fromScale(0.5, 0.5),
-			anchorPoint = Vector2.new(0.5, 0.5),
+			size = UDim2.fromOffset(panelW, panelH),
+			position = UDim2.fromScale(0, 0.5),
+			anchorPoint = Vector2.new(0, 0.5),
 			visible = model.open,
 		})
+		CollectionService:AddTag(rootFrame, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 
 		local function label(text, x, w)
 			local l = Instance.new("TextLabel")
@@ -290,7 +490,20 @@ function Panel.init(opts)
 		statusLabel.TextXAlignment = Enum.TextXAlignment.Left
 		statusLabel.Parent = rootFrame
 
+		local hint = Instance.new("TextLabel")
+		hint.Name = "Hint"
+		hint.BackgroundTransparency = 1
+		hint.Position = UDim2.fromOffset(PAD, buttonsY + BUTTON_H + INFO_H)
+		hint.Size = UDim2.fromOffset(boxW + MID_GAP + ownW, INFO_H)
+		hint.Font = Enum.Font.Gotham
+		hint.TextSize = 12
+		hint.TextColor3 = rgb(palette.textDim)
+		hint.TextXAlignment = Enum.TextXAlignment.Left
+		hint.Text = UiLayout.LOOT_TAKE_HINT
+		hint.Parent = rootFrame
+
 		builtCols, builtRows = own.cols, own.rows
+		applyPosition()
 	end
 
 	local function redraw()
@@ -298,6 +511,7 @@ function Panel.init(opts)
 			buildFrame()
 		end
 		rootFrame.Visible = model.open
+		applyPosition()
 		redrawBox()
 		redrawOwn()
 		refreshControls()
@@ -317,6 +531,7 @@ function Panel.init(opts)
 	end
 
 	function controller.close()
+		cancelDrag()
 		local cmd = UiLayout.lootCloseCmd(model)
 		if cmd then
 			send(cmd)
@@ -328,12 +543,16 @@ function Panel.init(opts)
 
 	function controller.onLoot(msg)
 		if UiLayout.lootApply(model, msg) then
+			if drag and drag.bagId ~= model.bagId then
+				cancelDrag() -- another bag replaced the window
+			end
 			redraw()
 		end
 	end
 
 	function controller.onLootClosed(msg)
 		if UiLayout.lootApplyClosed(model, msg) then
+			cancelDrag()
 			redraw()
 		end
 	end
@@ -347,6 +566,38 @@ function Panel.init(opts)
 		if model.open then
 			redraw()
 		end
+	end
+
+	-- New condition data: restyle the own stacks only; the container entries (and a click or drag on them) stay.
+	function controller.refreshOwnRarity()
+		if not model.open then
+			return -- the next redraw styles them
+		end
+		for _, cell in ipairs(ownCells) do
+			styleRarity(cell.frame, cell.itemId, ownRarity(cell.itemId))
+		end
+	end
+
+	-- The inventory grid was shown, hidden, rebuilt or moved: keep this window clear of it.
+	function controller.onLayoutChanged()
+		applyPosition()
+	end
+
+	-- Read-only screen rect { x, y, w, h } of the open window, nil while closed. Computed from Position,
+	-- AnchorPoint and the fixed size (what applyPosition just set), never from AbsolutePosition, which can
+	-- be stale right after a change. The avatar portrait uses it to keep clear of this window.
+	function controller.rect()
+		if not rootFrame or not model.open then
+			return nil
+		end
+		local pos, anchor = rootFrame.Position, rootFrame.AnchorPoint
+		local view = gui.AbsoluteSize
+		return {
+			x = pos.X.Scale * view.X + pos.X.Offset - anchor.X * panelW,
+			y = pos.Y.Scale * view.Y + pos.Y.Offset - anchor.Y * panelH,
+			w = panelW,
+			h = panelH,
+		}
 	end
 
 	-- True while a loot window is open or closing (reject toasts then use the loot texts).
@@ -365,12 +616,24 @@ function Panel.init(opts)
 			end
 		end)
 	)
+	table.insert(
+		connections,
+		UserInputService.InputEnded:Connect(function(input)
+			-- not gated on gameProcessed: the release usually happens over a GUI object
+			if input.UserInputType == Enum.UserInputType.MouseButton1 then
+				finishDrag()
+			end
+		end)
+	)
+	table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyPosition))
 
 	function controller.destroy()
+		cancelDrag()
 		for _, c in ipairs(connections) do
 			c:Disconnect()
 		end
 		connections = {}
+		ownCells = {}
 		if rootFrame then
 			rootFrame:Destroy()
 			rootFrame = nil

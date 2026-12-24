@@ -1,7 +1,8 @@
 --[[
-	Eldoria - per-character joint writer (client presentation only, ModuleScript used by EldoriaCombat and
-	MeleeAnimator). The ONE place that writes character joint Transforms, so several presentation layers (today
-	only the procedural melee swing) cannot read each other's writes as foreign changes.
+	Eldoria - per-character joint writer (client presentation only, ModuleScript used by EldoriaCombat,
+	MeleeAnimator and EldoriaMovementPose). The ONE place that writes character joint Transforms, so several
+	presentation layers (melee swing, crouch, roll) cannot read each other's writes as foreign changes.
+	Users share one writer per character through forCharacter(character) and never destroy it themselves.
 
 	- Joint resolution by name per call (resolve): no per-character joint cache, because
 	  Humanoid:ApplyDescriptionResetAsync can replace the joints. AnimationConstraint and Motor6D are accepted.
@@ -19,6 +20,8 @@
 	  A layer may remove itself inside its step.
 	- removeLayer restores synchronously: every joint no other layer holds gets its baseline written once (when
 	  this writer wrote it) and its state is dropped.
+	- Dead character (Humanoid.Health <= 0): nothing is written or restored any more, so the body goes limp from
+	  the pose it died in (DeathRagdoll). settle(joint, value) is the one explicit write left for that case.
 
 	Client-written Transforms are not replicated. See docs/MELEE-ANIMATION.md (Character joint writer).
 ]]
@@ -40,6 +43,28 @@ function CharacterJointWriter.new(character, preSimulation)
 		connection = nil,
 		destroyed = false,
 	}, CharacterJointWriter)
+end
+
+local shared = {} -- [character] = writer; removed when the character leaves the DataModel
+
+-- The one writer of this character. It is destroyed and dropped when the character's parent becomes nil; a
+-- character that comes back gets a new writer on the next call.
+function CharacterJointWriter.forCharacter(character)
+	local existing = shared[character]
+	if existing then
+		return existing
+	end
+	local writer = CharacterJointWriter.new(character)
+	shared[character] = writer
+	local connection
+	connection = character.AncestryChanged:Connect(function()
+		if character.Parent == nil then
+			connection:Disconnect()
+			shared[character] = nil
+			writer:destroy()
+		end
+	end)
+	return writer
 end
 
 local function drives(candidate, part)
@@ -89,6 +114,20 @@ function CharacterJointWriter:resolve(requests)
 	return joints
 end
 
+-- Diagnostics only: the part name of the first required request whose joint is missing, nil when none is
+-- (or after destroy). Same lookup as resolve; no state.
+function CharacterJointWriter:firstMissing(requests)
+	if self.destroyed then
+		return nil
+	end
+	for _, request in ipairs(requests) do
+		if not request.optional and not (request.joint and self:jointFor(request.part, request.joint)) then
+			return request.part
+		end
+	end
+	return nil
+end
+
 function CharacterJointWriter:_disconnect()
 	if self.connection then
 		self.connection:Disconnect()
@@ -97,7 +136,7 @@ function CharacterJointWriter:_disconnect()
 end
 
 -- spec: { order: number, joints: { [key] = joint }, apply: (key, below: CFrame) -> CFrame,
--- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())? }. Returns the layer handle, or nil after destroy.
+-- skip: ((key) -> boolean)?, step: ((writing: boolean) -> ())?, swing: any? (what swing() returns) }. Returns the layer handle, or nil after destroy.
 function CharacterJointWriter:addLayer(spec)
 	if self.destroyed then
 		return nil
@@ -109,6 +148,7 @@ function CharacterJointWriter:addLayer(spec)
 		apply = spec.apply,
 		skip = spec.skip,
 		step = spec.step,
+		swing = spec.swing,
 		keyOf = {}, -- [joint] = key
 		jointList = {},
 		active = true,
@@ -142,6 +182,21 @@ function CharacterJointWriter:addLayer(spec)
 	return layer
 end
 
+-- The `swing` of the topmost layer that has one (the running melee swing), or nil. Lets a layer below adapt to it.
+function CharacterJointWriter:swing()
+	for index = #self.layers, 1, -1 do
+		if self.layers[index].swing then
+			return self.layers[index].swing
+		end
+	end
+	return nil
+end
+
+local function isDead(character)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health <= 0
+end
+
 -- Writes the cached baseline once into a joint this writer wrote, then forgets it.
 local function restore(state)
 	if state.lastWritten ~= nil and state.baseline ~= nil then
@@ -152,12 +207,14 @@ local function restore(state)
 	state.lastWritten = nil
 end
 
--- Synchronous: restores every joint no other layer holds; the connection goes with the last layer.
+-- Synchronous: restores every joint no other layer holds (a dead character keeps its last pose); the connection
+-- goes with the last layer.
 function CharacterJointWriter:removeLayer(layer)
 	if not layer or not layer.active then
 		return
 	end
 	layer.active = false
+	local dead = isDead(self.character)
 	local index = table.find(self.layers, layer)
 	if index then
 		table.remove(self.layers, index)
@@ -167,7 +224,9 @@ function CharacterJointWriter:removeLayer(layer)
 		if state then
 			state.holders -= 1
 			if state.holders <= 0 then
-				restore(state)
+				if not dead then
+					restore(state)
+				end
 				self.states[joint] = nil
 				local at = table.find(self.jointList, joint)
 				if at then
@@ -179,6 +238,15 @@ function CharacterJointWriter:removeLayer(layer)
 	if #self.layers == 0 then
 		self:_disconnect()
 	end
+end
+
+-- One write outside the layers, for the death hand-over of the Root joint; forgets what was cached for it.
+function CharacterJointWriter:settle(joint, value)
+	local state = self.states[joint]
+	if state then
+		state.baseline, state.lastWritten = nil, nil
+	end
+	joint.Transform = value
 end
 
 function CharacterJointWriter:_canWrite()
@@ -199,7 +267,7 @@ function CharacterJointWriter:_frame()
 		self:_disconnect()
 		return
 	end
-	if not writing then
+	if not writing or isDead(self.character) then
 		return
 	end
 	for _, joint in ipairs(table.clone(self.jointList)) do
@@ -229,7 +297,7 @@ function CharacterJointWriter:_frame()
 	end
 end
 
--- Character removal: removes every layer (restoring their joints) and disconnects. Later calls soft-fail.
+-- Character removal: removes every layer (restoring their joints unless dead) and disconnects. Later calls soft-fail.
 function CharacterJointWriter:destroy()
 	for _, layer in ipairs(table.clone(self.layers)) do
 		self:removeLayer(layer)

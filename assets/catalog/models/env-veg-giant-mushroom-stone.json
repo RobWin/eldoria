@@ -1,0 +1,14 @@
+{
+  "id": "env-veg-giant-mushroom-stone",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "96657741261565",
+      "state": "current"
+    }
+  ]
+}

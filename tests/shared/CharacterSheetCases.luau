@@ -323,9 +323,9 @@ local cases: { Case } = {
 				"Remotes.Notify.OnClientEvent:Connect(",
 				"Remotes.SyncInventory.OnClientEvent:Connect(",
 				"UserInputService.InputBegan:Connect(",
-				'makeToggleButton("Inventory [E]"',
+				'makeToggleButton("Inventory [B]"',
 				'makeToggleButton("Crafting [C]"',
-				"Enum.KeyCode.E",
+				"Enum.KeyCode.B",
 				"Enum.KeyCode.C",
 			}) do
 				local at = string.find(text, needle, 1, true)
@@ -336,10 +336,11 @@ local cases: { Case } = {
 				"no third toggle button (it would overlap the hotbar)"
 			)
 			assert(not has(text, "Enum.KeyCode.K"), "K is owned by the module")
+			assert(not has(text, "Enum.KeyCode.E "), "E belongs to the world prompts")
 			assert(has(text, "Remotes.UseItemRequest:FireServer(itemId)"), "inventory click intent unchanged")
 			local _, crafts = string.gsub(text, "Remotes%.CraftRequest:FireServer%(recipeId%)", "")
 			assert(crafts == 2, "the old and the new panel fire the same craft remote, got " .. crafts)
-			assert(has(text, "invPanel"), "the E inventory panel is still the old one")
+			assert(has(text, "invPanel"), "the B inventory panel is still the old one")
 		end,
 	},
 }

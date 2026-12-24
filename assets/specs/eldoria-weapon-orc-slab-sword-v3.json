@@ -1,0 +1,1034 @@
+{
+  "id": "eldoria-weapon-orc-slab-sword-v3",
+  "kind": "WEAPON",
+  "name": "Orc slab sword v3",
+  "category": "weapon",
+  "arsenalId": "O01",
+  "arsenalLengthStuds": 4.0,
+  "itemId": "orc_slab_sword",
+  "weaponType": "sword",
+  "lengthStuds": 4.0,
+  "hands": "two",
+  "gripOffsetStuds": [
+    0.0,
+    0.0,
+    1.196
+  ],
+  "edge": "-Y",
+  "wearOverlay": "the blackened iron blade and collar already carry baked rust patches and pits (colour/roughness noise only, metalness stays binary; NOT baked clean); a heavier rust/wear tint overlay would use the single-layer UV, bone and hide would take dirt. UNVERIFIED, spec field only, no overlay implemented",
+  "agreedKeysNote": "itemId, weaponType, lengthStuds, hands (one|two|oneAndHalf), gripOffsetStuds, edge ('+Y'|'-Y', rendered frame; '-Y' = neutral for a double-edged blade), wearOverlay: key names from a message of the combat-animation session; NO repo evidence yet. Values are UNVERIFIED: lengthStuds is measure() of the built mesh (gate +/-0.05 vs the arsenal target), gripOffsetStuds is the frames() prediction (informational, importer-centred rendered frame), hands/edge/wearOverlay are design intent; nothing is Studio-measured",
+  "length": {
+    "studs": 4.0,
+    "metres": 1.12,
+    "source": "measure() of the built mesh, not typed",
+    "targetStuds": 4.0,
+    "toleranceStuds": 0.05
+  },
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits",
+  "gearSourceId": null,
+  "gearIdNote": "no GEAR id assigned (none invented)",
+  "source": "assets/source/eldoria-weapon-orc-slab-sword-v3.blend",
+  "sourceSha256": "f9609f830e2368cae58203464396d7299fc63dbbd27d5f2ae94542ee84153a0e",
+  "generator": "tools/gen/build_sword_set_v2.py",
+  "generatorSha256": "49edc2e61058a0b841e589568cfa68772ec73a4593de3667b9285fe31e5ee00e",
+  "paramFile": "tools/gen/sword_params_v2/orc_slab_sword.py",
+  "paramFileSha256": "31e982746f16bf8f38048c2bebbef7332b8f5374567fa214cc434e0061d401ba",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "sharedModule": "tools/gen/weapon_bake_lib.py (not edited; sword materials are registered by the param file via the generator, recipes derived from the library steel/iron/hide recipes and scaled)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept-board pixels (concept boards not read, rule LS-5)",
+  "libraryReference": "none (rebuilt from scratch; proportions from docs/WEAPON-ARSENAL.md)",
+  "blenderVersion": "5.3.1",
+  "blenderVersionNote": "generated with Blender 5.3.1; mise.toml pins 5.2.5",
+  "origin": "grip (build convention: middle of the lead-hand grip at the Blender origin)",
+  "triangles": 282,
+  "maxTriangles": 3000,
+  "triangleCapNote": "3000: weapon budget per AMENDMENTS 5 (owner to confirm)",
+  "meshSha256": "07d4b8265e26d821e715cde79b7a4d9942dfb85c4462f7cf9627836831dd49da",
+  "geometryDeterministic": true,
+  "materialNames": [
+    "Sword | slab iron",
+    "Sword | slab collar",
+    "Sword | slab hide",
+    "Sword | slab bone"
+  ],
+  "metalness": {
+    "Sword | slab iron": 1.0,
+    "Sword | slab collar": 1.0,
+    "Sword | slab hide": 0.0,
+    "Sword | slab bone": 0.0
+  },
+  "metalnessNote": "steel/iron/brass 1, leather 0 (binary map)",
+  "albedoMedians": {
+    "Sword | slab iron": {
+      "medianRGB": [
+        68,
+        59,
+        57
+      ],
+      "medianGray": 61,
+      "samples": 328
+    },
+    "Sword | slab collar": {
+      "medianRGB": [
+        80,
+        61,
+        53
+      ],
+      "medianGray": 64,
+      "samples": 304
+    },
+    "Sword | slab hide": {
+      "medianRGB": [
+        66,
+        45,
+        35
+      ],
+      "medianGray": 48,
+      "samples": 304
+    },
+    "Sword | slab bone": {
+      "medianRGB": [
+        161,
+        148,
+        118
+      ],
+      "medianGray": 142,
+      "samples": 192
+    }
+  },
+  "albedoNote": "sampled median of the baked colour map per material (centroid + 3 interior points per triangle); steel median <= 140 enforced. UNVERIFIED: dark albedo at metalness 1 in Roblox",
+  "roughness": {
+    "Sword | slab iron": 0.5,
+    "Sword | slab collar": 0.56,
+    "Sword | slab hide": 0.82,
+    "Sword | slab bone": 0.62
+  },
+  "scaling": {
+    "bladeSection": "hex",
+    "bladeParams": {
+      "section": "hex",
+      "y0": 0.308,
+      "tip": 1.12,
+      "bevelFrac": 0.25,
+      "half": [
+        [
+          0.0,
+          0.044
+        ],
+        [
+          0.15,
+          0.046
+        ],
+        [
+          0.55,
+          0.046
+        ],
+        [
+          0.65,
+          0.043
+        ],
+        [
+          0.72,
+          0.034
+        ],
+        [
+          0.77,
+          0.0215
+        ],
+        [
+          0.795,
+          0.011
+        ]
+      ],
+      "thick": [
+        [
+          0.0,
+          0.0085
+        ],
+        [
+          0.55,
+          0.008
+        ],
+        [
+          0.795,
+          0.005
+        ]
+      ]
+    },
+    "nodeBevelRadiusM": {
+      "Sword | slab iron": 0.0024,
+      "Sword | slab collar": 0.0022,
+      "Sword | slab hide": 0.0016,
+      "Sword | slab bone": 0.0016
+    },
+    "nodeBevelRule": "~0.0022-0.0025 m on metal; blade face width >= 8x bevel (weapon_bake_lib.py:360 / flat-texel)",
+    "recipeScaleK": 0.85,
+    "recipeScaleNote": "metre-absolute recipe radii x k; noise/hammer/grain frequencies / k"
+  },
+  "measure": {
+    "bboxMin": [
+      -0.0255,
+      -0.225,
+      -0.046
+    ],
+    "bboxMax": [
+      0.0255,
+      0.895,
+      0.046
+    ],
+    "lengthM": 1.12,
+    "lengthStuds": 4.0,
+    "guardAxisSpanM": 0.092,
+    "thicknessM": 0.051,
+    "trianglesPerMaterial": {
+      "Sword | slab iron": 82,
+      "Sword | slab collar": 76,
+      "Sword | slab hide": 76,
+      "Sword | slab bone": 48
+    }
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 282,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 23,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3322,
+    "surfaceAreaM2": 0.18319,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 1379.0,
+      "islandMin": 1240.6,
+      "islandMedian": 1392.6,
+      "islandMax": 1423.3,
+      "perMaterial": {
+        "Sword | slab iron": 1383.6,
+        "Sword | slab collar": 1399.1,
+        "Sword | slab hide": 1339.3,
+        "Sword | slab bone": 1395.0
+      }
+    },
+    "seamEdges": 126,
+    "seamLengthM": 4.3497,
+    "openEdges": 0
+  },
+  "normalMapConvention": "OpenGL",
+  "normalMapCheck": {
+    "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+    "samplesX": 97,
+    "agreeX": 97,
+    "samplesY": 119,
+    "agreeYOpenGL": 119,
+    "agreeYDirectX": 0,
+    "pass": true,
+    "flatTexel": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Sword | slab iron"
+      ],
+      "samples": [
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.013800006359815598,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.023
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.013800006359815598,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.023
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.013800006359815598,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.023
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.013800006359815598,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.023
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.005175002384930849,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.023
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.005175002384930849,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.023
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.004950001835823059,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.022
+        },
+        {
+          "material": "Sword | slab iron",
+          "smooth": false,
+          "area": 0.004950001835823059,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.022
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true
+    }
+  },
+  "metalnessCheck": {
+    "texels0": 727264,
+    "texels255": 321312,
+    "nonBinaryTexels": 0,
+    "nonBinaryNotAtBorder": 0,
+    "perMaterialTriangleCentroidMatchesTable": {
+      "Sword | slab iron": {
+        "match": 82,
+        "of": 82
+      },
+      "Sword | slab collar": {
+        "match": 76,
+        "of": 76
+      },
+      "Sword | slab hide": {
+        "match": 76,
+        "of": 76
+      },
+      "Sword | slab bone": {
+        "match": 48,
+        "of": 48
+      }
+    },
+    "pass": true
+  },
+  "bake": {
+    "engine": "Cycles",
+    "device": "CPU",
+    "samples": 64,
+    "seed": 0,
+    "adaptiveSampling": false,
+    "denoise": false,
+    "threads": 4,
+    "margin": 4,
+    "recipe": "weapon_bake_lib.build_material with the sword recipes (scratches/edge wear/AO; no emission)",
+    "noGlow": "no emissive/neon: baked colour only"
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "4937ac21067bdea01ae29ee8e93ea43cd7f8b29ddd2ec6159ed31a8857895029",
+      "normal": "19a7e9f3489277472178958a9d036bbdd5f257f6a6532195a5a214a191348ff1",
+      "roughness": "9afeba1997f002cc215813bfa4cc7f627e0276b7fddc1d5d344f6fee6ad36b19",
+      "metalness": "df8a6415e65a399fa88e8bede1371816dc22a4589923f63cce314a18a94e5821"
+    },
+    "bakeB": {
+      "colour": "4937ac21067bdea01ae29ee8e93ea43cd7f8b29ddd2ec6159ed31a8857895029",
+      "normal": "19a7e9f3489277472178958a9d036bbdd5f257f6a6532195a5a214a191348ff1",
+      "roughness": "9afeba1997f002cc215813bfa4cc7f627e0276b7fddc1d5d344f6fee6ad36b19",
+      "metalness": "df8a6415e65a399fa88e8bede1371816dc22a4589923f63cce314a18a94e5821"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-orc-slab-sword-v3/eldoria-weapon-orc-slab-sword-v3_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "sRGB",
+      "sha256": "4937ac21067bdea01ae29ee8e93ea43cd7f8b29ddd2ec6159ed31a8857895029",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-orc-slab-sword-v3/eldoria-weapon-orc-slab-sword-v3_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "19a7e9f3489277472178958a9d036bbdd5f257f6a6532195a5a214a191348ff1",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-orc-slab-sword-v3/eldoria-weapon-orc-slab-sword-v3_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "9afeba1997f002cc215813bfa4cc7f627e0276b7fddc1d5d344f6fee6ad36b19",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-orc-slab-sword-v3/eldoria-weapon-orc-slab-sword-v3_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "alpha": false,
+      "colourSpace": "Non-Color",
+      "sha256": "df8a6415e65a399fa88e8bede1371816dc22a4589923f63cce314a18a94e5821",
+      "tracked": false
+    }
+  ],
+  "orientation": {
+    "status": "PREDICTED, provisional: only sword/axe holds exist in game (shared Rx(-70) grip); nothing is Studio-verified for this asset",
+    "buildFrame": "thickness build X, length build Y (tip +Y), guard axis build Z, grip middle at the origin",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z')",
+    "exportedAxes": "build (x, y, z) -> exported FBX (-x, z, y): tip on raw +Z (asserted), flats +/-X",
+    "predictedRenderedAxes": "build (x, y, z) -> rendered part-local (x, z, -y): tip toward -Z, guard axis Y, flats +/-X, pommel toward +Z",
+    "tipAxisExported": "+Z",
+    "tipAxisPredictedRendered": "-Z",
+    "edgeAxisNote": "symmetric about the guard axis: 'edge on raw +Y' assert disabled (check_edge_y=False); tip assert and bbox prediction stay active",
+    "gripOffsetPredictedRenderedStuds": [
+      0.0,
+      0.0,
+      1.196
+    ],
+    "gripFromPommelEndFraction": 0.201,
+    "gripNote": "informational prediction from frames() (importer centres the part on its bbox), no gate; the melee session's data is UNVERIFIED against this model"
+  },
+  "exportedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0255,
+        -0.046,
+        -0.225
+      ],
+      "studs": [
+        -0.091,
+        -0.164,
+        -0.804
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0255,
+        0.046,
+        0.895
+      ],
+      "studs": [
+        0.091,
+        0.164,
+        3.196
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        0.335
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        1.196
+      ]
+    },
+    "sizeStuds": [
+      0.182,
+      0.329,
+      4.0
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.895
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          3.196
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.225
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.804
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.086
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.307
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.207
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.739
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.077
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.275
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.335
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.196
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.249
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.889
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.542
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.936
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.258
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.921
+        ]
+      }
+    }
+  },
+  "predictedRenderedCoordinates": {
+    "bboxMin": {
+      "m": [
+        -0.0255,
+        -0.046,
+        -0.895
+      ],
+      "studs": [
+        -0.091,
+        -0.164,
+        -3.196
+      ]
+    },
+    "bboxMax": {
+      "m": [
+        0.0255,
+        0.046,
+        0.225
+      ],
+      "studs": [
+        0.091,
+        0.164,
+        0.804
+      ]
+    },
+    "bboxCentre": {
+      "m": [
+        0.0,
+        0.0,
+        -0.335
+      ],
+      "studs": [
+        0.0,
+        0.0,
+        -1.196
+      ]
+    },
+    "sizeStuds": [
+      0.182,
+      0.329,
+      4.0
+    ],
+    "points": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.895
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -3.196
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.225
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.804
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          -0.086
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.307
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.207
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.739
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          -0.077
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -0.275
+        ]
+      }
+    },
+    "relativeToBboxCentre": {
+      "grip": {
+        "m": [
+          0.0,
+          0.0,
+          0.335
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.196
+        ]
+      },
+      "tip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -2.0
+        ]
+      },
+      "pommelEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.56
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          2.0
+        ]
+      },
+      "guardCentre": {
+        "m": [
+          0.0,
+          0.0,
+          0.249
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.889
+        ]
+      },
+      "gripLowEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.542
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          1.936
+        ]
+      },
+      "gripHighEnd": {
+        "m": [
+          0.0,
+          0.0,
+          0.258
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          0.921
+        ]
+      }
+    },
+    "note": "prediction only"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-orc-slab-sword-v3/eldoria-weapon-orc-slab-sword-v3.fbx",
+      "sha256": "49224f8f288ae9ea7af004f2ced8dc3fc3ab29e04269d8a5ea1be45e8fa239a2",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | slab iron",
+          "Sword | slab collar",
+          "Sword | slab hide",
+          "Sword | slab bone"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 4,
+        "rawBboxMinCm": [
+          -2.55,
+          -4.6,
+          -22.5
+        ],
+        "rawBboxMaxCm": [
+          2.55,
+          4.6,
+          89.5
+        ],
+        "rawMaxZ": 89.5,
+        "rawMaxY": 4.6,
+        "expectedHeadRawZ": 89.5,
+        "expectedEdgeRawY": 4.6,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "bd39f5813d6ad0934f4decb6b9dd555369d24264a12b93b61bdba8b2b475aba5",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-orc-slab-sword-v3/eldoria-weapon-orc-slab-sword-v3-textured.fbx",
+      "sha256": "63dd4954816e2c6d35aae097c6ff3f273daea0e034e5fa976e8cdbbb0abc7871",
+      "check": {
+        "models": [
+          "Handle"
+        ],
+        "lclProps": "none",
+        "unitScaleFactor": 1.0,
+        "materials": [
+          "Sword | slab iron"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "rawBboxMinCm": [
+          -2.55,
+          -4.6,
+          -22.5
+        ],
+        "rawBboxMaxCm": [
+          2.55,
+          4.6,
+          89.5
+        ],
+        "rawMaxZ": 89.5,
+        "rawMaxY": 4.6,
+        "expectedHeadRawZ": 89.5,
+        "expectedEdgeRawY": 4.6,
+        "bboxWorstDeviationM": 0.0,
+        "rawVertexSha256": "bd39f5813d6ad0934f4decb6b9dd555369d24264a12b93b61bdba8b2b475aba5",
+        "errors": [],
+        "pass": true
+      }
+    },
+    "baseColoursLinear": {
+      "Sword | slab iron": [
+        0.0595,
+        0.0561,
+        0.0545,
+        1.0
+      ],
+      "Sword | slab collar": [
+        0.0723,
+        0.0482,
+        0.0319,
+        1.0
+      ],
+      "Sword | slab hide": [
+        0.1022,
+        0.0452,
+        0.0194,
+        1.0
+      ],
+      "Sword | slab bone": [
+        0.5972,
+        0.5149,
+        0.314,
+        1.0
+      ]
+    },
+    "buildPoints": {
+      "grip": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tip": [
+        0.0,
+        0.895,
+        0.0
+      ],
+      "pommelEnd": [
+        0.0,
+        -0.225,
+        0.0
+      ],
+      "guardCentre": [
+        0.0,
+        0.086,
+        0.0
+      ],
+      "gripLowEnd": [
+        0.0,
+        -0.207,
+        0.0
+      ],
+      "gripHighEnd": [
+        0.0,
+        0.077,
+        0.0
+      ]
+    },
+    "tracked": false,
+    "texturedNote": "one material slot, no colour layer, UVMap only"
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/front.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/side.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/rear.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/three-quarter.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/icon-256.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/icon-512.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/flat-minus-x.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/three-quarter-minus-x.png",
+      "assets/previews/eldoria-weapon-orc-slab-sword-v3/contact-sheet.png"
+    ],
+    "contactSheet": "assets/previews/eldoria-weapon-orc-slab-sword-v3/contact-sheet.png",
+    "renderer": "Eevee (local preview only, not Roblox rendering)",
+    "tracked": false
+  },
+  "icon": {
+    "pose": {
+      "spin": 90.0,
+      "tilt": 38.0
+    },
+    "script": "tools/gen/render_weapon_icon.py",
+    "outputDir": "assets/previews/icons/eldoria-weapon-orc-slab-sword-v3",
+    "tracked": false,
+    "uploaded": false
+  },
+  "testStatus": "batch S3 pre-run checks (commands actually run in this run, results): stylua --check src tests scripts = exit 0; lune run scripts/validate-source-inventory.luau = Source inventory OK (93 Luau files); lune run tests/run.luau = 869 passed, 0 failed; node --test tests/glb.test.mjs = 5 pass, 0 fail. mise run test:assets was NOT run (not runnable: mise too old). Not run: luau-lsp analyze, selene, rojo build, native Studio tests (no src/ change).",
+  "notVerified": [
+    "Studio import / rendering of either FBX (orientation, scale, pivot, grip)",
+    "SurfaceAppearance look of the maps in Roblox",
+    "ViewportFrame icon look",
+    "melee grip fit"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "SurfaceAppearance setup",
+    "src/ or Grip data",
+    "item template"
+  ],
+  "droppedOrNotModelled": [
+    "real guard: the core has no 'none' guard, a minimal bar collar (Z half-span 0.040 m <= blade root half width 0.044 m) stands in for the hide tang with no guard",
+    "no 'none' pommel in the core: a small bone disc pommel was added",
+    "rust is colour/roughness noise only (no rust material, no geometry pitting, normals flat)",
+    "emission / glow",
+    "engraving",
+    "individual wrap or stitch geometry",
+    "hide tang itself",
+    "asymmetry, notches, chips and hanging corners (the core blade is mirror-symmetric)"
+  ]
+}

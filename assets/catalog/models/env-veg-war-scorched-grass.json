@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-war-scorched-grass",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "burnt",
+    "war-damage"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76305164763967",
+      "state": "current"
+    }
+  ]
+}

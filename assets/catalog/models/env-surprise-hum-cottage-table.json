@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-hum-cottage-table",
+  "summary": "Plank table, two benches, bowl, loaf and candle (cottage/inn dining prop).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76127253818243",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

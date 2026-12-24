@@ -1,0 +1,16 @@
+{
+  "id": "env-surprise-elf-fairy-ring",
+  "category": "environment",
+  "description": "Fixture env-surprise-elf-fairy-ring",
+  "dimensions": [
+    4,
+    4,
+    4
+  ],
+  "units": "studs",
+  "modules": [
+    {
+      "name": "mesh"
+    }
+  ]
+}

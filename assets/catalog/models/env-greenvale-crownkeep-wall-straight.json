@@ -1,0 +1,14 @@
+{
+  "id": "env-greenvale-crownkeep-wall-straight",
+  "summary": null,
+  "category": "structure",
+  "realms": [],
+  "tags": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "86958951206109",
+      "state": "current"
+    }
+  ]
+}

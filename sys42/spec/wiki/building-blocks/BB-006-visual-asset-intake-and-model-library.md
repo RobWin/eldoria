@@ -4,7 +4,7 @@ type: "building-block"
 title: "Visual asset intake and model library"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-23"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","assets","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Source-backed asset selection and review contract. Approved assets may exist in Studio, but none is independently confirmed by the tracked model files. GetBody, GetWeapon, GetCreature and SetAccessory gate on ReviewStatus=Approved and structural checks; fallback remains procedural.
+Source-backed asset selection and review contract. Approved assets may exist in Studio, but none is independently confirmed by the tracked model files. GetBody, GetWeapon, GetCreature and SetAccessory gate on ReviewStatus=Approved and structural checks; fallback remains procedural. INTERIM exception: IronSword and the eight enemy weapon rows with a meshId in WeaponDefs can be built at runtime from an uploaded Blender mesh (src/server/CodeWeaponVisual.luau, data in src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau, wired in makeToolInstance) when no Approved template exists; this is not a ReviewStatus=Approved library asset and its live permission is not verified. See docs/MELEE-ANIMATION.md, v3 longsword, code mesh path.
 
 ## Interfaces
 

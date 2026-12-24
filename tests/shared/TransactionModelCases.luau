@@ -1,6 +1,6 @@
 --!strict
 -- Lune-only invariant tests for the TEST-ONLY ESCROW transaction model (tests/shared/TransactionModel.luau),
--- which mirrors the PROPOSED ADR 0024. Not wired to any runtime code, not a contract, not the T06 crash test.
+-- which mirrors the PROPOSED ADR 0025. Not wired to any runtime code, not a contract, not the T06 crash test.
 -- Every guarantee here is MODEL-LEVEL. Every world installs a per-step hook that checks, after EVERY durable
 -- write that landed: conservation (spendable + escrow + unapplied credits), capacity hold, abort durable
 -- before any return, settle only after a durable commit, entry edges inside the entry table, and the
