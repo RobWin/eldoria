@@ -17,6 +17,8 @@
 	layer and fades back to it, and every change of state continues from the pose really shown.
 	Joint Transforms do not replicate: other players' draws are posed here from the server's character attribute
 	EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a cancel alike, so a cancelled draw of another player also shows the recoil.
+	The keys fit the default block body only, so each bow draw is fitted to the measured body (BowIK); a body that cannot
+	be measured keeps the keys.
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
 	The drawn string and the arrow on it are drawn by BowStringView; this script only says when they are held.
 	EldoriaMovement alone turns the character.
@@ -44,6 +46,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 
 	local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 	local BowAim = require(Eldoria:WaitForChild("BowAim"))
+	local BowIK = require(Eldoria:WaitForChild("BowIK"))
 	local BowIntent = require(Eldoria:WaitForChild("BowIntent"))
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
 	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
@@ -52,6 +55,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local RangedPose = require(Eldoria:WaitForChild("RangedPose"))
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
+	local RangedWeaponParts = require(Eldoria:WaitForChild("RangedWeaponParts"))
 	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 	local BowStringView = require(script.Parent:WaitForChild("BowStringView"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
@@ -83,6 +87,73 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local function toCFrame(pose)
 		return CFrame.new(pose.x, pose.y, pose.z)
 			* CFrame.fromEulerAnglesYXZ(math.rad(pose.rx), math.rad(pose.ry), math.rad(pose.rz))
+	end
+
+	-- Joint frames in the parent and in the driven part, or nil.
+	local function jointFrames(joint)
+		if joint:IsA("Motor6D") then
+			return joint.C0, joint.C1
+		elseif joint.Attachment0 and joint.Attachment1 then
+			return joint.Attachment0.CFrame, joint.Attachment1.CFrame
+		end
+		return nil, nil
+	end
+
+	local fitRequests = { { key = "LowerTorso", part = "LowerTorso", joint = "Root" } }
+	for _, part in ipairs(MovementPose.PARTS) do
+		if table.find(BowIK.PARTS, part.key) then
+			table.insert(fitRequests, { key = part.key, part = part.key, joint = part.joint })
+		end
+	end
+	local stringZ = nil
+	for _, spec in ipairs(RangedWeaponParts.get("bow")) do
+		if spec.name == "String" then
+			stringZ = spec.position.z
+		end
+	end
+
+	-- What BowIK needs of this body and Tool: { rig, draw, root = joint of the pelvis }, or nil: the keys stay as they are
+	-- (crossbow, a bow model other than the prototype, a body that is incomplete or not R15). Measured for every
+	-- draw, because scales, avatar and grip may have changed since the last one.
+	local function measureFit(character, tool, weaponType, writer)
+		local data = RangedPoseData.get(weaponType)
+		local rightHand, leftHand =
+			character:FindFirstChild("RightHand"), character:FindFirstChild("LeftHand")
+		local head = character:FindFirstChild("Head")
+		local leftGrip = leftHand and leftHand:FindFirstChild("LeftGripAttachment")
+		if not (data and data.draw.solve and rightHand and head and leftGrip) then
+			return nil
+		end
+		if not (tool:FindFirstChild("Handle") and tool:FindFirstChild("String")) then
+			return nil
+		end
+		-- The weld is what really holds the bow; without it (not made yet) the frames it will be made from.
+		local rightGrip, toolGrip
+		local weld = rightHand:FindFirstChild("RightGrip")
+		if weld and weld:IsA("Weld") then
+			rightGrip, toolGrip = weld.C0, weld.C1
+		else
+			local attachment = rightHand:FindFirstChild("RightGripAttachment")
+			rightGrip, toolGrip = attachment and attachment.CFrame, tool.Grip
+		end
+		local joints = writer:resolve(fitRequests)
+		if not (rightGrip and toolGrip and joints) then
+			return nil
+		end
+		local bones = {}
+		for key, joint in pairs(joints) do
+			local c0, c1 = jointFrames(joint)
+			bones[key] = { c0 = c0, c1 = c1 }
+		end
+		local rig = BowIK.rig({
+			joints = bones,
+			headSize = head.Size,
+			leftGrip = leftGrip.CFrame,
+			rightGrip = rightGrip,
+			toolGrip = toolGrip,
+			stringZ = stringZ,
+		})
+		return if rig then { rig = rig, draw = data.draw, root = joints.LowerTorso } else nil
 	end
 
 	-- The hold goes on with the draw and its blend. Every other state continues from the pose of the last frame.
@@ -153,6 +224,10 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if pose.state == "idle" and #result.samples == 0 then
 			stopPose(character)
 			return
+		end
+		local fraction = RangedPose.drawFraction(pose.state, now - pose.startedAt, pose.drawTime)
+		if pose.fit and fraction then
+			BowIK.fit(pose.fit.rig, result, pose.fit.draw, fraction, pose.writer:animated(pose.fit.root))
 		end
 		-- An arm that is not posed this frame (writing = false) holds no string.
 		if
@@ -239,6 +314,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			poses[character] = pose
 		end
 		pose.tool, pose.weaponType, pose.drawTime = tool, weaponType, item.weaponDrawTime
+		pose.fit = measureFit(character, tool, weaponType, pose.writer)
 		-- The pose starts a draw only for an answer to a press; the server's confirmation stands for both.
 		poseEvent(character, "press")
 		poseEvent(character, "ack")

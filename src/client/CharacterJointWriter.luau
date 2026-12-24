@@ -339,6 +339,16 @@ function CharacterJointWriter:composed(joint)
 	return state.value or state.baseline
 end
 
+-- For a layer's step: the value the Animator gives `joint` in this frame, without what any layer adds to it.
+function CharacterJointWriter:animated(joint)
+	local state = self.states[joint]
+	local current = joint.Transform
+	if state and state.lastWritten ~= nil and current == state.lastWritten then
+		return state.baseline
+	end
+	return current
+end
+
 function CharacterJointWriter:_frame()
 	-- The Animator did not evaluate (throttled or missing): layers still tick, nothing is written this frame.
 	local writing = self:_canWrite()

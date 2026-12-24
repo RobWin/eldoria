@@ -179,18 +179,19 @@ end
 -- `read` pins the prototype tool geometry constants in the server source.
 local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips")
 -- Ranged pose data and state machine with the real shared modules (exact require lists: a missing name errors).
-local function loadWith(path: string, name: string, modules: { [string]: any }): any
-	return luau.load(fs.readFile(path), {
-		debugName = name,
-		environment = {
-			script = { Parent = modules },
-			require = function(module: any): any
-				assert(module ~= nil, name .. " requires a module outside its allow-list")
-				return module
-			end,
-		},
-		injectGlobals = true,
-	})()
+local function loadWith(
+	path: string,
+	name: string,
+	modules: { [string]: any },
+	datatypes: { [string]: any }?
+): any
+	local environment: { [string]: any } = if datatypes then table.clone(datatypes) else {}
+	environment.script = { Parent = modules }
+	environment.require = function(module: any): any
+		assert(module ~= nil, name .. " requires a module outside its allow-list")
+		return module
+	end
+	return luau.load(fs.readFile(path), { debugName = name, environment = environment, injectGlobals = true })()
 end
 local rangedPoseData = loadWith(
 	"src/shared/Eldoria/RangedPoseData.luau",
@@ -203,6 +204,12 @@ local rangedPose = loadWith("src/shared/Eldoria/RangedPose.luau", "RangedPose", 
 	RangedPoseData = rangedPoseData,
 })
 local rangedParts = loadPure("src/shared/Eldoria/RangedWeaponParts.luau", "RangedWeaponParts")
+local bowIK = loadWith(
+	"src/shared/Eldoria/BowIK.luau",
+	"BowIK",
+	{ PoseSample = poseSample },
+	{ CFrame = roblox.CFrame, Vector3 = roblox.Vector3 }
+)
 for _, case in ipairs(require("./shared/RangedPoseCases")) do
 	table.insert(suites, {
 		case = case,
@@ -563,6 +570,7 @@ local clientWorldSubject = {
 	read = fs.readFile,
 	modules = {
 		BowAim = bowAim,
+		BowIK = bowIK,
 		BowIntent = bowIntent,
 		DirectionIntent = directionIntent,
 		DirectionalMeleeRules = directionalMeleeRules,
@@ -784,6 +792,21 @@ directionalPoseSubject.swing = directionalSwing
 for _, case in ipairs(require("./shared/DirectionalPoseCases")) do
 	table.insert(suites, { case = case, subject = directionalPoseSubject })
 end
+-- The bow draw fitted to five measured bodies.
+for _, case in ipairs(require("./shared/BowIKCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			ik = bowIK,
+			ranged = rangedPose,
+			data = rangedPoseData,
+			sample = poseSample,
+			guard = raceGuard,
+			CFrame = roblox.CFrame,
+			Vector3 = roblox.Vector3,
+		},
+	})
+end
 -- Combat legs per race: the foot IK of MovementPose with the real movement, guard and swing scripts together.
 local fighterSubject: any = {
 	race = raceSubject,
@@ -819,12 +842,14 @@ bowSubject.parts = rangedParts
 bowSubject.roblox = roblox
 bowSubject.bowModules = {
 	BowAim = bowAim,
+	BowIK = bowIK,
 	BowIntent = bowIntent,
 	MouseAim = mouseAim,
 	PoseSample = poseSample,
 	RangedPose = rangedPose,
 	RangedPoseData = rangedPoseData,
 	RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+	RangedWeaponParts = rangedParts,
 }
 for _, case in ipairs(require("./shared/BowStanceCases")) do
 	table.insert(suites, { case = case, subject = bowSubject })

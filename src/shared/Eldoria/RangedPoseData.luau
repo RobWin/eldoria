@@ -18,6 +18,7 @@
 -- - draw.keyframes: `time` is the FRACTION of the draw time, 0..1. The first key is the neutral hold, the last one
 --   (time 1, `hold = true`) is the full draw where evaluation freezes until release or cancel (open-ended).
 --   draw.nock (bow only): fraction from which the left hand holds the string (RangedPose.strung).
+--   draw.solve (bow only): fraction from which BowIK replaces the arm keys on a body it could measure.
 -- - release: seconds from the release. `keyframes` are joint-local OFFSETS turned on top of the pose shown at the
 --   release (CFrame(pose) * rotation(offset)), so an early release recoils from where the arms are. First key all
 --   zero. markers: Release = 0 (start of the recoil; arrow visual and sound), End = last key.
@@ -43,6 +44,7 @@ local bow = {
 	name = "bow",
 	description = "right arm holds the bow forward, left hand draws the string back to the cheek",
 	draw = {
+		solve = 0.25, -- from this key on BowIK fits the arms to the real body; full weight from the nock on
 		nock = 0.5, -- from this key on the left hand holds the string
 		keyframes = {
 			{ time = 0, easing = "Linear", neutral = true },

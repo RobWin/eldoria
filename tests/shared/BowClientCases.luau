@@ -13,6 +13,8 @@ local THROW = "src/client/EldoriaSpearThrow.client.luau"
 local SPEAR_VIEW = "src/client/SpearFlightView.luau"
 local SPELL_CAST = "src/client/EldoriaSpellCast.client.luau"
 
+local blockBody = (require("./MovementPoseCases") :: any).kit.measured
+
 local function eq(actual: any, expected: any, label: string)
 	assert(
 		actual == expected,
@@ -158,12 +160,16 @@ local function newWorld(s: any): any
 		local animator = instance("Animator", "Animator")
 		animator.EvaluationThrottled = false
 		animator.Parent = humanoid
+		local body = blockBody(CFrame, 1)
 		for _, entry in ipairs(s.modules.MovementPose.PARTS) do
 			local part = instance("Part", entry.key)
+			local size = body[entry.key]
+			part.Size = Vector3.new(size.width, size.height, size.depth)
 			part.Parent = character
 			local joint = instance("Motor6D", entry.joint)
 			joint.Part1 = part
 			joint.Transform = CFrame.identity
+			joint.C0, joint.C1 = size.c0, size.c1
 			joint.Parent = part
 		end
 		character.Parent = workspace
@@ -534,36 +540,42 @@ end
 local function stringed(s: any, world: any, character: any, tool: any)
 	local handle, rest = world.instance("Part", "Handle"), world.instance("Part", "String")
 	handle.Position = s.roblox.Vector3.new(0, 4, -3)
+	handle.CFrame = s.roblox.CFrame.new(0, 4, -3)
+	tool.Grip = s.roblox.CFrame.new(0, 0, 0.2)
 	rest.Color = s.roblox.Color3.fromRGB(236, 228, 205)
+	rest.Material, rest.MaterialVariant = s.roblox.Enum.Material.Fabric, "Twine"
+	rest.Reflectance, rest.CastShadow = 0.05, true
 	rest.Transparency = 0.1
 	handle.Parent, rest.Parent = tool, tool
 	local hand = character:FindFirstChild("LeftHand")
 	if not hand:FindFirstChild("LeftGripAttachment") then
+		local turned = s.roblox.CFrame.new(0, -0.15, 0)
+			* s.roblox.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
 		local grip = world.instance("Attachment", "LeftGripAttachment")
 		grip.WorldPosition = s.roblox.Vector3.new(0, 4, -1)
+		grip.CFrame = turned
 		grip.Parent = hand
+		local right = world.instance("Attachment", "RightGripAttachment")
+		right.CFrame = turned
+		right.Parent = character:FindFirstChild("RightHand")
 	end
 end
 
--- Whether the drawn string of this Tool is shown; fails on a half state (beams, tips, static string).
+-- Whether the static string of this Tool is replaced by the drawn one.
 local function strung(tool: any): boolean
-	local beams = 0
-	for _, child in ipairs(tool:FindFirstChild("Handle"):GetChildren()) do
-		beams += if child.ClassName == "Beam" then 1 else 0
-	end
-	local count = #tool:FindFirstChild("Handle"):GetChildren()
 	local transparency = tool:FindFirstChild("String").Transparency
-	local shown = transparency == 1
-	assert(shown or transparency == 0.1, "the static string has its own transparency back")
-	assert(beams == (if shown then 2 else 0) and count == beams * 2, "two beams with two tips, or nothing")
-	return shown
+	assert(transparency == 1 or transparency == 0.1, "the static string has its own transparency back")
+	return transparency == 1
 end
 
+-- Nocked arrows in the Workspace; every one has the two halves of its string with it.
 local function arrows(world: any): number
-	local count = 0
+	local count, halves = 0, 0
 	for _, child in ipairs(world.workspace:GetChildren()) do
 		count += if child.Name == "EldoriaNockedArrow" then 1 else 0
+		halves += if child.Name == "EldoriaBowString" then 1 else 0
 	end
+	eq(halves, count * 2, "two string halves per arrow")
 	return count
 end
 
@@ -891,7 +903,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "bow string: beams from both tips to the hand and an arrow from half the draw on; release snaps it back",
+		name = "bow string: parts from both tips to the hand, looking like the string at rest, and an arrow from half the draw on; release snaps it back",
 		run = function(s)
 			local V = s.roblox.Vector3
 			local world, character, tool = stringing(s, 0.4)
@@ -901,14 +913,32 @@ local cases: { Case } = {
 			eq(strung(tool), true, "nocked")
 			eq(arrows(world), 1, "arrow on the string")
 			eq(world.runService.PreRender:connectionCount(), 1, "one listener")
+			local rest = tool:FindFirstChild("String")
 			local ends = {}
-			for _, child in ipairs(tool:FindFirstChild("Handle"):GetChildren()) do
-				if child.ClassName == "Beam" then
-					local at = child.Attachment0.Position
-					assert(math.abs(at.X) < 1e-6 and math.abs(at.Z - 0.45) < 1e-6, "in the string plane")
-					table.insert(ends, math.round(at.Y * 100))
-					eq(child.Attachment1.Name, "LeftGripAttachment", "to the string hand")
-					eq(child.Transparency.Keypoints[1].Value, 0, "opaque")
+			for _, child in ipairs(world.workspace:GetChildren()) do
+				if child.Name == "EldoriaBowString" then
+					local half = child.Size.Z / 2
+					local tip = child.CFrame * V.new(0, 0, half)
+					assert(
+						(child.CFrame * V.new(0, 0, -half) - V.new(0, 4, -1)).Magnitude < 1e-3,
+						"to the fingers"
+					)
+					assert(math.abs(tip.X) < 1e-3 and math.abs(tip.Z + 2.55) < 1e-3, "in the string plane")
+					table.insert(ends, math.round((tip.Y - 4) * 100))
+					for _, look in ipairs({
+						"Color",
+						"Material",
+						"MaterialVariant",
+						"Reflectance",
+						"CastShadow",
+					}) do
+						eq(child[look], rest[look], "same " .. look)
+					end
+					eq(child.Transparency, 0.1, "its transparency before the draw")
+					assert(
+						child.Anchored and not (child.CanCollide or child.CanQuery or child.CanTouch),
+						"inert"
+					)
 				end
 			end
 			table.sort(ends)
@@ -924,8 +954,14 @@ local cases: { Case } = {
 				V.new(0, 4, 0)
 			world.frame(1)
 			eq(strung(tool), true, "held")
-			eq(#tool:FindFirstChild("Handle"):GetChildren(), 4, "not built again each frame")
+			eq(arrows(world), 1, "not built again each frame")
+			eq(#tool:FindFirstChild("Handle"):GetChildren(), 0, "nothing in the Tool")
 			assert((arrow.CFrame.Position - V.new(0, 4, -1.3)).Magnitude < 1e-3, "follows the hand")
+			-- A short draw: the middle of the arrow is past the grip, the arrow still points ahead.
+			character:FindFirstChild("LeftHand"):FindFirstChild("LeftGripAttachment").WorldPosition =
+				V.new(0, 4, -2.5)
+			world.frame()
+			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "not turned round")
 			world.button(false)
 			eq(strung(tool), false, "snaps back at once, before the next frame")
 			eq(arrows(world), 0, "the arrow is gone")
@@ -1095,6 +1131,11 @@ local cases: { Case } = {
 			eq(strung(archers[1].tool), true, "then at the string")
 			eq(strung(archers[2].tool), false, "own clock")
 			world.frame(0.5)
+			-- Their arms are fitted to the body like the own ones: no longer the keys.
+			local key = s.modules.RangedPoseData.get("bow").draw.keyframes[5].poses.LeftLowerArm
+			local elbow =
+				archers[1].character:FindFirstChild("LeftLowerArm"):FindFirstChild("LeftElbow").Transform
+			assert(math.abs(math.deg((elbow:ToEulerAnglesYXZ())) - key.rx) > 5, "fitted to the body")
 			eq(arrows(world), #ends, "one arrow each")
 			eq(world.runService.PreRender:connectionCount(), 1, "one listener for all")
 			for index, act in ipairs(ends) do
@@ -1130,8 +1171,9 @@ local cases: { Case } = {
 				assert(not string.find(code, needle, 1, true), "must not contain " .. needle)
 			end
 			local _, writes = string.gsub(code, "%.CFrame%s*=[^=]", "")
-			eq(writes, 1, "one CFrame write")
-			assert(string.find(code, "entry.arrow.CFrame = ", 1, true), "and it is the arrow")
+			eq(writes, 2, "two CFrame writes")
+			assert(string.find(code, "entry.arrow.CFrame = ", 1, true), "the arrow")
+			assert(string.find(code, "half.part.CFrame = ", 1, true), "and the string")
 		end,
 	},
 	{

@@ -6,11 +6,13 @@
 	  view.show(character, tool)  the left hand holds the string of this Tool; may be called every frame
 	  view.hide(character)        the string snaps back to its rest and the arrow goes; nothing shown = nothing to do
 
-	While shown, the rigid String part of the prototype bow is transparent and two Beams run from the limb tips to the
-	LeftGripAttachment of the left hand, so the string follows the hand without a frame write. Parts are looked up at every
-	show; a bow or body without them keeps its static string. The Tool that was changed is remembered: hide() restores
-	that one, whatever the character holds by then. The arrow is an anchored local part (BowArrowView.newPart), placed
-	at PreRender, after the joints; that listener exists only while a string is drawn. The limbs do not bend.
+	While shown, the rigid String part of the prototype bow is transparent and two thin parts run from the limb tips to the
+	LeftGripAttachment of the left hand. They are parts and not Beams because a Beam has no material: it showed the plain
+	colour of the string, bright white beside the textured, shaded Fabric of the String part. Parts with the material of
+	the String part look like it in every light. Parts are looked up at every show; a bow or body without them keeps its
+	static string. The Tool that was changed is remembered: hide() restores that one, whatever the character holds by
+	then. String halves and arrow (BowArrowView.newPart) are anchored local parts, placed at PreRender, after the joints;
+	that listener exists only while a string is drawn. The limbs do not bend.
 	Not run in Studio.
 ]]
 
@@ -32,16 +34,35 @@ for _, spec in ipairs(RangedWeaponParts.get("bow")) do
 end
 
 function BowStringView.start()
-	local active = {} -- [character] = { tool, handle, rest, transparency, grip, made, arrow }
+	local active = {} -- [character] = { tool, handle, rest, transparency, grip, halves, arrow }
 	local connection = nil
 
-	-- Tail on the string, pointing at the middle of the grip.
+	-- Tail on the string, pointing at the middle of the grip. Looks along the shot, not at the grip: with a short draw the
+	-- middle of the arrow is already past it.
 	local function placeArrow(entry)
-		local tail, middle = entry.grip.WorldPosition, entry.handle.Position
-		local along = middle - tail
+		local tail = entry.grip.WorldPosition
+		local along = entry.handle.Position - tail
 		if along.Magnitude > 0.01 then
-			entry.arrow.CFrame = CFrame.lookAt(tail + along.Unit * entry.arrow.Size.Z / 2, middle)
+			local centre = tail + along.Unit * entry.arrow.Size.Z / 2
+			entry.arrow.CFrame = CFrame.lookAt(centre, centre + along.Unit)
 			entry.arrow.Parent = Workspace
+		end
+	end
+
+	-- From the limb tips to the fingers. The sideways axis of the bow as up vector: never along the string.
+	local function placeHalves(entry)
+		local fingers, frame = entry.grip.WorldPosition, entry.handle.CFrame
+		for _, half in ipairs(entry.halves) do
+			local tip = frame * half.tip
+			local length = (fingers - tip).Magnitude
+			if length > 0.01 then
+				local size = Vector3.new(STRING.size.x, STRING.size.z, length)
+				if (half.part.Size - size).Magnitude > 0.001 then
+					half.part.Size = size
+				end
+				half.part.CFrame = CFrame.lookAt((tip + fingers) / 2, fingers, frame.RightVector)
+				half.part.Parent = Workspace
+			end
 		end
 	end
 
@@ -54,8 +75,8 @@ function BowStringView.start()
 		end
 		active[character] = nil
 		entry.rest.Transparency = entry.transparency
-		for _, instance in ipairs(entry.made) do
-			instance:Destroy()
+		for _, half in ipairs(entry.halves) do
+			half.part:Destroy()
 		end
 		entry.arrow:Destroy()
 		if next(active) == nil and connection then
@@ -74,6 +95,7 @@ function BowStringView.start()
 			if isStale(character, entry) then
 				view.hide(character)
 			else
+				placeHalves(entry)
 				placeArrow(entry)
 			end
 		end
@@ -96,30 +118,29 @@ function BowStringView.start()
 		if not handle or not rest or not grip then
 			return
 		end
-		local made = {}
+		local halves = {}
 		for _, side in ipairs({ 1, -1 }) do
-			local tip = Instance.new("Attachment")
-			tip.Name = "EldoriaBowTip"
-			tip.Position = Vector3.new(
-				STRING.position.x,
-				side * STRING.size.y / 2 + STRING.position.y,
-				STRING.position.z
-			)
-			tip.Parent = handle
-			local beam = Instance.new("Beam")
-			beam.Name = "EldoriaBowString"
-			beam.Attachment0 = tip
-			beam.Attachment1 = grip
-			beam.Width0 = STRING.size.x
-			beam.Width1 = STRING.size.x
-			beam.Segments = 1
-			beam.FaceCamera = true
-			beam.LightInfluence = 1
-			beam.Color = ColorSequence.new(rest.Color)
-			beam.Transparency = NumberSequence.new(0) -- a new Beam is half transparent
-			beam.Parent = handle
-			table.insert(made, tip)
-			table.insert(made, beam)
+			local part = Instance.new("Part")
+			part.Name = "EldoriaBowString"
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = rest.CastShadow
+			part.Color = rest.Color
+			part.Material = rest.Material
+			part.MaterialVariant = rest.MaterialVariant
+			part.Reflectance = rest.Reflectance
+			part.Transparency = rest.Transparency
+			part.Size = Vector3.new(STRING.size.x, STRING.size.z, 0.05)
+			table.insert(halves, {
+				part = part, -- enters the Workspace when it is first placed, as the arrow
+				tip = Vector3.new(
+					STRING.position.x,
+					side * STRING.size.y / 2 + STRING.position.y,
+					STRING.position.z
+				),
+			})
 		end
 		local arrow = BowArrowView.newPart()
 		arrow.Name = "EldoriaNockedArrow"
@@ -129,7 +150,7 @@ function BowStringView.start()
 			rest = rest,
 			transparency = rest.Transparency,
 			grip = grip,
-			made = made,
+			halves = halves,
 			arrow = arrow, -- enters the Workspace when it is first placed
 		}
 		rest.Transparency = 1

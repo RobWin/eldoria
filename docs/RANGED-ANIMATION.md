@@ -396,24 +396,66 @@ the 3d client must clear a pending press on `rejected` and on a local timeout.
 
 Presentation only: no draw time, server rule or message changed. **The look is unverified in Studio.**
 
-- **String**: `src/client/BowStringView.luau`. While the string is held, the `String` part of the bow is transparent and two Beams
-  run from the limb tips (Handle (0, +-1.95, 0.45)) to the `LeftGripAttachment` of the left hand. `RangedPose.strung` says when: from
+- **String**: `src/client/BowStringView.luau`. While the string is held, the `String` part of the bow is transparent and two thin
+  local parts run from the limb tips (Handle (0, +-1.95, 0.45)) to the `LeftGripAttachment` of the left hand, placed at `PreRender`.
+  They copy colour, material, material variant, reflectance and shadow of the `String` part. The first version used Beams: a Beam
+  has no material, so it showed the plain light colour next to the textured, shaded Fabric (cause read from the code and the
+  owner's picture, the fix was not seen in Studio). `RangedPose.strung` says when: from
   the nock key (`draw.nock`, half of the draw time) on and in the hold; a draw seen late first finishes its 0.1 s blend.
 - **Snap back**: at once on release, cancel, unequip, Tool swap, death, respawn and at the end of the pose. The view remembers the
   Tool it changed and restores the transparency it found. In a frame in which the Animator is throttled the arm is not posed, so
   the static string is shown. A bow or hand without the needed parts keeps its static string.
 - **Arrow**: one anchored local part without collision, built by `BowArrowView.newPart` like the arrow in flight, placed at
-  `PreRender` with its tail on the string and pointing at the middle of the grip. It is hidden on release.
+  `PreRender` with its tail on the string and pointing along the line to the middle of the grip, also when a short draw puts its own
+  middle past the grip (it used to turn round there). It is hidden on release.
 - **Other players** get both, from their posed draw. The crossbow is unchanged, and the limbs do not bend.
-- **Full draw**: the fingers are at (-0.48, 1.22, -0.94) in the root frame of the model, 0.11 studs from the cheek anchor (-0.4, 1.2,
+- **Full draw of the keys** (block body, not fitted): the fingers are at (-0.48, 1.22, -0.94) in the root frame of the model, 0.11 studs from the cheek anchor (-0.4, 1.2,
   -0.87); the elbow is 0.27 above the shoulder. A key at 0.75 of the draw lifts the elbow early, so that the forearm
   passes below the head and no joint exceeds the pop guard.
-- **Orc**: on its body scales (width 1.25, height 1.1, depth 1.15, head 0.92) the shared key misses the anchor by 0.35, so
+- **Orc keys**: on its body scales (width 1.25, height 1.1, depth 1.15, head 0.92) the shared key misses the anchor by 0.35, so
   `RangedPoseData.forRace` gives it its own last key ("bow/Orc"). That still misses by 0.23: closer keys put the broad
-  hand or forearm into the head. At the nock its fingers are 0.35 beside the string, so the string appears bent there.
+  hand or forearm into the head. At the nock its fingers are 0.35 beside the string, so the string appears bent there. Both
+  only matter where the draw is not fitted (next section).
 
 Tests: `BowClientCases` (bow string cases: endings, throttling, missing parts, other players), `RangedPoseCases`, bow block of
 `WeaponGripCases`.
+
+### Draw fitted to the body
+
+Presentation only: no draw time, server rule or message changed. **The fitted draw is Lune only, not seen in Studio.**
+
+The keys are joint angles for the default block body. Measured in Studio on 2026-12-24, real avatars have other joint offsets: there the
+string hand missed the cheek by 0.5 to 0.63 studs and the arrow pointed 26 to 49 degrees off. `BowIK` (pure, `src/shared/Eldoria`)
+therefore solves both arms for the body at hand.
+
+- **Measuring**: `EldoriaBow` reads the joint frames, the head size, `LeftGripAttachment`, the `RightGrip` weld and its Tool grip at
+  every draw, also when the pose layer of the last draw still runs; own and other characters alike. A body without one of them, a
+  turned joint frame, a bow model without a `String` part and the crossbow keep the keys.
+- **Targets**, by draw fraction: from `draw.solve` (0.25) to `draw.nock` (0.5) the weight of the solve rises from 0 to 1 with the
+  fingers at the resting string (0.45 behind the Handle). Then they go to the cheek anchor, (-0.4, -0.4, -0.87) in a head of 1.2 studs, scaled with
+  the head. The bow is upright on the straight-ahead line through the fingers, as far out as 98.5 % of the arm
+  reaches; at the nock only as far as the left hand reaches too.
+- **Torso and head stay as keyed.** Elbows are hinges with a fixed bend side: bow elbow down, string elbow out and a little down. The
+  string wrist turns up to 50 degrees, the bow wrist takes the rest: 53 to 76 degrees at full draw and up to 88 on the way (keys at full draw: 64 to 72).
+- **Straight ahead** means the HumanoidRootPart. No race stance turns the LowerTorso, but the Animator may (walking): the arms undo that
+  turn up to 30 degrees. At 20 degrees every body still aims; at 30 to the left the left arm gets too short on the way (7 degrees off).
+- **Blending**: the solved pose replaces the key sample inside a blend (`sample.target`), so a second draw and a draw seen late run
+  into it. The release is not solved: it recoils from the pose shown.
+
+| Check (5 measured bodies, 4 races) | Limit | Result |
+| --- | --- | --- |
+| Fingers to cheek anchor at full draw | 0.15 | 0.00 |
+| Arrow off straight ahead, nock to full draw | 3 degrees | below 0.1 |
+| Turn of a joint per 1/60 s frame, draws from 0.05 s, second and late draws | 60 degrees | 56 |
+| String hand in head or torso, avatar / block and tall bodies | frozen 0.05 / 0.26 | 0.04 / 0.25 |
+| String forearm (0.7 of its width), avatar / block and tall bodies | frozen 0.03 / 0.21 | 0.02 / 0.20 |
+
+**Known cost**: on the block and tall bodies the string hand sinks deeper into the head box than with the keys (0.25 against 0.07 studs). Their
+hands are 1 to 1.25 studs wide and the anchor lies 0.27 before the face; the keys stayed clear because they missed the anchor.
+
+Tests: `tests/shared/BowIKCases.luau` (9) on the bodies of `tests/shared/BowRigs.luau`, two cases with the real client scripts in
+`BowStanceCases`, and the string cases of `BowClientCases`. **Not verified**: everything in the engine, in particular the look of wrists and
+elbows with real meshes and armour, and the frame cost with eight archers.
 
 ### Slice 3d status (bow client, Studio test runs only)
 
@@ -496,7 +538,7 @@ Not in scope: production enablement, saving ammo (#12), trading, ammo loot and c
 ### Ready stance per race
 
 Presentation only. No draw time, server rule, draw key or aim direction changed: at full draw every race shows the same data, except the Orc with
-the bow ([Drawn string](#drawn-string-and-nocked-arrow)).
+the bow ([Drawn string](#drawn-string-and-nocked-arrow)), fitted to its body ([Draw fitted to the body](#draw-fitted-to-the-body)).
 
 | Race | Bow in hand | Crossbow in hand |
 | --- | --- | --- |

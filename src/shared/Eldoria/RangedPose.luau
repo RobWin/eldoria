@@ -118,6 +118,14 @@ function RangedPose.settle(weaponType: any, state: State, elapsed: number, drawT
 	return state
 end
 
+-- Draw fraction 0..1 for the key times: 1 in the hold, nil when nothing is drawn.
+function RangedPose.drawFraction(state: State, elapsed: number, drawTime: number): number?
+	if state == "holding" then
+		return 1
+	end
+	return if state == "drawing" then math.min(safeElapsed(elapsed) / safeDrawTime(drawTime), 1) else nil
+end
+
 -- Whether the left hand holds the string `elapsed` seconds after `state` began: from the nock key on and in the hold.
 -- Always false for a weapon without a nock (crossbow) or without pose data. shownFor as in evaluate: while a draw seen
 -- late still blends in, the hand is not at the string yet.
