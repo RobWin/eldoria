@@ -17,7 +17,10 @@
 
 	GUARD STATE (pure, mutated in place)
 	  newState(direction?) -> state            lowered; direction defaults to "left"
-	  raise(state, now, direction)             raise the guard (no restart if already raised), wish `direction`
+	  raise(state, now, direction)             raise the guard (no restart if already raised), wish `direction`.
+	                                           Invalid now/direction: nothing changes. An overdue latch is settled
+	                                           BEFORE raising (applied at its due time while lowered), so the
+	                                           GUARD_RAISE delay always counts from `now`.
 	  lower(state)                             lowers; a latched change and the throttle survive
 	  wish(state, now, direction)              change direction. Rules:
 	    - same as the current direction: no restart of the raise; clears a latched change (A -> B -> A clears)
@@ -31,9 +34,10 @@
 	  blocks(attackDirection, guardDirection, hasShield, shieldCoversAll) -> boolean   direction decision only
 	  nextSwingTime(now, weaponCooldown) -> number?   now + max(cooldown, WINDUP + SWING_RECOVERY)
 	  inFrontCone(lookX, lookZ, toX, toZ) -> boolean  120 degree cone, BlockRules.inArc (finite-checked)
-	  pack(sequence, direction, startTime, windup) -> string?   "seq|direction|start|windup" for a character attribute
-	  unpack(text) -> { sequence, direction, startTime, windup }?   rejects NaN/inf, unknown direction, extra fields,
-	                                                             strings over MAX_PACKED_LENGTH
+	  pack(sequence, direction, startTime, windup) -> string?   "seq|direction|start|windup" for a character attribute;
+	                                                             sequence 0..MAX_SEQUENCE (2^53), windup 0..MAX_WINDUP
+	  unpack(text) -> { sequence, direction, startTime, windup }?   same bounds as pack; rejects NaN/inf, unknown
+	                                                             direction, extra fields, strings over MAX_PACKED_LENGTH
 ]]
 
 local BlockRules = require(script.Parent.BlockRules)
@@ -48,6 +52,8 @@ DirectionalMeleeRules.SWING_RECOVERY = 0.35
 DirectionalMeleeRules.FRONT_ARC_DEGREES = 120
 DirectionalMeleeRules.SHIELD_COVERS_ALL_DIRECTIONS = true -- owner decision pending
 DirectionalMeleeRules.MAX_PACKED_LENGTH = 64
+DirectionalMeleeRules.MAX_SEQUENCE = 2 ^ 53 -- largest exactly representable integer; shared by pack and unpack
+DirectionalMeleeRules.MAX_WINDUP = 60 -- seconds; shared by pack and unpack
 
 local MIRROR: { [string]: string } =
 	{ left = "right", right = "left", overhead = "overhead", thrust = "thrust" }
@@ -158,9 +164,11 @@ function DirectionalMeleeRules.wish(state: State, now: number, direction: any)
 end
 
 function DirectionalMeleeRules.raise(state: State, now: number, direction: any)
-	if not isFinite(now) then
+	if not isFinite(now) or not DirectionalMeleeRules.isDirection(direction) then
 		return
 	end
+	-- Settle an overdue latch first, while still lowered: it must not backdate protectsAt past the raise delay.
+	DirectionalMeleeRules.settle(state, now)
 	if not state.raised then
 		state.raised = true
 		state.protectsAt = now + DirectionalMeleeRules.GUARD_RAISE
@@ -187,7 +195,12 @@ end
 -- Attribute string -------------------------------------------------------------------------------------------------
 
 function DirectionalMeleeRules.pack(sequence: any, direction: any, startTime: any, windup: any): string?
-	if not isFinite(sequence) or sequence < 0 or sequence ~= math.floor(sequence) then
+	if
+		not isFinite(sequence)
+		or sequence < 0
+		or sequence > DirectionalMeleeRules.MAX_SEQUENCE
+		or sequence ~= math.floor(sequence)
+	then
 		return nil
 	end
 	if
@@ -197,7 +210,7 @@ function DirectionalMeleeRules.pack(sequence: any, direction: any, startTime: an
 	then
 		return nil
 	end
-	if windup < 0 then
+	if windup < 0 or windup > DirectionalMeleeRules.MAX_WINDUP then
 		return nil
 	end
 	-- %.3f keeps millisecond precision at epoch-sized times (a double has about 1e-7 s there); %d is exact.
@@ -219,6 +232,12 @@ function DirectionalMeleeRules.unpack(text: any): Packed?
 	end
 	local sequence, startTime, windup = tonumber(seqText), tonumber(startText), tonumber(windupText)
 	if not isFinite(sequence) or not isFinite(startTime) or not isFinite(windup) then
+		return nil
+	end
+	if
+		(sequence :: number) > DirectionalMeleeRules.MAX_SEQUENCE
+		or (windup :: number) > DirectionalMeleeRules.MAX_WINDUP
+	then
 		return nil
 	end
 	return {

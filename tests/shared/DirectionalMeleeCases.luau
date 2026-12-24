@@ -178,6 +178,42 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "directionalmelee rules: overdue latch settles before raise, raise delay is not bypassed",
+		run = function(s)
+			local R = s.rules
+			for _, raiseDir in ipairs({ "overhead", "thrust" }) do -- same as the latched, and a different one
+				local g = R.newState("left")
+				R.raise(g, 0, "left")
+				R.wish(g, 1, "right")
+				R.wish(g, 1.05, "overhead") -- latched, due 1.1
+				R.lower(g)
+				R.raise(g, 2, raiseDir)
+				eq(R.protectingDirection(g, 2), nil, "no protection at 2 " .. raiseDir)
+				eq(R.protectingDirection(g, 2.04), nil, "no protection at 2.04 " .. raiseDir)
+				eq(R.protectingDirection(g, 2.05), raiseDir, "protects at 2.05 " .. raiseDir)
+			end
+		end,
+	},
+	{
+		name = "directionalmelee rules: raise with invalid direction or time changes nothing",
+		run = function(s)
+			local R = s.rules
+			local g = R.newState("left")
+			R.wish(g, 1, "right")
+			R.wish(g, 1.05, "overhead") -- latched
+			local invalid: { any } = { "up", "", 1, true }
+			for _, bad in ipairs(invalid) do
+				R.raise(g, 2, bad)
+			end
+			R.raise(g, 2, nil)
+			R.raise(g, NAN, "left")
+			eq(g.raised, false, "raised")
+			eq(g.protectsAt, math.huge, "protectsAt")
+			eq(g.pending, "overhead", "pending")
+			eq(g.direction, "right", "direction")
+		end,
+	},
+	{
 		name = "directionalmelee rules: next swing time, front cone",
 		run = function(s)
 			local R = s.rules
@@ -212,6 +248,15 @@ local cases: { Case } = {
 			eq(R.pack(1, "left", NAN, 0.6), nil, "NaN start")
 			eq(R.pack(1, "left", 1, INF), nil, "inf windup")
 			eq(R.pack(1, "left", 1, -0.1), nil, "negative windup")
+			eq(R.pack(R.MAX_SEQUENCE, "left", 1, 0.6), "9007199254740992|left|1.000|0.600", "max sequence")
+			eq(R.pack(R.MAX_SEQUENCE * 2, "left", 1, 0.6), nil, "sequence over bound")
+			eq(R.pack(1, "left", 1, R.MAX_WINDUP), "1|left|1.000|60.000", "max windup")
+			eq(R.pack(1, "left", 1, R.MAX_WINDUP + 1), nil, "windup over bound")
+			local maxSeq = R.unpack("9007199254740992|left|1.0|0.6")
+			assert(maxSeq ~= nil and maxSeq.sequence == R.MAX_SEQUENCE, "unpack max sequence")
+			eq(R.unpack("18014398509481984|left|1.0|0.6"), nil, "unpack sequence over bound")
+			assert(R.unpack("1|left|1.0|60") ~= nil, "unpack max windup")
+			eq(R.unpack("1|left|1.0|61"), nil, "unpack windup over bound")
 			for _, bad in ipairs({
 				"1|left|nan|0.6",
 				"1|left|inf|0.6",
