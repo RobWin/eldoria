@@ -1798,6 +1798,9 @@ local cases: { Case } = {
 			local combatClient = io.read("src/client/EldoriaCombat.client.luau")
 			within(combatClient, "if itemId == nil or attackLocked(player.Character) then")
 			within(combatClient, '"EldoriaActionLockUntil"')
+			-- The own spear throw locks and unlocks the same way (set by EldoriaSpearThrow on this client only).
+			within(combatClient, "or character:GetAttribute(THROWING_ATTRIBUTE) == true")
+			within(combatClient, "ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE, THROWING_ATTRIBUTE })")
 			assert(
 				not string.find(body, "HealthChanged", 1, true),
 				"limp reads Health per tick, no connection"

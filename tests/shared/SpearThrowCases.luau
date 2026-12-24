@@ -959,6 +959,7 @@ local cases: { Case } = {
 				table.insert(t.rec.players, other.player)
 				return other
 			end
+			t.player.UserId = -1 -- a test player of Studio
 			t.rec.players = { t.player }
 			local close, far = join(V.new(50, 3, 0)), join(V.new(0, 3, 900))
 			local dead, edge = join(V.new(20, 3, 0)), join(V.new(0, 3, -265))
@@ -990,7 +991,11 @@ local cases: { Case } = {
 				table.insert(keys, key)
 			end
 			table.sort(keys)
-			eq(table.concat(keys, ","), "itemId,path,speed", "names nobody")
+			eq(table.concat(keys, ","), "itemId,path,speed,userId", "nothing else")
+			eq(payload.userId, -1, "names the thrower, for the throw pose")
+			for _, shot in ipairs(shots(t)) do
+				eq(shot.payload.userId, -1, "to every recipient")
+			end
 			expect(payload.itemId == SPEAR and payload.speed == s.spear.SPEED, "item and flight speed")
 			eq(payload.path[1], result.path[1], "starts where the spear started")
 			eq(payload.path[#payload.path], t.commits[1].impact, "ends at the impact")

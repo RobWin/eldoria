@@ -1,16 +1,24 @@
 --[[
-	Eldoria - spear throw client (input intent, a dot and the flying spears, docs/RANGED-ANIMATION.md sections 13, 14).
-	Key X with a one-handed spear in the hand sends SpearThrow(point): the world point under the screen centre. The server
+	Eldoria - spear throw client (input intent, a dot, the throw pose and the flying spears, docs/RANGED-ANIMATION.md
+	sections 13 - 15). Key X with a one-handed spear in the hand starts the wind-up (ThrowPoseView); at the release, RELEASE
+	seconds later, SpearThrow(point) is sent once: the world point under the screen centre at that moment. The server
 	(vendor systems/Combat.luau) decides everything else, also whether the spear leaves the inventory.
 
+	The send does not depend on the pose: a body without the joints throws after the same time. Whatever ends the throw
+	before the release (Tool gone, death, shield, action lock, free cursor, text box) sends nothing. After it the pose waits
+	for CombatResult: accepted = follow-through, refused or no answer within ANSWER_TIMEOUT = back to the ready pose. There is no
+	request id, so an answer later than that is ignored here. From X to the answer the character attribute
+	EldoriaThrowing (set by this client only, never replicated) keeps EldoriaCombat from swinging.
+
 	Spears in flight (SpearShot, throws of all nearby players and the own ones) are drawn by SpearFlightView; this script
-	only connects it, plays the hit sound where one lands and clears the view when the own character goes away.
+	only connects it, plays the hit sound where one lands and clears the view when the own character goes away. The
+	message names the thrower: the spear leaves that hand, and another player's character shows the throw from its wind-up on.
 
 	INERT without the remotes: SpearThrow and SpearShot exist only where the bow is enabled (Studio test runs). Until
-	both are there this script only listens for new children and loads nothing.
+	they and CombatResult are there this script only listens for new children and loads nothing.
 
-	Nothing is sent while a text box has the focus, with a free cursor (the rule of EldoriaMovement: Alt, a tagged panel,
-	no mouse) and while EldoriaBlocking or EldoriaActionLockUntil refuse attacks. No throw animation yet.
+	Nothing is started while a text box has the focus, with a free cursor (the rule of EldoriaMovement: Alt, a tagged panel,
+	no mouse) and while EldoriaBlocking or EldoriaActionLockUntil refuse attacks, nor during a melee swing.
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
@@ -20,9 +28,11 @@ local REMOTES_FOLDER = "SurvivorCoreRemotes"
 local THROW_KEY = Enum.KeyCode.X
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local THROWING_ATTRIBUTE = "EldoriaThrowing"
 local CURSOR_TAG = "EldoriaCursorPanel"
+local ANSWER_TIMEOUT = 0.6 -- seconds from the send
 
-local function start(throwRemote, shotRemote)
+local function start(throwRemote, shotRemote, resultRemote)
 	local CollectionService = game:GetService("CollectionService")
 	local Players = game:GetService("Players")
 	local UserInputService = game:GetService("UserInputService")
@@ -33,27 +43,89 @@ local function start(throwRemote, shotRemote)
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
 	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
 	local SpearThrow = require(Eldoria:WaitForChild("SpearThrow"))
+	local ThrowPoseData = require(Eldoria:WaitForChild("ThrowPoseData"))
+	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 	local SpearFlightView = require(script.Parent:WaitForChild("SpearFlightView"))
+	local ThrowPoseView = require(script.Parent:WaitForChild("ThrowPoseView"))
 
+	local RELEASE = ThrowPoseData.markers().Release
 	local player = Players.LocalPlayer
+	local poses = ThrowPoseView.new()
 
-	-- The living own character with a throwable spear in the hand, else nil.
+	-- The living own character with a throwable spear in the hand and that Tool, else nil.
 	local function thrower()
 		local character = player.Character
 		local humanoid = character and character.Parent and character:FindFirstChildOfClass("Humanoid")
 		if not humanoid or humanoid.Health <= 0 then
-			return nil
+			return nil, nil
 		end
 		local tool = character:FindFirstChildOfClass("Tool")
 		local itemId = tool and tool:GetAttribute("_ItemId")
-		return if itemId and SpearThrow.canThrow(ItemData.Get(itemId)) then character else nil
+		if itemId and SpearThrow.canThrow(ItemData.Get(itemId)) then
+			return character, tool
+		end
+		return nil, nil
 	end
 
 	local flights = SpearFlightView.start(function(impact)
 		SoundHub.play("arrowHit", impact)
 	end)
-	shotRemote.OnClientEvent:Connect(flights.show)
+
+	-- The character named by the message, or nil: gone, not streamed in, or no usable id.
+	local function characterOf(userId)
+		if type(userId) ~= "number" or userId % 1 ~= 0 then -- NaN and infinity have no remainder of 0
+			return nil
+		end
+		local other = Players:GetPlayerByUserId(userId)
+		local character = other and other.Character
+		return if character and character.Parent then character else nil
+	end
+
+	shotRemote.OnClientEvent:Connect(function(payload)
+		local character = if type(payload) == "table" then characterOf(payload.userId) else nil
+		local hand = character and character:FindFirstChild("RightHand")
+		flights.show(payload, hand and hand.Position)
+		if character and character ~= player.Character then
+			poses.start(character, true)
+		end
+	end)
+
+	-- ========================= The own throw =========================
+
+	local current = nil -- { character, tool, sent }: from X to the answer
+	local readyAt = 0 -- os.clock() when the swing time of the last throw is over
+
+	-- Closes the throw. Accepted: the pose follows through; otherwise it returns to the ready stance.
+	local function finish(accepted)
+		local throw = current
+		if throw then
+			current = nil
+			throw.character:SetAttribute(THROWING_ATTRIBUTE, nil)
+			if accepted then
+				poses.accept(throw.character)
+			else
+				poses.fade(throw.character)
+			end
+		end
+	end
+
+	resultRemote.OnClientEvent:Connect(function(result)
+		if type(result) ~= "table" or result.source ~= "throw" or not current or not current.sent then
+			return
+		end
+		if result.ok == true or result.reason == "not_thrown" then -- both cost the swing time
+			readyAt = os.clock() + SpearThrow.COOLDOWN
+		end
+		finish(result.ok == true)
+	end)
+
+	-- Mirror of the server's attack gate.
+	local function locked(character)
+		local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
+		return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+			or (type(lockUntil) == "number" and Workspace:GetServerTimeNow() < lockUntil)
+	end
 
 	-- ========================= Dot =========================
 
@@ -75,8 +147,19 @@ local function start(throwRemote, shotRemote)
 
 	local characterConnections = {}
 
-	local function refreshDot()
-		gui.Enabled = thrower() ~= nil
+	-- The wind-up ends with its reason to throw; after the send only the answer counts.
+	local function cancelWindup()
+		if current and not current.sent then
+			finish(false)
+		end
+	end
+
+	local function refresh()
+		local character, tool = thrower()
+		gui.Enabled = character ~= nil
+		if current and (current.character ~= character or current.tool ~= tool) then
+			cancelWindup()
+		end
 	end
 
 	local function onCharacter(character)
@@ -90,20 +173,32 @@ local function start(throwRemote, shotRemote)
 				local humanoid = character:FindFirstChildOfClass("Humanoid")
 				if humanoid and not diedConnected then
 					diedConnected = true
-					table.insert(characterConnections, humanoid.Died:Connect(refreshDot))
+					table.insert(characterConnections, humanoid.Died:Connect(refresh))
 				end
-				refreshDot()
+				refresh()
 			end
 			table.insert(characterConnections, character.ChildAdded:Connect(changed))
 			table.insert(characterConnections, character.ChildRemoved:Connect(changed))
+			for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE }) do
+				table.insert(
+					characterConnections,
+					character:GetAttributeChangedSignal(attribute):Connect(function()
+						if locked(character) then
+							cancelWindup()
+						end
+					end)
+				)
+			end
 			changed()
 		else
-			refreshDot()
+			refresh()
 		end
 	end
 	player.CharacterAdded:Connect(onCharacter)
-	player.CharacterRemoving:Connect(function()
+	player.CharacterRemoving:Connect(function(character)
 		flights.clear()
+		finish(false)
+		poses.stop(character)
 		onCharacter(nil)
 		gui.Enabled = false -- the leaving character may still be player.Character
 	end)
@@ -130,13 +225,6 @@ local function start(throwRemote, shotRemote)
 		)
 	end
 
-	-- Mirror of the server's attack gate.
-	local function locked(character)
-		local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
-		return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
-			or (type(lockUntil) == "number" and Workspace:GetServerTimeNow() < lockUntil)
-	end
-
 	-- World point under the screen centre, or nil when it cannot be computed.
 	local function aimPoint(character)
 		local camera = Workspace.CurrentCamera
@@ -157,18 +245,55 @@ local function start(throwRemote, shotRemote)
 		return BowAim.point(from, span, hit and hit.Position)
 	end
 
+	-- The character and Tool a throw may be started or released with now, else nil.
+	local function ready()
+		local character, tool = thrower()
+		if
+			not character
+			or locked(character)
+			or UserInputService:GetFocusedTextBox()
+			or not cursorLocked()
+		then
+			return nil, nil
+		end
+		return character, tool
+	end
+
+	local function release(throw)
+		if current ~= throw then
+			return -- cancelled, perhaps already the next one
+		end
+		local character, tool = ready()
+		local point = if character == throw.character and tool == throw.tool then aimPoint(character) else nil
+		if not point then
+			finish(false)
+			return
+		end
+		throw.sent = true
+		throwRemote:FireServer(point)
+		task.delay(ANSWER_TIMEOUT, function()
+			if current == throw then
+				finish(false)
+			end
+		end)
+	end
+
 	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if input.KeyCode ~= THROW_KEY or gameProcessed or UserInputService:GetFocusedTextBox() then
+		if input.KeyCode ~= THROW_KEY or gameProcessed or current or os.clock() + RELEASE < readyAt then
 			return
 		end
-		local character = thrower()
-		if not character or locked(character) or not cursorLocked() then
+		local character, tool = ready()
+		-- A running swing has its own request to the server under way.
+		if not character or CharacterJointWriter.forCharacter(character):swing() then
 			return
 		end
-		local point = aimPoint(character)
-		if point then
-			throwRemote:FireServer(point)
-		end
+		local throw = { character = character, tool = tool, sent = false }
+		current = throw
+		character:SetAttribute(THROWING_ATTRIBUTE, true) -- drops a buffered click and refuses new ones
+		poses.start(character)
+		task.delay(RELEASE, function()
+			release(throw)
+		end)
 	end)
 end
 
@@ -180,12 +305,13 @@ local function watchFolder(folder)
 	local function check()
 		local throw = folder:FindFirstChild("SpearThrow")
 		local shot = folder:FindFirstChild("SpearShot")
-		if throw and shot and not started then
+		local result = folder:FindFirstChild("CombatResult")
+		if throw and shot and result and not started then
 			started = true
 			if connection then
 				connection:Disconnect()
 			end
-			start(throw, shot)
+			start(throw, shot, result)
 		end
 	end
 	connection = folder.ChildAdded:Connect(check)

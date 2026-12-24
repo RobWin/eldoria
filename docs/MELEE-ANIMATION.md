@@ -545,6 +545,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 40 | race guard | Waist, Neck, arms | torso and head `turn * below`, arms `below:Lerp(guard, weight)`; see [Race guard](#race-guard-issue-68-pr2b) |
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
+| 100 | spear throw | Waist, Neck, arms | `RangedPose.resolve` over `below`; never together with an own swing, no `swing()`; see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 15 |
 | 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
 | 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
@@ -817,6 +818,8 @@ come only from the USER's upload under the game's account; agents upload nothing
 - Register ids by editing `animationId` of the step in `MeleeAnimations.weapons` (read per swing).
   An empty id on a `procedural` step plays the procedural swing and keeps `hitDelay`; an empty id on a step without it means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
 - Every `CombatSwing` the client sends (also non-animated tools such as the pickaxe) is recorded in the shared gate, because the server cooldown is per player across all tools.
+- The own spear throw (`X`, Studio only) locks melee: while the client-local character attribute `EldoriaThrowing` is true, `EldoriaCombat` starts no swing and drops a buffered click, as for `EldoriaBlocking` and `EldoriaActionLockUntil`.
+  `CombatResult` with source `throw` that is `ok` or `not_thrown` is recorded in the same gate with the 1.5 s of the throw. See [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 15.
 - Placeholders for a Studio session: `tools/studio/melee-animation-harness.luau` (not shipped, not mapped;
   its sequences have only `Hit`/`End`, which the trail still handles).
 - Melee animation ids come from the user's own publish under the game's account (above), never from an agent

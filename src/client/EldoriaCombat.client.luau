@@ -7,7 +7,8 @@
 	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
 EldoriaHitFeedback.client.luau.
 	While the server refuses attacks (character attributes EldoriaActionLockUntil, server time: roll,
-	recovery, guard break; EldoriaBlocking: shield up) a click neither animates nor sends, and a buffered or pending swing is dropped.
+	recovery, guard break; EldoriaBlocking: shield up) and while the own spear throw runs (EldoriaThrowing, set only on this client by EldoriaSpearThrow) a click neither animates nor sends, and a buffered or pending swing is dropped.
+	A throw starts the server's swing time, so its answer (CombatResult, source "throw") is recorded here like an own swing.
 	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
@@ -29,6 +30,7 @@ local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
 local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
 local MeleePoseData = require(ReplicatedStorage.Eldoria.MeleePoseData)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
@@ -92,12 +94,14 @@ end
 -- Mirror of the server's attack gate (the server decides; this only avoids a swing it would refuse).
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local THROWING_ATTRIBUTE = "EldoriaThrowing" -- client-local, the server never sees it
 local function attackLocked(character)
 	if not character then
 		return false
 	end
 	local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
 	return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+		or character:GetAttribute(THROWING_ATTRIBUTE) == true
 		or (type(lockUntil) == "number" and workspace:GetServerTimeNow() < lockUntil)
 end
 
@@ -151,7 +155,7 @@ local function onCharacter(character)
 	if MeleeAnimator then
 		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)
 	end
-	for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE }) do
+	for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE, THROWING_ATTRIBUTE }) do
 		character:GetAttributeChangedSignal(attribute):Connect(function()
 			local animator = animators[character]
 			if animator and attackLocked(character) then
@@ -182,6 +186,17 @@ local function onCharacter(character)
 	end
 	character.ChildAdded:Connect(wireTool)
 end
+
+-- An accepted throw and one whose spear could not land ("not_thrown") both cost the shared swing time on the server.
+resultRemote.OnClientEvent:Connect(function(result)
+	if type(result) ~= "table" or result.source ~= "throw" then
+		return
+	end
+	local animator = animators[player.Character]
+	if animator and (result.ok == true or result.reason == "not_thrown") then
+		animator:recordSend(SpearThrow.COOLDOWN)
+	end
+end)
 
 player.CharacterAdded:Connect(onCharacter)
 if player.Character then
