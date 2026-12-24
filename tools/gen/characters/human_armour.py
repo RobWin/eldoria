@@ -913,9 +913,26 @@ def burial_limit(buried_rule, kind, label):
     return buried_rule[kind][label != "standing"], None
 
 
-def pair_errors(declared, kinds):
+def pairs_for(chest):
+    """PAIRS with the style's chest kind in place of the steel "Chest"."""
+    return tuple((name, *(chest if k == "Chest" else k for k in (a, b))) for name, a, b in PAIRS)
+
+
+def chest_kind(items, mine, style):
+    """(chest kind, None) - None, None for a style without UpperTorso meshes - or (None, error) when the manifest's
+    "chest" does not name exactly the kind of the style's UpperTorso meshes."""
+    worn = sorted({kind_of(n) for n in mine if items[n]["host"] == "UpperTorso"})
+    declared = style.get("chest")
+    if declared is None:
+        return None, f"no chest kind declared for UpperTorso meshes of kind {', '.join(worn)}" if worn else None
+    if worn != [declared]:
+        return None, f"declared chest kind {declared}, but the UpperTorso meshes are of kind {', '.join(worn) or 'none'}"
+    return declared, None
+
+
+def pair_errors(declared, kinds, chest="Chest"):
     """A style's declared pairs against PAIRS and the kinds it has."""
-    table = {name: {a, b} for name, a, b in PAIRS}
+    table = {name: {a, b} for name, a, b in pairs_for(chest)}
     return ([f"pair {n} is not defined" for n in declared if n not in table]
             + [f"pair {n}: the style lacks a kind of it" for n in declared if n in table and not table[n] <= kinds]
             + [f"pair {n} undeclared" for n, k in table.items() if k <= kinds and n not in declared])
@@ -995,10 +1012,10 @@ def pair_sides(a, b, first, second, helms):
     return out, missing if helms or a != "Helm" else ["Helm"]
 
 
-def qa_pairs(items, body, label, placed, cf, helms, declared, errors, report):
+def qa_pairs(items, body, label, placed, cf, helms, declared, chest, errors, report):
     """Plate inside plate, both ways; standing, each direction has a counter-check that moves the partner in."""
     limit = PAIR_LIMIT[label]
-    for pair, a, b in PAIRS:
+    for pair, a, b in pairs_for(chest):
         if pair not in declared:
             continue
         first, second = _plates(items, placed, cf, a), _plates(items, placed, cf, b)
@@ -1030,8 +1047,8 @@ def qa_pairs(items, body, label, placed, cf, helms, declared, errors, report):
                         errors.append(f"{body}/{key}: standing pair check vacuous ({inside:.0%})")
 
 
-def qa_beards(items, ctx, body, errors, report):
-    """Every beard style of the body's head against the cuirass and gorget (one mesh), standing. Styles the manifest
+def qa_beards(items, ctx, body, chest, errors, report):
+    """Every beard style of the body's head against the cuirass and gorget (one mesh, of the style's chest kind), standing. Styles the manifest
     rejects with the cuirass are only measured and reported."""
     rule = ctx["style"]["beards"]
     for name, suffix in ctx["beards"](body):
@@ -1044,7 +1061,7 @@ def qa_beards(items, ctx, body, errors, report):
             pts = [local.verts[i] for i in f]
             normal = sum((p.cross(pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)), Vector())
             faces.append((sum(pts, Vector()) / len(pts), normal.length / 2))
-        chest_ = _plates(items, placed, cf, "Chest")[""]
+        chest_ = _plates(items, placed, cf, chest)[""]
         share = buried(faces, cf["Head"], [chest_[2]])
         rejected = suffix in ctx["rejectedBeards"]
         report["beardsRejected" if rejected else "beards"].setdefault(body, {})[suffix] = round(share, 3)
@@ -1096,11 +1113,17 @@ def qa(items, objs, ctx):
     kinds = {kind_of(n) for n in mine}
     errors, report = [], {"meshes": {}, "metalShare": {}, "set": {}, "poke": {}, "buried": {}, "pairs": {}, "beards": {},
                   "beardsRejected": {}, "nonVacuity": {},
-                  "profile": {f: breast_profile(items, f) for f in style["families"]} if {"Chest", "Fauld"} <= kinds
+                  "profile": {f: breast_profile(items, f) for f in style["families"]}
+                  # measures the meshes of these names only, so only a style that has them
+                  if {mesh_name(k, family=f) for k in ("Chest", "Fauld") for f in style["families"]} <= set(mine)
                   else {}}
     errors += [f"{n}: armour mesh of no style" for n in items
                if n.startswith(PREFIX) and n not in ctx["allStyleMeshes"]]
-    errors += pair_errors(declared, kinds)
+    chest, error = chest_kind(items, mine, style)
+    if error:
+        errors.append(error)
+    paired = chest or "Chest"
+    errors += pair_errors(declared, kinds, paired)
     for name in mine:
         error = burial_limit(burial, kind_of(name), "standing")[1]
         if error:
@@ -1134,9 +1157,9 @@ def qa(items, objs, ctx):
     bare = ctx["loadout"](bodies[0], ())[2]
     helmetless = report["nonVacuity"]["helmetless loadout"] = {
         "triangles": set_triangles(report["meshes"], bare),
-        "errorsWithHelmPair": len(pair_errors(declared, {kind_of(n) for n in bare}))}
-    left_out = report["nonVacuity"]["undeclared pair"] = len(pair_errors(declared[1:], kinds))
-    if not unknown or not left_out or not helmetless["triangles"] or any(kind_of(n) == "Helm" for n in bare) \
+        "errorsWithHelmPair": len(pair_errors(declared, {kind_of(n) for n in bare}, paired))}
+    left_out = report["nonVacuity"]["undeclared pair"] = len(pair_errors(declared[1:], kinds, paired))
+    if not unknown or (declared and not left_out) or not helmetless["triangles"] or any(kind_of(n) == "Helm" for n in bare) \
             or bool(helmetless["errorsWithHelmPair"]) != ("helm/gorget" in declared):
         errors.append("armour style check vacuous")
     for body in bodies:
@@ -1191,8 +1214,8 @@ def qa(items, objs, ctx):
                     worst = max(burial_limit(burial, kind_of(name), p)[0] for p in POSES)
                     if inside <= worst:
                         errors.append(f"{body}/{name}: burial check vacuous ({inside:.0%})")
-            qa_pairs(items, body, label, placed, cf, helms, declared, errors, report)
-        if "Chest" in kinds:
-            qa_beards(items, ctx, body, errors, report)
+            qa_pairs(items, body, label, placed, cf, helms, declared, paired, errors, report)
+        if chest:
+            qa_beards(items, ctx, body, chest, errors, report)
     report["errors"] = errors
     return report

@@ -1200,6 +1200,71 @@ def armour_ctx(style=DEFAULT_STYLE):
             "poses": {"standing": None, "bent": orc.BENT_POSE, "raised": hb.RAISED_POSE, "stride": ho.STRIDE_POSE}}
 
 
+def armour_key(style):
+    """Key of one style's QA report under fitQa; the steel report keeps the plain one."""
+    return "armour" if style == DEFAULT_STYLE else f"armour_{style}"
+
+
+def qa_chest_only(items, objs):
+    """Counter-check of the per-style plumbing on an in-memory style of the steel cuirasses alone, without pairs (never
+    exported): it must pass, and an undeclared or wrong chest kind must be reported."""
+    base = armour_ctx()
+    meshes = {n for n in base["styleMeshes"] if ha.kind_of(n) == "Chest"}
+
+    def loadout(body, helmets=None):
+        swaps, under, armour = base["loadout"](body, helmets)
+        return swaps, under, [m for m in armour if m in meshes]
+
+    style = {**base["style"], "pairs": [], "chest": "Chest"}
+    ctx = {**base, "style": style, "styleMeshes": meshes, "loadout": loadout,
+           "rejectedBeards": {r.removeprefix("beard.") for r in PEOPLE["armour"]["steel_cuirass"]["rejects"]
+                              if r.startswith("beard.")}}
+    good = ha.qa(items, objs, ctx)
+    errors = [f"chest-only style: {e}" for e in good["errors"]]
+    if not good["beards"]:
+        errors.append("chest-only style: beards unchecked")
+    worst_poke(good)  # most kinds are missing: the summary must cope
+    found = {"errors": len(good["errors"])}
+    for label, changed, text in (
+            ("chest kind undeclared", {k: v for k, v in style.items() if k != "chest"},
+             "no chest kind declared for UpperTorso meshes of kind Chest"),
+            ("chest kind wrong", {**style, "chest": "Fauld"},
+             "declared chest kind Fauld, but the UpperTorso meshes are of kind Chest")):
+        found[label] = ha.qa(items, objs, {**ctx, "style": changed})["errors"].count(text)
+        if not found[label]:
+            errors.append(f"chest-only style: {label} not reported")
+    return found, errors
+
+
+def worst_poke(armour):
+    """Most poking rays and its body per piece kind; kinds the style lacks are left out."""
+    rows = {k: [(n, b) for b, r in armour["poke"].items() for m, n in r.items() if ha.kind_of(m) == k]
+            for k in ha.BUDGET}
+    return {k: max(v) for k, v in rows.items() if v}
+
+
+def print_armour(tag, armour):
+    print(tag, "set", armour["set"])
+    worst = {}
+    for body, rows in armour["buried"].items():
+        for name, row in rows.items():
+            for label, v in row.items():
+                key = (ha.kind_of(name), label)
+                worst[key] = max(worst.get(key, (0, "")), (v, body))
+    print(tag, "buried worst", worst)
+    print(tag, "poke worst", worst_poke(armour))
+    print(tag, "nonvacuity", armour["nonVacuity"])
+    pairs = {}
+    for body, rows in armour["pairs"].items():
+        for key, row in rows.items():
+            for label, v in row.items():
+                k = (key.replace(" Left", "").replace(" Right", ""), label)
+                pairs[k] = max(pairs.get(k, (0, "")), (v, body))
+    print(tag, "pairs worst", pairs)
+    print(tag, "beards", armour["beards"])
+    print(tag, "beards rejected", armour["beardsRejected"])
+
+
 def armoured(body, helmets=("Armour_Helm",), style=DEFAULT_STYLE):
     """(swaps, clothes, armour) of the full knight loadout on one body type: shirt, trousers and sleeves under the
     armour, in one style only. The gates pass every helmet at once: each is measured on its own against body, clothes
@@ -1736,9 +1801,10 @@ def specs(items, report, folder):
         "samples": dict(LINEUP), "qa": report["bodies"], "nonVacuity": report["nonVacuity"], "meshes": meshes,
         "fits": body_fit, "headFits": head_fit,
         # every mesh not listed: one palette cell per material slot, in slot order; no looks
-        "defaultUvLayout": "material-slots", "meshLooks": hh.mesh_looks(look_meshes(), PEOPLE["armourStyles"][DEFAULT_STYLE]["looks"]),
+        "defaultUvLayout": "material-slots", "meshLooks": {n: hh.mesh_looks([n], looks)[n] for n, looks in look_meshes().items()},
         "triangles": {n: (tris[n] if n in tris else cc.triangle_count(bpy.data.objects[n])) for n in items},
-        "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity", "folk", "armour")},
+        "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity", "folk",
+                                           *map(armour_key, PEOPLE["armourStyles"]))},
         "unverified": ["Studio import", "body-type scaling in Studio", "animations", "clothing fit",
                        "hair and beard against clothes or shoulders in motion", "Roblox limits and moderation"],
     })
@@ -1756,9 +1822,11 @@ def helmet_meshes():
 
 
 def look_meshes():
-    """Every armour mesh: all carry the look UV layout."""
-    body = {m for f in ha.TORSO_FAMILIES for m in ha.body_fit(f).values()}
-    return [*helmet_meshes(), *sorted(body)]
+    """mesh -> looks of its armour style, for every mesh of a style that has looks (these carry the look UV layout);
+    helmets first."""
+    looks = {m: d["looks"] for s, d in PEOPLE["armourStyles"].items() if d.get("looks") for m in style_meshes(s)}
+    first = [m for m in helmet_meshes() if m in looks]
+    return {m: looks[m] for m in (*first, *sorted(set(looks) - set(first)))}
 
 
 def look_uvs(me, name, item):
@@ -2101,10 +2169,12 @@ def main():
     report["errors"] += report["fits"]["errors"]
     report["export"] = qa_export(items)
     report["errors"] += report["export"]["errors"]
-    armour = ha.qa(items, objs, armour_ctx())
-    report["errors"] += armour["errors"]
-    # one QA report per kit so far: a second style must not go through unchecked
-    report["errors"] += [f"armour style {s} has no QA run" for s in PEOPLE["armourStyles"] if s != DEFAULT_STYLE]
+    styles = {s: ha.qa(items, objs, armour_ctx(s)) for s in PEOPLE["armourStyles"]}
+    for style, found in styles.items():
+        report["errors"] += [e if style == DEFAULT_STYLE else f"{style}: {e}" for e in found["errors"]]
+    armour = styles[DEFAULT_STYLE]
+    armour["nonVacuity"]["chest-only style"], found = qa_chest_only(items, objs)
+    report["errors"] += found
     # counter-check of the pivot gate on armour: a helm exported 0.01 studs off must fail it
     probe = ha.mesh_name("Helm", family="man")
     entry = mesh_entry(items, probe)
@@ -2113,30 +2183,14 @@ def main():
     armour["nonVacuity"]["pivot gate, bodies failing on a shifted helm"] = len(caught)
     if not caught:
         report["errors"].append("armour pivot gate vacuous")
-    found, armour["lookUvs"] = hh.qa_uvs(objs, look_meshes())
+    found, armour["lookUvs"] = hh.qa_uvs(objs, list(look_meshes()))
     report["errors"] += found
     print("ARMOUR look uvs", armour["lookUvs"])
-    report["fits"]["armour"] = {k: v for k, v in armour.items() if k != "errors"}
-    print("ARMOUR set", armour["set"])
-    worst = {}
-    for body, rows in armour["buried"].items():
-        for name, row in rows.items():
-            for label, v in row.items():
-                key = (ha.kind_of(name), label)
-                worst[key] = max(worst.get(key, (0, "")), (v, body))
-    print("ARMOUR buried worst", worst)
-    print("ARMOUR poke worst", {k: max((n, b) for b, r in armour["poke"].items() for m, n in r.items()
-                                        if ha.kind_of(m) == k) for k in ha.BUDGET})
-    print("ARMOUR nonvacuity", armour["nonVacuity"])
-    pairs = {}
-    for body, rows in armour["pairs"].items():
-        for key, row in rows.items():
-            for label, v in row.items():
-                k = (key.replace(" Left", "").replace(" Right", ""), label)
-                pairs[k] = max(pairs.get(k, (0, "")), (v, body))
-    print("ARMOUR pairs worst", pairs)
-    print("ARMOUR beards", armour["beards"])
-    print("ARMOUR beards rejected", armour["beardsRejected"])
+    for style, found in styles.items():
+        report["fits"][armour_key(style)] = {k: v for k, v in found.items() if k != "errors"}
+        print_armour("ARMOUR" if style == DEFAULT_STYLE else f"ARMOUR[{style}]", found)
+    report["errors"] += [f"armour style {s} has no QA run" for s in PEOPLE["armourStyles"]
+                         if armour_key(s) not in report["fits"]]
     folk = qa_folk(items, objs)
     report["errors"] += folk["errors"]
     report["fits"]["folk"] = {k: v for k, v in folk.items() if k != "errors"}

@@ -331,8 +331,9 @@ Other known flaws (draft art, not verified in Studio or with real animations):
 per piece kind, checked plate `pairs` and beard rule. An option in an armour slot is `steel` unless it names another
 `style`; outside those slots (`footwear.steel_sabatons`) a style must be named, and ordinary boots have none. One
 person wears one style only, helmets and sabatons included (`human-compose.mjs`, `armoured()`); beard rejections stay on
-the options (`rejects`). A style without helmets declares no `helm/gorget` pair. The Blender QA runs for `steel` only
-and fails on any other declared style until it gets its own run.
+the options (`rejects`). A style without helmets declares no `helm/gorget` pair. The Blender QA runs for every
+declared style (`steel` reports at `fitQa.armour`, another style at `fitQa.armour_<style>`). A style with meshes on the
+UpperTorso names their piece kind as `chest` (checked against the meshes; the beard rule and the chest pairs use it).
 
 ## Knight armour (humans; draft, built in Blender only, not verified in Studio)
 
