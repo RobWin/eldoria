@@ -95,6 +95,30 @@ def spiral(turns, amp, y0, y1):
     return lambda y, a, r: r + amp * max(0.0, math.sin(2 * math.pi * (turns * (y - y0) / (y1 - y0) + a / 360.0)))
 
 
+SEATED = {}  # (style, body part) -> [(kind, name, first vertex, end vertex, root vertices)], filled by the builders, read by druid_seat_qa
+SEAT_EXPECTED = {("druid_wraps", "LeftLowerArm"): 7, ("druid_wraps", "RightLowerArm"): 7, ("druid_wraps", "LeftLowerLeg"): 7,
+                 ("druid_wraps", "RightLowerLeg"): 7, ("druid_mantle", "UpperTorso"): 26}
+SEAT_DEPTHS = (0.005, 0.015, 0.025, 0.035, 0.045, 0.055)  # studs the leaf root is sunk into its surface: the smallest one that really cuts in is used
+
+
+def seated_leaf(c, style, kind, name, tree, y, a, r, d, length, width, mat, **kw):
+    """Leaf blade or cloth tab whose root half cuts into the surface `tree`; no surface or no contact stops the build, never a silent skip."""
+    if r is None:
+        raise RuntimeError(f"{style} {c.part}: no surface for {kind} {name} at y {y}, azimuth {a:.0f}")
+    for depth in SEAT_DEPTHS:
+        p, probe = vc.pol(y, a, r - depth), vc.Geo()
+        leaf(probe, p, d, length, width, mat, **kw)
+        f = Vector(d).normalized()
+        root = [i for i, v in enumerate(probe.verts) if (v - p).dot(f) <= 0.55 * length]
+        faces = [tuple(q) for q in probe.faces if all(i in root for i in q)]
+        if BVHTree.FromPolygons([tuple(v) for v in probe.verts], faces).overlap(tree):
+            start = len(c.geo.verts)
+            leaf(c.geo, p, d, length, width, mat, **kw)
+            SEATED.setdefault((style, c.part), []).append((kind, name, start, len(c.geo.verts), [start + i for i in root]))
+            return
+    raise RuntimeError(f"{style} {c.part}: {kind} {name} does not reach its surface")
+
+
 # --------------------------------------------------------------------------- head
 def moss_tuft(geo, p, seed, size=1.0):
     """Irregular moss clump: three flattened lumps of different size and a fan of three leaves."""
@@ -136,13 +160,17 @@ def druid_antlers(c):
 
 BEARD_LOCKS_FRONT = (0.0, 0.12, -0.12, 0.235, -0.235, 0.335, -0.335)  # root x on the chin and jaw front
 BEARD_LOCKS_UNDER = (0.0, 0.13, -0.13, 0.26, -0.26)  # root x of the shorter row on the underside of the jaw
-BEARD_BRAIDS = (("minusX", -0.30, 0.88, -0.15), ("middle", 0.02, 1.08, 0.03), ("plusX", 0.30, 0.74, 0.15))  # name, root x, length, sway
+# name, root x, length, sway, axis points (y, z) below the chin: over the collar, over the leaf row, end; they follow the surfaces listed at CHEST_FRONT
+BEARD_BRAIDS = (("minusX", -0.30, 0.88, -0.15, ((-0.88, -0.750), (-1.10, -0.795), -0.800)),
+                ("middle", 0.02, 1.08, 0.03, ((-0.90, -0.715), (-1.18, -0.774), -0.700)),
+                ("plusX", 0.30, 0.74, 0.15, ((-0.87, -0.758), (-1.02, -0.778), -0.800)))
 BEARD_EXPECTED = {"lock": 12, "braid": 3, "bead": 6, "tassel": 9}  # what must really be built; a miss or a skip fails the build
 BEARD_ROOT_EMBED = 0.05  # studs the root ring centre lies inside the jaw skin
 BEARD_UNDER_Z = -0.35  # depth of the under row: behind the front locks, in front of the neck
 BEARD_PARTS = []  # filled by druid_beard: (kind, name, first vertex, end vertex, vertices of the root section), read by druid_beard_qa
-# Front of the chest skin (z) by head-local height y, standing pose, measured 2026-12-24. The braid control points below come from the
-# same measurement: the fur collar front reaches z -0.78 (y -0.87 to -1.13), the leaf row z -0.86, the tunic z -0.65.
+# Front of the chest skin (z) by head-local height y, standing pose, measured 2026-12-24. The clothes over it, measured again after the collar and
+# leaf front was flattened, near the braids (head-local, before the head scale 1.04): fur collar z -0.63 to -0.68 (y -0.88 to -1.12), leaf row
+# z -0.65 to -0.70 (y -1.06 to -1.29), tunic z -0.58 to -0.64 below. The beads (radius 0.082) need the most room; druid_braid_gap_qa checks the result.
 CHEST_FRONT = ((-0.50, -0.26), (-0.60, -0.35), (-0.70, -0.44), (-0.80, -0.50), (-0.90, -0.54), (-1.00, -0.55))
 
 
@@ -166,7 +194,7 @@ def beard_root(c, name, x, y=None, z=None):
 
 def druid_beard(c):
     """Tapered locks that grow out of the chin and jaw (root ring inside the skin) and hang close to the chest, and three braids with
-    bone beads that lie over the collar and leaf row and then hang straight down; mouth, tusks and eyes stay free."""
+    bone beads that lie on the fur collar, the leaf row and the tunic; mouth, tusks and eyes stay free."""
     H, B = M("Hair_MossGrey"), M("Bone")
     BEARD_PARTS.clear()
 
@@ -192,12 +220,12 @@ def druid_beard(c):
         lock(f"front{k}", beard_root(c, f"front{k}", x, y=-0.40 + 0.04 * w), (0, 0, 1), 0.24 + 0.20 * (1 - w ** 1.6) + 0.03 * math.sin(k * 2.3), 0.098, k, 0.05)
     for k, x in enumerate(BEARD_LOCKS_UNDER):
         lock(f"under{k}", beard_root(c, f"under{k}", x, z=BEARD_UNDER_Z), (0, 1, 0), 0.24 + 0.10 * (1 - abs(x) / 0.6) + 0.03 * math.sin(k * 1.9), 0.090, k, 0.0)
-    for name, x, length, sway in BEARD_BRAIDS:
+    for name, x, length, sway, ((y2, z2), (y3, z3), z_end) in BEARD_BRAIDS:
         y = -0.41
         skin = beard_root(c, name, x, y=y)
         end = y - length
-        ctrl = [skin + Vector((0, 0, BEARD_ROOT_EMBED)), Vector((x + sway * 0.25, -0.62, -0.585)), Vector((x + sway * 0.55, -0.85, -0.86)),
-                Vector((x + sway * 0.8, -1.04, -0.935)), Vector((x + sway, end, -0.945))]
+        ctrl = [skin + Vector((0, 0, BEARD_ROOT_EMBED)), Vector((x + sway * 0.25, -0.62, -0.585)), Vector((x + sway * 0.55, y2, z2)),
+                Vector((x + sway * 0.8, y3, z3)), Vector((x + sway, end, z_end))]
         pts = spline(ctrl, per=3)
         n = len(pts)
         radii = [0.066 * (1 - 0.40 * (j / (n - 1)) ** 1.2) * (1 + 0.05 * math.sin(j * 1.3)) for j in range(n)]
@@ -528,21 +556,35 @@ def scar_qa(lib, scar):
 ARCS = ((-66, 66), (114, 246))
 
 
+def collar_front(a):
+    """1 on the chest under the beard braids, 0 from 55 degrees to the sides and on the back."""
+    return 1.0 - vc.smoothstep(25.0, 55.0, abs(ov.adiff(a, 0.0)))
+
+
+def collar_end(arc, a):
+    """1 at the ends of a collar arc (where a lifted arm swings in), 0 from 30 degrees inside."""
+    return 1.0 - vc.smoothstep(0.0, 30.0, min(a - arc[0], arc[1] - a))
+
+
 def druid_collar_fur(c):
+    """Fur ring, flat on the chest so the braids can lie close to the body, and thinner at the arc ends for the lifted arms."""
     F, D = M("Fur_Grey"), M("Fur_Dark")
     for arc in ARCS:
-        c.wrap(D, 0.16, 0.50, rows=3, cols=11, arc=arc, t=0.10, emb=0.07)
+        c.wrap(D, 0.16, 0.50, rows=3, cols=11, arc=arc, t=0.10, emb=0.07,
+               t_fn=lambda y, a, arc=arc: 0.10 - 0.05 * collar_front(a) - 0.04 * collar_end(arc, a))
         curved_wrap(c, F, 0.30, 0.70, rows=5, cols=12, arc=arc, t=0.16, emb=0.08, dilate=1,
                     hem=lambda a: -0.07 - 0.06 * math.sin(math.radians(a) * 7 + 0.4),
-                    top=lambda a: -0.32 * max(0.0, math.cos(math.radians(a))) ** 0.7,  # lower at the front so the beard braids hang over it
-                    shape=lambda y, a, r: r + 0.04)
+                    top=lambda a, arc=arc: -0.32 * max(0.0, math.cos(math.radians(a))) ** 0.7 - 0.15 * collar_end(arc, a),  # lower at the front so the beard braids hang over it
+                    t_fn=lambda y, a, arc=arc: 0.16 - 0.09 * collar_front(a) - 0.11 * collar_end(arc, a),
+                    shape=lambda y, a, r: r + 0.04 * (1 - collar_front(a)))
 
 
-MANTLE_EDGE = 14  # degrees of azimuth the leaf rows stay away from the arc ends (the shoulder caps start there)
+MANTLE_EDGE = 20  # degrees of azimuth the leaf rows stay away from the arc ends (the shoulder caps start there)
 
 
 def druid_mantle_leaves(c):
     mats = [M("Leaf_Moss"), M("Leaf_Dark"), M("Leaf_Olive")]
+    SEATED.pop(("druid_mantle", c.part), None)
     k = 0
     for row, y in enumerate((0.58, 0.45, 0.32)):
         for arc in ARCS:
@@ -551,11 +593,9 @@ def druid_mantle_leaves(c):
                 continue  # the front arc starts one row lower so the beard braids hang over fur, not over leaf blades
             for j in range(n):
                 a = arc[0] + MANTLE_EDGE + (arc[1] - arc[0] - 2 * MANTLE_EDGE) * (j + 0.5 * (row % 2)) / n
-                r = c.surf.radius(y, a)
-                if r is None:
-                    continue
-                d = radial(a)
-                leaf(c.geo, vc.pol(y, a, r + 0.02), d * 0.35 + Vector((0, -1, 0)), 0.40, 0.125, mats[k % 3], curl=0.22)
+                flat = collar_front(a)  # the front leaves lie flat under the braids
+                seated_leaf(c, "druid_mantle", "leaf", f"{'front' if arc == ARCS[0] else 'back'}{row}.{j}", c.surf.tree, y, a, c.surf.radius(y, a),
+                            radial(a) * (0.35 - 0.12 * flat) + Vector((0, -1, 0)), 0.40, 0.125, mats[k % 3], curl=0.22 - 0.16 * flat)
                 k += 1
     surf = vc.Surface(c.geo)
     for a in (-34, 0, 34, 146, 180, 214):  # bone studs on the collar
@@ -583,6 +623,9 @@ def druid_shoulders(c):
             return -amp * (1.0 - abs((j % 2.0) - 1.0)) * (0.65 + 0.35 * math.sin(math.radians(a) * 3.0 + phase))
         return f
 
+    def inner(a):  # 1 on the side facing the body: the lower tiers are flatter there, further from chest and collar
+        return 1.0 - vc.smoothstep(35.0, 70.0, abs(ov.adiff(a, -90.0 * ox)))
+
     def tier(mat, y0, y1, rows, hem, shape, tuft, **kw):
         base = len(c.geo.verts)
         reg = c.wrap(mat, y0, y1, rows=rows, cols=cols, t=0.10, emb=0.06, hem=hem, shape=shape, **kw)
@@ -596,8 +639,8 @@ def druid_shoulders(c):
             ln = tuft * (0.8 + 0.4 * math.sin(j * 1.7 + y0 * 9.0))
             spike(c.geo, p + Vector((0, 0.07, 0)) - out * 0.03, p + out * 0.05 + Vector((0, -ln, 0)), 0.085, FT, segs=3)
     tier(FU, 0.36, 0.86, 5, jag(0.3, 0.07), lambda y, a, r: (r + 0.04) * (1 - 0.5 * vc.smoothstep(0.40, 0.86, y) ** 1.4) + 0.02, 0.13, cap_top=True)
-    tier(FU, 0.14, 0.50, 3, jag(1.7, 0.12), lambda y, a, r: r + 0.085, 0.14)
-    tier(FD, -0.18, 0.28, 3, jag(3.1, 0.12), lambda y, a, r: r + 0.13, 0.11)
+    tier(FU, 0.14, 0.50, 3, jag(1.7, 0.12), lambda y, a, r: r + 0.110 - 0.105 * inner(a), 0.14)
+    tier(FD, -0.18, 0.28, 3, jag(3.1, 0.12), lambda y, a, r: r + 0.16 - 0.13 * inner(a), 0.11)
     for reg in c.regions:
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
     surf = vc.Surface(c.geo)
@@ -621,10 +664,16 @@ def druid_shoulders(c):
 
 
 # --------------------------------------------------------------------------- wraps, robe, belt
-def _wrap(c, y0, y1, rows, amp=0.05, turns=3, straps=(), toggles=False):
+def _wrap(c, y0, y1, rows, amp=0.05, turns=3, straps=(), toggles=False, slim_inner=0.0, flat_top=False):
     """Spiral cloth bands (visible ridges), a dark cuff at the y1 end, dark straps with a bone toggle at the given fractions."""
-    c.wrap(M("Wrap"), y0, y1, rows=rows, cols=14, t=0.04, emb=0.045, dilate=1, shape=spiral(turns, amp, y0, y1))
-    c.wrap(M("LeatherDark"), y1 - 0.06, y1, rows=2, cols=14, t=0.075, emb=0.05, check=False)
+    ridge = spiral(turns, amp, y0, y1)
+
+    def shape(y, a, r):  # flatter ridges on the side of an arm that faces the body, so the hanging arm clears belt and hip
+        inner = 1.0 - vc.smoothstep(40.0, 80.0, abs(ov.adiff(a, -90.0 * c.outx))) if slim_inner else 0.0  # slim_inner: studs taken off there
+        top = vc.smoothstep(y1 - 0.25, y1 - 0.05, y) if flat_top else 0.0  # an upper arm swings its top ring into the collar
+        return r + (ridge(y, a, r) - r) * (1 - max(inner, top)) - slim_inner * inner * (1.0 - vc.smoothstep(0.20, 0.40, y))
+    c.wrap(M("Wrap"), y0, y1, rows=rows, cols=14, t=0.04, emb=0.045, dilate=1, shape=shape)
+    c.wrap(M("LeatherDark"), y1 - 0.06, y1, rows=2, cols=14, t=0.055 if flat_top else 0.075, emb=0.05, check=False)
     for f in straps:
         ys = y0 + (y1 - y0) * f
         c.wrap(M("LeatherDark"), ys, ys + 0.07, rows=2, cols=14, t=0.085, emb=0.05, check=False)
@@ -635,26 +684,28 @@ def _wrap(c, y0, y1, rows, amp=0.05, turns=3, straps=(), toggles=False):
                 ellipsoid(c.geo, tuple(p), (0.05, 0.075, 0.05), M("Bone"), u=6, v=3)
 
 
+def wrap_tabs(c, y, length, curl, out):
+    """Seven cloth tabs sewn onto the outer face of the wrap built so far."""
+    SEATED.pop(("druid_wraps", c.part), None)
+    surf = vc.Surface(c.geo)
+    for j in range(7):
+        a = 360.0 * (j + 0.5) / 7
+        seated_leaf(c, "druid_wraps", "tab", str(j), surf.tree, y, a, surf.radius(y, a), radial(a) * out + Vector((0, -1, 0)), length, 0.05,
+                    M("Wrap"), thick=0.03, curl=curl)
+
+
 def druid_wrap_upperarm(c):
-    _wrap(c, -0.70, -0.16, 6, amp=0.055, turns=3, straps=(0.45,), toggles=True)
+    _wrap(c, -0.65, -0.16, 6, amp=0.055, turns=3, straps=(0.45,), toggles=True, slim_inner=0.045, flat_top=True)
 
 
 def druid_wrap_lowerarm(c):
-    _wrap(c, 0.0, 0.58, 6, amp=0.05, turns=3, straps=(0.40,), toggles=True)
-    for j in range(7):  # cloth tabs hanging from the cuff edge over the forearm
-        a = 360.0 * (j + 0.5) / 7
-        r = c.surf.radius(0.0, a)
-        if r:
-            leaf(c.geo, vc.pol(0.01, a, r + 0.06), Vector(radial(a) * 0.15 + Vector((0, -1, 0))), 0.15, 0.05, M("Wrap"), thick=0.03, curl=0.12)
+    _wrap(c, 0.0, 0.58, 6, amp=0.05, turns=3, straps=(0.40,), toggles=True, slim_inner=0.03)
+    wrap_tabs(c, 0.015, 0.13, 0.03, 0.0)  # hanging from the lower edge over the forearm; at y 0 a ray only grazes that edge
 
 
 def druid_wrap_lowerleg(c):
     _wrap(c, -0.56, 0.02, 6, amp=0.045, turns=4, straps=(0.50,), toggles=False)
-    for j in range(7):  # shin tabs
-        a = 360.0 * (j + 0.5) / 7
-        r = c.surf.radius(0.0, a)
-        if r:
-            leaf(c.geo, vc.pol(0.02, a, r + 0.06), Vector(radial(a) * 0.15 + Vector((0, -1, 0))), 0.20, 0.05, M("Wrap"), thick=0.03, curl=0.1)
+    wrap_tabs(c, -0.26, 0.15, 0.05, 0.0)  # hanging from the strap at half height, below the skirt hem
 
 
 def druid_arm_paint(c):
@@ -673,7 +724,10 @@ def druid_robe(c):
 
     def hem(a):
         ra = math.radians(a)
-        return -0.46 * w_front(a) - 0.11 * (0.5 + 0.5 * math.sin(9 * ra + 0.7)) - 0.04
+        return -0.46 * w_front(a) - 0.11 * (0.5 + 0.5 * math.sin(9 * ra + 0.7)) - 0.02
+
+    def waist(a):  # the waist edge ends lower at the front, where a lifted thigh swings it into belt and tunic
+        return -0.22 * w_front(a)
 
     def keep(y, a):
         return abs(a) < 60 or abs(a) > 135 or y > 0.10
@@ -683,8 +737,8 @@ def druid_robe(c):
 
     def shape(y, a, r):
         return max(r, r_ref(a)) * (1.0 + 0.12 * vc.smoothstep(-0.1, -1.0, y)) + 0.06
-    reg = c.wrap(M("Hide"), -0.56, 0.60, rows=9, cols=20, arc=(-180, 180), t=0.05, emb=0.05, dilate=0, hem=hem, mask=keep, shape=shape)
-    reg["mask"] = lambda y, a: keep(y, a) and y >= -0.56 + hem(a)  # the covered region follows the ragged hem
+    reg = c.wrap(M("Hide"), -0.56, 0.60, rows=9, cols=20, arc=(-180, 180), t=0.05, emb=0.05, dilate=0, hem=hem, top=waist, mask=keep, shape=shape)
+    reg["mask"] = lambda y, a: keep(y, a) and -0.56 + hem(a) <= y <= 0.57 + waist(a)  # the covered region follows the ragged hem
 
     def keep2(y, a):
         return abs(a) < 40
@@ -692,7 +746,7 @@ def druid_robe(c):
     def hem2(a):
         return -0.28 * w_front(a) - 0.09 * (0.5 + 0.5 * math.sin(7 * math.radians(a) + 2.0)) - 0.03
 
-    reg = c.wrap(M("HideDark"), -0.20, 0.34, rows=5, cols=24, arc=(-180, 180), t=0.05, emb=0.02, dilate=0, hem=hem2, mask=keep2,
+    reg = c.wrap(M("HideDark"), -0.20, 0.33, rows=5, cols=24, arc=(-180, 180), t=0.05, emb=0.02, dilate=0, hem=hem2, mask=keep2,
                  shape=lambda y, a, r: shape(y, a, r) + 0.06)
     reg["mask"] = lambda y, a: keep2(y, a) and y >= -0.20 + hem2(a)
 
@@ -706,7 +760,9 @@ def druid_tunic(c):
     c.wrap(M("Hide"), -0.98, 0.14, rows=5, cols=26, t=0.05, emb=0.06, dilate=1,
            mask=lambda y, a: not (y > ARMHOLE_Y and abs(abs(ov.adiff(a, 0.0)) - 90.0) < ARMHOLE_HALF),  # sleeveless: the arms hang through open sides
            hem=lambda a: -0.05 * (0.5 + 0.5 * math.sin(math.radians(a) * 6 + 0.3)),
-           shape=lambda y, a, r: r + 0.025 + 0.02 * math.sin(math.radians(a) * 9 + y * 3.0))
+           shape=lambda y, a, r: r + 0.025 + 0.02 * math.sin(math.radians(a) * 9 + y * 3.0)
+                 # the sides under the arms are flatter: clear of the hanging upper arm wraps
+                 - 0.03 * abs(math.sin(math.radians(a))) ** 4 * max(0.0, 1.0 - abs(y + 0.42) / 0.25))
     surf = vc.Surface(c.geo)
     vc.strip(c.geo, surf, D, vc.cyl_rays([(0.12, -95), (-0.15, -60), (-0.45, -15), (-0.70, 30), (-0.90, 62)], 16), width=0.22, height=0.045, emb=0.03)
     for y in (0.0, -0.25, -0.50, -0.75):
@@ -716,14 +772,15 @@ def druid_tunic(c):
 
 
 def druid_yoke(c):
-    c.wrap(M("Hide"), -0.28, 0.14, rows=4, cols=26, t=0.07, emb=0.05, dilate=1,
+    c.wrap(M("Hide"), -0.28, 0.137, rows=4, cols=26, t=0.07, emb=0.02, dilate=1,
+           hem=lambda a: -0.055 * (1.0 - vc.smoothstep(50.0, 80.0, abs(ov.adiff(a, 0.0)))),  # reaches over the lowered skirt waist at the front
            t_fn=lambda y, a: 0.075 - 0.04 * math.sin(math.radians(a)) ** 2)
 
 
 def druid_belt(c):
     L, D, B, CD = M("Leather"), M("HideDark"), M("Bone"), M("Cord")
     c.wrap(L, 0.02, 0.30, rows=3, cols=28, t=0.085, emb=0.05, t_fn=lambda y, a: 0.095 - 0.060 * math.sin(math.radians(a)) ** 2)
-    for a in (-34, 36, 150):
+    for a in (-32, 34, 150):
         r = c.surf.radius(0.06, a)
         if r:
             p = vc.pol(-0.08, a, r + 0.10)
@@ -732,9 +789,9 @@ def druid_belt(c):
     h = ov.front_hit(c, 0.0, 0.16)
     if h:
         ov.pad(c.geo, h[0], h[1], 0.16, 0.13, 0.10, 0.05, M("Cord"))
-    r = c.surf.radius(0.10, -64)
+    r = c.surf.radius(0.10, -54)
     if r:  # small skull and fetish bundle
-        p = vc.pol(-0.14, -64, r + 0.08)
+        p = vc.pol(-0.14, -54, r + 0.06)
         ov.skull(c.geo, (p.x, p.y, p.z), 0.8, B)
     r = c.surf.radius(0.10, 70)
     if r:
@@ -1068,6 +1125,68 @@ def druid_beard_qa(inst):
     return {"expected": BEARD_EXPECTED, "counts": counts, "strands": rows}, errors
 
 
+def druid_seat_qa(inst):
+    """Fail closed: every wrap tab and every mantle leaf, checked one by one, cuts with its root half into the surface it hangs on (tab: the wrap
+    of the same limb; leaf: fur collar, tunic or chest skin). A missing piece is an error too. Rigid with its part, so one pose is enough."""
+    errors, rows = [], []
+    for (style, part), want in SEAT_EXPECTED.items():
+        mod = next((m for m in inst.mods if m.style == style and m.part == part), None)
+        pieces = SEATED.get((style, part), [])
+        if mod is None or len(pieces) != want:
+            errors.append(f"{style} {part}: {len(pieces)} seated pieces, expected {want}")
+            continue
+        verts = [tuple(v) for v in mod.geo.verts]
+        own = {v for _k, _n, a, b, _r in pieces for v in range(a, b)}
+        if style == "druid_wraps":
+            hosts = [BVHTree.FromPolygons(verts, [tuple(f) for f in mod.geo.faces if not any(v in own for v in f)])]
+        else:
+            hosts = [BVHTree.FromPolygons([tuple(v) for v in m.geo.verts], [tuple(f) for f in m.geo.faces]) for m in inst.mods
+                     if m.part == part and (m.kind == "body" or m.style in ("druid_collar", "druid_tunic"))]
+        for kind, name, _a, _b, root in pieces:
+            rs = set(root)
+            faces = [tuple(f) for f in mod.geo.faces if all(v in rs for v in f)]
+            n = sum(len(BVHTree.FromPolygons(verts, faces).overlap(h)) for h in hosts) if faces else 0
+            rows.append({"style": style, "part": part, "kind": kind, "name": name, "rootPairs": n})
+            if not n:
+                errors.append(f"{kind} {name} of {style} {part} floats: its root does not cut into the surface it hangs on")
+    return {"expected": {f"{s}.{p}": n for (s, p), n in SEAT_EXPECTED.items()}, "pieces": rows}, errors
+
+
+BRAID_MAX_GAP = 0.09  # studs between a braid ring and the nearest of tunic, collar and mantle, below the free span
+BRAID_MAX_FREE = 0.65  # studs of braid that may hang free between the chin and its first ring near the collar
+
+
+def druid_braid_gap_qa(inst):
+    """Fail closed: each braid lies on the clothes. Per ring the gap is the smallest distance of its vertices to tunic, collar or mantle. The rings
+    before the first one within BRAID_MAX_GAP are the free span between chin and collar; its length is limited as well."""
+    mod = next(m for m in inst.mods if m.style == "druid_beard")
+    rows, errors = [], []
+    cfsets = pose_cframes(inst.scales, inst.lift)
+    for pose in ("standing", "hold"):
+        cf = cfsets[pose]
+        trees = [_world_tree(cf, inst.scales, m) for m in inst.mods if m.style in ("druid_tunic", "druid_collar", "druid_mantle")]
+        for kind, name, a, b, _r in BEARD_PARTS:
+            if kind != "braid":
+                continue
+            vs = [cf[mod.part] @ vc.vmul(inst.scales[mod.part], v) for v in mod.geo.verts[a:b]]
+            rings = [vs[i:i + 6] for i in range(0, len(vs) - 5, 6)]
+            gaps = [min(t.find_nearest(v)[3] for t in trees for v in ring) for ring in rings]
+            cens = [sum(ring, Vector()) / 6 for ring in rings]
+            first = next((i for i, g in enumerate(gaps) if g <= BRAID_MAX_GAP), None)
+            if first is None:
+                errors.append(f"braid {name} ({pose}) never comes near the clothes: smallest gap {min(gaps):.3f}")
+                continue
+            free = sum((q - p).length for p, q in zip(cens[:first], cens[1:first + 1]))
+            row = {"pose": pose, "braid": name, "freeSpanStuds": round(free, 3), "maxGapStuds": round(max(gaps[first:]), 3),
+                   "meanGapStuds": round(sum(gaps[first:]) / len(gaps[first:]), 3), "ringsChecked": len(gaps) - first}
+            rows.append(row)
+            if row["maxGapStuds"] > BRAID_MAX_GAP:
+                errors.append(f"braid {name} ({pose}) hangs {row['maxGapStuds']} studs off the clothes, limit {BRAID_MAX_GAP}")
+            if free > BRAID_MAX_FREE:
+                errors.append(f"braid {name} ({pose}) hangs free for {free:.3f} studs, limit {BRAID_MAX_FREE}")
+    return {"maxGapStuds": BRAID_MAX_GAP, "maxFreeSpanStuds": BRAID_MAX_FREE, "rows": rows}, errors
+
+
 JB_ACCEPT = [
     {"id": "orc-hand-wrist-ball-left", "module": "body.LeftHand.druid_open", "attachment": "LeftWristRigAttachment", "radius": 0.2},
     {"id": "orc-hand-wrist-ball-right", "module": "body.RightHand.druid_grip", "attachment": "RightWristRigAttachment", "radius": 0.2},
@@ -1315,6 +1434,13 @@ def main():
     errors += beard_err
     for r in beard_rep["strands"]:
         print("BEARD", " ".join(str(v) for v in r.values()))
+    gap_rep, gap_err = druid_braid_gap_qa(inst)
+    errors += gap_err
+    for r in gap_rep["rows"]:
+        print("BRAID-GAP", r)
+    seat_rep, seat_err = druid_seat_qa(inst)
+    errors += seat_err
+    print("SEATED", len(seat_rep["pieces"]), "pieces, fewest root pairs", min((r["rootPairs"] for r in seat_rep["pieces"]), default=0))
     total = inst.tris
     if args.write_caps:
         write_caps(e3 + e4, balls, cross_rec)
@@ -1348,7 +1474,7 @@ def main():
     if args.report_only:
         return
     qa = {"strict": True, "moduleErrors": errors, "acceptedLayerFindings": acc_layer, "acceptedFindings": [e for e in jb_acc],
-          "pokeCheck": poke, "layerQa": layer, "crossQa": cross_rec, "skinVisibleInShoulderZone": skin_rows, "beadVisibility": bead_rows, "beardStrands": beard_rep, "jointBalls": balls,
+          "pokeCheck": poke, "layerQa": layer, "crossQa": cross_rec, "skinVisibleInShoulderZone": skin_rows, "beadVisibility": bead_rows, "beardStrands": beard_rep, "braidGap": gap_rep, "seatedPieces": seat_rep, "jointBalls": balls,
           "scarQa": scar_rep, "handQa": {"errors": hand_report["errors"], "warnings": hand_report["warnings"],
                      "ownWristBall": {k: hand_report["poses"][k]["wristBall"] for k in ("grip", "open")},
                      "gripEnclosure": hand_report["poses"]["grip"].get("gripEnclosure")},

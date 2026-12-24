@@ -81,6 +81,45 @@ test('druid beard: every strand is built, rooted in the head and clear of torso,
   for (const v of chr.qa.beadVisibility) assert.ok(v.fraction >= 0.6, v.pose);
 });
 
+test('druid braids: they lie on tunic, collar and leaves in standing and hold, limits not loosened', () => {
+  const g = chr.qa.braidGap;
+  assert.ok(g.maxGapStuds <= 0.09 && g.maxFreeSpanStuds <= 0.65, 'limits');
+  assert.deepEqual(g.rows.map(r => `${r.pose} ${r.braid}`).sort(),
+    ['hold', 'standing'].flatMap(p => ['middle', 'minusX', 'plusX'].map(b => `${p} ${b}`)));
+  for (const r of g.rows) {
+    assert.ok(r.maxGapStuds <= g.maxGapStuds, `${r.pose} ${r.braid} gap ${r.maxGapStuds}`);
+    assert.ok(r.freeSpanStuds <= g.maxFreeSpanStuds, `${r.pose} ${r.braid} free span ${r.freeSpanStuds}`);
+    assert.ok(r.ringsChecked >= 6, `${r.pose} ${r.braid}: too few rings checked`);
+  }
+});
+
+test('druid wrap tabs and mantle leaves: every piece exists and its root cuts into its surface', () => {
+  const s = chr.qa.seatedPieces;
+  assert.deepEqual(s.expected, {'druid_wraps.LeftLowerArm': 7, 'druid_wraps.RightLowerArm': 7, 'druid_wraps.LeftLowerLeg': 7,
+    'druid_wraps.RightLowerLeg': 7, 'druid_mantle.UpperTorso': 26});
+  for (const [key, n] of Object.entries(s.expected)) {
+    const names = s.pieces.filter(p => `${p.style}.${p.part}` === key).map(p => p.name);
+    assert.equal(new Set(names).size, n, key);
+    assert.equal(names.length, n, key);
+  }
+  for (const p of s.pieces) assert.ok(p.rootPairs > 0, `${p.kind} ${p.name} of ${p.style} ${p.part} floats`);
+});
+
+test('druid braid and seat checks feed the errors that stop the build', () => {
+  const src = fs.readFileSync(new URL('../tools/gen/characters/orc_druid.py', import.meta.url), 'utf8');
+  const stop = src.indexOf('if errors and not args.report_only:');
+  for (const [fn, err] of [['druid_braid_gap_qa', 'gap_err'], ['druid_seat_qa', 'seat_err']]) {
+    const call = src.search(new RegExp(`${err} = ${fn}\\(inst\\)\\s+errors \\+= ${err}`));
+    assert.ok(call > 0 && call < stop, fn);
+  }
+});
+
+test('druid caps: only belt+skin is raised against the caps before the refit, by one pair', () => {
+  const raised = chr.qa.crossQa.allowed.filter(a => a.previousCap !== undefined && a.cap > a.previousCap);
+  assert.deepEqual(raised.map(a => a.styles.join('+')).sort(), ['druid_belt+skin']);
+  for (const a of raised) assert.ok(a.cap - a.previousCap <= 1, a.styles.join('+'));
+});
+
 test('druid staff: arsenal O15, length, grip radius, documented triangle exception', () => {
   assert.equal(staff.arsenalId, 'O15');
   assert.ok(Math.abs(staff.lengthStuds - 5.5) < 0.05);
