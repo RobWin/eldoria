@@ -246,6 +246,24 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat feedback server: a raising BowShot or CombatResult does not lose the damage of the arrow",
+		run = function(s)
+			for _, name in ipairs({ "BowShot", "CombatResult" }) do
+				local t = duel(s)
+				t.rec.raiseOn = name
+				t.shoot()
+				eq(t.body.humanoid.Health, 90, name .. ": the arrow still hurts")
+				eq(#t.order, 1, name .. ": once")
+				local other = if name == "BowShot" then "CombatResult" else "BowShot"
+				local sent = 0
+				for _, entry in ipairs(t.rec.fired) do
+					sent += if entry.name == other then 1 else 0
+				end
+				eq(sent > 0, true, name .. ": the other message still goes out")
+			end
+		end,
+	},
+	{
 		name = "Combat feedback server: tellVictim reaches only the living victim, clamped, 0 behind a ForceField",
 		run = function(s)
 			local t = duel(s)

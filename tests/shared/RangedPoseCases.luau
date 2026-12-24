@@ -165,14 +165,14 @@ local BASELINE: { [number]: { [string]: { number } } } = {
 		UpperTorso = { 0, -4, 0 },
 	},
 	[1] = {
-		Head = { 0, -55, 0 },
-		LeftHand = { -4, 27, 0 },
-		LeftLowerArm = { 17, 0, 0 },
-		LeftUpperArm = { 57, -129, -61 },
-		RightHand = { 0, 0, 60 },
-		RightLowerArm = { 0, 0, 0 },
-		RightUpperArm = { 90, 47, 42 },
-		UpperTorso = { 0, 55, 0 },
+		Head = { 0, -51, 0 },
+		LeftHand = { -20, 37, -35 },
+		LeftLowerArm = { 37, 0, 0 },
+		LeftUpperArm = { 36, -138, -78 },
+		RightHand = { -23, -0.3, 60.1 },
+		RightLowerArm = { 16, 0, 0 },
+		RightUpperArm = { 97, 7, -2 },
+		UpperTorso = { 0, 51, 0 },
 	},
 }
 
@@ -205,6 +205,33 @@ local cases: { Case } = {
 					end
 				end
 			end
+		end,
+	},
+	{
+		name = "rangedpose data: only the Orc bow has its own full draw; it validates and shares every other key",
+		run = function(s)
+			local forRace, bow = s.data.forRace, s.data.get("bow")
+			local names = {}
+			for name, data in pairs(s.data.variants) do
+				table.insert(names, name)
+				local errors = s.data.validate(name, data)
+				assert(#errors == 0, table.concat(errors, "; "))
+			end
+			assert(table.concat(names, ",") == "bow/Orc", "one variant")
+			assert(forRace("bow", "Orc") == "bow/Orc", "Orc")
+			for _, race in ipairs({ "Human", "Elf", "Dwarf", "Troll", "" }) do
+				assert(forRace("bow", race) == "bow", race .. " shares the bow")
+			end
+			assert(forRace("bow", nil) == "bow" and forRace("crossbow", "Orc") == "crossbow", "no variant")
+			assert(forRace(nil, "Orc") == nil, "no weapon type")
+			local orc = s.data.get("bow/Orc")
+			assert(orc.release == bow.release and orc.draw.nock == bow.draw.nock, "same recoil and nock")
+			for index = 1, 4 do
+				assert(orc.draw.keyframes[index] == bow.draw.keyframes[index], "same key " .. index)
+			end
+			assert(orc.draw.keyframes[5].poses ~= bow.draw.keyframes[5].poses, "own full draw")
+			assert(s.pose.strung("bow/Orc", "holding", 0, 1), "string held")
+			assert(s.pose.settle("bow/Orc", "releasing", 0.25, 1) == "idle", "recoil ends")
 		end,
 	},
 	{
@@ -268,7 +295,7 @@ local cases: { Case } = {
 				{
 					"hold must be set on the last key",
 					function(d)
-						d.draw.keyframes[4].hold = nil
+						d.draw.keyframes[5].hold = nil
 					end,
 				},
 				{
@@ -280,7 +307,7 @@ local cases: { Case } = {
 				{
 					"hold key must be at time 1",
 					function(d)
-						d.draw.keyframes[4].time = 0.99
+						d.draw.keyframes[5].time = 0.99
 					end,
 				},
 				{
@@ -340,7 +367,7 @@ local cases: { Case } = {
 				{
 					"needs at least two keyframes",
 					function(d)
-						d.draw.keyframes = { d.draw.keyframes[4] }
+						d.draw.keyframes = { d.draw.keyframes[5] }
 					end,
 				},
 				{
@@ -471,6 +498,31 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "rangedpose strung: the bow from its nock key on and in the hold, after the blend; never the crossbow",
+		run = function(s)
+			local strung = s.pose.strung
+			local draw = s.data.get("bow").draw
+			assert(draw.nock == draw.keyframes[3].time and draw.nock == 0.5, "nock is the third key")
+			assert(
+				not strung("bow", "drawing", 0.99, 2) and strung("bow", "drawing", 1, 2),
+				"half the draw time"
+			)
+			assert(not strung("bow", "drawing", 0.024, 0) and strung("bow", "drawing", 0.025, 0), "floored")
+			assert(strung("bow", "holding", 0, 2) and strung("bow", "holding", 60, 2), "hold")
+			assert(not strung("bow", "idle", 9, 1) and not strung("bow", "releasing", 0.1, 1), "let go")
+			assert(
+				not strung("bow", "holding", 5, 2, 0.09) and strung("bow", "holding", 5, 2, 0.1),
+				"seen late"
+			)
+			assert(strung("bow", "holding", 5, 0.05, 0.05), "a draw shorter than the blend")
+			assert(not strung("bow", "drawing", 0 / 0, 1), "NaN elapsed is 0")
+			for _, weaponType in ipairs({ "crossbow", "dagger", 5 } :: { any }) do
+				assert(not strung(weaponType, "holding", 1, 1), tostring(weaponType))
+			end
+			assert(not strung(nil, "holding", 1, 1), "nil")
+		end,
+	},
+	{
 		name = "rangedpose draw time: scales the draw; non-finite, zero, negative and tiny values floor at 0.05 s",
 		run = function(s)
 			local function numbers(t: number, drawTime: any): { any }
@@ -505,7 +557,7 @@ local cases: { Case } = {
 	{
 		name = "rangedpose hold: clamped at the last draw key for any time, as at the end of the draw",
 		run = function(s)
-			local hold = s.data.get("bow").draw.keyframes[4].poses
+			local hold = s.data.get("bow").draw.keyframes[5].poses
 			local function check(result: any, label: string)
 				assert(result.weight == 1 and #result.samples == 8, label .. " full weight, all parts")
 				for _, sample in ipairs(result.samples) do

@@ -547,6 +547,7 @@ local clientWorldSubject = {
 		RangedPose = rangedPose,
 		RangedPoseData = rangedPoseData,
 		RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
+		RangedWeaponParts = rangedParts,
 		ShieldDefs = shieldDefs,
 		ShotPath = shotPath,
 		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
@@ -1342,6 +1343,7 @@ local function newCombat(defs: { [string]: any })
 		outcome = nil :: string?, -- second answer of IncomingDamage.apply; anything but "hit" deals 0
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
 		friendlyFire = false,
+		raiseOn = nil :: string?, -- FireClient of the remote with this name raises
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
 		-- by AimCompensationCases).
 		bowConfig = {
@@ -1430,6 +1432,7 @@ local function newCombat(defs: { [string]: any })
 						end,
 					},
 					FireClient = function(_, player, payload)
+						assert(rec.raiseOn ~= name, "test: a raising send")
 						table.insert(rec.fired, { player = player, name = name, payload = payload })
 					end,
 				}

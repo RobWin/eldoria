@@ -118,6 +118,28 @@ function RangedPose.settle(weaponType: any, state: State, elapsed: number, drawT
 	return state
 end
 
+-- Whether the left hand holds the string `elapsed` seconds after `state` began: from the nock key on and in the hold.
+-- Always false for a weapon without a nock (crossbow) or without pose data. shownFor as in evaluate: while a draw seen
+-- late still blends in, the hand is not at the string yet.
+function RangedPose.strung(
+	weaponType: any,
+	state: State,
+	elapsed: number,
+	drawTime: number,
+	shownFor: number?
+): boolean
+	local data = RangedPoseData.get(weaponType)
+	local nock = data and data.draw.nock
+	if nock == nil then
+		return false
+	end
+	local duration = safeDrawTime(drawTime)
+	if shownFor ~= nil and safeElapsed(shownFor) < math.min(RangedPose.BLEND, duration) then
+		return false
+	end
+	return state == "holding" or (state == "drawing" and safeElapsed(elapsed) >= nock * duration)
+end
+
 -- Copy of the release markers { Release, End } (seconds from the release), or nil without pose data.
 function RangedPose.markers(weaponType: any): { Release: number, End: number }?
 	local data = RangedPoseData.get(weaponType)

@@ -25,6 +25,7 @@ local PARTS = {
 }
 local LEGS = { "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }
 local POP = 60 -- degrees per joint and 1/60 s frame, as for swings
+local ORC_HEAD = 0.92 -- HeadScale of the Orc in EldoriaRaceSystem
 local CORE = 0.8 -- the limbs are rounded; the block corners of an arm may sink in a little
 
 local function expect(condition: any, message: string)
@@ -97,6 +98,11 @@ local function newWorld(s: any, race: string, body: any?, itemId: string?, shiel
 			BowArrowView = {
 				start = function(): any
 					return { show = function() end }
+				end,
+			},
+			BowStringView = {
+				start = function(): any
+					return { show = function() end, hide = function() end }
 				end,
 			},
 		},
@@ -195,8 +201,8 @@ local function off(s: any, now: any, poses: any, keys: { string }?): number
 	return largest
 end
 
-local function fullDraw(s: any, kind: string): any
-	local keys = s.ranged.sequences[kind].draw.keyframes
+local function fullDraw(s: any, kind: string, race: string): any
+	local keys = s.ranged.get(s.ranged.forRace(kind, race)).draw.keyframes
 	return keys[#keys].poses
 end
 
@@ -252,7 +258,13 @@ local function eachBody(s: any, run: (string, string, any) -> ())
 	for _, race in ipairs(model.RACES) do
 		for _, entry in ipairs(stance.BODIES) do
 			if race == "Orc" or entry.scale[1] == 1 then
-				run(race, race .. " " .. entry.name, stance.bodyOf(s, entry))
+				local body = stance.bodyOf(s, entry)
+				if entry.scale[1] ~= 1 then -- the Orc head has its own scale; the body scales would make it too large
+					local head = body.Head
+					head.c1 = s.CFrame.new(0, -0.6 * ORC_HEAD, 0)
+					head.width, head.height, head.depth = 1.2 * ORC_HEAD, 1.2 * ORC_HEAD, 1.2 * ORC_HEAD
+				end
+				run(race, race .. " " .. entry.name, body)
 			end
 		end
 	end
@@ -290,7 +302,7 @@ case("the torso turns the way of the draw and the same foot leads", function(s)
 	for _, race in ipairs(model.RACES) do
 		local seen = {}
 		for _, kind in ipairs(KINDS) do
-			local ready, drawn = s.guard.bow(race, kind).UpperTorso.ry, fullDraw(s, kind).UpperTorso.ry
+			local ready, drawn = s.guard.bow(race, kind).UpperTorso.ry, fullDraw(s, kind, race).UpperTorso.ry
 			expect(ready * drawn > 0, race .. " " .. kind .. " torso side")
 			local feet = s.guard.legs(race, kind).feet
 			seen[kind] = feet[1].z < feet[2].z -- left foot ahead
@@ -351,7 +363,7 @@ case(
 				world.smooth(label .. " " .. kind .. " draw", 125, check)
 				-- No race part in the shot: the full draw is the data, the aim direction with it.
 				expect(
-					off(s, world.now(), fullDraw(s, kind)) < 0.2,
+					off(s, world.now(), fullDraw(s, kind, race)) < 0.2,
 					label .. " " .. kind .. " full draw unchanged"
 				)
 				world.release()
@@ -425,7 +437,7 @@ case("client: drawing again in the recoil and in the fade goes on from the shown
 						expect(turned < 35, string.format("%s: %s %.1f deg", label, key, turned))
 					end
 					world.smooth(label, 125)
-					expect(off(s, world.now(), fullDraw(s, kind)) < 0.2, label .. " full draw")
+					expect(off(s, world.now(), fullDraw(s, kind, race)) < 0.2, label .. " full draw")
 				end
 			end
 		end
@@ -519,7 +531,7 @@ case(
 					if ITEMS[target] then
 						world.draw() -- the draw owns the left arm at once
 						world.smooth(label .. " draw", 125)
-						expect(off(s, world.now(), fullDraw(s, target)) < 0.2, label .. " full draw")
+						expect(off(s, world.now(), fullDraw(s, target, race)) < 0.2, label .. " full draw")
 						world.release()
 					end
 					world.smooth(label, 90)

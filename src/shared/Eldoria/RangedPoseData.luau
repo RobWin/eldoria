@@ -17,6 +17,7 @@
 -- FORMAT (one sequence per weaponType)
 -- - draw.keyframes: `time` is the FRACTION of the draw time, 0..1. The first key is the neutral hold, the last one
 --   (time 1, `hold = true`) is the full draw where evaluation freezes until release or cancel (open-ended).
+--   draw.nock (bow only): fraction from which the left hand holds the string (RangedPose.strung).
 -- - release: seconds from the release. `keyframes` are joint-local OFFSETS turned on top of the pose shown at the
 --   release (CFrame(pose) * rotation(offset)), so an early release recoils from where the arms are. First key all
 --   zero. markers: Release = 0 (start of the recoil; arrow visual and sound), End = last key.
@@ -40,8 +41,9 @@ RangedPoseData.MARKERS = { "Release", "End" }
 
 local bow = {
 	name = "bow",
-	description = "right arm holds the bow forward, left hand draws the string back to the chin",
+	description = "right arm holds the bow forward, left hand draws the string back to the cheek",
 	draw = {
+		nock = 0.5, -- from this key on the left hand holds the string
 		keyframes = {
 			{ time = 0, easing = "Linear", neutral = true },
 			{ -- lift: the left arm swings out sideways first, so the hand clears the hip and chest
@@ -72,18 +74,32 @@ local bow = {
 					LeftHand = { rx = 22, ry = -8 },
 				},
 			},
-			{ -- full draw: bow arm straight, left hand in front of the chin, elbow out to the left
+			{ -- half way: the string elbow is already up, so the forearm passes below the head
+				time = 0.75,
+				easing = "Linear",
+				poses = {
+					UpperTorso = { ry = 35 },
+					Head = { ry = -35 },
+					RightUpperArm = { rx = 93, ry = 15, rz = -17 },
+					RightLowerArm = { rx = 14 },
+					RightHand = { rx = -16.9, ry = -0.9, rz = 67.2 },
+					LeftUpperArm = { rx = 35, ry = -119, rz = -68 },
+					LeftLowerArm = { rx = 37 },
+					LeftHand = { rx = -6, ry = 26, rz = -10 },
+				},
+			},
+			{ -- full draw: string hand at the left cheek, its elbow above the shoulder, bow arm a little bent
 				time = 1,
 				hold = true,
 				poses = {
-					UpperTorso = { ry = 55 },
-					Head = { ry = -55 },
-					RightUpperArm = { rx = 90, ry = 47, rz = 42 },
-					RightLowerArm = {},
-					RightHand = { rz = 60 },
-					LeftUpperArm = { rx = 57, ry = -129, rz = -61 },
-					LeftLowerArm = { rx = 17 },
-					LeftHand = { rx = -4, ry = 27 },
+					UpperTorso = { ry = 51 },
+					Head = { ry = -51 },
+					RightUpperArm = { rx = 97, ry = 7, rz = -2 },
+					RightLowerArm = { rx = 16 },
+					RightHand = { rx = -23, ry = -0.3, rz = 60.1 },
+					LeftUpperArm = { rx = 36, ry = -138, rz = -78 },
+					LeftLowerArm = { rx = 37 },
+					LeftHand = { rx = -20, ry = 37, rz = -35 },
 				},
 			},
 		},
@@ -121,6 +137,22 @@ local bow = {
 				},
 			},
 		},
+	},
+}
+
+-- Full draw of one race where its body scales move the string hand off the cheek; everything else is the shared bow. On
+-- the Orc rig (width 1.25, height 1.1, depth 1.15, head 0.92) the shared key misses the cheek anchor by 0.35 studs, this
+-- one by 0.23 (offline, WeaponGripCases). Closer keys put the broad hand or forearm into the head, or turn too fast.
+local RACE_FULL_DRAW: { [string]: { [string]: any } } = {
+	Orc = {
+		UpperTorso = { ry = 42 },
+		Head = { ry = -42 },
+		RightUpperArm = { rx = 105, ry = 17, rz = -11 },
+		RightLowerArm = { rx = 4 },
+		RightHand = { rx = -18.7, ry = -3, rz = 70.6 },
+		LeftUpperArm = { rx = 35, ry = -135, rz = -76 },
+		LeftLowerArm = { rx = 45 },
+		LeftHand = { rx = -31, ry = 27, rz = -28 },
 	},
 }
 
@@ -224,8 +256,27 @@ RangedPoseData.sequences = {
 	crossbow = RangedPoseData.expand(crossbow),
 } :: { [string]: any }
 
+-- Bows of single races, keyed "bow/<RaceId>".
+RangedPoseData.variants = {} :: { [string]: any }
+for race, poses in pairs(RACE_FULL_DRAW) do
+	local variant = table.clone(bow)
+	variant.name = "bow/" .. race
+	variant.draw = table.clone(bow.draw)
+	variant.draw.keyframes = table.clone(bow.draw.keyframes)
+	variant.draw.keyframes[#variant.draw.keyframes] = { time = 1, hold = true, poses = poses } :: any
+	RangedPoseData.variants[variant.name] = variant
+end
+
+-- What to pass as weaponType to get() and RangedPose for a character of this race: the variant, or weaponType itself.
+function RangedPoseData.forRace(weaponType: any, race: any): any
+	local name = tostring(weaponType) .. "/" .. tostring(race)
+	return if RangedPoseData.variants[name] then name else weaponType
+end
+
 function RangedPoseData.get(weaponType: any): any
-	return if type(weaponType) == "string" then RangedPoseData.sequences[weaponType] else nil
+	return if type(weaponType) == "string"
+		then RangedPoseData.sequences[weaponType] or RangedPoseData.variants[weaponType]
+		else nil
 end
 
 local function isFinite(value: any): boolean

@@ -631,6 +631,14 @@ local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, sp
 	end
 end
 
+-- Shot messages are feedback only: one that raises must not lose the damage decided before it.
+local function tryFeedback(send: (...any) -> (), ...: any)
+	local ok, err = pcall(send, ...)
+	if not ok then
+		warn("[Combat] shot feedback failed: " .. tostring(err))
+	end
+end
+
 -- Rate-bounded: a spammed invalid request must not be amplified into one reply each.
 local function rejectBow(player: Player, reason: string)
 	local now = os.clock()
@@ -906,11 +914,11 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	if hum and model and hum.Health > 0 and mayHit(player, model) then
 		hit = decideHit(player, model, hum, damage, "bow")
 	end
-	broadcastShot(bowShotRemote, player, path, speed)
+	tryFeedback(broadcastShot, bowShotRemote, player, path, speed)
 	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
 	local result = attackResult("bow", hit)
 	result.path, result.speed = path, speed
-	fireResult(player, result)
+	tryFeedback(fireResult, player, result)
 	if hit then
 		landHit(player, hit, itemId, "bow")
 	end
@@ -1022,10 +1030,10 @@ local function onSpearThrow(player: Player, targetPoint: any)
 		hit = decideHit(player, model, hum, damage, "throw")
 	end
 	-- The Tool left the hand in the commit, so clients build the flying spear from the item id of this message.
-	broadcastShot(spearShotRemote, player, path, rules.SPEED, itemId :: string)
+	tryFeedback(broadcastShot, spearShotRemote, player, path, rules.SPEED, itemId :: string)
 	local result = attackResult("throw", hit)
 	result.path, result.speed = path, rules.SPEED
-	fireResult(player, result)
+	tryFeedback(fireResult, player, result)
 	if hit then
 		landHit(player, hit, itemId :: string, "throw")
 	end

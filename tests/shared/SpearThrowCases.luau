@@ -916,6 +916,22 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Spear throw: a raising SpearShot or CombatResult does not lose the damage of the spear",
+		run = function(s)
+			local V = s.Vector3
+			for _, name in ipairs({ "SpearShot", "CombatResult" }) do
+				local t = setup(s)
+				local mob = newVictim(V.new(0, 3, -20))
+				t.scene.victim, t.rec.mobs, t.aim = mob, { mob }, V.new(0, 3, -20)
+				t.rec.players = { t.player }
+				t.rec.raiseOn = name
+				t.throw(t.aim)
+				eq(#t.commits, 1, name .. ": thrown once")
+				eq(#t.rec.damaged, 1, name .. ": the spear still hurts, once")
+			end
+		end,
+	},
+	{
 		name = "Spear throw: players are hit only with FriendlyFire, then through the incoming-damage hook",
 		run = function(s)
 			local V = s.Vector3

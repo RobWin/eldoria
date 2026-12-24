@@ -130,7 +130,7 @@ pending owner decisions.
 Principle: presentation is predicted locally and never decides an outcome.
 It goes through the shared joint writer of #68, not a second writer.
 
-- The RIGHT arm holds the bow forward, the LEFT hand pulls the string to the chin:
+- The RIGHT arm holds the bow forward, the LEFT hand pulls the string to the cheek:
   Roblox welds an equipped Tool to the right hand, so a bow in the left hand would
   need its own weld (corrected with slice 3c; this note first said the opposite). Keyframes
   stay joint-local Euler YXZ like `MeleePoseData`; the pop guard (60 deg per
@@ -337,12 +337,13 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
 - **Prototypes**: `RangedWeaponParts` (pure, keyed by `weaponType`) lists the parts of the bow (about 4.1 studs tall, 0.65
   deep: grip, two angled limbs, two tips, string) and the crossbow (3 long, 2.45 wide), each with position and rotation.
   `makeToolInstance` builds them when `RangedWeapon.isRanged` is true and there is neither an approved template nor a
-  code mesh. There are no `WeaponDefs` rows, because those feed loot and catalog. The string is rigid: it does not bend
-  during a draw.
+  code mesh. There are no `WeaponDefs` rows, because those feed loot and catalog. The string part is rigid; the client
+  shows a drawn one instead, see [Drawn string](#drawn-string-and-nocked-arrow).
 - **Grips**: `bow` (pitch 0, `gripPosZ` 0.2) and `crossbow` (pitch 0, `gripPosZ` 1). `byType` has no roll, so limb and string
   directions come from the part rotations.
 - **Hands**: the right arm holds the bow forward, the left hand draws from the string (key at half of the draw time) to
-  the chin. Model draw length: 1.01 studs.
+  the left cheek, with its elbow above the shoulder. Model draw length: 1.02 studs. The Orc has its own last key, see
+  [Drawn string](#drawn-string-and-nocked-arrow).
 - **State machine** (`RangedPose.transition`, total over 4 states x 5 events). `pending` is a flag beside the state, set by
   a press and cleared by the answer. "set/clear" is the flag:
 
@@ -364,10 +365,10 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
   files are unchanged and pass.
 - **Pop guard**: the melee guard is a test (`MeleeDriverCases`), not part of `MeleePoseData.validate`.
   `RangedPoseData.validate` checks the same 60 degrees per frame and field between adjacent keys at the 0.05 s floor. The
-  simulated client loop (60 fps, 66 event orders, draw times 0, 0.1, 1 and 2 s) turns no joint more than 55.3 degrees in one
-  frame, and 18.3 at a 1 s draw.
-- **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.013
-  studs deep. The string forearm (0.7 of the blocky width) overlaps the chest by up to 0.21, the bow forearm by up to 0.087.
+  simulated client loop (60 fps, 66 event orders, draw times 0, 0.1, 1 and 2 s) turns no joint more than 60 degrees in one
+  frame, and less than 20 at a 1 s draw.
+- **Body clearance** (approximate R15 boxes, frozen in `WeaponGripCases`): the string hand touches the body at most 0.009
+  studs deep. The string forearm (0.7 of the blocky width) overlaps chest or head by up to 0.24, the bow forearm by up to 0.087.
 - **Crossbow pose** (#184 T10; pose data only, no timing or server change; offline FK on the approximate R15 rig, **not seen in
   Studio**): `RangedPoseData.sequences.crossbow` has three draw keys (neutral, a lift at 0.5, the aim hold at 1) and a 0.25 s
   recoil. The torso turns 64 degrees right, the right fist holds the stock grip (`gripPosZ` 1, untouched) and the left fingers
@@ -379,7 +380,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** The client t
   (an 80 degree raise needs at least 0.45). Grip, ammunition and the 2 s draw time are the item's own. Tests: 3 cases in
   `WeaponGripCases` (crossbow), 1 pop-guard case in `RangedPoseCases`, the crossbow client case in `BowClientCases`.
 
-Tests: `tests/shared/RangedPoseCases.luau` (15), `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
+Tests: `tests/shared/RangedPoseCases.luau`, `tests/shared/RangedWeaponPartsCases.luau` (7, one runs the real server builder on
 Lune instances) and 4 new cases in `tests/shared/WeaponGripCases.luau`.
 
 **Not verified**: the look of the prototypes and of every pose; the grip on a real R15 hand; the bow wrist, which the data
@@ -387,10 +388,33 @@ bends 60 degrees sideways at full draw; the forearm overlap above; the bow over 
 tell the answer to an earlier press from the answer to the current one, and a `cancelled` for the previous shot also drops
 a new pending press (the draw is then not shown; the server state is unaffected).
 
-Acceptance notes (3c): the 0.21-stud forearm overlap is the open-ended hold pose, not a transient (0.26 at full limb
-width); retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
+Acceptance notes (3c): the 0.24-stud forearm overlap is the open-ended hold pose, not a transient; retune the keys after the first Studio look. The `BowState` map above lists drawing and cancelled only: the
 server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
 the 3d client must clear a pending press on `rejected` and on a local timeout.
+
+### Drawn string and nocked arrow
+
+Presentation only: no draw time, server rule or message changed. **The look is unverified in Studio.**
+
+- **String**: `src/client/BowStringView.luau`. While the string is held, the `String` part of the bow is transparent and two Beams
+  run from the limb tips (Handle (0, +-1.95, 0.45)) to the `LeftGripAttachment` of the left hand. `RangedPose.strung` says when: from
+  the nock key (`draw.nock`, half of the draw time) on and in the hold; a draw seen late first finishes its 0.1 s blend.
+- **Snap back**: at once on release, cancel, unequip, Tool swap, death, respawn and at the end of the pose. The view remembers the
+  Tool it changed and restores the transparency it found. In a frame in which the Animator is throttled the arm is not posed, so
+  the static string is shown. A bow or hand without the needed parts keeps its static string.
+- **Arrow**: one anchored local part without collision, built by `BowArrowView.newPart` like the arrow in flight, placed at
+  `PreRender` with its tail on the string and pointing at the middle of the grip. It is hidden on release.
+- **Other players** get both, from their posed draw. The crossbow is unchanged, and the limbs do not bend.
+- **Full draw**: the fingers are at (-0.48, 1.22, -0.94) in the root frame of the model, 0.11 studs from the cheek anchor (-0.4, 1.2,
+  -0.87); the elbow is 0.27 above the shoulder. A key at 0.75 of the draw lifts the elbow early, so that the forearm
+  passes below the head and no joint exceeds the pop guard.
+- **Orc**: on its body scales (width 1.25, height 1.1, depth 1.15, head 0.92) the shared key misses the anchor by 0.35, so
+  `RangedPoseData.forRace` gives it its own last key ("bow/Orc"). That still misses by 0.23: closer keys put the broad
+  hand or forearm into the head. At the nock its fingers are 0.35 beside the string, so the string appears bent there.
+
+Tests: `BowClientCases` (bow string cases: endings, throttling, missing parts, other players), `RangedPoseCases`, bow block of
+`WeaponGripCases`.
+
 ### Slice 3d status (bow client, Studio test runs only)
 
 Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays open.
@@ -440,7 +464,8 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   (`RangedPose.allowsRemote`). Limits: a draw refused by these bounds, or seen before the body has streamed in, is not
   retried until the next draw; the attribute clears alike for a shot and a cancel, so a cancelled draw also shows the recoil.
 - **Crossbow**: input, reticle and, since #184 T10, its own pose (offline FK only, not seen in Studio).
-- **Arrow visual**: in flight since B3 (section 12, placeholder part). No arrow is seen on the string.
+- **Arrow visual**: in flight since B3 (section 12, placeholder part), on the string see
+  [Drawn string](#drawn-string-and-nocked-arrow).
 - **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
   change; this slice does not touch the kit.
 
@@ -470,7 +495,8 @@ Not in scope: production enablement, saving ammo (#12), trading, ammo loot and c
 
 ### Ready stance per race
 
-Presentation only. No draw time, server rule, draw key or aim direction changed: at full draw every race shows the same data.
+Presentation only. No draw time, server rule, draw key or aim direction changed: at full draw every race shows the same data, except the Orc with
+the bow ([Drawn string](#drawn-string-and-nocked-arrow)).
 
 | Race | Bow in hand | Crossbow in hand |
 | --- | --- | --- |

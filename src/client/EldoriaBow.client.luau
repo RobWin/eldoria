@@ -18,6 +18,7 @@
 	Joint Transforms do not replicate: other players' draws are posed here from the server's character attribute
 	EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a cancel alike, so a cancelled draw of another player also shows the recoil.
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
+	The drawn string and the arrow on it are drawn by BowStringView; this script only says when they are held.
 	EldoriaMovement alone turns the character.
 	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
 ]]
@@ -26,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local REMOTES_FOLDER = "SurvivorCoreRemotes"
 local DRAW_ATTRIBUTE = "EldoriaBowDrawStart"
+local RACE_ATTRIBUTE = "RaceId"
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
 local CURSOR_TAG = "EldoriaCursorPanel"
@@ -51,6 +53,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
+	local BowStringView = require(script.Parent:WaitForChild("BowStringView"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 
@@ -75,6 +78,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	-- ========================= Pose (own and other characters) =========================
 
 	local poses = {} -- [character] = running pose
+	local bowString = BowStringView.start()
 
 	local function toCFrame(pose)
 		return CFrame.new(pose.x, pose.y, pose.z)
@@ -93,6 +97,9 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		end
 		pose.state = state
 		pose.startedAt = now
+		if state == "releasing" or state == "idle" then
+			bowString.hide(pose.character) -- at once, not in the next frame
+		end
 	end
 
 	local function poseEvent(character, event)
@@ -110,6 +117,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		local pose = poses[character]
 		if pose then
 			poses[character] = nil
+			bowString.hide(character)
 			pose.writer:removeLayer(pose.layer)
 		end
 	end
@@ -120,7 +128,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		return if root and camera then (root.Position - camera.CFrame.Position).Magnitude else math.huge
 	end
 
-	local function poseFrame(character, pose)
+	local function poseFrame(character, pose, writing)
 		if
 			not livingHumanoid(character)
 			or (pose.remote and not RangedPose.allowsRemote(0, cameraDistance(character)))
@@ -146,6 +154,21 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			stopPose(character)
 			return
 		end
+		-- An arm that is not posed this frame (writing = false) holds no string.
+		if
+			writing
+			and RangedPose.strung(
+				pose.weaponType,
+				pose.state,
+				now - pose.startedAt,
+				pose.drawTime,
+				now - pose.shownAt
+			)
+		then
+			bowString.show(character, pose.tool)
+		else
+			bowString.hide(character)
+		end
 		pose.weight = result.weight
 		table.clear(pose.samples)
 		for _, sample in ipairs(result.samples) do
@@ -154,10 +177,11 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	end
 
 	-- Starts a confirmed draw that began `elapsed` seconds ago; returns the pose, or nil without pose data or joints.
-	local function beginDraw(character, item, elapsed, remote)
+	local function beginDraw(character, tool, item, elapsed, remote)
 		local pose = poses[character]
+		local weaponType = RangedPoseData.forRace(item.weaponType, character:GetAttribute(RACE_ATTRIBUTE))
 		if not pose then
-			local data = RangedPoseData.get(item.weaponType)
+			local data = RangedPoseData.get(weaponType)
 			if not data then
 				return nil
 			end
@@ -178,8 +202,9 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			end
 			local now = os.clock()
 			local new = {
+				character = character,
 				writer = writer,
-				weaponType = item.weaponType,
+				weaponType = weaponType,
 				remote = remote,
 				state = "idle",
 				pending = false,
@@ -194,8 +219,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			new.layer = writer:addLayer({
 				order = LAYER_ORDER,
 				joints = joints,
-				step = function()
-					poseFrame(character, new)
+				step = function(writing)
+					poseFrame(character, new, writing)
 				end,
 				skip = function(part)
 					return new.samples[part] == nil
@@ -213,7 +238,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			pose = new
 			poses[character] = pose
 		end
-		pose.weaponType, pose.drawTime = item.weaponType, item.weaponDrawTime
+		pose.tool, pose.weaponType, pose.drawTime = tool, weaponType, item.weaponDrawTime
 		-- The pose starts a draw only for an answer to a press; the server's confirmation stands for both.
 		poseEvent(character, "press")
 		poseEvent(character, "ack")
@@ -328,7 +353,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			releaseRemote:FireServer()
 			poseEvent(current.character, "cancel")
 		elseif command == "begin" then
-			beginDraw(current.character, current.item, 0, false)
+			beginDraw(current.character, current.tool, current.item, 0, false)
 		end
 		refreshReticle()
 	end
@@ -466,7 +491,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local function updateRemote(character)
 		local drawStart = character:GetAttribute(DRAW_ATTRIBUTE)
 		local pose = poses[character]
-		local _, item = rangedTool(character)
+		local tool, item = rangedTool(character)
 		if pose and pose.drawStart ~= drawStart then
 			poseEvent(character, if item then "release" else "cancel")
 		end
@@ -486,7 +511,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		end
 		if RangedPose.allowsRemote(active, cameraDistance(character)) then
 			local elapsed = math.max(0, Workspace:GetServerTimeNow() - drawStart)
-			pose = beginDraw(character, item, elapsed, true)
+			pose = beginDraw(character, tool, item, elapsed, true)
 			if pose then
 				pose.drawStart = drawStart
 			end

@@ -22,7 +22,8 @@ local BowArrowView = {}
 BowArrowView.MAX_ACTIVE = 16
 BowArrowView.CULL_DISTANCE = 300 -- studs from the camera to the nearest waypoint
 
-local function newPart()
+-- The arrow part, not yet in the Workspace. Shared with BowStringView (the arrow on the string).
+function BowArrowView.newPart()
 	local part = Instance.new("Part")
 	part.Name = "EldoriaBowShot"
 	part.Anchored = true
@@ -86,7 +87,9 @@ function BowArrowView.start()
 			return -- a path without length
 		end
 		local now = os.clock()
-		local part = if #active >= BowArrowView.MAX_ACTIVE then table.remove(active, 1).part else newPart()
+		local part = if #active >= BowArrowView.MAX_ACTIVE
+			then table.remove(active, 1).part
+			else BowArrowView.newPart()
 		local entry = { part = part, path = shot.path, speed = shot.speed, startedAt = now }
 		place(entry, now)
 		part.Parent = Workspace
