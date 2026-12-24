@@ -376,3 +376,82 @@ Other known flaws (draft art, not verified in Studio or with real animations):
 - bare-skin coverage (rolled sleeves included) is not sampled for culture outfits;
 - the trouser layer check is only meaningful where its counter-check is non-zero;
 - arm wraps, armbands and pouches are shared by several cultures and do not identify one.
+
+## Knight armour (humans; draft, built in Blender only, not verified in Studio)
+
+One plain steel set, original design without emblems (`tools/gen/characters/human_armour.py`, built by
+`human_people.py`; renders: `-- --render DIR --only armour`, local folder
+`assets/previews/characters-human-people-v1/armour/`). Leather and ornate tiers and wear previews are not built.
+
+| Slot (orc vocabulary) | Part id | R15 part | Rules |
+|---|---|---|---|
+| headgear | `headgear.steel_helm` | Head | open face; hides hair (both sexes), keeps the beard; excludes hat and mask |
+| armour | `armour.steel_cuirass` | UpperTorso | top must be shirt; excludes outer; rejects the long and very long beard |
+| pelvis | `pelvis.steel_fauld` | LowerTorso | top shirt; excludes outer, belt, pouch |
+| pauldrons | `pauldrons.steel_pauldrons` | UpperArm | excludes outer, arms |
+| bracers | `bracers.steel_bracers` | LowerArm | excludes outer, arms |
+| gloves | `gloves.steel_gauntlets` | Hand | rejected with hook hand |
+| kneeguards | `kneeguards.steel_cuisses` | UpperLeg | thigh plates and knee cop; top shirt; excludes outer, pouch |
+| shins | `shins.steel_greaves` | LowerLeg | footwear shoes or sabatons; rejected with peg leg |
+| footwear | `footwear.steel_sabatons` | Foot | existing slot; rejected with peg leg |
+
+No slot name is new against the orc parts file. Armour is picked only through `select`: seeded people never wear it
+(`pickOnly` footwear, armour slot keys absent from their recipes), so recipes and `recipeVersion` 4 are unchanged.
+Cultures other than lowfolk cannot pick it. The eyepatch stays allowed: its strap lies inside the helm.
+
+**Wear and rarity rule.** A mesh never differs by wear or rarity. Each armour mesh has exactly one material, named by
+its role (`Armour_Metal`; `Armour_Leather` is mapped but no mesh uses it yet). A runtime shows wear by changing
+`Color` and `Enum.Material` of the MeshParts with that material (player wear from `wearFromDurability`, NPC wear from
+the recipe); rarity stays on the item instance. The parts allow Common and Uncommon. No runtime does this yet.
+
+**Budget.** 50 meshes, each one mesh+material library entry: helmet 4 (head kinds), cuirass and fauld 5 each (body
+families), pauldrons, bracers, cuisses and greaves 8 each (four limb families, left and right; male and fat share),
+gauntlets 2, sabatons 2. The runtime bake (`tools/kit-bake.mjs` on `feat/character-kit-runtime`, not in this branch)
+allows 250 per race; its baked human data had 188 keys when this was written, so baking all 50 would reach 238.
+Set 9892 triangles (limit 10000), helmet and cuirass (gorget included) at most 1800 each; a full knight with
+shirt, trousers, sleeves and any allowed beard stays under 30000 on all 13 body types.
+
+**Colours.** Under picked armour a shirt defaults to `Slate` and trousers to `SlateDark` (manifest `armourColours`);
+an explicit colour wins. Patches on the clothes keep their own colours.
+
+**Gates** (`human_armour.qa`, all 13 body types, no `knownFlaws` waivers):
+
+- triangle budgets per mesh and set, one material per mesh;
+- poke rays: body or clothes of the same part outside a plate, standing, at most 12 rays; counter-check with the plate
+  shrunk to 0.65;
+- clearance to the body: share of a plate's outer area inside body or clothes of another part, per pose; the
+  counter-check uses the same solids, moved together into the plate;
+- armour against armour (cuisse/fauld, gauntlet/bracer, pauldron/cuirass, cuisse knee/greave): share of each plate
+  inside its partner's metal or behind it, both ways, at most 12 % standing and 18 % posed; counter-check by moving
+  the partner into the plate (for the direction in which the partner is large enough to reach the limit; fauld in
+  cuisse reaches only the 12 % standing limit and is counter-checked against that);
+- beards: share of each allowed beard style inside cuirass and gorget, standing, at most 12 %; counter-check by
+  moving the cuirass into the beard; rejected styles are not gated, their measured share is reported
+  (`fitQa.armour.beardsRejected`);
+- exported pivots (the kit's pivot gate); counter-check with a helmet exported 0.01 studs off;
+- breastplate side profile per body family (`fitQa.armour.profile`, held by `tests/human-compose.test.mjs` against the
+  first set's values): front-back depth of the lower rim over the greatest depth at chest level is 0.96 to 1.08 (first
+  set 1.17 to 1.27), and the rim stands at most 0.021 studs beyond the fauld's top lame (first set 0.09 to 0.14).
+
+**Shape.** The fauld is fitted to body and clothes only, not to the cuisses, is short over the thighs and lies with its
+top lame under the cuirass. The cuirass is drawn in towards the waist (more for women, also at the sides) and the
+plackart follows its surface; women have a more pointed plackart and slimmer pauldrons, without breast cups. The
+cuisses reach round the outer back of the thigh, with their front and back edges set per limb family (`CUISSE`).
+
+The ceilings against the body (standing / bent, raised, stride) record overlap of rigid parts, they do not remove it:
+helmet 2/2 %, cuirass 20/20, fauld 10/5, pauldrons 5/22, bracers 30/25, gauntlets 18/10, cuisses 8/25, greaves
+2/12, sabatons 10/10. The largest values are on the heavy bodies, where the hanging arms rest inside hips and belly.
+
+**Beard rule.** The steel cuirass is rejected together with `beard.long` and `beard.very-long` (they would sit more
+than 12 % inside it); civilians keep them unchanged. The only source is `rejects` of `armour.steel_cuirass` in
+`human-people.manifest.json`, read by `select` and by the Blender beard gate. Gap: the parts file does not show this
+rule, because `excludes` there holds `slot:<name>` entries only. A consumer of `human-people.parts.json` alone would
+allow the pair; it has to use `select` or read the manifest.
+
+Still weak: a smaller V of trousers stays between cuisses and fauld in front (a higher cuisse edge runs into the fauld
+in the bent pose); the middle and inner side of the backs of the thighs and the whole backs of the knees show trousers;
+heavy bodies keep a rim slightly deeper than the chest (ratio 1.06 to 1.08); the neck between helm and gorget, the right
+forearm and elbows show skin or cloth (a bracer long enough to matter puts more than 11.5 % of itself inside the
+gauntlet, standing); knees open in bent poses; the female form is still modest and its plackart faceted; sabaton toes
+can show specks of the foot. Unverified: how cuirass over fauld and helm over gorget fit under Waist and Neck rotation,
+because no test pose turns those joints.
