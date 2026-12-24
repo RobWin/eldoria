@@ -1,0 +1,30 @@
+{
+  "id": "characters-hero-elf-f-v1",
+  "summary": "Selectable female elf hero on the R15 rig: the elf blade lady (hero_elf_f_v1, one-handed sword class, weaponId SwordElfLeafBlade); right hand in the grip pose, left hand open; the weapon is not part of the model. First draft.",
+  "category": "character-kit",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elf",
+    "hero",
+    "female",
+    "r15",
+    "modular",
+    "selectable"
+  ],
+  "usage": {
+    "characters": [
+      "selectable elf hero preset (planned)"
+    ]
+  },
+  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Generator: heroes.py --race elf_f; body, face, hair, fit and QA tables in hero_elf_f.py, builders shared with the male in hero_elf.py. Adult woman, skull top 5.5 studs, own proportions row. Head: human_people.py woman head, pointed ears, lashes; long auburn hair with a plaited crown, a clasped plait and strands in front of the ears. Hands: hands.py elf preset with slimmer fingers, scale 1. Arms, hose and torso flanks are cloth-coloured body, there is no trouser or sleeve garment; skin on the torso starts at the neck base (qa.chestCoverage). A band of cloth shows between cuirass and skirt. Slots shins and footwear are swappable (spec.kit), all other slots have one option. Strict generator QA: 0 errors; named exceptions are in qa.acceptedFindings (0.2 stud wrist ball), qa.namedExemptions (inner side of the hair under the circlet), the capped overlap lists measured on this build, and the smaller joint balls in heroBody.jointBallRelaxationsVsKit. The shoulder skin check has nothing to test because the arms are cloth. KNOWN DEFECTS: in the bent pose the thighs pass through skirt and tassets and the lower ends of upper arm and thigh show as rounded knobs (rigid pieces; not measured by the QA); the circlet stands off the head at the sides and back; the hanging hair stands clear of the back instead of resting on it; the crown plait is coarse; the upper skirt corners nick the belt at the side slits; the hair was not checked against a turned or tilted head. Renders viewed by the building agent (Claude) on 2026-12-24: front, side, rear, three-quarter, face, hands, bent-front, bent-side, bent-three-quarter; kit sheets and foot_wraps were not rendered for review. No human review yet. STUDIO: not imported, not uploaded, not walk-tested. Also (advisor review 2026-12-24): cloth gaps show between gorget and cuirass front and rear; a notch shows at the grip-hand wrist; the circlet layer QA verified only 5 of 24 samples; the chest coverage test uses typed plate edges and would miss a moved plate. Uploaded 2026-12-24 as Model 139438365208573 (owner approval in chat, moderation Approved), inserted into the local test place (Documents/Eldoria-Figuren-Test.rbxlx), assembled as R15 and walked with default animations; no weapon held, no player-character or combat test.",
+  "ids": [
+    {
+      "type": "Model",
+      "id": "139438365208573",
+      "state": "current",
+      "name": "hero_elf_f_v1 (draft, 15 meshes, sRGB vertex colours)"
+    }
+  ]
+}

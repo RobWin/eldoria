@@ -1,0 +1,6305 @@
+{
+  "id": "characters-hero-elf-f-v1",
+  "category": "character-variants",
+  "race": "Elf",
+  "description": "Selectable female elf hero on the 15-part R15 rig: a recipe of garment modules plus role, weaponClass and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; unverified in Studio.",
+  "source": "assets/source/eldoria-hero-elf-f-v1.blend",
+  "generator": "tools/gen/characters/heroes.py --race elf_f (+ hero_elf_f.py, hero_elf.py, hero_body.py, human_people.py, orc_variants.py, variant_common.py, hands.py)",
+  "provenance": "procedural (no external mesh or texture); body from hero_body.py (elf row in hero_elf_f.py), head from human_people.py, reshaped in hero_elf.py, hands from hands.py (elf preset)",
+  "referenceRig": "assets/specs/r15-reference-rig.json (measured in Studio 2026-12-20)",
+  "units": {
+    "blender": "metre",
+    "studM": 0.28,
+    "specs": "studs, Roblox axes (X wide, Y up, Z depth, front -Z)"
+  },
+  "forwardAxisBlender": "-Y",
+  "fitTransform": {
+    "note": "not used by this kit: body, head and hands are authored in the reference part frames",
+    "parts": {}
+  },
+  "meshOrigin": "body modules: part centre; shells/accessories: the measured rig attachment named per module (position only, attachment rotations are not applied)",
+  "colouring": "by material only; skin tones and recolours are object-linked material overrides on shared mesh data (a per-tone mesh copy or an atlas is needed before Roblox shows them)",
+  "budgets": {
+    "maxBodyPartTriangles": 3000,
+    "maxShellTriangles": 1500,
+    "maxAccessoryTriangles": 4000,
+    "maxCharacterTriangles": 30000,
+    "maxMaterialsPerMesh": 6,
+    "note": "project targets, not verified Roblox limits",
+    "bodyPartNote": "3000 applies to the head; every other body part is checked against 2000"
+  },
+  "bodyTypes": {
+    "hero_elf_f": {
+      "scalesByPart": {
+        "Head": [
+          0.81,
+          0.89,
+          0.87
+        ],
+        "UpperTorso": [
+          1.0,
+          0.99,
+          1.0
+        ],
+        "LowerTorso": [
+          1.0,
+          0.99,
+          1.0
+        ],
+        "LeftUpperArm": [
+          1.0,
+          0.98,
+          1.0
+        ],
+        "LeftLowerArm": [
+          1.0,
+          0.98,
+          1.0
+        ],
+        "LeftHand": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "RightUpperArm": [
+          1.0,
+          0.98,
+          1.0
+        ],
+        "RightLowerArm": [
+          1.0,
+          0.98,
+          1.0
+        ],
+        "RightHand": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "LeftUpperLeg": [
+          1.0,
+          1.1,
+          1.0
+        ],
+        "LeftLowerLeg": [
+          1.0,
+          1.1,
+          1.0
+        ],
+        "LeftFoot": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "RightUpperLeg": [
+          1.0,
+          1.1,
+          1.0
+        ],
+        "RightLowerLeg": [
+          1.0,
+          1.1,
+          1.0
+        ],
+        "RightFoot": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "scaledSizesStuds": {
+        "Head": [
+          0.9824,
+          1.1312,
+          0.9583
+        ],
+        "UpperTorso": [
+          1.3355,
+          1.9355,
+          0.7742
+        ],
+        "LowerTorso": [
+          1.2555,
+          0.6089,
+          0.7585
+        ],
+        "LeftUpperArm": [
+          0.6874,
+          1.5582,
+          0.4685
+        ],
+        "LeftLowerArm": [
+          0.3532,
+          1.2593,
+          0.3937
+        ],
+        "LeftHand": [
+          0.3681,
+          0.8398,
+          0.563
+        ],
+        "RightUpperArm": [
+          0.6874,
+          1.5582,
+          0.4685
+        ],
+        "RightLowerArm": [
+          0.3532,
+          1.2593,
+          0.3937
+        ],
+        "RightHand": [
+          0.4259,
+          0.5689,
+          0.4591
+        ],
+        "LeftUpperLeg": [
+          0.5548,
+          1.6115,
+          0.6283
+        ],
+        "LeftLowerLeg": [
+          0.4068,
+          1.573,
+          0.4599
+        ],
+        "LeftFoot": [
+          0.3753,
+          0.346,
+          0.797
+        ],
+        "RightUpperLeg": [
+          0.5548,
+          1.6115,
+          0.6283
+        ],
+        "RightLowerLeg": [
+          0.4068,
+          1.573,
+          0.4599
+        ],
+        "RightFoot": [
+          0.3753,
+          0.346,
+          0.797
+        ]
+      },
+      "scaledAttachmentsStuds": {
+        "Head": {
+          "HatAttachment": [
+            0.0,
+            0.5251,
+            0.0
+          ],
+          "HairAttachment": [
+            0.0,
+            0.5251,
+            0.0
+          ],
+          "FaceFrontAttachment": [
+            0.0,
+            0.0,
+            -0.5055
+          ],
+          "FaceCenterAttachment": [
+            0.0,
+            -0.0819,
+            0.0
+          ],
+          "NeckRigAttachment": [
+            0.0,
+            -0.5126,
+            0.0
+          ]
+        },
+        "UpperTorso": {
+          "NeckRigAttachment": [
+            0.0,
+            0.8405,
+            0.0
+          ],
+          "NeckAttachment": [
+            0.0,
+            0.8405,
+            0.0
+          ],
+          "LeftShoulderRigAttachment": [
+            -0.625,
+            0.4158,
+            0.0
+          ],
+          "RightShoulderRigAttachment": [
+            0.625,
+            0.4158,
+            0.0
+          ],
+          "LeftCollarAttachment": [
+            -0.972,
+            0.8405,
+            0.0
+          ],
+          "RightCollarAttachment": [
+            0.972,
+            0.8405,
+            0.0
+          ],
+          "BodyFrontAttachment": [
+            0.0,
+            -0.2099,
+            -0.502
+          ],
+          "BodyBackAttachment": [
+            0.0,
+            -0.2099,
+            0.502
+          ],
+          "WaistRigAttachment": [
+            0.0,
+            -0.8405,
+            0.0
+          ]
+        },
+        "LowerTorso": {
+          "WaistRigAttachment": [
+            0.0,
+            0.198,
+            0.0
+          ],
+          "RootRigAttachment": [
+            0.0,
+            -0.198,
+            0.0
+          ],
+          "WaistCenterAttachment": [
+            0.0,
+            -0.198,
+            0.0
+          ],
+          "WaistFrontAttachment": [
+            0.0,
+            -0.198,
+            -0.502
+          ],
+          "WaistBackAttachment": [
+            0.0,
+            -0.198,
+            0.502
+          ],
+          "LeftHipRigAttachment": [
+            -0.335,
+            -0.198,
+            0.0
+          ],
+          "RightHipRigAttachment": [
+            0.335,
+            -0.198,
+            0.0
+          ]
+        },
+        "LeftUpperArm": {
+          "LeftShoulderRigAttachment": [
+            0.08,
+            0.3822,
+            0.0
+          ],
+          "LeftShoulderAttachment": [
+            0.0,
+            0.6086,
+            0.0
+          ],
+          "LeftElbowRigAttachment": [
+            -0.17,
+            -0.4606,
+            0.0
+          ]
+        },
+        "LeftLowerArm": {
+          "LeftElbowRigAttachment": [
+            0.0,
+            0.3802,
+            0.0
+          ],
+          "LeftWristRigAttachment": [
+            0.0,
+            -0.5214,
+            0.0
+          ]
+        },
+        "LeftHand": {
+          "LeftWristRigAttachment": [
+            0.0,
+            0.132,
+            0.0
+          ],
+          "LeftGripAttachment": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "RightUpperArm": {
+          "RightShoulderRigAttachment": [
+            -0.08,
+            0.3822,
+            0.0
+          ],
+          "RightShoulderAttachment": [
+            0.0,
+            0.6086,
+            0.0
+          ],
+          "RightElbowRigAttachment": [
+            0.17,
+            -0.4606,
+            0.0
+          ]
+        },
+        "RightLowerArm": {
+          "RightElbowRigAttachment": [
+            0.0,
+            0.3802,
+            0.0
+          ],
+          "RightWristRigAttachment": [
+            0.0,
+            -0.5214,
+            0.0
+          ]
+        },
+        "RightHand": {
+          "RightWristRigAttachment": [
+            0.0,
+            0.132,
+            0.0
+          ],
+          "RightGripAttachment": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "LeftUpperLeg": {
+          "LeftHipRigAttachment": [
+            0.0,
+            0.5181,
+            0.0
+          ],
+          "LeftKneeRigAttachment": [
+            0.0,
+            -0.4939,
+            0.0
+          ]
+        },
+        "LeftLowerLeg": {
+          "LeftKneeRigAttachment": [
+            0.0,
+            0.4543,
+            0.0
+          ],
+          "LeftAnkleRigAttachment": [
+            0.0,
+            -0.6556,
+            0.0
+          ]
+        },
+        "LeftFoot": {
+          "LeftAnkleRigAttachment": [
+            0.0,
+            0.106,
+            0.0
+          ],
+          "LeftFootAttachment": [
+            0.018,
+            -0.16,
+            -0.05
+          ]
+        },
+        "RightUpperLeg": {
+          "RightHipRigAttachment": [
+            0.0,
+            0.5181,
+            0.0
+          ],
+          "RightKneeRigAttachment": [
+            0.0,
+            -0.4939,
+            0.0
+          ]
+        },
+        "RightLowerLeg": {
+          "RightKneeRigAttachment": [
+            0.0,
+            0.4543,
+            0.0
+          ],
+          "RightAnkleRigAttachment": [
+            0.0,
+            -0.6556,
+            0.0
+          ]
+        },
+        "RightFoot": {
+          "RightAnkleRigAttachment": [
+            0.0,
+            0.106,
+            0.0
+          ],
+          "RightFootAttachment": [
+            -0.018,
+            -0.16,
+            -0.05
+          ]
+        }
+      },
+      "partOriginsStuds": {
+        "Head": [
+          0.0,
+          2.3917,
+          0.0
+        ],
+        "UpperTorso": [
+          0.0,
+          1.0385,
+          0.0
+        ],
+        "LowerTorso": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "LeftUpperArm": [
+          -0.705,
+          1.0721,
+          0.0
+        ],
+        "LeftLowerArm": [
+          -0.875,
+          0.2313,
+          0.0
+        ],
+        "LeftHand": [
+          -0.875,
+          -0.4221,
+          0.0
+        ],
+        "RightUpperArm": [
+          0.705,
+          1.0721,
+          0.0
+        ],
+        "RightLowerArm": [
+          0.875,
+          0.2313,
+          0.0
+        ],
+        "RightHand": [
+          0.875,
+          -0.4221,
+          0.0
+        ],
+        "LeftUpperLeg": [
+          -0.335,
+          -0.7161,
+          0.0
+        ],
+        "LeftLowerLeg": [
+          -0.335,
+          -1.6643,
+          0.0
+        ],
+        "LeftFoot": [
+          -0.335,
+          -2.4259,
+          0.0
+        ],
+        "RightUpperLeg": [
+          0.335,
+          -0.7161,
+          0.0
+        ],
+        "RightLowerLeg": [
+          0.335,
+          -1.6643,
+          0.0
+        ],
+        "RightFoot": [
+          0.335,
+          -2.4259,
+          0.0
+        ]
+      },
+      "approxStandingHeightStuds": 5.567,
+      "scaledMeshCentreInReferencePartStuds": {
+        "Head": [
+          0.0,
+          -0.0396,
+          -0.0049
+        ],
+        "UpperTorso": [
+          0.0,
+          -0.0421,
+          -0.0104
+        ],
+        "LowerTorso": [
+          0.0,
+          0.0223,
+          0.0293
+        ],
+        "LeftUpperArm": [
+          -0.0019,
+          0.0049,
+          0.0002
+        ],
+        "LeftLowerArm": [
+          0.0,
+          0.0564,
+          -0.0017
+        ],
+        "LeftHand": [
+          0.0976,
+          -0.2281,
+          -0.083
+        ],
+        "RightUpperArm": [
+          0.0019,
+          0.0049,
+          0.0002
+        ],
+        "RightLowerArm": [
+          0.0,
+          0.0564,
+          -0.0017
+        ],
+        "RightHand": [
+          0.0129,
+          -0.0927,
+          -0.0616
+        ],
+        "LeftUpperLeg": [
+          0.0,
+          0.0632,
+          0.0033
+        ],
+        "LeftLowerLeg": [
+          0.0,
+          0.055,
+          0.0203
+        ],
+        "LeftFoot": [
+          0.0093,
+          0.017,
+          -0.1302
+        ],
+        "RightUpperLeg": [
+          0.0,
+          0.0632,
+          0.0033
+        ],
+        "RightLowerLeg": [
+          0.0,
+          0.055,
+          0.0203
+        ],
+        "RightFoot": [
+          -0.0093,
+          0.017,
+          -0.1302
+        ]
+      },
+      "note": "one frame: partOriginsStuds, scaledAttachmentsStuds and recipes[].attachments.weaponGrip are all in the REFERENCE part frame (origin = centre of the reference part box; front -Z). Child origin = parent origin + S_parent*parentAttachment - S_child*childAttachment holds exactly with these attachments. scaledSizesStuds is the part's OWN bounding-box size; its centre is the part origin + scaledMeshCentreInReferencePartStuds. Attachments relative to the own bbox centre are in heroBody.parts[].attachmentsRelativeToCentre"
+    }
+  },
+  "bodyTypeNote": "Per-part scale table of the elf hero (mesh, garments and rig attachments of a part scale together). Child origin = parent origin + S_parent*parentAttachment - S_child*childAttachment. Studio fit is UNVERIFIED.",
+  "skinTones": {
+    "elf_fair": {
+      "skin": [
+        238,
+        200,
+        172
+      ],
+      "skinDark": [
+        206,
+        158,
+        130
+      ]
+    }
+  },
+  "slotsPerCharacter": 15,
+  "styles": {
+    "elf_belt": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "slim belt with a gold leaf clasp",
+      "excludesSlots": [],
+      "parts": {
+        "LowerTorso": {
+          "slot": "LowerTorso.belt",
+          "attachment": "WaistCenterAttachment"
+        }
+      }
+    },
+    "elf_boots": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "high close leather boots with a pointed cuff",
+      "excludesSlots": [],
+      "parts": {
+        "LowerLeg": {
+          "slot": "LowerLeg.footwear",
+          "attachment": "{S}KneeRigAttachment"
+        },
+        "Foot": {
+          "slot": "Foot.footwear",
+          "attachment": "{S}FootAttachment"
+        }
+      }
+    },
+    "elf_bracers": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "slim silver vambraces with a leaf point at the elbow",
+      "excludesSlots": [],
+      "parts": {
+        "LowerArm": {
+          "slot": "LowerArm.armour",
+          "attachment": "{S}ElbowRigAttachment"
+        }
+      }
+    },
+    "elf_circlet": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "slim gold circlet with a green gem and temple leaves",
+      "excludesSlots": [],
+      "parts": {
+        "Head": {
+          "slot": "Head.headgear",
+          "attachment": "HatAttachment"
+        }
+      }
+    },
+    "elf_cuirass": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "slim silver cuirass with gold rims and leaf veins",
+      "excludesSlots": [],
+      "parts": {
+        "UpperTorso": {
+          "slot": "UpperTorso.armour",
+          "attachment": "BodyFrontAttachment"
+        }
+      }
+    },
+    "elf_gorget": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "close silver collar with leaf points and gold rims",
+      "excludesSlots": [],
+      "parts": {
+        "UpperTorso": {
+          "slot": "UpperTorso.cape",
+          "attachment": "NeckAttachment"
+        }
+      }
+    },
+    "elf_greaves": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "leaf-shaped silver shin plates with a gold edge",
+      "excludesSlots": [],
+      "parts": {
+        "LowerLeg": {
+          "slot": "LowerLeg.armour",
+          "attachment": "{S}KneeRigAttachment"
+        }
+      }
+    },
+    "elf_hair_f": {
+      "category": "hair",
+      "kind": "accessory",
+      "description": "long wavy auburn hair with a plaited crown and a clasped plait, ears free",
+      "excludesSlots": [],
+      "parts": {
+        "Head": {
+          "slot": "Head.hair",
+          "attachment": "HairAttachment"
+        }
+      }
+    },
+    "elf_pauldrons": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "pair of two-leaf pauldrons, silver over green",
+      "excludesSlots": [],
+      "parts": {
+        "UpperArm": {
+          "slot": "UpperArm.armour",
+          "attachment": "{S}ShoulderAttachment"
+        }
+      }
+    },
+    "elf_skirt": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "green tunic skirt with side slits and a gold leaf-point hem",
+      "excludesSlots": [],
+      "parts": {
+        "LowerTorso": {
+          "slot": "LowerTorso.cloth",
+          "attachment": "WaistCenterAttachment"
+        }
+      }
+    },
+    "elf_tassets": {
+      "category": "armour",
+      "kind": "shell",
+      "description": "leaf-shaped silver hip plates",
+      "excludesSlots": [],
+      "parts": {
+        "LowerTorso": {
+          "slot": "LowerTorso.armour",
+          "attachment": "WaistCenterAttachment"
+        }
+      }
+    },
+    "foot_wraps": {
+      "category": "clothes",
+      "kind": "shell",
+      "description": "cloth foot wraps",
+      "excludesSlots": [],
+      "parts": {
+        "Foot": {
+          "slot": "Foot.footwear",
+          "attachment": "{S}FootAttachment"
+        }
+      }
+    }
+  },
+  "modules": [
+    {
+      "id": "body.Head.elf_woman",
+      "kind": "body",
+      "r15Part": "Head",
+      "slot": "Head.body",
+      "style": "elf_woman",
+      "bodyStyle": "elf_woman",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 2996,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Eye",
+        "ElfH_Brow",
+        "ElfH_Lip",
+        "ElfH_Iris",
+        "Orc_Body_SkinDark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.2129,
+        1.271,
+        1.1015
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.0445,
+        -0.0056
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.0445,
+        -0.0056
+      ],
+      "partSizeStuds": [
+        1.2129,
+        1.271,
+        1.1015
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LeftFoot.hero_elf_f",
+      "kind": "body",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 704,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Nail"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.3753,
+        0.346,
+        0.797
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0093,
+        0.017,
+        -0.1302
+      ],
+      "bboxCentreInPartStuds": [
+        0.0093,
+        0.017,
+        -0.1302
+      ],
+      "partSizeStuds": [
+        0.3753,
+        0.346,
+        0.797
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LeftHand.hero_open",
+      "kind": "body",
+      "r15Part": "LeftHand",
+      "slot": "LeftHand.body",
+      "style": "hero_open",
+      "bodyStyle": "hero_open",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1200,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.3681,
+        0.8398,
+        0.563
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0976,
+        -0.2281,
+        -0.083
+      ],
+      "bboxCentreInPartStuds": [
+        0.0976,
+        -0.2281,
+        -0.083
+      ],
+      "partSizeStuds": [
+        0.3681,
+        0.8398,
+        0.563
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LeftLowerArm.hero_elf_f",
+      "kind": "body",
+      "r15Part": "LeftLowerArm",
+      "slot": "LeftLowerArm.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 560,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.3532,
+        1.285,
+        0.3937
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0575,
+        -0.0017
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0575,
+        -0.0017
+      ],
+      "partSizeStuds": [
+        0.3532,
+        1.285,
+        0.3937
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LeftLowerLeg.hero_elf_f",
+      "kind": "body",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 520,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.4068,
+        1.43,
+        0.4599
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.05,
+        0.0203
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.05,
+        0.0203
+      ],
+      "partSizeStuds": [
+        0.4068,
+        1.43,
+        0.4599
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LeftUpperArm.hero_elf_f",
+      "kind": "body",
+      "r15Part": "LeftUpperArm",
+      "slot": "LeftUpperArm.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 560,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.6874,
+        1.59,
+        0.4685
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0019,
+        0.005,
+        0.0002
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0019,
+        0.005,
+        0.0002
+      ],
+      "partSizeStuds": [
+        0.6874,
+        1.59,
+        0.4685
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LeftUpperLeg.hero_elf_f",
+      "kind": "body",
+      "r15Part": "LeftUpperLeg",
+      "slot": "LeftUpperLeg.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 520,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.5548,
+        1.465,
+        0.6283
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0575,
+        0.0033
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0575,
+        0.0033
+      ],
+      "partSizeStuds": [
+        0.5548,
+        1.465,
+        0.6283
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.LowerTorso.hero_elf_f",
+      "kind": "body",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 728,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.2555,
+        0.615,
+        0.7585
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0225,
+        0.0293
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0225,
+        0.0293
+      ],
+      "partSizeStuds": [
+        1.2555,
+        0.615,
+        0.7585
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.RightFoot.hero_elf_f",
+      "kind": "body",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 704,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_Nail"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.3753,
+        0.346,
+        0.797
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0093,
+        0.017,
+        -0.1302
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0093,
+        0.017,
+        -0.1302
+      ],
+      "partSizeStuds": [
+        0.3753,
+        0.346,
+        0.797
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.RightHand.hero_grip",
+      "kind": "body",
+      "r15Part": "RightHand",
+      "slot": "RightHand.body",
+      "style": "hero_grip",
+      "bodyStyle": "hero_grip",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1200,
+      "materials": [
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.4259,
+        0.5689,
+        0.4591
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0129,
+        -0.0927,
+        -0.0616
+      ],
+      "bboxCentreInPartStuds": [
+        0.0129,
+        -0.0927,
+        -0.0616
+      ],
+      "partSizeStuds": [
+        0.4259,
+        0.5689,
+        0.4591
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.RightLowerArm.hero_elf_f",
+      "kind": "body",
+      "r15Part": "RightLowerArm",
+      "slot": "RightLowerArm.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 560,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.3532,
+        1.285,
+        0.3937
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0575,
+        -0.0017
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0575,
+        -0.0017
+      ],
+      "partSizeStuds": [
+        0.3532,
+        1.285,
+        0.3937
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.RightLowerLeg.hero_elf_f",
+      "kind": "body",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 520,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.4068,
+        1.43,
+        0.4599
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.05,
+        0.0203
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.05,
+        0.0203
+      ],
+      "partSizeStuds": [
+        0.4068,
+        1.43,
+        0.4599
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.RightUpperArm.hero_elf_f",
+      "kind": "body",
+      "r15Part": "RightUpperArm",
+      "slot": "RightUpperArm.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 560,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.6874,
+        1.59,
+        0.4685
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0019,
+        0.005,
+        0.0002
+      ],
+      "bboxCentreInPartStuds": [
+        0.0019,
+        0.005,
+        0.0002
+      ],
+      "partSizeStuds": [
+        0.6874,
+        1.59,
+        0.4685
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.RightUpperLeg.hero_elf_f",
+      "kind": "body",
+      "r15Part": "RightUpperLeg",
+      "slot": "RightUpperLeg.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 520,
+      "materials": [
+        "OrcV_Cloth_Dark"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.5548,
+        1.465,
+        0.6283
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        0.0575,
+        0.0033
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.0575,
+        0.0033
+      ],
+      "partSizeStuds": [
+        0.5548,
+        1.465,
+        0.6283
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.UpperTorso.hero_elf_f",
+      "kind": "body",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.body",
+      "style": "hero_elf_f",
+      "bodyStyle": "hero_elf_f",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 1248,
+      "materials": [
+        "OrcV_Cloth_Dark",
+        "Orc_Body_Skin"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        1.3355,
+        1.955,
+        0.7742
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.0425,
+        -0.0104
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.0425,
+        -0.0104
+      ],
+      "partSizeStuds": [
+        1.3355,
+        1.955,
+        0.7742
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187",
+      "kind": "shell",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.belt",
+      "style": "elf_belt",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "WaistCenterAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "triangles": 456,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_Gold",
+        "ElfH_Gem"
+      ],
+      "layersWorn": [
+        "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0",
+        "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f",
+        "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723"
+      ],
+      "fitPass": {
+        "iterations": 1,
+        "initialPokes": 1,
+        "remaining": 0,
+        "maxPush": 0.046259854883414865
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.085,
+            0.085
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.3601,
+        0.2444,
+        1.0222
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0001,
+        0.19,
+        -0.0121
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0001,
+        -0.01,
+        -0.0121
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment WaistCenterAttachment"
+    },
+    {
+      "id": "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000",
+      "kind": "shell",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.footwear",
+      "style": "elf_boots",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "LeftFootAttachment",
+      "attachmentPositionStuds": [
+        0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 432,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.5058,
+        0.4018,
+        0.889
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0078,
+        0.1929,
+        -0.0802
+      ],
+      "bboxCentreInPartStuds": [
+        0.0102,
+        0.0329,
+        -0.1302
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment LeftFootAttachment"
+    },
+    {
+      "id": "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.footwear",
+      "style": "elf_boots",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 648,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.64,
+            0.16
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.4976,
+        0.825,
+        0.5526
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0001,
+        -0.6405,
+        0.0186
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0001,
+        -0.2275,
+        0.0186
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000",
+      "kind": "shell",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.footwear",
+      "style": "elf_boots",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "RightFootAttachment",
+      "attachmentPositionStuds": [
+        -0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 432,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.5058,
+        0.4018,
+        0.889
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0078,
+        0.1929,
+        -0.0802
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0102,
+        0.0329,
+        -0.1302
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment RightFootAttachment"
+    },
+    {
+      "id": "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.footwear",
+      "style": "elf_boots",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 648,
+      "materials": [
+        "OrcV_Leather",
+        "OrcV_LeatherDark"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.64,
+            0.16
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.4977,
+        0.825,
+        0.5526
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.6405,
+        0.0186
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.2275,
+        0.0186
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
+      "id": "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016",
+      "kind": "shell",
+      "r15Part": "LeftLowerArm",
+      "slot": "LeftLowerArm.armour",
+      "style": "elf_bracers",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "LeftElbowRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.388,
+        0.0
+      ],
+      "triangles": 704,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.48,
+            0.25
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.4674,
+        0.775,
+        0.5014
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0012,
+        -0.5055,
+        -0.0017
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0012,
+        -0.1175,
+        -0.0017
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment LeftElbowRigAttachment"
+    },
+    {
+      "id": "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774",
+      "kind": "shell",
+      "r15Part": "RightLowerArm",
+      "slot": "RightLowerArm.armour",
+      "style": "elf_bracers",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "RightElbowRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.388,
+        0.0
+      ],
+      "triangles": 704,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.48,
+            0.25
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.4674,
+        0.775,
+        0.5014
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0012,
+        -0.5055,
+        -0.0017
+      ],
+      "bboxCentreInPartStuds": [
+        0.0012,
+        -0.1175,
+        -0.0017
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.118,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment RightElbowRigAttachment"
+    },
+    {
+      "id": "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac",
+      "kind": "shell",
+      "r15Part": "Head",
+      "slot": "Head.headgear",
+      "style": "elf_circlet",
+      "bodyStyle": "elf_woman",
+      "attachment": "HatAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.59,
+        0.0
+      ],
+      "triangles": 592,
+      "materials": [
+        "OrcV_Gold",
+        "ElfH_Gem"
+      ],
+      "layersWorn": [
+        "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0",
+        "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6"
+      ],
+      "fitPass": null,
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            0.292,
+            0.395
+          ],
+          "arcDeg": [
+            44,
+            316
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.1656,
+        0.2001,
+        1.3129
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0002,
+        -0.254,
+        0.0703
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0002,
+        0.336,
+        0.0703
+      ],
+      "partSizeStuds": [
+        1.159,
+        1.182,
+        1.161
+      ],
+      "meshOriginNote": "measured rig attachment HatAttachment"
+    },
+    {
+      "id": "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0",
+      "kind": "shell",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.armour",
+      "style": "elf_cuirass",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "BodyFrontAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.212,
+        -0.502
+      ],
+      "triangles": 1456,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [
+        "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f"
+      ],
+      "fitPass": {
+        "iterations": 1,
+        "initialPokes": 4,
+        "remaining": 0,
+        "maxPush": 0.09256634690052071
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.85,
+            0.665
+          ],
+          "arcDeg": [
+            -80,
+            80
+          ],
+          "hasOpenings": true,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.85,
+            0.665
+          ],
+          "arcDeg": [
+            100,
+            260
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.416,
+        1.39,
+        0.982
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0004,
+        0.032,
+        0.4998
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0004,
+        -0.18,
+        -0.0022
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment BodyFrontAttachment"
+    },
+    {
+      "id": "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281",
+      "kind": "shell",
+      "r15Part": "UpperTorso",
+      "slot": "UpperTorso.cape",
+      "style": "elf_gorget",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "NeckAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.849,
+        0.0
+      ],
+      "triangles": 936,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [
+        "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187",
+        "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac",
+        "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0",
+        "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6",
+        "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa",
+        "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b",
+        "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f",
+        "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723"
+      ],
+      "fitPass": null,
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            0.39,
+            0.83
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.9948,
+        0.475,
+        1.0173
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.2365,
+        0.0009
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.6125,
+        0.0009
+      ],
+      "partSizeStuds": [
+        1.943,
+        1.698,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment NeckAttachment"
+    },
+    {
+      "id": "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf",
+      "kind": "shell",
+      "r15Part": "LeftLowerLeg",
+      "slot": "LeftLowerLeg.armour",
+      "style": "elf_greaves",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "LeftKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 456,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [
+        "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000",
+        "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000",
+        "foot_wraps.LeftFoot.hero_elf_f@hero_elf_f~000000"
+      ],
+      "fitPass": {
+        "lowerCombinations": 2,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.44,
+            0.6
+          ],
+          "arcDeg": [
+            -55.76474564144828,
+            55.76474564144828
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.4991,
+        1.04,
+        0.2528
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.333,
+        -0.2086
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.08,
+        -0.2086
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment LeftKneeRigAttachment"
+    },
+    {
+      "id": "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff",
+      "kind": "shell",
+      "r15Part": "RightLowerLeg",
+      "slot": "RightLowerLeg.armour",
+      "style": "elf_greaves",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "RightKneeRigAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.413,
+        0.0
+      ],
+      "triangles": 456,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [
+        "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000",
+        "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000",
+        "foot_wraps.RightFoot.hero_elf_f@hero_elf_f~000000"
+      ],
+      "fitPass": {
+        "lowerCombinations": 2,
+        "passes": 1,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.44,
+            0.6
+          ],
+          "arcDeg": [
+            -55.76474564144828,
+            55.76474564144828
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.4991,
+        1.04,
+        0.2528
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.333,
+        -0.2086
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        0.08,
+        -0.2086
+      ],
+      "partSizeStuds": [
+        0.993,
+        1.301,
+        0.973
+      ],
+      "meshOriginNote": "measured rig attachment RightKneeRigAttachment"
+    },
+    {
+      "id": "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6",
+      "kind": "accessory",
+      "r15Part": "Head",
+      "slot": "Head.hair",
+      "style": "elf_hair_f",
+      "bodyStyle": "elf_woman",
+      "attachment": "HairAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.59,
+        0.0
+      ],
+      "triangles": 3968,
+      "materials": [
+        "ElfH_HairAuburn",
+        "ElfH_HairAuburnDark",
+        "ElfH_Gold"
+      ],
+      "layersWorn": [],
+      "fitPass": null,
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            0.19,
+            0.6
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.0999,
+        2.1025,
+        1.2314
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0022,
+        -0.9883,
+        0.1562
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0022,
+        -0.3983,
+        0.1562
+      ],
+      "partSizeStuds": [
+        1.159,
+        1.182,
+        1.161
+      ],
+      "meshOriginNote": "measured rig attachment HairAttachment"
+    },
+    {
+      "id": "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa",
+      "kind": "shell",
+      "r15Part": "LeftUpperArm",
+      "slot": "LeftUpperArm.armour",
+      "style": "elf_pauldrons",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "LeftShoulderAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.621,
+        0.0
+      ],
+      "triangles": 1088,
+      "materials": [
+        "OrcV_Cloth_Green",
+        "OrcV_Gold",
+        "OrcV_Iron"
+      ],
+      "layersWorn": [],
+      "fitPass": null,
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.2,
+            0.5
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        },
+        {
+          "yRange": [
+            0.08,
+            0.85
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.7192,
+        1.102,
+        0.7024
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0658,
+        -0.282,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0658,
+        0.339,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment LeftShoulderAttachment"
+    },
+    {
+      "id": "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b",
+      "kind": "shell",
+      "r15Part": "RightUpperArm",
+      "slot": "RightUpperArm.armour",
+      "style": "elf_pauldrons",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "RightShoulderAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        0.621,
+        0.0
+      ],
+      "triangles": 1088,
+      "materials": [
+        "OrcV_Cloth_Green",
+        "OrcV_Gold",
+        "OrcV_Iron"
+      ],
+      "layersWorn": [],
+      "fitPass": null,
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.2,
+            0.5
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        },
+        {
+          "yRange": [
+            0.08,
+            0.85
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.7192,
+        1.102,
+        0.7024
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0658,
+        -0.282,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0658,
+        0.339,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.001,
+        1.242,
+        1.002
+      ],
+      "meshOriginNote": "measured rig attachment RightShoulderAttachment"
+    },
+    {
+      "id": "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f",
+      "kind": "shell",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.cloth",
+      "style": "elf_skirt",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "WaistCenterAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "triangles": 1184,
+      "materials": [
+        "OrcV_Cloth_Red",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.9,
+            0.19
+          ],
+          "arcDeg": [
+            -74,
+            74
+          ],
+          "hasOpenings": true,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.9,
+            0.19
+          ],
+          "arcDeg": [
+            106,
+            254
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.4012,
+        1.105,
+        1.084
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.1625,
+        0.0
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.3625,
+        0.0
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment WaistCenterAttachment"
+    },
+    {
+      "id": "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723",
+      "kind": "shell",
+      "r15Part": "LowerTorso",
+      "slot": "LowerTorso.armour",
+      "style": "elf_tassets",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "WaistCenterAttachment",
+      "attachmentPositionStuds": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "triangles": 312,
+      "materials": [
+        "OrcV_Iron",
+        "OrcV_Gold"
+      ],
+      "layersWorn": [
+        "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f"
+      ],
+      "fitPass": {
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.6,
+            -0.11
+          ],
+          "arcDeg": [
+            -71.8653542283557,
+            -28.134645771644305
+          ],
+          "hasOpenings": true,
+          "checked": true
+        },
+        {
+          "yRange": [
+            -0.6,
+            -0.11
+          ],
+          "arcDeg": [
+            28.134645771644305,
+            71.8653542283557
+          ],
+          "hasOpenings": true,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        1.3474,
+        0.49,
+        0.3486
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0008,
+        -0.155,
+        -0.3617
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0008,
+        -0.355,
+        -0.3617
+      ],
+      "partSizeStuds": [
+        1.991,
+        0.401,
+        1.004
+      ],
+      "meshOriginNote": "measured rig attachment WaistCenterAttachment"
+    },
+    {
+      "id": "foot_wraps.LeftFoot.hero_elf_f@hero_elf_f~000000",
+      "kind": "shell",
+      "r15Part": "LeftFoot",
+      "slot": "LeftFoot.footwear",
+      "style": "foot_wraps",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "LeftFootAttachment",
+      "attachmentPositionStuds": [
+        0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 468,
+      "materials": [
+        "OrcV_Cloth_Rag"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 0,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.5033,
+        0.4147,
+        0.889
+      ],
+      "bboxCentreOffsetStuds": [
+        -0.0095,
+        0.1994,
+        -0.0802
+      ],
+      "bboxCentreInPartStuds": [
+        0.0085,
+        0.0394,
+        -0.1302
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment LeftFootAttachment"
+    },
+    {
+      "id": "foot_wraps.RightFoot.hero_elf_f@hero_elf_f~000000",
+      "kind": "shell",
+      "r15Part": "RightFoot",
+      "slot": "RightFoot.footwear",
+      "style": "foot_wraps",
+      "bodyStyle": "hero_elf_f",
+      "attachment": "RightFootAttachment",
+      "attachmentPositionStuds": [
+        -0.018,
+        -0.16,
+        -0.05
+      ],
+      "triangles": 468,
+      "materials": [
+        "OrcV_Cloth_Rag"
+      ],
+      "layersWorn": [],
+      "fitPass": {
+        "lowerCombinations": 1,
+        "passes": 0,
+        "iterations": 0,
+        "initialPokes": 0,
+        "remaining": 0,
+        "maxPush": 0.0
+      },
+      "fittedForBodyType": "hero_elf_f",
+      "coverage": [
+        {
+          "yRange": [
+            -0.17,
+            0.1
+          ],
+          "arcDeg": [
+            0,
+            360
+          ],
+          "hasOpenings": false,
+          "checked": true
+        }
+      ],
+      "bboxSizeStuds": [
+        0.5033,
+        0.4147,
+        0.889
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0095,
+        0.1994,
+        -0.0802
+      ],
+      "bboxCentreInPartStuds": [
+        -0.0085,
+        0.0394,
+        -0.1302
+      ],
+      "partSizeStuds": [
+        1.009,
+        0.312,
+        1.001
+      ],
+      "meshOriginNote": "measured rig attachment RightFootAttachment"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "hero_elf_f_v1",
+      "name": "Elf blade lady",
+      "bodyType": "hero_elf_f",
+      "skinTone": "elf_fair",
+      "recolor": {
+        "OrcV_Iron": "ElfH_Silver",
+        "OrcV_IronDark": "ElfH_Gold",
+        "OrcV_Gold": "ElfH_Gold",
+        "OrcV_Cloth_Red": "ElfH_Green",
+        "OrcV_Cloth_Green": "ElfH_Leaf",
+        "OrcV_Cloth_Dark": "ElfH_Under",
+        "OrcV_Leather": "ElfH_Leather",
+        "OrcV_LeatherDark": "ElfH_LeatherDark",
+        "OrcV_Cloth_Rag": "OrcV_LeatherTan",
+        "OrcV_Fur_Dark": "OrcV_Fur_Tawny",
+        "Orc_Body_Eye": "ElfH_EyeWhite",
+        "Orc_Body_Nail": "OrcV_Skin_elf_fair"
+      },
+      "bodyStyles": {
+        "Head": "elf_woman",
+        "UpperTorso": "hero_elf_f",
+        "LowerTorso": "hero_elf_f",
+        "LeftUpperArm": "hero_elf_f",
+        "LeftLowerArm": "hero_elf_f",
+        "LeftHand": "hero_open",
+        "RightUpperArm": "hero_elf_f",
+        "RightLowerArm": "hero_elf_f",
+        "RightHand": "hero_grip",
+        "LeftUpperLeg": "hero_elf_f",
+        "LeftLowerLeg": "hero_elf_f",
+        "LeftFoot": "hero_elf_f",
+        "RightUpperLeg": "hero_elf_f",
+        "RightLowerLeg": "hero_elf_f",
+        "RightFoot": "hero_elf_f"
+      },
+      "moduleIds": [
+        "body.Head.elf_woman",
+        "body.UpperTorso.hero_elf_f",
+        "body.LowerTorso.hero_elf_f",
+        "body.LeftUpperArm.hero_elf_f",
+        "body.LeftLowerArm.hero_elf_f",
+        "body.LeftHand.hero_open",
+        "body.RightUpperArm.hero_elf_f",
+        "body.RightLowerArm.hero_elf_f",
+        "body.RightHand.hero_grip",
+        "body.LeftUpperLeg.hero_elf_f",
+        "body.LeftLowerLeg.hero_elf_f",
+        "body.LeftFoot.hero_elf_f",
+        "body.RightUpperLeg.hero_elf_f",
+        "body.RightLowerLeg.hero_elf_f",
+        "body.RightFoot.hero_elf_f",
+        "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6",
+        "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac",
+        "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281",
+        "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0",
+        "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa",
+        "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b",
+        "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016",
+        "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774",
+        "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f",
+        "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723",
+        "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187",
+        "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf",
+        "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff",
+        "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000",
+        "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000",
+        "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000",
+        "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000"
+      ],
+      "triangles": 28660,
+      "trianglesByPart": {
+        "Head": 7556,
+        "UpperTorso": 3640,
+        "LowerTorso": 2680,
+        "LeftUpperArm": 1648,
+        "LeftLowerArm": 1264,
+        "LeftHand": 1200,
+        "RightUpperArm": 1648,
+        "RightLowerArm": 1264,
+        "RightHand": 1200,
+        "LeftUpperLeg": 520,
+        "LeftLowerLeg": 1624,
+        "LeftFoot": 1136,
+        "RightUpperLeg": 520,
+        "RightLowerLeg": 1624,
+        "RightFoot": 1136
+      },
+      "heightStuds": 5.567,
+      "layoutIndex": 0,
+      "skinOverrides": {},
+      "role": "hero",
+      "weaponClass": "sword",
+      "weaponId": "SwordElfLeafBlade",
+      "twoHanded": false,
+      "weaponInModel": false,
+      "hands": {
+        "pose": {
+          "Right": "grip",
+          "Left": "open"
+        },
+        "generator": "hands.py hand_geo",
+        "scaleApplied": [
+          1,
+          1,
+          1
+        ],
+        "fit": "bypassed (orc_variants.PREFITTED)",
+        "right": "hand_geo output unchanged",
+        "left": "mirrored_x of the hand_geo open pose",
+        "skinMaterial": "Orc_Body_Skin (mapped to the preset skin tone)"
+      },
+      "attachments": {
+        "weaponGrip": {
+          "Left": [
+            0.0,
+            -0.158,
+            0.0
+          ],
+          "Right": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "weaponGripNote": "WeaponGrips sword grip in the RIGHT hand, hand-local; the left hand is open; the weapon is attached at runtime",
+        "moduleAttachments": {
+          "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6": "HairAttachment",
+          "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac": "HatAttachment",
+          "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281": "NeckAttachment",
+          "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0": "BodyFrontAttachment",
+          "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa": "LeftShoulderAttachment",
+          "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b": "RightShoulderAttachment",
+          "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016": "LeftElbowRigAttachment",
+          "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774": "RightElbowRigAttachment",
+          "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f": "WaistCenterAttachment",
+          "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723": "WaistCenterAttachment",
+          "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187": "WaistCenterAttachment",
+          "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf": "LeftKneeRigAttachment",
+          "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff": "RightKneeRigAttachment",
+          "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000": "LeftKneeRigAttachment",
+          "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000": "RightKneeRigAttachment",
+          "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000": "LeftFootAttachment",
+          "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000": "RightFootAttachment"
+        }
+      },
+      "sizes": {
+        "heightStuds": 5.567,
+        "bboxSizeStuds": [
+          2.2198,
+          1.2462,
+          5.5667
+        ],
+        "bodyTypeScalesByPart": {
+          "Head": [
+            0.81,
+            0.89,
+            0.87
+          ],
+          "UpperTorso": [
+            1.0,
+            0.99,
+            1.0
+          ],
+          "LowerTorso": [
+            1.0,
+            0.99,
+            1.0
+          ],
+          "LeftUpperArm": [
+            1.0,
+            0.98,
+            1.0
+          ],
+          "LeftLowerArm": [
+            1.0,
+            0.98,
+            1.0
+          ],
+          "LeftHand": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "RightUpperArm": [
+            1.0,
+            0.98,
+            1.0
+          ],
+          "RightLowerArm": [
+            1.0,
+            0.98,
+            1.0
+          ],
+          "RightHand": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "LeftUpperLeg": [
+            1.0,
+            1.1,
+            1.0
+          ],
+          "LeftLowerLeg": [
+            1.0,
+            1.1,
+            1.0
+          ],
+          "LeftFoot": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "RightUpperLeg": [
+            1.0,
+            1.1,
+            1.0
+          ],
+          "RightLowerLeg": [
+            1.0,
+            1.1,
+            1.0
+          ],
+          "RightFoot": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      "colours": {
+        "skinTone": {
+          "name": "elf_fair",
+          "skin": [
+            238,
+            200,
+            172
+          ],
+          "skinDark": [
+            206,
+            158,
+            130
+          ]
+        },
+        "recolor": {
+          "OrcV_Iron": {
+            "to": "ElfH_Silver",
+            "srgb": [
+              184,
+              194,
+              202
+            ]
+          },
+          "OrcV_IronDark": {
+            "to": "ElfH_Gold",
+            "srgb": [
+              212,
+              170,
+              78
+            ]
+          },
+          "OrcV_Gold": {
+            "to": "ElfH_Gold",
+            "srgb": [
+              212,
+              170,
+              78
+            ]
+          },
+          "OrcV_Cloth_Red": {
+            "to": "ElfH_Green",
+            "srgb": [
+              44,
+              96,
+              64
+            ]
+          },
+          "OrcV_Cloth_Green": {
+            "to": "ElfH_Leaf",
+            "srgb": [
+              52,
+              112,
+              74
+            ]
+          },
+          "OrcV_Cloth_Dark": {
+            "to": "ElfH_Under",
+            "srgb": [
+              40,
+              58,
+              50
+            ]
+          },
+          "OrcV_Leather": {
+            "to": "ElfH_Leather",
+            "srgb": [
+              112,
+              82,
+              54
+            ]
+          },
+          "OrcV_LeatherDark": {
+            "to": "ElfH_LeatherDark",
+            "srgb": [
+              70,
+              50,
+              34
+            ]
+          },
+          "OrcV_Cloth_Rag": {
+            "to": "OrcV_LeatherTan",
+            "srgb": [
+              142,
+              104,
+              64
+            ]
+          },
+          "OrcV_Fur_Dark": {
+            "to": "OrcV_Fur_Tawny",
+            "srgb": [
+              152,
+              110,
+              62
+            ]
+          },
+          "Orc_Body_Eye": {
+            "to": "ElfH_EyeWhite",
+            "srgb": [
+              240,
+              238,
+              232
+            ]
+          },
+          "Orc_Body_Nail": {
+            "to": "OrcV_Skin_elf_fair",
+            "srgb": [
+              238,
+              200,
+              172
+            ]
+          }
+        },
+        "materialsUsed": [
+          "ElfH_Brow",
+          "ElfH_EyeWhite",
+          "ElfH_Gem",
+          "ElfH_Gold",
+          "ElfH_Green",
+          "ElfH_HairAuburn",
+          "ElfH_HairAuburnDark",
+          "ElfH_Iris",
+          "ElfH_Leaf",
+          "ElfH_Leather",
+          "ElfH_LeatherDark",
+          "ElfH_Lip",
+          "ElfH_Silver",
+          "ElfH_Under",
+          "OrcV_SkinDark_elf_fair",
+          "OrcV_Skin_elf_fair"
+        ]
+      }
+    }
+  ],
+  "qa": {
+    "strict": true,
+    "baselineNotUsed": "orc_variants_baseline.txt is not consulted for heroes; a finding is accepted only as a named, capped entry of qa.acceptedFindings, everything else is an error",
+    "moduleErrors": [],
+    "acceptedFindings": [
+      {
+        "id": "elf-hand-wrist-ball-left",
+        "kind": "jointBall",
+        "module": "body.LeftHand.hero_open",
+        "attachment": "LeftWristRigAttachment",
+        "radius": 0.2,
+        "mode": "half-Y",
+        "samples": 76,
+        "maxOutside": 67,
+        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
+        "outside": 67
+      },
+      {
+        "id": "elf-hand-wrist-ball-right",
+        "kind": "jointBall",
+        "module": "body.RightHand.hero_grip",
+        "attachment": "RightWristRigAttachment",
+        "radius": 0.2,
+        "mode": "half-Y",
+        "samples": 76,
+        "maxOutside": 63,
+        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
+        "outside": 63
+      }
+    ],
+    "acceptedFindingsNote": "only the named, capped elf findings in qa.acceptedFindings; every other finding is an error",
+    "unresolvedFailures": [],
+    "pokeCheck": {
+      "hero_elf_f_v1": [
+        {
+          "module": "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6",
+          "checkedVertices": 97,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac",
+          "checkedVertices": 0,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281",
+          "checkedVertices": 12,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0",
+          "checkedVertices": 108,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa",
+          "checkedVertices": 69,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b",
+          "checkedVertices": 69,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016",
+          "checkedVertices": 103,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774",
+          "checkedVertices": 103,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f",
+          "checkedVertices": 112,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723",
+          "checkedVertices": 8,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187",
+          "checkedVertices": 0,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf",
+          "checkedVertices": 29,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff",
+          "checkedVertices": 29,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000",
+          "checkedVertices": 65,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000",
+          "checkedVertices": 65,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000",
+          "checkedVertices": 263,
+          "poking": 0,
+          "worstStuds": 0.0
+        },
+        {
+          "module": "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000",
+          "checkedVertices": 263,
+          "poking": 0,
+          "worstStuds": 0.0
+        }
+      ]
+    },
+    "layerQa": {
+      "hero_elf_f_v1": {
+        "pokes": [],
+        "verified": {
+          "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6": {
+            "verified": 106,
+            "tested": 106
+          },
+          "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac": {
+            "verified": 5,
+            "tested": 24
+          },
+          "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281": {
+            "verified": 43,
+            "tested": 105
+          },
+          "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0": {
+            "verified": 129,
+            "tested": 174
+          },
+          "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa": {
+            "verified": 68,
+            "tested": 79
+          },
+          "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b": {
+            "verified": 67,
+            "tested": 79
+          },
+          "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016": {
+            "verified": 108,
+            "tested": 113
+          },
+          "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774": {
+            "verified": 108,
+            "tested": 113
+          },
+          "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
+            "verified": 163,
+            "tested": 334
+          },
+          "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723": {
+            "verified": 8,
+            "tested": 42
+          },
+          "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187": {
+            "verified": 17,
+            "tested": 78
+          },
+          "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf": {
+            "verified": 46,
+            "tested": 99
+          },
+          "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff": {
+            "verified": 46,
+            "tested": 99
+          },
+          "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000": {
+            "verified": 107,
+            "tested": 129
+          },
+          "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000": {
+            "verified": 107,
+            "tested": 129
+          },
+          "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000": {
+            "verified": 276,
+            "tested": 299
+          },
+          "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000": {
+            "verified": 276,
+            "tested": 299
+          }
+        },
+        "visible": {
+          "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6": {
+            "fraction": 0.677,
+            "area": 9.681,
+            "required": 0.25
+          },
+          "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac": {
+            "fraction": 0.835,
+            "area": 0.492,
+            "required": 0.2
+          },
+          "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281": {
+            "fraction": 0.274,
+            "area": 2.32,
+            "required": 0.2
+          },
+          "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0": {
+            "fraction": 0.674,
+            "area": 7.404,
+            "required": 0.2
+          },
+          "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa": {
+            "fraction": 0.493,
+            "area": 4.4,
+            "required": 0.2
+          },
+          "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b": {
+            "fraction": 0.494,
+            "area": 4.385,
+            "required": 0.2
+          },
+          "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016": {
+            "fraction": 0.553,
+            "area": 1.833,
+            "required": 0.2
+          },
+          "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774": {
+            "fraction": 0.535,
+            "area": 1.775,
+            "required": 0.2
+          },
+          "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
+            "fraction": 0.691,
+            "area": 5.268,
+            "required": 0.2
+          },
+          "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723": {
+            "fraction": 0.878,
+            "area": 0.679,
+            "required": 0.01
+          },
+          "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187": {
+            "fraction": 0.534,
+            "area": 1.192,
+            "required": 0.5
+          },
+          "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf": {
+            "fraction": 0.717,
+            "area": 0.936,
+            "required": 0.2
+          },
+          "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff": {
+            "fraction": 0.695,
+            "area": 0.936,
+            "required": 0.2
+          },
+          "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000": {
+            "fraction": 0.309,
+            "area": 2.07,
+            "required": 0.15
+          },
+          "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000": {
+            "fraction": 0.31,
+            "area": 2.063,
+            "required": 0.15
+          },
+          "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000": {
+            "fraction": 0.86,
+            "area": 1.196,
+            "required": 0.2
+          },
+          "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000": {
+            "fraction": 0.866,
+            "area": 1.196,
+            "required": 0.2
+          }
+        },
+        "eyes": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        }
+      }
+    },
+    "crossQa": {
+      "poses": [
+        "standing",
+        "bent"
+      ],
+      "overlaps": [
+        {
+          "pose": "standing",
+          "styles": [
+            "elf_gorget",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "LeftUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 56,
+          "cap": 100
+        },
+        {
+          "pose": "standing",
+          "styles": [
+            "elf_gorget",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "RightUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 56,
+          "cap": 100
+        },
+        {
+          "pose": "standing",
+          "styles": [
+            "elf_cuirass",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "LeftUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 168,
+          "cap": 199
+        },
+        {
+          "pose": "standing",
+          "styles": [
+            "elf_cuirass",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "RightUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 170,
+          "cap": 199
+        },
+        {
+          "pose": "standing",
+          "styles": [
+            "elf_cuirass",
+            "elf_skirt"
+          ],
+          "parts": [
+            "LowerTorso",
+            "UpperTorso"
+          ],
+          "triangles": 12,
+          "cap": 14
+        },
+        {
+          "pose": "bent",
+          "styles": [
+            "elf_gorget",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "LeftUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 36,
+          "cap": 100
+        },
+        {
+          "pose": "bent",
+          "styles": [
+            "elf_gorget",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "RightUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 100,
+          "cap": 100
+        },
+        {
+          "pose": "bent",
+          "styles": [
+            "elf_cuirass",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "LeftUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 103,
+          "cap": 199
+        },
+        {
+          "pose": "bent",
+          "styles": [
+            "elf_cuirass",
+            "elf_pauldrons"
+          ],
+          "parts": [
+            "RightUpperArm",
+            "UpperTorso"
+          ],
+          "triangles": 199,
+          "cap": 199
+        },
+        {
+          "pose": "bent",
+          "styles": [
+            "elf_cuirass",
+            "elf_skirt"
+          ],
+          "parts": [
+            "LowerTorso",
+            "UpperTorso"
+          ],
+          "triangles": 14,
+          "cap": 14
+        }
+      ],
+      "skippedSameStyle": [],
+      "unused": [],
+      "allowed": [
+        {
+          "styles": [
+            "elf_cuirass",
+            "elf_pauldrons"
+          ],
+          "capPerModulePair": 199,
+          "reason": "the pauldrons overlap the cuirass top at the arm hole by design (rigid pieces without joint relief or cloth simulation)"
+        },
+        {
+          "styles": [
+            "elf_cuirass",
+            "elf_skirt"
+          ],
+          "capPerModulePair": 14,
+          "reason": "the leaf points of breast and back plate reach the skirt waist"
+        },
+        {
+          "styles": [
+            "elf_gorget",
+            "elf_pauldrons"
+          ],
+          "capPerModulePair": 100,
+          "reason": "the sides of the collar end under the pauldrons; more in the bent pose"
+        }
+      ]
+    },
+    "kitQa": {
+      "combinations": [
+        {
+          "picks": {
+            "shins": "elf_greaves",
+            "footwear": "elf_boots"
+          },
+          "triangles": 28660
+        },
+        {
+          "picks": {
+            "shins": "elf_greaves",
+            "footwear": "foot_wraps"
+          },
+          "triangles": 27436
+        },
+        {
+          "picks": {
+            "shins": null,
+            "footwear": "elf_boots"
+          },
+          "triangles": 27748
+        },
+        {
+          "picks": {
+            "shins": null,
+            "footwear": "foot_wraps"
+          },
+          "triangles": 26524
+        }
+      ],
+      "modules": [
+        {
+          "module": "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000",
+          "triangles": 432,
+          "bulkStuds": 0.159,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.159,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000",
+          "triangles": 648,
+          "bulkStuds": 0.059,
+          "bulkCapStuds": 0.08,
+          "withOrnamentsStuds": 0.059,
+          "innerSurfaceMaxOffBodyStuds": -0.045
+        },
+        {
+          "module": "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000",
+          "triangles": 432,
+          "bulkStuds": 0.159,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.159,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000",
+          "triangles": 648,
+          "bulkStuds": 0.059,
+          "bulkCapStuds": 0.08,
+          "withOrnamentsStuds": 0.059,
+          "innerSurfaceMaxOffBodyStuds": -0.045
+        },
+        {
+          "module": "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf",
+          "triangles": 456,
+          "bulkStuds": 0.089,
+          "bulkCapStuds": 0.1,
+          "withOrnamentsStuds": 0.089,
+          "innerSurfaceMaxOffBodyStuds": -0.047
+        },
+        {
+          "module": "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff",
+          "triangles": 456,
+          "bulkStuds": 0.089,
+          "bulkCapStuds": 0.1,
+          "withOrnamentsStuds": 0.089,
+          "innerSurfaceMaxOffBodyStuds": -0.047
+        },
+        {
+          "module": "foot_wraps.LeftFoot.hero_elf_f@hero_elf_f~000000",
+          "triangles": 468,
+          "bulkStuds": 0.173,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.173,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        },
+        {
+          "module": "foot_wraps.RightFoot.hero_elf_f@hero_elf_f~000000",
+          "triangles": 468,
+          "bulkStuds": 0.173,
+          "bulkCapStuds": 0.18,
+          "withOrnamentsStuds": 0.173,
+          "innerSurfaceMaxOffBodyStuds": 0.0
+        }
+      ],
+      "pairs": {
+        "poses": [
+          "standing",
+          "bent"
+        ],
+        "modulePairsChecked": 216,
+        "allowed": [
+          {
+            "styles": [
+              "elf_boots",
+              "elf_boots"
+            ],
+            "scope": "cross",
+            "capPerModulePair": 59,
+            "reason": "the boot shaft ends inside the shoe of the same boot"
+          },
+          {
+            "styles": [
+              "elf_boots",
+              "elf_greaves"
+            ],
+            "scope": "same",
+            "capPerModulePair": 124,
+            "reason": "shin plate over the boot shaft: both are seated in the leg, so their buried walls and rims cross inside the solid"
+          }
+        ],
+        "overlaps": [
+          {
+            "pose": "bent",
+            "styles": [
+              "elf_boots",
+              "elf_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 58
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "elf_boots",
+              "elf_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 124
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "elf_boots",
+              "elf_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 58
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "elf_boots",
+              "elf_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 124
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "elf_boots",
+              "elf_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftFoot",
+              "LeftLowerLeg"
+            ],
+            "triangles": 58
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "elf_boots",
+              "elf_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "LeftLowerLeg",
+              "LeftLowerLeg"
+            ],
+            "triangles": 124
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "elf_boots",
+              "elf_boots"
+            ],
+            "scope": "cross",
+            "parts": [
+              "RightFoot",
+              "RightLowerLeg"
+            ],
+            "triangles": 59
+          },
+          {
+            "pose": "standing",
+            "styles": [
+              "elf_boots",
+              "elf_greaves"
+            ],
+            "scope": "same",
+            "parts": [
+              "RightLowerLeg",
+              "RightLowerLeg"
+            ],
+            "triangles": 124
+          }
+        ]
+      },
+      "bodyPokes": {
+        "alone-elf_greaves": {
+          "checked": 58,
+          "poking": 0
+        },
+        "alone-elf_boots": {
+          "checked": 656,
+          "poking": 0
+        },
+        "alone-foot_wraps": {
+          "checked": 526,
+          "poking": 0
+        },
+        "kit-elf_greaves-elf_boots": {
+          "checked": 714,
+          "poking": 0
+        },
+        "kit-elf_greaves-foot_wraps": {
+          "checked": 584,
+          "poking": 0
+        },
+        "kit-none-elf_boots": {
+          "checked": 656,
+          "poking": 0
+        },
+        "kit-none-foot_wraps": {
+          "checked": 526,
+          "poking": 0
+        }
+      },
+      "layerPokes": {
+        "alone-elf_greaves": [],
+        "alone-elf_boots": [],
+        "alone-foot_wraps": [],
+        "kit-elf_greaves-elf_boots": [],
+        "kit-elf_greaves-foot_wraps": [],
+        "kit-none-elf_boots": [],
+        "kit-none-foot_wraps": []
+      },
+      "visibility": {
+        "note": "What a viewer sees, without the 0.12 stud depth window of find_pokes: on a 3 degree x 0.02 stud lattice over the\ndeclared coverage of every open-slot module a ray from 1 stud outside towards the part axis must meet that module (or\na higher-ranked one) before any lower layer or skin of the same leg",
+        "rows": 48,
+        "rays": 89316,
+        "lowerLayerSeen": 0,
+        "otherPartSeen": []
+      },
+      "skinVisible": {
+        "alone-elf_greaves": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 280,
+          "RightLowerLeg": 0,
+          "RightFoot": 281
+        },
+        "alone-elf_boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "alone-foot_wraps": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-elf_greaves-elf_boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-elf_greaves-foot_wraps": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-none-elf_boots": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        },
+        "kit-none-foot_wraps": {
+          "LeftLowerLeg": 0,
+          "LeftFoot": 0,
+          "RightLowerLeg": 0,
+          "RightFoot": 0
+        }
+      }
+    },
+    "skinVisibleInShoulderZone": {
+      "directions": "160 lattice directions, none steeper than 12 deg below horizon",
+      "perInstance": {
+        "hero_elf_f_v1": []
+      }
+    },
+    "pokeToleranceStuds": 0.03,
+    "jointBalls": [
+      {
+        "part": "Head",
+        "attachment": "NeckRigAttachment",
+        "radius": 0.125,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.Head.elf_woman"
+      },
+      {
+        "part": "LeftFoot",
+        "attachment": "LeftAnkleRigAttachment",
+        "radius": 0.1,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.LeftFoot.hero_elf_f"
+      },
+      {
+        "part": "LeftHand",
+        "attachment": "LeftWristRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 67,
+        "module": "body.LeftHand.hero_open"
+      },
+      {
+        "part": "LeftLowerArm",
+        "attachment": "LeftElbowRigAttachment",
+        "radius": 0.125,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.LeftLowerArm.hero_elf_f"
+      },
+      {
+        "part": "LeftLowerLeg",
+        "attachment": "LeftKneeRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.LeftLowerLeg.hero_elf_f"
+      },
+      {
+        "part": "LeftLowerLeg",
+        "attachment": "LeftAnkleRigAttachment",
+        "radius": 0.105,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.LeftLowerLeg.hero_elf_f"
+      },
+      {
+        "part": "LeftUpperArm",
+        "attachment": "LeftShoulderRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.LeftUpperArm.hero_elf_f"
+      },
+      {
+        "part": "LeftUpperArm",
+        "attachment": "LeftElbowRigAttachment",
+        "radius": 0.125,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.LeftUpperArm.hero_elf_f"
+      },
+      {
+        "part": "LeftUpperLeg",
+        "attachment": "LeftHipRigAttachment",
+        "radius": 0.16,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.LeftUpperLeg.hero_elf_f"
+      },
+      {
+        "part": "LeftUpperLeg",
+        "attachment": "LeftKneeRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.LeftUpperLeg.hero_elf_f"
+      },
+      {
+        "part": "LowerTorso",
+        "attachment": "LeftHipRigAttachment",
+        "radius": 0.16,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.LowerTorso.hero_elf_f"
+      },
+      {
+        "part": "LowerTorso",
+        "attachment": "RightHipRigAttachment",
+        "radius": 0.16,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.LowerTorso.hero_elf_f"
+      },
+      {
+        "part": "LowerTorso",
+        "attachment": "WaistRigAttachment",
+        "radius": 0.18,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.LowerTorso.hero_elf_f"
+      },
+      {
+        "part": "RightFoot",
+        "attachment": "RightAnkleRigAttachment",
+        "radius": 0.1,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.RightFoot.hero_elf_f"
+      },
+      {
+        "part": "RightHand",
+        "attachment": "RightWristRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 63,
+        "module": "body.RightHand.hero_grip"
+      },
+      {
+        "part": "RightLowerArm",
+        "attachment": "RightElbowRigAttachment",
+        "radius": 0.125,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.RightLowerArm.hero_elf_f"
+      },
+      {
+        "part": "RightLowerLeg",
+        "attachment": "RightKneeRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.RightLowerLeg.hero_elf_f"
+      },
+      {
+        "part": "RightLowerLeg",
+        "attachment": "RightAnkleRigAttachment",
+        "radius": 0.105,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.RightLowerLeg.hero_elf_f"
+      },
+      {
+        "part": "RightUpperArm",
+        "attachment": "RightShoulderRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.RightUpperArm.hero_elf_f"
+      },
+      {
+        "part": "RightUpperArm",
+        "attachment": "RightElbowRigAttachment",
+        "radius": 0.125,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.RightUpperArm.hero_elf_f"
+      },
+      {
+        "part": "RightUpperLeg",
+        "attachment": "RightHipRigAttachment",
+        "radius": 0.16,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.RightUpperLeg.hero_elf_f"
+      },
+      {
+        "part": "RightUpperLeg",
+        "attachment": "RightKneeRigAttachment",
+        "radius": 0.15,
+        "xStretch": 1.0,
+        "mode": "full",
+        "samples": 160,
+        "outside": 0,
+        "module": "body.RightUpperLeg.hero_elf_f"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "WaistRigAttachment",
+        "radius": 0.18,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.UpperTorso.hero_elf_f"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "NeckRigAttachment",
+        "radius": 0.14,
+        "xStretch": 1.0,
+        "mode": "half-Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.UpperTorso.hero_elf_f"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "LeftShoulderRigAttachment",
+        "radius": 0.12,
+        "xStretch": 1.0,
+        "mode": "half+X",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.UpperTorso.hero_elf_f"
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "RightShoulderRigAttachment",
+        "radius": 0.12,
+        "xStretch": 1.0,
+        "mode": "half-X",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.UpperTorso.hero_elf_f"
+      }
+    ],
+    "jointBallRelaxationsVsKit": [
+      {
+        "part": "Head",
+        "attachment": "NeckRigAttachment",
+        "mode": "half+Y",
+        "hero": [
+          0.125,
+          1.0
+        ],
+        "kit": [
+          0.2,
+          1.0
+        ],
+        "kitMode": "half+Y",
+        "kitValuesMeasured": {
+          "outside": 37,
+          "samples": 76
+        }
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "WaistRigAttachment",
+        "mode": "half+Y",
+        "hero": [
+          0.18,
+          1.0
+        ],
+        "kit": [
+          0.2,
+          1.0
+        ],
+        "kitMode": "half+Y",
+        "kitValuesMeasured": {
+          "outside": 0,
+          "samples": 76
+        }
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "NeckRigAttachment",
+        "mode": "half-Y",
+        "hero": [
+          0.14,
+          1.0
+        ],
+        "kit": [
+          0.2,
+          1.0
+        ],
+        "kitMode": "half-Y",
+        "kitValuesMeasured": {
+          "outside": 1,
+          "samples": 76
+        }
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "LeftShoulderRigAttachment",
+        "mode": "half+X",
+        "hero": [
+          0.12,
+          1.0
+        ],
+        "kit": [
+          0.15,
+          1.0
+        ],
+        "kitMode": "half+X",
+        "kitValuesMeasured": {
+          "outside": 3,
+          "samples": 76
+        }
+      },
+      {
+        "part": "UpperTorso",
+        "attachment": "RightShoulderRigAttachment",
+        "mode": "half-X",
+        "hero": [
+          0.12,
+          1.0
+        ],
+        "kit": [
+          0.15,
+          1.0
+        ],
+        "kitMode": "half-X",
+        "kitValuesMeasured": {
+          "outside": 3,
+          "samples": 76
+        }
+      },
+      {
+        "part": "LowerTorso",
+        "attachment": "LeftHipRigAttachment",
+        "mode": "half+Y",
+        "hero": [
+          0.16,
+          1.0
+        ],
+        "kit": [
+          0.19,
+          1.0
+        ],
+        "kitMode": "half+Y",
+        "kitValuesMeasured": {
+          "outside": 0,
+          "samples": 76
+        }
+      },
+      {
+        "part": "LowerTorso",
+        "attachment": "RightHipRigAttachment",
+        "mode": "half+Y",
+        "hero": [
+          0.16,
+          1.0
+        ],
+        "kit": [
+          0.19,
+          1.0
+        ],
+        "kitMode": "half+Y",
+        "kitValuesMeasured": {
+          "outside": 0,
+          "samples": 76
+        }
+      },
+      {
+        "part": "LowerTorso",
+        "attachment": "WaistRigAttachment",
+        "mode": "half-Y",
+        "hero": [
+          0.18,
+          1.0
+        ],
+        "kit": [
+          0.2,
+          1.0
+        ],
+        "kitMode": "half-Y",
+        "kitValuesMeasured": {
+          "outside": 0,
+          "samples": 76
+        }
+      },
+      {
+        "part": "LeftUpperArm",
+        "attachment": "LeftElbowRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.125,
+          1.0
+        ],
+        "kit": [
+          0.24,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 136,
+          "samples": 160
+        }
+      },
+      {
+        "part": "LeftLowerArm",
+        "attachment": "LeftElbowRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.125,
+          1.0
+        ],
+        "kit": [
+          0.24,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 133,
+          "samples": 160
+        }
+      },
+      {
+        "part": "RightUpperArm",
+        "attachment": "RightElbowRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.125,
+          1.0
+        ],
+        "kit": [
+          0.24,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 136,
+          "samples": 160
+        }
+      },
+      {
+        "part": "RightLowerArm",
+        "attachment": "RightElbowRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.125,
+          1.0
+        ],
+        "kit": [
+          0.24,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 133,
+          "samples": 160
+        }
+      },
+      {
+        "part": "LeftUpperLeg",
+        "attachment": "LeftHipRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.16,
+          1.0
+        ],
+        "kit": [
+          0.19,
+          1.0
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 0,
+          "samples": 160
+        }
+      },
+      {
+        "part": "LeftUpperLeg",
+        "attachment": "LeftKneeRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.15,
+          1.0
+        ],
+        "kit": [
+          0.21,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 108,
+          "samples": 160
+        }
+      },
+      {
+        "part": "LeftLowerLeg",
+        "attachment": "LeftKneeRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.15,
+          1.0
+        ],
+        "kit": [
+          0.21,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 99,
+          "samples": 160
+        }
+      },
+      {
+        "part": "RightUpperLeg",
+        "attachment": "RightHipRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.16,
+          1.0
+        ],
+        "kit": [
+          0.19,
+          1.0
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 0,
+          "samples": 160
+        }
+      },
+      {
+        "part": "RightUpperLeg",
+        "attachment": "RightKneeRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.15,
+          1.0
+        ],
+        "kit": [
+          0.21,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 108,
+          "samples": 160
+        }
+      },
+      {
+        "part": "RightLowerLeg",
+        "attachment": "RightKneeRigAttachment",
+        "mode": "full",
+        "hero": [
+          0.15,
+          1.0
+        ],
+        "kit": [
+          0.21,
+          1.3
+        ],
+        "kitMode": "full",
+        "kitValuesMeasured": {
+          "outside": 99,
+          "samples": 160
+        }
+      }
+    ],
+    "jointBallsAddedByHero": [
+      {
+        "part": "LeftLowerLeg",
+        "attachment": "LeftAnkleRigAttachment",
+        "radius": 0.105,
+        "xStretch": 1.0,
+        "mode": "half+Y"
+      },
+      {
+        "part": "LeftFoot",
+        "attachment": "LeftAnkleRigAttachment",
+        "radius": 0.1,
+        "xStretch": 1.0,
+        "mode": "half-Y"
+      },
+      {
+        "part": "RightLowerLeg",
+        "attachment": "RightAnkleRigAttachment",
+        "radius": 0.105,
+        "xStretch": 1.0,
+        "mode": "half+Y"
+      },
+      {
+        "part": "RightFoot",
+        "attachment": "RightAnkleRigAttachment",
+        "radius": 0.1,
+        "xStretch": 1.0,
+        "mode": "half-Y"
+      }
+    ],
+    "handQa": {
+      "race": "elf",
+      "pose": {
+        "Right": "grip",
+        "Left": "open"
+      },
+      "errors": [],
+      "warnings": [],
+      "ownWristBall": {
+        "grip": {
+          "part": "RightHand",
+          "attachment": "RightWristRigAttachment",
+          "radius": 0.075,
+          "xStretch": 1.0,
+          "mode": "half-Y",
+          "samples": 76,
+          "outside": 0
+        },
+        "open": {
+          "part": "RightHand",
+          "attachment": "RightWristRigAttachment",
+          "radius": 0.075,
+          "xStretch": 1.0,
+          "mode": "half-Y",
+          "samples": 76,
+          "outside": 0
+        }
+      },
+      "gripEnclosure": {
+        "fingerWrapDeg": [
+          161.0,
+          167.1,
+          162.7,
+          151.1
+        ],
+        "thresholdDeg": 150.0
+      }
+    },
+    "triangleTotals": {
+      "hero_elf_f_v1": 28660
+    },
+    "heroBodyTargets": [
+      {
+        "target": "deltoid",
+        "part": "UpperArm",
+        "y": 0.39,
+        "want": [
+          0.46,
+          0.47
+        ],
+        "got": [
+          0.46,
+          0.468
+        ]
+      },
+      {
+        "target": "biceps",
+        "part": "UpperArm",
+        "y": 0.0,
+        "want": [
+          0.377,
+          0.43
+        ],
+        "got": [
+          0.377,
+          0.428
+        ]
+      },
+      {
+        "target": "aboveElbow",
+        "part": "UpperArm",
+        "y": -0.35,
+        "want": [
+          0.32,
+          0.34
+        ],
+        "got": [
+          0.321,
+          0.335
+        ]
+      },
+      {
+        "target": "forearmBulge",
+        "part": "LowerArm",
+        "y": 0.0,
+        "want": [
+          0.34,
+          0.38
+        ],
+        "got": [
+          0.339,
+          0.376
+        ]
+      },
+      {
+        "target": "elbow",
+        "part": "LowerArm",
+        "y": 0.388,
+        "want": [
+          0.325,
+          0.345
+        ],
+        "got": [
+          0.325,
+          0.343
+        ]
+      },
+      {
+        "target": "wrist",
+        "part": "LowerArm",
+        "y": -0.532,
+        "want": [
+          0.25,
+          0.277
+        ],
+        "got": [
+          0.249,
+          0.276
+        ]
+      },
+      {
+        "target": "thighTop",
+        "part": "UpperLeg",
+        "y": 0.45,
+        "want": [
+          0.555,
+          0.62
+        ],
+        "got": [
+          0.555,
+          0.623
+        ]
+      },
+      {
+        "target": "thighMid",
+        "part": "UpperLeg",
+        "y": -0.05,
+        "want": [
+          0.49,
+          0.54
+        ],
+        "got": [
+          0.491,
+          0.543
+        ]
+      },
+      {
+        "target": "knee",
+        "part": "LowerLeg",
+        "y": 0.413,
+        "want": [
+          0.375,
+          0.4
+        ],
+        "got": [
+          0.374,
+          0.398
+        ]
+      },
+      {
+        "target": "calf",
+        "part": "LowerLeg",
+        "y": 0.12,
+        "want": [
+          0.407,
+          0.47
+        ],
+        "got": [
+          0.407,
+          0.46
+        ]
+      },
+      {
+        "target": "ankle",
+        "part": "LowerLeg",
+        "y": -0.596,
+        "want": [
+          0.257,
+          0.285
+        ],
+        "got": [
+          0.257,
+          0.287
+        ]
+      },
+      {
+        "target": "chest",
+        "part": "UpperTorso",
+        "y": 0.13,
+        "want": [
+          1.16,
+          0.735
+        ],
+        "got": [
+          1.161,
+          0.734
+        ]
+      },
+      {
+        "target": "hips",
+        "part": "LowerTorso",
+        "y": -0.1,
+        "want": [
+          1.255,
+          0.76
+        ],
+        "got": [
+          1.254,
+          0.758
+        ]
+      },
+      {
+        "target": "wristCollar",
+        "want": [
+          0.24,
+          0.268
+        ],
+        "got": [
+          0.246,
+          0.275
+        ]
+      },
+      {
+        "target": "waist",
+        "want": [
+          0.89,
+          0.59
+        ],
+        "got": [
+          0.895,
+          0.584
+        ]
+      },
+      {
+        "target": "neckRing",
+        "want": [
+          0.47,
+          null
+        ],
+        "got": [
+          0.489,
+          0.41
+        ]
+      },
+      {
+        "target": "foot",
+        "want": [
+          0.38,
+          0.79
+        ],
+        "got": [
+          0.375,
+          0.797
+        ]
+      }
+    ],
+    "namedExemptions": [
+      {
+        "garment": "elf_circlet",
+        "lower": "elf_hair_f",
+        "rule": "hair vertices more than 0.01 studs below the outer side of the hair",
+        "reason": "hidden inner side of the hair shell, which the poke probe reports because it starts 0.3 studs inside the skull. The outer side of the hair is still checked"
+      }
+    ],
+    "notChecked": [
+      "bent hip: the thighs (cloth-coloured body, no trouser garment) pass through skirt and tassets; body against garment is only checked in the standing pose",
+      "hanging hair against a turned or tilted head: the bent pose does not move the neck"
+    ],
+    "chestCoverage": {
+      "note": "part-local studs before bodyScale; lowest edge of a skin-coloured torso face (None: no skin face on the part). The plate edges are the declared ones of the builders",
+      "lowestSkinY": {
+        "UpperTorso": 0.6722,
+        "LowerTorso": null
+      },
+      "shoulderPivotY": 0.42,
+      "cuirassTopY": 0.5,
+      "gorgetLowerEdgeY": {
+        "front": 0.39,
+        "back": 0.56,
+        "sides": 0.69
+      }
+    }
+  },
+  "unverified": [
+    "Studio import / ApplyMesh and MeshPart sizing for modules whose bbox differs from the part Size",
+    "enemy-rig animation seams and hitboxes",
+    "per-tone atlas or mesh copies",
+    "Roblox triangle and moderation limits",
+    "rigid kilts/skirts/hair clipping during animation",
+    "weapon attachment: grip pose assumes the WeaponGrips pitch -70 sword grip, never tried with a Tool in Studio",
+    "arm pose: neutral rig pose, the arms do not hold a weapon in the model"
+  ],
+  "heroBody": {
+    "generator": "tools/gen/characters/hero_body.py",
+    "proportions": "elf_f",
+    "note": "X/Z authored at final size, height through bodyScale (torso 0.99, arms 0.98, legs 1.10, head 0.81 x 0.89 x 0.87); sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale, the final values are bodyTypes.hero_elf_f.scaled*; wrist and grip attachments of the hands untouched",
+    "pivotOffsetsLeftStuds": {
+      "UpperTorso.LeftShoulderRigAttachment": [
+        0.347,
+        -0.178,
+        0.0
+      ],
+      "LeftUpperArm.LeftShoulderRigAttachment": [
+        -0.421,
+        -0.029,
+        0.0
+      ],
+      "LeftUpperArm.LeftElbowRigAttachment": [
+        -0.17,
+        -0.115,
+        0.0
+      ],
+      "LeftLowerArm.LeftElbowRigAttachment": [
+        0.0,
+        0.113,
+        0.0
+      ],
+      "LowerTorso.LeftHipRigAttachment": [
+        0.163,
+        0.0,
+        0.0
+      ]
+    },
+    "parts": {
+      "Head": {
+        "module": "body.Head.elf_woman",
+        "sizeStuds": [
+          1.2129,
+          1.271,
+          1.1015
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          -0.0445,
+          -0.0056
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "HatAttachment": [
+            0.0,
+            0.59,
+            0.0
+          ],
+          "HairAttachment": [
+            0.0,
+            0.59,
+            0.0
+          ],
+          "FaceFrontAttachment": [
+            0.0,
+            0.0,
+            -0.581
+          ],
+          "FaceCenterAttachment": [
+            0.0,
+            -0.092,
+            0.0
+          ],
+          "NeckRigAttachment": [
+            0.0,
+            -0.576,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "HatAttachment": [
+            0.0,
+            0.6345,
+            0.0056
+          ],
+          "HairAttachment": [
+            0.0,
+            0.6345,
+            0.0056
+          ],
+          "FaceFrontAttachment": [
+            0.0,
+            0.0445,
+            -0.5754
+          ],
+          "FaceCenterAttachment": [
+            0.0,
+            -0.0475,
+            0.0056
+          ],
+          "NeckRigAttachment": [
+            0.0,
+            -0.5315,
+            0.0056
+          ]
+        }
+      },
+      "UpperTorso": {
+        "module": "body.UpperTorso.hero_elf_f",
+        "sizeStuds": [
+          1.3355,
+          1.955,
+          0.7742
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          -0.0425,
+          -0.0104
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "NeckRigAttachment": [
+            0.0,
+            0.849,
+            0.0
+          ],
+          "NeckAttachment": [
+            0.0,
+            0.849,
+            0.0
+          ],
+          "LeftShoulderRigAttachment": [
+            -0.625,
+            0.42,
+            0.0
+          ],
+          "RightShoulderRigAttachment": [
+            0.625,
+            0.42,
+            0.0
+          ],
+          "LeftCollarAttachment": [
+            -0.972,
+            0.849,
+            0.0
+          ],
+          "RightCollarAttachment": [
+            0.972,
+            0.849,
+            0.0
+          ],
+          "BodyFrontAttachment": [
+            0.0,
+            -0.212,
+            -0.502
+          ],
+          "BodyBackAttachment": [
+            0.0,
+            -0.212,
+            0.502
+          ],
+          "WaistRigAttachment": [
+            0.0,
+            -0.849,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "NeckRigAttachment": [
+            0.0,
+            0.8915,
+            0.0104
+          ],
+          "NeckAttachment": [
+            0.0,
+            0.8915,
+            0.0104
+          ],
+          "LeftShoulderRigAttachment": [
+            -0.625,
+            0.4625,
+            0.0104
+          ],
+          "RightShoulderRigAttachment": [
+            0.625,
+            0.4625,
+            0.0104
+          ],
+          "LeftCollarAttachment": [
+            -0.972,
+            0.8915,
+            0.0104
+          ],
+          "RightCollarAttachment": [
+            0.972,
+            0.8915,
+            0.0104
+          ],
+          "BodyFrontAttachment": [
+            0.0,
+            -0.1695,
+            -0.4916
+          ],
+          "BodyBackAttachment": [
+            0.0,
+            -0.1695,
+            0.5124
+          ],
+          "WaistRigAttachment": [
+            0.0,
+            -0.8065,
+            0.0104
+          ]
+        }
+      },
+      "LowerTorso": {
+        "module": "body.LowerTorso.hero_elf_f",
+        "sizeStuds": [
+          1.2555,
+          0.615,
+          0.7585
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.0225,
+          0.0293
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "WaistRigAttachment": [
+            0.0,
+            0.2,
+            0.0
+          ],
+          "RootRigAttachment": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "WaistCenterAttachment": [
+            0.0,
+            -0.2,
+            0.0
+          ],
+          "WaistFrontAttachment": [
+            0.0,
+            -0.2,
+            -0.502
+          ],
+          "WaistBackAttachment": [
+            0.0,
+            -0.2,
+            0.502
+          ],
+          "LeftHipRigAttachment": [
+            -0.335,
+            -0.2,
+            0.0
+          ],
+          "RightHipRigAttachment": [
+            0.335,
+            -0.2,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "WaistRigAttachment": [
+            0.0,
+            0.1775,
+            -0.0293
+          ],
+          "RootRigAttachment": [
+            0.0,
+            -0.2225,
+            -0.0293
+          ],
+          "WaistCenterAttachment": [
+            0.0,
+            -0.2225,
+            -0.0293
+          ],
+          "WaistFrontAttachment": [
+            0.0,
+            -0.2225,
+            -0.5313
+          ],
+          "WaistBackAttachment": [
+            0.0,
+            -0.2225,
+            0.4727
+          ],
+          "LeftHipRigAttachment": [
+            -0.335,
+            -0.2225,
+            -0.0293
+          ],
+          "RightHipRigAttachment": [
+            0.335,
+            -0.2225,
+            -0.0293
+          ]
+        }
+      },
+      "LeftUpperArm": {
+        "module": "body.LeftUpperArm.hero_elf_f",
+        "sizeStuds": [
+          0.6874,
+          1.59,
+          0.4685
+        ],
+        "centreInReferencePartStuds": [
+          -0.0019,
+          0.005,
+          0.0002
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "LeftShoulderRigAttachment": [
+            0.08,
+            0.39,
+            0.0
+          ],
+          "LeftShoulderAttachment": [
+            0.0,
+            0.621,
+            0.0
+          ],
+          "LeftElbowRigAttachment": [
+            -0.17,
+            -0.47,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "LeftShoulderRigAttachment": [
+            0.0819,
+            0.385,
+            -0.0002
+          ],
+          "LeftShoulderAttachment": [
+            0.0019,
+            0.616,
+            -0.0002
+          ],
+          "LeftElbowRigAttachment": [
+            -0.1681,
+            -0.475,
+            -0.0002
+          ]
+        }
+      },
+      "LeftLowerArm": {
+        "module": "body.LeftLowerArm.hero_elf_f",
+        "sizeStuds": [
+          0.3532,
+          1.285,
+          0.3937
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.0575,
+          -0.0017
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "LeftElbowRigAttachment": [
+            0.0,
+            0.388,
+            0.0
+          ],
+          "LeftWristRigAttachment": [
+            0.0,
+            -0.532,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "LeftElbowRigAttachment": [
+            0.0,
+            0.3305,
+            0.0017
+          ],
+          "LeftWristRigAttachment": [
+            0.0,
+            -0.5895,
+            0.0017
+          ]
+        }
+      },
+      "LeftHand": {
+        "module": "body.LeftHand.hero_open",
+        "sizeStuds": [
+          0.3681,
+          0.8398,
+          0.563
+        ],
+        "centreInReferencePartStuds": [
+          0.0976,
+          -0.2281,
+          -0.083
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "LeftWristRigAttachment": [
+            0.0,
+            0.132,
+            0.0
+          ],
+          "LeftGripAttachment": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "LeftWristRigAttachment": [
+            -0.0976,
+            0.3601,
+            0.083
+          ],
+          "LeftGripAttachment": [
+            -0.0976,
+            0.0701,
+            0.083
+          ]
+        }
+      },
+      "RightUpperArm": {
+        "module": "body.RightUpperArm.hero_elf_f",
+        "sizeStuds": [
+          0.6874,
+          1.59,
+          0.4685
+        ],
+        "centreInReferencePartStuds": [
+          0.0019,
+          0.005,
+          0.0002
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "RightShoulderRigAttachment": [
+            -0.08,
+            0.39,
+            0.0
+          ],
+          "RightShoulderAttachment": [
+            0.0,
+            0.621,
+            0.0
+          ],
+          "RightElbowRigAttachment": [
+            0.17,
+            -0.47,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "RightShoulderRigAttachment": [
+            -0.0819,
+            0.385,
+            -0.0002
+          ],
+          "RightShoulderAttachment": [
+            -0.0019,
+            0.616,
+            -0.0002
+          ],
+          "RightElbowRigAttachment": [
+            0.1681,
+            -0.475,
+            -0.0002
+          ]
+        }
+      },
+      "RightLowerArm": {
+        "module": "body.RightLowerArm.hero_elf_f",
+        "sizeStuds": [
+          0.3532,
+          1.285,
+          0.3937
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.0575,
+          -0.0017
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "RightElbowRigAttachment": [
+            0.0,
+            0.388,
+            0.0
+          ],
+          "RightWristRigAttachment": [
+            0.0,
+            -0.532,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "RightElbowRigAttachment": [
+            0.0,
+            0.3305,
+            0.0017
+          ],
+          "RightWristRigAttachment": [
+            0.0,
+            -0.5895,
+            0.0017
+          ]
+        }
+      },
+      "RightHand": {
+        "module": "body.RightHand.hero_grip",
+        "sizeStuds": [
+          0.4259,
+          0.5689,
+          0.4591
+        ],
+        "centreInReferencePartStuds": [
+          0.0129,
+          -0.0927,
+          -0.0616
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "RightWristRigAttachment": [
+            0.0,
+            0.132,
+            0.0
+          ],
+          "RightGripAttachment": [
+            0.0,
+            -0.158,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "RightWristRigAttachment": [
+            -0.0129,
+            0.2247,
+            0.0616
+          ],
+          "RightGripAttachment": [
+            -0.0129,
+            -0.0653,
+            0.0616
+          ]
+        }
+      },
+      "LeftUpperLeg": {
+        "module": "body.LeftUpperLeg.hero_elf_f",
+        "sizeStuds": [
+          0.5548,
+          1.465,
+          0.6283
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.0575,
+          0.0033
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "LeftHipRigAttachment": [
+            0.0,
+            0.471,
+            0.0
+          ],
+          "LeftKneeRigAttachment": [
+            0.0,
+            -0.449,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "LeftHipRigAttachment": [
+            0.0,
+            0.4135,
+            -0.0033
+          ],
+          "LeftKneeRigAttachment": [
+            0.0,
+            -0.5065,
+            -0.0033
+          ]
+        }
+      },
+      "LeftLowerLeg": {
+        "module": "body.LeftLowerLeg.hero_elf_f",
+        "sizeStuds": [
+          0.4068,
+          1.43,
+          0.4599
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.05,
+          0.0203
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "LeftKneeRigAttachment": [
+            0.0,
+            0.413,
+            0.0
+          ],
+          "LeftAnkleRigAttachment": [
+            0.0,
+            -0.596,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "LeftKneeRigAttachment": [
+            0.0,
+            0.363,
+            -0.0203
+          ],
+          "LeftAnkleRigAttachment": [
+            0.0,
+            -0.646,
+            -0.0203
+          ]
+        }
+      },
+      "LeftFoot": {
+        "module": "body.LeftFoot.hero_elf_f",
+        "sizeStuds": [
+          0.3753,
+          0.346,
+          0.797
+        ],
+        "centreInReferencePartStuds": [
+          0.0093,
+          0.017,
+          -0.1302
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "LeftAnkleRigAttachment": [
+            0.0,
+            0.106,
+            0.0
+          ],
+          "LeftFootAttachment": [
+            0.018,
+            -0.16,
+            -0.05
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "LeftAnkleRigAttachment": [
+            -0.0093,
+            0.089,
+            0.1302
+          ],
+          "LeftFootAttachment": [
+            0.0087,
+            -0.177,
+            0.0802
+          ]
+        }
+      },
+      "RightUpperLeg": {
+        "module": "body.RightUpperLeg.hero_elf_f",
+        "sizeStuds": [
+          0.5548,
+          1.465,
+          0.6283
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.0575,
+          0.0033
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "RightHipRigAttachment": [
+            0.0,
+            0.471,
+            0.0
+          ],
+          "RightKneeRigAttachment": [
+            0.0,
+            -0.449,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "RightHipRigAttachment": [
+            0.0,
+            0.4135,
+            -0.0033
+          ],
+          "RightKneeRigAttachment": [
+            0.0,
+            -0.5065,
+            -0.0033
+          ]
+        }
+      },
+      "RightLowerLeg": {
+        "module": "body.RightLowerLeg.hero_elf_f",
+        "sizeStuds": [
+          0.4068,
+          1.43,
+          0.4599
+        ],
+        "centreInReferencePartStuds": [
+          0.0,
+          0.05,
+          0.0203
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "RightKneeRigAttachment": [
+            0.0,
+            0.413,
+            0.0
+          ],
+          "RightAnkleRigAttachment": [
+            0.0,
+            -0.596,
+            0.0
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "RightKneeRigAttachment": [
+            0.0,
+            0.363,
+            -0.0203
+          ],
+          "RightAnkleRigAttachment": [
+            0.0,
+            -0.646,
+            -0.0203
+          ]
+        }
+      },
+      "RightFoot": {
+        "module": "body.RightFoot.hero_elf_f",
+        "sizeStuds": [
+          0.3753,
+          0.346,
+          0.797
+        ],
+        "centreInReferencePartStuds": [
+          -0.0093,
+          0.017,
+          -0.1302
+        ],
+        "rigAttachmentsInReferenceFrame": {
+          "RightAnkleRigAttachment": [
+            0.0,
+            0.106,
+            0.0
+          ],
+          "RightFootAttachment": [
+            -0.018,
+            -0.16,
+            -0.05
+          ]
+        },
+        "attachmentsRelativeToCentre": {
+          "RightAnkleRigAttachment": [
+            0.0093,
+            0.089,
+            0.1302
+          ],
+          "RightFootAttachment": [
+            -0.0087,
+            -0.177,
+            0.0802
+          ]
+        }
+      }
+    },
+    "limbTriangleBudget": [
+      500,
+      750
+    ],
+    "targets": [
+      {
+        "target": "deltoid",
+        "part": "UpperArm",
+        "y": 0.39,
+        "want": [
+          0.46,
+          0.47
+        ],
+        "got": [
+          0.46,
+          0.468
+        ]
+      },
+      {
+        "target": "biceps",
+        "part": "UpperArm",
+        "y": 0.0,
+        "want": [
+          0.377,
+          0.43
+        ],
+        "got": [
+          0.377,
+          0.428
+        ]
+      },
+      {
+        "target": "aboveElbow",
+        "part": "UpperArm",
+        "y": -0.35,
+        "want": [
+          0.32,
+          0.34
+        ],
+        "got": [
+          0.321,
+          0.335
+        ]
+      },
+      {
+        "target": "forearmBulge",
+        "part": "LowerArm",
+        "y": 0.0,
+        "want": [
+          0.34,
+          0.38
+        ],
+        "got": [
+          0.339,
+          0.376
+        ]
+      },
+      {
+        "target": "elbow",
+        "part": "LowerArm",
+        "y": 0.388,
+        "want": [
+          0.325,
+          0.345
+        ],
+        "got": [
+          0.325,
+          0.343
+        ]
+      },
+      {
+        "target": "wrist",
+        "part": "LowerArm",
+        "y": -0.532,
+        "want": [
+          0.25,
+          0.277
+        ],
+        "got": [
+          0.249,
+          0.276
+        ]
+      },
+      {
+        "target": "thighTop",
+        "part": "UpperLeg",
+        "y": 0.45,
+        "want": [
+          0.555,
+          0.62
+        ],
+        "got": [
+          0.555,
+          0.623
+        ]
+      },
+      {
+        "target": "thighMid",
+        "part": "UpperLeg",
+        "y": -0.05,
+        "want": [
+          0.49,
+          0.54
+        ],
+        "got": [
+          0.491,
+          0.543
+        ]
+      },
+      {
+        "target": "knee",
+        "part": "LowerLeg",
+        "y": 0.413,
+        "want": [
+          0.375,
+          0.4
+        ],
+        "got": [
+          0.374,
+          0.398
+        ]
+      },
+      {
+        "target": "calf",
+        "part": "LowerLeg",
+        "y": 0.12,
+        "want": [
+          0.407,
+          0.47
+        ],
+        "got": [
+          0.407,
+          0.46
+        ]
+      },
+      {
+        "target": "ankle",
+        "part": "LowerLeg",
+        "y": -0.596,
+        "want": [
+          0.257,
+          0.285
+        ],
+        "got": [
+          0.257,
+          0.287
+        ]
+      },
+      {
+        "target": "chest",
+        "part": "UpperTorso",
+        "y": 0.13,
+        "want": [
+          1.16,
+          0.735
+        ],
+        "got": [
+          1.161,
+          0.734
+        ]
+      },
+      {
+        "target": "hips",
+        "part": "LowerTorso",
+        "y": -0.1,
+        "want": [
+          1.255,
+          0.76
+        ],
+        "got": [
+          1.254,
+          0.758
+        ]
+      },
+      {
+        "target": "wristCollar",
+        "want": [
+          0.24,
+          0.268
+        ],
+        "got": [
+          0.246,
+          0.275
+        ]
+      },
+      {
+        "target": "waist",
+        "want": [
+          0.89,
+          0.59
+        ],
+        "got": [
+          0.895,
+          0.584
+        ]
+      },
+      {
+        "target": "neckRing",
+        "want": [
+          0.47,
+          null
+        ],
+        "got": [
+          0.489,
+          0.41
+        ]
+      },
+      {
+        "target": "foot",
+        "want": [
+          0.38,
+          0.79
+        ],
+        "got": [
+          0.375,
+          0.797
+        ]
+      }
+    ],
+    "jointBallRelaxationsVsKit": {
+      "note": "hero joint balls smaller or less X-stretched than the shared kit's (orc_body.JOINT_BALLS); the rounder, slimmer hero limbs cannot hold the kit values. kitValuesMeasured is what the KIT ball measures on the hero's own part (outside/samples); no further loosening beyond this list",
+      "relaxed": [
+        {
+          "part": "Head",
+          "attachment": "NeckRigAttachment",
+          "mode": "half+Y",
+          "hero": [
+            0.125,
+            1.0
+          ],
+          "kit": [
+            0.2,
+            1.0
+          ],
+          "kitMode": "half+Y",
+          "kitValuesMeasured": {
+            "outside": 37,
+            "samples": 76
+          }
+        },
+        {
+          "part": "UpperTorso",
+          "attachment": "WaistRigAttachment",
+          "mode": "half+Y",
+          "hero": [
+            0.18,
+            1.0
+          ],
+          "kit": [
+            0.2,
+            1.0
+          ],
+          "kitMode": "half+Y",
+          "kitValuesMeasured": {
+            "outside": 0,
+            "samples": 76
+          }
+        },
+        {
+          "part": "UpperTorso",
+          "attachment": "NeckRigAttachment",
+          "mode": "half-Y",
+          "hero": [
+            0.14,
+            1.0
+          ],
+          "kit": [
+            0.2,
+            1.0
+          ],
+          "kitMode": "half-Y",
+          "kitValuesMeasured": {
+            "outside": 1,
+            "samples": 76
+          }
+        },
+        {
+          "part": "UpperTorso",
+          "attachment": "LeftShoulderRigAttachment",
+          "mode": "half+X",
+          "hero": [
+            0.12,
+            1.0
+          ],
+          "kit": [
+            0.15,
+            1.0
+          ],
+          "kitMode": "half+X",
+          "kitValuesMeasured": {
+            "outside": 3,
+            "samples": 76
+          }
+        },
+        {
+          "part": "UpperTorso",
+          "attachment": "RightShoulderRigAttachment",
+          "mode": "half-X",
+          "hero": [
+            0.12,
+            1.0
+          ],
+          "kit": [
+            0.15,
+            1.0
+          ],
+          "kitMode": "half-X",
+          "kitValuesMeasured": {
+            "outside": 3,
+            "samples": 76
+          }
+        },
+        {
+          "part": "LowerTorso",
+          "attachment": "LeftHipRigAttachment",
+          "mode": "half+Y",
+          "hero": [
+            0.16,
+            1.0
+          ],
+          "kit": [
+            0.19,
+            1.0
+          ],
+          "kitMode": "half+Y",
+          "kitValuesMeasured": {
+            "outside": 0,
+            "samples": 76
+          }
+        },
+        {
+          "part": "LowerTorso",
+          "attachment": "RightHipRigAttachment",
+          "mode": "half+Y",
+          "hero": [
+            0.16,
+            1.0
+          ],
+          "kit": [
+            0.19,
+            1.0
+          ],
+          "kitMode": "half+Y",
+          "kitValuesMeasured": {
+            "outside": 0,
+            "samples": 76
+          }
+        },
+        {
+          "part": "LowerTorso",
+          "attachment": "WaistRigAttachment",
+          "mode": "half-Y",
+          "hero": [
+            0.18,
+            1.0
+          ],
+          "kit": [
+            0.2,
+            1.0
+          ],
+          "kitMode": "half-Y",
+          "kitValuesMeasured": {
+            "outside": 0,
+            "samples": 76
+          }
+        },
+        {
+          "part": "LeftUpperArm",
+          "attachment": "LeftElbowRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.125,
+            1.0
+          ],
+          "kit": [
+            0.24,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 136,
+            "samples": 160
+          }
+        },
+        {
+          "part": "LeftLowerArm",
+          "attachment": "LeftElbowRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.125,
+            1.0
+          ],
+          "kit": [
+            0.24,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 133,
+            "samples": 160
+          }
+        },
+        {
+          "part": "RightUpperArm",
+          "attachment": "RightElbowRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.125,
+            1.0
+          ],
+          "kit": [
+            0.24,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 136,
+            "samples": 160
+          }
+        },
+        {
+          "part": "RightLowerArm",
+          "attachment": "RightElbowRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.125,
+            1.0
+          ],
+          "kit": [
+            0.24,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 133,
+            "samples": 160
+          }
+        },
+        {
+          "part": "LeftUpperLeg",
+          "attachment": "LeftHipRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.16,
+            1.0
+          ],
+          "kit": [
+            0.19,
+            1.0
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 0,
+            "samples": 160
+          }
+        },
+        {
+          "part": "LeftUpperLeg",
+          "attachment": "LeftKneeRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.15,
+            1.0
+          ],
+          "kit": [
+            0.21,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 108,
+            "samples": 160
+          }
+        },
+        {
+          "part": "LeftLowerLeg",
+          "attachment": "LeftKneeRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.15,
+            1.0
+          ],
+          "kit": [
+            0.21,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 99,
+            "samples": 160
+          }
+        },
+        {
+          "part": "RightUpperLeg",
+          "attachment": "RightHipRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.16,
+            1.0
+          ],
+          "kit": [
+            0.19,
+            1.0
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 0,
+            "samples": 160
+          }
+        },
+        {
+          "part": "RightUpperLeg",
+          "attachment": "RightKneeRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.15,
+            1.0
+          ],
+          "kit": [
+            0.21,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 108,
+            "samples": 160
+          }
+        },
+        {
+          "part": "RightLowerLeg",
+          "attachment": "RightKneeRigAttachment",
+          "mode": "full",
+          "hero": [
+            0.15,
+            1.0
+          ],
+          "kit": [
+            0.21,
+            1.3
+          ],
+          "kitMode": "full",
+          "kitValuesMeasured": {
+            "outside": 99,
+            "samples": 160
+          }
+        }
+      ],
+      "addedByHero": [
+        {
+          "part": "LeftLowerLeg",
+          "attachment": "LeftAnkleRigAttachment",
+          "radius": 0.105,
+          "xStretch": 1.0,
+          "mode": "half+Y"
+        },
+        {
+          "part": "LeftFoot",
+          "attachment": "LeftAnkleRigAttachment",
+          "radius": 0.1,
+          "xStretch": 1.0,
+          "mode": "half-Y"
+        },
+        {
+          "part": "RightLowerLeg",
+          "attachment": "RightAnkleRigAttachment",
+          "radius": 0.105,
+          "xStretch": 1.0,
+          "mode": "half+Y"
+        },
+        {
+          "part": "RightFoot",
+          "attachment": "RightAnkleRigAttachment",
+          "radius": 0.1,
+          "xStretch": 1.0,
+          "mode": "half-Y"
+        }
+      ]
+    },
+    "jointBallsStuds": {
+      "note": "checked at final size (after bodyScale)",
+      "unresolved": [],
+      "byPart": {
+        "UpperArm": {
+          "Shoulder": 0.15,
+          "Elbow": 0.125
+        },
+        "LowerArm": {
+          "Elbow": 0.125
+        },
+        "UpperLeg": {
+          "Hip": 0.16,
+          "Knee": 0.15
+        },
+        "LowerLeg": {
+          "Knee": 0.15,
+          "Ankle": 0.105
+        },
+        "Foot": {
+          "Ankle": 0.1
+        },
+        "UpperTorso": {
+          "Waist": 0.18,
+          "Neck": 0.14,
+          "Shoulder": 0.12
+        },
+        "LowerTorso": {
+          "Hip": 0.16,
+          "Waist": 0.18
+        },
+        "Head": {
+          "Neck": 0.125
+        }
+      }
+    }
+  },
+  "kit": {
+    "note": "Pick one option per slot; any combination is valid. Options of an open slot are single meshes: outer surface over the envelope of all options of lower-ranked slots, inner surface on the bare body, so they do not change with the other picks. layersWorn of such a module lists every layer it was fitted over, not what one character wears. Fur and bone are ornaments: outside envelope and bulk cap.",
+    "slots": [
+      {
+        "slot": "hair",
+        "open": false,
+        "default": "elf_hair_f",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_hair_f",
+            "description": "long wavy auburn hair with a plaited crown and a clasped plait, ears free",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "elf_hair_f.Head.elf_woman@hero_elf_f~e2a9a6"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "helm",
+        "open": false,
+        "default": "elf_circlet",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_circlet",
+            "description": "slim gold circlet with a green gem and temple leaves",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "elf_circlet.Head.elf_woman@hero_elf_f~a7f0ac"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "collar",
+        "open": false,
+        "default": "elf_gorget",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_gorget",
+            "description": "close silver collar with leaf points and gold rims",
+            "excludesSlots": [],
+            "modules": {
+              "UpperTorso": "elf_gorget.UpperTorso.hero_elf_f@hero_elf_f~3ec281"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "chest",
+        "open": false,
+        "default": "elf_cuirass",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_cuirass",
+            "description": "slim silver cuirass with gold rims and leaf veins",
+            "excludesSlots": [],
+            "modules": {
+              "UpperTorso": "elf_cuirass.UpperTorso.hero_elf_f@hero_elf_f~29ece0"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "shoulders",
+        "open": false,
+        "default": "elf_pauldrons",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_pauldrons",
+            "description": "pair of two-leaf pauldrons, silver over green",
+            "excludesSlots": [],
+            "modules": {
+              "LeftUpperArm": "elf_pauldrons.LeftUpperArm.hero_elf_f@hero_elf_f~e029aa",
+              "RightUpperArm": "elf_pauldrons.RightUpperArm.hero_elf_f@hero_elf_f~b1ca4b"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "forearms",
+        "open": false,
+        "default": "elf_bracers",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_bracers",
+            "description": "slim silver vambraces with a leaf point at the elbow",
+            "excludesSlots": [],
+            "modules": {
+              "LeftLowerArm": "elf_bracers.LeftLowerArm.hero_elf_f@hero_elf_f~295016",
+              "RightLowerArm": "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "skirt",
+        "open": false,
+        "default": "elf_skirt",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_skirt",
+            "description": "green tunic skirt with side slits and a gold leaf-point hem",
+            "excludesSlots": [],
+            "modules": {
+              "LowerTorso": "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "tassets",
+        "open": false,
+        "default": "elf_tassets",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_tassets",
+            "description": "leaf-shaped silver hip plates",
+            "excludesSlots": [],
+            "modules": {
+              "LowerTorso": "elf_tassets.LowerTorso.hero_elf_f@hero_elf_f~6df723"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "belt",
+        "open": false,
+        "default": "elf_belt",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "elf_belt",
+            "description": "slim belt with a gold leaf clasp",
+            "excludesSlots": [],
+            "modules": {
+              "LowerTorso": "elf_belt.LowerTorso.hero_elf_f@hero_elf_f~279187"
+            }
+          }
+        ]
+      },
+      {
+        "slot": "shins",
+        "open": true,
+        "default": "elf_greaves",
+        "bulkCapStuds": {
+          "LowerLeg": 0.1
+        },
+        "options": [
+          {
+            "option": "elf_greaves",
+            "description": "leaf-shaped silver shin plates with a gold edge",
+            "excludesSlots": [],
+            "modules": {
+              "LeftLowerLeg": "elf_greaves.LeftLowerLeg.hero_elf_f@hero_elf_f~f0a5bf",
+              "RightLowerLeg": "elf_greaves.RightLowerLeg.hero_elf_f@hero_elf_f~89bfff"
+            }
+          },
+          {
+            "option": "none",
+            "modules": {}
+          }
+        ]
+      },
+      {
+        "slot": "footwear",
+        "open": true,
+        "default": "elf_boots",
+        "bulkCapStuds": {
+          "LowerLeg": 0.08,
+          "Foot": 0.18
+        },
+        "options": [
+          {
+            "option": "elf_boots",
+            "description": "high close leather boots with a pointed cuff",
+            "excludesSlots": [],
+            "modules": {
+              "LeftFoot": "elf_boots.LeftFoot.hero_elf_f@hero_elf_f~000000",
+              "LeftLowerLeg": "elf_boots.LeftLowerLeg.hero_elf_f@hero_elf_f~000000",
+              "RightFoot": "elf_boots.RightFoot.hero_elf_f@hero_elf_f~000000",
+              "RightLowerLeg": "elf_boots.RightLowerLeg.hero_elf_f@hero_elf_f~000000"
+            }
+          },
+          {
+            "option": "foot_wraps",
+            "description": "cloth foot wraps",
+            "excludesSlots": [],
+            "modules": {
+              "LeftFoot": "foot_wraps.LeftFoot.hero_elf_f@hero_elf_f~000000",
+              "RightFoot": "foot_wraps.RightFoot.hero_elf_f@hero_elf_f~000000"
+            }
+          }
+        ]
+      }
+    ],
+    "combinations": 4,
+    "presetPicks": {
+      "hero_elf_f_v1": {
+        "hair": "elf_hair_f",
+        "helm": "elf_circlet",
+        "collar": "elf_gorget",
+        "chest": "elf_cuirass",
+        "shoulders": "elf_pauldrons",
+        "forearms": "elf_bracers",
+        "skirt": "elf_skirt",
+        "tassets": "elf_tassets",
+        "belt": "elf_belt",
+        "shins": "elf_greaves",
+        "footwear": "elf_boots"
+      }
+    }
+  }
+}

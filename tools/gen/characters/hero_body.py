@@ -7,8 +7,8 @@ body-type X/Z scales are 1.0 (the dwarf row also shortens Y through bodyScale) a
 module (hands.py, scale 1). The head stays the race head.
 
 A race row (PROPORTIONS[race]) holds: pivots (offsets on top of the reference rig, Left side, Right is mirrored),
-per-part ring tables (y, half width, front depth, back depth) and the measurable targets the QA checks. Rows: orc,
-dwarf; the builders are shared.
+per-part ring tables (y, half width, front depth, back depth), the chest relief ("chest", defaults CHEST) and the
+measurable targets the QA checks. Rows here: orc, dwarf; hero_elf.py adds its own. The builders are shared.
 """
 import math
 import sys
@@ -28,6 +28,12 @@ WAIST_INSET = 0.03
 HUNCH = 0.07  # default: studs the neck end of the upper torso leans forward (race row "hunch")
 WAIST_Y, NECK_Y = -0.849, 0.849  # waist and neck pivots in the reference upper-torso frame (before bodyScale), all races
 BUDGET_LIMB = (500, 750)  # triangles per arm/leg part
+# Front relief of the upper torso: (z offset, x, y, sigma x, sigma y), negative = forward; x is mirrored for pecs and
+# underChest. A race row overrides single entries with "chest": {...} (a female bust goes into "pecs"/"underChest").
+CHEST = {"pecs": (-0.060, 0.39, 0.26, 0.28, 0.18), "sternum": (0.034, 0.0, 0.26, 0.055, 0.20),
+         "underChest": (0.030, 0.36, 0.02, 0.28, 0.05), "lineaAlba": (0.018, 0.0, -0.32, 0.035, 0.32),
+         "throat": (0.030, 0.0, 0.70, 0.070, 0.050)}
+LEAN = (0.0, 0.85)  # the hunch grows from the first to the second height (race row "lean")
 
 
 # --------------------------------------------------------------------------- race rows
@@ -114,7 +120,7 @@ ORC = {
 # the pivots than the orc's, because the joint balls are checked at final size (ballsAtScale).
 DWARF = {
     "skin": orc.SKIN, "dark": orc.DARK, "nail": orc.NAIL,  # shared skin SLOT names, overridden by the recipe's tone
-    "hunch": 0.02, "bellyLine": 0.0,
+    "hunch": 0.02, "chest": {"lineaAlba": (0.0, 0.0, -0.32, 0.035, 0.32)},
     "underlayer": ("OrcV_Cloth_Dark", 0.60),  # cloth instead of skin: upper torso up to this y, lower torso, thighs
     "pivots": {
         ("UpperTorso", "LeftShoulderRigAttachment"): (-0.158, -0.178, 0.0),      # shoulder at x -1.13, y 0.42
@@ -232,7 +238,9 @@ def _waist_ring(race, h, depth):
 def build_upper_torso(race):
     R = PROPORTIONS[race]
     spec = dict(R["torsoUpper"])
-    waist_y, hunch, line = WAIST_Y, R.get("hunch", HUNCH), R.get("bellyLine", 0.018)
+    waist_y, hunch, lean = WAIST_Y, R.get("hunch", HUNCH), R.get("lean", LEAN)
+    relief = {**CHEST, **R.get("chest", {})}
+    pecs, sternum, under_chest, linea, throat = (relief[k] for k in ("pecs", "sternum", "underChest", "lineaAlba", "throat"))
     over = [(waist_y + h, *_waist_ring(race, h, -h)) for h in hb.WAIST_OVERLAP]
     asc = list(reversed([tuple(r) for r in spec["rows"]]))  # table is written top-down
     assert asc[0][0] > over[-1][0], "table must start above the waist overlap"
@@ -240,14 +248,12 @@ def build_upper_torso(race):
     sub_list = [0] * len(over) + list(reversed(spec["sub"]))  # overlap rows are dense already
     assert len(sub_list) == len(keys) - 1
     def deform(p):
-        p = Vector((p.x, p.y, p.z - hunch * _sstep(0.0, 0.85, p.y)))  # forward lean of the shoulders, slight hunch
+        p = Vector((p.x, p.y, p.z - hunch * _sstep(*lean, p.y)))  # forward lean of the shoulders, slight hunch
         ax = Vector((abs(p.x), p.y, p.z))
         if p.z < 0:
-            dz = (-0.060 * hb.bump(ax, 0.39, 0.26, 0.28, 0.18)         # pectorals
-                  + 0.034 * hb.bump(p, 0.0, 0.26, 0.055, 0.20)         # sternum line
-                  + 0.030 * hb.bump(ax, 0.36, 0.02, 0.28, 0.05)        # under the chest
-                  + line * hb.bump(p, 0.0, -0.32, 0.035, 0.32)         # linea alba
-                  + 0.030 * hb.bump(p, 0.0, 0.70, 0.070, 0.050))       # throat pit
+            dz = (pecs[0] * hb.bump(ax, *pecs[1:]) + sternum[0] * hb.bump(p, *sternum[1:])
+                  + under_chest[0] * hb.bump(ax, *under_chest[1:]) + linea[0] * hb.bump(p, *linea[1:])
+                  + throat[0] * hb.bump(p, *throat[1:]))
             return Vector((p.x, p.y, p.z + dz))
         dz = (-0.030 * hb.bump(ax, 0.46, 0.26, 0.24, 0.24) + 0.030 * hb.bump(ax, 0.39, 0.34, 0.20, 0.18)
               - 0.045 * hb.bump(ax, 0.0, 0.05, 0.050, 0.55) + 0.05 * hb.bump(ax, 0.30, 0.66, 0.26, 0.12))  # trapezius
@@ -289,7 +295,7 @@ def build_upper_arm(race):
             return Vector((p.x, p.y, p.z - 0.025 * hb.bump(p, axis_x(0.0) - 0.0, -0.02, 0.20, 0.17)))  # biceps
         return Vector((p.x, p.y, p.z + 0.020 * hb.bump(p, axis_x(0.0), 0.02, 0.20, 0.20)))  # triceps
 
-    return _tube(race, R["upperArm"], R["skin"], deform=deform, y_cx=axis_x)
+    return _tube(race, R["upperArm"], R.get("sleeves", R["skin"]), deform=deform, y_cx=axis_x)
 
 
 def build_lower_arm(race):
@@ -300,7 +306,7 @@ def build_lower_arm(race):
             return Vector((p.x, p.y, p.z - 0.018 * hb.bump(p, -0.03, 0.12, 0.20, 0.20)))  # extensor belly
         return Vector((p.x, p.y, p.z + 0.014 * hb.bump(p, 0.0, 0.1, 0.20, 0.22)))
 
-    return _tube(race, R["lowerArm"], R["skin"], deform=deform)
+    return _tube(race, R["lowerArm"], R.get("sleeves", R["skin"]), deform=deform)
 
 
 def build_upper_leg(race):
@@ -324,7 +330,7 @@ def build_lower_leg(race):
             return Vector((p.x, p.y, p.z + 0.016 * hb.bump(Vector((abs(p.x), p.y, p.z)), 0.10, 0.08, 0.10, 0.14)))
         return Vector((p.x, p.y, p.z - 0.008 * hb.bump(p, 0.0, -0.1, 0.06, 0.45)))  # shin bone
 
-    return _tube(race, R["lowerLeg"], R["skin"], deform=deform)
+    return _tube(race, R["lowerLeg"], R.get("hose", R["skin"]), deform=deform)
 
 
 def build_foot(race):

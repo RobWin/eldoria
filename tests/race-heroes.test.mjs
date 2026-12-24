@@ -287,3 +287,190 @@ test('dwarf hero: slots cover helm, beard, plate, pauldrons, belt and boots; shi
   assert.ok(adaptSpec('characters-hero-dwarf-v1', dwarf)['characters-hero-dwarf-v1'].tags.includes('hero'));
   assert.ok(buildCatalog().some(r => r.id === 'characters-hero-dwarf-v1'));
 });
+
+// --------------------------------------------------------------------------- male elf hero (own spec, own process)
+const elf = JSON.parse(text('assets/specs/characters-hero-elf-m-v1.json'));
+const er = elf.recipes[0];
+const skullTop = (s, bt) => {
+  const b = s.bodyTypes[bt];
+  const sole = b.partOriginsStuds.LeftFoot[1] + b.scaledMeshCentreInReferencePartStuds.LeftFoot[1] - b.scaledSizesStuds.LeftFoot[1] / 2;
+  return b.partOriginsStuds.Head[1] + 0.591 * b.scalesByPart.Head[1] - sole;
+};
+
+test('elf hero: one male preset, one-handed leaf blade that exists as hands = 1, strict QA within budgets', () => {
+  assert.deepEqual(elf.recipes.map(r => r.id), ['hero_elf_m_v1']);
+  assert.equal(elf.race, 'Elf');
+  assert.equal(er.role, 'hero');
+  assert.equal(er.weaponClass, 'sword');
+  assert.equal(er.weaponId, 'SwordElfLeafBlade');
+  assert.match(weaponDefs, /id = "SwordElfLeafBlade",[^}]*?hands = 1,/);
+  assert.equal(er.twoHanded, false);
+  assert.equal(er.weaponInModel, false);
+  assert.equal(elf.qa.strict, true);
+  assert.deepEqual(elf.qa.moduleErrors, []);
+  assert.deepEqual(elf.qa.unresolvedFailures, []);
+  assert.deepEqual(elf.qa.crossQa.unused, []);
+  assert.ok(Math.max(er.triangles, ...elf.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
+  for (const m of elf.modules) {
+    const cap = m.r15Part === 'Head' && m.kind === 'body' ? 3000 : {body: 2000, shell: 1500, accessory: 4000}[m.kind];
+    assert.ok(m.triangles <= cap, `${m.id}: ${m.triangles}`);
+  }
+});
+
+test('elf hero: right hand grips, left hand is open; orc and dwarf keep one mirrored grip', () => {
+  assert.deepEqual(elf.qa.handQa.pose, {Right: 'grip', Left: 'open'});
+  assert.deepEqual(elf.qa.handQa.errors, []);
+  assert.deepEqual([er.bodyStyles.RightHand, er.bodyStyles.LeftHand], ['hero_grip', 'hero_open']);
+  assert.equal(er.hands.left, 'mirrored_x of the hand_geo open pose');
+  for (const s of ['Left', 'Right']) assert.equal(elf.bodyTypes.hero_elf_m.scalesByPart[`${s}Hand`].join(), '1,1,1');
+  for (const pose of ['grip', 'open']) assert.equal(elf.qa.handQa.ownWristBall[pose].outside, 0, pose);
+  const size = p => elf.heroBody.parts[p].sizeStuds.join();
+  assert.notEqual(size('LeftHand'), size('RightHand'));
+  assert.deepEqual(elf.qa.acceptedFindings.map(f => f.id).sort(), ['elf-hand-wrist-ball-left', 'elf-hand-wrist-ball-right']);
+  for (const f of elf.qa.acceptedFindings) assert.ok(f.outside > 0 && f.outside <= f.maxOutside && f.outside > f.maxOutside - 3, f.id);
+  for (const s of [spec, dwarf]) {
+    assert.equal(s.qa.handQa.pose, 'grip');
+    assert.equal(s.recipes[0].hands.left, 'mirrored_x of the right hand');
+    assert.equal(s.recipes[0].bodyStyles.LeftHand, 'hero_grip');
+  }
+});
+
+test('elf hero: about 5.8 studs, taller and slimmer than orc and dwarf', () => {
+  const h = skullTop(elf, 'hero_elf_m');
+  assert.ok(Math.abs(h - 5.8) < 0.05, `skull top ${h}`);
+  assert.ok(h > skullTop(spec, 'hero_orc'));
+  for (const p of ['UpperTorso', 'LeftUpperArm', 'LeftUpperLeg']) {
+    for (const [s, bt] of [[spec, 'hero_orc'], [dwarf, 'hero_dwarf']]) {
+      assert.ok(elf.bodyTypes.hero_elf_m.scaledSizesStuds[p][0] < s.bodyTypes[bt].scaledSizesStuds[p][0], `${p} ${bt}`);
+    }
+  }
+  const b = elf.bodyTypes.hero_elf_m;
+  for (const [p, c, j] of [['LowerTorso', 'UpperTorso', 'Waist'], ['UpperTorso', 'Head', 'Neck'], ['LeftUpperLeg', 'LeftLowerLeg', 'LeftKnee'],
+    ['LeftLowerLeg', 'LeftFoot', 'LeftAnkle'], ['RightUpperArm', 'RightLowerArm', 'RightElbow'], ['LeftLowerArm', 'LeftHand', 'LeftWrist']]) {
+    const a = `${j}RigAttachment`;
+    near(b.partOriginsStuds[c], b.partOriginsStuds[p].map((v, i) => v + b.scaledAttachmentsStuds[p][a][i] - b.scaledAttachmentsStuds[c][a][i]), j);
+  }
+});
+
+test('elf hero: nothing of orc or dwarf carries over, arms and legs are cloth, joint balls are contained or named', () => {
+  assert.deepEqual(Object.keys(elf.skinTones), ['elf_fair']);
+  assert.ok(er.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!elf_)/.test(m)));
+  assert.ok(!elf.modules.some(m => /dwarf|hero_orc/.test(m.id)));
+  assert.ok(!/dwarf|orc_|mantle/.test(JSON.stringify(elf.qa.crossQa.allowed)));
+  for (const m of elf.modules.filter(m => m.kind === 'body' && /(Arm|Leg)$/.test(m.r15Part))) {
+    assert.deepEqual(m.materials, ['OrcV_Cloth_Dark'], `${m.id} is cloth, so no skin can show at the shoulder`);
+  }
+  const joints = s => s.qa.jointBalls.map(r => `${r.part} ${r.attachment}`).sort();
+  assert.deepEqual(joints(elf), joints(spec));
+  for (const r of elf.qa.jointBalls.filter(x => x.outside)) assert.match(r.attachment, /Wrist/);
+});
+
+test('elf hero: long hair touches no collar, back plate or pauldron, standing or bent; overlaps stay capped', () => {
+  const c = elf.qa.crossQa;
+  assert.deepEqual(c.poses, ['standing', 'bent']);
+  assert.ok(elf.modules.some(m => m.style === 'elf_hair'));
+  assert.ok(!c.overlaps.some(o => o.styles.includes('elf_hair')) && !c.allowed.some(a => a.styles.includes('elf_hair')));
+  const cap = new Map(c.allowed.map(a => [a.styles.join('|'), a.capPerModulePair]));
+  for (const o of c.overlaps) assert.ok(o.triangles <= cap.get(o.styles.join('|')), JSON.stringify(o));
+  assert.ok(elf.qa.namedExemptions.every(e => e.garment === 'elf_circlet' && e.lower === 'elf_hair' && e.reason));
+  for (const v of Object.values(elf.qa.layerQa.hero_elf_m_v1.verified)) assert.ok(v.verified > 0);
+  assert.ok(elf.qa.notChecked.length >= 2, 'gaps are listed');
+});
+
+test('elf hero: slots, swappable shins and footwear, catalogue entry', () => {
+  const by = Object.fromEntries(elf.kit.slots.map(s => [s.slot, s]));
+  for (const s of ['hair', 'helm', 'collar', 'chest', 'shoulders', 'forearms', 'skirt', 'belt']) assert.ok(by[s], s);
+  assert.deepEqual(elf.kit.slots.filter(s => s.open).map(s => s.slot), ['shins', 'footwear']);
+  assert.equal(elf.kit.combinations, 4);
+  assert.equal(elf.qa.kitQa.combinations.length, 4);
+  assert.equal(elf.qa.kitQa.visibility.lowerLayerSeen, 0);
+  assert.ok(elf.qa.kitQa.modules.every(m => m.bulkStuds <= m.bulkCapStuds && m.innerSurfaceMaxOffBodyStuds <= 0));
+  assert.ok(buildCatalog().some(r => r.id === 'characters-hero-elf-m-v1' && r.tags.includes('hero')));
+});
+
+// --------------------------------------------------------------------------- female elf hero (own spec, own process)
+const elfF = JSON.parse(text('assets/specs/characters-hero-elf-f-v1.json'));
+const fr = elfF.recipes[0];
+const target = (s, name) => s.heroBody.targets.find(t => t.target === name).got;
+
+test('female elf hero: one preset with the leaf blade, strict QA within budgets, own caps', () => {
+  assert.deepEqual(elfF.recipes.map(r => r.id), ['hero_elf_f_v1']);
+  assert.equal(elfF.race, 'Elf');
+  assert.match(elfF.description, /female elf hero/);
+  assert.match(elfF.generator, /--race elf_f /);
+  assert.equal(fr.role, 'hero');
+  assert.equal(fr.weaponId, 'SwordElfLeafBlade');
+  assert.equal(fr.twoHanded, false);
+  assert.equal(elfF.qa.strict, true);
+  assert.deepEqual(elfF.qa.moduleErrors, []);
+  assert.deepEqual(elfF.qa.unresolvedFailures, []);
+  assert.deepEqual(elfF.qa.crossQa.unused, []);
+  assert.ok(Math.max(fr.triangles, ...elfF.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
+  for (const m of elfF.modules) {
+    const cap = m.r15Part === 'Head' && m.kind === 'body' ? 3000 : {body: 2000, shell: 1500, accessory: 4000}[m.kind];
+    assert.ok(m.triangles <= cap, `${m.id}: ${m.triangles}`);
+  }
+  // every cap is the largest overlap measured on the female build itself, not a number copied from the male
+  const c = elfF.qa.crossQa;
+  for (const a of c.allowed) {
+    const worst = Math.max(...c.overlaps.filter(o => o.styles.join('|') === a.styles.join('|')).map(o => o.triangles));
+    assert.equal(a.capPerModulePair, worst, a.styles.join('|'));
+  }
+  for (const o of c.overlaps) assert.ok(c.allowed.some(a => a.styles.join('|') === o.styles.join('|')), JSON.stringify(o));
+});
+
+test('female elf hero: about 5.5 studs, narrower shoulders than the male, waist narrower than the hips', () => {
+  const h = skullTop(elfF, 'hero_elf_f');
+  assert.ok(Math.abs(h - 5.5) < 0.05, `skull top ${h}`);
+  assert.ok(h < skullTop(elf, 'hero_elf_m'));
+  const f = elfF.bodyTypes.hero_elf_f, m = elf.bodyTypes.hero_elf_m;
+  const shoulder = b => Math.abs(b.partOriginsStuds.LeftUpperArm[0] + b.scaledAttachmentsStuds.LeftUpperArm.LeftShoulderRigAttachment[0]);
+  assert.ok(shoulder(f) < shoulder(m) - 0.05, `${shoulder(f)} ${shoulder(m)}`);
+  assert.ok(f.scaledSizesStuds.UpperTorso[0] < m.scaledSizesStuds.UpperTorso[0]);
+  assert.ok(target(elfF, 'waist')[0] < 0.8 * target(elfF, 'hips')[0]);
+  assert.ok(target(elfF, 'waist')[0] < target(elf, 'waist')[0]);
+  for (const [p, c, j] of [['LowerTorso', 'UpperTorso', 'Waist'], ['UpperTorso', 'Head', 'Neck'], ['LeftUpperLeg', 'LeftLowerLeg', 'LeftKnee'],
+    ['LeftLowerLeg', 'LeftFoot', 'LeftAnkle'], ['RightUpperArm', 'RightLowerArm', 'RightElbow'], ['LeftLowerArm', 'LeftHand', 'LeftWrist']]) {
+    const a = `${j}RigAttachment`;
+    near(f.partOriginsStuds[c], f.partOriginsStuds[p].map((v, i) => v + f.scaledAttachmentsStuds[p][a][i] - f.scaledAttachmentsStuds[c][a][i]), j);
+  }
+});
+
+test('female elf hero: chest and waist are covered, torso skin starts at the neck base', () => {
+  const c = elfF.qa.chestCoverage;
+  assert.equal(c.lowestSkinY.LowerTorso, null);
+  assert.ok(c.lowestSkinY.UpperTorso > c.cuirassTopY && c.lowestSkinY.UpperTorso > c.shoulderPivotY + 0.2);
+  assert.ok(c.gorgetLowerEdgeY.front < c.lowestSkinY.UpperTorso && c.gorgetLowerEdgeY.back < c.lowestSkinY.UpperTorso);
+  for (const m of elfF.modules.filter(m => m.kind === 'body' && /(Arm|Leg|LowerTorso)$/.test(m.r15Part))) {
+    assert.deepEqual(m.materials, ['OrcV_Cloth_Dark'], m.id);
+  }
+  for (const s of ['elf_cuirass', 'elf_gorget', 'elf_skirt']) {
+    assert.ok(fr.moduleIds.some(id => id.startsWith(`${s}.`)), s);
+    const poke = elfF.qa.pokeCheck.hero_elf_f_v1.filter(r => r.module.startsWith(`${s}.`));
+    assert.ok(poke.length > 0 && poke.every(r => r.poking === 0), s);
+  }
+});
+
+test('female elf hero: right hand grips, left hand is open, slimmer than the male hands', () => {
+  assert.deepEqual(elfF.qa.handQa.pose, {Right: 'grip', Left: 'open'});
+  assert.deepEqual(elfF.qa.handQa.errors, []);
+  assert.deepEqual([fr.bodyStyles.RightHand, fr.bodyStyles.LeftHand], ['hero_grip', 'hero_open']);
+  for (const pose of ['grip', 'open']) assert.equal(elfF.qa.handQa.ownWristBall[pose].outside, 0, pose);
+  for (const s of ['Left', 'Right']) {
+    assert.equal(elfF.bodyTypes.hero_elf_f.scalesByPart[`${s}Hand`].join(), '1,1,1');
+    assert.ok(elfF.heroBody.parts[`${s}Hand`].sizeStuds[2] < elf.heroBody.parts[`${s}Hand`].sizeStuds[2], s);
+  }
+  for (const f of elfF.qa.acceptedFindings) assert.ok(/^elf-hand-wrist-ball-/.test(f.id) && f.outside === f.maxOutside, f.id);
+  for (const r of elfF.qa.jointBalls.filter(x => x.outside)) assert.match(r.attachment, /Wrist/);
+});
+
+test('female elf hero: own hair touches no garment standing or bent, own head, catalogue entry', () => {
+  const c = elfF.qa.crossQa;
+  assert.deepEqual(c.poses, ['standing', 'bent']);
+  assert.ok(elfF.modules.some(m => m.style === 'elf_hair_f') && !elfF.modules.some(m => m.style === 'elf_hair'));
+  assert.ok(!c.overlaps.some(o => o.styles.includes('elf_hair_f')) && !c.allowed.some(a => a.styles.includes('elf_hair_f')));
+  assert.equal(fr.bodyStyles.Head, 'elf_woman');
+  assert.ok(fr.colours.materialsUsed.includes('ElfH_HairAuburn') && !er.colours.materialsUsed.includes('ElfH_HairAuburn'));
+  assert.ok(elfF.qa.namedExemptions.every(e => e.garment === 'elf_circlet' && e.lower === 'elf_hair_f' && e.reason));
+  assert.ok(buildCatalog().some(r => r.id === 'characters-hero-elf-f-v1' && r.tags.includes('hero') && r.tags.includes('female')));
+});

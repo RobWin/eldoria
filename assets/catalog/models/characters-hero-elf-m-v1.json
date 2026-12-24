@@ -1,0 +1,30 @@
+{
+  "id": "characters-hero-elf-m-v1",
+  "summary": "Selectable male elf hero on the R15 rig: the elf blade lord (hero_elf_m_v1, one-handed sword class, weaponId SwordElfLeafBlade); right hand in the grip pose, left hand open; the weapon is not part of the model. First draft.",
+  "category": "character-kit",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elf",
+    "hero",
+    "male",
+    "r15",
+    "modular",
+    "selectable"
+  ],
+  "usage": {
+    "characters": [
+      "selectable elf hero preset (planned)"
+    ]
+  },
+  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Generator: heroes.py --race elf_m with hero_elf.py (own proportions row; the female elf is characters-hero-elf-f-v1). Head: human_people.py man head, slimmed, no creases, pointed ears, long hair behind the ears. Hands: hands.py elf preset at scale 1. Arms, hose and torso flanks are cloth-coloured body, there is no trouser or sleeve garment. Slots shins and footwear are swappable (spec.kit), all other slots have one option. Strict generator QA: 0 errors; named exceptions are in qa.acceptedFindings (0.2 stud wrist ball), qa.namedExemptions (inner side of the hair under the circlet), the capped overlap lists, and the elf's own smaller joint balls in heroBody.jointBallRelaxationsVsKit. Hair, collar, circlet and pauldrons skip the displacement fit; the collar sides and the hanging hair are not claimed as coverage. The shoulder skin check has nothing to test because the arms are cloth. KNOWN DEFECTS: in the bent pose the thighs pass through skirt and tassets and the lower ends of upper arm and thigh show as rounded knobs (rigid pieces; this body-against-garment case is not measured by the QA); the hair was not checked against a turned or tilted head. Renders viewed by the building agent (Claude) on 2026-12-24: final front, side, rear, three-quarter, face, hands, bent-front, bent-side, bent-three-quarter; no final kit sheets were rendered, foot_wraps was only seen in a draft sheet. No human review yet. STUDIO: not imported, not uploaded, not walk-tested. Also (advisor review 2026-12-24): the kit skin check skips cloth-coloured leg faces, so its LowerLeg visible-skin count is empty for the elf even without boots; on the shared 0.2 wrist ball 66/76 and 64/76 samples lie outside; the circlet visibly stands off the head at the sides and back. Uploaded 2026-12-24 as Model 122467941474376 (owner approval in chat, moderation Approved), inserted into the local test place (Documents/Eldoria-Figuren-Test.rbxlx), assembled as R15 and walked with default animations; no weapon held, no player-character or combat test.",
+  "ids": [
+    {
+      "type": "Model",
+      "id": "122467941474376",
+      "state": "current",
+      "name": "hero_elf_m_v1 (draft, 15 meshes, sRGB vertex colours)"
+    }
+  ]
+}
