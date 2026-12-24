@@ -10,7 +10,7 @@
   "requires": "characters-human-body-v1 (limbs, plain head, pivot offsets)",
   "budgets": {
     "maxTrianglesPerPiece": 4000,
-    "maxTrianglesMagePieces": 9200,
+    "maxTrianglesMagePieces": 9700,
     "maxTrianglesCharacter": 24000,
     "note": "project targets, not verified Roblox limits"
   },
@@ -43,27 +43,27 @@
       "bareRaysAllPoses": 0,
       "clearanceHits": 0,
       "contactNonZero": 0,
-      "contactRecordedNonZero": 10,
+      "contactRecordedNonZero": 16,
       "flowSimpleRobe": {
         "seamStepM": 0.0016,
-        "seamTangentDeg": 20.4,
+        "seamTangentDeg": 24.1,
         "seamNormalDeg": 0.0,
         "bands": {
           "upper": {
-            "folds": 6.0,
-            "depthM": 0.0043
+            "folds": 7.0,
+            "depthM": 0.0103
           },
           "mid": {
-            "folds": 6.0,
-            "depthM": 0.0075
+            "folds": 7.0,
+            "depthM": 0.0213
           },
           "lower": {
-            "folds": 6.0,
-            "depthM": 0.0093
+            "folds": 8.0,
+            "depthM": 0.0286
           }
         }
       },
-      "handCoverFrontMax": 0.044,
+      "handCoverFrontMax": 0.034,
       "faceVisibleMin": {
         "front": 0.878,
         "left30": 0.775,
@@ -148,37 +148,43 @@
         "[top=robe-long outer=none hat=none belt=sash] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
         "[top=robe-long outer=none hat=none belt=none] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
         "[top=simple-long outer=none hat=cowl belt=sash] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): otherInPiece = 1",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 6",
         "[top=simple-long outer=none hat=cowl belt=none] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): otherInPiece = 1",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 6",
         "[top=simple-long outer=none hat=wizard-pointed belt=none] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
         "[top=simple-long outer=none hat=none belt=sash] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): otherInPiece = 1",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 6",
         "[top=simple-long outer=none hat=none belt=none] Beard_Long (neutral) has 2 vertices inside Sleeve_Upper_Right"
       ],
       "hemAboveSoleM": 0.0304,
       "bareRaysAllPoses": 0,
       "clearanceHits": 5,
-      "contactNonZero": 0,
-      "contactRecordedNonZero": 12,
+      "contactNonZero": 1,
+      "contactRecordedNonZero": 16,
       "flowSimpleRobe": {
         "seamStepM": 0.00168,
-        "seamTangentDeg": 22.4,
+        "seamTangentDeg": 26.1,
         "seamNormalDeg": 0.0,
         "bands": {
           "upper": {
-            "folds": 6.0,
-            "depthM": 0.0042
+            "folds": 7.0,
+            "depthM": 0.011
           },
           "mid": {
-            "folds": 6.0,
-            "depthM": 0.0076
+            "folds": 8.0,
+            "depthM": 0.0228
           },
           "lower": {
-            "folds": 6.0,
-            "depthM": 0.0094
+            "folds": 8.0,
+            "depthM": 0.0323
           }
         }
       },
-      "handCoverFrontMax": 0.03,
+      "handCoverFrontMax": 0.025,
       "faceVisibleMin": {
         "front": 0.908,
         "left30": 0.776,
@@ -230,27 +236,27 @@
       "bareRaysAllPoses": 0,
       "clearanceHits": 0,
       "contactNonZero": 0,
-      "contactRecordedNonZero": 10,
+      "contactRecordedNonZero": 16,
       "flowSimpleRobe": {
         "seamStepM": 0.00139,
-        "seamTangentDeg": 19.8,
+        "seamTangentDeg": 23.4,
         "seamNormalDeg": 0.0,
         "bands": {
           "upper": {
-            "folds": 6.0,
-            "depthM": 0.0041
+            "folds": 7.0,
+            "depthM": 0.0086
           },
           "mid": {
-            "folds": 6.0,
-            "depthM": 0.0069
+            "folds": 7.0,
+            "depthM": 0.0178
           },
           "lower": {
-            "folds": 6.0,
-            "depthM": 0.0085
+            "folds": 7.0,
+            "depthM": 0.0239
           }
         }
       },
-      "handCoverFrontMax": 0.043,
+      "handCoverFrontMax": 0.039,
       "faceVisibleMin": {
         "front": 0.805,
         "left30": 0.757,
@@ -333,27 +339,27 @@
       "bareRaysAllPoses": 0,
       "clearanceHits": 2,
       "contactNonZero": 0,
-      "contactRecordedNonZero": 10,
+      "contactRecordedNonZero": 16,
       "flowSimpleRobe": {
         "seamStepM": 0.00154,
-        "seamTangentDeg": 21.2,
+        "seamTangentDeg": 24.9,
         "seamNormalDeg": 0.0,
         "bands": {
           "upper": {
-            "folds": 6.0,
-            "depthM": 0.0042
+            "folds": 7.0,
+            "depthM": 0.0099
           },
           "mid": {
-            "folds": 6.0,
-            "depthM": 0.0074
+            "folds": 7.0,
+            "depthM": 0.0205
           },
           "lower": {
-            "folds": 6.0,
-            "depthM": 0.0091
+            "folds": 7.0,
+            "depthM": 0.0273
           }
         }
       },
-      "handCoverFrontMax": 0.044,
+      "handCoverFrontMax": 0.029,
       "faceVisibleMin": {
         "front": 0.867,
         "left30": 0.769,
@@ -474,85 +480,67 @@
         "[top=robe-long outer=none hat=none belt=none] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
         "[top=robe-long outer=none hat=none belt=none] cloth hem only 0.0188 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=cowl belt=sash] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right (carry) has 1 vertices inside Robe_Plain_Skirt",
         "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right (carry) has 4 vertices inside Belt_Sash",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 1",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 11",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): pieceInOther = 1",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): otherInPiece = 1",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 8",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 2",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 22",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 18",
         "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): pieceInOther = 4",
         "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): otherInPiece = 2",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 28",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 32",
         "[top=simple-long outer=none hat=cowl belt=none] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
-        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Right (carry) has 1 vertices inside Robe_Plain_Skirt",
-        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 1",
-        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 11",
-        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): pieceInOther = 1",
-        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): otherInPiece = 1",
-        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 8",
+        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 2",
+        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 22",
+        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 18",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right (carry) has 1 vertices inside Robe_Plain_Skirt",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right (carry) has 4 vertices inside Belt_Sash",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 1",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 11",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): pieceInOther = 1",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): otherInPiece = 1",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 8",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 2",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 22",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 18",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): pieceInOther = 4",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): otherInPiece = 2",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 28",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 32",
         "[top=simple-long outer=none hat=wizard-pointed belt=none] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
-        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Right (carry) has 1 vertices inside Robe_Plain_Skirt",
-        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 1",
-        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 11",
-        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): pieceInOther = 1",
-        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): otherInPiece = 1",
-        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 8",
+        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 2",
+        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 22",
+        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 18",
         "[top=simple-long outer=none hat=none belt=sash] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right (carry) has 1 vertices inside Robe_Plain_Skirt",
         "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right (carry) has 4 vertices inside Belt_Sash",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 1",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 11",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): pieceInOther = 1",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): otherInPiece = 1",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 8",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 2",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 22",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 18",
         "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): pieceInOther = 4",
         "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): otherInPiece = 2",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 28",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 32",
         "[top=simple-long outer=none hat=none belt=none] Beard_Long (nod) has 2 vertices inside Sleeve_Upper_Right",
-        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Right (carry) has 1 vertices inside Robe_Plain_Skirt",
-        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 1",
-        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 11",
-        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): pieceInOther = 1",
-        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): otherInPiece = 1",
-        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 8"
+        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): otherInPiece = 2",
+        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 22",
+        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Right vs Robe_Plain_Skirt (carry): faceOverlaps = 18"
       ],
       "hemAboveSoleM": 0.0188,
       "bareRaysAllPoses": 0,
       "clearanceHits": 17,
       "contactNonZero": 3,
-      "contactRecordedNonZero": 12,
+      "contactRecordedNonZero": 16,
       "flowSimpleRobe": {
         "seamStepM": 0.00192,
-        "seamTangentDeg": 23.6,
+        "seamTangentDeg": 27.3,
         "seamNormalDeg": 0.0,
         "bands": {
           "upper": {
-            "folds": 6.0,
-            "depthM": 0.0045
+            "folds": 7.0,
+            "depthM": 0.0124
           },
           "mid": {
-            "folds": 6.0,
-            "depthM": 0.0082
+            "folds": 8.0,
+            "depthM": 0.0265
           },
           "lower": {
             "folds": 8.0,
-            "depthM": 0.0103
+            "depthM": 0.0375
           }
         }
       },
-      "handCoverFrontMax": 0.025,
+      "handCoverFrontMax": 0.015,
       "faceVisibleMin": {
         "front": 0.929,
         "left30": 0.787,
@@ -656,57 +644,63 @@
         "[top=robe-long outer=none hat=none belt=none] cloth hem only 0.0025 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=cowl belt=sash] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
         "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right (carry) has 3 vertices inside Belt_Sash",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 8",
         "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): pieceInOther = 3",
-        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 16",
+        "[top=simple-long outer=none hat=cowl belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 20",
         "[top=simple-long outer=none hat=cowl belt=sash] staff foot below ground in neutral (-0.086 m)",
         "[top=simple-long outer=none hat=cowl belt=sash] cloth hem only 0.0186 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=cowl belt=none] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
+        "[top=simple-long outer=none hat=cowl belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 8",
         "[top=simple-long outer=none hat=cowl belt=none] staff foot below ground in neutral (-0.086 m)",
         "[top=simple-long outer=none hat=cowl belt=none] cloth hem only 0.0186 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right (carry) has 3 vertices inside Belt_Sash",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 8",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): pieceInOther = 3",
-        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 16",
+        "[top=simple-long outer=none hat=wizard-pointed belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 20",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] staff foot below ground in neutral (-0.086 m)",
         "[top=simple-long outer=none hat=wizard-pointed belt=sash] cloth hem only 0.0186 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=wizard-pointed belt=none] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
+        "[top=simple-long outer=none hat=wizard-pointed belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 8",
         "[top=simple-long outer=none hat=wizard-pointed belt=none] staff foot below ground in neutral (-0.086 m)",
         "[top=simple-long outer=none hat=wizard-pointed belt=none] cloth hem only 0.0186 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=none belt=sash] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
         "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right (carry) has 3 vertices inside Belt_Sash",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 8",
         "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): pieceInOther = 3",
-        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 16",
+        "[top=simple-long outer=none hat=none belt=sash] Sleeve_Bell_Right vs Belt_Sash (carry): faceOverlaps = 20",
         "[top=simple-long outer=none hat=none belt=sash] staff foot below ground in neutral (-0.086 m)",
         "[top=simple-long outer=none hat=none belt=sash] cloth hem only 0.0186 m above the soles (minimum 0.0268)",
         "[top=simple-long outer=none hat=none belt=none] Beard_Long (nod) has 1 vertices inside Sleeve_Upper_Right",
+        "[top=simple-long outer=none hat=none belt=none] Sleeve_Bell_Left vs Robe_Plain_Skirt (relaxed): faceOverlaps = 8",
         "[top=simple-long outer=none hat=none belt=none] staff foot below ground in neutral (-0.086 m)",
         "[top=simple-long outer=none hat=none belt=none] cloth hem only 0.0186 m above the soles (minimum 0.0268)"
       ],
       "hemAboveSoleM": 0.0025,
       "bareRaysAllPoses": 0,
       "clearanceHits": 4,
-      "contactNonZero": 1,
-      "contactRecordedNonZero": 12,
+      "contactNonZero": 2,
+      "contactRecordedNonZero": 16,
       "flowSimpleRobe": {
         "seamStepM": 0.0016,
-        "seamTangentDeg": 23.7,
+        "seamTangentDeg": 27.5,
         "seamNormalDeg": 0.0,
         "bands": {
           "upper": {
-            "folds": 6.0,
-            "depthM": 0.0041
+            "folds": 7.0,
+            "depthM": 0.0104
           },
           "mid": {
-            "folds": 6.0,
-            "depthM": 0.0073
+            "folds": 7.0,
+            "depthM": 0.0215
           },
           "lower": {
-            "folds": 6.0,
-            "depthM": 0.009
+            "folds": 8.0,
+            "depthM": 0.03
           }
         }
       },
-      "handCoverFrontMax": 0.029,
+      "handCoverFrontMax": 0.024,
       "faceVisibleMin": {
         "front": 0.909,
         "left30": 0.774,
@@ -849,29 +843,29 @@
       "sizeStuds": [
         1.7565,
         1.73,
-        1.0592
+        1.0396
       ],
       "centreInReferencePartStuds": [
         0.0001,
         -0.065,
-        -0.0243
+        -0.021
       ],
-      "triangles": 1024
+      "triangles": 1280
     },
     {
       "name": "Mage_Robe_Plain_Skirt",
       "r15Part": "LowerTorso",
       "sizeStuds": [
-        3.6336,
-        2.5069,
-        2.048
+        4.0029,
+        2.507,
+        2.3021
       ],
       "centreInReferencePartStuds": [
-        0.0008,
-        -0.9614,
-        0.2102
+        0.0372,
+        -0.9615,
+        0.2227
       ],
-      "triangles": 1412
+      "triangles": 1580
     },
     {
       "name": "Mage_Beard_Long",
@@ -982,14 +976,14 @@
       "name": "Mage_Sleeve_Bell_Left",
       "r15Part": "LeftLowerArm",
       "sizeStuds": [
-        0.9251,
+        0.9419,
         0.9872,
-        1.0232
+        1.0424
       ],
       "centreInReferencePartStuds": [
-        -0.0189,
+        -0.011,
         -0.1636,
-        -0.0286
+        -0.0367
       ],
       "triangles": 800
     },
@@ -997,16 +991,16 @@
       "name": "Mage_Under_Plain_Left",
       "r15Part": "LeftLowerLeg",
       "sizeStuds": [
-        0.8177,
-        0.36,
-        0.8411
+        0.9768,
+        1.14,
+        0.9919
       ],
       "centreInReferencePartStuds": [
-        -0.0002,
-        -0.46,
-        0.0143
+        -0.0011,
+        -0.07,
+        0.0306
       ],
-      "triangles": 288
+      "triangles": 336
     },
     {
       "name": "Mage_Robe_Under_Upper_Left",
@@ -1102,14 +1096,14 @@
       "name": "Mage_Sleeve_Bell_Right",
       "r15Part": "RightLowerArm",
       "sizeStuds": [
-        0.9528,
+        0.9856,
         0.9272,
-        1.0178
+        1.037
       ],
       "centreInReferencePartStuds": [
         0.0884,
         -0.1336,
-        -0.025
+        -0.033
       ],
       "triangles": 800
     },
@@ -1117,16 +1111,16 @@
       "name": "Mage_Under_Plain_Right",
       "r15Part": "RightLowerLeg",
       "sizeStuds": [
-        0.8177,
-        0.36,
-        0.8411
+        0.9767,
+        1.14,
+        0.9919
       ],
       "centreInReferencePartStuds": [
-        -0.0002,
-        -0.46,
-        0.0143
+        -0.0011,
+        -0.07,
+        0.0306
       ],
-      "triangles": 288
+      "triangles": 336
     },
     {
       "name": "Mage_Robe_Under_Upper_Right",
@@ -1248,8 +1242,8 @@
     "Mage_Belt_Sash": 312,
     "Mage_Cowl_Hood": 830,
     "Mage_Hat_Wizard": 1248,
-    "Mage_Robe_Plain_Torso": 1024,
-    "Mage_Robe_Plain_Skirt": 1412,
+    "Mage_Robe_Plain_Torso": 1280,
+    "Mage_Robe_Plain_Skirt": 1580,
     "Mage_Beard_Long": 508,
     "Mage_Moustache": 60,
     "Mage_Brows_White": 72,
@@ -1258,7 +1252,7 @@
     "Mage_Sleeve_Over_Left": 316,
     "Mage_Sleeve_Drape_Left": 544,
     "Mage_Sleeve_Bell_Left": 800,
-    "Mage_Under_Plain_Left": 288,
+    "Mage_Under_Plain_Left": 336,
     "Mage_Robe_Under_Upper_Left": 288,
     "Mage_Robe_Under_Lower_Left": 312,
     "Mage_Slipper_Left": 100,
@@ -1266,7 +1260,7 @@
     "Mage_Sleeve_Over_Right": 316,
     "Mage_Sleeve_Drape_Right": 544,
     "Mage_Sleeve_Bell_Right": 800,
-    "Mage_Under_Plain_Right": 288,
+    "Mage_Under_Plain_Right": 336,
     "Mage_Robe_Under_Upper_Right": 288,
     "Mage_Robe_Under_Lower_Right": 312,
     "Mage_Slipper_Right": 100,
@@ -1281,7 +1275,7 @@
       "note": "merged geometry, exported in casters/ only"
     }
   },
-  "meshSha256": "8601af512346e8d3d67554078ae06cf8d5117397c5b020cf221fa492e9bd3a48",
+  "meshSha256": "baf4bdc8f5abc2e9a51b999d0ad1a66e13d67a3d95b98fcf7b4eae8e1872ac3c",
   "unverified": [
     "Studio import",
     "body-type scaling in Studio",

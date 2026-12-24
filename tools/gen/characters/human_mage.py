@@ -59,7 +59,7 @@ REPO = HERE.parents[2]
 SOURCE_REL = f"assets/source/eldoria-{KIT_ID}.blend"
 PREFIX = "Mage_"
 MAX_PIECE_TRIS = 4000
-MAX_MAGE_TRIS = 9200  # all mage pieces together (beard, hair and brows included); 8,800 before slice 2b (the flowing simple robe, bell sleeves, cuff band and felt hat)
+MAX_MAGE_TRIS = 9700  # all mage pieces together (beard, hair and brows included); 8,800 before slice 2b, 9,200 in 2b, 9,700 with the deeper folds (40 columns, Under_Plain up the shin)
 # body (12,940 with the plain head since the rounder #261 body; it was 11,068) + all mage pieces, assembled. The old
 # limit of 20,000 no longer held (21,642); 24,000 is the human kit limit of the people manifest (maxTriangles), the
 # mage pieces stay under MAX_MAGE_TRIS. Project target, not a verified Roblox limit.
@@ -474,11 +474,11 @@ def under_lower(e, fat):
 WAIST_LIFT = (hb.att("LowerTorso", "WaistRigAttachment") - hb.att("UpperTorso", "WaistRigAttachment")).y  # lower-frame y = upper-frame y + lift
 SEAM_YU = -0.93  # torso hem (upper-torso frame, studs)
 SEAM_YL = SEAM_YU + WAIST_LIFT  # the same height in the lower-torso frame
-PL_SEGS = 48  # asks for 48 columns, Wrap builds 32 (cells_of)
-PL_FOLDS = 8  # fold ridges round the robe: 4 columns each at most
+PL_SEGS = 60  # asks for 60 columns, Wrap builds 40 (cells_of: x 0.66)
+PL_FOLDS = 8  # fold ridges round the robe: 5 columns each (the spectrum measures about 6 dominant on the back arc)
 PL_STEP = 0.006  # studs (1.7 mm): the skirt surface lies this far inside the torso hem surface (gate: 2 mm)
 PL_TORSO_TH = [0.004, 0.012, 0.026, 0.026, 0.026, 0.026, 0.026, 0.026]  # cloth thickness per torso row: thin at the hem
-PL_SKIRT_TS = [0, 0.09, 0.19, 0.30, 0.42, 0.55, 0.68, 0.80, 0.90, 0.93, 0.96, 1.0]  # t = 0 hem .. 1 seam
+PL_SKIRT_TS = [0, 0.16, 0.32, 0.48, 0.64, 0.80, 0.90, 0.93, 0.96, 1.0]  # t = 0 hem .. 1 seam
 PL_SKIRT_TH = 0.024
 PL_HEM_LOW = -2.215  # lowest edge of the skirt (lower-torso frame): 0.055 studs above the old lowest edge, margin for the hem gate
 PL_SLIT_CLOSED = 5  # rows between the seam and the top of the front opening (the opening starts at about y -0.37, below the pelvis: LowerTorso ends near -0.28)
@@ -494,12 +494,13 @@ def smax(a, b, k=0.012):
     return 0.5 * (a + b + math.sqrt((a - b) ** 2 + k * k))
 
 
-def plain_fold(a, yl, amp):
+def plain_fold(a, yl, amp, pleat=0.0):
     """Outward fold ridge (0 .. amp) of the simple robe at angle a, lower-frame height yl: vertical ridges that drift with
     the height, differ in depth and in spacing."""
     ph = PL_FOLDS * a + 0.5 * math.sin(2 * a + 0.7) + 0.2 * math.sin(5 * a + 1.9) + 0.30 * yl
     ridge = (0.5 + 0.5 * math.sin(ph)) ** 1.3
     depth = 0.75 + 0.25 * math.sin(3 * a + 0.4) + 0.12 * math.sin(7 * a + 2.1)
+    depth *= 1.0 + 0.55 * pleat * max(0.0, math.sin(2 * a + 2.3)) ** 4  # a few deeper pleats (the skirt only, from the sash down)
     return amp * depth * ridge
 
 
@@ -508,8 +509,13 @@ def torso_fold_amp(yl):
 
 
 def skirt_fold_amp(yl):
+    """Fold depth (studs): the old 0.008 down to the sash and the two rows under it (dd 0.24: waist step and normal gates), then deepening to the hem."""
     dd = max(SEAM_YL - yl, 0.0)
-    return 0.008 + 0.120 * min(dd / 2.1, 1.0) ** 1.4
+    return 0.008 + PL_FOLD_DEEP * (max(dd - 0.24, 0.0) / 2.0) ** 0.4
+
+
+PL_FOLD_DEEP = 0.36
+
 
 
 def skirt_hem(a):
@@ -521,10 +527,10 @@ def skirt_hem(a):
 def skirt_gap(y):
     """How far the INNER skirt surface must stay off the sampled skin so it clears the under-robe (thigh shell and shin
     shell with its flared cuff and the robe-coloured Under_Plain band)."""
-    thigh = 0.112 * smooth((-0.03 - y) / 0.14)
+    thigh = 0.126 * smooth((-0.03 - y) / 0.14)
     t = min(max((y + 2.267) * 0.74, 0.0), 1.0)  # position along the under-robe shin: 0 cuff .. 1 knee
-    cuff = 0.090 + 0.040 * (1.0 - smooth((t - 0.25) / 0.12)) + 0.10 * (1.0 - t) ** 2
-    return max(thigh, cuff * smooth((-0.9 - y) / 0.3))
+    cuff = 0.090 + 0.040 * (1.0 - smooth((t - 0.80) / 0.12)) + 0.10 * (1.0 - t) ** 2  # Under_Plain reaches t = 0.87
+    return max(thigh, cuff * smooth((-0.8 - y) / 0.3))
 
 
 def grid_normals(pts, closed, sign):
@@ -587,7 +593,7 @@ def plain_data():
             base = r0 - PL_STEP + m * dd + (PL_FLARE / 2.3 ** 2) * dd * dd + 0.07 * smooth((dd - 1.6) / 0.6)
             need = ws.rad[i][j] + skirt_gap(y) + PL_SKIRT_TH
             r = base if j == nv else smax(base, need)
-            if j < nv and dd < 0.16:  # at the sash (strap down to dd 0.144): stay inside it, inner surface about 0.0865 off ITS skin sample
+            if j < nv and dd < 0.2:  # at the sash (strap down to dd 0.144): stay inside it, inner surface about 0.0865 off ITS skin sample
                 r = min(r, belt_skin[i] + 0.062)
             if prev is not None and dd > 0.3:
                 r = max(r, prev)
@@ -598,9 +604,11 @@ def plain_data():
         for j, y, r, dd in rows:
             amp = skirt_fold_amp(y)
             th = 0.004 + (PL_SKIRT_TH - 0.004) * smooth(dd / 0.6)
+            side = math.cos(a) ** 2  # the hips and hands at the sides: shallow ridges there (the bell sleeves hang beside them)
+            amp *= 1.0 - 0.75 * side * smooth((dd - 0.16) / 0.3) * (1.0 - smooth((dd - 0.8) / 0.8))
             if dd < 1.2:  # the front apron stays smooth (the sash tails hang in front of it); the seam row keeps its folds
                 amp *= 1.0 - 0.85 * math.exp(-(front_d(a) / 0.6) ** 2) * smooth(dd / 0.15) * (1.0 - smooth((dd - 0.9) / 0.3))
-            ro = r + plain_fold(a, y, amp)  # same fold function as the torso: equal at the seam
+            ro = r + plain_fold(a, y, amp, smooth(dd / 0.5))  # same fold function as the torso: equal at the seam
             outer.append(el.point(y, a, ro))
             inner.append(el.point(y, a, ro - th))
         # collar row: inside the torso, below its inner surface (torso row 1)
@@ -674,7 +682,7 @@ def plain_skirt(e, fat):
     return g
 
 
-UNDER_PLAIN_Y = (-0.64, -0.28)  # LowerLeg frame: from just below the under-robe cuff (hem -0.60) up over the cuff band
+UNDER_PLAIN_Y = (-0.64, 0.50)  # LowerLeg frame: from just below the under-robe cuff (hem -0.60) up the shin to just under the knee (0.66)
 
 
 def under_plain(e, fat):
@@ -687,10 +695,10 @@ def under_plain(e, fat):
         return 0.10 * (1.0 - (max(y, -0.60) + 0.60) / 1.26) ** 2
 
     w = Wrap(e, UNDER_PLAIN_Y[0], UNDER_PLAIN_Y[1], gap=0.102, th=0.016, segs=18, hang=True,
-             ts=[0, 0.10, 0.28, 0.52, 0.78, 1.0], flare=flare)
+             ts=[0, 0.07, 0.22, 0.45, 0.68, 0.88, 1.0], flare=flare)
     for i in range(len(w.angles)):  # the top edge settles on the under-robe
         w.rad[i][-1] -= 0.022
-        w.rad[i][-2] -= 0.008
+        w.rad[i][-2] -= 0.012
     w.add(g, CHARCOAL)
     return g
 
@@ -893,7 +901,7 @@ def sleeve_bell(side):
             inward = math.cos(a) * (1.0 if side == "Left" else -1.0)  # towards the body
             width = (0.72 + 0.18 * math.sin(3 * a + 1.0) + 0.10 * math.sin(5 * a + 0.2)) * (1.0 - 0.45 * smooth((inward - 0.2) / 0.8))  # cross-section varies, narrower towards the hip
             ridge = (0.5 + 0.5 * math.sin(6 * a + 0.8 + 1.4 * t)) ** 1.3
-            return BELL_FLARE * width * (1 - t) ** 1.8 + 0.040 * (1 - t) ** 1.2 * ridge  # ridges only add
+            return BELL_FLARE * width * (1 - t) ** 1.8 + 0.060 * (1 - t) ** 1.2 * ridge  # ridges only add
 
         w = Wrap(e, hem, 0.33, gap=0.03, th=0.028, segs=30, hang=True, ts=BELL_TS, flare=flare)
         for i in range(len(w.angles)):
@@ -1824,12 +1832,12 @@ OPENING_SLOPE_MAX = 1.3  # rise over run along the top edge of the face opening:
 CLOAK_STEP_MAX = 0.05  # m per 2 cm along x: the cloak's shoulder line has no ledge (slope below 68 degrees)
 
 
-def hem_height(items):
+def hem_height(items, digits=4):
     """Lowest cloth vertex minus the lowest sole vertex (studs of the body frame, metres): must not be negative."""
     placed, _cf = world_pieces(items, None)
     sole = min(orc.to_blender(m @ v).z for name, m, verts, _s in placed if name.startswith("Human_") for v in verts)
     cloth = min(orc.to_blender(m @ v).z for name, m, verts, _s in placed if name.startswith(PREFIX) and "Slipper" not in name for v in verts)
-    return round(cloth - sole, 4)
+    return round(cloth - sole, digits)
 
 
 def brow_cover(items, pieces):
@@ -1942,14 +1950,15 @@ def body_gates(items, body, worn):
             # seamTangentDeg and the fold COUNT are recorded only: they do not discriminate (2a robe about 8 degrees, 2b about 20; the leg shape gives every robe about 6 folds)
             if fl["seamNormalDeg"] > FLOW_LIMITS["seamNormalDeg"]:
                 r["errors"].append(f"waist seam normal angle {fl['seamNormalDeg']} degrees > {FLOW_LIMITS['seamNormalDeg']}")
-            for band in ("lower", "mid"):
-                lo, hi, depth = FLOW_LIMITS[band]
+            for band in ("upper", "mid", "lower"):
+                depth = FLOW_LIMITS[band]
                 b = fl["bands"][band]
                 if b["depthM"] < depth:
                     r["errors"].append(f"skirt {band} band: fold amplitude {b['depthM'] * 1000:.1f} mm (need >= {depth * 1000:.0f} mm)")
             if fl["bands"]["lower"]["depthM"] < fl["bands"]["upper"]["depthM"]:
                 r["errors"].append("skirt folds are not deeper towards the hem")
         r["hemAboveSole"] = hem_height(items)
+        r["hemAboveSoleExact"] = hem_height(items, 7)
         if r["hemAboveSole"] < HEM_MIN_M:
             r["errors"].append(f"cloth hem only {r['hemAboveSole']} m above the soles (minimum {HEM_MIN_M})")
         return r
@@ -2031,7 +2040,7 @@ def flow_metrics(items):
 
 FLOW_BANDS = (("upper", 0.25), ("mid", 0.55), ("lower", 0.85))  # fraction of the skirt height below the seam
 FLOW_LIMITS = {"seamStepM": 0.002, "seamTangentDeg": None, "seamNormalDeg": 1.0,
-               "lower": (5.0, 10.0, 0.007), "mid": (5.0, 10.0, 0.005)}  # bands: min folds, max folds, min Fourier amplitude (m)
+               "upper": 0.0075, "mid": 0.0150, "lower": 0.0215}  # bands: min Fourier amplitude (m); the fold count is recorded only
 HEM_MIN_M = 0.0268  # cloth hem above the soles (the thin body's old minimum, now enforced)
 HAT_BRIM_WIDTH_MAX = 0.70  # m: the brim of the pointed hat; the measured nearest cloth is the cloak collar (docs/CASTER-KIT.md)
 GATE_CACHE = {"dir": None}  # --gate-cache DIR: per body type, the loadout results of an earlier identical build (scratch only)
@@ -2232,12 +2241,12 @@ KNOWN_WEAKNESSES = [
     "a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as"
     " step B).",
     "Wizard pieces (slice 2b): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap "
-    "collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 20 "
+    "collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 24 "
     "degrees there (the sash cap makes the skirt narrower than the flaring torso hem; recorded only: the 2a robe measured about 8 degrees, so the number does not gate). The folds are "
-    "soft: Fourier amplitude 4 to 10 mm per band, about 8 ridges on only 32 columns, so they read as faint ripples, not "
-    "cloth; the front is open from about 0.37 studs under the belt (5 closed rows), below the pelvis, and the black legs show "
-    "(only the cuff band Under_Plain_Left/Right takes the robe colour). The thin body's hem is 0.026775 m above the soles and passes "
-    "the 0.0268 m minimum only by the rounding of the report. Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent "
+    "deeper since \"Falten vertiefen\": Fourier amplitude 8.6 to 10.3 mm (upper), 17.8 to 21.3 mm (mid), 23.9 to 28.6 mm (lower) on thin and tall over 40 columns "
+    "(6 to 8 dominant ridges), but the viewed renders still read as a smooth cloth with a wavy hem, not as pleats: the flat shading shows the folds mainly in the silhouette; the front is open from about 0.37 studs under the belt (5 closed rows), below the pelvis, and the black thighs show "
+    "(Under_Plain_Left/Right now takes the robe colour from the soles up the shin to just under the knee only). The thin body's lowest hem (robe-long) is 0.026775 m above the soles and passes "
+    "the 0.0268 m minimum only by the rounding of the report; the simple robe's exact hem is 0.062614 m tall and 0.045614 m thin. Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent "
     "recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard has creases, a drooping rolled "
     "brim and a dent, still a rigid shell. On reference, lean, strong and short the gates fail (hem below the new "
     "0.0268 m minimum on strong and short, bell sleeve in skirt or sash, beard and cloak clearance as before). The crown-width gate is cowl-only. Studio look "
