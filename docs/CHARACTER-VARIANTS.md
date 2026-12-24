@@ -71,10 +71,25 @@ Smoothing pass (human generators only):
   joints jumps by more than 0.022 studs between samples 0.02 apart (standing pose only).
 - The joint and waist rings in Blender also depend on custom vertex normals (`hb.make_mesh`). Whether Studio import
   keeps them is not verified.
-- Triangle limits (project targets): head parts (head, hair, beard) 3000, other parts 2000, bare body 14000
+- Triangle limits (project targets): head parts (hair, beard, headgear) 3000, the aged head mesh itself 3300, other parts 2000, bare body 14000
   (hair and beard not counted), dressed bandit 24000.
 - Still visible: the deltoid sits on the torso as a separate rounded part (R15 parts are rigid), a faint line at the
   waist on slim bodies, the heavy bellies still read as round from the side, faces and hair are stylised low poly.
+
+Aged faces (state **built**: Blender renders looked at by the authoring session only). `weather()` in `human_body.py`
+adds shallow three-sided skin folds to every human head: men (all seven `Human_Head*`, man, heavy man) nine lines, seven of
+them mirrored: two on the forehead, frown line, three crow's feet, eye bag, nose-to-mouth fold, cheek crease (+300
+triangles); woman and heavy woman five finer lines (+174).
+
+- Colour: the skin under the fold (on the stubble head also its stubble material). No new material, slot or mesh.
+- Order: the pass is the last step of each `build()`. Clothes, hair, helmets and masks are fitted to the smooth head;
+  fitting them to the aged head would change their meshes.
+- Height: at most 0.010 studs over the skull (`MAX_CREASE`; built 0.0095 men, 0.0065 women); the eyepatch sits at 0.012.
+  A fold that would stand out more is lowered. The head's box, size and centre stay as they were.
+- Renders: `human_people.py -- --render DIR --only faces` (local folder `assets/previews/characters-human-faces/`):
+  every head in two skin tones, before/after overviews, and heads under beard, mask, eyepatch and open helmets.
+- Known: with the mohawk a forehead line shows through the edge of the shaved scalp in a few spots. There is no
+  permanent gate for folds against headwear; it was measured once with rays. Visibility in Studio light is unverified.
 
 Skin-gap check (`coverage` in `human_bandit.py`, part of its QA; per-recipe counts in the bandit spec under
 `skinCoverage`): rays from outside at the waist band, shins, shoulders (cloth-claimed only) and knee fronts, in
@@ -366,7 +381,7 @@ A set is the body pieces and the most expensive helmet: 16340 triangles (limit 1
 helm 1516, winged helm 2520, hoplite helm 2458, great helm 2564, kettle hat 2636, officer helm 2584, sallet 2692,
 bascinet 2558, barbute 2558, dread helm 2670, warlord mask 2866 (3000 each), cuirass with gorget and emblem 2962 (3000), fauld 1088 (1200),
 and per side pauldron 1192 (1300), bracer 600 (700), gauntlet 608 (700), cuisse with tasset 1308 (1500), greave 718
-(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves, any helmet and any beard allowed with it has at most 35018
+(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves, any helmet and any beard allowed with it has at most 35318
 triangles (limit 36000) on all 13 body types. All limits are project targets.
 
 **Colours.** Under picked armour a shirt defaults to `Slate` and trousers to `SlateDark` (manifest `armourColours`);

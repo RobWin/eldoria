@@ -9,6 +9,7 @@
   "budgets": {
     "maxTrianglesPerPart": 2000,
     "maxTrianglesPerHeadPart": 3000,
+    "maxTrianglesWeatheredHead": 3300,
     "maxTrianglesBody": 14000,
     "note": "project targets, not verified Roblox limits"
   },
@@ -1233,7 +1234,7 @@
         "RightKnee": 0.006,
         "RightAnkle": 0.018
       },
-      "triangles": 12940
+      "triangles": 13240
     },
     "female": {
       "balls": {
@@ -1311,7 +1312,7 @@
         "RightKnee": 0.006,
         "RightAnkle": 0.017
       },
-      "triangles": 13428
+      "triangles": 13602
     },
     "heavy-man": {
       "balls": {
@@ -1388,7 +1389,7 @@
         "RightKnee": 0.011,
         "RightAnkle": 0.022
       },
-      "triangles": 13352
+      "triangles": 13652
     },
     "heavy-woman": {
       "balls": {
@@ -1465,7 +1466,7 @@
         "RightKnee": 0.009,
         "RightAnkle": 0.021
       },
-      "triangles": 13476
+      "triangles": 13650
     },
     "tall": {
       "balls": {
@@ -1542,7 +1543,7 @@
         "RightKnee": 0.003,
         "RightAnkle": 0.017
       },
-      "triangles": 12940
+      "triangles": 13240
     },
     "short-old": {
       "balls": {
@@ -1619,7 +1620,7 @@
         "RightKnee": 0.008,
         "RightAnkle": 0.019
       },
-      "triangles": 12940
+      "triangles": 13240
     },
     "thin": {
       "balls": {
@@ -1696,7 +1697,7 @@
         "RightKnee": 0.005,
         "RightAnkle": 0.016
       },
-      "triangles": 12940
+      "triangles": 13240
     },
     "strong": {
       "balls": {
@@ -1773,7 +1774,7 @@
         "RightKnee": 0.007,
         "RightAnkle": 0.02
       },
-      "triangles": 12940
+      "triangles": 13240
     },
     "female-bare": {
       "balls": {
@@ -1851,7 +1852,7 @@
         "RightKnee": 0.006,
         "RightAnkle": 0.017
       },
-      "triangles": 13428
+      "triangles": 13602
     },
     "female-thin": {
       "balls": {
@@ -1929,7 +1930,7 @@
         "RightKnee": 0.005,
         "RightAnkle": 0.015
       },
-      "triangles": 13428
+      "triangles": 13602
     },
     "female-tall": {
       "balls": {
@@ -2007,7 +2008,7 @@
         "RightKnee": 0.003,
         "RightAnkle": 0.016
       },
-      "triangles": 13428
+      "triangles": 13602
     },
     "female-short": {
       "balls": {
@@ -2085,7 +2086,7 @@
         "RightKnee": 0.007,
         "RightAnkle": 0.017
       },
-      "triangles": 13428
+      "triangles": 13602
     }
   },
   "nonVacuity": {
@@ -3169,7 +3170,7 @@
           0.0
         ]
       },
-      "triangles": 2696
+      "triangles": 2996
     },
     {
       "name": "People_Head_woman",
@@ -3211,7 +3212,7 @@
           0.0
         ]
       },
-      "triangles": 2760
+      "triangles": 2934
     },
     {
       "name": "People_Head_heavy-man",
@@ -3253,7 +3254,7 @@
           0.0
         ]
       },
-      "triangles": 2864
+      "triangles": 3164
     },
     {
       "name": "People_Head_heavy-woman",
@@ -3295,7 +3296,7 @@
           0.0
         ]
       },
-      "triangles": 2928
+      "triangles": 3102
     },
     {
       "name": "People_Hair_long",
@@ -32139,13 +32140,13 @@
     "Human_RightUpperLeg": 640,
     "Human_RightLowerLeg": 640,
     "Human_RightFoot": 858,
-    "Human_Head": 2696,
-    "Human_Head_BrokenNose": 2624,
-    "Human_Head_Scar": 2880,
-    "Human_Head_MissingTooth": 2808,
-    "Human_Head_MissingEar": 2628,
-    "Human_Head_Stubble": 2696,
-    "Human_Head_Beard": 2958,
+    "Human_Head": 2996,
+    "Human_Head_BrokenNose": 2924,
+    "Human_Head_Scar": 3180,
+    "Human_Head_MissingTooth": 3108,
+    "Human_Head_MissingEar": 2928,
+    "Human_Head_Stubble": 2996,
+    "Human_Head_Beard": 3258,
     "Human_RightLowerLeg_Peg": 1252,
     "Human_RightFoot_Peg": 168,
     "Human_LeftHand_Stump": 336,
@@ -32181,10 +32182,10 @@
     "People_RightUpperLeg_heavy-woman": 640,
     "People_LeftLowerLeg_heavy-woman": 640,
     "People_RightLowerLeg_heavy-woman": 640,
-    "People_Head_man": 2696,
-    "People_Head_woman": 2760,
-    "People_Head_heavy-man": 2864,
-    "People_Head_heavy-woman": 2928,
+    "People_Head_man": 2996,
+    "People_Head_woman": 2934,
+    "People_Head_heavy-man": 3164,
+    "People_Head_heavy-woman": 3102,
     "People_Hair_long": 2780,
     "People_Hair_wavy": 2660,
     "People_Hair_bob": 2690,
@@ -33636,50 +33637,50 @@
       }
     },
     "triangles": {
-      "male/reference/vest": 20348,
-      "male/reference/coat": 20756,
-      "male/reference/tunic": 20336,
-      "male/thin/vest": 20348,
-      "male/thin/coat": 20756,
-      "male/thin/tunic": 20336,
-      "male/lean/vest": 20348,
-      "male/lean/coat": 20756,
-      "male/lean/tunic": 20336,
-      "male/strong/vest": 20348,
-      "male/strong/coat": 20756,
-      "male/strong/tunic": 20336,
-      "male/short/vest": 20348,
-      "male/short/coat": 20756,
-      "male/short/tunic": 20336,
-      "male/tall/vest": 20348,
-      "male/tall/coat": 20756,
-      "male/tall/tunic": 20336,
-      "fat/fat/vest": 20832,
-      "fat/fat/coat": 21240,
-      "fat/fat/tunic": 20820,
-      "female/female/vest": 20836,
-      "female/female/coat": 21244,
-      "female/female/tunic": 20824,
-      "female/female-thin/vest": 20836,
-      "female/female-thin/coat": 21244,
-      "female/female-thin/tunic": 20824,
-      "female/female-tall/vest": 20836,
-      "female/female-tall/coat": 21244,
-      "female/female-tall/tunic": 20824,
-      "female/female-short/vest": 20836,
-      "female/female-short/coat": 21244,
-      "female/female-short/tunic": 20824,
-      "heavy-man/heavy-man/vest": 20760,
-      "heavy-man/heavy-man/coat": 21168,
-      "heavy-man/heavy-man/tunic": 20748,
-      "heavy-woman/heavy-woman/vest": 20884,
-      "heavy-woman/heavy-woman/coat": 21292,
-      "heavy-woman/heavy-woman/tunic": 20872
+      "male/reference/vest": 20648,
+      "male/reference/coat": 21056,
+      "male/reference/tunic": 20636,
+      "male/thin/vest": 20648,
+      "male/thin/coat": 21056,
+      "male/thin/tunic": 20636,
+      "male/lean/vest": 20648,
+      "male/lean/coat": 21056,
+      "male/lean/tunic": 20636,
+      "male/strong/vest": 20648,
+      "male/strong/coat": 21056,
+      "male/strong/tunic": 20636,
+      "male/short/vest": 20648,
+      "male/short/coat": 21056,
+      "male/short/tunic": 20636,
+      "male/tall/vest": 20648,
+      "male/tall/coat": 21056,
+      "male/tall/tunic": 20636,
+      "fat/fat/vest": 21132,
+      "fat/fat/coat": 21540,
+      "fat/fat/tunic": 21120,
+      "female/female/vest": 21010,
+      "female/female/coat": 21418,
+      "female/female/tunic": 20998,
+      "female/female-thin/vest": 21010,
+      "female/female-thin/coat": 21418,
+      "female/female-thin/tunic": 20998,
+      "female/female-tall/vest": 21010,
+      "female/female-tall/coat": 21418,
+      "female/female-tall/tunic": 20998,
+      "female/female-short/vest": 21010,
+      "female/female-short/coat": 21418,
+      "female/female-short/tunic": 20998,
+      "heavy-man/heavy-man/vest": 21060,
+      "heavy-man/heavy-man/coat": 21468,
+      "heavy-man/heavy-man/tunic": 21048,
+      "heavy-woman/heavy-woman/vest": 21058,
+      "heavy-woman/heavy-woman/coat": 21466,
+      "heavy-woman/heavy-woman/tunic": 21046
     },
     "poke": {
       "man/Hair_Messy": 0,
       "man/Hair_Ponytail": 44,
-      "man/Mohawk": 60,
+      "man/Mohawk": 62,
       "man/Hood_Ragged": 0,
       "man/Headscarf": 0,
       "man/Face_Mask": 0,
@@ -33700,7 +33701,7 @@
       "man/Folk_Ranger_Hood": 0,
       "woman/Hair_Messy": 0,
       "woman/Hair_Ponytail": 38,
-      "woman/Mohawk": 60,
+      "woman/Mohawk": 61,
       "woman/Hood_Ragged": 0,
       "woman/Headscarf": 0,
       "woman/Face_Mask": 0,
@@ -33721,7 +33722,7 @@
       "woman/Folk_Ranger_Hood": 0,
       "heavy-man/Hair_Messy": 0,
       "heavy-man/Hair_Ponytail": 43,
-      "heavy-man/Mohawk": 60,
+      "heavy-man/Mohawk": 62,
       "heavy-man/Hood_Ragged": 0,
       "heavy-man/Headscarf": 0,
       "heavy-man/Face_Mask": 0,
@@ -33742,7 +33743,7 @@
       "heavy-man/Folk_Ranger_Hood": 0,
       "heavy-woman/Hair_Messy": 0,
       "heavy-woman/Hair_Ponytail": 38,
-      "heavy-woman/Mohawk": 60,
+      "heavy-woman/Mohawk": 61,
       "heavy-woman/Hood_Ragged": 0,
       "heavy-woman/Headscarf": 0,
       "heavy-woman/Face_Mask": 0,
@@ -42851,15 +42852,15 @@
           "buried": 0.753
         },
         "reference/People_Armour_Helm_Winged_head-man": {
-          "poke": 1396,
+          "poke": 1394,
           "buried": 0.594
         },
         "reference/People_Armour_Helm_Hoplite_head-man": {
-          "poke": 1818,
+          "poke": 1817,
           "buried": 0.462
         },
         "reference/People_Armour_Helm_Great_head-man": {
-          "poke": 1587,
+          "poke": 1589,
           "buried": 0.488
         },
         "reference/People_Armour_Helm_Kettle_head-man": {
@@ -42875,7 +42876,7 @@
           "buried": 0.428
         },
         "reference/People_Armour_Helm_Bascinet_head-man": {
-          "poke": 1689,
+          "poke": 1694,
           "buried": 0.576
         },
         "reference/People_Armour_Helm_Barbute_head-man": {
@@ -42883,11 +42884,11 @@
           "buried": 0.538
         },
         "reference/People_Armour_Helm_Dread_head-man": {
-          "poke": 2055,
+          "poke": 2057,
           "buried": 0.558
         },
         "reference/People_Armour_Helm_Warlord_head-man": {
-          "poke": 1356,
+          "poke": 1357,
           "buried": 0.47
         },
         "cuisse/fauld: plates whose absence is noticed": 3,
@@ -43031,11 +43032,11 @@
           "buried": 0.505
         },
         "female/People_Armour_Helm_Dread_head-woman": {
-          "poke": 1872,
+          "poke": 1874,
           "buried": 0.531
         },
         "female/People_Armour_Helm_Warlord_head-woman": {
-          "poke": 1197,
+          "poke": 1199,
           "buried": 0.43
         },
         "female/cuisse/fauld Left: Cuisse in Fauld": 0.508,
@@ -43161,7 +43162,7 @@
           "buried": 0.711
         },
         "heavy-man/People_Armour_Helm_Bascinet_head-heavy-man": {
-          "poke": 1669,
+          "poke": 1670,
           "buried": 0.893
         },
         "heavy-man/People_Armour_Helm_Barbute_head-heavy-man": {
@@ -43169,7 +43170,7 @@
           "buried": 0.758
         },
         "heavy-man/People_Armour_Helm_Dread_head-heavy-man": {
-          "poke": 1947,
+          "poke": 1949,
           "buried": 0.884
         },
         "heavy-man/People_Armour_Helm_Warlord_head-heavy-man": {

@@ -9,7 +9,7 @@ import {validateSidecar} from '../tools/model-catalog.mjs';
 const data = load();
 const parts = Object.fromEntries(buildParts(data).parts.map(p => [p.id, p]));
 const full = p => createHash('sha256').update(JSON.stringify(p)).digest('hex');
-const GOLDEN = ['1c8b726ebf29fca6','8fa95e456dba2fbb','16f06574310cd8ad'];
+const GOLDEN = ['ee444e528c99b5e6','e9d91c604e58a195','3946f14ffaa7b261'];
 const hash = seed => createHash('sha256').update(JSON.stringify({...compose(seed, data), recipeVersion: undefined})).digest('hex').slice(0, 16);
 
 test('same seed gives the same person, golden seeds', () => {
