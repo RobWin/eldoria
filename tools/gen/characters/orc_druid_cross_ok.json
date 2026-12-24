@@ -1,0 +1,189 @@
+[
+ {
+  "styles": [
+   "druid_arm_paint",
+   "druid_shoulders"
+  ],
+  "cap": 28,
+  "reason": "Forearm paint strips touch the shoulder fur when the forearm swings up. Measured triangle pairs, worst side per pose: bent 28, hold 24. Lowered from 50 (dec7ccce) to 28.",
+  "previousCap": 50
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "druid_robe"
+  ],
+  "cap": 194,
+  "reason": "The belt pouches and strap overlap the skirt waist when a thigh lifts. The skirt waist now ends up to 0.22 studs lower at the front and pouches and skull moved inwards. Measured triangle pairs, worst side per pose: standing 15, bent 194, hold 15, cast 15. Lowered from 197 (dec7ccce) to 194.",
+  "previousCap": 197
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "druid_tunic"
+  ],
+  "cap": 337,
+  "reason": "The tunic hem and the belt overlap at the waist by construction (the belt is worn over the tunic). Measured triangle pairs, worst side per pose: standing 337, bent 337, hold 337, cast 337. Lowered from 341 (dec7ccce) to 337.",
+  "previousCap": 341
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "skin"
+  ],
+  "cap": 77,
+  "reason": "The belt band is worn over the lower edge of the chest skin. Measured triangle pairs, worst side per pose: standing 77, bent 77, hold 77, cast 77. Cap raised from 76 to 77 against the caps before the refit (dec7ccce): the new orc body has a shorter torso, so the waist pieces sit 1 pair deeper.",
+  "previousCap": 76
+ },
+ {
+  "styles": [
+   "druid_collar",
+   "druid_shoulders"
+  ],
+  "cap": 191,
+  "reason": "The shoulder fur tiers reach over the collar rim on both sides; the collar ends are thinner now. Measured triangle pairs, worst side per pose: standing 158, bent 120, hold 191, cast 96. Lowered from 231 (dec7ccce) to 191.",
+  "previousCap": 231
+ },
+ {
+  "styles": [
+   "druid_collar",
+   "druid_wraps"
+  ],
+  "cap": 24,
+  "reason": "The top ring of a lifted upper arm wrap meets the collar end. The collar arcs are thinner and lower at their ends and the wrap top and its body side are flatter. Measured triangle pairs, worst side per pose: bent 24. Lowered from 42 (dec7ccce) to 24.",
+  "previousCap": 42
+ },
+ {
+  "styles": [
+   "druid_collar",
+   "skin"
+  ],
+  "cap": 32,
+  "reason": "Skin of a lifted upper arm moves into the collar end, which is thinner and lower now. Measured triangle pairs, worst side per pose: bent 32, cast 22. Lowered from 34 (dec7ccce) to 32.",
+  "previousCap": 34
+ },
+ {
+  "styles": [
+   "druid_mantle",
+   "druid_wraps"
+  ],
+  "cap": 6,
+  "reason": "A leaf blade touches the arm wrap when an arm lifts; the leaf rows stay 20 degrees away from the arc ends. Measured triangle pairs, worst side per pose: bent 6. Lowered from 58 (dec7ccce) to 6.",
+  "previousCap": 58
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "druid_tunic"
+  ],
+  "cap": 40,
+  "reason": "The skirt waist swings under the tunic hem when a thigh lifts; the waist now ends up to 0.22 studs lower at the front. Measured triangle pairs, worst side per pose: bent 40. Lowered from 52 (dec7ccce) to 40.",
+  "previousCap": 52
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "druid_wraps"
+  ],
+  "cap": 77,
+  "reason": "The skirt front panel hangs over the top ring of the shin wrap. The hem is 0.02 studs shorter and the shin tabs hang from the strap at half height, below the hem. Measured triangle pairs, worst side per pose: standing 77, hold 77, cast 77. Lowered from 89 (dec7ccce) to 77.",
+  "previousCap": 89
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "druid_yoke"
+  ],
+  "cap": 137,
+  "reason": "Skirt waist and hip yoke overlap at the hip joint by construction; the waist now ends lower at the front. Measured triangle pairs, worst side per pose: standing 71, bent 137, hold 71, cast 71. Lowered from 138 (dec7ccce) to 137.",
+  "previousCap": 138
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "skin"
+  ],
+  "cap": 94,
+  "reason": "The skirt waist sinks into hip and thigh skin; the waist now ends lower at the front. Measured triangle pairs, worst side per pose: standing 81, bent 94, hold 81, cast 81. Lowered from 114 (dec7ccce) to 94.",
+  "previousCap": 114
+ },
+ {
+  "styles": [
+   "druid_shoulders",
+   "druid_tunic"
+  ],
+  "cap": 75,
+  "reason": "The lower fur tiers meet the tunic at the armpit; their body side is flatter now. Measured triangle pairs, worst side per pose: standing 53, bent 75, hold 34, cast 27. Lowered from 136 (dec7ccce) to 75.",
+  "previousCap": 136
+ },
+ {
+  "styles": [
+   "druid_shoulders",
+   "druid_wraps"
+  ],
+  "cap": 16,
+  "reason": "The fur tiers meet the forearm wrap when the elbow bends; they stand slightly further out on the outer side now. Measured triangle pairs, worst side per pose: bent 14, hold 16. Lowered from 32 (dec7ccce) to 16.",
+  "previousCap": 32
+ },
+ {
+  "styles": [
+   "druid_shoulders",
+   "skin"
+  ],
+  "cap": 172,
+  "reason": "The fur tiers sink into chest and upper arm skin around the shoulder joint; their body side is flatter now. Measured triangle pairs, worst side per pose: standing 162, bent 172, hold 166, cast 164. Unchanged against dec7ccce."
+ },
+ {
+  "styles": [
+   "druid_tunic",
+   "druid_wraps"
+  ],
+  "cap": 48,
+  "reason": "The hanging upper arm wrap meets the tunic side under the armhole; wrap and tunic side are both flatter there now. Measured triangle pairs, worst side per pose: standing 48, hold 44. Lowered from 110 (dec7ccce) to 48.",
+  "previousCap": 110
+ },
+ {
+  "styles": [
+   "druid_tunic",
+   "druid_yoke"
+  ],
+  "cap": 86,
+  "reason": "The tunic hem and the hip yoke overlap at the waist by construction. Measured triangle pairs, worst side per pose: standing 86, bent 86, hold 86, cast 86. Lowered from 88 (dec7ccce) to 86.",
+  "previousCap": 88
+ },
+ {
+  "styles": [
+   "druid_tunic",
+   "skin"
+  ],
+  "cap": 162,
+  "reason": "The tunic hem meets the lower torso skin and a lifted arm or thigh touches its edge. Measured triangle pairs, worst side per pose: standing 162, bent 162, hold 162, cast 162. Lowered from 164 (dec7ccce) to 162.",
+  "previousCap": 164
+ },
+ {
+  "styles": [
+   "druid_wraps"
+  ],
+  "cap": 592,
+  "reason": "Upper arm wrap against forearm wrap of the same arm inside the elbow (rigid shells). The upper arm wrap ends 0.05 studs higher and the body side of the wraps is flatter. Measured triangle pairs, worst side per pose: standing 456, bent 546, hold 585, cast 592. Lowered from 616 (dec7ccce) to 592.",
+  "previousCap": 616
+ },
+ {
+  "styles": [
+   "druid_wraps",
+   "skin"
+  ],
+  "cap": 194,
+  "reason": "Wraps sink into neighbouring skin at elbow and ankle (rigid shells). The upper arm wrap ends 0.05 studs higher. Measured triangle pairs, worst side per pose: standing 186, bent 176, hold 194, cast 188. Lowered from 196 (dec7ccce) to 194.",
+  "previousCap": 196
+ },
+ {
+  "styles": [
+   "druid_yoke",
+   "skin"
+  ],
+  "cap": 46,
+  "reason": "The yoke sinks into the thigh skin at the hip joint. Its front edge is 0.055 studs longer now, over the lowered skirt waist, and its inner face sits 0.03 studs higher. Measured triangle pairs, worst side per pose: standing 22, bent 46, hold 22, cast 22. Lowered from 48 (dec7ccce) to 46.",
+  "previousCap": 48
+ }
+]

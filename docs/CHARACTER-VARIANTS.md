@@ -465,3 +465,4 @@ for new pieces or colours.
 Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ by scale only; several knights differ
 mainly by the other armour pieces, trouser colour, hair and beard; helm knights look alike from behind; weapons are not rendered; the
 lineup is Blender only, not verified in Studio.
+- [Orc druid and druid staff](ORC-DRUID.md): original orc druid caster with antlers, mantle and a totem staff (Blender only).
