@@ -684,7 +684,8 @@ With a worn shield and a one-handed weapon the left arm of the guard is replaced
   the torso part of the guard is then 60 %, so the disc angle shifts by the missing torso turn. Two-handed weapons and
   bows ignore the shield: the left hand stays on the haft or the string.
 - Weapon change: layer 120 would fade out over the new swing or draw. So when the next weapon has no shield arm, or the hands are
-  empty, the shown arm moves at once into the guard layer (40) at full weight and eases from there. If the next weapon takes the shield,
+  empty, the shown arm moves at once into the guard layer (40) at full weight and is at the pose of the next weapon after 0.15 s
+  (`FOLD_TIME`; about 0.1 s before the weapon arm, whose smoothing it does not share because its way is longer). If the next weapon takes the shield,
   as when the old Tool leaves first in a change from sword to axe, layer 120 takes the arm back from the same pose, without a dip.
   While the same Tool still swings (shield taken off, sneaking) the arm keeps fading in layer 120.
 - Block: the upper arm of `RaceGuard.blocks` is a direction in root space. `MovementPose.shieldBlock` takes the torso out of it,
