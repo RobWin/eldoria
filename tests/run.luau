@@ -1784,6 +1784,16 @@ moodSubject.WeatherClientSources = {
 for _, case in ipairs(require("./shared/WeatherApplierCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
+-- Rotating skies: SkyDefs, the WeatherService sky publication, the client SkyApplier, ownership and the catalogue.
+local skyApplierSource = fs.readFile("src/client/SkyApplier.luau")
+moodSubject.SK = loadPure("src/shared/Eldoria/SkyDefs.luau", "SkyDefs")
+moodSubject.SASource = skyApplierSource
+moodSubject.SA = luau.load(skyApplierSource, { debugName = "SkyApplier", injectGlobals = true })()
+moodSubject.read = fs.readFile
+moodSubject.listAll = listAll
+for _, case in ipairs(require("./shared/SkyCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
 
 -- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
 -- per use) and source guards for the client modules.
