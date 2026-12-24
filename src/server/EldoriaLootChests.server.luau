@@ -251,7 +251,7 @@ local function placeRealmChest(marker, guard: string?): boolean
 			end
 			return true
 		end,
-	}) or ChestPlacement.select(at.X, at.Z, probes)
+	}, marker.instance:GetAttribute("Authored") == true) or ChestPlacement.select(at.X, at.Z, probes)
 	if pos then
 		makeChest(Vector3.new(pos.x, pos.y, pos.z), guard).Parent = chestFolder
 		return true

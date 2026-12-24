@@ -781,6 +781,10 @@ function Port.adoptEnemy(model, config)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
+	-- Values of the camp marker (validated by RealmPlan.mobOverrides) win over those of the enemy kind.
+	for name, value in pairs(config.MobOverrides or {}) do
+		model:SetAttribute(name, value)
+	end
 	local ok, state = pcall(Mobs.adopt, model)
 	if not ok then
 		warn("[Eldoria] SurvivorCore could not adopt " .. model.Name .. ": " .. tostring(state))

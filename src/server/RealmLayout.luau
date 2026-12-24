@@ -54,6 +54,17 @@ end
 -- camp can ever clear it.
 local UNKNOWN_GUARD = "\0unknown guard site"
 
+-- The SpawnPoint parts directly below a camp marker: hand placed enemy places of a guard camp.
+local function spawnPoints(instance: any): { any }
+	local out = {}
+	for _, child in ipairs(instance:GetChildren()) do
+		if child.Name == "SpawnPoint" and child:IsA("BasePart") then
+			table.insert(out, spotOf({ instance = child, position = child.Position }))
+		end
+	end
+	return out
+end
+
 -- Step 1, outside the plan build: the camp markers and the container -> guard id links. Reads the markers once.
 local function readGuards(): { camps: { any }, containers: { any }, guards: { [any]: string } }
 	local camps = {}
@@ -63,6 +74,10 @@ local function readGuards(): { camps: { any }, containers: { any }, guards: { [a
 		camp.boss = marker.instance:GetAttribute("Boss") == true
 		camp.guard = textAttribute(marker.instance, "GuardSite")
 		camp.guardKind = textAttribute(marker.instance, "GuardKind")
+		camp.points = spawnPoints(marker.instance)
+		camp.mob, camp.problems = RealmPlan.mobOverrides(function(name: string): any
+			return marker.instance:GetAttribute(name)
+		end)
 		if camp.guard ~= nil then
 			sites[camp.guard] = true
 		end

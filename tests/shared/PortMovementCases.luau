@@ -2084,6 +2084,41 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "adoptEnemy: the attributes of the camp marker win over those of the enemy kind",
+		run = function(s)
+			local h = harness(s)
+			h.startChain()
+			local seen: any = nil
+			h.vendor["systems/Mobs"].adopt = function(model: any): any
+				seen = table.clone(model.attributes) -- what Mobs reads
+				return {}
+			end
+			local function adopt(overrides: any): any
+				local model: any = { Name = "Goblin", attributes = {} }
+				function model.SetAttribute(self: any, name: string, value: any)
+					self.attributes[name] = value
+				end
+				local config =
+					{ Template = "Goblin", Name = "Goblin", Health = 40, Damage = 8, WalkSpeed = 12 }
+				local full: any = config
+				full.AggroRange = 45
+				full.MobOverrides = overrides
+				expect(h.port.adoptEnemy(model, full) == true, "adopted")
+				return seen
+			end
+			local plain = adopt(nil)
+			expect(
+				plain.AggroRange == 45 and plain.LeashRange == 90 and plain.WanderRadius == 20,
+				"as before"
+			)
+			local own = adopt({ AggroRange = 30, LeashRange = 12, WanderRadius = 3 })
+			expect(own.AggroRange == 30 and own.LeashRange == 12 and own.WanderRadius == 3, "final values")
+			expect(own.Health == 40 and own.AttackRange == plain.AttackRange, "the rest is unchanged")
+			local one = adopt({ WanderRadius = 1 })
+			expect(one.AggroRange == 45 and one.LeashRange == 90 and one.WanderRadius == 1, "one at a time")
+		end,
+	},
+	{
 		name = "shot recipients: the Port applies the vendor rule (near either end, the shooter always)",
 		run = function(s)
 			local h = harness(s)

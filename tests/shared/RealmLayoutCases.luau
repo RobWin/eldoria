@@ -16,9 +16,12 @@ local function marker(x: number, z: number, extra: any?): any
 	return out
 end
 
--- An instance with a parent and attributes; enough for the guard lookup.
-local function node(name: string, parent: any?, attributes: { [string]: any }?): any
+-- An instance with a parent, attributes and children; enough for the guard lookup and the SpawnPoint parts.
+local function node(name: string, parent: any?, attributes: { [string]: any }?, children: { any }?): any
 	local out: any = { Name = name, Parent = parent }
+	function out.GetChildren(_self: any): { any }
+		return children or {}
+	end
 	function out.GetAttribute(_self: any, key: string): any
 		return if attributes then attributes[key] else nil
 	end
@@ -64,7 +67,10 @@ local cases: { Case } = {
 			local boss = {
 				instance = {
 					GetAttribute = function(_self: any, name: string): any
-						return name == "Boss"
+						return if name == "Boss" then true else nil
+					end,
+					GetChildren = function(_self: any): { any }
+						return {}
 					end,
 				},
 				position = { X = 900, Y = 10, Z = 0 },
@@ -268,6 +274,36 @@ local cases: { Case } = {
 			for _, banned in ipairs({ "PublishAsync", "SavePlace", "DataStore", ":Destroy()" }) do
 				expect(not has(tool, banned), "the tool never uses " .. banned)
 			end
+		end,
+	},
+	{
+		name = "realm layout: SpawnPoint parts and mob attributes of a marker reach the roster",
+		run = function(s)
+			local function point(name: string, y: number, isPart: boolean): any
+				return {
+					Name = name,
+					Position = { X = 3, Y = y, Z = 4 },
+					IsA = function(_self: any, class: string): boolean
+						return isPart and class == "BasePart"
+					end,
+				}
+			end
+			local high, low = point("SpawnPoint", 40, true), point("SpawnPoint", 20, true)
+			local others = { point("Post", 1, true), point("SpawnPoint", 1, false) }
+			local attributes = { GuardSite = "Tree", AggroRange = 30, WanderRadius = 0.5 }
+			local camp = node("G", nil, attributes, { high, others[1], low, others[2] })
+			local layout, log = s.load(world({
+				containers = { marker(5, 0, node("Loot", nil, { GuardSite = "Tree" })) },
+				starts = { marker(900, 0) },
+				camps = { marker(0, 0, camp) },
+			}))
+			local enemies = s.enemies.roster(layout.get().camps)[1].enemies
+			expect(#enemies == 2, "only the parts named SpawnPoint")
+			expect(enemies[1].y == 20 and enemies[1].instance == low and enemies[1].authored == true)
+			expect(enemies[2].y == 40 and enemies[2].instance == high, "sorted by height")
+			expect(enemies[1].mob.AggroRange == 30 and enemies[1].mob.WanderRadius == nil)
+			local warned = table.concat(log.warned, " | ")
+			expect(has(warned, "attribute WanderRadius = 0.5 ignored"), warned)
 		end,
 	},
 }

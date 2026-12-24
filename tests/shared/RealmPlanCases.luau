@@ -544,6 +544,73 @@ local cases: { Case } = {
 			expect(slope == p.EXTRACT_PER_START - 1, "a slope is walkable: " .. slope)
 		end,
 	},
+	{
+		name = "realmplan SpawnPoints: replace the computed places, sorted, at most MAX_SPAWNS",
+		run = function(p)
+			local function build(points: any): any
+				local marker: any = { x = 0, y = 10, z = 0, guard = "Hall", points = points }
+				local chest: any = { x = 5, y = 10, z = 0, guard = "Hall", instance = "chest" }
+				return p.build(input({ containers = { chest }, camps = { marker } }), probes())
+			end
+			local a, b, c = { x = 4, y = 50, z = 1 }, { x = 4, y = 20, z = 1 }, { x = -4, y = 30, z = 9 }
+			for _, points in ipairs({ { a, b, c }, { c, b, a }, { b, a, c } }) do
+				local camp = build(points).camps[1]
+				expect(camp.authored == true and camp.dropped == nil and #camp.spawns == 3, "all three")
+				expect(camp.spawns[1] == c and camp.spawns[2] == b and camp.spawns[3] == a, "x, z, then y")
+			end
+			local many = {}
+			for n = 1, p.MAX_SPAWNS + 2 do
+				table.insert(many, { x = -n, y = 10, z = 0 })
+			end
+			local plan = build(many)
+			expect(#plan.camps[1].spawns == p.MAX_SPAWNS and #many == p.MAX_SPAWNS + 2, "cut, input kept")
+			expect(hasProblem(plan, "guard camp Hall: 2 SpawnPoint parts too many"), "reported")
+
+			local before = build(nil)
+			local empty = build({})
+			for index, spot in ipairs(before.camps[1].spawns) do
+				local same = empty.camps[1].spawns[index]
+				expect(same.x == spot.x and same.y == spot.y and same.z == spot.z, "no points: computed")
+			end
+			expect(before.camps[1].authored == nil and empty.camps[1].authored == nil)
+		end,
+	},
+	{
+		name = "realmplan SpawnPoints: without a GuardSite they are ignored and reported",
+		run = function(p)
+			local function build(points: any): any
+				return p.build(input({ camps = { { x = 0, y = 10, z = 0, points = points } } }), probes())
+			end
+			local before, plan = build(nil), build({ { x = 1, y = 90, z = 1 } })
+			expect(#plan.camps[1].spawns == #before.camps[1].spawns and plan.camps[1].authored == nil)
+			expect(plan.camps[1].spawns[1].y == 10, "computed place on the terrain")
+			expect(hasProblem(plan, "need the attribute GuardSite"), "reported")
+			expect(not hasProblem(before, "GuardSite"), "silent without points")
+		end,
+	},
+	{
+		name = "realmplan mob attributes: whole numbers from 1 to the limit, anything else is reported",
+		run = function(p)
+			local function read(values: any): (any, any)
+				return p.mobOverrides(function(name: string): any
+					return values[name]
+				end)
+			end
+			local none, silent = read({})
+			expect(none == nil and #silent == 0, "nothing set")
+			local good = read({ AggroRange = 30, LeashRange = 1, WanderRadius = p.MOB_LIMITS.WanderRadius })
+			expect(good.AggroRange == 30 and good.LeashRange == 1 and good.WanderRadius == 100)
+			local bad: { any } = { 0, -1, 2.5, 101, 0 / 0, math.huge, "4", true }
+			for _, value in ipairs(bad) do
+				local out, problems = read({ WanderRadius = value, AggroRange = 7 })
+				expect(out.WanderRadius == nil and out.AggroRange == 7, "only the valid one")
+				expect(#problems == 1 and string.find(problems[1], "WanderRadius", 1, true), "reported")
+			end
+			local marker: any = { x = 0, y = 10, z = 0, mob = good, problems = { "attribute X ignored" } }
+			local plan = p.build(input({ camps = { marker } }), probes())
+			expect(plan.camps[1].mob == good and hasProblem(plan, "camp marker (0, 0): attribute X ignored"))
+		end,
+	},
 }
 
 return cases

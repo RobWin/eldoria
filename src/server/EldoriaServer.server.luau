@@ -1308,13 +1308,17 @@ end
 local function makeEnemy(config, position)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
-	local groundY = terrainGroundY(position)
+	-- FloorY and SeedY exist only for enemies at SpawnPoint parts (RealmEnemies.spawner).
+	local groundY = config.FloorY or terrainGroundY(position)
 	if not groundY then
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
 	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
 	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	if seed and config.SeedY then
+		seed = EnemyStats.seedForPosition(seed, config.SeedY) -- points above each other roll their own rank
+	end
 	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
 	if not applied then
 		local enemyName = tostring(config.Name)
@@ -1881,6 +1885,7 @@ if placeBoot.role == "realm" then
 	local RealmEnemies = require(script.Parent.RealmEnemies)
 	local CampDirector = require(script.Parent.CampDirector)
 	local CampGuards = require(script.Parent.CampGuards)
+	local GroundProbe = require(script.Parent.GroundProbe)
 	local archetypes = {
 		Goblin = GOBLIN,
 		Kobold = KOBOLD,
@@ -1894,11 +1899,21 @@ if placeBoot.role == "realm" then
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
-		spawn = function(enemy)
-			local config = RealmEnemies.config(archetypes, enemy)
-			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z))
-			return model, adoptFailed == true
-		end,
+		spawn = RealmEnemies.spawner(archetypes, {
+			make = function(config, enemy)
+				return makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z))
+			end,
+			floorBelow = function(x, y, z, depth, point)
+				local ignored = { enemiesFolder, point }
+				for _, player in ipairs(Players:GetPlayers()) do
+					table.insert(ignored, player.Character)
+				end
+				return GroundProbe.floorBelow(x, y, z, depth, ignored)
+			end,
+			warn = function(text)
+				warn("[Eldoria] camp enemies: " .. text)
+			end,
+		}),
 		isAlive = isAliveEnemy,
 		despawn = function(model)
 			if RealmEnemies.mayDestroy(model) then
