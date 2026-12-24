@@ -1732,7 +1732,7 @@
         0.59,
         0.0
       ],
-      "triangles": 1014,
+      "triangles": 1266,
       "materials": [
         "OrcV_Hair_MossGrey",
         "OrcV_Bone"
@@ -1743,26 +1743,26 @@
       ],
       "fitPass": {
         "iterations": 3,
-        "initialPokes": 24,
+        "initialPokes": 14,
         "remaining": 0,
-        "maxPush": 0.12722519185443795
+        "maxPush": 0.12634277754251788
       },
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        0.9949,
-        0.7422,
-        0.9285
+        1.2369,
+        1.4498,
+        1.0738
       ],
       "bboxCentreOffsetStuds": [
-        -0.01,
-        -1.3482,
-        -0.4928
+        0.0036,
+        -1.6951,
+        -0.5023
       ],
       "bboxCentreInPartStuds": [
-        -0.01,
-        -0.7582,
-        -0.4928
+        0.0036,
+        -1.1051,
+        -0.5023
       ],
       "partSizeStuds": [
         1.159,
@@ -1851,7 +1851,7 @@
         -0.212,
         -0.502
       ],
-      "triangles": 888,
+      "triangles": 792,
       "materials": [
         "OrcV_Fur_Dark",
         "OrcV_Fur_Grey"
@@ -1881,7 +1881,7 @@
         {
           "yRange": [
             0.171,
-            0.7
+            1.02
           ],
           "arcDeg": [
             -66,
@@ -1916,19 +1916,19 @@
         }
       ],
       "bboxSizeStuds": [
-        2.0603,
+        2.0609,
         0.54,
-        1.6047
+        1.6072
       ],
       "bboxCentreOffsetStuds": [
-        0.0006,
+        0.0003,
         0.642,
-        0.4944
+        0.4932
       ],
       "bboxCentreInPartStuds": [
-        0.0006,
+        0.0003,
         0.43,
-        -0.0076
+        -0.0088
       ],
       "partSizeStuds": [
         1.943,
@@ -1950,7 +1950,7 @@
         0.849,
         0.0
       ],
-      "triangles": 1020,
+      "triangles": 684,
       "materials": [
         "OrcV_Leaf_Moss",
         "OrcV_Leaf_Dark",
@@ -1974,19 +1974,19 @@
       "fittedForBodyType": "hero_orc",
       "coverage": [],
       "bboxSizeStuds": [
-        2.3287,
+        2.3294,
         0.6666,
-        1.922
+        1.9077
       ],
       "bboxCentreOffsetStuds": [
-        -0.0023,
+        -0.0026,
         -0.6023,
-        0.0554
+        0.0626
       ],
       "bboxCentreInPartStuds": [
-        -0.0023,
+        -0.0026,
         0.2467,
-        0.0554
+        0.0626
       ],
       "partSizeStuds": [
         1.943,
@@ -2194,9 +2194,10 @@
         0.621,
         0.0
       ],
-      "triangles": 864,
+      "triangles": 1010,
       "materials": [
-        "OrcV_Fur_Grey",
+        "OrcV_Fur_Umber",
+        "OrcV_Fur_Tip",
         "OrcV_Fur_Dark",
         "OrcV_Leaf_Moss",
         "OrcV_Leaf_Olive",
@@ -2213,7 +2214,7 @@
       "coverage": [
         {
           "yRange": [
-            0.28,
+            0.36,
             0.86
           ],
           "arcDeg": [
@@ -2225,8 +2226,8 @@
         },
         {
           "yRange": [
-            0.0,
-            0.52
+            0.14,
+            0.5
           ],
           "arcDeg": [
             0,
@@ -2237,8 +2238,8 @@
         },
         {
           "yRange": [
-            -0.21,
-            0.3
+            -0.18,
+            0.28
           ],
           "arcDeg": [
             0,
@@ -2249,19 +2250,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.3495,
-        1.11,
-        1.468
+        1.3416,
+        1.4493,
+        1.4069
       ],
       "bboxCentreOffsetStuds": [
-        -0.0232,
-        -0.276,
-        0.0871
+        0.0103,
+        -0.3199,
+        0.0549
       ],
       "bboxCentreInPartStuds": [
-        -0.0232,
-        0.345,
-        0.0871
+        0.0103,
+        0.3011,
+        0.0549
       ],
       "partSizeStuds": [
         1.001,
@@ -2283,9 +2284,10 @@
         0.621,
         0.0
       ],
-      "triangles": 864,
+      "triangles": 1004,
       "materials": [
-        "OrcV_Fur_Grey",
+        "OrcV_Fur_Umber",
+        "OrcV_Fur_Tip",
         "OrcV_Fur_Dark",
         "OrcV_Leaf_Moss",
         "OrcV_Leaf_Olive",
@@ -2302,7 +2304,7 @@
       "coverage": [
         {
           "yRange": [
-            0.28,
+            0.36,
             0.86
           ],
           "arcDeg": [
@@ -2314,8 +2316,8 @@
         },
         {
           "yRange": [
-            0.0,
-            0.52
+            0.14,
+            0.5
           ],
           "arcDeg": [
             0,
@@ -2326,8 +2328,8 @@
         },
         {
           "yRange": [
-            -0.21,
-            0.3
+            -0.18,
+            0.28
           ],
           "arcDeg": [
             0,
@@ -2338,19 +2340,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.3626,
-        1.11,
-        1.4677
+        1.3247,
+        1.4492,
+        1.425
       ],
       "bboxCentreOffsetStuds": [
-        0.0298,
-        -0.276,
-        0.0876
+        -0.0187,
+        -0.32,
+        0.0782
       ],
       "bboxCentreInPartStuds": [
-        0.0298,
-        0.345,
-        0.0876
+        -0.0187,
+        0.301,
+        0.0782
       ],
       "partSizeStuds": [
         1.001,
@@ -2494,7 +2496,7 @@
         0.413,
         0.0
       ],
-      "triangles": 752,
+      "triangles": 728,
       "materials": [
         "OrcV_Wrap",
         "OrcV_LeatherDark"
@@ -2517,19 +2519,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.7818,
+        0.801,
         0.58,
-        0.8023
+        0.8375
       ],
       "bboxCentreOffsetStuds": [
         0.0,
         -0.683,
-        0.0239
+        0.0415
       ],
       "bboxCentreInPartStuds": [
         0.0,
         -0.27,
-        0.0239
+        0.0415
       ],
       "partSizeStuds": [
         0.993,
@@ -2671,7 +2673,7 @@
         0.413,
         0.0
       ],
-      "triangles": 752,
+      "triangles": 728,
       "materials": [
         "OrcV_Wrap",
         "OrcV_LeatherDark"
@@ -2694,19 +2696,19 @@
         }
       ],
       "bboxSizeStuds": [
-        0.7818,
+        0.801,
         0.58,
-        0.8023
+        0.8375
       ],
       "bboxCentreOffsetStuds": [
-        0.0,
+        -0.0,
         -0.683,
-        0.0239
+        0.0415
       ],
       "bboxCentreInPartStuds": [
-        0.0,
+        -0.0,
         -0.27,
-        0.0239
+        0.0415
       ],
       "partSizeStuds": [
         0.993,
@@ -2940,22 +2942,22 @@
         "druid_yoke.LowerTorso.hero_orc@hero_orc~358455",
         "druid_belt.LowerTorso.hero_orc@hero_orc~455671"
       ],
-      "triangles": 29852,
+      "triangles": 29910,
       "trianglesByPart": {
-        "Head": 5022,
-        "UpperTorso": 4056,
+        "Head": 5274,
+        "UpperTorso": 3624,
         "LowerTorso": 2226,
-        "LeftUpperArm": 2128,
+        "LeftUpperArm": 2274,
         "LeftLowerArm": 1784,
         "LeftHand": 1890,
-        "RightUpperArm": 2128,
+        "RightUpperArm": 2268,
         "RightLowerArm": 1784,
         "RightHand": 1890,
         "LeftUpperLeg": 1376,
-        "LeftLowerLeg": 1392,
+        "LeftLowerLeg": 1368,
         "LeftFoot": 704,
         "RightUpperLeg": 1376,
-        "RightLowerLeg": 1392,
+        "RightLowerLeg": 1368,
         "RightFoot": 704
       },
       "heightStuds": 6.885,
@@ -3028,17 +3030,31 @@
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-        "cap": 2,
-        "example": "orc_druid_v1: 2 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.113 studs)",
-        "reason": "The lowest beard vertices (braid ends and bead cylinders, beard y down to 3.71 studs) lie in the front leaf blades of the mantle (leaf rows y 3.35 to 4.02), worst 0.113 studs. Cap lowered from 10 to 2 because the braids now hang forward of the leaves instead of inside the mantle.",
-        "previousCap": 10,
-        "measured": 2
+        "cap": 12,
+        "example": "orc_druid_v1: 12 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.079 studs)",
+        "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 12 vertices, worst 0.079 studs. Cap raised from 2 to 12 because the outer two braids now swing out and forward over the leaf blades instead of hanging beside the collar.",
+        "previousCap": 2,
+        "measured": 12
       },
       {
         "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_collar\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
         "cap": 1,
-        "example": "orc_druid_v1: 1 vertices of druid_collar.UpperTorso.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.006 studs)",
-        "reason": "One fur collar vertex lies 0.006 studs inside a leaf blade root: the leaf roots are planted at y 0.58, 0.45 and 0.32 of the upper torso, inside the height range of the collar (0.16 to 0.70). Capped at the measured value, which is within modelling tolerance.",
+        "example": "orc_druid_v1: 1 vertices of druid_collar.UpperTorso.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.071 studs)",
+        "reason": "One fur collar vertex lies inside a leaf blade root, measured worst 0.071 studs: the leaf roots are planted at y 0.58, 0.45 and 0.32 of the upper torso, inside the height range of the collar (0.16 to 0.70). Capped at the measured value.",
+        "measured": 1
+      },
+      {
+        "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_shoulders\\.LeftUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
+        "cap": 3,
+        "example": "orc_druid_v1: 3 vertices of druid_shoulders.LeftUpperArm.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.084 studs)",
+        "reason": "The left shoulder fur tiers poke 3 vertices (worst 0.084 studs) through the leaf rows of the mantle where fur tuft tips meet the leaves. Capped at the measured value; new row.",
+        "measured": 3
+      },
+      {
+        "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_shoulders\\.RightUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
+        "cap": 1,
+        "example": "orc_druid_v1: 1 vertices of druid_shoulders.RightUpperArm.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.118 studs)",
+        "reason": "One vertex of the right shoulder fur tiers (worst 0.118 studs) pokes through a leaf of the mantle where a fur tuft tip meets the leaf. Capped at the measured value.",
         "measured": 1
       },
       {
@@ -3203,19 +3219,19 @@
         },
         {
           "module": "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
-          "checkedVertices": 99,
+          "checkedVertices": 59,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
           "module": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
-          "checkedVertices": 139,
+          "checkedVertices": 74,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
           "module": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
-          "checkedVertices": 139,
+          "checkedVertices": 74,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -3311,14 +3327,26 @@
           {
             "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
             "lower": "druid_beard.Head.elder@hero_orc~602449",
-            "vertices": 2,
-            "worstStuds": 0.1125
+            "vertices": 12,
+            "worstStuds": 0.0787
           },
           {
             "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
             "lower": "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e",
             "vertices": 1,
-            "worstStuds": 0.0056
+            "worstStuds": 0.0706
+          },
+          {
+            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
+            "lower": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+            "vertices": 3,
+            "worstStuds": 0.0841
+          },
+          {
+            "garment": "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87",
+            "lower": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+            "vertices": 1,
+            "worstStuds": 0.1181
           },
           {
             "garment": "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5",
@@ -3417,28 +3445,28 @@
             "tested": 192
           },
           "druid_beard.Head.elder@hero_orc~602449": {
-            "verified": 136,
-            "tested": 910
+            "verified": 140,
+            "tested": 1330
           },
           "druid_paint.Head.elder@hero_orc~757314": {
             "verified": 57,
             "tested": 974
           },
           "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e": {
-            "verified": 98,
-            "tested": 98
+            "verified": 63,
+            "tested": 63
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
-            "verified": 145,
-            "tested": 3519
+            "verified": 134,
+            "tested": 3807
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
-            "verified": 136,
-            "tested": 158
+            "verified": 116,
+            "tested": 118
           },
           "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039": {
-            "verified": 135,
-            "tested": 157
+            "verified": 115,
+            "tested": 117
           },
           "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5": {
             "verified": 185,
@@ -3473,11 +3501,11 @@
             "tested": 761
           },
           "druid_robe.LeftUpperLeg.hero_orc@hero_orc~fc90a1": {
-            "verified": 258,
+            "verified": 256,
             "tested": 385
           },
           "druid_robe.RightUpperLeg.hero_orc@hero_orc~69396d": {
-            "verified": 258,
+            "verified": 256,
             "tested": 385
           },
           "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6": {
@@ -3500,8 +3528,8 @@
             "required": 0.2
           },
           "druid_beard.Head.elder@hero_orc~602449": {
-            "fraction": 0.463,
-            "area": 2.976,
+            "fraction": 0.468,
+            "area": 3.179,
             "required": 0.2
           },
           "druid_paint.Head.elder@hero_orc~757314": {
@@ -3515,53 +3543,53 @@
             "required": 0.25
           },
           "druid_collar.UpperTorso.hero_orc@hero_orc~d5c74e": {
-            "fraction": 0.441,
-            "area": 6.49,
+            "fraction": 0.528,
+            "area": 5.885,
             "required": 0.2
           },
           "druid_mantle.UpperTorso.hero_orc@hero_orc~3e6f87": {
-            "fraction": 0.673,
-            "area": 3.792,
+            "fraction": 0.639,
+            "area": 2.697,
             "required": 0.2
           },
           "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7": {
-            "fraction": 0.602,
-            "area": 9.414,
+            "fraction": 0.633,
+            "area": 10.832,
             "required": 0.2
           },
           "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039": {
-            "fraction": 0.586,
-            "area": 9.665,
+            "fraction": 0.597,
+            "area": 10.964,
             "required": 0.2
           },
           "druid_wraps.LeftUpperArm.hero_orc@hero_orc~3ef2e5": {
-            "fraction": 0.273,
+            "fraction": 0.243,
             "area": 2.785,
             "required": 0.2
           },
           "druid_wraps.RightUpperArm.hero_orc@hero_orc~3c29a0": {
-            "fraction": 0.28,
+            "fraction": 0.257,
             "area": 2.76,
             "required": 0.2
           },
           "druid_wraps.LeftLowerArm.hero_orc@hero_orc~c069ed": {
-            "fraction": 0.364,
+            "fraction": 0.357,
             "area": 3.521,
             "required": 0.2
           },
           "druid_wraps.RightLowerArm.hero_orc@hero_orc~7c27a8": {
-            "fraction": 0.384,
+            "fraction": 0.382,
             "area": 3.509,
             "required": 0.2
           },
           "druid_wraps.LeftLowerLeg.hero_orc@hero_orc~3fcd5f": {
-            "fraction": 0.491,
-            "area": 3.253,
+            "fraction": 0.497,
+            "area": 3.225,
             "required": 0.2
           },
           "druid_wraps.RightLowerLeg.hero_orc@hero_orc~a50e5f": {
-            "fraction": 0.516,
-            "area": 3.253,
+            "fraction": 0.523,
+            "area": 3.225,
             "required": 0.2
           },
           "druid_arm_paint.LeftLowerArm.hero_orc@hero_orc~6de3b5": {
@@ -3585,7 +3613,7 @@
             "required": 0.2
           },
           "druid_tunic.UpperTorso.hero_orc@hero_orc~e9ede6": {
-            "fraction": 0.48,
+            "fraction": 0.473,
             "area": 7.336,
             "required": 0.2
           },
@@ -3630,7 +3658,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 460,
+          "triangles": 487,
           "pair": "druid_beard+skin"
         },
         {
@@ -3643,7 +3671,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 160,
+          "triangles": 144,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -3656,7 +3684,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 160,
+          "triangles": 142,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -3903,7 +3931,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 176,
+          "triangles": 207,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -3916,7 +3944,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 34,
+          "triangles": 64,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -3929,7 +3957,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 226,
+          "triangles": 223,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -3942,7 +3970,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 235,
+          "triangles": 221,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -3955,7 +3983,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 42,
+          "triangles": 28,
           "pair": "druid_mantle+druid_shoulders"
         },
         {
@@ -3968,7 +3996,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 38,
+          "triangles": 42,
           "pair": "druid_mantle+druid_shoulders"
         },
         {
@@ -3981,7 +4009,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 84,
+          "triangles": 54,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -3994,7 +4022,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 78,
+          "triangles": 48,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -4213,7 +4241,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 460,
+          "triangles": 487,
           "pair": "druid_beard+skin"
         },
         {
@@ -4226,7 +4254,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 188,
+          "triangles": 172,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -4239,7 +4267,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 128,
+          "triangles": 147,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -4343,7 +4371,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 36,
+          "triangles": 34,
           "pair": "druid_collar+skin"
         },
         {
@@ -4356,7 +4384,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 32,
+          "triangles": 8,
           "pair": "druid_mantle+skin"
         },
         {
@@ -4395,7 +4423,7 @@
             "LeftLowerArm",
             "UpperTorso"
           ],
-          "triangles": 34,
+          "triangles": 16,
           "pair": "druid_mantle+skin"
         },
         {
@@ -4408,7 +4436,7 @@
             "LeftLowerArm",
             "LeftUpperArm"
           ],
-          "triangles": 14,
+          "triangles": 28,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -4460,7 +4488,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 18,
+          "triangles": 39,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -4603,7 +4631,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 176,
+          "triangles": 207,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -4616,7 +4644,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 34,
+          "triangles": 64,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -4629,7 +4657,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 132,
+          "triangles": 119,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -4642,7 +4670,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 142,
+          "triangles": 149,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -4655,7 +4683,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 44,
+          "triangles": 42,
           "pair": "druid_collar+druid_wraps"
         },
         {
@@ -4668,7 +4696,7 @@
             "LeftLowerArm",
             "UpperTorso"
           ],
-          "triangles": 14,
+          "triangles": 4,
           "pair": "druid_collar+druid_wraps"
         },
         {
@@ -4681,7 +4709,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 38,
+          "triangles": 40,
           "pair": "druid_mantle+druid_shoulders"
         },
         {
@@ -4694,7 +4722,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 50,
+          "triangles": 20,
           "pair": "druid_mantle+druid_wraps"
         },
         {
@@ -4707,7 +4735,7 @@
             "LeftLowerArm",
             "UpperTorso"
           ],
-          "triangles": 130,
+          "triangles": 58,
           "pair": "druid_mantle+druid_wraps"
         },
         {
@@ -4720,7 +4748,7 @@
             "LeftLowerArm",
             "LeftUpperArm"
           ],
-          "triangles": 16,
+          "triangles": 22,
           "pair": "druid_shoulders+druid_wraps"
         },
         {
@@ -4733,7 +4761,7 @@
             "LeftLowerArm",
             "LeftUpperArm"
           ],
-          "triangles": 18,
+          "triangles": 37,
           "pair": "druid_arm_paint+druid_shoulders"
         },
         {
@@ -4746,7 +4774,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 130,
+          "triangles": 136,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -4759,7 +4787,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 12,
+          "triangles": 22,
           "pair": "druid_shoulders+druid_wraps"
         },
         {
@@ -4772,7 +4800,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 18,
+          "triangles": 50,
           "pair": "druid_arm_paint+druid_shoulders"
         },
         {
@@ -4785,7 +4813,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 98,
+          "triangles": 104,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -4965,7 +4993,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 460,
+          "triangles": 487,
           "pair": "druid_beard+skin"
         },
         {
@@ -4978,7 +5006,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 164,
+          "triangles": 154,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -4991,7 +5019,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 168,
+          "triangles": 158,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -5134,7 +5162,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 10,
+          "triangles": 23,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -5238,7 +5266,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 176,
+          "triangles": 207,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -5251,7 +5279,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 34,
+          "triangles": 64,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -5264,7 +5292,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 229,
+          "triangles": 221,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -5277,7 +5305,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 252,
+          "triangles": 231,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -5290,7 +5318,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 34,
+          "triangles": 16,
           "pair": "druid_mantle+druid_shoulders"
         },
         {
@@ -5303,7 +5331,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 18,
+          "triangles": 4,
           "pair": "druid_mantle+druid_shoulders"
         },
         {
@@ -5316,7 +5344,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 68,
+          "triangles": 84,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -5329,7 +5357,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 38,
+          "triangles": 32,
           "pair": "druid_shoulders+druid_wraps"
         },
         {
@@ -5342,7 +5370,7 @@
             "RightLowerArm",
             "RightUpperArm"
           ],
-          "triangles": 8,
+          "triangles": 22,
           "pair": "druid_arm_paint+druid_shoulders"
         },
         {
@@ -5355,7 +5383,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 64,
+          "triangles": 50,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -5522,7 +5550,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 460,
+          "triangles": 487,
           "pair": "druid_beard+skin"
         },
         {
@@ -5535,7 +5563,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 176,
+          "triangles": 172,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -5548,7 +5576,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 190,
+          "triangles": 158,
           "pair": "druid_shoulders+skin"
         },
         {
@@ -5626,7 +5654,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 11,
+          "triangles": 13,
           "pair": "druid_collar+skin"
         },
         {
@@ -5639,7 +5667,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 30,
+          "triangles": 18,
           "pair": "druid_mantle+skin"
         },
         {
@@ -5691,7 +5719,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 33,
+          "triangles": 30,
           "pair": "druid_collar+skin"
         },
         {
@@ -5821,7 +5849,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 176,
+          "triangles": 207,
           "pair": "druid_beard+druid_collar"
         },
         {
@@ -5834,7 +5862,7 @@
             "Head",
             "UpperTorso"
           ],
-          "triangles": 34,
+          "triangles": 64,
           "pair": "druid_beard+druid_mantle"
         },
         {
@@ -5847,7 +5875,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 198,
+          "triangles": 153,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -5860,7 +5888,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 151,
+          "triangles": 113,
           "pair": "druid_collar+druid_shoulders"
         },
         {
@@ -5880,52 +5908,13 @@
           "pose": "cast",
           "styles": [
             "druid_mantle",
-            "druid_shoulders"
-          ],
-          "parts": [
-            "LeftUpperArm",
-            "UpperTorso"
-          ],
-          "triangles": 38,
-          "pair": "druid_mantle+druid_shoulders"
-        },
-        {
-          "pose": "cast",
-          "styles": [
-            "druid_mantle",
-            "druid_shoulders"
-          ],
-          "parts": [
-            "RightUpperArm",
-            "UpperTorso"
-          ],
-          "triangles": 12,
-          "pair": "druid_mantle+druid_shoulders"
-        },
-        {
-          "pose": "cast",
-          "styles": [
-            "druid_mantle",
             "druid_wraps"
           ],
           "parts": [
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 52,
-          "pair": "druid_mantle+druid_wraps"
-        },
-        {
-          "pose": "cast",
-          "styles": [
-            "druid_mantle",
-            "druid_wraps"
-          ],
-          "parts": [
-            "RightUpperArm",
-            "UpperTorso"
-          ],
-          "triangles": 22,
+          "triangles": 46,
           "pair": "druid_mantle+druid_wraps"
         },
         {
@@ -5944,19 +5933,6 @@
         {
           "pose": "cast",
           "styles": [
-            "druid_mantle",
-            "druid_wraps"
-          ],
-          "parts": [
-            "RightLowerArm",
-            "UpperTorso"
-          ],
-          "triangles": 8,
-          "pair": "druid_mantle+druid_wraps"
-        },
-        {
-          "pose": "cast",
-          "styles": [
             "druid_shoulders",
             "druid_tunic"
           ],
@@ -5964,7 +5940,7 @@
             "LeftUpperArm",
             "UpperTorso"
           ],
-          "triangles": 146,
+          "triangles": 128,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -5977,7 +5953,7 @@
             "RightUpperArm",
             "UpperTorso"
           ],
-          "triangles": 122,
+          "triangles": 96,
           "pair": "druid_shoulders+druid_tunic"
         },
         {
@@ -6116,27 +6092,27 @@
         "cast": 770
       },
       "measuredMaxPerStylePair": {
-        "druid_arm_paint+druid_shoulders": 18,
-        "druid_beard+druid_collar": 176,
-        "druid_beard+druid_mantle": 34,
-        "druid_beard+skin": 460,
+        "druid_arm_paint+druid_shoulders": 50,
+        "druid_beard+druid_collar": 207,
+        "druid_beard+druid_mantle": 64,
+        "druid_beard+skin": 487,
         "druid_belt+druid_robe": 197,
         "druid_belt+druid_tunic": 341,
         "druid_belt+druid_wraps": 8,
         "druid_belt+skin": 76,
-        "druid_collar+druid_shoulders": 252,
-        "druid_collar+druid_wraps": 44,
-        "druid_collar+skin": 36,
+        "druid_collar+druid_shoulders": 231,
+        "druid_collar+druid_wraps": 42,
+        "druid_collar+skin": 34,
         "druid_mantle+druid_shoulders": 42,
-        "druid_mantle+druid_wraps": 130,
-        "druid_mantle+skin": 34,
+        "druid_mantle+druid_wraps": 58,
+        "druid_mantle+skin": 18,
         "druid_robe+druid_tunic": 52,
         "druid_robe+druid_wraps": 89,
         "druid_robe+druid_yoke": 138,
         "druid_robe+skin": 114,
-        "druid_shoulders+druid_tunic": 146,
-        "druid_shoulders+druid_wraps": 38,
-        "druid_shoulders+skin": 190,
+        "druid_shoulders+druid_tunic": 136,
+        "druid_shoulders+druid_wraps": 32,
+        "druid_shoulders+skin": 172,
         "druid_tunic+druid_wraps": 110,
         "druid_tunic+druid_yoke": 88,
         "druid_tunic+skin": 164,
@@ -6150,34 +6126,36 @@
             "druid_arm_paint",
             "druid_shoulders"
           ],
-          "cap": 18,
-          "reason": "Forearm paint strips touch the lowest shoulder fur tier when the forearm swings up to the shoulder: 18 triangle pairs per arm in the bent pose and 8 in the hold pose (right arm). Not seen in standing or cast. Capped at the measured value."
+          "cap": 50,
+          "reason": "Forearm paint strips touch the new shaggy shoulder fur when the forearm swings up: 50 triangle pairs in the worst pose (bent). Cap raised from 18 to 50 because the fur tiers have shaggy tufts and stand further out than the old smooth tiers.",
+          "previousCap": 18
         },
         {
           "styles": [
             "druid_beard",
             "druid_collar"
           ],
-          "cap": 176,
-          "reason": "The beard hangs from the jaw (y 3.71 to 4.49 studs) through the height band of the fur collar (3.60 to 4.14): the locks sweep 0.10 to 0.20 studs forward and press into the outer fur layer, and the braid roots start inside it. The head does not move in any checked pose, so all four poses show the same 176 triangle pairs. Capped at the measured value."
+          "cap": 207,
+          "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 207 pairs, identical in all four poses (the head is fixed to the torso in every pose). Cap raised from 176 to 207 because the outer two braids now swing out and forward over the collar (x 0.36, forward factor 1.3) and the collar front is cut lower (cos^0.7).",
+          "previousCap": 176
         },
         {
           "styles": [
             "druid_beard",
             "druid_mantle"
           ],
-          "cap": 34,
-          "reason": "The lower beard (braids, bead cylinders and the longest locks, beard y down to 3.71 studs) reaches the height of the leaf blades of the mantle, which hang over the fur collar (leaf rows y 3.35 to 4.02); the head is fixed so all four poses show 34. Cap lowered from 231 to 34 because the braids now hang in front of the leaves and the locks are shorter.",
-          "previousCap": 231
+          "cap": 64,
+          "reason": "The braid tips and beads reach the front leaf rows of the mantle. Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar.",
+          "previousCap": 34
         },
         {
           "styles": [
             "druid_beard",
             "skin"
           ],
-          "cap": 460,
-          "reason": "Beard locks and braid roots lie against the neck and upper chest skin (UpperTorso); the chest front reaches the jaw line, so the first locks must touch it. All four poses show 460 because the head is fixed. Cap lowered from 666 to 460 because there are 9 plus 7 locks instead of 11 plus 9, they are shorter and sweep 0.10 to 0.20 studs forward instead of 0.03 to 0.07, and the braids hang forward of the collar.",
-          "previousCap": 666
+          "cap": 487,
+          "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 487 pairs, identical in all four poses (head fixed). Cap raised from 460 to 487 because the outer braids now hang forward and rest on the chest.",
+          "previousCap": 460
         },
         {
           "styles": [
@@ -6202,7 +6180,7 @@
             "druid_wraps"
           ],
           "cap": 8,
-          "reason": "The belt pouch swings into the forearm wrap in the bent pose when the arm bends in front of the hip. Capped at the measured value; new pair, the forearm wrap now starts lower."
+          "reason": "Measured 8 triangle pairs in the standing pose only, between the lower-torso belt (pouch) and the forearm wraps (left and right 8 each); no pairs in bent, hold or cast. Capped at the measured value; new pair."
         },
         {
           "styles": [
@@ -6210,31 +6188,34 @@
             "skin"
           ],
           "cap": 76,
-          "reason": "Belt pouches and the fetish bundle sink into the thigh or hand skin when the thigh flexes in bent. Capped at the measured value; unchanged, measured the same as before."
+          "reason": "The lower-torso belt against upper-torso skin: 76 pairs in every pose (the belt band is worn over the chest-skin hem). In bent the belt also meets thigh skin: 13 pairs right, 4 left. Capped at the measured value; unchanged from before."
         },
         {
           "styles": [
             "druid_collar",
             "druid_shoulders"
           ],
-          "cap": 252,
-          "reason": "The three shoulder fur tiers (on the upper arms) reach inward over the outer rim of the fur collar on both sides: 226 to 252 triangle pairs in standing and hold, 132 to 198 in bent and cast, depending on the arm. The collar is rigid on the upper torso and the tiers rigid on the upper arms, so the overlap is the rim of two fur layers meeting, not a gap. Capped at the measured value."
+          "cap": 231,
+          "reason": "The three shoulder fur tiers (upper arms) reach over the collar rim on both sides. Measured: hold 221 left and 231 right (worst), standing 223 left and 221 right, cast 153 and 113, bent 119 and 149. Cap lowered from 252 to 231; the shoulder fur sits further out and the collar front is cut lower.",
+          "previousCap": 252
         },
         {
           "styles": [
             "druid_collar",
             "druid_wraps"
           ],
-          "cap": 44,
-          "reason": "The top ring of the upper-arm wrap meets the collar side when the arm is lifted: 44 pairs on the left upper arm in bent, 26 on the right upper arm in cast; 14 pairs for the left forearm wrap in bent. Not seen in standing or hold. Capped at the measured value."
+          "cap": 42,
+          "reason": "The top ring of the upper-arm wrap meets the collar side when the arm lifts: 42 pairs in the worst pose (bent). Cap lowered from 44 to 42 after the collar front was cut lower.",
+          "previousCap": 44
         },
         {
           "styles": [
             "druid_collar",
             "skin"
           ],
-          "cap": 36,
-          "reason": "Shoulder skin of the upper arm moves into the thickness of the fur collar when the arm lifts: 36 pairs for the left arm in bent, 33 for the right and 11 for the left in cast. Not seen in standing or hold. Capped at the measured value."
+          "cap": 34,
+          "reason": "Shoulder skin of the upper arm moves into the collar thickness when the arm lifts: 34 pairs in the worst pose (bent). Cap lowered from 36 to 34 after the collar front was cut lower.",
+          "previousCap": 36
         },
         {
           "styles": [
@@ -6242,7 +6223,7 @@
             "druid_shoulders"
           ],
           "cap": 42,
-          "reason": "Leaf blades and the shoulder fur tiers meet at the neck side: 42 triangle pairs in standing on the left, 38 on the right, 34 in hold on the left, up to 38 in bent and cast. Cap lowered from 118 to 42: that old number counted the fur collar as part of the mantle; the collar pairs are now the separate druid_collar+druid_shoulders row.",
+          "reason": "Leaf blades and the shoulder fur tiers meet at the neck side. Measured: standing 28 on the left and 42 on the right (worst), bent 40 on the right, hold 16 left and 4 right, cast 0. Cap lowered from 118 to 42: the old number counted the fur collar as part of the mantle; collar pairs are the separate druid_collar+druid_shoulders row.",
           "previousCap": 118
         },
         {
@@ -6250,18 +6231,18 @@
             "druid_mantle",
             "druid_wraps"
           ],
-          "cap": 130,
-          "reason": "Leaf blades hang onto the arm wraps when an arm is lifted: the left forearm wrap in bent is the worst (130), the left upper-arm wrap 50 in bent and 52 in cast, the right arm 22 or less in cast. Cap raised: raised from 18 to 130 because the leaf rows are planted on the fur collar surface, so they stand about 0.2 studs further out than the old leaves planted on the skin.",
-          "previousCap": 18
+          "cap": 58,
+          "reason": "Leaf blades hang onto the arm wraps when an arm lifts: 58 pairs in the worst pose. Cap lowered from 130 to 58 because the front leaf rows were removed and the shoulder fur now covers the arm top.",
+          "previousCap": 130
         },
         {
           "styles": [
             "druid_mantle",
             "skin"
           ],
-          "cap": 34,
-          "reason": "Leaf blades touch arm skin when an arm lifts: left forearm 34 and left upper arm 32 in bent, left upper arm 30 in cast. Cap raised: raised from 6 to 34 because the leaf rows are planted on the fur collar surface, so they stand about 0.2 studs further out than the old leaves planted on the skin.",
-          "previousCap": 6
+          "cap": 18,
+          "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because the front leaf rows were removed.",
+          "previousCap": 34
         },
         {
           "styles": [
@@ -6277,7 +6258,7 @@
             "druid_wraps"
           ],
           "cap": 89,
-          "reason": "The skirt front panel hangs over the shin wrap (below the knee) and its hem meets the wrap top ring in the bent pose. Cap raised: raised from 49 to 89 because the skirt now reaches the shin wrap in front (old cap 49, new 89).",
+          "reason": "The skirt front panel hangs over the shin wrap top ring below the knee. Measured 89 pairs per leg in standing, hold and cast (the legs do not move there) and only 4 per leg in bent. Cap raised from 49 to 89 because the skirt now reaches the shin wrap in front.",
           "previousCap": 49
         },
         {
@@ -6286,7 +6267,7 @@
             "druid_yoke"
           ],
           "cap": 138,
-          "reason": "The skirt waist band and the hip yoke overlap at the hip joint in every pose (rigid shells on LowerTorso and UpperLeg). Cap 138 is unchanged from the old table: the measured value did not move."
+          "reason": "The skirt waist band and the hip yoke overlap at the hip joint, both on lower torso and upper leg: 88 pairs per leg in standing, hold and cast, up to 138 in bent (left leg; 136 right). Cap 138 unchanged from the old table."
         },
         {
           "styles": [
@@ -6294,7 +6275,7 @@
             "skin"
           ],
           "cap": 114,
-          "reason": "The skirt panels sink into the opposite thigh, shin or lower-torso skin when the hip flexes in bent. Cap lowered from 142 to 114; lowered from 142 because the side split removes the skirt over the hip.",
+          "reason": "The skirt panels sink into thigh, shin and lower-torso skin: 108 pairs per leg against the lower torso in standing, hold and cast, 114 in bent (worst); 21 against the shin skin in standing (26 in bent), 36 against the upper torso skin in bent (right). Cap lowered from 142 to 114 because the side split removes the skirt over the hip.",
           "previousCap": 142
         },
         {
@@ -6302,27 +6283,27 @@
             "druid_shoulders",
             "druid_tunic"
           ],
-          "cap": 146,
-          "reason": "The tunic top and sleeve side meet the lowest shoulder tier at the armpit: 78 to 84 pairs in standing, 64 to 68 in hold, up to 130 in bent and 146 in cast (left arm). Cap lowered from 154 to 146 because the tiers have 14 instead of 16 columns.",
-          "previousCap": 154
+          "cap": 136,
+          "reason": "The tunic top and sleeve side meet the lowest shoulder fur tier at the armpit. Measured worst pose is bent on the left upper arm: 136 pairs (bent right 104, cast left 128 and right 96, hold 84 and 50, standing 54 and 48). Cap lowered from 146 to 136 with the three-tier shoulder fur.",
+          "previousCap": 146
         },
         {
           "styles": [
             "druid_shoulders",
             "druid_wraps"
           ],
-          "cap": 38,
-          "reason": "The shoulder tiers (on the upper arm) meet the arm wraps when the elbow bends: 38 pairs on the right arm in hold (elbow bent to hold the staff), 16 left and 12 right in bent. Cap raised: raised from 34 to 38 because the hold pose with its solved elbow angle is checked.",
-          "previousCap": 34
+          "cap": 32,
+          "reason": "The shoulder tiers meet the arm wraps when the elbow bends: measured worst is hold on the right arm with 32 pairs (bent 22 on each arm). Cap lowered from 38 to 32 with the three-tier shoulder fur.",
+          "previousCap": 38
         },
         {
           "styles": [
             "druid_shoulders",
             "skin"
           ],
-          "cap": 190,
-          "reason": "The three shoulder tiers sink into the chest and upper arm skin in every pose: 160 pairs in standing, 164 to 168 in hold, up to 190 in cast and 188 in bent, plus 10 to 18 against forearm skin in bent and hold. The tiers are rigid and stand 0.04 to 0.12 studs off the arm, so the arm swing only moves the contact. Cap lowered from 194 to 190 because the tiers have 14 instead of 16 columns.",
-          "previousCap": 194
+          "cap": 172,
+          "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 134 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm.",
+          "previousCap": 190
         },
         {
           "styles": [
@@ -6330,7 +6311,7 @@
             "druid_wraps"
           ],
           "cap": 110,
-          "reason": "The tunic side and the upper-arm wrap meet at the armpit and in the bent pose. Capped at the measured value; new pair."
+          "reason": "The tunic side and the upper-arm wrap meet at the armpit: measured 110 left in hold (worst), standing 108 left and 90 right, hold 66 right, bent 28; forearm wraps 4 in standing. Capped at the measured value; new pair."
         },
         {
           "styles": [
@@ -6346,14 +6327,14 @@
             "skin"
           ],
           "cap": 164,
-          "reason": "The tunic sinks into the arm skin at the armpit when the arm moves in bent or cast. Capped at the measured value; new pair."
+          "reason": "The tunic hem meets the lower-torso skin: 164 pairs in every pose (worst). The arm contact at the armpit is smaller (upper arm skin at most 54 pairs in bent, left). Capped at the measured value; new pair."
         },
         {
           "styles": [
             "druid_wraps"
           ],
           "cap": 616,
-          "reason": "Upper-arm wrap against forearm wrap inside the elbow in bent (90 degrees) and cast, and left versus right arm wraps. Capped at the measured value; new row: same-style overlaps were only recorded before; measured now, the elbow fold is the cause."
+          "reason": "Upper-arm wrap against forearm wrap on the same arm, inside the elbow: 438 and 498 in standing, 556 and 564 in hold, 582 and 565 in bent, 556 and 616 in cast (left and right; worst 616, right cast). Capped at the measured value; new row, same-style overlaps were only recorded before."
         },
         {
           "styles": [
@@ -6361,7 +6342,7 @@
             "skin"
           ],
           "cap": 196,
-          "reason": "Wraps sink into neighbouring skin at the elbow and knee in bent. Cap raised: raised from 176 to 196 because the forearm wrap now has tabs and a strap and the shin wrap a strap (old cap 176, new 196).",
+          "reason": "Wraps sink into neighbouring skin at the elbow: forearm wrap against upper arm skin and the reverse, worst 196 in hold on the right arm (194 bent right, 169 and 166 standing); the shin wrap against foot skin is 10 per leg in every pose. Cap raised from 176 to 196 because the forearm wrap now has tabs and a strap and the shin wrap a strap.",
           "previousCap": 176
         },
         {
@@ -6376,28 +6357,42 @@
     },
     "skinVisibleInShoulderZone": [
       {
-        "checkedFaces": 200,
+        "checkedFaces": 10,
+        "visibleFaces": 0,
+        "visibleAt": [],
+        "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
+        "part": "LeftLowerArm"
+      },
+      {
+        "checkedFaces": 240,
         "visibleFaces": 0,
         "visibleAt": [],
         "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
         "part": "LeftUpperArm"
       },
       {
-        "checkedFaces": 26,
+        "checkedFaces": 31,
         "visibleFaces": 0,
         "visibleAt": [],
         "zone": "druid_shoulders.LeftUpperArm.hero_orc@hero_orc~504ea7",
         "part": "UpperTorso"
       },
       {
-        "checkedFaces": 200,
+        "checkedFaces": 10,
+        "visibleFaces": 0,
+        "visibleAt": [],
+        "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
+        "part": "RightLowerArm"
+      },
+      {
+        "checkedFaces": 240,
         "visibleFaces": 0,
         "visibleAt": [],
         "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
         "part": "RightUpperArm"
       },
       {
-        "checkedFaces": 27,
+        "checkedFaces": 31,
         "visibleFaces": 0,
         "visibleAt": [],
         "zone": "druid_shoulders.RightUpperArm.hero_orc@hero_orc~177039",
@@ -6407,17 +6402,25 @@
     "beadVisibility": [
       {
         "pose": "standing",
-        "beadFaces": 18,
-        "visibleFaces": 18,
-        "fraction": 1.0,
-        "hiddenFirstBlocker": {}
+        "beadFaces": 60,
+        "visibleFaces": 41,
+        "fraction": 0.683,
+        "hiddenFirstBlocker": {
+          "druid_collar": 11,
+          "druid_beard": 5,
+          "druid_mantle": 3
+        }
       },
       {
         "pose": "hold",
-        "beadFaces": 18,
-        "visibleFaces": 18,
-        "fraction": 1.0,
-        "hiddenFirstBlocker": {}
+        "beadFaces": 60,
+        "visibleFaces": 41,
+        "fraction": 0.683,
+        "hiddenFirstBlocker": {
+          "druid_collar": 11,
+          "druid_beard": 5,
+          "druid_mantle": 3
+        }
       }
     ],
     "jointBalls": [
@@ -6773,7 +6776,7 @@
       "clearance": "measured, fail-closed: crossQa.staff rows against crossQa.allowed caps (staff+X styles)"
     },
     "triangleTotals": {
-      "orc_druid_v1": 29852
+      "orc_druid_v1": 29910
     },
     "posesChecked": [
       "standing",

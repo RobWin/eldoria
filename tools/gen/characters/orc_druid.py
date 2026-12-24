@@ -57,7 +57,8 @@ for _n, _v in {"Paint_Ochre": ((196, 142, 48), 0.0, 0.8), "Paint_Teal": ((40, 13
                "Leaf_Olive": ((126, 140, 62), 0.0, 0.75), "Moss": ((88, 120, 54), 0.0, 0.95),
                "Antler": ((186, 168, 128), 0.0, 0.7), "Hair_MossGrey": ((172, 178, 150), 0.0, 0.8),
                "Hide": ((120, 88, 58), 0.0, 0.85), "HideDark": ((74, 54, 40), 0.0, 0.85),
-               "Wrap": ((150, 122, 78), 0.0, 0.85)}.items():
+               "Wrap": ((150, 122, 78), 0.0, 0.85),
+               "Fur_Umber": ((88, 58, 38), 0.0, 0.95), "Fur_Tip": ((184, 142, 88), 0.0, 0.95)}.items():
     cc.PALETTE[f"OrcV_{_n}"] = _v
 ov.SLOT_RANK["wrap"] = 1.5
 
@@ -140,7 +141,7 @@ def druid_beard(c):
         if not h:
             continue
         p = h[0] + Vector((0, 0, 0.04))
-        ln = 0.20 + 0.34 * (1 - w ** 1.6) + 0.05 * math.sin(k * 2.3)
+        ln = 0.18 + 0.28 * (1 - w ** 1.6) + 0.05 * math.sin(k * 2.3)
         sx = 1 if x >= 0 else -1
         pts = spline([p, p + Vector((x * 0.05, -0.35 * ln, -0.10)), p + Vector((x * 0.10 + sx * 0.03, -0.70 * ln, -0.16)),
                       p + Vector((x * 0.16, -ln, -0.20))], per=2)
@@ -152,21 +153,46 @@ def druid_beard(c):
         if not h:
             continue
         p = h[0] + Vector((0, 0, 0.06))
-        ln = 0.22 + 0.20 * (1 - abs(x) / 0.6) + 0.04 * math.sin(k * 1.9)
+        ln = 0.20 + 0.16 * (1 - abs(x) / 0.6) + 0.04 * math.sin(k * 1.9)
         pts = spline([p, p + Vector((x * 0.04, -0.33 * ln, -0.12)), p + Vector((x * 0.09, -0.66 * ln, -0.17)), p + Vector((x * 0.14, -ln, -0.20))], per=2)
         n = len(pts)
         tube(c.geo, pts, [0.100 * (1 - (j / (n - 1)) ** 1.4) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
-    for k, x in enumerate((-0.20, 0.0, 0.20)):  # braids: swing forward over the collar, then hang; beads sit in front of everything
-        h = ov.front_hit(c, x, -0.50)
+    for x, y_root, length, sway, fw in ((-0.36, -0.50, 0.88, -0.18, 1.30), (0.02, -0.54, 1.06, 0.03, 1.0), (0.36, -0.50, 0.74, 0.18, 1.30)):
+        h = ov.front_hit(c, x, y_root)  # braids: plaited, hang down under their own weight; the outer two swing out and forward (fw) so they clear the collar
         if not h:
             continue
-        p = h[0] + Vector((0, 0, 0.04))
-        ln = 0.62 - 0.06 * abs(x) * 5
-        pts = spline([p, p + Vector((x * 0.1, -0.22 * ln, -0.20)), p + Vector((x * 0.2, -0.55 * ln, -0.55)), p + Vector((x * 0.25, -ln, -0.74))], per=3)
+        p = h[0] + Vector((0, 0, 0.05))
+        ctrl = [p, p + Vector((sway * 0.3, -0.22 * length, -0.20 * fw)), p + Vector((sway * 0.7, -0.58 * length, -0.52 * length * fw)),
+                p + Vector((sway, -length, -0.72 * length * fw))]
+        pts = spline(ctrl, per=3)
         n = len(pts)
-        tube(c.geo, pts, [0.052 * (1 + 0.18 * math.sin(j * 2.4)) * (1 - 0.35 * j / n) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
-        for q in (n // 2 + 1, n - 3):
-            tube(c.geo, [pts[q] + Vector((0, 0.05, 0)), pts[q] + Vector((0, -0.05, 0))], [0.078, 0.078], B, segs=6)
+        radii = [0.066 * (1 - 0.40 * (j / (n - 1)) ** 1.2) * (1 + 0.05 * math.sin(j * 1.3)) for j in range(n)]
+        plait(c.geo, pts, radii, H, twist=42.0, phase=x * 300.0)
+        for q in (int(n * 0.66), int(n * 0.90)):  # carved bone beads threaded on the braid
+            bead(c.geo, pts[q], B)
+        for d in (-1, 0, 1):  # frayed hair tassel at the end of the braid
+            e = pts[-1]
+            spike(c.geo, e + Vector((0, 0.05, 0)), e + Vector((d * 0.05, -0.20 - 0.03 * d * d, -0.02 * d)), 0.035, H, segs=3)
+
+
+def plait(geo, pts, radii, mat, twist=40.0, phase=0.0, lobe=0.42):
+    """Twisted three-lobed rope (six points per ring, alternate radius, ring turned by `twist` degrees per step): reads as a plait."""
+    n = len(pts)
+    rings = []
+    for k, p in enumerate(pts):
+        t = (pts[min(k + 1, n - 1)] - pts[max(k - 1, 0)]).normalized()
+        sv = (Vector((1, 0, 0)) - t * t.x).normalized()
+        nv = t.cross(sv)
+        ph = math.radians(phase + twist * k)
+        rings.append([p + (sv * math.cos(ph + math.pi * i / 3) + nv * math.sin(ph + math.pi * i / 3)) * radii[k] * (1.0 if i % 2 == 0 else 1.0 - lobe)
+                      for i in range(6)])
+    tail = (pts[-1] - pts[-2]).normalized()
+    vc.ring_loft(geo, rings, mat, cap0="flat", cap1=pts[-1] + tail * radii[-1] * 1.2)
+
+
+def bead(geo, p, mat):
+    """Rounded bone bead: a fat barrel-shaped superellipsoid, threaded on the braid."""
+    ellipsoid(geo, tuple(p), (0.082, 0.068, 0.082), mat, u=7, v=4, e=2.3)
 
 
 def druid_paint(c):
@@ -191,9 +217,10 @@ ARCS = ((-66, 66), (114, 246))
 def druid_collar_fur(c):
     F, D = M("Fur_Grey"), M("Fur_Dark")
     for arc in ARCS:
-        c.wrap(D, 0.16, 0.50, rows=4, cols=11, arc=arc, t=0.10, emb=0.07)
+        c.wrap(D, 0.16, 0.50, rows=3, cols=11, arc=arc, t=0.10, emb=0.07)
         curved_wrap(c, F, 0.30, 0.70, rows=5, cols=12, arc=arc, t=0.16, emb=0.08, dilate=1,
                     hem=lambda a: -0.07 - 0.06 * math.sin(math.radians(a) * 7 + 0.4),
+                    top=lambda a: -0.32 * max(0.0, math.cos(math.radians(a))) ** 0.7,  # lower at the front so the beard braids hang over it
                     shape=lambda y, a, r: r + 0.04)
 
 
@@ -203,6 +230,8 @@ def druid_mantle_leaves(c):
     for row, y in enumerate((0.58, 0.45, 0.32)):
         for arc in ARCS:
             n = 7 - row // 2
+            if row <= 1 and arc == ARCS[0]:
+                continue  # the front arc starts one row lower so the beard braids hang over fur, not over leaf blades
             for j in range(n):
                 a = arc[0] + 6 + (arc[1] - arc[0] - 12) * (j + 0.5 * (row % 2)) / n
                 r = c.surf.radius(y, a)
@@ -218,26 +247,55 @@ def druid_mantle_leaves(c):
             spike(c.geo, h[0] - h[1] * 0.03, h[0] + h[1] * 0.12 + Vector((0, -0.18, 0)), 0.05, M("Bone"), segs=5)
 
 
+CAP_TUFTS = ((0.0, 0, 0.24), (0.20, 20, 0.20), (0.20, 140, 0.26), (0.20, 260, 0.18), (0.40, 0, 0.18), (0.40, 50, 0.28), (0.40, 100, 0.18),
+             (0.40, 150, 0.24), (0.40, 205, 0.20), (0.40, 260, 0.28), (0.40, 315, 0.18))
+
+
 def druid_shoulders(c):
-    """Soft layered mantle over the shoulder: three drooping fur tiers with scalloped hems, leaves on the lower tiers."""
-    F, FD = M("Fur_Grey"), M("Fur_Dark")
+    """Shaggy fur mantle over the shoulder, lower than a dome: three overlapping tiers (dark brown with a lighter tawny tip band)
+    whose hems are cut into jagged tufts, fur colours distinct from the grey collar, a few leaves as accents."""
+    FU, FD, FT = M("Fur_Umber"), M("Fur_Dark"), M("Fur_Tip")
     mats = [M("Leaf_Moss"), M("Leaf_Olive"), M("Leaf_Dark")]
     ox = c.outx
+    cols = 16
 
-    def scallop(phase, amp=0.12):
-        return lambda a: -amp * abs(math.sin(math.radians(a) * 4.0 + phase))
-    c.wrap(F, 0.34, 0.86, rows=5, cols=14, t=0.11, emb=0.06, cap_top=True, hem=scallop(0.3, 0.06),
-           shape=lambda y, a, r: (r + 0.04) * (1 - 0.50 * vc.smoothstep(0.40, 0.88, y) ** 1.4) + 0.02)
-    c.wrap(F, 0.12, 0.52, rows=4, cols=14, t=0.10, emb=0.06, hem=scallop(1.1), shape=lambda y, a, r: r + 0.075)
-    c.wrap(FD, -0.10, 0.30, rows=3, cols=14, t=0.09, emb=0.06, hem=scallop(2.0, 0.11), shape=lambda y, a, r: r + 0.12)
+    def jag(phase, amp):
+        """Zigzag hem: every second column is a tuft tip dropping by amp (varied per tuft)."""
+        def f(a):
+            j = a / (360.0 / cols)
+            return -amp * (1.0 - abs((j % 2.0) - 1.0)) * (0.65 + 0.35 * math.sin(math.radians(a) * 3.0 + phase))
+        return f
+
+    def tier(mat, y0, y1, rows, hem, shape, tuft, **kw):
+        base = len(c.geo.verts)
+        reg = c.wrap(mat, y0, y1, rows=rows, cols=cols, t=0.10, emb=0.06, hem=hem, shape=shape, **kw)
+        reg["y0"] = y0  # the declared coverage ends at the tuft notches; the tuft tips hang below it
+        for j in range(1, cols, 2):  # a lighter tapered tuft grows out of every hem tooth (3-sided, 4 triangles)
+            p = c.geo.verts[base + j]  # outer bottom row; odd columns are the tooth tips
+            a = j * 360.0 / cols
+            if abs(ov.adiff(a, -90.0 * ox)) <= 50.0:
+                continue
+            out = radial(a)
+            ln = tuft * (0.8 + 0.4 * math.sin(j * 1.7 + y0 * 9.0))
+            spike(c.geo, p + Vector((0, 0.07, 0)) - out * 0.03, p + out * 0.05 + Vector((0, -ln, 0)), 0.085, FT, segs=3)
+    tier(FU, 0.36, 0.86, 5, jag(0.3, 0.07), lambda y, a, r: (r + 0.04) * (1 - 0.5 * vc.smoothstep(0.40, 0.86, y) ** 1.4) + 0.02, 0.13, cap_top=True)
+    tier(FU, 0.14, 0.50, 3, jag(1.7, 0.12), lambda y, a, r: r + 0.085, 0.14)
+    tier(FD, -0.18, 0.28, 3, jag(3.1, 0.12), lambda y, a, r: r + 0.13, 0.11)
     for reg in c.regions:
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
     surf = vc.Surface(c.geo)
+    for i, (rho, a, ln) in enumerate(CAP_TUFTS):  # tufts standing on the dome: they break the smooth outline (lengths and lean differ)
+        if abs(ov.adiff(a, -90.0 * ox)) < 50.0:
+            continue
+        h = surf.ray(Vector((rho * math.sin(math.radians(a)), 4.0, -rho * math.cos(math.radians(a)))), Vector((0, -1, 0)))
+        if h:
+            lean = radial(a) * (0.35 + 0.9 * rho / 0.40) if rho else Vector((0.9 * ox, 0.0, 0.0))
+            spike(c.geo, h[0] - h[1] * 0.05, h[0] + (h[1] * 0.45 + lean + Vector((0, 0.10, 0))).normalized() * ln, 0.115, FT if i % 3 else FU, segs=3)
     k = 0
-    for row, y in enumerate((0.40, 0.14)):
-        for j in range(5):
-            a = 360.0 * (j + 0.5 * (row % 2)) / 5
-            if abs(ov.adiff(a, -90.0 * ox)) < 45:
+    for row, y in enumerate((0.36, 0.10)):
+        for j in range(4):
+            a = 360.0 * (j + 0.5 * (row % 2)) / 4 + 10.0
+            if abs(ov.adiff(a, -90.0 * ox)) < 50:
                 continue
             h = surf.ray(vc.pol(y, a, 3.0), -radial(a))
             if h:
@@ -275,8 +333,8 @@ def druid_wrap_lowerarm(c):
 
 def druid_wrap_lowerleg(c):
     _wrap(c, -0.56, 0.02, 6, amp=0.045, turns=4, straps=(0.50,), toggles=False)
-    for j in range(8):  # shin tabs
-        a = 360.0 * (j + 0.5) / 8
+    for j in range(7):  # shin tabs
+        a = 360.0 * (j + 0.5) / 7
         r = c.surf.radius(0.0, a)
         if r:
             leaf(c.geo, vc.pol(0.02, a, r + 0.06), Vector(radial(a) * 0.15 + Vector((0, -1, 0))), 0.20, 0.05, M("Wrap"), thick=0.03, curl=0.1)
@@ -586,7 +644,7 @@ def druid_skin_qa(inst):
         for part, row in sorted(by.items()):
             rows.append(dict(row, zone=zone.key, part=part))
             if row["visibleFaces"]:
-                errors.append(f"skin: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} visible in the {zone.key} zone")
+                errors.append(f"skin: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} visible in the {zone.key} zone {row['visibleAt']}")
     if not rows:
         errors.append("skin visibility check had no zone or no skin face to test")
     return rows, errors
