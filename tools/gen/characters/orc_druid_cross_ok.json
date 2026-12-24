@@ -1,0 +1,229 @@
+[
+ {
+  "styles": [
+   "druid_arm_paint",
+   "druid_shoulders"
+  ],
+  "cap": 18,
+  "reason": "Forearm paint strips touch the lowest shoulder fur tier when the forearm swings up to the shoulder: 18 triangle pairs per arm in the bent pose and 8 in the hold pose (right arm). Not seen in standing or cast. Capped at the measured value."
+ },
+ {
+  "styles": [
+   "druid_beard",
+   "druid_collar"
+  ],
+  "cap": 176,
+  "reason": "The beard hangs from the jaw (y 3.71 to 4.49 studs) through the height band of the fur collar (3.60 to 4.14): the locks sweep 0.10 to 0.20 studs forward and press into the outer fur layer, and the braid roots start inside it. The head does not move in any checked pose, so all four poses show the same 176 triangle pairs. Capped at the measured value."
+ },
+ {
+  "styles": [
+   "druid_beard",
+   "druid_mantle"
+  ],
+  "cap": 34,
+  "reason": "The lower beard (braids, bead cylinders and the longest locks, beard y down to 3.71 studs) reaches the height of the leaf blades of the mantle, which hang over the fur collar (leaf rows y 3.35 to 4.02); the head is fixed so all four poses show 34. Cap lowered from 231 to 34 because the braids now hang in front of the leaves and the locks are shorter.",
+  "previousCap": 231
+ },
+ {
+  "styles": [
+   "druid_beard",
+   "skin"
+  ],
+  "cap": 460,
+  "reason": "Beard locks and braid roots lie against the neck and upper chest skin (UpperTorso); the chest front reaches the jaw line, so the first locks must touch it. All four poses show 460 because the head is fixed. Cap lowered from 666 to 460 because there are 9 plus 7 locks instead of 11 plus 9, they are shorter and sweep 0.10 to 0.20 studs forward instead of 0.03 to 0.07, and the braids hang forward of the collar.",
+  "previousCap": 666
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "druid_robe"
+  ],
+  "cap": 197,
+  "reason": "The belt pouches and strap overlap the skirt waist band across the hip joint. Cap raised: raised from 112 to 197 because the skirt now has a dark front layer that starts at the hip (old cap 112, new 197).",
+  "previousCap": 112
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "druid_tunic"
+  ],
+  "cap": 341,
+  "reason": "The tunic hem and the belt band overlap at the waist by construction (the belt is worn over the tunic). Capped at the measured value; new pair: the tunic is new."
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "druid_wraps"
+  ],
+  "cap": 8,
+  "reason": "The belt pouch swings into the forearm wrap in the bent pose when the arm bends in front of the hip. Capped at the measured value; new pair, the forearm wrap now starts lower."
+ },
+ {
+  "styles": [
+   "druid_belt",
+   "skin"
+  ],
+  "cap": 76,
+  "reason": "Belt pouches and the fetish bundle sink into the thigh or hand skin when the thigh flexes in bent. Capped at the measured value; unchanged, measured the same as before."
+ },
+ {
+  "styles": [
+   "druid_collar",
+   "druid_shoulders"
+  ],
+  "cap": 252,
+  "reason": "The three shoulder fur tiers (on the upper arms) reach inward over the outer rim of the fur collar on both sides: 226 to 252 triangle pairs in standing and hold, 132 to 198 in bent and cast, depending on the arm. The collar is rigid on the upper torso and the tiers rigid on the upper arms, so the overlap is the rim of two fur layers meeting, not a gap. Capped at the measured value."
+ },
+ {
+  "styles": [
+   "druid_collar",
+   "druid_wraps"
+  ],
+  "cap": 44,
+  "reason": "The top ring of the upper-arm wrap meets the collar side when the arm is lifted: 44 pairs on the left upper arm in bent, 26 on the right upper arm in cast; 14 pairs for the left forearm wrap in bent. Not seen in standing or hold. Capped at the measured value."
+ },
+ {
+  "styles": [
+   "druid_collar",
+   "skin"
+  ],
+  "cap": 36,
+  "reason": "Shoulder skin of the upper arm moves into the thickness of the fur collar when the arm lifts: 36 pairs for the left arm in bent, 33 for the right and 11 for the left in cast. Not seen in standing or hold. Capped at the measured value."
+ },
+ {
+  "styles": [
+   "druid_mantle",
+   "druid_shoulders"
+  ],
+  "cap": 42,
+  "reason": "Leaf blades and the shoulder fur tiers meet at the neck side: 42 triangle pairs in standing on the left, 38 on the right, 34 in hold on the left, up to 38 in bent and cast. Cap lowered from 118 to 42: that old number counted the fur collar as part of the mantle; the collar pairs are now the separate druid_collar+druid_shoulders row.",
+  "previousCap": 118
+ },
+ {
+  "styles": [
+   "druid_mantle",
+   "druid_wraps"
+  ],
+  "cap": 130,
+  "reason": "Leaf blades hang onto the arm wraps when an arm is lifted: the left forearm wrap in bent is the worst (130), the left upper-arm wrap 50 in bent and 52 in cast, the right arm 22 or less in cast. Cap raised: raised from 18 to 130 because the leaf rows are planted on the fur collar surface, so they stand about 0.2 studs further out than the old leaves planted on the skin.",
+  "previousCap": 18
+ },
+ {
+  "styles": [
+   "druid_mantle",
+   "skin"
+  ],
+  "cap": 34,
+  "reason": "Leaf blades touch arm skin when an arm lifts: left forearm 34 and left upper arm 32 in bent, left upper arm 30 in cast. Cap raised: raised from 6 to 34 because the leaf rows are planted on the fur collar surface, so they stand about 0.2 studs further out than the old leaves planted on the skin.",
+  "previousCap": 6
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "druid_tunic"
+  ],
+  "cap": 52,
+  "reason": "The tunic hem rows overlap the skirt waist rows in bent when the thigh flexes up under the torso. Capped at the measured value; new pair."
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "druid_wraps"
+  ],
+  "cap": 89,
+  "reason": "The skirt front panel hangs over the shin wrap (below the knee) and its hem meets the wrap top ring in the bent pose. Cap raised: raised from 49 to 89 because the skirt now reaches the shin wrap in front (old cap 49, new 89).",
+  "previousCap": 49
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "druid_yoke"
+  ],
+  "cap": 138,
+  "reason": "The skirt waist band and the hip yoke overlap at the hip joint in every pose (rigid shells on LowerTorso and UpperLeg). Cap 138 is unchanged from the old table: the measured value did not move."
+ },
+ {
+  "styles": [
+   "druid_robe",
+   "skin"
+  ],
+  "cap": 114,
+  "reason": "The skirt panels sink into the opposite thigh, shin or lower-torso skin when the hip flexes in bent. Cap lowered from 142 to 114; lowered from 142 because the side split removes the skirt over the hip.",
+  "previousCap": 142
+ },
+ {
+  "styles": [
+   "druid_shoulders",
+   "druid_tunic"
+  ],
+  "cap": 146,
+  "reason": "The tunic top and sleeve side meet the lowest shoulder tier at the armpit: 78 to 84 pairs in standing, 64 to 68 in hold, up to 130 in bent and 146 in cast (left arm). Cap lowered from 154 to 146 because the tiers have 14 instead of 16 columns.",
+  "previousCap": 154
+ },
+ {
+  "styles": [
+   "druid_shoulders",
+   "druid_wraps"
+  ],
+  "cap": 38,
+  "reason": "The shoulder tiers (on the upper arm) meet the arm wraps when the elbow bends: 38 pairs on the right arm in hold (elbow bent to hold the staff), 16 left and 12 right in bent. Cap raised: raised from 34 to 38 because the hold pose with its solved elbow angle is checked.",
+  "previousCap": 34
+ },
+ {
+  "styles": [
+   "druid_shoulders",
+   "skin"
+  ],
+  "cap": 190,
+  "reason": "The three shoulder tiers sink into the chest and upper arm skin in every pose: 160 pairs in standing, 164 to 168 in hold, up to 190 in cast and 188 in bent, plus 10 to 18 against forearm skin in bent and hold. The tiers are rigid and stand 0.04 to 0.12 studs off the arm, so the arm swing only moves the contact. Cap lowered from 194 to 190 because the tiers have 14 instead of 16 columns.",
+  "previousCap": 194
+ },
+ {
+  "styles": [
+   "druid_tunic",
+   "druid_wraps"
+  ],
+  "cap": 110,
+  "reason": "The tunic side and the upper-arm wrap meet at the armpit and in the bent pose. Capped at the measured value; new pair."
+ },
+ {
+  "styles": [
+   "druid_tunic",
+   "druid_yoke"
+  ],
+  "cap": 88,
+  "reason": "The tunic hem and the hip yoke overlap at the waist by construction. Capped at the measured value; new pair."
+ },
+ {
+  "styles": [
+   "druid_tunic",
+   "skin"
+  ],
+  "cap": 164,
+  "reason": "The tunic sinks into the arm skin at the armpit when the arm moves in bent or cast. Capped at the measured value; new pair."
+ },
+ {
+  "styles": [
+   "druid_wraps"
+  ],
+  "cap": 616,
+  "reason": "Upper-arm wrap against forearm wrap inside the elbow in bent (90 degrees) and cast, and left versus right arm wraps. Capped at the measured value; new row: same-style overlaps were only recorded before; measured now, the elbow fold is the cause."
+ },
+ {
+  "styles": [
+   "druid_wraps",
+   "skin"
+  ],
+  "cap": 196,
+  "reason": "Wraps sink into neighbouring skin at the elbow and knee in bent. Cap raised: raised from 176 to 196 because the forearm wrap now has tabs and a strap and the shin wrap a strap (old cap 176, new 196).",
+  "previousCap": 176
+ },
+ {
+  "styles": [
+   "druid_yoke",
+   "skin"
+  ],
+  "cap": 48,
+  "reason": "The yoke sinks into the thigh skin in bent. Capped at the measured value; unchanged."
+ }
+]

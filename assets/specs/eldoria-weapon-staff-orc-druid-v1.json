@@ -1,0 +1,658 @@
+{
+  "id": "eldoria-weapon-staff-orc-druid-v1",
+  "kind": "WEAPON",
+  "name": "Orc druid staff v1",
+  "category": "weapon",
+  "weaponType": "staff",
+  "class": "druid",
+  "people": "orc",
+  "arsenalId": "O15",
+  "tags": [
+    "staff",
+    "druid",
+    "orc",
+    "weapon",
+    "caster",
+    "living-wood",
+    "skull",
+    "bones"
+  ],
+  "status": "wip - model built locally in Blender only, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + vertex colours + local previews; no FBX, no Studio import, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-staff-orc-druid-v1.blend",
+  "sourceSha256": "4b71773a1543d68b4a89a146f10a816ffc722402f88dc2ef42f723ab04099ffc",
+  "generator": "tools/gen/build_staff_orc_druid.py",
+  "generatorParams": "PARAMS['eldoria-weapon-staff-orc-druid-v1'] in the generator",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design (no film, book or game staff copied); no external mesh, texture or concept-board pixels",
+  "blenderVersion": "5.2.5",
+  "origin": "grip (nominal grip centre at the Blender origin; the held position slides inside the grip zone)",
+  "triangles": 4892,
+  "vertexCount": 2564,
+  "maxTriangles": 5000,
+  "triangleBudgetNote": "5000 triangles: this EXCEEDS the 3000 weapon limit and the 4000 accessory limit of docs/WEAPON-ARSENAL.md (line ~37), so the staff is NOT accessory-ready. A decimated or simplified variant is needed before it could be shipped as an accessory.",
+  "dimensions": {
+    "sizeM": [
+      0.2117,
+      0.2127,
+      1.5402
+    ],
+    "sizeStuds": [
+      0.756,
+      0.76,
+      5.501
+    ]
+  },
+  "meshSha256": "3e0849e1a925720e0205991e22a8c28c3dfc42523ba4107b1f2aa1a0551e9c3c",
+  "geometryDeterministic": true,
+  "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend are not claimed to be reproducible.",
+  "lengthM": 1.5402,
+  "lengthStuds": 5.501,
+  "designLengthStuds": 5.5,
+  "arsenalRow": {
+    "id": "O15",
+    "name": "Totem staff",
+    "requires": "skull, bones, length 5.5 studs",
+    "satisfied": {
+      "skull": true,
+      "bones": true,
+      "lengthStuds": 5.501
+    },
+    "note": "docs/WEAPON-ARSENAL.md row O15; the planned-weapon-o15 placeholder sidecar was removed"
+  },
+  "scaleNote": "no rescaling in the generator",
+  "hands": "one or two (staff)",
+  "grip": {
+    "zone": {
+      "halfLengthM": 0.13,
+      "halfLengthStuds": 0.464,
+      "note": "plain shaft, three leather wraps, no knot, no charm, centre line on the handle axis"
+    },
+    "handleAxis": "the Blender Z axis through the origin",
+    "maxRadiusFromHandleAxisM": 0.02142,
+    "maxRadiusFromHandleAxisStuds": 0.0765,
+    "limitStuds": 0.108,
+    "limitM": 0.03024,
+    "measuredOver": "every vertex of the joined Handle mesh with |z| <= zone half length, INCLUDING wraps, measured from the handle axis (not from the shaft centre line)",
+    "limitSource": "tools/gen/characters/hands.py POSES['grip']['rc'] (clear radius of the grip channel)"
+  },
+  "gripOffsetStuds": [
+    -0.006,
+    0.021,
+    -0.585
+  ],
+  "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
+  "edge": "none",
+  "edgeNote": "a staff is a blunt focus; damage values are not part of the model",
+  "bbox": {
+    "buildMinM": [
+      -0.1074,
+      -0.1122,
+      -0.934
+    ],
+    "buildMaxM": [
+      0.1042,
+      0.1005,
+      0.6062
+    ],
+    "sizeM": [
+      0.2117,
+      0.2127,
+      1.5402
+    ]
+  },
+  "orientation": {
+    "build": "staff along Z (crown +Z), grip at the origin, root-claw foot at -Z, skull, bones and feathers face front (-Y)",
+    "raw": "raw FBX would equal build (x, y, z) in cm; no FBX is written for this asset yet",
+    "predictedRendered": "(-x, y, -z): crown on part-local -Z. PREDICTED - not measured in Studio",
+    "status": "PREDICTED - not measured in Studio"
+  },
+  "collision": "no separate collision mesh; Studio would use a thin box or capsule along the shaft (not authored)",
+  "attachments": {
+    "status": "PREDICTED - not measured in Studio",
+    "inBlend": true,
+    "inFbx": false,
+    "note": "a MeshPart pivots on its bbox centre; use fromBboxCentre for Attachment.Position. SpellOrigin is the centre of the amber seed stone on the staff axis, above the bbox centre.",
+    "SpellOrigin": {
+      "fromGrip": {
+        "m": [
+          0.0,
+          0.0,
+          -0.532
+        ],
+        "studs": [
+          0.0,
+          0.0,
+          -1.9
+        ]
+      },
+      "fromBboxCentre": {
+        "m": [
+          -0.0016,
+          0.0059,
+          -0.6959
+        ],
+        "studs": [
+          -0.006,
+          0.021,
+          -2.485
+        ]
+      }
+    }
+  },
+  "points": {
+    "raw": {
+      "unit": "metres",
+      "skull": {
+        "fromGrip": {
+          "m": [
+            0.0098,
+            -0.0473,
+            0.218
+          ],
+          "studs": [
+            0.035,
+            -0.169,
+            0.779
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0115,
+            -0.0414,
+            0.3819
+          ],
+          "studs": [
+            0.041,
+            -0.148,
+            1.364
+          ]
+        }
+      },
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            0.1639
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            0.585
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.13
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.464
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            0.2939
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            1.05
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.13
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.464
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            0.0339
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            0.121
+          ]
+        }
+      },
+      "buttTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.934
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -3.336
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            -0.7701
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            -2.75
+          ]
+        }
+      },
+      "SpellOrigin": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.532
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            1.9
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            0.6959
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            2.485
+          ]
+        }
+      },
+      "crownTop": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.6014
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            2.148
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            0.7653
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            2.733
+          ]
+        }
+      },
+      "seedC": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.532
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            1.9
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            0.0016,
+            0.0059,
+            0.6959
+          ],
+          "studs": [
+            0.006,
+            0.021,
+            2.485
+          ]
+        }
+      }
+    },
+    "predictedRendered": {
+      "status": "PREDICTED - not measured in Studio",
+      "skull": {
+        "fromGrip": {
+          "m": [
+            -0.0098,
+            -0.0473,
+            -0.218
+          ],
+          "studs": [
+            -0.035,
+            -0.169,
+            -0.779
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0115,
+            -0.0414,
+            -0.3819
+          ],
+          "studs": [
+            -0.041,
+            -0.148,
+            -1.364
+          ]
+        }
+      },
+      "grip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            -0.1639
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            -0.585
+          ]
+        }
+      },
+      "gripUpperEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.13
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -0.464
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            -0.2939
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            -1.05
+          ]
+        }
+      },
+      "gripLowerEnd": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.13
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            0.464
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            -0.0339
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            -0.121
+          ]
+        }
+      },
+      "buttTip": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            0.934
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            3.336
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            0.7701
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            2.75
+          ]
+        }
+      },
+      "SpellOrigin": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.532
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -1.9
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            -0.6959
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            -2.485
+          ]
+        }
+      },
+      "crownTop": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.6014
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -2.148
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            -0.7653
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            -2.733
+          ]
+        }
+      },
+      "seedC": {
+        "fromGrip": {
+          "m": [
+            0.0,
+            0.0,
+            -0.532
+          ],
+          "studs": [
+            0.0,
+            0.0,
+            -1.9
+          ]
+        },
+        "fromBboxCentre": {
+          "m": [
+            -0.0016,
+            0.0059,
+            -0.6959
+          ],
+          "studs": [
+            -0.006,
+            0.021,
+            -2.485
+          ]
+        }
+      }
+    }
+  },
+  "materials": [
+    {
+      "name": "Druid staff | living bark",
+      "baseColour": "#4A3626",
+      "roughness": 0.85
+    },
+    {
+      "name": "Druid staff | leaf",
+      "baseColour": "#5E8F3C",
+      "roughness": 0.7
+    },
+    {
+      "name": "Druid staff | bone",
+      "baseColour": "#D8CBA6",
+      "roughness": 0.7
+    },
+    {
+      "name": "Druid staff | cord",
+      "baseColour": "#6A4A2C",
+      "roughness": 0.85
+    },
+    {
+      "name": "Druid staff | amber seed",
+      "baseColour": "#FFB534",
+      "roughness": 0.25
+    },
+    {
+      "name": "Druid staff | feather",
+      "baseColour": "#2F8C88",
+      "roughness": 0.8
+    }
+  ],
+  "vertexColours": {
+    "attribute": "EldoriaBake",
+    "type": "BYTE_COLOR, face corner",
+    "exportEncoding": "sRGB",
+    "glowNote": "the seed stone glows only as a hot vertex colour (white-yellow centre, orange rim); no Neon material, no particles. The Cycles preview adds emission to the amber slot only."
+  },
+  "qa": {
+    "ok": true,
+    "issues": [],
+    "tris": 4892,
+    "materials": [
+      "Druid staff | living bark",
+      "Druid staff | leaf",
+      "Druid staff | cord",
+      "Druid staff | amber seed",
+      "Druid staff | bone",
+      "Druid staff | feather"
+    ],
+    "openEdges": 0,
+    "nonmanifold": 0
+  },
+  "previews": {
+    "paths": [
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/front.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/side.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/rear.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/three-quarter.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/detail-head.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/detail-head-front.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/detail-head-rear.png",
+      "assets/previews/eldoria-weapon-staff-orc-druid-v1/detail-skull.png"
+    ],
+    "tracked": false,
+    "renderer": "Cycles CPU, studio lights, vertex-colour preview material (local, not Roblox rendering)"
+  },
+  "notDone": [
+    "texture bake",
+    "UV map",
+    "FBX export",
+    "icon",
+    "upload",
+    "Studio import",
+    "WeaponDefs row, Grip data or item",
+    "collision geometry"
+  ],
+  "notVerified": [
+    "orientation, scale, pivot and attachments in Studio",
+    "vertex colours and the glow in Roblox",
+    "grip fit in the hand (only the Blender character preview)"
+  ],
+  "weaknesses": [
+    "vertex colours only: no UVs or texture; bark grain, moss and leaf variation are noise, not authored",
+    "the glow is a hot vertex colour; whether it reads as light in Roblox is unverified and no Neon or particle is used",
+    "about 5000 triangles: over the 3000 weapon and 4000 accessory limits, so not accessory-ready",
+    "the skull (about 7 cm wide) and the cord details read in close-ups; at game distance the crown, skull and feathers carry the silhouette",
+    "all shells overlap instead of being welded; the mesh is not a single manifold shell",
+    "no FBX, no collision, no Studio check yet"
+  ]
+}

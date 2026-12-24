@@ -1,0 +1,1004 @@
+"""Orc DRUID caster character (Eldoria): the shared hero orc body + druid garments, hold/cast poses, own QA.
+
+Run with Blender's bundled Python (trusted script, writes files):
+
+  mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+    --python tools/gen/characters/orc_druid.py -- [--out assets/source/eldoria-characters-orc-druid-v1.blend] \
+    [--force] [--report-only] [--render assets/previews/characters-orc-druid-v1] [--no-render] [--quick] [--threads N]
+
+The hero files (hero_body.py, heroes.py, hands.py) are imported as a library and NOT modified: the body is
+hero_body.PROPORTIONS["orc"], hands come from hands.build_race (right hand "grip" holds the staff, left hand "open"),
+install_hero_rig runs after the hands. Garments are druid-only styles registered here (antlers, beard braids, face paint,
+fur + leaf mantle, shoulder caps, spiral wraps, hide robe, belt). QA is druid-specific (the hero QA needs hero_pauldron and
+rejects unused CROSS_OK rows): module/layer QA of the kit, cross-part shell and skin overlaps in standing, bent, hold and
+cast poses, shoulder-zone skin visibility, joint balls, hand and staff checks. Every finding not listed in the tables below
+FAILS the build (non-zero exit); listed ones carry a measured cap and a reason. Deterministic; refuses to overwrite.
+The staff (tools/gen/build_staff_orc_druid.py) is built into the scene and placed from the grip frame of the right hand.
+"""
+import argparse
+import hashlib
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+import chars_common as cc  # noqa: E402
+import hands  # noqa: E402
+import hero_body as hbd  # noqa: E402
+import heroes  # noqa: E402
+import orc_body as ob  # noqa: E402
+import orc_variants as ov  # noqa: E402
+import variant_common as vc  # noqa: E402
+import variant_qa as vc_qa  # noqa: E402
+from variant_common import ellipsoid, spike, spline, tube  # noqa: E402
+import build_staff_orc_druid as bst  # noqa: E402
+import druid_render as dr  # noqa: E402
+import druid_blend  # noqa: E402
+
+REPO = vc.REPO
+KIT_ID = "characters-orc-druid-v1"
+SOURCE_REL = "assets/source/eldoria-characters-orc-druid-v1.blend"
+PREVIEW_REL = "assets/previews/characters-orc-druid-v1"
+M = ov.M
+vc.MAX_BODY_PART_TRIS, vc.MAX_SHELL_TRIS, vc.MAX_CHARACTER_TRIS = 2000, 1500, 30000
+SKIN_TONE = "grey_green"
+
+for _n, _v in {"Paint_Ochre": ((196, 142, 48), 0.0, 0.8), "Paint_Teal": ((40, 138, 130), 0.0, 0.8),
+               "Leaf_Moss": ((96, 140, 58), 0.0, 0.75), "Leaf_Dark": ((52, 92, 44), 0.0, 0.75),
+               "Leaf_Olive": ((126, 140, 62), 0.0, 0.75), "Moss": ((88, 120, 54), 0.0, 0.95),
+               "Antler": ((186, 168, 128), 0.0, 0.7), "Hair_MossGrey": ((172, 178, 150), 0.0, 0.8),
+               "Hide": ((120, 88, 58), 0.0, 0.85), "HideDark": ((74, 54, 40), 0.0, 0.85),
+               "Wrap": ((150, 122, 78), 0.0, 0.85)}.items():
+    cc.PALETTE[f"OrcV_{_n}"] = _v
+ov.SLOT_RANK["wrap"] = 1.5
+
+
+# --------------------------------------------------------------------------- helpers
+def leaf(geo, p, d, length, width, mat, thick=0.035, curl=0.2):
+    """Closed pointed leaf (3 rings x 4, 24 triangles) from p along d, bending towards its upper face."""
+    f = Vector(d).normalized()
+    ref = Vector((0, 1, 0)) if abs(f.y) < 0.8 else Vector((0, 0, 1))
+    s = f.cross(ref).normalized()
+    n = s.cross(f).normalized()
+    rings = []
+    for t, w in ((0.20, 0.65), (0.50, 1.0), (0.78, 0.68)):
+        c = Vector(p) + f * (t * length) + n * (curl * length * t * t)
+        rings.append([c + s * width * w, c + n * thick * w, c - s * width * w, c - n * thick * w * 0.6])
+    vc.ring_loft(geo, rings, mat, cap0=Vector(p), cap1=Vector(p) + f * length + n * curl * length)
+
+
+def radial(a):
+    return Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
+
+
+def curved_wrap(c, mat, y0, y1, hem=None, top=None, **kw):
+    reg = c.wrap(mat, y0, y1, hem=hem, top=top, **kw)
+    reg["mask"] = lambda y, a: (y0 + (hem(a) if hem else 0.0)) <= y <= (y1 + (top(a) if top else 0.0))
+    return reg
+
+
+def spiral(turns, amp, y0, y1):
+    return lambda y, a, r: r + amp * max(0.0, math.sin(2 * math.pi * (turns * (y - y0) / (y1 - y0) + a / 360.0)))
+
+
+# --------------------------------------------------------------------------- head
+def moss_tuft(geo, p, seed, size=1.0):
+    """Irregular moss clump: three flattened lumps of different size and a fan of three leaves."""
+    leaves = [M("Leaf_Moss"), M("Leaf_Olive"), M("Leaf_Dark")]
+    for i in range(2):
+        a = seed * 1.7 + i * 2.1
+        off = Vector((math.cos(a) * 0.07, 0.012 * i, math.sin(a) * 0.07)) * size
+        r = (0.055 + 0.022 * ((seed + i) % 3)) * size
+        ellipsoid(geo, tuple(Vector(p) + off), (r * 1.3, r * 0.65, r * 1.1), M("Moss"), u=6, v=3)
+    for i in range(3):
+        a = seed * 0.9 + i * 2.2
+        d = Vector((math.cos(a) * 0.6, 0.55 + 0.15 * ((seed + i) % 3), math.sin(a) * 0.6))
+        leaf(geo, p, d, (0.20 + 0.05 * i) * size, 0.055 * size, leaves[(seed + i) % 3], curl=0.25)
+
+
+def druid_antlers(c):
+    """Rope band that hugs the skull (low at the brow, high at the back); the antlers grow out of burrs on the band."""
+    A, D = M("Antler"), M("LeatherDark")
+    c.wrap_noear(D, 0.20, 0.40, rows=4, cols=18, t=0.07, emb=0.12, dilate=0, hem=lambda a: -0.05 * math.cos(math.radians(a)),
+                 top=lambda a: -0.05 * math.cos(math.radians(a)),
+                 t_fn=lambda y, a: 0.030 + 0.024 * abs(math.sin(math.radians(a) * 7.0)))
+    for s in (1, -1):
+        h = c.surf_noear.ray((0.30 * s, 4.0, 0.10), (0, -1, 0))
+        root = h[0] if h else Vector((0.30 * s, 0.42, 0.10))
+        beam = [(root.x * s, root.y - 0.02, root.z), (0.40, 0.78, 0.16), (0.56, 1.10, 0.10), (0.62, 1.45, -0.06), (0.50, 1.75, -0.22)]
+        pts = spline([Vector((x * s, y, z)) for x, y, z in beam], per=3)
+        n = len(pts)
+        tube(c.geo, pts, [0.100 - 0.075 * (k / (n - 1)) ** 0.8 if k < n - 1 else 0.0 for k in range(n)], A, segs=6)
+        ellipsoid(c.geo, (root.x, root.y + 0.01, root.z), (0.15, 0.09, 0.15), A, u=8, v=5)  # burr grows out of the band
+        for base, tip, r in (((0.41, 0.82, 0.16), [(0.44, 1.04, -0.12), (0.40, 1.30, -0.36)], 0.050),
+                             ((0.57, 1.15, 0.10), [(0.70, 1.40, 0.10), (0.84, 1.66, 0.04)], 0.045),
+                             ((0.62, 1.45, -0.06), [(0.70, 1.68, -0.18), (0.78, 1.92, -0.20)], 0.038)):
+            tp = spline([Vector((base[0] * s, base[1], base[2]))] + [Vector((x * s, y, z)) for x, y, z in tip], per=2)
+            m = len(tp)
+            tube(c.geo, tp, [r * (1 - k / (m - 1)) if k < m - 1 else 0.0 for k in range(m)], A, segs=6)
+        moss_tuft(c.geo, root + Vector((0.0, 0.04, 0.0)), 3 + s, 1.25)  # moss collar around the antler root
+        moss_tuft(c.geo, pts[10], 8 + s, 0.8)
+
+
+def druid_beard(c):
+    """Fan of tapered locks along the jaw that sweep forward over the collar, and three braids with bone beads that hang in front
+    of the collar and leaf rows (the beads stay visible); mouth, tusks and eyes stay free."""
+    H, B = M("Hair_MossGrey"), M("Bone")
+    xs = (-0.56, -0.42, -0.28, -0.14, 0.0, 0.14, 0.28, 0.42, 0.56)
+    for k, x in enumerate(xs):
+        w = abs(x) / 0.6
+        h = ov.front_hit(c, x, -0.40 - 0.10 * (1 - w))
+        if not h:
+            continue
+        p = h[0] + Vector((0, 0, 0.04))
+        ln = 0.20 + 0.34 * (1 - w ** 1.6) + 0.05 * math.sin(k * 2.3)
+        sx = 1 if x >= 0 else -1
+        pts = spline([p, p + Vector((x * 0.05, -0.35 * ln, -0.10)), p + Vector((x * 0.10 + sx * 0.03, -0.70 * ln, -0.16)),
+                      p + Vector((x * 0.16, -ln, -0.20))], per=2)
+        n = len(pts)
+        tube(c.geo, pts, [0.098 * (1 - (j / (n - 1)) ** 1.5) * (1 + 0.10 * math.sin(j * 2.0 + k)) if j < n - 1 else 0.0
+                          for j in range(n)], H, segs=5)
+    for k, x in enumerate((-0.45, -0.30, -0.15, 0.0, 0.15, 0.30, 0.45)):  # shorter second row under the chin
+        h = ov.front_hit(c, x, -0.55)
+        if not h:
+            continue
+        p = h[0] + Vector((0, 0, 0.06))
+        ln = 0.22 + 0.20 * (1 - abs(x) / 0.6) + 0.04 * math.sin(k * 1.9)
+        pts = spline([p, p + Vector((x * 0.04, -0.33 * ln, -0.12)), p + Vector((x * 0.09, -0.66 * ln, -0.17)), p + Vector((x * 0.14, -ln, -0.20))], per=2)
+        n = len(pts)
+        tube(c.geo, pts, [0.100 * (1 - (j / (n - 1)) ** 1.4) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
+    for k, x in enumerate((-0.20, 0.0, 0.20)):  # braids: swing forward over the collar, then hang; beads sit in front of everything
+        h = ov.front_hit(c, x, -0.50)
+        if not h:
+            continue
+        p = h[0] + Vector((0, 0, 0.04))
+        ln = 0.62 - 0.06 * abs(x) * 5
+        pts = spline([p, p + Vector((x * 0.1, -0.22 * ln, -0.20)), p + Vector((x * 0.2, -0.55 * ln, -0.55)), p + Vector((x * 0.25, -ln, -0.74))], per=3)
+        n = len(pts)
+        tube(c.geo, pts, [0.052 * (1 + 0.18 * math.sin(j * 2.4)) * (1 - 0.35 * j / n) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
+        for q in (n // 2 + 1, n - 3):
+            tube(c.geo, [pts[q] + Vector((0, 0.05, 0)), pts[q] + Vector((0, -0.05, 0))], [0.078, 0.078], B, segs=6)
+
+
+def druid_paint(c):
+    T, O = M("Paint_Teal"), M("Paint_Ochre")
+    for x in (-0.16, 0.0, 0.16):  # forehead dabs
+        h = ov.front_hit(c, x, 0.40)
+        if h:
+            ellipsoid(c.geo, tuple(h[0]), (0.065, 0.12, 0.05), T, u=8, v=4)
+    for s in (1, -1):  # ochre cheek bars, teal chin dabs
+        h = ov.front_hit(c, 0.34 * s, -0.14)
+        if h:
+            ellipsoid(c.geo, tuple(h[0]), (0.15, 0.045, 0.05), O, u=8, v=4)
+        h = ov.front_hit(c, 0.18 * s, -0.34)
+        if h:
+            ellipsoid(c.geo, tuple(h[0]), (0.05, 0.10, 0.05), T, u=8, v=4)
+
+
+# --------------------------------------------------------------------------- torso, shoulders
+ARCS = ((-66, 66), (114, 246))
+
+
+def druid_collar_fur(c):
+    F, D = M("Fur_Grey"), M("Fur_Dark")
+    for arc in ARCS:
+        c.wrap(D, 0.16, 0.50, rows=4, cols=11, arc=arc, t=0.10, emb=0.07)
+        curved_wrap(c, F, 0.30, 0.70, rows=5, cols=12, arc=arc, t=0.16, emb=0.08, dilate=1,
+                    hem=lambda a: -0.07 - 0.06 * math.sin(math.radians(a) * 7 + 0.4),
+                    shape=lambda y, a, r: r + 0.04)
+
+
+def druid_mantle_leaves(c):
+    mats = [M("Leaf_Moss"), M("Leaf_Dark"), M("Leaf_Olive")]
+    k = 0
+    for row, y in enumerate((0.58, 0.45, 0.32)):
+        for arc in ARCS:
+            n = 7 - row // 2
+            for j in range(n):
+                a = arc[0] + 6 + (arc[1] - arc[0] - 12) * (j + 0.5 * (row % 2)) / n
+                r = c.surf.radius(y, a)
+                if r is None:
+                    continue
+                d = radial(a)
+                leaf(c.geo, vc.pol(y, a, r + 0.02), d * 0.35 + Vector((0, -1, 0)), 0.40, 0.125, mats[k % 3], curl=0.22)
+                k += 1
+    surf = vc.Surface(c.geo)
+    for a in (-34, 0, 34, 146, 180, 214):  # bone studs on the collar
+        h = surf.ray(vc.pol(0.44, a, 3.0), -radial(a))
+        if h:
+            spike(c.geo, h[0] - h[1] * 0.03, h[0] + h[1] * 0.12 + Vector((0, -0.18, 0)), 0.05, M("Bone"), segs=5)
+
+
+def druid_shoulders(c):
+    """Soft layered mantle over the shoulder: three drooping fur tiers with scalloped hems, leaves on the lower tiers."""
+    F, FD = M("Fur_Grey"), M("Fur_Dark")
+    mats = [M("Leaf_Moss"), M("Leaf_Olive"), M("Leaf_Dark")]
+    ox = c.outx
+
+    def scallop(phase, amp=0.12):
+        return lambda a: -amp * abs(math.sin(math.radians(a) * 4.0 + phase))
+    c.wrap(F, 0.34, 0.86, rows=5, cols=14, t=0.11, emb=0.06, cap_top=True, hem=scallop(0.3, 0.06),
+           shape=lambda y, a, r: (r + 0.04) * (1 - 0.50 * vc.smoothstep(0.40, 0.88, y) ** 1.4) + 0.02)
+    c.wrap(F, 0.12, 0.52, rows=4, cols=14, t=0.10, emb=0.06, hem=scallop(1.1), shape=lambda y, a, r: r + 0.075)
+    c.wrap(FD, -0.10, 0.30, rows=3, cols=14, t=0.09, emb=0.06, hem=scallop(2.0, 0.11), shape=lambda y, a, r: r + 0.12)
+    for reg in c.regions:
+        reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
+    surf = vc.Surface(c.geo)
+    k = 0
+    for row, y in enumerate((0.40, 0.14)):
+        for j in range(5):
+            a = 360.0 * (j + 0.5 * (row % 2)) / 5
+            if abs(ov.adiff(a, -90.0 * ox)) < 45:
+                continue
+            h = surf.ray(vc.pol(y, a, 3.0), -radial(a))
+            if h:
+                leaf(c.geo, h[0] - h[1] * 0.02, radial(a) * 0.45 + Vector((0, -1, 0)), 0.34, 0.10, mats[k % 3], curl=0.25)
+                k += 1
+
+
+# --------------------------------------------------------------------------- wraps, robe, belt
+def _wrap(c, y0, y1, rows, amp=0.05, turns=3, straps=(), toggles=False):
+    """Spiral cloth bands (visible ridges), a dark cuff at the y1 end, dark straps with a bone toggle at the given fractions."""
+    c.wrap(M("Wrap"), y0, y1, rows=rows, cols=14, t=0.04, emb=0.045, dilate=1, shape=spiral(turns, amp, y0, y1))
+    c.wrap(M("LeatherDark"), y1 - 0.06, y1, rows=2, cols=14, t=0.075, emb=0.05, check=False)
+    for f in straps:
+        ys = y0 + (y1 - y0) * f
+        c.wrap(M("LeatherDark"), ys, ys + 0.07, rows=2, cols=14, t=0.085, emb=0.05, check=False)
+        if toggles:
+            r = c.surf.radius(ys + 0.035, -90.0 * c.outx)
+            if r:
+                p = vc.pol(ys + 0.035, -90.0 * c.outx, r + 0.10)
+                ellipsoid(c.geo, tuple(p), (0.05, 0.075, 0.05), M("Bone"), u=6, v=3)
+
+
+def druid_wrap_upperarm(c):
+    _wrap(c, -0.70, -0.16, 6, amp=0.055, turns=3, straps=(0.45,), toggles=True)
+
+
+def druid_wrap_lowerarm(c):
+    _wrap(c, 0.0, 0.58, 6, amp=0.05, turns=3, straps=(0.40,), toggles=True)
+    for j in range(7):  # cloth tabs hanging from the cuff edge over the forearm
+        a = 360.0 * (j + 0.5) / 7
+        r = c.surf.radius(0.0, a)
+        if r:
+            leaf(c.geo, vc.pol(0.01, a, r + 0.06), Vector(radial(a) * 0.15 + Vector((0, -1, 0))), 0.15, 0.05, M("Wrap"), thick=0.03, curl=0.12)
+
+
+def druid_wrap_lowerleg(c):
+    _wrap(c, -0.56, 0.02, 6, amp=0.045, turns=4, straps=(0.50,), toggles=False)
+    for j in range(8):  # shin tabs
+        a = 360.0 * (j + 0.5) / 8
+        r = c.surf.radius(0.0, a)
+        if r:
+            leaf(c.geo, vc.pol(0.02, a, r + 0.06), Vector(radial(a) * 0.15 + Vector((0, -1, 0))), 0.20, 0.05, M("Wrap"), thick=0.03, curl=0.1)
+
+
+def druid_arm_paint(c):
+    T, O = M("Paint_Teal"), M("Paint_Ochre")
+    for k, y in enumerate((-0.42, -0.30, -0.18) if c.gen == "LowerArm" else (0.0, 0.10)):
+        c.strip(T if k % 2 == 0 else O, vc.cyl_rays([(y, -150), (y, -90), (y, -20), (y, 40), (y, 100)], 18), width=0.07,
+                height=0.02, emb=0.05)
+
+
+def druid_robe(c):
+    """Hide skirt hanging from the hip on the thigh part: long front panel (to below the knee, tongue hem), shorter back panel,
+    bare split over the hips so bending and casting work; a shorter dark under-layer on the front."""
+    def w_front(a):
+        return max(0.0, math.cos(math.radians(a))) ** 0.8
+
+    def hem(a):
+        ra = math.radians(a)
+        return -0.46 * w_front(a) - 0.11 * (0.5 + 0.5 * math.sin(9 * ra + 0.7)) - 0.04
+
+    def keep(y, a):
+        return abs(a) < 60 or abs(a) > 135 or y > 0.10
+
+    def r_ref(a):
+        return c.surf.radius(-0.40, a) or 0.45
+
+    def shape(y, a, r):
+        return max(r, r_ref(a)) * (1.0 + 0.12 * vc.smoothstep(-0.1, -1.0, y)) + 0.06
+    reg = c.wrap(M("Hide"), -0.56, 0.60, rows=9, cols=20, arc=(-180, 180), t=0.05, emb=0.05, dilate=0, hem=hem, mask=keep, shape=shape)
+    reg["mask"] = lambda y, a: keep(y, a) and y >= -0.56 + hem(a)  # the covered region follows the ragged hem
+
+    def keep2(y, a):
+        return abs(a) < 40
+
+    def hem2(a):
+        return -0.28 * w_front(a) - 0.09 * (0.5 + 0.5 * math.sin(7 * math.radians(a) + 2.0)) - 0.03
+
+    reg = c.wrap(M("HideDark"), -0.20, 0.34, rows=5, cols=24, arc=(-180, 180), t=0.05, emb=0.02, dilate=0, hem=hem2, mask=keep2,
+                 shape=lambda y, a, r: shape(y, a, r) + 0.06)
+    reg["mask"] = lambda y, a: keep2(y, a) and y >= -0.20 + hem2(a)
+
+
+def druid_tunic(c):
+    """Hide chest wrap / tunic over the torso with a ragged hem, a diagonal strap and bone toggles down the front."""
+    D, B = M("HideDark"), M("Bone")
+    c.wrap(M("Hide"), -0.98, 0.14, rows=5, cols=26, t=0.05, emb=0.06, dilate=1,
+           hem=lambda a: -0.05 * (0.5 + 0.5 * math.sin(math.radians(a) * 6 + 0.3)),
+           shape=lambda y, a, r: r + 0.025 + 0.02 * math.sin(math.radians(a) * 9 + y * 3.0))
+    surf = vc.Surface(c.geo)
+    vc.strip(c.geo, surf, D, vc.cyl_rays([(0.12, -95), (-0.15, -60), (-0.45, -15), (-0.70, 30), (-0.90, 62)], 16), width=0.22, height=0.045, emb=0.03)
+    for y in (0.0, -0.25, -0.50, -0.75):
+        h = surf.ray((0.0, y, -4.0), (0, 0, 1))
+        if h:
+            ellipsoid(c.geo, tuple(h[0] + h[1] * 0.02), (0.05, 0.085, 0.04), B, u=6, v=3)
+
+
+def druid_yoke(c):
+    c.wrap(M("Hide"), -0.28, 0.14, rows=4, cols=26, t=0.07, emb=0.05, dilate=1,
+           t_fn=lambda y, a: 0.075 - 0.04 * math.sin(math.radians(a)) ** 2)
+
+
+def druid_belt(c):
+    L, D, B, CD = M("Leather"), M("HideDark"), M("Bone"), M("Cord")
+    c.wrap(L, 0.02, 0.30, rows=3, cols=28, t=0.085, emb=0.05, t_fn=lambda y, a: 0.095 - 0.060 * math.sin(math.radians(a)) ** 2)
+    for a in (-34, 36, 150):
+        r = c.surf.radius(0.06, a)
+        if r:
+            p = vc.pol(-0.08, a, r + 0.10)
+            ellipsoid(c.geo, tuple(p), (0.17, 0.20, 0.11), D, u=10, v=6)
+            ellipsoid(c.geo, tuple(p + Vector((0, 0.13, 0)) + radial(a) * 0.02), (0.18, 0.07, 0.12), L, u=10, v=4)
+    h = ov.front_hit(c, 0.0, 0.16)
+    if h:
+        ov.pad(c.geo, h[0], h[1], 0.16, 0.13, 0.10, 0.05, M("Cord"))
+    r = c.surf.radius(0.10, -64)
+    if r:  # small skull and fetish bundle
+        p = vc.pol(-0.14, -64, r + 0.08)
+        ov.skull(c.geo, (p.x, p.y, p.z), 0.8, B)
+    r = c.surf.radius(0.10, 70)
+    if r:
+        p = vc.pol(0.02, 70, r + 0.06)
+        tube(c.geo, [p, p + Vector((0.02, -0.22, -0.02))], [0.02, 0.02], CD, segs=5)
+        leaf(c.geo, p + Vector((0.02, -0.2, -0.02)), Vector((0.1, -1, 0)), 0.34, 0.07, M("Leaf_Moss"), curl=0.1)
+        spike(c.geo, p + Vector((-0.05, -0.1, 0.0)), p + Vector((-0.07, -0.36, 0.0)), 0.04, B, segs=5)
+
+
+def register_druid_styles():
+    def S(name, cat, desc, entries, excludes=()):
+        st = ov.style(name, cat, "shell", desc, excludes)
+        for gen, slot, fn, *att in entries:
+            if gen in st["parts"]:  # ov.part() keys by body part: a second entry silently replaces the first (the fur collar was lost this way)
+                raise SystemExit(f"style {name}: body part {gen} registered twice ({st['parts'][gen]['fn'].__name__} replaced by {fn.__name__})")
+            ov.part(st, gen, slot, fn, att[0] if att else None)
+    S("druid_antlers", "headgear", "antlers on a braided circlet with moss and leaves", [("Head", "headgear", druid_antlers, "HatAttachment")])
+    S("druid_beard", "beard", "moss-grey beard of tapered locks with three braids and bone beads", [("Head", "beard", druid_beard)])
+    S("druid_paint", "facemark", "ochre and teal face paint", [("Head", "facemark", druid_paint)])
+    S("druid_collar", "armour", "grey fur collar ring around the neck base", [("UpperTorso", "armour", druid_collar_fur)])
+    S("druid_mantle", "clothes", "three rows of leaves with bone studs hanging over the collar", [("UpperTorso", "cape", druid_mantle_leaves, "NeckAttachment")])
+    S("druid_shoulders", "armour", "three-tier fur shoulder caps with leaves", [("UpperArm", "armour", druid_shoulders)])
+    S("druid_wraps", "clothes", "spiral cloth wraps with straps and tabs on the arms and shins",
+      [("UpperArm", "wrap", druid_wrap_upperarm), ("LowerArm", "wrap", druid_wrap_lowerarm),
+       ("LowerLeg", "wrap", druid_wrap_lowerleg)])
+    S("druid_tunic", "clothes", "hide chest wrap with strap and bone toggles", [("UpperTorso", "cloth", druid_tunic)])
+    S("druid_arm_paint", "facemark", "ochre and teal arm bands", [("LowerArm", "facemark", druid_arm_paint)])
+    S("druid_robe", "clothes", "split hide robe on the thighs, irregular hems", [("UpperLeg", "cloth", druid_robe)])
+    S("druid_yoke", "clothes", "hide hip yoke", [("LowerTorso", "cloth", druid_yoke)])
+    S("druid_belt", "trophy", "wide belt with pouches, skull and fetishes", [("LowerTorso", "belt", druid_belt)])
+
+
+# --------------------------------------------------------------------------- poses and staff placement
+STAND = None
+BENT = vc.BENT_POSE
+HOLD = {"RightShoulder": (20, 0, 0), "RightElbow": (0, 0, 0), "LeftShoulder": (8, 0, 0), "LeftElbow": (22, 0, 0)}
+CAST = {"RightShoulder": (62, 0, 12), "RightElbow": (35, 0, 0), "LeftShoulder": (50, 0, -22), "LeftElbow": (45, 0, 0)}
+HAND_ZONE_STUDS = 0.0
+
+
+def staff_frame(cfs, lift, roll, slide):
+    """Roblox world CFrame of the staff (local Y = crown) from the right-hand grip frame; roll about the axis, slide in studs."""
+    u = -hands.E_Z
+    x0 = Vector((1, 0, 0))
+    z0 = x0.cross(u)
+    rg = Matrix(((x0.x, u.x, z0.x), (x0.y, u.y, z0.y), (x0.z, u.z, z0.z))).to_4x4()
+    rg = rg @ Matrix.Rotation(roll, 4, "Y")
+    return Matrix.Translation((0, lift, 0)) @ cfs["RightHand"] @ Matrix.Translation(hands.GRIP) @ rg @ Matrix.Translation((0, slide, 0))
+
+
+def staff_axes(m):
+    return m.to_3x3() @ Vector((0, 1, 0)), m.to_3x3() @ Vector((0, 0, -1))
+
+
+def solve_roll(cfs, lift):
+    best = None
+    for k in range(360):
+        r = math.radians(k)
+        up, front = staff_axes(staff_frame(cfs, lift, r, 0.0))
+        score = front.dot(Vector((0, 0, -1)))
+        if best is None or score > best[0]:
+            best = (score, r)
+    return best[1]
+
+
+def staff_foot_y(m, handle):
+    low = 1e9
+    for v in handle.data.vertices:
+        q = vc.P_ROB @ v.co / vc.STUD_M
+        low = min(low, (m @ q).y)
+    return low
+
+
+def solve_hold(inst, handle, scales):
+    """Pick the right elbow angle so the staff axis leans a few degrees forward; foot slid to the ground along the axis."""
+    best = None
+    for ex in range(40, 131):
+        pose = dict(HOLD, RightElbow=(float(ex), 0, 0))
+        cfs = vc.chain_cframes(ov.RIG, scales, pose)
+        roll = solve_roll(cfs, inst.lift)
+        up, _f = staff_axes(staff_frame(cfs, inst.lift, roll, 0.0))
+        tilt = math.degrees(math.acos(max(-1, min(1, up.y))))
+        fwd = up.z < 0
+        score = abs(tilt - 6.0) + (0 if fwd else 20)
+        if best is None or score < best[0]:
+            best = (score, ex, roll, tilt)
+    _s, ex, roll, tilt = best
+    pose = dict(HOLD, RightElbow=(float(ex), 0, 0))
+    cfs = vc.chain_cframes(ov.RIG, scales, pose)
+    m0 = staff_frame(cfs, inst.lift, roll, 0.0)
+    up, _f = staff_axes(m0)
+    slide = -staff_foot_y(m0, handle) / up.y
+    return pose, roll, slide, tilt
+
+
+# --------------------------------------------------------------------------- QA (druid specific)
+# Shell pairs on different parts that overlap in a pose: key frozenset(styles) -> (cap on triangle pairs, reason)
+_RIGID = "rigid shells without joint relief or cloth simulation"
+CROSS_OK = {frozenset(k): v for k, v in {}.items()}
+CROSS_OK_PATH = HERE / "orc_druid_cross_ok.json"
+
+
+def load_cross_ok():
+    out = {}
+    if CROSS_OK_PATH.exists():
+        for row in json.loads(CROSS_OK_PATH.read_text(encoding="utf-8")):
+            out[frozenset(row["styles"])] = (row["cap"], row["reason"], row.get("previousCap"))
+    return out
+
+
+def _world_tree(cf, scales, m):
+    mat, sc = cf[m.part], scales[m.part]
+    verts = [mat @ vc.vmul(sc, v) for v in m.geo.verts]
+    return BVHTree.FromPolygons([tuple(v) for v in verts], [tuple(f) for f in m.geo.faces])
+
+
+def pose_cframes(scales, lift):
+    out = {}
+    for name, pose in (("standing", STAND), ("bent", BENT), ("hold", HOLD_POSE["pose"]), ("cast", CAST)):
+        cf = vc.chain_cframes(ov.RIG, scales, pose)
+        out[name] = {p: Matrix.Translation((0, lift, 0)) @ m for p, m in cf.items()}
+    return out
+
+
+HOLD_POSE = {}
+
+
+def staff_tree_for(pose_name, pose, scales, lift):
+    """World BVH (Roblox studs) of the joined staff mesh in a pose; hold uses the solved slide, cast the nominal grip."""
+    cfs = vc.chain_cframes(ov.RIG, scales, pose)
+    m = staff_frame(cfs, lift, STAFF["roll"], STAFF["slide"] if pose_name == "hold" else 0.0)
+    me = STAFF["handle"].data
+    verts = [m @ (vc.P_ROB @ v.co / vc.STUD_M) for v in me.vertices]
+    return BVHTree.FromPolygons([tuple(v) for v in verts], [tuple(p.vertices) for p in me.polygons])
+
+
+STAFF = {}
+
+
+def druid_cross_qa(inst, ok_table):
+    """Shell-vs-shell and skin-vs-shell overlaps across DIFFERENT parts per pose; the staff against everything but the
+    right hand. Same-style pairs on different parts are judged like the others (key = the single style). Pairs not in ok_table, or above their cap, are errors; table
+    rows that never occur are errors. Returns (errors, record)."""
+    errors, rec, seen = [], {"poses": [], "overlaps": [], "unused": [], "staff": []}, set()
+    cfsets = pose_cframes(inst.scales, inst.lift)
+    for pose, cf in cfsets.items():
+        rec["poses"].append(pose)
+        items = [(m, _world_tree(cf, inst.scales, m)) for m in inst.mods]
+        for i, (a, ta) in enumerate(items):
+            for b, tb in items[i + 1:]:
+                if a.part == b.part or (a.kind == "body" and b.kind == "body"):
+                    continue
+                n = len(ta.overlap(tb))
+                if not n:
+                    continue
+                sa = "skin" if a.kind == "body" else a.style
+                sb = "skin" if b.kind == "body" else b.style
+                pair = frozenset((sa, sb))
+                row = {"pose": pose, "styles": sorted(pair), "parts": sorted((a.part, b.part)), "triangles": n}
+                seen.add(pair)
+                row["pair"] = "+".join(sorted(pair))
+                rec["overlaps"].append(row)
+        if pose in ("hold", "cast"):  # staff against every body piece and garment except the gripping right hand
+            stree = staff_tree_for(pose, HOLD_POSE["pose"] if pose == "hold" else CAST, inst.scales, inst.lift)
+            for m, tm in items:
+                n = len(tm.overlap(stree))
+                if m.kind == "body" and m.part == "RightHand":  # the gripping hand: excluded, recorded to prove the staff mesh is live
+                    near = sum(1 for v in m.geo.verts if stree.find_nearest(cf[m.part] @ vc.vmul(inst.scales[m.part], v), 0.2)[0] is not None)
+                    rec.setdefault("staffRightHandProbe", {})[pose] = near  # right-hand vertices within 0.2 studs of the staff
+                    continue
+                if n:
+                    sx = "skin" if m.kind == "body" else m.style
+                    row = {"pose": pose, "styles": sorted(("staff", sx)), "parts": sorted((m.part, "staff")), "triangles": n}
+                    row["pair"] = "+".join(row["styles"])
+                    rec["overlaps"].append(row)
+                    rec["staff"].append(dict(row))
+    agg = {}
+    for r in rec["overlaps"]:
+        key = (frozenset(r["styles"]), r["pose"], tuple(r["parts"]))
+        agg.setdefault(frozenset(r["styles"]), 0)
+        agg[frozenset(r["styles"])] = max(agg[frozenset(r["styles"])], r["triangles"])
+    rec["measuredMaxPerStylePair"] = {"+".join(sorted(k)): v for k, v in sorted(agg.items(), key=lambda kv: sorted(kv[0]))}
+    for pair, n in agg.items():
+        ok = ok_table.get(pair)
+        if ok is None:
+            errors.append(f"cross overlap {sorted(pair)} {n} triangle pairs, not in the accepted table")
+        elif n > ok[0]:
+            errors.append(f"cross overlap {sorted(pair)} {n} > cap {ok[0]}")
+    for pair in ok_table:
+        if pair not in agg:
+            errors.append(f"accepted cross row {sorted(pair)} never occurs: remove it")
+    rec["allowed"] = [dict({"styles": sorted(p), "cap": v[0], "reason": v[1]}, **({"previousCap": v[2]} if len(v) > 2 and v[2] is not None else {}))
+                      for p, v in sorted(ok_table.items(), key=lambda kv: sorted(kv[0]))]
+    return errors, rec
+
+
+def druid_skin_qa(inst):
+    """No skin visible in the shoulder zone (within 0.30 studs of a druid_shoulders shell, 0.12 above its lowest edge)."""
+    rows, errors = [], []
+    dirs = [d for d in ob.sphere_points(160) if d.y >= -0.2]
+    items = vc_qa.build_items(inst, ov.rank_of)
+    soup = vc_qa.Soup(items)
+    for zone in [it for it in items if it.mod.style == "druid_shoulders"]:
+        lo, _hi = zone.bounds()
+        ztree = BVHTree.FromPolygons([tuple(v) for v in zone.verts], [tuple(f) for f in zone.faces])
+        by = {}
+        for it in items:
+            if it.mod.kind != "body" or vc.split_part(it.mod.part)[0] in ("Head", "Hand"):
+                continue
+            for fi, f in enumerate(it.faces):
+                if it.mod.geo.mats[fi] not in heroes.SKIN_MATS:
+                    continue
+                vs = [it.verts[i] for i in f]
+                cen = sum(vs, Vector()) / len(vs)
+                if cen.y < lo.y + heroes.SKIN_RIM_BAND or ztree.find_nearest(cen, heroes.SKIN_ZONE_REACH)[0] is None:
+                    continue
+                nrm = (vs[1] - vs[0]).cross(vs[2] - vs[0])
+                if nrm.length < 1e-12:
+                    continue
+                nrm.normalize()
+                if "Torso" in it.mod.part and (abs(nrm.x) < 0.5 or abs(cen.x) < 0.7):
+                    continue
+                row = by.setdefault(it.mod.part, {"checkedFaces": 0, "visibleFaces": 0, "visibleAt": []})
+                row["checkedFaces"] += 1
+                if vc_qa.face_visible(soup, cen, [d for d in dirs if d.dot(nrm) > 0.05]):
+                    row["visibleFaces"] += 1
+                    if len(row["visibleAt"]) < 6:
+                        row["visibleAt"].append(vc.r4(cen, 3))
+        for part, row in sorted(by.items()):
+            rows.append(dict(row, zone=zone.key, part=part))
+            if row["visibleFaces"]:
+                errors.append(f"skin: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} visible in the {zone.key} zone")
+    if not rows:
+        errors.append("skin visibility check had no zone or no skin face to test")
+    return rows, errors
+
+
+BEAD_MIN_VISIBLE = 0.6  # fraction of the bone bead faces that must be visible from the front half space, per pose
+
+
+def druid_bead_qa(inst):
+    """Fail closed: the bone beads of the beard braids must read from the front in the standing and hold pose, not hide in the
+    chest, collar or tunic. A bead face counts as visible when a ray along a direction within 70 degrees of the front
+    (-Z) and facing the face leaves the whole assembled character (skin and all shells) unhindered."""
+    rows, errors = [], []
+    bone = M("Bone")
+    cfsets = pose_cframes(inst.scales, inst.lift)
+    dirs = [d for d in ob.sphere_points(200) if d.z < -0.34]
+    for pose in ("standing", "hold"):
+        items = [vc_qa.Item(m, cfsets[pose][m.part], inst.scales[m.part], ov.rank_of(m)) for m in inst.mods]
+        soup = vc_qa.Soup(items)
+        total = vis = 0
+        hidden_by = {}
+        for it in items:
+            if it.mod.style != "druid_beard":
+                continue
+            for fi, f in enumerate(it.faces):
+                if it.mod.geo.mats[fi] != bone:
+                    continue
+                vs = [it.verts[i] for i in f]
+                cen = sum(vs, Vector()) / len(vs)
+                nrm = (vs[1] - vs[0]).cross(vs[2] - vs[0])
+                if nrm.length < 1e-12:
+                    continue
+                nrm.normalize()
+                if nrm.z > -0.2:  # faces turned away from the front cannot be judged from the front
+                    continue
+                ds = [d for d in dirs if d.dot(nrm) > 0.05]
+                total += 1
+                if ds and vc_qa.face_visible(soup, cen, ds):
+                    vis += 1
+                elif ds:
+                    h = soup.ray(cen + ds[0] * 0.004, ds[0])
+                    who = items[h[2]].mod.style if h and items[h[2]].mod.kind != "body" else (f"skin:{items[h[2]].mod.part}" if h else "none")
+                    hidden_by[who] = hidden_by.get(who, 0) + 1
+        frac = vis / total if total else 0.0
+        rows.append({"pose": pose, "beadFaces": total, "visibleFaces": vis, "fraction": round(frac, 3), "hiddenFirstBlocker": hidden_by})
+        if not total:
+            errors.append(f"bead visibility ({pose}): no bone bead faces on druid_beard")
+        elif frac < BEAD_MIN_VISIBLE:
+            errors.append(f"bead visibility ({pose}): only {vis}/{total} bead faces visible from the front (need {BEAD_MIN_VISIBLE:.0%}); blocked by {hidden_by}")
+    return rows, errors
+
+
+JB_ACCEPT = [
+    {"id": "orc-hand-wrist-ball-left", "module": "body.LeftHand.druid_open", "attachment": "LeftWristRigAttachment", "radius": 0.2},
+    {"id": "orc-hand-wrist-ball-right", "module": "body.RightHand.druid_grip", "attachment": "RightWristRigAttachment", "radius": 0.2},
+    {"id": "orc-torso-shoulder-ball-left", "module": "body.UpperTorso.hero_orc", "attachment": "LeftShoulderRigAttachment", "radius": 0.15},
+    {"id": "orc-torso-shoulder-ball-right", "module": "body.UpperTorso.hero_orc", "attachment": "RightShoulderRigAttachment", "radius": 0.15},
+]
+JB_REASON = {
+    "orc-hand-wrist-ball": ("orc-specific: the orc hand is built around a wrist ball of r 0.12 (hands.py wrist_ball_r) which hands.py's "
+                            "own check contains; the shared 0.2 half ball is wider than the orc wrist. Same finding as the hero."),
+    "orc-torso-shoulder-ball": ("UNRESOLVED, inherited from the hero body (kept shoulder pivots): the kit's 0.15 half ball reaches below "
+                                "the torso surface that the chest target pins at half width 0.95; the 0.22 ball of the upper arm covers it."),
+}
+JB_CAPS_PATH = HERE / "orc_druid_caps.json"
+
+
+def joint_ball_qa(lib, caps):
+    results, errors, accepted = [], [], []
+    saved = ob.JOINT_BALLS
+    st = hbd.style_name("orc")
+    try:
+        for mid, m in sorted(lib.modules.items()):
+            if m.kind != "body":
+                continue
+            gen, _s = vc.split_part(m.part)
+            if gen == "Hand":
+                table = [(m.part, m.part.replace("Hand", "") + "WristRigAttachment", 0.2, 1.0, "half-Y")]
+            elif gen == "Head" or m.style == st:
+                table = hbd.ball_table("orc", m.part)
+            else:
+                continue
+            ob.JOINT_BALLS = table
+            for r in ob.check_joint_balls({m.part: ob.Solid(m.geo)}):
+                r = dict(r, module=mid)
+                results.append(r)
+                if not r["outside"]:
+                    continue
+                e = next((e for e in JB_ACCEPT if (e["module"], e["attachment"], e["radius"]) == (mid, r["attachment"], r["radius"])), None)
+                cap = caps.get("jointBalls", {}).get(e["id"]) if e else None
+                if e and cap is not None and r["outside"] <= cap:
+                    accepted.append(dict(e, outside=r["outside"], samples=r["samples"], maxOutside=cap,
+                                         reason=next(v for k, v in JB_REASON.items() if e["id"].startswith(k))))
+                else:
+                    errors.append(f"joint ball {mid} {r['attachment']} r={r['radius']} not contained ({r['outside']}/{r['samples']}), "
+                                  f"no cap" if e is None or cap is None else f"joint ball {mid} {r['attachment']} {r['outside']} > cap {cap}")
+    finally:
+        ob.JOINT_BALLS = saved
+    return results, errors, accepted
+
+
+def make_pattern(e):
+    toks = re.split(r"(\d+(?:\.\d+)?|~[0-9a-f]{6})", e)
+    return "".join(re.escape(t) if i % 2 == 0 else (r"\d+(?:\.\d+)?" if t[0].isdigit() else "~[0-9a-f]{6}") for i, t in enumerate(toks))
+
+
+GENERIC_REASONS = ("measured poke of rigid pieces", "measured in ")
+
+
+def reason_ok(r):
+    return isinstance(r, str) and len(r) >= 40 and not r.startswith(GENERIC_REASONS) and "TODO" not in r
+
+
+def reason_errors():
+    """Every accepted row needs its own specific reason (not the generic template, not empty, not a TODO); a raised cap says so."""
+    errs = []
+    caps = json.loads(JB_CAPS_PATH.read_text(encoding="utf-8")) if JB_CAPS_PATH.exists() else {}
+    rows = [("layer", r.get("pattern", "?")[:60], r) for r in caps.get("layer", [])]
+    rows += [("cross", "+".join(r["styles"]), r) for r in json.loads(CROSS_OK_PATH.read_text(encoding="utf-8"))]
+    for kind, key, r in rows:
+        if not reason_ok(r.get("reason")):
+            errs.append(f"accepted {kind} row {key}: the reason is missing, generic or TODO")
+        prev = r.get("previousCap")
+        if prev is not None and r["cap"] > prev and "raised" not in r.get("reason", "").lower():
+            errs.append(f"accepted {kind} row {key}: cap raised {prev} -> {r['cap']} but the reason does not justify it (say 'raised')")
+    return errs
+
+
+def write_caps(layer_errs, balls, cross_rec):
+    """Record what the strict build measures now as capped, reasoned accepted findings (review the diff before committing)."""
+    old_layer = {r["pattern"]: r for r in (json.loads(JB_CAPS_PATH.read_text(encoding="utf-8")).get("layer", []) if JB_CAPS_PATH.exists() else [])}
+    old_cross = {tuple(sorted(r["styles"])): r for r in (json.loads(CROSS_OK_PATH.read_text(encoding="utf-8")) if CROSS_OK_PATH.exists() else [])}
+    rows = {}
+    for e in layer_errs:
+        if "poke through" not in e:
+            continue
+        pat = make_pattern(e)
+        n = int(re.match(r"[^:]*: (\d+)", e).group(1))
+        row = rows.setdefault(pat, {"pattern": pat, "cap": 0, "example": re.sub(r"~[0-9a-f]{6}", "", e)})
+        row["cap"] = max(row["cap"], n)
+        old = old_layer.get(pat, {})
+        row["reason"] = old["reason"] if reason_ok(old.get("reason")) else "TODO specific reason"
+        prev = old.get("previousCap", old.get("cap"))
+        if prev is not None and prev != row["cap"]:
+            row["previousCap"] = prev
+    jb = {r["id"] if False else e["id"]: r["outside"] for r in balls for e in JB_ACCEPT
+          if (e["module"], e["attachment"], e["radius"]) == (r["module"], r["attachment"], r["radius"]) and r["outside"]}
+    JB_CAPS_PATH.write_text(json.dumps({"jointBalls": jb, "layer": sorted(rows.values(), key=lambda r: r["pattern"])}, indent=1) + "\n", encoding="utf-8")
+    out = []
+    agg = {}
+    for r in cross_rec["overlaps"]:
+        if r["styles"] == [] :
+            continue
+        key = tuple(r["styles"])
+        a = agg.setdefault(key, {"cap": 0, "poses": set(), "parts": set()})
+        a["cap"] = max(a["cap"], r["triangles"])
+        a["poses"].add(r["pose"])
+        a["parts"] |= set(r["parts"])
+    for key, a in sorted(agg.items()):
+        old = old_cross.get(tuple(sorted(key)), {})
+        row = {"styles": list(key), "cap": a["cap"], "reason": old["reason"] if reason_ok(old.get("reason")) else "TODO specific reason"}
+        prev = old.get("previousCap", old.get("cap"))
+        if prev is not None and prev != a["cap"]:
+            row["previousCap"] = prev
+        out.append(row)
+    CROSS_OK_PATH.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    print("WROTE caps", JB_CAPS_PATH, CROSS_OK_PATH, len(rows), len(out))
+
+
+def layer_findings(errors, caps):
+    """Kit layer/poke findings that the strict build accepts: regex id -> cap on the first number (vertex count)."""
+    acc, rest = [], []
+    table = caps.get("layer", [])
+    for e in errors:
+        hit = None
+        for row in table if "poke through" in e else []:
+            if re.fullmatch(row["pattern"], e):
+                m = re.match(r"[^:]*: (\d+)", e)
+                n = int(m.group(1)) if m else 0
+                if n <= row["cap"]:
+                    hit = dict(row, measured=n)
+                break
+        (acc if hit else rest).append(hit or e)
+    return acc, rest
+
+
+# --------------------------------------------------------------------------- build
+def recipe():
+    body = {gen: hbd.style_name("orc") for gen in hbd.BUILDERS}
+    body.update({"Head": "elder", "LeftHand": "druid_open", "RightHand": "druid_grip"})
+    return {"id": "orc_druid_v1", "name": "Orc druid", "bodyType": "hero_orc", "skin": SKIN_TONE, "recolor": {}, "body": body,
+            "mods": ["druid_antlers", "druid_beard", "druid_paint", "tusks_short", "druid_collar", "druid_mantle", "druid_shoulders", "druid_wraps",
+                     "druid_arm_paint", "druid_robe", "druid_tunic", "druid_yoke", "druid_belt"]}
+
+
+def parse_args():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    p = argparse.ArgumentParser(prog="orc_druid.py")
+    p.add_argument("--out", default=str(REPO / SOURCE_REL))
+    p.add_argument("--specs", default=str(REPO / "assets" / "specs"))
+    p.add_argument("--render", default=None)
+    p.add_argument("--force", action="store_true")
+    p.add_argument("--no-render", action="store_true")
+    p.add_argument("--quick", action="store_true", help="small low-sample renders")
+    p.add_argument("--write-caps", action="store_true", help="write the measured caps of the accepted findings to the two JSON tables and exit")
+    p.add_argument("--report-only", action="store_true", help="print all QA findings and write nothing (no renders, no blend, no spec), exit 0")
+    p.add_argument("--threads", type=int, default=4)
+    return p.parse_args(argv)
+
+
+def main():
+    args = parse_args()
+    out = Path(args.out).resolve()
+    if out.exists() and not args.force and not args.report_only:
+        raise SystemExit(f"{out} exists; refusing to overwrite (use --force for your own file)")
+    caps = json.loads(JB_CAPS_PATH.read_text(encoding="utf-8")) if JB_CAPS_PATH.exists() else {}
+    ok_table = load_cross_ok()
+    errors0 = reason_errors() if not args.write_caps else []
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.unit_settings.system, scene.unit_settings.scale_length = "METRIC", 1.0
+    scene.render.filepath = "//"
+    race = heroes.RACES["orc"]
+    hand_rig, hand_report = hands.build_race(race["hands"])
+    errors = errors0 + [f"hands: {e}" for e in hand_report["errors"]]
+    register_druid_styles()
+    heroes.install_hero_rig("orc")
+    heroes.register_hero_body("orc")
+    ov.BODY_TYPES.clear()
+    ov.BODY_TYPES["hero_orc"] = race["bodyTable"]
+    ov.BODY_STYLES["Hand"]["druid_grip"] = heroes.hero_hand_builder(hand_rig["grip"])
+    ov.BODY_STYLES["Hand"]["druid_open"] = heroes.hero_hand_builder(hand_rig["open"])
+    ov.PREFITTED.update({("Hand", "druid_grip"), ("Hand", "druid_open")})
+    ov.TONES.setdefault(SKIN_TONE, ov.TONES[SKIN_TONE])
+    ov.KIT_ID, ov.SOURCE_REL = KIT_ID, SOURCE_REL
+    ov.LIB_NAME, ov.VAR_NAME = "Eldoria | Orc Druid Modules", "Eldoria | Orc Druid"
+    ov.FIT_SKIP.update({"druid_wraps", "druid_robe", "druid_yoke", "druid_tunic", "druid_arm_paint", "druid_paint", "druid_mantle", "druid_collar", "druid_antlers", "druid_shoulders", "druid_belt"})
+    rc = recipe()
+    errs = ov.validate_recipes([rc])
+    if errs:
+        raise SystemExit("recipe validation failed:\n" + "\n".join(errs))
+    fits = ov.build_fits()
+    lib = ov.Library(fits)
+    ov.resolve(rc, lib)
+    ov.create_library_objects(lib)
+    errors += ov.module_qa(lib)
+    balls, jb_err, jb_acc = joint_ball_qa(lib, caps)
+    errors += jb_err
+    for k in ("grip", "open"):
+        w = hand_report["poses"][k]["wristBall"]
+        if w["outside"]:
+            errors.append(f"hands.py own wrist ball ({k}) not contained: {w['outside']}")
+    insts, e2 = ov.assemble_all(lib, [rc])
+    errors += e2
+    inst = insts[0]
+    poke, e3 = ov.variant_poke_qa(insts)
+    layer, e4 = ov.layer_qa(insts)
+    acc_layer, rest = layer_findings(e3 + e4, caps)
+    errors += rest
+    shape_errs, _rows = ov.module_shape_qa(lib)
+    errors += shape_errs
+    errors += ov.tone_selftest(insts)
+    # staff
+    _coll, handle, spts, sqa = bst.build(bst.ASSET_ID, reset=False)
+    if not sqa["ok"]:
+        errors.append(f"staff QA: {sqa['issues']}")
+    pose_hold, roll, slide, tilt = solve_hold(inst, handle, inst.scales)
+    HOLD_POSE["pose"] = pose_hold
+    hz = [hands.h2g(v).z for v, m in zip(lib.modules["body.RightHand.druid_grip"].geo.verts, lib.modules["body.RightHand.druid_grip"].geo.mats)
+          if m == ob.SKIN]
+    hand_lo, hand_hi = min(hz), max(hz)
+    gh = bst.PARAMS[bst.ASSET_ID]["gripHalfM"] / vc.STUD_M
+    s_lo, s_hi = -hand_hi - slide, -hand_lo - slide  # hand span along the staff axis (crown +) from the nominal grip centre, studs
+    staff_rep = {"holdPose": {k: list(v) for k, v in pose_hold.items()}, "castPose": {k: list(v) for k, v in CAST.items()},
+                 "rollAboutAxisDeg": round(math.degrees(roll), 2), "tiltFromVerticalDeg": round(tilt, 2),
+                 "slideAlongAxisStuds": round(slide, 4), "gripZoneHalfStuds": round(gh, 4),
+                 "handSpanAlongAxisStuds": [round(s_lo, 4), round(s_hi, 4)],
+                 "gripRadiusStuds": round(spts["gripRadiusM"] / vc.STUD_M, 4), "gripLimitStuds": bst.GRIP_LIMIT_STUDS}
+    if s_lo < -gh or s_hi > gh:
+        errors.append(f"hand span {s_lo:.3f}..{s_hi:.3f} along the staff leaves the grip zone +-{gh:.3f} studs")
+    STAFF.update(handle=handle, roll=roll, slide=slide)
+    cross_err, cross_rec = druid_cross_qa(inst, ok_table)
+    errors += cross_err
+    skin_rows, skin_err = druid_skin_qa(inst)
+    errors += skin_err
+    bead_rows, bead_err = druid_bead_qa(inst)
+    errors += bead_err
+    for r in bead_rows:
+        print("BEADS", r)
+    total = inst.tris
+    if args.write_caps:
+        write_caps(e3 + e4, balls, cross_rec)
+        return
+    for e in errors:
+        print("ERROR", e)
+    for e in acc_layer:
+        print("ACCEPTED-LAYER", e)
+    for e in jb_acc:
+        print("ACCEPTED-JB", e["id"], e["outside"], "/", e["samples"], "cap", e["maxOutside"])
+    print(f"DRUID tris={total} height={ov.height_studs(inst)} slide={slide:.3f} tilt={tilt:.1f} roll={math.degrees(roll):.0f}")
+    for pair, n in cross_rec["measuredMaxPerStylePair"].items():
+        print("MEASURED-CROSS", pair, n)
+    detail = {}
+    for r in cross_rec["overlaps"]:
+        d = detail.setdefault(r["pair"], {})
+        key = f"{r['pose']}:{'/'.join(r['parts'])}"
+        d[key] = max(d.get(key, 0), r["triangles"])
+    for pair, d in sorted(detail.items()):
+        print("CROSS-DETAIL", pair, dict(sorted(d.items())))
+    print("MODULE-TRIS", {m.id[:34]: m.geo.tris() for m in inst.mods if m.kind != "body"})
+    if errors and not args.report_only:
+        raise SystemExit(f"QA failed: {len(errors)} errors")
+    # ---- posed instances + staff objects + renders
+    if not args.no_render and not args.report_only:  # --report-only writes nothing, not even renders
+        render_all(inst, lib, handle, roll, slide, (REPO / args.render) if args.render else REPO / PREVIEW_REL, args)
+    if args.report_only:
+        return
+    qa = {"strict": True, "moduleErrors": errors, "acceptedLayerFindings": acc_layer, "acceptedFindings": [e for e in jb_acc],
+          "pokeCheck": poke, "layerQa": layer, "crossQa": cross_rec, "skinVisibleInShoulderZone": skin_rows, "beadVisibility": bead_rows, "jointBalls": balls,
+          "handQa": {"errors": hand_report["errors"], "warnings": hand_report["warnings"],
+                     "ownWristBall": {k: hand_report["poses"][k]["wristBall"] for k in ("grip", "open")},
+                     "gripEnclosure": hand_report["poses"]["grip"].get("gripEnclosure")},
+          "staffQa": dict(staff_rep, clearance="measured, fail-closed: crossQa.staff rows against crossQa.allowed caps (staff+X styles)"), "triangleTotals": {inst.id: total},
+          "posesChecked": ["standing", "bent", "hold", "cast"],
+          "unchecked": ["posed poke of body vertices through shells is covered only by the cross-part skin and shell overlap rows",
+                        "no skinning or cloth simulation: garments are rigid per part, so bent and cast overlaps are capped, not removed",
+                        "staff clearance is measured as triangle-pair overlaps of the joined staff mesh against all pieces except the right hand, "
+                        "in the hold and cast pose only (crossQa.staff); other poses and animation are not checked"]}
+    spec = build_spec(lib, fits, rc, insts, qa, race)
+    druid_blend.save_clean(out)  # scanned temp file replaces the target only when clean; the spec is written after that
+    vc.write_json(Path(args.specs) / f"{KIT_ID}.json", spec)
+    print("SAVED", out)
+
+
+staff_rep = {}
+
+
+def build_spec(lib, fits, rc, insts, qa, race):
+    spec = ov.build_spec(lib, fits, [rc], insts, qa, None)
+    heroes.hero_body_spec(spec, lib, insts, race, rc)
+    used = {n.partition(":")[0] for n in rc["mods"]}
+    spec.update({"id": KIT_ID, "category": "character-variants", "race": "Orc", "source": SOURCE_REL,
+                 "description": "Orc druid caster on the shared hero orc body: antler headpiece, braided beard with bone beads, fur collar with leaf rows, "
+                                "spiral wraps, hide robe; right hand holds the druid staff. DRAFT generator output, Blender only.",
+                 "generator": "tools/gen/characters/orc_druid.py (+ hero_body.py, heroes.py, hands.py, orc_variants.py)",
+                 "provenance": "procedural (no external mesh or texture); body hero_body.py, hands hands.py",
+                 "styles": {k: v for k, v in spec["styles"].items() if k in used},
+                 "skinTones": {SKIN_TONE: spec["skinTones"][SKIN_TONE]}})
+    spec["unverified"] = spec["unverified"] + ["Studio import, rig fit, animation of the posed arms", "staff attachment in Studio"]
+    r = spec["recipes"][0]
+    r.update({"role": "caster", "weaponClass": "staff", "weaponId": None, "arsenalId": "O15", "twoHanded": False,
+              "weaponInModel": False, "staff": staff_rep,
+              "recipeModules": list(rc["mods"]),
+              "hands": {"right": "grip pose, hands.py hand_geo unchanged", "left": "open pose, mirrored_x", "scaleApplied": [1, 1, 1]}})
+    return spec
+
+
+def render_all(inst, lib, handle, roll, slide, out_dir, args):
+    k = 0.45 if args.quick else 1.0
+    spp = 14 if args.quick else 48
+    res = (int(1500 * k), int(1500 * k))
+    written = []
+    col = bpy.data.collections.new("POSED")
+    bpy.context.scene.collection.children.link(col)
+    handle.hide_render = True
+    pv = dr.preview_mesh(handle, bst.COLOR_ATTR)
+    pv.hide_render = True
+
+    def posed(pose, origin, with_staff, name, staff_slide, staff_roll):
+        pi = vc.instantiate(name, inst.mods, ov.RIG, inst.scales, origin, col, prefix=name, pose=pose, base_lift=inst.lift,
+                            overrides=ov.skin_overrides(inst.recipe))
+        objs = [o for o, _m in pi.objs]
+        if with_staff:
+            cfs = vc.chain_cframes(ov.RIG, inst.scales, pose)
+            m = staff_frame(cfs, inst.lift, staff_roll, staff_slide)
+            so = bpy.data.objects.new(name + "-staff", pv.data)
+            col.objects.link(so)
+            so.matrix_world = Matrix.Translation(origin) @ vc.bl_matrix(m)
+            objs.append(so)
+        return pi, objs
+
+    jobs = []
+    stand_objs = [o for o, _m in inst.objs]
+    for o in stand_objs:
+        o.hide_render = False
+    pl = vc.make_plinth(inst.origin, radius=0.6)
+    bpy.context.view_layer.update()
+    for view, d in (("front", (0, -1, 0.08)), ("side", (1, 0, 0.08)), ("rear", (0, 1, 0.08))):
+        vc.set_render_visible(stand_objs + [pl])
+        lo, hi = vc.objs_bounds(stand_objs + [pl])
+        written.append(vc.render_ortho(out_dir / f"{view}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.08))
+    heads = [o for o, m in inst.objs if m.part == "Head"]
+    vc.set_render_visible(heads)
+    lo, hi = vc.objs_bounds(heads)
+    for view, d in (("head-front", (0, -1, 0.04)), ("head-three-quarter", (0.7, -1, 0.15))):
+        written.append(vc.render_ortho(out_dir / f"{view}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.1))
+    bpy.data.objects.remove(pl)
+    for name, pose, org, stf, sl, view_list in (
+            ("hold", HOLD_POSE["pose"], Vector((0, 40.0, 0)), True, slide, (("three-quarter", (0.8, -1, 0.3)), ("hold-side", (1, 0, 0.08)))),
+            ("bent", BENT, Vector((0, 60.0, 0)), False, 0.0, (("bent", (0.8, -1, 0.3)),)),
+            ("cast", CAST, Vector((0, 80.0, 0)), True, 0.0, (("cast", (0.8, -1, 0.3)),))):
+        pi, objs = posed(pose, org, stf, name, sl, roll)
+        plx = vc.make_plinth(org, radius=0.6)
+        bpy.context.view_layer.update()
+        for vname, d in view_list:
+            vc.set_render_visible(objs + [plx])
+            lo, hi = vc.objs_bounds(objs + [plx])
+            written.append(vc.render_ortho(out_dir / f"{vname}.png", lo, hi, d, resolution=res, samples=spp, threads=args.threads, margin=1.08))
+        bpy.data.objects.remove(plx)
+    for w in written:
+        print("RENDER", w)
+
+
+if __name__ == "__main__":
+    main()
