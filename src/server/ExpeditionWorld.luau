@@ -21,7 +21,7 @@
 -- Nothing is saved: the stash is server memory and is lost when the player leaves. In a realm it goes
 -- back to the hub with the player once the run has ended (RealmReturn, Transit, ADR 0024). The death path
 -- is unchanged: the existing death hook drains the inventory into a ground bag and only then calls
--- handle.markDead. The 60-minute timeout kills the character so that the same path runs.
+-- handle.markDead. In the normal mode the drain leaves worn gear on; in a realm it then goes home in the stash. The 60-minute timeout kills the character so that the same path runs.
 --
 -- deps (all supplied by EldoriaServer):
 --   role -> "hub" | "realm" | "sandbox"            PlaceConfig role of this place
@@ -34,6 +34,7 @@
 --   spill(player, itemId, count) -> ()             last resort, becomes a ground bag
 --   wornCount(player) -> number                    worn equipment pieces
 --   wornItems(player), detachWorn(player), equipArrived(player, slot, itemId)   worn equipment on a journey
+--   mode() -> "normal" | "hardcore"                 GameMode, the same source as the death drain
 --   destroyTools(player, itemId) -> ()             the Tools follow what is still worn
 --   discardCarried(player) -> ()                   destroys everything beyond the starter kit, no bag
 --   resync(player) -> ()                           push the changed inventory to the client
@@ -220,6 +221,10 @@ function ExpeditionWorld.start(deps: any): Handle
 			end,
 			worn = deps.wornItems,
 			equipArrived = deps.equipArrived,
+			mode = deps.mode,
+			packWorn = function(key: string, payload: any): string
+				return if stash then stash.grantor(key, payload) else "rejected"
+			end,
 			dropExtracted = function(player: any)
 				if stash then
 					stash:dropOwner(player)
@@ -594,13 +599,15 @@ function ExpeditionWorld.start(deps: any): Handle
 					text(player, "Extraction failed: your items stay with you", "red")
 					deps.resync(player)
 				elseif kind == "dead" then
-					text(
-						player,
-						if returns
-							then "Your run has ended: everything you carried beyond the starter kit is lost"
-							else "Your run has ended",
-						"red"
-					)
+					local ending = "Your run has ended"
+					if returns then
+						ending ..= ": everything you carried beyond the starter kit is lost"
+						local _, mode = pcall(deps.mode) -- a throw here would skip the return below
+						if mode == "normal" then
+							ending ..= ", the gear you wear comes home with you"
+						end
+					end
+					text(player, ending, "red")
 				elseif kind == "abort_started" then
 					text(player, "Leaving the run: stay unharmed", "yellow")
 				elseif kind == "abort_cancelled" then
@@ -613,7 +620,7 @@ function ExpeditionWorld.start(deps: any): Handle
 				end
 				publish(player)
 				if returns and (kind == "extracted" or kind == "dead" or kind == "aborted") then
-					returns.runEnded(player)
+					returns.runEnded(player, if kind == "dead" then data.runId else nil)
 				end
 				if kind == "aborted" then
 					-- After runEnded, so a failure here cannot stop the return.

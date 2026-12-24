@@ -473,7 +473,7 @@ function RunController.new(deps: any): Controller
 		end
 		discard(player)
 		if not res.replayed then
-			notify(player, "dead", nil)
+			notify(player, "dead", { runId = pr.runId })
 		end
 		return OK
 	end
