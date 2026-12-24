@@ -17,8 +17,9 @@ the parametric hands (hands.py). A hero is one recipe of the variant kit plus
     body-type scale table,
   - hero-only styles registered here, a few modules come from the variant kit,
   - the SLOT TABLE (ORC_SLOTS): one row per character slot with its options. Open slots (more than one option)
-    are built once per option by HeroLibrary; kit_qa checks every combination inside a part group (legs, head, shoulders)
-    and every option pair across groups. The orc's headgear, face scars, shoulder pieces and preset rows: hero_orc_kit.py,
+    are built once per option by HeroLibrary; kit_qa checks every combination inside a part group (legs, head, torso)
+    and every option pair across groups. The orc's headgear, face scars, coupled torso outfits and preset rows: hero_orc_kit.py,
+    hero_orc_outfits.py; the dwarf's: hero_dwarf_kit.py,
   - the BODY (14 non-hand parts, race head kept) is hero_body.py: rounder and slimmer than the enemy body, authored at
     final size (body X/Z scales 1.0, head 1.04), own pivots through HeroRig (assigned to ov.RIG and patched into
     ob.att in this process only), strict joint coverage check per part. The enemy kit does not use any of it.
@@ -584,7 +585,7 @@ def register_orc_styles():
             ("hero_bracers", "LowerArm", "armour", lambda c: hero_bracer(c, y1=0.03)),
             ("hero_greaves", "LowerLeg", "armour", lambda c: hero_greaves(c, knee=0.85))):
         ov.part(ov.STYLES[style], gen, slot, fn)
-    hok.register()
+    hok.register(SimpleNamespace(**globals()))
     ov.FIT_SKIP |= {"hero_mantle", "hero_harness"}  # own smooth shapes; both stay in the layer and poke checks
 
 
@@ -608,6 +609,18 @@ CROSS_OK = {frozenset(k): v for k, v in {
                                          f"tassets hang over the front of the thighs and a 45 degree hip flexion moves "
                                          f"the thigh into them; no articulated tasset or skinning ({_RIGID})"),
     ("hero_belt", "hero_legs"): (34, f"bent hip: the thigh top moves into the belt skull trophies ({_RIGID})"),
+    # outfits 2-4 (hero_orc_outfits.py), measured maxima
+    ("warlord_cuirass", "warlord_tabard"): (84, "the hip band lies under the lowest waist lame"),
+    ("warlord_cuirass", "warlord_belt"): (40, "the belt is worn over the lowest waist lame"),
+    ("warlord_faulds", "hero_legs"): (140, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
+    ("warlord_tabard", "hero_legs"): (108, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
+    ("warlord_belt", "hero_legs"): (4, f"bent hip: the thigh top touches the belt ({_RIGID})"),
+    ("hide_loin", "hero_legs"): (140, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
+    ("skull_belt", "hero_legs"): (82, f"bent hip: the thigh top moves into the chain swags ({_RIGID})"),
+    ("hide_girdle", "fur_skirt"): (129, "the waist band of the skirt lies under the girdle"),
+    ("fur_cuffs", "ring_belt"): (5, "the cuff brushes the belt"),
+    ("fur_skirt", "hero_legs"): (311, f"KNOWN LIMITATION: rigid waist flaps; a 45 degree hip flexion moves the thigh into them ({_RIGID})"),
+    ("ring_belt", "hero_legs"): (40, f"bent hip: the thigh top moves into the pouches ({_RIGID})"),
 }.items()}
 
 
@@ -688,19 +701,15 @@ def hand_style(pose):
 # To open another slot, add options here; the kit QA then demands caps and pair entries for them.
 # group: the open slots of one part group (KIT_GROUPS, default "legs") are checked in every combination, options of different
 # groups pair by pair. body: the options are body styles of that part (same base mesh), not garments.
+# sets: {option: list of styles}: a COUPLED slot, one option puts on the whole list (an outfit); its triangles count as one
+# unit. Only its kitStyles (shoulder pieces) are judged as kit options (bulk, seat, pair table); the other pieces of an outfit
+# never meet another outfit, so their mutual overlaps are judged on the presets by hero_cross_qa / CROSS_OK, and every set must
+# therefore be worn by a preset (outfit_errors).
 ORC_SLOTS = [
     hok.HEADGEAR_SLOT,
     hok.FACE_SLOT,
     {"slot": "tusks", "options": ["tusks_short"]},
-    {"slot": "necklace", "options": ["necklace_bone"]},
-    {"slot": "mantle", "options": ["hero_mantle"]},
-    {"slot": "chest", "options": ["hero_plate"]},
-    {"slot": "harness", "options": ["hero_harness"]},
-    hok.SHOULDER_SLOT,
-    {"slot": "forearms", "options": ["hero_bracers"]},
-    {"slot": "skirt", "options": ["hero_kilt"]},
-    {"slot": "tassets", "options": ["hero_tassets"]},
-    {"slot": "belt", "options": ["hero_belt"]},
+    hok.TORSO_SLOT,
     {"slot": "legs", "options": ["hero_legs"]},
     {"slot": "shins", "options": ["hero_greaves", "hero_splints", None], "bulkCap": {"LowerLeg": 0.20}},
     {"slot": "footwear", "options": ["hero_boots", "boots", "foot_wraps"], "bulkCap": {"LowerLeg": 0.16, "Foot": 0.18}},
@@ -711,7 +720,7 @@ ORNAMENT_MATS = {"OrcV_Fur_Grey", "OrcV_Fur_Dark", "OrcV_Fur_Tawny", "OrcV_Bone"
 KIT_GROUPS = {  # part group -> generic body parts its QA instances consist of
     "legs": ("UpperLeg", "LowerLeg", "Foot"),
     "head": ("Head", "UpperTorso"),
-    "shoulders": ("UpperTorso", "UpperArm", "LowerArm"),
+    "torso": ("UpperTorso", "UpperArm", "LowerArm"),
 }
 
 
@@ -727,8 +736,25 @@ def open_slots(slots):
     return [s for s in slots if len(s["options"]) > 1]
 
 
+def option_mods(slot, option):
+    """Module entries ("style" or "style:L") one option puts on: nothing, one style, or the whole set of a coupled slot."""
+    return [] if option is None else list(slot["sets"][option]) if "sets" in slot else [option]
+
+
+def slot_styles(slot):
+    """Style names of all options of a slot, in option order."""
+    return list(dict.fromkeys(m.partition(":")[0] for o in slot["options"] for m in option_mods(slot, o)))
+
+
 def open_styles(slots):
-    return {o.partition(":")[0]: s for s in open_slots(garment_slots(slots)) for o in s["options"] if o}
+    return {n: s for s in open_slots(garment_slots(slots)) for n in s.get("kitStyles", slot_styles(s))}
+
+
+def outfit_errors(race):
+    """Every set of a coupled slot must be worn by a preset: that is where its pieces are checked against each other."""
+    return [f"{s['slot']}={o}: no preset wears this set, so its pieces were never checked against each other"
+            for s in race["slots"] if "sets" in s for o in s["options"]
+            if not any(p["picks"].get(s["slot"], s["options"][0]) == o for p in race["presets"])]
 
 
 def open_groups(slots):
@@ -745,7 +771,7 @@ def mods_for(slots, picks):
         row = next((s for s in slots if s["slot"] == name), None)
         if row is None or opt not in row["options"]:
             raise SystemExit(f"unknown kit pick {name}={opt}")
-    return [o for o in (picks.get(s["slot"], s["options"][0]) for s in garment_slots(slots)) if o]
+    return [m for s in garment_slots(slots) for m in option_mods(s, picks.get(s["slot"], s["options"][0]))]
 
 
 def body_for(slots, picks):
@@ -815,17 +841,14 @@ class HeroLibrary(ov.Library):
         for s in garment_slots(self.slots):
             per = []
             for o in s["options"]:
-                if o is None:
-                    per.append((o, []))
-                    continue
-                st, _, only = o.partition(":")
                 mods = []
-                for g, sd in ov.STYLES[st]["parts"].items():
-                    for sside in ([None] if g in vc.CENTRE_PARTS else [only] if only else ["L", "R"]):
-                        p = vc.full_part(g, sside)
-                        if (ov.SLOT_RANK[sd["slot"]] < rk and p in ov.ADJ[part] and sside in (None, side)
-                                and sd["slot"] not in ov.NOT_LOWER):
-                            mods.append((st, p))
+                for st, _, only in (m.partition(":") for m in option_mods(s, o)):
+                    for g, sd in ov.STYLES[st]["parts"].items():
+                        for sside in ([None] if g in vc.CENTRE_PARTS else [only] if only else ["L", "R"]):
+                            p = vc.full_part(g, sside)
+                            if (ov.SLOT_RANK[sd["slot"]] < rk and p in ov.ADJ[part] and sside in (None, side)
+                                    and sd["slot"] not in ov.NOT_LOWER):
+                                mods.append((st, p))
                 per.append((o, mods))
             if any(m for _o, m in per):
                 out.append((s, per))
@@ -929,6 +952,13 @@ KIT_PAIR_OK = {
     ("hero_bracers", "leather_pauldron", "cross"): (58, _ELBOW),
     ("hero_pauldron", "necklace_bone", "cross"): (34, _TEETH),
     ("leather_pauldron", "necklace_bone", "cross"): (22, _TEETH),
+    ("fur_cuffs", "fur_shoulders", "cross"): (408, f"bent elbow: the fur cuff swings into the shoulder pelt ({_RIGID})"),
+    ("fur_shoulders", "ring_harness", "cross"): (20, "the straps run under the pelt"),
+    ("skull_chains", "spiked_pauldron", "cross"): (246, "baldric and chain run under the inner side of the shoulder armour, which hangs on them"),
+    ("spiked_pauldron", "wrapped_bracers", "cross"): (85, _ELBOW),
+    ("warlord_cuirass", "warlord_pauldrons", "cross"): (308, _ARMHOLE),
+    ("warlord_gorget", "warlord_pauldrons", "cross"): (292, "the shoulder armour sits on the yoke and overlaps it by design"),
+    ("warlord_pauldrons", "warlord_vambraces", "cross"): (108, _ELBOW),
     ("boots", "boots", "cross"): (77, _SHAFT),
     ("hero_boots", "hero_boots", "cross"): (74, _SHAFT),
     ("boots", "hero_legs", "cross"): (63, _ANKLE),
@@ -1039,7 +1069,7 @@ def _view_parts(lib):
     groups = {group_of(s) for s in lib.open.values()}
     if "head" in groups:
         out.append(KIT_GROUPS["head"])
-    if "shoulders" in groups:
+    if "torso" in groups:
         out += [("UpperTorso", f"{side}UpperArm", f"{side}LowerArm") for side in ("Left", "Right")]
     return out
 
@@ -1206,7 +1236,8 @@ def kit_module_qa(lib):
             errors.append(f"{m.id}: {'inner surface' if m.inner is not None else 'whole piece'} stands {gap:.3f} studs off "
                           f"the body ({tested} samples)")
         comps = vc_qa.island_components(m.geo)
-        if len(comps) != 1:
+        pieces = lib.open[name].get("pieces", {}).get(name, (1, None))  # {style: (allowed detached pieces, reason)}
+        if len(comps) > pieces[0]:
             errors.append(f"{m.id}: {len(comps)} detached pieces")
         bulk, orn = bulk_over(m.envelope, structural(m.geo)), bulk_over(m.envelope, m.geo)
         cap = lib.open[name]["bulkCap"][gen]
@@ -1224,16 +1255,17 @@ def _sub(inst, group):
 
 
 def slot_maximum(lib, race, inst):
-    """Triangles of the heaviest character the slot table allows: fixed modules plus the heaviest option of every open slot."""
-    worn = {o.partition(":")[0] for s in open_slots(garment_slots(race["slots"])) for o in s["options"] if o}
+    """Triangles of the heaviest character the slot table allows: fixed modules plus the heaviest option of every open slot
+    (an outfit of a coupled slot counts as the sum of its pieces)."""
+    worn = {n for s in open_slots(garment_slots(race["slots"])) for n in slot_styles(s)}
     swap = {vc.full_part(s["body"], None) for s in race["slots"] if "body" in s}
     fixed = sum(m.geo.tris() for m in inst.mods if not (m.style in worn if m.kind != "body" else m.part in swap))
     rows = {}
     for s in open_slots(race["slots"]):
         per = {}
         for o in s["options"]:
-            st, _, side = (o or "").partition(":")
-            per[o or "none"] = sum(m.geo.tris() for m in lib.modules.values() if o and m.style == st and
+            per[o or "none"] = sum(m.geo.tris() for st, _, side in (e.partition(":") for e in option_mods(s, o))
+                                   for m in lib.modules.values() if m.style == st and
                                    (m.kind == "body") == ("body" in s) and (not side or vc.split_part(m.part)[1] == side))
         rows[s["slot"]] = per
     return {"fixed": fixed, "bySlot": rows, "maximum": fixed + sum(max(r.values()) for r in rows.values())}
@@ -1292,8 +1324,8 @@ def kit_qa(lib, race, preset, report=False):
                           "otherPartSeen": [{"case": k, "rays": r["otherPartSeen"]} for k, r in vis.items() if r["otherPartSeen"]]},
            "skinVisible": {k: {p: r["visibleFaces"] for p, r in v.items()} for k, v in skin.items()}}
     if more:
-        shoulders = [i for i in more if i.recipe["group"] == "shoulders"]
-        skin_rep, e = hero_skin_qa(shoulders, race["skinZoneStyle"], race.get("coveredArms", False))
+        shoulders = [i for i in more if i.recipe["group"] == "torso"]
+        skin_rep, e = hero_skin_qa(shoulders, race["skinZoneStyle"], race.get("coveredArms", False), race.get("bareTorso", {}))
         errors += e
         top = slot_maximum(lib, race, insts[0])
         if top["maximum"] > vc.MAX_CHARACTER_TRIS:
@@ -1321,6 +1353,14 @@ def kit_spec(lib, race):
         if "body" in s:
             opts = [{"option": o, "description": s["descriptions"][o], "excludesSlots": [],
                      "modules": {s["body"]: f"body.{s['body']}.{o}"}} for o in s["options"]]
+        if "sets" in s:  # several modules per body part: keyed by part AND module slot
+            for o in s["options"]:
+                mods = {}
+                for st, _, side in (e.partition(":") for e in option_mods(s, o)):
+                    mods.update({m.slot: m.id for m in sorted(lib.modules.values(), key=lambda m: m.id) if m.style == st
+                                 and m.kind != "body" and (not side or vc.split_part(m.part)[1] == side)})
+                opts.append({"option": o, "description": s["descriptions"][o], "styles": option_mods(s, o),
+                             "excludesSlots": [], "modules": mods})
         for o in s["options"] if not opts else ():
             if o is None:
                 opts.append({"option": "none", "modules": {}})
@@ -1331,7 +1371,8 @@ def kit_spec(lib, race):
                                      if m.style == st and m.kind != "body"
                                      and (not side or vc.split_part(m.part)[1] == side)}})
         slots.append({"slot": s["slot"], "open": len(s["options"]) > 1, "default": s["options"][0] or "none",
-                      "bulkCapStuds": s.get("bulkCap"), "options": opts, **({"group": s["group"]} if "group" in s else {})})
+                      "bulkCapStuds": s.get("bulkCap"), "options": opts, **({"group": s["group"]} if "group" in s else {}),
+                      **({"coupled": True} if "sets" in s else {})})
     n = 1
     for s in slots:
         n *= len(s["options"])
@@ -1377,7 +1418,7 @@ def render_kit(insts, out_dir, threads, prefix=""):
 
 def finish_orc_spec(spec):
     spec["description"] = spec["description"].replace("(slice 1: orc war-leader)", "(orc war-leader plus eight kit presets)")
-    spec["generator"] = spec["generator"].replace("hero_body.py,", "hero_body.py, hero_orc_kit.py, grooves.py,", 1)
+    spec["generator"] = spec["generator"].replace("hero_body.py,", "hero_body.py, hero_orc_kit.py, hero_orc_outfits.py, grooves.py,", 1)
     spec["qa"]["faceGrooves"] = {
         "byHead": {f"body.Head.{k}": v for k, v in hok.GROOVE_QA.items()}, "vertexToleranceStuds": hok.grooves.TOL,
         "skinFaceToleranceStuds": hok.grooves.FACE_TOL, "minRecessStuds": hok.grooves.MIN_RECESS,
@@ -1391,7 +1432,8 @@ def finish_orc_spec(spec):
 # --------------------------------------------------------------------------- race table (others: RACE_MODULES)
 RACES = {
     "orc": {
-        "skinZoneStyle": ("hero_pauldron", "leather_pauldron"),
+        "skinZoneStyle": tuple(hok.TORSO_SLOT["kitStyles"]),
+        "bareTorso": hok.hoo.BARE_TORSO,
         "renderSheets": hok.render_sheets,
         "kit": ov,
         "hands": hands.RACES["orc"],
@@ -1580,13 +1622,20 @@ SKIN_ZONE_REACH = 0.30  # studs from the pauldron shell surface
 SKIN_RIM_BAND = 0.12    # studs above the pauldron's lowest edge that are not judged (the bare arm continues there)
 
 
-def bare_shoulder_rows(inst, items, soup):
+def _open_at(soup, o, d):
+    """True when the four rays 0.01 studs beside the ray from o along -d meet a back face too: one ray alone along a silhouette
+    edge is rounding, not an opening."""
+    near = [soup.ray(o + s * 0.01, -d) for t in (d.orthogonal().normalized(),) for q in (t, d.cross(t)) for s in (q, -q)]
+    return all(h is not None and h[1].dot(d) < -1e-6 for h in near)
+
+
+def bare_shoulder_rows(inst, items, soup, sides=("Left", "Right")):
     """Shoulders without any pauldron: the arm is bare by design, so what must hold is that the shoulder is closed. Rays from
     160 directions on a 7 x 7 lattice (0.09 studs) around the shoulder joint must first meet the FRONT of a face (never
-    look into an open or hollow part), and arm skin must really be seen. Returns (rows, errors)."""
+    look into an open or hollow part, see _open_at), and arm skin must really be seen. Returns (rows, errors)."""
     rows, errors = [], []
     dirs = [d for d in ob.sphere_points(160) if d.y >= -0.2]
-    for side in ("Left", "Right"):
+    for side in sides:
         part = f"{side}UpperArm"
         p = inst.cf[part] @ vc.vmul(inst.scales[part], ov.RIG.att(part, f"{side}ShoulderRigAttachment"))
         rays = back = bare = 0
@@ -1595,11 +1644,12 @@ def bare_shoulder_rows(inst, items, soup):
             v = d.cross(u)
             for i in range(-3, 4):
                 for j in range(-3, 4):
-                    h = soup.ray(p + (u * i + v * j) * 0.09 + d * 4.0, -d)
+                    o = p + (u * i + v * j) * 0.09 + d * 4.0
+                    h = soup.ray(o, -d)
                     if h is None:
                         continue
                     rays += 1
-                    back += h[1].dot(d) < -1e-6
+                    back += h[1].dot(d) < -1e-6 and _open_at(soup, o, d)
                     bare += items[h[2]].mod.part == part and items[h[2]].mod.kind == "body"
         rows.append({"part": part, "zone": None, "rays": rays, "backFacesSeen": back, "bareArmSeen": bare,
                      "checkedFaces": 0, "visibleFaces": 0})
@@ -1608,22 +1658,57 @@ def bare_shoulder_rows(inst, items, soup):
     return rows, errors
 
 
-def hero_skin_qa(insts, zone_style, covered_arms=False):
+def bare_torso_row(inst, items, soup):
+    """The bare-chest counterpart of bare_shoulder_rows: rays from the same directions on an 11 x 15 lattice (0.12 studs) around
+    the centre of the upper torso must meet the FRONT of a face, and torso skin must really be seen. A back face
+    counts only when the four rays 0.01 studs beside it see one too: a single ray along a silhouette edge is rounding."""
+    centre = inst.cf["UpperTorso"].translation
+    rays = back = bare = 0
+    for d in (d for d in ob.sphere_points(160) if d.y >= -0.2):
+        u = Vector((0, 1, 0)).cross(d)
+        u = u.normalized() if u.length > 1e-3 else Vector((1, 0, 0))
+        v = d.cross(u)
+        for i in range(-5, 6):
+            for j in range(-7, 8):
+                o = centre + (u * i + v * j) * 0.12 + d * 6.0
+                h = soup.ray(o, -d)
+                if h is None:
+                    continue
+                rays += 1
+                back += h[1].dot(d) < -1e-6 and _open_at(soup, o, d)
+                bare += items[h[2]].mod.part == "UpperTorso" and items[h[2]].mod.kind == "body"
+    row = {"part": "UpperTorso", "zone": None, "rays": rays, "backFacesSeen": back, "bareTorsoSeen": bare, "checkedFaces": 0,
+           "visibleFaces": 0}
+    return row, [f"{inst.id}: bare torso: {back}/{rays} rays look into a back face, {bare} see the chest"] if back or not bare else []
+
+
+def hero_skin_qa(insts, zone_style, covered_arms=False, bare_torso=None):
     """No skin may be VISIBLE in the shoulder zone: every skin face of a body part (head and hands excepted) whose
     centre lies within SKIN_ZONE_REACH studs of a pauldron module's shell and at least SKIN_RIM_BAND above its lowest edge
     (arm top, arm sides, torso side under the arm; the open rim band is where the bare arm continues) must be hidden: no
     ray from the face centre along any of 160 lattice directions on its outer side that are not steeper than 12 degrees
     below the horizon (every camera the previews use sits level or above) may leave the assembled character. Looking up
     from below under the flared lower rim is NOT judged. covered_arms: the race's arms are cloth (body row "sleeves"), so
-    having no skin face to test is the expected result. Returns (report, errors)."""
+    having no skin face to test is the expected result.
+    bare_torso {style: reason}: RULE FOR A BARE CHEST. A character wearing one of these styles shows torso skin by design, so
+    (1) the torso faces are not required to be hidden, (2) the arm faces under each worn shoulder piece still are, exactly as
+    above, and (3) what stays bare must be closed and really bare: every shoulder without a piece passes bare_shoulder_rows and
+    the torso passes bare_torso_row (no ray may look into a back face, skin must be seen). Returns (report, errors)."""
     rep, errors = {}, []
+    bare_torso = bare_torso or {}
     dirs = [d for d in ob.sphere_points(160) if d.y >= -0.2]
     for inst in insts:
         items = vc_qa.build_items(inst, ov.rank_of)
         soup = vc_qa.Soup(items)
         zones = [it for it in items if it.mod.style in ((zone_style,) if isinstance(zone_style, str) else zone_style)]
-        rows = []
-        if not zones and not isinstance(zone_style, str):  # pauldron slot is open and empty
+        rows, bare = [], any(m.style in bare_torso for m in inst.mods)
+        if bare:
+            sides = [s for s in ("Left", "Right") if not any(z.mod.part.startswith(s) for z in zones)]
+            shoulder_rows, e1 = bare_shoulder_rows(inst, items, soup, sides)
+            torso_row, e2 = bare_torso_row(inst, items, soup)
+            rows += shoulder_rows + [torso_row]
+            errors += e1 + e2
+        elif not zones and not isinstance(zone_style, str):  # pauldron slot is open and empty
             rep[inst.id], e = bare_shoulder_rows(inst, items, soup)
             errors += e
             continue
@@ -1634,6 +1719,8 @@ def hero_skin_qa(insts, zone_style, covered_arms=False):
             for it in items:
                 if it.mod.kind != "body" or vc.split_part(it.mod.part)[0] in ("Head", "Hand"):
                     continue
+                if bare and "Torso" in it.mod.part:
+                    continue  # rule (1) of the bare chest
                 for fi, f in enumerate(it.faces):
                     if it.mod.geo.mats[fi] not in SKIN_MATS:
                         continue
@@ -1653,12 +1740,14 @@ def hero_skin_qa(insts, zone_style, covered_arms=False):
                         row["visibleFaces"] += 1
                         if len(row["visibleAt"]) < 6:
                             row["visibleAt"].append(vc.r4(c, 3))
+            if bare and not by_part.get(zone.mod.part, {}).get("checkedFaces"):
+                errors.append(f"{inst.id}: no arm skin face tested under {zone.key}")
             for part, row in sorted(by_part.items()):
                 rows.append(dict(row, zone=zone.key, part=part))
                 if row["visibleFaces"]:
                     errors.append(f"{inst.id}: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} are "
                                   f"visible in the {zone.key} zone (e.g. {row['visibleAt'][:3]})")
-        if not zones or not (rows or covered_arms):
+        if not (zones or bare) or not (rows or covered_arms):
             errors.append(f"{inst.id}: skin visibility check had no pauldron zone or no skin face to test")
         rep[inst.id] = rows
     return rep, errors
@@ -1871,8 +1960,8 @@ def main():
     errors += cross_errs
     kit_errs, kit_rec, kit_insts = kit_qa(lib, race, race["presets"][0], report=args.report_only)
     errors += kit_errs
-    skin_rep, skin_errs = hero_skin_qa(insts, race["skinZoneStyle"], race.get("coveredArms", False))
-    errors += skin_errs
+    skin_rep, skin_errs = hero_skin_qa(insts, race["skinZoneStyle"], race.get("coveredArms", False), race.get("bareTorso", {}))
+    errors += skin_errs + outfit_errors(race)
     shape_errs, _rows = ov.module_shape_qa(lib)
     errors += shape_errs
     errors += ov.tone_selftest(insts)
@@ -1991,7 +2080,7 @@ def hero_body_spec(spec, lib, insts, race, rc):
 def build_spec(lib, fits, recipes, insts, qa, race, hand_rig):
     spec = ov.build_spec(lib, fits, recipes, insts, qa, None)
     hero_body_spec(spec, lib, insts, race, recipes[0])
-    used = {o.partition(":")[0] for s in garment_slots(race["slots"]) for o in s["options"] if o}
+    used = {n for s in garment_slots(race["slots"]) for n in slot_styles(s)}
     spec["id"] = KIT_ID
     spec["category"] = "character-variants"
     spec["description"] = ("Selectable hero presets on the 15-part R15 rig (slice 1: orc war-leader). Each preset is a "

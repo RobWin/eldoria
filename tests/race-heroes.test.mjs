@@ -147,16 +147,17 @@ test('no skin is visible in the pauldron zone (arm top and torso side)', () => {
 });
 
 const openSlots = spec.kit.slots.filter(s => s.open);
+const shoulderPiece = style => spec.modules.some(m => m.style === style.split(':')[0] && /UpperArm$/.test(m.r15Part));
 const groupOf = s => s.group ?? 'legs';
 const product = rows => rows.reduce((acc, s) => acc.flatMap(c => s.options.map(o => ({...c, [s.slot]: o.option}))), [{}]);
-const groups = ['legs', 'head', 'shoulders'].map(g => ({group: g, slots: openSlots.filter(s => groupOf(s) === g)}))
+const groups = ['legs', 'head', 'torso'].map(g => ({group: g, slots: openSlots.filter(s => groupOf(s) === g)}))
   .map(g => ({...g, combos: product(g.slots)}));
 
 test('kit slot table: open slots and their options, every option is one mesh per part', () => {
   assert.deepEqual(openSlots.map(s => [s.slot, s.options.map(o => o.option)]), [
     ['headgear', ['hero_helm', 'orc_cap', 'orc_topknot', 'orc_mohawk', 'none']],
     ['face', ['brute', 'brute_scar_slash', 'brute_scar_claw']],
-    ['shoulders', ['hero_pauldron:L', 'leather_pauldron', 'none']],
+    ['torso', ['cuirass_horn', 'cuirass_leather', 'cuirass_open', 'bare_chains', 'ring_fur', 'warlord']],
     ['shins', ['hero_greaves', 'hero_splints', 'none']],
     ['footwear', ['hero_boots', 'boots', 'foot_wraps']]]);
   assert.equal(spec.kit.combinations, product(openSlots).length);
@@ -166,9 +167,16 @@ test('kit slot table: open slots and their options, every option is one mesh per
     for (const o of s.options) {
       if (o.option === 'none') continue;
       assert.ok(Object.keys(o.modules).length > 0, o.option);
-      for (const [part, id] of Object.entries(o.modules)) {
+      const styles = (o.styles ?? [o.option]).map(x => x.split(':')[0]); // a coupled slot (outfit) lists its styles
+      assert.equal(Boolean(s.coupled), Boolean(o.styles), s.slot);
+      const built = new Set(Object.values(o.modules).map(id => spec.modules.find(m => m.id === id)?.style));
+      if (o.styles) assert.deepEqual([...built].sort(), [...styles].sort(), `${o.option}: every piece of the outfit is built`);
+      for (const [key, id] of Object.entries(o.modules)) {
+        const part = key.split('.')[0]; // outfits have several modules per part: "<part>.<module slot>"
         assert.ok(ids.has(id), id);
-        const same = spec.modules.filter(m => m.style === o.option.split(':')[0] && m.r15Part === part);
+        const style = spec.modules.find(m => m.id === id).style;
+        assert.ok(styles.includes(style), `${o.option}: ${id}`);
+        const same = spec.modules.filter(m => m.style === style && m.r15Part === part);
         assert.equal(same.length, 1, `${o.option} on ${part} is built exactly once`);
       }
     }
@@ -183,13 +191,15 @@ test('kit slot table: open slots and their options, every option is one mesh per
 
 test('kit QA: all combinations and each option alone, no layer or skin shows through, budgets and caps hold', () => {
   const q = spec.qa.kitQa;
-  const cases = openSlots.filter(s => s.slot !== 'face').flatMap(s => s.options.map(o => o.option.split(':')[0])).filter(o => o !== 'none').map(o => `alone-${o}`);
+  const cases = [...new Set(openSlots.filter(s => s.slot !== 'face')
+    .flatMap(s => s.options.flatMap(o => o.styles ? o.styles.filter(x => shoulderPiece(x)) : [o.option])).map(o => o.split(':')[0]))]
+    .filter(o => o !== 'none').map(o => `alone-${o}`);
   for (const {group, slots, combos} of groups) {
     const key = c => slots.map(s => c[s.slot] ?? 'none').join('-');
     assert.deepEqual(q.combinations.filter(c => c.group === group).map(c => key(c.picks)).sort(), combos.map(key).sort(), group);
     cases.push(...combos.map(c => `kit-${group === 'legs' ? '' : `${group}-`}${key(c)}`));
   }
-  assert.equal(cases.length, 11 + 9 + 15 + 3);
+  assert.equal(cases.length, 14 + 9 + 15 + 6);
   assert.ok(Math.max(...q.combinations.map(c => c.triangles), q.triangleMaximum.maximum) <= 30000);
   for (const id of cases) {
     if (!/none|topknot|mohawk/.test(id)) assert.ok(q.bodyPokes[id].checked > 0, id); // hair and empty slots declare no coverage
@@ -223,8 +233,9 @@ test('kit pairs: overlaps are capped per option pair and scope, same body part i
 const dwarf = JSON.parse(text('assets/specs/characters-hero-dwarf-v1.json'));
 const dr = dwarf.recipes[0];
 
-test('dwarf hero: one male preset, bearded axe, dwarf hands at scale 1, strict QA within budgets', () => {
-  assert.deepEqual(dwarf.recipes.map(r => r.id), ['hero_dwarf_v1']);
+test('dwarf hero: the thane first plus eight kit presets, bearded axe, dwarf hands at scale 1, strict QA within budgets', () => {
+  assert.deepEqual(dwarf.recipes.map(r => r.id), ['hero_dwarf_v1', 'dwarf_forgemaster_v1', 'dwarf_journeyman_v1', 'dwarf_prospector_v1',
+    'dwarf_snowranger_v1', 'dwarf_hearthguard_v1', 'dwarf_deepwarden_v1', 'dwarf_elder_v1', 'dwarf_ironwatch_v1']);
   assert.equal(dwarf.race, 'Dwarf');
   assert.equal(dr.role, 'hero');
   assert.equal(dr.weaponClass, 'axe');
@@ -243,7 +254,10 @@ test('dwarf hero: one male preset, bearded axe, dwarf hands at scale 1, strict Q
   assert.deepEqual(dwarf.qa.moduleErrors, []);
   assert.deepEqual(dwarf.qa.unresolvedFailures, []);
   assert.deepEqual(dwarf.qa.crossQa.unused, []);
-  assert.ok(Math.max(...dwarf.qa.kitQa.combinations.map(c => c.triangles)) <= 30000);
+  assert.ok(Math.max(...dwarf.qa.kitQa.combinations.map(c => c.triangles), dwarf.qa.kitQa.triangleMaximum.maximum) <= 30000);
+  for (const r of dwarf.recipes) {
+    assert.ok(weaponIds.has(r.weaponId) && r.role === 'hero' && r.weaponInModel === false && r.triangles <= 30000, r.id);
+  }
   for (const m of dwarf.modules) {
     const cap = m.r15Part === 'Head' && m.kind === 'body' ? 3000 : {body: 2000, shell: 1500, accessory: 4000}[m.kind];
     assert.ok(m.triangles <= cap, `${m.id}: ${m.triangles}`);
@@ -254,9 +268,12 @@ test('dwarf hero: no orc exception, colour or head carries over', () => {
   for (const f of dwarf.qa.acceptedFindings) assert.match(f.id, /^dwarf-hand-wrist-ball-/);
   assert.ok(!JSON.stringify(dwarf.qa.crossQa.allowed).includes('hero_mantle'));
   assert.equal(dr.skinTone, 'dwarf_ruddy');
-  assert.deepEqual(Object.keys(dwarf.skinTones), ['dwarf_ruddy']);
+  assert.deepEqual(Object.keys(dwarf.skinTones).sort(), ['dwarf_dark', 'dwarf_fair', 'dwarf_ruddy', 'dwarf_tan']);
   assert.equal(dr.bodyStyles.Head, 'dwarf_broadnose');
-  assert.ok(dr.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!dwarf_)/.test(m)));
+  for (const r of dwarf.recipes) {
+    assert.ok(r.colours.materialsUsed.every(m => !m.startsWith('Orc_Body_') && !/OrcV_Skin(Dark)?_(?!dwarf_)/.test(m)), r.id);
+    assert.equal(r.bodyStyles.Head, 'dwarf_broadnose', r.id);
+  }
   assert.ok(!spec.modules.some(m => /dwarf/.test(m.id)) && !dwarf.modules.some(m => /hero_orc/.test(m.id)));
 });
 
@@ -293,10 +310,16 @@ test('dwarf hero: skin check is not empty, both shoulders are covered, joint bal
 
 test('dwarf hero: slots cover helm, beard, plate, pauldrons, belt and boots; shins and footwear are swappable', () => {
   const by = Object.fromEntries(dwarf.kit.slots.map(s => [s.slot, s]));
-  for (const s of ['helm', 'beard', 'collar', 'chest', 'shoulders', 'belt', 'footwear']) assert.ok(by[s], s);
-  assert.deepEqual(dwarf.kit.slots.filter(s => s.open).map(s => s.slot), ['shins', 'footwear']);
-  assert.equal(dwarf.kit.combinations, 9);
-  assert.equal(dwarf.qa.kitQa.combinations.length, 9);
+  for (const s of ['headgear', 'beard', 'torso', 'legs', 'footwear']) assert.ok(by[s], s);
+  // the former collar, chest, shoulder, forearm, skirt, tasset and belt slots are one coupled outfit, the default
+  assert.deepEqual(by.torso.options[0].styles, ['dwarf_gorget', 'hero_plate', 'dwarf_pauldrons', 'dwarf_bracers', 'dwarf_kilt', 'dwarf_tassets', 'dwarf_belt']);
+  assert.deepEqual([by.headgear.default, by.beard.default, by.torso.default], ['dwarf_helm', 'dwarf_beard', 'thane']);
+  assert.deepEqual(dwarf.kit.slots.filter(s => s.open).map(s => [s.slot, s.options.length]),
+    [['headgear', 4], ['beard', 3], ['torso', 4], ['shins', 3], ['footwear', 3]]);
+  assert.equal(dwarf.kit.combinations, 4 * 3 * 4 * 3 * 3);
+  const q = dwarf.qa.kitQa, legs = q.combinations.filter(c => c.group === 'legs');
+  assert.equal(new Set(legs.map(c => `${c.picks.shins}|${c.picks.footwear}`)).size, 9);
+  assert.deepEqual(q.coverage.byGroup, {legs: 9, head: 12, torso: 4, cross: q.combinations.length - 25});
   assert.ok(adaptSpec('characters-hero-dwarf-v1', dwarf)['characters-hero-dwarf-v1'].tags.includes('hero'));
   assert.ok(buildCatalog().some(r => r.id === 'characters-hero-dwarf-v1'));
 });
