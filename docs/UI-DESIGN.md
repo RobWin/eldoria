@@ -95,6 +95,8 @@ Status: implemented in `src/client/EldoriaCharacterSheet.luau`, wired from `Eldo
 
 Rendered icons would need explicit owner approval and asset-catalog entries (ids, source, licence). The current limit is test-place-only uploads, so code-drawn icons are the baseline.
 
+On 2026-12-22 the owner asked for Blender-rendered UI icons. The generators live in [tools/gen/icons](../tools/gen/icons/README.md), the id list and status in `assets/specs/ui-icons.json`; renders stay local and git-ignored. Uploading still needs explicit approval, and the game still draws icons in code until then.
+
 ## Gallery
 
 `tools/studio/ui-icon-gallery.luau` is a Studio-only paste-in script (not in the Rojo tree). In a Play session of a disposable test place with the Rojo code synced, run it in the client datamodel (for example through the Studio MCP `execute_luau` tool targeting the client). It builds a `UiIconGallery` ScreenGui with all 29 icons at 64px, size studies at 32/48/96, the five rarity borders with pips, selected and cooldown states, the four cell states, a 3x3 block of adjacent cells with mixed rarities, a sample tooltip and sample bars. Review the result visually before U2 builds on it.

@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
+local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 
 -- ========================= TUNING =========================
 local CONFIG = {
@@ -195,10 +196,10 @@ end
 
 -- ---------- render-step driven vignette + camera shake ----------
 local RENDER_NAME = "EldoriaHitFeedback"
+local SHAKE_KEY = "EldoriaHitFeedback"
 local fx = {
 	vignetteStart = -math.huge,
 	vignetteIntensity = 0,
-	shakeStart = -math.huge,
 	shakePeak = 0,
 	bound = false,
 }
@@ -228,16 +229,7 @@ local function onRender()
 		CONFIG.VIGNETTE_MAX_ALPHA
 	)
 	setVignette(vignette)
-	local amplitude = HitFeedback.shakeAmplitude(fx.shakePeak, now - fx.shakeStart, CONFIG.SHAKE_DURATION)
-	if amplitude > 0 then
-		-- Applied after the camera script each frame; the camera recomputes its CFrame, so no drift.
-		local cam = workspace.CurrentCamera
-		if cam then
-			cam.CFrame = cam.CFrame
-				* CFrame.new((math.random() - 0.5) * 2 * amplitude, (math.random() - 0.5) * 2 * amplitude, 0)
-		end
-	end
-	if vignette <= 0 and amplitude <= 0 then
+	if vignette <= 0 then
 		unbind()
 	end
 end
@@ -246,8 +238,9 @@ local function selfHitScreenFx(intensity: number)
 	local now = os.clock()
 	fx.vignetteStart = now
 	fx.vignetteIntensity = intensity
-	fx.shakeStart = now
+	-- The camera shake belongs to the shared ScreenFx owner (one render step after the camera scripts, strongest wins).
 	fx.shakePeak = CONFIG.SHAKE_MIN_PEAK + (CONFIG.SHAKE_MAX_PEAK - CONFIG.SHAKE_MIN_PEAK) * intensity
+	ScreenFx.shake(SHAKE_KEY, fx.shakePeak, CONFIG.SHAKE_DURATION, nil, 0, 0, true)
 	if not fx.bound then
 		fx.bound = true
 		RunService:BindToRenderStep(RENDER_NAME, Enum.RenderPriority.Camera.Value + 1, onRender)

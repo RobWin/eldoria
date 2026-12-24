@@ -778,8 +778,8 @@ local function makeToolInstance(player, piece)
 		weld.Part0 = handle
 		weld.Part1 = tip
 		weld.Parent = tip
-		-- Melee prototypes (ItemData.weaponType set: sword/axe) tilt the blade up-forward like the sword;
-		-- pickaxe and staff have no weaponType and keep the default grip.
+		-- Melee prototypes (ItemData.weaponType set) tilt the blade up-forward like the sword;
+		-- the pickaxe has no weaponType and keeps the default grip; the staff uses the "staff" grip.
 		if data.weaponType ~= nil then
 			tool.Grip = prototypeGrip(data.weaponType, itemId)
 		end
@@ -1222,7 +1222,7 @@ local function buildEnemyWeapon(holder, itemId)
 	return holder:FindFirstChild("Handle"), prototypeGrip(row.weaponType, itemId)
 end
 
--- Puts a weapon item into the right fist of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
+-- Puts a weapon item into the right hand of a factory-built enemy (docs/WEAPON-ITEMS.md, Enemy weapons). Look only:
 -- no Tool, no item attribute, not pickable. On any failure the enemy keeps its built-in part weapon.
 -- Returns the swing style when the weapon hangs on the movable weapon arm, else nil.
 local function attachEnemyWeapon(model, root, config, position)
@@ -1244,8 +1244,12 @@ local function attachEnemyWeapon(model, root, config, position)
 	local ok, err = pcall(function()
 		local handle, grip = buildEnemyWeapon(holder, itemId)
 		assert(handle, "no visual")
-		-- Body.CFrame equals the root CFrame at rest. The arms of the factory body hang straight down.
-		local fist = body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)
+		-- Body.CFrame equals the root CFrame at rest. The arms of the humanoid factory bodies hang straight down; the
+		-- giants have their own hand point.
+		local hand = EnemyWeapons.HAND_BY_TEMPLATE[config.Template]
+		local fist = if hand
+			then body.CFrame * CFrame.new(hand.x, hand.y, hand.z)
+			else body.CFrame * CFrame.new(root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0)
 		local target = fist * grip:Inverse()
 		local oldHandle = handle.CFrame -- before the loop: the Handle is one of the moved parts
 		-- Old frames are read first and each part gets its final frame, so the result is the same whether or not
@@ -1363,7 +1367,8 @@ local function makeEnemy(config, position)
 
 	if not template then
 		local swingStyle = attachEnemyWeapon(model, root, config, position)
-		-- Read by the client (EldoriaCreatureAnim); nil = built-in weapon, moved by the shoulder only.
+		-- Read by the client (EldoriaCreatureAnim); nil = no weapon arm swing (built-in weapon moved by the shoulder only,
+		-- or a giant whose held weapon is welded to Body).
 		model:SetAttribute("WeaponSwing", swingStyle)
 	end
 
@@ -1875,6 +1880,7 @@ end)
 if placeBoot.role == "realm" then
 	local RealmEnemies = require(script.Parent.RealmEnemies)
 	local CampDirector = require(script.Parent.CampDirector)
+	local CampGuards = require(script.Parent.CampGuards)
 	local archetypes = {
 		Goblin = GOBLIN,
 		Kobold = KOBOLD,
@@ -1900,7 +1906,15 @@ if placeBoot.role == "realm" then
 			end
 		end,
 		now = os.clock,
+		guardGivenUp = function(guard)
+			warn(
+				"[Eldoria] guard camp "
+					.. guard
+					.. ": an enemy cannot be created, the loot may open without it"
+			)
+		end,
 	})
+	CampGuards.register(director.cleared) -- the loot chests ask it before they open
 	local running = true
 	script.Destroying:Connect(function()
 		running = false
