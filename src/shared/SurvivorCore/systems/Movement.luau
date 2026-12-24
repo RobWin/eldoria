@@ -597,13 +597,16 @@ function Movement.start(_options: { [string]: any }?)
 				SurvivalStats.adjust(player, "Energy", -c.Energy.SprintDrainPerSecond * step)
 				state.lastEnergyUseTime = os.clock()
 			elseif
-				not moving
-				and not swimming
+				not swimming
 				and mayRegen
+				-- Eldoria change: walking regenerates slowly, but not while sprint or block is requested
+				-- (a guard-broken held shield therefore does not recover while walking either).
+				and (not moving or (not state.sprintRequested and not state.blockRequested))
 				and not regenBlocked(player)
 				and os.clock() - state.lastEnergyUseTime >= c.Energy.RegenDelaySeconds
 			then
-				SurvivalStats.adjust(player, "Energy", c.Energy.RegenPerSecond * step)
+				local rate = if moving then c.Energy.WalkRegenPerSecond else c.Energy.RegenPerSecond
+				SurvivalStats.adjust(player, "Energy", rate * step)
 			end
 
 			-- Jump gate: no jump below MinToJump (drop JumpPower to 0).

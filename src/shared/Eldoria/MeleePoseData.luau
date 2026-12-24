@@ -45,6 +45,13 @@
 -- -57.2/-29.91/-41.9 and rz 9.36/5.89/6.53 -> -15 (turns the chop back toward the centre). Studio at f0a91c9:
 -- contact -15.0 deg, lowest blade point 0.97 above terrain, no thigh clip at t = 0.21 (0.69 at overshoot).
 -- Details and limits: docs/MELEE-ANIMATION.md, Held-weapon grip.
+-- SWORD CUTS (POSE_REV 2): sword_1..3 are new keys. The sword parts of the notes above describe the OLD keys, which
+-- were flat slashes and an overhead step that rose again after the contact; they live on only as frozen literals in
+-- tests/shared/WeaponGripCases.luau (calibration). The new keys come from an offline solver (not in the repository) on
+-- the same offline R15 model: sword_1 cuts from the upper right to the lower left, sword_2 from the upper left to the
+-- lower right, sword_3 from behind the head down the front. Forward edge (-Y) leads. Times, markers, neutral ends and
+-- the Left* balance keys are unchanged. LowerTorso is skipped while walking: the cuts hold with and without it.
+-- NOT verified in Studio. Changing one torso or right-arm key alone breaks the cut: see the sword cut cases there.
 --
 -- CONVENTIONS (one fixed set, the builder and the driver rely on them)
 -- - Keys are R15 PART names (see PARENT). A pose is the joint-local Transform of the joint that drives that
@@ -107,6 +114,9 @@ MeleePoseData.MARKER_ORDER = { "TrailOn", "Hit", "TrailOff", "End" }
 MeleePoseData.EASING_STYLES = { "Linear", "CubicV2" }
 MeleePoseData.EASING_DIRECTIONS = { "In", "Out", "InOut" }
 MeleePoseData.POSE_FIELDS = { "rx", "ry", "rz", "x", "y", "z" }
+-- Bump with every edit of the sword/axe/hammer/dagger/spear/staff pose data (pinned with a checksum in
+-- tests/shared/MeleePathReportCases.luau); the client logs it so a stale place is recognisable.
+MeleePoseData.POSE_REV = 3
 
 -- R15 part -> parent part in the Pose tree (HumanoidRootPart is the root). Also the allowed key set.
 MeleePoseData.PARENT = {
@@ -143,68 +153,68 @@ end
 
 -- ---------------------------------------------------------------- sword
 
--- Step 1, horizontal slash right -> left. hitDelay 0.12, duration 0.5.
+-- Step 1, diagonal cut from the upper right to the lower left. hitDelay 0.12, duration 0.5. See SWORD CUTS above.
 local sword1: Animation = {
 	name = "sword_1",
-	description = "horizontal slash right to left",
+	description = "diagonal cut upper right to lower left",
 	markers = { TrailOn = 0.07, Hit = 0.12, TrailOff = 0.25, End = 0.44 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: torso turns right, sword arm out to the right and back, blade cocked up and behind
+		{ -- wind-up: torso turns right, hand beside the head, blade up and tilted back on the right
 			time = 0.07,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { ry = -10, y = -0.015 },
-				UpperTorso = { rx = 5, ry = -35 },
-				Head = { ry = 30 },
-				RightUpperArm = { rx = 95, ry = -60 },
-				RightLowerArm = { rx = 60 },
-				RightHand = { rx = -54.92, ry = -57.86, rz = -24.4 },
+				LowerTorso = { rx = 4.2, ry = -8.9, y = -0.003, z = -0.127 },
+				UpperTorso = { rx = -8.3, ry = -32.8 },
+				Head = { rx = 2, ry = 31 },
+				RightUpperArm = { rx = 97.9, ry = 2, rz = -15.4 },
+				RightLowerArm = { rx = 48.4 },
+				RightHand = { rx = -15.8, ry = -16, rz = 9.7 },
 				LeftUpperArm = { rx = 40, ry = 30 },
 				LeftLowerArm = { rx = 40 },
 			},
 		},
-		{ -- contact: blade crosses the front (about 15 deg left of forward), torso unwinds left, lunge
+		{ -- contact: the blade falls through the front on its way to the lower left, torso unwinds left, lunge
 			time = 0.12,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { ry = 10, y = -0.036, z = -0.25 },
-				UpperTorso = { rx = -8, ry = 22 },
-				Head = { ry = -14 },
-				RightUpperArm = { rx = 88 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -59.77, ry = -65.16, rz = -3.94 },
+				LowerTorso = { rx = -1, ry = 8, y = -0.002, z = -0.182 },
+				UpperTorso = { rx = -5, ry = 13.7 },
+				Head = { rx = 3, ry = -16 },
+				RightUpperArm = { rx = 73.3, ry = 4.7, rz = 20.9 },
+				RightLowerArm = { rx = 13.6 },
+				RightHand = { rx = -44.3, ry = -2.6, rz = -26.7 },
 				LeftUpperArm = { rx = 20, rz = -35 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot: blade sweeps on to the left
+		{ -- follow-through: the cut runs on down to the left
 			time = 0.17,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = 18, y = -0.042, z = -0.3 },
-				UpperTorso = { rx = -10, ry = 40 },
-				Head = { ry = -26 },
-				RightUpperArm = { rx = 82, ry = 30 },
-				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -45.14, ry = -63.26, rz = -23.37 },
+				LowerTorso = { rx = -2.4, ry = 9.5, z = -0.181 },
+				UpperTorso = { rx = -4.4, ry = 19.2 },
+				Head = { rx = 3, ry = -22 },
+				RightUpperArm = { rx = 60.3, ry = 14.3, rz = 21.1 },
+				RightLowerArm = { rx = 6.9 },
+				RightHand = { rx = -50.2, ry = 22.3, rz = -25.9 },
 				LeftUpperArm = { rx = 15, rz = -40 },
 				LeftLowerArm = { rx = 25 },
 			},
 		},
-		{ -- settle (end of follow-through): blade held out to the left
+		{ -- settle (end of follow-through): blade low on the left, tip 0.9 above the ground in the model
 			time = 0.25,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = 14, y = -0.03, z = -0.22 },
-				UpperTorso = { rx = -6, ry = 34 },
-				Head = { ry = -22 },
-				RightUpperArm = { rx = 78, ry = 25 },
-				RightLowerArm = { rx = 20 },
-				RightHand = { rx = -60.8, ry = -59.87, rz = -19.72 },
+				LowerTorso = { rx = -1.4, ry = 10.8, y = 0.002, z = -0.198 },
+				UpperTorso = { rx = -0.9, ry = 25.5 },
+				Head = { rx = 1, ry = -27 },
+				RightUpperArm = { rx = 56.4, ry = 25.9, rz = 20.9 },
+				RightLowerArm = { rx = 7 },
+				RightHand = { rx = -51.5, ry = 42.5, rz = -25.7 },
 				LeftUpperArm = { rx = 15, rz = -30 },
 				LeftLowerArm = { rx = 25 },
 			},
@@ -213,68 +223,68 @@ local sword1: Animation = {
 	},
 }
 
--- Step 2, backhand slash left -> right. hitDelay 0.10, duration 0.5.
+-- Step 2, reverse diagonal (backhand) cut from the upper left to the lower right. hitDelay 0.10, duration 0.5.
 local sword2: Animation = {
 	name = "sword_2",
-	description = "backhand slash left to right",
+	description = "reverse diagonal cut upper left to lower right",
 	markers = { TrailOn = 0.06, Hit = 0.1, TrailOff = 0.23, End = 0.42 },
 	keyframes = {
-		neutral(0, "Linear", "In"), -- Linear into the twisted wind-up: CubicV2 Out trips the pop guard (74.3)
-		{ -- wind-up: torso turns left, sword hand across to the left, blade cocked up and behind on the left
+		neutral(0, "Linear", "In"),
+		{ -- wind-up: torso turns left, hand in front of the left shoulder, blade up and tilted back
 			time = 0.06,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { ry = 12 },
-				UpperTorso = { rx = 4, ry = 40 },
-				Head = { ry = -30 },
-				RightUpperArm = { rx = 95, ry = 60 },
-				RightLowerArm = { rx = 70 },
-				RightHand = { rx = -73.21, ry = 89.17, rz = -0.37 },
+				LowerTorso = { rx = 3.6, ry = 19.5, y = -0.021, z = -0.068 },
+				UpperTorso = { rx = 1.6, ry = 41.2 },
+				Head = { rx = -3, ry = -35 },
+				RightUpperArm = { rx = 89.9, ry = 1.4, rz = 9.1 },
+				RightLowerArm = { rx = 34 },
+				RightHand = { rx = -19.2, ry = 22, rz = 24.3 },
 				LeftUpperArm = { rx = 10, rz = -10 },
 				LeftLowerArm = { rx = 30 },
 			},
 		},
-		{ -- contact: backhand arc, blade about 15 deg right of forward, torso unwinds
+		{ -- contact: the blade falls through the front on its way to the lower right, torso unwinds right, lunge
 			time = 0.1,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { ry = -10, y = -0.03, z = -0.2 },
-				UpperTorso = { rx = -6, ry = -26 },
-				Head = { ry = 18 },
-				RightUpperArm = { rx = 90, ry = 19 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -69.9, ry = 84.52, rz = 5.83 },
+				LowerTorso = { rx = -2, ry = -2.2, y = -0.021, z = -0.324 },
+				UpperTorso = { rx = -5.5, ry = -25.8 },
+				Head = { rx = 4, ry = 21 },
+				RightUpperArm = { rx = 74.7, ry = -2.2, rz = 2.5 },
+				RightLowerArm = { rx = 23.8 },
+				RightHand = { rx = -49.2, ry = 55.9, rz = -13.9 },
 				LeftUpperArm = { rx = 25, rz = -30 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot: blade sweeps on to the right
+		{ -- follow-through: the cut runs on down to the right
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = -16, y = -0.036, z = -0.25 },
-				UpperTorso = { rx = -8, ry = -40 },
-				Head = { ry = 28 },
-				RightUpperArm = { rx = 85 },
-				RightLowerArm = { rx = 15 },
-				RightHand = { rx = -72.95, ry = 100.7, rz = -7.18 },
+				LowerTorso = { rx = -2.6, ry = -3.6, y = -0.021, z = -0.323 },
+				UpperTorso = { rx = -7.8, ry = -30.5 },
+				Head = { rx = 5, ry = 26 },
+				RightUpperArm = { rx = 66.1, ry = -10.3, rz = 7.3 },
+				RightLowerArm = { rx = 15.2 },
+				RightHand = { rx = -59.3, ry = 59.5, rz = -14 },
 				LeftUpperArm = { rx = 30, rz = -35 },
 				LeftLowerArm = { rx = 25 },
 			},
 		},
-		{ -- settle
+		{ -- settle: blade low on the right
 			time = 0.23,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { ry = -12, y = -0.024, z = -0.18 },
-				UpperTorso = { rx = -5, ry = -34 },
-				Head = { ry = 22 },
-				RightUpperArm = { rx = 80, ry = -16 },
-				RightLowerArm = { rx = 18 },
-				RightHand = { rx = -68.86, ry = 71.49, rz = 19.75 },
+				LowerTorso = { rx = -2.8, ry = -5, y = -0.022, z = -0.325 },
+				UpperTorso = { rx = -7.4, ry = -34 },
+				Head = { rx = 5, ry = 29 },
+				RightUpperArm = { rx = 64.8, ry = -16.9, rz = 11.1 },
+				RightLowerArm = { rx = 13.1 },
+				RightHand = { rx = -65.5, ry = 60.2, rz = -13.3 },
 				LeftUpperArm = { rx = 25, rz = -25 },
 				LeftLowerArm = { rx = 25 },
 			},
@@ -283,70 +293,68 @@ local sword2: Animation = {
 	},
 }
 
--- Step 3, overhead finisher. hitDelay 0.15, duration 0.55.
+-- Step 3, overhead chop through the front. hitDelay 0.15, duration 0.55.
 local sword3: Animation = {
 	name = "sword_3",
-	description = "overhead finisher",
+	description = "overhead chop",
 	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
 	keyframes = {
 		neutral(0, "CubicV2", "Out"),
-		{ -- wind-up: sword raised over and behind the head, body leans back, rises slightly
+		{ -- wind-up: sword raised over the shoulder, blade past vertical behind the head, body leans back
 			time = 0.09,
 			easing = "Linear",
 			poses = {
-				LowerTorso = { rx = 4, y = 0.015 },
-				UpperTorso = { rx = 12, ry = -10 },
-				Head = { rx = -8 },
-				RightUpperArm = { rx = 165, ry = -10 },
-				RightLowerArm = { rx = 45 },
-				RightHand = { rx = -64.51, ry = -7.93, rz = 16.58 },
+				LowerTorso = { rx = -0.7, ry = 3.4, y = 0.014, z = -0.05 },
+				UpperTorso = { rx = 14, ry = 12.5 },
+				Head = { rx = -7, ry = -12 },
+				RightUpperArm = { rx = 162.9, ry = -19, rz = 19.1 },
+				RightLowerArm = { rx = 6.9 },
+				RightHand = { rx = -21.3, ry = 10.2, rz = -17.3 },
 				LeftUpperArm = { rx = 80, ry = 15 },
 				LeftLowerArm = { rx = 40 },
 			},
 		},
-		{ -- contact: big downward arc, torso folds forward, blade about 15 deg below horizontal (owner decision, was
-			-- -35: unreachable without the blade entering the terrain); arm raised and abducted 20 deg so the pommel
-			-- stays off the UpperTorso (Studio at f0a91c9: 0.62)
+		{ -- contact: the blade is still falling (12 deg above horizontal), torso folds forward, lunge
 			time = 0.15,
 			easing = "CubicV2",
 			direction = "Out",
 			poses = {
-				LowerTorso = { rx = -8, y = -0.075, z = -0.35 },
-				UpperTorso = { rx = -22, ry = 3 },
-				Head = { rx = 10 },
-				RightUpperArm = { rx = 80, rz = 20 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -57.2, ry = -4.97, rz = -15 },
+				LowerTorso = { rx = -5.6, ry = 5.2, y = -0.054, z = -0.233 },
+				UpperTorso = { rx = -28, ry = 15.9 },
+				Head = { rx = 16, ry = -16 },
+				RightUpperArm = { rx = 102.8, ry = 10, rz = 16.5 },
+				RightLowerArm = { rx = 14.6 },
+				RightHand = { rx = -51.3, ry = -4.9, rz = 5.1 },
 				LeftUpperArm = { rx = 60, ry = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- overshoot: blade about level (retuned with the contact key; the old key put the tip below the terrain)
+		{ -- follow-through: the blade ends below horizontal; deeper would put the tip into the ground
 			time = 0.21,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { rx = -10, y = -0.09, z = -0.4 },
-				UpperTorso = { rx = -28, ry = 4 },
-				Head = { rx = 14 },
-				RightUpperArm = { rx = 75, rz = 20 },
-				RightLowerArm = { rx = 10 },
-				RightHand = { rx = -29.91, ry = -2.08, rz = -15 },
+				LowerTorso = { rx = -1.1, ry = 4.8, y = -0.066, z = -0.288 },
+				UpperTorso = { rx = -27.4, ry = 14.7 },
+				Head = { rx = 14, ry = -15 },
+				RightUpperArm = { rx = 90.5, ry = -0.3, rz = 12.8 },
+				RightLowerArm = { rx = 6 },
+				RightHand = { rx = -64.7, ry = 25, rz = -1.7 },
 				LeftUpperArm = { rx = 45, ry = 20 },
 				LeftLowerArm = { rx = 20 },
 			},
 		},
-		{ -- settle (retuned with the contact key)
+		{ -- settle: blade 17 deg below horizontal, no rise after the contact
 			time = 0.3,
 			easing = "CubicV2",
 			direction = "InOut",
 			poses = {
-				LowerTorso = { rx = -8, y = -0.072, z = -0.32 },
-				UpperTorso = { rx = -24, ry = 3 },
-				Head = { rx = 12 },
-				RightUpperArm = { rx = 75, rz = 20 },
-				RightLowerArm = { rx = 14 },
-				RightHand = { rx = -41.9, ry = 2.5, rz = -15 },
+				LowerTorso = { rx = -0.6, ry = 5.5, y = -0.062, z = -0.323 },
+				UpperTorso = { rx = -28, ry = 21.2 },
+				Head = { rx = 14, ry = -20 },
+				RightUpperArm = { rx = 91.2, ry = 4.7, rz = 16.4 },
+				RightLowerArm = { rx = 6.5 },
+				RightHand = { rx = -66.9, ry = 21.8, rz = 3.4 },
 				LeftUpperArm = { rx = 45, ry = 15 },
 				LeftLowerArm = { rx = 25 },
 			},
@@ -1082,6 +1090,83 @@ local dagger3: Animation = {
 	},
 }
 
+-- ---------------------------------------------------------------- staff
+-- Generic staff cast (weaponType "staff", docs/CASTING-ANIMATION.md), presentation only: raise, a short channel hold
+-- that ends at TrailOn, then the release points the staff forward-up at the Hit marker. The send delay of 0.15 s
+-- (hitDelay == Hit) was decided by the repo owner (relayed by the coordinating session). One-handed like the axe: the left arm only keys balance poses (no IK, no
+-- claim of two-handed shaft contact). Legs are not keyed. The pose is generic per weaponType. Status: TUNED OFFLINE
+-- together with WeaponGrips.byType.staff against the clearance and cast-intent asserts of the STAFF BLOCK in
+-- tests/shared/WeaponGripCases.luau (prototype, the four staff models and generic lengths, model scale 1). OFFLINE FK
+-- only, NOT Studio-verified.
+
+-- Step 1, cast. hitDelay 0.15, duration 0.5.
+local staff1: Animation = {
+	name = "staff_cast",
+	description = "raise, short channel, release forward",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.5 },
+	keyframes = {
+		neutral(0, "Linear", "In"),
+		{ -- raise: staff head up, arm lifted and slightly abducted
+			time = 0.04,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { y = 0.01 },
+				UpperTorso = { rx = 4 },
+				RightUpperArm = { rx = 85, rz = 10 },
+				RightLowerArm = { rx = 13 },
+				RightHand = { rx = 0 },
+				LeftUpperArm = { rx = 60, ry = 20 },
+				LeftLowerArm = { rx = 30 },
+			},
+		},
+		{ -- channel hold (ends at TrailOn): staff up, body gathered back
+			time = 0.09,
+			easing = "CubicV2",
+			direction = "In",
+			poses = {
+				LowerTorso = { y = 0.015, z = 0.04 },
+				UpperTorso = { rx = 5 },
+				RightUpperArm = { rx = 90, rz = 15 },
+				RightLowerArm = { rx = 14 },
+				RightHand = { rx = -1 },
+				LeftUpperArm = { rx = 70, ry = 20 },
+				LeftLowerArm = { rx = 35 },
+			},
+		},
+		{ -- release: arm thrown forward, staff head points forward-up, small lunge
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { y = -0.03, z = -0.3 },
+				UpperTorso = { rx = -9, ry = 1 },
+				Head = { rx = 6 },
+				RightUpperArm = { rx = 70, rz = 37 },
+				RightLowerArm = { rx = 16 },
+				RightHand = { rx = -32 },
+				LeftUpperArm = { rx = 40, ry = 20 },
+				LeftLowerArm = { rx = 20 },
+			},
+		},
+		{ -- settle (end of follow-through): the staff drops back toward the ready hold
+			time = 0.3,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { y = -0.02, z = -0.15 },
+				UpperTorso = { rx = -3 },
+				Head = { rx = 3 },
+				RightUpperArm = { rx = 90, ry = -6, rz = 6 },
+				RightLowerArm = { rx = 15 },
+				RightHand = { rx = -16 },
+				LeftUpperArm = { rx = 45, ry = 15 },
+				LeftLowerArm = { rx = 25 },
+			},
+		},
+		neutral(0.5, "Linear", "In"),
+	},
+}
+
 -- ---------------------------------------------------------------- two-handed variants (#184 T10)
 -- axe2h, hammer2h, spear2h and sword2h: played for items with twoHanded (MeleeAnimations.typeFor), same step count,
 -- hit timing and duration as the base type; the grip stays the one of the base type (WeaponGrips.byType).
@@ -1666,6 +1751,7 @@ MeleePoseData.animations = {
 	spear = { MeleePoseData.expand(spear1), MeleePoseData.expand(spear2), MeleePoseData.expand(spear3) },
 	hammer = { MeleePoseData.expand(hammer1), MeleePoseData.expand(hammer2) },
 	dagger = { MeleePoseData.expand(dagger1), MeleePoseData.expand(dagger2), MeleePoseData.expand(dagger3) },
+	staff = { MeleePoseData.expand(staff1) },
 	axe2h = { MeleePoseData.expand(axe2h1), MeleePoseData.expand(axe2h2) },
 	hammer2h = { MeleePoseData.expand(hammer2h1), MeleePoseData.expand(hammer2h2) },
 	spear2h = {

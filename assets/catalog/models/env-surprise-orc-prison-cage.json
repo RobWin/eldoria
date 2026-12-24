@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-prison-cage",
+  "summary": "Square iron-bar cage with spiked roof, chain, bones and skull.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "127152605736455",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 8,
+    "density": "1 per site"
+  }
+}

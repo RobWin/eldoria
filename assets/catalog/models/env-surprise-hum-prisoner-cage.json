@@ -1,0 +1,30 @@
+{
+  "id": "env-surprise-hum-prisoner-cage",
+  "summary": "Iron-barred cage with straw, bucket and a brass lock (bandit camp variant B, needs KeyRequired).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-10",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "130702655523811",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat, camp ring",
+    "maxSlopeDeg": 4,
+    "clearanceStuds": 4,
+    "density": "0-1 per camp",
+    "goesWith": [
+      "env-surprise-hum-bandit-tent",
+      "env-surprise-hum-bandit-watch"
+    ]
+  }
+}

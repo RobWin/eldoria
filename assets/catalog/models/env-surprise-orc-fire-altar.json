@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-fire-altar",
+  "summary": "Basalt altar with brazier, four skull pillars and blood ring (ORC-01/08).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "98854177256926",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 11,
+    "density": "1 per site"
+  }
+}

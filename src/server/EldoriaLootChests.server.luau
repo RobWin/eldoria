@@ -3,8 +3,9 @@
 	Treasure chests scattered across Greenvale. Each grants random
 	loot when opened, then locks and refills after a cooldown.
 	Realm places use the Studio parts tagged LootContainer instead of the Greenvale list: all
-	containers that a camp of the run layout guards, plus a random sample of the others. The hub
-	has no chests (PlaceConfig).
+	containers that a camp of the run layout guards, plus a random sample of the others. A container
+	of a guarded site stays locked until the guards are dead (CampGuards). The hub has no chests
+	(PlaceConfig).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +22,7 @@ local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
+local CampGuards = require(script.Parent.CampGuards)
 local GroundProbe = require(script.Parent.GroundProbe)
 local RealmLayout = require(script.Parent.RealmLayout)
 local RealmRules = require(script.Parent.RealmRules)
@@ -92,7 +94,8 @@ local function rollLoot()
 	return LOOT_TABLE[1][1], LOOT_TABLE[1][2]
 end
 
-local function makeChest(position)
+-- guard: id of the guarded site the chest belongs to, or nil.
+local function makeChest(position, guard: string?)
 	local chest = Instance.new("Model")
 	chest.Name = "LootChest"
 
@@ -138,6 +141,10 @@ local function makeChest(position)
 	prompt.Triggered:Connect(function(player)
 		if not state.open then
 			Remotes.Notify:FireClient(player, "The chest is empty. It may refill later...", "yellow")
+			return
+		end
+		if CampGuards.locked(guard) then
+			Remotes.Notify:FireClient(player, "Die Wachen leben noch. Besiege sie zuerst!", "red")
 			return
 		end
 		if not grantBridge then
@@ -220,7 +227,7 @@ chestFolder.Parent = workspace
 -- Realm: chests at every LootContainer marker a loot camp guards, plus a random sample of the others. A
 -- marker inside a building keeps its floor; a marker with an unusable height (below the terrain, floating)
 -- falls back to open terrain near its XZ.
-local function placeRealmChest(marker): boolean
+local function placeRealmChest(marker, guard: string?): boolean
 	local floorParams = RaycastParams.new()
 	floorParams.RespectCanCollide = true
 	floorParams.FilterDescendantsInstances = { marker.instance }
@@ -246,7 +253,7 @@ local function placeRealmChest(marker): boolean
 		end,
 	}) or ChestPlacement.select(at.X, at.Z, probes)
 	if pos then
-		makeChest(Vector3.new(pos.x, pos.y, pos.z)).Parent = chestFolder
+		makeChest(Vector3.new(pos.x, pos.y, pos.z), guard).Parent = chestFolder
 		return true
 	end
 	return false
@@ -255,13 +262,14 @@ end
 local function placeRealmChests()
 	local containers = RealmWorld.lootContainers()
 	local guarded, others = RealmRules.splitGuarded(containers, RealmLayout.get().camps)
+	local plan = RealmLayout.get()
 	local tried, placed = 0, 0
 	local function try(marker): number
 		tried += 1
 		if tried % 8 == 0 then
 			task.wait() -- spread the raycasts over several frames
 		end
-		return if placeRealmChest(marker) then 1 else 0
+		return if placeRealmChest(marker, RealmLayout.guardOf(plan, marker.instance)) then 1 else 0
 	end
 	for _, marker in ipairs(guarded) do
 		placed += try(marker)

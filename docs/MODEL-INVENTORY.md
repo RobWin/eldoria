@@ -101,6 +101,10 @@ The original d3fdf90 audit is historical. The repository now includes four race 
 
 The server loads the mesh once with `AssetService:CreateMeshPartAsync` (one attempt, 15 s timeout, MeshSize checked against the raw size within 2 %); any failure keeps the prototype. Details: [v3 longsword, code mesh path](MELEE-ANIMATION.md#v3-longsword-code-mesh-path).
 
+## Navigation race icons (Image assets, uploaded 2026-12-23)
+
+First-party Blender renders (`tools/gen/nav_icons.py`), uploaded with the owner's explicit yes, moderation Approved: Human `112726368403657`, Elf `89609658122449`, Orc `100663803934310`, Dwarf `103642693639453`. Used only by `src/shared/Eldoria/NavigationIcons.luau`. Catalogued in `assets/catalog/roblox-asset-ids.md`.
+
 ## Weapon items from WeaponDefs
 
 52 placeholder items (8 hammers, 8 spears, 22 daggers, 10 swords, 4 axes) are generated from `src/shared/Eldoria/WeaponDefs.luau`; 8 of them (the enemy weapons, see below) have an uploaded mesh id; the other 44 models exist only as local files, are not uploaded and use prototype builds. Asset ids go into the row's `meshId`, see [WEAPON-ITEMS.md](WEAPON-ITEMS.md); its SYNC table maps every model spec and arsenal id to its item id and upload status.

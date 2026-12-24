@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-carved-chest",
+  "summary": "Silver-wood chest with leaf-gold bands, moonstone lock and root feet: loot container 'chest', tier mid.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "120797652566250",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

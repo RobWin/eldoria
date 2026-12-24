@@ -4,7 +4,7 @@ type: "building-block"
 title: "Mouse-aim movement and cursor panels"
 status: "draft"
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: "2026-12-23"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: ["[[BB-046-combat-hit-feedback]]"]
 tags: ["building-block","client","movement","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Client presentation only (no remote, no server authority). The mouse turns the camera with the cursor locked to the screen centre and the character faces the camera direction (`Humanoid.AutoRotate = false` plus a flat facing), so A and D strafe and W and S walk relative to the aim. The cursor is released while any visible GuiObject tagged `EldoriaCursorPanel` exists or LeftAlt is held; gamepad and touch keep the default controls. Speed and sprint stay server-owned. The pure rules (cursor-lock decision from plain booleans, flat facing from look X/Z with zero and non-finite input rejected) live in `MouseAim.luau` with tests; the script applies them to Roblox objects.
+Client presentation only (no remote, no server authority). The mouse turns the camera with the cursor locked to the screen centre and the character faces the camera direction (`Humanoid.AutoRotate = false` plus a flat facing), so A and D strafe and W and S walk relative to the aim. The cursor is released while any visible GuiObject tagged `EldoriaCursorPanel` exists or LeftAlt is held; while the cursor is locked the mouse delta is scaled by 0.5 (`UserInputService.MouseDeltaSensitivity`, issue #200; restored to 1 on release; the player's own Roblox sensitivity setting is never written); gamepad and touch keep the default controls. Speed and sprint stay server-owned. The pure rules (cursor-lock decision from plain booleans, flat facing from look X/Z with zero and non-finite input rejected) live in `MouseAim.luau` with tests; the script applies them to Roblox objects.
 
 ## Reuse decision
 

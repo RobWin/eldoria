@@ -24,6 +24,8 @@ local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local player = Players.LocalPlayer
 local palette = UiTheme.palette
 
+local UiLayout =
+	require(game:GetService("ReplicatedStorage"):WaitForChild("Eldoria"):WaitForChild("UiLayout"))
 local REFRESH_SECONDS = 0.5
 local TITLES = {
 	Deployed = "Expedition",
@@ -42,12 +44,12 @@ gui.ResetOnSpawn = false
 gui.DisplayOrder = -1 -- notifications and windows stay on top
 gui.Enabled = false
 
--- Top centre, below the first two notification lines of EldoriaClient (12 + 2 * 34 px).
+-- Top centre; the notifications of EldoriaClient start below it (UiLayout.notificationTop).
 local panel = Instance.new("Frame")
 panel.Name = "Panel"
 panel.AnchorPoint = Vector2.new(0.5, 0)
-panel.Position = UDim2.new(0.5, 0, 0, 84)
-panel.Size = UDim2.fromOffset(320, 52)
+panel.Position = UDim2.new(0.5, 0, 0, UiLayout.RUN_PANEL_TOP)
+panel.Size = UDim2.fromOffset(320, UiLayout.RUN_PANEL_HEIGHT)
 panel.BackgroundColor3 = rgb(palette.background)
 panel.BackgroundTransparency = 0.15
 panel.BorderSizePixel = 0

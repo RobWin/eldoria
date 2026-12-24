@@ -128,31 +128,29 @@ function WeaponConditionView.resolveStacks(
 	return { rarity = if agree then shared else nil, wear = nil, mixed = not agree }
 end
 
--- The hotbar shows the best record: it is the one combat uses. Nil when nothing is known.
-function WeaponConditionView.heldView(records: { Record }): Held?
-	local best = records[1]
-	if best == nil then
+-- The look of a worn piece from its own record (WeaponConditionClient.getStack). Nil when nothing is known.
+function WeaponConditionView.heldView(own: Record?): Held?
+	if own == nil then
 		return nil
 	end
-	local rarity = if known[best.rarity] then best.rarity else nil
+	local rarity = if known[own.rarity] then own.rarity else nil
 	local parts = {}
 	if rarity then
 		table.insert(parts, rarity)
 	end
-	local text = wearText(best)
+	local text = wearText(own)
 	if text then
 		table.insert(parts, text)
 	end
 	return {
 		rarity = rarity,
-		wear = wearOf(best),
-		lines = if #parts > 0 then { "Best: " .. table.concat(parts, ", ") } else {},
+		wear = wearOf(own),
+		lines = if #parts > 0 then { table.concat(parts, ", ") } else {},
 	}
 end
 
--- With perStack: rarity and condition of the selected stack and, when there are more units, the best rarity ("Best:
--- Epic"), because a hit uses the best record. Otherwise the rarity counts of the itemId ("Rare x1, Common x2", best
--- rarity first; never a statement about one cell) and, for a single unit, its condition.
+-- With perStack: rarity and condition of the selected stack. Otherwise the rarity counts of the itemId ("Rare x1,
+-- Common x2", best rarity first; never a statement about one cell) and, for a single unit, its condition.
 function WeaponConditionView.tooltipLines(
 	records: { Record },
 	stackCount: number,
@@ -169,9 +167,6 @@ function WeaponConditionView.tooltipLines(
 			if text then
 				table.insert(stackLines, "Condition " .. text)
 			end
-		end
-		if stackCount > 1 and records[1] and known[records[1].rarity] then
-			table.insert(stackLines, "Best: " .. records[1].rarity)
 		end
 		return stackLines
 	end
