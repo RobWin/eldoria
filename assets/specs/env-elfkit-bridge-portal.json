@@ -1,0 +1,151 @@
+{
+  "id": "env-elfkit-bridge-portal",
+  "category": "environment",
+  "description": "Gate of two grown trees with lanterns for the bridge heads.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    17.284,
+    4.722,
+    19.015
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; bridge head, deck surface",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "portal",
+      "role": "bridge",
+      "triangles": 2500,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.29,
+        4.62,
+        19.01
+      ]
+    },
+    {
+      "name": "foliage",
+      "role": "bridge",
+      "triangles": 1728,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.06,
+        3.03,
+        11.95
+      ]
+    },
+    {
+      "name": "glow",
+      "role": "glow",
+      "triangles": 112,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | glow silver_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.9,
+        1.12,
+        2.05
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-elfkit-bridge-portal-collision.glb",
+    "proxies": [
+      {
+        "name": "COL post left",
+        "module": "portal",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post right",
+        "module": "portal",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "foliage, vines, ropes, rails above 3.8 studs and glow never collide"
+  },
+  "materials": [
+    "Silverwood | trim sheet",
+    "Silverwood | glow silver_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "silverwood-trim (exterior sheet, reused; Roblox image ids in assets/catalog/roblox-trim-sheet-ids.md)",
+    "files": [
+      "assets/textures/silverwood/silverwood-trim-albedo.png",
+      "assets/textures/silverwood/silverwood-trim-normal.png",
+      "assets/textures/silverwood/silverwood-trim-roughness.png"
+    ],
+    "cells": [
+      "birch timber",
+      "gold leaf trim",
+      "ivory ornament",
+      "leaf litter",
+      "leaf shingle light",
+      "moss vine",
+      "root bark"
+    ],
+    "uv": "explicit strip and grid UVs inside the cell cores (grain along beams), box projection with a 16-stud period elsewhere",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [
+      "glow"
+    ],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-elfkit-bridge-portal.blend",
+  "generator": "tools/gen/elf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; owner's mood images used as style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual only. The invisible parts of tools/studio/vr_strongholds.luau carry the collision; the proxies here repeat them for stand-alone use.",
+  "group": "bridge"
+}

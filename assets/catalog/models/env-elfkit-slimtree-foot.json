@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-slimtree-foot",
+  "summary": "Root collar of the neighbour tree.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "tree"
+  ],
+  "ids": [],
+  "notes": "Pivot: tree axis at ground height. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "env-sharedkit-railing-post",
+  "summary": "Neutral railing post, stone and timber.",
+  "category": "structure",
+  "realms": [
+    "elf",
+    "dwarf"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "shared",
+    "sharedkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot middle. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,17 @@
+{
+  "id": "env-sharedkit-stair-step",
+  "summary": "Neutral straight step, 10 wide, 1 high, 3 deep.",
+  "category": "structure",
+  "realms": [
+    "elf",
+    "dwarf"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "shared",
+    "sharedkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot middle, nose at -Y. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}
