@@ -58,9 +58,9 @@ PARAMS = {
         "lengthStuds": 5.5,
         "maxTris": 5000,
         "seed": 83,
-        "zBottom": -0.934,
-        "zTop": 0.607,
-        "gripZ": 0.154,  # grip centre in the construction frame (foot at zBottom + gripZ); the mesh is shifted by -gripZ at the end
+        "zBottom": -0.974,
+        "zTop": 0.567,
+        "gripZ": 0.194,  # grip centre in the construction frame (foot at zBottom + gripZ); the mesh is shifted by -gripZ at the end. Raised by 0.040 m with the longer-armed orc body: the hand reaches 0.040 m further up the shaft, foot and crown stay where they were
         "gripHalfM": 0.13,
         "sides": 10,
         # shaft centre line offsets (z, offset) hermite tables, radius table, knots (z, extra radius, width)
@@ -366,7 +366,7 @@ def build_staff(a, P):
                place(d, pl[j], 33.0 * k), smooth=True, angle=60)
 
     # --- orc skull lashed to the shaft below the crown, facing front (-Y)
-    zs_sk = 0.372
+    zs_sk = 0.393  # lower lashing starts at 0.329, above the grip zone (gripZ + gripHalfM = 0.324); the upper one stays below the charm ring (0.460)
     cxs, cys = S.c(zs_sk)
     rs = S.rad(zs_sk)
     sk = Vector((cxs, cys - rs - 0.018, zs_sk))  # cranium centre: its back touches the shaft
@@ -435,7 +435,7 @@ def build_staff(a, P):
     cx, cy = S.c(zr)
     C.emit(a, "charm ring", A.lathe_c([(rr * 0.97, zr - 0.012), (rr + 0.007, zr - 0.006), (rr + 0.007, zr + 0.006),
                                        (rr * 0.97, zr + 0.012)], sides, S.c), M["cord"], smooth=True, angle=60)
-    hang = [(-160.0, "feather", 0.150), (-20.0, "feather", 0.130), (100.0, "feather", 0.140), (50.0, "bone", 0.075)]
+    hang = [(-160.0, "feather", 0.108), (-20.0, "feather", 0.100), (100.0, "feather", 0.104), (50.0, "bone", 0.075)]  # lowest feather tip stays above the grip zone (0.324)
     for k, (az, kind, ln) in enumerate(hang):
         ang = math.radians(az)
         out = Vector((math.cos(ang), math.sin(ang), 0.0))

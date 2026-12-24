@@ -21,7 +21,7 @@
   "approval": "candidate - not uploaded",
   "scope": "procedural build + vertex colours + local previews; no FBX, no Studio import, no upload, no src/ edits",
   "source": "assets/source/eldoria-weapon-staff-orc-druid-v1.blend",
-  "sourceSha256": "4b71773a1543d68b4a89a146f10a816ffc722402f88dc2ef42f723ab04099ffc",
+  "sourceSha256": "0a5e02c777115c8d3ac2f0fe75a19a6dfbaa1120fdd5c95a08b79e0aeee4ea80",
   "generator": "tools/gen/build_staff_orc_druid.py",
   "generatorParams": "PARAMS['eldoria-weapon-staff-orc-druid-v1'] in the generator",
   "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
@@ -35,16 +35,16 @@
   "dimensions": {
     "sizeM": [
       0.2117,
-      0.2127,
+      0.2149,
       1.5402
     ],
     "sizeStuds": [
       0.756,
-      0.76,
+      0.767,
       5.501
     ]
   },
-  "meshSha256": "3e0849e1a925720e0205991e22a8c28c3dfc42523ba4107b1f2aa1a0551e9c3c",
+  "meshSha256": "03f351897f4a018e21c0452f4d9d27d5e1010dfcdb089cdd2a5612e46557c5fe",
   "geometryDeterministic": true,
   "geometryDeterministicNote": "the generator builds twice per run and aborts on a different mesh hash (vertices, faces, material indices, colours); --hash-only repeats it in a separate process. File hashes of the .blend are not claimed to be reproducible.",
   "lengthM": 1.5402,
@@ -70,8 +70,8 @@
       "note": "plain shaft, three leather wraps, no knot, no charm, centre line on the handle axis"
     },
     "handleAxis": "the Blender Z axis through the origin",
-    "maxRadiusFromHandleAxisM": 0.02142,
-    "maxRadiusFromHandleAxisStuds": 0.0765,
+    "maxRadiusFromHandleAxisM": 0.02135,
+    "maxRadiusFromHandleAxisStuds": 0.0763,
     "limitStuds": 0.108,
     "limitM": 0.03024,
     "measuredOver": "every vertex of the joined Handle mesh with |z| <= zone half length, INCLUDING wraps, measured from the handle axis (not from the shaft centre line)",
@@ -79,8 +79,8 @@
   },
   "gripOffsetStuds": [
     -0.006,
-    0.021,
-    -0.585
+    0.025,
+    -0.728
   ],
   "gripOffsetNote": "grip centre relative to the bbox centre, predicted-rendered axes; PREDICTED - not measured in Studio",
   "edge": "none",
@@ -88,17 +88,17 @@
   "bbox": {
     "buildMinM": [
       -0.1074,
-      -0.1122,
-      -0.934
+      -0.1144,
+      -0.974
     ],
     "buildMaxM": [
       0.1042,
       0.1005,
-      0.6062
+      0.5662
     ],
     "sizeM": [
       0.2117,
-      0.2127,
+      0.2149,
       1.5402
     ]
   },
@@ -119,23 +119,23 @@
         "m": [
           0.0,
           0.0,
-          -0.532
+          -0.492
         ],
         "studs": [
           0.0,
           0.0,
-          -1.9
+          -1.757
         ]
       },
       "fromBboxCentre": {
         "m": [
           -0.0016,
-          0.0059,
+          0.0069,
           -0.6959
         ],
         "studs": [
           -0.006,
-          0.021,
+          0.025,
           -2.485
         ]
       }
@@ -147,26 +147,26 @@
       "skull": {
         "fromGrip": {
           "m": [
-            0.0098,
-            -0.0473,
-            0.218
+            0.007,
+            -0.0494,
+            0.199
           ],
           "studs": [
-            0.035,
-            -0.169,
-            0.779
+            0.025,
+            -0.177,
+            0.711
           ]
         },
         "fromBboxCentre": {
           "m": [
-            0.0115,
-            -0.0414,
-            0.3819
+            0.0087,
+            -0.0425,
+            0.4029
           ],
           "studs": [
-            0.041,
-            -0.148,
-            1.364
+            0.031,
+            -0.152,
+            1.439
           ]
         }
       },
@@ -186,13 +186,13 @@
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
-            0.1639
+            0.0069,
+            0.2039
           ],
           "studs": [
             0.006,
-            0.021,
-            0.585
+            0.025,
+            0.728
           ]
         }
       },
@@ -212,13 +212,13 @@
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
-            0.2939
+            0.0069,
+            0.3339
           ],
           "studs": [
             0.006,
-            0.021,
-            1.05
+            0.025,
+            1.193
           ]
         }
       },
@@ -238,13 +238,13 @@
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
-            0.0339
+            0.0069,
+            0.0739
           ],
           "studs": [
             0.006,
-            0.021,
-            0.121
+            0.025,
+            0.264
           ]
         }
       },
@@ -253,23 +253,23 @@
           "m": [
             0.0,
             0.0,
-            -0.934
+            -0.974
           ],
           "studs": [
             0.0,
             0.0,
-            -3.336
+            -3.479
           ]
         },
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
+            0.0069,
             -0.7701
           ],
           "studs": [
             0.006,
-            0.021,
+            0.025,
             -2.75
           ]
         }
@@ -279,23 +279,23 @@
           "m": [
             0.0,
             0.0,
-            0.532
+            0.492
           ],
           "studs": [
             0.0,
             0.0,
-            1.9
+            1.757
           ]
         },
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
+            0.0069,
             0.6959
           ],
           "studs": [
             0.006,
-            0.021,
+            0.025,
             2.485
           ]
         }
@@ -305,23 +305,23 @@
           "m": [
             0.0,
             0.0,
-            0.6014
+            0.5614
           ],
           "studs": [
             0.0,
             0.0,
-            2.148
+            2.005
           ]
         },
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
+            0.0069,
             0.7653
           ],
           "studs": [
             0.006,
-            0.021,
+            0.025,
             2.733
           ]
         }
@@ -331,23 +331,23 @@
           "m": [
             0.0,
             0.0,
-            0.532
+            0.492
           ],
           "studs": [
             0.0,
             0.0,
-            1.9
+            1.757
           ]
         },
         "fromBboxCentre": {
           "m": [
             0.0016,
-            0.0059,
+            0.0069,
             0.6959
           ],
           "studs": [
             0.006,
-            0.021,
+            0.025,
             2.485
           ]
         }
@@ -358,26 +358,26 @@
       "skull": {
         "fromGrip": {
           "m": [
-            -0.0098,
-            -0.0473,
-            -0.218
+            -0.007,
+            -0.0494,
+            -0.199
           ],
           "studs": [
-            -0.035,
-            -0.169,
-            -0.779
+            -0.025,
+            -0.177,
+            -0.711
           ]
         },
         "fromBboxCentre": {
           "m": [
-            -0.0115,
-            -0.0414,
-            -0.3819
+            -0.0087,
+            -0.0425,
+            -0.4029
           ],
           "studs": [
-            -0.041,
-            -0.148,
-            -1.364
+            -0.031,
+            -0.152,
+            -1.439
           ]
         }
       },
@@ -397,13 +397,13 @@
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
-            -0.1639
+            0.0069,
+            -0.2039
           ],
           "studs": [
             -0.006,
-            0.021,
-            -0.585
+            0.025,
+            -0.728
           ]
         }
       },
@@ -423,13 +423,13 @@
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
-            -0.2939
+            0.0069,
+            -0.3339
           ],
           "studs": [
             -0.006,
-            0.021,
-            -1.05
+            0.025,
+            -1.193
           ]
         }
       },
@@ -449,13 +449,13 @@
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
-            -0.0339
+            0.0069,
+            -0.0739
           ],
           "studs": [
             -0.006,
-            0.021,
-            -0.121
+            0.025,
+            -0.264
           ]
         }
       },
@@ -464,23 +464,23 @@
           "m": [
             0.0,
             0.0,
-            0.934
+            0.974
           ],
           "studs": [
             0.0,
             0.0,
-            3.336
+            3.479
           ]
         },
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
+            0.0069,
             0.7701
           ],
           "studs": [
             -0.006,
-            0.021,
+            0.025,
             2.75
           ]
         }
@@ -490,23 +490,23 @@
           "m": [
             0.0,
             0.0,
-            -0.532
+            -0.492
           ],
           "studs": [
             0.0,
             0.0,
-            -1.9
+            -1.757
           ]
         },
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
+            0.0069,
             -0.6959
           ],
           "studs": [
             -0.006,
-            0.021,
+            0.025,
             -2.485
           ]
         }
@@ -516,23 +516,23 @@
           "m": [
             0.0,
             0.0,
-            -0.6014
+            -0.5614
           ],
           "studs": [
             0.0,
             0.0,
-            -2.148
+            -2.005
           ]
         },
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
+            0.0069,
             -0.7653
           ],
           "studs": [
             -0.006,
-            0.021,
+            0.025,
             -2.733
           ]
         }
@@ -542,23 +542,23 @@
           "m": [
             0.0,
             0.0,
-            -0.532
+            -0.492
           ],
           "studs": [
             0.0,
             0.0,
-            -1.9
+            -1.757
           ]
         },
         "fromBboxCentre": {
           "m": [
             -0.0016,
-            0.0059,
+            0.0069,
             -0.6959
           ],
           "studs": [
             -0.006,
-            0.021,
+            0.025,
             -2.485
           ]
         }

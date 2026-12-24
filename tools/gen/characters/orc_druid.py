@@ -161,7 +161,7 @@ def druid_beard(c):
         pts = spline([p, p + Vector((x * 0.04, -0.33 * ln, -0.12)), p + Vector((x * 0.09, -0.66 * ln, -0.17)), p + Vector((x * 0.14, -ln, -0.20))], per=2)
         n = len(pts)
         tube(c.geo, pts, [0.100 * (1 - (j / (n - 1)) ** 1.4) if j < n - 1 else 0.0 for j in range(n)], H, segs=5)
-    for x, y_root, length, sway, fw in ((-0.36, -0.50, 0.88, -0.18, 1.30), (0.02, -0.54, 1.06, 0.03, 1.0), (0.36, -0.50, 0.74, 0.18, 1.30)):
+    for x, y_root, length, sway, fw in ((-0.36, -0.50, 0.88, -0.18, 1.60), (0.02, -0.54, 1.06, 0.03, 1.25), (0.36, -0.50, 0.74, 0.18, 1.60)):
         h = ov.front_hit(c, x, y_root)  # braids: plaited, hang down under their own weight; the outer two swing out and forward (fw) so they clear the collar
         if not h:
             continue
@@ -501,6 +501,9 @@ def druid_collar_fur(c):
                     shape=lambda y, a, r: r + 0.04)
 
 
+MANTLE_EDGE = 14  # degrees of azimuth the leaf rows stay away from the arc ends (the shoulder caps start there)
+
+
 def druid_mantle_leaves(c):
     mats = [M("Leaf_Moss"), M("Leaf_Dark"), M("Leaf_Olive")]
     k = 0
@@ -510,7 +513,7 @@ def druid_mantle_leaves(c):
             if row <= 1 and arc == ARCS[0]:
                 continue  # the front arc starts one row lower so the beard braids hang over fur, not over leaf blades
             for j in range(n):
-                a = arc[0] + 6 + (arc[1] - arc[0] - 12) * (j + 0.5 * (row % 2)) / n
+                a = arc[0] + MANTLE_EDGE + (arc[1] - arc[0] - 2 * MANTLE_EDGE) * (j + 0.5 * (row % 2)) / n
                 r = c.surf.radius(y, a)
                 if r is None:
                     continue
@@ -589,9 +592,9 @@ def _wrap(c, y0, y1, rows, amp=0.05, turns=3, straps=(), toggles=False):
         ys = y0 + (y1 - y0) * f
         c.wrap(M("LeatherDark"), ys, ys + 0.07, rows=2, cols=14, t=0.085, emb=0.05, check=False)
         if toggles:
-            r = c.surf.radius(ys + 0.035, -90.0 * c.outx)
+            r = c.surf.radius(ys + 0.035, 90.0 * c.outx)  # outer side of the arm, not the side towards the body
             if r:
-                p = vc.pol(ys + 0.035, -90.0 * c.outx, r + 0.10)
+                p = vc.pol(ys + 0.035, 90.0 * c.outx, r + 0.10)
                 ellipsoid(c.geo, tuple(p), (0.05, 0.075, 0.05), M("Bone"), u=6, v=3)
 
 
@@ -619,8 +622,9 @@ def druid_wrap_lowerleg(c):
 
 def druid_arm_paint(c):
     T, O = M("Paint_Teal"), M("Paint_Ochre")
-    for k, y in enumerate((-0.42, -0.30, -0.18) if c.gen == "LowerArm" else (0.0, 0.10)):
-        c.strip(T if k % 2 == 0 else O, vc.cyl_rays([(y, -150), (y, -90), (y, -20), (y, 40), (y, 100)], 18), width=0.07,
+    sd = c.outx or 1.0  # mirrored: the bands wrap the outer half of both arms (front, outside, back)
+    for k, y in enumerate((-0.36, -0.18) if c.gen == "LowerArm" else (0.0, 0.10)):
+        c.strip(T if k % 2 == 0 else O, vc.cyl_rays([(y, sd * a) for a in (-20, 40, 90, 140, 190)], 18), width=0.07,
                 height=0.02, emb=0.05)
 
 
@@ -656,10 +660,14 @@ def druid_robe(c):
     reg["mask"] = lambda y, a: keep2(y, a) and y >= -0.20 + hem2(a)
 
 
+ARMHOLE_Y, ARMHOLE_HALF = -0.20, 30.0  # torso-local y above which the tunic sides are open, half width in degrees of azimuth
+
+
 def druid_tunic(c):
     """Hide chest wrap / tunic over the torso with a ragged hem, a diagonal strap and bone toggles down the front."""
     D, B = M("HideDark"), M("Bone")
     c.wrap(M("Hide"), -0.98, 0.14, rows=5, cols=26, t=0.05, emb=0.06, dilate=1,
+           mask=lambda y, a: not (y > ARMHOLE_Y and abs(abs(ov.adiff(a, 0.0)) - 90.0) < ARMHOLE_HALF),  # sleeveless: the arms hang through open sides
            hem=lambda a: -0.05 * (0.5 + 0.5 * math.sin(math.radians(a) * 6 + 0.3)),
            shape=lambda y, a, r: r + 0.025 + 0.02 * math.sin(math.radians(a) * 9 + y * 3.0))
     surf = vc.Surface(c.geo)
@@ -977,14 +985,10 @@ def druid_bead_qa(inst):
 JB_ACCEPT = [
     {"id": "orc-hand-wrist-ball-left", "module": "body.LeftHand.druid_open", "attachment": "LeftWristRigAttachment", "radius": 0.2},
     {"id": "orc-hand-wrist-ball-right", "module": "body.RightHand.druid_grip", "attachment": "RightWristRigAttachment", "radius": 0.2},
-    {"id": "orc-torso-shoulder-ball-left", "module": "body.UpperTorso.hero_orc", "attachment": "LeftShoulderRigAttachment", "radius": 0.15},
-    {"id": "orc-torso-shoulder-ball-right", "module": "body.UpperTorso.hero_orc", "attachment": "RightShoulderRigAttachment", "radius": 0.15},
 ]
 JB_REASON = {
     "orc-hand-wrist-ball": ("orc-specific: the orc hand is built around a wrist ball of r 0.12 (hands.py wrist_ball_r) which hands.py's "
                             "own check contains; the shared 0.2 half ball is wider than the orc wrist. Same finding as the hero."),
-    "orc-torso-shoulder-ball": ("UNRESOLVED, inherited from the hero body (kept shoulder pivots): the kit's 0.15 half ball reaches below "
-                                "the torso surface that the chest target pins at half width 0.95; the 0.22 ball of the upper arm covers it."),
 }
 JB_CAPS_PATH = HERE / "orc_druid_caps.json"
 

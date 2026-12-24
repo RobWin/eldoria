@@ -1,9 +1,7 @@
 {
  "jointBalls": {
   "orc-hand-wrist-ball-left": 27,
-  "orc-hand-wrist-ball-right": 37,
-  "orc-torso-shoulder-ball-left": 19,
-  "orc-torso-shoulder-ball-right": 19
+  "orc-hand-wrist-ball-right": 37
  },
  "layer": [
   {
@@ -25,22 +23,10 @@
    "reason": "Forehead and cheek paint dabs are fitted ellipsoids that sit 0.05 studs proud, so skull vertices under the dab edge are counted as poking. Capped at the measured value; unchanged by the redesign."
   },
   {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LeftLowerArm\\.hero_orc\\ poke\\ through\\ druid_arm_paint\\.LeftLowerArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 18,
-   "example": "orc_druid_v1: 18 vertices of body.LeftLowerArm.hero_orc poke through druid_arm_paint.LeftLowerArm.hero_orc@hero_orc (worst 0.112 studs)",
-   "reason": "The raised paint strips cut 0.02 studs above the forearm and skin vertices at the wrist taper lie inside their lofted corners. Capped at the measured value; unchanged by the redesign."
-  },
-  {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LeftLowerArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.LeftUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
    "cap": 20,
    "example": "orc_druid_v1: 20 vertices of body.LeftLowerArm.hero_orc poke through druid_wraps.LeftUpperArm.hero_orc@hero_orc (worst 0.051 studs)",
    "reason": "The upper-arm wrap ends over the elbow where the forearm top vertices lie inside its cuff ring in the T pose. Capped at the measured value; upper arm wrap range changed to -0.70..-0.16."
-  },
-  {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LeftUpperArm\\.hero_orc\\ poke\\ through\\ druid_tunic\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 1,
-   "example": "orc_druid_v1: 1 vertices of body.LeftUpperArm.hero_orc poke through druid_tunic.UpperTorso.hero_orc@hero_orc (worst 0.011 studs)",
-   "reason": "One upper-arm vertex at the armpit touches the tunic hem side where tunic and arm radius meet. Capped at the measured value; new tunic shell, 0.011 studs worst."
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LeftUpperArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.LeftLowerArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
@@ -51,49 +37,38 @@
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LowerTorso\\.hero_orc\\ poke\\ through\\ druid_robe\\.LeftUpperLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 8,
-   "example": "orc_druid_v1: 8 vertices of body.LowerTorso.hero_orc poke through druid_robe.LeftUpperLeg.hero_orc@hero_orc (worst 0.105 studs)",
-   "reason": "Skirt top rows start at the hip joint and the lower-torso crotch and hip vertices lie in the waist band thickness of the thigh part. Cap lowered from 14 to 8; the redesigned skirt has smaller waist band (lowered from 14).",
-   "previousCap": 14
+   "cap": 6,
+   "example": "orc_druid_v1: 6 vertices of body.LowerTorso.hero_orc poke through druid_robe.LeftUpperLeg.hero_orc@hero_orc (worst 0.108 studs)",
+   "reason": "Skirt top rows start at the hip joint and the lower-torso crotch and hip vertices lie in the waist band thickness of the thigh part. Cap lowered from 14 to 8; the redesigned skirt has smaller waist band (lowered from 14). Lowered from 8 to 6 after the orc refit (measured).",
+   "previousCap": 8
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.LowerTorso\\.hero_orc\\ poke\\ through\\ druid_robe\\.RightUpperLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 8,
-   "example": "orc_druid_v1: 8 vertices of body.LowerTorso.hero_orc poke through druid_robe.RightUpperLeg.hero_orc@hero_orc (worst 0.101 studs)",
-   "reason": "Same hip waist-band contact on the right thigh as on the left. Cap lowered from 15 to 8; the redesigned skirt has smaller waist band (lowered from 15).",
-   "previousCap": 15
-  },
-  {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.RightLowerArm\\.hero_orc\\ poke\\ through\\ druid_arm_paint\\.RightLowerArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 14,
-   "example": "orc_druid_v1: 14 vertices of body.RightLowerArm.hero_orc poke through druid_arm_paint.RightLowerArm.hero_orc@hero_orc (worst 0.112 studs)",
-   "reason": "Mirror of the left forearm paint strips: wrist taper vertices sit inside the lofted strip corners. Capped at the measured value; unchanged by the redesign."
+   "cap": 6,
+   "example": "orc_druid_v1: 6 vertices of body.LowerTorso.hero_orc poke through druid_robe.RightUpperLeg.hero_orc@hero_orc (worst 0.103 studs)",
+   "reason": "Same hip waist-band contact on the right thigh as on the left. Cap lowered from 15 to 8; the redesigned skirt has smaller waist band (lowered from 15). Lowered from 8 to 6 after the orc refit (measured).",
+   "previousCap": 8
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.RightLowerArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.RightUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 21,
-   "example": "orc_druid_v1: 21 vertices of body.RightLowerArm.hero_orc poke through druid_wraps.RightUpperArm.hero_orc@hero_orc (worst 0.064 studs)",
-   "reason": "The right upper-arm wrap cuff ends over the elbow where forearm vertices lie inside the cuff ring; the right elbow vertices sit slightly higher than the left. Cap raised: raised from 20 to 21 because the upper-arm wrap now ends at -0.16 and carries a dark strap with toggle (one more vertex enclosed, worst 0.064 studs) (old cap 20, new 21).",
-   "previousCap": 20
-  },
-  {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.RightUpperArm\\.hero_orc\\ poke\\ through\\ druid_tunic\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 1,
-   "example": "orc_druid_v1: 1 vertices of body.RightUpperArm.hero_orc poke through druid_tunic.UpperTorso.hero_orc@hero_orc (worst 0.048 studs)",
-   "reason": "One right upper-arm vertex at the armpit lies inside the tunic side, worst 0.048 studs. Capped at the measured value; new tunic shell."
+   "cap": 19,
+   "example": "orc_druid_v1: 19 vertices of body.RightLowerArm.hero_orc poke through druid_wraps.RightUpperArm.hero_orc@hero_orc (worst 0.049 studs)",
+   "reason": "The right upper-arm wrap cuff ends over the elbow where forearm vertices lie inside the cuff ring; the right elbow vertices sit slightly higher than the left. Cap raised: raised from 20 to 21 because the upper-arm wrap now ends at -0.16 and carries a dark strap with toggle (one more vertex enclosed, worst 0.064 studs) (old cap 20, new 21). Lowered from 21 to 19 after the orc refit (measured).",
+   "previousCap": 21
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ body\\.RightUpperArm\\.hero_orc\\ poke\\ through\\ druid_wraps\\.RightLowerArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 4,
-   "example": "orc_druid_v1: 4 vertices of body.RightUpperArm.hero_orc poke through druid_wraps.RightLowerArm.hero_orc@hero_orc (worst 0.100 studs)",
-   "reason": "Forearm wrap cuff leather ring encloses 4 right upper-arm vertices at the elbow, worst 0.100 studs. Capped at the measured value; new row: the forearm cuff moved and gained a strap, the old shape did not touch these vertices."
+   "cap": 3,
+   "example": "orc_druid_v1: 3 vertices of body.RightUpperArm.hero_orc poke through druid_wraps.RightLowerArm.hero_orc@hero_orc (worst 0.078 studs)",
+   "reason": "Forearm wrap cuff leather ring encloses 4 right upper-arm vertices at the elbow, worst 0.100 studs. Capped at the measured value; new row: the forearm cuff moved and gained a strap, the old shape did not touch these vertices. Lowered from 4 to 3 after the orc refit (measured).",
+   "previousCap": 4
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_beard\\.Head\\.elder@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 12,
-   "example": "orc_druid_v1: 12 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.079 studs)",
-   "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 12 vertices, worst 0.079 studs. Cap raised from 2 to 12 because the outer two braids now swing out and forward over the leaf blades instead of hanging beside the collar.",
-   "previousCap": 2
+   "cap": 14,
+   "example": "orc_druid_v1: 14 vertices of druid_beard.Head.elder@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.118 studs)",
+   "reason": "The lowest braid vertices (braid ends, tassels and beads) lie in the front leaf blades of the mantle; measured 12 vertices, worst 0.079 studs. Cap raised from 2 to 12 because the outer two braids now swing out and forward over the leaf blades instead of hanging beside the collar. Cap raised from 12 to 14 after the orc refit: the braids swing further forward (outer 1.6, middle 1.25, bead visibility 75 percent) and the head sits closer to the leaf rows on the shorter torso, so 14 beard vertices reach into the leaf blades (worst 0.118 studs).",
+   "previousCap": 12
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_collar\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
@@ -108,46 +83,25 @@
    "reason": "Forehead paint dabs touch the rope band along its lower edge since the band tilts down at the brow. Capped at the measured value; new row: the band now lies lower at the brow."
   },
   {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_shoulders\\.LeftUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 3,
-   "example": "orc_druid_v1: 3 vertices of druid_shoulders.LeftUpperArm.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.084 studs)",
-   "reason": "The left shoulder fur tiers poke 3 vertices (worst 0.084 studs) through the leaf rows of the mantle where fur tuft tips meet the leaves. Capped at the measured value; new row."
-  },
-  {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_shoulders\\.RightUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_mantle\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 1,
-   "example": "orc_druid_v1: 1 vertices of druid_shoulders.RightUpperArm.hero_orc@hero_orc poke through druid_mantle.UpperTorso.hero_orc@hero_orc (worst 0.118 studs)",
-   "reason": "One vertex of the right shoulder fur tiers (worst 0.118 studs) pokes through a leaf of the mantle where a fur tuft tip meets the leaf. Capped at the measured value."
-  },
-  {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_tunic\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_belt\\.LowerTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 4,
-   "example": "orc_druid_v1: 4 vertices of druid_tunic.UpperTorso.hero_orc@hero_orc poke through druid_belt.LowerTorso.hero_orc@hero_orc (worst 0.107 studs)",
-   "reason": "The ragged tunic hem runs under the belt leather band at the waist, 4 vertices, worst 0.107 studs. Capped at the measured value; new tunic shell."
+   "cap": 3,
+   "example": "orc_druid_v1: 3 vertices of druid_tunic.UpperTorso.hero_orc@hero_orc poke through druid_belt.LowerTorso.hero_orc@hero_orc (worst 0.118 studs)",
+   "reason": "The ragged tunic hem runs under the belt leather band at the waist, 4 vertices, worst 0.107 studs. Capped at the measured value; new tunic shell. Lowered from 4 to 3 after the orc refit (measured).",
+   "previousCap": 4
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_wraps\\.LeftLowerLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_robe\\.LeftUpperLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 11,
-   "example": "orc_druid_v1: 11 vertices of druid_wraps.LeftLowerLeg.hero_orc@hero_orc poke through druid_robe.LeftUpperLeg.hero_orc@hero_orc (worst 0.101 studs)",
-   "reason": "The shin wrap top ring and strap lie inside the skirt front panel flare below the knee on the left. Capped at the measured value; new row: the skirt now reaches below the knee over the shin wrap."
-  },
-  {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_wraps\\.LeftUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_tunic\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 8,
-   "example": "orc_druid_v1: 8 vertices of druid_wraps.LeftUpperArm.hero_orc@hero_orc poke through druid_tunic.UpperTorso.hero_orc@hero_orc (worst 0.089 studs)",
-   "reason": "The upper-arm wrap strap and fringe lie against the tunic at the armpit side, worst 0.089 studs. Capped at the measured value; new tunic shell."
+   "cap": 9,
+   "example": "orc_druid_v1: 9 vertices of druid_wraps.LeftLowerLeg.hero_orc@hero_orc poke through druid_robe.LeftUpperLeg.hero_orc@hero_orc (worst 0.108 studs)",
+   "reason": "The shin wrap top ring and strap lie inside the skirt front panel flare below the knee on the left. Capped at the measured value; new row: the skirt now reaches below the knee over the shin wrap. Lowered from 11 to 9 after the orc refit (measured).",
+   "previousCap": 11
   },
   {
    "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_wraps\\.RightLowerLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_robe\\.RightUpperLeg\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 11,
-   "example": "orc_druid_v1: 11 vertices of druid_wraps.RightLowerLeg.hero_orc@hero_orc poke through druid_robe.RightUpperLeg.hero_orc@hero_orc (worst 0.101 studs)",
-   "reason": "Mirror of the left shin wrap meeting the skirt panel. Capped at the measured value; new row: the skirt now reaches below the knee over the shin wrap."
-  },
-  {
-   "pattern": "orc_druid_v\\d+(?:\\.\\d+)?:\\ \\d+(?:\\.\\d+)?\\ vertices\\ of\\ druid_wraps\\.RightUpperArm\\.hero_orc@hero_orc~[0-9a-f]{6}\\ poke\\ through\\ druid_tunic\\.UpperTorso\\.hero_orc@hero_orc~[0-9a-f]{6}\\ \\(worst\\ \\d+(?:\\.\\d+)?\\ studs\\)",
-   "cap": 8,
-   "example": "orc_druid_v1: 8 vertices of druid_wraps.RightUpperArm.hero_orc@hero_orc poke through druid_tunic.UpperTorso.hero_orc@hero_orc (worst 0.117 studs)",
-   "reason": "Right upper-arm wrap strap against the tunic at the armpit, worst 0.117 studs. Capped at the measured value; new tunic shell."
+   "cap": 9,
+   "example": "orc_druid_v1: 9 vertices of druid_wraps.RightLowerLeg.hero_orc@hero_orc poke through druid_robe.RightUpperLeg.hero_orc@hero_orc (worst 0.107 studs)",
+   "reason": "Mirror of the left shin wrap meeting the skirt panel. Capped at the measured value; new row: the skirt now reaches below the knee over the shin wrap. Lowered from 11 to 9 after the orc refit (measured).",
+   "previousCap": 11
   }
  ]
 }

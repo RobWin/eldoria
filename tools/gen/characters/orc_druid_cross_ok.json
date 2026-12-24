@@ -4,105 +4,108 @@
    "druid_arm_paint",
    "druid_shoulders"
   ],
-  "cap": 50,
-  "reason": "Forearm paint strips touch the new shaggy shoulder fur when the forearm swings up: 50 triangle pairs in the worst pose (bent). Cap raised from 18 to 50 because the fur tiers have shaggy tufts and stand further out than the old smooth tiers.",
-  "previousCap": 18
+  "cap": 30,
+  "reason": "Forearm paint strips touch the new shaggy shoulder fur when the forearm swings up: 50 triangle pairs in the worst pose (bent). Cap raised from 18 to 50 because the fur tiers have shaggy tufts and stand further out than the old smooth tiers. Lowered from 50 to 30 after the orc refit: the forearm bands are mirrored onto the outer half and moved up, away from the shoulder cap in the bent pose.",
+  "previousCap": 50
  },
  {
   "styles": [
    "druid_beard",
    "druid_collar"
   ],
-  "cap": 207,
-  "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 207 pairs, identical in all four poses (the head is fixed to the torso in every pose). Cap raised from 176 to 207 because the outer two braids now swing out and forward over the collar (x 0.36, forward factor 1.3) and the collar front is cut lower (cos^0.7).",
-  "previousCap": 176
+  "cap": 218,
+  "reason": "Braid roots and locks press into the fur collar band at the jaw. Measured 207 pairs, identical in all four poses (the head is fixed to the torso in every pose). Cap raised from 176 to 207 because the outer two braids now swing out and forward over the collar (x 0.36, forward factor 1.3) and the collar front is cut lower (cos^0.7). Cap raised from 207 to 218: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher), so the head sits closer to the collar, and the three braids swing further forward (outer 1.6, middle 1.25) to lift the bone bead visibility from 58.7 to 75 percent; the same 218 pairs in all four poses.",
+  "previousCap": 207
  },
  {
   "styles": [
    "druid_beard",
    "druid_mantle"
   ],
-  "cap": 64,
-  "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar.",
-  "previousCap": 34
+  "cap": 76,
+  "reason": "The braid tips and beads reach the one remaining front leaf row of the mantle (the lowest of three; the upper two front rows are not built). Measured 64 pairs, identical in all four poses (head fixed). Cap raised from 34 to 64 because the outer braids now hang forward over the leaf blades beside the middle braid instead of beside them in the collar. Cap raised from 64 to 76: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher) and the larger forward swing of the braids (bead visibility 75 percent); same count in all four poses.",
+  "previousCap": 64
  },
  {
   "styles": [
    "druid_beard",
    "skin"
   ],
-  "cap": 487,
-  "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 487 pairs, identical in all four poses (head fixed). Cap raised from 460 to 487 because the outer braids now hang forward and rest on the chest.",
-  "previousCap": 460
+  "cap": 519,
+  "reason": "Beard locks and braid roots lie against the neck and upper chest skin (head part against upper torso part); the chest front reaches the jaw line, so the first locks touch it. Measured 487 pairs, identical in all four poses (head fixed). Cap raised from 460 to 487 because the outer braids now hang forward and rest on the chest. Cap raised from 487 to 519: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher) and the larger forward swing of the braids and locks lying on the chest skin; same count in all four poses.",
+  "previousCap": 487
  },
  {
   "styles": [
    "druid_belt",
    "druid_robe"
   ],
-  "cap": 197,
-  "reason": "The belt pouches and strap overlap the skirt waist band across the hip joint. Cap raised: raised from 112 to 197 because the skirt now has a dark front layer that starts at the hip (old cap 112, new 197).",
-  "previousCap": 112
+  "cap": 213,
+  "reason": "The belt pouches and strap overlap the skirt waist band across the hip joint. Cap raised: raised from 112 to 197 because the skirt now has a dark front layer that starts at the hip (old cap 112, new 197). Cap raised from 197 to 213: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); the bent pose (thigh against belt) gives 213 on the left, 150 on the right, standing only 14 and 15.",
+  "previousCap": 197
  },
  {
   "styles": [
    "druid_belt",
    "druid_tunic"
   ],
-  "cap": 341,
-  "reason": "The tunic hem and the belt band overlap at the waist by construction (the belt is worn over the tunic). Capped at the measured value; new pair: the tunic is new."
+  "cap": 337,
+  "reason": "The tunic hem and the belt band overlap at the waist by construction (the belt is worn over the tunic). Capped at the measured value; new pair: the tunic is new. Lowered from 341 to 337 after the orc refit (measured, same causes).",
+  "previousCap": 341
  },
  {
   "styles": [
    "druid_belt",
    "druid_wraps"
   ],
-  "cap": 8,
-  "reason": "Measured 8 triangle pairs in the standing pose only, between the lower-torso belt (pouch) and the forearm wraps (left and right 8 each); no pairs in bent, hold or cast. Capped at the measured value; new pair."
+  "cap": 18,
+  "reason": "Measured 8 triangle pairs in the standing pose only, between the lower-torso belt (pouch) and the forearm wraps (left and right 8 each); no pairs in bent, hold or cast. Capped at the measured value; new pair. Cap raised from 8 to 18: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); the hanging forearm now ends at the belt, so the left forearm wrap touches the belt in the standing pose (18 left, 8 right).",
+  "previousCap": 8
  },
  {
   "styles": [
    "druid_belt",
    "skin"
   ],
-  "cap": 76,
-  "reason": "The lower-torso belt against upper-torso skin: 76 pairs in every pose (the belt band is worn over the chest-skin hem). In bent the belt also meets thigh skin: 13 pairs right, 4 left. Capped at the measured value; unchanged from before."
+  "cap": 77,
+  "reason": "The lower-torso belt against upper-torso skin: 76 pairs in every pose (the belt band is worn over the chest-skin hem). In bent the belt also meets thigh skin: 13 pairs right, 4 left. Capped at the measured value; unchanged from before. Cap raised from 76 to 77: one more triangle pair between the belt and the upper torso skin (the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher)); 77 in all poses, 8 and 15 against the thighs when bent.",
+  "previousCap": 76
  },
  {
   "styles": [
    "druid_collar",
    "druid_shoulders"
   ],
-  "cap": 231,
-  "reason": "The three shoulder fur tiers (upper arms) reach over the collar rim on both sides. Measured: hold 221 left and 231 right (worst), standing 223 left and 221 right, cast 153 and 113, bent 119 and 149. Cap lowered from 252 to 231; the shoulder fur sits further out and the collar front is cut lower.",
-  "previousCap": 252
+  "cap": 229,
+  "reason": "The three shoulder fur tiers (upper arms) reach over the collar rim on both sides. Measured: hold 221 left and 231 right (worst), standing 223 left and 221 right, cast 153 and 113, bent 119 and 149. Cap lowered from 252 to 231; the shoulder fur sits further out and the collar front is cut lower. Lowered from 231 to 229 after the orc refit (measured, same causes).",
+  "previousCap": 231
  },
  {
   "styles": [
    "druid_collar",
    "druid_wraps"
   ],
-  "cap": 42,
-  "reason": "The top ring of the upper-arm wrap meets the collar side when the arm lifts: 42 pairs in the worst pose (bent). Cap lowered from 44 to 42 after the collar front was cut lower.",
-  "previousCap": 44
+  "cap": 64,
+  "reason": "The top ring of the upper-arm wrap meets the collar side when the arm lifts: 42 pairs in the worst pose (bent). Cap lowered from 44 to 42 after the collar front was cut lower. Cap raised from 42 to 64: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); in the bent pose the upper arm wrap (64) and the forearm wrap (22) rotate into the collar, cast 54 on the right.",
+  "previousCap": 42
  },
  {
   "styles": [
    "druid_collar",
    "skin"
   ],
-  "cap": 34,
-  "reason": "Shoulder skin of the upper arm moves into the collar thickness when the arm lifts: 34 pairs in the worst pose (bent). Cap lowered from 36 to 34 after the collar front was cut lower.",
-  "previousCap": 36
+  "cap": 40,
+  "reason": "Shoulder skin of the upper arm moves into the collar thickness when the arm lifts: 34 pairs in the worst pose (bent). Cap lowered from 36 to 34 after the collar front was cut lower. Cap raised from 34 to 40: the shoulder joint is 0.085 higher, so the bent left upper arm (38) and the cast arms (28, 40) reach into the collar fur.",
+  "previousCap": 34
  },
  {
   "styles": [
    "druid_mantle",
    "druid_shoulders"
   ],
-  "cap": 42,
-  "reason": "Leaf blades and the shoulder fur tiers meet at the neck side. Measured: standing 28 on the left and 42 on the right (worst), bent 40 on the right, hold 16 left and 4 right, cast 0. Cap lowered from 118 to 42: the old number counted the fur collar as part of the mantle; collar pairs are the separate druid_collar+druid_shoulders row.",
-  "previousCap": 118
+  "cap": 4,
+  "reason": "Leaf blades and the shoulder fur tiers meet at the neck side. Measured: standing 28 on the left and 42 on the right (worst), bent 40 on the right, hold 16 left and 4 right, cast 0. Cap lowered from 118 to 42: the old number counted the fur collar as part of the mantle; collar pairs are the separate druid_collar+druid_shoulders row. Lowered from 42 to 4 after the orc refit: the leaf rows stay 14 degrees further from the arc ends, clear of the shoulder caps.",
+  "previousCap": 42
  },
  {
   "styles": [
@@ -118,117 +121,132 @@
    "druid_mantle",
    "skin"
   ],
-  "cap": 18,
-  "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because two of the three front leaf rows were removed (the lowest one remains).",
-  "previousCap": 34
+  "cap": 16,
+  "reason": "Leaf blades touch arm skin when an arm lifts: 18 pairs in the worst pose. Cap lowered from 34 to 18 because two of the three front leaf rows were removed (the lowest one remains). Lowered from 18 to 16 after the orc refit (measured, same causes).",
+  "previousCap": 18
  },
  {
   "styles": [
    "druid_robe",
    "druid_tunic"
   ],
-  "cap": 52,
-  "reason": "The tunic hem rows overlap the skirt waist rows in bent when the thigh flexes up under the torso. Capped at the measured value; new pair."
+  "cap": 78,
+  "reason": "The tunic hem rows overlap the skirt waist rows in bent when the thigh flexes up under the torso. Capped at the measured value; new pair. Cap raised from 52 to 78: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); only in the bent pose the skirt front panel meets the tunic hem (54 left, 78 right).",
+  "previousCap": 52
  },
  {
   "styles": [
    "druid_robe",
    "druid_wraps"
   ],
-  "cap": 89,
-  "reason": "The skirt front panel hangs over the shin wrap top ring below the knee. Measured 89 pairs per leg in standing, hold and cast (the legs do not move there) and only 4 per leg in bent. Cap raised from 49 to 89 because the skirt now reaches the shin wrap in front.",
-  "previousCap": 49
+  "cap": 90,
+  "reason": "The skirt front panel hangs over the shin wrap top ring below the knee. Measured 89 pairs per leg in standing, hold and cast (the legs do not move there) and only 4 per leg in bent. Cap raised from 49 to 89 because the skirt now reaches the shin wrap in front. Cap raised from 89 to 90: the longer legs (Y 1.176) move the shin wrap top 1 triangle pair further into the skirt front flare; 90 left, 89 right in standing, hold and cast.",
+  "previousCap": 89
  },
  {
   "styles": [
    "druid_robe",
    "druid_yoke"
   ],
-  "cap": 138,
-  "reason": "The skirt waist band and the hip yoke overlap at the hip joint, both on lower torso and upper leg: 88 pairs per leg in standing, hold and cast, up to 138 in bent (left leg; 136 right). Cap 138 unchanged from the old table."
+  "cap": 152,
+  "reason": "The skirt waist band and the hip yoke overlap at the hip joint, both on lower torso and upper leg: 88 pairs per leg in standing, hold and cast, up to 138 in bent (left leg; 136 right). Cap 138 unchanged from the old table. Cap raised from 138 to 152: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); bent 152 left and 148 right, standing 80 each.",
+  "previousCap": 138
  },
  {
   "styles": [
    "druid_robe",
    "skin"
   ],
-  "cap": 114,
-  "reason": "The skirt panels sink into thigh, shin and lower-torso skin: 108 pairs per leg against the lower torso in standing, hold and cast, 114 in bent (worst); 21 against the shin skin in standing (26 in bent), 36 against the upper torso skin in bent (right). Cap lowered from 142 to 114 because the side split removes the skirt over the hip.",
-  "previousCap": 142
+  "cap": 122,
+  "reason": "The skirt panels sink into thigh, shin and lower-torso skin: 108 pairs per leg against the lower torso in standing, hold and cast, 114 in bent (worst); 21 against the shin skin in standing (26 in bent), 36 against the upper torso skin in bent (right). Cap lowered from 142 to 114 because the side split removes the skirt over the hip. Cap raised from 114 to 122: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); the thigh and hip skin meet the skirt shell 8 pairs more often (measured maximum over the four poses).",
+  "previousCap": 114
  },
  {
   "styles": [
    "druid_shoulders",
    "druid_tunic"
   ],
-  "cap": 136,
-  "reason": "The tunic top and sleeve side meet the lowest shoulder fur tier at the armpit. Measured worst pose is bent on the left upper arm: 136 pairs (bent right 104, cast left 128 and right 96, hold 84 and 50, standing 54 and 48). Cap lowered from 146 to 136 with the three-tier shoulder fur.",
-  "previousCap": 146
+  "cap": 81,
+  "reason": "The tunic top and sleeve side meet the lowest shoulder fur tier at the armpit. Measured worst pose is bent on the left upper arm: 136 pairs (bent right 104, cast left 128 and right 96, hold 84 and 50, standing 54 and 48). Cap lowered from 146 to 136 with the three-tier shoulder fur. Lowered from 136 to 81 after the orc refit: the tunic sides are open above y -0.20 (armholes) where the arms hang.",
+  "previousCap": 136
  },
  {
   "styles": [
    "druid_shoulders",
    "druid_wraps"
   ],
-  "cap": 32,
-  "reason": "The shoulder tiers meet the arm wraps when the elbow bends: measured worst is hold on the right arm with 32 pairs (bent 22 on each arm). Cap lowered from 38 to 32 with the three-tier shoulder fur.",
-  "previousCap": 38
+  "cap": 20,
+  "reason": "The shoulder tiers meet the arm wraps when the elbow bends: measured worst is hold on the right arm with 32 pairs (bent 22 on each arm). Cap lowered from 38 to 32 with the three-tier shoulder fur. Lowered from 32 to 20 after the orc refit (measured, same causes).",
+  "previousCap": 32
  },
  {
   "styles": [
    "druid_shoulders",
    "skin"
   ],
-  "cap": 172,
-  "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 147 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm.",
-  "previousCap": 190
+  "cap": 178,
+  "reason": "The shoulder tiers sink into chest and upper arm skin in every pose: standing 144 left and 142 right, hold 154 and 158, cast 172 and 158, bent 172 and 147 (worst 172, left upper arm against upper torso). Cap lowered from 190 to 172 with the three-tier shoulder fur (rows 5/3/3 with cap tufts), which sits 0.04 to 0.13 studs off the arm. Cap raised from 172 to 178: the shoulder joint is 0.085 higher, so the bent left shoulder cap reaches 178 pairs with the upper torso (right 157).",
+  "previousCap": 172
  },
  {
   "styles": [
    "druid_tunic",
    "druid_wraps"
   ],
-  "cap": 110,
-  "reason": "The tunic side and the upper-arm wrap meet at the armpit: measured 110 left in hold (worst), standing 108 left and 90 right, hold 66 right, bent 28; forearm wraps 4 in standing. Capped at the measured value; new pair."
+  "cap": 66,
+  "reason": "The tunic side and the upper-arm wrap meet at the armpit: measured 110 left in hold (worst), standing 108 left and 90 right, hold 66 right, bent 28; forearm wraps 4 in standing. Capped at the measured value; new pair. Lowered from 110 to 66 after the orc refit: the tunic sides are open above y -0.20 (armholes) where the arms hang.",
+  "previousCap": 110
  },
  {
   "styles": [
    "druid_tunic",
    "druid_yoke"
   ],
-  "cap": 88,
-  "reason": "The tunic hem and the hip yoke overlap at the waist by construction. Capped at the measured value; new pair."
+  "cap": 90,
+  "reason": "The tunic hem and the hip yoke overlap at the waist by construction. Capped at the measured value; new pair. Cap raised from 88 to 90: the orc body changed (shorter torso, longer legs, shoulder joint 0.085 higher); the tunic hem and the yoke overlap by 90 pairs in all four poses.",
+  "previousCap": 88
  },
  {
   "styles": [
    "druid_tunic",
    "skin"
   ],
-  "cap": 164,
-  "reason": "The tunic hem meets the lower-torso skin: 164 pairs in every pose (worst). The arm contact at the armpit is smaller (upper arm skin at most 54 pairs in bent, left). Capped at the measured value; new pair."
+  "cap": 162,
+  "reason": "The tunic hem meets the lower-torso skin: 164 pairs in every pose (worst). The arm contact at the armpit is smaller (upper arm skin at most 54 pairs in bent, left). Capped at the measured value; new pair. Lowered from 164 to 162 after the orc refit (measured, same causes).",
+  "previousCap": 164
  },
  {
   "styles": [
    "druid_wraps"
   ],
-  "cap": 616,
-  "reason": "Upper-arm wrap against forearm wrap on the same arm, inside the elbow: 438 and 498 in standing, 556 and 564 in hold, 582 and 565 in bent, 556 and 616 in cast (left and right; worst 616, right cast). Capped at the measured value; new row, same-style overlaps were only recorded before."
+  "cap": 642,
+  "reason": "Upper-arm wrap against forearm wrap on the same arm, inside the elbow: 438 and 498 in standing, 556 and 564 in hold, 582 and 565 in bent, 556 and 616 in cast (left and right; worst 616, right cast). Capped at the measured value; new row, same-style overlaps were only recorded before. Cap raised from 616 to 642: the forearm is 0.91 times as long and the upper arm top is lower, so the cast right forearm wrap meets the upper arm wrap at 642 pairs (bent 579, standing 543).",
+  "previousCap": 616
+ },
+ {
+  "styles": [
+   "druid_wraps",
+   "druid_yoke"
+  ],
+  "cap": 6,
+  "reason": "New row after the orc refit: the hanging forearm wrap touches the hip yoke at the side in the standing pose (6 pairs per arm); the forearm now ends at the hip band. Capped at the measured value."
  },
  {
   "styles": [
    "druid_wraps",
    "skin"
   ],
-  "cap": 196,
-  "reason": "Wraps sink into neighbouring skin at the elbow: forearm wrap against upper arm skin and the reverse, worst 196 in hold on the right arm (194 bent right, 169 and 166 standing); the shin wrap against foot skin is 10 per leg in every pose. Cap raised from 176 to 196 because the forearm wrap now has tabs and a strap and the shin wrap a strap.",
-  "previousCap": 176
+  "cap": 213,
+  "reason": "Wraps sink into neighbouring skin at the elbow: forearm wrap against upper arm skin and the reverse, worst 196 in hold on the right arm (194 bent right, 169 and 166 standing); the shin wrap against foot skin is 10 per leg in every pose. Cap raised from 176 to 196 because the forearm wrap now has tabs and a strap and the shin wrap a strap. Cap raised from 196 to 213: the shorter forearm brings the forearm wrap cuff closer to the upper arm skin; cast right arm 213, hold 204 on the left.",
+  "previousCap": 196
  },
  {
   "styles": [
    "druid_yoke",
    "skin"
   ],
-  "cap": 48,
-  "reason": "The yoke sinks into the thigh skin in bent. Capped at the measured value; unchanged."
+  "cap": 46,
+  "reason": "The yoke sinks into the thigh skin in bent. Capped at the measured value; unchanged. Lowered from 48 to 46 after the orc refit (measured, same causes).",
+  "previousCap": 48
  }
 ]
