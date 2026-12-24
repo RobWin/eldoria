@@ -36,6 +36,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
@@ -58,6 +59,8 @@ local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
 local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
 local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
+local DirectionalMeleeConfig = require(Eldoria:WaitForChild("DirectionalMeleeConfig"))
+local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
 
 local Port = {}
 
@@ -86,6 +89,7 @@ local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only),
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
 local Combat = nil -- vendor systems/Combat module table after startCombat()
+local directionalMelee = false -- Studio-only prototype (docs/DIRECTIONAL-MELEE.md), decided once in startCombat()
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
@@ -244,6 +248,28 @@ local damageProbe = {
 	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
 }
 
+-- The Port's half of the directional melee prototype for Combat.start (options.directional).
+local function directionalCombat()
+	local HandTools = require(script.Parent.HandTools)
+	return {
+		rules = DirectionalMeleeRules,
+		-- One-handed swords. The registry does not know the weaponType, so ItemData decides.
+		isDirectional = function(itemId)
+			local def = ItemData.Items[itemId]
+			return def ~= nil and def.weaponType == "sword" and def.twoHanded ~= true
+		end,
+		-- The worn piece the held Tool stands for, or nil.
+		identity = function(player, tool, itemId)
+			for _, piece in ipairs(Port.wornPieces(player)) do
+				if piece.itemId == itemId and HandTools.isWornTool(tool, { piece }) then
+					return piece.slot .. ":" .. piece.instanceId
+				end
+			end
+			return nil
+		end,
+	}
+end
+
 --[[
 	Layer 2: boots SurvivorCore Mobs + Combat only (never Progression, LootBags, Movement, bows UI,
 	carcasses or the vendor tool-equip system). Requires Port.start() to have succeeded (Combat requires Inventory,
@@ -254,7 +280,8 @@ local damageProbe = {
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
 	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
 	                                                        CombatResult; the bow and throw remotes only in Studio
-	                                                        (BowConfig, SC-03), never in a live server
+	                                                        (BowConfig, SC-03), never in a live server; MeleeIntent
+	                                                        only with the prototype switch (directionalCombat)
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
@@ -295,12 +322,21 @@ function Port.startCombat()
 		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
 		-- Studio (docs/RANGED-ANIMATION.md section 9). Only a worn bow can be drawn, only a worn spear thrown.
 		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
+		directionalMelee = DirectionalMeleeConfig.isEnabled(
+			RunService:IsStudio(),
+			ServerStorage:GetAttribute("EldoriaDirectionalMelee")
+		)
+		if directionalMelee then
+			-- Duels need PvP. This also opens it for every other weapon while the prototype is on.
+			require(root.foundation.Config).override("Combat", { FriendlyFire = true })
+		end
 		combat.start({
 			bow = bowEnabled,
 			owns = function(player, itemId)
 				return Port.isWorn(player, itemId)
 			end,
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
+			directional = if directionalMelee then directionalCombat() else nil,
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
@@ -310,6 +346,10 @@ function Port.startCombat()
 				"SurvivorCore ranged remote does not match the bow switch (SC-03): " .. name
 			)
 		end
+		assert(
+			(combatRemotes ~= nil and combatRemotes:FindFirstChild("MeleeIntent") ~= nil) == directionalMelee,
+			"SurvivorCore MeleeIntent remote does not match the directional melee switch"
+		)
 
 		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
@@ -1436,6 +1476,10 @@ function Port.startMovement()
 				Combat.cancelDraw(player, "dodged")
 				cancelItemUse(player, "dodge")
 			end)
+			if directionalMelee then
+				-- The block button ends a pending directional swing, not a bow draw.
+				movement.setBlockListener(Combat.cancelSwing)
+			end
 		end
 		movement.start()
 		movementSystem = movement

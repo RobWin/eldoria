@@ -277,6 +277,7 @@ local expected = {
 	"src/shared/Eldoria/DirectionalMeleeRules.luau",
 	"src/shared/Eldoria/DirectionIntent.luau",
 	"tests/shared/DirectionalMeleeCases.luau",
+	"tests/shared/DirectionalSwingCases.luau",
 	"src/client/EldoriaBow.client.luau",
 	"src/client/BowArrowView.luau",
 	"src/shared/Eldoria/ShotPath.luau",

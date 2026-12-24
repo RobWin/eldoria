@@ -43,6 +43,8 @@ local ELDORIA = {
 	"MovementModifiers",
 	"DodgeRules",
 	"BlockRules",
+	"DirectionalMeleeConfig",
+	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
 }
 local HIT_SLOW = 0.7 -- MovementModifiers.DEFAULTS.hitSlowMult
@@ -61,6 +63,7 @@ end
 
 -- Fresh world + Port per case. opts.spy = true wraps LoadGate/SpeedModifier/DodgeProvider/IncomingDamage
 -- .set and Movement.start so every call is logged in h.log (order) without changing behaviour.
+-- opts.studio / opts.directional = RunService:IsStudio() / the ServerStorage attribute EldoriaDirectionalMelee.
 local function harness(s: any, opts: any?): any
 	local F = s.fakes
 	local spy = opts ~= nil and opts.spy == true
@@ -71,6 +74,10 @@ local function harness(s: any, opts: any?): any
 		{ SurvivorCoreRecipeData = true, ["SurvivorCore/Templates"] = true },
 		{ SurvivorCoreRemotes = remotesFolder }
 	)
+	if opts ~= nil then
+		world.runService.studio = opts.studio == true
+		world.serverStorage:SetAttribute("EldoriaDirectionalMelee", opts.directional)
+	end
 	local h: any = {
 		warnings = {},
 		log = {},
@@ -218,6 +225,26 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/Combat"].setThrowProvider = function(provider: any)
 		h.throwProvider = provider
 	end
+	-- Records the boot options and creates the remotes they ask for, as the real start does.
+	vendor["systems/Combat"].start = function(options: any)
+		h.combatOptions = options
+		h.friendlyFireAtStart = config.get("Combat.FriendlyFire")
+		local names = if options.bow then { "BowDraw", "BowRelease", "BowState", "BowShot" } else {}
+		if options.throw then
+			table.insert(names, "SpearThrow")
+			table.insert(names, "SpearShot")
+		end
+		if options.directional ~= nil and not (opts and opts.noIntentRemote) then
+			table.insert(names, "MeleeIntent")
+		end
+		for _, name in ipairs(names) do
+			vendor["shared/Remotes"].event(name)
+		end
+	end
+	h.cancelledSwings = {}
+	vendor["systems/Combat"].cancelSwing = function(player: any)
+		table.insert(h.cancelledSwings, player)
+	end
 	h.cancelledDraws = {}
 	vendor["systems/Combat"].cancelDraw = function(player: any, reason: any)
 		table.insert(h.cancelledDraws, { player = player, reason = reason })
@@ -264,6 +291,7 @@ local function harness(s: any, opts: any?): any
 		map["SurvivorCore/" .. key] = module
 	end
 	map["ServerScriptService/EquipmentOwner"] = load("src/server/EquipmentOwner.luau")
+	map["ServerScriptService/HandTools"] = load("src/server/HandTools.luau")
 	map["ServerScriptService/EquipmentVisuals"] = {
 		start = function(): any
 			return { markDirty = noop }
@@ -497,8 +525,8 @@ local function withRepair(s: any, h: any, player: any)
 	end
 end
 
-local function started(s: any): any
-	local h = harness(s)
+local function started(s: any, opts: any?): any
+	local h = harness(s, opts)
 	h.startChain()
 	h.startMovement()
 	return h
@@ -1348,6 +1376,90 @@ local cases: { Case } = {
 			expect(h.cancelledDraws[1].reason == "dodged", "with the documented reason")
 			h.dodge(player)
 			expect(#h.cancelledDraws == 1, "a dodge refused by the cooldown cancels nothing")
+		end,
+	},
+	{
+		name = "PortMovement: directional melee needs Studio and the attribute == true; off = no option, no PvP, no listener",
+		run = function(s: any)
+			for _, opts in
+				ipairs({
+					{},
+					{ studio = true },
+					{ studio = true, directional = "true" },
+					{ studio = true, directional = 1 },
+					{ studio = false, directional = true },
+				} :: { any })
+			do
+				local h = started(s, opts)
+				local label = tostring(opts.studio) .. "/" .. tostring(opts.directional)
+				expect(h.combatOptions.directional == nil, label .. ": no option")
+				expect(h.remotes:FindFirstChild("MeleeIntent") == nil, label .. ": no remote")
+				expect(h.friendlyFireAtStart == nil, label .. ": FriendlyFire untouched")
+				local player = h.shielded(s, "Off")
+				h.block(player, true)
+				h.tick(3)
+				expect(#h.cancelledSwings == 0, label .. ": no block listener")
+			end
+		end,
+	},
+	{
+		name = "PortMovement: directional melee on: FriendlyFire before start, one-handed swords, worn identity, block cancels",
+		run = function(s: any)
+			local h = started(s, { studio = true, directional = true })
+			local given = h.combatOptions.directional
+			expect(h.friendlyFireAtStart == true, "PvP is open before Combat starts")
+			expect(h.remotes:FindFirstChild("MeleeIntent") ~= nil, "remote")
+			local swords, others = 0, 0
+			for itemId, def in pairs(s.items.Items) do
+				local want = def.weaponType == "sword" and def.twoHanded ~= true
+				expect(given.isDirectional(itemId) == want, itemId)
+				swords += if want then 1 else 0
+				others += if def.weaponType == "sword" and not want then 1 else 0
+			end
+			expect(
+				given.isDirectional("WoodenSword") and swords > 0 and others > 0,
+				"both kinds of sword exist"
+			)
+			expect(
+				given.isDirectional("StoneAxe") == false and given.isDirectional("Nope") == false,
+				"others"
+			)
+
+			h.startEquipment()
+			local player = h.join("Duelist")
+			player:SetAttribute("EldoriaLoadState", "Loading")
+			h.port.replace(player, { WoodenSword = 2 })
+			player:SetAttribute("EldoriaLoadState", "Ready")
+			local ids = h.port.stackIds(player).WoodenSword
+			expect(h.port.equip(player, ids[1], "weapon1") == true, "worn")
+			local function tool(slot: string, id: string): any
+				local attributes: any = { HandSlot = slot, InstanceId = id }
+				return {
+					GetAttribute = function(_: any, key: string): any
+						return attributes[key]
+					end,
+				}
+			end
+			local identity = given.identity(player, tool("weapon1", ids[1]), "WoodenSword")
+			expect(identity == "weapon1:" .. ids[1], "identity: " .. tostring(identity))
+			expect(given.identity(player, tool("weapon2", ids[1]), "WoodenSword") == nil, "other slot")
+			expect(given.identity(player, tool("weapon1", ids[2]), "WoodenSword") == nil, "other piece")
+			expect(given.identity(player, tool("weapon1", ids[1]), "StoneAxe") == nil, "other item")
+			expect(h.port.unequip(player, "weapon1") == true, "off")
+			expect(given.identity(player, tool("weapon1", ids[1]), "WoodenSword") == nil, "not worn")
+
+			h.block(player, true) -- no shield
+			expect(#h.cancelledSwings == 1 and h.cancelledSwings[1] == player, "the block button")
+			expect(#h.cancelledDraws == 0, "a bow draw goes on")
+		end,
+	},
+	{
+		name = "PortMovement: directional melee on without its remote fails the boot",
+		run = function(s: any)
+			local h = harness(s, { studio = true, directional = true, noIntentRemote = true })
+			expect(h.port.start() == true, "inventory")
+			expect(h.port.startCombat() == false, "startCombat must fail")
+			expect(string.find(table.concat(h.warnings, "|"), "MeleeIntent", 1, true) ~= nil, "says why")
 		end,
 	},
 	{

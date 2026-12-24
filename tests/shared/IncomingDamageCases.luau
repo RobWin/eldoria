@@ -42,7 +42,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "IncomingDamage: the hook receives player, raw, source and the attacker position (nil when unknown)",
+		name = "IncomingDamage: the hook receives player, raw, source, attacker position and direction (nil when unknown)",
 		run = function(s)
 			local m = s.load()
 			local player, position = {}, {}
@@ -56,6 +56,9 @@ local cases: { Case } = {
 			expect(seen[4] == position, "attacker position")
 			m.apply(player, 10, "mob")
 			expect(seen[4] == nil, "unknown attacker")
+			expect(seen[5] == nil, "no direction")
+			m.apply(player, 10, "melee", position, "overhead")
+			expect(seen[4] == position and seen[5] == "overhead", "attack direction as the 5th argument")
 			-- Both callers pass the ATTACKER's position, never the victim's.
 			expect(
 				count(
@@ -66,7 +69,10 @@ local cases: { Case } = {
 			)
 			local combat = s.read(COMBAT)
 			expect(count(combat, "local attackerRoot = playerRoot(attacker)") == 1, "Combat attacker root")
-			expect(count(combat, "IncomingDamage.apply(victim, damage, source, from)") == 1, "Combat")
+			expect(
+				count(combat, "IncomingDamage.apply(victim, damage, source, from, direction)") == 1,
+				"Combat"
+			)
 		end,
 	},
 	{

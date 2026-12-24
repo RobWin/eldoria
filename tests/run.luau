@@ -1320,7 +1320,7 @@ local function newCombat(defs: { [string]: any })
 		mobs = {} :: { any }, -- models Mobs.getActive returns
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
-		incoming = {} :: { { victim: any, damage: number, source: any } }, -- IncomingDamage.apply calls
+		incoming = {} :: { { victim: any, damage: number, source: any, from: any, direction: any } }, -- IncomingDamage.apply calls
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
 		friendlyFire = false,
 		-- The "Combat" Config section's Bow part; a test may change it (same values as the vendor defaults, checked
@@ -1366,8 +1366,11 @@ local function newCombat(defs: { [string]: any })
 			end,
 		},
 		["systems/IncomingDamage"] = {
-			apply = function(victim, damage, source)
-				table.insert(rec.incoming, { victim = victim, damage = damage, source = source })
+			apply = function(victim, damage, source, from, direction)
+				table.insert(
+					rec.incoming,
+					{ victim = victim, damage = damage, source = source, from = from, direction = direction }
+				)
 				return damage
 			end,
 		},
@@ -1524,6 +1527,18 @@ for _, case in ipairs(require("./shared/CombatBowGateCases")) do
 			adapter = survivorCoreAdapter,
 			items = catalog.Items,
 			ranged = rangedWeapon,
+		},
+	})
+end
+-- Directional melee prototype, slice 2: the swing of the same real Combat.luau with the real rules.
+for _, case in ipairs(require("./shared/DirectionalSwingCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			newCombat = newCombat,
+			newArcher = newArcher,
+			rules = directionalMeleeRules,
+			Vector3 = roblox.Vector3,
 		},
 	})
 end

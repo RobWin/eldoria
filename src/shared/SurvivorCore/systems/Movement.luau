@@ -103,6 +103,7 @@ type State = {
 
 local states: { [Player]: State } = {}
 local dodgeListener: ((player: Player) -> ())? = nil
+local blockListener: ((player: Player) -> ())? = nil
 
 local function cfg(): any
 	return MovementConfig.get()
@@ -395,6 +396,9 @@ local function updateBlock(player: Player, state: State, now: number)
 	elseif not raised and energyOf(player) >= blockCfg.minRaiseEnergy then -- else the held request waits
 		rules.raise(state.block, now, blockCfg)
 		publishBlocking(state, true)
+		if blockListener then
+			blockListener(player)
+		end
 	end
 end
 
@@ -452,6 +456,13 @@ end
 function Movement.setDodgeListener(fn: ((player: Player) -> ())?)
 	assert(fn == nil or type(fn) == "function", "Movement.setDodgeListener expects a function or nil")
 	dodgeListener = fn
+end
+
+-- Eldoria change (directional melee prototype): one optional listener, called for every BlockIntent(true), with or without
+-- a shield, and again when the shield goes up (a held request may raise it later, from the tick). May be called twice.
+function Movement.setBlockListener(fn: ((player: Player) -> ())?)
+	assert(fn == nil or type(fn) == "function", "Movement.setBlockListener expects a function or nil")
+	blockListener = fn
 end
 
 -- Eldoria change (Movement 2b): one dodge intent. No payload is read; every refusal changes nothing.
@@ -543,6 +554,9 @@ function Movement.start(_options: { [string]: any }?)
 			return -- ignore malformed client input
 		end
 		local state = states[player]
+		if state and wantsToBlock and blockListener then
+			blockListener(player)
+		end
 		if state and state.blockRequested ~= wantsToBlock then
 			state.blockRequested = wantsToBlock
 			updateBlock(player, state, os.clock())

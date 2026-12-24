@@ -328,6 +328,66 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "MovementBehaviour: the block listener hears a tap, a press without a shield and the raise of a held request",
+		run = function(s)
+			local h = harness(s)
+			local rules = s.load("src/shared/Eldoria/BlockRules.luau")
+			local shield = true
+			h.blockProvider.set(rules, table.clone(rules.DEFAULTS), function(): boolean
+				return shield
+			end)
+			local heard: { any } = {}
+			h.movement.setBlockListener(function(player: any)
+				table.insert(heard, player)
+			end)
+			local player, _, character = h.join("A")
+			local function take(): number
+				local n = #heard
+				for _, who in ipairs(heard) do
+					expect(who == player, "the own player")
+				end
+				table.clear(heard)
+				return n
+			end
+			for _, bad in ipairs({ 1, "true", {} } :: { any }) do
+				h.send("BlockIntent", player, bad)
+			end
+			h.send("BlockIntent", player, false)
+			expect(take() == 0, "malformed and false are silent")
+			h.send("BlockIntent", player, true)
+			h.send("BlockIntent", player, false)
+			expect(take() >= 1, "tap")
+			h.tick(5)
+			expect(take() == 0, "nothing after the tap")
+			shield = false
+			h.send("BlockIntent", player, true)
+			expect(
+				take() == 1 and character:GetAttribute("EldoriaBlocking") ~= true,
+				"no shield, still heard"
+			)
+			h.send("BlockIntent", player, false)
+			-- Held below the Energy to raise: the press is heard, and later the raise itself from the Heartbeat.
+			shield = true
+			h.tick(5)
+			h.energy[player] = 5
+			h.send("BlockIntent", player, true)
+			expect(take() == 1, "the press")
+			h.tick(5)
+			expect(take() == 0 and character:GetAttribute("EldoriaBlocking") ~= true, "waiting")
+			h.energy[player] = 100
+			h.tick(5)
+			expect(
+				character:GetAttribute("EldoriaBlocking") == true and take() == 1,
+				"raised by the tick, once"
+			)
+			h.movement.setBlockListener(nil)
+			h.send("BlockIntent", player, false)
+			h.send("BlockIntent", player, true)
+			expect(take() == 0, "removed")
+			expect(not pcall(h.movement.setBlockListener, 1), "function or nil only")
+		end,
+	},
+	{
 		name = "MovementBehaviour: StanceIntent boolean-only and absolute; attribute EldoriaSneaking follows",
 		run = function(s)
 			local h = harness(s)
