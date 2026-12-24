@@ -21,22 +21,22 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 |---|---:|---:|---:|---:|---:|
 | vegetation | 0 | 14 | 127 | 59 | 200 |
 | rock | 0 | 5 | 10 | 5 | 20 |
-| terrain | 0 | 9 | 0 | 0 | 9 |
+| terrain | 0 | 10 | 0 | 0 | 10 |
 | structure | 0 | 33 | 13 | 8 | 54 |
-| prop | 0 | 24 | 2 | 0 | 26 |
+| prop | 0 | 25 | 2 | 0 | 27 |
 | weapon | 47 | 59 | 9 | 0 | 115 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
 | character-kit | 0 | 2 | 4 | 0 | 6 |
 | character-body | 0 | 1 | 1 | 0 | 2 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 165 | 166 | 72 | 450 |
+| **all** | 47 | 167 | 166 | 72 | 452 |
 
 ## Gaps
 
 - **missing summary** (0): none
 - **missing placement or usage** (255): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (212): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (214): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## vegetation
@@ -275,6 +275,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `ENV-208` | 16x16x3.4 | built | elf | silverwood-kit | Silverwood forest floor tile. tile edges flat at 0.25 m
 - `ENV-401` | 16x16x3.3 | built | orc | ashlands-kit | Ashlands lava river tile
 - `env-ashlands-lava-bank` | 16.2x18x6.6 | built | orc | ashlands,bank,lava | Ashlands lava river segment, one 16-stud module: a 1.9 m crust channel with a...
+- `env-ashlands-volcano-cone` | 114.8x114.4x60 | built | orc | ashlands,cone,landmark,volcano | Volcano cone landmark in nine modules with a lava gully and crater lake (bake...
 - `env-ashlands-volcano-rim` | 50.6x31.3x17 | built | orc | ashlands,rim,volcano | Ashlands volcano crater-rim wall segment, 48 studs long: ash-grey outer slope...
 
 ## structure
@@ -361,6 +362,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `ITEM-002` | 1x0.2x1.4 | built | - | environment-library-v2,item | Silver moonstone amulet
 - `ITEM-003` | 1.5x1.4x1.1 | built | - | environment-library-v2,item | Wilderness ration bundle
 - `env-ashlands-banner-post` | 15x6x19.1 | uploaded | orc | ashlands,banner,post | Ashlands banner post: a tall charred pole with an iron crossbar, a red war ba...
+- `env-ashlands-pyre` | 15.9x16.1x12.3 | built | orc | ashlands,camp,pyre | Orc pyre: cross-hatched charred logs over an ember bed with a skull post, unlit
 - `env-ashlands-war-drum` | 7.6x7.8x6 | uploaded | orc | ashlands,drum,war | Ashlands orc war drum: a charred wood drum with a red hide skin, iron bands,...
 
 ## weapon
