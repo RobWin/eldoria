@@ -5,7 +5,7 @@
 -- ground.<clip>.offsets: total vertical root offset (lift included) at phase i/16, i = 0..15.
 return {
 	Deer = {
-		assetId = 102685037446303,
+		assetId = 108215826874491,
 		meshPrefix = "creatures-deer-v1",
 		rigKind = "Quad",
 		hipHeight = 3.3,
@@ -331,7 +331,7 @@ return {
 		},
 	},
 	RoeDeer = {
-		assetId = 111552405147288,
+		assetId = 116036412937194,
 		meshPrefix = "creatures-roedeer-v1",
 		rigKind = "Quad",
 		hipHeight = 2.046,
@@ -657,7 +657,7 @@ return {
 		},
 	},
 	Rabbit = {
-		assetId = 103674516194980,
+		assetId = 102309597400893,
 		meshPrefix = "creatures-rabbit-v1",
 		rigKind = "Quad",
 		hipHeight = 0.8,
@@ -941,7 +941,7 @@ return {
 		},
 	},
 	Wolf = {
-		assetId = 81354793632023,
+		assetId = 112105981467244,
 		meshPrefix = "creatures-wolf-v1",
 		rigKind = "Quad",
 		hipHeight = 2.3,
@@ -1078,7 +1078,7 @@ return {
 		},
 	},
 	Pig = {
-		assetId = 0,
+		assetId = 130821780693431,
 		meshPrefix = "creatures-pig-v1",
 		rigKind = "Quad",
 		hipHeight = 1.95,
@@ -1215,7 +1215,7 @@ return {
 		},
 	},
 	Sheep = {
-		assetId = 0,
+		assetId = 128274815488680,
 		meshPrefix = "creatures-sheep-v1",
 		rigKind = "Quad",
 		hipHeight = 1.8,
@@ -1352,7 +1352,7 @@ return {
 		},
 	},
 	Goat = {
-		assetId = 0,
+		assetId = 103401732480307,
 		meshPrefix = "creatures-goat-v1",
 		rigKind = "Quad",
 		hipHeight = 1.9,
@@ -1489,7 +1489,7 @@ return {
 		},
 	},
 	Cow = {
-		assetId = 0,
+		assetId = 119831940106163,
 		meshPrefix = "creatures-cow-v1",
 		rigKind = "Quad",
 		hipHeight = 2.9,
@@ -1626,7 +1626,7 @@ return {
 		},
 	},
 	Horse = {
-		assetId = 0,
+		assetId = 136532392423145,
 		meshPrefix = "creatures-horse-v1",
 		rigKind = "Quad",
 		hipHeight = 4.3,
@@ -1763,7 +1763,7 @@ return {
 		},
 	},
 	Hen = {
-		assetId = 0,
+		assetId = 87614297042913,
 		meshPrefix = "creatures-hen-v1",
 		rigKind = "Bird",
 		hipHeight = 0.66,
@@ -1928,7 +1928,7 @@ return {
 		},
 	},
 	Rooster = {
-		assetId = 0,
+		assetId = 71255485119926,
 		meshPrefix = "creatures-rooster-v1",
 		rigKind = "Bird",
 		hipHeight = 0.825,
@@ -2093,7 +2093,7 @@ return {
 		},
 	},
 	Goose = {
-		assetId = 0,
+		assetId = 123707382048571,
 		meshPrefix = "creatures-goose-v1",
 		rigKind = "Bird",
 		hipHeight = 1.15,

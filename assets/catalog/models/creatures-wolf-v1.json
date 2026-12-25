@@ -4,6 +4,12 @@
   "category": "creature",
   "realms": [],
   "tags": [],
-  "ids": [{ "type": "Model", "id": "81354793632023", "state": "current" }],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "112105981467244",
+      "state": "current"
+    }
+  ],
   "notes": "Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-wolf-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau. Uploaded 2026-12-25 (vertex colours, no fur textures), see assets/catalog/roblox-asset-ids.md."
 }
