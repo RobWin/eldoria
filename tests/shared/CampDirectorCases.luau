@@ -229,7 +229,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "guard camp: an enemy skipped for a near player appears later; a plain camp does not retry",
+		name = "guard camp: an enemy skipped for a near player appears later",
 		run = function(s)
 			local w = setup(s, { 0 }, 5, { "Wreck" }) -- enemies at z = 16 .. 80
 			w.at(0, 0)
@@ -242,10 +242,62 @@ local cases: { Case } = {
 			w.kill(3, 4, 5)
 			w.at(0, 200)
 			expect(w.director.cleared("Wreck"))
-			local plain = setup(s, { 0 }, 5)
-			plain.at(0, 0)
-			plain.at(0, 200)
-			expect(#plain.spawned == 2, "as before")
+		end,
+	},
+	{
+		name = "plain camp: a late first step fills it once the player is beyond 60 studs",
+		run = function(s)
+			local w = setup(s, { 0 }, 5) -- enemies at z = 16 .. 80
+			w.at(0, 0)
+			expect(#w.spawned == 2, "two beyond 60 studs")
+			w.t += 30
+			w.at(0, 0)
+			expect(#w.spawned == 2, "nothing near the player")
+			w.at(0, 200)
+			expect(#w.spawned == 5 and w.alive() == 5, "the skipped ones follow: " .. #w.spawned)
+			for _ = 1, 3 do
+				w.at(0, 200)
+			end
+			expect(w.attempts == 5, "each once: " .. w.attempts)
+
+			local close = setup(s, { 0 }, 1) -- the only enemy at z = 16
+			close.at(0, 16)
+			close.at(0, 75)
+			expect(close.attempts == 0, "59 studs is too near")
+			close.at(0, 76)
+			expect(close.alive() == 1, "60 studs is allowed")
+		end,
+	},
+	{
+		name = "plain camp: killed and failed slots are not retried",
+		run = function(s)
+			local w = setup(s, { 0 }, 5)
+			w.at(0, 0)
+			w.kill(1, 2)
+			w.at(0, 200)
+			expect(#w.spawned == 5 and w.alive() == 3, "only the skipped ones: " .. #w.spawned)
+			w.t = 5000
+			w.at(0, 200)
+			expect(#w.spawned == 5, "the killed stay dead while the camp is active")
+
+			for _, mode in { "fail", "throw", "permanent" } do
+				local failed = setup(s, { 0 }, 1)
+				failed.mode = mode
+				failed.at(300)
+				failed.mode = "ok"
+				failed.t = 100
+				failed.at(300)
+				expect(failed.attempts == 1, mode .. ": " .. failed.attempts)
+
+				local late = setup(s, { 0 }, 1)
+				late.mode = mode
+				late.at(0, 16)
+				late.at(0, 200)
+				late.mode = "ok"
+				late.t = 100
+				late.at(0, 200)
+				expect(late.attempts == 1, "skipped, then " .. mode .. ": " .. late.attempts)
+			end
 		end,
 	},
 	{
@@ -407,7 +459,7 @@ local cases: { Case } = {
 					expect(#camp.enemies == #plain[index].enemies, "same count")
 					for n, enemy in ipairs(camp.enemies) do
 						expect(enemy.boss == plain[index].enemies[n].boss, "same boss")
-						if n % 2 == 1 then
+						if n ~= 2 or enemy.boss then
 							expect(enemy.kind == plain[index].enemies[n].kind, "the pack keeps its place")
 						elseif not seen[enemy.kind] then
 							seen[enemy.kind] = true
@@ -417,6 +469,51 @@ local cases: { Case } = {
 				end
 				table.sort(names)
 				expect(table.concat(names, " ") == expected, realm .. ": " .. table.concat(names, " "))
+			end
+		end,
+	},
+	{
+		name = "realm enemies: a realm has every species of the plain roster plus its peoples",
+		run = function(s)
+			local camps = {}
+			for index = 1, 30 do
+				local spawns = {}
+				for n = 1, 5 do
+					table.insert(spawns, { x = n, y = 0, z = 0 })
+				end
+				camps[index] = { x = index, z = 0, boss = index % 5 == 0, spawns = spawns }
+			end
+			local function species(realm: string?): { [string]: boolean }
+				local out: { [string]: boolean } = {}
+				for _, camp in ipairs(s.enemies.roster(camps, realm)) do
+					for _, enemy in ipairs(camp.enemies) do
+						out[enemy.kind] = true
+					end
+				end
+				return out
+			end
+			local function sorted(set: { [string]: boolean }): string
+				local names = {}
+				for name in set do
+					table.insert(names, name)
+				end
+				table.sort(names)
+				return table.concat(names, " ")
+			end
+			local peoples: { [string]: { string } } = {
+				Humans = { "OrcRaider", "ElfRogue" },
+				Elves = { "OrcRaider" },
+				Dwarves = { "OrcRaider" },
+				Orcs = { "DwarfOutlaw", "ElfRogue" },
+				four = { "OrcRaider", "DwarfOutlaw", "ElfRogue" },
+			}
+			expect(species(nil).WildBoar, "the plain roster has boars")
+			for realm, added in peoples do
+				local expected = species(nil)
+				for _, name in added do
+					expected[name] = true
+				end
+				expect(sorted(species(realm)) == sorted(expected), realm .. ": " .. sorted(species(realm)))
 			end
 		end,
 	},

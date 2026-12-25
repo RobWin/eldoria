@@ -41,6 +41,16 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "supplyloot: each figure people drops at 10 percent",
+		run = function(s)
+			for _, template in { "OrcRaider", "DwarfOutlaw", "ElfRogue" } do
+				check(s.loot.DROP_CHANCE[template] == 0.1, "rate of " .. template)
+				check(s.loot.rollEnemyDrop(template, 0.099) == "Bandage", template .. " under 0.1")
+				check(s.loot.rollEnemyDrop(template, 0.1) == nil, template .. " 0.1 is exclusive")
+			end
+		end,
+	},
+	{
 		name = "supplyloot: fake rng frequency matches the chance, other templates and bad input give nothing",
 		run = function(s)
 			local steps = 1000

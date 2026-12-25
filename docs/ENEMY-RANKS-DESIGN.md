@@ -103,7 +103,7 @@ Rules: `src/server/EnemyRankLoot.luau` (pure, server-only). Rank changes the amo
 
 - Count: the roll in [LootMin, LootMax] plus the bonus, at most 50. For the same random number the count rises strictly with rank.
 - Chance: the server passes `u / scale` as `uChance` to the unchanged `WeaponLoot.rollEnemyDrop` and `ArmorLoot.rollEnemyDrop`. Only templates that already drop weapons or armor are affected. Bosses keep `uChance` 0 for the weapon, so the boss scale has no effect today.
-- Supply roll: `SupplyLoot.rollEnemyDrop` (Bandit 20 %, Goblin 10 %, one Bandage, in addition to the other loot) gets the same scaled chance (`scaleChanceRoll`), so Elite and Boss rolls are three times as likely (Bandit 60 %, Goblin 30 %). It is a third chance roll beside weapon and armor; the count bonus does not apply (always one).
+- Supply roll: `SupplyLoot.rollEnemyDrop` (Bandit 20 %; Goblin, OrcRaider, DwarfOutlaw and ElfRogue 10 %; one Bandage, in addition to the other loot) gets the same scaled chance (`scaleChanceRoll`), so Elite and Boss rolls are three times as likely (Bandit 60 %; Goblin, OrcRaider, DwarfOutlaw and ElfRogue 30 %). It is a third chance roll beside weapon and armor; the count bonus does not apply (always one).
 - The rank comes from the stats the server resolved at spawn, never from the replicated `Rank` attribute.
 - Fail closed: an unknown rank counts as bonus 0 and scale 1; an invalid random number gives LootMin and no weapon or armor; an invalid loot range grants no loot item and warns. `validate` runs at server start; on problems it warns and every enemy drops with bonus 0 and scale 1.
 - Unchanged: only the last damager (stamped by the server) gets loot, once per enemy; what does not fit is spilled as a ground bag.
