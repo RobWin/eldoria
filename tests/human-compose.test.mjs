@@ -437,3 +437,21 @@ test('armour styles: a style is limited to its families and an unknown style is 
   fake.manifest.armour.hide_coat.style = 'silk';
   assert.throws(() => buildParts(fake), /unknown armour style silk/);
 });
+
+test('leather armour: the cuirass fits three families, goes over the shirt alone and rejects the very long beard', () => {
+  const wear = (body, ...more) => [...knight(body, ...more.filter(p => p.startsWith('beard.')))
+    .filter(p => !p.includes('steel_') && !p.startsWith('footwear.')), 'armour.leather_cuirass', 'footwear.boots',
+    `hair.${data.manifest.hairStyle[data.manifest.bodies[body].headKind].find(h => h !== 'none')}`,
+    ...more.filter(p => !p.startsWith('beard.'))];
+  assert.deepEqual(data.manifest.armourStyles.leather.families, ['male', 'female', 'heavy-man']);
+  assert.deepEqual(parts['armour.leather_cuirass'].bodyFamily, ['male', 'female', 'heavy-man']);
+  for (const body of ['reference', 'female', 'heavy-man']) select({picks: wear(body)}, data);
+  for (const body of ['fat', 'heavy-woman']) {
+    assert.throws(() => select({picks: wear(body)}, data), /armour\.leather_cuirass is not allowed/, body);
+  }
+  select({picks: wear('reference', 'beard.long')}, data);
+  assert.throws(() => select({picks: wear('reference', 'beard.very-long')}, data), /beard\.very-long is not allowed/);
+  for (const piece of ['headgear.steel_helm', 'pelvis.steel_fauld']) {
+    assert.throws(() => select({picks: wear('reference', piece)}, data), /is not allowed here/, piece);
+  }
+});

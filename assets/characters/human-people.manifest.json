@@ -161,6 +161,20 @@
       },
       "pairs": ["cuisse/fauld", "gauntlet/bracer", "pauldron/cuirass", "knee/greave", "helm/gorget"],
       "beards": {"limit": 0.12, "check": ["reference", "heavy-man"]}
+    },
+    "leather": {
+      "families": ["male", "female", "heavy-man"],
+      "looks": [],
+      "chest": "LeatherChest",
+      "materials": {
+        "allowed": ["Armour_Leather", "Armour_Dark", "Armour_Brass"],
+        "primary": "Armour_Leather",
+        "share": 0.6,
+        "ignore": []
+      },
+      "buried": {"LeatherChest": [0.20, 0.15]},
+      "pairs": [],
+      "beards": {"limit": 0.12, "check": ["reference", "heavy-man"]}
     }
   },
   "armourColours": {
@@ -966,6 +980,28 @@
       "tiers": [
         "Common",
         "Uncommon"
+      ]
+    },
+    "leather_cuirass": {
+      "style": "leather",
+      "pieces": [
+        "Armour_LeatherChest"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "belt",
+        "pouch",
+        "arms"
+      ],
+      "rejects": [
+        "beard.very-long"
+      ],
+      "pickOnly": true,
+      "tiers": [
+        "Common"
       ]
     }
   },

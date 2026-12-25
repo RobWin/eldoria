@@ -1233,6 +1233,11 @@ def qa_chest_only(items, objs):
         found[label] = ha.qa(items, objs, {**ctx, "style": changed})["errors"].count(text)
         if not found[label]:
             errors.append(f"chest-only style: {label} not reported")
+    # a style whose every mesh is of a kind without limits must end in errors, not in a crash
+    unknown = ha.qa(items, objs, {**ctx, "style": {**style, "buried": {}}})["errors"]
+    found["unknown kind"] = sum("unknown piece kind Chest" in e for e in unknown)
+    if found["unknown kind"] != len(meshes) or "no armour mesh with a triangle count" not in unknown:
+        errors.append("chest-only style: unknown piece kind not reported")
     return found, errors
 
 
@@ -1263,6 +1268,8 @@ def print_armour(tag, armour):
     print(tag, "pairs worst", pairs)
     print(tag, "beards", armour["beards"])
     print(tag, "beards rejected", armour["beardsRejected"])
+    if "strapGaps" in armour:
+        print(tag, "strap gaps (front, back per side)", armour["strapGaps"])
 
 
 def armoured(body, helmets=("Armour_Helm",), style=DEFAULT_STYLE):
@@ -1898,32 +1905,58 @@ def add_orc(x):
     return col
 
 
+def armour_column(items, objs, label, i, body, tone, pose=None, turn=0, step=1.5, beard_=None, style=DEFAULT_STYLE):
+    """One posed body in the loadout of one style, in the armour's clothing colours, set into a row."""
+    colours = PEOPLE["armourColours"]
+    remap = {hbn.PREFIX + PEOPLE["dye"]["top"]["shirt"]["material"]: hbn.PREFIX + colours["top"],
+             hbn.PREFIX + PEOPLE["dye"]["legwear"]["material"]: hbn.PREFIX + colours["legwear"]}
+    swaps, under, armour = armoured(body, ("Armour_Helm",) if style == DEFAULT_STYLE else (), style)
+    beards = [beard_] if beard_ else []
+    placed = hb.assemble(items, table(body), swaps=swaps, addons=[*under, *armour, *beards], pose=pose)[0]
+    col = hb.add_character(objs, placed, f"{label}-{i}", tone=tone)
+    move = Matrix.Translation((i * step, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+    for o, (name, *_rest) in zip(col.objects, placed):
+        o.matrix_world = move @ o.matrix_world
+        worn = name.startswith(hbn.PREFIX) and any(k in name for k in ("Shirt", "Sleeve", "Trousers"))
+        for slot in o.material_slots:
+            m = slot.material.name if slot.material else None
+            target = remap.get(m) if worn else f"Human_Hair_Brown" if m == hb.HAIR else None
+            if target:
+                slot.link = "OBJECT"
+                slot.material = cc.material(target)
+    return col
+
+
+def render_columns(cols, out, prefix, resolution, threads, crop=0.0):
+    orc.set_visible({c.name for c in cols})
+    bpy.context.view_layer.update()
+    boxes = [orc.world_bounds(c) for c in cols]
+    lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
+    hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+    lo.z += crop * (hi.z - lo.z)
+    cc.render_views(out, prefix, lo, hi, views=("front",), resolution=resolution, threads=threads,
+                    samples=24, margin=1.04)
+    for c in cols:
+        for o in list(c.objects):
+            bpy.data.objects.remove(o)
+
+
+LEATHER_BODIES = (("reference", "medium"), ("female", "fair"), ("heavy-man", "tan"))
+
+
+def render_leather(items, objs, out, threads):
+    """The leather cuirass on each family it is fitted to, four views per body."""
+    for body, tone in LEATHER_BODIES:
+        cols = [armour_column(items, objs, f"leather-{body}", i, body, tone, turn=turn, style="leather")
+                for i, turn in enumerate((0, -90, 180, 35))]
+        render_columns(cols, out, f"leather/{body}-", (2600, 1100), threads)
+
+
 def render_armour(items, objs, out, threads):
     """The knight loadout in its own colours: standing front, side, back, three-quarter, the three test poses,
     two bearded knights and a closer view of the breastplate emblem."""
     people = (("man", "reference", "medium"), ("woman", "female", "fair"), ("heavy-man", "heavy-man", "tan"),
               ("heavy-woman", "heavy-woman", "medium"), ("fat", "fat", "brown"))
-    colours = PEOPLE["armourColours"]
-    remap = {hbn.PREFIX + PEOPLE["dye"]["top"]["shirt"]["material"]: hbn.PREFIX + colours["top"],
-             hbn.PREFIX + PEOPLE["dye"]["legwear"]["material"]: hbn.PREFIX + colours["legwear"]}
-
-    def column(label, i, body, tone, pose=None, turn=0, step=1.5, beard_=None):
-        swaps, under, armour = armoured(body)
-        beards = [beard_] if beard_ else []
-        placed = hb.assemble(items, table(body), swaps=swaps, addons=[*under, *armour, *beards], pose=pose)[0]
-        col = hb.add_character(objs, placed, f"{label}-{i}", tone=tone)
-        move = Matrix.Translation((i * step, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
-        for o, (name, *_rest) in zip(col.objects, placed):
-            o.matrix_world = move @ o.matrix_world
-            worn = name.startswith(hbn.PREFIX) and any(k in name for k in ("Shirt", "Sleeve", "Trousers"))
-            for slot in o.material_slots:
-                m = slot.material.name if slot.material else None
-                target = remap.get(m) if worn else f"Human_Hair_Brown" if m == hb.HAIR else None
-                if target:
-                    slot.link = "OBJECT"
-                    slot.material = cc.material(target)
-        return col
-
     shots = [(view, None, turn) for view, turn in (("front", 0), ("three-quarter", 35), ("side", -90), ("back", 180))]
     shots += [("posed-bent", orc.BENT_POSE, 30), ("posed-raised", hb.RAISED_POSE, 20), ("posed-stride", ho.STRIDE_POSE, -70)]
     sheets = [(label, [dict(i=i, body=body, tone=tone, pose=pose, turn=turn) for i, (_n, body, tone) in
@@ -1936,19 +1969,9 @@ def render_armour(items, objs, out, threads):
     sheets.append(("emblem", [dict(i=0, body="reference", tone="medium", turn=0),
                               dict(i=1, body="female", tone="fair", turn=25)], (1800, 1400)))
     for label, columns, resolution in sheets:
-        cols = [column(label, **c) for c in columns]
-        orc.set_visible({c.name for c in cols})
-        bpy.context.view_layer.update()
-        boxes = [orc.world_bounds(c) for c in cols]
-        lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
-        hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
-        if label == "emblem":  # hip to crest only
-            lo.z += 0.42 * (hi.z - lo.z)
-        cc.render_views(out, f"{label}-", lo, hi, views=("front",), resolution=resolution, threads=threads,
-                        samples=24, margin=1.04)
-        for c in cols:
-            for o in list(c.objects):
-                bpy.data.objects.remove(o)
+        cols = [armour_column(items, objs, label, **c) for c in columns]
+        render_columns(cols, out, f"{label}-", resolution, threads, crop=0.42 if label == "emblem" else 0.0)  # hip up
+    render_leather(items, objs, out, threads)
 
 
 def look_material(look):

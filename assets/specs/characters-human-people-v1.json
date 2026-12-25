@@ -28836,6 +28836,207 @@
       ]
     },
     {
+      "name": "People_Armour_LeatherChest_male",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        1.8735,
+        1.5637,
+        1.3837
+      ],
+      "centreInReferencePartStuds": [
+        0.0005,
+        0.0426,
+        -0.0184
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 2678,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather"
+      ]
+    },
+    {
+      "name": "People_Armour_LeatherChest_female",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        1.8939,
+        1.5655,
+        1.4785
+      ],
+      "centreInReferencePartStuds": [
+        -0.0001,
+        0.0478,
+        -0.0121
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 2678,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather"
+      ]
+    },
+    {
+      "name": "People_Armour_LeatherChest_heavy-man",
+      "r15Part": "UpperTorso",
+      "sizeStuds": [
+        1.9512,
+        1.5633,
+        1.7393
+      ],
+      "centreInReferencePartStuds": [
+        0.0012,
+        0.0416,
+        -0.1358
+      ],
+      "rigAttachments": {
+        "NeckRigAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "NeckAttachment": [
+          0.0,
+          0.849,
+          0.0
+        ],
+        "LeftShoulderRigAttachment": [
+          -0.88,
+          0.42,
+          0.0
+        ],
+        "RightShoulderRigAttachment": [
+          0.88,
+          0.42,
+          0.0
+        ],
+        "LeftCollarAttachment": [
+          -0.972,
+          0.849,
+          0.0
+        ],
+        "RightCollarAttachment": [
+          0.972,
+          0.849,
+          0.0
+        ],
+        "BodyFrontAttachment": [
+          0.0,
+          -0.212,
+          -0.502
+        ],
+        "BodyBackAttachment": [
+          0.0,
+          -0.212,
+          0.502
+        ],
+        "WaistRigAttachment": [
+          0.0,
+          -0.849,
+          0.0
+        ]
+      },
+      "triangles": 2678,
+      "materials": [
+        "Armour_Brass",
+        "Armour_Dark",
+        "Armour_Leather"
+      ]
+    },
+    {
       "name": "People_Armour_Helm_head-man",
       "r15Part": "Head",
       "sizeStuds": [
@@ -30993,6 +31194,7 @@
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right",
       "Armour_Chest": "People_Armour_Chest_male",
       "Armour_Fauld": "People_Armour_Fauld_male",
+      "Armour_LeatherChest": "People_Armour_LeatherChest_male",
       "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_male",
       "Armour_Bracer_Left": "People_Armour_Bracer_Left_male",
       "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
@@ -31261,6 +31463,7 @@
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right_female",
       "Armour_Chest": "People_Armour_Chest_female",
       "Armour_Fauld": "People_Armour_Fauld_female",
+      "Armour_LeatherChest": "People_Armour_LeatherChest_female",
       "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_female",
       "Armour_Bracer_Left": "People_Armour_Bracer_Left_female",
       "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
@@ -31395,6 +31598,7 @@
       "Boot_Foot_Right": "Bandit_Boot_Foot_Right_heavy-man",
       "Armour_Chest": "People_Armour_Chest_heavy-man",
       "Armour_Fauld": "People_Armour_Fauld_heavy-man",
+      "Armour_LeatherChest": "People_Armour_LeatherChest_heavy-man",
       "Armour_Pauldron_Left": "People_Armour_Pauldron_Left_heavy-man",
       "Armour_Bracer_Left": "People_Armour_Bracer_Left_heavy-man",
       "Armour_Gauntlet_Left": "People_Armour_Gauntlet_Left",
@@ -33386,6 +33590,9 @@
     "People_Armour_Chest_heavy-man": 2962,
     "People_Armour_Fauld_heavy-woman": 1088,
     "People_Armour_Chest_heavy-woman": 2962,
+    "People_Armour_LeatherChest_male": 2678,
+    "People_Armour_LeatherChest_female": 2678,
+    "People_Armour_LeatherChest_heavy-man": 2678,
     "People_Armour_Helm_head-man": 1516,
     "People_Armour_Helm_head-woman": 1516,
     "People_Armour_Helm_head-heavy-man": 1516,
@@ -43730,7 +43937,8 @@
         "chest-only style": {
           "errors": 0,
           "chest kind undeclared": 1,
-          "chest kind wrong": 1
+          "chest kind wrong": 1,
+          "unknown kind": 5
         },
         "pivot gate, bodies failing on a shifted helm": 7
       },
@@ -43853,6 +44061,315 @@
           "one corner in the inset": 1,
           "default layout": 972
         }
+      }
+    },
+    "armour_leather": {
+      "meshes": {
+        "People_Armour_LeatherChest_male": 2678,
+        "People_Armour_LeatherChest_female": 2678,
+        "People_Armour_LeatherChest_heavy-man": 2678
+      },
+      "metalShare": {
+        "People_Armour_LeatherChest_male": 0.78,
+        "People_Armour_LeatherChest_female": 0.776,
+        "People_Armour_LeatherChest_heavy-man": 0.735
+      },
+      "set": {
+        "reference": 2678,
+        "thin": 2678,
+        "lean": 2678,
+        "strong": 2678,
+        "short": 2678,
+        "tall": 2678,
+        "female": 2678,
+        "female-thin": 2678,
+        "female-tall": 2678,
+        "female-short": 2678,
+        "heavy-man": 2678
+      },
+      "poke": {
+        "reference": {
+          "People_Armour_LeatherChest_male": 0
+        },
+        "thin": {
+          "People_Armour_LeatherChest_male": 0
+        },
+        "lean": {
+          "People_Armour_LeatherChest_male": 0
+        },
+        "strong": {
+          "People_Armour_LeatherChest_male": 0
+        },
+        "short": {
+          "People_Armour_LeatherChest_male": 0
+        },
+        "tall": {
+          "People_Armour_LeatherChest_male": 0
+        },
+        "female": {
+          "People_Armour_LeatherChest_female": 0
+        },
+        "female-thin": {
+          "People_Armour_LeatherChest_female": 0
+        },
+        "female-tall": {
+          "People_Armour_LeatherChest_female": 0
+        },
+        "female-short": {
+          "People_Armour_LeatherChest_female": 0
+        },
+        "heavy-man": {
+          "People_Armour_LeatherChest_heavy-man": 0
+        }
+      },
+      "buried": {
+        "reference": {
+          "People_Armour_LeatherChest_male": {
+            "standing": 0.08,
+            "bent": 0.062,
+            "raised": 0.035,
+            "stride": 0.081
+          }
+        },
+        "thin": {
+          "People_Armour_LeatherChest_male": {
+            "standing": 0.078,
+            "bent": 0.063,
+            "raised": 0.037,
+            "stride": 0.077
+          }
+        },
+        "lean": {
+          "People_Armour_LeatherChest_male": {
+            "standing": 0.081,
+            "bent": 0.066,
+            "raised": 0.034,
+            "stride": 0.078
+          }
+        },
+        "strong": {
+          "People_Armour_LeatherChest_male": {
+            "standing": 0.076,
+            "bent": 0.07,
+            "raised": 0.047,
+            "stride": 0.078
+          }
+        },
+        "short": {
+          "People_Armour_LeatherChest_male": {
+            "standing": 0.081,
+            "bent": 0.068,
+            "raised": 0.035,
+            "stride": 0.096
+          }
+        },
+        "tall": {
+          "People_Armour_LeatherChest_male": {
+            "standing": 0.079,
+            "bent": 0.063,
+            "raised": 0.045,
+            "stride": 0.078
+          }
+        },
+        "female": {
+          "People_Armour_LeatherChest_female": {
+            "standing": 0.081,
+            "bent": 0.06,
+            "raised": 0.04,
+            "stride": 0.079
+          }
+        },
+        "female-thin": {
+          "People_Armour_LeatherChest_female": {
+            "standing": 0.084,
+            "bent": 0.046,
+            "raised": 0.036,
+            "stride": 0.074
+          }
+        },
+        "female-tall": {
+          "People_Armour_LeatherChest_female": {
+            "standing": 0.083,
+            "bent": 0.05,
+            "raised": 0.029,
+            "stride": 0.076
+          }
+        },
+        "female-short": {
+          "People_Armour_LeatherChest_female": {
+            "standing": 0.083,
+            "bent": 0.061,
+            "raised": 0.04,
+            "stride": 0.08
+          }
+        },
+        "heavy-man": {
+          "People_Armour_LeatherChest_heavy-man": {
+            "standing": 0.137,
+            "bent": 0.058,
+            "raised": 0.034,
+            "stride": 0.121
+          }
+        }
+      },
+      "pairs": {},
+      "beards": {
+        "reference": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.085,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "thin": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.068,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "lean": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.083,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "strong": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.083,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "short": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.093,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "tall": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.076,
+          "goatee": 0.0,
+          "moustache": 0.0
+        },
+        "heavy-man": {
+          "stubble-short": 0.0,
+          "boxed": 0.0,
+          "full": 0.0,
+          "long": 0.088,
+          "goatee": 0.0,
+          "moustache": 0.0
+        }
+      },
+      "beardsRejected": {
+        "reference": {
+          "very-long": 0.248
+        },
+        "thin": {
+          "very-long": 0.191
+        },
+        "lean": {
+          "very-long": 0.223
+        },
+        "strong": {
+          "very-long": 0.248
+        },
+        "short": {
+          "very-long": 0.242
+        },
+        "tall": {
+          "very-long": 0.219
+        },
+        "heavy-man": {
+          "very-long": 0.228
+        }
+      },
+      "nonVacuity": {
+        "People_Armour_LeatherChest_male: old strap ends": [
+          0.092,
+          0.096,
+          0.097,
+          0.091
+        ],
+        "People_Armour_LeatherChest_female: old strap ends": [
+          0.12,
+          0.131,
+          0.127,
+          0.12
+        ],
+        "People_Armour_LeatherChest_heavy-man: old strap ends": [
+          0.106,
+          0.105,
+          0.11,
+          0.096
+        ],
+        "materials": {
+          "foreign": 1,
+          "foreignStyle": 1,
+          "brassForMetal": 1,
+          "accentForMetal": 2
+        },
+        "unknown piece kind": 1,
+        "helmetless loadout": {
+          "triangles": 2678,
+          "errorsWithHelmPair": 0
+        },
+        "undeclared pair": 0,
+        "reference/People_Armour_LeatherChest_male": {
+          "poke": 938,
+          "buried": 0.341
+        },
+        "reference/beard stubble-short": 1.0,
+        "reference/beard boxed": 1.0,
+        "reference/beard full": 1.0,
+        "reference/beard long": 1.0,
+        "reference/beard goatee": 1.0,
+        "reference/beard moustache": 1.0,
+        "female/People_Armour_LeatherChest_female": {
+          "poke": 1119,
+          "buried": 0.341
+        },
+        "heavy-man/People_Armour_LeatherChest_heavy-man": {
+          "poke": 343,
+          "buried": 0.31
+        },
+        "heavy-man/beard stubble-short": 1.0,
+        "heavy-man/beard boxed": 1.0,
+        "heavy-man/beard full": 1.0,
+        "heavy-man/beard long": 1.0,
+        "heavy-man/beard goatee": 1.0,
+        "heavy-man/beard moustache": 1.0
+      },
+      "profile": {},
+      "strapGaps": {
+        "People_Armour_LeatherChest_male": [
+          0.001,
+          0.004,
+          0.001,
+          0.003
+        ],
+        "People_Armour_LeatherChest_female": [
+          0.001,
+          0.0,
+          0.0,
+          0.001
+        ],
+        "People_Armour_LeatherChest_heavy-man": [
+          0.001,
+          0.001,
+          0.002,
+          0.004
+        ]
       }
     }
   },
