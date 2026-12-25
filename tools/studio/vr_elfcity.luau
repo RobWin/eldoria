@@ -512,12 +512,40 @@ local function furnish(tree)
 	end
 end
 
+-- The bridge between two placed trees; both decks of the level get its direction.
+local function joinTrees(a, b, level, look)
+	local dx, dz = b.x - a.x, b.z - a.z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	local direction = math.deg(math.atan2(dz, dx))
+	local length = distance - a.outer - b.outer + 2
+	local spans = math.round(length / SPAN)
+	assert(spans >= 1 and math.abs(length - spans * SPAN) < 0.01, a.id .. ": bridge of " .. length)
+	local ox, oz = polar(direction, a.outer - 1)
+	table.insert(a.decks[level].bridges, direction)
+	table.insert(b.decks[level].bridges, direction + 180)
+	return {
+		id = string.format("Bruecke_%s_%s_E%d", string.sub(a.id, 12), string.sub(b.id, 12), level),
+		a = a.id,
+		b = b.id,
+		level = level,
+		y = LEVELS[level],
+		spans = spans,
+		length = length,
+		direction = direction,
+		x = a.x + ox,
+		z = a.z + oz,
+		look = look,
+	}
+end
+
+-- Unscaled sizes of the kinds of trees.
+local KIT_L = { outer = 54, inner = 33, R = 20, house = 86, grow = 84 }
+local KIT_S = { outer = 48, inner = 29, R = 16, house = 47.5 }
+local KIT_M = { outer = 48, inner = 29, R = 16, house = 35.2 }
+local KIT_SLIM = { outer = 23, inner = 9, R = 9, house = 0 }
+
 local function makePlan()
 	local great, inner, middle, outer = solveRings()
-	local KIT_L = { outer = 54, inner = 33, R = 20, house = 86, grow = 84 }
-	local KIT_S = { outer = 48, inner = 29, R = 16, house = 47.5 }
-	local KIT_M = { outer = 48, inner = 29, R = 16, house = 35.2 }
-	local KIT_SLIM = { outer = 23, inner = 9, R = 9, house = 0 }
 	local trees, bridges = {}, {}
 	local function add(tree)
 		table.insert(trees, tree)
@@ -563,31 +591,9 @@ local function makePlan()
 	end
 
 	local function connect(a, b, level, look)
-		if a == nil or b == nil then
-			return
+		if a and b then
+			table.insert(bridges, joinTrees(a, b, level, look))
 		end
-		local dx, dz = b.x - a.x, b.z - a.z
-		local distance = math.sqrt(dx * dx + dz * dz)
-		local direction = math.deg(math.atan2(dz, dx))
-		local length = distance - a.outer - b.outer + 2
-		local spans = math.round(length / SPAN)
-		assert(spans >= 1 and math.abs(length - spans * SPAN) < 0.01, a.id .. ": bridge of " .. length)
-		local ox, oz = polar(direction, a.outer - 1)
-		table.insert(bridges, {
-			id = string.format("Bruecke_%s_%s_E%d", string.sub(a.id, 12), string.sub(b.id, 12), level),
-			a = a.id,
-			b = b.id,
-			level = level,
-			y = LEVELS[level],
-			spans = spans,
-			length = length,
-			direction = direction,
-			x = a.x + ox,
-			z = a.z + oz,
-			look = look,
-		})
-		table.insert(a.decks[level].bridges, direction)
-		table.insert(b.decks[level].bridges, direction + 180)
 	end
 	for index = 0, 7 do
 		local tree, after = rings[1][index], rings[1][(index + 1) % 8]
@@ -1915,5 +1921,25 @@ function M.clear()
 	local stash = ServerStorage:FindFirstChild(STASH)
 	return { ok = true, removed = city ~= nil, restored = if stash then moveBack(stash) else 0 }
 end
+
+-- For vr_elfvillage.luau: the same trees, bridges and sink in smaller groups. Positions of a plan are absolute.
+M.shared = {
+	LIB = LIB,
+	SPAN = SPAN,
+	ROOF_DEEP = ROOF_DEEP,
+	KIT_S = KIT_S,
+	KIT_M = KIT_M,
+	polar = polar,
+	segmentDistance = segmentDistance,
+	solveRings = solveRings,
+	newTree = newTree,
+	addDeck = addDeck,
+	joinTrees = joinTrees,
+	furnish = furnish,
+	stairFoot = stairFoot,
+	newSink = newSink,
+	buildTree = buildTree,
+	buildBridge = buildBridge,
+}
 
 return M
