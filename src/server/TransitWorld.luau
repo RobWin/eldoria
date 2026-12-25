@@ -103,6 +103,8 @@ function TransitWorld.get(): any
 			return RaceData.Get(race) ~= nil
 		end,
 		getRace = TransitWorld.raceOf,
+		getLook = TransitWorld.lookOf,
+		applyLook = TransitWorld.applyLook,
 		setArrivalPending = function(player: Player, pending: boolean)
 			player:SetAttribute(LoadReadiness.ARRIVAL_PENDING_ATTRIBUTE, pending)
 		end,
@@ -138,6 +140,23 @@ function TransitWorld.raceOf(player: Player): string?
 	end
 	local ok, race = pcall(bridge.Invoke, bridge, player)
 	return if ok and type(race) == "string" then race else nil
+end
+
+-- The look chosen for that race in this session (EldoriaRaceSystem), or nil.
+function TransitWorld.lookOf(player: Player): { [string]: string }?
+	local bridge = ServerStorage:FindFirstChild("EldoriaGetLook")
+	if bridge == nil or not bridge:IsA("BindableFunction") then
+		return nil
+	end
+	local ok, look = pcall(bridge.Invoke, bridge, player)
+	return if ok and type(look) == "table" then look else nil
+end
+
+-- A look that travelled with the player; EldoriaRaceSystem checks it and only fills unchosen slots.
+function TransitWorld.applyLook(player: Player, race: string, look: { [string]: string })
+	local bridge = ServerStorage:FindFirstChild("EldoriaSetLook")
+	assert(bridge and bridge:IsA("BindableEvent"), "EldoriaSetLook bridge missing")
+	bridge:Fire(player, race, look)
 end
 
 -- A race that arrived after the profile was applied; the same bridge as the profile load. HasSavedRace
