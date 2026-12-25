@@ -454,9 +454,60 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "CharacterKitWear: dressNpc picks by race, role and seed and names the library folder",
+		name = "CharacterKitWear: a look sets the texture of its layer; without a usable one the layer is untextured",
 		run = function(subject)
-			local recipe = subject.kit.recipe("orc", 5, "raider")
+			local plan = planOf(subject, "human-knight-dame")
+			local function dressed(value: string?, className: string?): (string?, { string })
+				local model, folder = character(subject.roblox, plan), library(subject.roblox, { plan })
+				for _, source in folder:GetChildren() do
+					source.TextureID = "rbxassetid://9"
+				end
+				if value ~= nil then
+					local looks = subject.roblox.Instance.new("Folder")
+					looks.Name = "Looks"
+					looks.Parent = folder
+					local look = subject.roblox.Instance.new(className or "StringValue")
+					look.Name = "steel_new"
+					if className == nil then
+						look.Value = value
+					end
+					look.Parent = looks
+				end
+				local before, deps = fingerprint(folder), fakeDeps()
+				local bare = fingerprint(model)
+				local ok, reason, warnings = subject.wear.wear(model, plan, folder, deps)
+				expect(ok, tostring(reason))
+				expect(fingerprint(folder) == before, "library untouched")
+				local helmet
+				for i, part in model.CharacterKitLayers:GetChildren() do
+					local surface = part:FindFirstChildOfClass("SurfaceAppearance")
+					if plan.layers[i].look ~= nil then
+						expect(helmet == nil and surface == nil, "one look layer, no SurfaceAppearance")
+						helmet = part.TextureID
+					else
+						expect(surface ~= nil and part.TextureID == "rbxassetid://9", "others keep theirs")
+					end
+				end
+				expect(subject.wear.restore(model, deps) and fingerprint(model) == bare, "restored")
+				return helmet, warnings
+			end
+			local helmet, warnings = dressed("rbxassetid://123")
+			expect(helmet == "rbxassetid://123" and #warnings == 0, "look texture")
+			for _, value in
+				{ false, "", "123", "rbxassetid://", "rbxassetid://0", "rbxassetid://12x" } :: { any }
+			do
+				local plain, why = dressed(if value == false then nil else value)
+				expect(plain == "", "untextured for " .. tostring(value))
+				expect(#why == 1 and string.find(why[1], "steel_new", 1, true), "warned")
+			end
+			local wrong, why = dressed("", "Folder")
+			expect(wrong == "" and #why == 1, "not a StringValue")
+		end,
+	},
+	{
+		name = "CharacterKitWear: dressNpc picks an enemy by race, filter and seed, passes warnings on",
+		run = function(subject)
+			local recipe = subject.kit.enemy("orc", 5, { role = "raider" })
 			local plan = subject.kit.plan(recipe)
 			local model, deps = character(subject.roblox, plan), fakeDeps()
 			deps.kit = subject.kit
@@ -464,13 +515,20 @@ local cases: { Case } = {
 				deps.folder = name
 				return library(subject.roblox, { plan })
 			end
-			local ok, reason = subject.wear.dressNpc(model, "Orc", "raider", 5, deps)
+			local ok, reason = subject.wear.dressNpc(model, "Orc", { role = "raider" }, 5, deps)
 			expect(ok, tostring(reason))
 			expect(deps.folder == "Orc", "folder Orc")
 			expect(model.Head.MeshId == "mesh:" .. plan.parts.Head.key, "preset of the seed")
-			local bad, why = subject.wear.dressNpc(model, "Orc", "knight", 5, deps)
-			expect(not bad and string.find(why, "knight", 1, true), "unknown role")
+			local bad, why = subject.wear.dressNpc(model, "Orc", { role = "berserker" }, 5, deps)
+			expect(not bad and string.find(why, "berserker", 1, true), "only the hero has this role")
 			subject.wear.restore(model, deps)
+
+			local filter = { faction = "knight", weaponClass = "axe" }
+			plan = subject.kit.plan(subject.kit.enemy("human", 1, filter))
+			local knight = character(subject.roblox, plan)
+			local fine, _, warnings = subject.wear.dressNpc(knight, "Human", filter, 1, deps)
+			expect(fine and #warnings == 1, "no Looks folder: dressed with a warning")
+			subject.wear.restore(knight, deps)
 		end,
 	},
 }

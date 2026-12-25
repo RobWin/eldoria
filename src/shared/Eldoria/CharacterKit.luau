@@ -4,6 +4,9 @@
 	it into a wear plan. Pure: no Instances, no math.random. The data comes from tools/kit-bake.mjs; nothing composes here.
 
 	recipe(race, seed, role?)  -> recipe | nil, reason    same input, same preset
+	enemy(race, seed, filter?) -> recipe | nil, reason    filter: role, weaponClass, faction; never the hero of the race, so a
+	                              role only the hero has gives nil. Commoners have no faction: without a filter they are
+	                              in the pool too.
 	preset(id)                 -> recipe | nil, reason
 	hero(race)                 -> recipe | nil, reason
 	plan(recipe, options?)     -> plan | nil, reason      options.playerSafe: only body, face, hair and underclothes
@@ -11,15 +14,27 @@
 	                              cloth have no player-safe form, nor do orcs without underclothes on LowerTorso and, with
 	                              a female torso, on UpperTorso. No orc underclothes cover the UpperTorso, so female orcs
 	                              are always refused.
+	Layers with looks carry a look id; the texture behind it is the wearer's business. rank and combatRole of a recipe are
+	hints, src/server/EnemyStats.luau decides.
 	Vectors are { x, y, z } in studs, relative to the centre of the mesh. Plans share tables with the data: read only.
 ]]
 
 local Data = require(script.Parent.CharacterKitData) :: any
 
 export type Vec = { number }
-export type Recipe = { id: string, race: string, role: string, weaponId: string? }
+export type Recipe = {
+	id: string,
+	race: string,
+	role: string,
+	weaponId: string?,
+	weaponClass: string?,
+	faction: string?,
+	rank: string?,
+	combatRole: string?,
+}
+export type EnemyFilter = { role: string?, weaponClass: string?, faction: string? }
 export type PartPlan = { key: string, size: Vec, attachments: { [string]: Vec } }
-export type LayerPlan = { part: string, slot: string, key: string, size: Vec, offset: Vec }
+export type LayerPlan = { part: string, slot: string, key: string, look: string?, size: Vec, offset: Vec }
 export type Plan = {
 	id: string,
 	race: string,
@@ -73,7 +88,16 @@ local function isSize(v: any): boolean
 end
 
 local function toRecipe(race: string, entry: any): Recipe
-	return { id = entry.id, race = race, role = entry.role, weaponId = entry.weaponId }
+	return {
+		id = entry.id,
+		race = race,
+		role = entry.role,
+		weaponId = entry.weaponId,
+		weaponClass = entry.weaponClass,
+		faction = entry.faction,
+		rank = entry.rank,
+		combatRole = entry.combatRole,
+	}
 end
 
 local function find(id: any): (string?, any)
@@ -103,7 +127,9 @@ function CharacterKit.hero(race: string): (Recipe?, string?)
 	return CharacterKit.preset(kit.hero)
 end
 
-function CharacterKit.recipe(race: string, seed: number, role: string?): (Recipe?, string?)
+local FILTERS = { "role", "weaponClass", "faction" }
+
+local function choose(race: string, seed: number, filter: any, withHero: boolean): (Recipe?, string?)
 	local kit = Data.races[race]
 	if kit == nil then
 		return nil, "unknown race " .. tostring(race)
@@ -113,18 +139,38 @@ function CharacterKit.recipe(race: string, seed: number, role: string?): (Recipe
 	end
 	local pool = {}
 	for _, entry in kit.presets do
-		if role == nil or entry.role == role then
+		local fits = withHero or entry.id ~= kit.hero
+		for _, name in FILTERS do
+			fits = fits and (filter[name] == nil or entry[name] == filter[name])
+		end
+		if fits then
 			table.insert(pool, entry)
 		end
 	end
 	if #pool == 0 then
-		return nil, "no " .. race .. " preset with role " .. tostring(role)
+		local wanted = {}
+		for _, name in FILTERS do
+			if filter[name] ~= nil then
+				table.insert(wanted, name .. " " .. tostring(filter[name]))
+			end
+		end
+		local kind = if withHero then " preset" else " enemy preset"
+		local with = if #wanted > 0 then " with " .. table.concat(wanted, ", ") else ""
+		return nil, "no " .. race .. kind .. with
 	end
 	-- Two Lehmer steps spread neighbouring seeds; every product stays below 2^53.
 	local state = math.floor(seed) % 2147483646 + 1
 	state = state * 48271 % 2147483647
 	state = state * 48271 % 2147483647
 	return toRecipe(race, pool[state % #pool + 1]), nil
+end
+
+function CharacterKit.recipe(race: string, seed: number, role: string?): (Recipe?, string?)
+	return choose(race, seed, { role = role }, true)
+end
+
+function CharacterKit.enemy(race: string, seed: number, filter: EnemyFilter?): (Recipe?, string?)
+	return choose(race, seed, filter or {}, false)
 end
 
 function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?): (Plan?, string?)
@@ -194,6 +240,9 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 		if not isSize(layer.size) or not isVec(layer.offset) then
 			return fail("bad size or offset of " .. layer.key)
 		end
+		if layer.look ~= nil and (kit.looks == nil or kit.looks[layer.look] == nil) then
+			return fail("unknown look " .. tostring(layer.look) .. " of " .. layer.key)
+		end
 		if not playerSafe or allowed[layer.slot] then
 			if layer.slot == "underclothes" then
 				covered[layer.part] = true
@@ -202,6 +251,7 @@ function CharacterKit.plan(recipe: Recipe?, options: { playerSafe: boolean? }?):
 				part = layer.part,
 				slot = layer.slot,
 				key = layer.key,
+				look = layer.look,
 				size = layer.size,
 				offset = layer.offset,
 			})

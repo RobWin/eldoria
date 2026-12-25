@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
-import {MAX_CHARACTERS, MAX_VARIANTS, OUTPUT, bake, hipHeight, humanMaterials, listVariants, load, render, variantKey} from '../tools/kit-bake.mjs';
+import {DEFAULT_LOOK, MAX_CHARACTERS, MAX_VARIANTS, OUTPUT, bake, hipHeight, humanMaterials, listVariants, load, mergeLists, render, variantKey} from '../tools/kit-bake.mjs';
 import {compose, picksOf} from '../tools/human-compose.mjs';
 
 const data = load();
@@ -12,7 +12,7 @@ const withPresets = (presets, over = {}) => ({...data, list: {heroes: {}, preset
 
 // Reads the Luau subset the baker writes back, so the tests see the file and not the baker's own objects.
 const parse = source => {
-  const json = source.replace(/^--.*$/gm, '').replace('return', '').replace(/(\w+)=/g, '"$1":').replace(/,(\s*})/g, '$1');
+  const json = source.replace(/^--.*$/gm, '').replace('return', '').replace(/([{,\n])(\w+)=/g, '$1"$2":').replace(/,(\s*})/g, '$1');
   const stack = [];
   let out = '';
   for (let i = 0; i < json.length; i++) {
@@ -42,7 +42,7 @@ test('data file is current, deterministic and small enough', () => {
   assert.equal(fs.readFileSync(new URL(`../${OUTPUT}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), text, 'run node tools/kit-bake.mjs');
   assert.equal(render(bake(load())), text);
   assert.ok(text.length < MAX_CHARACTERS);
-  for (const {variants} of Object.values(baked.counts)) assert.ok(variants <= MAX_VARIANTS);
+  for (const [race, {variants}] of Object.entries(baked.counts)) assert.ok(variants <= MAX_VARIANTS[race]);
   for (const [race, id] of Object.entries(data.list.heroes)) assert.equal(file.races[race].hero, id);
 });
 
@@ -170,6 +170,12 @@ test('bad presets fail', () => {
   fails({...hero, role: 'knight'}, /unknown role/);
   fails({id: 'a', race: 'human', role: 'bandit-thug', seed: 1}, /is a commoner/);
   fails({...hero, weaponId: 'Spoon'}, /unknown weapon/);
+  fails({...hero, weaponId: 'SpearHuman', weaponClass: 'sword'}, /weaponClass sword is not the class of SpearHuman/);
+  fails({...hero, weaponId: 'SpearHuman'}, /weaponClass undefined/);
+  fails({...hero, weaponClass: 'spoon'}, /unknown weaponClass spoon/);
+  fails({...hero, faction: 'knigth'}, /unknown faction/);
+  fails({...hero, rank: 'Legend'}, /unknown rank/);
+  fails({...hero, combatRole: 'dancer'}, /unknown combatRole/);
   fails({...orc, recipe: 'nobody'}, /unknown orc recipe/);
   fails({...orc, race: 'elf'}, /unknown race/);
   const without = {...orcSpec, modules: orcSpec.modules.filter(m => m.id !== 'body.Head.grunt')};
@@ -178,9 +184,52 @@ test('bad presets fail', () => {
   assert.throws(() => bake({...data, list: {heroes: {orc: 'nobody'}, presets: [orc]}}), /hero nobody/);
 });
 
+test('both preset files are baked; a second hero pointer or a repeated id fails', () => {
+  assert.deepEqual(data.list.heroes, {orc: 'orc-hero', human: 'human-hero-knight'});
+  assert.equal(baked.counts.human.presets, 38);
+  const a = {heroes: {orc: 'orc-hero'}, presets: [data.list.presets[0]]};
+  assert.throws(() => mergeLists([a, {heroes: {orc: 'orc-hero'}, presets: []}]), /two hero pointers for orc/);
+  assert.throws(() => bake({...data, list: mergeLists([a, {...a, heroes: {}}])}), /unique id/);
+});
+
+test('enemy fields are baked', () => {
+  const {weaponId, weaponClass, faction, rank, combatRole} = character('human', 'human-knight-champion');
+  assert.deepEqual({weaponId, weaponClass, faction, rank, combatRole}, {weaponId: 'HammerHumanWarhammer', weaponClass: 'hammer', faction: 'knight', rank: 'Boss', combatRole: 'brawler'});
+  assert.equal(character('human', 'human-thug-fat').faction, 'bandit');
+  assert.equal(character('human', 'human-hero').faction, undefined);
+});
+
+test('looks: default, explicit, outside the key, refused where a mesh does not allow them', () => {
+  const knight = data.list.presets.find(p => p.id === 'human-knight-footman'), {meshLooks} = spec;
+  const looksOf = c => c.layers.filter(l => l.look).map(l => [l.slot, l.look]);
+  assert.deepEqual(looksOf(character('human', 'human-knight-footman')), [['headgear', DEFAULT_LOOK]]);
+  assert.deepEqual(looksOf(character('human', 'human-hero-knight')), []);
+  const bronze = bakeOne({...knight, look: 'bronze'});
+  assert.deepEqual(looksOf(bronze), [['headgear', 'bronze']]);
+  assert.deepEqual(bronze.layers.map(l => l.key), character('human', 'human-knight-footman').layers.map(l => l.key));
+  const helm = 'People_Armour_Helm_Great_head-man';
+  assert.deepEqual(file.races.human.looks, meshLooks[helm].looks);
+  assert.deepEqual(file.races.orc.looks, []); // an empty Luau table
+  for (const {mesh, uvLayout, looks} of Object.values(listVariants(baked).human)) {
+    assert.deepEqual({uvLayout, looks}, meshLooks[mesh] ?? {uvLayout: undefined, looks: undefined}, mesh);
+  }
+
+  const fails = (preset, message, over) => assert.throws(() => bake(withPresets([preset], over)), message);
+  fails({...knight, look: 'gold'}, /unknown look gold/);
+  fails({...knight, look: 'toString'}, /unknown look toString/);
+  fails({...data.list.presets[0], look: 'bronze'}, /no layer has looks/);
+  fails({id: 'o', race: 'orc', role: 'x', recipe: 'runt_scrapper', look: 'bronze'}, /no layer has looks/);
+  // The meshes decide, not the slot.
+  const people = change => ({human: {...data.human, spec: {...spec, meshLooks: change}}});
+  const {[helm]: own, ...others} = meshLooks;
+  fails({...knight, look: 'bronze'}, /no layer has looks/, people(others));
+  fails(knight, /unknown look steel_new/, people({...others, [helm]: {...own, looks: {bronze: own.looks.bronze}}}));
+});
+
 test('too many variants fail with the counts', () => {
+  assert.deepEqual(MAX_VARIANTS, {human: 280, orc: 250});
   const presets = orcSpec.recipes.map((r, i) => ({id: `o${i}`, race: 'orc', role: 'x', recipe: r.id}));
-  assert.throws(() => bake(withPresets(presets)), /more than 250 mesh variants.*"presets":18,"variants":\d+/);
+  assert.throws(() => bake(withPresets(presets)), /more than 250 mesh variants for orc.*"presets":18,"variants":\d+/);
 });
 
 test('joints read from the specs equal the rig plus pivot offsets on every body type', () => {
