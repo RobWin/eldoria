@@ -39,7 +39,7 @@ end
 local BOW, AMMO = "TestBow", "TestAmmo"
 
 -- A started Combat with an archer; everybody in `players` is what Players:GetPlayers answers.
-local function setup(s: any, options: any?): any
+local function setup(s: any, options: any?, ammoSpeed: number?): any
 	local defs: { [string]: any } = {
 		[BOW] = {
 			id = BOW,
@@ -50,7 +50,7 @@ local function setup(s: any, options: any?): any
 			weaponMaxRange = 300,
 			weaponAmmo = AMMO,
 		},
-		[AMMO] = { id = AMMO },
+		[AMMO] = { id = AMMO, ammoSpeed = ammoSpeed },
 	}
 	local rec = s.newCombat(defs)
 	rec.module.start(options or { bow = true })
@@ -217,6 +217,11 @@ local cases: { Case } = {
 			expect(payload.path[1] == result.path[1], "starts where the arrow started")
 			expect(payload.path[#payload.path] == result.path[#result.path], "ends where the arrow ended")
 			near(payload.speed, 180, "full draw speed")
+			expect(result.speed == payload.speed, "the result carries the speed too, for the arrival time")
+			expect(
+				result.hit == false and result.victim == nil and result.outcome == nil,
+				"a miss names nobody"
+			)
 			expect(payload.player == nil and payload.shooter == nil and payload.ammo == nil, "names nobody")
 			expect(s.path.validate(payload) ~= nil, "the client accepts it")
 			-- Close to the impact only.
@@ -246,6 +251,26 @@ local cases: { Case } = {
 			t.shoot()
 			expect(#t.sent("BowShot") == 1, "nobody to send to")
 			expect(#t.sent("CombatResult") == 2, "the result still arrives")
+		end,
+	},
+	{
+		name = "Bow shot in Combat: the client's launch speed equals the server's for every draw and ammo speed",
+		run = function(s)
+			expect(s.path.MIN_DRAW_SCALE == s.defaults.Bow.MinDrawDamageMult, "same share at no draw")
+			for _, ammoSpeed in ipairs({ 0, 0.5, 1.4 }) do
+				for _, held in ipairs({ 0, 0.05, 0.1, 0.17, 0.2, 3 }) do
+					local t = setup(s, nil, ammoSpeed)
+					t.draw()
+					t.rec.advance(held - 0.2) -- with the 0.2 of the release
+					t.release()
+					near(
+						t.sent("BowShot")[1].payload.speed,
+						s.path.launchSpeed(180, ammoSpeed, held, 0.2),
+						`{held} s, ammo {ammoSpeed}`
+					)
+				end
+			end
+			expect(s.path.launchSpeed(nil, nil, 1, 1) == 0, "no speed")
 		end,
 	},
 	{

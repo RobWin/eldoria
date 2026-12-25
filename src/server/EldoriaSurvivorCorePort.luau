@@ -36,6 +36,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
@@ -58,6 +59,8 @@ local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local MovementModifiers = require(Eldoria:WaitForChild("MovementModifiers"))
 local DodgeRules = require(Eldoria:WaitForChild("DodgeRules"))
 local BlockRules = require(Eldoria:WaitForChild("BlockRules"))
+local DirectionalMeleeConfig = require(Eldoria:WaitForChild("DirectionalMeleeConfig"))
+local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
 
 local Port = {}
 
@@ -81,11 +84,14 @@ local function noShield(_p)
 	return false
 end
 local wearsShield = noShield
+local shadow = nil -- LedgerShadow (ADR 0027 slice 3a): Studio-only evidence, decides nothing
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
 local Combat = nil -- vendor systems/Combat module table after startCombat()
+local directionalMelee = false -- Studio-only prototype (docs/DIRECTIONAL-MELEE.md), decided once in startCombat()
+local directionalDeps = nil -- directionalCombat() while the prototype is on
 
 local craftingStarted = false
 local Crafting = nil -- vendor systems/Crafting module table after startCrafting()
@@ -120,6 +126,119 @@ local itemUse = nil -- HealingService (isUsing, cancel); installed by Port.setIt
 -- back what a loaded player's own drop removed).
 function Port.isLoaded(player)
 	return LoadReadiness.isReady(player:GetAttribute("EldoriaLoadState"))
+end
+
+--[[
+	ADR 0027 slice 3a: the shadow ledger (src/server/LedgerShadow.luau). Studio only and never an
+	authority: it observes the item changes and warns when its own books differ from the game.
+	Observed: the vendor Inventory (transact, clearAll), the state writes of EquipmentOwner and
+	the hand-over of the load list. Port.replace is not observed, it ends with a new seed.
+	A failure here is warned and leaves the game without a shadow.
+]]
+-- Port functions that name the origin of the changes inside; the number is the position of the player.
+local SHADOWED = {
+	add = 1,
+	addBasket = 1,
+	addUpTo = 1,
+	remove = 1,
+	newFind = 1,
+	stashRemove = 1,
+	stashGrant = 1,
+	craft = 1,
+	harvest = 2,
+	drainForDeath = 1,
+	layout = 1,
+	dropStack = 1,
+	dropWorn = 1,
+	restoreDropped = 1,
+	equip = 1,
+	unequip = 1,
+	detachWorn = 1,
+	equipArrived = 1,
+}
+
+-- What the player holds: the vendor counts and the grid, each plus worn pieces, the load list and the
+-- countable part of the quarantine. Pieces in limbo are in none of them.
+local function shadowTotals(player)
+	local vendor, grid = {}, {}
+	local function put(map, itemId, n)
+		map[itemId] = (map[itemId] or 0) + n
+	end
+	for _, slot in ipairs(Inventory.getSlots(player)) do
+		put(vendor, slot.itemId, slot.qty)
+	end
+	for _, stack in ipairs(gate.view(player).stacks) do
+		put(grid, stack.itemId, stack.quantity)
+	end
+	for _, piece in ipairs(Port.wornPieces(player)) do
+		put(vendor, piece.itemId, 1)
+		put(grid, piece.itemId, 1)
+	end
+	for _, list in pairs(ledgers[player] or {}) do
+		for _, entry in ipairs(list) do
+			local n = entry.qty or entry.value
+			if Adapter.isValidId(entry.itemId) and type(n) == "number" and n >= 1 and n % 1 == 0 then
+				put(vendor, entry.itemId, n)
+				put(grid, entry.itemId, n)
+			end
+		end
+	end
+	return { vendor = vendor, grid = grid }
+end
+
+local function startShadow()
+	if not RunService:IsStudio() then
+		return
+	end
+	local ok, err = pcall(function()
+		local LedgerShadow = require(script.Parent.LedgerShadow)
+		local created = LedgerShadow.new({
+			eldoria = Eldoria,
+			totals = shadowTotals,
+			maxStack = function(itemId)
+				local def = ItemData.Get(itemId)
+				return def and def.maxStack
+			end,
+			playerId = function(player)
+				return player.UserId
+			end,
+			defer = function(fn)
+				task.defer(fn)
+			end,
+			delay = function(seconds, fn)
+				return task.delay(seconds, fn)
+			end,
+			cancel = function(handle)
+				task.cancel(handle)
+			end,
+			log = print,
+			warn = warn,
+		})
+		-- Second containment: whatever the module does, no error of it reaches a caller.
+		for name, fn in pairs(table.clone(created)) do
+			created[name] = function(...)
+				local called, result = pcall(fn, ...)
+				return called and result
+			end
+		end
+		Inventory.setMutationObserver(created.mutated)
+		for name, position in pairs(SHADOWED) do
+			local body = Port[name]
+			local function done(player, outermost, ...)
+				created.leave(player, outermost)
+				return ...
+			end
+			Port[name] = function(...)
+				local player = select(position, ...)
+				local outermost = created.enter(player, name)
+				return done(player, outermost, body(...))
+			end
+		end
+		shadow = created
+	end)
+	if not ok then
+		warn("[ledger-shadow] not started: " .. tostring(err))
+	end
 end
 
 -- Boots the vendored Inventory system only. Returns true when ready.
@@ -212,6 +331,7 @@ function Port.start()
 		return false
 	end
 	started = true
+	startShadow()
 	print("[Eldoria] SurvivorCore inventory online (Layer 1; saves are off until persistence v2).")
 	return true
 end
@@ -244,6 +364,51 @@ local damageProbe = {
 	mitigate = EquipmentCore.mitigate, -- the armor formula of the players, default config
 }
 
+-- What the directional guard blocks with (BlockProvider.setDirectional): a worn shield alone decides, even a broken one;
+-- without one the held one-handed sword, if it is a worn piece.
+local function directionalGuard(player)
+	local offhand = Port.wornOffhand(player)
+	local shield = offhand and ItemData.Items[offhand.itemId]
+	if shield and shield.canBlock == true then
+		if wearsShield(player) then
+			return "shield", offhand.slot .. ":" .. offhand.instanceId
+		end
+		return nil
+	end
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	local itemId = tool and tostring(tool:GetAttribute("_ItemId") or tool.Name)
+	if not tool or not directionalDeps.isDirectional(itemId) then
+		return nil
+	end
+	local identity = directionalDeps.identity(player, tool, itemId)
+	if identity == nil then
+		return nil
+	end
+	return "sword", identity
+end
+
+-- The Port's half of the directional melee prototype for Combat.start (options.directional).
+local function directionalCombat()
+	local HandTools = require(script.Parent.HandTools)
+	return {
+		rules = DirectionalMeleeRules,
+		-- One-handed swords. The registry does not know the weaponType, so ItemData decides.
+		isDirectional = function(itemId)
+			return DirectionalMeleeRules.isOneHandedSword(ItemData.Items[itemId])
+		end,
+		-- The worn piece the held Tool stands for, or nil.
+		identity = function(player, tool, itemId)
+			for _, piece in ipairs(Port.wornPieces(player)) do
+				if piece.itemId == itemId and HandTools.isWornTool(tool, { piece }) then
+					return piece.slot .. ":" .. piece.instanceId
+				end
+			end
+			return nil
+		end,
+	}
+end
+
 --[[
 	Layer 2: boots SurvivorCore Mobs + Combat only (never Progression, LootBags, Movement, bows UI,
 	carcasses or the vendor tool-equip system). Requires Port.start() to have succeeded (Combat requires Inventory,
@@ -254,7 +419,8 @@ local damageProbe = {
 	  Mobs.start()                                       -- systems/Mobs.luau Mobs.start (scheduler)
 	  Combat.start({ bow = ..., owns = ..., throw = ... })  -- systems/Combat.luau Combat.start: CombatSwing and
 	                                                        CombatResult; the bow and throw remotes only in Studio
-	                                                        (BowConfig, SC-03), never in a live server
+	                                                        (BowConfig, SC-03), never in a live server; MeleeIntent
+	                                                        only with the prototype switch (directionalCombat)
 
 	SurvivorCore has no damage hook (foundation/Hooks.luau:60), so the port replaces Mobs.damage on
 	the shared module table with Adapter.wrapDamage (pure, idempotent; done in the port, the vendor
@@ -295,12 +461,22 @@ function Port.startCombat()
 		-- SC-03 (docs/evaluation/SURVIVORCORE-ARCHITECTURE-REVIEW.md): the bow remotes exist only in
 		-- Studio (docs/RANGED-ANIMATION.md section 9). Only a worn bow can be drawn, only a worn spear thrown.
 		local bowEnabled = BowConfig.isEnabled(RunService:IsStudio())
+		directionalMelee = DirectionalMeleeConfig.isEnabled(
+			RunService:IsStudio(),
+			ServerStorage:GetAttribute("EldoriaDirectionalMelee")
+		)
+		if directionalMelee then
+			-- Duels need PvP. This also opens it for every other weapon while the prototype is on.
+			require(root.foundation.Config).override("Combat", { FriendlyFire = true })
+			directionalDeps = directionalCombat()
+		end
 		combat.start({
 			bow = bowEnabled,
 			owns = function(player, itemId)
 				return Port.isWorn(player, itemId)
 			end,
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
+			directional = directionalDeps,
 		})
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
@@ -310,6 +486,10 @@ function Port.startCombat()
 				"SurvivorCore ranged remote does not match the bow switch (SC-03): " .. name
 			)
 		end
+		assert(
+			(combatRemotes ~= nil and combatRemotes:FindFirstChild("MeleeIntent") ~= nil) == directionalMelee,
+			"SurvivorCore MeleeIntent remote does not match the directional melee switch"
+		)
 
 		-- RigStyle "Parts" and "Body" creatures animate on the client; tell clients when an attack starts. Every enemy
 		-- has a wind-up (EnemyAttackProfiles), so the stamp is set at wind-up start ('mob:windup') and
@@ -346,6 +526,16 @@ function Port.setWeaponResolver(fn)
 		return false
 	end
 	Combat.setWeaponResolver(fn)
+	return true
+end
+
+-- Installs the mind of the enemies: create(mobs) -> brain (EnemyHost.new, ADR 0026). Before the first adoptEnemy.
+-- Returns false before Port.startCombat succeeded.
+function Port.setEnemyMind(create)
+	if not combatStarted or Mobs == nil or type(create) ~= "function" then
+		return false
+	end
+	Mobs.setBrain(create(Mobs))
 	return true
 end
 
@@ -773,7 +963,8 @@ end
 -- Hands an Eldoria enemy to SurvivorCore Mobs. The model must already be parented to Workspace
 -- (spawn position is read from it). Attributes are set first so resolveMob (Mobs.luau:59) sees
 -- them. Returns true when adopted; the caller must then leave the enemy to SurvivorCore's AI.
-function Port.adoptEnemy(model, config)
+-- post (optional): the camp post of the enemy, { group, x, y, z, radius, ... } (RealmEnemies.roster, EnemyHost).
+function Port.adoptEnemy(model, config, post)
 	if not combatStarted then
 		return false
 	end
@@ -781,7 +972,14 @@ function Port.adoptEnemy(model, config)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
-	local ok, state = pcall(Mobs.adopt, model)
+	local ok, state = pcall(Mobs.adopt, model, {
+		template = config.Template or config.Name,
+		boss = if config.Boss then config.Name else nil,
+		sight = config.AggroRange,
+		walkSpeed = config.WalkSpeed,
+		group = if post then post.group else nil,
+		post = post,
+	})
 	if not ok then
 		warn("[Eldoria] SurvivorCore could not adopt " .. model.Name .. ": " .. tostring(state))
 		return false
@@ -1290,7 +1488,8 @@ end
 	     installs the rules BEFORE movement.start() (DodgeIntent, payload-free, is the third
 	     allowlisted remote). This function is the ONLY IncomingDamage.set caller: the hook returns 0
 	     while movement.isDodging(player) (i-frames) or when movement.tryBlock stops the hit with the
-	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment),
+	     raised shield (Combat 3: BlockRules via BlockProvider, wearsShield from Port.startEquipment) or,
+	     in the directional prototype, the raised sword (directionalGuard),
 	     otherwise armorMitigation(player, raw),
 	     which Port.startEquipment fills in (identity until then). A dodged hit deals 0 damage, so
 	     hit-slow (damage > 0) does not trigger; mob:attack / combat:hit still fire with damage 0.
@@ -1402,23 +1601,42 @@ function Port.startMovement()
 		require(root.systems.BlockProvider).set(BlockRules, blockCfg, function(player)
 			return wearsShield(player)
 		end)
-		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
-		-- startEquipment).
-		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)
-			if movement.isDodging(player) then
-				return 0
+		if directionalMelee then
+			require(root.systems.BlockProvider).setDirectional(DirectionalMeleeRules, directionalGuard)
+		end
+		-- Client feedback only (Combat.tellVictim). Never raises: a raise in the hook below would deal the raw damage.
+		local function tellVictim(player, raw, dealt, outcome, attackerPosition)
+			if Combat == nil then
+				return
 			end
-			if movement.tryBlock(player, raw, attackerPosition) then
+			local okTell, tellErr = pcall(Combat.tellVictim, player, raw, dealt, outcome, attackerPosition)
+			if not okTell then
+				warn("[Eldoria] incoming hit feedback failed: " .. tostring(tellErr))
+			end
+		end
+		-- The single incoming-damage hook: i-frames, then the shield block, then armor (the last two need
+		-- startEquipment). The second result is the outcome for the attacker's feedback.
+		require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)
+			if movement.isDodging(player) then
+				tellVictim(player, raw, 0, "dodged", attackerPosition)
+				return 0, "dodged"
+			end
+			local guard, broke = movement.tryBlock(player, raw, attackerPosition, direction)
+			if guard then
 				-- The blocked hit deals 0 whatever happens here: a raise would make IncomingDamage deal the raw damage.
-				if type(raw) == "number" and raw > 0 then
+				if guard == "shield" and type(raw) == "number" and raw > 0 then
 					local okWear, wearErr = pcall(wearShield, player)
 					if not okWear then
 						warn("[Eldoria] shield wear failed: " .. tostring(wearErr))
 					end
 				end
-				return 0
+				local outcome = if broke then "guardBreak" else "blocked"
+				tellVictim(player, raw, 0, outcome, attackerPosition)
+				return 0, outcome
 			end
-			return armorMitigation(player, raw)
+			local dealt = armorMitigation(player, raw)
+			tellVictim(player, raw, dealt, "hit", attackerPosition)
+			return dealt, "hit"
 		end)
 		-- Combat 3: no attack while rolling, recovering, blocking or after a guard break.
 		if Combat ~= nil then
@@ -1436,6 +1654,10 @@ function Port.startMovement()
 				Combat.cancelDraw(player, "dodged")
 				cancelItemUse(player, "dodge")
 			end)
+			if directionalMelee then
+				-- The press of the block button and a guard that goes up end a pending directional swing, not a bow draw.
+				movement.setBlockListener(Combat.cancelSwing)
+			end
 		end
 		movement.start()
 		movementSystem = movement
@@ -1552,7 +1774,13 @@ function Port.replace(player, v1Inventory)
 	if inventorySync then
 		inventorySync.beginReplace(player)
 	end
+	if shadow then
+		shadow.beginReplace(player)
+	end
 	local ok, result = pcall(replaceBody, player, v1Inventory)
+	if shadow then
+		shadow.endReplace(player) -- also after an error: seeds from what is there now
+	end
 	if inventorySync then
 		inventorySync.endReplace(player)
 	end
@@ -1751,6 +1979,15 @@ function Port.takeLoadOverflow(player)
 	end
 	local pending = ledger.overflow
 	ledger.overflow = {}
+	if shadow then
+		local outermost = shadow.enter(player, "takeLoad")
+		local taken = {}
+		for _, entry in ipairs(pending) do
+			taken[entry.itemId] = (taken[entry.itemId] or 0) - entry.qty
+		end
+		shadow.moved(player, "handed-on", taken)
+		shadow.leave(player, outermost)
+	end
 	return pending
 end
 
@@ -1944,6 +2181,7 @@ function Port.startEquipment(worldDeps)
 					equipmentVisuals.markDirty(p)
 				end
 			end,
+			observer = shadow and { worn = shadow.worn, limbo = shadow.limbo },
 		})
 		-- S3: armor reduces only damage a player receives (mob hits, PvP). Movement 2b: the single
 		-- incoming-damage hook lives in Port.startMovement (i-frames first); this only fills its armor half.
@@ -2182,6 +2420,9 @@ function Port.weaponAllowed(player, itemId)
 end
 
 function Port.forget(player)
+	if shadow then
+		shadow.forget(player) -- first, while the totals can still be read
+	end
 	if equipment ~= nil then
 		pcall(equipment.forget, player)
 	end

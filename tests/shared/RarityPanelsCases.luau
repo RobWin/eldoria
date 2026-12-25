@@ -255,6 +255,8 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		GameMode = s.gameMode,
 		SurvivorCoreAdapter = s.adapter,
 		SettlementSession = s.settlementSession,
+		Hideout = s.hideout,
+		Loc = s.loc,
 		LoadReadiness = s.loadReadiness,
 		PlaceConfig = {
 			boot = function(): any

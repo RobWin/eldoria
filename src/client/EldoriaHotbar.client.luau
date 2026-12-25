@@ -13,7 +13,9 @@
 
 	Restyle (UI slice U2): slots are UiKit slots (code-drawn icon, rarity border, key label, selected
 	highlight) with a transparent TextButton on top for clicks and a hover tooltip. The payload has
-	no counts and the client has no cooldown source, so neither is shown.
+	no counts, so only the healing slot shows one (from QuickHeal). Its cooldown overlay comes from
+	QuickHeal.cooldownFraction (shared healing cooldown, server time): a Heartbeat connection calls only
+	slot.setCooldown while it runs and disconnects at 0; render() restarts it after a rebuild or a change.
 
 	Load order: inputs, the state handler and the Backpack tail run synchronously as before. UiKit is
 	loaded afterwards in a task.spawn; the latest payload is stored and drawn once UiKit is ready.
@@ -29,6 +31,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -269,6 +272,38 @@ local function drawHealing(slot)
 	end
 end
 
+-- Cooldown overlay of the healing slot. Per frame only setCooldown runs, never render().
+local cooldownConnection = nil
+
+local function stopCooldown()
+	if cooldownConnection then
+		cooldownConnection:Disconnect()
+		cooldownConnection = nil
+	end
+end
+
+-- Draws the current fraction on the slot that exists now (rebuild replaces the slots); true while it is running.
+local function applyCooldown(): boolean
+	local fraction = if QuickHeal then QuickHeal.cooldownFraction() else 0
+	local slot = slots[SlotKinds.HEAL_SLOT]
+	if slot then
+		slot.setCooldown(fraction)
+	end
+	return slot ~= nil and fraction > 0
+end
+
+local function watchCooldown()
+	if not applyCooldown() then
+		stopCooldown()
+	elseif not cooldownConnection then
+		cooldownConnection = RunService.Heartbeat:Connect(function()
+			if not applyCooldown() then
+				stopCooldown()
+			end
+		end)
+	end
+end
+
 local function render()
 	if not kitReady then
 		return
@@ -292,6 +327,7 @@ local function render()
 	if slots[SlotKinds.HEAL_SLOT] then
 		drawHealing(slots[SlotKinds.HEAL_SLOT])
 	end
+	watchCooldown()
 	local selectedId = itemAt(current.selected)
 	local selectedData = selectedId and ItemData.Get(selectedId) or nil
 	nameLabel.Text = selectedData and selectedData.Name or ""
@@ -459,6 +495,7 @@ task.spawn(function()
 	if not ok then
 		kitFailed = true
 		kitReady = false
+		stopCooldown()
 		for _, slot in ipairs(slots) do
 			slot.destroy()
 		end

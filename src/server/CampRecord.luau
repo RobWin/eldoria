@@ -3,28 +3,41 @@
 	Eldoria - versioned camp record and the Settlement schema-1 migration (issue #131).
 
 	Pure, unwired, Lune tests only: no requires, no Roblox services, no import side effects, nothing is
-	saved and there is no flag. Settlement is injected as an argument and stays unchanged. All numbers are
-	provisional until #12 and #20.
+	saved and there is no flag. Settlement and Hideout are injected as arguments and stay unchanged. All
+	numbers are provisional until #12 and #20.
 
 	Record (schema 1):
 	  { schema = 1, revision, level = 1,
 	    stash = { tierId = "stash.t1", capacity, overflow = true?, instances },
 	    upgrades = { ["camp.workbench.N"] = { source = "settlement-v1" } },
 	    ledger,
+	    hideout = { stage, revision, ledger }?,
 	    legacy = { section = <unknown v1 section fields>, stash = <unknown v1 stash fields> } }
 	Instance and ledger entries keep their v1 shape (unknown fields stay in place). There is no placed,
 	land or tabs field in this slice.
 
+	hideout is the purchased hideout state in the shape of Hideout.validate, which decides what is valid
+	(unknown fields are refused). Absent means Hideout.new(). Absent is the canonical form: fromSettlement
+	never writes a state equal to Hideout.new(), an explicit one is accepted on read, and toSettlement
+	returns Hideout.new() for both. From the campfire on, stash.capacity must be the grid size of the stage;
+	for "none" any legal capacity stays allowed.
+
 	Contract
-	  * fromSettlement(Settlement, section): { ok = true, camp } or { ok = false, quarantine = true, code,
-	    detail }. The version is checked first, then Settlement.validate, then a deep copy and the
-	    invariant against the source. No normalize, no repair, never throws; the input is never mutated
-	    and never returned by reference.
-	  * toSettlement(Settlement, camp): the inverse. Whatever v1 cannot hold (level above 1, upgrades other
-	    than a contiguous workbench, another tier, unknown camp fields) is "not-representable-v1" and is
-	    never dropped silently.
-	  * checkInvariant(camp, sourceSection?): (ok, code?, detail?) over a bounded walk. It is not stricter
-	    than Settlement.validate. With a source, every instanceId keeps (itemId, quantity, secured).
+	  * fromSettlement(Settlement, section, Hideout?, hideoutState?): { ok = true, camp } or { ok = false,
+	    quarantine, code, detail }. The version is checked first, then Settlement.validate, then the hideout
+	    state, then a deep copy and the invariant against the source. No normalize, no repair, never throws;
+	    the inputs are never mutated and never returned by reference.
+	  * toSettlement(Settlement, camp, Hideout?): the inverse, { ok = true, section, hideout }. v1 has no
+	    place for the hideout, so it is returned next to the section (nil only when the camp has none and
+	    Hideout was not passed). Whatever else v1 cannot hold (level above 1, upgrades other than a
+	    contiguous workbench, another tier, unknown camp fields) is "not-representable-v1" and is never
+	    dropped silently.
+	  * checkInvariant(camp, sourceSection?, Hideout?): (ok, code?, detail?) over a bounded walk. Without a
+	    hideout it is not stricter than Settlement.validate. With a source, every instanceId keeps
+	    (itemId, quantity, secured).
+	  * Hideout codes: "malformed-hideout" and "hideout-capacity" are defects of the data.
+	    "hideout-unavailable" is not: there is a hideout state but Hideout was not passed, so nothing can be
+	    said about it. It is refused with quarantine = false.
 ]]
 
 export type Failure = { ok: false, quarantine: boolean, code: string, detail: string }
@@ -37,8 +50,11 @@ CampRecord.UPGRADE_SOURCE = "settlement-v1"
 CampRecord.WORKBENCH_PREFIX = "camp.workbench."
 -- v1 walk is 12 tables deep and 16384 visits; the record adds one table level (legacy) and at most 11
 -- nodes (level, upgrades with three entries, tierId, legacy tables), so the bounds are a little larger.
+-- A full hideout adds its table, stage, revision, ledger and 32 entries of 4 nodes (a test pins the sum).
+CampRecord.HIDEOUT_VISITS = 4 + 32 * 4
 CampRecord.MAX_WALK_DEPTH = 14
-CampRecord.MAX_WALK_VISITS = 16384 + 64
+CampRecord.MAX_WALK_VISITS = 16384 + 64 + CampRecord.HIDEOUT_VISITS
+CampRecord.HIDEOUT_UNAVAILABLE = "hideout-unavailable"
 
 local MAX_QUANTITY = 1000000000
 local MAX_CAPACITY = 1000
@@ -55,6 +71,7 @@ local CAMP_KNOWN: { [string]: boolean } = {
 	stash = true,
 	upgrades = true,
 	ledger = true,
+	hideout = true,
 	legacy = true,
 }
 local CAMP_STASH_KNOWN: { [string]: boolean } =
@@ -88,6 +105,28 @@ end
 
 local function fail(code: string, detail: string, quarantine: boolean?): any
 	return { ok = false, quarantine = quarantine ~= false, code = code, detail = detail }
+end
+
+-- A failed invariant as a result; a missing dependency says nothing about the data.
+local function invariantFailure(code: any, detail: any): any
+	return fail(tostring(code), tostring(detail), code ~= CampRecord.HIDEOUT_UNAVAILABLE)
+end
+
+-- (ok, code, detail) for a present hideout state; the capacity is not checked here.
+local function checkHideout(Hideout: any, state: any): (boolean, string?, string?)
+	if type(Hideout) ~= "table" then
+		return false, CampRecord.HIDEOUT_UNAVAILABLE, "a hideout state needs the Hideout module"
+	end
+	local valid, why = Hideout.validate(state)
+	if not valid then
+		return false, "malformed-hideout", tostring(why)
+	end
+	return true, nil, nil
+end
+
+local function isNewHideout(Hideout: any, state: any): boolean
+	local new = Hideout.new()
+	return state.stage == new.stage and state.revision == new.revision and #state.ledger == #new.ledger
 end
 
 -- Bounded walk, no visited set (depth catches cycles, the budget catches fan-out): (ok, detail).
@@ -150,7 +189,7 @@ local function workbenchLevel(upgrades: any): (number?, string?)
 	return count, nil
 end
 
-local function checkInner(camp: any, source: any): (boolean, string?, string?)
+local function checkInner(camp: any, source: any, Hideout: any): (boolean, string?, string?)
 	if type(camp) ~= "table" then
 		return false, "malformed-camp", "camp is not a table"
 	end
@@ -244,6 +283,16 @@ local function checkInner(camp: any, source: any): (boolean, string?, string?)
 	if camp.legacy ~= nil and type(camp.legacy) ~= "table" then
 		return false, "malformed-camp", "legacy must be a table"
 	end
+	if camp.hideout ~= nil then
+		local valid, code, detail = checkHideout(Hideout, camp.hideout)
+		if not valid then
+			return false, code, detail
+		end
+		local width, height = Hideout.grid(camp.hideout.stage)
+		if width ~= nil and stash.capacity ~= width * height then
+			return false, "hideout-capacity", "stash.capacity is not the grid size of the hideout stage"
+		end
+	end
 
 	if source ~= nil then
 		if type(source) ~= "table" or type(source.stash) ~= "table" or not isList(source.stash.instances) then
@@ -289,15 +338,15 @@ local function checkInner(camp: any, source: any): (boolean, string?, string?)
 	return true, nil, nil
 end
 
-function CampRecord.checkInvariant(camp: any, sourceSection: any?): (boolean, string?, string?)
-	local called, ok, code, detail = pcall(checkInner, camp, sourceSection)
+function CampRecord.checkInvariant(camp: any, sourceSection: any?, Hideout: any?): (boolean, string?, string?)
+	local called, ok, code, detail = pcall(checkInner, camp, sourceSection, Hideout)
 	if not called then
 		return false, "internal-error", tostring(ok)
 	end
 	return ok, code, detail
 end
 
-function CampRecord.fromSettlement(Settlement: any, section: any): any
+function CampRecord.fromSettlement(Settlement: any, section: any, Hideout: any?, hideoutState: any?): any
 	local called, result = pcall(function(): any
 		if type(section) ~= "table" then
 			return fail("malformed-section", "section is not a table")
@@ -308,6 +357,14 @@ function CampRecord.fromSettlement(Settlement: any, section: any): any
 		local valid, reason = Settlement.validate(section)
 		if not valid then
 			return fail("malformed-section", tostring(reason))
+		end
+		local hideout: any = nil
+		if hideoutState ~= nil then
+			local hideoutOk, code, detail = checkHideout(Hideout, hideoutState)
+			if not hideoutOk then
+				return invariantFailure(code, detail)
+			end
+			hideout = if isNewHideout(Hideout, hideoutState) then nil else deepCopy(hideoutState)
 		end
 		local src = deepCopy(section)
 		local legacySection: { [any]: any } = {}
@@ -338,11 +395,12 @@ function CampRecord.fromSettlement(Settlement: any, section: any): any
 			},
 			upgrades = upgrades,
 			ledger = src.ledger,
+			hideout = hideout,
 			legacy = { section = legacySection, stash = legacyStash },
 		}
-		local ok, code, detail = CampRecord.checkInvariant(camp, section)
+		local ok, code, detail = CampRecord.checkInvariant(camp, section, Hideout)
 		if not ok then
-			return fail(tostring(code), tostring(detail))
+			return invariantFailure(code, detail)
 		end
 		return { ok = true, camp = camp }
 	end)
@@ -352,11 +410,11 @@ function CampRecord.fromSettlement(Settlement: any, section: any): any
 	return result
 end
 
-function CampRecord.toSettlement(Settlement: any, camp: any): any
+function CampRecord.toSettlement(Settlement: any, camp: any, Hideout: any?): any
 	local called, result = pcall(function(): any
-		local ok, code, detail = CampRecord.checkInvariant(camp, nil)
+		local ok, code, detail = CampRecord.checkInvariant(camp, nil, Hideout)
 		if not ok then
-			return fail(tostring(code), tostring(detail))
+			return invariantFailure(code, detail)
 		end
 		local function notRepresentable(why: string): any
 			return fail("not-representable-v1", why, false)
@@ -434,7 +492,11 @@ function CampRecord.toSettlement(Settlement: any, camp: any): any
 		if not valid then
 			return notRepresentable("v1 rejects the section: " .. tostring(reason))
 		end
-		return { ok = true, section = out }
+		local hideout: any = deepCopy(camp.hideout)
+		if hideout == nil and type(Hideout) == "table" then
+			hideout = Hideout.new()
+		end
+		return { ok = true, section = out, hideout = hideout }
 	end)
 	if not called then
 		return fail("internal-error", tostring(result))

@@ -1,0 +1,2707 @@
+{
+  "id": "hideout-cottage",
+  "category": "environment",
+  "description": "Half-size variant of the hideout house: 34 x 28 stud timber-framed cottage with thatched roof and porch, the same double door and wall height, five leaded windows, open roof frame, stone hearth, table, bed, shelf and stash chest.",
+  "maxTriangles": 108000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 36 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    40.554,
+    36.041,
+    30.835
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "plot centre at ground level (0,0,0); door/entrance side -Y (game +z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "foundation",
+      "role": "structure",
+      "triangles": 1932,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "rubble plinth",
+      "extentStuds": [
+        36.16,
+        30.19,
+        1.32
+      ]
+    },
+    {
+      "name": "steps",
+      "role": "structure",
+      "triangles": 484,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "three stone steps, porch pads",
+      "extentStuds": [
+        13.74,
+        3.51,
+        1.27
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "structure",
+      "triangles": 620,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "loose oak boards, threshold beam",
+      "extentStuds": [
+        30.55,
+        28.17,
+        0.34
+      ]
+    },
+    {
+      "name": "wall-front",
+      "role": "structure",
+      "triangles": 1252,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone foot, plaster, curved timber framing on both sides",
+      "extentStuds": [
+        34.0,
+        2.3,
+        14.04
+      ]
+    },
+    {
+      "name": "windows-front",
+      "role": "structure",
+      "triangles": 1680,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "frames, diamond leading, leaf-carved shutters (elf)",
+      "extentStuds": [
+        28.56,
+        1.88,
+        6.02
+      ]
+    },
+    {
+      "name": "wall-back",
+      "role": "structure",
+      "triangles": 1060,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone foot, plaster, curved timber framing on both sides",
+      "extentStuds": [
+        34.0,
+        2.32,
+        14.05
+      ]
+    },
+    {
+      "name": "windows-back",
+      "role": "structure",
+      "triangles": 840,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "frames, diamond leading, leaf-carved shutters (elf)",
+      "extentStuds": [
+        8.36,
+        1.86,
+        6.01
+      ]
+    },
+    {
+      "name": "wall-east",
+      "role": "structure",
+      "triangles": 972,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone foot, plaster, curved timber framing on both sides",
+      "extentStuds": [
+        2.29,
+        24.8,
+        14.01
+      ]
+    },
+    {
+      "name": "windows-east",
+      "role": "structure",
+      "triangles": 840,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "frames, diamond leading, leaf-carved shutters (elf)",
+      "extentStuds": [
+        1.88,
+        8.36,
+        6.02
+      ]
+    },
+    {
+      "name": "wall-west",
+      "role": "structure",
+      "triangles": 620,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone foot, plaster, curved timber framing on both sides",
+      "extentStuds": [
+        2.27,
+        24.8,
+        14.06
+      ]
+    },
+    {
+      "name": "windows-west",
+      "role": "structure",
+      "triangles": 840,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "frames, diamond leading, leaf-carved shutters (elf)",
+      "extentStuds": [
+        1.88,
+        8.36,
+        6.01
+      ]
+    },
+    {
+      "name": "corner-posts",
+      "role": "structure",
+      "triangles": 992,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "quoins, posts and curved braces",
+      "extentStuds": [
+        34.96,
+        28.97,
+        14.14
+      ]
+    },
+    {
+      "name": "gable-east",
+      "role": "structure",
+      "triangles": 888,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "timbered gable with loft hatch and carved leaf spray (elf)",
+      "extentStuds": [
+        3.7,
+        27.8,
+        10.42
+      ]
+    },
+    {
+      "name": "gable-west",
+      "role": "structure",
+      "triangles": 888,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "timbered gable with loft hatch and carved leaf spray (elf)",
+      "extentStuds": [
+        3.7,
+        27.8,
+        10.42
+      ]
+    },
+    {
+      "name": "roof-frame",
+      "role": "structure",
+      "triangles": 1156,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "rafters, three tie beams, king posts, curved braces; seen from inside",
+      "extentStuds": [
+        37.6,
+        33.59,
+        15.37
+      ]
+    },
+    {
+      "name": "roof-front",
+      "role": "structure",
+      "triangles": 1226,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "four layered straw courses, ragged eave, moss",
+      "extentStuds": [
+        38.8,
+        17.75,
+        14.08
+      ]
+    },
+    {
+      "name": "roof-back",
+      "role": "structure",
+      "triangles": 1226,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "four layered straw courses, ragged eave, moss",
+      "extentStuds": [
+        38.8,
+        17.69,
+        14.11
+      ]
+    },
+    {
+      "name": "roof-ridge",
+      "role": "structure",
+      "triangles": 1596,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "scalloped straw saddle with crossed hazel spars",
+      "extentStuds": [
+        39.4,
+        8.01,
+        4.65
+      ]
+    },
+    {
+      "name": "porch",
+      "role": "structure",
+      "triangles": 1588,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "thatched porch gable, curved braces, carved leaf spray (elf), barge boards",
+      "extentStuds": [
+        40.55,
+        36.04,
+        28.67
+      ]
+    },
+    {
+      "name": "door-left",
+      "role": "door",
+      "triangles": 720,
+      "cell_origin_m": [
+        -1.12,
+        -3.36,
+        0.392
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "plank leaf, leaf carving; baked open; turn -102 deg about Blender z at its pivot to close",
+      "extentStuds": [
+        1.39,
+        3.85,
+        9.72
+      ]
+    },
+    {
+      "name": "door-right",
+      "role": "door",
+      "triangles": 720,
+      "cell_origin_m": [
+        1.12,
+        -3.36,
+        0.392
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "plank leaf, leaf carving; baked open; turn +102 deg about Blender z at its pivot to close",
+      "extentStuds": [
+        1.39,
+        3.82,
+        9.72
+      ]
+    },
+    {
+      "name": "glass",
+      "role": "glass",
+      "triangles": 60,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | window glass"
+      ],
+      "note": "window panes; Roblox Glass material at runtime",
+      "extentStuds": [
+        32.5,
+        26.5,
+        5.8
+      ]
+    },
+    {
+      "name": "hearth",
+      "role": "structure",
+      "triangles": 2208,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "dressed stone hearth, rune frieze (dwarf), horned trophy (orc), crane and pot",
+      "extentStuds": [
+        10.67,
+        7.0,
+        14.05
+      ]
+    },
+    {
+      "name": "chimney",
+      "role": "structure",
+      "triangles": 1996,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "stone stack with quoins, cap and clay pots",
+      "extentStuds": [
+        6.25,
+        5.03,
+        15.74
+      ]
+    },
+    {
+      "name": "table",
+      "role": "furniture",
+      "triangles": 1056,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "trestle table, two benches, bowls, bread, candle",
+      "extentStuds": [
+        6.24,
+        6.67,
+        3.9
+      ]
+    },
+    {
+      "name": "bed",
+      "role": "furniture",
+      "triangles": 1760,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "post bed, carved headboard (elf), wool blanket, fur throw (orc)",
+      "extentStuds": [
+        6.12,
+        10.32,
+        5.3
+      ]
+    },
+    {
+      "name": "shelf",
+      "role": "furniture",
+      "triangles": 1952,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "wall shelf with books, pots and jars",
+      "extentStuds": [
+        1.31,
+        6.4,
+        5.94
+      ]
+    },
+    {
+      "name": "fittings",
+      "role": "furniture",
+      "triangles": 1852,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "rug, hearth pelt (orc), wheel chandelier, herbs, barrel",
+      "extentStuds": [
+        27.36,
+        12.43,
+        13.2
+      ]
+    },
+    {
+      "name": "yard-front",
+      "role": "prop",
+      "triangles": 1558,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "porch lantern, flower boxes, log bench",
+      "extentStuds": [
+        25.84,
+        3.34,
+        12.3
+      ]
+    },
+    {
+      "name": "yard-store",
+      "role": "prop",
+      "triangles": 732,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "hay bale, rain barrel",
+      "extentStuds": [
+        7.81,
+        2.85,
+        3.28
+      ]
+    },
+    {
+      "name": "woodpile",
+      "role": "prop",
+      "triangles": 1276,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.64,
+        6.0,
+        4.4
+      ]
+    },
+    {
+      "name": "creeper",
+      "role": "prop",
+      "triangles": 1692,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "climbing leaves on the back wall",
+      "extentStuds": [
+        5.7,
+        1.86,
+        13.58
+      ]
+    },
+    {
+      "name": "chest",
+      "role": "stash",
+      "triangles": 1580,
+      "cell_origin_m": [
+        2.94,
+        2.66,
+        0.392
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "stash chest; own mesh so the runtime can tag and prompt it",
+      "extentStuds": [
+        4.08,
+        2.53,
+        2.49
+      ]
+    },
+    {
+      "name": "ember",
+      "role": "flame",
+      "triangles": 548,
+      "cell_origin_m": [
+        -1.96,
+        2.38,
+        0.56
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | ember_Neon"
+      ],
+      "note": "hearth fire; Neon",
+      "extentStuds": [
+        3.36,
+        1.61,
+        2.65
+      ]
+    },
+    {
+      "name": "lantern-glow",
+      "role": "flame",
+      "triangles": 48,
+      "cell_origin_m": [
+        0.0,
+        -4.732,
+        3.024
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | lantern light_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.54,
+        0.54,
+        0.77
+      ]
+    },
+    {
+      "name": "candles",
+      "role": "flame",
+      "triangles": 140,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | candle_Neon"
+      ],
+      "note": "chandelier and table candle; no light needed",
+      "extentStuds": [
+        13.06,
+        6.63,
+        7.1
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/hideout-cottage-collision.glb",
+    "proxies": [
+      {
+        "name": "COL plinth",
+        "module": "foundation",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor",
+        "module": "floor",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 1",
+        "module": "steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 2",
+        "module": "steps",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 0",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 1",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 2",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 3",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 4",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 5",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 6",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 7",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front 8",
+        "module": "wall-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL window front -10.1",
+        "module": "glass",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL window front 10.1",
+        "module": "glass",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 0",
+        "module": "wall-back",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 1",
+        "module": "wall-back",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 2",
+        "module": "wall-back",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back 3",
+        "module": "wall-back",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL window back 8",
+        "module": "glass",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall east 0",
+        "module": "wall-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall east 1",
+        "module": "wall-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall east 2",
+        "module": "wall-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall east 3",
+        "module": "wall-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL window east -5",
+        "module": "glass",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall west 0",
+        "module": "wall-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall west 1",
+        "module": "wall-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall west 2",
+        "module": "wall-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall west 3",
+        "module": "wall-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL window west -3",
+        "module": "glass",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable east 0",
+        "module": "gable-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable east 1",
+        "module": "gable-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable east 2",
+        "module": "gable-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable east 3",
+        "module": "gable-east",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable west 0",
+        "module": "gable-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable west 1",
+        "module": "gable-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable west 2",
+        "module": "gable-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable west 3",
+        "module": "gable-west",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof front",
+        "module": "roof-front",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof back",
+        "module": "roof-back",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL porch post -1",
+        "module": "porch",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL porch post 1",
+        "module": "porch",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL door left",
+        "module": "door-left",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL door right",
+        "module": "door-right",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth left",
+        "module": "hearth",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth right",
+        "module": "hearth",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth back",
+        "module": "hearth",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hearth hood",
+        "module": "hearth",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chimney",
+        "module": "chimney",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL table",
+        "module": "table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bench -1",
+        "module": "table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bench 1",
+        "module": "table",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bed",
+        "module": "bed",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL barrel",
+        "module": "fittings",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL shelf",
+        "module": "shelf",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL bench",
+        "module": "yard-front",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL hay",
+        "module": "yard-store",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rain barrel",
+        "module": "yard-store",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL woodpile",
+        "module": "woodpile",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chest",
+        "module": "chest",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet",
+    "Crownguard | interior trim sheet",
+    "Hideout | window glass",
+    "Hideout | ember_Neon",
+    "Hideout | lantern light_Neon",
+    "Hideout | candle_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim + crownguard-interior-trim (reused; one sheet per module; nothing new generated)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png",
+      "assets/textures/crownguard/crownguard-interior-trim-albedo.png",
+      "assets/textures/crownguard/crownguard-interior-trim-normal.png",
+      "assets/textures/crownguard/crownguard-interior-trim-roughness.png"
+    ],
+    "sheetPerModule": {
+      "foundation": "greenvale-trim",
+      "steps": "greenvale-trim",
+      "floor": "crownguard-interior-trim",
+      "wall-front": "greenvale-trim",
+      "windows-front": "greenvale-trim",
+      "wall-back": "greenvale-trim",
+      "windows-back": "greenvale-trim",
+      "wall-east": "greenvale-trim",
+      "windows-east": "greenvale-trim",
+      "wall-west": "greenvale-trim",
+      "windows-west": "greenvale-trim",
+      "corner-posts": "greenvale-trim",
+      "gable-east": "greenvale-trim",
+      "gable-west": "greenvale-trim",
+      "roof-frame": "greenvale-trim",
+      "roof-front": "greenvale-trim",
+      "roof-back": "greenvale-trim",
+      "roof-ridge": "greenvale-trim",
+      "porch": "greenvale-trim",
+      "door-left": "crownguard-interior-trim",
+      "door-right": "crownguard-interior-trim",
+      "glass": null,
+      "hearth": "crownguard-interior-trim",
+      "chimney": "greenvale-trim",
+      "table": "crownguard-interior-trim",
+      "bed": "crownguard-interior-trim",
+      "shelf": "crownguard-interior-trim",
+      "fittings": "crownguard-interior-trim",
+      "yard-front": "greenvale-trim",
+      "yard-store": "greenvale-trim",
+      "woodpile": "greenvale-trim",
+      "creeper": "greenvale-trim",
+      "chest": "crownguard-interior-trim",
+      "ember": null,
+      "lantern-glow": null,
+      "candles": null
+    },
+    "cells": {
+      "greenvale-trim": [
+        "iron",
+        "leaf",
+        "leaf light",
+        "leaf shade",
+        "moss",
+        "oak",
+        "oak dark",
+        "plaster",
+        "rock",
+        "roof red",
+        "stone",
+        "stone dark",
+        "thatch"
+      ],
+      "crownguard-interior-trim": [
+        "beam dark",
+        "beam light",
+        "fabric a",
+        "fabric b",
+        "fabric c",
+        "floor stone",
+        "leather",
+        "metal ware",
+        "plaster wall",
+        "rug",
+        "soot iron"
+      ]
+    },
+    "uvPeriodStuds": {
+      "greenvale-trim": 16.0,
+      "crownguard-interior-trim": 8.0
+    },
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "faces": {
+      "lod0": {
+        "faces": 24249,
+        "glow_faces": 0,
+        "moss_switched": 0,
+        "stone_sheet_faces": 0,
+        "flat_modules": 4
+      }
+    },
+    "normalStrength": "0.35 in the Blender material; a Roblox SurfaceAppearance has no such slider, so Studio needs a softened normal map or none",
+    "flatModules": "glow (_Neon) and window glass have no sheet cell and stay flat on purpose",
+    "provenance": "procedural, reused: sheets generated by tools/gen/gv_trim.py and realm_trim.py from fixed seeds",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/hideout-cottage.blend",
+  "generator": "tools/gen/hideout.py (helpers tools/gen/hideout_lib.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "docs/HIDEOUT-MODELS.md (gv_lib, surprises_trim.Sheet/process_objects, both trim sheets reused; no new texture or dependency)",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Variant of hideout-house with its own floor plan; not a runtime stage, not wired into the game.",
+  "runtimeContract": {
+    "axes": "studs, game axes x, y up, z = -Blender y; door side +z",
+    "footprintHalf": [
+      21,
+      19
+    ],
+    "reachHalf": [
+      20.28,
+      18.02
+    ],
+    "stage": "cottage",
+    "wallsOuter": [
+      34,
+      28
+    ],
+    "door": {
+      "width": 8,
+      "height": 10,
+      "leaves": [
+        "door-left",
+        "door-right"
+      ]
+    },
+    "stash": {
+      "module": "chest",
+      "bottomCentre": [
+        10.5,
+        1.4,
+        -9.5
+      ],
+      "size": [
+        4,
+        2.5,
+        2.5
+      ]
+    },
+    "lights": [
+      {
+        "module": "ember",
+        "position": [
+          -7,
+          2.45,
+          -8.5
+        ],
+        "color": [
+          255,
+          160,
+          80
+        ],
+        "brightness": 2,
+        "range": 26
+      },
+      {
+        "module": "lantern-glow",
+        "position": [
+          0,
+          10.8,
+          16.9
+        ],
+        "color": [
+          255,
+          190,
+          110
+        ],
+        "brightness": 1.4,
+        "range": 20
+      }
+    ]
+  },
+  "collisionSpec": {
+    "rule": "CanCollide only on the COL proxies (Blender axes, z up); every visual mesh CanCollide=false",
+    "shape": "sizeStuds is the UNROTATED size, centerStuds the centre, rotationDeg = Blender x,y,z degrees applied as Rz*Ry*Rx; fidelity Hull = rotated, Box = axis-aligned",
+    "proxies": [
+      {
+        "name": "COL plinth",
+        "fidelity": "Box",
+        "module": "foundation",
+        "centerStuds": [
+          0,
+          0,
+          0.6
+        ],
+        "sizeStuds": [
+          36,
+          30,
+          1.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL floor",
+        "fidelity": "Box",
+        "module": "floor",
+        "centerStuds": [
+          0,
+          0,
+          1.3
+        ],
+        "sizeStuds": [
+          30,
+          24,
+          0.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL step 1",
+        "fidelity": "Box",
+        "module": "steps",
+        "centerStuds": [
+          0,
+          -15.9,
+          0.4
+        ],
+        "sizeStuds": [
+          9.4,
+          1.2,
+          0.8
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL step 2",
+        "fidelity": "Box",
+        "module": "steps",
+        "centerStuds": [
+          0,
+          -17.1,
+          0.2
+        ],
+        "sizeStuds": [
+          9.4,
+          1.2,
+          0.4
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 0",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          -14.65,
+          -13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          4.7,
+          2.0,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 1",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          -10.1,
+          -13.2,
+          3.2
+        ],
+        "sizeStuds": [
+          4.4,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 2",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          -10.1,
+          -13.2,
+          13.2
+        ],
+        "sizeStuds": [
+          4.4,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 3",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          -5.95,
+          -13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          3.9,
+          2.0,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 4",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          0.0,
+          -13.2,
+          13.2
+        ],
+        "sizeStuds": [
+          8.0,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 5",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          5.95,
+          -13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          3.9,
+          2.0,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 6",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          10.1,
+          -13.2,
+          3.2
+        ],
+        "sizeStuds": [
+          4.4,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 7",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          10.1,
+          -13.2,
+          13.2
+        ],
+        "sizeStuds": [
+          4.4,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall front 8",
+        "fidelity": "Box",
+        "module": "wall-front",
+        "centerStuds": [
+          14.65,
+          -13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          4.7,
+          2.0,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL window front -10.1",
+        "fidelity": "Box",
+        "module": "glass",
+        "centerStuds": [
+          -10.1,
+          -13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          4.4,
+          0.4,
+          6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL window front 10.1",
+        "fidelity": "Box",
+        "module": "glass",
+        "centerStuds": [
+          10.1,
+          -13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          4.4,
+          0.4,
+          6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall back 0",
+        "fidelity": "Box",
+        "module": "wall-back",
+        "centerStuds": [
+          -5.6,
+          13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          22.8,
+          2.0,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall back 1",
+        "fidelity": "Box",
+        "module": "wall-back",
+        "centerStuds": [
+          8.0,
+          13.2,
+          3.2
+        ],
+        "sizeStuds": [
+          4.4,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall back 2",
+        "fidelity": "Box",
+        "module": "wall-back",
+        "centerStuds": [
+          8.0,
+          13.2,
+          13.2
+        ],
+        "sizeStuds": [
+          4.4,
+          2.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall back 3",
+        "fidelity": "Box",
+        "module": "wall-back",
+        "centerStuds": [
+          13.6,
+          13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          6.8,
+          2.0,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL window back 8",
+        "fidelity": "Box",
+        "module": "glass",
+        "centerStuds": [
+          8.0,
+          13.2,
+          8.2
+        ],
+        "sizeStuds": [
+          4.4,
+          0.4,
+          6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall east 0",
+        "fidelity": "Box",
+        "module": "wall-east",
+        "centerStuds": [
+          16.2,
+          -9.8,
+          8.2
+        ],
+        "sizeStuds": [
+          2.0,
+          5.2,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall east 1",
+        "fidelity": "Box",
+        "module": "wall-east",
+        "centerStuds": [
+          16.2,
+          -5.0,
+          3.2
+        ],
+        "sizeStuds": [
+          2.0,
+          4.4,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall east 2",
+        "fidelity": "Box",
+        "module": "wall-east",
+        "centerStuds": [
+          16.2,
+          -5.0,
+          13.2
+        ],
+        "sizeStuds": [
+          2.0,
+          4.4,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall east 3",
+        "fidelity": "Box",
+        "module": "wall-east",
+        "centerStuds": [
+          16.2,
+          4.8,
+          8.2
+        ],
+        "sizeStuds": [
+          2.0,
+          15.2,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL window east -5",
+        "fidelity": "Box",
+        "module": "glass",
+        "centerStuds": [
+          16.2,
+          -5.0,
+          8.2
+        ],
+        "sizeStuds": [
+          0.4,
+          4.4,
+          6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall west 0",
+        "fidelity": "Box",
+        "module": "wall-west",
+        "centerStuds": [
+          -16.2,
+          -8.8,
+          8.2
+        ],
+        "sizeStuds": [
+          2.0,
+          7.2,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall west 1",
+        "fidelity": "Box",
+        "module": "wall-west",
+        "centerStuds": [
+          -16.2,
+          -3.0,
+          3.2
+        ],
+        "sizeStuds": [
+          2.0,
+          4.4,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall west 2",
+        "fidelity": "Box",
+        "module": "wall-west",
+        "centerStuds": [
+          -16.2,
+          -3.0,
+          13.2
+        ],
+        "sizeStuds": [
+          2.0,
+          4.4,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL wall west 3",
+        "fidelity": "Box",
+        "module": "wall-west",
+        "centerStuds": [
+          -16.2,
+          5.8,
+          8.2
+        ],
+        "sizeStuds": [
+          2.0,
+          13.2,
+          14.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL window west -3",
+        "fidelity": "Box",
+        "module": "glass",
+        "centerStuds": [
+          -16.2,
+          -3.0,
+          8.2
+        ],
+        "sizeStuds": [
+          0.4,
+          4.4,
+          6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable east 0",
+        "fidelity": "Box",
+        "module": "gable-east",
+        "centerStuds": [
+          16.2,
+          0,
+          16.5
+        ],
+        "sizeStuds": [
+          1.6,
+          22.1,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable east 1",
+        "fidelity": "Box",
+        "module": "gable-east",
+        "centerStuds": [
+          16.2,
+          0,
+          19.1
+        ],
+        "sizeStuds": [
+          1.6,
+          15.6,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable east 2",
+        "fidelity": "Box",
+        "module": "gable-east",
+        "centerStuds": [
+          16.2,
+          0,
+          21.7
+        ],
+        "sizeStuds": [
+          1.6,
+          9.1,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable east 3",
+        "fidelity": "Box",
+        "module": "gable-east",
+        "centerStuds": [
+          16.2,
+          0,
+          24.3
+        ],
+        "sizeStuds": [
+          1.6,
+          2.6,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable west 0",
+        "fidelity": "Box",
+        "module": "gable-west",
+        "centerStuds": [
+          -16.2,
+          0,
+          16.5
+        ],
+        "sizeStuds": [
+          1.6,
+          22.1,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable west 1",
+        "fidelity": "Box",
+        "module": "gable-west",
+        "centerStuds": [
+          -16.2,
+          0,
+          19.1
+        ],
+        "sizeStuds": [
+          1.6,
+          15.6,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable west 2",
+        "fidelity": "Box",
+        "module": "gable-west",
+        "centerStuds": [
+          -16.2,
+          0,
+          21.7
+        ],
+        "sizeStuds": [
+          1.6,
+          9.1,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL gable west 3",
+        "fidelity": "Box",
+        "module": "gable-west",
+        "centerStuds": [
+          -16.2,
+          0,
+          24.3
+        ],
+        "sizeStuds": [
+          1.6,
+          2.6,
+          2.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL roof front",
+        "fidelity": "Hull",
+        "module": "roof-front",
+        "centerStuds": [
+          0,
+          -8.6,
+          19.75
+        ],
+        "sizeStuds": [
+          38.8,
+          21.5,
+          1.6
+        ],
+        "rotationDeg": [
+          36.87,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL roof back",
+        "fidelity": "Hull",
+        "module": "roof-back",
+        "centerStuds": [
+          0,
+          8.6,
+          19.75
+        ],
+        "sizeStuds": [
+          38.8,
+          21.5,
+          1.6
+        ],
+        "rotationDeg": [
+          -36.87,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL porch post -1",
+        "fidelity": "Box",
+        "module": "porch",
+        "centerStuds": [
+          -5.9,
+          -16.9,
+          6.1
+        ],
+        "sizeStuds": [
+          1.2,
+          1.2,
+          12.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL porch post 1",
+        "fidelity": "Box",
+        "module": "porch",
+        "centerStuds": [
+          5.9,
+          -16.9,
+          6.1
+        ],
+        "sizeStuds": [
+          1.2,
+          1.2,
+          12.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL door left",
+        "fidelity": "Box",
+        "module": "door-left",
+        "centerStuds": [
+          -4.35,
+          -10.0,
+          6.3
+        ],
+        "sizeStuds": [
+          0.6,
+          3.9,
+          9.7
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL door right",
+        "fidelity": "Box",
+        "module": "door-right",
+        "centerStuds": [
+          4.35,
+          -10.0,
+          6.3
+        ],
+        "sizeStuds": [
+          0.6,
+          3.9,
+          9.7
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL hearth left",
+        "fidelity": "Box",
+        "module": "hearth",
+        "centerStuds": [
+          -10.4,
+          10.1,
+          4.7
+        ],
+        "sizeStuds": [
+          2.4,
+          4.6,
+          6.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL hearth right",
+        "fidelity": "Box",
+        "module": "hearth",
+        "centerStuds": [
+          -3.6,
+          10.1,
+          4.7
+        ],
+        "sizeStuds": [
+          2.4,
+          4.6,
+          6.6
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL hearth back",
+        "fidelity": "Box",
+        "module": "hearth",
+        "centerStuds": [
+          -7,
+          11.7,
+          4.4
+        ],
+        "sizeStuds": [
+          5,
+          1.4,
+          6.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL hearth hood",
+        "fidelity": "Box",
+        "module": "hearth",
+        "centerStuds": [
+          -7,
+          10.3,
+          12
+        ],
+        "sizeStuds": [
+          8,
+          4.2,
+          8
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL chimney",
+        "fidelity": "Box",
+        "module": "chimney",
+        "centerStuds": [
+          -7,
+          10.5,
+          22.32
+        ],
+        "sizeStuds": [
+          5,
+          4,
+          13.64
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL table",
+        "fidelity": "Box",
+        "module": "table",
+        "centerStuds": [
+          10.5,
+          -4,
+          2.95
+        ],
+        "sizeStuds": [
+          6.2,
+          3.5,
+          3.1
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL bench -1",
+        "fidelity": "Box",
+        "module": "table",
+        "centerStuds": [
+          10.5,
+          -6.75,
+          2.27
+        ],
+        "sizeStuds": [
+          5.6,
+          1.15,
+          1.75
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL bench 1",
+        "fidelity": "Box",
+        "module": "table",
+        "centerStuds": [
+          10.5,
+          -1.25,
+          2.27
+        ],
+        "sizeStuds": [
+          5.6,
+          1.15,
+          1.75
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL bed",
+        "fidelity": "Box",
+        "module": "bed",
+        "centerStuds": [
+          -12,
+          -6.8,
+          2.45
+        ],
+        "sizeStuds": [
+          6,
+          10,
+          2.1
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL barrel",
+        "fidelity": "Box",
+        "module": "fittings",
+        "centerStuds": [
+          -13.7,
+          1.3,
+          3.0
+        ],
+        "sizeStuds": [
+          2.5,
+          2.5,
+          3.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL shelf",
+        "fidelity": "Box",
+        "module": "shelf",
+        "centerStuds": [
+          14.6,
+          4.6,
+          7.4
+        ],
+        "sizeStuds": [
+          1.4,
+          6.4,
+          5
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL bench",
+        "fidelity": "Box",
+        "module": "yard-front",
+        "centerStuds": [
+          -10.8,
+          -16.4,
+          1.1
+        ],
+        "sizeStuds": [
+          5.2,
+          1.3,
+          2.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL hay",
+        "fidelity": "Box",
+        "module": "yard-store",
+        "centerStuds": [
+          10.4,
+          -16.4,
+          0.9
+        ],
+        "sizeStuds": [
+          3.8,
+          2.2,
+          1.8
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL rain barrel",
+        "fidelity": "Box",
+        "module": "yard-store",
+        "centerStuds": [
+          15.0,
+          -16.3,
+          1.6
+        ],
+        "sizeStuds": [
+          2.3,
+          2.3,
+          3.2
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL woodpile",
+        "fidelity": "Box",
+        "module": "woodpile",
+        "centerStuds": [
+          -18.7,
+          6.45,
+          2.0
+        ],
+        "sizeStuds": [
+          1.8,
+          6.0,
+          4.0
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL chest",
+        "fidelity": "Box",
+        "module": "chest",
+        "centerStuds": [
+          10.5,
+          9.5,
+          2.65
+        ],
+        "sizeStuds": [
+          4.0,
+          2.5,
+          2.5
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "door corridor (x +-3, game z -5..28)",
+        "minStuds": [
+          -3,
+          -28,
+          2.2
+        ],
+        "maxStuds": [
+          3,
+          5,
+          7.5
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "door opening",
+        "minStuds": [
+          -3.9,
+          -15,
+          2.2
+        ],
+        "maxStuds": [
+          3.9,
+          -12.2,
+          10.4
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "way to the chest",
+        "minStuds": [
+          3,
+          0.2,
+          2.2
+        ],
+        "maxStuds": [
+          13,
+          8,
+          7.0
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "way to the hearth",
+        "minStuds": [
+          -11,
+          -1,
+          2.2
+        ],
+        "maxStuds": [
+          -3,
+          5.2,
+          7.0
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "glow and glass meshes (window proxies are separate boxes)",
+      "rug, dishes, chandelier, herbs",
+      "shutters, flower boxes, barge boards, ridge, porch lantern"
+    ]
+  }
+}

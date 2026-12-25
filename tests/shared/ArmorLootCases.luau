@@ -29,7 +29,9 @@ local cases: { Case } = {
 				local id = s.loot.rollChest(i / 300)
 				check(id, "chest roll")
 				seen[id :: string] = (seen[id :: string] or 0) + 1
-				for _, template in { "Goblin", "Bandit", "Skeleton", "Kobold" } do
+				for _, template in
+					{ "Goblin", "Bandit", "Skeleton", "Kobold", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
+				do
 					check(s.loot.rollEnemyDrop(template, 0, i / 300) == id, "same pick for " .. template)
 				end
 			end

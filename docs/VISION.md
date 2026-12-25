@@ -15,7 +15,7 @@ Eldoria earns sustainable Roblox revenue by delivering an experience players vol
 - Risk applies to clearly identified unsecured expedition loot, not arbitrary loss of permanent progression or normal disconnections.
 - Personal settlements are protected, persistent and useful.
 - Equipment variety and meaningful item sources and sinks support a fair, sustainable economy.
-- Earned gold and Robux are separate; use native Roblox monetization and platform policies rather than inventing payment infrastructure.
+- Earned gold and bought gold are kept separate; gold never becomes Robux; the owner accepts some pay-to-win through bought gold, priced so that play earns more (ADR 0018 amendment 2026-12-25); use native Roblox monetization and platform policies rather than inventing payment infrastructure.
 - Preserve progress across sessions; support desktop, touch and gamepad controls.
 - The server owns gameplay outcomes, transactions and persistent progression.
 - Prefer a small polished playable loop over many shallow systems, and native Roblox capabilities over unnecessary custom infrastructure.

@@ -2,6 +2,8 @@
 
 **Status:** Accepted (owner decision, 2026-12-21). L7b-1 implemented the pure core; L7b-2 adds the server service and the player death hook (Lune tests only, not run in Studio).
 
+**Amendment (2026-12-25, owner decision, thrown spears):** a fourth bag kind `thrown`: TTL 300 s (`TTL_THROWN`), its own cap of 3 per owner, evicted after drop bags and before death bodies, hidden and closed to pickups until its flight time is over. It is the only bag that carries a weapon record, which goes to whoever takes the spear (docs/RANGED-ANIMATION.md section 13, docs/WEAPON-ITEMS.md). Lune tests only.
+
 **Amendment (2026-12-23):** only worn weapons and tools have a Tool now (docs/INVENTORY-DESIGN.md, "Weapon and tool slots, slice B"), so the `equippedIds` described below are gone: `Port.drainForDeath(player, starters)`, and the death hook collects no Tools. Worn pieces follow `deathRules`.
 
 ## Context

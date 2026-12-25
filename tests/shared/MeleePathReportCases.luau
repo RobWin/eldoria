@@ -43,18 +43,22 @@ local function serialize(value: any, out: { string })
 	end
 end
 
-local function checksum(poses: any): string
-	local out = {}
-	for _, weapon in ipairs(CHECKED_WEAPONS) do
-		table.insert(out, weapon .. ":")
-		serialize(poses.animations[weapon], out)
-	end
+local function digest(out: { string }): string
 	local text = table.concat(out)
 	local h = 5381
 	for i = 1, #text do
 		h = (h * 33 + string.byte(text, i)) % 4294967296
 	end
 	return string.format("%08x", h)
+end
+
+local function checksum(poses: any): string
+	local out = {}
+	for _, weapon in ipairs(CHECKED_WEAPONS) do
+		table.insert(out, weapon .. ":")
+		serialize(poses.animations[weapon], out)
+	end
+	return digest(out)
 end
 
 local function passThrough(module: any): any
@@ -95,6 +99,15 @@ local function fakeWriter(options: any): any
 	}
 end
 
+-- MeleeAnimator without a ShieldWatch next to it: every swing plays its normal clip.
+local NO_SHIELD_WATCH = {
+	Parent = {
+		WaitForChild = function(): any
+			return nil
+		end,
+	},
+}
+
 -- Loads the real MeleeAnimator with fakes. Returns animator, reports, printed lines.
 local function newAnimator(
 	s: any,
@@ -122,6 +135,7 @@ local function newAnimator(
 	}
 	local module = s.load("src/client/MeleeAnimator.luau", {
 		game = game,
+		script = NO_SHIELD_WATCH,
 		require = passThrough,
 		os = {
 			clock = function()
@@ -420,4 +434,12 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- The digest for other case files (DirectionalPoseCases); the runner only iterates the list part.
+local exported: any = cases
+exported.checksum = function(value: any): string
+	local out = {}
+	serialize(value, out)
+	return digest(out)
+end
+
+return exported

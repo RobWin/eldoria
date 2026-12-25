@@ -110,6 +110,8 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 	s.races = {} -- [player] = race; the player has "Elf" unless s.noRace
 	s.pending = {} -- [player] = published attribute
 	s.events = {}
+	s.looks = {} -- [player] = chosen look
+	s.applied = {} -- every applyLook call
 	local ids = 0
 	s.transit = ctx.Transit.new({
 		store = { update = w.update },
@@ -167,6 +169,20 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		end,
 		getRace = function(player: any)
 			return s.races[player] or (if s.noRace then nil else "Elf")
+		end,
+		getLook = function(player: any)
+			if s.lookFault then
+				error("no look")
+			end
+			return s.looks[player]
+		end,
+		applyLook = function(player: any, race: string, look: any)
+			s.looks[player] = look
+			table.insert(s.applied, { race = race, look = look })
+			table.insert(s.events, "look=" .. race)
+			if s.applyLookFault then
+				error("no bridge")
+			end
 		end,
 		setArrivalPending = function(player: any, pending: boolean)
 			s.pending[player] = pending
@@ -317,6 +333,14 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 		end,
 		warn = function(text: string)
 			table.insert(s.warnings, text)
+		end,
+		hideout = ctx.Hideout,
+		plots = ctx.Plots.new({ { id = "plotA", size = 120 } }),
+		canPurchase = function()
+			return true
+		end,
+		userId = function()
+			return USER
 		end,
 	})
 	s.holder = {
@@ -2936,6 +2960,234 @@ local cases: { Case } = {
 				"no run while returning"
 			)
 			assert(has(expedition, "return deps.transit.canTeleport(player)"), "one rule for both directions")
+		end,
+	},
+	{
+		name = "transit stage: hub -> realm -> hub keeps the hideout stage in both records, also after death",
+		run = function(ctx)
+			for _, dead in ipairs({ false, true }) do
+				local w, hub, player = hubWithWood(ctx)
+				w.advance(1)
+				local buy = hub.session.handle(player, {
+					kind = "purchase",
+					opId = "buy-1",
+					expectedRevision = 0,
+					toStage = "campfire",
+				})
+				assert(buy.ok, "purchase: " .. tostring(buy.code))
+				hub.depart(player)
+				eq(w.store[tostring(USER)].stage, "campfire", "first record")
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "realm arrival")
+				local _, _, extras = realm.returns.freeze(traveller)
+				eq(extras.stage, "campfire", "the realm holds the stage")
+				realm.extracted[traveller] = { Wood = 5 }
+				realm.returns.runEnded(traveller, if dead then "run-dead" else nil)
+				w.advance(5)
+				eq(w.store[tostring(USER)].stage, "campfire", "second record")
+				local back = moveTo(realm, hub, traveller)
+				eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "hub arrival")
+				local view = hub.session.view(back)
+				eq(view.hideout.stage, "campfire", "stage after the round trip")
+				eq(view.capacity, 150, "grid capacity after the round trip")
+				eq(hub.usable(back), 35, "items kept")
+			end
+		end,
+	},
+	{
+		name = "transit stage: invalid values are dropped without losing items; old records still load",
+		run = function(ctx)
+			eq(ctx.Record.stageOf("tent"), "tent", "known")
+			eq(ctx.Record.stageOf("none"), nil, "none is no stage")
+			eq(ctx.Record.stageOf("castle"), nil, "unknown")
+			eq(ctx.Record.stageOf(3), nil, "type")
+			local fields = {
+				userId = USER,
+				nonce = "n1",
+				destinationPlaceId = 5,
+				issuedAt = 1,
+				stash = { Wood = 4 },
+			}
+			local old = ctx.Record.build(fields, function()
+				return true
+			end)
+			assert(old ~= nil and old.stage == nil and old.stash.Wood == 4, "no field")
+			assert(
+				ctx.Record.refusal(old, { userId = USER, placeId = 5, nonce = "n1", now = 2 }) == nil,
+				"loads"
+			)
+			fields.stage = "castle"
+			local bad = ctx.Record.build(fields, function()
+				return true
+			end)
+			assert(bad ~= nil and bad.stage == nil and bad.stash.Wood == 4, "dropped, items kept")
+			-- A record from a newer server with an unknown stage still claims; the items arrive.
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			w.store[tostring(USER)].stage = "castle"
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "claimed")
+			local stash, _, extras = realm.returns.freeze(traveller)
+			eq(stash.Wood, 30, "items kept")
+			eq(extras.stage, nil, "stage dropped")
+		end,
+	},
+	{
+		name = "transit stage: a record already taken keeps the stage; the realm clears it only on leave",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			arrive(w, realm, player, nil)
+			realm.returns.import(player, {}, "seed", { stage = "tent" })
+			realm.extracted[player] = { Wood = 12 }
+			realm.returns.runEnded(player)
+			w.advance(5)
+			eq(w.store[tostring(USER)].stage, "tent", "in the record")
+			local hub = newHub(ctx, w)
+			hub.transit.setHolder(hub.holder)
+			local back = newPlayer()
+			hub.join(back)
+			eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "claimed")
+			w.advance(200) -- the realm still sees the player and retries
+			eq(next(w.store[tostring(USER)].stash), nil, "nothing is sent twice")
+			eq(w.store[tostring(USER)].stage, "tent", "but the stage is")
+			local _, _, extras = realm.returns.freeze(player)
+			eq(extras.stage, "tent", "release(true) kept it")
+			realm.returns.leave(player)
+			local _, _, after = realm.returns.freeze(player)
+			eq(after.stage, nil, "leave cleared it")
+		end,
+	},
+	{
+		name = "transit look: the record carries a bounded copy; forged or oversized ones are dropped, not the stash",
+		run = function(ctx)
+			local look = { hair = "short", skin = "deep" }
+			local copy = ctx.Record.lookOf(look)
+			assert(copy ~= look and copy.hair == "short" and copy.skin == "deep", "a copy")
+			local many = {}
+			for index = 1, 11 do
+				many["slot" .. index] = "x"
+			end
+			local bad: { any } = {
+				"short",
+				3,
+				{},
+				many,
+				{ hair = string.rep("a", 33) },
+				{ [string.rep("a", 33)] = "x" },
+				{ hair = "short", skin = 1 },
+				{ [1] = "short" },
+				{ hair = { "short" } },
+			}
+			local function known()
+				return true
+			end
+			for index, value in ipairs(bad) do
+				local record = ctx.Record.build({
+					userId = USER,
+					nonce = "n1",
+					destinationPlaceId = 5,
+					issuedAt = 1,
+					stash = { Wood = 4 },
+					look = value,
+				}, known)
+				assert(record and record.look == nil and record.stash.Wood == 4, "dropped " .. index)
+			end
+			-- A record without the field (older server) or with a forged one still claims; no look is applied.
+			for _, forged in ipairs({ false, "junk", many } :: { any }) do
+				local w, hub, player = hubWithWood(ctx)
+				hub.looks[player] = { hair = "short" }
+				hub.depart(player)
+				w.store[tostring(USER)].look = forged or nil
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "claimed")
+				eq(#realm.applied, 0, "nothing applied")
+				eq(realm.returns.freeze(traveller).Wood, 30, "stash")
+			end
+		end,
+	},
+	{
+		name = "transit look: hub to realm and back carries it, before the stash and also when a return is retried",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.looks[player] = { hair = "short" }
+			hub.depart(player)
+			eq(w.store[tostring(USER)].look.hair, "short", "first record")
+			eq(w.store[tostring(USER)].v, 1, "version unchanged")
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			arrive(w, realm, traveller, hub.lastNonce())
+			eq(realm.applied[1].race, "Elf", "for the travelled race")
+			eq(realm.applied[1].look.hair, "short", "arrives")
+			eq(table.concat(realm.events, ","), "pending=true,look=Elf,pending=false", "order")
+
+			-- Changed in the realm; the return fails first. Every write reads the look again.
+			realm.looks[traveller] = { hair = "braid" }
+			realm.teleportMode = "throw"
+			realm.returns.runEnded(traveller)
+			w.advance(10)
+			eq(w.store[tostring(USER)].look.hair, "braid", "written")
+			realm.looks[traveller] = { hair = "none" }
+			realm.teleportMode = "ok"
+			w.advance(60)
+			eq(w.store[tostring(USER)].look.hair, "none", "retried with the current look")
+			local hub2 = newHub(ctx, w, "hub2")
+			hub2.transit.setHolder(hub2.holder)
+			local back = moveTo(realm, hub2, traveller)
+			eq(arrive(w, hub2, back, realm.lastNonce())().status, "claimed", "hub")
+			eq(hub2.looks[back].hair, "none", "home")
+			eq(hub2.usable(back), 30, "stash")
+		end,
+	},
+	{
+		name = "transit look: a failing read or apply never costs the stash",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.lookFault = true
+			local ok = hub.depart(player)
+			assert(ok and #hub.sent == 1, "departs without the look")
+			eq(w.store[tostring(USER)].look, nil, "no look")
+			assert(#hub.warnings > 0, "warned")
+
+			local w2, hub2, player2 = hubWithWood(ctx)
+			hub2.looks[player2] = { hair = "short" }
+			hub2.depart(player2)
+			local realm = newRealm(ctx, w2)
+			realm.applyLookFault = true
+			local traveller = moveTo(hub2, realm, player2)
+			local result = arrive(w2, realm, traveller, hub2.lastNonce())()
+			assert(result.status == "claimed" and result.race == "Elf", "claimed")
+			eq(realm.returns.freeze(traveller).Wood, 30, "stash")
+		end,
+	},
+	{
+		name = "transit look: a late arrival applies it with and without a chosen race, before the race",
+		run = function(ctx)
+			for _, chosen in ipairs({ false, "Orc", "Elf" } :: { any }) do
+				local w, hub, player = hubWithWood(ctx)
+				hub.looks[player] = { hair = "short" }
+				hub.depart(player)
+				local realm = newRealm(ctx, w)
+				realm.noRace = true
+				local traveller = moveTo(hub, realm, player)
+				w.faults = { "hang" }
+				arrive(w, realm, traveller, hub.lastNonce())
+				w.advance(5)
+				realm.races[traveller] = chosen or nil
+				w.unhang()
+				eq(
+					table.concat(realm.events, ","),
+					if chosen
+						then "pending=true,look=Elf,pending=false"
+						else "pending=true,look=Elf,race=Elf,pending=false",
+					"order"
+				)
+			end
 		end,
 	},
 }

@@ -32,7 +32,9 @@ Magic staff (cast gesture): ElderStaff has `weaponType "staff"` with a generic c
   `sample` (tested in `tests/shared/MeleePoseDataCases.luau`). Read by the driver at runtime and by the Studio builder.
 - `src/shared/Eldoria/MeleePoseDriver.luau`: pure sampler `evaluate(weaponType, stepIndex, elapsed)`,
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
-  `tests/shared/MeleeDriverCases.luau`).
+  `tests/shared/MeleeDriverCases.luau`). The type `swordDirectional` plays the four clips of `DirectionalPoseData.luau`
+  instead ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md#client), tested in `tests/shared/DirectionalPoseCases.luau`). Every lookup takes the variant of the clip last: `"shield"`, or nil
+  for the normal one (see Overhead strike with a shield).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/shared/Eldoria/WeaponGrips.luau`: prototype held-weapon grip numbers per `weaponType`, read by the server's
   `makeToolInstance` (tested in `tests/shared/WeaponGripCases.luau`; see Held-weapon grip below).
@@ -103,7 +105,8 @@ swings never change it; no new remote), and each client re-simulates the swing l
 - Staff: ElderStaff (`weaponType "staff"`, which has a config in `MeleeAnimations.weapons`) goes through the "weapon type as in EldoriaCombat" loop in `SwingObserverCases` (compared with `MeleeAnimations.typeFor`; no ElderStaff-specific assertion), so observers replicate the staff cast; not Studio-verified.
 
 Hitstop (`EldoriaHitFeedback`) pauses `Action` tracks only,
-so it is a no-op for procedural swings (left as is).
+so it is a no-op for procedural swings (left as is). A blocked procedural swing bounces back
+instead ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 
 ## Held-weapon grip (prototype tools)
 
@@ -369,6 +372,42 @@ Smallest distances in studs from the start to End, standing (E = 0.42). Walking 
 - Tests: `tests/shared/WeaponGripCases.luau`, SWORD CUT BLOCK. The frozen old steps fail there (`sword_1` and `sword_2` on the
   cut direction, `sword_3` on the rise after the contact), and changed keys are caught.
 
+### Overhead strike with a shield
+
+While a shield is worn, `sword_3` and the directional `overhead` play a clip of their own: `MeleePoseData.shieldAnimations` and
+`DirectionalPoseData.shieldClips`. Times, markers, `hitDelay` and the lunge are those of the normal clips; all other steps and
+weapon types play what they always played. The key poses follow a video study of a fencer striking from behind a shield.
+
+| Key | `sword_3` | `overhead` | Pose (offline model, standing) |
+| --- | --- | --- | --- |
+| Chamber (`TrailOn`) | 0.090 s | 0.480 s | Fist beside the head, elbow folded to 59 degrees, blade hanging down behind, 24-25 degrees below level |
+| Hand first | 0.105 s | 0.517 s | Fist ahead of the face, blade still pointing back (159 degrees; 90 = upright, 180 = level backward) |
+| Upright | 0.124 s | 0.547 s | Fist in front of the chest, blade at 81 / 84 degrees |
+| Contact (`Hit`) | 0.150 s | 0.600 s | Elbow at 161 / 162 degrees, blade 22 degrees above level (27-28 walking), chest leaning 15-16 degrees, right shoulder ahead |
+| Recovery | 0.300 - 0.520 s | 0.720 - 0.870 s | The elbow folds first and the point stays up; longer than the strike |
+
+- Choice: `MeleeAnimator` asks `ShieldWatch.wears(character)` when a swing starts and keeps the answer in `run.variant` for the
+  whole swing. The own swing, the directional swing and the swings of other players take the same path. `EldoriaRaceGuard`
+  reads `run.variant` for the side of the race lean. Without the `ShieldWatch` module every swing plays its normal clip.
+- The clips have no left-arm keys: standing and walking the shield layer holds that arm, sneaking the crouch does. The chest
+  turns at most 13.1 degrees, so the shield stays in front.
+- The swing path log shows `SHIELD_REV` of the clip as `poseRev`. Both clips have their own revision and checksum;
+  `POSE_REV` and the checksums of the normal clips are unchanged.
+- `directional_overhead_shield` is at `SHIELD_REV` 2: the chest turn of the hand-first key (0.517 s) is -3 degrees instead of +7.7,
+  which cuts the sideways swing of the tip there from 3.6 to 3.07 studs standing (2.91 walking); asserted at most 3.2 from
+  `TrailOn` to `Hit`. Contact (0.72 studs) is unchanged. `sword_3_shield` stays at revision 1.
+- The fist of the hand-first key is at the height of the nose (0.5 studs above the chin), not of the chin: lower, the blade comes
+  closer than 0.42 studs to the upper arm on the model.
+
+Evidence: `tests/shared/ShieldStrikeCases.luau` (Lune): the key poses, cut direction and edge, at most 60 degrees per joint and
+less than 90 for the sword in ANY 1/60 s (a swing does not start on a frame boundary), the clearances of the sword cuts, and
+every race and body standing, walking, crouched and crouched walking through the real client scripts. Smallest distances there
+in studs, asserted (measured): blade to disc 0.1 (0.11) and to the shield arm 0.25 (0.39), right forearm and hand to the disc 0.1 (0.40) and to the
+shield arm 0.15 (0.40), sword to the ground 0.6 (1.16), to torso and legs 0.2 (0.23) and to the head 0.05 (0.10).
+
+Known limits: NOT verified in Studio. These margins too are smaller than the error of the model. The right arm itself is not checked against
+the head and the chest.
+
 ## Warhammer (hammer)
 
 Presentation-only weapon type `hammer` (warhammer / mace, dwarven, heavy crushing) beside `sword` and `axe`.
@@ -506,7 +545,8 @@ only remove their own layers. Without the module the writer is nil and the proce
   it (the baseline for the lowest layer) and returns a CFrame; the melee layer (order 100) returns
   `below:Lerp(target, weight)` with the unchanged fades (0.05 s in, 0.08 s out). `skip(key)` true means no
   contribution this frame; a joint no layer contributes to is handed back once (the `LowerTorso`-while-walking
-  rule). A lower-order additive layer can therefore sit underneath the melee pose later.
+  rule). A lower-order additive layer can therefore sit underneath the melee pose later. `watch(key, below)` sees the
+  value below its layer in every written frame, also while the layer is skipped, and contributes nothing (strafe hips).
 - ONE `RunService.PreSimulation` connection per writer, connected with the first layer and disconnected with the
   last. Every frame each layer's `step(writing)` runs first, also while `Animator.EvaluationThrottled` (then
   `writing = false`: trail markers and the end check still tick, nothing is written). A layer may remove itself
@@ -542,10 +582,15 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 
 | Order | Layer | Joints | Composition |
 | --- | --- | --- | --- |
+| 40 | race guard | Waist, Neck, arms | torso and head `turn * below`, arms `below:Lerp(guard, weight)`; see [Race guard](#race-guard-issue-68-pr2b) |
 | 50 | crouch upper | Waist, Neck, arms | `offset * below`; a melee swing (100) covers it |
 | 100 | melee swing | keyed parts | `below:Lerp(target, weight)`, unchanged |
-| 110 | crouch lower | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
-| 150 | shield block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; relative to the upper torso, so it follows the crouch |
+| 100 | spear throw | Waist, Neck, arms | `RangedPose.resolve` over `below`; never together with an own swing, no `swing()`; see [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 15 |
+| 105 | race lean | Waist | `below * lean` while a swing runs, outside the strike |
+| 107 | strafe hips | Root, Waist | Root turned toward the travel (at most 75 degrees from the chest), Waist takes the same turn out; see [Strafe hips](#strafe-hips) |
+| 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
+| 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
+| 150 | block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; without a shield relative to the upper torso, with one the race's block, forward in root space |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
 - Crouch while `EldoriaSneaking` is true. The bones and joint offsets are measured from the character when the layer
@@ -576,8 +621,8 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   velocity above 2 studs/s, otherwise backward.
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
-- Shield block while `EldoriaBlocking` is true, for every player: the left forearm lies across the chest so that the
-  worn shield disc faces forward. The disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
+- Block while `EldoriaBlocking` is true, for every player. With a worn shield it is the block of the race (below); the
+  plain block without one is unchanged: the left forearm lies across the chest. The shield disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
   `rotation` of its `EquipmentVisualDefs` part (applied to `part.CFrame` and `weld.C0` in `EquipmentVisuals`), so its
   face points along the limb's Z axis: forward at rest, not a thin stick seen from the front. The block pose
   (`BLOCK_UPPER` yaw -60 degrees, `BLOCK_FOREARM` 75 degrees about Z) keeps the limb facing and rolls only the hand toward the right hip. The arm blends in and out with the crouch time constant (0.07 s). The offsets are tuned on
@@ -599,6 +644,198 @@ Studio and re-measured after the fix (one local R15 AnimationConstraint avatar, 
 standing 0.02, crouched 0.02 to 0.05, crouch-walk median 0.00 and minimum -0.06 studs. One backward roll ran with the
 dash, within about 0.25 studs of the floor (measured before the fix). Not verified in Studio: remote players, other
 body scales and races, a swing while crouched, slopes, walls, death mid-roll, roll from crouch.
+
+## Race guard (issue #68 PR2b)
+
+With a melee weapon in hand every race stands in its own guard and swings from it. Presentation only: hit timing, range,
+cooldown, combo and the server are untouched, `MeleePoseData` too.
+
+| Race | One-handed | Two-handed |
+| --- | --- | --- |
+| Human | upright, weapon forward at waist height, off-hand (shield arm) in front of the chest; sword raised beside the head (fist at jaw height, elbow bent and low), blade up and forward, ready to strike | upright, weapon pointed forward from the hip |
+| Elf | side-on with the weapon shoulder ahead, blade light and extended, rear arm lifted behind; sword raised high, fist level with the top of the head, blade up and forward, overhead-ready; spear level at the chest, other shoulder ahead | side-on, blade or haft nearly upright; spear level at the chest |
+| Dwarf | bent 32 to 34 degrees, weapon across the chest, left fist low and close; spear low at the hip | bent, haft low across the belly |
+| Orc | hunched, left arm wide, weapon up over the right shoulder pointing back; spear and dagger raised | hunched, weapon raised in front (spear: held at the chest) |
+
+- Data: `src/shared/Eldoria/RaceGuard.luau`, 4 races x 9 types of `MeleeAnimations.typeFor` (no staff, tools; unknown
+  race = Human). Bow and crossbow have a ready stance in a table of their own ([RANGED-ANIMATION](RANGED-ANIMATION.md), Ready stance). UpperTorso, Head, arms and hands only. The arms were solved offline for the grips of `WeaponGrips`; the
+  two arms of a two-handed guard and the torso belong together, do not change one alone.
+- Client: `src/client/EldoriaRaceGuard.client.luau`, for the own and all other players, from the held Tool and the
+  character attribute `RaceId`. Events (Tool, `RaceId`, `EldoriaSneaking`) choose the stance; a change blends. It fades out
+  while sneaking and on unequip, stops at Health 0 (the pose stays for the ragdoll), resolves replaced joints and streamed
+  bodies again, and writes nothing beyond 150 studs. Bodies without the arm and waist joints are skipped.
+- Running: a free left arm keeps 30 % of the guard, the rest is the run cycle, so it swings; torso and head keep 60 %. The
+  weapon arm and a left hand on a haft stay in the guard.
+- Hand-over: `CharacterJointWriter:guard()` names the parts a visible guard holds. `MeleeAnimator` latches it at the start of
+  a swing and resolves the `neutral` keys of those parts to the value below (`Sample.fromNeutral` / `toNeutral`). Without a
+  guard the fixed NEUTRAL stays, as the frozen differential test shows. The same applies to the staff cast and to parts the
+  guard does not drive (LowerTorso).
+- Race lean: `RaceMotion.swingOffset` turns the UpperTorso in the follow-through (30 % reversed in the wind-up): Human 0, Elf
+  5 degrees back and 5 further round, Dwarf 7 forward and 4 less round, Orc 9 forward and 11 further round. Exactly 0 at the
+  start, from TrailOn to TrailOff and at End, so the strike keeps its tuned path.
+
+The raised sword stances of Human and Elf must not look like one of the four directional guards or wind-ups
+([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md), Swing from the raised stances). Their blades point forward, the Orc's lies back over the shoulder.
+
+### Combat legs
+
+| Race | Feet | Pelvis drop (reference leg) |
+| --- | --- | --- |
+| Human | one foot ahead, hip-wide | 0.17 |
+| Elf | nearly on one line, rear foot turned out 60 degrees | 0.16 |
+| Dwarf | widest, almost square, flat | 0.36 |
+| Orc | wide and long, rear heel up | 0.42 |
+
+- Data: `RaceGuard.stances`, foot targets in studs of the reference leg, scaled with the measured one. The foot under the
+  shoulder that the guard turns forward is ahead (`RaceGuard.legs`), so it can change with the weapon; the feet then slide.
+- The guard layer publishes the legs (`CharacterJointWriter:stance()`), `EldoriaMovementPose` solves them. Crouch and stance
+  share one IK solve in layer 110: foot targets and pelvis height are blended, so both feet stay down on the way into and
+  out of the crouch. Below the swing (100) the stance would lose its pelvis height to the swing's LowerTorso key.
+- Shown while the guard shows and the character stands still on the ground: below 0.6 studs/s, vertical speed below 1.5 and
+  0.15 s after a jump, not rolling, seated, climbing or swimming, and not during a swing that began while walking. Ground
+  contact and jump state are read for the own character only. Otherwise the legs ease back to the Animator (0.07 s).
+- Axe swings reuse the raise of the crouch: the drop is at most 0.18 studs, on the short measured legs 0, so the legs straighten
+  and the feet move in for the swing. The longest axe needs that.
+- The roll gets the solved stance like the crouch, so the body does not sink.
+
+Evidence: `tests/shared/LegStanceCases.luau` (Lune; the real movement, guard, swing and writer scripts), block body and the
+legs measured in Studio, the Orc also at its body scales. Feet within 0.002 studs of the ground at full weight (0.003 in the
+crouch transition), knees never inverted. Weapon in the guard at least 0.72 from the ground and 0.42 from torso, thighs and
+shins; in the swings 0.1 (measured 0.12, axe_1) and 0.2 (measured 0.25). Per 1/60 s frame no leg joint turns more than 35
+degrees and the pelvis moves at most 0.2 studs, except in the roll. Known limits: NOT verified in Studio; a swing's root
+twist and lunge still move the feet with the pelvis; slopes and steps are not followed; partly faded one foot is up to
+0.16 studs off; whether `Humanoid:GetState()` reports climbing and swimming of other players is not checked.
+
+### Shield arm and shield block
+
+With a worn shield and a one-handed weapon the left arm of the guard is replaced (presentation only, no gameplay value):
+
+| Race | Guard with shield | Disc to look direction (sword; limit for all types) |
+| --- | --- | --- |
+| Human | disc straight ahead of the left half of the chest | 4 (6) degrees |
+| Elf | light, elbow out, disc beside the body; with a spear the shield shoulder is ahead | 15 (18) |
+| Dwarf | bent close behind the low disc, the weapon across the chest next to it; one arm pose per weapon | 5 (12) |
+| Orc | disc wide to the side and turned outward, weapon high | 30 (32) |
+
+- Detection: `src/client/ShieldWatch.luau` reads `EldoriaArmor/Armor_offhand` of the character; its `ItemId` must be a row of
+  `ShieldDefs`. Event-driven, collected for 0.1 s: `EquipmentVisuals` rebuilds the whole folder for every slot, and only a
+  changed answer reaches the poses, so other equipment does not restart a blend.
+- Data: `RaceGuard.shields` (race x one-handed type, relative to the torso key of that guard) and `RaceGuard.blocks` (race).
+  `twist` turns the forearm about its length. The angle is measured in ROOT space, torso yaw and pitch included, and holds
+  OUTSIDE swings only: in a swing the disc turns with the torso.
+- Layer 120 lies over the swing and its left-arm keys, so the shield is held through the whole combo. No step cuts through the
+  disc or the shield arm, so no step yields the arm and no strike key changed. The arm fades with the guard (sneaking, unequip,
+  distance), stays at death and lies under block and roll. Running keeps it up fully (a free arm without a shield keeps 30 %);
+  the torso part of the guard is then 60 %, so the disc angle shifts by the missing torso turn. Two-handed weapons and
+  bows ignore the shield: the left hand stays on the haft or the string.
+- Weapon change: layer 120 would fade out over the new swing or draw. So when the next weapon has no shield arm, or the hands are
+  empty, the shown arm moves at once into the guard layer (40) at full weight and is at the pose of the next weapon after 0.15 s
+  (`FOLD_TIME`; about 0.1 s before the weapon arm, whose smoothing it does not share because its way is longer). If the next weapon takes the shield,
+  as when the old Tool leaves first in a change from sword to axe, layer 120 takes the arm back from the same pose, without a dip.
+  While the same Tool still swings (shield taken off, sneaking) the arm keeps fading in layer 120.
+- Block: the upper arm of `RaceGuard.blocks` is a direction in root space. `MovementPose.shieldBlock` takes the torso out of it,
+  which the writer composes in the same frame (`CharacterJointWriter:composed(joint)`, each joint once per frame whatever the
+  order). So the disc stays forward with every weapon, crouched, running or empty-handed. The race is latched per block.
+  The turn of a roll is left out of that torso, so the arm rolls with the body instead of turning against it.
+
+Evidence: `tests/shared/ShieldPoseCases.luau` (Lune; the real guard, movement, watch, swing and writer scripts), block and
+Studio-measured legs, the Orc also at its body scales, combat legs included. Smallest distances in studs, asserted (measured):
+
+| | Disc to torso, head, legs | Weapon to disc | Right forearm and hand to disc | Weapon to shield arm | Right arm to shield arm |
+| --- | --- | --- | --- | --- | --- |
+| Guard, 5 types | 0.2 (0.23) | 0.1 (0.11) | 0.15 (0.19) | 0.25 (0.28) | 0.2 (0.23) |
+| Every frame of the 13 one-handed steps | 0.05 (0.06) | 0.1 (0.11) | 0.1 (0.13) | 0.25 (0.28) | 0.15 (0.20) |
+| Block, one-handed or empty; standing, walking, into the crouch, crouched | 0.25 (0.26) | 0.07 (0.08) | 0.3 (0.34) | 0.3 (0.32) | 0.35 (0.40) |
+
+The block faces within 10 degrees of forward (measured 6.8) in all of these states and with two-handed weapons.
+
+Known limits: NOT verified in Studio. The margins are smaller than the error of the weapon model (0.42), so they prove "not cut on
+the model", not a gap on real avatars. A block with a two-handed weapon takes the left hand off the haft, and the haft then
+reaches up to 0.25 studs into the disc. The forearm box may overlap the chest box (the arm itself is not checked against the
+body). Only the WoodenShield disc is modelled; swings while running and the run cycle's own torso and legs are not checked.
+
+### Guard evidence
+
+Evidence: `tests/shared/RaceGuardCases.luau` (Lune, the offline model of `WeaponGripCases`, the real client scripts with
+fakes), STANDING only. Asserted for all 36 race and weapon guards, for the Orc on the default body and on its body scales:
+
+- Guard: the weapon stays at least 0.72 above the ground and 0.42 from torso, thighs and head, the left hand at most 0.25
+  off the haft.
+- From the guard into the wind-up and back (every combo step): the weapon does not pass through torso, thighs, head or
+  ground. The margin is small: frozen limits body 0.2 and head 0.05; ground 0.6, or for a strike that is lower itself its
+  lowest point minus 0.05 (measured 0.02 for the longest axe in axe_1).
+- Strike (TrailOn to TrailOff): only the weapon above the ground (limit 0.05, Orc body scales 0.15; measured 0.057 and 0.186,
+  axe_1) and the left hand on the haft (table). Strike clearance from body and head is NOT checked here.
+- Pops, per 1/60 s frame from the start until the fade-out is over, race lean included: no joint turns more than 60 degrees;
+  the weapon rolls at most 45 degrees about its blade axis and turns less than 90 in total. Measured maxima: roll 44.7 (Elf
+  axe_2), total 62.3 (Dwarf axe_2). The unguarded axe_2 rolls 45.6 in frame 3; that swing is not part of this gate.
+
+| Left hand off the haft: limit (measured) | Hand-over | Strike |
+| --- | --- | --- |
+| Human, Elf, Dwarf | 0.3 (0.26) | 0.1 (0.06) |
+| Orc, default body | 0.5 (0.48) | 0.1 (0.06) |
+| Orc, body scales | 0.53 (0.51) | 0.5 (0.49) |
+
+Known limits: NOT verified in Studio (look, feel, remote players, real meshes and armour). At the Orc body scales the left hand
+is visibly off the haft, also in the untouched strike keys. The Dwarf hides a short weapon behind its body when seen from
+behind. Not checked: running, crouching, other avatar proportions, arms against the body or weapon, frames that are not
+aligned to 1/60 s; a worn shield is checked in `ShieldPoseCases`. The cases of `RaceGuardCases` use the idle legs; the combat legs
+are checked in `LegStanceCases`.
+
+## Strafe hips
+
+The character faces the camera and the stock Animate script only plays forward cycles, so walking sideways looked like walking
+forward. `src/client/EldoriaStrafe.client.luau` turns the hips and legs toward the travel, for the own and all other players,
+and leaves the chest on the aim. The cycle stays Animate's, only its direction changes in a backpedal. Presentation only. Pure
+rules: `src/shared/Eldoria/StrafeYaw.luau`.
+
+- Yaw from the root velocity in root space (right = +x, positive yaw = left): along the travel, at most 55 degrees, so a
+  forward diagonal gets 45 and pure sideways 55. It fades in from 1 to 3 studs/s and moves by at most 360 degrees per second.
+- Travel counts as backward beyond 110 degrees from forward and as sideways again below 100, so strafing along the boundary
+  does not flip the hips.
+- Backpedal, own character only: before each animation step (`RunService.PreAnimation`) Animate's playing `WalkAnim` and
+  `RunAnim` tracks with a positive speed get `AdjustSpeed(-math.abs(Speed))`. Only a wrong sign is written, because
+  `AdjustSpeed` replicates. Animate sets a positive speed again only when the walking speed changes. The positive sign comes back when the travel is
+  no longer backward, at a stop, in a full crouch, roll or the air, at death, and when the layer or the script ends:
+  Animate reuses its tracks, so one left negative could stay so. `Animate` itself is not edited.
+- Back-diagonals, every character: the hips are mirrored onto the travel line (45 degrees at a diagonal) only while a walk or run
+  track of that character has `Speed < 0`, else yaw 0. Replicated tracks are also found by the asset id of `Animate`.
+- Twist: at most 75 degrees between chest and hips once settled. The chest twist is the yaw of the Waist value below layer
+  107, taken from the frame before (`watch` of the writer, also while standing). It makes the wanted yaw smaller, before the
+  rate limit, and never turns it over. A swing that turns the chest faster than 360 degrees per second passes 75 briefly, and a
+  chest that is turned further than 75 by itself stays so.
+- Layer 107 on Root and Waist, both or neither (one skip condition; no Waist joint, no yaw). The Root turns about its own
+  place: `R' = position(R) * yaw * rotation(R)`. The Waist becomes `D^-1 * R'^-1 * R * D * W`, `D = Root.C1^-1 * Waist.C0`, so
+  the chest keeps position and rotation for every R. `R'` is what THIS layer gave the Root, not the finished Root: the
+  pelvis height of layer 110 must still reach the chest. Swings, shield, head and bow therefore do not change. `BowIK` reads the
+  Animator's Root (`animated`), which is right for the same reason.
+- Off, with the same rate, in the air (`MovementPose.stepAir`), while seated, climbing or swimming, and as far as another layer
+  holds the legs: `CharacterJointWriter:legs()` gives the weight of crouch and combat stance, 1 in a roll.
+- The layer stays while the character lives, because no event reports the velocity of other players; standing or running
+  straight it writes nothing.
+
+Evidence: `tests/shared/StrafeYawCases.luau` (Lune; the real strafe, movement, guard, bow, swing and writer scripts, played with
+and without the strafe script): from the chest up nothing differs by more than 0.0001 (studs or matrix entry) over a tilted run
+cycle, the stance and crouch transitions, every one-handed and directional swing, one two-handed set and the fitted bow draw on
+the measured bodies. The hips turn at most 6 degrees per 1/60 s frame. Backpedal, twist limit, respawn, streaming and script end run
+against fake tracks.
+
+Studio, own character, before the backpedal and the twist limit existed (foot slip = slide of the planted foot per distance
+travelled): forward diagonals good, pure sideways slip 0.6, straight back 1.9 (moonwalk), chest to hips up to 107 degrees on the bad
+side of a guard. A separate spike with reversed tracks gave slip 0.15 straight back, and the speed reached the server.
+
+Known limits:
+
+- NOT verified in Studio: the backpedal, the mirrored back-diagonals and the twist limit of this code, and remote players at all.
+- Open until Studio: whether a reversed track keeps looping (Animate restarts its cycle at the end of a loop), and whether other
+  clients see `Speed < 0`. If they do not, remote back-diagonals keep yaw 0.
+- At pure sideways 35 degrees between hips and travel are left. On the side where the twist limit acts it is more, and the feet
+  slip more: with a chest turned 52 degrees away the hips get 23 and 67 degrees are left, slip about 0.9 (estimated as the
+  sine of the rest, which fits the measured 0.6).
+- In the first frames of a roll the tuck takes over the Waist while the yaw still runs out, so the chest turns a little.
+- A remote player who dies while strafing: the death ragdoll clears the local Root offset, so the pelvis turns by the
+  strafe yaw (up to 55 degrees) in one frame, until the owner's root part arrives. Not seen in Studio.
+- Disabling the script (`Enabled = false`) instead of destroying it cuts its connections without a clean-up.
 
 ## Death ragdoll (players)
 
@@ -680,6 +917,8 @@ come only from the USER's upload under the game's account; agents upload nothing
 - Register ids by editing `animationId` of the step in `MeleeAnimations.weapons` (read per swing).
   An empty id on a `procedural` step plays the procedural swing and keeps `hitDelay`; an empty id on a step without it means default `toolslash`, `hitDelay` 0 and immediate send. A non-empty id keeps its `hitDelay`. If `LoadAnimation` throws, that swing falls back to the default slash but still uses the configured `hitDelay`. `LoadAnimation` does not throw for a bad or unauthorized id: the track then plays nothing, no slash is shown and the send is still delayed by `hitDelay` (not detected, known limitation).
 - Every `CombatSwing` the client sends (also non-animated tools such as the pickaxe) is recorded in the shared gate, because the server cooldown is per player across all tools.
+- The own spear throw (`X`, Studio only) locks melee: while the client-local character attribute `EldoriaThrowing` is true, `EldoriaCombat` starts no swing and drops a buffered click, as for `EldoriaBlocking` and `EldoriaActionLockUntil`.
+  `CombatResult` with source `throw` that is `ok` or `not_thrown` is recorded in the same gate with the 1.5 s of the throw. See [RANGED-ANIMATION.md](RANGED-ANIMATION.md) section 15.
 - Placeholders for a Studio session: `tools/studio/melee-animation-harness.luau` (not shipped, not mapped;
   its sequences have only `Hit`/`End`, which the trail still handles).
 - Melee animation ids come from the user's own publish under the game's account (above), never from an agent
@@ -977,7 +1216,8 @@ combo step, never per frame; the weapon type is not part of the change key):
 
 - `category` is `procedural`, `authored-track` or `default-slash (<reason>)`.
 - `poseRev` is `MeleePoseData.POSE_REV`. A test pins it to a checksum of the sword, axe, hammer, dagger, spear and staff pose
-  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated.
+  data; editing that data fails the test until `POSE_REV` is bumped and the checksum updated. `swordDirectional` swings
+  show `DirectionalPoseData.POSE_REV`, pinned the same way.
 - `visual` is the tool attribute `EldoriaVisualStatus`, `gripPitch` the rotation about X of `Tool.Grip` in degrees.
 - Reasons of a default slash: `no-animator-module` (MeleeAnimator did not load), `no-writer` (no joint writer),
   `no-pose-data` (step without pose data), `joint-missing:<part>` (first missing required part), `layer-refused`

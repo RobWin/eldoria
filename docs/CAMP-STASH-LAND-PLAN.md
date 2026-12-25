@@ -46,7 +46,7 @@ Source quality is weak: primary wikis blocked fetches, so most facts come from t
 ## 4. Data model (definitions, versioned, stable IDs) **[Y]**
 
 Definitions (data-driven, validated at boot, server-private costs):
-- `StashTierDef { id="stash.t1".."stash.t5", gridW, gridH, tabs, source = "free"|"earn"|"robux", cost = {gold, materials{itemId=n}}, requires = {campLevel} }`
+- `StashTierDef { id="stash.t1".."stash.t3", gridW, gridH, tabs, source = "free"|"earn"|"robux", cost = {gold, materials{itemId=n}}, requires = {campLevel} }`
 - `CampUpgradeDef { id="camp.workbench.1", kind, requires{campLevel, materials}, cost, grants{stationId|furnitureId|slotIds} }`
 - `FurnitureDef { id, slotType, assetRef (prefab with provenance, ADR 0012), cosmeticOnly=true }`
 - `LandPlotDef { id="plot.grid.<district>.<n>", district, tier (64|96|112), price{gold|robuxProductId}, buildBudget }`
@@ -62,10 +62,18 @@ camp = {
   placed = { [slotId] = { furnitureId } },
   land = { [plotId] = { acquiredBy = "earn"|"receipt", receiptId?, placedBuild = {...} } },
   ledger = { last N opIds -> outcome }   -- idempotency, bounded
+  hideout = { stage, revision, ledger }  -- optional, implemented (#12, unwired): the purchased hideout; absent = Hideout.new()
   legacy = { section, stash }            -- unknown v1 fields, restored on the way back (#131)
 }
 ```
 Rules: definition IDs never double as instance IDs (ADR 0006); instance IDs `stash-<opId>-<n>`; no visual Instance is durable identity; `Settlement` is migrated into `camp.stash` (single stash authority, no second store - #2/#24).
+
+Hideout in the camp record (pure, unwired, saves stay off):
+- `Hideout.validate` is the one check of `camp.hideout`, live and stored. The ledger need not explain the stage, because an import raises the stage without an entry. Unknown fields are refused.
+- Absent is the canonical form of a new hideout, so old records stay valid without a version bump. `CampRecord.fromSettlement` takes the hideout state as an optional input and `toSettlement` returns it next to the section.
+- `camp.hideout.stage` is the only authority for the stage capacity: from the campfire on, `stash.capacity` must be the W*H of the stage (150, 240, 360). For `none` any legal capacity stays allowed.
+- `stash.tierId` stays `stash.t1` at every stage. Mapping stages to `stash.t2` and `stash.t3` is open.
+- `CampOps` has no grid mode and refuses a camp with a stage other than `none` (`hideout-stage-unsupported`).
 
 ## 5. Server-authoritative flow
 Intent -> validate -> plan -> commit -> replicate (ADR 0005/0011):
@@ -110,6 +118,11 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 7. **Paid paths** (`PlotGrant`, convenience stash tiers) via `ReceiptLedger`/`ProcessReceipt`; only after #12, #16, #17 and PolicyGate approval.
 8. **Recovery drills**: crash/replay tests, snapshot restore, audit queries.
 
+### Slice B1 status (session logic; wired session-only on the hub since the hideout slices B2/C, Studio purchases only)
+- `Settlement.layout` packs on a flat occupancy board (same first-fit rules as `GridInventory.autoPlace`; a full 10x36 house no longer stalls). `stash.capacity` is set to W*H together with the stage. `port.grid(player, stage)` is per player.
+- `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> commit. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
+- The stage travels as an optional field through freeze/import, the transit record, `RealmReturn` and `ExpeditionWorld` (ADR 0024). Wired later: remotes, client, plots and buildings (`EldoriaSettlement.server.luau`, `HideoutBuilder`, decisions in `HideoutRules`). Not done: Studio run evidence, saves (#12).
+
 ## 10. Proposed issue structure
 - Parent: "Starter camp, secure stash and land/upgrade expansion" as a slice under #2 (settlement) / #24 (containers), not a sibling epic; links #6/#15/#16/#17, #12, #80, #8, #10.
 - Children: (A) definitions and catalog validation, (B) camp state and Settlement migration, (C) grid stash planner and tiers, (D) camp operations service with idempotency and invariants, (E) earned upgrades and station/furniture, (F) hub camp presentation, (G) land plots (earn and receipt paths), (H) recovery, audit and anti-dupe drills.
@@ -121,7 +134,7 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 3. Hideout levels **1-5** (design) win; the old workbench `MAX_LEVEL` 3 is migrated, not kept.
 4. The free tier includes a **tiny always-safe pocket** (ARC style safe pocket idea), size tuned later.
 5. **One free earned plot** per profile after a progression gate (level to be tuned); further plots earned or bought.
-6. Robux only for convenience stash tiers, land packages and cosmetics; **never raid power** (matches #80 and design doc section 17).
+6. Robux only for convenience stash tiers, land packages and cosmetics; **never raid power** (matches #80 and design doc section 17). Amended 2026-12-25 (owner, second version, [ADR 0018](adr/0018-monetization-policy.md)): Robux may also buy one-way bought gold, usable for the player's own upgrades, in trade and for combat gear; some pay-to-win is accepted by the owner. Still never random items; everything stays earnable.
 7. Recovery/anti-dupe drills belong to #12 (slice 8).
 
 ## 12. Verification limits
@@ -139,7 +152,7 @@ Rules that stay (design, flag-gated; nothing is sold now):
 - **Gate:** purchases and durable trading stay disabled until #12 and the recovery/authority tests pass; implementation slices must not enable real purchases. Paid grants are wired last (slice 7), through `ReceiptLedger`/`ProcessReceipt` (#16) and an approving `PolicyGate`, with flags default OFF.
 
 ### 13.1 Proposed requirement wording (for owner approval; NOT applied)
-The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `sys42/spec/inbox/`) before the owner approves the text. Findings: the phrase "no paid competitive advantage" lives in **QR-004** (PRD row `QR-004`, `docs/QUALITY-GOALS.md`, `sys42/.../QR-004-...md`), not in FR-115 itself; FR-115 says "Start with cosmetic products ... no paid random loot or purchase pressure; core gameplay remains free". Proposed changes:
+The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `sys42/spec/inbox/`) before the owner approves the text. Findings: the phrase "no paid competitive advantage" lives in **QR-004** (PRD row `QR-004`, `docs/QUALITY-GOALS.md`, `sys42/.../QR-004-...md`), not in FR-115 itself; FR-115 says "Start with cosmetic products ... no paid random loot or purchase pressure; core gameplay remains free". Proposed changes. Note 2026-12-25: the proposed QR-004 wording "zero paid advantages in combat or extraction power" is not adopted as written, because the owner accepts a pace and gear advantage from bought gold (ADR 0018 amendment):
 
 **FR-115, Requirements paragraph (replace the first sentence block):**
 > Evaluate native Roblox Shop, developer products, passes, regional pricing and Bundles/Core. Start with cosmetic products; later allow paid convenience that does not change combat or extraction power: secured-stash capacity, land plots and build budget, and decor. Each paid product documents price, duration, uses, its cap, and the earnable alternative. Keep products disabled until configured and approved.
@@ -152,3 +165,10 @@ The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `
 > Core loop completes without a purchase; zero paid advantages in combat or extraction power (damage, armour, loot odds, drop tables); paid convenience limited to stash capacity, land and cosmetics, each with an earnable path.
 
 **FR-007** stays unchanged (no essential progression gate requiring Robux), which is why the earnable path is mandatory. **ADR 0018** needs a short addendum when approved: paid stash capacity and land are allowed product classes; random paid items and paid power remain forbidden. #80 ("optional Robux shortcuts for stash room and gear") should be reworded accordingly (gear that is power remains excluded).
+
+## Update: hideout start slice (wired session-only on the hub, Studio purchases only)
+
+- **Three stash tiers** replace the five: `stash.t1` 10x15 free (campfire), `stash.t2` 10x24 earned (tent), `stash.t3` 10x36 earned (house), one tab each. Stages: none -> campfire (the plot is bought) -> tent -> house; pure planner `src/shared/Eldoria/Hideout.luau` (idempotent by opId, bounded ledger, skip/duplicate/stale rejected). A test pins its grid sizes to the tiers in `CampDefs`.
+- **Land plot** `plot.grid.hub.1` is tier 96 and has no `requirement` any more (land is bought before the campfire; the field is optional).
+- **Grid mode** in `Settlement` (optional, injected `GridInventory`, classifier and caps): capacity is W*H cells, positions are re-derived by first-fit, an over-full stash keeps everything and only blocks new stacks, `Settlement.unplaced` lists what does not fit. Record caps in the stash: weapons 64 - 30 - 1 = 33, shields 32 - 7 - 1 = 24; import and the credit-back after a partial removal bypass every cap. The carried count 30 is provisional.
+- **Status:** Lune tests plus server/client wiring on the hub (session-only, purchases only in Studio via `HideoutRules.canPurchase`). No Studio run evidence yet, no saves. The persisted shape exists but is unwired (section 4).

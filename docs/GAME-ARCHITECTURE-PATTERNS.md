@@ -66,6 +66,8 @@ Keep current entrypoints during migrations. Move responsibility only when tests 
 | [ADR-0013](adr/0013-use-state-machines-before-complex-npc-planners.md) | Use state machines before complex NPC planners | [#1](https://github.com/RobWin/eldoria/issues/1), [#3](https://github.com/RobWin/eldoria/issues/3), [#40](https://github.com/RobWin/eldoria/issues/40) |
 | [ADR-0014](adr/0014-stream-worlds-and-profile-before-optimizing.md) | Stream worlds and profile before optimizing | [#1](https://github.com/RobWin/eldoria/issues/1), [#7](https://github.com/RobWin/eldoria/issues/7), [#32](https://github.com/RobWin/eldoria/issues/32), [#39](https://github.com/RobWin/eldoria/issues/39) |
 | [ADR-0015](adr/0015-use-deterministic-gameplay-tests-and-isolated-engine-verification.md) | Use deterministic gameplay tests and isolated engine verification | [#18](https://github.com/RobWin/eldoria/issues/18), [#39](https://github.com/RobWin/eldoria/issues/39), [#40](https://github.com/RobWin/eldoria/issues/40) |
+| [ADR-0026](adr/0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md) | Give enemies a personality with utility decisions and small behaviour trees | [#1](https://github.com/RobWin/eldoria/issues/1), [#40](https://github.com/RobWin/eldoria/issues/40), [#184](https://github.com/RobWin/eldoria/issues/184) |
+| [ADR-0027](adr/0027-keep-every-owned-item-in-one-ledger.md) | Keep every owned item in one ledger (Proposed) | [#12](https://github.com/RobWin/eldoria/issues/12) |
 
 See [architecture](ARCHITECTURE.md), [quality goals](QUALITY-GOALS.md), [reuse strategy](REUSE-STRATEGY.md), [test strategy](TEST-STRATEGY.md), and [traceability](REQUIREMENTS-TRACEABILITY.md).
 

@@ -10,12 +10,13 @@ written straight into the BYTE_COLOR attribute and Blender does the single encod
 
 Usage (headless, never saves the .blend):
   blender --background --factory-startup --disable-autoexec FILE.blend \
-      --python tools/gen/export_vertex_colors.py -- OUT_DIR [ROOT_NAME ...]
+      --python tools/gen/export_vertex_colors.py -- [--textured] [--tangents] [--maps DIR] OUT_DIR [ROOT_NAME ...]
   blender --background --factory-startup --disable-autoexec \
       --python tools/gen/export_vertex_colors.py -- --self-test
 
 Verified in Blender only (self-test round trip). How Roblox itself reads FBX vertex
-colours is NOT verified yet; test with a swatch in Studio before re-importing kits.
+colours is NOT verified yet; --textured exports UV + material without the colour layer (fur pilot), --tangents
+writes tangent space (off by default, the defaults are unchanged); test with a swatch in Studio before re-importing kits.
 """
 
 import sys
@@ -61,7 +62,7 @@ def bake(obj):
     return tmp
 
 
-def export(objs, path, bake_space_transform=False):
+def export(objs, path, bake_space_transform=False, tangents=False):
     """bake_space_transform=True bakes the axis conversion into the vertices (the FBX
     Model then carries no Lcl Rotation/Scaling); the default keeps the old behaviour."""
     path = Path(path)
@@ -78,7 +79,7 @@ def export(objs, path, bake_space_transform=False):
             filepath=str(path), use_selection=True, apply_unit_scale=True, global_scale=1.0,
             axis_forward="-Z", axis_up="Y", add_leaf_bones=False, object_types={"MESH"},
             path_mode="STRIP", embed_textures=False, use_mesh_modifiers=True, colors_type="SRGB",
-            bake_space_transform=bake_space_transform,
+            bake_space_transform=bake_space_transform, use_tspace=tangents,
         )
     finally:
         for t in temps:
@@ -89,7 +90,28 @@ def export(objs, path, bake_space_transform=False):
             o.name = name
 
 
-def export_roots(out_dir, only):
+def export_textured(objs, path, bake_space_transform=False, tangents=False, maps_dir=None):
+    """Textured path: the meshes keep their UVs and material and carry NO vertex-colour layer (colors_type NONE);
+    the maps travel next to the FBX for Roblox SurfaceAppearance. tangents=True writes tangent space (opt-in)."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.export_scene.fbx(
+        filepath=str(path), use_selection=True, apply_unit_scale=True, global_scale=1.0,
+        axis_forward="-Z", axis_up="Y", add_leaf_bones=False, object_types={"MESH"},
+        path_mode="STRIP", embed_textures=False, use_mesh_modifiers=True, colors_type="NONE",
+        bake_space_transform=bake_space_transform, use_tspace=tangents,
+    )
+    if maps_dir:  # deliver the maps next to the FBX (SurfaceAppearance slots); byte copies
+        import shutil
+        for png in sorted(Path(maps_dir).glob("*.png")):
+            shutil.copyfile(png, path.parent / png.name)
+
+
+def export_roots(out_dir, only, textured=False, tangents=False, maps_dir=None):
     out = Path(out_dir)
     for root in [o for o in bpy.data.objects if o.name.startswith("ROOT | ")]:
         name = root.name.split(" | ", 1)[1]
@@ -102,7 +124,10 @@ def export_roots(out_dir, only):
         root.location = (0, 0, 0)
         bpy.context.view_layer.update()
         try:
-            export(meshes, out / f"{name}.fbx")
+            if textured:
+                export_textured(meshes, out / f"{name}.fbx", tangents=tangents, maps_dir=maps_dir)
+            else:
+                export(meshes, out / f"{name}.fbx", tangents=tangents)
         finally:
             root.location = prev
         print("EXPORTED", name, len(meshes))
@@ -143,6 +168,14 @@ if __name__ == "__main__":
     if args[:1] == ["--self-test"]:
         self_test()
     elif args:
-        export_roots(args[0], set(args[1:]))
+        maps = None
+        if "--maps" in args:
+            i = args.index("--maps")
+            maps = args[i + 1]
+            args = args[:i] + args[i + 2:]
+        flags = {a for a in args if a.startswith("--")}
+        pos = [a for a in args if not a.startswith("--")]
+        export_roots(pos[0], set(pos[1:]), textured="--textured" in flags, tangents="--tangents" in flags,
+                     maps_dir=maps)
     else:
         sys.exit("usage: -- OUT_DIR [ROOT_NAME ...] | --self-test")

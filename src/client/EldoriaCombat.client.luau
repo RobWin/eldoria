@@ -7,7 +7,10 @@
 	of sight and decides the hit. Hit feedback (flash, numbers, vignette, hitstop) lives in
 EldoriaHitFeedback.client.luau.
 	While the server refuses attacks (character attributes EldoriaActionLockUntil, server time: roll,
-	recovery, guard break; EldoriaBlocking: shield up) a click neither animates nor sends, and a buffered or pending swing is dropped.
+	recovery, guard break; EldoriaBlocking: shield up) and while the own spear throw runs (EldoriaThrowing, set only on this client by EldoriaSpearThrow) a click neither animates nor sends, and a buffered or pending swing is dropped.
+	A throw starts the server's swing time, so its answer (CombatResult, source "throw") is recorded here like an own swing.
+	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): when the server created the MeleeIntent remote, a click with a
+	one-handed sword sends only the mouse direction there and never CombatSwing; without the remote nothing changes.
 	Ranged tools (RangedWeapon.isRanged) are left to EldoriaBow.client.luau: no swing, no slash.
 	Vendor client modules (CombatInput, ToolEquip) stay unmapped. Verified against the real SurvivorCore in a scratch place with placeholder animations; first run 405e866 plus patch, fresh re-run on the committed content 2026-12-20 (unpatched), see docs/MELEE-ANIMATION.md; the WaitForChild fallback branch and the race itself were not exercised.
 ]]
@@ -24,11 +27,16 @@ if not swingRemote or not resultRemote then
 	return
 end
 
+local DirectionalMeleeRules = require(ReplicatedStorage.Eldoria.DirectionalMeleeRules)
+local DirectionalSwing = require(ReplicatedStorage.Eldoria.DirectionalSwing)
+local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
+local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
 local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
 local MeleePoseData = require(ReplicatedStorage.Eldoria.MeleePoseData)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
+local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 -- The sibling ModuleScript may not exist yet when this script starts (load-order race seen in the
 -- integration run: "MeleeAnimator is not a valid member of PlayerScripts"). Wait for it; without
@@ -84,24 +92,86 @@ local function playDefaultSlash(tool)
 	anim.Parent = tool
 end
 
+local function playSwingSound()
+	SoundHub.play("swing")
+end
+
 local function fireSwing()
 	swingRemote:FireServer()
-	SoundHub.play("swing")
+	playSwingSound()
 end
 
 -- Mirror of the server's attack gate (the server decides; this only avoids a swing it would refuse).
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir" -- the raised sword guard of the directional prototype
+local THROWING_ATTRIBUTE = "EldoriaThrowing" -- client-local, the server never sees it
 local function attackLocked(character)
 	if not character then
 		return false
 	end
 	local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
 	return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+		or character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= nil
+		or character:GetAttribute(THROWING_ATTRIBUTE) == true
 		or (type(lockUntil) == "number" and workspace:GetServerTimeNow() < lockUntil)
 end
 
+-- ===== Directional melee (prototype) =====
+
+-- The MeleeIntent remote when `item` swings through it. Asked at every use, never waited for: it exists only while the
+-- server runs the prototype.
+local function intentRemoteFor(item)
+	return if DirectionalMeleeRules.isOneHandedSword(item) then remotes:FindFirstChild("MeleeIntent") else nil
+end
+
+local function directionInput()
+	local module = script.Parent:FindFirstChild("DirectionInput")
+	if not module then
+		return nil
+	end
+	local input = require(module)
+	input.start()
+	return input
+end
+
+-- One click. Without a direction (free cursor, gamepad, touch) or inside the swing time nothing happens.
+local function directionalSwing(tool, item, intentRemote)
+	local input = directionInput()
+	local direction = input and input.direction()
+	local animator = animators[player.Character]
+	if not direction or (animator and os.clock() < MeleeCombo.nextReadyAt(animator.state)) then
+		return
+	end
+	intentRemote:FireServer(direction)
+	if animator then
+		-- The swing time of the server: the weapon's cooldown, at least wind-up plus recovery.
+		local cooldown = item.weaponCooldown or MeleeCombo.DEFAULT_COOLDOWN
+		animator:recordSend(DirectionalMeleeRules.nextSwingTime(0, cooldown))
+		if
+			animator:playDirectional(
+				tool,
+				direction,
+				0,
+				DirectionalMeleeRules.WINDUP,
+				animator.jointWriter,
+				playSwingSound
+			)
+		then
+			return
+		end
+	end
+	-- A body without the pose joints has no strike to time the sound with.
+	reportDefaultSlash(tool, DirectionalSwing.WEAPON_TYPE, animator)
+	playDefaultSlash(tool)
+	playSwingSound()
+end
+
 local function wireTool(tool)
+	-- Drawing the sword starts the direction sampler, so the first click already has a direction.
+	if tool:IsA("Tool") and intentRemoteFor(ItemData.Get(tool:GetAttribute("_ItemId"))) then
+		directionInput()
+	end
 	if wired[tool] or not tool:IsA("Tool") then
 		return
 	end
@@ -123,6 +193,11 @@ local function wireTool(tool)
 		local item = ItemData.Get(itemId)
 		if item and RangedWeapon.isRanged(item.weaponType) then
 			return -- no swing and no slash: EldoriaBow owns the input of ranged tools
+		end
+		local intentRemote = intentRemoteFor(item)
+		if intentRemote then
+			directionalSwing(tool, item, intentRemote)
+			return -- the server refuses CombatSwing for this weapon
 		end
 		local animator = animators[player.Character]
 		-- The same item field the server registers; nil (hand-made tools) means the shared default.
@@ -151,7 +226,12 @@ local function onCharacter(character)
 	if MeleeAnimator then
 		animators[character] = MeleeAnimator.new(character, fireSwing, playDefaultSlash, writer)
 	end
-	for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE }) do
+	for _, attribute in ipairs({
+		ACTION_LOCK_ATTRIBUTE,
+		BLOCKING_ATTRIBUTE,
+		GUARD_DIRECTION_ATTRIBUTE,
+		THROWING_ATTRIBUTE,
+	}) do
 		character:GetAttributeChangedSignal(attribute):Connect(function()
 			local animator = animators[character]
 			if animator and attackLocked(character) then
@@ -159,6 +239,18 @@ local function onCharacter(character)
 			end
 		end)
 	end
+	-- The server ended a directional swing during its wind-up.
+	local directional = DirectionalSwing.newState(character:GetAttribute(DirectionalSwing.ATTRIBUTE))
+	character:GetAttributeChangedSignal(DirectionalSwing.ATTRIBUTE):Connect(function()
+		local value = character:GetAttribute(DirectionalSwing.ATTRIBUTE)
+		local animator = animators[character]
+		if
+			DirectionalSwing.observe(directional, value, workspace:GetServerTimeNow()) == "cancel"
+			and animator
+		then
+			animator:cancelDirectional()
+		end
+	end)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
@@ -182,6 +274,26 @@ local function onCharacter(character)
 	end
 	character.ChildAdded:Connect(wireTool)
 end
+
+-- A blocked melee hit throws the own weapon back; sparks, sound and numbers are EldoriaHitFeedback's.
+resultRemote.OnClientEvent:Connect(function(payload)
+	local view = HitFeedback.attackerView(payload)
+	local animator = animators[player.Character]
+	if animator and (view == "blocked" or view == "guardBreak") and payload.source == "melee" then
+		animator:recoil()
+	end
+end)
+
+-- An accepted throw and one whose spear could not land ("not_thrown") both cost the shared swing time on the server.
+resultRemote.OnClientEvent:Connect(function(result)
+	if type(result) ~= "table" or result.source ~= "throw" then
+		return
+	end
+	local animator = animators[player.Character]
+	if animator and (result.ok == true or result.reason == "not_thrown") then
+		animator:recordSend(SpearThrow.COOLDOWN)
+	end
+end)
 
 player.CharacterAdded:Connect(onCharacter)
 if player.Character then

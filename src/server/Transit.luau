@@ -25,6 +25,8 @@
 --   fitsSlot(itemId, slot) -> boolean (may the item sit in that equipment slot; without it no hint travels),
 --   isShield(id) -> boolean (its records travel in the shield budget; without it all count as weapons),
 --   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
+--   getLook(player) -> { [slot] = id }?  the chosen look for that race, read at every write
+--   applyLook(player, race, look)         a travelled look, before the stash and before any race apply
 --   setArrivalPending(player, pending)    true from the start of arrive until the claim is resolved
 --   applyRace(player, race)               a travelled race that came after arrive had returned
 -- }
@@ -241,7 +243,14 @@ function Transit.new(deps: any): any
 	end
 
 	local function recordOf(player: any, trip: Trip): (TransitRecord.Record?, string?)
+		-- The look is optional: a failing read never fails the departure.
+		local ok, look = pcall(deps.getLook, player)
+		if not ok then
+			deps.warn("the chosen look was not recorded: " .. tostring(look))
+			look = nil
+		end
 		return TransitRecord.build({
+			look = look,
 			userId = deps.userId(player),
 			nonce = trip.nonce,
 			destinationPlaceId = trip.destination,
@@ -252,6 +261,7 @@ function Transit.new(deps: any): any
 			loadout = trip.extras and trip.extras.loadout,
 			weapons = trip.extras and trip.extras.weapons,
 			equipped = trip.extras and trip.extras.equipped,
+			stage = trip.extras and trip.extras.stage,
 		}, deps.isKnownItem, deps.fitsSlot, deps.isShield)
 	end
 
@@ -285,7 +295,9 @@ function Transit.new(deps: any): any
 			deps.warn("the stash of a return trip was already claimed; continuing without it")
 			holder.release(player, true)
 			trip.stash = {}
-			trip.extras = nil
+			-- The stage belongs to the player, not to the lost stash: it stays.
+			local stage = if trip.extras then TransitRecord.stageOf(trip.extras.stage) else nil
+			trip.extras = if stage then { stage = stage } else nil
 			trip.nonce = deps.newId()
 		end
 		if status ~= "ok" then
@@ -494,6 +506,14 @@ function Transit.new(deps: any): any
 		if record.race ~= nil and deps.isValidRace(record.race) then
 			entry.race = record.race
 		end
+		-- Its own bridge: a late arrival does not apply the race when the player already has one.
+		local look = TransitRecord.lookOf(record.look)
+		if entry.race ~= nil and look ~= nil then
+			local ok, err = pcall(deps.applyLook, player, entry.race, look)
+			if not ok then
+				deps.warn("the travelled look was not applied: " .. tostring(err))
+			end
+		end
 		local known, unknown = TransitRecord.partition(record.stash, deps.isKnownItem)
 		local function part(field: any): TransitRecord.Stash?
 			local copy = TransitRecord.lootOf(field, record.stash)
@@ -505,6 +525,7 @@ function Transit.new(deps: any): any
 			loadout = loadout,
 			weapons = TransitRecord.weaponsOf(record.weapons, known, deps.isShield),
 			equipped = TransitRecord.equippedOf(record.equipped, loot or loadout, deps.fitsSlot),
+			stage = TransitRecord.stageOf(record.stage),
 		}
 		deliver(player, known, nonce, if next(extras) then extras else nil)
 		entry.status = status
