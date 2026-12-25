@@ -1,9 +1,11 @@
 --!strict
--- Selectable character look per race (issue #338 slice 1): hair, face/beard and skin tone. Pure and frozen:
+-- Selectable character look per race (issue #338 slice 1): figure, hair, face/beard and skin tone. Pure and frozen:
 -- no services, no requires. The server applies it (EldoriaRaceSystem refreshLook), the client lists it.
 -- Only already uploaded kit pieces (assets/catalog/roblox-asset-ids.md), named by folder AND name: a folder says
 -- nothing about the kind (Dwarf_Helmet sits in Hair but is not hair).
 -- The first option of every slot is the look a race has without a choice. An unchosen slot is never touched.
+-- A figure option (Elf, Dwarf, Orc) has no pieces: its id is the preset id of the server's roster manifest and
+-- FigureLibrary draws it. While a figure is worn, hair, face and skin are stored but not drawn.
 -- `owns` = the procedural CreatureFactory parts the slot replaces; choosing any option of the slot removes them.
 
 export type Piece = { folder: string, name: string }
@@ -14,15 +16,21 @@ export type Option = {
 	pieces: { Piece },
 	procedural: Rgb?, -- hair only: colour of the procedural hair cap (CreatureFactory.AttachHair)
 	color: Rgb?, -- skin only
+	figure: boolean?, -- figure only
 }
 export type Slot = { owns: { string }, options: { Option } }
 
 local LookData = {}
 
-LookData.SLOTS = { "hair", "face", "skin" }
+LookData.SLOTS = { "figure", "hair", "face", "skin" }
 
 -- Player attributes the server publishes: the accepted choice for the selected race, nil while unchosen.
-LookData.ATTRIBUTES = { hair = "EldoriaLookHair", face = "EldoriaLookFace", skin = "EldoriaLookSkin" }
+LookData.ATTRIBUTES = {
+	figure = "EldoriaLookFigure",
+	hair = "EldoriaLookHair",
+	face = "EldoriaLookFace",
+	skin = "EldoriaLookSkin",
+}
 
 local function piece(folder: string, name: string): Piece
 	return { folder = folder, name = name }
@@ -151,6 +159,70 @@ local races: { [string]: { [string]: Slot } } = {
 			},
 		},
 	},
+}
+
+-- The preset ids of the roster manifest (server only), in its order; a test keeps both equal.
+local function figures(prefix: string, names: { string }): { Option }
+	local options = {}
+	for _, name in names do
+		local id = prefix .. "_" .. name .. "_v1"
+		local entry = option(id, "figure_" .. prefix .. "_" .. name)
+		entry.figure = true
+		table.insert(options, entry)
+	end
+	return options
+end
+
+local elves = figures("elf_m", {
+	"dawnblade",
+	"frostwarden",
+	"pathfinder",
+	"foxrunner",
+	"starseer",
+	"sunscribe",
+	"swanguard",
+	"duskguard",
+})
+for _, entry in
+	figures("elf_f", {
+		"moonblade",
+		"rosethorn",
+		"wildwalker",
+		"sparrowhawk",
+		"tidecaller",
+		"embersage",
+		"doveguard",
+		"ivyguard",
+	})
+do
+	table.insert(elves, entry)
+end
+races.Elf.figure = { owns = {}, options = elves }
+races.Dwarf.figure = {
+	owns = {},
+	options = figures("dwarf", {
+		"forgemaster",
+		"journeyman",
+		"prospector",
+		"snowranger",
+		"hearthguard",
+		"deepwarden",
+		"elder",
+		"ironwatch",
+	}),
+}
+races.Orc.figure = {
+	owns = {},
+	options = figures("orc", {
+		"ironjaw",
+		"redcrest",
+		"topknot",
+		"pitfighter",
+		"scout",
+		"frostfang",
+		"bronzeguard",
+		"brawler",
+	}),
 }
 
 local function deepFreeze(value: any)

@@ -228,6 +228,37 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S5b apply: on a figure only the offhand is built, sized like the default forearm on the real limb",
+		run = function(s)
+			local char = character(s.roblox)
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Size = s.roblox.Vector3.new(0.6, 0.9, 0.5)
+			arm.Parent = char
+			local list = { worn("offhand", "WoodenShield"), worn("head", "IronHelm") }
+			local function disc(folder: any): any
+				return folder:FindFirstChild("Armor_offhand"):FindFirstChild("ArmorPart1")
+			end
+			local plain = disc(s.visuals.apply(char, list, s.defs, s.resolver))
+			expect(close(plain.Size.Y, 1.8 * 0.9) and close(plain.Size.Z, 1.8 * 0.5), "without a figure")
+			char:SetAttribute("EldoriaFigure", "orc_scout_v1")
+			local folder = s.visuals.apply(char, list, s.defs, s.resolver)
+			expect(#folder:GetChildren() == 1, "offhand only")
+			local part = disc(folder)
+			expect(
+				close(part.Size.X, 0.15 * 1.001)
+					and close(part.Size.Y, 1.8 * 1.118)
+					and close(part.Size.Z, 1.8 * 1.002),
+				"reference size"
+			)
+			local c0 = part:FindFirstChildOfClass("Weld").C0.Position
+			expect(close(c0.Z, -0.7 * 0.5), "offset from the real limb")
+			char:SetAttribute("EldoriaFigure", nil)
+			folder = s.visuals.apply(char, list, s.defs, s.resolver)
+			expect(#folder:GetChildren() == 2, "all slots again")
+		end,
+	},
+	{
 		name = "S5b apply: a part with a rotation (the shield disc) turns C0 and the part, parts without one stay unturned",
 		run = function(s)
 			local char = character(s.roblox)

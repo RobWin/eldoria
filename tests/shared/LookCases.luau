@@ -160,6 +160,49 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "look catalogue: figures are the manifest presets of the race, in order; none for humans",
+		run = function(s)
+			local groups: any = { Elf = { "elf_m", "elf_f" }, Dwarf = { "dwarf" }, Orc = { "orc" } }
+			assert(s.data.SLOTS[1] == "figure" and s.data.ATTRIBUTES.figure == "EldoriaLookFigure", "slot")
+			assert(s.data.RACES.Human.figure == nil, "no human figures")
+			for raceId, raceIds in groups do
+				local ids = {}
+				for _, wanted in raceIds do
+					for _, race in s.manifest.races do
+						if race.id == wanted then
+							for _, preset in race.presets do
+								table.insert(ids, preset.id)
+							end
+						end
+					end
+				end
+				local options = s.data.RACES[raceId].figure.options
+				assert(#options == #ids and #ids == (if raceId == "Elf" then 16 else 8), raceId .. " count")
+				for i, option in options do
+					assert(option.id == ids[i], raceId .. " order: " .. option.id)
+					assert(option.figure == true and #option.pieces == 0, option.id)
+					local text = s.loc.CATALOG[option.locKey]
+					assert(text and text.en ~= "" and text.de ~= "", "missing text " .. option.locKey)
+					if raceId == "Elf" then
+						local female = string.sub(option.id, 1, 5) == "elf_f"
+						assert(has(text.en, if female then "(f)" else "(m)"), option.id .. " en")
+						assert(has(text.de, if female then "(w)" else "(m)"), option.id .. " de")
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "look client: figure slot only on a figure, rows of four, redrawn when the figure changes",
+		run = function(s)
+			local panel = s.read("src/client/EldoriaLookPanel.luau")
+			assert(has(panel, '(slot == "figure") ~= figure'), "one kind of slot")
+			assert(has(panel, 'GetAttribute("EldoriaFigure") == option.id'), "marks the worn figure")
+			assert(has(panel, "(index - 1) // COLUMNS"), "wraps")
+			assert(has(panel, '{ "RaceId", "EldoriaFigure" }'), "redraws")
+		end,
+	},
+	{
 		name = "look client: the panel owns no remote or ScreenGui; the sheet watches the appearance revision",
 		run = function(s)
 			local panel = s.read("src/client/EldoriaLookPanel.luau")

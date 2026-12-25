@@ -316,31 +316,153 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "figures: no assets folder and the hub settle at once; the hub loads nothing",
+		name = "figures: no assets folder settles at once; the hub loads all four assets like every place",
 		run = function(s)
 			local library = s.load()
 			library.start({ warn = function() end })
 			for _, kind in TYPES do
 				check(library.settled(kind), "missing folder: " .. kind)
 			end
+			check(library.librarySettled(), "all settled")
 			local hub = s.load()
-			local assets = s.roblox.Instance.new("Folder")
-			hub.start({
-				assets = assets,
-				spawn = function()
-					error("the hub must not load")
-				end,
-			}, "hub")
-			for _, kind in TYPES do
-				check(hub.settled(kind), "hub: " .. kind)
+			local creatures, warnings, asked = start(s, hub, function(id)
+				return fakeAsset(s, hub, raceOf(hub, id))
+			end)
+			local loads = 0
+			for _ in asked do
+				loads += 1
 			end
-			check(#assets:GetChildren() == 0, "no folder in the hub")
 			check(
-				hub.awaitSettled(function()
-					error("nothing to wait for")
-				end),
-				"hub"
+				loads == 4 and #warnings == 0 and #creatures:GetChildren() == 32,
+				"four assets, 32 templates"
 			)
+			check(string.find(s.read(SERVER), "FigureLibrary.start()", 1, true), "no role: the hub loads too")
+		end,
+	},
+	{
+		name = "figures: playerPreset takes the chosen built preset of the race, else the first built one",
+		run = function(s)
+			local library = s.load()
+			check(not library.librarySettled() and library.playerPreset("Orc") == nil, "nothing built")
+			check(not library.isBuilt("orc_ironjaw_v1"), "unbuilt")
+			start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id), "orc_ironjaw_v1")
+			end)
+			check(library.playerPreset("Orc") == "orc_redcrest_v1", "first built, the stale one skipped")
+			check(library.playerPreset("Orc", "orc_scout_v1") == "orc_scout_v1", "chosen")
+			check(library.playerPreset("Orc", "orc_ironjaw_v1") == "orc_redcrest_v1", "unbuilt choice")
+			check(
+				library.playerPreset("Orc", "dwarf_elder_v1") == "orc_redcrest_v1",
+				"choice of another race"
+			)
+			check(library.playerPreset("Dwarf") == "dwarf_forgemaster_v1", "dwarf default")
+			check(library.playerPreset("Elf") == "elf_m_dawnblade_v1", "elf default")
+			check(library.playerPreset("Elf", "elf_f_ivyguard_v1") == "elf_f_ivyguard_v1", "female elf")
+			check(library.playerPreset("Human") == nil and library.playerPreset("orc") == nil, "no figures")
+			check(library.isBuilt("dwarf_elder_v1") and not library.isBuilt(nil), "isBuilt")
+			check(library.wearPlan("orc_ironjaw_v1") == nil and library.wearPlan(nil) == nil, "no plan")
+		end,
+	},
+	{
+		name = "figures: playerPreset gives no default while the race loads, a built choice at once",
+		run = function(s)
+			local library = s.load()
+			local threads: { () -> () } = {}
+			library.start({
+				assets = s.roblox.Instance.new("Folder"),
+				loadAsset = function(id: number): any
+					return fakeAsset(s, library, raceOf(library, id))
+				end,
+				spawn = function(fn: () -> ())
+					table.insert(threads, fn)
+				end,
+				wait = function()
+					coroutine.yield()
+				end,
+				warn = function() end,
+			})
+			local queued = threads
+			local function finishAsset(index: number)
+				threads = {}
+				local co = coroutine.create(queued[index])
+				assert(coroutine.resume(co))
+				for _, load in threads do
+					coroutine.wrap(load)()
+				end
+				while coroutine.status(co) == "suspended" do
+					assert(coroutine.resume(co))
+				end
+			end
+			finishAsset(4) -- elf_f first
+			local female, male = "elf_f_ivyguard_v1", "elf_m_dawnblade_v1"
+			check(library.playerPreset("Elf") == nil, "no female default while elf_m loads")
+			check(library.playerPreset("Elf", male) == nil, "chosen still loading")
+			check(library.playerPreset("Elf", female) == female, "chosen and built")
+			check(library.playerPreset("Orc") == nil, "orc loading")
+			finishAsset(3)
+			check(library.playerPreset("Elf") == male, "elf default")
+			check(library.playerPreset("Elf", male) == male, "choice arrived")
+			check(library.playerPreset("Orc") == nil, "still loading")
+			finishAsset(1)
+			check(library.playerPreset("Orc") == "orc_ironjaw_v1", "orc default, dwarf still loading")
+		end,
+	},
+	{
+		name = "figures: every preset has a wear plan that CharacterKitWear puts on an R15 character from its template",
+		run = function(s)
+			local Instance = s.roblox.Instance
+			local library = s.load()
+			start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			local count = 0
+			for _, race in s.manifest.races do
+				for _, preset in race.presets do
+					local plan, template = library.wearPlan(preset.id)
+					check(plan and template, preset.id)
+					count += 1
+					local parts = 0
+					for _ in plan.parts do
+						parts += 1
+					end
+					check(parts == 15 and #plan.layers == 15, preset.id .. ": 15 parts and layers")
+					check(plan.hideBody and plan.hipHeight == preset.hipHeight, preset.id .. ": plan")
+					local model = Instance.new("Model")
+					local names = table.clone(library.PARTS)
+					table.insert(names, "HumanoidRootPart")
+					for _, name in names do
+						local part = Instance.new("MeshPart")
+						part.Name = name
+						part.Parent = model
+						for attachmentName in if plan.parts[name] then plan.parts[name].attachments else {} do
+							local attachment = Instance.new("Attachment")
+							attachment.Name = attachmentName
+							attachment.Parent = part
+						end
+					end
+					Instance.new("Humanoid").Parent = model
+					local ok, reason = s.wear.wear(model, plan, template, {
+						onDestroying = function(): any
+							return { Disconnect = function() end }
+						end,
+					})
+					check(ok, preset.id .. ": " .. tostring(reason))
+					local layers = model:FindFirstChild("CharacterKitLayers"):GetChildren()
+					check(#layers == 15, preset.id .. ": worn")
+					for i, layer in layers do
+						local weld = layer:FindFirstChild("KitWeld")
+						local source = template:FindFirstChild(plan.layers[i].key):FindFirstChild("SkinWeld")
+						check(layer:FindFirstChild("SkinWeld") == nil, preset.id .. ": template weld dropped")
+						check(weld.Part0 == model:FindFirstChild(plan.layers[i].part), preset.id .. ": host")
+						check(
+							(weld.C0.Position - source.C0.Position).Magnitude < 1e-4,
+							preset.id .. ": offset"
+						)
+					end
+					s.wear.release(model)
+				end
+			end
+			check(count == 32, "32 presets")
 		end,
 	},
 	{
@@ -422,7 +544,7 @@ local cases: { Case } = {
 				"own stream"
 			)
 			check(s.stats.PRESET_STREAM > s.stats.RANK_STREAM, "apart from the other streams")
-			check(string.find(server, "FigureLibrary.start(nil, placeBoot.role)", 1, true), "preload at boot")
+			check(string.find(server, "FigureLibrary.start()", 1, true), "preload at boot")
 			check(string.find(server, "FigureLibrary.topple(root, humanoid)", 1, true), "death pose")
 			check(string.find(server, "attachFigureWeapon(model, config, position)", 1, true), "weapon")
 		end,

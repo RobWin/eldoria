@@ -701,6 +701,7 @@ for _, case in ipairs(require("./shared/LookCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
+			manifest = loadPure("src/server/RosterManifest.luau", "RosterManifest"),
 			data = lookData,
 			looks = playerLooks,
 			gate = cooldownGate,
@@ -3371,6 +3372,11 @@ local figureSubject = {
 	end,
 	manifest = rosterManifest,
 	roblox = roblox,
+	wear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {
+		debugName = "CharacterKitWear",
+		environment = { Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+		injectGlobals = true,
+	})(),
 	factory = armSwingSubject.factory,
 	stats = enemyStats,
 	weapons = armSwingSubject.weapons,
