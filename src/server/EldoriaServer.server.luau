@@ -2216,8 +2216,9 @@ local bagFolder = Instance.new("Folder")
 bagFolder.Name = "EldoriaGroundBags"
 bagFolder.Parent = workspace
 
--- Roblox section: the only ProximityPrompt this module's bags create.
-local function makeBagVisual(position, kind, handlers)
+-- Roblox section: the only ProximityPrompt this module's bags create. A thrown spear is shown stuck in the ground instead
+-- of a bag (the bag look when its model fails), and only from reveal() on, when the visible flight is over.
+local function makeBagVisual(position, kind, handlers, _ownerUserId, _bagId, basket, details)
 	local part = Instance.new("Part")
 	part.Name = if kind == "death" then "Body" else "Bag"
 	part.Anchored = true
@@ -2236,6 +2237,55 @@ local function makeBagVisual(position, kind, handlers)
 	prompt.Parent = part
 	prompt.Triggered:Connect(handlers.onTrigger)
 	part.Destroying:Connect(handlers.onGone)
+	if kind == "thrown" then
+		local itemId = next(basket)
+		prompt.ObjectText = ItemData.Get(itemId).Name
+		local holder = Instance.new("Folder")
+		holder.Name = "StuckWeapon"
+		local ok, err = pcall(function()
+			local handle = buildEnemyWeapon(holder, itemId)
+			assert(handle, "no visual")
+			local flight = details and details.direction
+			local pose = require(ReplicatedStorage.Eldoria.SpearThrow).stuckPose(
+				flight and flight.X,
+				flight and flight.Z,
+				WeaponDefs.byId[itemId].lengthStuds
+			)
+			local point = Vector3.new(pose.x, pose.y, pose.z)
+			-- Adapter.bagPosition lies 0.5 studs above the ground. The point of a weapon is at -Z of its Handle.
+			local middle = part.Position - Vector3.new(0, 0.5, 0) - point * pose.back
+			local target = CFrame.lookAt(middle, middle + point)
+			local oldHandle = handle.CFrame
+			local moved = {}
+			for _, item in ipairs(holder:GetDescendants()) do
+				if item:IsA("BasePart") then
+					table.insert(moved, { part = item, frame = item.CFrame })
+				end
+			end
+			for _, entry in ipairs(moved) do
+				entry.part.Anchored = true
+				entry.part.CanCollide = false
+				entry.part.CanTouch = false
+				entry.part.CanQuery = false
+				entry.part.CFrame = target * oldHandle:Inverse() * entry.frame
+			end
+		end)
+		if ok then
+			part.Transparency = 1
+			holder.Parent = part
+		else
+			holder:Destroy()
+			warn("[GroundBag] thrown " .. tostring(itemId) .. " is shown as a bag: " .. tostring(err))
+		end
+		return {
+			reveal = function()
+				part.Parent = bagFolder
+			end,
+			Destroy = function()
+				part:Destroy()
+			end,
+		}
+	end
 	part.Parent = bagFolder
 	return part
 end
@@ -2269,6 +2319,8 @@ local groundBags = GroundBagService.new({
 		task.cancel(handle)
 	end,
 	makeVisual = makeBagVisual,
+	-- The weapon record of a thrown spear goes to whoever picks it up.
+	adoptRecord = weaponStore and weaponStore.adopt,
 	isAlive = function(player)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -2646,8 +2698,8 @@ local inventoryCommands = InventoryCommands.new({
 		return SurvivorCorePort.gridSnapshot(p)
 	end,
 	spawnDrop = InventoryCommands.makeSpawnDrop(groundBags, dropPosition),
-	countDropBags = function(userId)
-		return groundBags:countLive(userId, "drop")
+	countDropBags = function(userId, kind)
+		return groundBags:countLive(userId, kind)
 	end,
 	bagCount = function()
 		return groundBags:count()
@@ -2710,8 +2762,9 @@ local inventoryCommands = InventoryCommands.new({
 })
 
 -- THROWN SPEARS (docs/RANGED-ANIMATION.md section 13): the inventory half of a throw. Combat validates the request and
--- decides the hit; here the worn spear the held Tool stands for leaves its slot through the ordinary drop, as a ground
--- bag at the impact. No yields. The SpearThrow remote exists only where the bow does (Studio).
+-- decides the hit; here the worn spear the held Tool stands for leaves its slot through the ordinary drop, as a
+-- "thrown" ground bag at the impact, which takes its weapon record along. No yields. The SpearThrow
+-- remote exists only where the bow does (Studio).
 do
 	local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
 	local installed = SurvivorCorePort.setThrowProvider({
@@ -2752,12 +2805,21 @@ do
 			}
 		end,
 		-- Without ground below the impact nothing is thrown away: a bag in the air or at the spawn is no landing.
-		commit = function(player, stackId, impact, from, victim)
+		commit = function(player, stackId, impact, from, victim, flightTime)
 			local position, grounded = spillPosition(player, SpearThrow.landingOrigin(from, impact), victim)
 			if position == nil or position.usedFallback or not grounded then
 				return false
 			end
-			return (inventoryCommands.dropWornAt(player, stackId, position))
+			local ok, _, bagId = inventoryCommands.dropWornAt(player, stackId, position, {
+				flightTime = flightTime,
+				direction = impact - from,
+			})
+			if ok and weaponStore then
+				groundBags:attachRecord(bagId, function()
+					return weaponStore.takeThrown(player)
+				end)
+			end
+			return ok
 		end,
 	})
 	if not installed then

@@ -14,8 +14,8 @@
 	blocked = true when the server said that a shield stopped it (exactly `true` in the payload).
 
 	The spear is built from WeaponDefs.prototypeParts, also for items with a mesh. At most MAX_ACTIVE at once: one more
-	removes the oldest. A spear is destroyed at the end of its path; nothing stays stuck and nothing can be picked
-	up here (the server's drop bag holds the item). The frame listener exists only while something flies. Not run in Studio.
+	removes the oldest. A spear is destroyed at the end of its path and nothing can be picked up
+	here: the stuck spear is the server's ground bag, which appears when the flight is over. The frame listener exists only while something flies. Not run in Studio.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
