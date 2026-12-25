@@ -4,6 +4,6 @@
   "category": "creature",
   "realms": [],
   "tags": ["wildlife"],
-  "ids": [],
-  "notes": "Own work (procedural, tools/gen/creatures/deer.py). Renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending. Not verified in Studio. Fur-textured variant: assets/source/creatures-deer-v1-fur.blend with maps in assets/textures/creatures/creatures-deer-v1 (tools/gen/creatures/fur_texture.py, own work, not verified in Studio)."
+  "ids": ["102685037446303"],
+  "notes": "Own work (procedural, tools/gen/creatures/deer.py). Renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending. Not verified in Studio. Fur-textured variant: assets/source/creatures-deer-v1-fur.blend with maps in assets/textures/creatures/creatures-deer-v1 (tools/gen/creatures/fur_texture.py, own work, not verified in Studio). Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-deer-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau. Uploaded 2026-12-25 (vertex colours, no fur textures), see assets/catalog/roblox-asset-ids.md."
 }

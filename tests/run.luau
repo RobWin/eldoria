@@ -3737,6 +3737,39 @@ for _, file in ipairs(studioTests) do
 	})
 end
 
+-- Ambient wildlife and the quadruped library, over the generated WildlifeManifest.
+local wildlifeEnv = {
+	Instance = roblox.Instance,
+	Vector3 = roblox.Vector3,
+	CFrame = roblox.CFrame,
+	Color3 = roblox.Color3,
+	Enum = roblox.Enum,
+}
+local wildlifeSubject = {
+	clips = loadPure("src/shared/Eldoria/WildlifeClips.luau", "WildlifeClips"),
+	brain = loadPure("src/server/WildlifeBrain.luau", "WildlifeBrain"),
+	rules = loadPure("src/server/WildlifeRules.luau", "WildlifeRules"),
+	manifest = luau.load(fs.readFile("src/shared/Eldoria/WildlifeManifest.luau"), {
+		debugName = "WildlifeManifest",
+		environment = wildlifeEnv,
+		injectGlobals = true,
+	})(),
+	loadLibrary = function(): any
+		return luau.load(fs.readFile("src/server/WildlifeLibrary.luau"), {
+			debugName = "WildlifeLibrary",
+			environment = wildlifeEnv,
+			injectGlobals = true,
+		})()
+	end,
+	loadFigures = figureSubject.load,
+	roblox = roblox,
+	pose = creaturePose,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/WildlifeCases")) do
+	table.insert(suites, { case = case, subject = wildlifeSubject })
+end
+
 -- #12 T03: TEST-ONLY model of the proposed ADR 0025 transaction state machine (Lune only, unwired,
 -- not an implementation and not a contract; lives under tests/, not src/).
 local transactionModel = luau.load(fs.readFile("tests/shared/TransactionModel.luau"), {
