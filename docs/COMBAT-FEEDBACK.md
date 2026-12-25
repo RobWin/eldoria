@@ -34,8 +34,8 @@ connections are disconnected when the model leaves the DataModel (enemies are de
 
 All values are in the `CONFIG` table at the top of the client script: flash colours/duration, pool size,
 per-target throttle, number colours/lifetime/rise, particle count/lifetime, vignette duration/alpha/edge/colour,
-direction indicator (count, duration, radius, size, colour), block and guard break texts (size, outline, height,
-colours, durations), block kick, guard break pulse, shake duration and min/max peak
+direction indicator (count, duration, radius, size, colour), block and guard break texts (font, colours,
+durations; their size, outline and rows are in `HitFeedback.CUE`), block kick, guard break pulse, shake duration and min/max peak
 (studs), hitstop duration and minimum gap. The recoil length is `MeleePoseDriver.RECOIL_SECONDS`.
 
 ## Outcome of a hit (attacker and victim)
@@ -72,7 +72,7 @@ own `pcall`; a dead victim gets none.
 - Block: sparks at the shield and `weaponClash` (melee), `shieldBlock` (arrow, spear) or `shieldBreak`, and no hit
   effect. The own procedural swing bounces back (`MeleeAnimator:recoil`), only after its `Hit` marker. Authored tracks,
   the default slash and the copy other players see have no recoil.
-- Block text: "Geblockt" ("Blocked"), for a guard break "Deckung durchbrochen!" ("Guard broken!"), on a label of its own
+- Block text: "Gegner blockt" ("Enemy blocked"), for a guard break "Deckung durchbrochen!" ("Guard broken!"), on a label of its own
   below the one for the own guard, so both can show at once. It also shows when the victim is not streamed in; sparks
   and sound need the character.
 - Bow and spear: only these effects of the attacker wait until the visible shot arrives (`ShotPath.duration`: path and
@@ -83,6 +83,21 @@ own `pcall`; a dead victim gets none.
 - `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` play the block effect for everybody. To show it once, a block of another
   player waits 0.1 s for a `CombatResult` that claims it (`HitFeedback.BlockClaims`). A claim that comes later than that
   leaves two effects.
+
+**Block text size and rows** (`HitFeedback.cueLayout`, numbers in `HitFeedback.CUE`).
+
+- All four texts share one size: 60 px, or less when the longest text of the current language would not fit the screen
+  width minus 16 px margin and 3 px outline per side. Both labels are as wide as that longest text plus its outline;
+  `TextScaled` is off, so no text is shrunk on its own.
+- The width is measured per event with `TextService:GetTextSize` at text size 100. It does not yield;
+  `GetTextBoundsAsync` would. The tests use a fake width, so the real width of the font is UNVERIFIED in Studio.
+- Row centres are at 62 % and 72 % of the screen height. The second row is at least text size + 8 px below the first,
+  which takes effect below 680 px height at 60 px text.
+- Known limit, computed for 60 px text with its outline (row 2 ends 33 px below its centre):
+  - The healing bar (148 to 130 px from the bottom) is touched below about 655 px screen height.
+  - The boss block (name, traits, bar: 206 to 156 px from the bottom, `EnemyNameplateRules`) is touched below about
+    854 px. At 1280x720 row 2 spans about 485-551 px: it covers the name and trait lines (514-546) and the top 5 px of
+    the bar (546-564). At 1920x1080 it is clear.
 
 A spear plays `arrowHit` where it lands for everybody (`EldoriaSpearThrow`), except when it was blocked or broke the guard:
 `SpearShot` says so with `blocked` ([RANGED-ANIMATION](RANGED-ANIMATION.md) section 14).
