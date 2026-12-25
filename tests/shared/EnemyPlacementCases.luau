@@ -41,7 +41,7 @@ local cases: { Case } = {
 		name = "makeEnemy reports missing ground before it builds anything and the spawner warns once",
 		run = function(io)
 			local server = io.read(SERVER)
-			local makeAt = find(server, "local function makeEnemy(config, position)", 1)
+			local makeAt = find(server, "local function makeEnemy(config, position, post)", 1)
 			assert(makeAt, "makeEnemy missing")
 			local noGroundAt = find(server, "return nil, false, true", makeAt)
 			local creatureAt = find(server, "VisualAssets.GetCreature(", makeAt)
@@ -95,11 +95,11 @@ local cases: { Case } = {
 				calls == 3,
 				"every enemy must be created through makeEnemy (found " .. calls .. " occurrences)"
 			)
-			local makeAt = find(server, "local function makeEnemy(config, position)", 1)
+			local makeAt = find(server, "local function makeEnemy(config, position, post)", 1)
 			local parentAt = makeAt and find(server, "model.Parent = enemiesFolder", makeAt)
 			local adoptAt = find(
 				server,
-				"if not SurvivorCorePort.adoptEnemy(model, config) then\n\t\tmodel:Destroy()\n\t\treturn nil, true",
+				"if not SurvivorCorePort.adoptEnemy(model, config, post) then\n\t\tmodel:Destroy()\n\t\treturn nil, true",
 				1
 			)
 			assert(
