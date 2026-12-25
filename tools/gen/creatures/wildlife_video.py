@@ -29,6 +29,7 @@ from mathutils import Matrix, Vector
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import fur_render as fr  # noqa: E402
 import wildlife_common as wc  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
@@ -117,7 +118,7 @@ def make_ground():
     return obj
 
 
-def setup_scene(res):
+def setup_scene(res, engine="workbench", samples=48):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.render.resolution_x, scene.render.resolution_y = res
@@ -132,6 +133,8 @@ def setup_scene(res):
     world = bpy.data.worlds.get("Preview world") or bpy.data.worlds.new("Preview world")
     scene.world = world
     world.color = (0.55, 0.68, 0.8)
+    if fr.setup_engine(scene, engine, samples):  # textured species: physically based engine, soft lighting
+        fr.soft_lighting(scene, world)
     return scene
 
 
@@ -212,6 +215,50 @@ def tile_sheet(files, out, cols):
     print("SHEET", out)
 
 
+def view_camera(scene, lo, hi, direction, res, name, pad):
+    centre, size = (lo + hi) / 2, hi - lo
+    d = Vector(direction).normalized()
+    cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
+    scene.collection.objects.link(cam)
+    cam.data.type = "ORTHO"
+    corners = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
+    right = d.cross(Vector((0, 0, 1))).normalized()
+    up = right.cross(d).normalized()
+    w = max(abs((c - centre).dot(right)) for c in corners) * 2
+    h = max(abs((c - centre).dot(up)) for c in corners) * 2
+    cam.data.ortho_scale = max(w, h * res[0] / res[1]) * pad
+    cam.data.clip_end = 1000
+    cam.location = centre + d * (size.length * 3 + 2)
+    cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
+    return cam
+
+
+def shoot_views(scene, rig, spec, views, res, out, pose_at):
+    """Rest-pose stills (idle clip, t=0) of the whole animal and of the head, for texture review."""
+    scene.render.resolution_x, scene.render.resolution_y = res
+    pose_at("idle", 0.0)
+    bpy.context.view_layer.update()
+    lo, hi = rig.rest_bounds
+    lo = lo.copy()
+    lo.z = 0.0
+    head = bpy.data.objects[rig.prefix + "Head"]
+    pts = [head.matrix_world @ v.co for v in head.data.vertices]
+    hlo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hhi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    dirs = {"front": (0, -1, 0.1), "side": (1, 0, 0.08), "back": (0, 1, 0.1), "three-quarter": (0.8, -1, 0.35)}
+    for v in views:
+        if v.startswith("head-"):
+            cam = view_camera(scene, hlo - Vector((0.05,) * 3), hhi + Vector((0.05,) * 3), dirs[v[5:]], res, v, 1.1)
+        else:
+            cam = view_camera(scene, lo, hi, dirs[v], res, v, 1.12)
+        scene.camera = cam
+        scene.render.image_settings.media_type = "IMAGE"
+        scene.render.image_settings.file_format = "PNG"
+        scene.render.filepath = str(out / f"view-{v}.png")
+        bpy.ops.render.render(write_still=True)
+        print("VIEW", scene.render.filepath)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="wildlife_video.py")
@@ -224,6 +271,12 @@ def main():
     ap.add_argument("--no-clips", action="store_true", help="skip the per-clip videos (use with --reel)")
     ap.add_argument("--stamp", action="store_true", help="burn the clip name into --stills (caption check)")
     ap.add_argument("--res", default="640x400")
+    ap.add_argument("--engine", default="workbench", choices=fr.ENGINES,
+                    help="workbench (flat colours, default) or eevee/cycles with soft lighting for textured species")
+    ap.add_argument("--samples", type=int, default=48, help="eevee/cycles render samples")
+    ap.add_argument("--source", default=None, help="open this .blend instead of the spec source (textured variant)")
+    ap.add_argument("--views", default=None, help="rest-pose stills: front,side,back,three-quarter,head-front,"
+                    "head-side,head-three-quarter (PNG, 900x700 unless --res is given)")
     args = ap.parse_args(argv)
     sp = args.species
     aid = f"creatures-{sp}-v1"
@@ -233,10 +286,13 @@ def main():
     out = out if out.is_absolute() else REPO / out
     out.mkdir(parents=True, exist_ok=True)
     res = tuple(int(x) for x in args.res.split("x"))
-    bpy.ops.wm.open_mainfile(filepath=str(REPO / spec["source"]))
+    src = Path(args.source) if args.source else Path(spec["source"])
+    bpy.ops.wm.open_mainfile(filepath=str(src if src.is_absolute() else REPO / src))
     rig = Rig(spec)
-    scene = setup_scene(res)
+    scene = setup_scene(res, args.engine, args.samples)
     ground = make_ground()
+    if args.engine != "workbench":
+        fr.pbr_ground(ground)
     order = [c for c in CLIP_ORDER[sp] if c != "walk" or "walk" in GAME_CLIPS.get(sp, {})]
     clips = args.clips.split(",") if args.clips else order
     cams = {c: make_camera(scene, rig, clip_info(sp, c)[1], clip_info(sp, c)[2], res, f"Cam {c}") for c in order}
@@ -257,6 +313,9 @@ def main():
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
 
+    if args.views:
+        shoot_views(scene, rig, spec, args.views.split(","), res if args.res != "640x400" else (900, 700), out, pose_at)
+        return
     if args.stills:
         if args.stamp:
             stamp_settings(scene)
