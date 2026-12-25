@@ -184,11 +184,15 @@ Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roste
 | Upload | Asset id |
 |---|---|
 | roster_orc.glb (8 presets) | 109647793131260 |
-| roster_dwarf.glb (8 presets) | 103428955986135 |
+| roster_dwarf.glb (8 presets; miner cap with candle, superseded) | 103428955986135 |
+| roster_dwarf_v2.glb (8 presets, plain miner cap, 2026-12-25, Approved) | 123326976255521 |
 | roster_elf_m.glb (8 presets, woodland) | 112943993004804 |
 | roster_elf_f.glb (8 presets, woodland) | 136130870064193 |
 | roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
 | roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
+
+roster_kit_v2 still holds the dwarf Head mesh size of the candle cap. To rebuild the roster from it with roster_dwarf_v2, take the Head entry
+of `dwarf_prospector_v1` from a freshly exported `RosterManifest.luau` (done in the local test place on 2026-12-25: 32 presets built, 0 with problems).
 
 ## Store fire textures (third-party, origin unverifiable, RELEASE-BLOCKING)
 
