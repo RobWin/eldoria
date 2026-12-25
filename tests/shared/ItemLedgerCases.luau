@@ -1009,7 +1009,7 @@ add("the deltas of a batch run through the real transaction core to the same val
 	expect(#section.applied == 2, "two op records")
 end)
 
-add("source guard: pure, and no other file under src names it (unwired)", function(s)
+add("source guard: pure, and only the Studio shadow may use it", function(s)
 	local path = "src/shared/Eldoria/ItemLedger.luau"
 	local text = s.read(path)
 	for _, needle in ipairs({
@@ -1026,7 +1026,8 @@ add("source guard: pure, and no other file under src names it (unwired)", functi
 	local scanned = 0
 	for _, other in ipairs(s.listAll("src")) do
 		scanned += 1
-		if other ~= path then
+		-- ADR 0027 slice 3a: LedgerShadow observes; nothing else may use the ledger before slice 3b.
+		if other ~= path and other ~= "src/server/LedgerShadow.luau" then
 			expect(not string.find(s.read(other), "ItemLedger", 1, true), other .. " names it")
 		end
 	end

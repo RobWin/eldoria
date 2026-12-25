@@ -270,9 +270,35 @@ local function writeRemove(player: Player, itemId: string, amount: number)
 	end
 end
 
+-- ── Mutation observer (Eldoria ADR 0027 slice 3a; nil = none) ───────────────
+
+-- observer(player, kind, deltas): kind "add" | "remove" | "clear", deltas = { [itemId] = change }.
+-- Called after a change of the item counts is complete. transact and clearAll are the only two places
+-- that change them (move and split keep the totals; the vendor equip slots are closed by the gate).
+-- It observes only: its result is ignored and an error changes nothing. It must not yield.
+local mutationObserver: ((player: Player, kind: string, deltas: { [string]: number }) -> ())? = nil
+
+function Inventory.setMutationObserver(observer: ((Player, string, { [string]: number }) -> ())?)
+	assert(observer == nil or type(observer) == "function", "mutation observer must be a function or nil")
+	mutationObserver = observer
+end
+
+local function observeMutation(player: Player, kind: string, deltas: { [string]: number })
+	if mutationObserver ~= nil then
+		pcall(mutationObserver, player, kind, deltas)
+	end
+end
+
 -- Runs `write` (slot writes, then the gate commit) under pcall on a slot snapshot. All or nothing:
 -- a false result or an error restores every slot; the error is re-raised after the restore.
-local function transact(player: Player, planned: any, write: () -> boolean): boolean
+-- `delta` is the planned change of `itemId`, for the observer only.
+local function transact(
+	player: Player,
+	planned: any,
+	itemId: string,
+	delta: number,
+	write: () -> boolean
+): boolean
 	local gate = capacityGate
 	local snap = snapshotSlots(player)
 	local ok, result = pcall(function(): boolean
@@ -289,6 +315,7 @@ local function transact(player: Player, planned: any, write: () -> boolean): boo
 	end)
 	if ok and result == true then
 		refreshWeight(player)
+		observeMutation(player, if delta > 0 then "add" else "remove", { [itemId] = delta })
 		return true
 	end
 	restoreSlots(player, snap)
@@ -326,7 +353,7 @@ local function addQty(player: Player, itemId: string, amount: number, entry: any
 			return false -- the grid refuses: nothing was written
 		end
 	end
-	return transact(player, planned, function()
+	return transact(player, planned, itemId, amount, function()
 		return writeAdd(player, itemId, def, amount)
 	end)
 end
@@ -353,7 +380,7 @@ local function removeQty(player: Player, itemId: string, amount: number, instanc
 			return false
 		end
 	end
-	return transact(player, planned, function()
+	return transact(player, planned, itemId, -amount, function()
 		writeRemove(player, itemId, amount)
 		return true
 	end)
@@ -783,6 +810,11 @@ function Inventory.clearAll(
 	if capacityGate ~= nil then
 		capacityGate.reset(player) -- every slot was cleared: the grid is empty too
 	end
+	local cleared: { [string]: number } = {}
+	for _, slot in slots do
+		cleared[slot.itemId] = (cleared[slot.itemId] or 0) - slot.qty
+	end
+	observeMutation(player, "clear", cleared)
 	fireChanged(player, "clear")
 
 	return { slots = slots, equipment = equipment }

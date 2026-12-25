@@ -2759,7 +2759,7 @@ for _, case in ipairs(require("./shared/CampOpsCases")) do
 	table.insert(suites, { case = case, subject = campOpsSubject })
 end
 
--- #12 (ADR 0027): the pure, unwired item ledger on the real grid, equipment, condition and transaction rules.
+-- #12 (ADR 0027): the pure item ledger on the real grid, equipment, condition and transaction rules.
 local itemLedgerSubject = {
 	IL = profileEnvelopeSubject.IL,
 	GridInventory = loadPure("src/shared/Eldoria/GridInventory.luau", "GridInventory"),

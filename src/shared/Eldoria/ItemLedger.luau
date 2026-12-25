@@ -1,7 +1,8 @@
 --!strict
 --[[
-	Eldoria item ledger, pure core (UNWIRED; issue #12, ADR 0027). The one record of what a player owns:
-	carried, worn and stashed. Nothing calls it yet and saves stay OFF.
+	Eldoria item ledger, pure core (issue #12, ADR 0027). The one record of what a player owns: carried,
+	worn and stashed. NO AUTHORITY YET: only src/server/LedgerShadow.luau uses it, in Studio, to compare it
+	with the live inventory (slice 3a). Saves stay OFF.
 
 	No Roblox services, no requires, no clock, no random source, no id source. Geometry, slot and stack
 	rules are injected; `makeRules` builds them from the existing modules, nothing is repeated here.
