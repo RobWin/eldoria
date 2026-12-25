@@ -10,11 +10,13 @@ local function distance(a: any, b: any): number
 	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
--- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }? }
+-- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }?, pathSeconds? }
+-- pathSeconds: answers come later, as in Roblox; without it at once.
 function EnemyWorld.new(modules: any, options: any?): any
 	local o = options or {}
 	local world: any = { now = 100, players = {}, bodies = {}, barks = {}, blows = {}, paths = 0, warps = 0 }
 	local state = o.seed or 1
+	local answers: { any } = {}
 
 	local function random(): number
 		state = (state * 16807) % 2147483647
@@ -70,7 +72,12 @@ function EnemyWorld.new(modules: any, options: any?): any
 		end,
 		path = function(_body: any, from: any, to: any, done: any)
 			world.paths += 1
-			done(if o.path then o.path(from, to) else nil)
+			local points = if o.path then o.path(from, to) else nil
+			if o.pathSeconds then
+				table.insert(answers, { at = world.now + o.pathSeconds, done = done, points = points })
+			else
+				done(points)
+			end
 		end,
 		walk = function(body: any, point: any, speed: number)
 			body.goal, body.speed = point, speed
@@ -142,6 +149,10 @@ function EnemyWorld.new(modules: any, options: any?): any
 	function world.run(seconds: number, each: ((number) -> ())?)
 		for _ = 1, math.round(seconds / STEP) do
 			world.now += STEP
+			while answers[1] and world.now >= answers[1].at do
+				local answer = table.remove(answers, 1) :: any
+				answer.done(answer.points)
+			end
 			if each then
 				each(STEP)
 			end
@@ -153,6 +164,13 @@ function EnemyWorld.new(modules: any, options: any?): any
 						if player.id == striking.id then
 							striking.record.lands = player.alive
 								and distance(player, body) <= 5 + (striking.move.reach or 2)
+								and modules.windup.inArc(
+									body.lookX,
+									body.lookZ,
+									player.x - body.x,
+									player.z - body.z,
+									if striking.move.sweep then 180 else 120
+								)
 						end
 					end
 				end

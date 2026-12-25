@@ -209,7 +209,37 @@ local cases: { Case } = {
 				S.update(beliefs, SENSES, 45, eye(), { sighting(-20, 0, true, 24) }, step * 0.1, 0.1, false)
 			end
 			expect(beliefs.p and beliefs.p.sure >= S.SUSPICIOUS, "but it makes suspicious")
-			expect(S.loudness(5) == 0 and S.loudness(10) == 0.5 and S.loudness(30) == 1, "sneaking is silent")
+			expect(S.loudness(8) == 0 and S.loudness(24) == 1, "sneaking is silent, sprinting is loud")
+		end,
+	},
+	{
+		name = "senses: from behind a sprinter is noticed much farther away than a walker, by every enemy that hears",
+		run = function(s)
+			-- Comes from far behind at this speed (decisions every 0.2 s); the distance at which it gets suspicious.
+			local function noticedAt(personality: any, speed: number): number
+				local beliefs: { [any]: any } = {}
+				local x = -80
+				for step = 1, 200 do
+					x += speed * 0.2
+					local seen = sighting(x, 0, true, speed)
+					s.senses.update(beliefs, personality.senses, 45, eye(), { seen }, step * 0.2, 0.2, false)
+					if beliefs.p and beliefs.p.sure >= s.senses.SUSPICIOUS then
+						return -x
+					end
+				end
+				return 0
+			end
+			local bandit = s.personalities.byTemplate.Bandit
+			local walking, sprinting = noticedAt(bandit, 16), noticedAt(bandit, 24)
+			expect(walking <= bandit.senses.near + 5, "walking: " .. walking)
+			expect(sprinting >= bandit.senses.hearing - 5, "sprinting: " .. sprinting)
+			expect(sprinting >= walking * 1.8, "clearly apart")
+			expect(noticedAt(bandit, 8) <= bandit.senses.near, "sneaking")
+			for name, personality in pairs(s.personalities.byTemplate) do
+				if personality.senses.hearing >= 1.8 * personality.senses.near then
+					expect(noticedAt(personality, 24) > noticedAt(personality, 16) + 3, name)
+				end
+			end
 		end,
 	},
 	{
@@ -258,6 +288,7 @@ local cases: { Case } = {
 					known = true,
 					visible = true,
 					outside = false,
+					watched = 0,
 					distance = 10,
 					health = 1,
 					comrades = 2,
@@ -366,6 +397,89 @@ local cases: { Case } = {
 				point, jump, state = nav.step(from, goal, 20 + step * 0.2)
 			end
 			expect(state == "blocked" and asked >= 3 and asked <= 6, "bounded, got " .. asked)
+		end,
+	},
+	{
+		name = 'way finding: after a failed way a later answer counts, though the caller gives up at every "blocked"',
+		run = function(s)
+			local pending: any = nil
+			local asked, works = 0, false
+			local nav = s.navigator.new({
+				clear = function()
+					return false
+				end,
+				path = function(_from: any, _to: any, done: any)
+					asked += 1
+					pending = {
+						at = asked,
+						done = done,
+						points = if works then { { x = 0, y = 0, z = 10 } } else nil,
+					}
+				end,
+			})
+			local from, goal = { x = 0, y = 0, z = 0 }, { x = 40, y = 0, z = 0 }
+			local now, age = 0, 0
+			local function tick(to: any): string
+				now += 0.2
+				local waiting = pending
+				local _, _, state = nav.step(from, to, now)
+				if state == "blocked" then
+					nav.reset() -- as agent.stand() does
+				end
+				-- The service answers two ticks after the question.
+				age = if waiting and waiting == pending then age + 1 else 0
+				if pending and age >= 2 then
+					pending.done(pending.points)
+					pending = nil
+				end
+				return state
+			end
+			for _ = 1, 20 do
+				tick(goal)
+			end
+			expect(asked >= 2, "asks again")
+			works = true
+			local got = false
+			for _ = 1, 60 do
+				tick(goal)
+				got = got or nav.step(from, goal, now) ~= nil
+			end
+			expect(got, "the way that exists now is walked")
+			-- A failure for one place does not delay the question for another one.
+			works, pending = false, nil
+			nav.reset()
+			for _ = 1, 40 do
+				tick(goal)
+			end
+			local before = asked
+			for _ = 1, 6 do
+				tick({ x = 0, y = 0, z = 300 })
+			end
+			expect(asked > before, "another goal is asked for soon")
+		end,
+	},
+	{
+		name = "enemy mind: a wall appears passable only later: it gets home although the first ways failed",
+		run = function(s)
+			local world: any = nil
+			world = s.world({
+				seed = 8,
+				walls = { { minX = 10, maxX = 11, minZ = -40, maxZ = 40 } },
+				pathSeconds = 0.5,
+				path = function(_from: any, to: any): any
+					if world.now < 112 then
+						return nil
+					end
+					return { { x = 14, y = 0, z = 46 }, { x = 5, y = 0, z = 46 }, to }
+				end,
+			})
+			local guard = world.enemy("Skeleton", 0, 0, { post = camp(90, { duty = "sentry" }) })
+			guard.x = 30
+			world.run(12)
+			expect(guard.x > 10, "no way yet")
+			world.run(35)
+			expect(dist(guard, { x = 0, z = 0 }) < 5, "home, got " .. guard.x .. ", " .. guard.z)
+			expect(world.warps == 0, "on foot")
 		end,
 	},
 	{
@@ -496,6 +610,62 @@ local cases: { Case } = {
 			expect(farthest <= 50 + 8, "but not far beyond its area, got " .. farthest)
 			world.run(25)
 			expect(guard.agent.goal == "duty" and dist(guard, { x = 0, z = 0 }) < 25, "home again")
+		end,
+	},
+	{
+		name = "enemy mind: at its border a wolf fights who stands beside it and walks off from who stays beyond it",
+		run = function(s)
+			local function scene(gap: number): (number, number)
+				local world = s.world({ seed = 21 })
+				local wolf = world.enemy("Wolf", 45, 0, { post = camp(50), sight = 45, walkSpeed = 14 })
+				world.player(52 + gap, 0, { lookX = -1 })
+				local idle, longest = 0, 0
+				world.run(40, function(dt)
+					idle = if wolf.agent.goal == "hold" then idle + dt else 0
+					longest = math.max(longest, idle)
+				end)
+				return longest, #world.blows
+			end
+			for _, gap in ipairs({ 2, 8, 12 }) do
+				local idle, blows = scene(gap)
+				expect(blows > 0, "beside it: no attack at " .. gap)
+				expect(idle <= 6, "idle for " .. idle)
+			end
+			local idle = scene(30)
+			expect(idle > 0 and idle <= 6, "it watches for a while, got " .. idle)
+		end,
+	},
+	{
+		name = "fairness: a blow follows whoever walks around the enemy, but never lands behind its back",
+		run = function(s)
+			local function hits(speed: number): (number, number)
+				local landed, count = 0, 0
+				for seed = 1, 12 do
+					local world = s.world({ seed = seed * 77 })
+					local bandit = world.enemy("StoneCreature", 0, 0, { post = camp(200) })
+					local player = world.player(5, 0)
+					local angle = 0
+					world.run(20, function(dt)
+						angle += speed / 5 * dt
+						player.x, player.z = bandit.x + 5 * math.cos(angle), bandit.z + 5 * math.sin(angle)
+					end)
+					for _, blow in ipairs(world.blows) do
+						count += 1
+						landed += if blow.lands then 1 else 0
+					end
+				end
+				return landed, count
+			end
+			local still, all = hits(0)
+			expect(all >= 20 and still / all > 0.95, "standing in front: " .. still .. " of " .. all)
+			local walking, walked = hits(8)
+			expect(walking / walked > 0.9, "it turns with somebody walking: " .. walking .. " of " .. walked)
+			local inArc = s.windup.inArc
+			expect(inArc(1, 0, 5, 0, 120) and inArc(1, 0, 5, 8, 120), "ahead")
+			expect(not inArc(1, 0, 5, 9, 120) and not inArc(1, 0, -5, 0, 120), "beside and behind")
+			expect(inArc(1, 0, 0, 5, 180) and not inArc(1, 0, -1, 5, 180), "a sweep: the half circle")
+			expect(inArc(1, 0, -1, 0, 120), "inside its body")
+			expect(not inArc(0, 0, 5, 0, 120) and not inArc(1, 0, 0 / 0, 5, 120), "no direction, no hit")
 		end,
 	},
 	{

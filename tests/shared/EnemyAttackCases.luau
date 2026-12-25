@@ -95,6 +95,11 @@ local cases: { Case } = {
 					== "whiff",
 				"negative reach clamps to 0"
 			)
+			local behind = inputs(true, true, 3)
+			behind.inArc = false
+			assert(D(behind) == "whiff", "behind its back whiffs")
+			local mobs = s.io.read(MOBS)
+			assert(find(mobs, "inArc = AttackWindup.inArc("), "every blow is checked for its direction")
 		end,
 	},
 	{

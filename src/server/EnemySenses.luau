@@ -9,7 +9,8 @@
 	belief: { x, y, z   where the player was last noticed
 	          sure      0..1; from 1 on the player is known (attacked), from SUSPICIOUS on the place is looked at
 	          known, visible, seenAt }
-	sighting (one per living player, from the host): { id, x, y, z, speed, visible = nothing solid in between }
+	sighting (one per living player, from the host): { id, x, y, z, speed (without the race factor), visible = nothing
+	solid in between }
 ]]
 
 local EnemySenses = {}
@@ -17,8 +18,11 @@ local EnemySenses = {}
 EnemySenses.SUSPICIOUS = 0.35
 EnemySenses.HEARD_MAX = 0.8 -- a noise alone never makes it sure
 EnemySenses.FORGET_PER_SECOND = 0.05
-EnemySenses.SPRINT_SPEED = 20 -- studs/s from which a player is fully loud; below WALK_SPEED silent
-EnemySenses.WALK_SPEED = 9
+-- Studs/s of a player of average race (MovementConfig: sneaking 8, walking 16, sprinting 24).
+EnemySenses.SILENT_BELOW = 9
+EnemySenses.WALK_SPEED = 17 -- up to here WALK_LOUDNESS; from SPRINT_SPEED on fully loud
+EnemySenses.SPRINT_SPEED = 22
+EnemySenses.WALK_LOUDNESS = 0.4
 EnemySenses.HIT_GUESS = 30 -- studs; how far along the direction of a blow the attacker is assumed
 
 export type Belief = {
@@ -41,10 +45,11 @@ end
 
 -- Share of the hearing range at which this speed can be heard.
 function EnemySenses.loudness(speed: number): number
-	if speed < EnemySenses.WALK_SPEED then
+	if speed < EnemySenses.SILENT_BELOW then
 		return 0
 	end
-	return math.clamp(speed / EnemySenses.SPRINT_SPEED, 0.5, 1)
+	local share = (speed - EnemySenses.WALK_SPEED) / (EnemySenses.SPRINT_SPEED - EnemySenses.WALK_SPEED)
+	return EnemySenses.WALK_LOUDNESS + (1 - EnemySenses.WALK_LOUDNESS) * math.clamp(share, 0, 1)
 end
 
 -- Sees from eye (x, z, lookX, lookZ), ignoring obstacles.
@@ -92,8 +97,10 @@ function EnemySenses.update(
 		elseif distance <= senses.hearing * EnemySenses.loudness(seen.speed or 0) then
 			belief = belief or fresh(seen, now)
 			if not belief.known then
+				-- A noise is noticed at once: a sprinter would be next to it before it has thought about it.
 				belief.sure = math.max(
 					belief.sure,
+					EnemySenses.SUSPICIOUS,
 					math.min(EnemySenses.HEARD_MAX, belief.sure + dt / senses.reaction * 0.5)
 				)
 				place(belief, seen, now)

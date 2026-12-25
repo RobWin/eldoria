@@ -109,8 +109,11 @@ function EnemyBrain.new(ports: any): any
 		elseif away < limit * 0.6 then
 			agent.tethered = false
 		end
-		if distance(agent.position, target) < 8 and target.visible and away < limit * 1.3 then
-			return false -- it does not turn its back on somebody next to it
+		-- It neither turns its back on somebody next to it nor stands there idle: as long as the player stays within
+		-- the distance at which it circles, it fights, a little beyond the border too.
+		local close = agent.personality.keep * 1.2 + 4
+		if distance(agent.position, target) < close and target.visible and away < limit * 1.3 then
+			return false
 		end
 		return agent.tethered or distance(centre, target) > limit
 	end
@@ -163,6 +166,7 @@ function EnemyBrain.new(ports: any): any
 		local visible = known and target.visible
 		local count = #living(agent.group)
 		local outside = isOutside(agent)
+		agent.outsideSince = if outside then agent.outsideSince or agent.now else nil
 		local token = false
 		if visible and not outside then
 			local limit = if agent.now < agent.group.rallyUntil
@@ -176,6 +180,7 @@ function EnemyBrain.new(ports: any): any
 			known = known,
 			visible = visible,
 			outside = outside,
+			watched = if outside then agent.now - agent.outsideSince else 0,
 			distance = if target then distance(agent.position, target) else math.huge,
 			health = agent.health,
 			comrades = count - 1,

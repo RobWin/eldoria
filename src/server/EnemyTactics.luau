@@ -292,11 +292,20 @@ local rush = action({
 	end,
 })
 
+-- During the wind-up it turns with whoever walks around it; who is quick enough gets out of its arc (Mobs). A charge
+-- does not turn: it hits what is in its way.
+local function follow(agent: any, move: any)
+	if not move.dash and agent.target then
+		agent.look(agent.target)
+	end
+end
+
 local blow = action({
 	enter = function(agent)
 		agent.struck = agent.strike(agent.move)
 	end,
 	tick = function(agent)
+		follow(agent, agent.move)
 		if agent.struck and agent.striking() then
 			return "running"
 		end
@@ -323,6 +332,9 @@ local recover = action({
 	end,
 	tick = function(agent)
 		agent.stand()
+		if agent.strikeAgain or agent.striking() then
+			follow(agent, agent.move)
+		end
 		if agent.strikeAgain and agent.now >= agent.strikeAgain then
 			agent.strikeAgain = nil
 			agent.struck = agent.target ~= nil and agent.strike(agent.move)

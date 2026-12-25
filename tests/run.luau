@@ -2260,7 +2260,9 @@ for _, name in ipairs(enemyMindFiles) do
 	})()
 end
 local enemyWorld = require("./shared/EnemyWorld")
+local enemyBlowRule = loadPure("src/shared/SurvivorCore/systems/AttackWindup.luau", "AttackWindup")
 local enemyMindSubject = {
+	windup = enemyBlowRule,
 	tree = enemyMindModules.BehaviorTree,
 	geometry = enemyMindModules.EnemyGeometry,
 	moves = enemyMindModules.EnemyMoves,
@@ -2270,7 +2272,7 @@ local enemyMindSubject = {
 	utility = enemyMindModules.EnemyUtility,
 	navigator = enemyMindModules.EnemyNavigator,
 	world = function(options: any): any
-		return enemyWorld.new({ brain = enemyMindModules.EnemyBrain }, options)
+		return enemyWorld.new({ brain = enemyMindModules.EnemyBrain, windup = enemyBlowRule }, options)
 	end,
 	templates = survivorCoreAdapter.ENEMY_TEMPLATES,
 	bosses = { ["Bandit Captain"] = true, ["Goblin Warlord"] = true, ["Grave Knight"] = true },

@@ -5,9 +5,12 @@
 	and the Lune tests load it directly. The engine owns the rule; the game only supplies numbers
 	(model attributes AttackWindup / AttackReach, read by Mobs.resolveMob).
 
-	Decide({ mobAlive, targetAlive, distance, attackRange, reach }) -> "land" | "whiff"
+	Decide({ mobAlive, targetAlive, distance, attackRange, reach, inArc }) -> "land" | "whiff"
 	  "land" iff the mob and the target are both alive and the target is still within
-	  attackRange + reach studs when the wind-up ends; otherwise "whiff".
+	  attackRange + reach studs and not outside the arc when the wind-up ends; otherwise "whiff".
+	inArc(lookX, lookZ, toX, toZ, degrees) -> boolean
+	  whether the horizontal offset lies within the arc of `degrees` around the look direction. Somebody
+	  standing inside the mob (under 1.5 studs) always does.
 ]]
 
 local AttackWindup = {}
@@ -18,6 +21,7 @@ export type Inputs = {
 	distance: number,
 	attackRange: number,
 	reach: number?,
+	inArc: boolean?, -- missing = not asked for
 }
 
 local function finite(v: any): number?
@@ -28,7 +32,7 @@ local function finite(v: any): number?
 end
 
 function AttackWindup.Decide(inputs: Inputs): string
-	if type(inputs) ~= "table" or inputs.mobAlive ~= true or inputs.targetAlive ~= true then
+	if type(inputs) ~= "table" or inputs.mobAlive ~= true or inputs.targetAlive ~= true or inputs.inArc == false then
 		return "whiff"
 	end
 	local distance = finite(inputs.distance)
@@ -44,6 +48,15 @@ function AttackWindup.Decide(inputs: Inputs): string
 		return "land"
 	end
 	return "whiff"
+end
+
+function AttackWindup.inArc(lookX: number, lookZ: number, toX: number, toZ: number, degrees: number): boolean
+	local length, look = math.sqrt(toX * toX + toZ * toZ), math.sqrt(lookX * lookX + lookZ * lookZ)
+	if length < 1.5 then
+		return true
+	end
+	-- Not a number or no look direction: no hit.
+	return look > 0 and (toX * lookX + toZ * lookZ) / (length * look) >= math.cos(math.rad(degrees / 2)) - 1e-6
 end
 
 return AttackWindup

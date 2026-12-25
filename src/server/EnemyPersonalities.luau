@@ -5,7 +5,7 @@
 
 	senses  fov      degrees in front in which it sees (its range is the AggroRange of the enemy type)
 	        near     studs in which it notices somebody in any direction
-	        hearing  studs at which it hears a sprinting player (walking: half of it)
+	        hearing  studs at which it hears a sprinting player (walking: 0.4 of it)
 	        memory   seconds it remembers where it last saw somebody
 	        reaction seconds of looking until it is sure, at half of its sight range
 	drives  0..1: aggression, patience (waits for an opening), caution (backs off), courage, teamwork

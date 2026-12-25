@@ -1,6 +1,6 @@
 # Enemies: placing them and giving them a character
 
-How it works and why: [ADR 0026](adr/0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md). Tested with Lune only, **not run in Studio**. All numbers are placeholders.
+How it works and why: [ADR 0026](adr/0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md). Tested with Lune, and once in Studio on flat test ground, see [the results](#check-in-studio). All numbers are placeholders.
 
 ## Place them
 
@@ -12,7 +12,7 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 
 | Attribute | Meaning |
 | --- | --- |
-| `GuardRadius` | Studs around the marker that the camp defends: 25 to 250, default 90. Enemies chase no farther, or half as far again for 8 s after being hit |
+| `GuardRadius` | Studs around the marker that the camp defends: 25 to 250, default 90. Enemies chase no farther, or half as far again for 8 s after being hit. They go up to a third beyond it to fight somebody right beside them, and watch somebody farther out for 5 s before they go back |
 | `Boss` | `true`: the first enemy is a boss |
 | `GuardSite`, `GuardKind` | Loot stays locked until the camp is dead, see [EXPEDITION-DESIGN.md](EXPEDITION-DESIGN.md#how-to-mark-a-guarded-site) |
 
@@ -73,13 +73,24 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | # | Step | Expected |
 | --- | --- | --- |
 | 1 | Set an `EnemyCamp` and a way of three `EnemyPatrol` points, start, watch from afar | Sentries look around, the patrol walks its way in a column |
-| 2 | Approach from behind at walking speed, then again sprinting | Sprinting is noticed much sooner |
+| 2 | Approach a bandit from behind sneaking, walking, then sprinting | Noticed at about 9, 11 and 26 studs |
 | 3 | Kill a lone scout within a second of its shout | The camp stays calm |
 | 4 | Let the shout finish | The others come, from different sides; at most two hit at a time |
 | 5 | Stand behind a wall, a fence or a house | They walk around it and do not get stuck |
-| 6 | Run out of the area | They give up at its border and go back |
+| 6 | Run out of the area; then stand just beyond the border | They give up at its border and go back; whoever stays right beside them is attacked |
 | 7 | Hide during a chase | They search where they last saw you, then give up |
 | 8 | Step aside when a boar charges | It runs past |
 | 9 | Fight each boss down | Phases show at the health values above; every blow can be seen coming |
-| 10 | Circle an enemy | It keeps facing you without jitter; the blow animation fits the hit |
+| 10 | Circle an enemy, walking and sprinting | It turns with you without jitter, also during a blow; behind its back you are not hit; the animation fits the hit |
 | 11 | Open the server's script performance view with two camps awake | Note the share of enemy scripts |
+
+### Results
+
+**2026-12-25, state of PR 352 before its merge:** local copy, flat test ground, placeholder bodies, player with 5000 health. Passed: 1, 3, 4, 6, 7, 8, 9. Step 11 measured: enemy scripts took 8 % of the script time at rest and 11 % in a fight, with six enemies. Not passed, corrected afterwards, **the corrections have not run in Studio yet**:
+
+| # | Seen | Cause and correction |
+| --- | --- | --- |
+| 2 | Sprinting was noticed at 16 to 19 studs, walking at 15 | Walking counted as loud, and a noise needed time to be noticed. The thresholds now fit the speeds of the game, without the race factor, and a noise is noticed at once |
+| 5 | After going around an obstacle some stood still, once for over 35 s | After a failed way the enemy gave up at each step and threw the next answer away before it came. It now waits for the answer |
+| 10 | No turning during a blow, hits with its back to the player | Only the distance was checked. It now turns during the wind-up, and a blow needs the target in front |
+| - | A wolf stood idle beside the player at its border for about 15 s | It now fights somebody that close, or goes back after 5 s |

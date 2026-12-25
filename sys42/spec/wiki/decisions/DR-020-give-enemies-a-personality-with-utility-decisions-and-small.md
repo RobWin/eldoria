@@ -15,7 +15,7 @@ drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-032-communicate-h
 
 # ADR 0026: Give enemies a personality with utility decisions and small behaviour trees
 
-**Status:** Proposed, implemented in the same change. The direction (utility decisions, behaviour trees, a group coordinator, no GOAP), and personality and fairness as its two principles, are the owner's choice (chat, 2026-12-25). Tested with Lune only; nothing of it has run in Studio. All numbers are placeholders until playtests.
+**Status:** Proposed, implemented in the same change. The direction (utility decisions, behaviour trees, a group coordinator, no GOAP), and personality and fairness as its two principles, are the owner's choice (chat, 2026-12-25). Tested with Lune, and once in Studio on flat test ground (2026-12-25, results in ENEMY-AI.md); three faults found there are corrected, the corrections are tested with Lune only. All numbers are placeholders until playtests.
 
 ## Context
 
@@ -37,7 +37,8 @@ These two bind every later change to enemies.
    - It needs time to react. Seen from afar, from the side or while sneaking, a player has longer.
    - Every blow is announced at least 0.3 s ahead and leaves the enemy open afterwards. This holds for bosses too.
    - Of ordinary enemies at most two attack the same player at a time, three while a boss rallies them. A boss may always attack.
-   - A charge runs at a fixed spot, so stepping aside avoids it.
+   - A blow hits only what is in front of the enemy: 60 degrees to each side, a sweep the half circle. It turns with its target during the wind-up, so getting behind it takes speed.
+   - A charge runs at a fixed spot and does not turn, so stepping aside avoids it.
    - The alarm is a shout of 1.1 s. Whoever kills the scout before it ends has not been noticed by the camp.
    - What an enemy says is true: it calls out what it is about to do.
 
