@@ -1250,6 +1250,57 @@ ENEMY_TEMPLATES.ForestGuardian = {
 	end,
 }
 
+-- Figure peoples: shown only while their FigureLibrary model is not loaded. The variant (a preset id) is unused.
+ENEMY_TEMPLATES.OrcRaider = {
+	RootSize = Vector3.new(2.3, 2.6, 1.4),
+	HipHeight = 2.0,
+	Build = function(model, root)
+		local _, weaponRig = buildSmallHumanoid(model, root, {
+			Skin = Color3.fromRGB(105, 130, 80),
+			Cloth = Color3.fromRGB(70, 58, 46),
+			LegLength = 2.0,
+			HeadSize = Vector3.new(1.4, 1.3, 1.3),
+			PointyEars = true,
+			Mouth = true,
+			Weapon = "Sword",
+		})
+		return weaponRig
+	end,
+}
+
+ENEMY_TEMPLATES.DwarfOutlaw = {
+	RootSize = Vector3.new(2.2, 2.0, 1.4),
+	HipHeight = 1.4,
+	Build = function(model, root)
+		local _, weaponRig = buildSmallHumanoid(model, root, {
+			Skin = Color3.fromRGB(215, 170, 135),
+			Cloth = Color3.fromRGB(96, 62, 44),
+			LegLength = 1.4,
+			HeadSize = Vector3.new(1.4, 1.4, 1.3),
+			Weapon = "Sword",
+		})
+		return weaponRig
+	end,
+}
+
+ENEMY_TEMPLATES.ElfRogue = {
+	RootSize = Vector3.new(1.8, 2.5, 1.1),
+	HipHeight = 2.2,
+	Build = function(model, root)
+		local _, weaponRig = buildSmallHumanoid(model, root, {
+			Skin = Color3.fromRGB(230, 200, 170),
+			Cloth = Color3.fromRGB(62, 82, 55),
+			LegLength = 2.2,
+			HeadSize = Vector3.new(1.2, 1.3, 1.2),
+			PointyEars = true,
+			Hood = true,
+			HoodColor = Color3.fromRGB(58, 76, 50),
+			Weapon = "Sword",
+		})
+		return weaponRig
+	end,
+}
+
 -- ========================= PUBLIC BUILD API =========================
 
 function CreatureFactory.BuildEnemy(typeId, variant, position)

@@ -7,7 +7,7 @@ type Case = { name: string, run: (any) -> () }
 
 local CLIENT = "src/client/EldoriaCreatureAnim.client.luau"
 local SERVER = "src/server/EldoriaServer.server.luau"
-local ARMED = { "Goblin", "Kobold", "Bandit", "Skeleton", "FireImp" }
+local ARMED = { "Goblin", "Kobold", "Bandit", "Skeleton", "FireImp", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
 -- Hold a weapon without an arm joint. part = the factory part that is the hand (the +X one of the pair).
 local GIANTS = {
 	{ Template = "ForestGuardian", Name = "Forest Guardian", part = "Claw", item = "HammerElfOakmace" },
@@ -116,6 +116,9 @@ local CONFIGS = {
 	{ Template = "Bandit", Name = "Bandit" },
 	{ Template = "Skeleton", Name = "Skeleton" },
 	{ Template = "FireImp", Name = "Fire Imp" },
+	{ Template = "OrcRaider", Name = "Orc Raider" },
+	{ Template = "DwarfOutlaw", Name = "Dwarf Outlaw" },
+	{ Template = "ElfRogue", Name = "Elf Rogue" },
 	{ Template = "Bandit", Name = "Bandit Captain", Boss = true },
 	{ Template = "Goblin", Name = "Goblin Warlord", Boss = true },
 	{ Template = "Skeleton", Name = "Grave Knight", Boss = true },

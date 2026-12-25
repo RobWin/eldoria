@@ -190,7 +190,18 @@ add("every enemy voice names cues that exist and carry a range", function(s)
 			assert(entry == nil or (entry.range ~= nil and not entry.loop), voice .. kind)
 		end
 	end
-	for _, enemyType in ipairs({ "Goblin", "Kobold", "Bandit", "Wolf", "WildBoar", "Skeleton", "GiantRat" }) do
+	for _, enemyType in ipairs({
+		"Goblin",
+		"Kobold",
+		"Bandit",
+		"Wolf",
+		"WildBoar",
+		"Skeleton",
+		"GiantRat",
+		"OrcRaider",
+		"DwarfOutlaw",
+		"ElfRogue",
+	}) do
 		assert(s.SD.ENEMY_VOICES[enemyType] ~= nil, enemyType .. " of the realm camps is silent")
 	end
 end)
