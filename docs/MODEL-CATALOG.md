@@ -23,7 +23,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | vegetation | 0 | 14 | 128 | 59 | 201 |
 | rock | 0 | 5 | 13 | 5 | 23 |
 | terrain | 0 | 10 | 0 | 0 | 10 |
-| structure | 0 | 33 | 64 | 8 | 105 |
+| structure | 0 | 34 | 64 | 8 | 106 |
 | prop | 0 | 25 | 52 | 0 | 77 |
 | weapon | 47 | 64 | 9 | 0 | 120 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
@@ -31,13 +31,13 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | character-kit | 0 | 6 | 5 | 0 | 11 |
 | character-body | 0 | 3 | 1 | 0 | 4 |
 | creature | 0 | 5 | 0 | 0 | 5 |
-| **all** | 47 | 181 | 272 | 72 | 572 |
+| **all** | 47 | 182 | 272 | 72 | 573 |
 
 ## Gaps
 
 - **missing summary** (0): none
 - **missing placement or usage** (265): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (228): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (229): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## Part kits
@@ -393,6 +393,7 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-surprise-orc-scaffold-lift` | 17.9x14.3x39.3 | uploaded | orc | lift,orc,scaffold,site | Timber scaffold with wheel-and-chain lift platform, banner and stone footing.
 - `env-surprise-orc-spiked-tower` | 29.8x30.6x57.6 | uploaded | orc | orc,site,spiked,surprise | Tapering basalt tower with iron bands, radiating spikes, toothed spiked crown...
 - `hideout-campfire` | 15.2x12.9x8.1 | uploaded | - | campfire,chest,hideout,hub | Hideout stage 1: campfire in a dressed stone ring with tripod and cauldron, l...
+- `hideout-cottage` | 40.6x36x30.8 | built | - | chest,cottage,enterable,hideout | Half-size variant of hideout-house: 34 x 28 stud timber-framed cottage with t...
 - `hideout-house` | 54.6x48x34.2 | uploaded | - | chest,enterable,hideout,house | Hideout stage 3: 48 x 40 stud timber-framed house with thatched roof and porc...
 - `hideout-tent` | 14.1x19.8x8.7 | uploaded | - | chest,enterable,hideout,hub | Hideout stage 2: canvas ridge tent with tied-back flaps, crossed carved poles...
 
