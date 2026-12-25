@@ -230,6 +230,9 @@ local function hasTemplates(option)
 	if option.figure then
 		return FigureLibrary.isBuilt(option.id)
 	end
+	if option.kit then
+		return FigureLibrary.kitReady(option.kit)
+	end
 	for _, piece in option.pieces do
 		if not VisualAssets.GetPiece(piece.folder, piece.name) then
 			return false
@@ -287,7 +290,7 @@ local function refreshLook(character, raceId)
 	local slots = LookData.RACES[raceId]
 	local options = {}
 	for slot, optionId in chosen do
-		if slot == "figure" then
+		if LookData.ON_FIGURE[slot] then
 			continue -- drawn by applyRace (wearFigure)
 		end
 		options[slot] = LookData.option(raceId, slot, optionId)
@@ -443,16 +446,25 @@ end
 -- What the avatar brings along and a figure does not show.
 local AVATAR_WEAR = { "Accessory", "Shirt", "Pants", "ShirtGraphic", "CharacterMesh" }
 
--- Wears the player's figure of this race (FigureLibrary) on the own R15 character. false: none, or it could not be
--- worn (CharacterKitWear has then put the character back).
+-- Wears the player's figure or modular kit of this race (FigureLibrary) on the own R15 character. false: none, or
+-- it could not be worn (CharacterKitWear has then put the character back).
 local function wearFigure(character, player, raceId)
 	local ok, worn, reason = pcall(function()
 		local chosen = looks.get(player, raceId)
-		local id = FigureLibrary.playerPreset(raceId, chosen and chosen.figure)
-		if not id then
-			return false, nil
+		local id, plan, template
+		if FigureLibrary.KITS[raceId] then
+			id = "kit_" .. string.lower(raceId)
+			plan, template = FigureLibrary.kitPlan(raceId, LookData.kitChoice(raceId, chosen))
+			if not plan then
+				return false, nil
+			end
+		else
+			id = FigureLibrary.playerPreset(raceId, chosen and chosen.figure)
+			if not id then
+				return false, nil
+			end
+			plan, template = FigureLibrary.wearPlan(id)
 		end
-		local plan, template = FigureLibrary.wearPlan(id)
 		local done, problem = CharacterKitWear.wear(character, plan, template)
 		if not done then
 			return false, problem
@@ -733,7 +745,7 @@ local function applyRace(character, raceId, lookOnly)
 
 	-- A figure of the player's race replaces the whole look below.
 	if not wearFigure(character, life.player, raceId) then
-		if FigureLibrary.PLAYER_RACES[raceId] then
+		if FigureLibrary.PLAYER_RACES[raceId] or FigureLibrary.KITS[raceId] then
 			awaitFigures(life)
 		end
 		-- Appearance: stylized modular race outfit from the CreatureFactory
@@ -933,7 +945,7 @@ lookRemote.OnServerEvent:Connect(function(player, raceId, slot, optionId)
 	end
 	publishLook(player)
 	local life = lives[player]
-	if slot == "figure" then
+	if LookData.ON_FIGURE[slot] then
 		if life and life.character == character then
 			life.again = true
 			runQueue(life)

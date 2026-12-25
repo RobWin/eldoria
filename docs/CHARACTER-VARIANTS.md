@@ -269,7 +269,8 @@ proposed visual mapping. Every slot draws from its own random substream (`recipe
 Game-side code so R15 characters can wear composed people and orcs. **The kit plans (`CharacterKit`, `dressNpc`) are
 still not called**: spawner and race preview are unchanged, and no kit mesh library exists.
 
-`CharacterKitWear.wear` is wired for one other plan: the player figures of Elf, Dwarf and Orc (below, "Player figures").
+`CharacterKitWear.wear` is wired for two other plans: the player figures of Elf and Orc (below, "Player figures") and
+the modular Dwarf parts ("Dwarf modular parts export").
 
 #### Player figures (Studio UNVERIFIED)
 
@@ -287,6 +288,8 @@ still not called**: spawner and race preview are unchanged, and no kit mesh libr
   destroyed; the character attribute `EldoriaFigure` holds the preset id.
 - On a figure, worn armour is invisible except the offhand shield, and hair, face and skin choices are stored but not
   drawn. The figure choice is a session choice and resets at realm gates.
+- Dwarf players do not wear a figure preset but the modular parts (below); the roster dwarfs remain the DwarfOutlaw
+  enemies.
 - `InsertService:LoadAsset` for the four roster assets was verified in Studio only, not in a published place.
 
 | File | Role |
@@ -355,7 +358,7 @@ Pants stay on the character: a caller has to deal with them, and equip tools aft
 | Item | State |
 |---|---|
 | Dwarf hero kit: male body, four faces, three beards, headgear and hair, four outfits, eight presets | built in Blender (`heroes.py --race dwarf`), draft |
-| Dwarf modular parts export (players pick face, beard, headgear, outfit, skin and hair colour) | built in Blender only, not uploaded, no game code reads it |
+| Dwarf modular parts export (players pick face, beard, headgear, outfit, skin and hair colour) | uploaded as 118775841628654; Dwarf players choose the parts in the look panel; Studio UNVERIFIED |
 | Further dwarf bodies (women), clothes and armour beyond the kit | planned |
 
 ### Dwarf modular parts export
@@ -376,7 +379,16 @@ them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_spli
   inward; garments are fitted on the default head.
 - The export fails unless every preset, rebuilt from the parts, has the triangles and colours of its baked roster meshes.
 
-Not verified: import into Studio, how Roblox multiplies vertex colour by `MeshPart.Color`, mesh names after import.
+In the game: the upload is asset 118775841628654 and `src/server/KitManifest.luau` is a copy of the exported manifest.
+`FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
+picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
+Players choose skin, face, headgear or hair, hair colour, beard and outfit separately; the default is the forgemaster.
+While the kit is not loaded the earlier Dwarf look (procedural hair colour, kit beards, skin tone) applies. The choice
+lasts for the session and resets at realm gates (#12).
+
+Studio UNVERIFIED: loading the asset in a game, mesh names and sizes after import (13 meshes are thinner than 0.05 studs
+at the imported scale; if the engine clamps them, the proportion check refuses the whole kit), and how Roblox multiplies
+vertex colour by `MeshPart.Color`.
 
 ## Human body types and exported rig data (draft, not verified in Studio)
 

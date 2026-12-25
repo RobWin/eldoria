@@ -183,8 +183,8 @@ Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roste
 In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf_v2, roster_elf_m and
 roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
 only; a published place and the runtime rigs are not verified.
-The same assets are the player figures of Elf, Dwarf and Orc (`CharacterKitWear`, loaded in every place, also the hub);
-Studio UNVERIFIED for players.
+The elf and orc assets are also the player figures of those races (`CharacterKitWear`, loaded in every place, also the
+hub); Dwarf players wear the modular parts below. Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|
@@ -195,6 +195,14 @@ Studio UNVERIFIED for players.
 | roster_elf_f.glb (8 presets, woodland) | 136130870064193 |
 | roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
 | roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
+
+Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.KITS`; `src/server/KitManifest.luau`):
+
+| Upload | Asset id |
+|---|---|
+| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours) | 118775841628654 |
+
+Studio UNVERIFIED in the game: loading, mesh names, sizes and colours after import.
 
 roster_kit_v2 still holds the dwarf Head mesh size of the candle cap. To rebuild the roster from it with roster_dwarf_v2, take the Head entry
 of `dwarf_prospector_v1` from a freshly exported `RosterManifest.luau` (done in the local test place on 2026-12-25: 32 presets built, 0 with problems).

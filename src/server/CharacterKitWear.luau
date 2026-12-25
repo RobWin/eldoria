@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Puts a CharacterKit plan on an R15 character and takes it off again (docs/CHARACTER-VARIANTS.md "Runtime kit").
-	EldoriaRaceSystem wears the figure plans of FigureLibrary.wearPlan on player characters; CharacterKit plans (dressNpc)
+	EldoriaRaceSystem wears the figure plans of FigureLibrary.wearPlan and kitPlan on player characters; CharacterKit plans (dressNpc)
 	are still not wired. Server only, display only. Studio UNVERIFIED (ApplyMesh, joints, welds, HipHeight).
 
 	wear(model, plan, libraryFolder, deps?)      -> ok, reason, warnings (list, when ok)
@@ -25,7 +25,8 @@
 	rotation at the avatar's position. A missing library attachment refuses the wear before any change.
 	Accessories, Shirt and Pants are the caller's business, and tools must be equipped after dressing (grip welds).
 	Optional plan fields: plan.hideBody = true makes the body parts invisible instead of replacing them (parts[name].key
-	is not needed, no ApplyMesh, look or SurfaceAppearance change); layer.frame (CFrame) replaces CFrame.new(offset).
+	is not needed, no ApplyMesh, look or SurfaceAppearance change); layer.frame (CFrame) replaces CFrame.new(offset);
+	layer.color (Color3) is the MeshPart.Color of that layer, else the library part's colour stays.
 	deps replaces engine calls in tests: applyMesh, onDestroying, kit, libraryFor.
 ]]
 
@@ -242,6 +243,9 @@ local function buildLayer(host: any, source: any, layer: any, textures: { [strin
 			surface:Destroy() -- it would hide the TextureID
 		end
 		part.TextureID = textures[layer.look] or ""
+	end
+	if layer.color then
+		part.Color = layer.color
 	end
 	part.Size = toVector(layer.size)
 	part.Anchored = false

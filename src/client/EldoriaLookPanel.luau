@@ -4,7 +4,8 @@
 	ModuleScript. It creates no ScreenGui and owns no remote: EldoriaClient passes its gui, the UiKit and an
 	onSelect(raceId, slot, optionId) callback. Presentation only: the marked option comes from the player
 	attributes the server publishes, never from a click here. Closes together with the sheet.
-	A character that wears a figure (attribute EldoriaFigure) shows only the figure slot, else only the other slots.
+	A character that wears a figure or kit (attribute EldoriaFigure) shows only the slots of LookData.ON_FIGURE, else
+	only the other slots. The rows scroll when they are taller than the screen.
 
 	Studio rendering is UNVERIFIED.
 ]]
@@ -69,9 +70,12 @@ function LookPanel.init(options)
 	close.Parent = panel
 	corner(close)
 
-	local rows = Instance.new("Frame")
+	local rows = Instance.new("ScrollingFrame")
 	rows.Name = "Rows"
 	rows.BackgroundTransparency = 1
+	rows.BorderSizePixel = 0
+	rows.ScrollBarThickness = 6
+	rows.ScrollingDirection = Enum.ScrollingDirection.Y
 	rows.Size = UDim2.fromScale(1, 1)
 	rows.ZIndex = 16
 	rows.Parent = content
@@ -109,7 +113,7 @@ function LookPanel.init(options)
 		local height = 0
 		for _, slot in LookData.SLOTS do
 			local entry = LookData.RACES[raceId][slot]
-			if not entry or (slot == "figure") ~= figure then
+			if not entry or (LookData.ON_FIGURE[slot] == true) ~= figure then
 				continue
 			end
 			local y = 6 + height
@@ -150,6 +154,7 @@ function LookPanel.init(options)
 				end)
 			end
 		end
+		rows.CanvasSize = UDim2.fromOffset(0, height + 6)
 		return height
 	end
 
@@ -174,6 +179,7 @@ function LookPanel.init(options)
 		if x + WIDTH > view.X then
 			x = at.X.Offset - WIDTH - 8
 		end
+		height = math.min(height, view.Y) -- the rows scroll inside
 		panel.Size = UDim2.fromOffset(WIDTH, height)
 		panel.Position = UDim2.fromOffset(
 			math.clamp(x, 0, math.max(0, view.X - WIDTH)),

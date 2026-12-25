@@ -31,6 +31,12 @@
       "id": "123326976255521",
       "state": "current",
       "name": "roster_dwarf_v2 (eight kit presets, test place only)"
+    },
+    {
+      "type": "Model",
+      "id": "118775841628654",
+      "state": "current",
+      "name": "kit_dwarf (138 modular parts, Dwarf player look; not Studio verified in the game)"
     }
   ]
 }
