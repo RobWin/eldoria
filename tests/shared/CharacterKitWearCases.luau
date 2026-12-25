@@ -478,21 +478,22 @@ local cases: { Case } = {
 				local ok, reason, warnings = subject.wear.wear(model, plan, folder, deps)
 				expect(ok, tostring(reason))
 				expect(fingerprint(folder) == before, "library untouched")
-				local helmet
+				local texture: string?
 				for i, part in model.CharacterKitLayers:GetChildren() do
 					local surface = part:FindFirstChildOfClass("SurfaceAppearance")
 					if plan.layers[i].look ~= nil then
-						expect(helmet == nil and surface == nil, "one look layer, no SurfaceAppearance")
-						helmet = part.TextureID
+						expect(surface == nil, "a look layer has no SurfaceAppearance")
+						expect(texture == nil or texture == part.TextureID, "one texture for the whole set")
+						texture = part.TextureID
 					else
 						expect(surface ~= nil and part.TextureID == "rbxassetid://9", "others keep theirs")
 					end
 				end
 				expect(subject.wear.restore(model, deps) and fingerprint(model) == bare, "restored")
-				return helmet, warnings
+				return texture, warnings
 			end
-			local helmet, warnings = dressed("rbxassetid://123")
-			expect(helmet == "rbxassetid://123" and #warnings == 0, "look texture")
+			local texture, warnings = dressed("rbxassetid://123")
+			expect(texture == "rbxassetid://123" and #warnings == 0, "look texture")
 			for _, value in
 				{ false, "", "123", "rbxassetid://", "rbxassetid://0", "rbxassetid://12x" } :: { any }
 			do
