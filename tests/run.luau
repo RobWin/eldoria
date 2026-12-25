@@ -3770,6 +3770,12 @@ for _, case in ipairs(require("./shared/WildlifeCases")) do
 	table.insert(suites, { case = case, subject = wildlifeSubject })
 end
 
+-- Grass-free terrain region under houses and tents (pure math + source pins of the server wiring).
+local houseGrassRegion = loadPure("src/shared/Eldoria/HouseGrassRegion.luau", "HouseGrassRegion")
+for _, case in ipairs(require("./shared/HouseGrassRegionCases")) do
+	table.insert(suites, { case = case, subject = { region = houseGrassRegion, read = fs.readFile } })
+end
+
 -- #12 T03: TEST-ONLY model of the proposed ADR 0025 transaction state machine (Lune only, unwired,
 -- not an implementation and not a contract; lives under tests/, not src/).
 local transactionModel = luau.load(fs.readFile("tests/shared/TransactionModel.luau"), {

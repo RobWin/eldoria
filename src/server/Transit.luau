@@ -25,6 +25,8 @@
 --   fitsSlot(itemId, slot) -> boolean (may the item sit in that equipment slot; without it no hint travels),
 --   isShield(id) -> boolean (its records travel in the shield budget; without it all count as weapons),
 --   isKnownItem(id), isValidRace(id), getRace(player) -> string?, notify(player, text, color), warn(text),
+--   getLook(player) -> { [slot] = id }?  the chosen look for that race, read at every write
+--   applyLook(player, race, look)         a travelled look, before the stash and before any race apply
 --   setArrivalPending(player, pending)    true from the start of arrive until the claim is resolved
 --   applyRace(player, race)               a travelled race that came after arrive had returned
 -- }
@@ -241,7 +243,14 @@ function Transit.new(deps: any): any
 	end
 
 	local function recordOf(player: any, trip: Trip): (TransitRecord.Record?, string?)
+		-- The look is optional: a failing read never fails the departure.
+		local ok, look = pcall(deps.getLook, player)
+		if not ok then
+			deps.warn("the chosen look was not recorded: " .. tostring(look))
+			look = nil
+		end
 		return TransitRecord.build({
+			look = look,
 			userId = deps.userId(player),
 			nonce = trip.nonce,
 			destinationPlaceId = trip.destination,
@@ -496,6 +505,14 @@ function Transit.new(deps: any): any
 		end
 		if record.race ~= nil and deps.isValidRace(record.race) then
 			entry.race = record.race
+		end
+		-- Its own bridge: a late arrival does not apply the race when the player already has one.
+		local look = TransitRecord.lookOf(record.look)
+		if entry.race ~= nil and look ~= nil then
+			local ok, err = pcall(deps.applyLook, player, entry.race, look)
+			if not ok then
+				deps.warn("the travelled look was not applied: " .. tostring(err))
+			end
 		end
 		local known, unknown = TransitRecord.partition(record.stash, deps.isKnownItem)
 		local function part(field: any): TransitRecord.Stash?

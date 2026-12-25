@@ -1,6 +1,7 @@
 --!strict
 -- Chosen looks per player and race (issue #338 slice 1). Pure state with an injected clock: no services, no
--- Instances, nothing persisted (#12). EldoriaRaceSystem is the only writer; it draws what get() returns.
+-- Instances, nothing persisted (#12); a look crosses places in the transit record (ADR 0024).
+-- EldoriaRaceSystem is the only writer; it draws what get() returns.
 
 export type Context = {
 	ready: boolean, -- profile load state is "Ready"
@@ -61,6 +62,29 @@ function PlayerLooks.new(deps: any): any
 		races[raceId] = slots
 		slots[slot] = optionId
 		return true, nil
+	end
+
+	-- Takes over a look that travelled from another place. No cooldown, readiness or body checks, only the
+	-- catalogue; a slot the player already chose here stays. True when something was added.
+	function looks.seed(player: any, raceId: any, look: any): boolean
+		if not isShort(raceId) or type(look) ~= "table" then
+			return false
+		end
+		local added = false
+		for _, slot in data.SLOTS do
+			local optionId = look[slot]
+			if isShort(optionId) and data.option(raceId, slot, optionId) then
+				local races = chosen[player] or {}
+				chosen[player] = races
+				local slots = races[raceId] or {}
+				races[raceId] = slots
+				if slots[slot] == nil then
+					slots[slot] = optionId
+					added = true
+				end
+			end
+		end
+		return added
 	end
 
 	-- A copy of the chosen slots of this race, or nil when the player never chose one.
