@@ -290,7 +290,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			release = returns.release,
 			import = function(player: any, items: any, id: string, extras: any): boolean
 				if found == nil then
-					extras = if extras then { weapons = extras.weapons } else nil -- nothing is handed out
+					extras = if extras then { weapons = extras.weapons, stage = extras.stage } else nil -- nothing is handed out
 				end
 				local ok = returns.import(player, items, id, extras)
 				if found == nil then

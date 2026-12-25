@@ -336,6 +336,55 @@ for _, case in ipairs(require("./shared/SettlementSessionCases")) do
 	})
 end
 
+-- Hub hideout stages (slice A) and the grid mode of Settlement (pure).
+local hideoutGridInventory = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
+	debugName = "GridInventory",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/HideoutCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			CD = luau.load(
+				fs.readFile("src/server/CampDefs.luau"),
+				{ debugName = "CampDefs", injectGlobals = true }
+			)(),
+			settlement = settlement,
+			gridInventory = hideoutGridInventory,
+			record = loadPure("src/server/TransitRecord.luau", "TransitRecord"),
+			realmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
+			read = fs.readFile,
+		},
+	})
+end
+for _, case in ipairs(require("./shared/HideoutRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = loadPure("src/server/HideoutRules.luau", "HideoutRules"), read = fs.readFile },
+	})
+end
+local hideoutBuild = loadPure("src/shared/Eldoria/HideoutBuild.luau", "HideoutBuild")
+for _, case in ipairs(require("./shared/HideoutBuildCases")) do
+	table.insert(suites, { case = case, subject = { build = hideoutBuild } })
+end
+local hideoutPlots = loadPure("src/shared/Eldoria/HideoutPlots.luau", "HideoutPlots")
+for _, case in ipairs(require("./shared/HideoutSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			sessionModule = settlementSession,
+			settlement = settlement,
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			plots = hideoutPlots,
+			gridInventory = hideoutGridInventory,
+			getItem = function(id: string): any
+				return if id == "Wood" then { Name = "Wood", Type = "Material", maxStack = 10 } else nil
+			end,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")
@@ -2407,6 +2456,8 @@ local transitSubject = {
 	RealmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
 	TravelRules = loadPure("src/server/TravelRules.luau", "TravelRules"),
 	Session = settlementSession,
+	Hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+	Plots = hideoutPlots,
 	Settlement = settlement,
 	PlaceConfig = placeConfig,
 	LoadGate = loadPure("src/server/PlayerLoadGate.luau", "PlayerLoadGate"),
@@ -3174,6 +3225,8 @@ local rarityPanelsSubject = {
 	characterStats = loadPure("src/shared/Eldoria/CharacterStats.luau", "CharacterStats"),
 	adapter = survivorCoreAdapter,
 	settlementSession = settlementSession,
+	hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	loadReadiness = loadReadiness,
 	read = fs.readFile,
 	load = weaponConditionSubject.load,

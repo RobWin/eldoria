@@ -155,6 +155,36 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
 
+	["hideout.title"] = { en = "Hideout", de = "Versteck" },
+	["hideout.stage_line"] = {
+		en = "Stage: {stage} - stash grid {width} x {height}",
+		de = "Stufe: {stage} - Lagerraster {width} x {height}",
+	},
+	["hideout.no_stage"] = { en = "No hideout yet - stash list", de = "Noch kein Versteck - Lagerliste" },
+	["hideout.stage.none"] = { en = "none", de = "keine" },
+	["hideout.stage.campfire"] = { en = "Campfire", de = "Lagerfeuer" },
+	["hideout.stage.tent"] = { en = "Tent", de = "Zelt" },
+	["hideout.stage.house"] = { en = "House", de = "Haus" },
+	["hideout.buy"] = { en = "Build {stage} (test purchase)", de = "{stage} bauen (Testkauf)" },
+	["hideout.maxed"] = { en = "Highest stage reached", de = "Höchste Stufe erreicht" },
+	["hideout.unavailable"] = { en = "Purchases not available", de = "Käufe nicht verfügbar" },
+	["hideout.unplaced"] = { en = "Does not fit the grid:", de = "Passt nicht ins Raster:" },
+	["hideout.purchased"] = { en = "Land improved!", de = "Land aufgewertet!" },
+	["hideout.go"] = { en = "Go to my hideout", de = "Zu meinem Versteck" },
+	["hideout.go_refused"] = {
+		en = "You cannot go to your hideout right now.",
+		de = "Du kannst gerade nicht zu deinem Versteck.",
+	},
+	["hideout.stash_weapon_cap"] = {
+		en = "The chest holds at most {count} weapons.",
+		de = "Die Truhe fasst höchstens {count} Waffen.",
+	},
+	["hideout.stash_shield_cap"] = {
+		en = "The chest holds at most {count} shields.",
+		de = "Die Truhe fasst höchstens {count} Schilde.",
+	},
+	["hideout.grid_title"] = { en = "Chest grid ({stacks} stacks)", de = "Truhenraster ({stacks} Stapel)" },
+
 	-- What enemies say (EldoriaEnemyBarks): enemy.<voice>.<bark><variant>. Barks are sent by EnemyBrain.
 	["enemy.human.suspicious1"] = { en = "Did you hear that?", de = "Hast du das gehört?" },
 	["enemy.human.suspicious2"] = { en = "Who's there?", de = "Wer ist da?" },
