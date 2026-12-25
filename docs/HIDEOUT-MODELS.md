@@ -1,7 +1,7 @@
 # Hideout models (campfire, tent, house)
 
 Blender models meant to replace the plain-Part Hub hideout of `src/shared/Eldoria/HideoutBuild.luau`.
-Status: **uploaded (2026-12-25, approved Model assets) and wired into the server runtime; not walk-tested in Studio.**
+Status: **uploaded (2026-12-25, approved Model assets) and wired into the server runtime; house door walked in Studio play.**
 The runtime keeps the Part recipe as fallback. See section 6 for what the code does and what is unverified.
 
 Style: lively wooden medieval, neutral for all players, with one quiet mark per race: human timber framing,
@@ -104,7 +104,9 @@ blender --background --factory-startup --disable-autoexec assets/source/hideout-
 Render review: front, side, rear, three-quarter, perspective and interior views looked at by the building agent (Claude) on
 2026-12-25. The owner's review is still open.
 
-## 6. Runtime status (server wiring, not walk-tested)
+## 6. Runtime status (server wiring)
+
+Studio play 2026-12-25 (local file): all three stages swapped in, house door walked through, camera stayed inside. Open: tent entrance walk, two players, live-server LoadAsset.
 
 Asset ids (Model, owner userId 12232298137, moderation Approved, sha256 of the uploaded GLBs): `assets/catalog/roblox-landscape-asset-ids.md`
 and the sidecars `assets/catalog/models/hideout-*.json`.
@@ -135,4 +137,4 @@ and the sidecars `assets/catalog/models/hideout-*.json`.
   A Roblox `SurfaceAppearance` has no strength setting: Studio needs a softened normal map, or none. Not decided.
 - Vertex-colour shading (`Col`) in Studio is unverified, as for the other trim-sheet models.
 - No LODs. The house has 36 modules; draw cost next to other plots is unmeasured.
-- Upload was approved and done (see section 6); the walk test in a disposable Studio place is still open.
+- Upload was approved and done (see section 6); the tent entrance walk test is still open.

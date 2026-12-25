@@ -197,7 +197,7 @@ anchoring, yaw and collision for each model before use.
 Uploaded on 2026-12-25 to the owner's account (userId 12232298137) after the owner's approval; moderation `Approved`.
 One Model per stage, main model only (no collision file; the runtime builds the collision boxes from
 `assets/specs/hideout-*.json`, see `docs/HIDEOUT-MODELS.md`). Meshes are named `Hideout <stage> | MOD <module>`.
-Source: `tools/gen/hideout.py` at the commit of this entry. Not walk-tested in Studio.
+Source: `tools/gen/hideout.py` at the commit of this entry. Studio play 2026-12-25 (local file): all three stages swapped in, house door walked through, camera stayed inside. Open: tent entrance walk, two players, live-server LoadAsset.
 
 | Model | Asset ID | sha256 of the uploaded GLB (`assets/export/`) |
 |---|---|---|
