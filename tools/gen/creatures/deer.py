@@ -248,4 +248,5 @@ SPECIES = wc.Species(
                   "antlers": "Deer_AntlerBrown beams with Deer_Antler pale tips; hooves, nose pad and eyes Deer_Black"},
     anatomy={"note": "stag; antlers belong to Deer_Head (hornless hind variant would need a second head build)"},
 )
-wc.run(SPECIES, "deer.py")
+if __name__ == "__main__":  # roedeer.py imports this module for its shared parts
+    wc.run(SPECIES, "deer.py")

@@ -38,9 +38,11 @@ FPS = 24
 STRIPE_STUDS = 2.0
 WALK_CYCLE_S = 1.2
 WALK_TRAVEL_PER_CYCLE = 8.0  # studs; a multiple of the 4-stud stripe pair so the ground loops
-GAME_CLIPS = {"deer": {"walk": ("side", 0.4)}}  # clips from the game sampler (CreaturePose.SampleQuad port)
+GAME_CLIPS = {"deer": {"walk": ("side", 0.4)}, "roedeer": {"walk": ("side", 0.4)}}
+SPECIES_SCALE = {"roedeer": 0.62}  # uniform size vs the stag: root lift, travel and stripe period scale with it  # clips from the game sampler (CreaturePose.SampleQuad port)
 CLIP_ORDER = {
     "deer": ["idle", "alert", "graze", "drink", "lookback", "shake", "lie", "walk", "walk4", "trot", "flee"],
+    "roedeer": ["idle", "alert", "graze", "drink", "lookback", "shake", "lie", "walk", "walk4", "trot", "flee"],
     "rabbit": ["idle", "sit", "groom", "nibble", "startle", "loaf", "hop", "dash"],
 }
 WALK_DURATION = 3.6
@@ -220,6 +222,7 @@ def main():
     ap.add_argument("--sheet", default=None, help="clip:count - one PNG contact sheet of count frames over the loop")
     ap.add_argument("--reel", action="store_true", help="also render one reel of all clips with the clip name burned in")
     ap.add_argument("--no-clips", action="store_true", help="skip the per-clip videos (use with --reel)")
+    ap.add_argument("--stamp", action="store_true", help="burn the clip name into --stills (caption check)")
     ap.add_argument("--res", default="640x400")
     args = ap.parse_args(argv)
     sp = args.species
@@ -240,11 +243,13 @@ def main():
 
     def pose_at(clip, t):
         pose, root, dist = clip_pose(sp, clip, t)
-        rig.apply(pose, root, clip_info(sp, clip)[3])
-        ground.location.y = (dist % (2 * STRIPE_STUDS)) * cc.STUD_M
+        k = SPECIES_SCALE.get(sp, 1.0)
+        rig.apply(pose, {**root, "lift": root["lift"] * k}, clip_info(sp, clip)[3])
+        ground.location.y = ((dist * k) % (2 * STRIPE_STUDS)) * cc.STUD_M
 
     def shoot_still(clip, t, path):
         scene.camera = cams[clip]
+        scene.render.stamp_note_text = f"{sp}: {clip} ({clip_info(sp, clip)[4]})"
         pose_at(clip, t)
         bpy.context.view_layer.update()
         scene.render.image_settings.media_type = "IMAGE"
@@ -253,6 +258,8 @@ def main():
         bpy.ops.render.render(write_still=True)
 
     if args.stills:
+        if args.stamp:
+            stamp_settings(scene)
         for clip, t in ((c, float(t)) for c, t in (x.split(":") for x in args.stills.split(","))):
             shoot_still(clip, t, out / f"still-{clip}-{t:.2f}.png")
             print("STILL", out / f"still-{clip}-{t:.2f}.png")

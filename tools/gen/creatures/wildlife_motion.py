@@ -499,9 +499,9 @@ def _rabbit_hop():  # real-footage bound (see docstring order), two bounds of 4 
         (0.20, {**air, "Shoulder_F": 52, "Hip_B": -66}, {"pitch": -8, "lift": 0.55}),
         (0.30, {**air, "Shoulder_FL": 36, "Shoulder_FR": 50, "Hip_B": -44, "Knee_B": -5},
          {"pitch": -14, "lift": 0.0}),  # 2 forelegs touch one after the other, nose down, hind end high
-        (0.40, {"Neck": (-10, 0, 0), "Shoulder_F": 10, "Knee_F": -30, "Hip_B": 16, "Knee_B": -48,
+        (0.40, {"Neck": (-10, 0, 0), "Shoulder_F": 10, "Knee_F": -30, "Hip_B": 6, "Knee_B": -52,
                 "Tail1": (-25, 0, 0)}, {"pitch": -6, "lift": 0.0}),  # 3 gather: hind swings forward, compact, tail up
-        (0.50, {"Neck": (-6, 0, 0), "Shoulder_F": -10, "Knee_F": -45, "Hip_B": 38, "Knee_B": -46,
+        (0.50, {"Neck": (-6, 0, 0), "Shoulder_F": -10, "Knee_F": -45, "Hip_B": 18, "Knee_B": -52,
                 "Tail1": (-25, 0, 0)}, {"pitch": 4, "lift": 0.0}),  # 4 hind plant ahead of the forefeet, fore leave
         (0.62, {"Neck": (6, 0, 0), "Shoulder_F": 15, "Knee_F": -25, "Hip_B": -40, "Knee_B": -8,
                 "Tail1": (-15, 0, 0)}, {"pitch": 20, "lift": 0.12}),  # 5 push-off, nose up, hind extends back
@@ -615,3 +615,4 @@ def build_clips():
 
 
 CLIPS = build_clips()
+CLIPS["roedeer"] = CLIPS["deer"]  # the roe deer shares the deer set (lift and travel are scaled by the renderer)
