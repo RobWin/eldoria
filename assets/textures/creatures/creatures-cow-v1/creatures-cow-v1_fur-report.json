@@ -1,0 +1,90 @@
+{
+ "assetId": "creatures-cow-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_cow.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Cow_Fur",
+ "sourceBlend": {
+  "path": "assets/source/creatures-cow-v1.blend",
+  "sha256": "a2b6f20cbe39c579112dade5bb89018c4dfeb39635d83144c58dd89cfe55d200"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-cow-v1-fur.blend",
+  "sha256": "a9ddd96961d8b2501c04bb2cdb05754576fb59ff69df06d77256999ac40b13d5"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-cow-v1_color.png",
+   "sha256": "41b17c442ba0bfa712330082aec4c8d959792b0e47472ff58798b284d282bf94",
+   "bytes": 1228886
+  },
+  "normal": {
+   "file": "creatures-cow-v1_normal.png",
+   "sha256": "26c77ed4fcd9fd01a6fced5b7b3529c2ae6de1b17907826fb6589fdc9a3fccb5",
+   "bytes": 1611298
+  },
+  "roughness": {
+   "file": "creatures-cow-v1_roughness.png",
+   "sha256": "5eadd562c16258c89742208d67b2bc1f59ba9e7a220b985809b5d4f581f01442",
+   "bytes": 380232
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.4578,
+  "metresPerTexel": 0.00669,
+  "triangles": 22388,
+  "meanSrgb": [
+   0.665,
+   0.369,
+   0.176
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
+  "probes": {
+   "back": {
+    "point": [
+     0.0,
+     -0.4833,
+     1.2375
+    ],
+    "faces": 8,
+    "meanSrgb": [
+     0.739,
+     0.407,
+     0.19
+    ]
+   },
+   "flank": {
+    "point": [
+     -0.457,
+     0.1404,
+     0.7069
+    ],
+    "faces": 4,
+    "meanSrgb": [
+     0.474,
+     0.244,
+     0.095
+    ]
+   },
+   "hoof": {
+    "point": [
+     0.2072,
+     -0.4396,
+     0.0
+    ],
+    "faces": 51,
+    "meanSrgb": [
+     0.508,
+     0.287,
+     0.143
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-cow-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}

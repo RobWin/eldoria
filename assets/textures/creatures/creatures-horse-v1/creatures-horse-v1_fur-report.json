@@ -1,0 +1,90 @@
+{
+ "assetId": "creatures-horse-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_horse.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Horse_Fur",
+ "sourceBlend": {
+  "path": "assets/source/creatures-horse-v1.blend",
+  "sha256": "9858232ecd91e26cde88e504f1c2c7a613e3ec90389e5989d177cfb5067abddb"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-horse-v1-fur.blend",
+  "sha256": "c3860ce80416d0bab97d1e1b5f45aa87800009441f2749dae32d201eb6cc692f"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-horse-v1_color.png",
+   "sha256": "f125c2c81f234c44657051871cd026ad3a7b8723ccb4e129f8ef0579d096e7ae",
+   "bytes": 1162404
+  },
+  "normal": {
+   "file": "creatures-horse-v1_normal.png",
+   "sha256": "4522a1a0619389a6ace2e1e96e406bc9b8b1dd2500bc3cc896aeeffef1749b5e",
+   "bytes": 1819495
+  },
+  "roughness": {
+   "file": "creatures-horse-v1_roughness.png",
+   "sha256": "e583081ef0e283f0a76417798d17e99eacab8bd76166dfd160b09fa1565f5466",
+   "bytes": 459202
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.5611,
+  "metresPerTexel": 0.00575,
+  "triangles": 18176,
+  "meanSrgb": [
+   0.332,
+   0.205,
+   0.137
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
+  "probes": {
+   "body": {
+    "point": [
+     0.0521,
+     -0.4673,
+     1.7103
+    ],
+    "faces": 13,
+    "meanSrgb": [
+     0.306,
+     0.192,
+     0.131
+    ]
+   },
+   "tail": {
+    "point": [
+     0.0,
+     0.9848,
+     0.9149
+    ],
+    "faces": 35,
+    "meanSrgb": [
+     0.134,
+     0.109,
+     0.1
+    ]
+   },
+   "hoof": {
+    "point": [
+     0.196,
+     -0.4984,
+     0.0
+    ],
+    "faces": 14,
+    "meanSrgb": [
+     0.26,
+     0.221,
+     0.181
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-horse-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}
