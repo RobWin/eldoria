@@ -158,6 +158,9 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 		if built[chosen] then
 			return chosen
 		end
+		if not settled then
+			return nil
+		end
 		for _, option in slots.figure.options do
 			if built[option.id] then
 				return option.id
@@ -167,6 +170,14 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 	end
 	function library.wearPlan(id: string): (any, any)
 		return { id = id }, "template"
+	end
+	-- The library as while it loads again, with only these presets built.
+	function world.load(ids: { string })
+		table.clear(built)
+		for _, id in ids do
+			built[id] = true
+		end
+		settled = false
 	end
 	function world.settle(ids: { string })
 		for _, id in ids do
@@ -186,6 +197,11 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 	-- Hides the head, moves the grip and adds the layer folder, as the real one does.
 	function wear.wear(character: any, plan: any): (boolean, string?)
 		if world.wearFails then
+			if world.rollbackFails then
+				world.worn[character] = plan.id
+				character:FindFirstChild("Head").Transparency = 1
+				newInstance("Folder", "CharacterKitLayers", character)
+			end
 			return false, "refused"
 		end
 		table.insert(world.wears, plan.id)
@@ -201,6 +217,9 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 	function wear.restore(character: any): (boolean, string?)
 		if not world.worn[character] then
 			return false, "no kit worn"
+		end
+		if world.restoreFails then
+			return false, "restore incomplete"
 		end
 		world.worn[character] = nil
 		character:FindFirstChild("Head").Transparency = 0
@@ -1074,6 +1093,53 @@ local cases: { Case } = {
 				expect(#world.wears == 0 and #world.timers == 0, mode .. ": done")
 				expect((#world.warnings > 0) == (mode == "wear"), mode .. ": warnings")
 			end
+		end,
+	},
+	{
+		name = "figure: a chosen one that is still loading is waited for, not replaced by the default",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "orc_ironjaw_v1", "orc_scout_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Orc")
+			world.finish(player, character)
+			world.select(player, "Orc", "figure", "orc_scout_v1")
+			world.advance(0)
+			world.load({ "orc_ironjaw_v1" })
+			local second = world.spawn(player)
+			world.finish(player, second)
+			checkLook(second, "Orc")
+			world.settle({ "orc_scout_v1" })
+			expect(second:GetAttribute("EldoriaFigure") == "orc_scout_v1", "chosen")
+			checkIdle(world, second)
+		end,
+	},
+	{
+		name = "figure: stripping restores a failed rollback; the attribute stays only when a restore fails",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "elf_m_dawnblade_v1" })
+			world.wearFails, world.rollbackFails = true, true
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Elf")
+			world.finish(player, character)
+			expect(character:GetAttribute("EldoriaFigure") == nil, "not worn")
+			world.setRace(player, "Human")
+			world.advance(0)
+			expect(world.worn[character] == nil, "restored without the attribute")
+			expect(countNamed(character, "CharacterKitLayers") == 0, "kit gone")
+			expect(#world.warnings == 1, "only the refused wear: " .. #world.warnings)
+
+			world.wearFails = false
+			world.setRace(player, "Elf")
+			world.advance(0)
+			world.restoreFails = true
+			world.setRace(player, "Human")
+			world.advance(0)
+			expect(character:GetAttribute("EldoriaFigure") == "elf_m_dawnblade_v1", "kept")
+			expect(#world.warnings == 2, "warned")
 		end,
 	},
 	{

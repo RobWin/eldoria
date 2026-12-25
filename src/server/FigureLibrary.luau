@@ -12,7 +12,7 @@
 	  FigureLibrary.spawnModel(race, presetIdOrSeed) -- unparented clone, nil while not loaded
 	  FigureLibrary.topple(model, root, humanoid)    -- corpse of a figure enemy
 	  FigureLibrary.librarySettled()                 -- false while any asset is still loading
-	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none
+	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none (yet)
 	  FigureLibrary.isBuilt(id)
 	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
 
@@ -239,15 +239,22 @@ function FigureLibrary.isBuilt(id: any): boolean
 	return built[id] ~= nil
 end
 
--- The chosen preset when it is built and of that race, else the first built one in manifest order, else nil.
+-- The chosen preset when it is built and of that race. Else nil while the race's default template is loading (for
+-- elves both assets), then the first built one in manifest order (the default when it is built), else nil.
 function FigureLibrary.playerPreset(raceId: any, chosenId: any?): string?
 	local raceIds = FigureLibrary.PLAYER_RACES[raceId]
 	if not raceIds then
 		return nil
 	end
-	local pool = builtOnly(presetIds(raceIds))
+	local ids = presetIds(raceIds)
+	local pool = builtOnly(ids)
 	if table.find(pool, chosenId) then
 		return chosenId :: any
+	end
+	for _, entry in FigureLibrary.RACES do
+		if entry.race == raceIds[1] and not FigureLibrary.settled(entry.template) then
+			return nil
+		end
 	end
 	return pool[1]
 end

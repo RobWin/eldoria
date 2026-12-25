@@ -18,7 +18,11 @@
 	A clone of a dressed model has kit layers but no snapshot: its look counts as the original, but the first successful
 	wear() destroys those layers for good and restore does not bring them back.
 	The Humanoid's automatic scaling is off while a kit is worn; body scale values are not touched. Joints: attachments
-	are moved directly, a Motor6D that uses them gets the same C0/C1 (rotation kept), the rig is never rebuilt.
+	are moved directly, a Motor6D that uses them gets the same C0/C1, the rig is never rebuilt. An AnimationConstraint
+	joint follows its attachments. A kit plan keeps the avatar's attachment and joint rotations. A figure plan
+	(plan.hideBody) takes the full CFrames of the library's body parts (libraryFolder.<Part>.<Attachment>), so held
+	weapons sit as on the figure; the root joint (HumanoidRootPart RootRigAttachment and Root C0) takes the library's
+	rotation at the avatar's position. A missing library attachment refuses the wear before any change.
 	Accessories, Shirt and Pants are the caller's business, and tools must be equipped after dressing (grip welds).
 	Optional plan fields: plan.hideBody = true makes the body parts invisible instead of replacing them (parts[name].key
 	is not needed, no ApplyMesh, look or SurfaceAppearance change); layer.frame (CFrame) replaces CFrame.new(offset).
@@ -128,6 +132,10 @@ local function snapshot(model: any, humanoid: any, targets: { [string]: any }): 
 				table.insert(state.attachments, { attachment = child, cframe = child.CFrame })
 			end
 		end
+	end
+	local rootJoint = model:FindFirstChild("HumanoidRootPart"):FindFirstChild("RootRigAttachment")
+	if rootJoint ~= nil then
+		table.insert(state.attachments, { attachment = rootJoint, cframe = rootJoint.CFrame })
 	end
 	for _, motor in model:GetDescendants() do
 		if motor:IsA("Motor6D") then
@@ -259,6 +267,7 @@ local function dress(
 	sources: any,
 	textures: { [string]: string },
 	plan: any,
+	frames: { [string]: { [string]: CFrame } }?, -- the library's attachments, figure plans only
 	state: any,
 	deps: Deps?
 )
@@ -282,23 +291,38 @@ local function dress(
 		for attachmentName, at in part.attachments do
 			local attachment = target:FindFirstChild(attachmentName)
 			if attachment ~= nil and attachment:IsA("Attachment") then
-				attachment.CFrame = CFrame.new(toVector(at)) * attachment.CFrame.Rotation
+				attachment.CFrame = if frames
+					then frames[name][attachmentName]
+					else CFrame.new(toVector(at)) * attachment.CFrame.Rotation
 			end
 		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	local rootAttachment = root:FindFirstChild("RootRigAttachment")
+	local rootTurn = frames and frames.HumanoidRootPart.RootRigAttachment.Rotation
+	if rootTurn and rootAttachment ~= nil then
+		rootAttachment.CFrame = CFrame.new(rootAttachment.CFrame.Position) * rootTurn
 	end
 	for _, saved in state.motors do
 		local motor = saved.motor
 		local joint = motor.Name .. "RigAttachment"
 		local function at(part: any): any
 			local planned = part ~= nil and targets[part.Name] == part and plan.parts[part.Name]
-			return planned and planned.attachments[joint]
+			local position = planned and planned.attachments[joint]
+			if not position then
+				return nil
+			end
+			return if frames then frames[part.Name][joint] else position
 		end
 		local at0, at1 = at(motor.Part0), at(motor.Part1)
 		if at0 then
-			motor.C0 = CFrame.new(toVector(at0)) * motor.C0.Rotation
+			motor.C0 = if frames then at0 else CFrame.new(toVector(at0)) * motor.C0.Rotation
 		end
 		if at1 then
-			motor.C1 = CFrame.new(toVector(at1)) * motor.C1.Rotation
+			motor.C1 = if frames then at1 else CFrame.new(toVector(at1)) * motor.C1.Rotation
+		end
+		if rootTurn and motor.Name == "Root" and motor.Part0 == root then
+			motor.C0 = CFrame.new(motor.C0.Position) * rootTurn
 		end
 	end
 	for _, saved in state.decals do
@@ -315,8 +339,6 @@ local function dress(
 	end
 	folder.Parent = model
 	-- The plan measures from the root joint, HipHeight from the bottom of the HumanoidRootPart.
-	local root = model:FindFirstChild("HumanoidRootPart")
-	local rootAttachment = root:FindFirstChild("RootRigAttachment")
 	local below = if rootAttachment ~= nil then rootAttachment.CFrame.Position.Y + root.Size.Y / 2 else 0
 	humanoid.HipHeight = plan.hipHeight - below
 end
@@ -371,6 +393,26 @@ function CharacterKitWear.wear(
 	if targets.Head == nil then
 		return false, "plan has no Head"
 	end
+	local frames: { [string]: { [string]: CFrame } }? = nil
+	if plan.hideBody then
+		local found: { [string]: { [string]: CFrame } } = {}
+		local wanted: { [string]: { [string]: any } } = { HumanoidRootPart = { RootRigAttachment = true } }
+		for name, part in plan.parts do
+			wanted[name] = part.attachments
+		end
+		for name, attachments in wanted do
+			local source = libraryFolder:FindFirstChild(name)
+			found[name] = {}
+			for attachmentName in attachments do
+				local attachment = source and source:FindFirstChild(attachmentName)
+				if attachment == nil or not attachment:IsA("Attachment") then
+					return false, "the library has no " .. name .. "." .. attachmentName
+				end
+				found[name][attachmentName] = attachment.CFrame
+			end
+		end
+		frames = found
+	end
 	local textures: { [string]: string } = {}
 	local checked: { [string]: boolean } = {}
 	local warnings: { string } = {}
@@ -408,7 +450,7 @@ function CharacterKitWear.wear(
 		end
 	end
 	local ok, err = pcall(function()
-		dress(model, humanoid, targets, sources, textures, plan, state, deps)
+		dress(model, humanoid, targets, sources, textures, plan, frames, state, deps)
 		connect()
 	end)
 	if not ok then

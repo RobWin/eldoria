@@ -364,6 +364,50 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "figures: playerPreset gives no default while the race loads, a built choice at once",
+		run = function(s)
+			local library = s.load()
+			local threads: { () -> () } = {}
+			library.start({
+				assets = s.roblox.Instance.new("Folder"),
+				loadAsset = function(id: number): any
+					return fakeAsset(s, library, raceOf(library, id))
+				end,
+				spawn = function(fn: () -> ())
+					table.insert(threads, fn)
+				end,
+				wait = function()
+					coroutine.yield()
+				end,
+				warn = function() end,
+			})
+			local queued = threads
+			local function finishAsset(index: number)
+				threads = {}
+				local co = coroutine.create(queued[index])
+				assert(coroutine.resume(co))
+				for _, load in threads do
+					coroutine.wrap(load)()
+				end
+				while coroutine.status(co) == "suspended" do
+					assert(coroutine.resume(co))
+				end
+			end
+			finishAsset(4) -- elf_f first
+			local female, male = "elf_f_ivyguard_v1", "elf_m_dawnblade_v1"
+			check(library.playerPreset("Elf") == nil, "no female default while elf_m loads")
+			check(library.playerPreset("Elf", male) == nil, "chosen still loading")
+			check(library.playerPreset("Elf", female) == female, "chosen and built")
+			check(library.playerPreset("Orc") == nil, "orc loading")
+			finishAsset(3)
+			check(library.playerPreset("Elf") == male, "elf default")
+			check(library.playerPreset("Elf", male) == male, "choice arrived")
+			check(library.playerPreset("Orc") == nil, "still loading")
+			finishAsset(1)
+			check(library.playerPreset("Orc") == "orc_ironjaw_v1", "orc default, dwarf still loading")
+		end,
+	},
+	{
 		name = "figures: every preset has a wear plan that CharacterKitWear puts on an R15 character from its template",
 		run = function(s)
 			local Instance = s.roblox.Instance

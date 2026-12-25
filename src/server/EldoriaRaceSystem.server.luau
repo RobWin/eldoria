@@ -492,12 +492,12 @@ end
 
 -- The procedural parts and custom body of an earlier race; CreatureFactory and the outfit add only.
 local function stripPreviousRace(character)
-	if character:GetAttribute("EldoriaFigure") ~= nil then
-		local restored, reason = CharacterKitWear.restore(character)
-		if not restored then
-			warn("[Eldoria] Could not take off the figure: " .. tostring(reason))
-		end
+	-- Also without the attribute: a wear whose rollback failed leaves its snapshot behind.
+	local restored, reason = CharacterKitWear.restore(character)
+	if restored or reason == "no kit worn" then
 		character:SetAttribute("EldoriaFigure", nil)
+	else
+		warn("[Eldoria] Could not take off the figure: " .. tostring(reason))
 	end
 	for _, child in character:GetChildren() do
 		if child:IsA("BasePart") and REMOVABLE_PARTS[child.Name] then
