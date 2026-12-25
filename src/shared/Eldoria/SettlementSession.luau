@@ -496,6 +496,8 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			warnText("purchase not applied: " .. tostring(err))
 			return false, "internal-error"
 		end
+		-- An upgrade for a player with a stage but no plot: try to reserve now; no free plot never refuses it.
+		ensurePlot(player, record)
 		announce(player, record)
 		return true, "purchased"
 	end
@@ -621,7 +623,12 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			depositEnabled = depositsEnabled(),
 			stashGrid = gridView(player, record),
 			hideout = if record.hideout
-				then { stage = record.hideout.stage, revision = record.hideout.revision, plot = record.plot }
+				then {
+					stage = record.hideout.stage,
+					revision = record.hideout.revision,
+					plot = record.plot,
+					canPurchase = is("canPurchase", player),
+				}
 				else nil,
 		}
 	end

@@ -110,10 +110,10 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 7. **Paid paths** (`PlotGrant`, convenience stash tiers) via `ReceiptLedger`/`ProcessReceipt`; only after #12, #16, #17 and PolicyGate approval.
 8. **Recovery drills**: crash/replay tests, snapshot restore, audit queries.
 
-### Slice B1 status (pure/session, unwired, no client, no remotes)
+### Slice B1 status (session logic; wired session-only on the hub since the hideout slices B2/C, Studio purchases only)
 - `Settlement.layout` packs on a flat occupancy board (same first-fit rules as `GridInventory.autoPlace`; a full 10x36 house no longer stalls). `stash.capacity` is set to W*H together with the stage. `port.grid(player, stage)` is per player.
 - `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> commit. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
-- The stage travels as an optional field through freeze/import, the transit record, `RealmReturn` and `ExpeditionWorld` (ADR 0024). Not done: remotes, client, Studio plots, saves (#12).
+- The stage travels as an optional field through freeze/import, the transit record, `RealmReturn` and `ExpeditionWorld` (ADR 0024). Wired later: remotes, client, plots and buildings (`EldoriaSettlement.server.luau`, `HideoutBuilder`, decisions in `HideoutRules`). Not done: Studio run evidence, saves (#12).
 
 ## 10. Proposed issue structure
 - Parent: "Starter camp, secure stash and land/upgrade expansion" as a slice under #2 (settlement) / #24 (containers), not a sibling epic; links #6/#15/#16/#17, #12, #80, #8, #10.
@@ -158,9 +158,9 @@ The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `
 
 **FR-007** stays unchanged (no essential progression gate requiring Robux), which is why the earnable path is mandatory. **ADR 0018** needs a short addendum when approved: paid stash capacity and land are allowed product classes; random paid items and paid power remain forbidden. #80 ("optional Robux shortcuts for stash room and gear") should be reworded accordingly (gear that is power remains excluded).
 
-## Update: hideout start slice (pure, unwired, session-only)
+## Update: hideout start slice (wired session-only on the hub, Studio purchases only)
 
 - **Three stash tiers** replace the five: `stash.t1` 10x15 free (campfire), `stash.t2` 10x24 earned (tent), `stash.t3` 10x36 earned (house), one tab each. Stages: none -> campfire (the plot is bought) -> tent -> house; pure planner `src/shared/Eldoria/Hideout.luau` (idempotent by opId, bounded ledger, skip/duplicate/stale rejected). A test pins its grid sizes to the tiers in `CampDefs`.
 - **Land plot** `plot.grid.hub.1` is tier 96 and has no `requirement` any more (land is bought before the campfire; the field is optional).
 - **Grid mode** in `Settlement` (optional, injected `GridInventory`, classifier and caps): capacity is W*H cells, positions are re-derived by first-fit, an over-full stash keeps everything and only blocks new stacks, `Settlement.unplaced` lists what does not fit. Record caps in the stash: weapons 64 - 30 - 1 = 33, shields 32 - 7 - 1 = 24; import and the credit-back after a partial removal bypass every cap. The carried count 30 is provisional.
-- **Status:** Lune tests only. No server or client wiring, no remotes, no Studio run, no saves.
+- **Status:** Lune tests plus server/client wiring on the hub (session-only, purchases only in Studio via `HideoutRules.canPurchase`). No Studio run evidence yet, no saves.

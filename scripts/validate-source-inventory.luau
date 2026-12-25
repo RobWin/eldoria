@@ -86,6 +86,8 @@ local expected = {
 	"src/shared/Eldoria/SettlementSession.luau",
 	"src/server/EldoriaSettlement.server.luau",
 	"src/server/HideoutBuilder.luau",
+	"src/server/HideoutRules.luau",
+	"tests/shared/HideoutRulesCases.luau",
 	"src/shared/Eldoria/HideoutBuild.luau",
 	"tests/shared/HideoutBuildCases.luau",
 	"src/client/EldoriaSettlement.client.luau",

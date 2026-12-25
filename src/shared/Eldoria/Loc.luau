@@ -175,6 +175,14 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "You cannot go to your hideout right now.",
 		de = "Du kannst gerade nicht zu deinem Versteck.",
 	},
+	["hideout.stash_weapon_cap"] = {
+		en = "The chest holds at most {count} weapons.",
+		de = "Die Truhe fasst höchstens {count} Waffen.",
+	},
+	["hideout.stash_shield_cap"] = {
+		en = "The chest holds at most {count} shields.",
+		de = "Die Truhe fasst höchstens {count} Schilde.",
+	},
 	["hideout.grid_title"] = { en = "Chest grid ({stacks} stacks)", de = "Truhenraster ({stacks} Stapel)" },
 
 	-- What enemies say (EldoriaEnemyBarks): enemy.<voice>.<bark><variant>. Barks are sent by EnemyBrain.

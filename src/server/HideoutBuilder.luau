@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local HideoutBuild = require(Eldoria:WaitForChild("HideoutBuild")) :: any
+local HideoutRules = require(script.Parent.HideoutRules)
 
 local HideoutBuilder = {}
 
@@ -177,11 +178,15 @@ function HideoutBuilder.new(deps: any)
 				-- The server decides: only the owner, only close to the chest, only while the building stands.
 				local root = user.Character and user.Character:FindFirstChild("HumanoidRootPart")
 				if
-					user ~= building.owner
-					or byPlot[plotId] ~= building
-					or root == nil
-					or not root:IsA("BasePart")
-					or (root.Position - stashPart.Position).Magnitude > HideoutBuilder.USE_DISTANCE
+					not HideoutRules.canUseStash({
+						user = user,
+						owner = building.owner,
+						standing = byPlot[plotId] == building,
+						distance = if root ~= nil and root:IsA("BasePart")
+							then (root.Position - stashPart.Position).Magnitude
+							else nil,
+						maxDistance = HideoutBuilder.USE_DISTANCE,
+					})
 				then
 					return
 				end

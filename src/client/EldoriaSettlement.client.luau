@@ -23,6 +23,7 @@ local Hideout = require(Eldoria:WaitForChild("Hideout"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
@@ -429,7 +430,9 @@ local function renderHideout()
 		})
 		else L("hideout.title") .. ": " .. L("hideout.no_stage")
 	local nextStage = Hideout.STAGES[rank + 1]
-	if nextStage then
+	if nextStage and hideout.canPurchase == false then
+		hideoutButton.Text = L("hideout.unavailable") -- the server said purchases are off here: no button to press
+	elseif nextStage then
 		hideoutButton.Text = L("hideout.buy", { stage = L("hideout.stage." .. nextStage) })
 		hideoutButton:SetAttribute("Next", nextStage)
 	else
@@ -606,6 +609,14 @@ updateRemote.OnClientEvent:Connect(function(update)
 			if update.code == "purchases-unavailable"
 				then L("hideout.unavailable")
 				elseif update.code == "purchased" then L("hideout.purchased")
+				elseif update.code == "stash-weapon-cap" then L(
+					"hideout.stash_weapon_cap",
+					{ count = Settlement.CARRIED_WEAPONS }
+				)
+				elseif update.code == "stash-shield-cap" then L(
+					"hideout.stash_shield_cap",
+					{ count = Settlement.CARRIED_SHIELDS }
+				)
 				else update.message,
 			update.ok == true and update.code ~= "partial"
 		)

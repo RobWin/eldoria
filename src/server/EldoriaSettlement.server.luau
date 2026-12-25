@@ -22,6 +22,7 @@ local GridInventory = require(Eldoria:WaitForChild("GridInventory"))
 local Hideout = require(Eldoria:WaitForChild("Hideout"))
 local HideoutPlots = require(Eldoria:WaitForChild("HideoutPlots"))
 local Loc = require(Eldoria:WaitForChild("Loc"))
+local HideoutRules = require(script.Parent.HideoutRules)
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
@@ -143,7 +144,7 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 		return player.UserId
 	end,
 	canPurchase = function()
-		return RunService:IsStudio() and (placeBoot.role == "hub" or placeBoot.role == "sandbox")
+		return HideoutRules.canPurchase(placeBoot, RunService:IsStudio())
 	end,
 	grid = function(_player, stage)
 		local w, h = Hideout.grid(stage)
@@ -456,8 +457,6 @@ session.refreshPlots()
 
 -- ===== "Go to my hideout" (client button; the server decides) =====
 local GOTO_INTERVAL = 3 -- seconds between two uses per player
-local gotoReady = {} -- [player] = os.clock() from which the next use is accepted
-local gotoBusy = {} -- [player] = true while a teleport waits for streaming
 local transitWorld = if placeBoot.transit then require(script.Parent.TransitWorld).get() else nil
 
 local function travelling(player)
@@ -477,46 +476,40 @@ local function isAlive(player)
 		and humanoid.Health > 0
 end
 
-local function canGo(player)
-	return isAlive(player) and builder.plotOf(player) ~= nil and not travelling(player)
-end
-
-Players.PlayerRemoving:Connect(function(player)
-	gotoReady[player] = nil
-	gotoBusy[player] = nil
-end)
-
-gotoRemote.OnServerEvent:Connect(function(player)
-	local now = os.clock()
-	if gotoBusy[player] or now < (gotoReady[player] or 0) then
-		return
-	end
-	gotoReady[player] = now + GOTO_INTERVAL
-	if not canGo(player) then
+local gotoRules = HideoutRules.newGoto({
+	interval = GOTO_INTERVAL,
+	clock = os.clock,
+	alive = isAlive,
+	hasPlot = function(player)
+		return builder.plotOf(player) ~= nil
+	end,
+	travelling = travelling,
+	landing = function(player)
+		return builder.landingOf(player)
+	end,
+	refuse = function(player)
 		local text = Loc.format("hideout.go_refused", nil, player.LocaleId)
 		Eldoria.Remotes.Notify:FireClient(
 			player,
 			text or "You cannot go to your hideout right now.",
 			"yellow"
 		)
-		return
-	end
-	local target = builder.landingOf(player)
-	if target == nil then
-		return
-	end
-	gotoBusy[player] = true
-	task.spawn(function()
-		-- Streaming can take a while; nothing is trusted afterwards: alive, plot and travelling are read again.
-		pcall(player.RequestStreamAroundAsync, player, target.Position)
-		gotoBusy[player] = nil
-		if not canGo(player) then
-			return
-		end
-		local again = builder.landingOf(player)
+	end,
+	-- Streaming can take a while; HideoutRules reads alive, plot, travelling and the landing point again after it.
+	stream = function(player, target)
+		player:RequestStreamAroundAsync(target.Position)
+	end,
+	teleport = function(player, landing)
 		local character = player.Character
-		if again ~= nil and character ~= nil then
-			character:PivotTo(again)
+		if character ~= nil then
+			character:PivotTo(landing)
 		end
-	end)
+	end,
+})
+
+Players.PlayerRemoving:Connect(gotoRules.forget)
+
+gotoRemote.OnServerEvent:Connect(function(player)
+	-- The decisions (rate limit, plot, alive, travel, re-check after streaming) live in HideoutRules.
+	task.spawn(gotoRules.request, player)
 end)

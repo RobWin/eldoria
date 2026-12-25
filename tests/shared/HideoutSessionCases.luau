@@ -421,6 +421,51 @@ local cases: { Case } = {
 			eq(none.plots.plotOf(42), nil, "and gets no plot")
 		end,
 	},
+	{
+		name = "upgrade: a stage without a plot reserves one after the purchase and before the announcement",
+		run = function(ctx)
+			local w = world(ctx, { { id = "only", size = 100 } })
+			w.plots.reserve(7) -- somebody else holds the only plot
+			assert(w.session.import(PLAYER, { Wood = 5 }, "u1", { stage = "campfire" }), "arrival")
+			eq(w.session.view(PLAYER).hideout.plot, nil, "no plot")
+			w.plots.release(7)
+			local before = #w.events
+			local result = w.buy("tent")
+			assert(result.ok, "the upgrade works: " .. tostring(result.code))
+			local view = w.session.view(PLAYER)
+			eq(view.hideout.stage, "tent", "stage")
+			eq(view.hideout.plot, "only", "plot reserved by the upgrade")
+			eq(#w.events, before + 1, "one announcement")
+			eq(w.events[#w.events].stage, "tent", "announced with the new stage")
+			eq(w.events[#w.events].plot, "only", "and the plot")
+		end,
+	},
+	{
+		name = "upgrade: no free plot does not refuse the upgrade",
+		run = function(ctx)
+			local w = world(ctx, { { id = "only", size = 100 } })
+			w.plots.reserve(7)
+			assert(w.session.import(PLAYER, { Wood = 5 }, "u2", { stage = "campfire" }), "arrival")
+			local result = w.buy("tent")
+			assert(result.ok, "the upgrade is not refused: " .. tostring(result.code))
+			local view = w.session.view(PLAYER)
+			eq(view.hideout.stage, "tent", "stage raised")
+			eq(view.hideout.plot, nil, "still no plot")
+			eq(view.capacity, 240, "grid of the new stage")
+			eq(w.events[#w.events].stage, "tent", "announced")
+			eq(w.events[#w.events].plot, nil, "without a plot")
+		end,
+	},
+	{
+		name = "view: hideout.canPurchase follows the port permission",
+		run = function(ctx)
+			local w = world(ctx)
+			w.canBuy = true
+			eq(w.session.view(PLAYER).hideout.canPurchase, true, "allowed")
+			w.canBuy = false
+			eq(w.session.view(PLAYER).hideout.canPurchase, false, "not allowed")
+		end,
+	},
 }
 
 return cases
