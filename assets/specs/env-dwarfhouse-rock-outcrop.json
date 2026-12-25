@@ -1,0 +1,164 @@
+{
+  "id": "env-dwarfhouse-rock-outcrop",
+  "category": "environment",
+  "description": "Rock spur 14 wide, 7 deep, 17 high on the cave floor: broad foot, undercut waist, overhanging brow with stalactites, stalagmites in front. Irregular outline that runs out into the wall plane. For wall foot and corners.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    13.629,
+    6.6,
+    17.999
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "floor level, centre, on the wall plane",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked)",
+  "modules": [
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 1831,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "one continuous faceted spur, stalactites, stalagmites",
+      "extentStuds": [
+        13.63,
+        6.6,
+        18.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfhouse-rock-outcrop-collision.glb",
+    "proxies": [
+      {
+        "name": "COL foot",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL brow",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL crown",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stalagmites",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | interior trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "rock": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 18.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfhouse-rock-outcrop.blend",
+  "generator": "tools/gen/dwarf_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs, kit frame of dwarf_kit.py: x along the wall, y into the mountain (the hall wall plane is y 0 = hall x 75), z up, front = -y. Visual only in the game (CanCollide false); the hall wall, house and stair parts of the Studio tools stay the collision. Limits in the spec assume a depth scale of 1. Nothing behind the wall plane (max y <= 0).",
+  "collisionSpec": {
+    "rule": "Use these boxes where the Studio tools have no part; visual meshes CanCollide = false. The wall plane y 0 is the real wall.",
+    "proxies": [
+      {
+        "name": "COL foot",
+        "fidelity": "Box",
+        "centerStuds": [
+          -1.0,
+          -2.6,
+          3.5
+        ],
+        "sizeStuds": [
+          10.0,
+          5.2,
+          7.0
+        ]
+      },
+      {
+        "name": "COL brow",
+        "fidelity": "Box",
+        "centerStuds": [
+          -1.0,
+          -2.4,
+          9.8
+        ],
+        "sizeStuds": [
+          9.6,
+          4.8,
+          5.6
+        ]
+      },
+      {
+        "name": "COL crown",
+        "fidelity": "Box",
+        "centerStuds": [
+          -1.0,
+          -1.5,
+          13.8
+        ],
+        "sizeStuds": [
+          6.4,
+          3.0,
+          2.4
+        ]
+      },
+      {
+        "name": "COL stalagmites",
+        "fidelity": "Box",
+        "centerStuds": [
+          5.0,
+          -5.1,
+          1.6
+        ],
+        "sizeStuds": [
+          3.0,
+          2.2,
+          3.2
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief"
+    ],
+    "farLod": false
+  }
+}

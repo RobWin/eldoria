@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-house-tier3",
+  "summary": "Third tier of the corner dwelling, 16 x 12 (stands on tier 2, set back 6): two tall lit slits, rune band, cornice. The wall panel above climbs on from here. Relief below 1.0.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom of the tier, centre of the width, on the face plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

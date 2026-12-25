@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-craft-portal",
+  "summary": "Shallow blind relief of the craft hall portal, 15 wide, 30 high, on the wall above the gallery: two flat engaged columns, stepped trapezoid lintel with runes, three iron pilasters, forge glow, anvil hint, wall cressets, bronze vent hood with louvres. Nothing proud by more than 1.1.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "gallery",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: gallery floor level, centre of the portal, on the wall plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

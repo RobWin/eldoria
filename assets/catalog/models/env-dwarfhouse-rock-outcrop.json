@@ -1,0 +1,18 @@
+{
+  "id": "env-dwarfhouse-rock-outcrop",
+  "summary": "Rock spur 14 wide, 7 deep, 17 high on the cave floor: broad foot, undercut waist, overhanging brow with stalactites, stalagmites in front. Irregular outline that runs out into the wall plane. For wall foot and corners.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cave",
+    "dwarfhouse",
+    "kit",
+    "modular",
+    "rock",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre, on the wall plane. Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}
