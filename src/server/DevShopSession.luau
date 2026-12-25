@@ -1,8 +1,12 @@
 --!strict
--- Studio-only TEST SHOP session (docs/PLAYTEST-SHOP.md). NOT part of the shipped game.
+-- Studio-only TEST SHOP session (docs/PLAYTEST-SHOP.md). Used only when RunService:IsStudio().
 -- Pure: no Roblox APIs, no imports. PolicyGate, ProductCatalog and ReceiptLedger are injected.
 -- Everything here is a fake: fixture items, fake ids, TEST prices and an in-memory store that
 -- lives only as long as the session. The real inventory is never touched.
+-- Policy: deps.realPolicy() returns the real PolicyService info (a synchronous read of an already
+-- fetched value; it errors or returns a non-table when the lookup failed, which fails closed). The
+-- tester's simulated mode can only TIGHTEN that result, never loosen or replace it.
+-- handle() never yields, so the pending check and the receipt cannot interleave with another call.
 -- Simplifications: the pass runs through the same simulated receipt path as developer products,
 -- The policy/availability gate applies to new buys only: a replay redelivers an existing (already
 -- paid) receipt and goes straight to the ReceiptLedger.
@@ -13,11 +17,13 @@ export type Deps = {
 	catalog: any,
 	ledger: any,
 	playerId: number,
+	realPolicy: () -> any,
 }
 export type Reply = { ok: boolean, reason: string, view: any }
 export type Session = {
 	handle: (request: any) -> Reply,
 	view: () -> any,
+	capeVisible: () -> boolean,
 }
 
 local DevShopSession = {}
@@ -97,18 +103,28 @@ local ACTIONS: { [string]: string | boolean } = {
 	setStore = "mode",
 }
 
-local function fetchPolicy(mode: string): any
+-- The real result first (an error or a non-table there fails closed whatever the mode is); the mode
+-- may only tighten it.
+local function fetchPolicy(mode: string, realPolicy: () -> any): any
 	if mode == "lookupFails" then
 		error("simulated PolicyService lookup failure")
 	end
-	local restricted = mode ~= "allowed"
-	return {
-		IsSubjectToChinaPolicies = restricted,
-		ArePaidRandomItemsRestricted = restricted,
-		IsPaidItemTradingAllowed = false,
-		IsEligibleToPurchaseCommerceProduct = false,
-		IsEligibleToPurchaseSubscription = false,
-	}
+	local real = realPolicy()
+	if type(real) ~= "table" then
+		error("no real policy info")
+	end
+	if mode == "restricted" then
+		local tightened = table.clone(real)
+		tightened.IsSubjectToChinaPolicies = true
+		tightened.ArePaidRandomItemsRestricted = true
+		return tightened
+	end
+	return real
+end
+
+-- Cosmetics and passes are bought once. Consumables can be bought again.
+local function singlePurchase(entry: any): boolean
+	return entry.productClass == "pass" or entry.contents == "cosmetic"
 end
 
 local function getItem(itemDefId: string): any
@@ -190,7 +206,7 @@ function DevShopSession.new(deps: Deps): Session
 
 	local function availability(entry: any): any
 		local decision = deps.policyGate.evaluate(function()
-			return fetchPolicy(policyMode)
+			return fetchPolicy(policyMode, deps.realPolicy)
 		end)
 		return deps.catalog.availability(entry, function(productClass: string): boolean
 			-- true stands for the owner approval, which only this test shop simulates.
@@ -299,7 +315,7 @@ function DevShopSession.new(deps: Deps): Session
 			if not state.available then
 				return blocked(entry.key, state.reason)
 			end
-			if entry.productClass == "pass" and (owned[entry.key] or 0) > 0 then
+			if singlePurchase(entry) and (owned[entry.key] or 0) > 0 then
 				return blocked(entry.key, "already owned")
 			end
 			receiptCount += 1
@@ -334,7 +350,12 @@ function DevShopSession.new(deps: Deps): Session
 		return reply(true, "ok")
 	end
 
-	return { handle = handle, view = view }
+	-- The avatar shows the cape only when it is owned and no purchase of it is still unconfirmed.
+	local function capeVisible(): boolean
+		return (owned.test_cape or 0) > 0 and pendingIndex("test_cape") == nil
+	end
+
+	return { handle = handle, view = view, capeVisible = capeVisible }
 end
 
 return DevShopSession
