@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/server/ProfileEnvelope.luau (issue #12; pure, UNWIRED, nothing is saved). Subject:
--- { PE, CR, Settlement, core, journal, validateLegacy, encode, decode, read, listAll }.
+-- { PE, CR, Settlement, Hideout, core, journal, validateLegacy, encode, decode, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -68,6 +68,7 @@ local function envelopeOf(s: any, encode: any?): any
 	return s.PE.new({
 		campRecord = s.CR,
 		settlement = s.Settlement,
+		hideout = s.Hideout,
 		core = s.core,
 		validateLegacy = s.validateLegacy,
 		encode = encode or s.encode,
@@ -315,6 +316,41 @@ add("a profile survives the serializer unchanged", function(s)
 	expect(envelopeOf(s).check(loaded).ok, "still valid")
 end)
 
+add("a bought hideout survives a save and a load inside the camp", function(s)
+	local envelope = envelopeOf(s)
+	local section = settlementSection(s)
+	section.stash.capacity = 360
+	section.stash.instances = {}
+	for i = 1, 360 do
+		table.insert(
+			section.stash.instances,
+			{ instanceId = "stash-h-" .. i, itemId = "Wood", quantity = i, secured = true }
+		)
+	end
+	local bought: any = { stage = "house", revision = 40, ledger = {} }
+	for i = 1, s.Hideout.LEDGER_LIMIT do
+		table.insert(bought.ledger, { opId = "buy" .. i, toStage = "house", expectedRevision = i })
+	end
+	local states: { [string]: any } =
+		{ bought = bought, raised = { stage = "house", revision = 1, ledger = {} } }
+	for name, state in pairs(states) do
+		local profile = imported(s)
+		local made = s.CR.fromSettlement(s.Settlement, section, s.Hideout, state)
+		expect(made.ok, name .. ": " .. tostring(made.detail))
+		profile.camp = made.camp
+		local saved = envelope.checkSave(profile)
+		expect(saved.ok and saved.bytes == #s.encode(profile), name .. ": fits " .. tostring(saved.detail))
+		local loaded = s.decode(s.encode(profile))
+		expect(envelope.check(loaded).ok, name .. ": valid after the load")
+		local back = s.CR.toSettlement(s.Settlement, loaded.camp, s.Hideout)
+		expect(back.ok and deepEqual(back.hideout, state), name .. ": same hideout")
+		expect(deepEqual(back.section, section), name .. ": same stash")
+		loaded.camp.stash.capacity = 150
+		expectFail(envelope.check(loaded), "invalid-camp", name .. ": capacity of another stage")
+	end
+	expect(imported(s).camp.hideout == nil, "a v1 record has no hideout")
+end)
+
 add("the size limit is inclusive, counts bytes and leaves room for the store wrapper", function(s)
 	local text = ""
 	local envelope = envelopeOf(s, function()
@@ -379,6 +415,7 @@ add("a dependency that throws is a refusal; a missing one fails at construction"
 	local broken = s.PE.new({
 		campRecord = s.CR,
 		settlement = s.Settlement,
+		hideout = s.Hideout,
 		core = s.core,
 		validateLegacy = function()
 			error("no")
@@ -386,10 +423,11 @@ add("a dependency that throws is a refusal; a missing one fails at construction"
 		encode = s.encode,
 	})
 	expectFail(broken.check(imported(s)), "internal-error", "throwing validator")
-	for _, missing in ipairs({ "campRecord", "settlement", "core", "validateLegacy", "encode" }) do
+	for _, missing in ipairs({ "campRecord", "settlement", "hideout", "core", "validateLegacy", "encode" }) do
 		local deps: any = {
 			campRecord = s.CR,
 			settlement = s.Settlement,
+			hideout = s.Hideout,
 			core = s.core,
 			validateLegacy = s.validateLegacy,
 			encode = s.encode,

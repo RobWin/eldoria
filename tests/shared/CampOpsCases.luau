@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/server/CampOps.luau (part of issue #132; pure, UNWIRED, no save write). Subject:
--- { CO, CR, Settlement, CooldownGate, getItem, read, listAll }.
+-- { CO, CR, Hideout, Settlement, CooldownGate, getItem, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local OWNER = 101
@@ -683,6 +683,37 @@ add("seeded fuzz with port faults: conserved unless unverified, never more", fun
 	for _, code in ipairs({ "deposited", "withdrawn", "unverified", "remove-failed", "grant-failed" }) do
 		expect((seen[code] or 0) > 0, "the fuzz reached " .. code)
 	end
+end)
+
+add("a camp with a hideout stage is refused: deposits here know no grid", function(s)
+	local w = newWorld(s)
+	local function opened(stage: string, capacity: number, hideout: any): (any, any)
+		local camp = freshCamp(s)
+		camp.stash.capacity = capacity
+		camp.hideout = { stage = stage, revision = 1, ledger = {} }
+		w.deps.hideout = hideout
+		return s.CO.open(w.deps, OWNER, camp)
+	end
+	for stage, capacity in pairs({ campfire = 150, tent = 240, house = 360 }) do
+		local session, code = opened(stage, capacity, s.Hideout)
+		expect(session == nil and code == "hideout-stage-unsupported", stage .. ": " .. tostring(code))
+	end
+	local session, code = opened("house", 150, s.Hideout)
+	expect(session == nil and code == "hideout-capacity", "invalid camp first: " .. tostring(code))
+	session, code = opened("house", 360, nil)
+	expect(session == nil and code == "hideout-unavailable", "without the module: " .. tostring(code))
+	session, code = opened("none", 20, 5)
+	expect(session == nil and code == "invalid-deps", "bad module: " .. tostring(code))
+end)
+
+add("a hideout state of stage none stays in the camp through an operation", function(s)
+	local w = newWorld(s)
+	w.deps.hideout = s.Hideout
+	local camp = freshCamp(s)
+	camp.hideout = { stage = "none", revision = 2, ledger = {} }
+	w.open(camp)
+	expect(w.send(deposit("X", 0, "Wood", 5)).ok, "deposit")
+	expect(deepEqual(w.session.camp().hideout, camp.hideout), "hideout unchanged")
 end)
 
 add("source guard: CampOps is pure and referenced by no other file in src", function(s)

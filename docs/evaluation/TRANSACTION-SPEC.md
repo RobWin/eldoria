@@ -539,6 +539,7 @@ Gaps (all open):
 
 - [code] Shape: `SchemaVersion = 1`, the v1 fields unchanged at the top level (unknown ones too), `camp` (the camp record, the only durable stash) and `Tx` (section 5.2).
 - [code] `importLegacy` turns a stored v1 record into a profile: a `settlement` section is moved into `camp` with the existing lossless migration, an absent one gives an empty camp, `Tx` starts empty (section 5.5). `create` is for a new player only.
+- [code] The purchased hideout is the optional `camp.hideout` (stage, revision, ledger), checked by the injected `Hideout` module. Absent means nothing was bought. A malformed state or a `stash.capacity` that does not fit the stage is `invalid-camp`. A v1 record has no hideout. Nothing copies the live session state into a profile yet.
 - [code] Refused and left unchanged, never reset or repaired: another or missing version, a malformed v1 field, a missing or invalid `camp` or `Tx`, and data JSON cannot hold unchanged. A `settlement` section next to `camp` is quarantined, never merged. "Quarantine" is only the returned flag here; no backup is written.
 - [code] `checkSave` repeats the check and measures the size with an injected encoder. An encoder failure refuses the save.
 - [proposal] Size limit 3,670,016 bytes: the store limit of 4,194,304 characters minus one eighth for what the store module wraps around the profile. The reserve is not measured.

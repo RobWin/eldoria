@@ -114,9 +114,12 @@ local cases: { Case } = {
 				"op-id-reused",
 				"reuse"
 			)
-			local state = { revision = 0, stage = "none", ledger = {} }
+			local state = { revision = 40, stage = "none", ledger = {} }
 			for i = 1, 40 do
-				table.insert(state.ledger, { opId = "old" .. i, toStage = "campfire", expectedRevision = 0 })
+				table.insert(
+					state.ledger,
+					{ opId = "old" .. i, toStage = "campfire", expectedRevision = i - 1 }
+				)
 				if #state.ledger > h.LEDGER_LIMIT then
 					table.remove(state.ledger, 1)
 				end
@@ -124,6 +127,115 @@ local cases: { Case } = {
 			local out = step(h, state, "fresh", "campfire").state
 			assert(#out.ledger <= h.LEDGER_LIMIT, "bounded ledger")
 			eq(out.ledger[#out.ledger].opId, "fresh", "newest kept")
+		end,
+	},
+	{
+		name = "hideout: validate accepts every planned and import-raised state",
+		run = function(ctx)
+			local h = ctx.hideout
+			local state = h.new()
+			assert(h.validate(state), "new")
+			for i, stage in ipairs({ "campfire", "tent", "house" }) do
+				state = step(h, state, "op" .. i, stage).state
+				assert(h.validate(state), stage)
+				assert(
+					h.validate({ revision = 1, stage = stage, ledger = {} }),
+					stage .. " raised by an import"
+				)
+			end
+			local skipped = step(h, h.new(), "a", "campfire").state
+			skipped.stage, skipped.revision = "house", 2
+			assert(h.validate(skipped), "campfire bought, house imported")
+		end,
+	},
+	{
+		name = "hideout: validate refuses each malformed state with a detail, never throws, and plan agrees",
+		run = function(ctx)
+			local h = ctx.hideout
+			local function refused(name: string, state: any)
+				local called, ok, detail = pcall(h.validate, state)
+				assert(called and ok == false and type(detail) == "string", name)
+				eq(
+					h.plan(state, { opId = "new", expectedRevision = 0, toStage = "campfire" }).reason,
+					"malformed-state",
+					name
+				)
+			end
+			for _, value in ipairs({ false, 5, "x", {} } :: { any }) do
+				refused("not a state: " .. type(value), value)
+			end
+			refused("nil", nil)
+			refused(
+				"throwing metatable",
+				setmetatable({}, {
+					__index = function()
+						error("no")
+					end,
+				})
+			)
+			local function broken(name: string, change: (any) -> ())
+				local state: any = {
+					revision = 2,
+					stage = "tent",
+					ledger = {
+						{ opId = "a", toStage = "campfire", expectedRevision = 0 },
+						{ opId = "b", toStage = "tent", expectedRevision = 1 },
+					},
+				}
+				assert(h.validate(state), "control")
+				change(state)
+				refused(name, state)
+			end
+			for _, revision in ipairs({ -1, 1.5, 0 / 0, math.huge, "2", 1 } :: { any }) do
+				broken("revision " .. tostring(revision), function(s)
+					s.revision = revision
+				end)
+			end
+			for _, stage in ipairs({ "castle", "", 3, false } :: { any }) do
+				broken("stage " .. tostring(stage), function(s)
+					s.stage = stage
+				end)
+			end
+			broken("unknown field", function(s)
+				s.plot = "plot-1"
+			end)
+			broken("ledger type", function(s)
+				s.ledger = "x"
+			end)
+			broken("ledger with a key", function(s)
+				s.ledger.note = 1
+			end)
+			broken("entry type", function(s)
+				s.ledger[1] = 5
+			end)
+			broken("unknown entry field", function(s)
+				s.ledger[1].ok = true
+			end)
+			for _, opId in ipairs({ "", 5, "b", string.rep("x", 65) } :: { any }) do
+				broken("opId " .. tostring(opId), function(s)
+					s.ledger[1].opId = opId
+				end)
+			end
+			for _, toStage in ipairs({ "none", "castle", 1 } :: { any }) do
+				broken("toStage " .. tostring(toStage), function(s)
+					s.ledger[1].toStage = toStage
+				end)
+			end
+			for _, expected in ipairs({ -1, 0.5, 2, "0", 0 / 0 } :: { any }) do
+				broken("expectedRevision " .. tostring(expected), function(s)
+					s.ledger[1].expectedRevision = expected
+				end)
+			end
+			broken("more entries than revisions", function(s)
+				s.revision = 1
+				s.ledger[2].expectedRevision = 0
+			end)
+			broken("too many entries", function(s)
+				s.revision = 100
+				for i = 3, h.LEDGER_LIMIT + 1 do
+					s.ledger[i] = { opId = "o" .. i, toStage = "tent", expectedRevision = i }
+				end
+			end)
 		end,
 	},
 	{

@@ -2673,6 +2673,7 @@ end
 
 -- #131: pure, unwired camp record and the Settlement schema-1 migration.
 local campRecordSubject = {
+	Hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
 	CR = luau.load(
 		fs.readFile("src/server/CampRecord.luau"),
 		{ debugName = "CampRecord", injectGlobals = true }
@@ -2695,6 +2696,7 @@ local profileEnvelopeSubject = {
 		{ debugName = "ProfileEnvelope", injectGlobals = true }
 	)(),
 	CR = campRecordSubject.CR,
+	Hideout = campRecordSubject.Hideout,
 	Settlement = settlement,
 	core = transactionCore,
 	journal = transactionJournal,
@@ -2716,6 +2718,7 @@ end
 local campOpsSubject = {
 	CO = luau.load(fs.readFile("src/server/CampOps.luau"), { debugName = "CampOps", injectGlobals = true })(),
 	CR = campRecordSubject.CR,
+	Hideout = campRecordSubject.Hideout,
 	Settlement = settlement,
 	CooldownGate = cooldownGate,
 	getItem = catalog.Get,
