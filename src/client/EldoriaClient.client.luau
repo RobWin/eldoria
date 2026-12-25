@@ -16,6 +16,7 @@ local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local Loc = require(ReplicatedStorage.Eldoria.Loc)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
+local BowAmmo = require(script.Parent:WaitForChild("BowAmmo", 10))
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 local player = Players.LocalPlayer
@@ -107,6 +108,10 @@ Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
 		warn("[Loc] unknown message key: " .. unknown)
 	end
 	pushNotification(shown, colorName)
+end)
+BowAmmo.install(function(key)
+	local shown = Loc.resolve({ key = key }, player.LocaleId)
+	pushNotification(shown, "red")
 end)
 
 -- ========================= PANEL HELPERS =========================
@@ -248,6 +253,7 @@ local function refreshInventory()
 end
 
 Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
+	BowAmmo.set(inv) -- the bow's ammo count; the bow connects no listener of its own (it could swallow this one's queue)
 	inventory = inv
 	QuickHeal.setInventory(inv)
 	refreshInventory()

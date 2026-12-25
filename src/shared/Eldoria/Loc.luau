@@ -39,6 +39,12 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Wild und stark. +25 % Schaden mit allen Waffen.",
 	},
 
+	["combat.blocked"] = { en = "Blocked", de = "Geblockt" },
+	["combat.guard_broken_own"] = { en = "Your guard is broken!", de = "Deine Deckung ist gebrochen!" },
+	["combat.guard_broken_target"] = { en = "Guard broken!", de = "Deckung durchbrochen!" },
+	["combat.no_arrows"] = { en = "No arrows", de = "Keine Pfeile" },
+	["combat.no_bolts"] = { en = "No bolts", de = "Keine Bolzen" },
+
 	["run.started"] = {
 		en = "Run started: gather loot, then reach the extraction zone",
 		de = "Expedition begonnen: Sammle Beute und erreiche die Extraktionszone",

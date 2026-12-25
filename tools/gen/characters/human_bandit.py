@@ -1112,6 +1112,7 @@ def build():
     items = hb.make_geos()
     pieces = make_pieces(items)
     items.update(pieces)
+    hb.weather_heads(items)  # after the fits
     used = {n for s in SAMPLES for n in assembled_names(s)} | set(pieces)
     library = bpy.data.collections.new("Eldoria | Menschen Banditen")
     scene.collection.children.link(library)

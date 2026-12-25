@@ -16,9 +16,11 @@
 	to the run cycle and the torso part of it (partWeight); a left hand on a two-handed haft never lets go.
 
 	The numbers are ORIGINAL poses from an offline solver (not in the repository) on the R15 model of
-	tests/shared/WeaponGripCases.luau with the grips of WeaponGrips. Every arm depends on its torso key, and the two arms of
-	a two-handed guard on each other: do not change one alone. The Orc rows are a compromise between the default body and
-	the Orc body scales. Checked by tests/shared/RaceGuardCases.luau and ShieldPoseCases.luau (Lune); not seen in Studio.
+	tests/shared/WeaponGripCases.luau with the grips of WeaponGrips; the sword arms of Human and Elf also on the measured
+	bodies of tests/shared/BowRigs.luau, against the directional guards and wind-ups. Every arm depends on its torso key,
+	and the two arms of a two-handed guard on each other: do not change one alone. The Orc rows are a compromise between
+	the default body and the Orc body scales. Checked by tests/shared/RaceGuardCases.luau, SwordGuardCases.luau and
+	ShieldPoseCases.luau (Lune); not seen in Studio.
 ]]
 
 -- twist: turn about the limb's own length after the other three (MovementPose.limb), shield arm only.
@@ -77,14 +79,15 @@ RaceGuard.SHIELD_BOUNDS = {
 } :: { [string]: { [string]: number } }
 
 RaceGuard.guards = {
-	-- upright and square, weapon forward, off-hand (shield) in front of the chest
+	-- upright and square, weapon forward, off-hand (shield) in front of the chest; sword raised, fist beside the
+	-- jaw, elbow low, ready to strike
 	Human = {
 		sword = {
 			UpperTorso = { rx = -2, ry = -16 },
 			Head = { rx = 1.9, ry = 18, rz = 0.6 },
-			RightUpperArm = { rx = 49.4, ry = 24.6, rz = 13.7 },
-			RightLowerArm = { rx = 39.8 },
-			RightHand = { rx = -26.2, ry = -1.3, rz = -0.2 },
+			RightUpperArm = { rx = 47.2, ry = 46.7, rz = 57.2 },
+			RightLowerArm = { rx = 80.5 },
+			RightHand = { rx = -69.6, ry = 21.7, rz = 10.1 },
 			LeftUpperArm = { rx = 9.6, ry = -21.8, rz = -14.2 },
 			LeftLowerArm = { rx = 105.2 },
 			LeftHand = { rx = 0.2, ry = -0.3, rz = 3.3 },
@@ -170,14 +173,15 @@ RaceGuard.guards = {
 			LeftHand = { rx = -11.2, ry = -2.4, rz = 3.5 },
 		},
 	},
-	-- upright and side-on, blade light and extended, rear arm lifted; two hands: upright blade, level spear
+	-- upright and side-on, blade light and extended, rear arm lifted; sword raised high, fist level with the top of the head,
+	-- overhead-ready; two hands: upright blade, level spear
 	Elf = {
 		sword = {
 			UpperTorso = { rx = 5, ry = 34 },
 			Head = { rx = -1.4, ry = -28, rz = 2.3 },
-			RightUpperArm = { rx = 67.1, ry = 14.6, rz = 54.3 },
-			RightLowerArm = { rx = 54 },
-			RightHand = { rx = -75.1, ry = -23.7, rz = 6.5 },
+			RightUpperArm = { rx = 143, ry = -116.7, rz = -45.2 },
+			RightLowerArm = { rx = 39.5 },
+			RightHand = { rx = -60.4, ry = 36.4, rz = -47.3 },
 			LeftUpperArm = { rx = 67.3, ry = 30.2, rz = 5.8 },
 			LeftLowerArm = { rx = 104.2 },
 			LeftHand = { rx = 0.4, ry = 0.3, rz = 4.1 },

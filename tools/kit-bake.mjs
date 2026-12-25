@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Bakes the character presets of assets/characters/kit-presets.json into src/shared/Eldoria/CharacterKitData.luau:
+// Bakes the character presets of assets/characters/kit-presets.json and human-presets.json into src/shared/Eldoria/CharacterKitData.luau:
 // library mesh keys, sizes, attachment positions and layer offsets per R15 part (docs/CHARACTER-VARIANTS.md, "Runtime kit").
 // Composing stays in tools/human-compose.mjs; orc recipes are the moduleIds of the orc spec.
-// node tools/kit-bake.mjs [--check] [--variants FILE]     --variants also writes key -> mesh and materials (library input).
+// node tools/kit-bake.mjs [--check] [--variants FILE]     --variants also writes key -> mesh, materials and, for
+// meshes with looks, UV layout and allowed looks (library input).
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,10 +13,12 @@ import {load as loadOrc} from './orc-parts.mjs';
 import {PART_ORDER, fill, slotPieces} from './kit-parts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const PRESETS = 'assets/characters/kit-presets.json';
+export const PRESETS = ['assets/characters/kit-presets.json', 'assets/characters/human-presets.json'];
 export const OUTPUT = 'src/shared/Eldoria/CharacterKitData.luau';
 export const PALETTE_VERSION = 1; // raise it when the colour behind a material name changes: every key changes
-export const MAX_VARIANTS = 250; // per race
+export const MAX_VARIANTS = {human: 280, orc: 250}; // mesh library entries per race
+export const DEFAULT_LOOK = 'steel_new';
+const FACTIONS = ['hero', 'knight', 'bandit'];
 const HIP_TOLERANCE = 2e-4; // studs, both sides are rounded to four digits
 export const MAX_CHARACTERS = 190000; // a Studio script holds less than 200000
 
@@ -30,13 +33,34 @@ const vec = (id, ...v) => {
 const scaled = (id, a, b, scale) => vec(id, ...[0, 1, 2].map(i => (a[i] - b[i]) * scale[i]));
 const near = (a, b, tolerance) => a.length >= 3 && [0, 1, 2].every(i => Math.abs(a[i] - b[i]) <= tolerance);
 
+// One list of all preset files. Two files must not both name the hero of a race; bake checks the preset ids.
+export function mergeLists(lists) {
+  const heroes = {};
+  for (const [race, id] of lists.flatMap(list => Object.entries(list.heroes))) {
+    if (Object.hasOwn(heroes, race)) throw new Error(`two hero pointers for ${race}: ${heroes[race]} and ${id}`);
+    heroes[race] = id;
+  }
+  return {heroes, presets: lists.flatMap(list => list.presets)};
+}
+
+const readText = file => fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\r\n/g, '\n');
+
+// Keys of a table of EnemyStats.luau.
+function statKeys(table) {
+  const [, body] = readText('src/server/EnemyStats.luau').match(new RegExp(`^EnemyStats\\.${table} = \\{$([\\s\\S]*?)^\\}`, 'm')) ?? [];
+  const keys = new Set([...(body ?? '').matchAll(/^\t(\w+) = /gm)].map(m => m[1]));
+  if (!keys.size) throw new Error(`EnemyStats.${table} not found`);
+  return keys;
+}
+
 export function load() {
   const human = loadHuman();
-  const weapons = fs.readFileSync(path.join(ROOT, 'src/shared/Eldoria/WeaponDefs.luau'), 'utf8');
   return {
-    list: readJson(PRESETS), human, body: readJson('assets/specs/characters-human-body-v1.json'),
+    list: mergeLists(PRESETS.map(readJson)), human, body: readJson('assets/specs/characters-human-body-v1.json'),
     orc: loadOrc(), rig: readJson('assets/specs/r15-reference-rig.json'),
-    weaponIds: new Set([...weapons.matchAll(/\bid = "(\w+)"/g)].map(m => m[1])),
+    // weapon id -> weapon class
+    weapons: new Map([...readText('src/shared/Eldoria/WeaponDefs.luau').matchAll(/\bid = "(\w+)",[^{}]*?\bweaponType = "(\w+)"/g)].map(m => [m[1], m[2]])),
+    ranks: statKeys('Ranks'), combatRoles: statKeys('Roles'),
   };
 }
 
@@ -197,6 +221,33 @@ export function variantKey(mesh, variant, version = PALETTE_VERSION) {
 
 const RACES = {human: humanCharacter, orc: orcCharacter};
 
+// Fields the game may filter by. rank and combatRole are hints: src/server/EnemyStats.luau decides the stats.
+function enemyFields({weaponId, weaponClass, faction, rank, combatRole}, data) {
+  if (weaponId !== undefined) {
+    if (!data.weapons.has(weaponId)) throw new Error(`unknown weapon ${weaponId}`);
+    if (weaponClass !== data.weapons.get(weaponId)) throw new Error(`weaponClass ${weaponClass} is not the class of ${weaponId}`);
+  }
+  const check = (name, value, known) => {
+    if (value !== undefined && ![...known].includes(value)) throw new Error(`unknown ${name} ${value}`);
+  };
+  check('weaponClass', weaponClass, data.weapons.values());
+  check('faction', faction, FACTIONS);
+  check('rank', rank, data.ranks);
+  check('combatRole', combatRole, data.combatRoles);
+  return Object.fromEntries(Object.entries({weaponId, weaponClass, faction, rank, combatRole}).filter(([, v]) => v !== undefined));
+}
+
+// Adds the look id to every layer whose mesh allows looks (meshLooks of the people spec).
+function withLooks(layers, look, meshLooks) {
+  const capable = layers.filter(l => meshLooks[l.mesh]);
+  if (look !== undefined && !capable.length) throw new Error(`look ${look}, but no layer has looks`);
+  const wanted = look ?? DEFAULT_LOOK;
+  for (const {mesh} of capable) {
+    if (!Object.hasOwn(meshLooks[mesh].looks, wanted)) throw new Error(`unknown look ${wanted} for ${mesh}`);
+  }
+  return layers.map(l => (meshLooks[l.mesh] ? {...l, look: wanted} : l));
+}
+
 export function bake(data = load()) {
   const races = {}, ids = new Set();
   for (const preset of data.list.presets) {
@@ -205,15 +256,19 @@ export function bake(data = load()) {
       ids.add(preset.id);
       if (!Object.hasOwn(RACES, preset.race)) throw new Error(`unknown race ${preset.race}`);
       if (typeof preset.role !== 'string' || !/^[a-z-]+$/.test(preset.role)) throw new Error('needs a role');
-      if (preset.weaponId !== undefined && !data.weaponIds.has(preset.weaponId)) throw new Error(`unknown weapon ${preset.weaponId}`);
-      const race = races[preset.race] ??= {hero: data.list.heroes[preset.race] ?? null, variants: new Map(), bases: new Map(), layers: new Map(), presets: []};
+      const fields = enemyFields(preset, data), meshLooks = preset.race === 'human' ? data.human.spec.meshLooks : {};
+      const race = races[preset.race] ??= {hero: data.list.heroes[preset.race] ?? null, variants: new Map(), bases: new Map(), layers: new Map(), looks: {}, presets: []};
       const character = RACES[preset.race](preset, data);
       const missing = PART_ORDER.filter(p => !character.parts[p]);
       if (missing.length) throw new Error(`no body mesh on ${missing}`);
       const key = ({mesh, variant}) => {
         const k = variantKey(mesh, variant), materials = Object.fromEntries(variant);
         if (race.variants.has(k) && JSON.stringify(race.variants.get(k).materials) !== JSON.stringify(materials)) throw new Error(`hash collision on ${k}`);
-        race.variants.set(k, {mesh, materials});
+        const looks = meshLooks[mesh];
+        for (const [id, file] of Object.entries(looks?.looks ?? {})) {
+          if ((race.looks[id] ??= file) !== file) throw new Error(`two palettes for look ${id}`);
+        }
+        race.variants.set(k, {mesh, materials, ...looks ? {uvLayout: looks.uvLayout, looks: looks.looks} : {}});
         return k;
       };
       // 1-based index of an identical entry (Luau arrays).
@@ -223,12 +278,12 @@ export function bake(data = load()) {
         return map.get(text);
       };
       race.presets.push({
-        id: preset.id, role: preset.role, ...preset.weaponId ? {weaponId: preset.weaponId} : {}, hipHeight: hipHeight(character.parts),
+        id: preset.id, role: preset.role, ...fields, hipHeight: hipHeight(character.parts),
         parts: PART_ORDER.map(part => {
           const {size, attachments, unsafe, female} = character.parts[part];
           return index(race.bases, {part, key: key(character.parts[part]), size, ...unsafe ? {unsafe} : {}, ...female ? {female} : {}, attachments});
         }),
-        layers: character.layers.map(layer => index(race.layers, {part: layer.part, slot: layer.slot, key: key(layer), size: layer.size, offset: layer.offset})),
+        layers: withLooks(character.layers, preset.look, meshLooks).map(layer => index(race.layers, {part: layer.part, slot: layer.slot, key: key(layer), ...layer.look ? {look: layer.look} : {}, size: layer.size, offset: layer.offset})),
       });
     } catch (error) {
       throw new Error(`preset ${preset.id}: ${error.message}`);
@@ -238,8 +293,8 @@ export function bake(data = load()) {
     if (!races[race]?.presets.some(p => p.id === id)) throw new Error(`hero ${id} is not a ${race} preset`);
   }
   const counts = Object.fromEntries(Object.entries(races).map(([race, r]) => [race, {presets: r.presets.length, variants: r.variants.size}]));
-  if (Object.values(counts).some(c => c.variants > MAX_VARIANTS)) {
-    throw new Error(`more than ${MAX_VARIANTS} mesh variants for a race, remove whole presets: ${JSON.stringify(counts)}`);
+  for (const [race, {variants}] of Object.entries(counts)) {
+    if (!(variants <= MAX_VARIANTS[race])) throw new Error(`more than ${MAX_VARIANTS[race]} mesh variants for ${race}, remove whole presets: ${JSON.stringify(counts)}`);
   }
   return {races, counts};
 }
@@ -255,13 +310,15 @@ const luau = value => {
 
 export function render({races}) {
   const lines = list => list.map(x => `${x},`).join('\n');
-  const text = `-- Generated by "node tools/kit-bake.mjs" from ${PRESETS}. Do not edit.
+  const text = `-- Generated by "node tools/kit-bake.mjs" from ${PRESETS.join(' and ')}. Do not edit.
 -- parts and layers of a preset are 1-based indexes into bases and layers of its race; studs, relative to the mesh centre.
+-- looks: look id -> palette file in the repository; rank and combatRole are hints, EnemyStats decides.
 return {
 paletteVersion=${PALETTE_VERSION},
 races={
 ${Object.entries(races).map(([race, r]) => `${race}={
-${r.hero ? `hero=${luau(r.hero)},\n` : ''}bases={
+${r.hero ? `hero=${luau(r.hero)},\n` : ''}looks=${luau(r.looks)},
+bases={
 ${lines([...r.bases.keys()])}
 },
 layers={

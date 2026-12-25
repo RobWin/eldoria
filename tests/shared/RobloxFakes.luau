@@ -423,8 +423,8 @@ function RobloxFakes.newEnvironment(
 	function runService.IsServer(self: any): boolean
 		return self.server
 	end
-	function runService.IsStudio(_self: any): boolean
-		return false -- a live server: the bow stays closed (SC-03)
+	function runService.IsStudio(self: any): boolean
+		return self.studio == true -- default a live server: the bow stays closed (SC-03)
 	end
 	function runService.IsClient(self: any): boolean
 		return not self.server
@@ -458,12 +458,14 @@ function RobloxFakes.newEnvironment(
 	function collectionService.GetInstanceAddedSignal(_self: any, _tag: string): any
 		return RobloxFakes.newSignal()
 	end
+	local serverStorage = withAttributes({ ClassName = "ServerStorage", Name = "ServerStorage" })
 	local services: { [string]: any } = {
 		Players = players,
 		RunService = runService,
 		Workspace = workspace,
 		ReplicatedStorage = replicatedStorage,
 		CollectionService = collectionService,
+		ServerStorage = serverStorage,
 	}
 	local game: any = {}
 	function game.GetService(_self: any, name: string): any
@@ -503,6 +505,7 @@ function RobloxFakes.newEnvironment(
 		runService = runService,
 		workspace = workspace,
 		collectionService = collectionService,
+		serverStorage = serverStorage,
 		clock = theClock,
 	}
 end

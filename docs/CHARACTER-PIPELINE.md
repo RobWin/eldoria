@@ -14,6 +14,12 @@ Worn armor (equipment S5b, docs/INVENTORY-DESIGN.md) is shown by `src/server/Equ
 
 `EldoriaRaceSystem.server.luau` applies a race by calling `Humanoid:ApplyDescriptionResetAsync` with an approved `HumanoidDescription` from `ServerStorage.EldoriaAssets.Bodies` (see `AssetLibrary.GetBody`). Gear and looks are `Accessory` instances attached by the Humanoid (`AssetLibrary.SetAccessory`, slots Hair/Face/Clothing/Armor/Accessory). This keeps the standard R15 rig, animations, emotes and Roblox avatar tooling.
 
+**When the look is applied.** Roblox adds the avatar's clothes after `CharacterAdded`, then fires `CharacterAppearanceLoaded`, resets the body colors and parents the character (measured in Studio, 3-6 ms in total). A look applied at `CharacterAdded` is overwritten by that, on every respawn. `applyRace` therefore sets health, speed and the race attributes at once, but waits with the look until `CharacterAppearanceLoaded` was seen for this character and it is in the workspace.
+- The wait has one budget of 5 s per character (`APPEARANCE_TIMEOUT`). After it the look is applied anyway; if the avatar arrives later, the look alone is applied once more (no health refill), and the body remembered before the avatar arrived is discarded.
+- Death, respawn, leaving and a newer race end the wait. `applyRace` runs once at a time per character; the latest race wins. While it runs, `SelectRace` answers "Please wait a moment."
+- First join, respawn and `EldoriaSetRace` use the same path. The record per player is dropped on respawn and leave.
+- Evidence: `tests/shared/RaceRespawnCases.luau` runs the real script on Lune against fakes with that event order. The fakes are not the engine: this code still needs a Studio respawn test.
+
 So a race or class look consists of three parts:
 - body colours and scale on the standard R15 body, set through the HumanoidDescription;
 - rigid accessories: one MeshPart `Handle` per accessory, welded at a standard attachment;

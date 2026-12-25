@@ -9,6 +9,7 @@ local kit = (require("./MovementPoseCases") :: any).kit
 local model = (require("./RaceGuardCases") :: any).kit
 local stance = (require("./LegStanceCases") :: any).kit
 local shield = (require("./ShieldPoseCases") :: any).kit
+local BOW_RIGS = require("./BowRigs")
 
 local ITEMS: { [string]: string } = { bow = "Shortbow", crossbow = "HuntingCrossbow" }
 local KINDS = { "bow", "crossbow" }
@@ -25,6 +26,7 @@ local PARTS = {
 }
 local LEGS = { "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg" }
 local POP = 60 -- degrees per joint and 1/60 s frame, as for swings
+local ORC_HEAD = 0.92 -- HeadScale of the Orc in EldoriaRaceSystem
 local CORE = 0.8 -- the limbs are rounded; the block corners of an arm may sink in a little
 
 local function expect(condition: any, message: string)
@@ -41,8 +43,16 @@ local function instanceOf(className: string): any
 	return inst
 end
 
--- One own fighter with the item in hand, 1.5 s later. world: press, release, cancel and the frames.
-local function newWorld(s: any, race: string, body: any?, itemId: string?, shieldId: string?): any
+-- One own fighter with the item in hand, 1.5 s later. world: press, release, cancel and the frames. more: client scripts
+-- loaded after the others (StrafeYawCases).
+local function newWorld(
+	s: any,
+	race: string,
+	body: any?,
+	itemId: string?,
+	shieldId: string?,
+	more: { string }?
+): any
 	local character = stance.newFighter(s, race, body)
 	character.humanoid.Died = kit.newSignal()
 	for key, pose in pairs(s.melee.NEUTRAL) do -- the Animator holds a Tool in front
@@ -89,14 +99,53 @@ local function newWorld(s: any, race: string, body: any?, itemId: string?, shiel
 		return gui
 	end
 	local time: any = nil
+	local eye = s.Vector3.new(0, 5, 10)
+	local camera: any = {
+		CFrame = { Position = eye, LookVector = s.Vector3.new(0, 0, -1) },
+		ViewportSize = { X = 800, Y = 600 },
+	}
+	function camera.ViewportPointToRay(): any
+		return { Origin = eye, Direction = camera.CFrame.LookVector }
+	end
+	local scripts = { "src/client/EldoriaRaceGuard.client.luau", "src/client/EldoriaBow.client.luau" }
+	for _, path in ipairs(more or {}) do
+		table.insert(scripts, path)
+	end
 	local client = kit.newClient(s, { player }, {
 		modules = modules,
 		storage = { remotes },
 		client = {
 			SoundHub = { play = function() end },
+			BowAmmo = {
+				count = function(): any
+					return nil
+				end,
+				known = function(): boolean
+					return false
+				end,
+				revision = function(): number
+					return 0
+				end,
+			},
 			BowArrowView = {
 				start = function(): any
-					return { show = function() end }
+					return { show = function() end, predict = function() end, clear = function() end }
+				end,
+			},
+			ShotLead = {
+				drop = function() end,
+				released = function() end,
+				accepted = function() end,
+			},
+			BowStringView = {
+				start = function(): any
+					return {
+						show = function() end,
+						hide = function() end,
+						nocked = function(): any
+							return s.CFrame.new()
+						end,
+					}
 				end,
 			},
 		},
@@ -109,13 +158,7 @@ local function newWorld(s: any, race: string, body: any?, itemId: string?, shiel
 				end,
 			},
 			Workspace = {
-				CurrentCamera = {
-					CFrame = { Position = s.Vector3.new(0, 5, 10) },
-					ViewportSize = { X = 800, Y = 600 },
-					ViewportPointToRay = function(): any
-						return { Origin = s.Vector3.new(0, 5, 10), Direction = s.Vector3.new(0, 0, -1) }
-					end,
-				},
+				CurrentCamera = camera,
 				Raycast = function() end,
 				GetServerTimeNow = function(): number
 					return time()
@@ -135,12 +178,17 @@ local function newWorld(s: any, race: string, body: any?, itemId: string?, shiel
 			},
 			Instance = { new = instanceOf },
 		},
-		scripts = { "src/client/EldoriaRaceGuard.client.luau", "src/client/EldoriaBow.client.luau" },
+		scripts = scripts,
 	})
 	time = function(): number
 		return client.time
 	end
 	local world: any = { client = client, character = character, sent = sent }
+	-- Pitch of the camera in degrees, up is positive.
+	function world.look(degrees: number)
+		local a = math.rad(degrees)
+		camera.CFrame = { Position = eye, LookVector = s.Vector3.new(0, math.sin(a), -math.cos(a)) }
+	end
 	local button = { UserInputType = Enum.UserInputType.MouseButton1 }
 	function world.state(state: string)
 		remotes:FindFirstChild("BowState").OnClientEvent:fire({ state = state })
@@ -195,8 +243,8 @@ local function off(s: any, now: any, poses: any, keys: { string }?): number
 	return largest
 end
 
-local function fullDraw(s: any, kind: string): any
-	local keys = s.ranged.sequences[kind].draw.keyframes
+local function fullDraw(s: any, kind: string, race: string): any
+	local keys = s.ranged.get(s.ranged.forRace(kind, race)).draw.keyframes
 	return keys[#keys].poses
 end
 
@@ -252,7 +300,13 @@ local function eachBody(s: any, run: (string, string, any) -> ())
 	for _, race in ipairs(model.RACES) do
 		for _, entry in ipairs(stance.BODIES) do
 			if race == "Orc" or entry.scale[1] == 1 then
-				run(race, race .. " " .. entry.name, stance.bodyOf(s, entry))
+				local body = stance.bodyOf(s, entry)
+				if entry.scale[1] ~= 1 then -- the Orc head has its own scale; the body scales would make it too large
+					local head = body.Head
+					head.c1 = s.CFrame.new(0, -0.6 * ORC_HEAD, 0)
+					head.width, head.height, head.depth = 1.2 * ORC_HEAD, 1.2 * ORC_HEAD, 1.2 * ORC_HEAD
+				end
+				run(race, race .. " " .. entry.name, body)
 			end
 		end
 	end
@@ -290,7 +344,7 @@ case("the torso turns the way of the draw and the same foot leads", function(s)
 	for _, race in ipairs(model.RACES) do
 		local seen = {}
 		for _, kind in ipairs(KINDS) do
-			local ready, drawn = s.guard.bow(race, kind).UpperTorso.ry, fullDraw(s, kind).UpperTorso.ry
+			local ready, drawn = s.guard.bow(race, kind).UpperTorso.ry, fullDraw(s, kind, race).UpperTorso.ry
 			expect(ready * drawn > 0, race .. " " .. kind .. " torso side")
 			local feet = s.guard.legs(race, kind).feet
 			seen[kind] = feet[1].z < feet[2].z -- left foot ahead
@@ -351,7 +405,7 @@ case(
 				world.smooth(label .. " " .. kind .. " draw", 125, check)
 				-- No race part in the shot: the full draw is the data, the aim direction with it.
 				expect(
-					off(s, world.now(), fullDraw(s, kind)) < 0.2,
+					off(s, world.now(), fullDraw(s, kind, race)) < 0.2,
 					label .. " " .. kind .. " full draw unchanged"
 				)
 				world.release()
@@ -425,7 +479,7 @@ case("client: drawing again in the recoil and in the fade goes on from the shown
 						expect(turned < 35, string.format("%s: %s %.1f deg", label, key, turned))
 					end
 					world.smooth(label, 125)
-					expect(off(s, world.now(), fullDraw(s, kind)) < 0.2, label .. " full draw")
+					expect(off(s, world.now(), fullDraw(s, kind, race)) < 0.2, label .. " full draw")
 				end
 			end
 		end
@@ -519,7 +573,7 @@ case(
 					if ITEMS[target] then
 						world.draw() -- the draw owns the left arm at once
 						world.smooth(label .. " draw", 125)
-						expect(off(s, world.now(), fullDraw(s, target)) < 0.2, label .. " full draw")
+						expect(off(s, world.now(), fullDraw(s, target, race)) < 0.2, label .. " full draw")
 						world.release()
 					end
 					world.smooth(label, 90)
@@ -678,6 +732,182 @@ case("client: the block arm rolls with the body, without turning against the rol
 	expect(largest > 0 and largest < 60, string.format("block arm turned %.1f deg by the roll", largest))
 end)
 
+-- A body of BowRigs with the joints and grips of an engine character, the prototype bow in hand.
+local function measuredBody(s: any, rig: any): any
+	local body = {}
+	for part, data in pairs(rig.parts) do
+		local c0, c1, size = data[1], data[2], data[3]
+		body[part] = {
+			c0 = s.CFrame.new(c0[1], c0[2], c0[3]),
+			c1 = s.CFrame.new(c1[1], c1[2], c1[3]),
+			width = size[1],
+			height = size[2],
+			depth = size[3],
+		}
+	end
+	return body
+end
+
+local function gripOf(s: any, rig: any, side: number): any
+	return s.CFrame.new(side * rig.grip[1], rig.grip[2], rig.grip[3])
+		* s.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
+end
+
+local function armed(s: any, world: any, rig: any)
+	local character = world.character
+	local toolGrip = s.CFrame.new(0, 0, s.grips.get("bow").gripPosZ)
+	for part, joint in pairs(character.joints) do
+		function joint.IsA(_: any, class: string): boolean
+			return class == "AnimationConstraint"
+		end
+		joint.Attachment0 = { CFrame = joint.C0, Parent = character }
+		joint.Attachment1 = { CFrame = joint.C1, Parent = character:FindFirstChild(part) }
+		joint.C0, joint.C1 = nil, nil
+	end
+	local left = kit.newInstance("Attachment", "LeftGripAttachment")
+	left.CFrame = gripOf(s, rig, 1)
+	kit.attach(left, character:FindFirstChild("LeftHand"))
+	local weld = kit.newInstance("Weld", "RightGrip")
+	weld.C0, weld.C1 = gripOf(s, rig, -1), toolGrip
+	kit.attach(weld, character:FindFirstChild("RightHand"))
+	local tool = character:FindFirstChildOfClass("Tool")
+	kit.attach(kit.newInstance("Part", "Handle"), tool)
+	kit.attach(kit.newInstance("Part", "String"), tool)
+end
+
+-- Miss of the cheek anchor (studs) and angle between the arrow, over the bow hand, and the aim: straight ahead of the
+-- HumanoidRootPart, `pitch` degrees up.
+local function shot(s: any, rig: any, body: any, transforms: any, pitch: number?): (number, number)
+	local frames = kit.kinematics(s, body, transforms)
+	local handle = frames.RightHand * gripOf(s, rig, -1) * s.CFrame.new(0, 0, -s.grips.get("bow").gripPosZ)
+	local fingers = (frames.LeftHand * gripOf(s, rig, 1)).Position
+	local head = body.Head
+	local cheek = frames.Head * s.Vector3.new(-head.width / 3, -head.height / 3, -head.depth * 0.725)
+	local lift = s.bowModules.BowIK.arrowHeight({ Z = body.RightHand.depth })
+	local along = (handle * s.Vector3.new(0, lift, 0) - fingers).Unit
+	local a = math.rad(pitch or 0)
+	local aim = s.Vector3.new(0, math.sin(a), -math.cos(a))
+	return (cheek - fingers).Magnitude, math.deg(math.acos(math.clamp(along:Dot(aim), -1, 1)))
+end
+
+case("client: measured bodies draw to the cheek and straight ahead out of every race's stance", function(s)
+	for _, race in ipairs(model.RACES) do
+		for _, rig in ipairs(BOW_RIGS) do
+			if rig.orc ~= (race == "Orc") then
+				continue
+			end
+			for _, yaw in ipairs({ 0, 15 }) do -- the bow does not hold the pelvis: the Animator may turn it
+				local body = measuredBody(s, rig)
+				local world = newWorld(s, race, body, ITEMS.bow)
+				armed(s, world, rig)
+				local label = string.format("%s %s pelvis %d", race, rig.name, yaw)
+				local function full(when: string)
+					local miss, angle = shot(s, rig, body, world.now())
+					expect(
+						miss <= 0.15 and angle <= 3,
+						string.format("%s %s: miss %.3f, arrow %.1f", label, when, miss, angle)
+					)
+				end
+				world.character.joints.LowerTorso.Transform = s.CFrame.fromEulerAnglesYXZ(0, math.rad(yaw), 0)
+				world.client.frames(1)
+				world.draw()
+				world.smooth(label .. " draw", 65)
+				full("full draw")
+				world.release()
+				world.smooth(label .. " release", 20)
+				world.draw()
+				world.smooth(label .. " again", 65)
+				full("again")
+				world.cancel()
+				world.smooth(label .. " cancel", 40)
+				expect(off(s, world.now(), s.guard.bow(race, "bow")) < 0.2, label .. " ready again")
+			end
+		end
+	end
+end)
+
+case(
+	"client: measured bodies aim up and down with the camera, through jumps, release and the next draw",
+	function(s)
+		for _, race in ipairs({ "Human", "Orc" }) do
+			for _, rig in ipairs(BOW_RIGS) do
+				if rig.orc ~= (race == "Orc") then
+					continue
+				end
+				for _, first in ipairs({ -30, 30 }) do
+					local body = measuredBody(s, rig)
+					local world = newWorld(s, race, body, ITEMS.bow)
+					armed(s, world, rig)
+					local label = string.format("%s %s first %d", race, rig.name, first)
+					local function aims(when: string, pitch: number)
+						local miss, angle = shot(s, rig, body, world.now(), pitch)
+						expect(
+							miss <= 0.15 and angle <= 3,
+							string.format("%s %s: miss %.3f, arrow %.1f", label, when, miss, angle)
+						)
+					end
+					world.look(first)
+					world.draw()
+					world.smooth(label .. " draw", 65)
+					aims("full draw", first)
+					world.look(-3 * first) -- past the limit
+					world.smooth(label .. " jump", 40)
+					aims("after the jump", -first)
+					local held = world.now()
+					world.release()
+					world.smooth(label .. " release", 1)
+					expect(
+						model.angleBetween(held.RightUpperArm, world.now().RightUpperArm) < 6,
+						label .. " recoil"
+					)
+					world.smooth(label .. " recoil", 8)
+					world.look(0)
+					world.draw()
+					world.smooth(label .. " again", 65)
+					aims("again", 0)
+					world.cancel()
+					world.smooth(label .. " cancel", 40)
+					expect(off(s, world.now(), s.guard.bow(race, "bow")) < 0.2, label .. " ready again")
+				end
+			end
+		end
+	end
+)
+
+case(
+	"client: a changed body is measured again at the next draw; without the string part the keys stay",
+	function(s)
+		local rig = BOW_RIGS[1]
+		local world = newWorld(s, "Human", measuredBody(s, rig), ITEMS.bow)
+		armed(s, world, rig)
+		world.draw()
+		world.smooth("first", 65)
+		world.release()
+		world.client.frames(3) -- the layer of the first draw still lives
+		local other = BOW_RIGS[5]
+		local body = measuredBody(s, other)
+		for part, joint in pairs(world.character.joints) do
+			joint.Attachment0.CFrame, joint.Attachment1.CFrame = body[part].c0, body[part].c1
+			local entry = body[part]
+			world.character:FindFirstChild(part).Size = { X = entry.width, Y = entry.height, Z = entry.depth }
+		end
+		world.character:FindFirstChild("LeftHand"):FindFirstChild("LeftGripAttachment").CFrame =
+			gripOf(s, other, 1)
+		world.character:FindFirstChild("RightHand"):FindFirstChild("RightGrip").C0 = gripOf(s, other, -1)
+		world.draw()
+		world.client.frames(65)
+		local miss, angle = shot(s, other, body, world.now())
+		expect(miss <= 0.15 and angle <= 3, string.format("new body: miss %.3f, arrow %.1f", miss, angle))
+		world.cancel()
+		world.client.frames(30)
+		local tool = world.character:FindFirstChildOfClass("Tool")
+		table.remove(tool.children, table.find(tool.children, tool:FindFirstChild("String")))
+		world.draw()
+		world.client.frames(65)
+		expect(off(s, world.now(), fullDraw(s, "bow", "Human")) < 0.2, "another bow model keeps the keys")
+	end
+)
+
 case("the four stances differ: Elf upright and side-on, Dwarf low, Orc wide, Human between", function(s)
 	local seen: { [string]: any } = {}
 	local body = stance.bodyOf(s, stance.BODIES[1])
@@ -701,4 +931,8 @@ case("the four stances differ: Elf upright and side-on, Dwarf low, Orc wide, Hum
 	expect(seen.Orc.fist.X - seen.Orc.left.X > seen.Human.fist.X - seen.Human.left.X + 0.8, "Orc arms wide")
 end)
 
-return cases
+-- The world with all pose scripts and the armed measured bodies for StrafeYawCases; the runner only iterates the list part.
+local exported: any = cases
+exported.kit = { newWorld = newWorld, measuredBody = measuredBody, armed = armed, shot = shot }
+
+return exported

@@ -24,11 +24,11 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 
 | Cue | Trigger |
 |---|---|
-| `hitEnemy`, `hitSelf` | observed health drop (`EldoriaHitFeedback`) |
+| `hitEnemy`, `hitSelf` | observed health drop (`EldoriaHitFeedback`); `hitEnemy` also for an own hit on a player, and for an own arrow or spear at its arrival |
 | `shieldBlock`, `shieldBreak` | a blocked hit or guard break of any player (`EldoriaHitFeedback`) |
-| `weaponClash` | own melee hit on an armed enemy within 0.8 s of its attack start; there is no parry, this is sound only |
+| `weaponClash` | own melee hit blocked by a player (`EldoriaHitFeedback`, instead of `shieldBlock`); own melee hit on an armed enemy within 0.8 s of its attack start, there is no parry, this is sound only |
 | `swing` | melee request sent (`EldoriaCombat`) |
-| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`); end of the arrow path in `CombatResult`; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), heard like every `arrowHit` (silent beyond 120 studs, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
+| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`), with an empty quiver or in the local cooldown only when the server answers `fired`; end of the arrow path in `CombatResult` when the visible arrow arrives (`ShotLead`), not for a blocked or dodged one; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), not for a blocked one, heard like every `arrowHit` (silent beyond 120 studs, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
 | `enemyAttack` | enemy `AttackStamp` changes (wind-up start), heard from its direction |
 | `<voice>Attack`, `<voice>Death`, `<voice>Idle` | the same moment, the `Dead` attribute, and every 5 to 12 s one living enemy within 70 studs |
 | `chestOpen` | the lid of a loot chest tilts |

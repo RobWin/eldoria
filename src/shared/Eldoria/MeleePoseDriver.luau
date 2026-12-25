@@ -1,6 +1,7 @@
 --!strict
 -- Pure sampler for the procedural melee swing (no Roblox services). Client presentation only.
--- Source data: MeleePoseData (R15 part poses, degrees/studs, Euler order YXZ). MeleeAnimator writes the
+-- Source data: MeleePoseData (R15 part poses, degrees/studs, Euler order YXZ); for the weapon type swordDirectional
+-- DirectionalPoseData, in the same format. MeleeAnimator writes the
 -- result into the joint Transforms every PreSimulation; see docs/MELEE-ANIMATION.md.
 --
 -- INTERPOLATION (the client applies exactly this):
@@ -18,6 +19,7 @@
 -- - Outside the keyframe range the first/last pose is held (clamped). First and last keyframes are the
 --   neutral pose, so t <= 0 and t >= stepDuration return the neutral pose.
 
+local DirectionalPoseData = require(script.Parent.DirectionalPoseData)
 local MeleePoseData = require(script.Parent.MeleePoseData)
 local PoseSample = require(script.Parent.PoseSample)
 
@@ -29,7 +31,9 @@ local MeleePoseDriver = {}
 
 MeleePoseDriver.FADE_IN = 0.05
 MeleePoseDriver.FADE_OUT = 0.08
-MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV -- shown in the swing path log (MeleePathReport)
+MeleePoseDriver.RECOIL_SECONDS = 0.3
+MeleePoseDriver.CANCEL_FADE = 0.1 -- a cancelled directional swing fades out from the pose it had
+MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV
 
 -- The sampling and easing maths is shared with RangedPose (PoseSample.luau).
 MeleePoseDriver.ease = PoseSample.ease
@@ -38,7 +42,17 @@ local function animation(weaponType: string?, stepIndex: number?): any
 	if type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
 		return nil
 	end
+	if weaponType == DirectionalPoseData.WEAPON_TYPE then
+		return DirectionalPoseData.get(stepIndex)
+	end
 	return MeleePoseData.get(weaponType, stepIndex)
+end
+
+-- Revision of the pose data a weapon type plays, shown in the swing path log (MeleePathReport).
+function MeleePoseDriver.poseRev(weaponType: string?): number
+	return if weaponType == DirectionalPoseData.WEAPON_TYPE
+		then DirectionalPoseData.POSE_REV
+		else MeleePoseDriver.POSE_REV
 end
 
 -- Seconds from swing start to the last keyframe (== the End marker); 0 without pose data.
@@ -82,6 +96,19 @@ function MeleePoseDriver.weight(elapsed: number, duration: number, fadeIn: numbe
 		return math.clamp(1 - (t - duration) / outTime, 0, 1)
 	end
 	return 0
+end
+
+-- A blocked swing bounces back: `since` seconds after the recoil began at clip time `from`, the clip runs back to `back`
+-- (the wind-up key), fast at first, and the pose fades out over the second half. Returns clip time and weight factor;
+-- weight 0 = over (also for NaN).
+function MeleePoseDriver.recoil(from: number, back: number, since: number): (number, number)
+	local u = since / MeleePoseDriver.RECOIL_SECONDS
+	if u ~= u or u >= 1 then
+		return math.min(from, back), 0
+	end
+	u = math.max(u, 0)
+	local gone = 1 - (1 - u) * (1 - u)
+	return from + (math.min(from, back) - from) * gone, math.min(1, 2 * (1 - u))
 end
 
 -- Side the torso has turned to at the end of the strike: 1 left, -1 right (the race follow-through goes on that way).

@@ -1104,7 +1104,7 @@
           ]
         }
       },
-      "triangles": 20816
+      "triangles": 21116
     },
     "big-bram": {
       "bodyType": "fat",
@@ -1156,7 +1156,7 @@
           ]
         }
       },
-      "triangles": 21070
+      "triangles": 21370
     },
     "greasy-hamm": {
       "bodyType": "fat",
@@ -1216,7 +1216,7 @@
           ]
         }
       },
-      "triangles": 21156
+      "triangles": 21456
     },
     "thin-wat": {
       "bodyType": "thin",
@@ -1275,7 +1275,7 @@
           ]
         }
       },
-      "triangles": 21424
+      "triangles": 21724
     },
     "nib": {
       "bodyType": "thin",
@@ -1322,7 +1322,7 @@
           ]
         }
       },
-      "triangles": 17968
+      "triangles": 18268
     },
     "bull-garr": {
       "bodyType": "strong",
@@ -1381,7 +1381,7 @@
           ]
         }
       },
-      "triangles": 20548
+      "triangles": 20848
     },
     "stumpy-jek": {
       "bodyType": "short",
@@ -1434,7 +1434,7 @@
           ]
         }
       },
-      "triangles": 18842
+      "triangles": 19142
     },
     "old-tam": {
       "bodyType": "short",
@@ -1478,7 +1478,7 @@
           ]
         }
       },
-      "triangles": 20356
+      "triangles": 20656
     },
     "long-silas": {
       "bodyType": "tall",
@@ -1535,7 +1535,7 @@
           ]
         }
       },
-      "triangles": 20624
+      "triangles": 20924
     },
     "hook-harl": {
       "bodyType": "tall",
@@ -1589,7 +1589,7 @@
           ]
         }
       },
-      "triangles": 20354
+      "triangles": 20654
     },
     "rusk": {
       "bodyType": "lean",
@@ -1641,7 +1641,7 @@
           ]
         }
       },
-      "triangles": 20362
+      "triangles": 20662
     },
     "gallows-finn": {
       "bodyType": "lean",
@@ -1699,7 +1699,7 @@
           ]
         }
       },
-      "triangles": 21028
+      "triangles": 21328
     },
     "crow-pell": {
       "bodyType": "reference",
@@ -1751,7 +1751,7 @@
           ]
         }
       },
-      "triangles": 21484
+      "triangles": 21784
     },
     "peg-orrin": {
       "bodyType": "reference",
@@ -1803,7 +1803,7 @@
           ]
         }
       },
-      "triangles": 19620
+      "triangles": 19920
     }
   },
   "skinCoverage": {

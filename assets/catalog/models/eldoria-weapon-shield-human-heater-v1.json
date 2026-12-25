@@ -1,0 +1,19 @@
+{
+  "id": "eldoria-weapon-shield-human-heater-v1",
+  "summary": "Curved human heater shield: blue painted board with one cream chevron edged in brass, riveted steel rim.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "shield",
+    "offhand",
+    "human",
+    "heater",
+    "blue",
+    "steel",
+    "greenvale"
+  ],
+  "ids": [],
+  "notes": "Worn on LeftLowerArm, not held: accessory convention, origin at the arm centre, front is Blender -Y (Roblox -Z predicted), pivot is the box centre; offset and mount roll are in the spec (mount). No collision (CanCollide, CanTouch and CanQuery off when worn). Upright only in the block pose. Front, side, rear and three-quarter renders looked at 2026-12-24 by the building agent (Claude); second review open. Not imported in Studio, not uploaded, not placed, no item row, not walk-tested."
+}

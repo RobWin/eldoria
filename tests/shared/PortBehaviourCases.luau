@@ -36,6 +36,8 @@ local ELDORIA = {
 	"MovementModifiers",
 	"DodgeRules",
 	"BlockRules",
+	"DirectionalMeleeConfig",
+	"DirectionalMeleeRules", -- after BlockRules, which it requires
 	"EquipmentCore",
 }
 local NOT_READY: { any } = { "nil", "Loading", "Failed" } -- "nil" = attribute absent

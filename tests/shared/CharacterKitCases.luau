@@ -76,6 +76,85 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "CharacterKit: enemy filters by role, weapon class and faction and reaches every match",
+		run = function(subject)
+			local filters: { any } = {
+				{ faction = "knight" },
+				{ faction = "bandit", weaponClass = "axe" },
+				{ role = "knight-guard", weaponClass = "spear", faction = "knight" },
+				{ role = "bandit-captain" },
+			}
+			for _, filter in filters do
+				local wanted, seen, count = 0, {}, 0
+				for _, entry in subject.data.races.human.presets do
+					local fits = entry.id ~= "human-hero-knight"
+					for name, value in filter do
+						fits = fits and entry[name] == value
+					end
+					wanted += if fits then 1 else 0
+				end
+				for seed = 1, 400 do
+					local recipe = subject.kit.enemy("human", seed, filter)
+					for name, value in filter do
+						expect(recipe[name] == value, recipe.id .. ": " .. name)
+					end
+					if not seen[recipe.id] then
+						seen[recipe.id] = true
+						count += 1
+					end
+				end
+				expect(wanted > 1 and count == wanted, count .. " of " .. wanted .. " presets reached")
+			end
+			local none, reason = subject.kit.enemy("human", 1, { faction = "knight", weaponClass = "dagger" })
+			expectNil(none, reason, "no human enemy preset with weaponClass dagger, faction knight")
+			local elf, noElf = subject.kit.enemy("elf", 1)
+			expectNil(elf, noElf, "unknown race elf")
+		end,
+	},
+	{
+		name = "CharacterKit: enemy never picks the hero, by the pointer and not by the faction",
+		run = function(subject)
+			for race, raceData in subject.data.races do
+				for seed = 1, 400 do
+					expect(subject.kit.enemy(race, seed).id ~= raceData.hero, race .. " hero as enemy")
+				end
+			end
+			expect(subject.kit.hero("human").id == "human-hero-knight", "human hero")
+			-- The orc hero is the only orc berserker.
+			local berserker, reason = subject.kit.enemy("orc", 1, { role = "berserker" })
+			expectNil(berserker, reason, "no orc enemy preset with role berserker")
+			expect(subject.kit.recipe("orc", 1, "berserker").id == "orc-hero", "recipe still finds him")
+
+			local data = deepCopy(subject.data)
+			data.races.orc.hero = "orc-runt"
+			local kit = subject.load(data)
+			expect(kit.enemy("orc", 1, { faction = "hero" }).id == "orc-hero", "faction does not matter")
+			for seed = 1, 100 do
+				expect(kit.enemy("orc", seed, { role = "raider" }).id ~= "orc-runt", "pointer decides")
+			end
+		end,
+	},
+	{
+		name = "CharacterKit: plans carry the look of a layer and refuse one without a palette",
+		run = function(subject)
+			local function helmet(kit: any): (any, string?)
+				local plan, reason = kit.plan(kit.preset("human-knight-dame"))
+				for _, layer in if plan then plan.layers else {} do
+					if layer.slot == "headgear" then
+						return layer, nil
+					end
+					expect(layer.look == nil, layer.key .. " has no looks")
+				end
+				return nil, reason
+			end
+			expect(helmet(subject.kit).look == "steel_new", "default look")
+			local none, reason = helmet(damaged(subject, function(_hero, human)
+				human.looks.steel_new = nil
+			end))
+			expectNil(none, reason, "unknown look steel_new")
+		end,
+	},
+	{
 		name = "CharacterKit: every preset has a full plan and known weapons",
 		run = function(subject)
 			for race, raceData in subject.data.races do
@@ -182,7 +261,8 @@ local cases: { Case } = {
 			local kit = damaged(subject, function(hero, human)
 				human.layers[hero.layers[1]].slot = "jetpack"
 			end)
-			local full, safe = kit.plan(kit.hero("human")), kit.plan(kit.hero("human"), { playerSafe = true })
+			local recipe = kit.preset("human-hero")
+			local full, safe = kit.plan(recipe), kit.plan(recipe, { playerSafe = true })
 			expect(full.layers[1].slot == "jetpack", "NPC keeps it")
 			for _, layer in safe.layers do
 				expect(layer.slot ~= "jetpack", "player drops it")
