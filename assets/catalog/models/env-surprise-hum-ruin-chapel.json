@@ -1,0 +1,33 @@
+{
+  "id": "env-surprise-hum-ruin-chapel",
+  "summary": "Ruined chapel shell with bell gable, round-headed door arch, broken nave walls, altar and crypt hatch (HUM-01).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-01",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117549302549333",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat or gentle slope, dry",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 14,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-wayshrine",
+      "env-surprise-hum-reliquary"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-shipwreck"
+    ]
+  }
+}

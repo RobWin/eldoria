@@ -1,0 +1,30 @@
+{
+  "id": "env-surprise-hum-inn-bar",
+  "summary": "Inn counter with kegs, tankards, stools, lamp and sign board (inn focal prop).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "100275803762488",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-tavern-table",
+      "env-surprise-hum-inn-house"
+    ]
+  }
+}

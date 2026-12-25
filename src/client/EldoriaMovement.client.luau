@@ -15,7 +15,8 @@
 	The lock decision and flat facing are the pure rules in ReplicatedStorage.Eldoria.MouseAim
 	(tested in tests/shared/MouseAimCases.luau). A/D strafe comes from AutoRotate = false plus
 	facing the camera direction, not from a key mapping.
-	Runtime UNVERIFIED in Studio.
+	While the cursor is locked the mouse delta is scaled by MouseAim.lookSensitivity (0.5, issue #200); Roblox's own
+	sensitivity setting is never written. Runtime UNVERIFIED in Studio.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -74,6 +75,7 @@ local function releaseCursor()
 	if lockedByUs then
 		lockedByUs = false
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		UserInputService.MouseDeltaSensitivity = MouseAim.lookSensitivity(false)
 	end
 end
 
@@ -96,6 +98,7 @@ local function step()
 	-- First-person cameras already face the aim direction; the lock is harmless there.
 	lockedByUs = true
 	UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+	UserInputService.MouseDeltaSensitivity = MouseAim.lookSensitivity(true)
 	humanoid.AutoRotate = false
 
 	-- Sitting / ragdolled characters must not be spun around.

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-hall-corner",
+  "summary": "Two stone walls meeting at a corner pier with rune dashes, a wall brazier and a bench: modular hall corner with one dominant light.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "85643426772814",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 9,
+    "density": "1 per site"
+  }
+}

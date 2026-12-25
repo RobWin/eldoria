@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-canopy-platform",
+  "summary": "Tree trunk with a round timber deck 8 m up, rope ladder, rail and leaf awning (ELF-02).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72515783664731",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 21,
+    "density": "1 per site"
+  }
+}

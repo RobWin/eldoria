@@ -1039,6 +1039,182 @@ def make_volcano_rim():
     return build
 
 
+# =========================================================================== VOLCANO CONE (landmark)
+# Closed thick-shell sectors from ONE function of (column index, height), so module seams share exact vertices.
+# NA columns around; LOD levels only take subsets of the LOD0 columns and heights.
+VC_NA = 48                      # angle columns of LOD0 (12 per quadrant)
+VC_C = 4 * MOD                  # centre of the 8 x 8 cell footprint (17.92 m)
+VC_SPLIT = 2 * MOD              # lower / upper module boundary (8.96 m, on the grid)
+VC_TOP = 16.0
+VC_Z_LO = [[0.0, 1.5, 3.2, 5.0, 7.0, VC_SPLIT], [0.0, 3.2, 7.0, VC_SPLIT], [0.0, 5.0, VC_SPLIT]]
+VC_Z_UP = [[VC_SPLIT, 10.6, 12.4, 14.2, VC_TOP], [VC_SPLIT, 12.4, VC_TOP], [VC_SPLIT, VC_TOP]]
+VC_STREAM = (34, 35, 36)        # lava stream columns (centre = front, -Y)
+
+
+def vc_noise(i, z, salt):
+    return random.Random((i % VC_NA) * 100003 + int(round(z * 100)) * 31 + salt).uniform(-1.0, 1.0)
+
+
+def vc_r(z):
+    return 15.8 - 10.2 * (max(z, 0.0) / VC_TOP) ** 0.75
+
+
+def vc_t(z):
+    return 3.0 - 0.6 * z / VC_TOP
+
+
+def vc_point(i, z, inner=False):
+    """Vertex on column i at nominal height z. The top level gets a jagged crater rim."""
+    th = 2 * math.pi * (i % VC_NA) / VC_NA
+    zz = z + (vc_noise(i, z, 7) * 0.8 if z >= VC_TOP - 1e-6 else 0.0)
+    ridge = 0.3 * math.sin(th * 9) + 0.15 * math.sin(th * 17 + z)
+    r = vc_r(z) + vc_noise(i, z, 1) * (0.28 if z > 0 else 0.2) + ridge * (1.0 - 0.5 * z / VC_TOP)
+    if i % VC_NA in VC_STREAM and not inner:
+        r -= 0.35                                   # the stream runs in a shallow gully
+    if inner:
+        r -= vc_t(z)
+    return Vector((VC_C + r * math.cos(th), VC_C + r * math.sin(th), zz))
+
+
+def vc_sector(a, name, q, step, levels, mats):
+    """Closed shell of quadrant q (0..3). mats = [basalt, basalt dark, lava crust, ember, ash]."""
+    cols = list(range(q * VC_NA // 4, (q + 1) * VC_NA // 4 + 1, step))
+    bm = bmesh.new()
+    out = [[bm.verts.new(vc_point(i, z)) for i in cols] for z in levels]
+    inn = [[bm.verts.new(vc_point(i, z, True)) for i in cols] for z in levels]
+
+    def face(vs, mi):
+        f = bm.faces.new(vs)
+        f.material_index = mi
+
+    for k in range(len(levels) - 1):
+        for j in range(len(cols) - 1):
+            span = range(cols[j], cols[j + 1])
+            if step == 1:
+                mi = 3 if cols[j] == VC_STREAM[1] else 2 if cols[j] in VC_STREAM else (1 if vc_noise(cols[j], levels[k], 3) > 0.25 else 0)
+            else:
+                mi = 2 if any(c in VC_STREAM for c in span) else (1 if vc_noise(cols[j], levels[k], 3) > 0.25 else 0)
+            face([out[k][j], out[k][j + 1], out[k + 1][j + 1], out[k + 1][j]], mi)
+            face([inn[k][j + 1], inn[k][j], inn[k + 1][j], inn[k + 1][j + 1]], 2)
+    top = len(levels) - 1
+    for j in range(len(cols) - 1):
+        face([out[0][j + 1], out[0][j], inn[0][j], inn[0][j + 1]], 1)
+        face([out[top][j], out[top][j + 1], inn[top][j + 1], inn[top][j]], 4 if levels[top] >= VC_TOP - 1e-6 else 1)
+    for j, flip in ((0, False), (len(cols) - 1, True)):
+        for k in range(top):
+            vs = [out[k][j], out[k + 1][j], inn[k + 1][j], inn[k][j]]
+            face(vs[::-1] if flip else vs, 1)
+    return C.emit(a, name, bm, mats, smooth=False)
+
+
+def vc_lake(a, sides, mats):
+    r = vc_r(12.0) - vc_t(12.0) + 1.2               # reaches into the wall (wall is 2.5 m thick here)
+    bm = bmesh.new()
+    bot = [bm.verts.new((VC_C + r * math.cos(2 * math.pi * i / sides), VC_C + r * math.sin(2 * math.pi * i / sides), 11.6)) for i in range(sides)]
+    top = [bm.verts.new((v.co.x, v.co.y, 12.0)) for v in bot]
+    cb, ct = bm.verts.new((VC_C, VC_C, 11.6)), bm.verts.new((VC_C, VC_C, 12.0))
+    for i in range(sides):
+        j = (i + 1) % sides
+        f = bm.faces.new([top[i], top[j], ct])
+        f.material_index = 3 if i % 3 == 0 else 2
+        bm.faces.new([bot[j], bot[i], cb])
+        bm.faces.new([bot[i], bot[j], top[j], top[i]])
+    return C.emit(a, name="lake", bm=bm, mats=mats, smooth=False)
+
+
+VC_QUADS = ("ne", "nw", "sw", "se")
+
+
+def vc_origin(q, upper):
+    return (VC_C if q in (0, 3) else 0.0, VC_C if q in (0, 1) else 0.0, VC_SPLIT if upper else 0.0)
+
+
+def build_volcano_cone():
+    b = Build("env-ashlands-volcano-cone", "Ashlands Volcano Cone", max_tris=12000, xy_tol=100.0,
+              props={"eldoria_world": "ashlands", "eldoria_poi": "Volcano Cone", "eldoria_ground_embed": 0.1,
+                     "eldoria_origin_note": "ROOT = minimum corner of the 8 x 8 cell footprint; quadrant modules are 4 x 4 cells; "
+                                            "eldoria_xy_tol waives the centre rule for this modular landmark"})
+    a = b.a
+    mats = [AM("basalt"), AM("basalt dark"), AM("lava crust"), AM("ember orange"), AM("ash grey")]
+    spec = []                                     # (module name, origin, cells)
+    for q, qn in enumerate(VC_QUADS):
+        for upper, zs, tag in ((False, VC_Z_LO, "base"), (True, VC_Z_UP, "rim")):
+            name = f"{tag}-{qn}"
+            o = vc_sector(a, name, q, 1, zs[0], mats)
+            b.module(name, [o], vc_origin(q, upper), (4, 4, 2), "structure",
+                     "quadrant shell of the volcano cone" + (" with the jagged crater rim" if upper else ""))
+            spec.append(name)
+            # one hull per two columns and per LOD0 height band: thin convex slices that follow the flank
+            for k in range(len(zs[0]) - 1):
+                for s0 in range(q * 12, (q + 1) * 12, 2):
+                    pts = [tuple(vc_point(i, z, inner)) for z in zs[0][k:k + 2] for i in range(s0, s0 + 3) for inner in (False, True)]
+                    b.col_hull(f"{name} {s0}-{k}", pts, name)
+    lake = vc_lake(a, 24, mats)
+    lake_origin = (2 * MOD, 2 * MOD, VC_SPLIT)
+    b.module("crater-lake", [lake], lake_origin, (4, 4, 1), "structure", "lava lake disc inside the crater (baked colour, not emissive)")
+    b.col_hull("lake floor", [tuple(Vector(lake_origin) + v.co) for v in b.modules[-1]["obj"].data.vertices], "crater-lake")
+
+    for level, step, sides in ((1, 2, 16), (2, 3, 12)):
+        la = b.lod_asset(level)
+        items = [(f"{tag}-{qn}", vc_origin(q, upper), lambda la, q=q, zs=zs, step=step, level=level: vc_sector(la, f"LOD{level}", q, step, zs[level], mats))
+                 for q, qn in enumerate(VC_QUADS) for upper, zs, tag in ((False, VC_Z_LO, "base"), (True, VC_Z_UP, "rim"))]
+        items.append(("crater-lake", lake_origin, lambda la, sides=sides: vc_lake(la, sides, mats)))
+        for name, origin, make in items:
+            o = make(la)
+            o.name = o.data.name = f"{b.a.name} | LOD{level} {name}"
+            o.data.transform(Matrix.Translation(-Vector(origin)))
+            o.location = origin
+            o.hide_render = True
+            o["eldoria_lod"] = level
+            o["eldoria_module"] = name
+            xs = [v.co.x for v in o.data.vertices]; ys = [v.co.y for v in o.data.vertices]; zs_ = [v.co.z for v in o.data.vertices]
+            if max(max(xs) - min(xs), max(ys) - min(ys), max(zs_) - min(zs_)) >= 64 * 0.28:
+                raise SystemExit(f"LOD{level} {name} exceeds 64 studs")
+    bpy.context.view_layer.update()              # main() skips auto LODs, so matrices must be fresh before the trim step
+
+    return b, {"description": "Ashlands volcano cone: a 16.8 m (60 studs) high, 32 m wide crater cone of basalt with a lava-crust gully and ember stream on the front, "
+                              "a jagged ash-topped crater rim and a lava lake inside; nine modules (four base quadrants, four rim quadrants, one lake), each under 64 studs.",
+               "max_triangles": 12000, "generator": f"{GENERATOR} (build_volcano_cone)",
+               "pivot": "ROOT at the minimum corner of the 8 x 8 cell footprint; base modules at z = 0, rim and lake modules at z = 8.96 m",
+               "notes": "Static blockout on the Ashlands trim sheet. Lava and crater glow are baked colour (no emissive). "
+                        "Collision: 216 thin convex hulls (two columns x one height band) plus one for the lake; walkability is not checked in Studio. "
+                        "LOD1/LOD2 are coarser samples of the same function per module (no merged far proxy)."}
+
+
+def make_pyre():
+    def make(a, lod):
+        char, ember, iron, bone, stone = AM("char wood"), AM("ember orange"), AM("iron"), AM("bone"), AM("basalt")
+        # four cross-hatched layers of square logs, each layer resting on the one below
+        for layer, (length, off) in enumerate(((3.0, 0.85), (2.7, 0.75), (2.4, 0.65), (2.0, 0.5))):
+            z = 0.15 + 0.3 * layer
+            for k, side in enumerate((-1, 1)):
+                size = (length, 0.3, 0.3) if layer % 2 == 0 else (0.3, length, 0.3)
+                loc = (0.0, side * off, z) if layer % 2 == 0 else (side * off, 0.0, z)
+                B(a, f"log {layer}{k}", size, char, loc)
+        B(a, "ember bed", (0.9, 1.1, 0.1), ember, (0.0, 0.0, 0.05))
+        B(a, "post", (0.22, 0.22, 3.2), char, (0.0, 0.0, 1.6))
+        B(a, "post crossbar", (1.1, 0.14, 0.14), iron, (0.0, -0.17, 2.6))
+        if lod < 2:
+            n = 10 if lod == 0 else 7
+            for k in range(n):
+                t = 2 * math.pi * k / n + 0.2
+                C.rock(a, f"ring stone {k}", (0.55, 0.45, 0.4), [stone], loc=(2.05 * math.cos(t), 2.05 * math.sin(t), 0.14),
+                       rot=(0, 0, math.degrees(t)), seed=1500 + k, detail=0, jag=0.25)
+        if lod == 0:
+            skull(a, "pyre", (0.0, 0.0, 3.29), 0.34, bone, AM("basalt dark"))
+
+    def build():
+        b = Build("env-ashlands-pyre", "Ashlands Pyre", max_tris=900, xy_tol=1.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.2, "eldoria_pivot_note": "ground at the pyre centre; skull faces -Y"})
+        lod_loop(b, make, (1, 2))
+        b.col_box("log stack", (3.0, 2.7, 1.2), (0.0, 0.0, 0.6), "mesh")
+        b.col_box("post", (0.3, 0.3, 2.1), (0.0, 0.0, 2.25), "mesh")
+        return b, {"description": "Ashlands orc pyre: a cross-hatched stack of charred square logs over an ember bed, a tall post with an iron crossbar and a skull, inside a ring of basalt stones; LOD0/1/2 provided. Unlit: the ember bed is baked colour, no flames.",
+                   "max_triangles": 900, "generator": f"{GENERATOR} (make_pyre)", "pivot": "ground at the pyre centre",
+                   "notes": "Two box collision proxies (log stack and post); the stone ring does not collide and the post box reaches only the lower half of the skull; the stack box covers the outer log ends and so is slightly generous at the corners."}
+    return build
+
+
 BUILDERS = {
     "env-ashlands-war-gate": build_war_gate,
     "env-ashlands-obsidian-spire": build_obsidian_spire,
@@ -1054,6 +1230,8 @@ BUILDERS = {
     "env-ashlands-hide-tent": make_hide_tent(),
     "env-ashlands-lava-bank": make_lava_bank(),
     "env-ashlands-volcano-rim": make_volcano_rim(),
+    "env-ashlands-volcano-cone": build_volcano_cone,
+    "env-ashlands-pyre": make_pyre(),
 }
 
 
@@ -1138,6 +1316,9 @@ def make_landmark_lods(b, ratios=(0.4, 0.15)):
             la.objects.append(lo)
 
 
+NOT_UPLOADED_NEW = ("env-ashlands-volcano-cone", "env-ashlands-pyre")
+
+
 class _SpecJson:
     """Stand-in for the `json` module inside gv_lib while it writes the spec: patches the Greenvale-specific text
     (provenance, textures, units note) in the dict BEFORE it is serialised, so the spec file is written once, correct."""
@@ -1156,6 +1337,8 @@ class _SpecJson:
             obj["units"] = ("studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as "
                             "1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.")
             obj["approval"] = "candidate - blockout quality; upload state in the catalog, Studio import checks (docs/ASHLANDS-STUDIO-IMPORT-TEST.md) not recorded"
+            if obj.get("id") in NOT_UPLOADED_NEW:
+                obj["approval"] = "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio"
             obj["glowStatus"] = ("open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); "
                                  "emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test")
             obj["textures"] = {
@@ -1172,6 +1355,8 @@ class _SpecJson:
                 "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
                 "studioStatus": ("upload state: see assets/catalog/roblox-landscape-asset-ids.md (LOD0 of twelve Ashlands ids uploaded, moderation Approved; lava-bank and volcano-rim not uploaded); no Studio import measurements are recorded in this repository; SurfaceAppearance result and vertex-colour use in Studio unverified here; flat-colour materials import as default grey, so the sheet is required"),
             }
+            if isinstance(obj, dict) and obj.get("id") in NOT_UPLOADED_NEW:
+                obj["textures"]["studioStatus"] = "not uploaded; SurfaceAppearance, seams and collision unverified in Studio"
         return json.dumps(obj, **kw)
 
 

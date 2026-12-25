@@ -27,7 +27,7 @@ Grounded sword combat: no jumps, no acrobatics, no parry. The server decides eve
 | Movement | recovery at half speed, no sprint | half speed, no sprint, no attack; a roll ends the block |
 
 - The hit that breaks the guard is still blocked. A block button held through a roll or a guard break raises the shield again afterwards, as soon as there are 20 Energy; after focus loss, an opened panel, death, respawn or taking the shield off it has to be pressed again.
-- The 20 Energy (`minRaiseEnergy`) gate only the raise; a shield that is already up stays up below that. Energy regenerates only while not moving, so a player who keeps walking with the block button held does not raise the shield again after a guard break until they stand still.
+- The 20 Energy (`minRaiseEnergy`) gate only the raise; a shield that is already up stays up below that. While walking with the block button held, Energy does not regenerate; standing still it does, so after a guard break a held shield rises again once there are 20 Energy, but not while the player keeps walking (UNVERIFIED in Studio).
 - Known limits: a blocked hit has no own feedback yet (hit feedback observes health drops); the client learns about the lock one network trip late, so a swing in that window can animate and be refused; the facing of the victim is client-owned.
 
 ## Design work still needed

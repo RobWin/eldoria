@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-king-statue",
+  "summary": "Colossal seated king statue (11 m seated) with axes, runed beard and throne (landmark, LOD1).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "114189832883746",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 20,
+    "density": "1 per site"
+  }
+}

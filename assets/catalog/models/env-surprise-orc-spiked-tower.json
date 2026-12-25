@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-spiked-tower",
+  "summary": "Tapering basalt tower with iron bands, radiating spikes, toothed spiked crown, brazier, iron door and banner (landmark).",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "106865127729741",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 29,
+    "density": "1 per site"
+  }
+}

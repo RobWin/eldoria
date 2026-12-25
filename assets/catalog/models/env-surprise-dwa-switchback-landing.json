@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-switchback-landing",
+  "summary": "Parapeted stone landing joining two opposed stair flights, with rune dashes and brazier.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "74668262378950",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 24,
+    "density": "1 per site"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-burnt-wagon",
+  "summary": "Charred wagon with broken wheels, crates and ash piles (ORC-06).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "124932773562007",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 15,
+    "density": "1 per site"
+  }
+}

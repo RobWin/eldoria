@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-root-portal",
+  "summary": "Two roots forming an arch with a glowing portal disc (ELF-07).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "83044707229440",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 13,
+    "density": "1 per site"
+  }
+}

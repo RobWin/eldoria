@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-siege-ram",
+  "summary": "Wheeled timber ram with hide roof and horned iron cap.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "80973980039332",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 18,
+    "density": "1 per site"
+  }
+}

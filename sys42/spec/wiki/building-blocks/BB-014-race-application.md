@@ -4,7 +4,7 @@ type: "building-block"
 title: "Race application"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-22"
+updated: "2026-12-25"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","character","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-SelectRace and character respawn handling apply race stats, prefer approved HumanoidDescription on R15, and otherwise apply primitive race appearance. In the hub SelectRace may change a chosen race, except while the player travels or a race is still being applied; the parts and body of the earlier race are removed first. In the sandbox the race is chosen once per session. In a realm place the server refuses SelectRace; there a race only arrives through the EldoriaSetRace bridge (profile load or [[BB-072-stash-transit-between-places]]). Sets EldoriaVisualStatus; does not establish that any approved template exists.
+SelectRace and character respawn handling apply race stats, prefer approved HumanoidDescription on R15, and otherwise apply primitive race appearance. In the hub SelectRace may change a chosen race, except while the player travels or a race is still being applied; the parts and body of the earlier race are removed first. In the sandbox the race is chosen once per session. In a realm place the server refuses SelectRace; there a race only arrives through the EldoriaSetRace bridge (profile load or [[BB-072-stash-transit-between-places]]). Stats and race attributes are set at once; the look waits until the avatar has loaded and the character is in the workspace, at most 5 seconds, and is repeated once if the avatar arrives later. Sets EldoriaVisualStatus; does not establish that any approved template exists.
 
 ## Interfaces
 
