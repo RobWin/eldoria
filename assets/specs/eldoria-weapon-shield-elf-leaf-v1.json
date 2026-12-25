@@ -1,0 +1,509 @@
+{
+  "id": "eldoria-weapon-shield-elf-leaf-v1",
+  "kind": "WEAPON",
+  "name": "Elf leaf shield v1",
+  "category": "weapon",
+  "weaponType": "shield",
+  "description": "Slender keeled leaf shield of the Elves: green board with silver midrib, veins and rim, a moonstone at the heart.",
+  "race": "elf",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits, no item row",
+  "source": "assets/source/eldoria-weapon-shield-elf-leaf-v1.blend",
+  "sourceSha256": "d0144367e4831c73b2acc8824936bfe7cfe6992f5deb97bf6c04a2655240dc7a",
+  "generator": "tools/gen/build_shield_set.py",
+  "generatorSha256": "7df1eab48103293777f2a75359308b624a9f29e7376563a456a073a12f69e16b",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept, game or film reference used, no existing emblem; plain geometric motifs",
+  "blenderVersion": "5.2.5 LTS",
+  "triangles": 2348,
+  "vertexCount": 1234,
+  "maxTriangles": 3000,
+  "meshCount": 1,
+  "meshName": "Handle",
+  "meshSha256": "869c726650c9641f3f84a8717ea441a987f018b2f7f6002feb0d9c3c28135f47",
+  "geometryDeterministic": true,
+  "dimensionsStuds": [
+    1.08,
+    1.567,
+    1.996
+  ],
+  "dimensionsNote": "Blender axes (width, depth, height); depth includes the strap loop round the arm",
+  "boardSizeStuds": [
+    1.08,
+    0.343,
+    1.996
+  ],
+  "measure": {
+    "triangles": 2348,
+    "vertices": 1234,
+    "trianglesPerMaterial": {
+      "Shield | elf field green": 190,
+      "Shield | elf wood": 266,
+      "Shield | elf silver": 1186,
+      "Shield | elf leaf light": 448,
+      "Shield | elf moonstone": 70,
+      "Shield | leather": 188
+    },
+    "bboxMin": [
+      -0.1512,
+      -0.2744,
+      -0.2794
+    ],
+    "bboxMax": [
+      0.1512,
+      0.1644,
+      0.2794
+    ],
+    "minStuds": [
+      -0.54,
+      -0.98,
+      -0.998
+    ],
+    "maxStuds": [
+      0.54,
+      0.587,
+      0.998
+    ],
+    "centreStuds": [
+      0.0,
+      -0.1965,
+      0.0
+    ],
+    "sizeStuds": [
+      1.08,
+      1.567,
+      1.996
+    ],
+    "boardSizeStuds": [
+      1.08,
+      0.343,
+      1.996
+    ],
+    "boardBackDistanceStuds": 0.637,
+    "faceDistanceStuds": 0.98,
+    "boardRadiusStuds": 0.998,
+    "strapRadiusStuds": 0.6157,
+    "strapRearmostStuds": 0.587
+  },
+  "expectedMeshSizeStuds": {
+    "robloxAxes": [
+      1.08,
+      1.996,
+      1.567
+    ],
+    "axisOrder": "X = width, Y = up, Z = depth"
+  },
+  "origin": "centre of the wearer's LeftLowerArm (accessory convention, no blade grip)",
+  "forwardAxisBlender": "-Y",
+  "frames": {
+    "build": "metres, face -Y, up +Z, wearer's left +X, origin = centre of LeftLowerArm",
+    "file": "vertices (x, z, -y) in cm, no Lcl transform; face on file +Z (asserted on the file)",
+    "predictedRoblox": "(-x, z, y): face -Z, up +Y. PREDICTED, not measured in Studio; if the import is turned by 180 degrees about Y, negate x and z of the offset"
+  },
+  "orientation": {
+    "status": "PREDICTED: face -Z, up +Y in Roblox axes (face -Y, up +Z in Blender)"
+  },
+  "mount": {
+    "part": "LeftLowerArm",
+    "bboxCentreOffsetStuds": {
+      "blender": [
+        0.0,
+        -0.1965,
+        0.0
+      ],
+      "robloxPredicted": [
+        0.0,
+        0.0,
+        -0.1965
+      ],
+      "note": "a MeshPart pivots on its box centre; this is that centre relative to the arm centre, in the UPRIGHT model frame, before the mount roll"
+    },
+    "forearmRollBlockDeg": 121.5,
+    "mountRollDeg": -121.5,
+    "weldC0": "CFrame.Angles(0, 0, math.rad(-121.5)) * CFrame.new(0.0, 0.0, -0.1965)",
+    "weldNote": "Part0 = LeftLowerArm, Part1 = the MeshPart; PREDICTED, not run in Studio",
+    "rollSource": "src/shared/Eldoria/RaceGuard.luau blocks, limb(LeftUpperArm) * limb(LeftLowerArm)",
+    "forearmToHandBlenderXZ": [
+      -0.8526,
+      0.5225
+    ],
+    "guard": {
+      "forearmRollSwordGuardDeg": -6.7,
+      "tiltOfShieldDeg": -128.2,
+      "note": "with the block mount the shield is upright only in the block; in the sword guard it is turned by this angle about the look axis (0 = upright). Needs a decision when it is wired up"
+    },
+    "scale": "arm box 1.001 x 1.118 x 1.002 studs (r15-reference-rig); scale the mesh with the limb where a race scales it"
+  },
+  "envelope": {
+    "boardRadiusStuds": 0.998,
+    "maxRadiusStuds": 1.0,
+    "boardBackDistanceStuds": 0.637,
+    "minBackDistanceStuds": 0.6,
+    "faceDistanceStuds": 0.98,
+    "woodenShieldFaceDistanceStuds": 0.777,
+    "note": "the guard and block poses are solved for a disc of radius 1.0 and thickness 0.15; parts of the face lie further forward than that disc, weapon clearance there was not re-checked"
+  },
+  "materialNames": [
+    "Shield | elf field green",
+    "Shield | elf leaf light",
+    "Shield | elf silver",
+    "Shield | elf moonstone",
+    "Shield | elf wood",
+    "Shield | leather"
+  ],
+  "metalness": {
+    "Shield | elf field green": 0.0,
+    "Shield | elf leaf light": 0.0,
+    "Shield | elf silver": 1.0,
+    "Shield | elf moonstone": 0.0,
+    "Shield | elf wood": 0.0,
+    "Shield | leather": 0.0
+  },
+  "baseColoursSrgb": {
+    "Shield | elf field green": "#234A33",
+    "Shield | elf leaf light": "#5F8850",
+    "Shield | elf silver": "#94A09F",
+    "Shield | elf moonstone": "#CFE0E2",
+    "Shield | elf wood": "#8C7250",
+    "Shield | leather": "#5E3C26"
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 2348,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 224,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3205,
+    "surfaceAreaM2": 0.63194,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 729.3,
+      "islandMin": 614.4,
+      "islandMedian": 728.1,
+      "islandMax": 757.4,
+      "perMaterial": {
+        "Shield | elf field green": 744.9,
+        "Shield | elf wood": 738.9,
+        "Shield | elf silver": 714.7,
+        "Shield | elf leaf light": 728.6,
+        "Shield | elf moonstone": 721.8,
+        "Shield | leather": 730.6
+      }
+    },
+    "seamEdges": 1044,
+    "seamLengthM": 29.1037,
+    "openEdges": 0
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "normalMapConvention": "OpenGL",
+  "mapChecks": {
+    "flatNormalTexels": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Shield | elf silver"
+      ],
+      "samples": [
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0012230532011017203,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0066
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0010821050964295864,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0083
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0006666053086519241,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0063
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0005867246654815972,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0063
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0004737334093078971,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0071
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0004727150371763855,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0094
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0004727149207610637,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0094
+        },
+        {
+          "material": "Shield | elf silver",
+          "smooth": false,
+          "area": 0.0004326740454416722,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.01
+        }
+      ],
+      "worstDeviation": 0,
+      "pass": true,
+      "worstFlatShaded": 0,
+      "worstSmoothShadedNotJudged": null
+    },
+    "openGlSignTest": {
+      "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+      "samplesX": 541,
+      "agreeX": 517,
+      "samplesY": 406,
+      "agreeYOpenGL": 381,
+      "agreeYDirectX": 25,
+      "pass": true
+    },
+    "metalness": {
+      "texels0": 865921,
+      "texels255": 182655,
+      "nonBinaryTexels": 0,
+      "nonBinaryNotAtBorder": 0,
+      "perMaterialTriangleCentroidMatchesTable": {
+        "Shield | elf field green": {
+          "match": 190,
+          "of": 190
+        },
+        "Shield | elf wood": {
+          "match": 266,
+          "of": 266
+        },
+        "Shield | elf silver": {
+          "match": 1186,
+          "of": 1186
+        },
+        "Shield | elf leaf light": {
+          "match": 448,
+          "of": 448
+        },
+        "Shield | elf moonstone": {
+          "match": 70,
+          "of": 70
+        },
+        "Shield | leather": {
+          "match": 188,
+          "of": 188
+        }
+      },
+      "pass": true
+    }
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "7d0d3eb15ea9aab39cbdfcde3aef503750fe9b008b3f25272d57dea59c79811d",
+      "normal": "c7bb66640a2dafa837df38ccab99eebea555ea02f4ea9a0041a8032e7d9608a1",
+      "roughness": "a3c4faf541974744262bf4f4c3379f9bae9518e1edd154e9d097ffa38462fd98",
+      "metalness": "bafb33e48178b0ce94d04c90bb15c0cd9df9fec307c4947402d33ba43dd114e5"
+    },
+    "bakeB": {
+      "colour": "7d0d3eb15ea9aab39cbdfcde3aef503750fe9b008b3f25272d57dea59c79811d",
+      "normal": "c7bb66640a2dafa837df38ccab99eebea555ea02f4ea9a0041a8032e7d9608a1",
+      "roughness": "a3c4faf541974744262bf4f4c3379f9bae9518e1edd154e9d097ffa38462fd98",
+      "metalness": "bafb33e48178b0ce94d04c90bb15c0cd9df9fec307c4947402d33ba43dd114e5"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-elf-leaf-v1/eldoria-weapon-shield-elf-leaf-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "colourSpace": "sRGB",
+      "sha256": "7d0d3eb15ea9aab39cbdfcde3aef503750fe9b008b3f25272d57dea59c79811d",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-elf-leaf-v1/eldoria-weapon-shield-elf-leaf-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "colourSpace": "Non-Color",
+      "sha256": "c7bb66640a2dafa837df38ccab99eebea555ea02f4ea9a0041a8032e7d9608a1",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-elf-leaf-v1/eldoria-weapon-shield-elf-leaf-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "colourSpace": "Non-Color",
+      "sha256": "a3c4faf541974744262bf4f4c3379f9bae9518e1edd154e9d097ffa38462fd98",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-elf-leaf-v1/eldoria-weapon-shield-elf-leaf-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "colourSpace": "Non-Color",
+      "sha256": "bafb33e48178b0ce94d04c90bb15c0cd9df9fec307c4947402d33ba43dd114e5",
+      "tracked": false
+    }
+  ],
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-shield-elf-leaf-v1/eldoria-weapon-shield-elf-leaf-v1.fbx",
+      "sha256": "057ff15da93dc435cadecb87c265a8ad7c1dcde04e4f2349f0e669601f9cb554",
+      "check": {
+        "rawBboxMinCm": [
+          -15.12,
+          -27.944,
+          -16.436
+        ],
+        "rawBboxMaxCm": [
+          15.12,
+          27.944,
+          27.44
+        ],
+        "worstVertexDeviationCm": 0.0,
+        "materials": [
+          "Shield | elf field green",
+          "Shield | elf leaf light",
+          "Shield | elf silver",
+          "Shield | elf moonstone",
+          "Shield | elf wood",
+          "Shield | leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 6,
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-shield-elf-leaf-v1/eldoria-weapon-shield-elf-leaf-v1-textured.fbx",
+      "sha256": "0eb224facd083c5aa9309a79217eeaecf92e9bb90f72e87fdb5b8e00c2ac1d53",
+      "check": {
+        "rawBboxMinCm": [
+          -15.12,
+          -27.944,
+          -16.436
+        ],
+        "rawBboxMaxCm": [
+          15.12,
+          27.944,
+          27.44
+        ],
+        "worstVertexDeviationCm": 0.0,
+        "materials": [
+          "Shield | elf field green"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "errors": [],
+        "pass": true
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "textured": [
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/front.png",
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/side.png",
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/rear.png",
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/three-quarter.png",
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/rear-three-quarter.png",
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/worn-rear.png",
+      "assets/previews/eldoria-weapon-shield-elf-leaf-v1/textured/worn-three-quarter.png"
+    ],
+    "prepare": "assets/previews/eldoria-weapon-shield-elf-leaf-v1",
+    "icon": "assets/previews/icons/eldoria-weapon-shield-elf-leaf-v1",
+    "tracked": false,
+    "renderer": "Eevee (textured views), Cycles (icon); not Roblox rendering"
+  },
+  "collision": {
+    "export": false,
+    "note": "worn part: CanCollide, CanTouch and CanQuery off, Massless"
+  },
+  "notVerified": [
+    "Studio import (scale, axes, pivot)",
+    "SurfaceAppearance look in Roblox",
+    "weld on real avatars and at race body scales",
+    "weapon clearance of the real silhouette in Lune"
+  ]
+}

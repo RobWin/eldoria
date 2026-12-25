@@ -1,0 +1,418 @@
+{
+  "id": "eldoria-weapon-shield-orc-scrapwood-v1",
+  "kind": "WEAPON",
+  "name": "Orc scrapwood shield v1",
+  "category": "weapon",
+  "weaponType": "shield",
+  "description": "Crude shield of the Orcs: five uneven planks nailed together with scrap iron, a cart hoop, hide and bone spikes.",
+  "race": "orc",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits, no item row",
+  "source": "assets/source/eldoria-weapon-shield-orc-scrapwood-v1.blend",
+  "sourceSha256": "9d2db70d7acabe54776c9755e3c3c4f842dc2e655041e1b133aa267c43be9361",
+  "generator": "tools/gen/build_shield_set.py",
+  "generatorSha256": "7df1eab48103293777f2a75359308b624a9f29e7376563a456a073a12f69e16b",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept, game or film reference used, no existing emblem; plain geometric motifs",
+  "blenderVersion": "5.2.5 LTS",
+  "triangles": 1456,
+  "vertexCount": 826,
+  "maxTriangles": 3000,
+  "meshCount": 1,
+  "meshName": "Handle",
+  "meshSha256": "9c1b1fcfe9886df877f0a55773acc4e6542e0dd02fea3954ccfba694364f42eb",
+  "geometryDeterministic": true,
+  "dimensionsStuds": [
+    1.61,
+    1.624,
+    1.895
+  ],
+  "dimensionsNote": "Blender axes (width, depth, height); depth includes the strap loop round the arm",
+  "boardSizeStuds": [
+    1.61,
+    0.422,
+    1.895
+  ],
+  "measure": {
+    "triangles": 1456,
+    "vertices": 826,
+    "trianglesPerMaterial": {
+      "Shield | orc plank dark": 142,
+      "Shield | orc plank": 76,
+      "Shield | orc iron": 550,
+      "Shield | orc rust": 240,
+      "Shield | orc bone": 120,
+      "Shield | orc hide": 328
+    },
+    "bboxMin": [
+      -0.224,
+      -0.2904,
+      -0.2702
+    ],
+    "bboxMax": [
+      0.2268,
+      0.1644,
+      0.2604
+    ],
+    "minStuds": [
+      -0.8,
+      -1.037,
+      -0.965
+    ],
+    "maxStuds": [
+      0.81,
+      0.587,
+      0.93
+    ],
+    "centreStuds": [
+      0.005,
+      -0.225,
+      -0.0175
+    ],
+    "sizeStuds": [
+      1.61,
+      1.624,
+      1.895
+    ],
+    "boardSizeStuds": [
+      1.61,
+      0.422,
+      1.895
+    ],
+    "boardBackDistanceStuds": 0.615,
+    "faceDistanceStuds": 1.037,
+    "boardRadiusStuds": 0.9795,
+    "strapRadiusStuds": 0.7002,
+    "strapRearmostStuds": 0.587
+  },
+  "expectedMeshSizeStuds": {
+    "robloxAxes": [
+      1.61,
+      1.895,
+      1.624
+    ],
+    "axisOrder": "X = width, Y = up, Z = depth"
+  },
+  "origin": "centre of the wearer's LeftLowerArm (accessory convention, no blade grip)",
+  "forwardAxisBlender": "-Y",
+  "frames": {
+    "build": "metres, face -Y, up +Z, wearer's left +X, origin = centre of LeftLowerArm",
+    "file": "vertices (x, z, -y) in cm, no Lcl transform; face on file +Z (asserted on the file)",
+    "predictedRoblox": "(-x, z, y): face -Z, up +Y. PREDICTED, not measured in Studio; if the import is turned by 180 degrees about Y, negate x and z of the offset"
+  },
+  "orientation": {
+    "status": "PREDICTED: face -Z, up +Y in Roblox axes (face -Y, up +Z in Blender)"
+  },
+  "mount": {
+    "part": "LeftLowerArm",
+    "bboxCentreOffsetStuds": {
+      "blender": [
+        0.005,
+        -0.225,
+        -0.0175
+      ],
+      "robloxPredicted": [
+        -0.005,
+        -0.0175,
+        -0.225
+      ],
+      "note": "a MeshPart pivots on its box centre; this is that centre relative to the arm centre, in the UPRIGHT model frame, before the mount roll"
+    },
+    "forearmRollBlockDeg": 127.7,
+    "mountRollDeg": -127.7,
+    "weldC0": "CFrame.Angles(0, 0, math.rad(-127.7)) * CFrame.new(-0.005, -0.0175, -0.225)",
+    "weldNote": "Part0 = LeftLowerArm, Part1 = the MeshPart; PREDICTED, not run in Studio",
+    "rollSource": "src/shared/Eldoria/RaceGuard.luau blocks, limb(LeftUpperArm) * limb(LeftLowerArm)",
+    "forearmToHandBlenderXZ": [
+      -0.7912,
+      0.6115
+    ],
+    "guard": {
+      "forearmRollSwordGuardDeg": -177.5,
+      "tiltOfShieldDeg": 54.8,
+      "note": "with the block mount the shield is upright only in the block; in the sword guard it is turned by this angle about the look axis (0 = upright). Needs a decision when it is wired up"
+    },
+    "scale": "arm box 1.001 x 1.118 x 1.002 studs (r15-reference-rig); scale the mesh with the limb where a race scales it"
+  },
+  "envelope": {
+    "boardRadiusStuds": 0.9795,
+    "maxRadiusStuds": 1.0,
+    "boardBackDistanceStuds": 0.615,
+    "minBackDistanceStuds": 0.6,
+    "faceDistanceStuds": 1.037,
+    "woodenShieldFaceDistanceStuds": 0.777,
+    "note": "the guard and block poses are solved for a disc of radius 1.0 and thickness 0.15; parts of the face lie further forward than that disc, weapon clearance there was not re-checked"
+  },
+  "materialNames": [
+    "Shield | orc plank",
+    "Shield | orc plank dark",
+    "Shield | orc iron",
+    "Shield | orc rust",
+    "Shield | orc hide",
+    "Shield | orc bone"
+  ],
+  "metalness": {
+    "Shield | orc plank": 0.0,
+    "Shield | orc plank dark": 0.0,
+    "Shield | orc iron": 1.0,
+    "Shield | orc rust": 0.0,
+    "Shield | orc hide": 0.0,
+    "Shield | orc bone": 0.0
+  },
+  "baseColoursSrgb": {
+    "Shield | orc plank": "#6A5036",
+    "Shield | orc plank dark": "#44342A",
+    "Shield | orc iron": "#54514E",
+    "Shield | orc rust": "#6E3A22",
+    "Shield | orc hide": "#48302A",
+    "Shield | orc bone": "#CDBF9C"
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1456,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 309,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.3266,
+    "surfaceAreaM2": 1.05638,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 569.3,
+      "islandMin": 484.3,
+      "islandMedian": 571.0,
+      "islandMax": 585.9,
+      "perMaterial": {
+        "Shield | orc plank dark": 577.8,
+        "Shield | orc plank": 578.3,
+        "Shield | orc iron": 571.9,
+        "Shield | orc rust": 577.7,
+        "Shield | orc bone": 553.1,
+        "Shield | orc hide": 545.3
+      }
+    },
+    "seamEdges": 874,
+    "seamLengthM": 38.9396,
+    "openEdges": 0
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "normalMapConvention": "OpenGL",
+  "mapChecks": {
+    "flatNormalTexels": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [],
+      "samples": [],
+      "worstDeviation": null,
+      "pass": null,
+      "worstFlatShaded": null,
+      "worstSmoothShadedNotJudged": null
+    },
+    "openGlSignTest": {
+      "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+      "samplesX": 555,
+      "agreeX": 526,
+      "samplesY": 365,
+      "agreeYOpenGL": 340,
+      "agreeYDirectX": 25,
+      "pass": true
+    },
+    "metalness": {
+      "texels0": 961844,
+      "texels255": 86732,
+      "nonBinaryTexels": 0,
+      "nonBinaryNotAtBorder": 0,
+      "perMaterialTriangleCentroidMatchesTable": {
+        "Shield | orc plank dark": {
+          "match": 142,
+          "of": 142
+        },
+        "Shield | orc plank": {
+          "match": 76,
+          "of": 76
+        },
+        "Shield | orc iron": {
+          "match": 550,
+          "of": 550
+        },
+        "Shield | orc rust": {
+          "match": 240,
+          "of": 240
+        },
+        "Shield | orc bone": {
+          "match": 120,
+          "of": 120
+        },
+        "Shield | orc hide": {
+          "match": 328,
+          "of": 328
+        }
+      },
+      "pass": true
+    }
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "172edb4aa570748eaa3add66e8f3369a96d82202dd323bf0bb2ef1769a0ca27d",
+      "normal": "f0204e3d377ebfe1afc196f9d9b6d461e1762054ea2da4870e8912f48ea3455e",
+      "roughness": "40053865bf2fff27100522ab46fca6595ca8643cec4ab287c5c130aae830f852",
+      "metalness": "549a434255f6e6b4663736fa308601e0e151dbb65d94baff802ca7a51c5b4e2f"
+    },
+    "bakeB": {
+      "colour": "172edb4aa570748eaa3add66e8f3369a96d82202dd323bf0bb2ef1769a0ca27d",
+      "normal": "f0204e3d377ebfe1afc196f9d9b6d461e1762054ea2da4870e8912f48ea3455e",
+      "roughness": "40053865bf2fff27100522ab46fca6595ca8643cec4ab287c5c130aae830f852",
+      "metalness": "549a434255f6e6b4663736fa308601e0e151dbb65d94baff802ca7a51c5b4e2f"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-orc-scrapwood-v1/eldoria-weapon-shield-orc-scrapwood-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "colourSpace": "sRGB",
+      "sha256": "172edb4aa570748eaa3add66e8f3369a96d82202dd323bf0bb2ef1769a0ca27d",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-orc-scrapwood-v1/eldoria-weapon-shield-orc-scrapwood-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "colourSpace": "Non-Color",
+      "sha256": "f0204e3d377ebfe1afc196f9d9b6d461e1762054ea2da4870e8912f48ea3455e",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-orc-scrapwood-v1/eldoria-weapon-shield-orc-scrapwood-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "colourSpace": "Non-Color",
+      "sha256": "40053865bf2fff27100522ab46fca6595ca8643cec4ab287c5c130aae830f852",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-orc-scrapwood-v1/eldoria-weapon-shield-orc-scrapwood-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "colourSpace": "Non-Color",
+      "sha256": "549a434255f6e6b4663736fa308601e0e151dbb65d94baff802ca7a51c5b4e2f",
+      "tracked": false
+    }
+  ],
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-shield-orc-scrapwood-v1/eldoria-weapon-shield-orc-scrapwood-v1.fbx",
+      "sha256": "bc1969a8710d7adb86db8c04fc1c88e7d636cd81ca41be7ed6f3f7256540107b",
+      "check": {
+        "rawBboxMinCm": [
+          -22.4,
+          -27.02,
+          -16.436
+        ],
+        "rawBboxMaxCm": [
+          22.68,
+          26.04,
+          29.036
+        ],
+        "worstVertexDeviationCm": 0.0,
+        "materials": [
+          "Shield | orc plank",
+          "Shield | orc plank dark",
+          "Shield | orc iron",
+          "Shield | orc rust",
+          "Shield | orc hide",
+          "Shield | orc bone"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 6,
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-shield-orc-scrapwood-v1/eldoria-weapon-shield-orc-scrapwood-v1-textured.fbx",
+      "sha256": "985412aa4393c9d94b0bd9b5b4dbfef4fdebb282fa60e7f2fd8d00a17848766a",
+      "check": {
+        "rawBboxMinCm": [
+          -22.4,
+          -27.02,
+          -16.436
+        ],
+        "rawBboxMaxCm": [
+          22.68,
+          26.04,
+          29.036
+        ],
+        "worstVertexDeviationCm": 0.0,
+        "materials": [
+          "Shield | orc plank"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "errors": [],
+        "pass": true
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "textured": [
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/front.png",
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/side.png",
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/rear.png",
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/three-quarter.png",
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/rear-three-quarter.png",
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/worn-rear.png",
+      "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1/textured/worn-three-quarter.png"
+    ],
+    "prepare": "assets/previews/eldoria-weapon-shield-orc-scrapwood-v1",
+    "icon": "assets/previews/icons/eldoria-weapon-shield-orc-scrapwood-v1",
+    "tracked": false,
+    "renderer": "Eevee (textured views), Cycles (icon); not Roblox rendering"
+  },
+  "collision": {
+    "export": false,
+    "note": "worn part: CanCollide, CanTouch and CanQuery off, Massless"
+  },
+  "notVerified": [
+    "Studio import (scale, axes, pivot)",
+    "SurfaceAppearance look in Roblox",
+    "weld on real avatars and at race body scales",
+    "weapon clearance of the real silhouette in Lune"
+  ]
+}
