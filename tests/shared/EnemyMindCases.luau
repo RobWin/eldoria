@@ -1,0 +1,699 @@
+--!strict
+-- The enemy mind (ADR 0026): senses, decisions, tactics, groups and way finding, the real modules in a small fake
+-- world (EnemyWorld). Subject: { brain, tree, geometry, moves, personalities, senses, utility, squad, navigator,
+-- world = (options) -> EnemyWorld, templates, bosses, read }. The Roblox side (EnemyHost) is only guarded as source text.
+type Case = { name: string, run: (any) -> () }
+
+local function expect(condition: any, message: string?)
+	assert(condition, message or "expectation failed")
+end
+
+local function dist(a: any, b: any): number
+	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
+end
+
+local function camp(radius: number?, extra: any?): any
+	local post: any = { x = 0, y = 0, z = 0, radius = radius or 90, duty = "wander", loop = true }
+	for key, value in pairs(extra or {}) do
+		post[key] = value
+	end
+	return post
+end
+
+-- Three bandits around the middle, one camp.
+local function bandits(world: any, count: number?): { any }
+	local out = {}
+	for index = 1, count or 3 do
+		table.insert(
+			out,
+			world.enemy(
+				"Bandit",
+				index * 6 - 12,
+				index * 5 - 10,
+				{ group = "camp", post = camp(), sight = 45 }
+			)
+		)
+	end
+	return out
+end
+
+local SENSES = { fov = 120, near = 8, hearing = 24, memory = 5, reaction = 0.5 }
+
+local function eye(): any
+	return { x = 0, z = 0, lookX = 1, lookZ = 0 }
+end
+
+local function sighting(x: number, z: number, visible: boolean, speed: number?): any
+	return { id = "p", x = x, y = 0, z = z, visible = visible, speed = speed or 0 }
+end
+
+local cases: { Case } = {
+	{
+		name = "behaviour tree: sequences resume, guards interrupt, halt runs once, waits use the board's clock",
+		run = function(s)
+			local T = s.tree
+			local log = {}
+			local work = T.action({
+				enter = function()
+					table.insert(log, "enter")
+				end,
+				tick = function(board)
+					return if board.now >= 5 then "success" else "running"
+				end,
+				halt = function()
+					table.insert(log, "halt")
+				end,
+			})
+			local tree = T.guard(
+				function(board)
+					return board.open
+				end,
+				T.sequence({
+					T.wait(function()
+						return 2
+					end),
+					work,
+				})
+			)
+			local board = { now = 0, open = true }
+			local context = T.start(tree, board)
+			expect(T.tick(context) == "running" and #log == 0, "waits first")
+			board.now = 2
+			expect(T.tick(context) == "running" and #log == 1, "the wait is over")
+			expect(T.tick(context) == "running" and #log == 1, "entered once")
+			board.open = false
+			expect(T.tick(context) == "failure" and log[2] == "halt", "guard interrupts")
+			T.stop(context)
+			expect(#log == 2, "halted once")
+			board.open, board.now = true, 10
+			T.tick(context)
+			board.now = 12
+			expect(T.tick(context) == "success", "starts from the beginning again")
+		end,
+	},
+	{
+		name = "fairness: every blow is announced and leaves the enemy open; the pick follows distance and chance",
+		run = function(s)
+			local M = s.moves
+			for id, move in pairs(M.byId) do
+				expect(move.id == id)
+				-- A move without its own wind-up uses EnemyAttackProfiles, whose own test demands at least 0.25 s.
+				expect(move.windup == nil or move.windup >= M.MIN_WARNING, id .. " wind-up")
+				expect(move.recover >= M.MIN_RECOVER, id .. " recover")
+				expect(move.damage > 0 and move.damage <= 1.5, id .. " damage")
+				if move.damage > 1 then
+					expect(
+						(move.windup or 0) + (move.tell or 0) >= 0.75,
+						id .. ": strong blows are slow ones"
+					)
+				end
+			end
+			expect(M.pick({ charge = 1 }, 4, 0.5) == nil, "too near for a charge")
+			expect(M.pick({ charge = 1, quick = 1 }, 15, 0.9).id == "charge")
+			expect(M.pick({ quick = 1, strike = 3 }, 3, 0).id == "quick")
+			expect(M.pick({ quick = 1, strike = 3 }, 3, 0.9).id == "strike")
+		end,
+	},
+	{
+		name = "personalities: every enemy type and boss has a valid one, and no two of the realm are alike",
+		run = function(s)
+			local P = s.personalities
+			local realm = {}
+			local function check(name: string, p: any)
+				for drive, value in pairs(p.drives) do
+					expect(value >= 0 and value <= 1, name .. " " .. drive)
+				end
+				expect(
+					p.senses.fov > 0 and p.senses.fov <= 360 and p.senses.reaction >= 0.3,
+					name .. " senses"
+				)
+				expect(p.combo >= 0 and p.combo < 1 and p.flees >= 0 and p.flees < 1, name)
+				expect(#p.duties > 0, name .. " duties")
+				for _, duty in ipairs(p.duties) do
+					expect(duty == "wander" or duty == "sentry" or duty == "patrol", name .. " " .. duty)
+				end
+				local near = false
+				for move in pairs(p.moves) do
+					expect(s.moves.byId[move], name .. ": unknown move " .. move)
+					near = near or s.moves.byId[move].from == 0
+				end
+				expect(near, name .. " can hit somebody next to it")
+			end
+			for _, template in ipairs(s.templates) do
+				expect(P.byTemplate[template], "no personality for " .. template)
+				check(template, P.get(template))
+			end
+			for name in pairs(s.bosses) do
+				local boss = P.byBoss[name]
+				expect(boss and boss.boss and #boss.phases >= 2, "boss " .. name)
+				local below = 1
+				for index, phase in ipairs(boss.phases) do
+					expect(phase.below < below, name .. ": phases in falling order")
+					below = phase.below
+					check(name .. index, P.inPhase(boss, index))
+				end
+				expect(P.get("Goblin", name) == boss, "by boss name first")
+			end
+			for _, template in ipairs({
+				"Bandit",
+				"Goblin",
+				"Kobold",
+				"Wolf",
+				"WildBoar",
+				"Skeleton",
+				"GiantRat",
+			}) do
+				local d = P.get(template).drives
+				local key = string.format(
+					"%g %g %g %g %g",
+					d.aggression,
+					d.patience,
+					d.caution,
+					d.courage,
+					d.teamwork
+				)
+				expect(realm[key] == nil, template .. " is like " .. tostring(realm[key]))
+				realm[key] = template
+			end
+			expect(P.get("Nobody") == P.default)
+			local base = P.byBoss["Bandit Captain"]
+			expect(P.inPhase(base, 0) == base and P.inPhase(base, 1).moves ~= base.moves)
+			expect(base.drives.aggression == 0.65, "phases do not change the original")
+		end,
+	},
+	{
+		name = "senses: needs time to be sure, sees only ahead, hears runners, is quicker up close",
+		run = function(s)
+			local S = s.senses
+			local function secondsToKnow(x: number, z: number, speed: number?, visible: boolean?): number?
+				local beliefs: { [any]: any } = {}
+				for step = 1, 40 do
+					local seen = sighting(x, z, visible ~= false, speed)
+					if #S.update(beliefs, SENSES, 45, eye(), { seen }, step * 0.1, 0.1, false) > 0 then
+						return step * 0.1
+					end
+				end
+				return nil
+			end
+			local near, far = secondsToKnow(12, 0), secondsToKnow(44, 0)
+			expect(near and far and near < far and near >= 0.3, "reaction by distance")
+			expect(secondsToKnow(-20, 0) == nil, "standing behind it")
+			expect(secondsToKnow(-6, 0) ~= nil, "right behind it")
+			expect(secondsToKnow(50, 0) == nil, "beyond its sight")
+			expect(secondsToKnow(20, 0, 25, false) == nil, "a noise alone is never sure")
+			local beliefs: { [any]: any } = {}
+			for step = 1, 10 do
+				S.update(beliefs, SENSES, 45, eye(), { sighting(-20, 0, true, 24) }, step * 0.1, 0.1, false)
+			end
+			expect(beliefs.p and beliefs.p.sure >= S.SUSPICIOUS, "but it makes suspicious")
+			expect(S.loudness(5) == 0 and S.loudness(10) == 0.5 and S.loudness(30) == 1, "sneaking is silent")
+		end,
+	},
+	{
+		name = "fairness: out of sight an enemy knows the last place only, and forgets it",
+		run = function(s)
+			local S = s.senses
+			local beliefs: { [any]: any } = {}
+			for step = 1, 10 do
+				S.update(beliefs, SENSES, 45, eye(), { sighting(15, 0, true) }, step * 0.1, 0.1, true)
+			end
+			expect(beliefs.p.known)
+			for step = 1, 40 do
+				-- The player walks on behind a wall.
+				S.update(
+					beliefs,
+					SENSES,
+					45,
+					eye(),
+					{ sighting(15 + step, 30, false, 5) },
+					1 + step * 0.1,
+					0.1,
+					true
+				)
+			end
+			expect(beliefs.p.known and not beliefs.p.visible and beliefs.p.x == 15 and beliefs.p.z == 0)
+			S.update(beliefs, SENSES, 45, eye(), { sighting(60, 30, false) }, 6.2, 0.1, true)
+			expect(beliefs.p == nil, "memory ends")
+			S.hit(beliefs, "p", { x = 0, y = 0, z = 0 }, { x = 200, y = 0, z = 0 }, 7)
+			expect(
+				beliefs.p.x == S.HIT_GUESS and not beliefs.p.known,
+				"a hit tells the direction, not the place"
+			)
+			S.told(beliefs, "p", { x = 9, y = 0, z = 9 }, 8)
+			S.told(beliefs, "p", { x = 1, y = 0, z = 1 }, 7.5)
+			expect(beliefs.p.known and beliefs.p.x == 9, "older news do not replace newer ones")
+		end,
+	},
+	{
+		name = "decisions: a raised shield invites a flank, fear needs a reason, chance never picks an unscored goal",
+		run = function(s)
+			local U = s.utility
+			local bandit, skeleton = s.personalities.get("Bandit"), s.personalities.get("Skeleton")
+			local function facts(change: any): any
+				local f: any = {
+					suspicious = false,
+					known = true,
+					visible = true,
+					outside = false,
+					distance = 10,
+					health = 1,
+					comrades = 2,
+					morale = 1,
+					token = true,
+					flankRole = true,
+					behind = false,
+					blocking = false,
+					sinceStrike = 10,
+					sinceHurt = 10,
+				}
+				for key, value in pairs(change) do
+					f[key] = value
+				end
+				return f
+			end
+			local open, shield = U.score(facts({}), bandit), U.score(facts({ blocking = true }), bandit)
+			expect(shield.flank > open.flank and shield.strike < open.strike, "block")
+			expect(shield.flank > shield.strike and open.strike > open.circle, "the better goal wins")
+			expect(
+				U.score(facts({ blocking = true, behind = true }), bandit).strike > open.strike,
+				"from behind"
+			)
+			expect(U.score(facts({ token = false }), bandit).strike == nil, "not without a turn")
+			expect(open.flee == nil and U.score(facts({ health = 0.1 }), bandit).flee ~= nil)
+			expect(
+				U.score(facts({ health = 0.01, morale = 0 }), skeleton).flee == nil,
+				"the dead do not fear"
+			)
+			expect(
+				U.score(facts({ visible = false }), bandit).strike == nil,
+				"nobody hits what it cannot see"
+			)
+			expect(U.score(facts({ known = false }), bandit).strike == nil)
+			local quiet = U.score(facts({ known = false, visible = false }), bandit)
+			expect(U.choose(quiet, "strike", function()
+				return 1
+			end) == "duty")
+		end,
+	},
+	{
+		name = "groups: at most two attack one player, the one who waited longest is next, unused turns expire",
+		run = function(s)
+			local Q = s.squad
+			local turns = Q.newTurns()
+			expect(turns.request("p", "a", 1, 0, 2) and turns.request("p", "b", 1, 0, 2))
+			expect(not turns.request("p", "c", 1, 0.5, 2) and not turns.request("p", "d", 1, 0.2, 2), "full")
+			expect(turns.request("p", "a", 1.2, 0, 2), "keeps its turn")
+			expect(turns.request("q", "e", 1, 0, 2), "another player")
+			turns.release("a")
+			expect(
+				not turns.request("p", "c", 1.3, 0.5, 2) and turns.request("p", "d", 1.4, 0.2, 2),
+				"d waited longer"
+			)
+			expect(turns.request("p", "c", 1 + Q.TURN_SECONDS + 0.1, 0.5, 2), "b never used its turn")
+			expect(Q.slotAngle("encircle", 3, 4) == 180 and Q.slotAngle("solo", 3, 4) == 0)
+			expect(Q.slotAngle("pincer", 1, 3) == 0 and Q.isFlank(Q.slotAngle("pincer", 2, 3)))
+			expect(Q.slotAngle("pincer", 2, 3) == -Q.slotAngle("pincer", 3, 3), "both sides")
+			expect(not Q.isFlank(Q.slotAngle("line", 5, 5)), "a line stays in front")
+		end,
+	},
+	{
+		name = "way finding: straight when free, a path around a wall, stuck and failing ways, old answers ignored",
+		run = function(s)
+			local free, answer, asked = true, nil :: any, 0
+			local pending: any = nil
+			local nav = s.navigator.new({
+				clear = function()
+					return free
+				end,
+				path = function(_from: any, _to: any, done: any)
+					asked += 1
+					pending = done
+					if answer then
+						done(answer)
+					end
+				end,
+			})
+			local from, goal = { x = 0, y = 0, z = 0 }, { x = 40, y = 0, z = 0 }
+			local point, _, state = nav.step(from, goal, 0)
+			expect(point == goal and state == "moving" and asked == 0, "free")
+			free = false
+			nav.step(from, goal, 1)
+			expect(asked == 1)
+			local late = pending
+			answer = { { x = 0, y = 0, z = 10 }, { x = 40, y = 0, z = 10, jump = true }, goal }
+			nav.reset()
+			point = nav.step(from, goal, 2)
+			expect(asked == 2)
+			late({ { x = -99, y = 0, z = 0 } })
+			point = nav.step(from, goal, 2.2)
+			expect(point.z == 10 and point.x == 0, "the first point of the new path, not the late one")
+			local _, jump = nav.step({ x = 0, y = 0, z = 9 }, goal, 2.4)
+			expect(jump, "next point, with a jump")
+			expect(select(3, nav.step({ x = 39, y = 0, z = 0 }, goal, 3)) == "arrived")
+			-- Free to see, but it does not get on: a path after all.
+			free, asked = true, 0
+			for step = 1, 12 do
+				nav.step(from, goal, 10 + step * 0.2)
+			end
+			expect(asked >= 1, "stuck")
+			-- No way at all: it says so, and asks less and less often.
+			free, answer, asked = false, {}, 0
+			nav.reset()
+			for step = 1, 100 do
+				point, jump, state = nav.step(from, goal, 20 + step * 0.2)
+			end
+			expect(state == "blocked" and asked >= 3 and asked <= 6, "bounded, got " .. asked)
+		end,
+	},
+	{
+		name = "enemy mind: a player ahead is noticed, the shout warns the camp; a guard killed before it warned nobody",
+		run = function(s)
+			local world = s.world({ seed = 3 })
+			local camp3 = bandits(world)
+			-- The others cannot see the player.
+			camp3[1].x, camp3[1].z = 20, 0
+			for index = 2, 3 do
+				camp3[index].lookX = -1
+			end
+			world.player(50, 0)
+			world.run(3)
+			for index = 1, 3 do
+				local target = camp3[index].agent.target
+				expect(target and target.known, "bandit " .. index .. " knows")
+			end
+			expect(world.said("alarm") >= 1)
+
+			local silent =
+				s.world({ seed = 3, walls = { { minX = 10, maxX = 11, minZ = -200, maxZ = 200 } } })
+			local scout = silent.enemy("Bandit", 20, 0, { group = "camp", post = camp() })
+			local sleeper = silent.enemy("Bandit", -20, 0, { group = "camp", post = camp() })
+			silent.player(45, 0)
+			for _ = 1, 20 do
+				silent.run(0.2)
+				if scout.agent.target and scout.agent.target.known then
+					break
+				end
+			end
+			expect(scout.agent.target.known, "the scout saw somebody")
+			silent.run(0.4)
+			silent.kill(scout)
+			silent.run(4)
+			expect(sleeper.agent.target == nil and sleeper.agent.goal == "duty", "nobody was warned")
+		end,
+	},
+	{
+		name = "enemy mind: in 60 fights never more than two ordinary enemies attack at once, and only somebody they see",
+		run = function(s)
+			local goals: { [string]: boolean } = {}
+			local openings: { [string]: boolean } = {}
+			for seed = 1, 60 do
+				local world = s.world({ seed = seed * 7919 })
+				local group = bandits(world, 4)
+				local player = world.player(38, 6)
+				world.run(25, function(dt)
+					player.x += math.cos(world.now * 0.7) * 6 * dt
+					player.z += math.sin(world.now * 0.9) * 6 * dt
+					local attacking = 0
+					for _, body in ipairs(group) do
+						goals[body.agent.goal] = true
+						attacking += if body.agent.goal == "strike" then 1 else 0
+					end
+					expect(attacking <= 2, "at once: " .. attacking)
+				end)
+				local first = {}
+				for index, blow in ipairs(world.blows) do
+					if index <= 5 then
+						table.insert(first, blow.move.id)
+					end
+				end
+				expect(#world.blows >= 3, "seed " .. seed .. ": a fight takes place, got " .. #world.blows)
+				openings[table.concat(first, " ")] = true
+			end
+			for _, goal in ipairs({ "strike", "circle", "flank", "withdraw" }) do
+				expect(goals[goal], "never seen: " .. goal)
+			end
+			local different = 0
+			for _ in pairs(openings) do
+				different += 1
+			end
+			expect(different >= 25, "fights differ, got " .. different .. " openings")
+		end,
+	},
+	{
+		name = "enemy mind: bandits take the player from two sides, skeletons stay in front",
+		run = function(s)
+			-- Widest angle between two attackers, seen from the player, averaged over the fight.
+			local function spread(template: string): number
+				local sum, count = 0, 0
+				for seed = 1, 10 do
+					local world = s.world({ seed = seed * 131 })
+					local group = {}
+					for index = 1, 3 do
+						group[index] = world.enemy(
+							template,
+							0,
+							index * 4 - 8,
+							{ group = "camp", post = camp(120), sight = 60 }
+						)
+					end
+					local player = world.player(30, 0)
+					world.run(6)
+					world.run(15, function()
+						local widest = 0
+						for a = 1, 3 do
+							for b = a + 1, 3 do
+								local ax, az = s.geometry.direction(player, group[a])
+								local bx, bz = s.geometry.direction(player, group[b])
+								widest = math.max(widest, s.geometry.angle(ax, az, bx, bz))
+							end
+						end
+						sum += widest
+						count += 1
+					end)
+				end
+				return sum / count
+			end
+			local pincer, line = spread("Bandit"), spread("Skeleton")
+			expect(pincer > 95, "bandits spread out, got " .. pincer)
+			expect(line < pincer - 20, "skeletons do not, got " .. line)
+		end,
+	},
+	{
+		name = "enemy mind: it defends its area, turns back at the border and returns to its post",
+		run = function(s)
+			local world = s.world({ seed = 11 })
+			local guard = world.enemy("Skeleton", 0, 0, { post = camp(50), sight = 45, walkSpeed = 14 })
+			local player = world.player(14, 0)
+			local farthest = 0
+			world.run(30, function(dt)
+				player.x += if guard.agent.target then 9 * dt else 0 -- lures it away
+				farthest = math.max(farthest, dist(guard, { x = 0, z = 0 }))
+			end)
+			expect(farthest > 20, "it follows, got " .. farthest)
+			expect(farthest <= 50 + 8, "but not far beyond its area, got " .. farthest)
+			world.run(25)
+			expect(guard.agent.goal == "duty" and dist(guard, { x = 0, z = 0 }) < 25, "home again")
+		end,
+	},
+	{
+		name = "enemy mind: an arrow from the dark is answered by a look in that direction, not by knowledge",
+		run = function(s)
+			local world = s.world({ seed = 5 })
+			local bandit = world.enemy("Bandit", 0, 0, { post = camp(90), sight = 45 })
+			bandit.lookX = -1
+			local archer = world.player(150, 0)
+			world.run(1)
+			world.brain.struck(bandit, archer.id)
+			world.run(0.4)
+			expect(bandit.agent.goal == "investigate" and not bandit.agent.target.known)
+			expect(bandit.agent.target.x <= 31, "it guesses")
+			world.run(5)
+			expect(bandit.x > 12, "it walks towards the shot, got " .. bandit.x)
+		end,
+	},
+	{
+		name = "enemy mind: a wounded lone goblin runs, a skeleton in the same place does not",
+		run = function(s)
+			local function flees(template: string): boolean
+				local world = s.world({ seed = 21 })
+				local enemy = world.enemy(template, 0, 0, { post = camp(90), sight = 45 })
+				world.player(15, 0)
+				world.run(3)
+				enemy.health = 0.15
+				local ran = false
+				world.run(4, function()
+					ran = ran or enemy.agent.goal == "flee"
+				end)
+				return ran
+			end
+			expect(flees("Goblin") and not flees("Skeleton"))
+		end,
+	},
+	{
+		name = "enemy mind: a patrol walks its way in a column, there and back, and goes on when its leader falls",
+		run = function(s)
+			local world = s.world({ seed = 8 })
+			local round = { { x = 0, y = 0, z = 0 }, { x = 60, y = 0, z = 0 }, { x = 60, y = 0, z = 60 } }
+			local group = {}
+			for index = 1, 3 do
+				group[index] = world.enemy(
+					"Bandit",
+					-index * 4,
+					0,
+					{ group = "road", post = camp(90, { duty = "patrol", round = round, loop = false }) }
+				)
+			end
+			local reached: { [number]: boolean } = {}
+			local apart, samples = 0, 0
+			local function watch()
+				for index, point in ipairs(round) do
+					reached[index] = reached[index] or dist(world.bodies[1], point) < 5
+				end
+				apart += dist(world.bodies[1], world.bodies[#world.bodies])
+				samples += 1
+			end
+			world.run(40, watch)
+			expect(reached[1] and reached[2] and reached[3], "the whole way")
+			expect(apart / samples < 22, "together, got " .. apart / samples)
+			world.kill(group[1])
+			reached = {}
+			world.run(60, watch)
+			expect(reached[1] and reached[3], "the next one leads, and back again")
+		end,
+	},
+	{
+		name = "enemy mind: a boss changes at its thresholds, rallies its camp and never runs",
+		run = function(s)
+			local world = s.world({ seed = 13 })
+			local boss = world.enemy(
+				"Bandit",
+				0,
+				0,
+				{ boss = "Bandit Captain", group = "camp", post = camp(), sight = 45, walkSpeed = 12 }
+			)
+			bandits(world, 2)
+			world.player(20, 0)
+			world.run(4)
+			expect(boss.agent.phase == 0 and world.said("phase") == 0)
+			boss.health = 0.5
+			world.run(0.2)
+			expect(boss.agent.phase == 1 and world.said("phase") == 1)
+			expect(boss.agent.group.rallyUntil > world.now, "rally")
+			boss.health = 0.1
+			local fled = false
+			world.run(20, function()
+				fled = fled or boss.agent.goal == "flee"
+			end)
+			expect(boss.agent.phase == 2 and world.said("phase") == 2 and not fled)
+			-- From full to nearly nothing in one blow: still only one announcement.
+			local other = s.world({ seed = 13 })
+			local knight = other.enemy("Skeleton", 0, 0, { boss = "Grave Knight", post = camp() })
+			other.run(1)
+			knight.health = 0.05
+			other.run(1)
+			expect(knight.agent.phase == 2 and other.said("phase") == 1)
+		end,
+	},
+	{
+		name = "enemy mind: whoever steps aside is not hit by a charge",
+		run = function(s)
+			local function hits(dodge: boolean): (number, number)
+				local landed, charges = 0, 0
+				for seed = 1, 40 do
+					local world = s.world({ seed = seed * 977 })
+					local boar =
+						world.enemy("WildBoar", 0, 0, { post = camp(200), sight = 45, walkSpeed = 14 })
+					local player = world.player(28, 0)
+					world.run(20, function(dt)
+						if dodge and boar.agent.committed and boar.agent.move.dash then
+							local dx, dz = s.geometry.direction(boar, player)
+							player.x -= dz * 16 * dt
+							player.z += dx * 16 * dt
+						elseif not boar.agent.committed and dist(boar, player) < 12 then
+							local dx, dz = s.geometry.direction(boar, player)
+							player.x += dx * 16 * dt
+							player.z += dz * 16 * dt
+						end
+					end)
+					for _, blow in ipairs(world.blows) do
+						if blow.move.id == "charge" then
+							charges += 1
+							landed += if blow.lands then 1 else 0
+						end
+					end
+				end
+				return landed, charges
+			end
+			local hitStanding, standing = hits(false)
+			local hitDodging, dodging = hits(true)
+			expect(standing >= 10 and dodging >= 10, "charges: " .. standing .. ", " .. dodging)
+			expect(
+				hitDodging / dodging < 0.35,
+				"dodged, but " .. hitDodging .. " of " .. dodging .. " landed"
+			)
+			expect(hitStanding / standing > hitDodging / dodging, "standing still is worse")
+		end,
+	},
+	{
+		name = "enemy mind: without a way home it is put back, but never in front of a player; nothing is left behind",
+		run = function(s)
+			local world = s.world({ seed = 4, walls = { { minX = 10, maxX = 11, minZ = -500, maxZ = 500 } } })
+			local lost = world.enemy("Skeleton", 0, 0, { post = camp(30, { duty = "sentry" }) })
+			lost.x = 60
+			local player = world.player(130, 0, { hidden = true })
+			world.run(40)
+			expect(world.warps == 0 and lost.x > 30, "a player is near")
+			player.x = 900
+			world.run(40)
+			expect(world.warps == 1 and lost.x == 0)
+			world.brain.forget(lost, false)
+			expect(world.brain.agentOf(lost) == nil)
+			world.brain.step(lost)
+			world.brain.struck(lost, 1)
+		end,
+	},
+	{
+		name = "enemy mind wiring: only the host touches Roblox, blows stay in Mobs, the mind is installed at boot",
+		run = function(s)
+			local function has(text: string, needle: string): boolean
+				return string.find(text, needle, 1, true) ~= nil
+			end
+			for _, name in ipairs(s.pureFiles) do
+				local text = s.read("src/server/" .. name .. ".luau")
+				for _, word in ipairs({
+					"game:",
+					"workspace",
+					"Instance.new",
+					"Vector3",
+					"os.clock",
+					"math.random",
+					"task.",
+				}) do
+					expect(not has(text, word), name .. " must stay pure: " .. word)
+				end
+			end
+			local host = s.read("src/server/EnemyHost.luau")
+			expect(
+				not has(host, "TakeDamage") and has(host, "mobs.strike(model, player, move)"),
+				"damage in Mobs only"
+			)
+			expect(has(host, "pcall(route.ComputeAsync"), "a failing path service is no error")
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local mind = string.find(server, "SurvivorCorePort.setEnemyMind(", 1, true)
+			local maker = string.find(server, "local function makeEnemy(", 1, true)
+			expect(mind and maker and mind < maker, "installed before the first enemy")
+			local mobs = s.read("src/shared/SurvivorCore/systems/Mobs.luau")
+			expect(has(mobs, "pcall(brain[what], ...)"), "a mistake of the mind stops no hit and no death")
+			-- Every bark the mind can say has words for at least one voice, and every voice has an alarm.
+			for _, voice in ipairs({ "human", "goblin", "undead" }) do
+				expect(s.loc.CATALOG["enemy." .. voice .. ".alarm1"], voice)
+			end
+			local sources = s.read("src/server/EnemyBrain.luau") .. s.read("src/server/EnemyTactics.luau")
+			for bark in string.gmatch(sources, 'say%("(%a+)"') do
+				expect(s.loc.CATALOG["enemy.human." .. bark .. "1"], "no words for " .. bark)
+			end
+		end,
+	},
+}
+
+return cases
