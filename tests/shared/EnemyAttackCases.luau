@@ -17,10 +17,10 @@ local VALID_ARCHETYPES = { biped = true, quad = true, crawler = true, blob = tru
 
 local cases: { Case } = {
 	{
-		name = "every spawnable enemy type has an attack profile (14 in total)",
+		name = "every spawnable enemy type has an attack profile (17 in total)",
 		run = function(s)
 			local templates = s.adapter.ENEMY_TEMPLATES
-			assert(#templates == 14, "14 enemy templates")
+			assert(#templates == 17, "17 enemy templates")
 			for _, name in ipairs(templates) do
 				assert(s.profiles.Profiles[name] ~= nil, "no attack profile for " .. name)
 			end
@@ -28,7 +28,7 @@ local cases: { Case } = {
 			for _ in pairs(s.profiles.Profiles) do
 				count += 1
 			end
-			assert(count == 14, "profile count must be 14, got " .. count)
+			assert(count == 17, "profile count must be 17, got " .. count)
 		end,
 	},
 	{
@@ -122,14 +122,14 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Mobs.luau resolves the wind-up via task.delay with a token, holds position and fires windup/whiff",
+		name = "Mobs.luau resolves the wind-up via task.delay with a token, starts no second one and fires windup/whiff",
 		run = function(s)
 			local mobs = s.io.read(MOBS)
 			assert(find(mobs, "require(script.Parent.AttackWindup)"), "AttackWindup require missing")
 			assert(find(mobs, '"mob:windup"'), "mob:windup hook missing")
 			assert(find(mobs, '"mob:whiff"'), "mob:whiff hook missing")
 			assert(find(mobs, '"mob:attack"'), "mob:attack hook missing")
-			assert(find(mobs, "if s.winding then"), "hold-position guard missing")
+			assert(find(mobs, "or s.winding or"), "no second blow during a wind-up")
 			assert(find(mobs, "s.windToken ~= token"), "token check missing")
 			assert(find(mobs, "task.delay(windup"), "task.delay resolution missing")
 			assert(find(mobs, "AttackWindup.Decide("), "Decide call missing")

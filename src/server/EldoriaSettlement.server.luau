@@ -133,6 +133,9 @@ local function classifyItem(itemId)
 	return nil
 end
 
+local LiveConfig = require(script.Parent.LiveConfig)
+local Tuning = require(script.Parent.Tuning)
+
 local session = SettlementSession.new(Settlement, ItemData.Get, {
 	hideout = Hideout,
 	plots = plotFacade,
@@ -159,6 +162,10 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	changed = function(player, stage, plot)
 		builder.changed(player, stage, plot) -- direct and non-yielding; it pcalls and warns its own errors
 		hideoutChanged:Fire(player, stage, plot)
+	end,
+	-- Live tuning (epic #1): capacity of a NEW section, from the GLOBAL snapshot. setStage later sets W*H.
+	stashCapacity = function()
+		return LiveConfig.getGlobal(Tuning.KEYS.STASH_CAPACITY)
 	end,
 	projection = Port.projection,
 	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).

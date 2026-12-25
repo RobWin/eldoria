@@ -44,7 +44,7 @@ local function archetypes(s: any): { [string]: any }
 	local out = {}
 	local server = s.read("src/server/EldoriaServer.server.luau")
 	local pattern =
-		'Template = "(%w+)",\n\tName = "([^"]+)",\n\tHealth = (%d+),\n\tDamage = (%d+),\n\tWalkSpeed = (%d+),'
+		'Template = "(%w+)",\n\tName = "([^"]+)",\n\tHealth = (%d+),\n\tDamage = ([%d%.]+),\n\tWalkSpeed = (%d+),'
 	for template, name, health, damage, speed in string.gmatch(server, pattern) do
 		out[template] = {
 			Template = template,
@@ -242,7 +242,8 @@ local cases: { Case } = {
 		name = "enemystats wiring: makeEnemy applies a copy before building, clients send no damage (source pins)",
 		run = function(s)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			local from = string.find(server, "local function makeEnemy(config, position)", 1, true) :: number
+			local from =
+				string.find(server, "local function makeEnemy(config, position, post)", 1, true) :: number
 			local make = string.sub(server, from, string.find(server, "\nend\n", from, true) :: number)
 			local last = 0
 			for _, needle in
@@ -257,7 +258,7 @@ local cases: { Case } = {
 					'model:SetAttribute("Rank", applied.stats.rank)',
 					'model:SetAttribute("DisplayName", config.Name)',
 					'model:SetAttribute("Traits", table.concat(applied.stats.traits, ","))',
-					"SurvivorCorePort.adoptEnemy(model, config)",
+					"SurvivorCorePort.adoptEnemy(model, config, post)",
 				}
 			do
 				local at = string.find(make, needle, 1, true)

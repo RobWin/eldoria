@@ -7,12 +7,9 @@ import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { decodeBlend, findPaths, scanFile, scrubFile } from '../tools/scrub-blend-paths.mjs';
 
-// Dirty files that other open PRs still modify (binary conflicts). Clean them with
+// Dirty files that another open PR (human-mage) still modifies (binary conflicts). Clean them with
 // `node tools/scrub-blend-paths.mjs FILE` after those PRs land, then delete the entries.
 const KNOWN_EXCEPTIONS = new Set([
-  'assets/source/eldoria-characters-human-people-v1.blend',
-  'assets/source/eldoria-characters-human-bandits-v1.blend',
-  'assets/source/eldoria-characters-human-body-v1.blend',
   'assets/source/eldoria-characters-human-mage-v1.blend',
 ]);
 

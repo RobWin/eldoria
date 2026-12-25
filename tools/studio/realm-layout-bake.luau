@@ -44,7 +44,8 @@ local existing = workspace:FindFirstChild("RunLayout")
 if existing then
 	for _, child in ipairs(existing:GetChildren()) do
 		local site = child:GetAttribute("GuardSite")
-		if type(site) ~= "string" or site == "" then
+		local isPatrol = CollectionService:HasTag(child, "EnemyPatrol")
+		if not isPatrol and (type(site) ~= "string" or site == "") then
 			error("[layout bake] refusing to run: workspace.RunLayout already holds " .. child.Name .. ".")
 		end
 	end
@@ -53,7 +54,7 @@ end
 local plan = require(ServerScriptService.RealmLayout).compute()
 local camps = {}
 for _, camp in ipairs(plan.camps) do
-	if camp.guard == nil then -- a guard camp is an authored marker already
+	if camp.guard == nil and camp.route == nil then -- guard camps and patrols are authored markers already
 		table.insert(camps, camp)
 	end
 end

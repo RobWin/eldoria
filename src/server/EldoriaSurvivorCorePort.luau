@@ -414,6 +414,16 @@ function Port.setWeaponResolver(fn)
 	return true
 end
 
+-- Installs the mind of the enemies: create(mobs) -> brain (EnemyHost.new, ADR 0026). Before the first adoptEnemy.
+-- Returns false before Port.startCombat succeeded.
+function Port.setEnemyMind(create)
+	if not combatStarted or Mobs == nil or type(create) ~= "function" then
+		return false
+	end
+	Mobs.setBrain(create(Mobs))
+	return true
+end
+
 -- Installs the inventory half of a thrown spear, { rules, prepare, commit } (vendor Combat.setThrowProvider). Without it
 -- every throw is refused. Returns false before Port.startCombat succeeded.
 function Port.setThrowProvider(provider)
@@ -838,7 +848,8 @@ end
 -- Hands an Eldoria enemy to SurvivorCore Mobs. The model must already be parented to Workspace
 -- (spawn position is read from it). Attributes are set first so resolveMob (Mobs.luau:59) sees
 -- them. Returns true when adopted; the caller must then leave the enemy to SurvivorCore's AI.
-function Port.adoptEnemy(model, config)
+-- post (optional): the camp post of the enemy, { group, x, y, z, radius, ... } (RealmEnemies.roster, EnemyHost).
+function Port.adoptEnemy(model, config, post)
 	if not combatStarted then
 		return false
 	end
@@ -846,7 +857,14 @@ function Port.adoptEnemy(model, config)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
-	local ok, state = pcall(Mobs.adopt, model)
+	local ok, state = pcall(Mobs.adopt, model, {
+		template = config.Template or config.Name,
+		boss = if config.Boss then config.Name else nil,
+		sight = config.AggroRange,
+		walkSpeed = config.WalkSpeed,
+		group = if post then post.group else nil,
+		post = post,
+	})
 	if not ok then
 		warn("[Eldoria] SurvivorCore could not adopt " .. model.Name .. ": " .. tostring(state))
 		return false

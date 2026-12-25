@@ -206,7 +206,7 @@ local cases: { Case } = {
 			check(string.find(gate, "EnemyRankLoot.validate(EnemyStats.Ranks)", 1, true), "validated")
 			check(string.find(gate, "\t\trankLootOk = false\n", 1, true), "fails closed")
 			check(occurrences(server, "rankLootOk") == 3, "flag: declared, cleared, read once")
-			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
+			local make = slice(server, "local function makeEnemy(config, position, post)", "\nend\n")
 			check(
 				string.find(
 					make,
@@ -216,14 +216,14 @@ local cases: { Case } = {
 				),
 				"rank from the resolved stats"
 			)
-			check(occurrences(server, "lootRank") == 4, "rank: declared once, used by the three rolls")
+			check(occurrences(server, "lootRank") == 5, "rank: declared once, used by the four rolls")
 			check(occurrences(server, 'GetAttribute("Rank")') == 0, "the Rank attribute is never read back")
 			local died = slice(make, "humanoid.Died:Connect(function()", "model:Destroy()")
 			check(occurrences(died, "EnemyRankLoot.rollCount(") == 1, "one count roll")
-			check(occurrences(died, "EnemyRankLoot.scaleChanceRoll(") == 2, "weapon and armor chance")
-			-- count, weapon chance, pick, people, armor chance, armor pick: as many as before the rank rules
-			check(occurrences(died, "math.random(") == 6, "no extra rolls")
-			check(occurrences(died, "SurvivorCorePort.addUpTo(") == 2, "no extra grants")
+			check(occurrences(died, "EnemyRankLoot.scaleChanceRoll(") == 3, "weapon, armor and supply chance")
+			-- count, weapon chance, pick, people, armor chance, armor pick, supply chance
+			check(occurrences(died, "math.random(") == 7, "no extra rolls")
+			check(occurrences(died, "SurvivorCorePort.addUpTo(") == 3, "no extra grants")
 		end,
 	},
 	{
@@ -286,7 +286,7 @@ local cases: { Case } = {
 				"the id comes from the Player instance"
 			)
 
-			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
+			local make = slice(server, "local function makeEnemy(config, position, post)", "\nend\n")
 			for _, needle in { "OnServerEvent", "OnServerInvoke", "Remotes", "RemoteEvent", "RemoteFunction" } do
 				check(occurrences(make, needle) == 0, "makeEnemy contains " .. needle)
 			end

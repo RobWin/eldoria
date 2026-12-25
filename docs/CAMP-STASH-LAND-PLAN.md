@@ -126,7 +126,7 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 3. Hideout levels **1-5** (design) win; the old workbench `MAX_LEVEL` 3 is migrated, not kept.
 4. The free tier includes a **tiny always-safe pocket** (ARC style safe pocket idea), size tuned later.
 5. **One free earned plot** per profile after a progression gate (level to be tuned); further plots earned or bought.
-6. Robux only for convenience stash tiers, land packages and cosmetics; **never raid power** (matches #80 and design doc section 17).
+6. Robux only for convenience stash tiers, land packages and cosmetics; **never raid power** (matches #80 and design doc section 17). Amended 2026-12-25 (owner, second version, [ADR 0018](adr/0018-monetization-policy.md)): Robux may also buy one-way bought gold, usable for the player's own upgrades, in trade and for combat gear; some pay-to-win is accepted by the owner. Still never random items; everything stays earnable.
 7. Recovery/anti-dupe drills belong to #12 (slice 8).
 
 ## 12. Verification limits
@@ -144,7 +144,7 @@ Rules that stay (design, flag-gated; nothing is sold now):
 - **Gate:** purchases and durable trading stay disabled until #12 and the recovery/authority tests pass; implementation slices must not enable real purchases. Paid grants are wired last (slice 7), through `ReceiptLedger`/`ProcessReceipt` (#16) and an approving `PolicyGate`, with flags default OFF.
 
 ### 13.1 Proposed requirement wording (for owner approval; NOT applied)
-The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `sys42/spec/inbox/`) before the owner approves the text. Findings: the phrase "no paid competitive advantage" lives in **QR-004** (PRD row `QR-004`, `docs/QUALITY-GOALS.md`, `sys42/.../QR-004-...md`), not in FR-115 itself; FR-115 says "Start with cosmetic products ... no paid random loot or purchase pressure; core gameplay remains free". Proposed changes:
+The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `sys42/spec/inbox/`) before the owner approves the text. Findings: the phrase "no paid competitive advantage" lives in **QR-004** (PRD row `QR-004`, `docs/QUALITY-GOALS.md`, `sys42/.../QR-004-...md`), not in FR-115 itself; FR-115 says "Start with cosmetic products ... no paid random loot or purchase pressure; core gameplay remains free". Proposed changes. Note 2026-12-25: the proposed QR-004 wording "zero paid advantages in combat or extraction power" is not adopted as written, because the owner accepts a pace and gear advantage from bought gold (ADR 0018 amendment):
 
 **FR-115, Requirements paragraph (replace the first sentence block):**
 > Evaluate native Roblox Shop, developer products, passes, regional pricing and Bundles/Core. Start with cosmetic products; later allow paid convenience that does not change combat or extraction power: secured-stash capacity, land plots and build budget, and decor. Each paid product documents price, duration, uses, its cap, and the earnable alternative. Keep products disabled until configured and approved.

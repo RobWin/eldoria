@@ -117,8 +117,8 @@ local function env(s: any, overrides: any?): any
 			return s.protocol.encodeSnapshot(gate.revision(player), view.width, view.height, view.stacks)
 		end,
 		spawnDrop = s.commands.makeSpawnDrop(service, positionOf),
-		countDropBags = function(userId: any)
-			return service:countLive(userId, "drop")
+		countDropBags = function(userId: any, kind: any)
+			return service:countLive(userId, kind)
 		end,
 		bagCount = function()
 			return service:count()
@@ -681,18 +681,28 @@ local cases: { Case } = {
 			expect(w.wornIn("weapon1") == first and w.service:count() == 1, "still worn")
 			local ok, code = w.cmds.dropWornAt(w.p, w.stackId(SPEAR), spot)
 			expect(ok == false and code == "not_found", "a grid id is no worn piece")
-			-- Own cap reached: both refuse with the code of the command, without a message.
-			expect(w.inv.add(w.p, "Bread", 2), "add bread")
-			w.send(dropCmd(w, "Bread", 1))
-			w.send(dropCmd(w, "Bread", 1))
+			-- Thrown spears and ordinary drops have separate caps of three.
+			expect(w.inv.add(w.p, "Bread", 4), "add bread")
+			for _ = 1, 3 do
+				w.send(dropCmd(w, "Bread", 1))
+			end
+			expect(w.service:countLive(7, "drop") == 3, "a lying spear does not block a drop")
+			expect(w.service:countLive(7, "thrown") == 1, "and is counted on its own")
 			expect(placed[2] == w.pos, "the client command drops at the player")
+			w.send(dropCmd(w, "Bread", 1))
+			expectReject(w, "not_allowed", "fourth drop")
+			expect(w.cmds.canDropWorn(w.p, first) == true, "three drops do not block a throw")
+			-- Own cap reached: both refuse with the code of the command, without a message.
+			for _ = 1, 2 do
+				w.service:spawnBag(w.pos, { [SPEAR] = 1 }, "thrown", 7)
+			end
 			local sent, resyncs = #w.sent, w.resyncs
 			for _, call in { w.cmds.canDropWorn, w.cmds.dropWornAt } do
 				ok, code = call(w.p, first, spot)
 				expect(ok == false and code == "not_allowed", "cap")
 			end
 			expect(
-				w.wornIn("weapon1") == first and w.service:count() == 3 and #w.sent == sent,
+				w.wornIn("weapon1") == first and w.service:count() == 6 and #w.sent == sent,
 				"nothing changed"
 			)
 			expect(w.resyncs == resyncs + 1, "dropWornAt resyncs a refusal too")
@@ -762,12 +772,37 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "dropWornAt: answers the bag id and hands the details to the bag",
+		run = function(s)
+			local seen: any = nil
+			local w = wornEnv(s)
+			local spawnBag = w.service.spawnBag
+			w.service.spawnBag = function(
+				self: any,
+				position: any,
+				basket: any,
+				kind: any,
+				owner: any,
+				details: any
+			)
+				seen = { kind = kind, details = details }
+				return spawnBag(self, position, basket, kind, owner, details)
+			end
+			local details = { flightTime = 1 }
+			local ok, code, bagId = w.cmds.dropWornAt(w.p, w.wear(SPEAR, "weapon1"), w.pos, details)
+			expect(ok == true and code == nil and bagId == 1, "ok and the id")
+			expect(seen.kind == "thrown" and seen.details == details, "kind and details")
+			local refused, _, none = w.cmds.dropWornAt(w.p, "nothing", w.pos, details)
+			expect(refused == false and none == nil, "no id on a refusal")
+		end,
+	},
+	{
 		name = "dropWornAt: a raising spawn that left a bag is an UNKNOWN loss and restores nothing",
 		run = function(s)
 			local w: any = nil
 			w = wornEnv(s, {
-				spawnDrop = function(player: any, basket: any): any
-					w.service:spawnBag(w.pos, { [basket.itemId] = basket.count }, "drop", player.UserId)
+				spawnDrop = function(player: any, basket: any, _: any, kind: any): any
+					w.service:spawnBag(w.pos, { [basket.itemId] = basket.count }, kind, player.UserId)
 					error("after the bag")
 				end,
 			})
@@ -820,7 +855,12 @@ local cases: { Case } = {
 			local spawn = C.makeSpawnDrop(fake, function()
 				return { x = 1, y = 2, z = 3 }
 			end)
-			local ok, cut, bagId = spawn({ UserId = 42 }, { itemId = "Wood", count = 3, extras = {} })
+			local ok, cut, bagId = spawn(
+				{ UserId = 42 },
+				{ itemId = "Wood", count = 3, extras = {} },
+				nil,
+				"drop"
+			)
 			expect(ok and next(cut) == nil and bagId == 5, "passes the result through")
 			local c = calls[1]
 			expect(

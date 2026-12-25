@@ -18,6 +18,9 @@ EnemyWeapons.BY_TEMPLATE = {
 	FireImp = { "DaggerGoblinShiv" },
 	ForestGuardian = { "HammerElfOakmace" },
 	StoneCreature = { "HammerDwarfGreathammer" },
+	OrcRaider = { "DaggerOrcBone", "DaggerOrc", "SwordOrcSlab", "SpearOrc", "HammerOrcMaul" },
+	DwarfOutlaw = { "SwordDwarfShort", "SwordDwarfBroad", "SpearDwarf", "DaggerDwarfMining" },
+	ElfRogue = { "SwordElfShort", "DaggerElfThorn", "SpearElf", "SwordElfLeafBlade" },
 } :: { [string]: { string } }
 
 -- Hand point relative to the root centre (= Body at rest) for the giants, whose hand is not at the end of a hanging

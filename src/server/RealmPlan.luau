@@ -20,13 +20,20 @@ export type Camp = {
 	spawns: { Spot }, -- enemy places; the first one is the boss's in a boss camp
 	guard: string?, -- only a guard camp: the id of its site
 	guardKind: string?, -- for example "bandit" (RealmEnemies)
+	radius: number, -- the area its enemies defend (EnemyBrain)
+	round: { Spot }, -- the way its patrol walks; empty = nobody can walk around here
+	loop: boolean, -- the round is closed; otherwise there and back
+	route: string?, -- only a patrol: the name of its way; all its enemies walk it
 }
+-- A way from EnemyPatrol markers. One point only = a guarded spot on the road.
+export type Patrol = { name: string, points: { Spot }, loop: boolean, boss: boolean, guardKind: string? }
 export type Extraction = { x: number, y: number, z: number, authored: boolean, instance: any? }
 export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
 export type Input = {
 	containers: { Spot },
 	starts: { Spot },
-	camps: { any }, -- Spot plus boss: boolean?, guardKind: string?
+	camps: { any }, -- Spot plus boss: boolean?, guardKind: string?, radius: number?
+	patrols: { Patrol }?,
 	extraction: { Spot },
 	fallbackStarts: { Spot }?, -- SpawnZone centres, used when no start can be computed
 	bounds: Bounds?, -- the 2D map; computed extraction points stay inside it
@@ -63,12 +70,21 @@ RealmPlan.EXTRACT_CLEARANCE = 150
 RealmPlan.EXTRACT_SPACING = 500
 RealmPlan.EXTRACT_MAP_MARGIN = 100 -- to the edge of the 2D map, so the marker can be seen
 
+-- An enemy camp defends this area unless its marker says otherwise (attribute GuardRadius, within the limits).
+RealmPlan.GUARD_RADIUS = 90
+RealmPlan.GUARD_RADIUS_MIN = 25
+RealmPlan.GUARD_RADIUS_MAX = 250
+RealmPlan.PATROL_REACH = 250 -- farthest point of a way from its middle: enemies vanish 500 studs from a player
+
 local START_RINGS = { 300, 450 }
 local EXTRACT_RINGS = { 1500, 1250, 1800, 2200 }
 local SPAWN_RINGS = { 16, 24, 32 }
+local PATROL_SPAWN_RINGS = { 6, 12, 18 }
 local GUARD_SPAWN_RINGS = { 16, 24, 32, 40, 52, 64, 80 } -- a wreck or a mound covers the inner ones
 local FLAT_SAMPLE = 6 -- studs around a point
 local FLAT_SPREAD = 5 -- largest height difference there
+local ROUND_MAX = 50 -- studs of a camp's round around it
+local ROUND_POINTS = 8
 local ROUTE_SAMPLES = 48
 local ROUTE_MAX_WATER = 1 -- samples without dry terrain on the direct way
 local ROUTE_MAX_SLOPE = 1 -- height per horizontal stud between two samples (about 45 degrees)
@@ -162,6 +178,52 @@ local function enemySpots(centre: any, rings: { number }, probes: Probes): { Spo
 	return out
 end
 
+local function guardRadius(value: any): number
+	if type(value) ~= "number" or value ~= value then
+		return RealmPlan.GUARD_RADIUS
+	end
+	return math.clamp(value, RealmPlan.GUARD_RADIUS_MIN, RealmPlan.GUARD_RADIUS_MAX)
+end
+
+-- A closed round about a camp, over the ground on which an enemy can stand; fewer than four points are no round.
+local function roundAbout(centre: any, radius: number, probes: Probes): { Spot }
+	local out: { Spot } = {}
+	for index = 0, ROUND_POINTS - 1 do
+		local x, z = onRing(centre, math.min(radius * 0.6, ROUND_MAX), index, ROUND_POINTS)
+		local spot = standable(x, z, probes)
+		if spot then
+			table.insert(out, spot)
+		end
+	end
+	return if #out >= 4 then out else {}
+end
+
+-- The enemies of a way stand at its first point; its place is the middle, so the whole way is near it.
+local function makePatrolCamp(patrol: Patrol, probes: Probes): Camp
+	local x, z = 0, 0
+	local round: { Spot } = {}
+	for _, point in ipairs(patrol.points) do
+		x += point.x / #patrol.points
+		z += point.z / #patrol.points
+		-- On a bridge or a floor the marker is the only height known.
+		table.insert(round, { x = point.x, y = probes.terrainAt(point.x, point.z) or point.y, z = point.z })
+	end
+	local first = round[1]
+	return {
+		x = x,
+		y = first.y,
+		z = z,
+		boss = patrol.boss,
+		containers = {},
+		spawns = enemySpots(first, PATROL_SPAWN_RINGS, probes),
+		guardKind = patrol.guardKind or "bandit",
+		radius = RealmPlan.GUARD_RADIUS,
+		round = round,
+		loop = patrol.loop,
+		route = patrol.name,
+	}
+end
+
 local function makeCamp(centre: any, boss: boolean, containers: { Spot }, probes: Probes): Camp
 	local guarded: { Spot } = {}
 	for _, container in ipairs(containers) do
@@ -184,6 +246,9 @@ local function makeCamp(centre: any, boss: boolean, containers: { Spot }, probes
 		containers = guarded,
 		spawns = enemySpots(centre, SPAWN_RINGS, probes),
 		guardKind = centre.guardKind,
+		radius = guardRadius(centre.radius),
+		round = roundAbout(centre, guardRadius(centre.radius), probes),
+		loop = true,
 	}
 end
 
@@ -204,6 +269,9 @@ local function makeGuardCamp(marker: any, containers: { Spot }, probes: Probes):
 		spawns = enemySpots(marker, GUARD_SPAWN_RINGS, probes),
 		guard = marker.guard,
 		guardKind = marker.guardKind,
+		radius = guardRadius(marker.radius),
+		round = roundAbout(marker, guardRadius(marker.radius), probes),
+		loop = true,
 	}
 end
 
@@ -242,7 +310,7 @@ end
 -- Farthest-first choice, so the starts spread over the whole map.
 local function chooseStarts(
 	sites: { Camp },
-	guardCamps: { Camp },
+	guarded: { any }, -- guard camps and the points of patrols
 	containers: { Spot },
 	probes: Probes
 ): { Spot }
@@ -255,7 +323,7 @@ local function chooseStarts(
 				-- Every container counts, also one without a camp: chests attract players and fights.
 				if
 					nearestDistance(candidate, containers) >= RealmPlan.SAFE_RADIUS
-					and nearestDistance(candidate, guardCamps) >= RealmPlan.SAFE_RADIUS
+					and nearestDistance(candidate, guarded) >= RealmPlan.SAFE_RADIUS
 					and #campsAround(candidate, sites) >= RealmPlan.MIN_CAMPS_PER_START
 				then
 					table.insert(candidates, candidate)
@@ -458,6 +526,23 @@ local function findProblems(plan: Plan, input: Input, computed: number, probes: 
 		table.insert(problems, "no camps")
 	end
 	for _, camp in ipairs(plan.camps) do
+		if camp.route ~= nil then
+			local farthest = 0
+			for _, point in ipairs(camp.round) do
+				farthest = math.max(farthest, distance(camp, point))
+			end
+			if farthest > RealmPlan.PATROL_REACH then
+				table.insert(
+					problems,
+					string.format(
+						"patrol %s: a point is %.0f studs from its middle, split it (limit %d)",
+						camp.route,
+						farthest,
+						RealmPlan.PATROL_REACH
+					)
+				)
+			end
+		end
 		if #camp.spawns == 0 and camp.guard == nil then
 			table.insert(problems, string.format("camp (%.0f, %.0f): no enemy place", camp.x, camp.z))
 		end
@@ -536,6 +621,15 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 			table.insert(authoredCamps, makeCamp(marker, marker.boss == true, free, probes))
 		end
 	end
+	local patrolCamps: { Camp } = {}
+	local guarded: { any } = table.clone(guardCamps)
+	for _, patrol in ipairs(input.patrols or {}) do
+		local camp = makePatrolCamp(patrol, probes)
+		table.insert(patrolCamps, camp)
+		for _, point in ipairs(camp.round) do
+			table.insert(guarded, point)
+		end
+	end
 	local hasCamps = #authoredCamps > 0
 	local sites = if hasCamps then authoredCamps else lootSites(free, guardCamps, probes)
 
@@ -546,7 +640,7 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 			table.insert(starts, { x = marker.x, y = y, z = marker.z })
 		end
 	else
-		starts = chooseStarts(sites, guardCamps, containers, probes)
+		starts = chooseStarts(sites, guarded, containers, probes)
 	end
 	local computed = if #input.starts > 0 then 0 else #starts
 	if #starts == 0 and input.fallbackStarts ~= nil then
@@ -572,6 +666,9 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 	local camps = if hasCamps then authoredCamps else chooseCamps(starts, sites)
 	for _, camp in ipairs(guardCamps) do
 		table.insert(camps, camp) -- after the others, so the enemies of those stay the same
+	end
+	for _, camp in ipairs(patrolCamps) do
+		table.insert(camps, camp)
 	end
 
 	local extraction: { Extraction } = {}

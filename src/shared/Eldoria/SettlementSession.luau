@@ -960,10 +960,24 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return answer(player, raw, ok, code, lost)
 	end
 
+	-- A NEW section starts with the live-tuned capacity (optional port.stashCapacity() -> integer, epic #1).
+	-- A section that is loaded or imported keeps the capacity it was saved with, and lowering the value
+	-- later never evicts anything (existing overflow rules apply). An invalid answer keeps the default.
+	local function newSection(): any
+		local section = settlement.normalize(nil)
+		if port.stashCapacity ~= nil then
+			local ok, capacity = pcall(port.stashCapacity)
+			if ok and validInteger(capacity, 1, 1000) then
+				section.stash.capacity = capacity
+			end
+		end
+		return section
+	end
+
 	function session.join(player: any)
 		if records[player] == nil then
 			records[player] = {
-				section = settlement.normalize(nil),
+				section = newSection(),
 				busy = false,
 				frozen = false,
 				pending = {},

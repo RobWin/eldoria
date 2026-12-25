@@ -190,6 +190,119 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "quick heal cooldown: fraction from the server clock, clamped, 0 without a source or on bad values",
+		run = function(s)
+			local clock = { now = 100, readyAt = nil :: any }
+			local q = s.loadQuickHeal()
+			expect(q.cooldownFraction() == 0, "not installed")
+			q.install({
+				healing = s.Healing,
+				items = s.defs,
+				humanoid = function()
+					return nil
+				end,
+				fire = function() end,
+				notify = function() end,
+				readyAt = function()
+					return clock.readyAt
+				end,
+				now = function()
+					return clock.now
+				end,
+			})
+			local total = s.Healing.COOLDOWN_SECONDS
+			expect(total > 0, "a real cooldown")
+			expect(q.cooldownFraction() == 0, "no attribute: ready")
+			clock.readyAt = clock.now + total
+			expect(q.cooldownFraction() == 1, "just started")
+			clock.now += total / 4
+			expect(math.abs(q.cooldownFraction() - 0.75) < 1e-9, "a quarter gone")
+			clock.now = clock.readyAt
+			expect(q.cooldownFraction() == 0, "ready at the end")
+			clock.now += 50
+			expect(q.cooldownFraction() == 0, "after the end")
+			clock.readyAt = clock.now + total * 5
+			expect(q.cooldownFraction() == 1, "clamped to 1")
+			for _, bad in { 0 / 0, "x", true } :: { any } do
+				clock.readyAt = bad
+				expect(q.cooldownFraction() == 0, "bad readyAt " .. tostring(bad))
+			end
+			clock.readyAt = 200
+			clock.now = 0 / 0
+			expect(q.cooldownFraction() == 0, "bad clock")
+			-- install without a source (the older shape) still works
+			local w = healWorld(s, { Bandage = 1 }, 40, 200)
+			expect(w.q.cooldownFraction() == 0 and w.q.use() == "used", "no source, use unchanged")
+		end,
+	},
+	{
+		name = "quick heal cooldown: refreshCooldown tells the listeners, a throwing listener does not block the others",
+		run = function(s)
+			local q = s.loadQuickHeal()
+			local calls = 0
+			local off = q.onChanged(function()
+				calls += 1
+			end)
+			q.onChanged(function()
+				error("boom")
+			end)
+			local before = calls
+			q.refreshCooldown()
+			expect(calls == before + 1, "listener called")
+			off()
+			q.refreshCooldown()
+			expect(calls == before + 1, "removed listener stays quiet")
+		end,
+	},
+	{
+		name = "hotbar cooldown wiring: attribute feeds QuickHeal, hotbar draws only setCooldown per frame (source pins)",
+		run = function(s)
+			local client = s.read(CLIENT)
+			local hotbar = s.read(HOTBAR)
+			expect(
+				has(client, "readyAt = function()")
+					and has(client, "player:GetAttribute(HealingUse.READY_ATTRIBUTE)")
+			)
+			expect(has(client, "workspace:GetServerTimeNow()"), "server time")
+			expect(
+				has(
+					client,
+					"player:GetAttributeChangedSignal(HealingUse.READY_ATTRIBUTE):Connect(QuickHeal.refreshCooldown)"
+				),
+				"attribute changes reach QuickHeal"
+			)
+			expect(not has(hotbar, "HealingUse"), "the hotbar stays free of the healing rules")
+			expect(not has(hotbar, "no cooldown source"), "stale header removed")
+			expect(has(hotbar, "QuickHeal.cooldownFraction()"), "fraction from QuickHeal")
+			-- per frame: setCooldown only, never render()
+			local beat = string.find(hotbar, "RunService.Heartbeat:Connect(function()", 1, true)
+			expect(beat ~= nil, "a heartbeat while cooling")
+			local close = string.find(hotbar, "\n\t\tend)\n", beat :: number, true)
+			local body = string.sub(hotbar, beat :: number, close or (beat :: number) + 200)
+			expect(has(body, "applyCooldown()") and has(body, "stopCooldown()"), "applies and stops at 0")
+			expect(not has(body, "render()"), "no full render per frame")
+			local _, connects = string.gsub(hotbar, "RunService%.Heartbeat:Connect", "")
+			expect(connects == 1, "one connection site")
+			expect(has(hotbar, "cooldownConnection:Disconnect()"), "disconnects")
+			-- rebuild destroys the slots: render (called after every rebuild) redraws the overlay
+			local rebuildAt = string.find(hotbar, "local function rebuild()", 1, true) :: number
+			local stateAt = string.find(hotbar, "stateRemote.OnClientEvent:Connect", 1, true) :: number
+			local renderAfter = string.find(hotbar, "\trender()", stateAt, true)
+			expect(rebuildAt < stateAt and renderAfter ~= nil, "state handler renders after the rebuild")
+			local render = string.sub(
+				hotbar,
+				string.find(hotbar, "local function render()", 1, true) :: number,
+				rebuildAt
+			)
+			expect(has(render, "watchCooldown()"), "render restarts the overlay")
+			expect(
+				has(hotbar, "stopCooldown()\n\t\tfor _, slot in ipairs(slots)")
+					or has(hotbar, "kitReady = false\n\t\tstopCooldown()"),
+				"kit failure stops it"
+			)
+		end,
+	},
+	{
 		name = "healing tooltip does not claim only G",
 		run = function(s)
 			local text = s.Healing.describe(s.defs.Bandage)
