@@ -1,6 +1,6 @@
 # ADR 0027: Keep every owned item in one ledger
 
-**Status:** Proposed. The direction is the owner's choice (chat, 2026-12-25): player items move straight to the final bookkeeping, and that bookkeeping is the only item authority before saving is enabled. Slice 1 (the pure module) is implemented and tested with Lune only. It is unwired: the running game does not use it. Saves stay OFF.
+**Status:** Proposed. The direction is the owner's choice (chat, 2026-12-25): player items move straight to the final bookkeeping, and that bookkeeping is the only item authority before saving is enabled. Slices 1 (the pure module) and 2 (the profile envelope holds it) are implemented and tested with Lune only. Both are unwired: the running game does not use them. Saves stay OFF.
 
 ## Context
 
@@ -67,8 +67,8 @@ Both are new operations with their own rules. A caller must not imitate them wit
 
 ## Slices
 
-1. The pure ledger with tests (this change).
-2. The profile envelope holds the ledger and imports the old inventory and stash into it.
+1. The pure ledger with tests. Done, unwired.
+2. The profile envelope holds the ledger and imports the old inventory and stash into it. Done, unwired. The profile field is `Items`. A profile with a second item authority (`Inventory`, `EquippedTools`, `Value` or an instance in the camp stash) is refused. A load checks only the structure, so a changed catalog locks nobody out. The import keeps every unit: what does not fit the entry limit stays in one oversized stack, and data the ledger cannot hold unchanged refuses the import. No slot is guessed from the old tool list, and the starter-kit clamp is not applied. Details: [TRANSACTION-SPEC](../evaluation/TRANSACTION-SPEC.md) 7.4.
 3. The live port changes items only through the ledger. This includes the vendor systems that call the vendor inventory directly: crafting, harvesting, combat and quests.
 4. Stash, weapon records, ground bags and the loss of a run move onto the ledger.
 5. ProfileStore persistence, the fault matrix, Studio tests approved by the owner. Only then are saves turned on.
@@ -92,4 +92,4 @@ No slice may leave two writable item authorities behind.
 
 ## Verification
 
-`tests/shared/ItemLedgerCases.luau` runs with the real `GridInventory`, `EquipmentCore`, `ItemRules`, item catalog and transaction core: every operation, refusals that leave the input unchanged, a seeded conservation test, limits, garbage input and a guard that nothing under `src/` names the module. No Studio run, no save and no fault injection.
+`tests/shared/ItemLedgerCases.luau` runs with the real `GridInventory`, `EquipmentCore`, `ItemRules`, item catalog and transaction core: every operation, refusals that leave the input unchanged, a seeded conservation test, limits, garbage input and a guard that nothing under `src/` names the module. `tests/shared/ProfileEnvelopeCases.luau` covers slice 2 with the real ledger: refusals, a seeded import without loss, id collisions, limits and the size of a full profile. No Studio run, no save and no fault injection.

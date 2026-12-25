@@ -2726,6 +2726,8 @@ local profileEnvelopeSubject = {
 	CR = campRecordSubject.CR,
 	Hideout = campRecordSubject.Hideout,
 	Settlement = settlement,
+	IL = loadPure("src/shared/Eldoria/ItemLedger.luau", "ItemLedger"),
+	items = catalog.Items,
 	core = transactionCore,
 	journal = transactionJournal,
 	validateLegacy = playerLoadGate.validateProfileShape,
@@ -2759,7 +2761,7 @@ end
 
 -- #12 (ADR 0027): the pure, unwired item ledger on the real grid, equipment, condition and transaction rules.
 local itemLedgerSubject = {
-	IL = loadPure("src/shared/Eldoria/ItemLedger.luau", "ItemLedger"),
+	IL = profileEnvelopeSubject.IL,
 	GridInventory = loadPure("src/shared/Eldoria/GridInventory.luau", "GridInventory"),
 	EquipmentCore = loadPure("src/shared/Eldoria/EquipmentCore.luau", "EquipmentCore"),
 	ItemRules = itemRules,
