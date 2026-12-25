@@ -3375,6 +3375,16 @@ for _, file in ipairs(studioTests) do
 	})
 end
 
+-- #12 T03: TEST-ONLY model of the proposed ADR 0025 transaction state machine (Lune only, unwired,
+-- not an implementation and not a contract; lives under tests/, not src/).
+local transactionModel = luau.load(fs.readFile("tests/shared/TransactionModel.luau"), {
+	debugName = "TransactionModel",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/TransactionModelCases")) do
+	table.insert(suites, { case = case, subject = { model = transactionModel, read = fs.readFile } })
+end
+
 local passed, failed = 0, 0
 for _, entry in ipairs(suites) do
 	local case = entry.case
