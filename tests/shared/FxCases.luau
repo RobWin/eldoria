@@ -204,6 +204,7 @@ add("defs: realm tints follow the art direction and the hub falls back to Humans
 	local orc = tints.Orcs.lava.core
 	expect(orc.r > 0.9 and orc.g < tints.Humans.lava.core.g, "Orc lava is orange-red")
 	expect(s.defs.resolveRealm(nil) == "Humans", "nil -> Humans")
+	expect(s.defs.resolveRealm("four") == "Humans", "combined place -> Humans")
 	expect(s.defs.resolveRealm("Hub") == "Humans", "unknown -> Humans")
 	expect(s.defs.resolveRealm(42) == "Humans", "non-string -> Humans")
 	expect(s.defs.resolveRealm("Orcs") == "Orcs", "Orcs stay")
