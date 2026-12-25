@@ -378,7 +378,10 @@ test('armour: parts are steel, plain or dyed only, with their exclusions', () =>
   assert.ok(!parts['headgear.steel_helm'].excludes.includes('slot:beard'));
   assert.equal(select({picks: knight('reference'), tier: {armour: 'Uncommon'}}, data).tier.armour, 'Uncommon');
   assert.throws(() => select({picks: knight('reference'), tier: {armour: 'Rare'}}, data), /no tier/);
-  const steel = data.spec.meshes.filter(m => m.name.startsWith('People_Armour_'));
+  const styled = style => new Set(Object.values(parts).filter(p => style ? p.style === style : p.style).flatMap(p => p.meshes.map(m => m.mesh)));
+  const armour = data.spec.meshes.filter(m => m.name.startsWith('People_Armour_'));
+  assert.deepEqual(armour.filter(m => !styled().has(m.name)), [], 'every armour mesh belongs to a style');
+  const steel = armour.filter(m => styled('steel').has(m.name));
   assert.equal(steel.length, 90);
   const share = data.spec.fitQa.armour.metalShare;
   for (const m of steel) assert.deepEqual(materialFlaws(m.materials, share[m.name]), [], m.name);

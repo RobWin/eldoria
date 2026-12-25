@@ -43727,6 +43727,11 @@
         "heavy-man/beard full": 1.0,
         "heavy-man/beard goatee": 1.0,
         "heavy-man/beard moustache": 1.0,
+        "chest-only style": {
+          "errors": 0,
+          "chest kind undeclared": 1,
+          "chest kind wrong": 1
+        },
         "pivot gate, bodies failing on a shifted helm": 7
       },
       "profile": {

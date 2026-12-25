@@ -147,6 +147,7 @@
     "steel": {
       "families": ["male", "fat", "female", "heavy-man", "heavy-woman"],
       "looks": ["steel_new", "steel_used", "steel_battered", "black_iron", "bronze"],
+      "chest": "Chest",
       "materials": {
         "allowed": ["Armour_Metal", "Armour_Dark", "Armour_Brass", "Armour_Leather", "Armour_Accent", "Armour_Bone"],
         "primary": "Armour_Metal",

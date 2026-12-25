@@ -86,14 +86,21 @@ test('looks: rust runs round the head without a seam, also in the inset, and gat
 
 test('looks: the spec names layout and looks of every armour mesh, apart from the geometry', () => {
   assert.deepEqual(specFlaws(spec), []);
-  const expected = spec.meshes.map(m => m.name).filter(n => n.startsWith('People_Armour_'));
+  const {armourStyles} = JSON.parse(fs.readFileSync('assets/characters/human-people.manifest.json', 'utf8'));
+  const catalog = JSON.parse(fs.readFileSync('assets/characters/human-people.parts.json', 'utf8')).parts;
+  const styleOf = Object.fromEntries(catalog.filter(p => p.style).flatMap(p => p.meshes.map(m => [m.mesh, p.style])));
+  const armour = spec.meshes.map(m => m.name).filter(n => n.startsWith('People_Armour_'));
+  assert.deepEqual(armour.filter(n => !styleOf[n]), [], 'every armour mesh belongs to a style');
+  const expected = armour.filter(n => styleOf[n] === 'steel');
   // 44 helmets (steel and ten looks on four head kinds), breast plate and fauld on five families, four limb pieces left
   // and right on four families each, gauntlet and sabaton left and right once for everybody.
   assert.equal(expected.length, 90);
   const helmets = ['Winged', 'Hoplite', 'Great', 'Kettle', 'Officer', 'Sallet', 'Bascinet', 'Barbute', 'Dread', 'Warlord'].flatMap(s => ['man', 'woman', 'heavy-man', 'heavy-woman'].map(k => `People_Armour_Helm_${s}_head-${k}`));
   for (const name of [...helmets, 'People_Armour_Helm_head-man', 'People_Armour_Sabaton_Left']) assert.ok(expected.includes(name), name);
-  assert.deepEqual(Object.keys(spec.meshLooks).sort(), expected.sort());
-  for (const {looks} of Object.values(spec.meshLooks)) assert.deepEqual(Object.keys(looks), LOOKS);
+  // Each mesh has its own style's looks; a style without looks gets none.
+  assert.deepEqual(armourStyles.steel.looks, LOOKS);
+  assert.deepEqual(Object.keys(spec.meshLooks).sort(), armour.filter(n => armourStyles[styleOf[n]].looks?.length).sort());
+  for (const [name, {looks}] of Object.entries(spec.meshLooks)) assert.deepEqual(Object.keys(looks), armourStyles[styleOf[name]].looks, name);
   assert.ok(spec.meshes.every(m => !('looks' in m) && !('uvLayout' in m)));
   // Red counter-cases: an unknown look, a foreign material, a layout nobody wrote.
   const broken = change => { const s = structuredClone(spec); change(s); return specFlaws(s).join(' '); };
