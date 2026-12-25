@@ -7,7 +7,18 @@
     "dagger",
     "bandit"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "130849030552994",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "70617290009443",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "B12",
   "unmergedBranch": "claude/model-dagger-8f252a"

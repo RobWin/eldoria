@@ -1,6 +1,6 @@
-# Elven moonwood staff (E15, local only)
+# Elven moonwood staff (E15)
 
-Status: candidate model built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
+Status: candidate model, uploaded on 2026-12-25 (asset ids in `assets/catalog/roblox-landscape-asset-ids.md`). Not wired into `src/`, look in Studio unverified. Generator:
 `tools/gen/build_staff_elf.py` (one parameter table `PARAMS` per asset id; a sibling staff copies the file and changes the
 table and, where the silhouette differs, `build_staff()`). Spec: `assets/specs/eldoria-weapon-staff-elf-moonwood-v1.json`.
 
@@ -53,7 +53,7 @@ The generator also builds twice per run and aborts on a different mesh hash. Ble
 - Orientation, scale, pivot, attachments and `Tool.Grip` in Studio (nothing was imported).
 - Vertex colours in Roblox and how the crystal glow reads (Workbench previews only, not Roblox rendering).
 - Crook and crystal facing and the working end on -Z (PREDICTED).
-- Grip fit in the hand; collision geometry; texture/UV; icon; upload.
+- Grip fit in the hand; collision geometry; texture/UV; icon.
 
 ## Weaknesses (honest)
 
