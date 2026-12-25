@@ -28,7 +28,7 @@ local HideoutModelLibrary = require(script.Parent.HideoutModelLibrary)
 
 local LOAD_TIMEOUT = 60 -- seconds the models may take to load
 local CHESTS_TIMEOUT = 90 -- seconds EldoriaLootChests may take
-local PLOT_TIMEOUT = 20 -- fallback HomePlot creation of EldoriaSettlement (sandbox only)
+local PLOT_TIMEOUT = 20 -- fallback HomePlot creation of EldoriaSettlement (here: Studio sandbox; the hub never runs this script)
 local YIELD_EVERY = 6 -- candidates between two task.wait()
 
 -- Tags of marker parts: never an obstacle.

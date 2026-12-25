@@ -33,6 +33,7 @@ local RealmReturn = {}
 RealmReturn.RESULT_SECONDS = 4 -- time to read the result of the run
 RealmReturn.RETRY_SECONDS = 3
 RealmReturn.STAGES = { "campfire", "tent", "house" } -- hideout stages in order; pinned to Hideout.STAGES by a test
+RealmReturn.MAX_WORKBENCH = 3 -- highest workbench level; pinned to Settlement.MAX_LEVEL by a test
 -- Grant key of the gear a fallen player wore: this and the run id. No run id (a GUID) starts like that.
 RealmReturn.WORN_KEY_PREFIX = "worn:"
 
@@ -44,6 +45,7 @@ function RealmReturn.new(ports: any): any
 	local loadout: { [any]: Stash } = {} -- still to be put into the backpack
 	local equipped: { [any]: { [string]: string } } = {} -- [slot] = item id: which of it goes into a slot
 	local stages: { [any]: string } = {} -- hideout stage; belongs to the player: kept by release, cleared by leave
+	local workbenches: { [any]: number } = {} -- settlement workbench level above 1; kept and cleared like the stage
 
 	local function add(into: Stash, from: Stash)
 		for itemId, count in pairs(from) do
@@ -69,6 +71,7 @@ function RealmReturn.new(ports: any): any
 				weapons = weapons,
 				equipped = if next(worn) then worn else nil,
 				stage = stages[player],
+				workbench = workbenches[player],
 			}
 	end
 
@@ -194,6 +197,15 @@ function RealmReturn.new(ports: any): any
 			then
 				stages[player] = stage -- the higher one stays
 			end
+			local workbench = if extras then extras.workbench else nil
+			if
+				type(workbench) == "number"
+				and workbench % 1 == 0
+				and workbench <= RealmReturn.MAX_WORKBENCH
+				and workbench > (workbenches[player] or 1)
+			then
+				workbenches[player] = workbench -- the higher one stays
+			end
 			if extras and extras.loadout then
 				loadout[player] = loadout[player] or {}
 				add(loadout[player], extras.loadout)
@@ -315,6 +327,7 @@ function RealmReturn.new(ports: any): any
 		loadout[player] = nil
 		equipped[player] = nil
 		stages[player] = nil
+		workbenches[player] = nil
 	end
 
 	return self

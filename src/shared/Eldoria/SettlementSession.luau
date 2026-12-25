@@ -32,9 +32,9 @@
 	  * deposit: remove from the inventory first, then store exactly what disappeared.
 	  * withdraw: the stash is debited first; the debit is undone only when the projection proves
 	    that nothing arrived. A partial arrival is planned again with the observed quantity.
-	  * upgrade: all materials are removed first. If one removal falls short, everything that was
+	  * upgrade and purchase: all materials are removed first. If one removal falls short, everything that was
 	    removed is granted back and verified; what cannot be returned is warned about and reported to
-	    the player. The level never rises in that case.
+	    the player. The level or stage never rises in that case.
 	  * If the projection cannot be read after a call, the outcome is unknown. Nothing is credited
 	    then (a loss with a warning is preferred to a duplicate).
 	  * After a partial result the client refreshes its state; it must not retry the request.
@@ -63,15 +63,20 @@
 	delivery each named unit is taken out of the loot like any other, first, and then put into its slot if that
 	is empty. A unit that cannot be put on stays in the backpack.
 
+	Workbench level: session.workbenchLevel(player) -> number or nil (no section); port.workbenchChanged(player, level)
+	(optional hook) fires at join and whenever the level differs from the last one announced.
+
 	Hideout stage (slice B1, optional): port.hideout (the Hideout module), port.plots (HideoutPlots allocator),
 	port.canPurchase(player) -> boolean (grant permission; absent or false = "purchases not available"),
 	port.userId(player) (plot key; default the player), port.changed(player, stage, plot) (optional change hook,
 	see announce: also silent imports; a plot change is announced as a removal first). Intent { kind = "purchase", opId, expectedRevision =
 	the revision of the hideout state (view.hideout.revision), toStage } is handled like any request (busy, frozen,
-	rate, loaded, alive, range) and runs: plan (Hideout.plan) -> reserve the plot (first purchase only; a refusal
-	changes nothing) -> commit (stage and stash.capacity = W*H in one step). A replay reserves nothing.
-	The stage travels in the extras of freeze/import; on arrival it is applied BEFORE the stash import (also when
-	that import is refused) and the higher stage wins. Without a stage the capacity stays 20.
+	rate, loaded, alive, range) and runs: plan (Hideout.plan) -> price check (Hideout.cost, from the inventory) ->
+	reserve the plot (first purchase only) -> remove the price -> commit (stage and stash.capacity = W*H in one step).
+	A refusal before the removal changes nothing; a failure after it gives the materials back and releases a plot that
+	this purchase reserved. A replay pays and reserves nothing.
+	The stage and the workbench level travel in the extras of freeze/import; on arrival they are applied BEFORE the
+	stash import (also when that import is refused) and the higher one wins. Without a stage the capacity stays 20.
 
 	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
 	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
@@ -125,6 +130,7 @@ local MESSAGES: { [string]: string } = {
 	["remove-failed"] = "The items could not be removed. Nothing was changed.",
 	["grant-failed"] = "The items could not be handed over. Nothing was changed.",
 	["upgrade-failed"] = "Upgrade failed. Your materials were returned.",
+	["purchase-failed"] = "Building failed. Your materials were returned.",
 	["materials-lost"] = "Upgrade failed and some materials could not be returned:",
 	unverified = "The result could not be checked. Please look at your inventory.",
 }
@@ -278,6 +284,20 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return copy
 	end
 
+	-- Tells the wiring the workbench level when it differs from the last announced one (port.workbenchChanged).
+	local function announceLevel(player: any, record: any)
+		local level = record.section.workbenchLevel
+		if port.workbenchChanged ~= nil and record.announcedLevel ~= level then
+			record.announcedLevel = level
+			pcall(port.workbenchChanged, player, level)
+		end
+	end
+
+	-- A level above 1 that this version knows; anything else is dropped (1 is what every section starts with).
+	local function validLevel(level: any): boolean
+		return validInteger(level, 2, settlement.MAX_LEVEL)
+	end
+
 	-- Every operation returns (ok, code, lost?).
 	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		local base = record.section
@@ -351,23 +371,16 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return true, "partial"
 	end
 
-	local function upgrade(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
-		local plan = settlement.upgrade(inventory, record.section, request)
-		if not plan.ok then
-			return false, plan.reason
-		elseif plan.replayed then
-			return true, "replayed"
-		end
-		local cost = settlement.UPGRADE_COSTS[record.section.workbenchLevel]
+	-- Takes the whole cost out of the inventory. Returns (complete, removed, lost): what was seen leaving, and what
+	-- has an unknown outcome.
+	local function takeCost(player: any, cost: { [string]: number }): (boolean, { any }, { any })
 		local ids: { string } = {}
 		for itemId in pairs(cost) do
 			table.insert(ids, itemId)
 		end
 		table.sort(ids)
-
 		local removed: { any } = {}
 		local lost: { any } = {}
-		local complete = true
 		for _, itemId in ipairs(ids) do
 			local moved = observe("remove", -1, player, itemId, cost[itemId])
 			if moved == nil then
@@ -377,15 +390,21 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				table.insert(removed, { itemId = itemId, count = moved })
 			end
 			if moved ~= cost[itemId] then
-				complete = false
-				break
+				return false, removed, lost
 			end
 		end
-		if complete then
-			record.section = plan.section
-			return true, "upgraded"
-		end
+		return true, removed, lost
+	end
 
+	-- Gives back what takeCost removed and returns the answer of the failed operation: `code`, or "materials-lost"
+	-- when something is not confirmed to be back.
+	local function refund(
+		player: any,
+		removed: { any },
+		lost: { any },
+		kind: string,
+		code: string
+	): (boolean, string, any?)
 		for _, entry in ipairs(removed) do
 			local returned = observe("grant", 1, player, entry.itemId, entry.count) or 0
 			if returned < entry.count then
@@ -393,12 +412,29 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			end
 		end
 		if #lost == 0 then
-			return false, "upgrade-failed"
+			return false, code
 		end
 		for _, entry in ipairs(lost) do
-			warnText("upgrade refund not confirmed: " .. entry.count .. "x " .. entry.itemId)
+			warnText(kind .. " refund not confirmed: " .. entry.count .. "x " .. entry.itemId)
 		end
 		return false, "materials-lost", lost
+	end
+
+	local function upgrade(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
+		local plan = settlement.upgrade(inventory, record.section, request)
+		if not plan.ok then
+			return false, plan.reason
+		elseif plan.replayed then
+			return true, "replayed"
+		end
+		local cost = settlement.UPGRADE_COSTS[record.section.workbenchLevel]
+		local complete, removed, lost = takeCost(player, cost)
+		if not complete then
+			return refund(player, removed, lost, "upgrade", "upgrade-failed")
+		end
+		record.section = plan.section
+		announceLevel(player, record)
+		return true, "upgraded"
 	end
 
 	local function plotKey(player: any): any
@@ -463,7 +499,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		record.hideout = state
 	end
 
-	local function purchase(player: any, record: any, request: any, _inventory: any): (boolean, string, any?)
+	local function purchase(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		if port.hideout == nil or record.hideout == nil or not is("canPurchase", player) then
 			return false, "purchases-unavailable"
 		end
@@ -477,6 +513,15 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		elseif plan.replayed then
 			return true, "replayed"
 		end
+		local cost = port.hideout.cost(plan.state.stage)
+		if cost == nil then
+			return false, "purchases-unavailable" -- a stage without a price is not free
+		end
+		for itemId, count in pairs(cost) do
+			if (inventory[itemId] or 0) < count then
+				return false, "insufficient-material"
+			end
+		end
 		local first = record.hideout.stage == "none"
 		local reserved = false
 		if first and port.plots ~= nil then
@@ -487,14 +532,23 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			record.plot = id
 			reserved = true
 		end
-		local ok, err = pcall(setStage, record, plan.state)
-		if not ok then
+		local complete, removed, lost = takeCost(player, cost)
+		if complete then
+			local ok, err = pcall(setStage, record, plan.state)
+			if not ok then
+				warnText("purchase not applied: " .. tostring(err))
+				complete = false
+			end
+		end
+		if not complete then
 			if reserved then
 				pcall(port.plots.release, plotKey(player))
 				record.plot = nil
 			end
-			warnText("purchase not applied: " .. tostring(err))
-			return false, "internal-error"
+			return refund(player, removed, lost, "purchase", "purchase-failed")
+		end
+		if records[player] ~= record then
+			return true, "purchased" -- left meanwhile: leave has already released the plot
 		end
 		-- An upgrade for a player with a stage but no plot: try to reserve now; no free plot never refuses it.
 		ensurePlot(player, record)
@@ -603,19 +657,22 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		for _, entry in ipairs(depositList) do
 			entry.stackIds = stackIds[entry.itemId]
 		end
-		local cost = settlement.UPGRADE_COSTS[section.workbenchLevel]
-		local costList = nil
-		if cost then
-			costList = sorted(cost)
-			for _, entry in ipairs(costList :: { any }) do
+		-- A price as a sorted list { itemId, count, have }, or nil without one.
+		local function priced(cost: any): { any }?
+			if cost == nil then
+				return nil
+			end
+			local list = sorted(cost)
+			for _, entry in ipairs(list) do
 				entry.have = inventory[entry.itemId] or 0
 			end
+			return list
 		end
 		return {
 			revision = section.revision,
 			workbenchLevel = section.workbenchLevel,
 			maxLevel = settlement.MAX_LEVEL,
-			cost = costList,
+			cost = priced(settlement.UPGRADE_COSTS[section.workbenchLevel]),
 			stash = sorted(stashTotals(section)),
 			stacks = #section.stash.instances,
 			capacity = section.stash.capacity,
@@ -628,6 +685,8 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 					revision = record.hideout.revision,
 					plot = record.plot,
 					canPurchase = is("canPurchase", player),
+					-- Price of the next stage; nil at the highest one.
+					cost = priced(port.hideout.cost(port.hideout.STAGES[rankOf(record.hideout.stage) + 1])),
 				}
 				else nil,
 		}
@@ -883,8 +942,16 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				state.revision += 1
 				setStage(record, state)
 			end
+			local level = if entry.extras then entry.extras.workbench else nil
+			if validLevel(level) and level > record.section.workbenchLevel then
+				local section = settlement.normalize(record.section)
+				section.workbenchLevel = level
+				section.revision += 1
+				record.section = section
+			end
 			ensurePlot(player, record)
 			announce(player, record)
+			announceLevel(player, record)
 			local result = settlement.import(record.section, entry.stash, entry.id, getItem)
 			if result.ok then
 				record.section = result.section
@@ -999,7 +1066,14 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				hideout = if port.hideout ~= nil then port.hideout.new() else nil,
 				plot = nil,
 			}
+			announceLevel(player, records[player])
 		end
+	end
+
+	-- The level of the player's workbench, or nil without a section (callers must refuse then).
+	function session.workbenchLevel(player: any): number?
+		local record = records[player]
+		return if record then record.section.workbenchLevel else nil
 	end
 
 	-- Moves everything carried beyond the starter kit and everything worn into the chest. Returns (packed, nil,
@@ -1121,6 +1195,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				weapons = weapons,
 				equipped = if next(slots :: any) then table.clone(slots :: any) else nil,
 				stage = if stageOf(record) ~= "none" then stageOf(record) else nil,
+				workbench = if validLevel(record.section.workbenchLevel)
+					then record.section.workbenchLevel
+					else nil,
 			}
 	end
 
@@ -1167,6 +1244,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 					weapons = extras.weapons,
 					equipped = if extras.equipped then table.clone(extras.equipped) else nil,
 					stage = if validStage(extras.stage) then extras.stage else nil,
+					workbench = if validLevel(extras.workbench) then extras.workbench else nil,
 				}
 				else nil,
 		})
