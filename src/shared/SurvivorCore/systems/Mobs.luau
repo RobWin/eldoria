@@ -247,14 +247,36 @@ end
 -- A blow hits only what is in front: this many degrees, a sweep the whole half circle.
 local BLOW_ARC, SWEEP_ARC = 120, 180
 
--- Whether a wind-up lands on this player: alive, within attackRange + reach of the mob and in front of it.
+-- Whether a blow gets from one root to the other: nothing solid in between, or only something low (a second look
+-- 1.5 studs higher). Creatures and characters are no cover.
+local function nothingBetween(from: Vector3, to: Vector3): boolean
+	local ignore: { Instance } = {}
+	for model in activeMobs do
+		table.insert(ignore, model)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	return Workspace:Raycast(from, to - from, params) == nil
+		or Workspace:Raycast(from + Vector3.new(0, 1.5, 0), to - from, params) == nil
+end
+
+-- Whether a wind-up lands on this player: alive, within attackRange + reach of the mob, in front of it and not behind
+-- something solid.
 local function lands(s: any, root: BasePart, target: Player, blow: any): (boolean, BasePart?)
 	local char = target.Character
 	local targetHum = char and char:FindFirstChildOfClass("Humanoid")
 	local targetRoot = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local offset = if targetRoot then targetRoot.Position - root.Position else Vector3.zero
 	local look = root.CFrame.LookVector
-	local decision = AttackWindup.Decide({
+	local inputs: AttackWindup.Inputs = {
 		mobAlive = true,
 		targetAlive = targetHum ~= nil and targetHum.Health > 0 and targetRoot ~= nil,
 		distance = if targetRoot then offset.Magnitude else math.huge,
@@ -267,8 +289,12 @@ local function lands(s: any, root: BasePart, target: Player, blow: any): (boolea
 			offset.Z,
 			if blow.sweep then SWEEP_ARC else BLOW_ARC
 		),
-	})
-	return decision == "land", targetRoot
+	}
+	-- The look through the world only where it can matter.
+	if targetRoot and AttackWindup.Decide(inputs) == "land" then
+		inputs.clear = nothingBetween(root.Position, targetRoot.Position)
+	end
+	return AttackWindup.Decide(inputs) == "land", targetRoot
 end
 
 -- Resolve a wind-up when its delay ends: land or whiff. Ignored when the token is stale or the mob is dead or

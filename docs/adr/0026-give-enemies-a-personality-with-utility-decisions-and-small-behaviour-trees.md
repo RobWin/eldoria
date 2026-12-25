@@ -1,6 +1,6 @@
 # ADR 0026: Give enemies a personality with utility decisions and small behaviour trees
 
-**Status:** Proposed, implemented in the same change. The direction (utility decisions, behaviour trees, a group coordinator, no GOAP), and personality and fairness as its two principles, are the owner's choice (chat, 2026-12-25). Tested with Lune, and once in Studio on flat test ground (2026-12-25, results in ENEMY-AI.md); three faults found there are corrected, the corrections are tested with Lune only. All numbers are placeholders until playtests.
+**Status:** Proposed, implemented in the same change. The direction (utility decisions, behaviour trees, a group coordinator, no GOAP), and personality and fairness as its two principles, are the owner's choice (chat, 2026-12-25). Tested with Lune, and once in Studio on flat test ground (2026-12-25, results in ENEMY-AI.md); the faults found there are corrected, and the corrections passed in Studio the same day at the state of PR 363. Three faults with obstacles found in that run (blows through walls, a skipped jump, an unreachable player) are corrected, tested with Lune and passed in Studio as well. All numbers are placeholders until playtests.
 
 ## Context
 
@@ -23,6 +23,7 @@ These two bind every later change to enemies.
    - Every blow is announced at least 0.3 s ahead and leaves the enemy open afterwards. This holds for bosses too.
    - Of ordinary enemies at most two attack the same player at a time, three while a boss rallies them. A boss may always attack.
    - A blow hits only what is in front of the enemy: 60 degrees to each side, a sweep the half circle. It turns with its target during the wind-up, so getting behind it takes speed.
+   - A blow needs a free way: with something solid between the two when the wind-up ends, it misses. Something low is no cover, and neither are creatures and characters.
    - A charge runs at a fixed spot and does not turn, so stepping aside avoids it.
    - The alarm is a shout of 1.1 s. Whoever kills the scout before it ends has not been noticed by the camp.
    - What an enemy says is true: it calls out what it is about to do.
@@ -35,7 +36,7 @@ These two bind every later change to enemies.
 | Decision | `EnemyUtility` | Scores each goal from the situation and the personality; some persistence, some whim |
 | Execution | `EnemyTactics` on `BehaviorTree` | One small tree per goal, cancelled cleanly at any time |
 | Group | `EnemySquad` | Turns to attack, places in the formation, column of a patrol |
-| Movement | `EnemyNavigator` | Straight on if the way is clear, else a path; notices being stuck, waits longer after each failure |
+| Movement | `EnemyNavigator` | Straight on if the way is clear, else a path; notices being stuck, waits longer after each failure; compares heights, so a goal on a rock without a way up counts as unreachable |
 | Mind | `EnemyBrain` | Joins the above per enemy; alarm, area, boss phases |
 | Engine | `EnemyHost` | The only module that touches Roblox: rays, `PathfindingService` (at most 4 at once), `MoveTo` |
 

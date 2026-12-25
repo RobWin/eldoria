@@ -29,7 +29,7 @@ Decides what every hostile enemy does: whom it notices, which goal it follows, w
 
 ## Quality / Performance
 
-One step per enemy every 0.2 s, only while its camp exists; at most four path requests at once and 24 waiting. Lune tests simulate whole fights with a fixed seed. One Studio run on flat test ground (2026-12-25, docs/ENEMY-AI.md); its three faults are corrected and Lune-tested only. Server cost at full size, real terrain and fun are open.
+One step per enemy every 0.2 s, only while its camp exists; at most four path requests at once and 24 waiting. Lune tests simulate whole fights with a fixed seed. Studio runs on flat test ground (2026-12-25, docs/ENEMY-AI.md), also with obstacles; the faults found are corrected and passed there. Server cost at full size, real terrain and fun are open.
 
 ## Open issues
 

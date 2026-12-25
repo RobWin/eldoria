@@ -47,6 +47,52 @@ local function sighting(x: number, z: number, visible: boolean, speed: number?):
 	return { id = "p", x = x, y = 0, z = z, visible = visible, speed = speed or 0 }
 end
 
+-- A rock without a way up, and the way around it.
+local BLOCK = { minX = -5, maxX = 5, minZ = -5, maxZ = 5, y = 10 }
+
+local function aroundBlock(from: any, to: any): { any }
+	local corners = {
+		{ x = 7, y = 0, z = 7 },
+		{ x = -7, y = 0, z = 7 },
+		{ x = -7, y = 0, z = -7 },
+		{ x = 7, y = 0, z = -7 },
+	}
+	local function free(a: any, b: any): boolean
+		for index = 0, 40 do
+			local x, z = a.x + (b.x - a.x) * index / 40, a.z + (b.z - a.z) * index / 40
+			if math.abs(x) <= 5 and math.abs(z) <= 5 then
+				return false
+			end
+		end
+		return true
+	end
+	-- Corner by corner, one way round or the other; the shorter one wins.
+	local best, bestLength = { to }, math.huge
+	for first = 1, 4 do
+		for _, turn in ipairs({ 1, -1 }) do
+			local points, at, length = {}, from, 0
+			for count = 0, 3 do
+				local corner = corners[(first - 1 + count * turn) % 4 + 1]
+				if not free(at, corner) then
+					break
+				end
+				length += dist(at, corner)
+				table.insert(points, corner)
+				at = corner
+				if free(at, to) then
+					length += dist(at, to)
+					if length < bestLength then
+						best, bestLength = table.clone(points), length
+						table.insert(best, to)
+					end
+					break
+				end
+			end
+		end
+	end
+	return best
+end
+
 local cases: { Case } = {
 	{
 		name = "behaviour tree: sequences resume, guards interrupt, halt runs once, waits use the board's clock",
@@ -294,6 +340,7 @@ local cases: { Case } = {
 					comrades = 2,
 					morale = 1,
 					token = true,
+					noWay = false,
 					flankRole = true,
 					behind = false,
 					blocking = false,
@@ -313,6 +360,8 @@ local cases: { Case } = {
 				"from behind"
 			)
 			expect(U.score(facts({ token = false }), bandit).strike == nil, "not without a turn")
+			local noWay = U.score(facts({ noWay = true }), bandit)
+			expect(noWay.strike == nil and noWay.circle and noWay.flank, "no way: it prowls instead")
 			expect(open.flee == nil and U.score(facts({ health = 0.1 }), bandit).flee ~= nil)
 			expect(
 				U.score(facts({ health = 0.01, morale = 0 }), skeleton).flee == nil,
@@ -456,6 +505,194 @@ local cases: { Case } = {
 				tick({ x = 0, y = 0, z = 300 })
 			end
 			expect(asked > before, "another goal is asked for soon")
+		end,
+	},
+	{
+		name = "way finding: a jump is walked to and passed only once up there, a point on another floor is not passed",
+		run = function(s)
+			local nav = s.navigator.new({
+				clear = function()
+					return false
+				end,
+				path = function(_from: any, _to: any, done: any)
+					done({
+						{ x = 1, y = 0, z = 0 },
+						{ x = 2.6, y = 6, z = 0, jump = true },
+						{ x = 8, y = 7, z = 0 },
+						{ x = 10, y = 0, z = 0 },
+						{ x = 20, y = 7, z = 0 },
+					})
+				end,
+			})
+			local goal = { x = 20, y = 7, z = 0 }
+			local point, jump, state = nav.step({ x = 0, y = 0, z = 0 }, goal, 1)
+			expect(point and point.x == 2.6 and jump and state == "moving", "the jump comes first")
+			point, jump = nav.step({ x = 2.4, y = 3, z = 0 }, goal, 1.2)
+			expect(point.x == 2.6 and jump, "still in the air")
+			point, jump = nav.step({ x = 2.6, y = 5.5, z = 0 }, goal, 1.4)
+			expect(point.x == 8 and not jump, "up there")
+			point = nav.step({ x = 9, y = 7, z = 0 }, goal, 1.6)
+			expect(point.x == 10, "the floor below is not reached from above")
+			point = nav.step({ x = 10, y = 1, z = 0 }, goal, 1.8)
+			expect(point.x == 20)
+		end,
+	},
+	{
+		name = "way finding: right below an unreachable goal it ends blocked, never moving for good",
+		run = function(s)
+			-- foot: the service answers with a path to the foot of the rock instead of none.
+			for _, foot in ipairs({ false, true }) do
+				for _, late in ipairs({ false, true }) do
+					for _, x in ipairs({ 0, 6 }) do
+						local label = `foot {foot}, late {late}, from {x}`
+						local answers: { any } = {}
+						local asked, now = 0, 0
+						local nav = s.navigator.new({
+							clear = function()
+								return false
+							end,
+							path = function(_from: any, _to: any, done: any)
+								asked += 1
+								local points = if foot then { { x = 2, y = 0, z = 0 } } else nil
+								if late then
+									table.insert(answers, { at = now + 0.4, done = done, points = points })
+								else
+									done(points)
+								end
+							end,
+						})
+						local from = { x = x, y = 0, z = 0 }
+						local goal = { x = 0, y = 10, z = 0 }
+						local blocked, longest, moving = 0, 0, 0
+						for step = 1, 200 do
+							now = step * 0.2
+							while answers[1] and now >= answers[1].at do
+								local answer = table.remove(answers, 1) :: any
+								answer.done(answer.points)
+							end
+							local point, _, state = nav.step(from, goal, now)
+							expect(state ~= "arrived", label)
+							if point then
+								expect(point ~= goal, label .. ": not straight at it")
+								from = { x = math.max(from.x - 2, point.x), y = 0, z = 0 }
+							end
+							moving = if state == "moving" then moving + 0.2 else 0
+							blocked += if state == "blocked" then 1 else 0
+							if step > 25 then
+								longest = math.max(longest, moving)
+							end
+						end
+						expect(blocked > 100, label .. ": blocked, got " .. blocked)
+						expect(longest <= (if late then 0.6 else 0.01), label .. ": moving for " .. longest)
+						expect(asked >= 4 and asked <= 9, label .. ": asked " .. asked)
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "way finding: a way up beside the goal is kept, and a goal that comes down is another goal",
+		run = function(s)
+			local asked, works, free = 0, true, true
+			local nav = s.navigator.new({
+				clear = function()
+					return free
+				end,
+				path = function(_from: any, to: any, done: any)
+					asked += 1
+					done(if works then { { x = 12, y = 0, z = 0 }, { x = 12, y = 10, z = 12 }, to } else nil)
+				end,
+			})
+			local goal = { x = 0, y = 10, z = 0 }
+			for step = 0, 10 do
+				local point = nav.step({ x = step, y = 0, z = 0 }, goal, 1 + step * 0.2)
+				expect(point and (point.x == 12), "to the ramp, at step " .. step)
+			end
+			expect(asked == 1, "asked once, got " .. asked)
+			-- No way up; then the goal jumps down beside the rock.
+			nav.reset()
+			works = false
+			local from = { x = 1, y = 0, z = 0 }
+			local _, _, state = nav.step(from, goal, 10)
+			expect(state == "blocked")
+			local down = { x = 6, y = 0, z = 0 }
+			local point = nav.step(from, down, 10.2)
+			expect(point == down, "straight to it")
+			free, works = false, false
+			for step = 1, 40 do
+				nav.step(from, { x = 6, y = 10, z = 0 }, 20 + step * 0.2)
+			end
+			works = true
+			local before, got = asked, nil :: any
+			for step = 1, 5 do
+				got = got or nav.step(from, down, 28 + step * 0.2)
+			end
+			expect(asked > before and got, "the failures up there do not count down here")
+		end,
+	},
+	{
+		name = "way finding: a goal that moved on is looked for again; after being stuck corners are walked out",
+		run = function(s)
+			local asked, corner = 0, { x = 10, y = 0, z = 0 }
+			local nav = s.navigator.new({
+				clear = function()
+					return false
+				end,
+				path = function(_from: any, to: any, done: any)
+					asked += 1
+					done({ corner, { x = to.x, y = 0, z = to.z } })
+				end,
+			})
+			local from = { x = 0, y = 0, z = 0 }
+			expect(nav.step(from, { x = 10, y = 0, z = 10 }, 1).x == 10)
+			local moved = { x = 10, y = 0, z = 15 }
+			nav.step({ x = 10, y = 0, z = 2 }, moved, 1.6)
+			local _, _, state = nav.step({ x = 10, y = 0, z = 10 }, moved, 2)
+			expect(state == "moving" and asked == 1, "the old place is reached")
+			local point
+			corner = { x = 10, y = 0, z = 11 }
+			point, _, state = nav.step({ x = 10, y = 0, z = 10 }, moved, 2.2)
+			expect(asked == 2 and state == "moving" and point.z == 15, "asked for the new place")
+			corner = { x = 10, y = 0, z = 0 }
+
+			-- Stuck: 2 studs before the corner is near enough at first, afterwards not.
+			local goal = { x = 10, y = 0, z = 40 }
+			nav.reset()
+			from = { x = 8, y = 0, z = 0 }
+			point = nav.step(from, goal, 10)
+			expect(point.z == 40, "cuts the corner")
+			for step = 1, 12 do
+				point = nav.step(from, goal, 10 + step * 0.2) or point
+			end
+			expect(point.x == 10 and point.z == 0, "walks to the corner itself")
+			expect(nav.step({ x = 9, y = 0, z = 0 }, goal, 12.6).z == 40, "and on from there")
+		end,
+	},
+	{
+		name = "way finding: stuck twice at the same point is a failed way",
+		run = function(s)
+			local asked = 0
+			local nav = s.navigator.new({
+				clear = function()
+					return false
+				end,
+				path = function(_from: any, to: any, done: any)
+					asked += 1
+					done({ { x = 6, y = 6, z = 0, jump = true }, to })
+				end,
+			})
+			local from, goal = { x = 4, y = 0, z = 0 }, { x = 20, y = 6, z = 0 }
+			local blockedAt = nil :: number?
+			local states = 0
+			for step = 1, 100 do
+				local _, _, state = nav.step(from, goal, step * 0.2)
+				if state == "blocked" then
+					blockedAt = blockedAt or step * 0.2
+					states += 1
+				end
+			end
+			expect(blockedAt and blockedAt > 2 and blockedAt < 5, "blocked at " .. tostring(blockedAt))
+			expect(states > 5 and asked <= 8, `waits longer each time, {states} blocked, asked {asked}`)
 		end,
 	},
 	{
@@ -666,6 +903,75 @@ local cases: { Case } = {
 			expect(inArc(1, 0, 0, 5, 180) and not inArc(1, 0, -1, 5, 180), "a sweep: the half circle")
 			expect(inArc(1, 0, -1, 0, 120), "inside its body")
 			expect(not inArc(0, 0, 5, 0, 120) and not inArc(1, 0, 0 / 0, 5, 120), "no direction, no hit")
+		end,
+	},
+	{
+		name = "enemy mind: below a player it cannot reach it strikes no air and never stands still",
+		run = function(s)
+			for _, template in ipairs({ "Bandit", "Skeleton", "Wolf" }) do
+				for _, late in ipairs({ false, true }) do
+					for seed = 1, 6 do
+						local world = s.world({
+							seed = seed * 313,
+							block = BLOCK,
+							path = aroundBlock,
+							pathSeconds = if late then 0.4 else nil,
+						})
+						local enemy = world.enemy(template, 7, seed - 3, { post = camp(90), sight = 45 })
+						enemy.lookX = -1
+						world.player(0, 0, { y = 10 })
+						local label = `{template}, late {late}, seed {seed}`
+						local spot, still, longest = { x = enemy.x, z = enemy.z }, 0, 0
+						world.run(60, function(dt)
+							local target = enemy.agent.target
+							if dist(enemy, spot) > 1 or not (target and target.visible) then
+								spot, still = { x = enemy.x, z = enemy.z }, 0
+							end
+							still += dt
+							longest = math.max(longest, still)
+						end)
+						expect(
+							enemy.agent.target and enemy.agent.target.visible,
+							label .. ": sees the player"
+						)
+						expect(#world.blows == 0, label .. ": blows " .. #world.blows)
+						expect(longest <= 5, label .. ": on one spot for " .. longest)
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "enemy mind: somebody hidden up there is searched for a while only; who comes down is attacked again",
+		run = function(s)
+			for seed = 1, 6 do
+				local world =
+					s.world({ seed = seed * 57, block = BLOCK, path = aroundBlock, pathSeconds = 0.2 })
+				-- It remembers very long: what ends the search is the search itself. Its post looks towards the rock.
+				local enemy = world.enemy(
+					"Skeleton",
+					14,
+					0,
+					{ post = camp(90, { x = 28, duty = "sentry" }), sight = 45 }
+				)
+				enemy.agent.personality = table.clone(enemy.agent.personality)
+				enemy.agent.personality.senses = table.clone(enemy.agent.personality.senses)
+				enemy.agent.personality.senses.memory = 200
+				enemy.lookX = -1
+				local player = world.player(0, 0, { y = 10 })
+				world.run(10)
+				expect(enemy.agent.target and enemy.agent.target.known, "seen")
+				player.hidden = true
+				world.run(50)
+				expect(enemy.agent.goal == "duty", `seed {seed}: still {enemy.agent.goal}`)
+				expect(dist(enemy, { x = 14, z = 0 }) < 5, "back at its post")
+				player.hidden = false
+				world.run(8)
+				expect(#world.blows == 0, "still out of reach")
+				player.x, player.y = 9, 0
+				world.run(15)
+				expect(#world.blows > 0, `seed {seed}: attacks on the ground`)
+			end
 		end,
 	},
 	{

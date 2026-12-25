@@ -12,6 +12,8 @@ end
 
 -- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }?, pathSeconds? }
 -- pathSeconds: answers come later, as in Roblox; without it at once.
+-- block = { minX, maxX, minZ, maxZ, y }: solid, its top is y high and nobody gets up there; it hides nobody. Bodies and
+-- players on the ground have y = 0, so a standing height is the height of the ground here.
 function EnemyWorld.new(modules: any, options: any?): any
 	local o = options or {}
 	local world: any = { now = 100, players = {}, bodies = {}, barks = {}, blows = {}, paths = 0, warps = 0 }
@@ -29,6 +31,28 @@ function EnemyWorld.new(modules: any, options: any?): any
 				local x = from.x + (to.x - from.x) * index / 40
 				local z = from.z + (to.z - from.z) * index / 40
 				if x >= wall.minX and x <= wall.maxX and z >= wall.minZ and z <= wall.maxZ then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function onBlock(point: any): boolean
+		local block = o.block
+		return block ~= nil
+			and point.x >= block.minX
+			and point.x <= block.maxX
+			and point.z >= block.minZ
+			and point.z <= block.maxZ
+	end
+
+	local function crossesBlock(from: any, to: any): boolean
+		if o.block then
+			for index = 0, 40 do
+				local x = from.x + (to.x - from.x) * index / 40
+				local z = from.z + (to.z - from.z) * index / 40
+				if onBlock({ x = x, z = z }) then
 					return true
 				end
 			end
@@ -68,11 +92,14 @@ function EnemyWorld.new(modules: any, options: any?): any
 			return false
 		end,
 		clear = function(_body: any, from: any, to: any)
-			return not blocked(from, to)
+			return not blocked(from, to) and not crossesBlock(from, to)
+		end,
+		ground = function(_body: any, point: any): number?
+			return if onBlock(point) then o.block.y else 0
 		end,
 		path = function(_body: any, from: any, to: any, done: any)
 			world.paths += 1
-			local points = if o.path then o.path(from, to) else nil
+			local points = if o.path and not onBlock(to) then o.path(from, to) else nil
 			if o.pathSeconds then
 				table.insert(answers, { at = world.now + o.pathSeconds, done = done, points = points })
 			else
@@ -180,7 +207,7 @@ function EnemyWorld.new(modules: any, options: any?): any
 					local studs = math.min(body.speed * STEP, length)
 					local dx, dz = (body.goal.x - body.x) / length, (body.goal.z - body.z) / length
 					local nextPlace = { x = body.x + dx * studs, z = body.z + dz * studs }
-					if not blocked(body, nextPlace) then
+					if not blocked(body, nextPlace) and not crossesBlock(body, nextPlace) then
 						body.x, body.z = nextPlace.x, nextPlace.z
 					end
 					if not body.lookPoint then

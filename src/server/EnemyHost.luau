@@ -14,6 +14,7 @@ local EnemyPersonalities = require(script.Parent.EnemyPersonalities)
 local LOOK_AHEAD = 60 -- studs of the straight way that are examined at once
 local GROUND_STEP = 5
 local MAX_STEP_HEIGHT = 4 -- between two ground samples
+local GROUND_BELOW = 40 -- studs below a point in which its ground is looked for
 local PATHS_AT_ONCE = 4
 local PATHS_WAITING = 24
 local SEE_THROUGH = 0.9 -- a part at least this transparent and without collision hides nobody
@@ -41,6 +42,11 @@ end
 
 local function humanoidOf(model: Model): Humanoid
 	return model:FindFirstChildOfClass("Humanoid") :: Humanoid
+end
+
+-- Height of the root above the ground on which this body stands.
+local function rootHeight(model: Model): number
+	return humanoidOf(model).HipHeight + rootOf(model).Size.Y / 2
 end
 
 -- What an enemy does at its camp: a walker on a route walks, the others get the duties of their kind in turn.
@@ -163,6 +169,14 @@ function EnemyHost.new(mobs: any): any
 		return true
 	end
 
+	-- Below the point; for a point inside a hillside, below the height of the enemy.
+	local function ground(model: Model, point: any): number?
+		local down = Vector3.new(0, -GROUND_BELOW, 0)
+		local hit = workspace:Raycast(Vector3.new(point.x, point.y + 3, point.z), down, wayParams)
+			or workspace:Raycast(Vector3.new(point.x, rootOf(model).Position.Y + 3, point.z), down, wayParams)
+		return if hit then hit.Position.Y + rootHeight(model) else nil
+	end
+
 	local running, waiting = 0, {} :: { () -> () }
 	local function nextPath(): ()
 		if running < PATHS_AT_ONCE and #waiting > 0 then
@@ -193,10 +207,11 @@ function EnemyHost.new(mobs: any): any
 				done(nil)
 				return
 			end
-			local points = {}
+			local points, height = {}, rootHeight(model)
 			for index, waypoint in ipairs(route:GetWaypoints()) do
 				if index > 1 then -- the first one is where it stands
 					local point = plain(waypoint.Position)
+					point.y += height -- the root of this body when it stands there
 					point.jump = waypoint.Action == Enum.PathWaypointAction.Jump
 					table.insert(points, point)
 				end
@@ -262,6 +277,7 @@ function EnemyHost.new(mobs: any): any
 		end,
 		sees = sees,
 		clear = clear,
+		ground = ground,
 		path = path,
 		walk = function(model: Model, point: any, speed: number, jump: boolean)
 			local humanoid = humanoidOf(model)
@@ -295,7 +311,7 @@ function EnemyHost.new(mobs: any): any
 		end,
 		warp = function(model: Model, point: any)
 			local root = rootOf(model)
-			local height = humanoidOf(model).HipHeight + root.Size.Y / 2 + 0.5
+			local height = rootHeight(model) + 0.5
 			model:PivotTo(model:GetPivot() + (vector(point) + Vector3.new(0, height, 0) - root.Position))
 			root.AssemblyLinearVelocity = Vector3.zero
 		end,
