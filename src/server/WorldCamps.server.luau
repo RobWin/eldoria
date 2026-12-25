@@ -134,21 +134,26 @@ local function readWorld(): any
 		end
 	end
 	-- Markers of any place (realm markers, plots, anchors): a circle each.
+	local markers = {}
 	for _, tag in ipairs(MARKER_TAGS) do
 		for _, instance in ipairs(CollectionService:GetTagged(tag)) do
 			if instance:IsDescendantOf(workspace) then
 				local at = positionOf(instance)
 				if at ~= nil then
-					local r = 6
-					if tag == "HomePlot" and instance:IsA("BasePart") then
-						r = 0.71 * math.max(instance.Size.X, instance.Size.Z) -- the plot square and its corners
-					elseif tag == "ExtractionPoint" or tag == "SettlementChestAnchor" then
-						r = 14
-					end
-					table.insert(exclusions, { x = at.X, z = at.Z, r = r, kind = "marker" })
+					local plot = tag == "HomePlot" and instance:IsA("BasePart")
+					table.insert(markers, {
+						tag = tag,
+						x = at.X,
+						z = at.Z,
+						width = if plot then instance.Size.X else nil,
+						depth = if plot then instance.Size.Z else nil,
+					})
 				end
 			end
 		end
+	end
+	for _, e in ipairs(Rules.markerExclusions(markers)) do
+		table.insert(exclusions, e)
 	end
 	for _, spawn in ipairs(workspace:GetDescendants()) do
 		if spawn:IsA("SpawnLocation") then
@@ -422,7 +427,7 @@ local function run()
 		local result = Rules.selectHouses(
 			chests,
 			world.spawns,
-			exclusions,
+			Rules.houseExclusions(exclusions),
 			HideoutModels.stages.house.chest.centre,
 			function(opt, chest)
 				return placeHouse(library, opt, chest)

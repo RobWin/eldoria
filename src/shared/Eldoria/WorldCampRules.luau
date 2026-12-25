@@ -256,6 +256,34 @@ function WorldCampRules.realmSites(plan: any): ({ any }, { any }, { any })
 	return anchors, spawns, exclusions
 end
 
+-- Exclusions of the marker parts of the world. markers = { { tag, x, z, width?, depth? } } (width/depth: the size of a
+-- HomePlot part). Every exclusion keeps its tag, so a user can tell a chest marker from the rest.
+function WorldCampRules.markerExclusions(markers: { any }): { any }
+	local out = {}
+	for _, m in ipairs(markers) do
+		local r = 6
+		if m.tag == "HomePlot" and m.width ~= nil and m.depth ~= nil then
+			r = 0.71 * math.max(m.width, m.depth) -- the plot square and its corners
+		elseif m.tag == "ExtractionPoint" or m.tag == "SettlementChestAnchor" then
+			r = 14
+		end
+		table.insert(out, { x = m.x, z = m.z, r = r, kind = "marker", tag = m.tag })
+	end
+	return out
+end
+
+-- The exclusions a house site sees: a LootContainer marker is where the chest stands, so it never blocks a house (the real
+-- chests are excluded by id). Camps use the full list.
+function WorldCampRules.houseExclusions(exclusions: { any }): { any }
+	local out = {}
+	for _, e in ipairs(exclusions) do
+		if e.tag ~= "LootContainer" then
+			table.insert(out, e)
+		end
+	end
+	return out
+end
+
 -- Circles of a candidate against the exclusions: nil when free, else the kind of the first hit.
 function WorldCampRules.campClear(c: any, exclusions: { any }): (boolean, string?)
 	local fire = circleHit(c.fx, c.fz, WorldCampRules.FIRE_RADIUS, exclusions, nil)

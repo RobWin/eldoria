@@ -403,6 +403,8 @@ add(
 				"library.stop()",
 				"WorldCamps:",
 				"Rules.realmSites(",
+				"Rules.markerExclusions(markers)",
+				"Rules.houseExclusions(exclusions)",
 			}
 		do
 			assert(has(camps, needle), "WorldCamps: " .. needle)
@@ -511,6 +513,89 @@ add(
 			return true, nil
 		end)
 		assert(result.placed > 0, "a camp is placed against the full exclusions")
+	end
+)
+
+add(
+	"realm houses: a LootContainer marker at the chest never blocks its house; another real chest still does",
+	function(ctx)
+		local function marker(x: number, z: number): any
+			return {
+				instance = {
+					GetAttribute = function(_self: any, _key: string): any
+						return nil
+					end,
+				},
+				position = { X = x, Y = 10, Z = z },
+			}
+		end
+		local world: any = {
+			lootContainers = function()
+				return {}
+			end,
+			runStarts = function()
+				return { marker(-900, 0) }
+			end,
+			enemyCamps = function()
+				return { marker(0, 0) }
+			end,
+			patrolPoints = function()
+				return {}
+			end,
+			freeExtractionPoints = function()
+				return {}
+			end,
+			mapBounds = function()
+				return nil
+			end,
+			spawnZones = function()
+				return {}
+			end,
+		}
+		local plan = ctx.loadRealm(world).get()
+		local _anchors, spawns, realmExclusions = ctx.rules.realmSites(plan)
+		local centre = ctx.data.stages.house.chest.centre
+		for i, offset in { 0, 8, 16 } do
+			local chest = { x = 400 + i * 1000, z = 0, id = "chest" .. i }
+			local markers = { { tag = "LootContainer", x = chest.x - offset, z = chest.z } }
+			local exclusions = table.clone(realmExclusions)
+			for _, e in ctx.rules.markerExclusions(markers) do
+				table.insert(exclusions, e)
+			end
+			table.insert(exclusions, { x = chest.x, z = chest.z, r = 6, kind = "chest", id = chest.id })
+			local result = ctx.rules.selectHouses(
+				{ chest },
+				spawns,
+				ctx.rules.houseExclusions(exclusions),
+				centre,
+				function()
+					return true, nil
+				end
+			)
+			assert(result.placed > 0, "a house is placed with its marker at offset " .. offset)
+		end
+
+		-- negative: another real chest inside the footprint still blocks (marker kinds are dropped, chests are not)
+		local chest = { x = 1400, z = 0, id = "mine" }
+		local exclusions = {
+			{ x = chest.x, z = chest.z, r = 6, kind = "chest", id = chest.id },
+			{ x = chest.x + 3, z = chest.z, r = 6, kind = "chest", id = "other" },
+		}
+		local blocked = ctx.rules.selectHouses(
+			{ chest },
+			spawns,
+			ctx.rules.houseExclusions(exclusions),
+			centre,
+			function()
+				return true, nil
+			end
+		)
+		eq(blocked.placed, 0, "another chest in the footprint blocks")
+		eq(blocked.skipped.chest, 1, "the reason is the chest")
+		eq(#ctx.rules.houseExclusions(ctx.rules.markerExclusions({
+			{ tag = "LootContainer", x = 0, z = 0 },
+			{ tag = "RunStart", x = 1, z = 1 },
+		})), 1, "only the chest marker is dropped")
 	end
 )
 
