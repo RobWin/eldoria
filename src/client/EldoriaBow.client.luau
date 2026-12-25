@@ -20,7 +20,10 @@
 	The keys fit the default block body only, so each bow draw is fitted to the measured body (BowIK); a body that cannot
 	be measured keeps the keys. The own fitted draw also follows the pitch of the camera; that of other players is not
 	replicated, they aim level.
-	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
+	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView. With the bow the own arrow leaves the
+	string at the release, before the server answered; the own BowShot then takes it over (ShotLead says which one that
+	is). A refusal, 1 s without an answer or a new body removes it. With an empty quiver (last SyncInventory, fed by EldoriaClient's first listener through BowAmmo; the bow connects none itself) the release is
+	sent all the same, but nothing is predicted: no arrow, and the sound waits for "fired".
 	The drawn string and the arrow on it are drawn by BowStringView; this script only says when they are held.
 	EldoriaMovement alone turns the character.
 	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
@@ -36,8 +39,33 @@ local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
 local CURSOR_TAG = "EldoriaCursorPanel"
 local LAYER_ORDER = 100
 local CAMERA_OFFSET = Vector3.new(2, 0.5, 0) -- over the right shoulder; value of the vendor CombatInput
+local NOCKED_REACH = 10 -- studs from the start of another player's shot to the arrow on the string it is taken for
 local RETICLE_CLEAR, RETICLE_DIM = 0.15, 0.6 -- transparency
 local RETICLE_OPEN, RETICLE_CLOSED = 9, 5 -- pixels from the dot to the middle of a line: at rest and at full draw
+
+-- Ammunition as the server last told it, from the load of this script on. Presentation only: the server spends and refuses.
+-- The bow connects no SyncInventory listener (it could swallow the queued join sync): BowAmmo is fed by EldoriaClient.
+local ammoSource = nil -- BowAmmo, set at the start
+local ammoZeros = {} -- [itemId] = true: a refusal "ammo", own table, cleared by the next sync
+local ammoZerosRevision = 0
+
+-- True only when the weapon needs ammunition and none is left. The projection leaves out items at 0.
+local function outOfAmmo(ammoId)
+	if type(ammoId) ~= "string" or ammoId == "" or not ammoSource then
+		return false
+	end
+	if ammoZerosRevision ~= ammoSource.revision() then
+		ammoZeros, ammoZerosRevision = {}, ammoSource.revision()
+	end
+	if ammoZeros[ammoId] then
+		return true
+	end
+	local count = ammoSource.count(ammoId)
+	if count == nil then
+		return ammoSource.known()
+	end
+	return count <= 0
+end
 
 local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local CollectionService = game:GetService("CollectionService")
@@ -58,10 +86,14 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 	local RangedWeaponParts = require(Eldoria:WaitForChild("RangedWeaponParts"))
+	local ShotPath = require(Eldoria:WaitForChild("ShotPath"))
+	local BowAmmo = require(script.Parent:WaitForChild("BowAmmo"))
 	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 	local BowStringView = require(script.Parent:WaitForChild("BowStringView"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
+	local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
+	ammoSource = BowAmmo
 
 	local player = Players.LocalPlayer
 
@@ -380,6 +412,11 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local current = { character = nil, humanoid = nil, tool = nil, item = nil }
 	local characterConnections = {}
 	local cooldownUntil = 0
+	local arrows = BowArrowView.start()
+	local drawSentAt = 0 -- when BowDraw was sent; the server counts the draw from its arrival, not from the answer
+	local shotAmmo = nil -- ammo id of the last release
+	local soundOwed = false -- the last release was silent (empty quiver): "fired" plays its sound
+	local predicted = nil -- own arrow in flight that waits for its BowShot
 	local watch = nil -- connected only while the button is held or a request is open
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -448,12 +485,70 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		return BowAim.point(from, span, hit and hit.Position)
 	end
 
+	local function dropPrediction()
+		ShotLead.drop()
+		arrows.clear(predicted)
+		predicted = nil
+		soundOwed = false
+	end
+
+	-- Where the arrow leaves the bow: from the string, else (short draw) from over the grip. nil without a bow model.
+	local function nockFrame(character, tool)
+		local frame = bowString.nocked(character)
+		local handle = tool:FindFirstChild("Handle")
+		if frame or not handle then
+			return frame
+		end
+		local fit = poses[character] and poses[character].fit
+		return handle.CFrame * CFrame.new(0, fit and fit.rig.arrow or 0, 0)
+	end
+
+	-- The own arrow leaves at once; the server's path replaces its flight later. Call it before the pose hides the arrow.
+	-- empty: no arrow is shown, but the release still counts as the own shot.
+	local function predictShot(aim, empty)
+		dropPrediction()
+		local character, tool, item = current.character, current.tool, current.item
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not (aim and root and tool) then
+			return
+		end
+		local from = if not empty
+				and item.weaponType == "bow"
+				and os.clock() >= cooldownUntil
+			then nockFrame(character, tool)
+			else nil
+		if from then
+			local ammo = ItemData.Get(item.weaponAmmo)
+			local hit = Workspace:Raycast(from.Position, aim - from.Position, rayParams)
+			predicted = arrows.predict(
+				from,
+				if hit then hit.Position else aim,
+				ShotPath.launchSpeed(
+					item.weaponProjectileSpeed,
+					ammo and ammo.ammoSpeed,
+					os.clock() - drawSentAt,
+					item.weaponDrawTime
+				),
+				ShotLead.SECONDS
+			)
+		end
+		ShotLead.released(root.Position + Vector3.new(0, 1.5, 0), predicted ~= nil) -- the origin of the server
+	end
+
 	local function run(command)
 		if command == "draw" then
+			drawSentAt = os.clock()
 			drawRemote:FireServer()
 		elseif command == "fire" then
-			releaseRemote:FireServer(aimPoint())
-			SoundHub.play("bowRelease")
+			local aim = aimPoint()
+			releaseRemote:FireServer(aim)
+			shotAmmo = current.item and current.item.weaponAmmo
+			local empty = outOfAmmo(shotAmmo)
+			predictShot(aim, empty)
+			soundOwed = empty
+			if not empty then
+				SoundHub.play("bowRelease")
+			end
 			poseEvent(current.character, "release")
 		elseif command == "abort" then
 			releaseRemote:FireServer()
@@ -483,6 +578,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			local before = intent.phase
 			BowIntent.tick(intent, os.clock())
 			if intent.phase ~= before then
+				soundOwed = false -- given up without an answer
 				refreshReticle()
 			end
 			if intent.phase == "idle" and not intent.held then
@@ -525,8 +621,10 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		end
 		table.clear(characterConnections)
 		cancel()
+		dropPrediction()
 		if old then
 			stopPose(old)
+			bowString.forget(old) -- never the arrow of another player
 		end
 		if current.humanoid then
 			current.humanoid.CameraOffset = Vector3.zero
@@ -565,13 +663,25 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 
 	stateRemote.OnClientEvent:Connect(function(message)
 		local state = type(message) == "table" and message.state
+		if state == "cancelled" and message.reason == "ammo" and shotAmmo then
+			outOfAmmo(shotAmmo) -- drops zeros of an older sync first
+			ammoZeros[shotAmmo] = true
+		end
 		run(BowIntent.answer(intent, state, eligible(), os.clock()))
 		if intent.phase ~= "idle" then
 			startWatch()
 		end
+		if state == "cancelled" or state == "rejected" then
+			dropPrediction()
+		end
 		if state == "cancelled" then
 			poseEvent(current.character, "cancel")
 		elseif state == "fired" then
+			ShotLead.accepted()
+			if soundOwed then
+				soundOwed = false
+				SoundHub.play("bowRelease")
+			end
 			poseEvent(current.character, "release") -- already released unless the draw was still shown
 			local cooldown = current.item and current.item.weaponCooldown or 0
 			cooldownUntil = os.clock() + cooldown
@@ -580,7 +690,19 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		end
 	end)
 
-	shotRemote.OnClientEvent:Connect(BowArrowView.start().show)
+	shotRemote.OnClientEvent:Connect(function(payload)
+		local shot = ShotPath.validate(payload)
+		if not shot then
+			return
+		end
+		local lead, own = ShotLead.of(shot.path, shot.speed)
+		if own then
+			arrows.show(payload, lead, nil, predicted)
+			predicted = nil
+		else
+			arrows.show(payload, 0, bowString.takeNearest(shot.path[1], NOCKED_REACH, current.character))
+		end
+	end)
 
 	player.CharacterAdded:Connect(onOwnCharacter)
 	player.CharacterRemoving:Connect(function(character)
@@ -689,7 +811,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	end
 end
 
--- ========================= Waiting for the remotes (never yields) =========================
+-- ========================= Ammunition and waiting for the remotes (never yields) =========================
 
 local function watchFolder(folder)
 	local connection = nil

@@ -16,7 +16,7 @@ local SoundDefs = require(Eldoria:WaitForChild("SoundDefs"))
 local SoundDirector = require(Eldoria:WaitForChild("SoundDirector"))
 local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
 local HitFeedback = require(Eldoria:WaitForChild("HitFeedback"))
-local ShotPath = require(Eldoria:WaitForChild("ShotPath"))
+local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
 local SoundBackend = require(script.Parent:WaitForChild("SoundBackend"))
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local SoundPlayer = require(script.Parent:WaitForChild("SoundPlayer"))
@@ -198,7 +198,7 @@ task.spawn(function()
 		if payload.source == "bow" and type(payload.path) == "table" then
 			if landed or payload.hit ~= true then
 				-- The server decided at the release; the sound waits for the visible arrow.
-				task.delay(ShotPath.duration(payload.path, payload.speed), function()
+				task.delay(ShotLead.wait(payload), function()
 					sounds:play("arrowHit", payload.path[#payload.path])
 				end)
 			end

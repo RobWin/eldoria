@@ -116,14 +116,36 @@ local function newWorld(
 		storage = { remotes },
 		client = {
 			SoundHub = { play = function() end },
+			BowAmmo = {
+				count = function(): any
+					return nil
+				end,
+				known = function(): boolean
+					return false
+				end,
+				revision = function(): number
+					return 0
+				end,
+			},
 			BowArrowView = {
 				start = function(): any
-					return { show = function() end }
+					return { show = function() end, predict = function() end, clear = function() end }
 				end,
+			},
+			ShotLead = {
+				drop = function() end,
+				released = function() end,
+				accepted = function() end,
 			},
 			BowStringView = {
 				start = function(): any
-					return { show = function() end, hide = function() end }
+					return {
+						show = function() end,
+						hide = function() end,
+						nocked = function(): any
+							return s.CFrame.new()
+						end,
+					}
 				end,
 			},
 		},

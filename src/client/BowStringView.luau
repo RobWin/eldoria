@@ -6,6 +6,10 @@
 	  view.show(character, tool, lift)  the left hand holds the string of this Tool; may be called every frame. lift: how
 	                              far the arrow passes above the Handle centre, over the bow hand (BowIK, Rig.arrow; nil = 0)
 	  view.hide(character)        the string snaps back to its rest and the arrow goes; nothing shown = nothing to do
+	  view.nocked(character)      CFrame of the arrow on the string now, or nil
+	  view.takeNearest(position, reach, except)  CFrame of the arrow nearest to `position` that is on a string or left one within
+	                              RECENT_SECONDS, once per arrow; nil without one within `reach`. except: a character to leave out
+	  view.forget(character)      its arrow that just left the string is not found any more
 
 	While shown, the rigid String part of the prototype bow is transparent and two thin parts run from the limb tips to the
 	LeftGripAttachment of the left hand. They are parts and not Beams because a Beam has no material: it showed the plain
@@ -26,6 +30,8 @@ local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 
 local BowStringView = {}
 
+BowStringView.RECENT_SECONDS = 0.5 -- the end of a draw and the shot reach other players in either order
+
 -- The rest string of the prototype: its ends are the limb tips, in the Handle frame.
 local STRING = nil
 for _, spec in ipairs(RangedWeaponParts.get("bow")) do
@@ -36,6 +42,7 @@ end
 
 function BowStringView.start()
 	local active = {} -- [character] = { tool, handle, lift, rest, transparency, grip, halves, arrow }
+	local recent = setmetatable({}, { __mode = "k" }) -- [character] = { frame, at }: its arrow hidden last
 	local connection = nil
 
 	-- Tail on the string, passing the grip at the height `lift`, over the bow hand. Looks along the shot, not at the grip:
@@ -79,11 +86,50 @@ function BowStringView.start()
 		for _, half in ipairs(entry.halves) do
 			half.part:Destroy()
 		end
+		if entry.arrow.Parent and not entry.taken then
+			recent[character] = { frame = entry.arrow.CFrame, at = os.clock() }
+		end
 		entry.arrow:Destroy()
 		if next(active) == nil and connection then
 			connection:Disconnect()
 			connection = nil
 		end
+	end
+
+	function view.nocked(character)
+		local entry = active[character]
+		return if entry and entry.arrow.Parent then entry.arrow.CFrame else nil
+	end
+
+	function view.takeNearest(position, reach, except)
+		local best, nearest, archer = nil, reach, nil
+		local function consider(character, frame)
+			local distance = (frame.Position - position).Magnitude
+			if character ~= except and distance <= nearest then
+				best, nearest, archer = frame, distance, character
+			end
+		end
+		for character, last in pairs(recent) do
+			if os.clock() - last.at <= BowStringView.RECENT_SECONDS then
+				consider(character, last.frame)
+			end
+		end
+		for character, entry in pairs(active) do
+			if entry.arrow.Parent and not entry.taken then
+				consider(character, entry.arrow.CFrame)
+			end
+		end
+		if archer then
+			recent[archer] = nil
+			if active[archer] then
+				active[archer].taken = true
+			end
+		end
+		return best
+	end
+
+	function view.forget(character)
+		recent[character] = nil
 	end
 
 	-- The Tool left the hand or the body is gone.

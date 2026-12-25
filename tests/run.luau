@@ -875,6 +875,7 @@ bowSubject.bowModules = {
 	RangedPoseData = rangedPoseData,
 	RangedWeapon = loadPure("src/shared/Eldoria/RangedWeapon.luau", "RangedWeapon"),
 	RangedWeaponParts = rangedParts,
+	ShotPath = shotPath,
 }
 for _, case in ipairs(require("./shared/BowStanceCases")) do
 	table.insert(suites, { case = case, subject = bowSubject })
