@@ -1,6 +1,6 @@
 # Vegetation kit: in-place updates, 2026-12-22
 
-Existing assets (owner userId 12232298137, test place only) were updated in place with the Open Cloud Update Asset route `PATCH /assets/v1/assets/{assetId}` (multipart `fileContent`, request `{"assetId": ...}`). IDs unchanged, revision 1 -> 2, all `moderationState: Approved`, `state: Active`. Source file for each update: `C:\Users\Anwender\Documents\EldoriaUpload\env-veg-<name>-v3.glb` (LOD0, same pivot, scale and orientation as the previous export; changes: smooth calm bark on the trim sheets, oak crowns and leaf/bark variation, ember cracks on charred bark). The asset `displayName` was not changed, so some still carry `-v2`.
+Existing assets (owner userId 12232298137, test place only) were updated in place with the Open Cloud Update Asset route `PATCH /assets/v1/assets/{assetId}` (multipart `fileContent`, request `{"assetId": ...}`). IDs unchanged, revision 1 -> 2, all `moderationState: Approved`, `state: Active`. Source file for each update: `%USERPROFILE%\Documents\EldoriaUpload\env-veg-<name>-v3.glb` (LOD0, same pivot, scale and orientation as the previous export; changes: smooth calm bark on the trim sheets, oak crowns and leaf/bark variation, ember cracks on charred bark). The asset `displayName` was not changed, so some still carry `-v2`.
 
 Registry (in use = placed by the realm sessions; 'unused' marks superseded assets). The first table was produced from `docs/VEGETATION-UPLOAD-IDS-2026-12-22.md` (main checkout, by the coordinator session).
 

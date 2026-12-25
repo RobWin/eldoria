@@ -200,3 +200,59 @@ test('tracked .blend files contain no personal absolute paths; exceptions stay d
   }
   assert.deepEqual(stale, []);
 });
+
+// Tracked text files: the detector sources and this test legitimately contain path patterns
+// (regexes and synthetic fixtures). Counts are exact so that a new hit in them also fails.
+const TEXT_ALLOWLIST = new Map([
+  ['tools/gen/common.py', 2],
+  ['tools/scrub-blend-paths.mjs', 2],
+  ['tests/blend-paths.test.mjs', 27],
+]);
+
+// Returns "file: label, label" entries for hits in text files (files with NUL bytes and empty files are skipped).
+function scanTextFiles(root, files) {
+  const found = new Map();
+  for (const file of files) {
+    let data;
+    try {
+      data = fs.readFileSync(path.join(root, file));
+    } catch {
+      continue;
+    }
+    if (data.length === 0 || data.includes(0)) continue;
+    const hits = findPaths(data);
+    if (hits.length) found.set(file, hits.map((h) => h.label));
+  }
+  return found;
+}
+
+test('tracked text files contain no personal absolute paths (allowlist is exact)', () => {
+  const root = path.resolve(import.meta.dirname, '..');
+  const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 29 }).split('\0').filter(Boolean);
+  const found = scanTextFiles(root, files);
+  const extra = [];
+  for (const [file, labels] of found) {
+    if (!TEXT_ALLOWLIST.has(file)) extra.push(`${file}: ${labels.join(', ')}`);
+    else if (labels.length !== TEXT_ALLOWLIST.get(file)) extra.push(`${file}: ${labels.length} hits, expected ${TEXT_ALLOWLIST.get(file)}`);
+  }
+  for (const file of TEXT_ALLOWLIST.keys()) {
+    if (!files.includes(file)) extra.push(`${file}: not tracked, remove from TEXT_ALLOWLIST`);
+    else if (!found.has(file)) extra.push(`${file}: clean, remove from TEXT_ALLOWLIST`);
+  }
+  assert.deepEqual(extra, [], `Personal paths in tracked text files. Replace with %USERPROFILE%, a repo-relative path or a placeholder like <name>.\n${extra.join('\n')}`);
+});
+
+test('text scan catches a new path, passes placeholders and redacts the label', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'textscan-'));
+  try {
+    const name = 'zq' + 'name';
+    const bad = ['C:\\Us', 'ers\\', name, '\\Documents\\a.png'].join('');
+    fs.writeFileSync(path.join(dir, 'bad.md'), `see ${bad}\n`);
+    fs.writeFileSync(path.join(dir, 'good.md'), 'see C:\\Users\\<name>\\Documents and %USERPROFILE%\\Documents\n');
+    const found = scanTextFiles(dir, ['bad.md', 'good.md', 'missing.md']);
+    assert.deepEqual([...found.keys()], ['bad.md']);
+    assert.ok(!found.get('bad.md').join('').includes(name));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

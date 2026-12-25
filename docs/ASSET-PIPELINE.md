@@ -12,7 +12,7 @@ For each production asset, record a stable project key, category, Roblox asset I
 
 Preserve original source files where available. Review every imported model and its descendants for scripts, external references, scale, anchoring, collisions, texture resolution, and desktop (PC) rendering cost. Eldoria targets PC players and favours detail over phone budgets (owner decision 2026-12-20). Keep reusable templates separate from gameplay stats. Do not upload or republish assets until ownership, license, and required permissions have been verified.
 
-Post-save step for every `.blend`: run `mise exec -- node tools/scrub-blend-paths.mjs FILE` to remove personal absolute paths (user folders, including stale bytes behind a NUL) by an in-place byte patch; it refuses and reports quoted or mid-string paths, and `tests/blend-paths.test.mjs` fails on any detected path.
+Post-save step for every `.blend`: run `mise exec -- node tools/scrub-blend-paths.mjs FILE` to remove personal absolute paths (user folders, including stale bytes behind a NUL) by an in-place byte patch; it refuses and reports quoted or mid-string paths, and `tests/blend-paths.test.mjs` fails on any detected path, in tracked `.blend` files and in tracked text files (docs, configs, scripts; use `%USERPROFILE%`, repo-relative paths or placeholders such as `<name>` there).
 
 ## Storage policy
 
