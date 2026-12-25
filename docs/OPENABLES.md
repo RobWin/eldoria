@@ -13,6 +13,7 @@ No persistence: every openable starts as its `Open` attribute says (default clos
   Without it the leaf rotates about its own centre. Attribute `HingeSign = -1` on a leaf mirrors the swing.
 - Attribute `SlideDistance` on a leaf (studs): it slides along the attachment's Z axis instead of turning (drawers).
 - Attribute `Doorway = false` on the model: a lid or drawer, so a player beside it never keeps it from closing.
+  The server must register such a model in `src/server/ContainerAccess.luau`, otherwise it stays shut (fail closed).
 - Optional part `Collider` (direct child): the closed door body. Closed: `CanCollide` and `CanQuery` true;
   open: both false, always together, because SurvivorCore combat rays (`systems/Combat.luau`) ignore
   `CanCollide`. A model without `Collider` blocks nothing.
@@ -45,6 +46,10 @@ free. Places without loot chests (hub) get none.
   `src/shared/Eldoria/HousePieces.luau`, at most 8 parts each, placeholders until there are meshes.
 - Use: E opens and closes (this system), N searches while it is open (`src/server/LootContainerService.luau`, the same
   authority as the treasure chests: guards, grant bridge, refill after 180 s).
+- Access (`src/server/ContainerAccess.luau`): opening, closing, searching and every single grant need a free line from the
+  player's head to the container (characters, non-colliding parts and the container itself do not count), the player in
+  the room of the house (between its walls, stricter than the footprint with its eaves) and on the front side. Treasure
+  chests need the free line only. The prompts still show through walls; a refused press gives a red message.
 - Loot (`src/server/HouseLootRules.luau`, placeholder numbers): 35 % empty, 55 % one common item, 9 % two, 1 % one weapon
   or armor piece. An empty one stays empty until the refill. What does not fit stays inside.
 - Guards: `RealmLayout.guardOfHouse` (GuardSite of the house, its site, or a LootContainer marker in it). Opening is always

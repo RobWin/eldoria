@@ -21,6 +21,7 @@ local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
 local GroundProbe = require(script.Parent.GroundProbe)
+local ContainerAccess = require(script.Parent.ContainerAccess)
 local HouseContainers = require(script.Parent.HouseContainers)
 local HouseLootRules = require(script.Parent.HouseLootRules)
 local LootContainerService = require(script.Parent.LootContainerService)
@@ -127,8 +128,10 @@ local function makeChest(position, guard: string?)
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = body
 
+	ContainerAccess.register(chest, { frame = body.CFrame, size = body.Size })
 	LootContainerService.attach({
 		prompt = prompt,
+		container = chest,
 		guard = guard,
 		roll = function()
 			local itemId, count = rollLoot()

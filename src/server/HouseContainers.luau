@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HouseLayout = require(ReplicatedStorage.Eldoria.HouseLayout)
 local HousePieces = require(ReplicatedStorage.Eldoria.HousePieces)
+local ContainerAccess = require(script.Parent.ContainerAccess)
 local LootContainerService = require(script.Parent.LootContainerService)
 local RealmLayout = require(script.Parent.RealmLayout)
 
@@ -224,6 +225,7 @@ local function makeUsable(model: Model, piece: HousePieces.Piece, guard: string?
 	end)
 	LootContainerService.attach({
 		prompt = prompt,
+		container = model,
 		guard = guard,
 		roll = roll,
 		label = string.lower(piece.label),
@@ -253,7 +255,8 @@ function HouseContainers.place(options: Options)
 		end
 		local frame = house:GetPivot()
 		local input = readHouse(house, frame, options.chests)
-		if input == nil or HouseLayout.room(input) == nil then
+		local room = if input then HouseLayout.room(input) else nil
+		if input == nil or room == nil then
 			unread += 1
 			continue
 		end
@@ -278,6 +281,11 @@ function HouseContainers.place(options: Options)
 			local model = build(placed.kind, piece, at, placed.container)
 			if placed.container then
 				containers += 1
+				ContainerAccess.register(model, {
+					frame = at * CFrame.new(0, piece.h / 2, 0),
+					size = size,
+					house = { frame = frame, room = room },
+				})
 				makeUsable(model, piece, guard, options.roll)
 				model:AddTag(TAG)
 			else

@@ -4,7 +4,8 @@
 	Handles every Model tagged "EldoriaOpenable" (contract: docs/OPENABLES.md). Per model it creates one
 	ProximityPrompt (Open/Close, key E), owns the "Open" attribute, and validates the request through
 	OpenableRules: living requester, range, per-openable cooldown, and never closing while a living Humanoid
-	stands in the doorway (attribute Doorway = false: a lid or drawer, nobody can stand in it). The optional
+	stands in the doorway (attribute Doorway = false: a lid or drawer, nobody can stand in it; ContainerAccess
+	decides from where it may be used). The optional
 	"Collider" part gets CanCollide AND CanQuery together (SurvivorCore combat rays ignore CanCollide). Leaf parts always have CanCollide and CanQuery false.
 	The client tweens the leaves from the Open attribute. No persistence, no remotes.
 	Runtime behaviour is UNVERIFIED in Studio.
@@ -14,7 +15,9 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Rules = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("OpenableRules"))
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local Rules = require(Eldoria:WaitForChild("OpenableRules"))
+local ContainerAccess = require(script.Parent:WaitForChild("ContainerAccess"))
 
 local TAG = "EldoriaOpenable"
 local RANGE_SLACK = 4 -- studs added to the prompt distance for latency
@@ -80,6 +83,13 @@ local function onTriggered(entry: Entry, player: Player)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if humanoid and humanoid.Health > 0 and entry.model:GetAttribute("Doorway") == false then
+		local refusal = ContainerAccess.refusal(player, entry.model)
+		if refusal then
+			Eldoria.Remotes.Notify:FireClient(player, refusal, "red")
+			return
+		end
+	end
 	local distance = math.huge
 	if root and root:IsA("BasePart") then
 		distance = (root.Position - entry.prompt.Parent.Position).Magnitude

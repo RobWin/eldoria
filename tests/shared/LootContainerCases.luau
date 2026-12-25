@@ -65,6 +65,7 @@ local function setup(s: any, options: any): any
 	w.env.service.start()
 	w.env.service.attach({
 		prompt = prompt,
+		container = "the crate",
 		guard = options.guard,
 		label = "crate",
 		isOpen = options.isOpen,
@@ -217,6 +218,68 @@ local cases: { Case } = {
 			check(w.rolls == 0 and #w.env.notices == 0, "too far, dead or without a character")
 			w.search(newPlayer(9.5))
 			check(w.rolls == 1 and #w.asked == 1, "in reach with the latency slack")
+		end,
+	},
+	{
+		name = "loot container: a refused place gives the reason, rolls nothing and tells nothing about the content",
+		run = function(s)
+			local w = setup(s, {
+				roll = function(): any
+					return {}
+				end,
+			})
+			local asked: any = nil
+			w.env.refuse = function(player: any, container: any): string?
+				asked = { player, container }
+				return "wall"
+			end
+			w.search()
+			check(asked[1] == w.player and asked[2] == "the crate", "asked for this player and container")
+			check(
+				w.rolls == 0 and w.said() == "wall" and w.env.notices[1].color == "red",
+				"refused with a reason"
+			)
+			w.env.refuse = nil
+			w.search()
+			check(w.rolls == 1 and has(w.said(), "is empty"), "allowed")
+			w.env.refuse = function(): string?
+				return "wall"
+			end
+			w.search()
+			check(w.said() == "wall", "an empty one is not given away")
+		end,
+	},
+	{
+		name = "loot container: the place is checked again for every item, the rest stays inside",
+		run = function(s)
+			local w: any
+			local function two(): any
+				return { { itemId = "Wood", count = 1 }, { itemId = "Herb", count = 1 } }
+			end
+			w = setup(s, {
+				roll = two,
+				grant = function(): boolean
+					w.env.refuse = function(): string?
+						return "wall"
+					end
+					return true
+				end,
+			})
+			w.search()
+			check(#w.asked == 1 and w.emptied == 0, "nothing after the player left")
+			check(w.env.notices[1].text == "Found 1x Name of Wood!" and w.said() == "wall", "told both")
+			w.env.refuse = nil
+			w.search()
+			check(#w.asked == 2 and w.asked[2].itemId == "Herb" and w.rolls == 1, "the rest, once")
+			w = setup(s, {
+				roll = two,
+				grant = function(): boolean
+					w.player.Character = nil
+					return true
+				end,
+			})
+			w.search()
+			check(#w.asked == 1 and w.emptied == 0, "out of reach in between")
 		end,
 	},
 	{

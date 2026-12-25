@@ -2979,6 +2979,11 @@ local lootContainerSubject = {
 	load = function(bridge: any): any
 		local out: any = { notices = {}, warned = {}, delays = {} }
 		out.guards = loadPure("src/server/CampGuards.luau", "CampGuards")
+		out.access = {
+			refusal = function(player: any, container: any): string?
+				return if out.refuse then out.refuse(player, container) else nil
+			end,
+		}
 		local services: any = {
 			ReplicatedStorage = {
 				Eldoria = {
@@ -3011,7 +3016,7 @@ local lootContainerSubject = {
 						return services[name]
 					end,
 				},
-				script = { Parent = { CampGuards = out.guards } },
+				script = { Parent = { CampGuards = out.guards, ContainerAccess = out.access } },
 				require = function(module: any): any
 					return module
 				end,
@@ -3034,6 +3039,31 @@ local lootContainerSubject = {
 }
 for _, case in ipairs(require("./shared/LootContainerCases")) do
 	table.insert(suites, { case = case, subject = lootContainerSubject })
+end
+
+-- Real instances and CFrames; the raycast is injected. Every load is a fresh registry.
+local containerAccessSubject = {
+	roblox = roblox,
+	read = fs.readFile,
+	load = function(world: any?): any
+		return luau.load(fs.readFile("src/server/ContainerAccess.luau"), {
+			debugName = "ContainerAccess",
+			environment = {
+				Vector3 = roblox.Vector3,
+				Enum = { RaycastFilterType = { Exclude = "Exclude" } },
+				RaycastParams = {
+					new = function(): any
+						return {}
+					end,
+				},
+				workspace = world,
+			},
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/ContainerAccessCases")) do
+	table.insert(suites, { case = case, subject = containerAccessSubject })
 end
 
 local loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")

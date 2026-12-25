@@ -49,8 +49,13 @@ local pieces = pure("src/shared/Eldoria/HousePieces.luau")
 local layout = pure("src/shared/Eldoria/HouseLayout.luau", { HousePieces = pieces })
 local data = pure("tools/studio/vr_woodhouse_data.luau")
 
-local attached, guardCalls, printed = {}, {}, {}
+local attached, guardCalls, printed, sites = {}, {}, {}, {}
 local modules = {
+	ContainerAccess = {
+		register = function(model, site)
+			table.insert(sites, { model = model, site = site })
+		end,
+	},
 	LootContainerService = {
 		attach = function(spec)
 			table.insert(attached, spec)
@@ -284,6 +289,19 @@ for _, model in folder:GetChildren() do
 	end
 	if container then
 		perHouse[id] = (perHouse[id] or 0) + 1
+		local site = nil
+		for _, one in sites do -- Lune gives every access a new userdata, so it is no table key
+			site = if one.model == model then one.site else site
+		end
+		if not site or not site.house or not near(site.house.frame.Position, frame.Position, 0.01) then
+			fail(label .. " is not registered with its house")
+		else
+			local stand = site.frame * Vector3.new(0, 0, site.size.Z / 2 + 1)
+			local at, room = frame:PointToObjectSpace(stand), site.house.room
+			if at.X < room.x0 or at.X > room.x1 or at.Z < room.z0 or at.Z > room.z1 then
+				fail(label .. " cannot be used from its front")
+			end
+		end
 		if model:GetAttribute("Open") ~= false or model:GetAttribute("Doorway") ~= false then
 			fail(label .. " attributes")
 		end
@@ -310,6 +328,7 @@ for _, model in folder:GetChildren() do
 end
 check("the standing chest and the chest spot stay free", clear)
 for _, spec in attached do
+	check("container of " .. spec.label, spec.container == spec.prompt.Parent.Parent)
 	guarded += if spec.guard == "Site" then 1 else 0
 	local prompt = spec.prompt
 	check(
