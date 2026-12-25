@@ -803,23 +803,29 @@ records are session state, and the drop keeps its known "UNKNOWN loss" case.
 
 The two-handed halberd cannot be thrown.
 
-**Where the spear lands.** It lies in an ordinary drop bag on the ground below the impact; the search starts one stud back along the flight, so a spear that hits a wall lands in front of it.
+**Only a shield stops it.** Arrows, bolts and thrown spears are blocked by a raised shield only, never by a sword: also not by the directional sword guard, whatever
+it guards, because a projectile has no attack direction (owner decision; test "Projectiles: ..." in `PortMovementCases`, real Combat, Movement and Port hook).
+
+**Where the spear lands.** A thrown spear is not lost (owner decision): it sticks in the ground below the impact and can be picked up again. Arrows and bolts vanish. The spear is
+a ground bag of its own kind `thrown`; the search starts one stud back along the flight, so a spear that hits a wall lands in front of it.
 The search ignores the thrower, the creature that was hit and other bags; another creature under the impact can still count as ground.
-Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The limits are those of every drop bag (ADR 0021):
+Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The limits (ADR 0021):
 
-- at most **3** drop bags per owner and **40** bags in all; beyond that the throw is refused before the flight. Bags of ordinary drops count too.
-- a bag disappears after **120 s**, and the spear with it.
-- anyone may take it. For **another player** the spear gets a fresh roll; the thrower gets the thrown record back (docs/WEAPON-ITEMS.md), into the backpack; it has to be equipped again.
+- at most **3** lying spears per owner, counted apart from the 3 ordinary drop bags, and **40** bags of all kinds; beyond that the throw is refused before the flight.
+- it disappears after **300 s**. When 40 bags are reached, spill and drop bags go before it; only a new death body (or, by the rule, another thrown spear) can evict it.
+- anyone may take it, with its state: rarity, damage roll and wear go to whoever picks it up (docs/WEAPON-ITEMS.md), into the backpack; it has to be equipped again.
+- the item is in the bag from the throw on (nothing can get lost in the air), but the bag is hidden and refuses every pickup until the flight time is over.
+- the prompt opens the loot window like every bag. The look is the model of the spear, leaning 25 degrees back towards the thrower; if it cannot be built, a bag.
 
-**Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and lies in a bag for 120 s; take it from the bag and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
+**Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and sticks in the ground for 300 s; take it (prompt) and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
 
-**Not in T1**: a throw animation (added by T2b, section 15), the visible flight and its impact sound (added by T2a, section 14), a stuck spear (open owner decision, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
+**Not in T1**: a throw animation (added by T2b, section 15), the visible flight and its impact sound (added by T2a, section 14), a message for a refused throw (the reason is only in `CombatResult`), a different damage type.
 Since T2b the melee client knows the 1.5 s: a click in that time shows no swing (section 15).
 
-Tests: `tests/shared/SpearThrowCases.luau` (23 of its 25; the other two belong to section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
+Tests: `tests/shared/SpearThrowCases.luau` (all but the flight cases of section 14), and cases of the throw or the worn drop in `EquipmentOwnerCases`, `InventoryCommandsCases`, `WeaponBindingCases`,
 `PortMovementCases` and `BowClientCases`.
 
-**Not verified** (all of it needs Studio): real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
+**Not verified** (all of it needs Studio): the look of the stuck spear (depth, lean, meshes, templates) and its prompt, real raycasts, the place of the bag on slopes, stairs, water and roofs, the feel of the aim without a shoulder camera, whether key `X`
 arrives with `gameProcessed = false`, how the Tool leaves the hand and the hotbar refreshes after a throw, and everything under real latency.
 
 ## 14. Visible spears (T2a): nearby players see the flight
@@ -853,7 +859,7 @@ throw. Presentation only: the server has decided everything before the message i
 
 **Honest gaps**
 
-- **Damage and bag precede the visual landing.** Both happen at the throw, so a creature reacts and the drop bag lies there up to 1.33 s before the spear arrives.
+- **Damage precedes the visual landing.** It happens at the throw, so a creature reacts up to 1.33 s before the spear arrives. The stuck spear appears after the flight time (section 13), on the server clock: replication can make it a little early or late.
 - **Items with a mesh** (bandit and goblin spear) fly as the plain prototype parts, although the held spear shows the mesh.
 - **Spearless round trip.** The thrower sees the flying spear 0.2 s and one round trip after the key. The held one is hidden at the release, so for that round trip the own spear is neither in the hand nor in the air.
   It then starts where the hand was at the release and joins the server's path within 12 studs, or up to 28 when the thrower was moving (section 15). The middle of the spear follows the path, so its head is 2.4 studs
@@ -862,8 +868,8 @@ throw. Presentation only: the server has decided everything before the message i
 - The flight does not depend on the thrower: when that player leaves, it ends by itself (at most 1.5 s).
 - As with the arrows, a player who dies from this spear (only with FriendlyFire on) receives no `SpearShot`, and recipients are chosen once.
 
-**Open owner decision: a spear that stays stuck.** T2a has none. The advisor advises against it: the item already lies in the drop bag, and a stuck spear would look like
-something to pick up.
+**A spear that stays stuck** (owner decision, done): the flying spear of the client still ends at the impact; the stuck one is the visual of the server's ground bag and is the item to pick
+up (section 13). It stands on the ground below the impact, not in a wall or a body.
 
 Tests: three cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), seven `spear flight` cases and the two spear client cases on the start and the source guards in
 `tests/shared/BowClientCases.luau`. **Not verified**: everything in the engine, in particular the look, replication and latency, streaming, the sound and the frame cost.

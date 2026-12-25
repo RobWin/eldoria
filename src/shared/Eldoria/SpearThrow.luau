@@ -20,6 +20,8 @@ SpearThrow.MAX_ARC = 120 -- studs along the arc; above AIM_RANGE so that most th
 SpearThrow.ATTEMPT_INTERVAL = 0.1 -- seconds between processed requests per player
 
 local LANDING_BACKSTEP = 1 -- studs
+local STUCK_LEAN = math.rad(25) -- from upright, back towards the thrower
+local STUCK_DEPTH = 0.6 -- studs of the point in the ground
 
 -- item = ItemData row. Every one-handed spear; the two-handed halberd is excluded.
 function SpearThrow.canThrow(item: any): boolean
@@ -40,6 +42,28 @@ function SpearThrow.landingOrigin(from: any, impact: any): any
 		return from
 	end
 	return impact + back * (LANDING_BACKSTEP / length)
+end
+
+-- The pose of a spear of `length` studs that sticks in the ground at height 0: the unit direction of its point (x, y, z)
+-- and the height of its middle. `x`, `z` = the direction of the flight (any length; none or unusable = along -Z).
+-- The middle lies at -direction * (length / 2 - depth) from the hole. Look only.
+function SpearThrow.stuckPose(
+	x: any,
+	z: any,
+	length: number
+): { x: number, y: number, z: number, back: number }
+	local flat = if type(x) == "number" and type(z) == "number" then math.sqrt(x * x + z * z) else 0
+	local fx, fz = 0, -1
+	if flat > 1e-3 and flat < math.huge then
+		fx, fz = x / flat, z / flat
+	end
+	local side = math.sin(STUCK_LEAN)
+	return {
+		x = fx * side,
+		y = -math.cos(STUCK_LEAN),
+		z = fz * side,
+		back = math.max(0, length / 2 - STUCK_DEPTH),
+	}
 end
 
 return table.freeze(SpearThrow)
