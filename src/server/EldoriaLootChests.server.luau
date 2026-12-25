@@ -58,8 +58,9 @@ local LOOT_TABLE = {
 	{ "Moonpetal", 1, 2, 8 },
 	{ "Glowcap", 1, 2, 8 },
 	{ "MoonSalve", 1, 1, 4 },
-	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 142)
-	{ ARMOR_GROUP, 1, 1, 8 }, -- placeholder weight (8 of 142)
+	{ "Bandage", 1, 2, 14 },
+	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 156)
+	{ ARMOR_GROUP, 1, 1, 8 }, -- placeholder weight (8 of 156)
 }
 
 -- People whose weapons the chests of this realm favour; nil outside the four realms. Fixed for the server.

@@ -3110,6 +3110,18 @@ for _, case in ipairs(require("./shared/ArmorLootCases")) do
 	})
 end
 
+-- Supply (bandage) drops: pure server-only rules; a fresh module per case because a case breaks the table.
+for _, case in ipairs(require("./shared/SupplyLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			loot = loadPure("src/server/SupplyLoot.luau", "SupplyLoot"),
+			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Enemy stat rules (#224): pure server-only module against the real adapter's template list.
 local enemyStats = loadPure("src/server/EnemyStats.luau", "EnemyStats")
 for _, case in ipairs(require("./shared/EnemyStatsCases")) do

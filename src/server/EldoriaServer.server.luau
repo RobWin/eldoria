@@ -31,6 +31,7 @@ local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
+local SupplyLoot = require(script.Parent.SupplyLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
 local EnemyStats = require(script.Parent.EnemyStats)
 local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
@@ -67,6 +68,18 @@ do
 	if #problems > 0 then
 		warn("[Eldoria] armor drops disabled: " .. table.concat(problems, "; "))
 		armorDropsOk = false
+	end
+end
+
+-- Supply (bandage) drops are disabled (reported) instead of granting invalid content.
+local supplyDropsOk = true
+do
+	local problems = SupplyLoot.validate(function(itemId)
+		return ItemData.Items[itemId] ~= nil
+	end)
+	if #problems > 0 then
+		warn("[Eldoria] supply drops disabled: " .. table.concat(problems, "; "))
+		supplyDropsOk = false
 	end
 end
 
@@ -1610,6 +1623,37 @@ local function makeEnemy(config, position)
 			end)
 			if not okWeapon then
 				warn("[Eldoria] enemy weapon loot failed: " .. tostring(weaponErr))
+			end
+			-- Separate supply roll (server-only odds, SupplyLoot), in addition to the loot above; same place / spill / sync /
+			-- notify order, no new grant authority.
+			local okSupply, supplyErr = pcall(function()
+				if not supplyDropsOk then
+					return
+				end
+				local uSupply = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+				local supplyId = SupplyLoot.rollEnemyDrop(config.Template, uSupply)
+				if supplyId == nil then
+					return
+				end
+				local supplyPlaced = SurvivorCorePort.newFind(killer, function()
+					return SurvivorCorePort.addUpTo(killer, supplyId, 1)
+				end)
+				local supplyRest = SpillRules.remainder(1, supplyPlaced)
+				if supplyRest > 0 then
+					queueOrSpill(killer, { [supplyId] = supplyRest }, root.Position, model)
+					notifyFull(killer)
+					return
+				end
+				TelemetryHub.looted(killer, supplyId, "Enemy", 1)
+				if inventories[killer] then
+					inventories[killer] = SurvivorCorePort.projection(killer)
+					syncInventory(killer)
+				end
+				local supplyData = ItemData.Get(supplyId)
+				notify(killer, "Looted 1x " .. (supplyData and supplyData.Name or supplyId), "green")
+			end)
+			if not okSupply then
+				warn("[Eldoria] enemy supply loot failed: " .. tostring(supplyErr))
 			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
