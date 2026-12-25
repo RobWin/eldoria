@@ -27,6 +27,7 @@ FigureLibrary.start(nil, placeBoot.role)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
+local LiveConfig = require(script.Parent.LiveConfig)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
@@ -2462,6 +2463,10 @@ end
 
 local groundBags = GroundBagService.new({
 	core = GroundBagCore,
+	-- Live tuning (epic #1): GLOBAL death-bag TTL and owner-only window, stored per bag at creation.
+	deathBagWindows = function()
+		return LiveConfig.deathBagWindows()
+	end,
 	addUpTo = function(player, itemId, n)
 		return SurvivorCorePort.addUpTo(player, itemId, n)
 	end,

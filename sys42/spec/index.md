@@ -304,3 +304,4 @@
 - [[BB-075-camp-definitions]]
 - [[BB-076-camp-record-and-settlement-migration]]
 - [[BB-077-camp-operations]]
+- [[BB-079-live-tuning-through-configservice]]

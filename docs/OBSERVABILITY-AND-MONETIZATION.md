@@ -4,7 +4,7 @@ Status: research draft, 2026-12-21; gameplay hooks added 2026-12-22 (see section
 
 ## 1. Current state in the repo
 
-- `AnalyticsService` is wrapped by `TelemetryAdapter` and wired by `EldoriaTelemetry.server.luau` (see section 5a). No `MarketplaceService`, `ProcessReceipt`, `ConfigService` or error-reporting code exists in `src/`. Otherwise only ad hoc `warn`/`print`.
+- `AnalyticsService` is wrapped by `TelemetryAdapter` and wired by `EldoriaTelemetry.server.luau` (see section 5a). `ConfigService` is wrapped by `LiveConfig` (five tuned keys, ADR 0023 amendment 4; fake port in Lune only, nothing published). No `MarketplaceService`, `ProcessReceipt` or error-reporting code exists in `src/`. Otherwise only ad hoc `warn`/`print`.
 - Pure, unwired modules: `PolicyGate`, `ProductCatalog`, `ReceiptLedger`.
 - The expedition/extraction loop (run ID, Preparing/Deployed/Extracting/Dead) does not exist in `src/` yet (docs/EXPEDITION-DESIGN.md, A1). A server-side death hook exists and emits `PlayerDeath` (section 5a); run-level metrics (Run funnel, `RunEnded`) still need the expedition state transitions.
 - Docs already ask for it: ARCHITECTURE.md:41 (post-commit analytics, telemetry failure must not invalidate gameplay), SOLUTION-STRATEGY.md:27, FR-119 (economy instrumentation), FR-120 (ConfigService), FR-054, GAME-ARCHITECTURE-PATTERNS.md:25 (`src/server/infrastructure/telemetry/`, target only).

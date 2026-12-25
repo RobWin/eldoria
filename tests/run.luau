@@ -2647,6 +2647,36 @@ for _, case in ipairs(require("./shared/TelemetryGameplayCases")) do
 	})
 end
 
+-- Live tuning (epic #1, ADR 0023 amendment 4): pure schema and the ConfigService holder with a fake port.
+local tuning = luau.load(fs.readFile("src/server/Tuning.luau"), {
+	debugName = "Tuning",
+	injectGlobals = true,
+})()
+local liveConfig = luau.load(fs.readFile("src/server/LiveConfig.luau"), {
+	debugName = "LiveConfig",
+	environment = {
+		script = { Parent = { Tuning = tuning } },
+		require = function(target: any): any
+			assert(target == tuning, "LiveConfig may only require Tuning")
+			return target
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/LiveConfigCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			Tuning = tuning,
+			LiveConfig = liveConfig,
+			ExpeditionConfig = expeditionConfig,
+			GroundBagCore = groundBagCore,
+			Settlement = settlement,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- S1 equipment: pure rules plus Armor items in the real catalog; unwired. The Armor/Tool-consumer
 -- checks use the real adapter and read the hotbar/Tool source as text.
 local equipmentCore = luau.load(fs.readFile("src/shared/Eldoria/EquipmentCore.luau"), {

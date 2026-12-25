@@ -58,7 +58,14 @@ end
 
 local chest = nil
 
+local LiveConfig = require(script.Parent.LiveConfig)
+local Tuning = require(script.Parent.Tuning)
+
 local session = SettlementSession.new(Settlement, ItemData.Get, {
+	-- Live tuning (epic #1): capacity of a NEW section, from the GLOBAL snapshot.
+	stashCapacity = function()
+		return LiveConfig.getGlobal(Tuning.KEYS.STASH_CAPACITY)
+	end,
 	projection = Port.projection,
 	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
 	remove = Port.stashRemove,
