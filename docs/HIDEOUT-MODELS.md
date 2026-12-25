@@ -157,7 +157,7 @@ reads the world and places; `src/shared/Eldoria/WorldCampRules.luau` (pure, test
   server calls `Terrain:ReplaceMaterial(region, 4, Grass, LeafyGrass)` under every built house, tent and the Hub hideout
   (own pcall; `src/shared/Eldoria/HouseGrassRegion.luau` computes the region: footprint with plinth about 50 x 42, yaw, X/Z
   rounded outward to the 4-grid, Y from skirt bottom -4 to floor top +4; on the Hub origin -8 .. +8). Runtime only: nothing
-  is restored when the building goes, custom terrain slots are ignored. Not verified in Studio.
+  is restored when the building goes, custom terrain slots are ignored. Seen in a local Studio playtest under the four WorldCamps houses (grass-terrain test place); tents and the Hub hideout are not verified in Studio.
 - `HideoutModelLibrary.instantiate` got `options.yaw` and `options.skipModules`; the hub defaults are unchanged (tests).
 - One log line `[Eldoria] WorldCamps: ...` gives counts and the reasons for skipped sites.
 - **Not verified**: everything in Studio (terrain probes, obstacle queries, door reach, walking in), second asset load next to
