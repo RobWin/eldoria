@@ -95,6 +95,13 @@ Wind-ups: `right` sword out to the right beside the shoulder, `left` arm across 
 `overhead` blade tilted back behind the head, `thrust` fist beside the hip and point forward. In the offline R15 model the
 sword tips are at least 4 studs apart at 0.48 s and at least 2 at 0.25 s.
 
+**Swing from the raised stances.** Human and Elf hold a sword raised at rest ([MELEE-ANIMATION](MELEE-ANIMATION.md), Race guard).
+In the offline model, on the block bodies and the measured ones, standing, running and strafing, that rest is at least 2.5
+studs (tip) and 35 degrees (blade) from each of the four guards, and 2.5 studs or 35 degrees from each wind-up at 0.48 s.
+The sword clears the head on the way into every swing and back. From both stances the wind-up never stops and the strike is
+at least 3 times as fast, with one exception: the walking Elf thrust reaches only 2.46 times (2.42 with the low stance
+before), because a walking thrust has no lunge and the side-on Elf turns the farthest.
+
 If `EldoriaDirSwing` goes away more than 0.05 s before the end of the wind-up, the swing was cancelled and the pose fades out
 over 0.1 s; later than that the follow-through finishes. A raised guard, unequipping and an action lock fade it too.
 

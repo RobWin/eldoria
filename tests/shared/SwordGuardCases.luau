@@ -9,6 +9,7 @@ local kit = (require("./MovementPoseCases") :: any).kit
 local model = (require("./RaceGuardCases") :: any).kit
 local stance = (require("./LegStanceCases") :: any).kit
 local shield = (require("./ShieldPoseCases") :: any).kit
+local asSword = (require("./DirectionalPoseCases") :: any).kit.asSword
 local measuredBody = (require("./BowStanceCases") :: any).kit.measuredBody
 local checksum = (require("./MeleePathReportCases") :: any).checksum
 local BOW_RIGS = require("./BowRigs")
@@ -27,6 +28,8 @@ local GUARD_POP = { joint = 60, roll = 45, total = 90 } -- degrees per 1/60 s fr
 -- Smallest distances of the sword in studs: at rest in a guard, and in any blend.
 local HELD = { ground = 0.6, body = 0.2, head = 0.1, left = 0 }
 local MOVING = { ground = 0.6, body = 0.1, head = 0 }
+local HANDOVER = { ground = 0.6, body = 0.2, head = 0.05 } -- stance to wind-up and back, the limits of RaceGuardCases
+local RAISED = { "Human", "Elf" } -- the races whose sword stance is raised
 
 local function expect(condition: any, message: string)
 	if not condition then
@@ -380,6 +383,141 @@ case(
 			character.go(6, 0, 0)
 			check("sneaking sideways")
 		end
+		report(failures)
+	end
+)
+
+case(
+	"client: the raised stances of Human and Elf look like no guard and no wind-up and clear head, body and left arm",
+	function(s)
+		local failures: { string } = {}
+		local steps = s.race.modules.DirectionalSwing.STEPS
+		for _, entry in ipairs(bodiesOf(s)) do
+			if not table.find(RAISED, entry.race) then
+				continue
+			end
+			local client, character = armed(s, entry.race, entry.body)
+			local function check(state: string)
+				client.frames(60)
+				local label = entry.name .. " " .. state
+				local rest = kit.transformsOf(character)
+				local sword = swordOf(s, entry, rest)
+				local top = sword.frames.Head.Y + entry.body.Head.height / 2
+				local problem = short(HELD, clearance(s, entry, sword))
+				if problem then
+					table.insert(failures, label .. ": " .. problem)
+				end
+				local function box(key: string): any
+					local part = entry.body[key]
+					return shield.boxOf(sword.frames[key], part.width, part.height, part.depth)
+				end
+				for _, key in ipairs({ "RightLowerArm", "RightHand" }) do
+					local gap = shield.boxToBox(box(key), box("Head"))
+					if not (gap >= 0) then
+						table.insert(failures, string.format("%s: %s in the head %.2f", label, key, gap))
+					end
+				end
+				local function apart(other: any): (number, number)
+					local dot = math.clamp(other.blade:Dot(sword.blade), -1, 1)
+					return (other.tip - sword.tip).Magnitude, math.deg(math.acos(dot))
+				end
+				for _, direction in ipairs(s.rules.DIRECTIONS) do
+					local function near(what: string, tips: number, angle: number)
+						table.insert(
+							failures,
+							string.format(
+								"%s, %s %s: %.2f studs %.1f deg",
+								label,
+								what,
+								direction,
+								tips,
+								angle
+							)
+						)
+					end
+					if not wrongSide(direction, sword, top) then
+						table.insert(failures, label .. ": looks like guard " .. direction)
+					end
+					character.set(GUARD, direction)
+					client.frames(45)
+					local tips, angle = apart(swordOf(s, entry, kit.transformsOf(character)))
+					if not (tips >= 2.5 and angle >= 35) then
+						near("guard", tips, angle)
+					end
+					character.set(GUARD, nil)
+					client.frames(60)
+					-- The wind-up key. A swing that began while moving has no pelvis key, and the strafe turns the hips
+					-- alone: the chest stays where a straight pelvis puts it.
+					local wound = table.clone(rest)
+					wound.LowerTorso = s.CFrame.identity
+					local swing =
+						model.swingFrames(asSword(s.race), entry.race, "sword", steps[direction], 0.48)
+					for key, frame in pairs(swing) do
+						if key ~= "LowerTorso" or state == "standing" then
+							wound[key] = frame
+						end
+					end
+					tips, angle = apart(swordOf(s, entry, wound))
+					if not (tips >= 2.5 or angle >= 35) then
+						near("wind-up", tips, angle)
+					end
+				end
+			end
+			check("standing")
+			character.go(0, 0, -16)
+			check("running")
+			character.go(16, 0, 0)
+			check("strafing right")
+			character.go(-16, 0, 0)
+			check("strafing left")
+		end
+		report(failures)
+	end
+)
+
+case(
+	"client: from the raised stances into every sword swing and back the sword clears the measured heads",
+	function(s)
+		local failures: { string }, swings = {}, 0
+		local steps = s.race.modules.DirectionalSwing.STEPS
+		for _, entry in ipairs(bodiesOf(s)) do
+			if not table.find(RAISED, entry.race) or not string.find(entry.name, "(measured)", 1, true) then
+				continue
+			end
+			local client, character = armed(s, entry.race, entry.body)
+			local animator = animatorOf(s, client, character)
+			local writer = client.writers.forCharacter(character)
+			local tool = character:FindFirstChildOfClass("Tool")
+			local function follow(label: string, markers: any)
+				swings += 1
+				local started = client.time
+				while client.time - started < markers.End + 0.2 do
+					client.frames(1)
+					local at = client.time - started
+					if at <= markers.TrailOn or at >= markers.TrailOff then
+						local found = clearance(s, entry, swordOf(s, entry, kit.transformsOf(character)))
+						local problem = short(HANDOVER, found)
+						if problem then
+							table.insert(
+								failures,
+								string.format("%s %s at %.2f: %s", entry.name, label, at, problem)
+							)
+						end
+					end
+				end
+				client.frames(30)
+			end
+			for step in ipairs(s.animations.weapons.sword.steps) do
+				expect(animator:playRemote(tool, "sword", step, writer), "swing started")
+				follow("sword_" .. step, s.driver.markers("sword", step))
+			end
+			for _, direction in ipairs(s.rules.DIRECTIONS) do
+				expect(animator:playDirectional(tool, direction, 0, s.rules.WINDUP, writer), "swing started")
+				follow(direction, s.directional.clips[steps[direction]].markers)
+			end
+			animator:destroy()
+		end
+		expect(swings == 42, "7 swings for 2 races on 3 bodies, got " .. swings)
 		report(failures)
 	end
 )
