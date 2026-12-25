@@ -62,10 +62,18 @@ camp = {
   placed = { [slotId] = { furnitureId } },
   land = { [plotId] = { acquiredBy = "earn"|"receipt", receiptId?, placedBuild = {...} } },
   ledger = { last N opIds -> outcome }   -- idempotency, bounded
+  hideout = { stage, revision, ledger }  -- optional, implemented (#12, unwired): the purchased hideout; absent = Hideout.new()
   legacy = { section, stash }            -- unknown v1 fields, restored on the way back (#131)
 }
 ```
 Rules: definition IDs never double as instance IDs (ADR 0006); instance IDs `stash-<opId>-<n>`; no visual Instance is durable identity; `Settlement` is migrated into `camp.stash` (single stash authority, no second store - #2/#24).
+
+Hideout in the camp record (pure, unwired, saves stay off):
+- `Hideout.validate` is the one check of `camp.hideout`, live and stored. The ledger need not explain the stage, because an import raises the stage without an entry. Unknown fields are refused.
+- Absent is the canonical form of a new hideout, so old records stay valid without a version bump. `CampRecord.fromSettlement` takes the hideout state as an optional input and `toSettlement` returns it next to the section.
+- `camp.hideout.stage` is the only authority for the stage capacity: from the campfire on, `stash.capacity` must be the W*H of the stage (150, 240, 360). For `none` any legal capacity stays allowed.
+- `stash.tierId` stays `stash.t1` at every stage. Mapping stages to `stash.t2` and `stash.t3` is open.
+- `CampOps` has no grid mode and refuses a camp with a stage other than `none` (`hideout-stage-unsupported`).
 
 ## 5. Server-authoritative flow
 Intent -> validate -> plan -> commit -> replicate (ADR 0005/0011):
@@ -163,4 +171,4 @@ The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `
 - **Three stash tiers** replace the five: `stash.t1` 10x15 free (campfire), `stash.t2` 10x24 earned (tent), `stash.t3` 10x36 earned (house), one tab each. Stages: none -> campfire (the plot is bought) -> tent -> house; pure planner `src/shared/Eldoria/Hideout.luau` (idempotent by opId, bounded ledger, skip/duplicate/stale rejected). A test pins its grid sizes to the tiers in `CampDefs`.
 - **Land plot** `plot.grid.hub.1` is tier 96 and has no `requirement` any more (land is bought before the campfire; the field is optional).
 - **Grid mode** in `Settlement` (optional, injected `GridInventory`, classifier and caps): capacity is W*H cells, positions are re-derived by first-fit, an over-full stash keeps everything and only blocks new stacks, `Settlement.unplaced` lists what does not fit. Record caps in the stash: weapons 64 - 30 - 1 = 33, shields 32 - 7 - 1 = 24; import and the credit-back after a partial removal bypass every cap. The carried count 30 is provisional.
-- **Status:** Lune tests plus server/client wiring on the hub (session-only, purchases only in Studio via `HideoutRules.canPurchase`). No Studio run evidence yet, no saves.
+- **Status:** Lune tests plus server/client wiring on the hub (session-only, purchases only in Studio via `HideoutRules.canPurchase`). No Studio run evidence yet, no saves. The persisted shape exists but is unwired (section 4).

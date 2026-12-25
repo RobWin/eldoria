@@ -15,7 +15,8 @@
 	`Value` is the key of the journal's count ledger. How it maps onto the v1 Inventory is open, so a
 	profile that has it is refused: it would be a second item authority.
 
-	new({ campRecord, settlement, core, validateLegacy, encode }) -> envelope
+	new({ campRecord, settlement, hideout, core, validateLegacy, encode }) -> envelope
+	  hideout                             checks the hideout state inside `camp` (absent = nothing bought)
 	  validateLegacy(record) -> boolean   shape check of the v1 fields (the load gate's)
 	  encode(value) -> string             the store's serializer (JSON)
 
@@ -131,8 +132,10 @@ end
 
 function ProfileEnvelope.new(deps: any): any
 	local campRecord, settlement, core = deps.campRecord, deps.settlement, deps.core
+	local hideout = deps.hideout
 	local validateLegacy, encode = deps.validateLegacy, deps.encode
 	assert(type(campRecord) == "table" and type(settlement) == "table", "camp modules are required")
+	assert(type(hideout) == "table", "hideout is required")
 	assert(type(core) == "table", "core is required")
 	assert(type(validateLegacy) == "function", "validateLegacy is required")
 	assert(type(encode) == "function", "encode is required")
@@ -169,7 +172,7 @@ function ProfileEnvelope.new(deps: any): any
 		if profile[CAMP] == nil then
 			return fail("missing-camp", "profile has no camp")
 		end
-		local campOk, campCode, campDetail = campRecord.checkInvariant(profile[CAMP])
+		local campOk, campCode, campDetail = campRecord.checkInvariant(profile[CAMP], nil, hideout)
 		if campOk ~= true then
 			return fail("invalid-camp", tostring(campCode) .. ": " .. tostring(campDetail))
 		end
@@ -186,7 +189,7 @@ function ProfileEnvelope.new(deps: any): any
 
 	-- `legacy` is a checked private copy without reserved keys; it becomes the profile.
 	local function build(legacy: any, stash: any): any
-		local migrated = campRecord.fromSettlement(settlement, stash)
+		local migrated = campRecord.fromSettlement(settlement, stash, hideout)
 		if migrated.ok ~= true then
 			return fail("invalid-settlement", tostring(migrated.code) .. ": " .. tostring(migrated.detail))
 		end
