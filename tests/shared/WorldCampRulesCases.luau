@@ -402,6 +402,7 @@ add(
 				"PivotTo",
 				"library.stop()",
 				"WorldCamps:",
+				"Rules.realmSites(",
 			}
 		do
 			assert(has(camps, needle), "WorldCamps: " .. needle)
@@ -424,6 +425,92 @@ add(
 		)
 		local settlement = ctx.read("src/server/EldoriaSettlement.server.luau")
 		assert(has(settlement, "FallbackHomePlot"), "the fallback plots WorldCamps waits for still exist")
+	end
+)
+
+add("ring distances: sandbox unchanged, a guarded radius pushes the ring outside the area", function(ctx)
+	local function same(got: { number }, want: { number }, message: string)
+		eq(#got, #want, message .. " count")
+		for i, v in want do
+			eq(got[i], v, message .. " " .. i)
+		end
+	end
+	same(ctx.rules.ringDistances(nil), { 55, 65, 75, 85, 95 }, "no radius")
+	same(ctx.rules.ringDistances(25), { 55, 65, 75, 85, 95 }, "radius 25")
+	same(ctx.rules.ringDistances(90), { 103, 113, 123, 133, 143 }, "radius 90")
+	same(ctx.rules.ringDistances(250), { 263, 273, 283, 293, 303 }, "radius 250")
+	local seen: { [number]: boolean } = {}
+	for _, c in ctx.rules.campCandidates({ x = 0, z = 0, radius = 90 }, 1) do
+		seen[c.ring] = true
+	end
+	assert(seen[103] and seen[143] and not seen[55], "candidates follow the radius")
+	for _, c in ctx.rules.campCandidates({ x = 0, z = 0 }, 1) do
+		assert(c.ring >= 55 and c.ring <= 95, "sandbox candidates stay on 55-95")
+	end
+end)
+
+add(
+	"realm plan: a camp with the default guard radius still gets a camp site; routes give no anchor",
+	function(ctx)
+		local function marker(x: number, z: number, attributes: { [string]: any }?): any
+			return {
+				instance = {
+					GetAttribute = function(_self: any, key: string): any
+						return if attributes then attributes[key] else nil
+					end,
+				},
+				position = { X = x, Y = 10, Z = z },
+			}
+		end
+		local world: any = {
+			lootContainers = function()
+				return {}
+			end,
+			runStarts = function()
+				return { marker(-900, 0) }
+			end,
+			enemyCamps = function()
+				return { marker(0, 0) } -- no GuardRadius: RealmPlan's default
+			end,
+			patrolPoints = function()
+				return {
+					marker(1500, 0, { Route = "Road", Order = 1 }),
+					marker(1600, 0, { Route = "Road", Order = 2 }),
+				}
+			end,
+			freeExtractionPoints = function()
+				return {}
+			end,
+			mapBounds = function()
+				return nil
+			end,
+			spawnZones = function()
+				return {}
+			end,
+		}
+		local plan = ctx.loadRealm(world).get()
+		local anchors, _spawns, exclusions = ctx.rules.realmSites(plan)
+		local routes, camps = 0, 0
+		for _, camp in plan.camps do
+			if camp.route ~= nil then
+				routes += 1
+			else
+				camps += 1
+			end
+		end
+		assert(routes == 1 and camps == 1, "one route and one camp in the plan")
+		eq(#anchors, 1, "route camps give no anchor")
+		eq(anchors[1].x, 0, "anchor x")
+		local radius = anchors[1].radius
+		assert(radius ~= nil and radius >= 90, "the anchor keeps the guard radius")
+		local result = ctx.rules.selectCamps(anchors, exclusions, function(c)
+			assert(
+				ctx.rules.distance(c.fx, c.fz, 0, 0) >= radius + 13,
+				"the site lies outside the guarded area"
+			)
+			return true, nil
+		end)
+		assert(result.placed > 0, "a camp is placed against the full exclusions")
 	end
 )
 

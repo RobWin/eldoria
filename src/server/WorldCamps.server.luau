@@ -118,42 +118,11 @@ end
 
 -- ===== reading the world =====
 
-local function segmentsOf(points: { any }, loop: boolean, r: number, kind: string, into: { any })
-	for i, point in ipairs(points) do
-		table.insert(into, { x = point.x, z = point.z, r = r, kind = kind })
-		local nextPoint = points[i + 1] or (if loop and #points > 2 then points[1] else nil)
-		if nextPoint ~= nil then
-			table.insert(
-				into,
-				{ ax = point.x, az = point.z, bx = nextPoint.x, bz = nextPoint.z, r = r, kind = kind }
-			)
-		end
-	end
-end
-
 -- { anchors = { {x,z} }, spawns = { {x,z} }, exclusions = { ... } } of the world that does not depend on the chests.
 local function readWorld(): any
 	local anchors, spawns, exclusions = {}, {}, {}
 	if placeBoot.role == "realm" then
-		local plan = require(script.Parent.RealmLayout).get()
-		for _, camp in ipairs(plan.camps) do
-			if camp.route == nil then
-				table.insert(anchors, { x = camp.x, z = camp.z })
-			end
-			table.insert(spawns, { x = camp.x, z = camp.z })
-			table.insert(exclusions, { x = camp.x, z = camp.z, r = camp.radius or 0, kind = "camp area" })
-			for _, spot in ipairs(camp.spawns) do
-				table.insert(spawns, { x = spot.x, z = spot.z })
-				table.insert(exclusions, { x = spot.x, z = spot.z, r = 6, kind = "spawn" })
-			end
-			segmentsOf(camp.round, camp.loop, 5, "patrol", exclusions)
-		end
-		for _, start in ipairs(plan.starts) do
-			table.insert(exclusions, { x = start.x, z = start.z, r = 12, kind = "start" })
-		end
-		for _, point in ipairs(plan.extraction) do
-			table.insert(exclusions, { x = point.x, z = point.z, r = 14, kind = "extraction" })
-		end
+		anchors, spawns, exclusions = Rules.realmSites(require(script.Parent.RealmLayout).get())
 	else
 		local SandboxSpawns = require(script.Parent.SandboxSpawns)
 		for _, entry in ipairs(SandboxSpawns.list) do

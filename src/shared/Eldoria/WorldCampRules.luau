@@ -183,12 +183,24 @@ function WorldCampRules.houseClear(opt: any, exclusions: { any }, ignore: any?):
 	return true, nil
 end
 
+-- Ring distances of an anchor: no radius -> 55..95 (sandbox); a guarded radius r -> from max(55, r + 13), five steps of 10.
+function WorldCampRules.ringDistances(radius: number?): { number }
+	local first = if radius == nil
+		then WorldCampRules.RING_MIN
+		else math.max(WorldCampRules.RING_MIN, radius + 13)
+	local out = {}
+	for k = 0, 4 do
+		table.insert(out, first + k * 10)
+	end
+	return out
+end
+
 -- Candidate sites of one camp in a fixed order: the nearest ring first, twelve angles per ring, the start angle by
 -- the camp index so neighbouring camps do not pick the same side.
 function WorldCampRules.campCandidates(camp: any, index: number): { any }
 	local out = {}
 	local base = ((index * 17) % 30) * math.pi / 180
-	for _, ring in ipairs({ 55, 65, 75, 85, 95 }) do
+	for _, ring in ipairs(WorldCampRules.ringDistances(camp.radius)) do
 		for k = 0, 11 do
 			local a = base + k * math.pi / 6
 			local ux, uz = math.cos(a), math.sin(a)
@@ -204,6 +216,44 @@ function WorldCampRules.campCandidates(camp: any, index: number): { any }
 		end
 	end
 	return out
+end
+
+local function segmentsOf(points: { any }, loop: boolean, r: number, kind: string, into: { any })
+	for i, point in ipairs(points) do
+		table.insert(into, { x = point.x, z = point.z, r = r, kind = kind })
+		local nextPoint = points[i + 1] or (if loop and #points > 2 then points[1] else nil)
+		if nextPoint ~= nil then
+			table.insert(
+				into,
+				{ ax = point.x, az = point.z, bx = nextPoint.x, bz = nextPoint.z, r = r, kind = kind }
+			)
+		end
+	end
+end
+
+-- The realm plan (RealmLayout.get()) as anchors (camps without a route, radius = the guarded radius), enemy spawns and
+-- exclusions (camp areas, spawns, patrol rounds, starts, extractions).
+function WorldCampRules.realmSites(plan: any): ({ any }, { any }, { any })
+	local anchors, spawns, exclusions = {}, {}, {}
+	for _, camp in ipairs(plan.camps) do
+		if camp.route == nil then
+			table.insert(anchors, { x = camp.x, z = camp.z, radius = camp.radius })
+		end
+		table.insert(spawns, { x = camp.x, z = camp.z })
+		table.insert(exclusions, { x = camp.x, z = camp.z, r = camp.radius or 0, kind = "camp area" })
+		for _, spot in ipairs(camp.spawns) do
+			table.insert(spawns, { x = spot.x, z = spot.z })
+			table.insert(exclusions, { x = spot.x, z = spot.z, r = 6, kind = "spawn" })
+		end
+		segmentsOf(camp.round, camp.loop, 5, "patrol", exclusions)
+	end
+	for _, start in ipairs(plan.starts) do
+		table.insert(exclusions, { x = start.x, z = start.z, r = 12, kind = "start" })
+	end
+	for _, point in ipairs(plan.extraction) do
+		table.insert(exclusions, { x = point.x, z = point.z, r = 14, kind = "extraction" })
+	end
+	return anchors, spawns, exclusions
 end
 
 -- Circles of a candidate against the exclusions: nil when free, else the kind of the first hit.

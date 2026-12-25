@@ -145,7 +145,7 @@ The same three models also stand on the realm and sandbox maps (not the hub), pu
 no prompt, and the chest module and chest collision are left out of every placed copy. `src/server/WorldCamps.server.luau`
 reads the world and places; `src/shared/Eldoria/WorldCampRules.luau` (pure, tested) chooses the sites.
 
-- **Camps**: tent + campfire on a 55-95 stud ring around enemy camps (realm: `RealmLayout.get()`; sandbox: the authored
+- **Camps**: tent + campfire on a ring of five steps of 10 studs around enemy camps: 55-95 studs, but from max(55, guard radius + 13) for a realm camp that guards a radius (default 90: 103-143) (realm: `RealmLayout.get()`; sandbox: the authored
   `SandboxSpawns.list`, clustered), clear of spawns, patrol segments, round radius, starts, extractions, chests, markers,
   HomePlots and pickups. Cap 12.
 - **Houses**: only at real `workspace.LootChests` chests with no enemy spawn within 75 studs, cap 4. The house is turned so its

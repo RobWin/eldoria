@@ -3427,6 +3427,7 @@ for _, case in ipairs(require("./shared/WorldCampRulesCases")) do
 			data = hideoutModelData,
 			roblox = roblox,
 			read = fs.readFile,
+			loadRealm = realmLayoutSubject.load,
 		},
 	})
 end
