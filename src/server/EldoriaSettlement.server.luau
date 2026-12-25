@@ -124,7 +124,7 @@ plotPositionOf.OnInvoke = function(id)
 	return plotPositions[id]
 end
 
-local GRID_CAPS = { weapon = Settlement.CARRIED_WEAPONS, shield = Settlement.CARRIED_SHIELDS }
+local GRID_CAPS = { weapon = Settlement.STASH_WEAPON_CAP, shield = Settlement.STASH_SHIELD_CAP }
 local function classifyItem(itemId)
 	if ShieldDefs.byId[itemId] ~= nil then
 		return "shield"

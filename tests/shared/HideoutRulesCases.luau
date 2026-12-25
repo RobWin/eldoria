@@ -183,4 +183,15 @@ add("source pins: the server scripts call HideoutRules", function(ctx)
 	assert(string.find(builder, "HideoutRules.canUseStash(", 1, true), "builder uses canUseStash")
 end)
 
+add("source pins: stash caps use the STASH_ constants, not CARRIED_", function(ctx)
+	local server = ctx.read("src/server/EldoriaSettlement.server.luau")
+	local client = ctx.read("src/client/EldoriaSettlement.client.luau")
+	assert(string.find(server, "weapon = Settlement.STASH_WEAPON_CAP", 1, true), "server weapon cap")
+	assert(string.find(server, "shield = Settlement.STASH_SHIELD_CAP", 1, true), "server shield cap")
+	assert(string.find(client, "{ count = Settlement.STASH_WEAPON_CAP }", 1, true), "client weapon message")
+	assert(string.find(client, "{ count = Settlement.STASH_SHIELD_CAP }", 1, true), "client shield message")
+	assert(not string.find(server, "Settlement.CARRIED_", 1, true), "server has no CARRIED_ cap")
+	assert(not string.find(client, "Settlement.CARRIED_", 1, true), "client has no CARRIED_ cap")
+end)
+
 return cases

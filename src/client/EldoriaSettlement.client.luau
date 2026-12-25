@@ -611,11 +611,11 @@ updateRemote.OnClientEvent:Connect(function(update)
 				elseif update.code == "purchased" then L("hideout.purchased")
 				elseif update.code == "stash-weapon-cap" then L(
 					"hideout.stash_weapon_cap",
-					{ count = Settlement.CARRIED_WEAPONS }
+					{ count = Settlement.STASH_WEAPON_CAP }
 				)
 				elseif update.code == "stash-shield-cap" then L(
 					"hideout.stash_shield_cap",
-					{ count = Settlement.CARRIED_SHIELDS }
+					{ count = Settlement.STASH_SHIELD_CAP }
 				)
 				else update.message,
 			update.ok == true and update.code ~= "partial"
