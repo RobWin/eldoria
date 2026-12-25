@@ -32,8 +32,6 @@ MAT = {"Horse_Bay": "bay", "Horse_Mane": "mane", "Horse_White": "white", "Horse_
 
 
 def classify(part, mat, ext, cen):
-    if mat == "Horse_White" and part.startswith("LowerLeg"):
-        return "mane"  # leg feathering: black points, not socks
     return MAT[mat]
 
 

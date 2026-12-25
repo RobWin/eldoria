@@ -48,10 +48,10 @@ BACK = wc.Limb(
     [(0.52, 0.82), (0.57, 0.92), (0.42, 0.64), (0.3, 0.42), (0.22, 0.3), (0.2, 0.26), (0.19, 0.23), (0.3, 0.35)])
 NECKL = wc.Limb(
     [(0, 4.7, -1.65), NECK, (0, 6.3, -2.48), (0, 7.14, -2.85), (0, 7.45, -3.38)],
-    [(0.95, 1.15), (0.84, 1.06), (0.6, 0.86), (0.43, 0.62), (0.31, 0.4)])
+    [(1.0, 1.2), (0.92, 1.14), (0.72, 0.98), (0.55, 0.76), (0.42, 0.54)])
 FACE = wc.Limb(
-    [(0, 7.45, -3.1), (0, 7.48, -3.55), (0, 6.95, -3.95), (0, 6.35, -4.3), (0, 6.0, -4.48)],
-    [(0.32, 0.38), (0.43, 0.5), (0.33, 0.4), (0.27, 0.29), (0.27, 0.27)])
+    [(0, 7.5, -3.1), (0, 7.5, -3.65), (0, 6.9, -4.15), (0, 6.2, -4.6), (0, 5.75, -4.82)],
+    [(0.42, 0.5), (0.58, 0.66), (0.46, 0.56), (0.38, 0.42), (0.37, 0.36)])
 TAIL = wc.Limb([(0, 5.5, 2.2), TAIL1, (0, 5.25, 3.08), TAIL2, (0, 3.8, 3.34), TAIL_TIP],
                [(0.26, 0.26), (0.29, 0.29), (0.34, 0.32), (0.38, 0.33), (0.34, 0.29), (0.22, 0.2)])
 
@@ -76,14 +76,14 @@ def build_head():
                   fn=lambda s, a: MUZZLE if s >= 3.3 else (WHITE if s >= 0.8 and wc.near(a, 270, 30) else None))
     assert zs
     for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.39, 7.42, -3.62)), (0.085, 0.11, 0.13), BLACK, u=10, v=6)  # eye
-        cr.ellipsoid(g, V(s, (0.17, 6.03, -4.6)), (0.07, 0.11, 0.07), BLACK, u=8, v=6)  # nostril
-        a, b = V(s, (0.22, 7.8, -3.3)), V(s, (0.4, 8.52, -3.25))
+        cr.ellipsoid(g, V(s, (0.5, 7.5, -3.8)), (0.085, 0.11, 0.13), BLACK, u=10, v=6)  # eye
+        cr.ellipsoid(g, V(s, (0.22, 5.85, -4.8)), (0.07, 0.11, 0.07), BLACK, u=8, v=6)  # nostril
+        a, b = V(s, (0.3, 8.0, -3.25)), V(s, (0.5, 8.75, -3.2))
         wc.leaf(g, a, b, 0.2, 0.08, BAY, segs=12)
         wc.ear_inner(g, a, b, 0.11, 0.045, MANE, 0.08)
     # Mane: two shingled rows of broad clumps lying against the neck side (right side, mirrored), crest to side.
     # Clumps follow the neck cross-section, so no tip can end inside the torso (checked: u >= 1.0, short drop).
-    for row, (th0, th1, u0, du, n) in enumerate(((5, 52, 1.0, 0.2, 14), (40, 84, 1.7, 0.2, 10))):
+    for row, (th0, th1, u0, du, n) in enumerate(((5, 66, 1.0, 0.2, 14), (50, 104, 1.7, 0.2, 10))):
         for i in range(n):
             u = u0 + i * du + 0.1 * row
             c, (rx, rz) = NECKL.pos(u), NECKL.rad(u)
@@ -97,12 +97,12 @@ def build_head():
                 pts = []
                 for f, off in ((0.0, 0.05), (0.35, 0.08), (0.7, 0.12), (1.0, 0.15 + 0.04 * row)):
                     th = e0 + (e1 - e0) * f
-                    q = c + up * (rz * math.cos(th) + off * math.cos(th)) + t * (0.12 * f)
+                    q = c + up * (rz * math.cos(th) + off * math.cos(th)) + t * (0.3 * f)
                     pts.append((s * (rx * math.sin(th) + off * math.sin(th) + 0.02), q.y, q.z))
-                hair(g, pts, 0.2, 0.06, MANE, axis=(t.x, t.y, t.z))
+                hair(g, pts, 0.27, 0.05, MANE, axis=(t.x, t.y, t.z))
     for x in (0.0, 0.15):
         for s in ((1,) if x == 0 else (1, -1)):
-            hair(g, [V(s, (x * 0.5, 7.87, -3.25)), V(s, (x, 7.85 - x, -3.82)), V(s, (x * 1.4, 7.3 - x, -4.02))],
+            hair(g, [V(s, (x * 0.5, 8.1, -3.3)), V(s, (x, 8.12 - x, -3.95)), V(s, (x * 1.4, 7.6 - x, -4.25))],
                  0.15, 0.06, MANE)
     return g
 
@@ -125,8 +125,8 @@ def leg(limb, side, s0, s1, n, dark_from, hoof=99):
     def zone(s, a):
         if s >= hoof:
             return HOOF
-        if s >= hoof - 1.0:
-            return WHITE
+        if s >= hoof - 2.2:
+            return WHITE  # white socks and feathering (Shire)
         return MANE if s >= dark_from else None
     return fc.leg_part(limb, side, s0, s1, n, BAY, segs=16, fn=zone)
 
@@ -170,7 +170,7 @@ SPECIES = wc.Species(
     withers_range=(5.9, 6.2), max_torso_top=6.3, ball_radius=0.1, root_pos=ROOT_POS,
     root_box={"sizeStuds": [2.3, 3.0, 5.6], "centreStuds": [0, 4.3, 0]}, hip_height=2.8,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=89.0, shoulder=SHOULDER, carpus=CARPUS,
-    tip_checks=[("Head", (0.27, 6.05, -4.43), 0.14, MUZZLE)],
+    tip_checks=[("Head", (0.39, 5.9, -4.74), 0.12, MUZZLE)],
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
     colour_zones={"coat": "Horse_Bay body, neck, head and upper legs",
                   "points": "Horse_Mane mane, forelock, tail and lower legs; Horse_White blaze and feathering",
