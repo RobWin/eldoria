@@ -10,6 +10,12 @@ Mode --house (wave 3): the 16 env-dwarfhouse-* ids -> eldoria-kit-dwarfhouse-1.g
 needs a fresh --out, refuses the old folder and old manifests, cannot be combined with --select.
 Mode --wood (wave 4): the 23 env-woodhouse-* ids -> eldoria-kit-woodhouse-<n>.glb and tools/studio/vr_kit_manifest_wood.luau; same rules
 as --house (fresh --out, no old manifest, no other mode).
+Mode --orc (wave 5): the 14 env-orchouse-* ids -> eldoria-kit-orchouse-<n>.glb and tools/studio/vr_kit_manifest_orc.luau.
+Mode --furniture (wave 5): the 20 env-furniture-<race>-<piece> ids -> eldoria-kit-furniture-<n>.glb and
+tools/studio/vr_kit_manifest_furniture.luau. Their nodes are Body and Leaf*: FURNITURE_NODES maps them to part names, any other name stops
+the script. A leaf row also holds hinge = the leaf origin in module space (hinge in the bundle = pivot + hinge) and motion = "rotate" or
+"slide"; axis, sign, angle and slide distance: tools/studio/vr_furniture_data.luau. Both modes need an --out folder below
+~/Documents/EldoriaUpload without bundles and stop when a trim sheet has no ids.
 --verify only re-imports the bundles named in the manifest and compares them with the manifest and the sources.
 
 Every mesh is laid out on its own grid cell (also the parts of one module), with identity node transforms. To
@@ -94,11 +100,37 @@ WOOD = {
         "env-woodhouse-straw-patch",
     ),
 }
+# Wave 5 orc mode (--orc): orc buildings with their door and gate leaves (tools/gen/orc_house_kit.py).
+ORC = {
+    "orchouse": (
+        "env-orchouse-chief-hall", "env-orchouse-door-hide", "env-orchouse-door-iron", "env-orchouse-door-l",
+        "env-orchouse-door-r", "env-orchouse-gate-leaf-l", "env-orchouse-gate-leaf-r", "env-orchouse-hut-ribs",
+        "env-orchouse-hut-scrap", "env-orchouse-hut-steep", "env-orchouse-long-hut", "env-orchouse-loot-hut",
+        "env-orchouse-palisade-gate", "env-orchouse-watchtower",
+    ),
+}
+# Wave 5 furniture mode (--furniture): five openable containers per race (tools/gen/furniture_kit.py).
+FURNITURE_PREFIX = "env-furniture-"
+FURNITURE = {
+    "furniture": tuple(
+        f"{FURNITURE_PREFIX}{race}-{piece}" for race in ("dwarf", "elf", "human", "orc")
+        for piece in ("barrel", "chest", "crate", "cupboard", "drawers")
+    ),
+}
+# Node name in the GLB -> (part name after " | MOD ", motion of the leaf).
+FURNITURE_NODES = {
+    "Body": ("body", None),
+    "LeafLid": ("leaf lid", "rotate"), "LeafLeft": ("leaf left", "rotate"), "LeafRight": ("leaf right", "rotate"),
+    "LeafLow": ("leaf low", "slide"), "LeafMiddle": ("leaf middle", "slide"), "LeafTop": ("leaf top", "slide"),
+    "LeafTray": ("leaf tray", "slide"),
+}
 SELECT_MODE = False
 OLD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest.luau"
 OLD_MANIFEST2 = ROOT / "tools/studio/vr_kit_manifest2.luau"
 HOUSE_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_house.luau"
 WOOD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_wood.luau"
+ORC_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_orc.luau"
+FURNITURE_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_furniture.luau"
 MAX_BYTES, SPLIT_BYTES = 20_000_000, 17_000_000
 MAX_MESHES, MARKERS, MAX_STUDS = 250, 4, 2048
 LEAF = re.compile(r"^(leaves|strands|foliage)")
@@ -174,7 +206,32 @@ def base_colors(path):
     return {m["name"]: factors[m["primitives"][0]["material"]] for m in gltf["meshes"]}
 
 
+def furniture_node(module, node):
+    """(part name, motion) of a furniture node; Blender numbers equal names of several files (Body.001)."""
+    key = re.sub(r"\.\d{3}$", "", node)
+    if key not in FURNITURE_NODES:
+        fail(f"{module}: unknown furniture node {node}")
+    return FURNITURE_NODES[key]
+
+
+def furniture_leaf(module, obj):
+    """Manifest fields of a furniture leaf ({} for the body): hinge = node translation in module space, glTF axes."""
+    motion = furniture_node(module, obj.name)[1]
+    hinge = obj.matrix_world.translation.copy()
+    if any(abs(a - b) > 1e-6 for row, one in zip(obj.matrix_world.to_3x3(), Matrix.Identity(3)) for a, b in zip(row, one)):
+        fail(f"{module}: node {obj.name} is rotated or scaled")
+    if motion is None:
+        if hinge.length > 1e-6:
+            fail(f"{module}: node {obj.name} is not at the origin")
+        return {}
+    if hinge.length < 1e-6:
+        fail(f"{module}: leaf {obj.name} has no hinge translation")
+    return {"hinge": to_gltf(hinge), "motion": motion}
+
+
 def mesh_name(module, node):
+    if module.startswith(FURNITURE_PREFIX):
+        node = f"{module} | MOD {furniture_node(module, node)[0]}"
     if " | MOD " not in node:
         fail(f"{module}: unexpected node name {node}")
     part = node.split(" | MOD ", 1)[1]
@@ -205,6 +262,7 @@ def load_kit(prefixes, ids=None):
             mesh = obj.data
             if len(mesh.materials) != 1:
                 fail(f"{module}: mesh {obj.name} has {len(mesh.materials)} materials")
+            leaf = furniture_leaf(module, obj) if module.startswith(FURNITURE_PREFIX) else {}
             mesh.transform(obj.matrix_world)
             name = mesh_name(module, obj.name)
             source = mesh.materials[0]
@@ -219,6 +277,7 @@ def load_kit(prefixes, ids=None):
                 "vertexColor": not neon and mesh.color_attributes.active_color is not None,
                 "sheet": mat_name if "trim sheet" in mat_name else None,
                 "doubleSided": bool(LEAF.match(name.split("__")[1])), "lo": lo, "hi": hi, "triangles": triangles(mesh),
+                "leaf": leaf,
             })
     names = [p["name"] for p in parts]
     if len(set(names)) != len(names):
@@ -350,6 +409,7 @@ def export_bundle(file_name, kit, parts, out_dir, temp_dir):
             "name": name, "module": p["module"], "center": to_gltf((lo + hi) / 2), "size": size_gltf(hi - lo),
             "pivot": to_gltf(p["offset"]), "sheet": p["sheet"], "color": tuple(srgb(c) for c in p["linear"]),
             "neon": p["neon"], "vertexColor": p["vertexColor"], "doubleSided": p["doubleSided"],
+            **p["leaf"],
         })
     for obj in objects:                                   # free the names for the next bundle
         mesh = obj.data
@@ -495,8 +555,17 @@ def verify(manifest, out_dir):
                         problems.append(f"{name}: missing in {r['name']}")
                     continue
                 compared.add(name)
+                if module.startswith(FURNITURE_PREFIX):
+                    leaf = furniture_leaf(module, obj)
+                    if want[name].get("motion") != leaf.get("motion") or ("hinge" in want[name]) != ("hinge" in leaf):
+                        problems.append(f"{name}: motion or hinge missing or different")
+                    elif leaf and np.abs(np.subtract(want[name]["hinge"], leaf["hinge"])).max() > 1e-4:
+                        problems.append(f"{name}: hinge {want[name]['hinge']} differs from {leaf['hinge']}")
                 obj.data.transform(obj.matrix_world)
                 (source, thin), (new, thin_new), pivot = corner_data(obj.data), got[name], want[name]["pivot"]
+                if module.startswith(FURNITURE_PREFIX):   # Blender reads a few source normals shorter than 1; the bundle must hold unit normals
+                    length = np.linalg.norm(source["normal"], axis=1, keepdims=True)
+                    source["normal"] = source["normal"] / np.where(length > 0, length, 1)
                 if len(thin) == len(thin_new):   # the normal of a sliver without area is arbitrary after import
                     source["normal"][thin | thin_new] = new["normal"][thin | thin_new] = 0
                     slivers += int((thin | thin_new).sum()) // 3
@@ -549,7 +618,7 @@ def build(manifest, out_dir):
     write_manifest(manifest, records)
 
 
-def build_select(manifest, out_dir, groups=None):
+def build_select(manifest, out_dir, groups=None, need_ids=False):
     if manifest.resolve() == OLD_MANIFEST.resolve():
         fail("refusing to write an old manifest path")
     if out_dir.resolve() == (Path.home() / "Documents/EldoriaUpload").resolve():
@@ -566,6 +635,8 @@ def build_select(manifest, out_dir, groups=None):
     ids = json.loads((ROOT / "assets/studio/trim-sheet-ids.json").read_text(encoding="utf8"))
     missing = sorted({p["sheet"] for parts in kits.values() for p in parts if p["sheet"] and p["sheet"] not in ids})
     print("TRIM SHEETS NOT IN trim-sheet-ids.json:", missing or "none")
+    if need_ids and missing:
+        fail("trim sheets without ids; nothing written")
     for parts in kits.values():
         for p in parts:
             p["mesh"].use_fake_user = True
@@ -591,12 +662,25 @@ if __name__ == "__main__":
     parser.add_argument("--select", action="store_true", help="wave 2: town, fort and mark bundles from explicit ids")
     parser.add_argument("--house", action="store_true", help="wave 3: one dwarfhouse bundle from 16 explicit ids")
     parser.add_argument("--wood", action="store_true", help="wave 4: woodhouse bundles from 23 explicit ids")
+    parser.add_argument("--orc", action="store_true", help="wave 5: orchouse bundles from 14 explicit ids")
+    parser.add_argument("--furniture", action="store_true", help="wave 5: furniture bundles from 20 explicit ids")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if args.house and args.select:
         fail("--house cannot be combined with --select")
     if args.wood and (args.house or args.select):
         fail("--wood cannot be combined with --house or --select")
-    SELECT_MODE = args.select or args.house or args.wood
+    if args.orc + args.furniture + args.wood + args.house + args.select > 1:
+        fail("--orc and --furniture cannot be combined with another mode")
+    SELECT_MODE = args.select or args.house or args.wood or args.orc or args.furniture
+    if args.orc or args.furniture:
+        own = ORC_MANIFEST if args.orc else FURNITURE_MANIFEST
+        if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
+            args.manifest = own
+        others = {OLD_MANIFEST, OLD_MANIFEST2, HOUSE_MANIFEST, WOOD_MANIFEST, ORC_MANIFEST, FURNITURE_MANIFEST} - {own}
+        if args.manifest.resolve() in {p.resolve() for p in others}:
+            fail("refusing the manifest of another mode")
+        if (Path.home() / "Documents/EldoriaUpload").resolve() not in args.out.resolve().parents:
+            fail("--out must be a folder below ~/Documents/EldoriaUpload")
     if args.wood:
         if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
             args.manifest = WOOD_MANIFEST
@@ -618,6 +702,8 @@ if __name__ == "__main__":
             build_select(args.manifest, args.out, HOUSE)
         elif args.wood:
             build_select(args.manifest, args.out, WOOD)
+        elif args.orc or args.furniture:
+            build_select(args.manifest, args.out, ORC if args.orc else FURNITURE, need_ids=True)
         else:
             (build_select if args.select else build)(args.manifest, args.out)
     verify(args.manifest, args.out)

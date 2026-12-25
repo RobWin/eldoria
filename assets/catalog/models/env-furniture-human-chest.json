@@ -1,0 +1,18 @@
+{
+  "id": "env-furniture-human-chest",
+  "summary": "Human chest with a hinged lid, rustic oak with iron bands.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "chest",
+    "container",
+    "furniture",
+    "interior",
+    "kit",
+    "openable"
+  ],
+  "ids": [],
+  "notes": "Pivot: Body: floor point under the middle, front = -Y (glTF +Z); Leaf*: own hinge point. LeafLid: turns about Roblox X by -75 degrees. Hinge data: tools/studio/vr_furniture_data.luau. Built only: not imported, uploaded or placed."
+}

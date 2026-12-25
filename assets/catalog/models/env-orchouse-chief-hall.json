@@ -1,0 +1,19 @@
+{
+  "id": "env-orchouse-chief-hall",
+  "summary": "Hall of the chief: huge crossed poles under stitched hides, war cloth over the ridge, tusk portal with the skull of a giant beast, throne.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "enterable",
+    "hide",
+    "house",
+    "kit",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

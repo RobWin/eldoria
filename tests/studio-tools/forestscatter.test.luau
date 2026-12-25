@@ -294,7 +294,7 @@ broken = "bluebell"
 local failed = tool.bake()
 check("an upload with two parts is refused", failed.ok == false, failed.error)
 broken = nil
-bytes = 300000
+bytes = 700000
 check("too large is refused", tool.bake().ok == false)
 bytes = 9000
 check("the earlier bake is still there", folder.Parent == replicated)

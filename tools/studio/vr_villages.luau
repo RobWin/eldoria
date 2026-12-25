@@ -40,6 +40,7 @@ local ROOT, STORE, OUT = "VierReiche", "VR_Villages", "Kirchdorf"
 local AMBIENCE = "Ambiente_VierReiche"
 local SURROUND = "Umgebung_"
 local LOCK = "VR_VillagesLock"
+local SWAP_STORE = "VR_WoodSwap" -- records of vr_woodswap.luau, which uses M.shared
 local WOOD_LIB, WOOD_SOURCE = "VR_WoodLib", "KitWoodhouse1" -- names of vr_woodhouses.luau
 
 -- road: the last pieces of the real road in vr_landscape.ROADS, from the village outwards.
@@ -242,7 +243,7 @@ local function inPolygon(points, x, z)
 end
 
 local terrainParams
--- Height of dry ground, or nil (no terrain, water, lava).
+-- Height and material of dry ground, or nil (no terrain, water, lava).
 local function groundY(x, z)
 	if terrainParams == nil then
 		terrainParams = RaycastParams.new()
@@ -254,7 +255,7 @@ local function groundY(x, z)
 	if hit == nil or hit.Material == MAT.Water or hit.Material == MAT.CrackedLava then
 		return nil
 	end
-	return hit.Position.Y
+	return hit.Position.Y, hit.Material
 end
 
 -- Lowest and highest dry ground below a rectangle, or nil when a point is wet or missing.
@@ -1514,6 +1515,7 @@ local function rasterise(L)
 end
 
 -- Runs of voxels along z: { ix, iy, iz, count, from, to }. Surface voxel and the two below it. Only reads.
+-- L.only: change nothing but this material, and only in L.cells.
 local function terrainRuns(L)
 	local site, reach = L.site, L.plan.radius + 6
 	local ix0, ix1 = math.floor((site.x - reach) / CELL), math.floor((site.x + reach) / CELL)
@@ -1551,9 +1553,9 @@ local function terrainRuns(L)
 						local solid = not NOT_SOLID[material] and amounts[iy - iy0 + 1][iz - iz0 + 1] > 0
 						if solid then
 							depth += 1
-							local want = if cell
+							local want = if cell and (L.only == nil or material == L.only)
 								then cell[2]
-								elseif OLD_GROUND[material] then MAT.Grass
+								elseif OLD_GROUND[material] and L.only == nil then MAT.Grass
 								else material
 							if want ~= material then
 								local run = open[iy]
@@ -1652,8 +1654,8 @@ local function readTexts(folder, separator)
 	return out
 end
 
-local function recordOf(name)
-	local records = ServerStorage:FindFirstChild(STORE)
+local function recordOf(name, storeName)
+	local records = ServerStorage:FindFirstChild(storeName or STORE)
 	return records and records:FindFirstChild(name)
 end
 
@@ -1664,7 +1666,7 @@ local function newFolder(name, parent)
 	return folder
 end
 
--- Every old position and material. Complete before anything changes.
+-- Every old position and material. Complete before anything changes. L.store: another root than VR_Villages.
 local function writeRecord(L, runs)
 	local record = Instance.new("Folder")
 	record.Name = L.name
@@ -1694,11 +1696,12 @@ local function writeRecord(L, runs)
 	writeTexts(newFolder("Gelaende", record), lines, ";")
 	newFolder("Lager", record)
 	-- The writing above yields: someone else may have made a record in the meantime.
-	if recordOf(L.name) then
+	local storeName = L.store or STORE
+	if recordOf(L.name, storeName) then
 		record:Destroy()
 		return nil
 	end
-	local root = ServerStorage:FindFirstChild(STORE) or newFolder(STORE, ServerStorage)
+	local root = ServerStorage:FindFirstChild(storeName) or newFolder(storeName, ServerStorage)
 	record.Parent = root
 	return record
 end
@@ -1771,11 +1774,13 @@ local function dropWoodLibrary(name)
 	return lib ~= nil
 end
 
-local function restore(name)
+-- swap (vr_woodswap.luau only): { store = root of its records, remove = function(village) -> number }.
+local function restore(name, swap)
+	local storeName = if swap then swap.store else STORE
 	local result = { ok = true, removed = 0, restored = 0, returned = 0, lost = 0, voxels = 0 }
 	local root = workspace:FindFirstChild(ROOT)
 	local village = root and root:FindFirstChild(name)
-	local records = ServerStorage:FindFirstChild(STORE)
+	local records = ServerStorage:FindFirstChild(storeName)
 	local record = records and records:FindFirstChild(name)
 	if record ~= nil then
 		-- Refuse before any change: without the village or a mover's folder the old positions would be lost.
@@ -1798,14 +1803,19 @@ local function restore(name)
 			end
 		end
 	end
-	local out = village and village:FindFirstChild(OUT)
-	if out then
-		result.removed = 1 + #out:GetDescendants()
-		out:Destroy()
+	if swap == nil then
+		local out = village and village:FindFirstChild(OUT)
+		if out then
+			result.removed = 1 + #out:GetDescendants()
+			out:Destroy()
+		end
+		result.libraryRemoved = dropWoodLibrary(name)
 	end
-	result.libraryRemoved = dropWoodLibrary(name)
 	if record == nil then
 		return result
+	end
+	if swap then
+		result.removed = swap.remove(village)
 	end
 	for _, entry in sortedChildren(record:FindFirstChild("Bewegt")) do
 		local inst = entry:FindFirstChild("Ziel").Value
@@ -1867,7 +1877,7 @@ local function restore(name)
 	if #record:FindFirstChild("Lager"):GetChildren() > 0 then
 		-- No village, or same-named things already stand there: they stay in the record, nothing is thrown away.
 		result.note = "things that could not go back stay in ServerStorage."
-			.. STORE
+			.. storeName
 			.. "."
 			.. name
 			.. " (Lager); clear again once the village is back"
@@ -2025,9 +2035,11 @@ function M.size()
 			table.insert(list, { "parts", root })
 		end
 	end
-	local records = ServerStorage:FindFirstChild(STORE)
-	if records then
-		table.insert(list, { "undo", records })
+	for _, storeName in { STORE, SWAP_STORE } do
+		local records = ServerStorage:FindFirstChild(storeName)
+		if records then
+			table.insert(list, { "undo", records })
+		end
 	end
 	for _, name in { WOOD_SOURCE, WOOD_LIB } do
 		local found = ServerStorage:FindFirstChild(name)
@@ -2311,5 +2323,55 @@ function M.clear(name)
 	end
 	return withLock(restore, name)
 end
+
+-- For vr_woodswap.luau: the same door side, fit checks, record, lock and size limit.
+M.shared = {
+	ROOT = ROOT,
+	OUT = OUT,
+	SWAP_STORE = SWAP_STORE,
+	WOOD_LIB = WOOD_LIB,
+	HARD_STOP_MB = HARD_STOP_MB,
+	BYTES_PER_INSTANCE = BYTES_PER_INSTANCE,
+	EAVES = EAVES,
+	MAX_SPREAD = MAX_SPREAD,
+	CELL = CELL,
+	FISHER_HUT = FISHER_HUT,
+	MAX_FISHER_HUTS = MAX_FISHER_HUTS,
+	MARKER_HEIGHT = MARKER_HEIGHT,
+	MARKER_TAGS = MARKER_TAGS,
+	breathe = breathe,
+	fail = fail,
+	guardRun = guardRun,
+	sortedChildren = sortedChildren,
+	kitOf = kitOf,
+	eachPart = eachPart,
+	bounds = bounds,
+	yawOf = yawOf,
+	newRect = newRect,
+	toWorld = toWorld,
+	rectDistance = rectDistance,
+	rectsOverlap = rectsOverlap,
+	alongLine = alongLine,
+	groundY = groundY,
+	groundRange = groundRange,
+	readBuilding = readBuilding,
+	isHumanKit = isHumanKit,
+	readForeign = readForeign,
+	eachPlant = eachPlant,
+	pointsOf = pointsOf,
+	ruleReport = ruleReport,
+	seat = seat,
+	corners = corners,
+	cellKey = cellKey,
+	terrainRuns = terrainRuns,
+	swapRun = swapRun,
+	recordOf = recordOf,
+	writeRecord = writeRecord,
+	store = store,
+	restore = restore,
+	megabytes = megabytes,
+	withLock = withLock,
+	horizontalHalf = horizontalHalf,
+}
 
 return M

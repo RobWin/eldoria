@@ -8,7 +8,7 @@ minimum distance from every start), prints checks for both maps and draws them w
 tools/design/settlement_plans.py (own Canvas, no PIL/numpy needed).
 
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-      --python tools/design/compact_world_map.py -- WORLD_JSON [--out DIR] [--scale 0.75] [--fast] [--check-only]
+      --python tools/design/compact_world_map.py -- WORLD_JSON [--out DIR] [--scale 0.837] [--fast] [--check-only]
 
 Outside Blender (no bpy) it only prints the checks:  py -I tools/design/compact_world_map.py WORLD_JSON --check-only
 Output: assets/previews/world/{weltkarte-vergleich,weltkarte-kompakt}.png (gitignored).
@@ -42,6 +42,7 @@ EXIT_MIN_START = 1200.0  # explicit minimum: no exit closer than this to ANY sta
 EXTRACT_MIN, EXTRACT_MAX, EXTRACT_PER_START = 1000.0, 2500.0, 2   # src/server/RealmPlan.luau lines 67-69
 EXTRACT_CLEARANCE, EXTRACT_SPACING, EXTRACT_MARGIN = 150.0, 500.0, 100.0
 EXTRACT_RINGS = (1500.0, 1250.0, 1800.0, 2200.0)                  # line 75
+EXIT_ROAD_MAX = 450.0  # every original exit must lie within this of the main road network
 ROAD_CLEAR = 40.0      # a road must stay this far outside a reserve circle
 AUTH_MIN, AUTH_MAX = 1200.0, 2500.0   # authored exits: >= EXIT_MIN_START from every start, 2 per start inside this window
 GAP = 40.0             # clear gap between two footprints
@@ -379,6 +380,7 @@ def compact_model(cur, f, R):
     connect_reserve(m)
     place_starts(m, regs)
     place_exits(m)
+    repair_exits(m)
     add_authored_exits(m)
     return m
 
@@ -387,17 +389,49 @@ def road_points(m):
     return [q for r in m["roads"] for q in r["pts"]]
 
 
-def seg_clear(m, a, q, me):
-    """Straight connector a->q stays out of every lake and out of every other reserve circle."""
-    n = max(2, int(d2(a, q) // 30))
+def hard_block(m, pp):
+    """Point blocked for a connector road: crater, lava stream or river (no bridge is invented for connectors)."""
+    v = m["volcano"]
+    if d2(pp, (v["x"], v["z"])) < v["crater"] + 30:
+        return True
+    for lv in m["lava"]:
+        if poly_dist(pp, lv["pts"]) < lv["width"] / 2 + 20:
+            return True
+    for rv in m["rivers"]:
+        if poly_dist(pp, rv["pts"]) < rv["width"] / 2 + 15:
+            return True
+    return False
+
+
+def seg_clear(m, a, q, me, lakes=True):
+    """Straight connector a->q stays out of every lake (unless lakes=False), crater, lava and river and out of EVERY site
+    footprint except the own one (me); no exemption for the destination: the end point q must lie outside all footprints."""
+    n = max(2, int(d2(a, q) // 25))
     for k in range(n + 1):
         pp = (a[0] + (q[0] - a[0]) * k / n, a[1] + (q[1] - a[1]) * k / n)
-        if any(in_ell(pp, lk) for lk in m["lakes"]):
+        if lakes and any(in_ell(pp, lk, 20) for lk in m["lakes"]):
+            return False
+        if hard_block(m, pp):
             return False
         for o in m["sites"]:
-            if o["new"] and o is not me and d2(pp, (o["x"], o["z"])) < o["r"] + ROAD_CLEAR:
+            if o is me:
+                continue
+            if d2(pp, (o["x"], o["z"])) < o["r"] + (ROAD_CLEAR if o["new"] else 15.0):
                 return False
     return True
+
+
+def outside_sites(m, t, me=None):
+    return all(o is me or d2(t, (o["x"], o["z"])) >= o["r"] + 15.0 for o in m["sites"])
+
+
+def route_to_road(m, a, me, pts, lakes=True, limit=4000):
+    """Nearest road point t (outside every footprint) reachable from a by a clear straight connector, or None."""
+    cand = sorted((t for t in pts if outside_sites(m, t, me)), key=lambda t: d2(a, t))
+    for t in cand[:limit]:
+        if d2(a, t) > 1.0 and seg_clear(m, a, t, me, lakes):
+            return t
+    return None
 
 
 def connect_reserve(m):
@@ -406,18 +440,19 @@ def connect_reserve(m):
     pts = [q for r in m["roads"] if not r["new"] for q in r["pts"]]
     for s in [s for s in m["sites"] if s["new"]]:
         c = (s["x"], s["z"])
-        cand = sorted(pts, key=lambda t: d2(c, t))
+        cand = sorted((t for t in pts if outside_sites(m, t, s)), key=lambda t: d2(c, t))
         q = a = None
-        for t in cand[:3000]:
+        for t in cand[:4000]:
             dd = d2(c, t)
             if dd <= s["r"] * 0.9:
-                break
+                continue
             ux, uz = (t[0] - c[0]) / dd, (t[1] - c[1]) / dd
             g = (c[0] + ux * s["r"] * 0.9, c[1] + uz * s["r"] * 0.9)
-            if s["type"] == "water_city" or seg_clear(m, g, t, s):
+            if seg_clear(m, g, t, s, lakes=s["type"] != "water_city"):
                 q, a = t, g
                 break
         if q is None:
+            m.setdefault("unroutable", []).append(s["name"])
             continue
         dd = d2(c, q)
         ux, uz = (q[0] - c[0]) / dd, (q[1] - c[1]) / dd
@@ -533,6 +568,58 @@ def place_exits(m):
                     base, bp = c, p
                 e["x"], e["z"] = keep
             e["x"], e["z"] = bp
+
+
+def repair_exits(m):
+    """Every exit within EXIT_ROAD_MAX of the road network: first move violators (same rules as place_exits, window to starts
+    kept), else add a connector road under the connector rules (no footprint/lake/lava/crater/river crossing)."""
+    rnd = random.Random(13)
+    ext = m["ext"]
+    sts = [(s["x"], s["z"]) for s in m["starts"]]
+    net = Net(m["roads"])
+
+    def rd(p):
+        return net.nearest(p, 1e9)[1]
+
+    def ok(p, e):
+        if max(abs(p[0]), abs(p[1])) > ext - 150:
+            return False
+        if min(d2(p, q) for q in sts) < EXIT_MIN_START + 100:
+            return False
+        if any(in_ell(p, lk, 60) for lk in m["lakes"]) or keepouts(m, dict(x=p[0], z=p[1], r=40.0)):
+            return False
+        if any(d2(p, (s["x"], s["z"])) < s["r"] + START_CLEAR for s in m["sites"]):
+            return False
+        return not any(d2(p, (o["x"], o["z"])) < EXTRACT_SPACING for o in m["exits"] if o is not e)
+
+    def window(p):
+        return sum(1 for q in sts if AUTH_MIN <= d2(p, q) <= AUTH_MAX)
+    moved, conn = [], []
+    for e in m["exits"]:
+        if rd((e["x"], e["z"])) <= EXIT_ROAD_MAX - 50:
+            continue
+        w0 = window((e["x"], e["z"]))
+        best = None
+        for _ in range(3000):
+            r = rnd.choice((150, 300, 600, 1000))
+            p = (e["x"] + rnd.uniform(-r, r), e["z"] + rnd.uniform(-r, r))
+            if rd(p) <= EXIT_ROAD_MAX - 100 and ok(p, e) and window(p) >= w0:
+                if best is None or d2(p, (e["x"], e["z"])) < d2(best, (e["x"], e["z"])):
+                    best = p
+        if best:
+            moved.append((e["tag"], round(d2(best, (e["x"], e["z"])))))
+            e["x"], e["z"] = best
+    for e in m["exits"]:
+        p = (e["x"], e["z"])
+        if rd(p) <= EXIT_ROAD_MAX - 50:
+            continue
+        t = route_to_road(m, p, None, [q for r in m["roads"] for q in r["pts"]])
+        if t is None:
+            m.setdefault("unroutable", []).append("Exit " + e["tag"])
+            continue
+        m["roads"].append(dict(id="neu_exit_" + e["tag"], kind="main", pts=[p, ((p[0] + t[0]) / 2, (p[1] + t[1]) / 2), t], h=None, new=True))
+        conn.append((e["tag"], round(d2(p, t))))
+    m["exit_repair"] = (moved, conn)
 
 
 def add_authored_exits(m):
@@ -782,6 +869,23 @@ def reserve_road_hits(m):
     return hits
 
 
+def connector_hits(m):
+    """(connector, site, samples) where a proposed connector road has samples (every <= 40 studs) inside ANY site footprint
+    other than its own; no exemption for the destination."""
+    hits = []
+    for r in m["roads"]:
+        if not r["new"]:
+            continue
+        pts = dense(r["pts"], 40.0)
+        for o in m["sites"]:
+            if "neu_" + o["id"] == r["id"]:
+                continue
+            n = sum(1 for q in pts if d2(q, (o["x"], o["z"])) < o["r"])
+            if n:
+                hits.append((r["id"], o["name"], n))
+    return hits
+
+
 def mountain(m, r, regs):
     if r["new"]:
         return False
@@ -795,7 +899,7 @@ def mountain(m, r, regs):
 
 def sim_extraction(m, start_idx=None):
     """Port of RealmPlan addExtraction without terrain/walkable probes (straight-line only); returns the added exits."""
-    pts = [(e["x"], e["z"]) for e in m["exits"]]
+    pts = [(e["x"], e["z"]) for e in m["exits"] if not e.get("new")]   # only the originally authored exits, like the runtime
     camps = [(s["x"], s["z"]) for s in m["sites"] if s["kind"] == "camp"]
     sts = [(s["x"], s["z"]) for s in m["starts"]]
     ext = m["ext"]
@@ -852,29 +956,39 @@ def analyse(m, regs_dwarf, label):
             if a < b and att[b] in dist:
                 dm[(a, b)] = dist[att[b]]
     out["pair"] = dm
-    # start -> exit
+    # start -> exit: three exit sets per map, identical rule in both maps
     ex = m["exits"]
+    orig = [e for e in ex if not e.get("new")]
+    added = sim_extraction(m)
+    run = orig + [dict(tag="R%d" % k, name="Lauf", x=p[0], z=p[1], new=True) for k, (p, _) in enumerate(added, 1)]
     rows = []
+
+    def best_road(dist, dl, p, exits):
+        b = None
+        for e in exits:
+            q = (e["x"], e["z"])
+            j, dl2 = net.nearest(q)
+            if j in dist:
+                r_ = dist[j] + dl + dl2
+                if b is None or r_ < b[2]:
+                    b = (e, j, r_, d2(p, q), dl, dl2)
+        return b
     for s in m["starts"]:
         p = (s["x"], s["z"])
         i, dl = net.nearest(p)
         dist, prev = net.dijkstra(i)
-        best = None
-        best0 = None
         for e in ex:
             q = (e["x"], e["z"])
             j, dl2 = net.nearest(q)
-            line = d2(p, q)
-            road = dist[j] + dl + dl2 if j in dist else None
-            rows.append((s["id"], e["tag"], line, road))
-            if road is not None and (best is None or road < best[2]):
-                best = (e, j, road, line, dl, dl2)
-            if road is not None and not e.get("new") and (best0 is None or road < best0):
-                best0 = road
-        s["_best"] = best
-        s["_best0"] = best0
+            rows.append((s["id"], e["tag"], d2(p, q), dist[j] + dl + dl2 if j in dist else None))
+        s["_best"] = best_road(dist, dl, p, ex)
+        bo = best_road(dist, dl, p, orig)
+        br = best_road(dist, dl, p, run)
+        s["_best0"] = bo[2] if bo else None
+        s["_bestR"] = br[2] if br else None
         s["_prev"] = prev
         s["_i"] = i
+    out["added"] = added
     out["rows"] = rows
     # sites per route
     per = []
@@ -902,7 +1016,8 @@ def analyse(m, regs_dwarf, label):
     out["gap"] = empty_gap(m)
     out["bridge"] = bridge_check(m)
     out["mountain_roads"] = sum(1 for r in m["roads"] if mountain(m, r, regs_dwarf))
-    out["added"] = sim_extraction(m)
+    out["conn_hits"] = connector_hits(m)
+    out["unroutable"] = list(m.get("unroutable", []))
     out["res_hits"] = reserve_road_hits(m)
     return out
 
@@ -912,9 +1027,27 @@ def starts_min_pair(m):
     return min(d2((a["x"], a["z"]), (b["x"], b["z"])) for i, a in enumerate(st) for b in st[i + 1:])
 
 
+def exit_stats(m, key):
+    """(mean, max, starts without a road path) of the start->nearest exit road distance for one exit set (_best0/_bestR)."""
+    v = [s[key] for s in m["starts"] if s.get(key) is not None]
+    return (sum(v) / len(v), max(v), len(m["starts"]) - len(v)) if v else (0.0, 0.0, len(m["starts"]))
+
+
+def exit_road_info(m, a):
+    """(max, mean) road distance start->nearest placed exit, (min, max) straight line to that exit, max distance original exit ->
+    road network, number of exit connectors."""
+    best = [s["_best"] for s in m["starts"] if s.get("_best")]
+    rd = [b[2] for b in best]
+    ln = [b[3] for b in best]
+    net = a["net"]
+    ed = [net.nearest((e["x"], e["z"]), 1e9)[1] for e in m["exits"] if not e.get("new")]
+    return (max(rd), sum(rd) / len(rd), min(ln), max(ln), max(ed) if ed else 0.0,
+            sum(1 for r in m["roads"] if r["id"].startswith("neu_exit_")))
+
+
 def report(m, a, ref=None):
     print("=" * 78)
-    print("%s  (Skalierung %.2f, Karte +-%d, %d Orte)" % (a["label"], m["scale"], m["ext"], len(m["sites"])))
+    print("%s  (Skalierung %.3f, Karte +-%d, %d Orte)" % (a["label"], m["scale"], m["ext"], len(m["sites"])))
     print("  Flaeche der Karte: %.1f Mio studs^2 (%.1f km^2 bei %.2f m/stud)" % ((2 * m["ext"]) ** 2 / 1e6,
           (2 * m["ext"] * STUD_M) ** 2 / 1e6, STUD_M))
     print("  Ueberlappungen (Footprint-Kreise Ort/Ort, Start/Ort, Exit/Ort): %d%s" % (len(a["overlaps"]),
@@ -940,6 +1073,19 @@ def report(m, a, ref=None):
         rd = [b[2] for b in best]
         print("  Naechster Exit je Start entlang Strasse (+Luftlinie-Zubringer): min %.0f / Mittel %.0f / max %.0f studs = %.1f / %.1f / %.1f min" % (
             min(rd), sum(rd) / len(rd), max(rd), min(rd) / WALK / 60, sum(rd) / len(rd) / WALK / 60, max(rd) / WALK / 60))
+    ri = exit_road_info(m, a)
+    print("  START->NAECHSTER EXIT: Strasse max %.0f / Mittel %.0f studs (%.1f / %.1f min); Luftlinie zum Exit %.0f..%.0f (Fenster %d-%d); urspr. Exit -> Strasse max %.0f (Regel <= %d), Exit-Zubringer %d" % (
+        ri[0], ri[1], ri[0] / WALK / 60, ri[1] / WALK / 60, ri[2], ri[3], AUTH_MIN, AUTH_MAX, ri[4], EXIT_ROAD_MAX, ri[5]))
+    er = m.get("exit_repair")
+    if er:
+        print("    Exit-Reparatur: verschoben %s; Zubringer %s" % (er[0] or "-", er[1] or "-"))
+    for key, lab in (("_best0", "6 urspruengliche Exits"), ("_bestR", "urspruengliche + %d simulierte Laufzeit-Exits" % len(a["added"]))):
+        mean_, mx_, nn = exit_stats(m, key)
+        print("  Start->naechster Exit [%s]: Mittel %.0f studs = %.1f min / laengster %.0f studs = %.1f min (Starts ohne Weg: %d)" % (
+            lab, mean_, mean_ / WALK / 60, mx_, mx_ / WALK / 60, nn))
+    print("  Zubringer-Strassen durch fremde Footprints: %d Treffer %s; nicht routbare Zubringer: %d %s" % (
+        sum(h[2] for h in a["conn_hits"]), "; ".join("%s x %s (%d)" % h for h in a["conn_hits"][:5]),
+        len(a["unroutable"]), ", ".join(a["unroutable"]) or "-"))
     inwin = [sum(1 for r in rows if r[0] == s["id"] and EXTRACT_MIN <= r[2] <= EXTRACT_MAX) for s in m["starts"]]
     print("  Starts mit >=2 gesetzten Exits im Fenster %d-%d: %d/12; RealmPlan.addExtraction setzt %d zusaetzliche Exits" % (
         EXTRACT_MIN, EXTRACT_MAX, sum(1 for c in inwin if c >= 2), len(a["added"])))
@@ -980,12 +1126,10 @@ def report(m, a, ref=None):
         print("  GEHWEG-ERSPARNIS (a) Ort-zu-Ort entlang Strassen, gleiche Paare: Mittel %.0f -> %.0f studs (%.0f%% kuerzer), Maximum %.0f -> %.0f" % (
             sum(ref["pair"][k] for k in common) / len(common), sum(a["pair"][k] for k in common) / len(common), (1 - r1) * 100,
             max(ref["pair"][k] for k in common), max(a["pair"][k] for k in common)))
-        c_ = [c["_best"][2] for c in ref["_m"]["starts"] if c.get("_best")]
-        b_ = [x["_best"][2] for x in m["starts"] if x.get("_best")]
-        b0 = [x["_best0"] for x in m["starts"] if x.get("_best0") is not None]
-        print("  GEHWEG-ERSPARNIS (b) Start->naechster Exit entlang Strasse (Starts/Exits sind in beiden Karten andere Punkte): Aktuell Mittel %.0f / laengster %.0f; Kompakt (mit authored Exits) Mittel %.0f (%.0f%% kuerzer) / laengster %.0f (%.0f%% kuerzer); Kompakt nur mit urspruenglichen Exits Mittel %.0f / laengster %.0f" % (
-            sum(c_) / len(c_), max(c_), sum(b_) / len(b_), (1 - sum(b_) / len(b_) / (sum(c_) / len(c_))) * 100, max(b_),
-            (1 - max(b_) / max(c_)) * 100, sum(b0) / len(b0), max(b0)))
+        for key, lab in (("_best0", "urspruengliche Exits"), ("_bestR", "urspruengliche + simulierte Laufzeit-Exits")):
+            c_, b_ = exit_stats(ref["_m"], key), exit_stats(m, key)
+            print("  GEHWEG-ERSPARNIS (b) Start->naechster Exit entlang Strasse, gleiche Exit-Basis (%s): Aktuell Mittel %.0f / laengster %.0f; Kompakt Mittel %.0f (%.0f%% kuerzer) / laengster %.0f (%.0f%% kuerzer)" % (
+                lab, c_[0], c_[1], b_[0], (1 - b_[0] / c_[0]) * 100, b_[1], (1 - b_[1] / c_[1]) * 100))
         print("  Flaechenverhaeltnis Kompakt/Aktuell: %.3f (Kante %.3f)" % ((m["ext"] / ref["_m"]["ext"]) ** 2, m["ext"] / ref["_m"]["ext"]))
         print("  Seitenlaenge: %.0f -> %.0f studs = %.2f -> %.2f km; Randzeit %.1f -> %.1f min bei %.0f studs/s" % (
             2 * ref["_m"]["ext"], 2 * m["ext"], 2 * ref["_m"]["ext"] * STUD_M / 1000, 2 * m["ext"] * STUD_M / 1000,
@@ -1130,39 +1274,50 @@ def legend(cv, x, y, size):
 def stat_lines(m, a, ref=None):
     runs, bad, lp = a["bridge"]
     g, gp = a["gap"]
-    best = [s["_best"][2] for s in m["starts"] if s.get("_best")]
-    L = ["Kantenlaenge %d studs (%.2f km), Flaeche %.0f Mio studs^2" % (2 * m["ext"], 2 * m["ext"] * STUD_M / 1000, (2 * m["ext"]) ** 2 / 1e6),
-         "Orte %d, Strassen %.0f studs, Bruecken %d, Ueberlappungen %d" % (len(m["sites"]), a["road_len"], len(m["bridges"]), len(a["overlaps"])),
-         "Start->naechster Exit (Strasse) Mittel %.0f studs = %.1f min; Groesste Leerstelle %.0f studs" % (
-             sum(best) / len(best), sum(best) / len(best) / WALK / 60, g)]
+    o, r = exit_stats(m, "_best0"), exit_stats(m, "_bestR")
+    ri = exit_road_info(m, a)
+    L = ["Kantenlaenge %d studs (%.2f km), Flaeche %.1f Mio studs^2, Massstab %.3f" % (
+            2 * m["ext"], 2 * m["ext"] * STUD_M / 1000, (2 * m["ext"]) ** 2 / 1e6, m["scale"]),
+         "Orte %d, Strassen %.0f studs, Bruecken %d, Ueberlappungen %d, Zubringer-Treffer %d, nicht routbar %d" % (
+             len(m["sites"]), a["road_len"], len(m["bridges"]), len(a["overlaps"]), sum(h[2] for h in a["conn_hits"]), len(a["unroutable"])),
+         "Start->naechster Exit (Strasse), 6 urspr. Exits: Mittel %.0f / max %.0f studs = %.1f / %.1f min" % (
+             o[0], o[1], o[0] / WALK / 60, o[1] / WALK / 60),
+         "dito urspr. + %d simulierte Laufzeit-Exits: Mittel %.0f / max %.0f studs = %.1f / %.1f min; groesste Leerstelle %.0f" % (
+             len(a["added"]), r[0], r[1], r[0] / WALK / 60, r[1] / WALK / 60, g),
+         "Start->naechster gesetzter Exit: Strasse max %.0f / Mittel %.0f studs (%.1f / %.1f min); Luftlinie %.0f-%.0f (Fenster %d-%d); Exit->Strasse max %.0f" % (
+             ri[0], ri[1], ri[0] / WALK / 60, ri[1] / WALK / 60, ri[2], ri[3], AUTH_MIN, AUTH_MAX, ri[4])]
     return L
 
 
 def render_all(cur, cmp_, acur, acmp, regs_cur, regs_cmp, outdir, px_side, px_big):
     os.makedirs(outdir, exist_ok=True)
-    # side by side: same scale (1 stud = same canvas unit)
+    # side by side: same scale (1 stud = same canvas unit); every position derived from the two extents
+    ec, ek = cur["ext"], cmp_["ext"]
     cv = SP.Canvas()
-    cv.rect("#ffffff", -2000, 0, 40000, 30000)
-    oxc, oxk = -8500.0, 7300.0
+    cv.rect("#ffffff", 0, 0, 80000, 60000)
+    oxc = -(ec + 600.0)
+    oxk = oxc + ec + ek + 1800.0
     draw_map(cv, cur, acur, oxc, 0, regs_cur, False)
     draw_map(cv, cmp_, acmp, oxk, 0, regs_cmp, False)
-    cv.text("AKTUELL (16000 x 16000 studs)", oxc, 9100, 380, COL["ink"])
-    cv.text("KOMPAKT (%d x %d studs, Massstab gleich)" % (2 * cmp_["ext"], 2 * cmp_["ext"]), oxk, 7000, 380, COL["ink"])
-    for i, t in enumerate(stat_lines(cur, acur)):
-        cv.text(t, oxc, -8700 - i * 230, 170, COL["ink"])
-    for i, t in enumerate(stat_lines(cmp_, acmp)):
-        cv.text(t, oxk, -6700 - i * 230, 170, COL["ink"])
-    b1 = (-17300, -9900, 14200, 10000)
+    cv.text("AKTUELL (%d x %d studs, Massstab 1.000)" % (2 * ec, 2 * ec), oxc, ec + 1100, 380, COL["ink"])
+    cv.text("KOMPAKT (%d x %d studs, Massstab %.3f, Flaeche %.0f%%)" % (2 * ek, 2 * ek, cmp_["scale"], 100 * (ek / ec) ** 2), oxk, ek + 1000, 380, COL["ink"])
+    sl, sk = stat_lines(cur, acur), stat_lines(cmp_, acmp)
+    for i, t in enumerate(sl):
+        cv.text(t, oxc, -ec - 700 - i * 230, 150, COL["ink"])
+    for i, t in enumerate(sk):
+        cv.text(t, oxk, -ek - 700 - i * 230, 150, COL["ink"])
+    b1 = (oxc - ec - 800, -ec - 700 - len(sl) * 230 - 300, oxk + ek + 900, ec + 2000)
     SP.render(cv, b1, os.path.join(outdir, "weltkarte-vergleich.png"), px_side)
     cv2 = SP.Canvas()
     e = cmp_["ext"]
     cv2.rect("#ffffff", 0, 0, 40000, 40000)
     draw_map(cv2, cmp_, acmp, 0, 0, regs_cmp, True)
-    cv2.text("KOMPAKTE WELTKARTE (Planung, Schaetzung ~)", 0, e + 1000, 300, COL["ink"])
-    for i, t in enumerate(stat_lines(cmp_, acmp)):
-        cv2.text(t, 0, -e - 900 - i * 200, 140, COL["ink"])
+    cv2.text("KOMPAKTE WELTKARTE (Planung, Schaetzung ~, Massstab %.3f)" % cmp_["scale"], 0, e + 1000, 300, COL["ink"])
+    sl2 = stat_lines(cmp_, acmp)
+    for i, t in enumerate(sl2):
+        cv2.text(t, 0, -e - 900 - i * 200, 120, COL["ink"])
     legend(cv2, e + 900, e - 200, 90)
-    SP.render(cv2, (-e - 700, -e - 1500, e + 4900, e + 1400), os.path.join(outdir, "weltkarte-kompakt.png"), px_big)
+    SP.render(cv2, (-e - 700, -e - 900 - len(sl2) * 200 - 300, e + 4900, e + 1400), os.path.join(outdir, "weltkarte-kompakt.png"), px_big)
 
 
 # ----------------------------------------------------------------------------- main
@@ -1177,9 +1332,9 @@ def main(argv):
             if argv[i + 1] in pos:
                 pos.remove(argv[i + 1])
     if not pos:
-        sys.exit("Aufruf: compact_world_map.py WORLD_JSON [--out DIR] [--scale 0.75] [--fast] [--check-only] [--px N]")
+        sys.exit("Aufruf: compact_world_map.py WORLD_JSON [--out DIR] [--scale 0.837] [--fast] [--check-only] [--px N]")
     d = load_world(pos[0])
-    f = float(opt.get("--scale", 0.75))
+    f = float(opt.get("--scale", math.sqrt(0.70)))
     out = opt.get("--out", os.path.join(os.path.dirname(HERE), "..", "assets", "previews", "world"))
     out = os.path.normpath(os.path.join(HERE, "..", "..", "assets", "previews", "world")) if "--out" not in opt else opt["--out"]
     R, src = plan_radii("--fast" in argv)
