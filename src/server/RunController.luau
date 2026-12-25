@@ -42,6 +42,7 @@
 --     wornCount(player) -> number,    -- worn equipment is absent from the projection (sandbox start)
 --     wornItems(player) -> { [slot] = itemId } or nil when unknown (then nothing is extracted)
 --     inRange(player) -> boolean,     -- at the extraction zone
+--     runLimits(player) -> { timeoutSeconds, extractChannelSeconds }?  -- optional live tuning, read once at start
 --     kill(player) -> (),             -- must throw when it cannot kill (only a throw is retried)
 --     notify(player, kind, data) -> (),
 --   },
@@ -74,6 +75,8 @@ type PlayerRun = {
 	expired: boolean,
 	cancelTimeout: (() -> ())?,
 	cancelTick: (() -> ())?,
+	timeoutSeconds: number, -- captured at start; a live-config change never alters a running run
+	extractSeconds: number, -- captured at start
 	channel: number?,
 	channelEndsAt: number?,
 	cancelAbortTimer: (() -> ())?,
@@ -349,11 +352,27 @@ function RunController.new(deps: any): Controller
 		if run == nil then
 			return refusal("internal")
 		end
+		-- Optional live-tuning port (epic #1): per-player run length and extraction channel, read ONCE here
+		-- (the exposure moment) and frozen on the run. Never yields; anything unusable keeps the config.
+		local timeoutSeconds, extractSeconds = config.RUN_TIMEOUT_SECONDS, config.EXTRACT_CHANNEL_SECONDS
+		if ports.runLimits ~= nil then
+			local okLimits, limits = pcall(ports.runLimits, player)
+			if okLimits and type(limits) == "table" then
+				if type(limits.timeoutSeconds) == "number" and limits.timeoutSeconds > 0 then
+					timeoutSeconds = limits.timeoutSeconds
+				end
+				if type(limits.extractChannelSeconds) == "number" and limits.extractChannelSeconds > 0 then
+					extractSeconds = limits.extractChannelSeconds
+				end
+			end
+		end
 		local pr: PlayerRun = {
 			run = run,
 			runId = runId,
-			endsAt = deps.now() + config.RUN_TIMEOUT_SECONDS,
+			endsAt = deps.now() + timeoutSeconds,
 			expired = false,
+			timeoutSeconds = timeoutSeconds,
+			extractSeconds = extractSeconds,
 			cancelTimeout = nil,
 			cancelTick = nil,
 			channel = nil,
@@ -363,7 +382,7 @@ function RunController.new(deps: any): Controller
 		}
 		runs[player] = pr
 		lastDamage[player] = nil
-		pr.cancelTimeout = deps.delay(config.RUN_TIMEOUT_SECONDS, function()
+		pr.cancelTimeout = deps.delay(timeoutSeconds, function()
 			fireTimeout(player, pr)
 		end)
 		notify(player, "started", { runId = runId, endsAt = pr.endsAt })
@@ -404,7 +423,7 @@ function RunController.new(deps: any): Controller
 		end
 		channelCounter += 1
 		pr.channel = channelCounter
-		pr.channelEndsAt = deps.now() + config.EXTRACT_CHANNEL_SECONDS
+		pr.channelEndsAt = deps.now() + pr.extractSeconds
 		notify(player, "extract_started", { channelEndsAt = pr.channelEndsAt })
 		scheduleTick(player, pr, channelCounter)
 		return OK
