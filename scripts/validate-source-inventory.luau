@@ -382,6 +382,7 @@ local expected = {
 	"src/server/TransactionJournal.luau",
 	"tests/shared/TransactionJournalCases.luau",
 	"src/server/CampDefs.luau",
+	"src/server/EldoriaCampDefs.server.luau",
 	"tests/shared/CampDefsCases.luau",
 	"src/server/CampRecord.luau",
 	"tests/shared/CampRecordCases.luau",
