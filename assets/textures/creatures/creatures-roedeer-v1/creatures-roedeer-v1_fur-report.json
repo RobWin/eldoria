@@ -8,11 +8,11 @@
  "material": "RoeDeer_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-roedeer-v1.blend",
-  "sha256": "32075488d97a42569aeeebdecf8196e91b20c58233bdb37d158557d2d5d9b2d8"
+  "sha256": "3357129c4296b77a51e871f3297024f8f5a32cebd97b6cfe5bb7ce9ee8f06657"
  },
  "furBlend": {
   "path": "assets/source/creatures-roedeer-v1-fur.blend",
-  "sha256": "073a17bbbf320e96c1233a5289e0e25d46bc6c3550de848dcbe8ec1985d76980"
+  "sha256": "101ae77e150d04133042dcc91df6ce73a333030f64da8908b724f5232f395834"
  },
  "maps": {
   "color": {

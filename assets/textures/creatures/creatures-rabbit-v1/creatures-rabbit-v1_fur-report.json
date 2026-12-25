@@ -8,11 +8,11 @@
  "material": "Rabbit_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-rabbit-v1.blend",
-  "sha256": "51571d2b75229d490b8c184c7fa5969c1cebd4a114d61041bf8e1c3878b552dd"
+  "sha256": "4647900cae5711954d2a6bc71e23eb9090575a6db512c542c5597b960e8df714"
  },
  "furBlend": {
   "path": "assets/source/creatures-rabbit-v1-fur.blend",
-  "sha256": "8a0cdac425d039b1a9a9927bca8f8d6442e2d66d986cadf56b070d6789c85c32"
+  "sha256": "ecee179aaedc991bc874dafb2f26945627d6b6e40324765b838656f375d0ad20"
  },
  "maps": {
   "color": {

@@ -8,11 +8,11 @@
  "material": "Wolf_Fur",
  "sourceBlend": {
   "path": "assets/source/eldoria-creatures-wolf-v1.blend",
-  "sha256": "e2c457580f9f5caa80416e79e4520707be0e0c0052ac618f2ca1296ebfdd2bc2"
+  "sha256": "ca97ef41985d5e064f9288513fa1b172fd5d43aa3d9dcfc7eb73d4ee30b8fd8b"
  },
  "furBlend": {
   "path": "assets/source/creatures-wolf-v1-fur.blend",
-  "sha256": "3768678335884754ffca782353af89a49aa189807942cdd17660e32fdd09abdb"
+  "sha256": "bc02f47784f34f58e6174370d7caab610c97fbd25d9f0103f333cffa34df911f"
  },
  "maps": {
   "color": {
