@@ -134,7 +134,7 @@
           0.4824
         ],
         "LeftHand": [
-          0.4262,
+          0.4265,
           0.925,
           0.5838
         ],
@@ -149,9 +149,9 @@
           0.4824
         ],
         "RightHand": [
-          0.4412,
+          0.4428,
           0.6501,
-          0.4902
+          0.4903
         ],
         "LeftUpperLeg": [
           0.584,
@@ -556,7 +556,7 @@
           -0.0017
         ],
         "LeftHand": [
-          0.0798,
+          0.0796,
           -0.1978,
           -0.0828
         ],
@@ -571,9 +571,9 @@
           -0.0017
         ],
         "RightHand": [
-          0.0102,
+          0.011,
           -0.0604,
-          -0.0672
+          -0.0671
         ],
         "LeftUpperLeg": [
           0.0,
@@ -2056,22 +2056,22 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.4262,
+        0.4265,
         0.925,
         0.5838
       ],
       "bboxCentreOffsetStuds": [
-        0.0798,
+        0.0796,
         -0.1978,
         -0.0828
       ],
       "bboxCentreInPartStuds": [
-        0.0798,
+        0.0796,
         -0.1978,
         -0.0828
       ],
       "partSizeStuds": [
-        0.4262,
+        0.4265,
         0.925,
         0.5838
       ],
@@ -2330,24 +2330,24 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.4412,
+        0.4428,
         0.6501,
-        0.4902
+        0.4903
       ],
       "bboxCentreOffsetStuds": [
-        0.0102,
+        0.011,
         -0.0604,
-        -0.0672
+        -0.0671
       ],
       "bboxCentreInPartStuds": [
-        0.0102,
+        0.011,
         -0.0604,
-        -0.0672
+        -0.0671
       ],
       "partSizeStuds": [
-        0.4412,
+        0.4428,
         0.6501,
-        0.4902
+        0.4903
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
@@ -9640,7 +9640,7 @@
         "samples": 76,
         "maxOutside": 59,
         "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
-        "outside": 59
+        "outside": 57
       },
       {
         "id": "elf-hand-wrist-ball-right",
@@ -9652,7 +9652,7 @@
         "samples": 76,
         "maxOutside": 56,
         "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
-        "outside": 56
+        "outside": 55
       }
     ],
     "acceptedFindingsNote": "only the named, capped elf findings in qa.acceptedFindings; every other finding is an error",
@@ -10616,8 +10616,8 @@
             "required": 0.2
           },
           "elf_bracers.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.513,
-            "area": 1.992,
+            "fraction": 0.512,
+            "area": 1.996,
             "required": 0.2
           },
           "elf_bracers.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
@@ -10788,8 +10788,8 @@
             "required": 0.2
           },
           "leafweave_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.617,
-            "area": 1.509,
+            "fraction": 0.615,
+            "area": 1.515,
             "required": 0.2
           },
           "leafweave_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
@@ -10945,8 +10945,8 @@
             "required": 0.2
           },
           "leafweave_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.617,
-            "area": 1.509,
+            "fraction": 0.615,
+            "area": 1.515,
             "required": 0.2
           },
           "leafweave_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
@@ -11126,13 +11126,13 @@
             "required": 0.2
           },
           "strider_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.57,
-            "area": 1.837,
+            "fraction": 0.572,
+            "area": 1.832,
             "required": 0.2
           },
           "strider_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
             "fraction": 0.489,
-            "area": 7.987,
+            "area": 7.983,
             "required": 0.2
           },
           "strider_belt.LowerTorso.hero_elf_m@hero_elf_m~682f81": {
@@ -11298,13 +11298,13 @@
             "required": 0.2
           },
           "strider_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.57,
-            "area": 1.837,
+            "fraction": 0.572,
+            "area": 1.832,
             "required": 0.2
           },
           "strider_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
             "fraction": 0.489,
-            "area": 7.987,
+            "area": 7.983,
             "required": 0.2
           },
           "strider_belt.LowerTorso.hero_elf_m@hero_elf_m~682f81": {
@@ -11387,7 +11387,7 @@
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
             "verified": 167,
-            "tested": 221
+            "tested": 222
           },
           "moonweave_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
             "verified": 186,
@@ -11549,7 +11549,7 @@
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
             "verified": 167,
-            "tested": 221
+            "tested": 222
           },
           "moonweave_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
             "verified": 186,
@@ -15302,7 +15302,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 59,
+        "outside": 57,
         "module": "body.LeftHand.hero_open"
       },
       {
@@ -15422,7 +15422,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 56,
+        "outside": 55,
         "module": "body.RightHand.hero_grip"
       },
       {
@@ -15874,13 +15874,15 @@
             0.3121
           ],
           "cover": [
-            0.949,
-            0.951
+            0.951,
+            0.95
           ],
           "outsideStuds": 0.0,
           "necks": 0,
           "bentOutsideStuds": 0.0,
-          "bentNotchRatio": 0.892
+          "bentNotchRatio": 0.892,
+          "rearLipStuds": 0.0044,
+          "plusXStepStuds": 0.0123
         },
         {
           "part": "LeftHand",
@@ -15897,7 +15899,9 @@
           "outsideStuds": 0.0,
           "necks": 0,
           "bentOutsideStuds": 0.0,
-          "bentNotchRatio": 0.892
+          "bentNotchRatio": 0.892,
+          "rearLipStuds": 0.0002,
+          "plusXStepStuds": -0.0003
         }
       ]
     },
@@ -16586,12 +16590,12 @@
       "LeftHand": {
         "module": "body.LeftHand.hero_open",
         "sizeStuds": [
-          0.4262,
+          0.4265,
           0.925,
           0.5838
         ],
         "centreInReferencePartStuds": [
-          0.0798,
+          0.0796,
           -0.1978,
           -0.0828
         ],
@@ -16609,12 +16613,12 @@
         },
         "attachmentsRelativeToCentre": {
           "LeftWristRigAttachment": [
-            -0.0798,
+            -0.0796,
             0.3298,
             0.0828
           ],
           "LeftGripAttachment": [
-            -0.0798,
+            -0.0796,
             0.0398,
             0.0828
           ]
@@ -16707,14 +16711,14 @@
       "RightHand": {
         "module": "body.RightHand.hero_grip",
         "sizeStuds": [
-          0.4412,
+          0.4428,
           0.6501,
-          0.4902
+          0.4903
         ],
         "centreInReferencePartStuds": [
-          0.0102,
+          0.011,
           -0.0604,
-          -0.0672
+          -0.0671
         ],
         "rigAttachmentsInReferenceFrame": {
           "RightWristRigAttachment": [
@@ -16730,14 +16734,14 @@
         },
         "attachmentsRelativeToCentre": {
           "RightWristRigAttachment": [
-            -0.0102,
+            -0.011,
             0.1924,
-            0.0672
+            0.0671
           ],
           "RightGripAttachment": [
-            -0.0102,
+            -0.011,
             -0.0976,
-            0.0672
+            0.0671
           ]
         }
       },

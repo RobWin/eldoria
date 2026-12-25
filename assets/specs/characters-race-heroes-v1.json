@@ -314,9 +314,9 @@
           0.7084
         ],
         "LeftHand": [
-          0.6085,
+          0.6087,
           0.8639,
-          0.8322
+          0.831
         ],
         "RightUpperArm": [
           0.8456,
@@ -329,9 +329,9 @@
           0.7084
         ],
         "RightHand": [
-          0.6085,
+          0.6087,
           0.8639,
-          0.8322
+          0.831
         ],
         "LeftUpperLeg": [
           0.72,
@@ -736,9 +736,9 @@
           -0.0017
         ],
         "LeftHand": [
-          -0.0158,
+          -0.0159,
           -0.0526,
-          -0.0937
+          -0.0943
         ],
         "RightUpperArm": [
           -0.0628,
@@ -751,9 +751,9 @@
           -0.0017
         ],
         "RightHand": [
-          0.0158,
+          0.0159,
           -0.0526,
-          -0.0937
+          -0.0943
         ],
         "LeftUpperLeg": [
           0.0,
@@ -1516,24 +1516,24 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.6085,
+        0.6087,
         0.8639,
-        0.8322
+        0.831
       ],
       "bboxCentreOffsetStuds": [
-        -0.0158,
+        -0.0159,
         -0.0526,
-        -0.0937
+        -0.0943
       ],
       "bboxCentreInPartStuds": [
-        -0.0158,
+        -0.0159,
         -0.0526,
-        -0.0937
+        -0.0943
       ],
       "partSizeStuds": [
-        0.6085,
+        0.6087,
         0.8639,
-        0.8322
+        0.831
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
@@ -1791,24 +1791,24 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.6085,
+        0.6087,
         0.8639,
-        0.8322
+        0.831
       ],
       "bboxCentreOffsetStuds": [
-        0.0158,
+        0.0159,
         -0.0526,
-        -0.0937
+        -0.0943
       ],
       "bboxCentreInPartStuds": [
-        0.0158,
+        0.0159,
         -0.0526,
-        -0.0937
+        -0.0943
       ],
       "partSizeStuds": [
-        0.6085,
+        0.6087,
         0.8639,
-        0.8322
+        0.831
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
@@ -9347,7 +9347,7 @@
         "samples": 76,
         "maxOutside": 20,
         "reason": "orc-specific: the orc hand is built around a wrist ball of r 0.12 (hands.py wrist_ball_r), which hands.py's own check contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball reaches below the taper from the wrist into the palm, so the hand does not contain all of it. Hands stay at scale 1, so it is not changed.",
-        "outside": 20
+        "outside": 16
       },
       {
         "id": "orc-hand-wrist-ball-right",
@@ -9359,7 +9359,7 @@
         "samples": 76,
         "maxOutside": 20,
         "reason": "orc-specific: the orc hand is built around a wrist ball of r 0.12 (hands.py wrist_ball_r), which hands.py's own check contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball reaches below the taper from the wrist into the palm, so the hand does not contain all of it. Hands stay at scale 1, so it is not changed.",
-        "outside": 20
+        "outside": 16
       }
     ],
     "acceptedFindingsNote": "only the named, capped findings in qa.acceptedFindings (orc hand wrist ball); every other finding is an error",
@@ -10322,11 +10322,11 @@
           },
           "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 178,
@@ -10418,13 +10418,13 @@
             "required": 0.2
           },
           "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.435,
-            "area": 3.071,
+            "fraction": 0.433,
+            "area": 3.085,
             "required": 0.2
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.522,
-            "area": 3.07,
+            "fraction": 0.519,
+            "area": 3.085,
             "required": 0.2
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
@@ -10529,11 +10529,11 @@
           },
           "warlord_vambraces.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "warlord_vambraces.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "warlord_tabard.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 186,
@@ -10625,13 +10625,13 @@
             "required": 0.2
           },
           "warlord_vambraces.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.431,
-            "area": 3.194,
+            "fraction": 0.429,
+            "area": 3.209,
             "required": 0.2
           },
           "warlord_vambraces.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.431,
-            "area": 3.194,
+            "fraction": 0.429,
+            "area": 3.208,
             "required": 0.2
           },
           "warlord_tabard.LowerTorso.hero_orc@hero_orc~eb4e54": {
@@ -10724,11 +10724,11 @@
           },
           "wrapped_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 101,
-            "tested": 118
+            "tested": 117
           },
           "wrapped_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 101,
-            "tested": 118
+            "tested": 117
           },
           "hide_loin.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 243,
@@ -10801,12 +10801,12 @@
             "required": 0.2
           },
           "wrapped_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.498,
+            "fraction": 0.503,
             "area": 2.7,
             "required": 0.2
           },
           "wrapped_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.555,
+            "fraction": 0.559,
             "area": 2.699,
             "required": 0.2
           },
@@ -10903,11 +10903,11 @@
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 86,
-            "tested": 103
+            "tested": 102
           },
           "fur_cuffs.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 86,
-            "tested": 103
+            "tested": 102
           },
           "fur_skirt.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 256,
@@ -10982,12 +10982,12 @@
             "required": 0.2
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.617,
+            "fraction": 0.612,
             "area": 4.573,
             "required": 0.2
           },
           "fur_cuffs.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.628,
+            "fraction": 0.622,
             "area": 4.58,
             "required": 0.2
           },
@@ -11062,11 +11062,11 @@
           },
           "wrapped_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 101,
-            "tested": 118
+            "tested": 117
           },
           "wrapped_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 101,
-            "tested": 118
+            "tested": 117
           },
           "hide_loin.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 243,
@@ -11118,12 +11118,12 @@
             "required": 0.2
           },
           "wrapped_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.498,
+            "fraction": 0.503,
             "area": 2.7,
             "required": 0.2
           },
           "wrapped_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.555,
+            "fraction": 0.559,
             "area": 2.699,
             "required": 0.2
           },
@@ -11208,11 +11208,11 @@
           },
           "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 178,
@@ -11309,13 +11309,13 @@
             "required": 0.2
           },
           "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.435,
-            "area": 3.071,
+            "fraction": 0.433,
+            "area": 3.085,
             "required": 0.2
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.435,
-            "area": 3.07,
+            "fraction": 0.433,
+            "area": 3.085,
             "required": 0.2
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
@@ -11416,11 +11416,11 @@
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 86,
-            "tested": 103
+            "tested": 102
           },
           "fur_cuffs.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 86,
-            "tested": 103
+            "tested": 102
           },
           "fur_skirt.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 256,
@@ -11503,12 +11503,12 @@
             "required": 0.2
           },
           "fur_cuffs.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.617,
+            "fraction": 0.612,
             "area": 4.573,
             "required": 0.2
           },
           "fur_cuffs.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.628,
+            "fraction": 0.622,
             "area": 4.58,
             "required": 0.2
           },
@@ -11609,11 +11609,11 @@
           },
           "warlord_vambraces.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "warlord_vambraces.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "warlord_tabard.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 186,
@@ -11705,13 +11705,13 @@
             "required": 0.2
           },
           "warlord_vambraces.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.431,
-            "area": 3.194,
+            "fraction": 0.429,
+            "area": 3.209,
             "required": 0.2
           },
           "warlord_vambraces.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.431,
-            "area": 3.194,
+            "fraction": 0.429,
+            "area": 3.208,
             "required": 0.2
           },
           "warlord_tabard.LowerTorso.hero_orc@hero_orc~eb4e54": {
@@ -11812,11 +11812,11 @@
           },
           "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
             "verified": 85,
-            "tested": 103
+            "tested": 102
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
             "verified": 178,
@@ -11895,13 +11895,13 @@
             "required": 0.5
           },
           "hero_bracers.LeftLowerArm.hero_orc@hero_orc~84cfe5": {
-            "fraction": 0.532,
-            "area": 3.071,
+            "fraction": 0.529,
+            "area": 3.085,
             "required": 0.2
           },
           "hero_bracers.RightLowerArm.hero_orc@hero_orc~8b2f0b": {
-            "fraction": 0.522,
-            "area": 3.07,
+            "fraction": 0.519,
+            "area": 3.085,
             "required": 0.2
           },
           "hero_kilt.LowerTorso.hero_orc@hero_orc~eb4e54": {
@@ -17498,7 +17498,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 20,
+        "outside": 16,
         "module": "body.LeftHand.hero_grip"
       },
       {
@@ -17618,7 +17618,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 20,
+        "outside": 16,
         "module": "body.RightHand.hero_grip"
       },
       {
@@ -17927,12 +17927,15 @@
           ],
           "cover": [
             0.964,
-            0.956
+            0.969
           ],
           "outsideStuds": 0.0,
           "necks": 0,
           "bentOutsideStuds": 0.0,
-          "bentNotchRatio": 0.849
+          "bentNotchRatio": 0.849,
+          "rearLipStuds": 0.0066,
+          "plusXStepStuds": 0.0128,
+          "flankRatio": 0.843
         },
         {
           "part": "LeftHand",
@@ -17944,12 +17947,15 @@
           ],
           "cover": [
             0.964,
-            0.956
+            0.969
           ],
           "outsideStuds": 0.0,
           "necks": 0,
           "bentOutsideStuds": 0.0,
-          "bentNotchRatio": 0.849
+          "bentNotchRatio": 0.849,
+          "rearLipStuds": 0.0066,
+          "plusXStepStuds": -0.0003,
+          "flankRatio": 0.843
         }
       ]
     },
@@ -18663,14 +18669,14 @@
       "LeftHand": {
         "module": "body.LeftHand.hero_grip",
         "sizeStuds": [
-          0.6085,
+          0.6087,
           0.8639,
-          0.8322
+          0.831
         ],
         "centreInReferencePartStuds": [
-          -0.0158,
+          -0.0159,
           -0.0526,
-          -0.0937
+          -0.0943
         ],
         "rigAttachmentsInReferenceFrame": {
           "LeftWristRigAttachment": [
@@ -18686,14 +18692,14 @@
         },
         "attachmentsRelativeToCentre": {
           "LeftWristRigAttachment": [
-            0.0158,
+            0.0159,
             0.1846,
-            0.0937
+            0.0943
           ],
           "LeftGripAttachment": [
-            0.0158,
+            0.0159,
             -0.1054,
-            0.0937
+            0.0943
           ]
         }
       },
@@ -18784,14 +18790,14 @@
       "RightHand": {
         "module": "body.RightHand.hero_grip",
         "sizeStuds": [
-          0.6085,
+          0.6087,
           0.8639,
-          0.8322
+          0.831
         ],
         "centreInReferencePartStuds": [
-          0.0158,
+          0.0159,
           -0.0526,
-          -0.0937
+          -0.0943
         ],
         "rigAttachmentsInReferenceFrame": {
           "RightWristRigAttachment": [
@@ -18807,14 +18813,14 @@
         },
         "attachmentsRelativeToCentre": {
           "RightWristRigAttachment": [
-            -0.0158,
+            -0.0159,
             0.1846,
-            0.0937
+            0.0943
           ],
           "RightGripAttachment": [
-            -0.0158,
+            -0.0159,
             -0.1054,
-            0.0937
+            0.0943
           ]
         }
       },

@@ -127,7 +127,7 @@ ELF = dict(
     finger_radii=[0.037, 0.039, 0.037, 0.032], finger_gap=0.016, finger_length=0.43,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.42, 0.31, 0.27),
     joint_bulge=(0.08, 0.07, 0.05), taper=0.82, thumb_radius=0.042, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.0, heel_depth=0.6, heel_tau=10.0, saddle=0.0, flare=1.15, heel_end=1.2, heel_x=0.15, clamp_fade=0.1,
+    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.0, heel_depth=0.6, heel_tau=20.0, saddle=0.0, flare=1.15, heel_end=0.95, heel_x=0.0, clamp_fade=0.1,
     clamp_c=0.5,
     # thumb root a little further inside the hand: deep enough in the narrower block without a flap beyond the wrist
     cmc=dict(ORC["cmc"], grip=(0.06, -0.02, 0.85)),

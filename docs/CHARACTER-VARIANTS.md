@@ -393,7 +393,10 @@ vertex colour by `MeshPart.Color`.
 ### Forearm to hand transition (orc, dwarf, elf man, elf woman)
 
 The hands (`hands.py`, `wrist_end`) now end in a rounded carpal block almost as wide as the forearm end. `heroes.py` checks
-cover, step, neck and a bent wrist per side (`qa.wristFit`). Blender sources and specs are rebuilt; **in game the hands stay
+cover, step, neck and a bent wrist per side (`qa.wristFit`).
+Bounding boxes miss hollows and lips, so it also measures the outline in slices below the arm end (rear depth beside
+the handle channel on wide wrists, how far the rear recedes and how fast the back-of-hand side grows per slice).
+Elf wrists are narrower than a flank beside the channel, so the flank check does not apply to them. Blender sources and specs are rebuilt; **in game the hands stay
 the old ones until the hero GLBs and the dwarf kit are exported and uploaded again** (owner approval; no asset id changed, the
 committed `RosterManifest`/`KitManifest` still describe the old meshes).
 
