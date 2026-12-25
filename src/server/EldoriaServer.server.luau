@@ -596,6 +596,18 @@ local function gripRotation(grip)
 	return CFrame.Angles(0, 0, math.rad(grip.gripRollDeg or 0))
 		* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
 end
+-- NPC hold (WeaponGrips.figureLook / enemyLook): new pitch and, when given, gripPosZ; X, Y and the item's roll stay.
+local function relookGrip(grip, itemId, look)
+	if not look then
+		return grip
+	end
+	local position = grip.Position
+	return CFrame.new(position.X, position.Y, look.gripPosZ or position.Z)
+		* gripRotation({
+			gripPitchDeg = look.gripPitchDeg,
+			gripRollDeg = WeaponGrips.getForItem(nil, itemId).gripRollDeg,
+		})
+end
 local function prototypeGrip(weaponType, itemId)
 	local grip = WeaponGrips.getForItem(weaponType, itemId)
 	return CFrame.new(grip.gripPosX, grip.gripPosY, grip.gripPosZ) * gripRotation(grip)
@@ -1272,6 +1284,7 @@ local function attachEnemyWeapon(model, root, config, position)
 	local ok, err = pcall(function()
 		local handle, grip = buildEnemyWeapon(holder, itemId)
 		assert(handle, "no visual")
+		grip = relookGrip(grip, itemId, WeaponGrips.enemyLook(WeaponDefs.byId[itemId].weaponType, itemId))
 		-- Body.CFrame equals the root CFrame at rest. The arms of the humanoid factory bodies hang straight down; the
 		-- giants have their own hand point.
 		local hand = EnemyWeapons.HAND_BY_TEMPLATE[config.Template]
@@ -1347,6 +1360,7 @@ local function attachFigureWeapon(model, config, position)
 	local ok, err = pcall(function()
 		local handle, grip = buildEnemyWeapon(holder, itemId)
 		assert(handle, "no visual")
+		grip = relookGrip(grip, itemId, WeaponGrips.figureLook(WeaponDefs.byId[itemId].weaponType))
 		local target = hand.CFrame * anchor.CFrame * grip:Inverse()
 		local oldHandle = handle.CFrame
 		local moved = {}
