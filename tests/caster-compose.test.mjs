@@ -185,3 +185,14 @@ test('simple robe front (2e): arch opening and front shading are in the spec on 
     assert.ok(f.seamNormalDeg <= 1 && f.seamStepM <= 0.002);
   }
 });
+
+test('wizard hat (2f): fold, roll, shading and brim gates are in the spec, brim within the limit on every body', () => {
+  const h = spec.hatMetrics;
+  assert.ok(h.measured.foldM >= h.limitsMin.foldM && h.measured.rollM >= h.limitsMin.rollM && h.measured.shadeDeg >= h.limitsMin.shadeDeg);
+  assert.ok(h.measured.foldM > 0.0037 * 2 && h.measured.rollM > 0.0024 * 4 && h.measured.shadeDeg > 0);  // the 2e hat measured 3.7 mm, 2.4 mm and flat shading
+  for (const [body, q] of Object.entries(spec.qa)) assert.ok(q.hatBrimWidthM <= 0.70, `${body} brim ${q.hatBrimWidthM}`);
+  for (const body of ['tall', 'thin']) {
+    assert.ok(spec.qa[body].faceVisibleMin.front >= 0.8 && spec.qa[body].faceVisibleMin.left30 >= 0.75);
+    assert.ok(spec.qa[body].faceVisibleHatOnlyMin.front >= 0.9);
+  }
+});

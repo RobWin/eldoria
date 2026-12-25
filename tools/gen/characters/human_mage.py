@@ -1087,54 +1087,134 @@ HAT_BRIM = 0.60  # brim width beyond the band at its widest (limited by the shou
 HAT_NU = 24
 HAT_BRIM_S = (1.0, 0.95, 0.70, 0.44, 0.22)  # brim rows, outer edge first (the first two form the rolled edge), as a share of the brim width
 HAT_CONE_TS = (0.10, 0.24, 0.40, 0.56, 0.72, 0.87, 1.0)
-HAT_ROLL = 0.05  # studs: the rim curls up into a small roll
+HAT_ROLL = 0.05  # studs: the rim curls up into a small roll in front
+HAT_ROLL_BOOST = 2.0  # the roll is up to 3 times as high at the sides and the back (slice 2f)
+HAT_SIDE_WIDEN = 0.22  # brim 22 percent wider at the sides and the back (the front centre also changed by the new waves: about +32 mm wide, +8 mm higher; slice 2f)
+HAT_DROOP_BOOST = 0.25  # side droop 25 percent stronger (slice 2f)
+HAT_FOLD = 0.07  # studs: felt fold amplitude on the cone (slice 2f)
+HAT_SHADE = 3.0  # shading normals of the hat follow folds and ripples this many times deeper
+
+
+def lowwave(a, ph):
+    """Smooth low-frequency wave in [-1, 1] of the angle (2 to 4 cycles round the hat; the 24 columns cannot show more)."""
+    return 0.55 * math.sin(2 * a + ph) + 0.30 * math.sin(3 * a + 1.9 * ph) + 0.15 * math.sin(4 * a + 0.7 * ph)
+
+
+def hat_fold(a, t):
+    """Radial felt fold (studs, signed) of the cone at height share t: 3, 4 and 5 waves round the cone (2 as a small lean), drifting
+    up the cone, growing from the band to the middle of the cone and fading to the tip."""
+    w = (0.45 * math.cos(3 * a + 0.5 + 1.1 * t) + 0.32 * math.cos(4 * a + 2.2 - 0.8 * t) + 0.15 * math.cos(5 * a + 1.0 + 0.6 * t)
+         + 0.20 * math.cos(2 * a + 0.9))
+    return HAT_FOLD * w * smooth(t / 0.3) * (1.0 - smooth((t - 0.62) / 0.38))
 
 
 def hat_wizard(e, fat):
-    """Pointed felt hat (slice 2b): a tall cone that bends back and sags at the tip, with soft radial creases and a dent
-    in the front, over a wide irregular brim that droops strongly at the sides, is turned up a little in front and ends
-    in a rolled edge. 24 columns, 12 rows (1,248 triangles)."""
+    """Pointed felt hat (slices 2b and 2f): a tall cone that bends back and sags at the tip, with soft low-frequency felt folds
+    and a dent in the front, over a wide irregular brim that droops strongly at the sides, is turned up a little in front and
+    ends in a rolled edge that curls up more at the sides and the back. 24 columns, 12 rows (1,248 triangles). The whole hat has
+    custom shading normals from a surface with deeper folds (one normal per vertex: the band and the brim join smoothly)."""
     g = orc.Geo()
     da = TAU / HAT_NU
-    rows_out, rows_in = [], []  # per column: outer / inner points, brim edge first, cone tip last
+    rows_out, rows_in, sh_out, sh_in = [], [], [], []  # per column: outer / inner points (geometry and shading surface), brim edge first, cone tip last
     for i in range(HAT_NU):
         a = i * da
         d = front_d(a)
         r0 = max(e.radius(y, a, 0.08, da) for y in (0.30, 0.38, 0.46)) + HAT_GAP + HAT_TH
-        wd = HAT_BRIM * (1 + 0.20 * noise(a, 3.1)) * (1 - 0.40 * gauss(dist_to(a, BACK), 0.9)) * (1 - 0.25 * gauss(d, 0.7))
+        side = smooth((d - 0.5) / 1.0)  # 0 in front, 1 at the sides and the back (the new waves also change the front centre: +30 percent wide, +8 mm higher)
+        wd = (HAT_BRIM * (1 + 0.20 * lowwave(a, 3.1)) * (1 - 0.40 * gauss(dist_to(a, BACK), 0.9)) * (1 - 0.25 * gauss(d, 0.7))
+              * (1 + HAT_SIDE_WIDEN * side))
         # the front brim is turned up a little (the face stays visible when the head nods), the sides droop strongly, the back stays clear of the collar
-        droop = (-0.16 * gauss(d, 0.5) + 0.46 * smooth((d - 0.4) / 1.3) + 0.12 * noise(a, 1.7) * smooth(d)) * (1 - 0.55 * gauss(dist_to(a, BACK), 0.8))
-        prof = []  # (radius, height, shift x, shift z) of the outer surface
-        for k, s_ in enumerate(HAT_BRIM_S):
-            ripple = 0.06 * math.sin(3 * a + 0.6) * s_ ** 2 + 0.035 * math.sin(7 * a + 1.1) * s_ ** 3
-            roll = HAT_ROLL if k == 0 else 0.0  # curled-up rim: the first row sits above the second
-            prof.append((r0 + wd * s_, HAT_BAND_Y + 0.02 - droop * s_ ** 1.7 + ripple + roll, 0.0, 0.0))
-        prof.append((r0, HAT_BAND_Y + 0.02, 0.0, 0.0))
-        for t in HAT_CONE_TS:
-            y = HAT_BAND_Y + 0.02 + HAT_H * t - HAT_TIP_DROP * smooth((t - 0.45) / 0.55) ** 1.4
-            rho = r0 * (1 - 0.93 * t) ** 1.1
-            rho *= 1 - 0.22 * gauss(t - 0.58, 0.10) * gauss(d, 0.9)  # dent in the front of the cone
-            crease = (1.0 - abs(math.sin(3.0 * a + 0.5 + 0.9 * t))) ** 3  # six soft radial creases, drifting up the cone
-            rho *= 1 - 0.15 * crease * smooth(t / 0.2) * (1 - 0.55 * t)
-            if y < 0.80:
-                rho = max(rho, e.radius(y, a, 0.08, da) + HAT_GAP + HAT_TH)
-            prof.append((max(rho, 0.03), y, 0.10 * math.sin(2.2 * t), HAT_BEND_Z * t ** 1.9))
-        outer, inner = [], []
-        for k, (rho, y, sx, sz) in enumerate(prof):
-            lo, hi = prof[max(k - 1, 0)], prof[min(k + 1, len(prof) - 1)]
-            tr, ty = hi[0] - lo[0], hi[1] - lo[1]
-            n = math.hypot(tr, ty) or 1.0
-            nr, ny = ty / n, -tr / n  # outer normal in the (radius, height) plane
-            ri, yi = max(rho - HAT_TH * nr, 0.006), y - HAT_TH * ny
-            outer.append(Vector((e.cx + sx + rho * math.cos(a), y, e.cz + sz + rho * math.sin(a))))
-            inner.append(Vector((e.cx + sx + ri * math.cos(a), yi, e.cz + sz + ri * math.sin(a))))
-        rows_out.append(outer)
-        rows_in.append(inner)
+        droop = (-0.16 * gauss(d, 0.5) + 0.46 * (1 + HAT_DROOP_BOOST * side) * smooth((d - 0.4) / 1.3)
+                 + 0.12 * lowwave(a, 1.7) * smooth(d)) * (1 - 0.55 * gauss(dist_to(a, BACK), 0.8))
+
+        def profile(k):  # k = 1: the geometry; k > 1: the shading surface with k times deeper ripples and folds
+            prof = []  # (radius, height, shift x, shift z) of the outer surface
+            for n_, s_ in enumerate(HAT_BRIM_S):
+                ripple = (0.07 * math.sin(3 * a + 0.6) * s_ ** 2 + 0.04 * math.sin(4 * a + 1.1) * s_ ** 3) * k
+                roll = HAT_ROLL * (1 + HAT_ROLL_BOOST * side) if n_ == 0 else 0.0  # curled-up rim: the first row sits above the second
+                prof.append((r0 + wd * s_, HAT_BAND_Y + 0.02 - droop * s_ ** 1.7 + ripple + roll, 0.0, 0.0))
+            prof.append((r0, HAT_BAND_Y + 0.02, 0.0, 0.0))
+            for t in HAT_CONE_TS:
+                y = HAT_BAND_Y + 0.02 + HAT_H * t - HAT_TIP_DROP * smooth((t - 0.45) / 0.55) ** 1.4
+                rho = r0 * (1 - 0.93 * t) ** 1.1
+                rho *= 1 - 0.22 * gauss(t - 0.58, 0.10) * gauss(d, 0.9)  # dent in the front of the cone
+                rho += k * hat_fold(a, t)
+                if y < 0.80:  # last: the felt never enters the head
+                    rho = max(rho, e.radius(y, a, 0.08, da) + HAT_GAP + HAT_TH)
+                prof.append((max(rho, 0.03), y, 0.10 * math.sin(2.2 * t), HAT_BEND_Z * t ** 1.9))
+            return prof
+
+        def rings(prof):
+            outer, inner = [], []
+            for n_, (rho, y, sx, sz) in enumerate(prof):
+                lo, hi = prof[max(n_ - 1, 0)], prof[min(n_ + 1, len(prof) - 1)]
+                tr, ty = hi[0] - lo[0], hi[1] - lo[1]
+                n = math.hypot(tr, ty) or 1.0
+                nr, ny = ty / n, -tr / n  # outer normal in the (radius, height) plane
+                ri, yi = max(rho - HAT_TH * nr, 0.006), y - HAT_TH * ny
+                outer.append(Vector((e.cx + sx + rho * math.cos(a), y, e.cz + sz + rho * math.sin(a))))
+                inner.append(Vector((e.cx + sx + ri * math.cos(a), yi, e.cz + sz + ri * math.sin(a))))
+            return outer, inner
+        o, n_ = rings(profile(1.0))
+        rows_out.append(o)
+        rows_in.append(n_)
+        o, n_ = rings(profile(HAT_SHADE))
+        sh_out.append(o)
+        sh_in.append(n_)
     nv = len(HAT_BRIM_S) + len(HAT_CONE_TS)
     band = len(HAT_BRIM_S)
     grid_shell(g, HAT_NU, nv, True, lambda i, j: rows_out[i][j], lambda i, j: rows_in[i][j], None,
                lambda i, j: SOOT if j == band else ASH)
+    sgn = 1.0 if grid_normals(sh_out, True, 1.0)[0][band + 3].dot(Vector((rows_out[0][band + 3].x - e.cx, 0.0, rows_out[0][band + 3].z - e.cz))) > 0 else -1.0
+    attach_normals(g, rows_out, rows_in, grid_normals(sh_out, True, sgn), [[-n for n in col] for col in grid_normals(sh_in, True, sgn)])
     return g
+
+
+def hat_grid(g):
+    """Vertex index of the outer ring points of a hat built by hat_wizard (the order grid_shell hands them out): [column][row]."""
+    nv = len(HAT_BRIM_S) + len(HAT_CONE_TS)
+    index = {}
+
+    def vid(side, i, j):
+        index.setdefault((side, i % HAT_NU, j), len(index))
+    for i, j in sorted((i, j) for i in range(HAT_NU) for j in range(nv)):
+        ring = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+        for p in ring:
+            vid(0, *p)
+        for p in reversed(ring):
+            vid(1, *p)
+    return [[index[(0, i, j)] for j in range(nv + 1)] for i in range(HAT_NU)]
+
+
+HAT_FOLD_ROWS = (7, 8, 9)  # cone rows at 24, 40 and 56 percent of the cone height
+HAT_SHADE_ROW = 8
+HAT_LIMITS = {"foldM": 0.009, "rollM": 0.012, "shadeDeg": 20.0}  # minima; the 2e hat measured 0.0037 m, 0.0024 m and 0 degrees (flat), the 2f hat 0.0132 m, 0.0196 m and 32.4 degrees
+
+
+def hat_metrics(g):
+    """Measured on the hat shell (host frame, metres): the felt fold depth of the cone rows (half the peak-to-peak radius about the ring's own
+    centre without the harmonics 0 to 2, so lean, dent and ellipse do not count), the brim roll rise (rim row above the next row, sides and
+    back) and the RMS angle between the shading normals of adjacent columns at the middle of the cone (0 without custom normals)."""
+    grid = hat_grid(g)
+    S = 0.28
+    folds = []
+    for j in HAT_FOLD_ROWS:
+        pts = [g.verts[grid[i][j]] for i in range(HAT_NU)]
+        cx, cz = sum(p.x for p in pts) / HAT_NU, sum(p.z for p in pts) / HAT_NU
+        rr = [math.hypot(p.x - cx, p.z - cz) for p in pts]
+        res = list(rr)
+        for k in range(0, 3):
+            ck = sum(r * math.cos(2 * math.pi * k * i / HAT_NU) for i, r in enumerate(rr)) * (1 if k == 0 else 2) / HAT_NU
+            sk = sum(r * math.sin(2 * math.pi * k * i / HAT_NU) for i, r in enumerate(rr)) * (0 if k == 0 else 2) / HAT_NU
+            res = [x - ck * math.cos(2 * math.pi * k * i / HAT_NU) - sk * math.sin(2 * math.pi * k * i / HAT_NU) for i, x in enumerate(res)]
+        folds.append((max(res) - min(res)) / 2 * S)
+    rise = min((g.verts[grid[i][0]].y - g.verts[grid[i][1]].y) * S for i in range(HAT_NU) if front_d(i * TAU / HAT_NU) > 0.8)
+    vn = getattr(g, "vnormals", {})
+    ang = []
+    for i in range(HAT_NU):
+        a, b = vn.get(grid[i][HAT_SHADE_ROW]), vn.get(grid[(i + 1) % HAT_NU][HAT_SHADE_ROW])
+        ang.append(math.degrees(a[1].angle(b[1])) if a and b else 0.0)
+    return {"foldM": round(min(folds), 4), "rollM": round(rise, 4), "shadeDeg": round(math.sqrt(sum(x * x for x in ang) / len(ang)), 2)}
 
 
 # --------------------------------------------------------------------------- old wizard: beard, moustache, brows, side hair
@@ -1630,7 +1710,7 @@ CONTACT = tuple(
      ALL_POSES) for side in ("Left", "Right")
 ) + (
     ("Cowl_Hood", ("Cloak",), HEAD_POSES),
-    ("Hat_Wizard", ("Cloak", "Hair_Sides", "Beard_Long", "Robe_Torso", "Robe_Plain_Torso", "Sleeve_Upper_Left",
+    ("Hat_Wizard", ("Human_Head", "Cloak", "Hair_Sides", "Beard_Long", "Robe_Torso", "Robe_Plain_Torso", "Sleeve_Upper_Left",
                     "Sleeve_Upper_Right", "Sleeve_Over_Left", "Sleeve_Over_Right"), HEAD_POSES),
     # simple robe (slice 2b): skirt against the legs and the under-robe, the sash against the robe, the bell sleeve against the skirt
     ("Robe_Plain_Skirt", ("Robe_Under_Upper_Left", "Robe_Under_Upper_Right", "Robe_Under_Lower_Left", "Robe_Under_Lower_Right",
@@ -1811,14 +1891,14 @@ FACE_MIN = {"front": 0.8, "left30": 0.75, "right30": 0.75, "above15": 0.65}
 FACE_BLOCKERS = ("Cowl_Hood", "Hat_Wizard", "Cloak", "Hair_Sides", "Beard_Long")  # the white brows and moustache are the face's own
 
 
-def face_visibility(items, pose):
+def face_visibility(items, pose, blockers_only=None):
     """Share of the front-facing face-skin faces of the plain head (eyes and cheek band: brow height down to 8.5 cm
     below it, |x| < 11 cm) that a ray from the camera reaches before hood, cloak, hair or beard, per view."""
     placed, _cf = world_pieces(items, pose)
     blockers, head = [], None
     for name, m, verts, _s in placed:
         world = [orc.to_blender(m @ v) for v in verts]
-        if name.startswith(PREFIX) and name[len(PREFIX):] in FACE_BLOCKERS:
+        if name.startswith(PREFIX) and name[len(PREFIX):] in (blockers_only or FACE_BLOCKERS):
             blockers.append(BVHTree.FromPolygons(world, items[name]["geo"].faces))
         elif name == "Human_Head":
             head = (world, items[name]["geo"])
@@ -2012,6 +2092,8 @@ def body_gates(items, body, worn):
         for label, views in r["faceVisible"].items():
             r["errors"] += [f"face visible {v:.0%} from {k} ({label}) < {FACE_MIN[k]:.0%}" for k, v in views.items()
                             if v is not None and v < FACE_MIN[k]]
+        if "Hat_Wizard" in has:  # the hat alone in front of the head (slice 2f: recorded, the gate above counts every worn piece)
+            r["faceVisibleHat"] = {label: face_visibility(items, pose, ("Hat_Wizard",)) for label, pose in (("neutral", None), ("nod", NOD_POSE), ("turn", TURN_POSE))}
         r["silhouette"] = silhouette(items)
         sil = r["silhouette"]
         # the crown-width gate forbids a point: it applies to the COWL only (a pointed hat is a point by design, its
@@ -2198,6 +2280,8 @@ def body_summary(results):
             "handCoverFrontMax": max(hand, default=0.0),
             "faceVisibleMin": {k: min(v[k] for r in results.values() for v in r["faceVisible"].values() if v[k] is not None)
                                for k in FACE_MIN},
+            "faceVisibleHatOnlyMin": {k: min(v[k] for r in results.values() for v in r.get("faceVisibleHat", {}).values() if v[k] is not None)
+                                      for k in FACE_MIN},
             "staffFootHeightM": {k: m["footHeight"] for k, m in show["staff"].items()},
             "staffHeadGapMinM": min(m["headGap"] for r in results.values() for m in r["staff"].values()),
             "heightM": show["silhouette"]["heightM"], "shoulderBlockWidthM": show["silhouette"]["shoulderBlockWidthM"],
@@ -2214,6 +2298,11 @@ def qa(items, pieces, objs, bodies=BODY_ORDER):
         report["errors"] += [f"{name}: {e}" for e in r["errors"]]
         report["errors"] += [f"{name}: foreign material {m}" for m in r["material_names"] if not m.startswith(PREFIX)]
         report["pieces"][name] = r
+    if "Mage_Hat_Wizard" in pieces:
+        report["hat"] = hat_metrics(pieces["Mage_Hat_Wizard"]["geo"])
+        for key, label in (("foldM", "felt fold depth"), ("rollM", "brim roll rise"), ("shadeDeg", "cone shading spread")):
+            if report["hat"][key] < HAT_LIMITS[key]:
+                report["errors"].append(f"Hat_Wizard {label} {report['hat'][key]} < {HAT_LIMITS[key]}")
     # budgets: what is WORN (the heaviest valid loadout), not the sum of every piece of the kit
     tris = {n: r["triangles"] for n, r in report["pieces"].items()}
     per_loadout = {label: sum(tris[n] for n in worn) for label, worn in valid_loadouts().items()}
@@ -2362,7 +2451,7 @@ KNOWN_WEAKNESSES = [
     "of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs "
     "a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as"
     " step B).",
-    "Wizard pieces (slice 2e): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap "
+    "Wizard pieces (slices 2b to 2f): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap "
     "collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 24 "
     "degrees there (recorded only). The folds are Fourier amplitude 8.6 to 10.3 mm (upper), 17.8 to 21.3 mm (mid), 23.9 to 28.6 mm (lower) on thin and tall over 40 columns "
     "(6 to 8 dominant ridges). Since 2d the shading normals follow a surface with 5 times deeper folds below the sash (the geometry is unchanged, so the shading exaggerates the pleats; "
@@ -2373,8 +2462,13 @@ KNOWN_WEAKNESSES = [
     "closed front (recorded, not gated: the skirt vs legs gate covers five straight-leg poses). The thin body's lowest hem (robe-long) is 0.026775 m above the soles and passes "
     "the 0.0268 m minimum only by the rounding of the report; the simple robe's exact hem is 0.062614 m tall and 0.045614 m thin. "
     "Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent "
-    "recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard has creases, a drooping rolled "
-    "brim and a dent, still a rigid shell. On reference, lean, strong and short the gates fail (hem below the new "
+    "recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard (2f) has low-frequency felt folds on the cone "
+    "(3 to 5 waves, about 13 mm deep on its own ring centre without harmonics 0 to 2), a dent, a brim about 22 percent wider at the sides and the back "
+    "(the code factor; per column -15 to +50 percent, about 0 at the back; at the front centre about +30 percent, 104 to 136 mm, and 8 mm higher) with a rim roll up to 3 times as high there, and custom shading normals for the whole hat from folds and ripples 3 times "
+    "deeper; the normals are one per vertex, so the band and the brim join smoothly (no hard crease at the hatband) and the hat is smooth-shaded "
+    "except at its closed edges. It is still one rigid shell: from behind the tip reads as a pinched point, the folds are soft shading rather than "
+    "sharp felt creases, and the look in Studio (normals, lighting) is unchecked. The hat-to-head contact gate was added in 2f (0 contact in neutral, nod and turn; "
+    "hat and head share a host, so poses add nothing). On reference, lean, strong and short the gates fail (hem below the new "
     "0.0268 m minimum on strong and short, bell sleeve in skirt or sash, beard and cloak clearance as before). The crown-width gate is cowl-only. Studio look "
     "and lighting unchecked."
 ]
@@ -2456,6 +2550,7 @@ def specs(pieces, report, specs_dir, staff_info):
                         "uniform boss scale in Studio (hitbox, welds, joint offsets)",
                         "vertex colours of the exported FBX in Studio (glow reads as bright colour only)",
                         "the arch-shaped front opening of the simple robe in Studio (shape, clipping when walking or bending)",
+                        "the hat folds, brim roll and custom hat shading normals in Studio",
                         "custom shading normals of the simple-robe skirt in Studio (the fold shading depends on them; an FBX round trip keeps them)",
                         "layered-clothing or accessory behaviour", "Roblox limits and moderation",
                         "staff attachment in a real Tool/Motor6D chain (previews use the rig JSON frames)"],
@@ -2484,7 +2579,7 @@ def casters_spec(items, pieces, objs, report, specs_dir):
     failing = {b: report["bodies"][b]["errors"] for b in BODY_ORDER if not report["bodies"][b]["pass"]}
     cc.write_json(Path(specs_dir) / f"{CASTERS_ID}.json", {
         "id": CASTERS_ID, "category": "character-body", "race": "Human",
-        "description": "Caster kit (human men, slices 2b to 2e): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
+        "description": "Caster kit (human men, slices 2b to 2f): the dark sorcerer pieces of the mage kit plus a pointed wizard hat and a simple long robe with bell sleeves as options of a seeded "
                        "composer (robes, cloak with over-sleeves, cowl, hats, belt, slippers, white beard with or without "
                        "moustache, side hair, recolours) on the plain head, on the male body types that pass the mage "
                        "gates. DRAFT generator output, unverified in Studio.",
@@ -2499,12 +2594,14 @@ def casters_spec(items, pieces, objs, report, specs_dir):
                               "type, run for every valid loadout (24 combinations of top, outer, hat and belt) with the full body gates"},
         "qa": report["bodies"],
         "meshes": meshes, "fits": fits, "headFits": head_fits,
+        "hatMetrics": {"measured": report.get("hat"), "limitsMin": HAT_LIMITS, "note": "felt fold depth about each ring's own centre without harmonics 0 to 2, brim roll rise, shading-normal spread (slice 2f)"},
         "triangles": {**base, **tris},
         "composites": {n: {"mergedFrom": items[n]["mergedFrom"], "note": "merged geometry, exported in casters/ only"}
                        for n in COMPOSITES},
         "meshSha256": report["meshSha256"],
         "unverified": ["Studio import", "body-type scaling in Studio", "animations",
                        "clipping in motion (rigid cloth on rigid parts)", "vertex colours of the exported FBX in Studio", "the arch-shaped front opening of the simple robe in Studio (shape, clipping when walking or bending)",
+                        "the hat folds, brim roll and custom hat shading normals in Studio",
                         "custom shading normals of the simple-robe skirt in Studio",
                        "Roblox limits and moderation",
                        *[f"body type {b} fails the gates: {'; '.join(e[:3])}" + (" ..." if len(e) > 3 else "")

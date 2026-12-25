@@ -140,14 +140,14 @@
       "name": "Mage_Hat_Wizard",
       "r15Part": "Head",
       "sizeStuds": [
-        2.4696,
-        1.8502,
-        2.2645
+        2.6774,
+        2.0163,
+        2.2704
       ],
       "centreInReferencePartStuds": [
-        -0.0226,
-        0.8949,
-        0.0281
+        -0.0163,
+        0.8119,
+        0.0263
       ],
       "triangles": 1248,
       "materials": [
@@ -1006,7 +1006,7 @@
       "cast": 0
     }
   },
-  "meshSha256": "75fcdbfa0d9fc9e96357d3318a2fa5fb337f696ce8936d07b483d9da675a3ca8",
+  "meshSha256": "063b1fed561d1a2125681df1e9dc694433095328a4248508675bb8b11a6da207",
   "knownWeaknesses": [
     "Rigid cloth on rigid parts: robe skirt, cloak and sleeve tails do not deform. Runs, jumps and arm raises beyond the checked poses (neutral carry, hold, cast, bent, relaxed) clip; the cloak clears the sleeves only in those poses.",
     "The staff is carried, never planted: its foot floats 0.14 m (neutral), 0.27 m (hold) and 0.53 m (cast) above the ground, because the grip is 0.68 m above the foot and a straight tall-body arm holds it at 0.64 m. A grip about 0.85 m above the foot is a follow-up on the staff asset (not done). The wrist is bent up to 30 degrees. The staff metrics (foot, orb) use the measured numbers of the archmage staff v1, whose .blend is on another branch (commit 52aaa5d), not on this one; the previews use that staff extracted from the commit.",
@@ -1020,7 +1020,7 @@
     "Faceted shells (12 to 36 columns): smooth shading only softens it. Colours are by material only; the exported FBX carries them as vertex colours, which are not verified in Studio.",
     "The raised Sleeve_Upper cap (shoulder seam fix) is a rounded bump with a pinched apex, visible in the shoulder close-ups; it is a stopgap that makes the shoulder tops cloth-covered, not a designed pauldron or sleeve head. The shoulder fix also pushed beard and cloak vertices into Sleeve_Upper_Right on reference, lean, short and strong (more failures than before, see the casters qa).",
     "The cloak is still the weakest piece: a rigid collar cap with a long back sheet, not the soft flowing mantle of the owner's reference images (wide drape over both arms, open front, long irregular hem). A redesign needs a torso yoke plus an overlapping bell panel per UpperArm and a higher piece budget (documented cap, planned as step B).",
-    "Wizard pieces (slice 2e): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 24 degrees there (recorded only). The folds are Fourier amplitude 8.6 to 10.3 mm (upper), 17.8 to 21.3 mm (mid), 23.9 to 28.6 mm (lower) on thin and tall over 40 columns (6 to 8 dominant ridges). Since 2d the shading normals follow a surface with 5 times deeper folds below the sash (the geometry is unchanged, so the shading exaggerates the pleats; per-vertex smooth normals, no hard creases). Since 2e the front shading is also less damped (up to 4 times the geometric amplitude from 0.24 studs under the seam, ramp 0.5): the front pleats read as soft shading in the renders, still weaker than the back, and the geometry of the front apron stays damped by 85 percent down to 0.9 studs under the seam because the sash tails hang there. The front cut is 4 columns wide and its top edge is an arch since 2e: centre at y -1.20, the two corners at -1.40 (centre over corners by 0.062 m tall, 0.056 m thin; gate at least 0.04 m and a monotonic fall), below the knee (-0.92), with the Under_Plain shin band (robe colour, top at y -1.11 tall, -1.06 thin) above the whole arch (the centre is 0.09 studs under the tall top, 0.14 under the thin top), so the probe of 5 mm rays over the whole opening (standing) is allowed to hit Under_Plain and the skirt inner back only (0 forbidden, 0 missed on tall and thin; a variant with the centre above the Under_Plain top is red on tall, not on thin); under the Under_Plain bottom only the feet show and are not probed. The arch is small and low (the opening is a notch with a curved top, not a wide flowing split); the rows under it were not resampled between columns. The opening is closed cloth above, so walking or a bent knee can push the legs through the closed front (recorded, not gated: the skirt vs legs gate covers five straight-leg poses). The thin body's lowest hem (robe-long) is 0.026775 m above the soles and passes the 0.0268 m minimum only by the rounding of the report; the simple robe's exact hem is 0.062614 m tall and 0.045614 m thin. Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard has creases, a drooping rolled brim and a dent, still a rigid shell. On reference, lean, strong and short the gates fail (hem below the new 0.0268 m minimum on strong and short, bell sleeve in skirt or sash, beard and cloak clearance as before). The crown-width gate is cowl-only. Studio look and lighting unchecked."
+    "Wizard pieces (slices 2b to 2f): the simple robe is one cloth over two rigid parts. The waist seam is hidden by an underlap collar (radial step 1.6 mm, shared fold function, hand-set shared normals), but the PROFILE still bends about 24 degrees there (recorded only). The folds are Fourier amplitude 8.6 to 10.3 mm (upper), 17.8 to 21.3 mm (mid), 23.9 to 28.6 mm (lower) on thin and tall over 40 columns (6 to 8 dominant ridges). Since 2d the shading normals follow a surface with 5 times deeper folds below the sash (the geometry is unchanged, so the shading exaggerates the pleats; per-vertex smooth normals, no hard creases). Since 2e the front shading is also less damped (up to 4 times the geometric amplitude from 0.24 studs under the seam, ramp 0.5): the front pleats read as soft shading in the renders, still weaker than the back, and the geometry of the front apron stays damped by 85 percent down to 0.9 studs under the seam because the sash tails hang there. The front cut is 4 columns wide and its top edge is an arch since 2e: centre at y -1.20, the two corners at -1.40 (centre over corners by 0.062 m tall, 0.056 m thin; gate at least 0.04 m and a monotonic fall), below the knee (-0.92), with the Under_Plain shin band (robe colour, top at y -1.11 tall, -1.06 thin) above the whole arch (the centre is 0.09 studs under the tall top, 0.14 under the thin top), so the probe of 5 mm rays over the whole opening (standing) is allowed to hit Under_Plain and the skirt inner back only (0 forbidden, 0 missed on tall and thin; a variant with the centre above the Under_Plain top is red on tall, not on thin); under the Under_Plain bottom only the feet show and are not probed. The arch is small and low (the opening is a notch with a curved top, not a wide flowing split); the rows under it were not resampled between columns. The opening is closed cloth above, so walking or a bent knee can push the legs through the closed front (recorded, not gated: the skirt vs legs gate covers five straight-leg poses). The thin body's lowest hem (robe-long) is 0.026775 m above the soles and passes the 0.0268 m minimum only by the rounding of the report; the simple robe's exact hem is 0.062614 m tall and 0.045614 m thin. Sleeve_Bell vs skirt is gated only in the relaxed and carry poses (standing, hold, cast, bent recorded), the skirt vs legs in the five straight-leg poses (bent recorded). Hat_Wizard (2f) has low-frequency felt folds on the cone (3 to 5 waves, about 13 mm deep on its own ring centre without harmonics 0 to 2), a dent, a brim about 22 percent wider at the sides and the back (the code factor; per column -15 to +50 percent, about 0 at the back; at the front centre about +30 percent, 104 to 136 mm, and 8 mm higher) with a rim roll up to 3 times as high there, and custom shading normals for the whole hat from folds and ripples 3 times deeper; the normals are one per vertex, so the band and the brim join smoothly (no hard crease at the hatband) and the hat is smooth-shaded except at its closed edges. It is still one rigid shell: from behind the tip reads as a pinched point, the folds are soft shading rather than sharp felt creases, and the look in Studio (normals, lighting) is unchecked. The hat-to-head contact gate was added in 2f (0 contact in neutral, nod and turn; hat and head share a host, so poses add nothing). On reference, lean, strong and short the gates fail (hem below the new 0.0268 m minimum on strong and short, bell sleeve in skirt or sash, beard and cloak clearance as before). The crown-width gate is cowl-only. Studio look and lighting unchecked."
   ],
   "notVerified": [
     "welding / attachment of every piece",
@@ -1030,6 +1030,7 @@
     "uniform boss scale in Studio (hitbox, welds, joint offsets)",
     "vertex colours of the exported FBX in Studio (glow reads as bright colour only)",
     "the arch-shaped front opening of the simple robe in Studio (shape, clipping when walking or bending)",
+    "the hat folds, brim roll and custom hat shading normals in Studio",
     "custom shading normals of the simple-robe skirt in Studio (the fold shading depends on them; an FBX round trip keeps them)",
     "layered-clothing or accessory behaviour",
     "Roblox limits and moderation",
