@@ -82,7 +82,7 @@ SHOULDER = (0.47, 2.62, -1.22)
 ELBOW = (0.47, 1.92, -1.06)  # baked into Wolf_UpperLeg_F*
 CARPUS = (0.47, 1.17, -1.18)  # Knee_F* (~45 % of the shoulder-joint height)
 FETLOCK_F = (0.47, 0.30, -1.26)
-PAW_F = (0.47, 0.14, -1.42)
+PAW_F = (0.47, 0.14, -1.36)
 HIP = (0.43, 2.66, 1.36)
 STIFLE = (0.47, 1.74, 0.98)  # Knee_B*
 HOCK = (0.47, 0.88, 1.66)  # baked into Wolf_LowerLeg_B*
@@ -114,8 +114,8 @@ def loft_z(g, y0, rings, mat, segs=16, e=2.0, cap0=0.06, cap1=0.06):
 # --------------------------------------------------------------------------- parts
 # Body loft rings (z, top_y, bottom_y, half_width): deep chest, tucked waist, haunch, rump.
 BODY = [(-2.02, 3.02, 2.42, 0.34), (-1.85, 3.24, 2.06, 0.50), (-1.30, 3.36, 1.96, 0.58),
-        (-0.60, 3.30, 2.06, 0.56), (0.20, 3.20, 2.36, 0.47), (0.90, 3.18, 2.50, 0.45),
-        (1.50, 3.26, 2.40, 0.52), (2.00, 3.20, 2.56, 0.45), (2.24, 3.05, 2.76, 0.26)]
+        (-0.60, 3.30, 2.06, 0.56), (0.20, 3.20, 2.26, 0.54), (0.90, 3.20, 2.36, 0.56),
+        (1.50, 3.28, 2.26, 0.62), (2.00, 3.18, 2.42, 0.54), (2.24, 3.05, 2.70, 0.3)]
 
 
 def body_at(z):
@@ -150,21 +150,13 @@ def build_torso():
     cr.ellipsoid(g, (0, 3.12, -1.62), (0.6, 0.52, 0.56), FUR, u=14, v=8)
     cr.ellipsoid(g, (0, 2.86, -1.98), (0.44, 0.44, 0.3), LIGHT, u=12, v=6)  # light throat ruff
     for s in (1, -1):
-        for base, tip, r in (((0.4, 3.4, -1.55), (0.7, 3.38, -1.18), 0.16),
-                             ((0.48, 3.08, -1.6), (0.76, 2.9, -1.28), 0.16),
-                             ((0.42, 2.78, -1.75), (0.62, 2.5, -1.55), 0.14),
-                             ((0.26, 3.58, -1.42), (0.46, 3.62, -1.04), 0.14),
-                             ((0.5, 3.25, -1.25), (0.66, 3.1, -0.9), 0.13)):
-            tuft(g, V(s, base), V(s, tip), r, FUR, segs=6)
         tuft(g, V(s, (0.2, 2.5, -1.95)), V(s, (0.24, 2.05, -1.85)), 0.14, LIGHT, segs=6)  # chest fringe
-    for base, tip, r in (((0, 3.55, -1.25), (0, 3.6, -0.8), 0.17), ((0, 3.42, -0.9), (0, 3.44, -0.5), 0.13)):
-        tuft(g, base, tip, r, DARK, segs=6)  # hackles
     cr.ellipsoid(g, NECK, (0.3, 0.3, 0.3), FUR, u=10, v=6)  # neck joint ball
     cr.ellipsoid(g, TAIL1, (0.2, 0.2, 0.2), FUR, u=10, v=6)  # tail root ball
     for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.4, 2.98, -1.12)), (0.24, 0.48, 0.38), FUR, u=12, v=8)  # shoulder blade
+        cr.ellipsoid(g, V(s, (0.4, 2.98, -1.12)), (0.2, 0.42, 0.34), FUR, u=12, v=8)  # shoulder blade
         cr.ellipsoid(g, V(s, SHOULDER), (0.22, 0.26, 0.3), FUR, u=10, v=6)  # shoulder joint ball
-        cr.ellipsoid(g, V(s, (0.36, 2.76, 1.42)), (0.28, 0.52, 0.58), FUR, u=12, v=8)  # haunch
+        cr.ellipsoid(g, V(s, (0.4, 2.72, 1.5)), (0.36, 0.64, 0.7), FUR, u=12, v=8)  # haunch
         cr.ellipsoid(g, V(s, HIP), (0.2, 0.24, 0.26), FUR, u=10, v=6)  # hip joint ball
     return g
 
@@ -238,16 +230,16 @@ def build_upper_leg_front(s):
 
 def paw(g, s, centre):
     c = V(s, centre)
-    cr.ellipsoid(g, c, (0.15, 0.14, 0.22), FUR, u=10, v=6)
-    for dx in (-0.08, 0.0, 0.08):
-        cr.ellipsoid(g, c + Vector((dx, -0.06, -0.19)), (0.05, 0.07, 0.07), FUR, u=6, v=4)  # toe
-        cr.ellipsoid(g, c + Vector((dx, -0.08, -0.27)), (0.02, 0.03, 0.04), DARK, u=6, v=4)  # claw
+    cr.ellipsoid(g, c + Vector((0, 0, -0.04)), (0.14, 0.13, 0.27), FUR, u=10, v=6)  # one foot, joined to the leg
+    for dx in (-0.07, 0.07):
+        cr.ellipsoid(g, c + Vector((dx, -0.07, -0.25)), (0.045, 0.05, 0.05), FUR, u=6, v=4)  # toe bump
+        cr.ellipsoid(g, c + Vector((dx, -0.09, -0.3)), (0.02, 0.025, 0.035), DARK, u=6, v=4)  # claw
 
 
 def build_lower_leg_front(s):
     g = cr.Geo()
     cr.ellipsoid(g, V(s, CARPUS), (0.13, 0.13, 0.13), FUR, u=8, v=5)
-    cr.tube(g, V(s, CARPUS), V(s, FETLOCK_F), [(0.0, 0.11, 0.12), (0.6, 0.095, 0.1), (1.0, 0.1, 0.1)], FUR,
+    cr.tube(g, V(s, CARPUS), V(s, FETLOCK_F), [(0.0, 0.11, 0.12), (0.6, 0.095, 0.1), (1.0, 0.12, 0.12)], FUR,
             segs=10, cap0=0.04, cap1=0.06)
     paw(g, s, PAW_F)
     return g
@@ -256,16 +248,16 @@ def build_lower_leg_front(s):
 def build_upper_leg_back(s):
     g = cr.Geo()
     cr.ellipsoid(g, V(s, HIP), (0.24, 0.28, 0.3), FUR, u=10, v=6)
-    cr.tube(g, V(s, HIP), V(s, STIFLE), [(0.0, 0.29, 0.42), (0.45, 0.26, 0.36), (1.0, 0.16, 0.18)], FUR,
+    cr.tube(g, V(s, HIP), V(s, STIFLE), [(0.0, 0.36, 0.5), (0.45, 0.31, 0.42), (1.0, 0.2, 0.22)], FUR,
             segs=14, cap0=0.06, cap1=0.04)  # muscular thigh
-    cr.ellipsoid(g, V(s, STIFLE), (0.15, 0.15, 0.15), FUR, u=8, v=5)
+    cr.ellipsoid(g, V(s, STIFLE), (0.2, 0.2, 0.2), FUR, u=8, v=5)
     return g
 
 
 def build_lower_leg_back(s):
     g = cr.Geo()
-    cr.ellipsoid(g, V(s, STIFLE), (0.15, 0.15, 0.15), FUR, u=8, v=5)
-    cr.tube(g, V(s, STIFLE), V(s, HOCK), [(0.0, 0.14, 0.17), (0.4, 0.12, 0.15), (1.0, 0.08, 0.09)], FUR,
+    cr.ellipsoid(g, V(s, STIFLE), (0.2, 0.2, 0.2), FUR, u=8, v=5)
+    cr.tube(g, V(s, STIFLE), V(s, HOCK), [(0.0, 0.19, 0.24), (0.4, 0.15, 0.19), (1.0, 0.09, 0.1)], FUR,
             segs=10, cap0=0.04, cap1=0.04)  # tibia (gaskin)
     cr.ellipsoid(g, V(s, HOCK) + Vector((0, 0.02, 0.03)), (0.1, 0.12, 0.12), FUR, u=8, v=5)  # baked hock
     cr.tube(g, V(s, HOCK), V(s, FETLOCK_B), [(0.0, 0.09, 0.1), (1.0, 0.095, 0.1)], FUR, segs=10, cap0=0.04,

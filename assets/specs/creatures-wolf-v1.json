@@ -19,23 +19,23 @@
   "measuredFrom": "reopened .blend (save -> reopen -> measure)",
   "bboxStuds": {
     "lo": [
-      -0.7733,
-      0.0,
+      -0.7897,
+      0.01,
       -3.4924
     ],
     "hi": [
-      0.7733,
+      0.7897,
       4.4993,
       3.9897
     ],
     "size": [
-      1.5466,
-      4.4993,
+      1.5794,
+      4.4893,
       7.4821
     ]
   },
   "withersStuds": 3.3503,
-  "torsoTopStuds": 3.7173,
+  "torsoTopStuds": 3.64,
   "withersNote": "withers = top of the body loft; torsoTop includes the neck ruff and hackles",
   "meshTransforms": "all 12 meshes are flat children of 'ROOT | Wolf' with identity transforms; vertices baked in rest-pose space, mesh pivot = world origin; no root mesh",
   "rootBox": {
@@ -58,11 +58,11 @@
     "maxMaterialsPerPart": 5,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 8024,
+  "totalTriangles": 7304,
   "parts": [
     {
       "name": "Wolf_Torso",
-      "tris": 2952,
+      "tris": 2520,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark",
@@ -70,12 +70,12 @@
       ],
       "bboxCentreStuds": [
         0.0,
-        2.8302,
+        2.7916,
         0.005
       ],
       "bboxSizeStuds": [
-        1.5465,
-        1.7741,
+        1.52,
+        1.6968,
         4.57
       ]
     },
@@ -177,13 +177,13 @@
       ],
       "bboxCentreStuds": [
         -0.43,
-        2.265,
-        1.2781
+        2.24,
+        1.2962
       ],
       "bboxSizeStuds": [
-        0.5795,
-        1.35,
-        0.9207
+        0.7193,
+        1.4,
+        1.0289
       ]
     },
     {
@@ -194,85 +194,85 @@
       ],
       "bboxCentreStuds": [
         0.43,
-        2.265,
-        1.2781
+        2.24,
+        1.2962
       ],
       "bboxSizeStuds": [
-        0.5795,
-        1.35,
-        0.9207
+        0.7193,
+        1.4,
+        1.0289
       ]
     },
     {
       "name": "Wolf_LowerLeg_FL",
-      "tris": 440,
+      "tris": 368,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
       ],
       "bboxCentreStuds": [
         -0.47,
-        0.65,
-        -1.3905
+        0.655,
+        -1.3733
       ],
       "bboxSizeStuds": [
-        0.3,
-        1.3,
-        0.6683
+        0.28,
+        1.29,
+        0.6339
       ]
     },
     {
       "name": "Wolf_LowerLeg_FR",
-      "tris": 440,
+      "tris": 368,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
       ],
       "bboxCentreStuds": [
         0.47,
-        0.65,
-        -1.3905
+        0.655,
+        -1.3733
       ],
       "bboxSizeStuds": [
-        0.3,
-        1.3,
-        0.6683
+        0.28,
+        1.29,
+        0.6339
       ]
     },
     {
       "name": "Wolf_LowerLeg_BL",
-      "tris": 544,
+      "tris": 472,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
       ],
       "bboxCentreStuds": [
         -0.47,
-        0.945,
-        1.3207
+        0.975,
+        1.297
       ],
       "bboxSizeStuds": [
-        0.3,
-        1.89,
-        0.9668
+        0.3804,
+        1.93,
+        1.0143
       ]
     },
     {
       "name": "Wolf_LowerLeg_BR",
-      "tris": 544,
+      "tris": 472,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
       ],
       "bboxCentreStuds": [
         0.47,
-        0.945,
-        1.3207
+        0.975,
+        1.297
       ],
       "bboxSizeStuds": [
-        0.3,
-        1.89,
-        0.9668
+        0.3804,
+        1.93,
+        1.0143
       ]
     }
   ],
