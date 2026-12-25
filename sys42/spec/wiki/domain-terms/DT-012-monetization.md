@@ -21,4 +21,4 @@ stereotype:
 
 **In context.** [[FR-010-offer-transparent-optional-purchases]], [[FR-052-disclose-optional-purchase-terms]], [[FR-053-fulfill-verified-purchase-receipts-once]].
 
-**Distinguish from.** Earned gold is not Robux and is not convertible. Bought gold is a separate, one-way balance.
+**Distinguish from.** Earned gold is not Robux and is not convertible. Bought gold is a separate, one-way balance that may be used in trade and for combat gear (owner, 2026-12-25).

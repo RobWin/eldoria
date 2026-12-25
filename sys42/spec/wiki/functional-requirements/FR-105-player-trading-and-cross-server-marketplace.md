@@ -29,7 +29,7 @@ Players specialize, exchange useful loot and materials, and find desirable equip
 - Direct trade with both players explicitly confirming identical terms.
 - Gold-based marketplace listings, purchases, cancellations and searchable attributes; extend to cross-server discovery after direct trading is safe.
 - Durable ownership, escrow/reservation, transaction journal and crash recovery; MemoryStore only for ephemeral indexes, MessagingService for hints.
-- Separate Robux from earned gold. Player trade uses earned gold only; bought gold is excluded. No Robux-based item exchange until separately verified against current platform rules.
+- Separate Robux from earned gold. Owner (2026-12-25, [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]): bought gold may be used in player trade and the marketplace; keep earned and bought gold as separate balances, sale proceeds keep their origin, items bought with bought gold are marked paid items (proposal). Every trade involving paid gold or paid items requires IsPaidItemTradingAllowed for both players, fail closed (proposal); that players without it can still trade earned gold and earned items is UNVERIFIED. No Robux-priced listings, no real-money trade, no Robux-based item exchange until separately verified against current platform rules.
 - Enforce applicable PolicyService eligibility, clear item descriptions, anti-fraud controls and rate limits.
 ## Dependencies
 Item lifecycle and currency contracts; #1, #2 and #3 for loot eligibility and persistence.

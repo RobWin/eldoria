@@ -1,13 +1,13 @@
 # Wirtschaftskonzept: Gold, Artefakte, Ausbau, Handel (Entwurf)
 
-Stand 2026-12-25. **Entschieden (Owner, 2026-12-25): Variante B und Sammel-Runs als vollwertige Extraction.** Alles andere ist Vorschlag. Nichts davon ist gebaut oder freigegeben. Alle Zahlen sind Beispiele.
+Stand 2026-12-25. **Entschieden (Owner, 2026-12-25): Sammel-Runs als vollwertige Extraction; gekauftes Gold auch im Handel und für Kampfausrüstung (zweite Fassung, geht über Variante B hinaus Richtung C); gekauftes Gold ist so teuer, dass ein paar Stunden Spielen mehr Gold bringen als der Kauf.** Alles andere ist Vorschlag. Nichts davon ist gebaut oder freigegeben. Alle Zahlen sind Beispiele.
 
 ## 1. Kurzfassung
 
 - Seltene **Artefakte und Relikte** kommen nur aus Extraction Runs. Kein eigenes Holz-und-Stein-Farmen wie in Minecraft. Material und Zutaten zu sammeln kann der ganze Zweck eines Runs sein: Ein reiner Sammel-Run ist eine vollwertige Extraction.
 - **Gold** ist die Währung im Spiel. Man verdient es, vor allem durch Verkauf von Artefakten an einen Händler. Man kann es (neu) auch für Robux kaufen.
-- Zwei Goldkonten: **verdientes Gold** und **gekauftes Gold**. Gekauftes Gold bezahlt eigenen Ausbau und Händlerangebote, die ans Konto gebunden sind. Handel mit anderen Spielern läuft nur mit verdientem Gold.
-- Starke Ausbauten brauchen immer zusätzlich **Relikte aus Runs**, die man mit gekauftem Gold nicht bekommen kann. Robux beschleunigt, ersetzt aber nicht das Spielen.
+- Zwei Goldkonten: **verdientes Gold** und **gekauftes Gold**. Gekauftes Gold bezahlt eigenen Ausbau, Händlerangebote (auch Kampfausrüstung) und darf im Handel und auf dem Markt genutzt werden. Der Owner nimmt etwas Pay-to-Win bewusst in Kauf.
+- Starke Ausbauten brauchen immer zusätzlich **Relikte aus Runs**. Vorschlag: Relikte lassen sich nicht für gekauftes Gold einstellen. Robux beschleunigt, ersetzt aber nicht das Spielen; alles bleibt erspielbar.
 
 ## 2. Der Kreislauf
 
@@ -18,11 +18,11 @@ Wer im Run stirbt, verliert die ungesicherte Beute. Verlorene Ausrüstung sorgt 
 
 | Beutetyp | Wofür | Handelbar |
 |---|---|---|
-| Baumaterial (Holz, Stein, Erz) | Ausbau, Waffen und Rüstung; Holz auch als Brennholz | ja, nur verdientes Gold |
-| Zutaten (Kräuter, rohes Fleisch, Monsterteile) | Kochen und Tränke im Hideout | ja, nur verdientes Gold |
-| Artefakt (selten) | an Händler oder Spieler verkaufen | ja, nur verdientes Gold |
-| Relikt (selten, je Reich/Boss) | Voraussetzung für Werkbank- und höhere Camp-Stufen | **nein, ans Konto gebunden** |
-| An der Werkbank Hergestelltes | Ausrüstung für dich | **nein, ans Konto gebunden** |
+| Baumaterial (Holz, Stein, Erz) | Ausbau, Waffen und Rüstung; Holz auch als Brennholz | ja, mit verdientem oder gekauftem Gold (Vorschlag: Richtlinienprüfung für beide Spieler) |
+| Zutaten (Kräuter, rohes Fleisch, Monsterteile) | Kochen und Tränke im Hideout | ja, mit verdientem oder gekauftem Gold (Vorschlag: Richtlinienprüfung für beide Spieler) |
+| Artefakt (selten) | an Händler oder Spieler verkaufen | ja, mit verdientem oder gekauftem Gold (Vorschlag: Richtlinienprüfung für beide Spieler) |
+| Relikt (selten, je Reich/Boss) | Voraussetzung für Werkbank- und höhere Camp-Stufen | Vorschlag: nein, ans Konto gebunden (Kontobindung offen, §10; sonst nicht für gekauftes Gold einstellbar) |
+| An der Werkbank Hergestelltes | Ausrüstung für dich | Vorschlag: ans Konto gebunden (nicht entschieden, §10) |
 
 ## 3. Ausbauten
 
@@ -59,29 +59,34 @@ Die Verlustregeln bleiben: Wer stirbt, verliert auch die gesammelten Zutaten. Ei
 
 Verbände, Heilsalben, Brot und Wasser gibt es im Code; Fleisch und Mana-Tränke noch nicht. Ob Hunger und Durst in jedem Modus gelten, hast du noch offengelassen.
 
-**Markt.** Fleisch und Tränke kann man beim Händler und später bei Spielern kaufen, **nur mit verdientem Gold** (sonst wäre es gekaufte Kampfkraft). Wer lieber sammelt und kocht, verdient so Gold an denen, die lieber kämpfen. Händlerpreise liegen über den Spielerpreisen, damit sich Selbermachen lohnt.
+**Markt.** Fleisch und Tränke kann man beim Händler und später bei Spielern kaufen, mit verdientem oder gekauftem Gold (es gilt die Regel aus §4). Wer lieber sammelt und kocht, verdient so Gold an denen, die lieber kämpfen. Händlerpreise liegen über den Spielerpreisen, damit sich Selbermachen lohnt.
 
 ## 4. Robux und Gold
 
 - Robux → gekauftes Gold über Developer Products (feste Pakete). **Nie zurück**: Gold wird nicht zu Robux oder Geld.
-- Händler verkaufen auch Dinge. Für gekauftes Gold nur Baumaterial und Kosmetik, **ans Konto gebunden**, keine Kampfausrüstung, kein Essen und keine Tränke. So kann man Gekauftes nicht weiterverkaufen.
+- Händler verkaufen auch Dinge. Für gekauftes Gold gibt es (Owner, 2026-12-25) auch Kampfausrüstung; Essen, Tränke, Baumaterial und Kosmetik folgen derselben Regel. Gekauftes Gold darf auch im Spielerhandel und auf dem Markt genutzt werden, auch für Kampfausrüstung von anderen Spielern.
+- Unverändert: keine Robux-Preise für Spielerangebote, kein Handel gegen echtes Geld, keine bezahlten Zufallsgegenstände, nichts nur gegen Robux erhältlich.
 - Spieler können ihre Artefakte nicht gegen Robux verkaufen. "An Roblox verkaufen" heißt bei uns: im Spiel an den Händler für Gold. (Roblox hat Robux-Übertragungen für Plus-Abonnenten; ob sie für Gegenstände erlaubt sind, ist ungeklärt. Nicht verwenden.)
-- Warum zwei Konten: Sonst könnte man gekauftes Gold über überteuerte Angebote an andere verschieben. Die Roblox-Regeln für bezahlte Dinge und Handel gelten auch für Käufe mit Spielwährung, deshalb prüft jeder Handel zusätzlich per PolicyService, ob **beide** Spieler handeln dürfen. Ob Roblox die Kontentrennung als ausreichend ansieht, ist **nicht bestätigt**.
+- Vorschlag (Entwurf, nicht vom Owner gesagt): Zwei Konten bleiben getrennt. Verkaufserlöse behalten ihre Herkunft (gekauft bleibt gekauft), und mit gekauftem Gold gekaufte Gegenstände gelten als bezahlte Gegenstände. Jeder Handel mit bezahltem Gold oder bezahlten Gegenständen verlangt per PolicyService `IsPaidItemTradingAllowed` für **beide** Spieler, im Zweifel gesperrt. Dass Spieler ohne diese Erlaubnis weiter verdientes Gold und verdiente Gegenstände handeln dürfen, ist **nicht bestätigt**: Roblox' Text nennt Gegenstände, die mit "in-experience currency" gekauft wurden, und trennt nicht zwischen verdient und gekauft. Bis zur Klärung gesperrt. Ob Roblox das Design insgesamt akzeptiert, ist ebenfalls nicht bestätigt.
+- Benannte Risiken: Handel mit Gold oder Gegenständen gegen echtes Geld bei Dritten, Kontodiebstahl. Gegenmittel (Vorschlag): Marktgebühr, Preisgrenzen.
 - Verbrauchsreihenfolge beim eigenen Ausbau: erst gekauftes, dann verdientes Gold (beides wird angezeigt).
-- Bekannte Restlücke: Wer den Ausbau mit gekauftem Gold bezahlt, hat mehr verdientes Gold für den Handel übrig. Schließen lässt sich das nur, wenn Werkbank und Camp ausschließlich verdientes Gold annehmen; dann wirkt Robux dort nicht mehr.
+- Bekannte Restlücke: Wer etwas mit gekauftem Gold bezahlt, hat mehr verdientes Gold übrig, und damit ließen sich Relikte kaufen, falls sie handelbar sind. Ein Verbot, Relikte für gekauftes Gold einzustellen, verhindert das nicht; nur eine Kontobindung der Relikte würde es (offen).
 - Rückerstattungen von Robux-Käufen müssen vor dem Start geklärt sein (nicht geprüft).
 
 ## 5. Ehrliche Bewertung: Pay-to-Win
 
-Wer Gold kauft, kommt schneller an höhere Werkbank-Stufen und damit an stärkere Ausrüstung, sobald er das Relikt hat. Das ist kein exklusiver Vorteil, aber ein Tempo-Vorteil. In einem Spiel mit PvP spüren das andere. Gegenmittel: der Gold-Anteil bei Kampf-Ausbauten bleibt klein, das gebundene Relikt ist die eigentliche Hürde.
+Wer Gold kauft, kommt schneller an höhere Werkbank-Stufen und kann Kampfausrüstung von Händlern und anderen Spielern kaufen. Das ist kein exklusiver Vorteil (alles bleibt erspielbar), aber ein Tempo- und Ausrüstungs-Vorteil, also teilweise echtes Pay-to-Win. In einem Spiel mit PvP spüren das andere. Der Owner nimmt das bewusst in Kauf ("Ein bisschen Pay to Win ist okay").
+
+**Preisprinzip (Owner):** Gekauftes Gold wird so teuer gemacht, dass man über ein paar Stunden Spielen mehr Gold bekommt, als wenn man es kauft. (Auslegung: Das begrenzt den Effekt zusätzlich zu den Erlaubnissen, es ersetzt sie nicht.) Genaue Kurse, Stunden und Paketgrößen sind offen (Tuning). Vorschlag (nur Konzept): ein Wochenlimit für Käufe, denn ein hoher Preis allein hält niemanden vom Kauf vieler Pakete ab. Weitere Gegenmittel: Relikte bleiben Pflicht, Marktgebühr, Preisgrenzen.
 
 | Variante | Robux wirkt auf | Bewertung |
 |---|---|---|
-| A (heutige Regel) | nur Platz, Land, Kosmetik | am fairsten, weniger Einnahmen |
-| **B (Empfehlung)** | zusätzlich Gold für eigenen Ausbau und gebundenes Material, Relikte bleiben Pflicht | leichter Tempo-Vorteil |
-| C | alles, auch Kauf von Spieler-Ausrüstung | klar Pay-to-Win, nicht empfohlen |
+| A (bisherige Regel) | nur Platz, Land, Kosmetik | am fairsten, weniger Einnahmen |
+| B (Empfehlung, zuerst gewählt) | zusätzlich Gold für eigenen Ausbau und gebundenes Material, Relikte bleiben Pflicht | leichter Tempo-Vorteil |
+| **Aktuell (Owner, 2026-12-25)** | B, dazu gekauftes Gold im Handel und für Kampfausrüstung; Zufallsgegenstände, Robux-Preise für Spielerangebote und Echtgeldhandel bleiben verboten | geht über B Richtung C; teilweise Pay-to-Win, bewusst akzeptiert |
+| C | alles, auch Robux-Preise und Zufallsgegenstände | klar Pay-to-Win, nicht gewählt |
 
-B ändert bestehende Regeln. Sie sind in diesem PR angepasst: PRD (keine Umwandlung Robux in Gold), Spieldesign und Vision ("Gold und Robux bleiben getrennt"), Hideout-Design ("Robux beschleunigt Geschmack, nie Kraft"), ADR 0018 (Ergänzung 2026-12-25) und Camp-Plan §11 Punkt 6. Noch abzugleichen: Issue 80 und Issue 133.
+Diese Regeln ändern bestehende Regeln. Sie sind in diesem PR angepasst: PRD, Spieldesign, Vision, Hideout-Design, ADR 0018 (Ergänzung 2026-12-25, zweite Fassung; die erste Fassung vom selben Tag, die Handel und Kampfausrüstung ausschloss, ist ersetzt), DR-016, die Wiki-Seiten und Camp-Plan §11 Punkt 6. Noch abzugleichen: Issue 80 und Issue 133.
 
 ## 6. Umsetzung mit Roblox-APIs
 
@@ -103,11 +108,11 @@ Einnahmen: Robux aus Käufen kann der Entwickler über DevEx auszahlen lassen (0
 
 ## 6b. Womit das Spiel Geld verdient
 
-Ziel: Einnahmen, ohne dass Zahlen den Kampf entscheidet. Vorschlag, Preise offen.
+Ziel: Einnahmen, mit begrenztem Pay-to-Win. Vorschlag, Preise offen.
 
 | Einnahme | Was | Wirkung auf den Kampf |
 |---|---|---|
-| Goldpakete (Developer Products) | Ausbau schneller | Tempo |
+| Goldpakete (Developer Products) | Ausbau schneller, Kampfausrüstung, Handel | Tempo und Ausrüstung (Pay-to-Win, vom Owner akzeptiert) |
 | Lagerplatz und Grundstück | mehr Platz, erspielbar bleibt es auch | keine |
 | Kosmetik | Waffen- und Rüstungs-Aussehen, Möbel, Emotes | keine, muss im Kampf lesbar bleiben |
 | Saison-Pass | feste, sichtbare Belohnungen, vor allem Kosmetik | keine Kampfausrüstung |
@@ -115,9 +120,11 @@ Ziel: Einnahmen, ohne dass Zahlen den Kampf entscheidet. Vorschlag, Preise offen
 | Private Server | mit Freunden spielen; Beute und Handel dort prüfen (leichtes Farmen ohne Gegner) | indirekt |
 | Creator Rewards | Roblox vergütet Spielzeit und neue Spieler; kein Verkauf | keine |
 
-Nicht: Zufallskisten, gekaufte Waffen oder Rüstung, Glücks-Boni, Versicherung gegen Beuteverlust.
+Nicht: Zufallskisten, Glücks-Boni, Versicherung gegen Beuteverlust, Robux-Preise für Spielerangebote. Kampfausrüstung bleibt erspielbar; mit Robux bekommt man sie nur auf dem Umweg über gekauftes Gold, nie direkt.
 
-Grenzen für Variante B: Relikte bleiben die Hürde, und je Stufe ist der Gold-Anteil höchstens so groß, dass ein Spieler ihn in wenigen Runs selbst verdient (Zielwert im Test festlegen).
+Preisprinzip (Owner): Gekauftes Gold ist so teuer, dass ein paar Stunden Spielen mehr Gold bringen als der Kauf; genaue Kurse offen (Tuning). Vorschlag: Wochenlimit für Käufe.
+
+Grenzen (Vorschlag): Relikte bleiben die Hürde, und je Stufe ist der Gold-Anteil höchstens so groß, dass ein Spieler ihn in wenigen Runs selbst verdient (Zielwert im Test festlegen).
 
 ## 7. Balance
 
@@ -144,8 +151,8 @@ Grenzen für Variante B: Relikte bleiben die Hürde, und je Stufe ist der Gold-A
 
 ## 10. Zu entscheiden
 
-1. Variante: **B**, entschieden am 2026-12-25. Die Regeltexte sind angepasst, siehe [ADR 0018, Ergänzung 2026-12-25](adr/0018-monetization-policy.md).
-2. Handel nur mit verdientem Gold: **geschlossen**, folgt aus Variante B (gekauftes Gold wird nie im Spielerhandel oder auf dem Markt genutzt). Offen bleibt nur die Kontobindung: Sind Relikte und Hergestelltes ans Konto gebunden?
+1. Variante: B gewählt und am 2026-12-25 erweitert (gekauftes Gold im Handel und für Kampfausrüstung, Richtung C). Die Regeltexte sind angepasst, siehe [ADR 0018, Ergänzung 2026-12-25](adr/0018-monetization-policy.md).
+2. Handel mit gekauftem Gold: **entschieden** (Owner). Offen: Kontobindung (Sind Relikte und Hergestelltes ans Konto gebunden?), Preise und Kurse, Wochenlimit (Vorschlag), Richtlinienprüfung für beide Spieler (Vorschlag, bei Roblox nicht bestätigt).
 3. Arbeitsteilung wie oben?
 4. Sammel-Runs: **entschieden** am 2026-12-25 (vollwertige Extraction; Zutaten gehen beim Tod verloren, kein Sammelbeutel).
 5. Brauchen Ausbauten weiter Holz, Stein und Erz? (Empfehlung: ja; Kräuter und Fleisch nur für Kochen und Tränke.)

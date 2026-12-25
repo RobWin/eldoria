@@ -28,7 +28,7 @@ Parent epic: #4
 As a player, I want to earn and spend gold through adventures so I can progress without Robux.
 
 ## Requirements
-Server-owned integer gold balance, configurable reward/cost rules, NPC purchases/sales, repair and crafting sinks. Record committed ledger entries and operation IDs; distinguish transfers from creation/destruction. Track earned and bought gold separately; Robux to bought gold is one-way ([[DR-016-roblox-native-monetization-policy-and-safe-defaults]]) and disabled.
+Server-owned integer gold balance, configurable reward/cost rules, NPC purchases/sales, repair and crafting sinks. Record committed ledger entries and operation IDs; distinguish transfers from creation/destruction. Track earned and bought gold separately (sale proceeds keep their origin; items bought with bought gold are marked paid items, proposal); Robux to bought gold is one-way ([[DR-016-roblox-native-monetization-policy-and-safe-defaults]]) and disabled.
 
 ## Acceptance criteria
 - [ ] Rewards and purchases produce correct balances

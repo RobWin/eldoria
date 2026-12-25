@@ -40,7 +40,7 @@ Issue #17 (research gate under epic #6) asks which monetization features Eldoria
 
 ### Definition
 
-A "paid item" is an item obtained with Robux or real currency. Earned gold is a separate in-game currency and is not a paid item; bought gold, and anything obtained with it, is treated as a paid item (amended 2026-12-25). No paid-item exchange exists unless `IsPaidItemTradingAllowed == true` AND the owner explicitly approves it.
+A "paid item" is an item obtained with Robux or real currency. Earned gold is a separate in-game currency and is not a paid item; bought gold, and anything obtained with it, is treated as a paid item (amended 2026-12-25, second version). No paid-item exchange exists unless `IsPaidItemTradingAllowed == true` AND the owner explicitly approves it.
 
 ## Decision
 
@@ -48,7 +48,7 @@ Platform eligibility is not product authorization. The module exposes eligibilit
 
 1. Approved scope is nothing enabled. All sales stay disabled until the owner approves each product class.
 2. Add the pure module `src/server/PolicyGate.luau`. It evaluates a policy fetch function fail-closed: every capability is false unless the Roblox field is exactly `true`.
-3. Paid random loot is never allowed in v1; custom Robux-for-item exchange is always disabled.
+3. Paid random loot is never allowed in v1; custom Robux-for-item exchange is always disabled (gold-for-item trade: see the 2026-12-25 amendment).
 4. Developer products and passes are gated by an owner-approval flag (`PolicyGate.canSellProduct(decision, productClass, approved)`), because PolicyService has no flag for them. Every sale also needs a successful policy read and `chinaPolicyApplies == false`; subscriptions and commerce products additionally need their eligibility flag. Unknown product classes are refused.
 5. Receipt handling, persistence and state ownership are coordinated with #18/#40 and #12; this ADR adds no overlapping framework or state owner.
 
@@ -103,19 +103,30 @@ Roblox documents the fields but not behavior on error, so failing closed is the 
 
 Tests run in Lune only (`tests/shared/PolicyGateCases.luau`), not in Studio. The native Studio run and a capability check in an authorized environment were NOT executed.
 
-## Amendment 2026-12-25: bought gold (owner decision, chat)
+## Amendment 2026-12-25: bought gold in trade and combat gear (owner decision, chat)
 
-Options weighed (see [ECONOMY-CONCEPT](../ECONOMY-CONCEPT.md) section 5): A, Robux only for space, land and cosmetics (the rule until now); B, additionally gold for the player's own upgrades; C, everything, including gear from other players. The owner chose **B**, to balance revenue against fair play.
+This is the second version of this amendment. The earlier version of the same day (variant B: bought gold never in player trade, never combat gear) is superseded. Anything not marked PROPOSAL below is the owner's statement or unchanged rule.
 
-- Robux to bought gold is one-way: bought gold is never converted back to Robux or money.
-- Earned gold and bought gold are tracked as separate balances. Bought gold is never used in player trade or the marketplace.
-- Allowed uses of bought gold: the gold share of the player's own upgrades, account-bound building material, and cosmetics.
-- Relics from runs stay required for strong upgrades. Bought gold never buys combat gear, relics or random items; paid random loot stays forbidden (point 3).
-- A run that only gathers resources is a full extraction (FR-003); this does not change any loss rule.
-- Consequence: bought gold gives a pace advantage that other players also feel in PvP.
-- Known gap: paying upgrades with bought gold frees earned gold for trade.
-- Open dependency: whether relics are account-bound is not decided. If relics are tradable, freed earned gold can buy them, and then "relics stay required" no longer limits what Robux achieves. Binding is not stated as decided here.
-- Unverified: whether Roblox accepts the two-balance split as sufficient for its paid-item rules; refund handling for gold purchases.
-- Nothing is enabled. #12, #16 and the per-class owner approval above still apply; issues #80 and #133 are still to be aligned.
+Options weighed (see [ECONOMY-CONCEPT](../ECONOMY-CONCEPT.md) section 5): A, Robux only for space, land and cosmetics (the rule until now); B, additionally gold for the player's own upgrades; C, everything, including gear from other players. The owner chose B first and then went beyond B towards C: "Gekauftes Gold sollte auch erlaubt sein im Handel auf dem Marktplatz sowie Kampfausrüstung ... Ein bisschen Pay to Win ist okay."
+
+Owner decisions:
+
+- Robux to bought gold is one-way: gold is never converted back to Robux or money.
+- Bought gold MAY be used in player trade and the marketplace and MAY buy combat gear, from merchants or from players. Some pay-to-win is accepted by the owner and stated here openly. Bought gold also pays the gold share of the player's own upgrades, account-bound building material and cosmetics.
+- Balancing principle (owner): bought gold is priced high, so that a few hours of play earn more gold than buying it. Interpretation used here: this limits the pay-to-win effect alongside the permissions above; it does not replace them. Exact rates, hours and pack sizes are open tuning.
+- Unchanged: no paid random loot (point 3); no Robux-priced player listings and no real-money trade; relics from runs stay required for strong upgrades; everything stays obtainable by play (no Robux-only item or gate: FR-007, QR-004, QR-019); a run that only gathers resources is a full extraction (FR-003).
+- Nothing is enabled. Sales, trading and the market stay disabled until #12, #16 and the per-class owner approval above pass; issues #80 and #133 are still to be aligned.
+
+Design consequences (PROPOSAL, not said by the owner):
+
+- Earned gold and bought gold stay tracked as separate balances. Sale proceeds keep their origin (bought stays bought). Items bought with bought gold are marked as paid items.
+- Every trade involving paid gold or paid items requires `IsPaidItemTradingAllowed` for BOTH players, fail closed. Players without it can still trade earned gold and earned items: UNVERIFIED, because Roblox's text covers items bought with "in-experience currency" and does not distinguish earned from bought. Fail closed until verified.
+- Relics must not be listed for bought gold. Whether relics are account-bound is still undecided.
+- A weekly purchase limit for bought gold (concept only), because a high price alone does not stop someone buying many packs.
+- Market fee and price limits as mitigations for the risks below.
+
+Named risks: third-party real-money trading of gold and items; account theft; refunds for gold purchases unverified; whether Roblox accepts this design is unverified; bought gold gives a pace and gear advantage that other players feel in PvP.
+
+Known gap: buying with bought gold frees earned gold, which could buy relics if relics are tradable. Blocking bought-gold listings of relics does not prevent that; only account-binding of relics would (undecided).
 
 [Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0018-monetization-policy.md)
