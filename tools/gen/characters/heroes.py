@@ -115,7 +115,7 @@ PAULDRON_LAMES = ((0.22, 0.74, 0.07, 0.20, 0.08), (-0.02, 0.34, 0.07, 0.26, 0.10
 ORC_LAMES = ((0.20, 0.64, 0.07, 0.20, 0.08), (0.00, 0.32, 0.07, 0.25, 0.10), (-0.19, 0.12, 0.14, 0.30, 0.12))
 
 
-def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=PAULDRON_LAMES):
+def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=PAULDRON_LAMES, t=0.09, rim_t=0.13, rivet_r=0.07):
     """Oversized shoulder armour: three overlapping curved lames with rolled rims and large rivets, plus a horn."""
     I, D, B = M("Iron"), M("IronDark"), M("Bone")
     ox = c.outx
@@ -133,10 +133,10 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=P
         sh = lame(yt, yb, r0, r1 * flare, ex * flare)
         # the top lame runs 0.12 above its shape top so it (and its declared region, which the poke check honours up
         # to y1 when capped) covers the dome of the upper arm (arm top y 0.80) instead of stopping at 0.74
-        c.wrap(I, yb, yt + (PAULDRON_CROWN if k == 0 else 0.0), rows=4 + (1 if k == 0 else 0), cols=cols, t=0.09,
+        c.wrap(I, yb, yt + (PAULDRON_CROWN if k == 0 else 0.0), rows=4 + (1 if k == 0 else 0), cols=cols, t=t,
                emb=0.05, cap_top=(k == 0), shape=sh)
         if k:  # rolled rim at the lower edge of the lower lames
-            c.wrap(D, yb - 0.03, yb + 0.05, rows=2, cols=cols, t=0.13, emb=0.07, shape=sh, check=False)
+            c.wrap(D, yb - 0.03, yb + 0.05, rows=2, cols=cols, t=rim_t, emb=0.07, shape=sh, check=False)
     for reg in c.regions:  # the torso side is covered by the torso/mantle layers, not claimed by the pauldron
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
     surf = vc.Surface(c.geo)
@@ -147,7 +147,7 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=P
             h = surf.ray(vc.pol(y, a, 3.0), -d)
             if h:
                 p, n = h
-                ellipsoid(c.geo, tuple(p + n * 0.01), (0.07, 0.07, 0.07), D, u=6, v=4)
+                ellipsoid(c.geo, tuple(p + n * 0.01), (rivet_r, rivet_r, rivet_r), D, u=6, v=4)
     h = surf.ray((ox * 0.1, 3.0, 0.0), (0, -1, 0)) if horn else None
     if h:
         p, n = h

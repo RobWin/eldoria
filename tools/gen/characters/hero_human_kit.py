@@ -745,15 +745,30 @@ def smith_roll(c, sex):
 
 # -- plate: cuirass with pauldrons and bracers (torso "plate"), thigh plates (legs "plate"), greaves (shins "greaves")
 def plate_cuirass(c, sex):
-    H.hero_plate(c)
+    """heroes.hero_plate with finer rows and columns (smooth top edge) and a keel-free curved breast."""
+    I, D = M("Iron"), M("IronDark")
+    for arc in ((-72, 72), (108, 252)):
+        cols = 10
+        H.curved_wrap(c, I, -0.86, 0.14, rows=5, cols=cols, arc=arc, t=0.07, emb=0.05,
+                      hem=lambda a: -0.10 * H._cos3(a))
+        H.curved_wrap(c, I, -0.18, 0.54, rows=7, cols=cols + 2, arc=arc, t=0.11, emb=0.05, dilate=1,
+                      hem=lambda a: -0.20 * H._cos3(a), top=lambda a: -0.34 * H._sin2(a),
+                      shape=lambda y, a, r: r + 0.02 * vc.smoothstep(0.5, 0.0, y))
+    surf = vc.Surface(c.geo)
+    for a, y in ((-70, 0.16), (-70, -0.04), (-70, -0.24), (70, 0.16), (70, -0.04), (70, -0.24)):  # rivets at the open sides
+        d = Vector((math.sin(math.radians(a)), 0.0, -math.cos(math.radians(a))))
+        h = surf.ray(vc.pol(y, a, 3.0), -d)
+        if h:
+            p, n = h
+            vc.ellipsoid(c.geo, tuple(p + n * 0.005), (0.05, 0.05, 0.05), D, u=6, v=4)
 
 
 # three lames sized for the human arm (heroes.PAULDRON_LAMES are the reference body's: too wide by 0.14 studs here)
-HUMAN_LAMES = ((0.12, 0.46, 0.05, 0.15, 0.06), (-0.08, 0.22, 0.05, 0.19, 0.07), (-0.28, 0.02, 0.09, 0.23, 0.08))
+HUMAN_LAMES = ((0.12, 0.46, 0.025, 0.05, 0.015), (-0.08, 0.22, 0.03, 0.06, 0.02), (-0.28, 0.02, 0.04, 0.07, 0.02))
 
 
 def plate_pauldron(c, sex):
-    H.hero_pauldron(c, horn=False, specs=HUMAN_LAMES)
+    H.hero_pauldron(c, horn=False, specs=HUMAN_LAMES, cols=14, t=0.055, rim_t=0.085, rivet_r=0.04)
 
 
 def plate_bracer(c, sex):
@@ -762,7 +777,8 @@ def plate_bracer(c, sex):
 
 def plate_cuisse(c, sex):
     """Iron thigh plate on the front of the thigh with a leather lining and a small knee wing."""
-    H.tapered_plate(c, M("Iron"), -0.34, 0.40, lambda v: 62 - 18 * v, rows=4, cols=6, t=0.05, emb=0.045,
+    H.tapered_plate(c, M("Iron"), -0.34, 0.40, lambda v: 74 - 16 * v, rows=5, cols=8, t=0.04, emb=0.045,
+                    shape=lambda y, a, r: 0.03 * math.cos(math.radians(a) * 1.1) ** 2,  # a keel down the front of the thigh
                     bot=lambda u: -0.05 * u * u, lining=M("LeatherDark"))
 
 

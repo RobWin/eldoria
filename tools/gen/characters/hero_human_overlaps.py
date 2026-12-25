@@ -101,31 +101,31 @@ PAIRS = {
         ('hero_boots', 'human_m_greaves', 'same'):
             (99, 'the greave and the boot shaft are both seated in the leg, so their buried walls cross inside the solid'),
         ('human_m_cuisses', 'human_m_greaves', 'cross'):
-            (74, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
+            (80, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
         ('human_m_cuisses', 'human_m_guards', 'cross'):
             (8, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
         ('human_m_cuisses', 'human_m_mil_belt', 'cross'):
-            (16, 'the belt lies over the top of the thigh plate'),
+            (19, 'the belt lies over the top of the thigh plate'),
         ('human_m_cuisses', 'human_m_smith_belt', 'cross'):
-            (22, 'the belt lies over the top of the thigh plate'),
+            (34, 'the belt lies over the top of the thigh plate'),
         ('human_m_cuisses', 'human_m_trap_belt', 'cross'):
-            (52, 'the belt lies over the top of the thigh plate'),
+            (71, 'the belt lies over the top of the thigh plate'),
         ('human_m_cuisses', 'human_m_way_belt', 'cross'):
-            (26, 'the belt lies over the top of the thigh plate'),
+            (47, 'the belt lies over the top of the thigh plate'),
         ('human_m_cuisses', 'human_m_mil_skirt', 'cross'):
-            (114, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (157, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_m_cuisses', 'human_m_smith_apron', 'cross'):
-            (107, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (127, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_m_cuisses', 'human_m_trap_coat', 'cross'):
-            (112, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (152, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_m_cuisses', 'human_m_way_skirt', 'cross'):
-            (112, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (153, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_m_greaves', 'human_m_smith_apron', 'cross'):
             (34, 'the hem of the lower garment hangs over the top of the greave'),
         ('human_m_greaves', 'human_m_trap_coat', 'cross'):
             (8, 'the hem of the lower garment hangs over the top of the greave'),
         ('human_m_plate_bracers', 'human_m_plate_pauldrons', 'cross'):
-            (94, 'the bracer swings into the pauldron lames in the bent pose (rigid pieces)'),
+            (161, 'the bracer swings into the pauldron lames in the bent pose (rigid pieces)'),
         ('human_m_plate_cuirass', 'human_m_plate_pauldrons', 'cross'):
             (504, 'the lames overlap the cuirass top at the arm hole by design'),
     },
@@ -169,25 +169,25 @@ PAIRS = {
         ('hero_boots', 'human_f_greaves', 'same'):
             (99, 'the greave and the boot shaft are both seated in the leg, so their buried walls cross inside the solid'),
         ('human_f_cuisses', 'human_f_greaves', 'cross'):
-            (80, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
+            (84, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
         ('human_f_cuisses', 'human_f_guards', 'cross'):
             (8, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
         ('human_f_cuisses', 'human_f_mil_belt', 'cross'):
-            (20, 'the belt lies over the top of the thigh plate'),
+            (40, 'the belt lies over the top of the thigh plate'),
         ('human_f_cuisses', 'human_f_smith_belt', 'cross'):
-            (22, 'the belt lies over the top of the thigh plate'),
+            (44, 'the belt lies over the top of the thigh plate'),
         ('human_f_cuisses', 'human_f_trap_belt', 'cross'):
-            (64, 'the belt lies over the top of the thigh plate'),
+            (78, 'the belt lies over the top of the thigh plate'),
         ('human_f_cuisses', 'human_f_way_belt', 'cross'):
-            (46, 'the belt lies over the top of the thigh plate'),
+            (54, 'the belt lies over the top of the thigh plate'),
         ('human_f_cuisses', 'human_f_mil_skirt', 'cross'):
-            (130, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (167, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_f_cuisses', 'human_f_smith_apron', 'cross'):
-            (118, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (136, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_f_cuisses', 'human_f_trap_coat', 'cross'):
-            (128, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (149, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_f_cuisses', 'human_f_way_skirt', 'cross'):
-            (112, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+            (145, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
         ('human_f_greaves', 'human_f_smith_apron', 'cross'):
             (56, 'the hem of the lower garment hangs over the top of the greave'),
         ('human_f_greaves', 'human_f_trap_coat', 'cross'):
@@ -195,7 +195,7 @@ PAIRS = {
         ('human_f_greaves', 'human_f_way_skirt', 'cross'):
             (24, 'the hem of the lower garment hangs over the top of the greave'),
         ('human_f_plate_bracers', 'human_f_plate_pauldrons', 'cross'):
-            (86, 'the bracer swings into the pauldron lames in the bent pose (rigid pieces)'),
+            (157, 'the bracer swings into the pauldron lames in the bent pose (rigid pieces)'),
         ('human_f_plate_cuirass', 'human_f_plate_pauldrons', 'cross'):
             (395, 'the lames overlap the cuirass top at the arm hole by design'),
     },

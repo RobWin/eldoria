@@ -3388,7 +3388,7 @@
         0.471,
         0.0
       ],
-      "triangles": 108,
+      "triangles": 176,
       "materials": [
         "OrcV_Iron",
         "OrcV_LeatherDark"
@@ -3410,27 +3410,27 @@
             0.4
           ],
           "arcDeg": [
-            -62.0,
-            62.0
+            -74.0,
+            74.0
           ],
           "hasOpenings": true,
           "checked": true
         }
       ],
       "bboxSizeStuds": [
-        0.6388,
+        0.7488,
         0.79,
-        0.3404
+        0.4012
       ],
       "bboxCentreOffsetStuds": [
-        -0.0005,
+        -0.0003,
         -0.466,
-        -0.2607
+        -0.2538
       ],
       "bboxCentreInPartStuds": [
-        -0.0005,
+        -0.0003,
         0.005,
-        -0.2607
+        -0.2538
       ],
       "partSizeStuds": [
         0.993,
@@ -3452,7 +3452,7 @@
         0.471,
         0.0
       ],
-      "triangles": 108,
+      "triangles": 176,
       "materials": [
         "OrcV_Iron",
         "OrcV_LeatherDark"
@@ -3474,27 +3474,27 @@
             0.4
           ],
           "arcDeg": [
-            -62.0,
-            62.0
+            -74.0,
+            74.0
           ],
           "hasOpenings": true,
           "checked": true
         }
       ],
       "bboxSizeStuds": [
-        0.6388,
+        0.7488,
         0.79,
-        0.3404
+        0.4012
       ],
       "bboxCentreOffsetStuds": [
-        0.0005,
+        0.0003,
         -0.466,
-        -0.2607
+        -0.2538
       ],
       "bboxCentreInPartStuds": [
-        0.0005,
+        0.0003,
         0.005,
-        -0.2607
+        -0.2538
       ],
       "partSizeStuds": [
         0.993,
@@ -4628,7 +4628,7 @@
         {
           "yRange": [
             -0.38,
-            0.791
+            0.848
           ],
           "arcDeg": [
             -72,
@@ -4652,7 +4652,7 @@
         {
           "yRange": [
             -0.38,
-            0.791
+            0.848
           ],
           "arcDeg": [
             108,
@@ -4663,19 +4663,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.7594,
-        1.48,
-        1.2166
+        1.7603,
+        1.5,
+        1.2165
       ],
       "bboxCentreOffsetStuds": [
         0.0001,
-        -0.008,
-        0.4753
+        0.002,
+        0.4744
       ],
       "bboxCentreInPartStuds": [
         0.0001,
-        -0.22,
-        -0.0267
+        -0.21,
+        -0.0276
       ],
       "partSizeStuds": [
         1.943,
@@ -4697,7 +4697,7 @@
         0.621,
         0.0
       ],
-      "triangles": 1412,
+      "triangles": 1276,
       "materials": [
         "OrcV_Iron",
         "OrcV_IronDark"
@@ -4749,19 +4749,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.2277,
+        0.8019,
         0.93,
-        1.1984
+        0.8054
       ],
       "bboxCentreOffsetStuds": [
-        -0.116,
+        -0.0562,
         -0.466,
-        -0.0006
+        -0.0012
       ],
       "bboxCentreInPartStuds": [
-        -0.116,
+        -0.0562,
         0.155,
-        -0.0006
+        -0.0012
       ],
       "partSizeStuds": [
         1.001,
@@ -4783,7 +4783,7 @@
         0.621,
         0.0
       ],
-      "triangles": 1412,
+      "triangles": 1276,
       "materials": [
         "OrcV_Iron",
         "OrcV_IronDark"
@@ -4835,19 +4835,19 @@
         }
       ],
       "bboxSizeStuds": [
-        1.2276,
+        0.802,
         0.93,
-        1.1979
+        0.8057
       ],
       "bboxCentreOffsetStuds": [
-        0.1161,
+        0.0562,
         -0.466,
-        0.0002
+        -0.0014
       ],
       "bboxCentreInPartStuds": [
-        0.1161,
+        0.0562,
         0.155,
-        0.0002
+        -0.0014
       ],
       "partSizeStuds": [
         1.001,
@@ -11052,21 +11052,21 @@
         "hero_boots.LeftFoot.hero_human_m@hero_human_m~000000",
         "hero_boots.RightFoot.hero_human_m@hero_human_m~000000"
       ],
-      "triangles": 25232,
+      "triangles": 25096,
       "trianglesByPart": {
         "Head": 5480,
         "UpperTorso": 2888,
         "LowerTorso": 676,
-        "LeftUpperArm": 2024,
+        "LeftUpperArm": 1888,
         "LeftLowerArm": 1092,
         "LeftHand": 1200,
-        "RightUpperArm": 2024,
+        "RightUpperArm": 1888,
         "RightLowerArm": 1092,
         "RightHand": 1200,
-        "LeftUpperLeg": 748,
+        "LeftUpperLeg": 816,
         "LeftLowerLeg": 1740,
         "LeftFoot": 1290,
-        "RightUpperLeg": 748,
+        "RightUpperLeg": 816,
         "RightLowerLeg": 1740,
         "RightFoot": 1290
       },
@@ -11129,7 +11129,7 @@
       "sizes": {
         "heightStuds": 5.525,
         "bboxSizeStuds": [
-          3.3198,
+          2.7744,
           1.584,
           5.5246
         ],
@@ -12371,13 +12371,13 @@
         },
         {
           "module": "human_m_cuisses.LeftUpperLeg.hero_human_m@hero_human_m~000000",
-          "checkedVertices": 30,
+          "checkedVertices": 38,
           "poking": 0,
           "worstStuds": 0.0
         },
         {
           "module": "human_m_cuisses.RightUpperLeg.hero_human_m@hero_human_m~000000",
-          "checkedVertices": 30,
+          "checkedVertices": 38,
           "poking": 0,
           "worstStuds": 0.0
         },
@@ -13926,12 +13926,12 @@
             "tested": 70
           },
           "human_m_cuisses.LeftUpperLeg.hero_human_m@hero_human_m~000000": {
-            "verified": 35,
-            "tested": 40
+            "verified": 47,
+            "tested": 52
           },
           "human_m_cuisses.RightUpperLeg.hero_human_m@hero_human_m~000000": {
-            "verified": 35,
-            "tested": 40
+            "verified": 46,
+            "tested": 52
           },
           "human_m_greaves.LeftLowerLeg.hero_human_m@hero_human_m~ad2728": {
             "verified": 52,
@@ -13965,23 +13965,23 @@
             "required": 0.2
           },
           "human_m_beard_full.Head.human_m_plain@hero_human_m~ea908b": {
-            "fraction": 0.646,
+            "fraction": 0.658,
             "area": 0.879,
             "required": 0.25
           },
           "human_m_plate_cuirass.UpperTorso.hero_human_m@hero_human_m~2ece83": {
-            "fraction": 0.701,
-            "area": 8.83,
+            "fraction": 0.79,
+            "area": 8.859,
             "required": 0.2
           },
           "human_m_plate_pauldrons.LeftUpperArm.hero_human_m@hero_human_m~5eb822": {
-            "fraction": 0.561,
-            "area": 10.103,
+            "fraction": 0.527,
+            "area": 5.656,
             "required": 0.2
           },
           "human_m_plate_pauldrons.RightUpperArm.hero_human_m@hero_human_m~ac4947": {
-            "fraction": 0.57,
-            "area": 10.102,
+            "fraction": 0.52,
+            "area": 5.655,
             "required": 0.2
           },
           "human_m_plate_bracers.LeftLowerArm.hero_human_m@hero_human_m~7055a0": {
@@ -13995,23 +13995,23 @@
             "required": 0.2
           },
           "human_m_cuisses.LeftUpperLeg.hero_human_m@hero_human_m~000000": {
-            "fraction": 0.587,
-            "area": 1.114,
+            "fraction": 0.573,
+            "area": 1.385,
             "required": 0.2
           },
           "human_m_cuisses.RightUpperLeg.hero_human_m@hero_human_m~000000": {
-            "fraction": 0.582,
-            "area": 1.124,
+            "fraction": 0.566,
+            "area": 1.363,
             "required": 0.2
           },
           "human_m_greaves.LeftLowerLeg.hero_human_m@hero_human_m~ad2728": {
-            "fraction": 0.609,
-            "area": 2.035,
+            "fraction": 0.612,
+            "area": 2.013,
             "required": 0.2
           },
           "human_m_greaves.RightLowerLeg.hero_human_m@hero_human_m~b89bfe": {
-            "fraction": 0.61,
-            "area": 2.041,
+            "fraction": 0.613,
+            "area": 2.019,
             "required": 0.2
           },
           "hero_boots.LeftLowerLeg.hero_human_m@hero_human_m~000000": {
@@ -14939,7 +14939,7 @@
             "shins": null,
             "footwear": null
           },
-          "triangles": 23200,
+          "triangles": 23336,
           "group": "legs"
         },
         {
@@ -14948,7 +14948,7 @@
             "shins": null,
             "footwear": "hero_boots"
           },
-          "triangles": 25216,
+          "triangles": 25352,
           "group": "legs"
         },
         {
@@ -14957,7 +14957,7 @@
             "shins": null,
             "footwear": "boots"
           },
-          "triangles": 25360,
+          "triangles": 25496,
           "group": "legs"
         },
         {
@@ -14966,7 +14966,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 24136,
+          "triangles": 24272,
           "group": "legs"
         },
         {
@@ -14975,7 +14975,7 @@
             "shins": "human_m_wraps",
             "footwear": null
           },
-          "triangles": 24544,
+          "triangles": 24680,
           "group": "legs"
         },
         {
@@ -14984,7 +14984,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 26560,
+          "triangles": 26696,
           "group": "legs"
         },
         {
@@ -14993,7 +14993,7 @@
             "shins": "human_m_wraps",
             "footwear": "boots"
           },
-          "triangles": 26704,
+          "triangles": 26840,
           "group": "legs"
         },
         {
@@ -15002,7 +15002,7 @@
             "shins": "human_m_wraps",
             "footwear": "foot_wraps"
           },
-          "triangles": 25480,
+          "triangles": 25616,
           "group": "legs"
         },
         {
@@ -15011,7 +15011,7 @@
             "shins": "human_m_guards",
             "footwear": null
           },
-          "triangles": 24152,
+          "triangles": 24288,
           "group": "legs"
         },
         {
@@ -15020,7 +15020,7 @@
             "shins": "human_m_guards",
             "footwear": "hero_boots"
           },
-          "triangles": 26168,
+          "triangles": 26304,
           "group": "legs"
         },
         {
@@ -15029,7 +15029,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 26312,
+          "triangles": 26448,
           "group": "legs"
         },
         {
@@ -15038,7 +15038,7 @@
             "shins": "human_m_guards",
             "footwear": "foot_wraps"
           },
-          "triangles": 25088,
+          "triangles": 25224,
           "group": "legs"
         },
         {
@@ -15047,7 +15047,7 @@
             "shins": "human_m_greaves",
             "footwear": null
           },
-          "triangles": 24248,
+          "triangles": 24384,
           "group": "legs"
         },
         {
@@ -15056,7 +15056,7 @@
             "shins": "human_m_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 26264,
+          "triangles": 26400,
           "group": "legs"
         },
         {
@@ -15065,7 +15065,7 @@
             "shins": "human_m_greaves",
             "footwear": "boots"
           },
-          "triangles": 26408,
+          "triangles": 26544,
           "group": "legs"
         },
         {
@@ -15074,7 +15074,7 @@
             "shins": "human_m_greaves",
             "footwear": "foot_wraps"
           },
-          "triangles": 25184,
+          "triangles": 25320,
           "group": "legs"
         },
         {
@@ -15307,7 +15307,7 @@
           "picks": {
             "torso": "plate"
           },
-          "triangles": 26676,
+          "triangles": 26404,
           "group": "torso"
         },
         {
@@ -15349,7 +15349,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 25236,
+          "triangles": 25372,
           "group": "cross"
         },
         {
@@ -15363,7 +15363,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 27974,
+          "triangles": 28110,
           "group": "cross"
         },
         {
@@ -15391,7 +15391,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 25160,
+          "triangles": 24888,
           "group": "cross"
         },
         {
@@ -15419,7 +15419,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 18362,
+          "triangles": 18498,
           "group": "cross"
         },
         {
@@ -15433,7 +15433,7 @@
             "shins": null,
             "footwear": null
           },
-          "triangles": 21940,
+          "triangles": 21668,
           "group": "cross"
         },
         {
@@ -15461,7 +15461,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 23216,
+          "triangles": 23352,
           "group": "cross"
         },
         {
@@ -15489,7 +15489,7 @@
             "shins": "human_m_greaves",
             "footwear": "foot_wraps"
           },
-          "triangles": 25518,
+          "triangles": 25246,
           "group": "cross"
         },
         {
@@ -15559,7 +15559,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 24992,
+          "triangles": 24856,
           "group": "cross"
         },
         {
@@ -15573,7 +15573,7 @@
             "shins": "human_m_greaves",
             "footwear": "foot_wraps"
           },
-          "triangles": 23902,
+          "triangles": 24038,
           "group": "cross"
         },
         {
@@ -15769,7 +15769,7 @@
             "shins": null,
             "footwear": null
           },
-          "triangles": 22088,
+          "triangles": 21816,
           "group": "cross"
         }
       ],
@@ -15904,18 +15904,18 @@
         },
         {
           "module": "human_m_cuisses.LeftUpperLeg.hero_human_m@hero_human_m~000000",
-          "triangles": 108,
-          "bulkStuds": 0.062,
+          "triangles": 176,
+          "bulkStuds": 0.081,
           "bulkCapStuds": 0.2,
-          "withOrnamentsStuds": 0.062,
+          "withOrnamentsStuds": 0.081,
           "innerSurfaceMaxOffBodyStuds": -0.045
         },
         {
           "module": "human_m_cuisses.RightUpperLeg.hero_human_m@hero_human_m~000000",
-          "triangles": 108,
-          "bulkStuds": 0.062,
+          "triangles": 176,
+          "bulkStuds": 0.081,
           "bulkCapStuds": 0.2,
-          "withOrnamentsStuds": 0.062,
+          "withOrnamentsStuds": 0.081,
           "innerSurfaceMaxOffBodyStuds": -0.045
         },
         {
@@ -15984,19 +15984,19 @@
         },
         {
           "module": "human_m_plate_pauldrons.LeftUpperArm.hero_human_m@hero_human_m~5eb822",
-          "triangles": 1412,
-          "bulkStuds": 0.438,
+          "triangles": 1276,
+          "bulkStuds": 0.198,
           "bulkCapStuds": 0.45,
-          "withOrnamentsStuds": 0.438,
-          "deepestVertexOffBodyStuds": -0.0062
+          "withOrnamentsStuds": 0.198,
+          "deepestVertexOffBodyStuds": -0.0199
         },
         {
           "module": "human_m_plate_pauldrons.RightUpperArm.hero_human_m@hero_human_m~ac4947",
-          "triangles": 1412,
-          "bulkStuds": 0.438,
+          "triangles": 1276,
+          "bulkStuds": 0.198,
           "bulkCapStuds": 0.45,
-          "withOrnamentsStuds": 0.438,
-          "deepestVertexOffBodyStuds": -0.0062
+          "withOrnamentsStuds": 0.198,
+          "deepestVertexOffBodyStuds": -0.0199
         },
         {
           "module": "human_m_shoulder.Head.human_m_plain@hero_human_m~ea908b",
@@ -16181,7 +16181,7 @@
               "human_m_greaves"
             ],
             "scope": "cross",
-            "capPerModulePair": 74,
+            "capPerModulePair": 80,
             "reason": "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"
           },
           {
@@ -16199,7 +16199,7 @@
               "human_m_mil_belt"
             ],
             "scope": "cross",
-            "capPerModulePair": 16,
+            "capPerModulePair": 19,
             "reason": "the belt lies over the top of the thigh plate"
           },
           {
@@ -16208,7 +16208,7 @@
               "human_m_mil_skirt"
             ],
             "scope": "cross",
-            "capPerModulePair": 114,
+            "capPerModulePair": 157,
             "reason": "the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh"
           },
           {
@@ -16217,7 +16217,7 @@
               "human_m_smith_apron"
             ],
             "scope": "cross",
-            "capPerModulePair": 107,
+            "capPerModulePair": 127,
             "reason": "the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh"
           },
           {
@@ -16226,7 +16226,7 @@
               "human_m_smith_belt"
             ],
             "scope": "cross",
-            "capPerModulePair": 22,
+            "capPerModulePair": 34,
             "reason": "the belt lies over the top of the thigh plate"
           },
           {
@@ -16235,7 +16235,7 @@
               "human_m_trap_belt"
             ],
             "scope": "cross",
-            "capPerModulePair": 52,
+            "capPerModulePair": 71,
             "reason": "the belt lies over the top of the thigh plate"
           },
           {
@@ -16244,7 +16244,7 @@
               "human_m_trap_coat"
             ],
             "scope": "cross",
-            "capPerModulePair": 112,
+            "capPerModulePair": 152,
             "reason": "the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh"
           },
           {
@@ -16253,7 +16253,7 @@
               "human_m_way_belt"
             ],
             "scope": "cross",
-            "capPerModulePair": 26,
+            "capPerModulePair": 47,
             "reason": "the belt lies over the top of the thigh plate"
           },
           {
@@ -16262,7 +16262,7 @@
               "human_m_way_skirt"
             ],
             "scope": "cross",
-            "capPerModulePair": 112,
+            "capPerModulePair": 153,
             "reason": "the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh"
           },
           {
@@ -16352,7 +16352,7 @@
               "human_m_plate_pauldrons"
             ],
             "scope": "cross",
-            "capPerModulePair": 94,
+            "capPerModulePair": 161,
             "reason": "the bracer swings into the pauldron lames in the bent pose (rigid pieces)"
           },
           {
@@ -16600,7 +16600,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 16
+            "triangles": 19
           },
           {
             "pose": "bent",
@@ -16613,7 +16613,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 114
+            "triangles": 157
           },
           {
             "pose": "bent",
@@ -16626,7 +16626,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 107
+            "triangles": 127
           },
           {
             "pose": "bent",
@@ -16639,7 +16639,20 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 12
+            "triangles": 18
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "human_m_cuisses",
+              "human_m_trap_belt"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftUpperLeg",
+              "LowerTorso"
+            ],
+            "triangles": 13
           },
           {
             "pose": "bent",
@@ -16652,7 +16665,20 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 112
+            "triangles": 152
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "human_m_cuisses",
+              "human_m_way_belt"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LeftUpperLeg",
+              "LowerTorso"
+            ],
+            "triangles": 19
           },
           {
             "pose": "bent",
@@ -16665,7 +16691,20 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 112
+            "triangles": 153
+          },
+          {
+            "pose": "bent",
+            "styles": [
+              "human_m_cuisses",
+              "human_m_mil_belt"
+            ],
+            "scope": "cross",
+            "parts": [
+              "LowerTorso",
+              "RightUpperLeg"
+            ],
+            "triangles": 5
           },
           {
             "pose": "bent",
@@ -16678,7 +16717,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 114
+            "triangles": 157
           },
           {
             "pose": "bent",
@@ -16691,7 +16730,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 107
+            "triangles": 127
           },
           {
             "pose": "bent",
@@ -16704,7 +16743,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 22
+            "triangles": 34
           },
           {
             "pose": "bent",
@@ -16717,7 +16756,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 52
+            "triangles": 71
           },
           {
             "pose": "bent",
@@ -16730,7 +16769,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 112
+            "triangles": 152
           },
           {
             "pose": "bent",
@@ -16743,7 +16782,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 26
+            "triangles": 47
           },
           {
             "pose": "bent",
@@ -16756,7 +16795,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 112
+            "triangles": 153
           },
           {
             "pose": "bent",
@@ -17003,7 +17042,7 @@
               "LeftLowerArm",
               "LeftUpperArm"
             ],
-            "triangles": 92
+            "triangles": 161
           },
           {
             "pose": "bent",
@@ -17016,7 +17055,7 @@
               "RightLowerArm",
               "RightUpperArm"
             ],
-            "triangles": 92
+            "triangles": 161
           },
           {
             "pose": "bent",
@@ -17029,20 +17068,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 308
-          },
-          {
-            "pose": "bent",
-            "styles": [
-              "human_m_plate_cuirass",
-              "human_m_plate_pauldrons"
-            ],
-            "scope": "cross",
-            "parts": [
-              "RightUpperArm",
-              "UpperTorso"
-            ],
-            "triangles": 44
+            "triangles": 206
           },
           {
             "pose": "bent",
@@ -17380,7 +17406,7 @@
               "LeftLowerLeg",
               "LeftUpperLeg"
             ],
-            "triangles": 74
+            "triangles": 80
           },
           {
             "pose": "standing",
@@ -17393,7 +17419,7 @@
               "LeftLowerLeg",
               "LeftUpperLeg"
             ],
-            "triangles": 8
+            "triangles": 2
           },
           {
             "pose": "standing",
@@ -17406,7 +17432,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 15
+            "triangles": 23
           },
           {
             "pose": "standing",
@@ -17419,7 +17445,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 16
+            "triangles": 18
           },
           {
             "pose": "standing",
@@ -17432,7 +17458,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 22
+            "triangles": 25
           },
           {
             "pose": "standing",
@@ -17445,7 +17471,7 @@
               "LeftUpperLeg",
               "LowerTorso"
             ],
-            "triangles": 15
+            "triangles": 25
           },
           {
             "pose": "standing",
@@ -17458,7 +17484,7 @@
               "RightLowerLeg",
               "RightUpperLeg"
             ],
-            "triangles": 74
+            "triangles": 80
           },
           {
             "pose": "standing",
@@ -17471,7 +17497,7 @@
               "RightLowerLeg",
               "RightUpperLeg"
             ],
-            "triangles": 8
+            "triangles": 2
           },
           {
             "pose": "standing",
@@ -17484,7 +17510,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 15
+            "triangles": 23
           },
           {
             "pose": "standing",
@@ -17510,7 +17536,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 23
+            "triangles": 25
           },
           {
             "pose": "standing",
@@ -17523,7 +17549,7 @@
               "LowerTorso",
               "RightUpperLeg"
             ],
-            "triangles": 15
+            "triangles": 23
           },
           {
             "pose": "standing",
@@ -17588,7 +17614,7 @@
               "LeftUpperArm",
               "UpperTorso"
             ],
-            "triangles": 504
+            "triangles": 298
           },
           {
             "pose": "standing",
@@ -17601,7 +17627,7 @@
               "RightUpperArm",
               "UpperTorso"
             ],
-            "triangles": 504
+            "triangles": 302
           },
           {
             "pose": "standing",
@@ -17749,7 +17775,7 @@
           "poking": 0
         },
         "alone-human_m_cuisses": {
-          "checked": 60,
+          "checked": 76,
           "poking": 0
         },
         "alone-human_m_wraps": {
@@ -17905,67 +17931,67 @@
           "poking": 0
         },
         "kit-plate-none-none": {
-          "checked": 60,
+          "checked": 76,
           "poking": 0
         },
         "kit-plate-none-hero_boots": {
-          "checked": 920,
+          "checked": 936,
           "poking": 0
         },
         "kit-plate-none-boots": {
-          "checked": 920,
+          "checked": 936,
           "poking": 0
         },
         "kit-plate-none-foot_wraps": {
-          "checked": 720,
+          "checked": 736,
           "poking": 0
         },
         "kit-plate-human_m_wraps-none": {
-          "checked": 60,
+          "checked": 76,
           "poking": 0
         },
         "kit-plate-human_m_wraps-hero_boots": {
-          "checked": 920,
+          "checked": 936,
           "poking": 0
         },
         "kit-plate-human_m_wraps-boots": {
-          "checked": 920,
+          "checked": 936,
           "poking": 0
         },
         "kit-plate-human_m_wraps-foot_wraps": {
-          "checked": 720,
+          "checked": 736,
           "poking": 0
         },
         "kit-plate-human_m_guards-none": {
-          "checked": 70,
+          "checked": 86,
           "poking": 0
         },
         "kit-plate-human_m_guards-hero_boots": {
-          "checked": 930,
+          "checked": 946,
           "poking": 0
         },
         "kit-plate-human_m_guards-boots": {
-          "checked": 930,
+          "checked": 946,
           "poking": 0
         },
         "kit-plate-human_m_guards-foot_wraps": {
-          "checked": 730,
+          "checked": 746,
           "poking": 0
         },
         "kit-plate-human_m_greaves-none": {
-          "checked": 104,
+          "checked": 120,
           "poking": 0
         },
         "kit-plate-human_m_greaves-hero_boots": {
-          "checked": 964,
+          "checked": 980,
           "poking": 0
         },
         "kit-plate-human_m_greaves-boots": {
-          "checked": 964,
+          "checked": 980,
           "poking": 0
         },
         "kit-plate-human_m_greaves-foot_wraps": {
-          "checked": 764,
+          "checked": 780,
           "poking": 0
         },
         "kit-face-human_m_plain": {
@@ -18200,7 +18226,7 @@
       "visibility": {
         "note": "What a viewer sees, without the 0.12 stud depth window of find_pokes: on a 3 degree x 0.02 stud lattice over the\ndeclared coverage of every open-slot module a ray from 1 stud outside towards the part axis must meet that module (or\na higher-ranked one) before any lower layer or skin of the same leg",
         "rows": 644,
-        "rays": 944002,
+        "rays": 963722,
         "lowerLayerSeen": 0,
         "otherPartSeen": [
           {
@@ -18221,11 +18247,11 @@
           },
           {
             "case": "alone-human_m_plate_pauldrons|bent|human_m_plate_pauldrons.LeftUpperArm.hero_human_m@hero_human_m~5eb822",
-            "rays": 123
+            "rays": 153
           },
           {
             "case": "alone-human_m_plate_pauldrons|bent|human_m_plate_pauldrons.RightUpperArm.hero_human_m@hero_human_m~ac4947",
-            "rays": 9
+            "rays": 20
           },
           {
             "case": "alone-human_m_wraps|bent|human_m_wraps.LeftLowerLeg.hero_human_m@hero_human_m~ad2728",
@@ -18349,7 +18375,7 @@
           },
           {
             "case": "kit-torso-plate|bent|human_m_plate_pauldrons.LeftUpperArm.hero_human_m@hero_human_m~5eb822",
-            "rays": 104
+            "rays": 123
           },
           {
             "case": "kit-torso-plate|bent|human_m_plate_pauldrons.RightUpperArm.hero_human_m@hero_human_m~ac4947",
@@ -18736,12 +18762,12 @@
             "militia": 5656,
             "trapper": 6398,
             "craftsman": 3304,
-            "plate": 5368
+            "plate": 5096
           },
           "legs": {
             "none": 0,
             "trousers": 0,
-            "plate": 216
+            "plate": 352
           },
           "shins": {
             "none": 0,
@@ -18756,7 +18782,7 @@
             "foot_wraps": 936
           }
         },
-        "maximum": 29704
+        "maximum": 29840
       },
       "shoulderSkin": {
         "kit-torso-none": [
@@ -19583,7 +19609,7 @@
       "human_m_cooper_v1": 23146,
       "human_m_underwear_v1": 17988,
       "human_m_leather_v1": 24594,
-      "human_m_plate_v1": 25232
+      "human_m_plate_v1": 25096
     },
     "heroBodyTargets": [
       {
