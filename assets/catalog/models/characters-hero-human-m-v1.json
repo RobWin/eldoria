@@ -1,0 +1,25 @@
+{
+  "id": "characters-hero-human-m-v1",
+  "summary": "Modular male human hero kit on the R15 rig: human_m_hero_v1 plus 8 presets. Separately selectable face (4), hair (4), beard (4 and none), headgear (hood, cap, kettle helmet, none), torso outfit (wayfarer, militia, trapper, craftsman), shins (wraps, leather guards, none), footwear (3) and 5 skin tones. Weathered faces with carved scars and creases, muted wool, leather and iron. First draft.",
+  "category": "character-kit",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "human",
+    "hero",
+    "male",
+    "r15",
+    "modular",
+    "selectable",
+    "presets",
+    "medieval"
+  ],
+  "usage": {
+    "characters": [
+      "selectable human hero presets (planned)"
+    ]
+  },
+  "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Generator: heroes.py --race human_m with hero_human_kit.py; measured overlap caps in hero_human_overlaps.py. Body: the base-body meshes with clothing colour painted on torso, upper arms and legs; heads from human_people.py. Generator QA: 0 errors. Named exceptions, each counted and capped in the spec (qa.acceptedFindings, qa.acceptedExemptions): joint balls of the base body, sliver islands of the reused heads, needle-thin hair locks, overlaps of layered pieces. Beards are not treated as a lower layer (qa.notChecked). A hat drops the hair option. KNOWN DEFECTS: rigid pieces gap and overlap in the bent pose; belts stand wide of the body; leg wraps read as stacked rings; the hood is a smooth closed shape with little cloth character; under a hat only a short nape band shows. Reviewed by the building agent (Claude) on 2026-12-25, no human review. Front, side, rear and three-quarter of presets, heads, options and outfits plus the bent sheet were viewed; after that the under-hat band was thickened and the model rebuilt: of the new renders only some head sheets were re-viewed (male rear and three-quarter, female rear and side), the rest were not; the option three-quarter and outfit sheets were not re-rendered. Plain and weathered faces differ only subtly. Not exported, not uploaded, not imported into Studio, not placed, not walk-tested.",
+  "ids": []
+}

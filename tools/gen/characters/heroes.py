@@ -1467,7 +1467,8 @@ ACCEPTED_FINDINGS = [
 UNRESOLVED_FAILURES = []
 
 
-RACE_MODULES = {"dwarf": ("hero_dwarf", ()), "elf_m": ("hero_elf", ("m",)), "elf_f": ("hero_elf", ("f",))}  # module, race_row args
+RACE_MODULES = {"dwarf": ("hero_dwarf", ()), "elf_m": ("hero_elf", ("m",)), "elf_f": ("hero_elf", ("f",)),  # module, race_row args
+                "human_m": ("hero_human_kit", ("m",)), "human_f": ("hero_human_kit", ("f",))}
 
 
 def activate_race(key):

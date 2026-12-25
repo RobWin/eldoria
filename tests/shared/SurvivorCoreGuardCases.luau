@@ -2052,6 +2052,10 @@ local cases: { Case } = {
 				["123326976255521"] = true, -- roster_dwarf_v2
 				["112943993004804"] = true, -- roster_elf_m
 				["136130870064193"] = true, -- roster_elf_f
+				["102685037446303"] = true, -- wildlife creatures-deer-v1, assets/catalog/roblox-asset-ids.md
+				["111552405147288"] = true, -- wildlife creatures-roedeer-v1, assets/catalog/roblox-asset-ids.md
+				["103674516194980"] = true, -- wildlife creatures-rabbit-v1, assets/catalog/roblox-asset-ids.md
+				["81354793632023"] = true, -- wildlife creatures-wolf-v1, assets/catalog/roblox-asset-ids.md
 				["118775841628654"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
@@ -2084,12 +2088,27 @@ local cases: { Case } = {
 			local seen = {}
 			-- Sound ids live only in SoundDefs; SoundCases checks source, author and licence of each catalog row.
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
+			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
+			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
+				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
-					local catalogued = isSoundDefs
+					local catalogued = (
+						isSoundDefs
 						and string.find(audioCatalog, "`rbxassetid://" .. id .. "`", 1, true) ~= nil
+					)
+						or (
+							isItemIconImages
+							and string.find(
+									assetCatalog,
+									"| `rbxassetid://" .. id .. "` | `assets/ui/item-icons/",
+									1,
+									true
+								)
+								~= nil
+						)
 					assert(
 						allowed[id] or catalogued,
 						path

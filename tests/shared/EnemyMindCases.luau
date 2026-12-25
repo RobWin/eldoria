@@ -93,6 +93,23 @@ local function aroundBlock(from: any, to: any): { any }
 	return best
 end
 
+-- The rock, and a wall beside it that hides whoever stands behind it from somebody on the rock.
+local WALL = { minX = 6, maxX = 7, minZ = -14, maxZ = 1.5 }
+
+local function coverOptions(seed: number): any
+	return { seed = seed * 41, block = BLOCK, walls = { WALL }, path = aroundBlock, pathSeconds = 0.2 }
+end
+
+local function wallBetween(a: any, b: any): boolean
+	for index = 0, 40 do
+		local x, z = a.x + (b.x - a.x) * index / 40, a.z + (b.z - a.z) * index / 40
+		if x >= WALL.minX and x <= WALL.maxX and z >= WALL.minZ and z <= WALL.maxZ then
+			return true
+		end
+	end
+	return false
+end
+
 local cases: { Case } = {
 	{
 		name = "behaviour tree: sequences resume, guards interrupt, halt runs once, waits use the board's clock",
@@ -341,6 +358,7 @@ local cases: { Case } = {
 					morale = 1,
 					token = true,
 					noWay = false,
+					underFire = false,
 					flankRole = true,
 					behind = false,
 					blocking = false,
@@ -362,6 +380,11 @@ local cases: { Case } = {
 			expect(U.score(facts({ token = false }), bandit).strike == nil, "not without a turn")
 			local noWay = U.score(facts({ noWay = true }), bandit)
 			expect(noWay.strike == nil and noWay.circle and noWay.flank, "no way: it prowls instead")
+			local fire = U.score(facts({ underFire = true, noWay = true }), bandit)
+			expect(
+				fire.cover and fire.cover > 1.1 and fire.strike == nil and fire.circle == nil,
+				"under fire: cover only"
+			)
 			expect(open.flee == nil and U.score(facts({ health = 0.1 }), bandit).flee ~= nil)
 			expect(
 				U.score(facts({ health = 0.01, morale = 0 }), skeleton).flee == nil,
@@ -966,7 +989,7 @@ local cases: { Case } = {
 				expect(enemy.agent.goal == "duty", `seed {seed}: still {enemy.agent.goal}`)
 				expect(dist(enemy, { x = 14, z = 0 }) < 5, "back at its post")
 				player.hidden = false
-				world.run(8)
+				world.run(10)
 				expect(#world.blows == 0, "still out of reach")
 				player.x, player.y = 9, 0
 				world.run(15)
@@ -1129,6 +1152,194 @@ local cases: { Case } = {
 			expect(world.brain.agentOf(lost) == nil)
 			world.brain.step(lost)
 			world.brain.struck(lost, 1)
+		end,
+	},
+	{
+		name = "enemy mind: shot from a rock it cannot climb it takes cover",
+		run = function(s)
+			for seed = 1, 5 do
+				local world = s.world(coverOptions(seed))
+				local enemy = world.enemy("Bandit", 12, 6, { post = camp(90), sight = 45 })
+				enemy.lookX = -1
+				local player = world.player(0, 0, { y = 10 })
+				local hidden, total = 0, 0
+				local before = ""
+				world.run(25, function()
+					world.shoot(player, enemy)
+					local agent = enemy.agent
+					if before == "cover" and agent.goal ~= "cover" and wallBetween(player, enemy) then
+						expect(world.now - agent.coverSince >= 2.4, `seed {seed}: left its cover too early`)
+					end
+					before = agent.goal
+					if world.now - 100 > 5 then
+						total += 1
+						hidden += if wallBetween(player, enemy) then 1 else 0
+					end
+				end)
+				expect(hidden / total > 0.5, `seed {seed}: hidden {hidden} of {total}`)
+				expect(#world.blows == 0, `seed {seed}: it struck at what it cannot reach`)
+				expect(world.shots <= 12, `seed {seed}: shot {world.shots} times`)
+				local group = enemy.agent.group
+				expect(group.shotAt[player.id] ~= nil, "the group knows who shot")
+				player.alive = false
+				world.run(2)
+				expect(group.shotAt[player.id] == nil and group.perches[player.id] == nil, "gone, forgotten")
+			end
+		end,
+	},
+	{
+		name = "enemy mind: the shooter walks about on the rock and jumps, the cover holds",
+		run = function(s)
+			local world = s.world(coverOptions(3))
+			local enemy = world.enemy("Bandit", 12, 6, { post = camp(90), sight = 45 })
+			enemy.lookX = -1
+			local player = world.player(0, 0, { y = 10 })
+			local hidden, total = 0, 0
+			world.run(30, function()
+				local phase = (world.now - 100) % 6
+				player.x = if phase < 3 then -4 else 4
+				player.z = if phase < 3 then -4 else 4
+				player.y = if phase > 4.5 then 12 else 10 -- a jump changes nothing
+				world.shoot(player, enemy)
+				if world.now - 100 > 8 then
+					total += 1
+					hidden += if wallBetween(player, enemy) then 1 else 0
+				end
+			end)
+			expect(hidden / total > 0.5, `hidden {hidden} of {total}`)
+			expect(#world.blows == 0, "no blow at the rock")
+		end,
+	},
+	{
+		name = "enemy mind: two enemies shot at hide, at different places, though one failed first",
+		run = function(s)
+			local world = s.world(coverOptions(7))
+			local first = world.enemy("Bandit", 12, 6, { group = "camp", post = camp(90), sight = 45 })
+			local second = world.enemy("Bandit", 12, 8, { group = "camp", post = camp(90), sight = 45 })
+			first.lookX, second.lookX = -1, -1
+			local player = world.player(0, 0, { y = 10 })
+			local closest = math.huge
+			world.run(20, function()
+				world.shoot(player, first)
+				world.shoot(player, second)
+				if world.now - 100 > 8 and first.agent.coverAt and second.agent.coverAt then
+					closest = math.min(closest, dist(first.agent.coverAt, second.agent.coverAt))
+				end
+			end)
+			expect(wallBetween(player, first) and wallBetween(player, second), "both hide")
+			expect(closest >= 4, "different places, closest " .. closest)
+		end,
+	},
+	{
+		name = "enemy mind: slimes and mushrooms, who forget in 2 or 3 s, still hide, also when the last hit was 4 s ago",
+		run = function(s)
+			for _, template in ipairs({ "Slime", "Mushroom" }) do
+				local world = s.world(coverOptions(11))
+				local enemy = world.enemy(template, 12, 6, { post = camp(90), sight = 45 })
+				enemy.lookX = -1
+				local player = world.player(0, 0, { y = 10 })
+				world.run(6, function()
+					world.shoot(player, enemy)
+				end)
+				local hit = world.now
+				world.run(1)
+				player.x = 3 -- nobody sees it any more
+				player.hidden = true
+				world.run(4 - (world.now - hit))
+				expect(
+					enemy.agent.target ~= nil and enemy.agent.target.known,
+					template .. " still knows where the shots came from"
+				)
+				expect(wallBetween(player, enemy) and #world.blows == 0, template .. " hides")
+			end
+		end,
+	},
+	{
+		name = "enemy mind: with nothing to hide behind it backs off, never beyond the area",
+		run = function(s)
+			local world = s.world({ seed = 5, block = BLOCK, path = aroundBlock })
+			local enemy = world.enemy("Bandit", 12, 2, { post = camp(40, { x = 12, z = 2 }), sight = 45 })
+			enemy.lookX = -1
+			local player = world.player(0, 0, { y = 10 })
+			local before = dist(enemy, player)
+			local farthest = 0
+			world.run(20, function()
+				world.shoot(player, enemy)
+				farthest = math.max(farthest, dist(enemy, { x = 12, z = 2 }))
+			end)
+			expect(dist(enemy, player) > before + 15, "it moved well away from the shooter")
+			expect(farthest <= 40 * 1.3 + 1, "inside the area, got " .. farthest)
+			expect(#world.blows == 0)
+		end,
+	},
+	{
+		name = "enemy mind: whoever comes down from the rock is attacked, and a reachable shooter is charged, not hidden from",
+		run = function(s)
+			local world = s.world(coverOptions(2))
+			local enemy = world.enemy("Bandit", 12, 6, { post = camp(90), sight = 45 })
+			enemy.lookX = -1
+			local player = world.player(0, 0, { y = 10 })
+			world.run(12, function()
+				world.shoot(player, enemy)
+			end)
+			player.x, player.z, player.y = 14, 5, 0
+			local covered = false
+			world.run(20, function()
+				world.shoot(player, enemy)
+				covered = covered or enemy.agent.goal == "cover"
+			end)
+			expect(#world.blows > 0, "attacked once it is down")
+			expect(not covered, "never hides from somebody it can reach")
+		end,
+	},
+	{
+		name = "enemy mind: nobody shoots, nobody takes cover; a hit by somebody else than the target changes nothing",
+		run = function(s)
+			local world = s.world(coverOptions(4))
+			local enemy = world.enemy("Bandit", 12, 6, { post = camp(90), sight = 45 })
+			enemy.lookX = -1
+			local player = world.player(0, 0, { y = 10 })
+			world.player(40, 40)
+			local covered = false
+			world.run(20, function()
+				covered = covered or enemy.agent.goal == "cover"
+			end)
+			expect(not covered, "not shot at")
+			world.run(1)
+			world.brain.struck(enemy, 2) -- the other player, who is not its target
+			world.run(10, function()
+				covered = covered or enemy.agent.goal == "cover"
+			end)
+			expect(not covered and player.alive, "hit by somebody else")
+		end,
+	},
+	{
+		name = "enemy mind: the unreachable place is forgotten after 25 s and a shot then makes it no cover",
+		run = function(s)
+			-- What it does first after the shot: "cover" or "strike" (an approach that may fail and then makes it hide).
+			local function afterwards(wait: number): string?
+				local world = s.world(coverOptions(6))
+				local enemy = world.enemy("Bandit", 12, 6, { post = camp(90), sight = 45 })
+				enemy.agent.personality = table.clone(enemy.agent.personality)
+				enemy.agent.personality.senses = table.clone(enemy.agent.personality.senses)
+				enemy.agent.personality.senses.memory = 200 -- it still knows after a long wait
+				enemy.lookX = -1
+				local player = world.player(0, 0, { y = 10 })
+				world.run(10)
+				expect(next(enemy.agent.group.perches) ~= nil, "it found out there is no way")
+				player.hidden = true
+				world.run(wait)
+				player.hidden = false
+				world.brain.struck(enemy, player.id)
+				local first = nil :: string?
+				world.run(1, function()
+					local goal = enemy.agent.goal
+					first = first or if goal == "cover" or goal == "strike" then goal else nil
+				end)
+				return first
+			end
+			expect(afterwards(3) == "cover", "soon after, a shot means cover")
+			expect(afterwards(40) == "strike", "40 s later it tries to reach the player again")
 		end,
 	},
 	{

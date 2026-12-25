@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local HideoutBuild = require(Eldoria:WaitForChild("HideoutBuild")) :: any
+local HouseGrassRegion = require(Eldoria:WaitForChild("HouseGrassRegion")) :: any
 local HideoutRules = require(script.Parent.HideoutRules)
 local HideoutModelRules = require(Eldoria:WaitForChild("HideoutModelRules")) :: any
 
@@ -241,6 +242,20 @@ function HideoutBuilder.new(deps: any)
 		byPlot[plotId] = building
 		byPlayer[player] = plotId
 		model.Parent = workspace
+		-- Decoration grass grows through the floor: swap Grass for LeafyGrass under the footprint (runtime only,
+		-- own pcall so a terrain problem never stops the build).
+		local okGrass, errGrass = pcall(function()
+			local r = HouseGrassRegion.hub(origin.X, origin.Z, 0, origin.Y)
+			workspace.Terrain:ReplaceMaterial(
+				Region3.new(Vector3.new(r.minX, r.minY, r.minZ), Vector3.new(r.maxX, r.maxY, r.maxZ)),
+				4,
+				Enum.Material.Grass,
+				Enum.Material.LeafyGrass
+			)
+		end)
+		if not okGrass then
+			deps.warn("[Eldoria] hideout: grass swap failed: " .. tostring(errGrass))
+		end
 		player:SetAttribute(ATTRIBUTE, plotId)
 	end
 

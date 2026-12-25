@@ -1,0 +1,12 @@
+{
+  "id": "creatures-goat-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": [
+    "wildlife",
+    "farm"
+  ],
+  "ids": [],
+  "notes": "Own work (procedural, tools/gen/creatures/goat.py). Brown and white farm goat, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+}

@@ -8,6 +8,7 @@
 	       investigate  look at a suspicious place
 	       search       a known player is out of sight
 	       hold         the player left the guarded area: stand and watch
+	       cover        shot at from a place it cannot reach: out of the line of fire
 	       strike, circle, flank, withdraw, flee   the fight
 	Fairness: facts hold only what the enemy can know: its belief, its own body, its comrades, and what a visible
 	player openly shows (a raised shield). Never the player's health, inventory or input.
@@ -24,7 +25,8 @@ export type Facts = {
 	comrades: number, -- living members of its group, without itself
 	morale: number, -- 0..1, share of the group that still stands
 	token: boolean, -- it is its turn to attack
-	noWay: boolean, -- it found no way to the target a moment ago
+	noWay: boolean, -- it found no way to the target a moment ago, and the target still stands where there is none
+	underFire: boolean, -- the target hits it or its group from a place it cannot fight at, and it is not in reach itself
 	flankRole: boolean,
 	behind: boolean, -- stands at the target's side or back
 	blocking: boolean, -- the target visibly blocks
@@ -42,6 +44,7 @@ EnemyUtility.GOALS = {
 	"flank",
 	"withdraw",
 	"flee",
+	"cover",
 	"hold",
 	"search",
 	"investigate",
@@ -63,6 +66,12 @@ function EnemyUtility.score(f: Facts, personality: any): { [string]: number }
 	-- Fear ignores the area: it may run at any time, but only when it has something to fear.
 	if personality.flees > 0 and f.health < personality.flees + (1 - f.morale) * 0.2 then
 		scores.flee = 0.45 + (1 - d.courage) * 0.6 + (1 - f.morale) * 0.2 - f.comrades * 0.08
+	end
+	if f.underFire then
+		-- Nothing else: it neither attacks nor stands in the open. Fear still wins when it is strong.
+		scores.duty = nil
+		scores.cover = 1.1 + 0.2 * d.caution
+		return scores
 	end
 	if f.outside then
 		-- Shot at from outside it does not stand there as a target.
