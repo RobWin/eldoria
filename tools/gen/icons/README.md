@@ -4,7 +4,7 @@ Procedural, own-work 3D icons for inventory, shop and emblems. No external model
 downloads. The 256 px renders of every
 item in `ItemIcons.luau` are committed as `assets/ui/item-icons/<ItemId>.png` and were uploaded on
 2026-12-25 by the owner (ids in `ItemIconImages.luau` and `assets/catalog/roblox-asset-ids.md`, status
-"Approved, load check 98/98 on 2026-12-25"). `UiKit.drawIcon` shows the image; the code-drawn Frame icons stay the
+"Loaded in Studio 98/98 on 2026-12-25; moderation checked: Arrow only"). `UiKit.drawIcon` shows the image; the code-drawn Frame icons stay the
 fallback for unmapped ids. Any new upload needs explicit approval.
 
 | File | Content |
