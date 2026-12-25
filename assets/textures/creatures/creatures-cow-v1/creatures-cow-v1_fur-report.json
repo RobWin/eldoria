@@ -8,66 +8,66 @@
  "material": "Cow_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-cow-v1.blend",
-  "sha256": "a2b6f20cbe39c579112dade5bb89018c4dfeb39635d83144c58dd89cfe55d200"
+  "sha256": "b07683b995ee81fe101636dba4a078374777779dd8ce90e5280a24fa01f08e99"
  },
  "furBlend": {
   "path": "assets/source/creatures-cow-v1-fur.blend",
-  "sha256": "a9ddd96961d8b2501c04bb2cdb05754576fb59ff69df06d77256999ac40b13d5"
+  "sha256": "d43012bb0ad8e945028e9d5d1dcbc81877f96e44a1bb2c808d4a3adaa701c302"
  },
  "maps": {
   "color": {
    "file": "creatures-cow-v1_color.png",
-   "sha256": "41b17c442ba0bfa712330082aec4c8d959792b0e47472ff58798b284d282bf94",
-   "bytes": 1228886
+   "sha256": "53499d25b5b774d17a063c7bdeedb79abd89ba0a4cd492456feabf8c6a2cd7c6",
+   "bytes": 1135167
   },
   "normal": {
    "file": "creatures-cow-v1_normal.png",
-   "sha256": "26c77ed4fcd9fd01a6fced5b7b3529c2ae6de1b17907826fb6589fdc9a3fccb5",
-   "bytes": 1611298
+   "sha256": "98b62ff8d762d3fe5e25e021a1584c2e2eab084d720416ad0e3e7fc5c6f2dfc4",
+   "bytes": 1537664
   },
   "roughness": {
    "file": "creatures-cow-v1_roughness.png",
-   "sha256": "5eadd562c16258c89742208d67b2bc1f59ba9e7a220b985809b5d4f581f01442",
-   "bytes": 380232
+   "sha256": "34c9ba86efeb21bd88b2fa48d98a24a561e1ea443acccf2d75b39f98244754ee",
+   "bytes": 360619
   }
  },
  "measurements": {
   "uvOverlapTexels": 0,
-  "coverage": 0.4578,
-  "metresPerTexel": 0.00669,
-  "triangles": 22388,
+  "coverage": 0.4142,
+  "metresPerTexel": 0.00765,
+  "triangles": 20732,
   "meanSrgb": [
    0.665,
-   0.369,
-   0.176
+   0.367,
+   0.173
   ],
   "geometryChanged": false,
   "unwrapRepairedComponents": 0,
   "probes": {
    "back": {
     "point": [
-     0.0,
-     -0.4833,
-     1.2375
+     -0.0532,
+     -0.441,
+     1.2628
     ],
-    "faces": 8,
+    "faces": 11,
     "meanSrgb": [
-     0.739,
-     0.407,
-     0.19
+     0.686,
+     0.367,
+     0.16
     ]
    },
    "flank": {
     "point": [
-     -0.457,
-     0.1404,
-     0.7069
+     -0.4129,
+     0.0202,
+     0.8588
     ],
-    "faces": 4,
+    "faces": 21,
     "meanSrgb": [
-     0.474,
-     0.244,
-     0.095
+     0.519,
+     0.274,
+     0.115
     ]
    },
    "hoof": {
@@ -76,11 +76,11 @@
      -0.4396,
      0.0
     ],
-    "faces": 51,
+    "faces": 38,
     "meanSrgb": [
-     0.508,
-     0.287,
-     0.143
+     0.44,
+     0.252,
+     0.13
     ]
    }
   }
