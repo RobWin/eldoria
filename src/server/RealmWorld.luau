@@ -17,6 +17,7 @@ local EXTRACTION_TAG = "ExtractionPoint"
 local CONTAINER_TAG = "LootContainer"
 local START_TAG = "RunStart"
 local CAMP_TAG = "EnemyCamp" -- attribute Boss
+local PATROL_TAG = "EnemyPatrol" -- attributes Route, Order
 local PROMPT_HEIGHT = 3
 local STREAM_TIMEOUT_SECONDS = 5
 local ROOT_TIMEOUT_SECONDS = 10
@@ -60,6 +61,10 @@ end
 
 function RealmWorld.enemyCamps(): { Marker }
 	return markers(CAMP_TAG)
+end
+
+function RealmWorld.patrolPoints(): { Marker }
+	return markers(PATROL_TAG)
 end
 
 function RealmWorld.spawnZones(): { RealmRules.Zone }

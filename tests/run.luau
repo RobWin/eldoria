@@ -2233,6 +2233,54 @@ local campSubject = {
 for _, case in ipairs(require("./shared/CampDirectorCases")) do
 	table.insert(suites, { case = case, subject = campSubject })
 end
+-- The enemy mind (ADR 0026): the real modules, requiring each other through a fake script.Parent.
+local enemyMindFiles = {
+	"BehaviorTree",
+	"EnemyGeometry",
+	"EnemyMoves",
+	"EnemyPersonalities",
+	"EnemySenses",
+	"EnemySquad",
+	"EnemyUtility",
+	"EnemyNavigator",
+	"EnemyTactics",
+	"EnemyBrain",
+}
+local enemyMindModules: { [string]: any } = {}
+for _, name in ipairs(enemyMindFiles) do
+	enemyMindModules[name] = luau.load(fs.readFile("src/server/" .. name .. ".luau"), {
+		debugName = name,
+		environment = {
+			script = { Parent = enemyMindModules },
+			require = function(target: any): any
+				return target
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
+local enemyWorld = require("./shared/EnemyWorld")
+local enemyMindSubject = {
+	tree = enemyMindModules.BehaviorTree,
+	geometry = enemyMindModules.EnemyGeometry,
+	moves = enemyMindModules.EnemyMoves,
+	personalities = enemyMindModules.EnemyPersonalities,
+	senses = enemyMindModules.EnemySenses,
+	squad = enemyMindModules.EnemySquad,
+	utility = enemyMindModules.EnemyUtility,
+	navigator = enemyMindModules.EnemyNavigator,
+	world = function(options: any): any
+		return enemyWorld.new({ brain = enemyMindModules.EnemyBrain }, options)
+	end,
+	templates = survivorCoreAdapter.ENEMY_TEMPLATES,
+	bosses = { ["Bandit Captain"] = true, ["Goblin Warlord"] = true, ["Grave Knight"] = true },
+	pureFiles = enemyMindFiles,
+	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/EnemyMindCases")) do
+	table.insert(suites, { case = case, subject = enemyMindSubject })
+end
 local campGuardsSubject = {
 	load = function(): any
 		return loadPure("src/server/CampGuards.luau", "CampGuards") -- fresh: it holds the registered function

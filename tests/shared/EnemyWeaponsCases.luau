@@ -275,7 +275,7 @@ local cases: { Case } = {
 		name = "enemyweapons wiring: only factory models, before parenting, look only (source pins)",
 		run = function(s)
 			local server = s.read(SERVER)
-			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
+			local make = slice(server, "local function makeEnemy(config, position, post)", "\nend\n")
 			local attachAt = at(
 				make,
 				"if not template then\n\t\tlocal swingStyle = attachEnemyWeapon(model, root, config, position)"

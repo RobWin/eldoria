@@ -44,6 +44,9 @@ local function world(options: any?): any
 	function w.enemyCamps()
 		return o.camps or {}
 	end
+	function w.patrolPoints()
+		return o.patrols or {}
+	end
 	function w.freeExtractionPoints()
 		return o.extraction or {}
 	end
@@ -142,6 +145,53 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "realm layout: EnemyPatrol markers become ways in their order, camps carry their guarded area",
+		run = function(s)
+			local function point(x: number, name: string, attributes: { [string]: any }): any
+				return marker(x, 0, node(name, nil, attributes))
+			end
+			local layout = s.load(world({
+				starts = { marker(-900, 0) },
+				camps = { marker(3000, 0, node("Camp", nil, { GuardRadius = 140 })) },
+				patrols = {
+					point(200, "C", { Route = "Road", Order = 3 }),
+					point(0, "A", { Route = "Road", Order = 1, Loop = true }),
+					point(100, "B", { Route = "Road", Order = 2 }),
+					point(1500, "Lookout", { GuardKind = "goblin", Boss = true }),
+				},
+			}))
+			local plan = layout.get()
+			local routes: { [string]: any } = {}
+			for _, camp in ipairs(plan.camps) do
+				if camp.route then
+					routes[camp.route] = camp
+				else
+					expect(camp.radius == 140, "GuardRadius")
+				end
+			end
+			local road, lookout = routes.Road, routes.Lookout
+			expect(#plan.camps == 3 and road and lookout, "two ways and the camp")
+			expect(#road.round == 3 and road.loop, "one way, a loop when any point says so")
+			for index, stop in ipairs(road.round) do
+				expect(stop.x == (index - 1) * 100, "by Order")
+			end
+			expect(road.guardKind == "bandit" and not road.boss, "bandits unless told otherwise")
+			expect(#lookout.round == 1 and lookout.boss, "without Route a marker is a post of its own")
+			expect(lookout.guardKind == "goblin", "GuardKind")
+			for index, group in ipairs(s.enemies.roster(plan.camps)) do
+				local camp = plan.camps[index]
+				if camp.route then
+					expect(#group.enemies == 3, "a patrol is three")
+				end
+				for n, enemy in ipairs(group.enemies) do
+					local post = enemy.post
+					expect(post.group == index and post.index == n, "place in the group")
+					expect(post.radius == camp.radius and post.round == camp.round, "post")
+				end
+			end
+		end,
+	},
+	{
 		name = "realm layout: SpawnZone centres are the fallback starts; start zones prefer the plan",
 		run = function(s)
 			local zones = { { x = 40, z = 50, radius = 100 } }
@@ -237,6 +287,7 @@ local cases: { Case } = {
 		run = function(s)
 			local realmWorld = s.read("src/server/RealmWorld.luau")
 			expect(has(realmWorld, '"RunStart"') and has(realmWorld, '"EnemyCamp"'))
+			expect(has(realmWorld, '"EnemyPatrol"'))
 			local tool = s.read("tools/studio/realm-layout-bake.luau")
 			local runningAt = string.find(tool, "if RunService:IsRunning() then", 1, true)
 			local roleAt =
@@ -250,7 +301,10 @@ local cases: { Case } = {
 			expect(folderAt < refuseAt and refuseAt < firstNew, "refuses before it writes")
 			expect(has(tool, 'child:GetAttribute("GuardSite")'), "guard markers alone do not block it")
 			expect(has(tool, 'existing or Instance.new("Folder")'), "their folder is reused")
-			expect(has(tool, "if camp.guard == nil then"), "guard camps are not written twice")
+			expect(
+				has(tool, "if camp.guard == nil and camp.route == nil then"),
+				"guard camps are not written twice"
+			)
 			expect(has(tool, "game.PlaceId ~= 0 and"), "an unsaved scratch file is allowed")
 			for _, needle in ipairs({
 				"CanCollide = false",

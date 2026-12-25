@@ -642,11 +642,11 @@ local cases: { Case } = {
 				"_ItemId must be set unconditionally"
 			)
 			-- Adopt after parenting to Workspace, inside makeEnemy (covers all archetypes).
-			local makeAt = string.find(server, "local function makeEnemy(config, position)", 1, true)
+			local makeAt = string.find(server, "local function makeEnemy(config, position, post)", 1, true)
 			local parentAt = string.find(server, "model.Parent = enemiesFolder", makeAt or 1, true)
 			local adoptAt = string.find(
 				server,
-				"if not SurvivorCorePort.adoptEnemy(model, config) then\n\t\tmodel:Destroy()\n\t\treturn nil, true",
+				"if not SurvivorCorePort.adoptEnemy(model, config, post) then\n\t\tmodel:Destroy()\n\t\treturn nil, true",
 				1,
 				true
 			)

@@ -508,7 +508,7 @@ case("contract: markers and check have a valid shape", function()
 	eq(check.id, "check")
 	eq(check.inputs, "none")
 	eq(markers.params[1].key, "kind")
-	eq(#markers.params[1].options, 6)
+	eq(#markers.params[1].options, 7)
 end)
 
 case("markers plan: Expeditionsstart", function()
@@ -561,6 +561,24 @@ case("markers plan: Extraktion, Beute and Gegnerlager attributes", function()
 	eq(camp.attributes.Boss, false)
 	truthy(contains(camp.warnings, "ALLE berechneten Lager"))
 	eq(planKind("Gegnerlager", { boss = true }).attributes.Boss, true)
+	eq(camp.attributes.GuardRadius, 90)
+	eq(planKind("Gegnerlager", { guardRadius = 9999 }).attributes.GuardRadius, 250, "the game's limit")
+end)
+
+case("markers: the points of a patrol are numbered in the order they are placed, per way", function()
+	local world = newWorld()
+	local function place(route: number): any
+		local plan = planKind("Patrouille", { route = route, loop = true })
+		eq(plan.tag, "EnemyPatrol")
+		return markers.apply(plan, world.services).instance
+	end
+	local first, second, other = place(1), place(1), place(2)
+	eq(first:GetAttribute("Route"), "Weg 1")
+	eq(first:GetAttribute("Loop"), true)
+	eq(first:GetAttribute("Order"), 1)
+	eq(second:GetAttribute("Order"), 2)
+	eq(other:GetAttribute("Route"), "Weg 2")
+	eq(other:GetAttribute("Order"), 1, "every way counts for itself")
 end)
 
 case("markers plan: the clicked surface is the base, not the terrain sampler", function()

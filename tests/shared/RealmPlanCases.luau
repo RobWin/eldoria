@@ -199,6 +199,85 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "realmplan camps: a guarded area within the limits and a round over ground one can stand on",
+		run = function(p)
+			local function camp(radius: any, options: any?): any
+				local camps = { { x = 0, y = 10, z = 0, radius = radius } }
+				return p.build(input({ containers = {}, camps = camps }), probes(options)).camps[1]
+			end
+			expect(camp(nil).radius == p.GUARD_RADIUS, "default")
+			expect(camp(0 / 0).radius == p.GUARD_RADIUS, "not a number")
+			expect(camp(5).radius == p.GUARD_RADIUS_MIN and camp(1e9).radius == p.GUARD_RADIUS_MAX, "limits")
+			local open = camp(60)
+			expect(#open.round == 8 and open.loop, "a closed round")
+			for _, point in ipairs(open.round) do
+				expect(dist(point, open) <= open.radius, "inside its own area")
+			end
+			local shore = camp(60, {
+				water = function(x: number, _z: number): boolean
+					return x > 10
+				end,
+			})
+			expect(#shore.round >= 4 and #shore.round < 8, "not through the water: " .. #shore.round)
+			for _, point in ipairs(shore.round) do
+				expect(point.x <= 10, "dry")
+			end
+			local islet = camp(60, {
+				water = function(x: number, z: number): boolean
+					return dist({ x = x, z = z }, { x = 0, z = 0 }) > 30
+				end,
+			})
+			expect(#islet.round == 0 and #islet.spawns > 0, "no room for a round, still guarded")
+		end,
+	},
+	{
+		name = "realmplan patrols: added to the computed camps, start at the first point, away from the starts",
+		run = function(p)
+			local before = p.build(input(), probes())
+			local target = before.starts[1]
+			local points = {
+				{ x = target.x, y = 10, z = target.z },
+				{ x = target.x + 120, y = 10, z = target.z },
+			}
+			local patrol = { name = "Road", points = points, loop = false, boss = false }
+			local plan = p.build(input({ patrols = { patrol } }), probes())
+			local found: any = nil
+			for _, camp in ipairs(plan.camps) do
+				if camp.route == "Road" then
+					expect(found == nil, "once")
+					found = camp
+				end
+			end
+			expect(found and #plan.camps > 1, "beside the computed camps")
+			expect(
+				found.guardKind == "bandit" and #found.round == 2 and not found.loop,
+				"bandits, both points"
+			)
+			expect(#found.spawns >= 3, "room for the column")
+			for _, spot in ipairs(found.spawns) do
+				expect(dist(spot, points[1]) <= 19, "at the first point")
+			end
+			expect(#plan.starts == 20, "still twenty starts")
+			for _, start in ipairs(plan.starts) do
+				for _, point in ipairs(points) do
+					expect(dist(start, point) >= p.SAFE_RADIUS, "nobody starts on the way of a patrol")
+				end
+			end
+		end,
+	},
+	{
+		name = "realmplan patrols: a way too long for the enemies to stay alive is reported by name",
+		run = function(p)
+			local function build(length: number): any
+				local points = { { x = 0, y = 10, z = 0 }, { x = length, y = 10, z = 0 } }
+				local patrol = { name = "Long", points = points, loop = false, boss = false }
+				return p.build(input({ patrols = { patrol } }), probes())
+			end
+			expect(not hasProblem(build(2 * p.PATROL_REACH), "patrol Long"), "at the limit")
+			expect(hasProblem(build(2 * p.PATROL_REACH + 10), "patrol Long"), "beyond")
+		end,
+	},
+	{
 		name = "realmplan starts: twenty fixed points, apart from each other and away from every camp",
 		run = function(p)
 			local plan = p.build(input(), probes())

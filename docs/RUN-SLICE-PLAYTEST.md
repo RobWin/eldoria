@@ -154,3 +154,7 @@ This works for everything except travel: start, camps, chests, HUD, extraction a
 - Saves are off. Leaving the game or a server crash loses the chest content.
 - The layout was tested against fake terrain only. Check that starts, camps and extraction points are reachable. To move them, run `tools/studio/realm-layout-bake.luau` in the realm place in Edit mode and move the markers in `workspace.RunLayout`. Never delete that whole folder: it also holds the hand-placed guard markers (attribute `GuardSite`).
 - Record commit, date, Studio build, steps run, output lines and deviations, as in "Record" above.
+
+## Enemies
+
+Camps, patrols, characters and bosses have their own list of checks: [ENEMY-AI.md](ENEMY-AI.md#check-in-studio). **Not run.**

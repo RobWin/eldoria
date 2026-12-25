@@ -109,6 +109,10 @@ end
 if not SurvivorCorePort.startCombat() then
 	error("[Eldoria] SurvivorCore combat failed to start – server halted (no fallback melee or enemy AI).")
 end
+-- The mind of every enemy (ADR 0026): senses, decisions, tactics and groups. Without it enemies stand still.
+if not SurvivorCorePort.setEnemyMind(require(script.Parent.EnemyHost).new) then
+	error("[Eldoria] enemy mind not installed – server halted (no fallback enemy AI).")
+end
 if not SurvivorCorePort.startCrafting() then
 	error("[Eldoria] SurvivorCore crafting failed to start – server halted (no fallback crafting).")
 end
@@ -1375,7 +1379,8 @@ local function attachFigureWeapon(model, config, position)
 	holder.Parent = model
 end
 
-local function makeEnemy(config, position)
+-- post: the camp post of a realm enemy (RealmEnemies.roster); nil = it guards its own spawn point.
+local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
 	local groundY = terrainGroundY(position)
@@ -1669,7 +1674,7 @@ local function makeEnemy(config, position)
 	-- SurvivorCore Mobs drives this enemy (adopt after parenting; the port sets the Mobs
 	-- attributes first). An unadopted enemy would be immune to SurvivorCore melee
 	-- (vendor systems/Combat.luau:180), so it is destroyed and reported as a permanent failure.
-	if not SurvivorCorePort.adoptEnemy(model, config) then
+	if not SurvivorCorePort.adoptEnemy(model, config, post) then
 		model:Destroy()
 		return nil, true
 	end
@@ -2071,7 +2076,7 @@ if placeBoot.role == "realm" then
 		end,
 		spawn = function(enemy)
 			local config = RealmEnemies.config(archetypes, enemy)
-			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z))
+			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)
 			return model, adoptFailed == true
 		end,
 		isAlive = isAliveEnemy,
