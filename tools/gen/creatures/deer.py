@@ -37,11 +37,13 @@ cc.PALETTE.update({
     "Deer_CoatDark": ((94, 62, 40), 0.0, 0.9),  # back line, mane, forehead, tail top
     "Deer_Belly": ((228, 212, 184), 0.0, 0.9),  # belly, throat, muzzle, inner ear, jaw
     "Deer_White": ((245, 241, 231), 0.0, 0.9),  # rump patch and tail
-    "Deer_Antler": ((214, 196, 158), 0.0, 0.75),
+    "Deer_Antler": ((222, 204, 166), 0.0, 0.75),  # pale tine tips
+    "Deer_AntlerBrown": ((112, 82, 56), 0.0, 0.8),  # thick beams
     "Deer_Black": ((34, 28, 26), 0.0, 0.5),  # hooves, nose, eyes
 })
 COAT, DARK, BELLY, WHITE, ANTLER, BLACK = ("Deer_Coat", "Deer_CoatDark", "Deer_Belly", "Deer_White",
                                            "Deer_Antler", "Deer_Black")
+BROWN = "Deer_AntlerBrown"
 
 # Rest-pose design points, Roblox studs (front = -Z). x is given for the RIGHT side; the left side mirrors it.
 ROOT_POS = (0.0, 3.3, 0.0)
@@ -73,9 +75,9 @@ BACK = wc.Limb(
 # Neck + head as one swept surface: base inside the torso, Neck joint at point 1, nose at the end.
 HEAD = wc.Limb(
     [(0, 3.8, -1.35), NECK, (0, 4.55, -2.05), (0, 5.05, -2.45), (0, 5.5, -2.85), (0, 5.58, -3.15),
-     (0, 5.38, -3.65), (0, 5.12, -4.05)],
-    [(0.5, 0.5), (0.46, 0.48), (0.36, 0.38), (0.28, 0.3), (0.27, 0.32), (0.26, 0.31), (0.17, 0.19),
-     (0.115, 0.12)])
+     (0, 5.4, -3.55), (0, 5.22, -3.85), (0, 5.14, -4.02)],
+    [(0.62, 0.62), (0.58, 0.64), (0.47, 0.54), (0.38, 0.44), (0.33, 0.4), (0.32, 0.38), (0.26, 0.3),
+     (0.21, 0.22), (0.16, 0.15)])
 FLAG = wc.Limb([(0, 4.05, 1.95), TAIL1, TAIL2, TAIL_TIP], [(0.2, 0.1), (0.2, 0.1), (0.19, 0.1), (0.12, 0.07)])
 
 
@@ -109,35 +111,44 @@ def build_torso():
 def build_head():
     g = cr.Geo()
     segs = 16
-    ss = wc.sweep(g, HEAD, 0, 7, 24, COAT, segs=segs, cap0=0.1, pole1=(0, 5.12, -4.16))
+    ss = wc.sweep(g, HEAD, 0, 8, 22, COAT, segs=segs, cap0=0.1, pole1=(0, 5.12, -4.14))
     mids = wc.ring_mid(ss)
 
     def zones(p, a):
         s = mids[p]
-        if s >= 6.4:  # the last two ring pairs (mids 6.85 and 6.54) plus the cap
-            return BLACK  # nose
-        if 1.6 <= s <= 4.0 and wc.near(a, 270, 40):
-            return DARK  # mane
-        if 2.2 <= s <= 4.1 and wc.near(a, 90, 25):
-            return BELLY  # throat
+        if s >= 7.3:
+            return BLACK  # large nose pad
+        if 6.5 <= s < 7.3:
+            return BELLY  # pale ring around the muzzle
+        if 5.7 <= s < 6.5 and wc.near(a, 90, 65):
+            return BELLY  # pale chin and lower lip
+        if 1.4 <= s <= 4.2 and (wc.near(a, 270, 80) or wc.near(a, 90, 50)):
+            return DARK  # shaggy mane and dark throat
+        if 4.4 <= s <= 5.6 and wc.near(a, 270, 55):
+            return DARK  # forehead
         return None
     wc.recolour_rings(g, 0, segs, zones)
     for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.22, 5.62, -3.25)), (0.05, 0.07, 0.075), BLACK, u=10, v=6)  # eye
-        a, b = V(s, (0.19, 5.8, -2.9)), V(s, (0.8, 6.3, -2.72))
+        cr.ellipsoid(g, V(s, (0.275, 5.64, -3.32)), (0.07, 0.095, 0.105), BLACK, u=10, v=6)  # large eye
+        a, b = V(s, (0.2, 5.85, -2.9)), V(s, (0.82, 6.3, -2.72))
         wc.leaf(g, a, b, 0.2, 0.05, COAT, segs=12)
         wc.ear_inner(g, a, b, 0.13, 0.03, BELLY, 0.05)
-        cr.ellipsoid(g, V(s, (0.17, 5.95, -2.98)), (0.09, 0.06, 0.09), ANTLER, u=10, v=4)  # rosette
-        for pts, rad in (
-                (((0.16, 5.97, -2.9), (0.30, 6.45, -3.0), (0.50, 6.95, -2.85), (0.62, 7.45, -2.5), (0.55, 7.95, -2.2)),
-                 (0.1, 0.082, 0.068, 0.056, 0.034)),  # main beam
-                (((0.30, 6.45, -3.0), (0.28, 6.72, -3.35), (0.26, 6.97, -3.65)), (0.05, 0.04, 0.02)),  # brow tine
-                (((0.50, 6.95, -2.85), (0.78, 7.3, -2.9), (0.95, 7.72, -2.85)), (0.048, 0.038, 0.018)),
-                (((0.62, 7.45, -2.5), (0.88, 7.8, -2.4), (1.02, 8.2, -2.35)), (0.042, 0.034, 0.016)),
-                (((0.55, 7.95, -2.2), (0.42, 8.3, -2.1)), (0.034, 0.016))):
+        cr.ellipsoid(g, V(s, (0.2, 6.0, -3.0)), (0.12, 0.08, 0.12), BROWN, u=10, v=4)  # rosette
+        # Lyre-shaped antlers: beams sweep out and up and curve in again; forward brow and bez tines; pale tips.
+        for pts, rad, tip in (
+                (((0.2, 6.0, -2.98), (0.5, 6.4, -3.1), (0.9, 6.9, -3.05), (1.18, 7.6, -2.9), (1.2, 8.3, -2.95),
+                  (1.0, 8.85, -3.15)), (0.14, 0.12, 0.1, 0.085, 0.065, 0.03), 4.2),  # main beam
+                (((0.5, 6.4, -3.1), (0.55, 6.7, -3.6), (0.55, 7.0, -4.0)), (0.08, 0.06, 0.028), 1.2),  # brow tine
+                (((0.9, 6.9, -3.05), (1.0, 7.15, -3.5), (1.0, 7.5, -3.9)), (0.07, 0.055, 0.026), 1.2),  # bez tine
+                (((1.2, 8.3, -2.95), (1.45, 8.7, -3.1), (1.55, 9.15, -3.2)), (0.06, 0.045, 0.022), 1.2),  # crown
+                (((1.0, 8.85, -3.15), (0.92, 9.2, -3.1)), (0.036, 0.02), 0.8)):  # crown tip
+            pts = [(x, 6.0 + (y - 6.0) * 0.78, z) for x, y, z in pts]  # compact the lyre height
             limb = wc.Limb([V(s, p) for p in pts], [(r, r) for r in rad])
-            wc.sweep(g, limb, 0, len(pts) - 1, 3 * (len(pts) - 1) + 1, ANTLER, segs=6, cap0=rad[0] * 0.6,
-                     cap1=rad[-1] * 1.5)
+            nr = 3 * (len(pts) - 1) + 1
+            ssa = wc.sweep(g, limb, 0, len(pts) - 1, nr, BROWN, segs=6, cap0=rad[0] * 0.6, cap1=rad[-1] * 1.5)
+            midsa = wc.ring_mid(ssa)
+            wc.recolour_rings(g, len(g.islands) - 1, 6, lambda p, a: ANTLER if midsa[p] >= len(pts) - 1 - tip * 0.28
+                              else None)
     return g
 
 
@@ -225,17 +236,16 @@ SPECIES = wc.Species(
     description="Red-deer stag for the Greenvale and Silverwood woods: slender legs, long raised neck, big leaf "
                 "ears, branched antlers, white rump patch and short white tail; peaceful, flat vertex colours",
     generator_rel="tools/gen/creatures/deer.py",
-    min_tris=100, max_tris=3000, max_total=9000, max_materials=5,
+    min_tris=100, max_tris=3000, max_total=9000, max_materials=6,
     withers_range=(4.2, 4.5), max_torso_top=4.75, ball_radius=0.07, root_pos=ROOT_POS,
     root_box={"sizeStuds": [1.3, 2.0, 4.4], "centreStuds": [0, 3.3, 0]}, hip_height=2.3,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=45.0, shoulder=SHOULDER, carpus=CARPUS,
-    tip_checks=[("Head", (0, 5.12, -4.14), 0.1, BLACK)],
+    tip_checks=[("Head", (0, 5.14, -4.06), 0.2, BLACK)],
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
-    colour_zones={"back": "Deer_CoatDark along the back line and the upper neck (mane)", "belly": "Deer_Belly "
-                  "under the chest and belly, a narrow throat patch, inner ears and the pasterns (the muzzle and "
-                  "jaw are plain Deer_Coat)",
+    colour_zones={"back": "Deer_CoatDark along the back line, the shaggy neck mane and throat and the forehead", "belly": "Deer_Belly "
+                  "under the chest and belly, a pale muzzle ring and chin, inner ears and the pasterns",
                   "rump": "Deer_White rump patch and tail (tail top Deer_CoatDark)",
-                  "antlers": "Deer_Antler; hooves, nose tip and eyes Deer_Black"},
+                  "antlers": "Deer_AntlerBrown beams with Deer_Antler pale tips; hooves, nose pad and eyes Deer_Black"},
     anatomy={"note": "stag; antlers belong to Deer_Head (hornless hind variant would need a second head build)"},
 )
 wc.run(SPECIES, "deer.py")

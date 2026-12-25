@@ -22,19 +22,19 @@
   "maxTrianglesPerMesh": 3000,
   "bboxStuds": {
     "lo": [
-      -1.0351,
+      -1.5713,
       0.0,
-      -4.16
+      -4.14
     ],
     "hi": [
-      1.0351,
-      8.3217,
+      1.5713,
+      8.5244,
       2.7716
     ],
     "size": [
-      2.0702,
-      8.3217,
-      6.9316
+      3.1426,
+      8.5244,
+      6.9116
     ]
   },
   "withersStuds": 4.4047,
@@ -58,10 +58,10 @@
     "minTrisPerPart": 100,
     "maxTrisPerPart": 3000,
     "maxTrisTotal": 9000,
-    "maxMaterialsPerPart": 5,
+    "maxMaterialsPerPart": 6,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 8096,
+  "totalTriangles": 8104,
   "parts": [
     {
       "name": "Deer_Torso",
@@ -85,23 +85,24 @@
     },
     {
       "name": "Deer_Head",
-      "tris": 2704,
+      "tris": 2712,
       "materials": [
         "Deer_Coat",
         "Deer_CoatDark",
         "Deer_Belly",
         "Deer_Black",
+        "Deer_AntlerBrown",
         "Deer_Antler"
       ],
       "bboxCentreStuds": [
         0.0,
-        5.8643,
-        -2.6006
+        5.9184,
+        -2.5535
       ],
       "bboxSizeStuds": [
-        2.0703,
-        4.9149,
-        3.1188
+        3.1425,
+        5.2119,
+        3.173
       ]
     },
     {
@@ -414,26 +415,41 @@
     "note": "stag; antlers belong to Deer_Head (hornless hind variant would need a second head build)"
   },
   "colourZones": {
-    "back": "Deer_CoatDark along the back line and the upper neck (mane)",
-    "belly": "Deer_Belly under the chest and belly, a narrow throat patch, inner ears and the pasterns (the muzzle and jaw are plain Deer_Coat)",
+    "back": "Deer_CoatDark along the back line, the shaggy neck mane and throat and the forehead",
+    "belly": "Deer_Belly under the chest and belly, a pale muzzle ring and chin, inner ears and the pasterns",
     "rump": "Deer_White rump patch and tail (tail top Deer_CoatDark)",
-    "antlers": "Deer_Antler; hooves, nose tip and eyes Deer_Black"
+    "antlers": "Deer_AntlerBrown beams with Deer_Antler pale tips; hooves, nose pad and eyes Deer_Black"
   },
   "materials": [
     {
       "name": "Deer_Antler",
       "baseColourLinearRGB": [
-        0.67244,
-        0.55201,
-        0.34191
+        0.73046,
+        0.60383,
+        0.38133
       ],
       "srgb255": [
-        214,
-        196,
-        158
+        222,
+        204,
+        166
       ],
       "metallic": 0.0,
       "roughness": 0.75
+    },
+    {
+      "name": "Deer_AntlerBrown",
+      "baseColourLinearRGB": [
+        0.16203,
+        0.08438,
+        0.03955
+      ],
+      "srgb255": [
+        112,
+        82,
+        56
+      ],
+      "metallic": 0.0,
+      "roughness": 0.8
     },
     {
       "name": "Deer_Belly",

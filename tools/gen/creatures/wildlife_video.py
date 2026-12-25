@@ -164,7 +164,7 @@ def video_settings(scene):
 def stamp_settings(scene):
     r = scene.render
     r.use_stamp = True
-    for k in ("date", "time", "render_time", "frame", "frame_range", "memory", "hardware", "camera", "lens", "scene",
+    for k in ("date", "time", "render_time", "frame", "frame_range", "memory", "camera", "lens", "scene",
               "marker", "filename", "sequencer_strip", "labels"):
         setattr(r, f"use_stamp_{k}", False)
     r.use_stamp_note = True
@@ -285,6 +285,7 @@ def main():
             segs.append((f0, f0 + n - 1, clip))
             f0 += n
         stamp_settings(scene)
+        scene.camera = cams[clips[0]]
         video_settings(scene)
 
         def on_reel(sc, _dg=None):
