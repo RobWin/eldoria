@@ -31,19 +31,22 @@ local PENDING_TTL = 5 -- seconds an equip/unequip waits for its answer before it
 
 -- Character window: two columns (col 1 left, col 2 right) around the figure, WoW style. The pair is
 -- { col, order }: order only ranks a slot inside its column; slotLayout turns the ranks into dense rows, so
--- a core without ring2 leaves no gap. Default core (8 slots): left head, neck, chest, hands; right legs,
--- feet, ring1, offhand (4 + 4). With ring2 (9 slots) the right column has 5. UiLayout.characterWindowLayout
+-- a core without ring2 leaves no gap. Default core (11 slots): left head, neck, chest, hands, weapon1, weapon2; right
+-- legs, feet, ring1, offhand, tool (6 + 5). With ring2 both columns have 6. UiLayout.characterWindowLayout
 -- turns these cells into pixels; it knows no slot name. col/row are 1-based.
 local KNOWN_CELLS: { [string]: { number } } = {
 	head = { 1, 1 },
 	neck = { 1, 2 },
 	chest = { 1, 3 },
 	hands = { 1, 4 },
+	weapon1 = { 1, 5 },
+	weapon2 = { 1, 6 },
 	legs = { 2, 1 },
 	feet = { 2, 2 },
 	ring1 = { 2, 3 },
 	ring2 = { 2, 4 },
 	offhand = { 2, 5 },
+	tool = { 2, 6 },
 }
 local LABELS: { [string]: string } = {
 	head = "Head",
@@ -55,11 +58,14 @@ local LABELS: { [string]: string } = {
 	ring2 = "Ring 2",
 	legs = "Legs",
 	feet = "Feet",
+	weapon1 = "Weapon 1",
+	weapon2 = "Weapon 2",
+	tool = "Tool",
 }
 local COLS = 2
 local FALLBACK_ORDER = 100 -- unknown slots rank after every known one, in core order
 EquipmentView.COLS = COLS
-EquipmentView.ROWS = 5 -- tallest column of the known slots (default core 4, with ring2 5)
+EquipmentView.ROWS = 6 -- tallest column of the known slots
 EquipmentView.PENDING_TTL = PENDING_TTL
 
 local function finite(v: any): boolean
@@ -217,25 +223,22 @@ function EquipmentView.slotsView(equipment: any, core: any, defs: any, heldItemI
 	return out
 end
 
--- An inventory stack that may be equipped: an Armor def with an equipSlot, quantity 1, not secured.
+-- An inventory stack that may be equipped: armor, a weapon or a tool with an equipSlot, quantity 1, not secured.
 function EquipmentView.isEquippable(stack: any, defs: any): boolean
 	if type(stack) ~= "table" or stack.secured == true or stack.quantity ~= 1 then
 		return false
 	end
 	local def = defOf(defs, stack.itemId)
-	return def ~= nil and def.Type == "Armor" and type(def.equipSlot) == "string" and def.equipSlot ~= ""
+	return def ~= nil
+		and (def.Type == "Armor" or def.Type == "Tool")
+		and type(def.equipSlot) == "string"
+		and def.equipSlot ~= ""
 end
 
--- An item the grid offers to use: Consumables only (Tools are equipped through the hotbar, not used here).
+-- An item the grid offers to use: Consumables only (everything else is equipped).
 function EquipmentView.isUsable(itemId: any, defs: any): boolean
 	local def = defOf(defs, itemId)
 	return def ~= nil and def.Type == "Consumable"
-end
-
--- An item the grid offers to take in hand (the server wields it through the hotbar).
-function EquipmentView.isHoldable(itemId: any, defs: any): boolean
-	local def = defOf(defs, itemId)
-	return def ~= nil and def.Type == "Tool"
 end
 
 -- Commands (shape of InventoryProtocol equip / unequip). nil when anything is unusable.
@@ -408,6 +411,12 @@ local EQUIP_TEXT: { [string]: string } = {
 	bad_request = "Action rejected",
 	not_found = "Item no longer there",
 }
+
+-- Text for any refusal of an equip (the server notifies the player with it): every code of the owner has one, an
+-- unknown or missing code gets the generic "Cannot equip that".
+function EquipmentView.refusalText(code: any): string
+	return (if type(code) == "string" then EQUIP_TEXT[code] else nil) or EQUIP_TEXT.not_allowed
+end
 
 -- Text for a reject code. `stale` is silent (a fresh snapshot follows). Precedence: loot text (when
 -- opts.lootText is a function and opts.lootOpen is true), then the equip text while an equip/unequip is

@@ -171,3 +171,4 @@ add("leaf-litter-b", H, "greenvale autumn glades, under maples", "Leaf litter pa
 
 import veg_realm_meta  # noqa: E402,F401  (realm sets register themselves)
 import veg_war_meta  # noqa: E402,F401
+import veg_bldg_meta  # noqa: E402,F401

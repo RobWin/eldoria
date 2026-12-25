@@ -6,5 +6,6 @@
   "tags": ["orc", "enemy", "r15", "modular"],
   "usage": {"characters": ["orc enemies for human and elf players (planned)", "player equipment later (planned)"]},
   "notes": "Collision: none defined (visual parts only). Front -Y in Blender, pivot per module in the spec. Renders: line-ups (front, three-quarter, rear), head sheets, injury close-ups and bent poses (some side views) reviewed 2026-12-23 by an independent agent reviewer (agent-stack advisor); no standing side view of the full line-up. Validation is the generator QA (not validate_kit.py). Not wired into the game; not exported, uploaded or tried in Studio. Open layering findings are listed in the spec and in docs/CHARACTER-VARIANTS.md.",
-  "ids": []
+  "ids": [],
+  "parts": "assets/characters/orc-variants.parts.json"
 }

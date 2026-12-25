@@ -44,6 +44,7 @@ SOURCE_REL = "assets/source/eldoria-characters-orc-variants-v1.blend"
 RIG_REL = "assets/specs/r15-reference-rig.json"
 LIB_NAME = "Eldoria | Orc Variants Modules"
 VAR_NAME = "Eldoria | Orc Variants"
+MESH_PREFIX = "OrcV_"  # names of the library meshes and objects
 REPO = vc.REPO
 RIG = vc.Rig(REPO / RIG_REL)
 
@@ -408,6 +409,10 @@ def raw_geo(part, style):
     if not isinstance(g, Geo):
         g = Geo.adopt(g)
     return g.mirrored_x() if side == "R" else g
+
+
+# (generic part, style) pairs whose raw geometry is already in fitted part-local studs (e.g. hero hands); empty by default
+PREFITTED = set()
 
 
 def build_fits():
@@ -1698,7 +1703,9 @@ class Library:
     def body(self, part, style):
         mid = f"body.{part}.{style}"
         if mid not in self.modules:
-            geo = self.fits[part].apply(raw_geo(part, style))
+            geo = raw_geo(part, style)
+            if (vc.split_part(part)[0], style) not in PREFITTED:
+                geo = self.fits[part].apply(geo)
             self.modules[mid] = vc.Module(mid, "body", part, f"{part}.body", style, geo, base_style=style)
         return self.modules[mid]
 
@@ -1794,19 +1801,19 @@ def create_library_objects(lib):
     cats = {}
     for i, mid in enumerate(sorted(lib.modules)):
         m = lib.modules[mid]
-        m.mesh = vc.make_mesh(f"OrcV_{mid}", m.geo, origin=m.attach_pos)
+        m.mesh = vc.make_mesh(f"{MESH_PREFIX}{mid}", m.geo, origin=m.attach_pos)
         cat = m.part if m.kind == "body" else m.style
         col = cats.get(cat)
         if col is None:
             col = bpy.data.collections.new(f"MODULES | {cat}")
             root_col.children.link(col)
             cats[cat] = col
-        root = bpy.data.objects.new(f"ROOT | OrcV_{mid}", None)
+        root = bpy.data.objects.new(f"ROOT | {MESH_PREFIX}{mid}", None)
         root.empty_display_type = "ARROWS"
         root.empty_display_size = 0.08
         root.location = ((i % 20) * 1.8 - 18.0, 14.0 + (i // 20) * 1.8, 0.0)
         col.objects.link(root)
-        obj = bpy.data.objects.new(f"OrcV_{mid}", m.mesh)
+        obj = bpy.data.objects.new(f"{MESH_PREFIX}{mid}", m.mesh)
         col.objects.link(obj)
         obj.parent = root
         obj.matrix_parent_inverse = Matrix.Identity(4)
