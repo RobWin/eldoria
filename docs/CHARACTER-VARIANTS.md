@@ -414,6 +414,15 @@ Other known flaws (draft art, not verified in Studio or with real animations):
 - the trouser layer check is only meaningful where its counter-check is non-zero;
 - arm wraps, armbands and pouches are shared by several cultures and do not identify one.
 
+## Armour styles (plumbing; one style, `steel`, built)
+
+`armourStyles.<id>` in the human manifest declares a style's `families`, allowed `looks`, material rule, burial limits
+per piece kind, checked plate `pairs` and beard rule. An option in an armour slot is `steel` unless it names another
+`style`; outside those slots (`footwear.steel_sabatons`) a style must be named, and ordinary boots have none. One
+person wears one style only, helmets and sabatons included (`human-compose.mjs`, `armoured()`); beard rejections stay on
+the options (`rejects`). A style without helmets declares no `helm/gorget` pair. The Blender QA runs for `steel` only
+and fails on any other declared style until it gets its own run.
+
 ## Knight armour (humans; draft, built in Blender only, not verified in Studio)
 
 One steel set with brass trim and leather straps, original design with its own emblem: a lantern above two river waves,

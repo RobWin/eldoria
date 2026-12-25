@@ -391,3 +391,46 @@ test('armour: parts are steel, plain or dyed only, with their exclusions', () =>
   assert.deepEqual(materialFlaws(['Armour_Brass', 'Armour_Metal'], 0.3), ['Armour_Metal not dominant']);
   assert.deepEqual(materialFlaws(['Armour_Leather'], undefined), ['Armour_Metal not dominant']);
 });
+
+// A second style, made of the steel meshes: a cuirass, a helm and sabatons of its own, on the male family only.
+const withFakeStyle = () => {
+  const copy = structuredClone(data);
+  const m = copy.manifest;
+  m.armourStyles.hide = {...m.armourStyles.steel, families: ['male']};
+  m.armour.hide_coat = {...m.armour.steel_cuirass, style: 'hide'};
+  m.headgear.hide_cap = {...m.headgear.steel_helm, style: 'hide'};
+  m.footwear.hide_boots = {...m.footwear.steel_sabatons, style: 'hide'};
+  return copy;
+};
+const HIDE = ['body.reference', 'skin.tan', 'hairColour.brown', 'face.plain', 'top.shirt', 'sleeves.shirt-one-long',
+  'legwear.trousers', 'belt.none', 'beard.none'];
+
+test('armour styles: one style per person, helmets and sabatons included; ordinary boots go with any', () => {
+  const fake = withFakeStyle();
+  const wear = (...picks) => select({picks: [...HIDE, ...picks]}, fake);
+  for (const boots of ['footwear.hide_boots', 'footwear.boots']) wear('armour.hide_coat', 'headgear.hide_cap', boots);
+  for (const boots of ['footwear.steel_sabatons', 'footwear.boots']) wear('armour.steel_cuirass', 'headgear.steel_helm', boots);
+  for (const picks of [
+    ['armour.hide_coat', 'headgear.steel_helm', 'footwear.boots'], ['armour.steel_cuirass', 'headgear.hide_cap', 'footwear.boots'],
+    ['armour.hide_coat', 'pelvis.steel_fauld', 'footwear.boots'], ['headgear.hide_cap', 'pelvis.steel_fauld', 'footwear.boots'],
+    ['armour.hide_coat', 'footwear.steel_sabatons'], ['armour.steel_cuirass', 'footwear.hide_boots'],
+  ]) assert.throws(() => wear(...picks), /is not allowed here/, picks.join(' '));
+});
+
+test('armour styles: a style is limited to its families and an unknown style is an error', () => {
+  const fake = withFakeStyle();
+  // No steel picks here: with them the mixing rule would reject the coat before the family filter is asked.
+  const coat = body => ({picks: [...HIDE.map(p => p.startsWith('body.') ? `body.${body}` : p), 'armour.hide_coat', 'footwear.boots']});
+  select(coat('reference'), fake);
+  for (const body of ['female', 'heavy-man']) {
+    assert.throws(() => select(coat(body), fake), /armour\.hide_coat is not allowed/);
+  }
+  const built = Object.fromEntries(buildParts(fake).parts.map(p => [p.id, p]));
+  assert.deepEqual(built['armour.hide_coat'].bodyFamily, ['male']);
+  assert.equal(built['armour.hide_coat'].style, 'hide');
+  assert.equal(built['armour.steel_cuirass'].bodyFamily.length, 5);
+  assert.equal(built['footwear.steel_sabatons'].style, 'steel');
+  assert.equal(built['footwear.boots'].style, undefined);
+  fake.manifest.armour.hide_coat.style = 'silk';
+  assert.throws(() => buildParts(fake), /unknown armour style silk/);
+});

@@ -1153,29 +1153,67 @@ def fits():
     return out, heads
 
 
-def armour_ctx():
-    """What human_armour needs to know about this kit."""
-    return {"fits": fits()[0], "names": family_names, "head_item": head_item, "bodies": MESH_FAMILY,
-            "table": table, "loadout": lambda body: armoured(body, HELMETS), "beards": beard_meshes,
-            # styles the manifest rejects with the cuirass
-            "rejectedBeards": {r.removeprefix("beard.") for r in PEOPLE["armour"]["steel_cuirass"]["rejects"]},
-            "poses": {"standing": None, "bent": orc.BENT_POSE, "raised": hb.RAISED_POSE, "stride": ho.STRIDE_POSE}}
-
-
 UNDERLAYER = ("Shirt_Torn", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Lower_Left", "Trousers_Hips",
               *hbn.LEGS, *hbn.SHINS)
 
 
-HELMETS = [p for o in PEOPLE["headgear"].values() for p in o.get("pieces", [])]  # every headgear option
+STYLE_SLOTS = ("headgear", "armour", "pelvis", "pauldrons", "bracers", "gloves", "kneeguards", "shins")
+DEFAULT_STYLE = "steel"
 
 
-def armoured(body, helmets=("Armour_Helm",)):
+def style_options(style):
+    """(slot, option definition) of one armour style: the armour slots default to steel; elsewhere (sabatons) only an
+    option that names the style has one."""
+    for slot in (*STYLE_SLOTS, "footwear"):
+        for option, d in PEOPLE[slot].items():
+            if option != "none" and isinstance(d, dict):
+                if d.get("style", DEFAULT_STYLE if slot in STYLE_SLOTS else None) == style:
+                    yield slot, d
+
+
+def style_pieces(style, headgear=False):
+    """The fit pieces of one style: its helmets, or everything else."""
+    return [p for slot, d in style_options(style) if (slot == "headgear") == headgear for p in d.get("pieces", [])]
+
+
+HELMETS = style_pieces(DEFAULT_STYLE, headgear=True)
+
+
+def style_meshes(style):
+    body_fit, head_fit = fits()
+    body, helms = style_pieces(style), style_pieces(style, headgear=True)
+    families = PEOPLE["armourStyles"][style]["families"]
+    return {*(body_fit[f][p] for f in families for p in body), *(head_fit[k][p] for k in HEAD_KINDS for p in helms)}
+
+
+def armour_ctx(style=DEFAULT_STYLE):
+    """What human_armour needs to know about this kit, for one armour style."""
+    return {"fits": fits()[0], "names": family_names, "head_item": head_item, "bodies": MESH_FAMILY,
+            "table": table, "beards": beard_meshes, "style": PEOPLE["armourStyles"][style],
+            "styleMeshes": style_meshes(style),
+            "allStyleMeshes": set().union(*(style_meshes(s) for s in PEOPLE["armourStyles"])),
+            "loadout": lambda body, helmets=None: armoured(
+                body, style_pieces(style, headgear=True) if helmets is None else helmets, style),
+            # styles the manifest rejects with this style's pieces
+            "rejectedBeards": {r.removeprefix("beard.") for _s, d in style_options(style) for r in d.get("rejects", [])
+                               if r.startswith("beard.")},
+            "poses": {"standing": None, "bent": orc.BENT_POSE, "raised": hb.RAISED_POSE, "stride": ho.STRIDE_POSE}}
+
+
+def armoured(body, helmets=("Armour_Helm",), style=DEFAULT_STYLE):
     """(swaps, clothes, armour) of the full knight loadout on one body type: shirt, trousers and sleeves under the
-    steel. The gates pass every helmet at once: each is measured on its own against body, clothes and gorget."""
+    armour, in one style only. The gates pass every helmet at once: each is measured on its own against body, clothes
+    and gorget."""
     family, kind = MESH_FAMILY[body], HEAD_KIND[body]
+    if family not in PEOPLE["armourStyles"][style]["families"]:
+        raise ValueError(f"armour style {style} has no {family} family")
+    foreign = sorted(set(helmets) - set(style_pieces(style, headgear=True)))
+    if foreign:
+        raise ValueError(f"helmets of another style than {style}: {foreign}")
+    pieces = set(style_pieces(style))
     body_fit, head_fit = fits()
     under = [*PEOPLE["familyAddons"].get(family, []), *(body_fit[family][p] for p in UNDERLAYER)]
-    armour = [*(m for p, m in body_fit[family].items() if p.startswith("Armour_")), *(head_fit[kind][p] for p in helmets)]
+    armour = [*(m for p, m in body_fit[family].items() if p in pieces), *(head_fit[kind][p] for p in helmets)]
     return bare_swaps(body), under, armour
 
 
@@ -1698,7 +1736,7 @@ def specs(items, report, folder):
         "samples": dict(LINEUP), "qa": report["bodies"], "nonVacuity": report["nonVacuity"], "meshes": meshes,
         "fits": body_fit, "headFits": head_fit,
         # every mesh not listed: one palette cell per material slot, in slot order; no looks
-        "defaultUvLayout": "material-slots", "meshLooks": hh.mesh_looks(look_meshes()),
+        "defaultUvLayout": "material-slots", "meshLooks": hh.mesh_looks(look_meshes(), PEOPLE["armourStyles"][DEFAULT_STYLE]["looks"]),
         "triangles": {n: (tris[n] if n in tris else cc.triangle_count(bpy.data.objects[n])) for n in items},
         "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity", "folk", "armour")},
         "unverified": ["Studio import", "body-type scaling in Studio", "animations", "clothing fit",
@@ -2065,6 +2103,8 @@ def main():
     report["errors"] += report["export"]["errors"]
     armour = ha.qa(items, objs, armour_ctx())
     report["errors"] += armour["errors"]
+    # one QA report per kit so far: a second style must not go through unchecked
+    report["errors"] += [f"armour style {s} has no QA run" for s in PEOPLE["armourStyles"] if s != DEFAULT_STYLE]
     # counter-check of the pivot gate on armour: a helm exported 0.01 studs off must fail it
     probe = ha.mesh_name("Helm", family="man")
     entry = mesh_entry(items, probe)

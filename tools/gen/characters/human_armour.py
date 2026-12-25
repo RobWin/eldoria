@@ -2,7 +2,7 @@
 wave), draft art.
 
 Imported by human_people.py. Every mesh is People_Armour_*, rigid on ONE R15 part, in the flat materials of
-MATERIALS with Armour_Metal dominant (METAL_SHARE); right pieces are the mirrored left ones. Each plate is sampled
+its armour style's materials with the primary one dominant; right pieces are the mirrored left ones. Each plate is sampled
 round what is really worn under it (body plus shirt, trousers and sleeves), so it follows the body. Torso plates are fitted per body family, the helmet per head kind,
 limb plates per limb family (male and fat share their limbs); hands and feet are shared by all. Wear and rarity are
 never part of a mesh (docs/CHARACTER-VARIANTS.md, "Knight armour").
@@ -22,8 +22,6 @@ ACCENT, BONE = "Armour_Accent", "Armour_Bone"  # plume, cloth, gem; horn
 cc.PALETTE.update({METAL: ((166, 173, 184), 0.55, 0.36), DARK: ((62, 67, 78), 0.50, 0.50),
                    BRASS: ((196, 146, 66), 0.55, 0.36), LEATHER: ((96, 60, 38), 0.0, 0.75),
                    ACCENT: ((158, 26, 28), 0.0, 0.80), BONE: ((206, 190, 156), 0.0, 0.55)})
-MATERIALS = {METAL, DARK, BRASS, LEATHER, ACCENT, BONE}  # the allowed set; nothing else may appear on an armour mesh
-METAL_SHARE = 0.50  # least share of METAL in the outward-facing area of every mesh, without ACCENT and BONE
 TAU = math.tau
 # Cuisse outline per limb family: how far the top edge dips in front, how far the plate reaches round the back and the
 # inside of the thigh (radians from the outer side and from the front), and how far the top edge drops at the back.
@@ -814,14 +812,9 @@ def make_items(items, ctx):
 
 # --------------------------------------------------------------------------- gates (all on the assembled bodies)
 POKE_LIMIT = 12  # rays per plate and body: body or clothes first, the plate at most 0.12 studs behind
-# Share of a plate's outer area lying inside body or clothes of ANOTHER R15 part (rigid parts turning into each other).
-# Rigid R15 parts overlap by construction (arms rest against the torso, a raised thigh turns into the belly), so
-# these are ceilings chosen a little above what was measured on the 13 body types; standing, then the three poses.
-BURIED = {"Helm": (0.02, 0.02), "Chest": (0.20, 0.20), "Fauld": (0.10, 0.05), "Pauldron": (0.05, 0.22),
-          "Bracer": (0.30, 0.25), "Gauntlet": (0.18, 0.10), "Cuisse": (0.08, 0.25), "Greave": (0.02, 0.12),
-          "Sabaton": (0.10, 0.10)}
-BURIED_LIMIT = {(k, label): v[label != "standing"] for k, v in BURIED.items()
-                for label in ("standing", "bent", "raised", "stride")}
+# Burial limits, material rule, declared pairs, beard rule, families and looks are per armour style: the manifest's
+# armourStyles (docs/CHARACTER-VARIANTS.md, "Armour styles").
+POSES = ("standing", "bent", "raised", "stride")
 SHRINK_POKE = 0.65
 # Armour against armour: each plate of a pair against the other, same side. (name, piece, partner, per side of each)
 PAIRS = (("cuisse/fauld", "Cuisse", "Fauld"), ("gauntlet/bracer", "Gauntlet", "Bracer"),
@@ -829,8 +822,6 @@ PAIRS = (("cuisse/fauld", "Cuisse", "Fauld"), ("gauntlet/bracer", "Gauntlet", "B
          ("helm/gorget", "Helm", "Chest"))
 PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave", "helm/gorget")  # first-named plate is the smaller one
 PAIR_LIMIT = {"standing": 0.12, "bent": 0.18, "raised": 0.18, "stride": 0.18}
-BEARD_LIMIT = 0.12  # share of a beard style's area hidden in cuirass and gorget, standing
-BEARD_CHECK = ("reference", "heavy-man")
 # closed from above, so rays from above count too; the others are open tubes a ray may legitimately look into
 DOMED = ("Helm", "Pauldron", "Sabaton")
 
@@ -901,17 +892,40 @@ def outer_faces(g, cz, index=False):
     return out
 
 
-def material_errors(name, mats, share):
-    """The material rule: only MATERIALS, and the primary metal over at least METAL_SHARE of the outward area."""
-    errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - MATERIALS)]
-    if share < METAL_SHARE:
-        errors.append(f"{name}: {METAL} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
+def material_errors(name, mats, share, rule):
+    """The material rule of one style: only its allowed materials, and its primary one over at least its share of the
+    outward area (the ignored ones left out)."""
+    errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - set(rule["allowed"]))]
+    if share < rule["share"]:
+        errors.append(f"{name}: {rule['primary']} on {share:.0%} of the outer area (least {rule['share']:.0%})")
     return errors
 
 
-def metal_share(g, cz):
-    faces = [(g.mats[k], a) for k, a in outer_faces(g, cz, index=True) if g.mats[k] not in (ACCENT, BONE)]
-    return sum(a for m, a in faces if m == METAL) / max(sum(a for _m, a in faces), 1e-9)
+def primary_share(g, cz, rule):
+    faces = [(g.mats[k], a) for k, a in outer_faces(g, cz, index=True) if g.mats[k] not in rule["ignore"]]
+    return sum(a for m, a in faces if m == rule["primary"]) / max(sum(a for _m, a in faces), 1e-9)
+
+
+def burial_limit(buried_rule, kind, label):
+    """(limit, None), or (None, error) for a piece kind the style gives no burial limit: never skipped silently."""
+    if kind not in buried_rule or kind not in BUDGET:
+        return None, f"unknown piece kind {kind}"
+    return buried_rule[kind][label != "standing"], None
+
+
+def pair_errors(declared, kinds):
+    """A style's declared pairs against PAIRS and the kinds it has."""
+    table = {name: {a, b} for name, a, b in PAIRS}
+    return ([f"pair {n} is not defined" for n in declared if n not in table]
+            + [f"pair {n}: the style lacks a kind of it" for n in declared if n in table and not table[n] <= kinds]
+            + [f"pair {n} undeclared" for n, k in table.items() if k <= kinds and n not in declared])
+
+
+def set_triangles(tris, armour):
+    """Body pieces and the most expensive helmet, if the style has any."""
+    helms = [n for n in armour if kind_of(n) == "Helm"]
+    # a piece QA rejected (unknown kind) has no count: its own error must be reported, not a KeyError here
+    return sum(tris.get(n, 0) for n in armour if n not in helms) + max((tris.get(n, 0) for n in helms), default=0)
 
 
 def buried(faces, matrix, movers, shift=Vector()):
@@ -981,10 +995,12 @@ def pair_sides(a, b, first, second, helms):
     return out, missing if helms or a != "Helm" else ["Helm"]
 
 
-def qa_pairs(items, body, label, placed, cf, helms, errors, report):
+def qa_pairs(items, body, label, placed, cf, helms, declared, errors, report):
     """Plate inside plate, both ways; standing, each direction has a counter-check that moves the partner in."""
     limit = PAIR_LIMIT[label]
     for pair, a, b in PAIRS:
+        if pair not in declared:
+            continue
         first, second = _plates(items, placed, cf, a), _plates(items, placed, cf, b)
         sides, missing = pair_sides(a, b, first, second, helms)
         errors += [f"{body}/{pair}: {m} missing ({label})" for m in missing]
@@ -1017,6 +1033,7 @@ def qa_pairs(items, body, label, placed, cf, helms, errors, report):
 def qa_beards(items, ctx, body, errors, report):
     """Every beard style of the body's head against the cuirass and gorget (one mesh), standing. Styles the manifest
     rejects with the cuirass are only measured and reported."""
+    rule = ctx["style"]["beards"]
     for name, suffix in ctx["beards"](body):
         swaps, under, armour = ctx["loadout"](body)
         placed, cf = hb.assemble(items, ctx["table"](body), swaps=swaps, addons=[*under, *armour, name])
@@ -1033,12 +1050,12 @@ def qa_beards(items, ctx, body, errors, report):
         report["beardsRejected" if rejected else "beards"].setdefault(body, {})[suffix] = round(share, 3)
         if rejected:
             continue
-        if share > BEARD_LIMIT:
-            errors.append(f"{body}/beard {suffix}: {share:.0%} inside the cuirass (limit {BEARD_LIMIT:.0%})")
-        if body in BEARD_CHECK:
+        if share > rule["limit"]:
+            errors.append(f"{body}/beard {suffix}: {share:.0%} inside the cuirass (limit {rule['limit']:.0%})")
+        if body in rule["check"]:
             inside = moved_in(faces, cf["Head"], [chest_[2]])
             report["nonVacuity"][f"{body}/beard {suffix}"] = round(inside, 3)
-            if inside <= BEARD_LIMIT:
+            if inside <= rule["limit"]:
                 errors.append(f"{body}/beard {suffix}: beard check vacuous ({inside:.0%})")
 
 
@@ -1073,35 +1090,59 @@ def breast_profile(items, family):
 
 
 def qa(items, objs, ctx):
+    style = ctx["style"]
+    rule, burial, declared = style["materials"], style["buried"], style["pairs"]
+    mine = [n for n in items if n in ctx["styleMeshes"]]
+    kinds = {kind_of(n) for n in mine}
     errors, report = [], {"meshes": {}, "metalShare": {}, "set": {}, "poke": {}, "buried": {}, "pairs": {}, "beards": {},
                   "beardsRejected": {}, "nonVacuity": {},
-                  "profile": {f: breast_profile(items, f) for f in TORSO_FAMILIES}}
-    mine = [n for n in items if n.startswith(PREFIX)]
+                  "profile": {f: breast_profile(items, f) for f in style["families"]} if {"Chest", "Fauld"} <= kinds
+                  else {}}
+    errors += [f"{n}: armour mesh of no style" for n in items
+               if n.startswith(PREFIX) and n not in ctx["allStyleMeshes"]]
+    errors += pair_errors(declared, kinds)
     for name in mine:
-        budget = BUDGET[kind_of(name)]
-        r = cc.qa_mesh(objs[name], max_tris=budget)
+        error = burial_limit(burial, kind_of(name), "standing")[1]
+        if error:
+            errors.append(f"{name}: {error}")
+            continue
+        r = cc.qa_mesh(objs[name], max_tris=BUDGET[kind_of(name)])
         errors += [f"{name}: {e}" for e in r["errors"]]
         report["meshes"][name] = r["triangles"]
         geo = hbn.shifted(items[name])
-        share = metal_share(geo, _axis_z(items[name]["host"]))
+        share = primary_share(geo, _axis_z(items[name]["host"]), rule)
         report["metalShare"][name] = round(share, 3)
-        errors += material_errors(name, geo.mats, share)
+        errors += material_errors(name, geo.mats, share, rule)
     probe = mine[0]
     if not cc.qa_mesh(objs[probe], max_tris=report["meshes"][probe] - 1)["errors"]:
         errors.append("armour budget check vacuous")
     # counter-checks of the material rule: a foreign material, and brass or accent where the steel should be (accent is
     # left out of the area, so a plate of cloth must not pass as steel)
-    found = report["nonVacuity"]["materials"] = {"foreign": len(material_errors(probe, [METAL, "Steel"], 1.0))}
+    found = report["nonVacuity"]["materials"] = {
+        "foreign": len(material_errors(probe, [rule["primary"], "Steel"], 1.0, rule)),
+        "foreignStyle": len(material_errors(probe, [rule["primary"], "Armour_OtherStyle"], 1.0, rule))}
     for label, other in (("brassForMetal", BRASS), ("accentForMetal", ACCENT)):
         geo = hbn.shifted(items[probe])
-        geo.mats = [other if m == METAL else m for m in geo.mats]
-        found[label] = len(material_errors(probe, geo.mats, metal_share(geo, _axis_z(items[probe]["host"]))))
+        geo.mats = [other if m == rule["primary"] else m for m in geo.mats]
+        share = primary_share(geo, _axis_z(items[probe]["host"]), rule)
+        found[label] = len(material_errors(probe, geo.mats, share, rule))
     if not all(report["nonVacuity"]["materials"].values()):
         errors.append("armour material check vacuous")
-    for body in ctx["bodies"]:
+    # counter-checks of the style rules: a kind without a limit, a loadout without a helmet, a pair left out
+    unknown = report["nonVacuity"]["unknown piece kind"] = int(burial_limit(burial, "Tabard", "standing")[1] is not None)
+    bodies = [b for b, f in ctx["bodies"].items() if f in style["families"]]
+    bare = ctx["loadout"](bodies[0], ())[2]
+    helmetless = report["nonVacuity"]["helmetless loadout"] = {
+        "triangles": set_triangles(report["meshes"], bare),
+        "errorsWithHelmPair": len(pair_errors(declared, {kind_of(n) for n in bare}))}
+    left_out = report["nonVacuity"]["undeclared pair"] = len(pair_errors(declared[1:], kinds))
+    if not unknown or not left_out or not helmetless["triangles"] or any(kind_of(n) == "Helm" for n in bare) \
+            or bool(helmetless["errorsWithHelmPair"]) != ("helm/gorget" in declared):
+        errors.append("armour style check vacuous")
+    for body in bodies:
         swaps, under, armour = ctx["loadout"](body)
         helms = [n for n in armour if kind_of(n) == "Helm"]  # every helmet option, each checked on its own
-        total = sum(report["meshes"][n] for n in armour if n not in helms) + max(report["meshes"][n] for n in helms)
+        total = set_triangles(report["meshes"], armour)
         report["set"][body] = total
         if total > SET_BUDGET:
             errors.append(f"{body}: armour set {total} > {SET_BUDGET} tris")
@@ -1126,8 +1167,11 @@ def qa(items, objs, ctx):
                 others = [s[4] for s in solids if s[0] != part]  # the gate's filter, counter-check included
                 share = buried(faces, cf[part], others)
                 report["buried"][body].setdefault(name, {})[label] = round(share, 3)
-                limit = BURIED_LIMIT.get((kind_of(name), label))
-                if limit is not None and share > limit:
+                limit, error = burial_limit(burial, kind_of(name), label)
+                if error:
+                    errors.append(f"{body}/{name}: {error}")
+                    continue
+                if share > limit:
                     errors.append(f"{body}/{name}: {share:.0%} of the plate buried ({label}, limit {limit:.0%})")
                 if label != "standing":
                     continue
@@ -1144,10 +1188,11 @@ def qa(items, objs, ctx):
                     report["nonVacuity"][f"{body}/{name}"] = {"poke": shrunk, "buried": round(inside, 3)}
                     if shrunk <= POKE_LIMIT:
                         errors.append(f"{body}/{name}: poke check vacuous ({shrunk} rays)")
-                    worst = max((v for (k, _p), v in BURIED_LIMIT.items() if k == kind_of(name)), default=0.0)
+                    worst = max(burial_limit(burial, kind_of(name), p)[0] for p in POSES)
                     if inside <= worst:
                         errors.append(f"{body}/{name}: burial check vacuous ({inside:.0%})")
-            qa_pairs(items, body, label, placed, cf, helms, errors, report)
-        qa_beards(items, ctx, body, errors, report)
+            qa_pairs(items, body, label, placed, cf, helms, declared, errors, report)
+        if "Chest" in kinds:
+            qa_beards(items, ctx, body, errors, report)
     report["errors"] = errors
     return report
