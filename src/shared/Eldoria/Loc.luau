@@ -152,6 +152,22 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
+
+	["hideout.title"] = { en = "Hideout", de = "Versteck" },
+	["hideout.stage_line"] = {
+		en = "Stage: {stage} - stash grid {width} x {height}",
+		de = "Stufe: {stage} - Lagerraster {width} x {height}",
+	},
+	["hideout.no_stage"] = { en = "No hideout yet - stash list", de = "Noch kein Versteck - Lagerliste" },
+	["hideout.stage.none"] = { en = "none", de = "keine" },
+	["hideout.stage.campfire"] = { en = "Campfire", de = "Lagerfeuer" },
+	["hideout.stage.tent"] = { en = "Tent", de = "Zelt" },
+	["hideout.stage.house"] = { en = "House", de = "Haus" },
+	["hideout.buy"] = { en = "Build {stage} (test purchase)", de = "{stage} bauen (Testkauf)" },
+	["hideout.maxed"] = { en = "Highest stage reached", de = "Höchste Stufe erreicht" },
+	["hideout.unavailable"] = { en = "Purchases not available", de = "Käufe nicht verfügbar" },
+	["hideout.unplaced"] = { en = "Does not fit the grid:", de = "Passt nicht ins Raster:" },
+	["hideout.grid_title"] = { en = "Chest grid ({stacks} stacks)", de = "Truhenraster ({stacks} Stapel)" },
 }
 Loc.CATALOG = CATALOG
 

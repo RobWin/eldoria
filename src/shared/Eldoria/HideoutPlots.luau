@@ -17,6 +17,50 @@ local HideoutPlots = {}
 
 HideoutPlots.MIN_SIZE = 96
 
+HideoutPlots.SLOTS = 16 -- fixed ids "plot-1".."plot-16"; positions are resolved later by the wiring
+
+-- The fixed candidate list (all fitting), so that an allocator can exist before the world is read.
+function HideoutPlots.slotCandidates(count: number?): { any }
+	local list = {}
+	for i = 1, count or HideoutPlots.SLOTS do
+		table.insert(list, { id = "plot-" .. i, size = HideoutPlots.MIN_SIZE })
+	end
+	return list
+end
+
+-- Which parts qualify as plots, in assignment order. parts = { { plotId = string?, name = string, sizeX, sizeZ } };
+-- returns the indices into parts: min(sizeX, sizeZ) >= MIN_SIZE, sorted by plotId (parts without one last), then
+-- by name, then by the input order. Pure.
+function HideoutPlots.select(parts: { any }): { number }
+	local picked: { number } = {}
+	for index, part in ipairs(parts) do
+		if
+			type(part) == "table"
+			and type(part.sizeX) == "number"
+			and type(part.sizeZ) == "number"
+			and math.min(part.sizeX, part.sizeZ) >= HideoutPlots.MIN_SIZE
+		then
+			table.insert(picked, index)
+		end
+	end
+	local function key(index: number): string
+		local part = parts[index]
+		return if type(part.plotId) == "string" and part.plotId ~= "" then part.plotId else "\255"
+	end
+	table.sort(picked, function(a, b)
+		local ka, kb = key(a), key(b)
+		if ka ~= kb then
+			return ka < kb
+		end
+		local na, nb = tostring(parts[a].name), tostring(parts[b].name)
+		if na ~= nb then
+			return na < nb
+		end
+		return a < b
+	end)
+	return picked
+end
+
 function HideoutPlots.new(candidates: { any }): any
 	local self: any = {}
 	local plots: { string } = {}

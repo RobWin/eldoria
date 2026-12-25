@@ -18,7 +18,11 @@ if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.Game
 	return
 end
 local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+local GridInventory = require(Eldoria:WaitForChild("GridInventory"))
+local Hideout = require(Eldoria:WaitForChild("Hideout"))
+local HideoutPlots = require(Eldoria:WaitForChild("HideoutPlots"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local ShieldDefs = require(Eldoria:WaitForChild("ShieldDefs"))
@@ -58,7 +62,80 @@ end
 
 local chest = nil
 
+-- ===== Hideout wiring (slice B2; session-only, Studio purchases only) =====
+-- The allocator exists before the world is read: fixed ids "plot-N". buildChest resolves their positions later; an
+-- id without a position is not offered (reserve answers nil = 'no-plot').
+local plotAllocator = HideoutPlots.new(HideoutPlots.slotCandidates())
+local plotPositions = {} -- [plot id] = Vector3, set by resolvePlots
+local plotFacade = {
+	reserve = function(key)
+		local id = plotAllocator.reserve(key)
+		if id ~= nil and plotPositions[id] == nil then
+			plotAllocator.release(key)
+			return nil
+		end
+		return id
+	end,
+	release = plotAllocator.release,
+	plotOf = plotAllocator.plotOf,
+	freeCount = plotAllocator.freeCount,
+}
+
+-- Slice C listens: (player, stage, plot id or nil). Fires for every stage or plot change, also silent imports, and
+-- announces a removal (stage, nil) before the plot is given on.
+local hideoutChanged = ServerStorage:FindFirstChild("EldoriaHideoutChanged")
+if not hideoutChanged then
+	hideoutChanged = Instance.new("BindableEvent")
+	hideoutChanged.Name = "EldoriaHideoutChanged"
+	hideoutChanged.Parent = ServerStorage
+end
+-- Plot id -> world position (nil while unknown).
+local plotPositionOf = ServerStorage:FindFirstChild("EldoriaHideoutPlotPosition")
+if not plotPositionOf then
+	plotPositionOf = Instance.new("BindableFunction")
+	plotPositionOf.Name = "EldoriaHideoutPlotPosition"
+	plotPositionOf.Parent = ServerStorage
+end
+plotPositionOf.OnInvoke = function(id)
+	return plotPositions[id]
+end
+
+local GRID_CAPS = { weapon = Settlement.CARRIED_WEAPONS, shield = Settlement.CARRIED_SHIELDS }
+local function classifyItem(itemId)
+	if ShieldDefs.byId[itemId] ~= nil then
+		return "shield"
+	elseif WeaponDefs.isRolled(itemId) then
+		return "weapon"
+	end
+	return nil
+end
+
 local session = SettlementSession.new(Settlement, ItemData.Get, {
+	hideout = Hideout,
+	plots = plotFacade,
+	userId = function(player)
+		return player.UserId
+	end,
+	canPurchase = function()
+		return RunService:IsStudio() and (placeBoot.role == "hub" or placeBoot.role == "sandbox")
+	end,
+	grid = function(_player, stage)
+		local w, h = Hideout.grid(stage)
+		if w == nil or h == nil then
+			return nil -- no stage: the plain list
+		end
+		return {
+			inventory = GridInventory,
+			width = w,
+			height = h,
+			defs = ItemData.Get,
+			classify = classifyItem,
+			caps = GRID_CAPS,
+		}
+	end,
+	changed = function(player, stage, plot)
+		hideoutChanged:Fire(player, stage, plot)
+	end,
 	projection = Port.projection,
 	-- The weapon records move with the units (Port.stashRemove / Port.stashGrant).
 	remove = Port.stashRemove,
@@ -280,3 +357,41 @@ local function buildChest()
 end
 
 buildChest()
+
+-- Plots: parts tagged HomePlot at least 96 studs wide, in PlotId order. Only in Studio and only when there is none,
+-- a few code-made 96x96 fallback plots beside the chest. Positions only; release and re-reserve live in the session.
+local function resolvePlots()
+	local parts, list = {}, {}
+	for _, part in CollectionService:GetTagged("HomePlot") do
+		if part:IsA("BasePart") and part:IsDescendantOf(workspace) then
+			table.insert(parts, part)
+			table.insert(list, {
+				plotId = part:GetAttribute("PlotId"),
+				name = part:GetFullName(),
+				sizeX = part.Size.X,
+				sizeZ = part.Size.Z,
+			})
+		end
+	end
+	local picked = HideoutPlots.select(list)
+	for order, index in ipairs(picked) do
+		plotPositions["plot-" .. order] = parts[index].Position
+	end
+	if #picked == 0 and RunService:IsStudio() and chest ~= nil then
+		for i = 1, 4 do
+			local part = Instance.new("Part")
+			part.Name = "FallbackHomePlot" .. i
+			part.Size = Vector3.new(96, 1, 96)
+			part.Position = chest.Position + Vector3.new(0, -1, 110 * i)
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.Transparency = 0.85
+			part:SetAttribute("PlotId", string.format("fallback-%02d", i))
+			CollectionService:AddTag(part, "HomePlot")
+			part.Parent = workspace
+			plotPositions["plot-" .. i] = part.Position
+		end
+	end
+end
+resolvePlots()

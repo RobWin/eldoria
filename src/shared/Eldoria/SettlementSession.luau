@@ -65,7 +65,8 @@
 
 	Hideout stage (slice B1, optional): port.hideout (the Hideout module), port.plots (HideoutPlots allocator),
 	port.canPurchase(player) -> boolean (grant permission; absent or false = "purchases not available"),
-	port.userId(player) (plot key; default the player). Intent { kind = "purchase", opId, expectedRevision =
+	port.userId(player) (plot key; default the player), port.changed(player, stage, plot) (optional change hook,
+	see announce: also silent imports; a plot change is announced as a removal first). Intent { kind = "purchase", opId, expectedRevision =
 	the revision of the hideout state (view.hideout.revision), toStage } is handled like any request (busy, frozen,
 	rate, loaded, alive, range) and runs: plan (Hideout.plan) -> reserve the plot (first purchase only; a refusal
 	changes nothing) -> commit (stage and stash.capacity = W*H in one step). A replay reserves nothing.
@@ -430,6 +431,25 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		end
 	end
 
+	-- Change hook (port.changed(player, stage, plot), optional): fires whenever the announced (stage, plot) differs from
+	-- the record, also for players who never opened the chest. A changed plot is announced as a removal
+	-- (stage, nil) first, so a consumer never holds two owners for one plot. Leave announces ("none", nil).
+	local function announce(player: any, record: any)
+		if port.changed == nil then
+			return
+		end
+		local stage, plot = stageOf(record), record.plot
+		local last = record.announced or { stage = "none", plot = nil }
+		if last.stage == stage and last.plot == plot then
+			return
+		end
+		if last.plot ~= nil and last.plot ~= plot then
+			pcall(port.changed, player, last.stage, nil)
+		end
+		record.announced = { stage = stage, plot = plot }
+		pcall(port.changed, player, stage, plot)
+	end
+
 	-- Stage and stash.capacity (W*H) change in one step; the section revision moves with it.
 	local function setStage(record: any, state: any)
 		local section = settlement.normalize(record.section)
@@ -476,6 +496,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			warnText("purchase not applied: " .. tostring(err))
 			return false, "internal-error"
 		end
+		announce(player, record)
 		return true, "purchased"
 	end
 
@@ -506,6 +527,48 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			end
 		end
 		return out
+	end
+
+	-- The stash as a grid for the panel: { width, height, cells = { { itemId, quantity, x, y, w, h } }, unplaced = {
+	-- { itemId, quantity } } }, or nil without a stage or grid. Cached per section revision and stage.
+	local function gridView(player: any, record: any): any?
+		local stage = stageOf(record)
+		if stage == "none" or port.grid == nil then
+			return nil
+		end
+		local cache = record.gridCache
+		if cache ~= nil and cache.revision == record.section.revision and cache.stage == stage then
+			return cache.view
+		end
+		local ok, grid = pcall(port.grid, player, stage)
+		local view = nil
+		if ok and type(grid) == "table" then
+			local laidOk, placed, unplaced = pcall(settlement.layout, record.section.stash.instances, grid)
+			if laidOk then
+				local cells = {}
+				for _, inst in ipairs(record.section.stash.instances) do
+					local spot = placed[inst.instanceId]
+					local def = if spot then grid.defs(inst.itemId) else nil
+					if spot and def then
+						table.insert(cells, {
+							itemId = inst.itemId,
+							quantity = inst.quantity,
+							x = spot.x,
+							y = spot.y,
+							w = if spot.rotated then def.height else def.width,
+							h = if spot.rotated then def.width else def.height,
+						})
+					end
+				end
+				local rest = {}
+				for _, inst in ipairs(unplaced) do
+					table.insert(rest, { itemId = inst.itemId, quantity = inst.quantity })
+				end
+				view = { width = grid.width, height = grid.height, cells = cells, unplaced = rest }
+			end
+		end
+		record.gridCache = { revision = record.section.revision, stage = stage, view = view }
+		return view
 	end
 
 	-- Everything the panel shows, or nil when the player is unknown or the inventory is unreadable.
@@ -556,6 +619,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			capacity = section.stash.capacity,
 			depositable = depositList,
 			depositEnabled = depositsEnabled(),
+			stashGrid = gridView(player, record),
 			hideout = if record.hideout
 				then { stage = record.hideout.stage, revision = record.hideout.revision, plot = record.plot }
 				else nil,
@@ -813,6 +877,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				setStage(record, state)
 			end
 			ensurePlot(player, record)
+			announce(player, record)
 			local result = settlement.import(record.section, entry.stash, entry.id, getItem)
 			if result.ok then
 				record.section = result.section
@@ -1098,7 +1163,16 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	end
 
 	function session.leave(player: any)
-		if records[player] ~= nil and port.plots ~= nil then
+		local record = records[player]
+		if record ~= nil and port.changed ~= nil and record.announced ~= nil then
+			-- The removal comes before the plot can be handed to anybody else.
+			local last = record.announced
+			record.announced = nil
+			if last.stage ~= "none" or last.plot ~= nil then
+				pcall(port.changed, player, "none", nil)
+			end
+		end
+		if record ~= nil and port.plots ~= nil then
 			pcall(port.plots.release, plotKey(player))
 		end
 		records[player] = nil

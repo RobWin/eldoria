@@ -19,7 +19,9 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 if not require(Eldoria:WaitForChild("PlaceConfig")).boot(game.PlaceId, game.GameId).settlementChest then
 	return
 end
+local Hideout = require(Eldoria:WaitForChild("Hideout"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local Loc = require(Eldoria:WaitForChild("Loc"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
 local SettlementSession = require(Eldoria:WaitForChild("SettlementSession"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
@@ -29,7 +31,8 @@ local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
 local updateRemote = remotes:WaitForChild("SettlementUpdate")
 
-local WIDTH, HEIGHT = 600, 460
+local WIDTH, HEIGHT = 600, 540
+local CELL = 26 -- pixels per grid cell of the hideout stash
 local ROW_HEIGHT = 48
 local MAX_PER_REQUEST = 99
 local REPLY_TIMEOUT = 5
@@ -158,6 +161,18 @@ local levelLabel = text(content, "Level", UDim2.fromOffset(12, 322), UDim2.fromO
 local costLabel = text(content, "Cost", UDim2.fromOffset(12, 344), UDim2.fromOffset(400, 22), "", 13)
 local messageLabel = text(content, "Message", UDim2.fromOffset(12, 374), UDim2.fromOffset(576, 50), "", 14)
 
+local hideoutLabel =
+	text(content, "HideoutStage", UDim2.fromOffset(12, 430), UDim2.fromOffset(330, 40), "", 14)
+local stashGridFrame = list("StashGrid", 12)
+stashGridFrame.Visible = false
+stashGridFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
+for _, child in ipairs(stashGridFrame:GetChildren()) do
+	if child:IsA("UIListLayout") then
+		child:Destroy() -- the cells are placed by position
+	end
+end
+local hideoutButton = nil
+
 local actionButtons = {} -- every button that sends a request; disabled while one is in flight
 local upgradeButton = nil
 local amountButtons = {}
@@ -168,6 +183,12 @@ local function applyEnabled()
 		b.Active = free
 		b.AutoButtonColor = free
 		b.TextTransparency = if free then 0 else 0.5
+	end
+	if hideoutButton then
+		local usable = free and hideoutButton:GetAttribute("Next") ~= nil
+		hideoutButton.Active = usable
+		hideoutButton.AutoButtonColor = usable
+		hideoutButton.TextTransparency = if usable then 0 else 0.5
 	end
 	if upgradeButton then
 		local usable = free and state ~= nil and SettlementSession.canAfford(state.cost)
@@ -182,7 +203,11 @@ local function showMessage(message, good)
 	messageLabel.TextColor3 = color(if good then palette.success else palette.danger)
 end
 
-local function send(kind, itemId, quantity)
+local function L(key, args)
+	return Loc.format(key, args, player.LocaleId) or key
+end
+
+local function send(kind, itemId, quantity, toStage)
 	if pendingId ~= nil then
 		return
 	end
@@ -195,9 +220,15 @@ local function send(kind, itemId, quantity)
 	requestRemote:FireServer({
 		kind = kind,
 		opId = opId,
-		expectedRevision = state and state.revision or 0,
+		-- A purchase is checked against the revision of the hideout state, everything else against the chest's.
+		expectedRevision = if kind == "purchase"
+				and state
+				and state.hideout
+			then state.hideout.revision
+			else (state and state.revision or 0),
 		itemId = itemId,
 		quantity = quantity,
+		toStage = toStage,
 	})
 	task.delay(REPLY_TIMEOUT, function()
 		if pendingId == opId then
@@ -293,18 +324,109 @@ local function fill(frame, entries, actionLabel, kind, emptyText)
 	end
 end
 
+-- The stash as a grid (positions come from the server view, one layout per revision). A click takes the stack.
+local function fillGrid(grid)
+	for _, child in ipairs(stashGridFrame:GetChildren()) do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local function cellButton(entry, position, size)
+		local def = ItemData.Get(entry.itemId)
+		local b = button(
+			stashGridFrame,
+			entry.itemId,
+			position,
+			size,
+			(def and def.Name or entry.itemId) .. "\nx" .. entry.quantity,
+			function()
+				send("withdraw", entry.itemId, math.min(entry.quantity, MAX_PER_REQUEST))
+			end
+		)
+		b.TextSize = 10
+		b.TextWrapped = true
+		b.ZIndex = 4
+		table.insert(actionButtons, b)
+	end
+	for _, cell in ipairs(grid.cells) do
+		cellButton(
+			cell,
+			UDim2.fromOffset((cell.x - 1) * CELL, (cell.y - 1) * CELL),
+			UDim2.fromOffset(cell.w * CELL - 2, cell.h * CELL - 2)
+		)
+	end
+	local y = grid.height * CELL + 4
+	if #grid.unplaced > 0 then
+		local label = text(
+			stashGridFrame,
+			"Unplaced",
+			UDim2.fromOffset(0, y),
+			UDim2.fromOffset(250, 18),
+			L("hideout.unplaced"),
+			12,
+			palette.textDim
+		)
+		label.ZIndex = 4
+		y += 20
+		for _, entry in ipairs(grid.unplaced) do
+			cellButton(entry, UDim2.fromOffset(0, y), UDim2.fromOffset(250, 24))
+			y += 26
+		end
+	end
+	stashGridFrame.CanvasSize = UDim2.fromOffset(0, y)
+end
+
+local function renderHideout()
+	local hideout = state and state.hideout
+	hideoutButton:SetAttribute("Next", nil)
+	if hideout == nil then
+		hideoutLabel.Text = L("hideout.no_stage")
+		hideoutButton.Text = L("hideout.unavailable")
+		return
+	end
+	local rank = table.find(Hideout.STAGES, hideout.stage) or 1
+	local w, h = Hideout.grid(hideout.stage)
+	hideoutLabel.Text = if w
+		then L("hideout.title") .. ": " .. L("hideout.stage_line", {
+			stage = L("hideout.stage." .. hideout.stage),
+			width = w,
+			height = h,
+		})
+		else L("hideout.title") .. ": " .. L("hideout.no_stage")
+	local nextStage = Hideout.STAGES[rank + 1]
+	if nextStage then
+		hideoutButton.Text = L("hideout.buy", { stage = L("hideout.stage." .. nextStage) })
+		hideoutButton:SetAttribute("Next", nextStage)
+	else
+		hideoutButton.Text = L("hideout.maxed")
+	end
+end
+
 local function render()
 	table.clear(actionButtons)
 	if state == nil then
 		fill(stashList, {}, "Take", "withdraw", "Not available")
 		fill(bagList, {}, "Store", "deposit", "Not available")
 		levelLabel.Text, costLabel.Text = "", ""
+		stashGridFrame.Visible = false
+		stashList.Visible = true
+		renderHideout()
 		applyEnabled()
 		return
 	end
-	stashTitle.Text = string.format("Chest (%d/%d stacks)", state.stacks, state.capacity)
 	bagTitle.Text = "Inventory (can be stored)"
-	fill(stashList, state.stash, "Take", "withdraw", "The chest is empty.")
+	if state.stashGrid then
+		stashTitle.Text = L("hideout.grid_title", { stacks = state.stacks })
+		stashList.Visible = false
+		stashGridFrame.Visible = true
+		fillGrid(state.stashGrid)
+	else
+		stashTitle.Text = string.format("Chest (%d/%d stacks)", state.stacks, state.capacity)
+		stashGridFrame.Visible = false
+		stashList.Visible = true
+		fill(stashList, state.stash, "Take", "withdraw", "The chest is empty.")
+	end
+	renderHideout()
 	fill(
 		bagList,
 		state.depositable,
@@ -386,6 +508,20 @@ upgradeButton = button(
 		end
 	end
 )
+hideoutButton = button(
+	content,
+	"HideoutBuy",
+	UDim2.new(1, -252, 0, 432),
+	UDim2.fromOffset(240, 36),
+	"",
+	function()
+		local nextStage = hideoutButton:GetAttribute("Next")
+		if state and nextStage then
+			send("purchase", nil, nil, nextStage)
+		end
+	end
+)
+hideoutButton.TextSize = 12
 for index, option in ipairs(AMOUNTS) do
 	local b = button(
 		content,
@@ -431,7 +567,10 @@ updateRemote.OnClientEvent:Connect(function(update)
 			state = update.state
 		end
 		render()
-		showMessage(update.message, update.ok == true and update.code ~= "partial")
+		showMessage(
+			if update.code == "purchases-unavailable" then L("hideout.unavailable") else update.message,
+			update.ok == true and update.code ~= "partial"
+		)
 	end
 end)
 

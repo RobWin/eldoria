@@ -11,7 +11,15 @@ end
 
 -- Catalog: Wood is a 1x1 stack; every other id is unknown (so only Wood is stored).
 local function world(ctx: any, candidates: { any }?): any
-	local w: any = { inv = { Wood = 100000 }, now = 0, warnings = {}, canBuy = true, gridCalls = {}, ops = 0 }
+	local w: any = {
+		inv = { Wood = 100000 },
+		now = 0,
+		warnings = {},
+		canBuy = true,
+		gridCalls = {},
+		ops = 0,
+		events = {},
+	}
 	w.plots = ctx.plots.new(candidates or { { id = "plotA", size = 120 } })
 	local port = {
 		projection = function()
@@ -48,6 +56,9 @@ local function world(ctx: any, candidates: { any }?): any
 		end,
 		hideout = ctx.hideout,
 		plots = w.plots,
+		changed = function(_, stage: string, plot: string?)
+			table.insert(w.events, { stage = stage, plot = plot })
+		end,
 		canPurchase = function()
 			return w.canBuy
 		end,
@@ -292,6 +303,89 @@ local cases: { Case } = {
 			eq(w.session.view(PLAYER).hideout.plot, "only", "re-reserved")
 			w.session.leave(PLAYER)
 			eq(w.plots.plotOf(42), nil, "released on leave")
+		end,
+	},
+	{
+		name = "hook: purchase, silent import and leave fire (stage, plot); a removal comes first when the plot changes",
+		run = function(ctx)
+			local w = world(ctx)
+			eq(#w.events, 0, "nothing yet")
+			assert(w.buy("campfire").ok, "buy")
+			eq(#w.events, 1, "purchase fires once")
+			eq(w.events[1].stage, "campfire", "stage")
+			eq(w.events[1].plot, "plotA", "plot")
+			assert(w.buy("tent").ok, "tent")
+			eq(#w.events, 2, "stage change fires")
+			eq(w.events[2].stage, "tent", "tent")
+			eq(w.events[2].plot, "plotA", "same plot")
+			w.session.leave(PLAYER)
+			eq(#w.events, 3, "leave fires")
+			eq(w.events[3].stage, "none", "removal stage")
+			eq(w.events[3].plot, nil, "removal plot")
+			-- a silent arrival of a player who never opened the chest
+			local silent = world(ctx)
+			assert(silent.session.import(PLAYER, { Wood = 1 }, "s1", { stage = "tent" }), "import")
+			eq(#silent.events, 1, "import fires")
+			eq(silent.events[1].stage, "tent", "imported stage")
+			eq(silent.events[1].plot, "plotA", "imported plot")
+			assert(silent.session.import(PLAYER, { Wood = 1 }, "s2", { stage = "tent" }), "same again")
+			eq(#silent.events, 1, "an unchanged state does not fire")
+		end,
+	},
+	{
+		name = "hook: an arrival with a higher stage fires once and keeps the recorded plot",
+		run = function(ctx)
+			local w = world(ctx, { { id = "p1", size = 100 }, { id = "p2", size = 100 } })
+			assert(w.buy("campfire").ok, "buy")
+			eq(w.events[1].plot, "p1", "first plot")
+			assert(w.session.import(PLAYER, { Wood = 1 }, "r1", { stage = "tent" }), "arrival")
+			local view = w.session.view(PLAYER)
+			eq(view.hideout.plot, "p1", "the record still names p1 (no duplicate release)")
+			eq(#w.events, 2, "only the stage changed")
+		end,
+	},
+	{
+		name = "view: stashGrid is nil without a stage, then lists cells, unplaced and is cached per revision",
+		run = function(ctx)
+			local w = world(ctx)
+			eq(w.session.view(PLAYER).stashGrid, nil, "no stage, no grid")
+			assert(w.buy("campfire").ok, "buy")
+			assert(w.deposit(25).ok, "deposit") -- maxStack 10: 10 + 10 + 5
+			local grid = w.session.view(PLAYER).stashGrid
+			eq(grid.width, 10, "width")
+			eq(grid.height, 15, "height")
+			eq(#grid.cells, 3, "three stacks")
+			eq(grid.cells[1].x, 1, "first cell x")
+			eq(grid.cells[1].y, 1, "first cell y")
+			eq(grid.cells[1].w, 1, "w")
+			eq(grid.cells[3].quantity, 5, "third quantity")
+			eq(#grid.unplaced, 0, "all placed")
+			local calls = #w.gridCalls
+			local again = w.session.view(PLAYER).stashGrid
+			assert(again == grid, "same table from the cache")
+			eq(#w.gridCalls, calls, "no recompute without a change")
+		end,
+	},
+	{
+		name = "plots: select keeps only plots of 96 or more, sorted by PlotId; slotCandidates are fixed fitting ids",
+		run = function(ctx)
+			local list: { any } = {
+				{ plotId = "b", name = "x", sizeX = 100, sizeZ = 200 },
+				{ plotId = "a", name = "y", sizeX = 96, sizeZ = 96 },
+				{ plotId = "c", name = "z", sizeX = 300, sizeZ = 95 },
+				{ name = "n2", sizeX = 100, sizeZ = 100 },
+				{ name = "n1", sizeX = 100, sizeZ = 100 },
+			}
+			local picked = ctx.plots.select(list)
+			eq(#picked, 4, "the narrow one is out")
+			eq(picked[1], 2, "a first")
+			eq(picked[2], 1, "then b")
+			eq(picked[3], 5, "no id: by name n1")
+			eq(picked[4], 4, "then n2")
+			eq(#ctx.plots.select({}), 0, "empty")
+			local plots = ctx.plots.new(ctx.plots.slotCandidates(3))
+			eq(plots.freeCount(), 3, "three slots")
+			eq(plots.reserve(1), "plot-1", "fixed id")
 		end,
 	},
 }
