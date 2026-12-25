@@ -356,6 +356,10 @@ local function newWorld(s: any): any
 	moduleOf[ammoNode] = s.load(BOW_AMMO, environment)
 	ammoNode.Parent = scripts
 	world.ammo = moduleOf[ammoNode]
+	world.notes = {} -- Loc keys of the HUD notes the bow asked EldoriaClient for
+	world.ammo.install(function(key: string)
+		table.insert(world.notes, key)
+	end)
 	local viewNode = instance("ModuleScript", "BowArrowView")
 	moduleOf[viewNode] = s.load(ARROW_VIEW, environment)
 	viewNode.Parent = scripts
@@ -649,14 +653,14 @@ local function strung(tool: any): boolean
 	return transparency == 1
 end
 
--- Nocked arrows in the Workspace; every one has the two halves of its string with it.
-local function arrows(world: any): number
+-- Nocked arrows in the Workspace; every one has the two halves of its string with it. bare: strings without an arrow.
+local function arrows(world: any, bare: number?): number
 	local count, halves = 0, 0
 	for _, child in ipairs(world.workspace:GetChildren()) do
 		count += if child.Name == "EldoriaNockedArrow" then 1 else 0
 		halves += if child.Name == "EldoriaBowString" then 1 else 0
 	end
-	eq(halves, count * 2, "two string halves per arrow")
+	eq(halves, (count + (bare or 0)) * 2, "two string halves per arrow")
 	return count
 end
 
@@ -783,38 +787,180 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "bow client: tap is ended for free, tap then hold takes over, an unanswered press times out",
+		name = "bow client: a tap shoots at once at the aim of the button up, for bow and crossbow; its drawing is swallowed",
 		run = function(s)
-			local world, character = equipped(s, "Shortbow")
+			local V = s.roblox.Vector3
+			for _, entry in
+				ipairs({
+					{ item = "Shortbow", cooldown = 0.35, arrows = 1 },
+					{ item = "HuntingCrossbow", cooldown = 1, arrows = 0 },
+				} :: { any })
+			do
+				for _, again in ipairs({ false, true }) do
+					local item = entry.item
+					local world, character, tool = equipped(s, item)
+					stringed(s, world, character, tool)
+					world.sync({ Arrow = 5, CrossbowBolt = 5 })
+					world.button(true)
+					world.frame(0.1)
+					world.hit = { Position = V.new(0, 4.5, -100) }
+					world.button(false)
+					eq(world.take(), "BowDraw fire", item .. ": before any answer")
+					eq(world.lastSent.args[1], V.new(0, 4.5, -100), item .. ": aim at the button up")
+					eq(#inFlight(world), entry.arrows, item .. ": own arrow")
+					eq(#world.sounds, 1, item .. ": sound at once")
+					world.hit = { Position = V.new(50, 4.5, -100) } -- looks elsewhere until the answer
+					if again then
+						world.button(true)
+					end
+					world.frame(0.2)
+					world.state("drawing")
+					world.frame()
+					eq(world.take(), "", item .. ": nothing more is sent")
+					eq(world.posed(character), false, item .. ": a tap shows no draw")
+					world.state("fired")
+					eq(#world.sounds, 1, item .. ": one sound")
+					world.button(false)
+					world.frame(entry.cooldown + 0.05)
+					eq(world.take(), "", item .. ": a press while closing is lost")
+					world.button(true)
+					world.state("drawing")
+					world.frame(0.6)
+					assert(world.posed(character), item .. ": the next draw is a normal one")
+					world.button(false)
+					eq(world.take(), "BowDraw fire", item .. ": and its release")
+				end
+			end
+		end,
+	},
+	{
+		name = "bow client: a tap in the cooldown sends no release and is ended for free, for bow and crossbow; then hold takes it over",
+		run = function(s)
+			for _, item in ipairs({ "Shortbow", "HuntingCrossbow" }) do
+				local world, character = equipped(s, item)
+				world.button(true)
+				world.button(false)
+				world.state("drawing")
+				world.state("fired")
+				eq(world.take(), "BowDraw fire", item .. ": first shot")
+				world.frame(0.1)
+				world.sounds = {}
+				world.button(true)
+				world.button(false)
+				eq(world.take(), "BowDraw", item .. ": cooling, no release")
+				world.state("drawing")
+				eq(world.take(), "abort", item .. ": ended for free")
+				world.state("cancelled", "invalid_aim")
+				eq(#world.sounds, 0, item .. ": silent")
+				world.frame(0.11)
+				world.button(true)
+				world.button(false)
+				world.button(true)
+				world.state("drawing")
+				world.frame(1)
+				assert(world.posed(character), item .. ": tap then hold is drawn")
+				world.button(false)
+				eq(world.take(), "BowDraw fire", item .. ": one draw, one release")
+			end
+		end,
+	},
+	{
+		name = "bow client: a release in the local cooldown is silent; accepted all the same it sounds once, refused never",
+		run = function(s)
+			for _, outcome in ipairs({ "fired", "cancelled" }) do
+				local world, character, tool = equipped(s, "Shortbow")
+				stringed(s, world, character, tool)
+				world.button(true)
+				world.button(false)
+				world.state("drawing")
+				world.state("fired")
+				world.sounds = {}
+				world.button(true)
+				world.state("drawing")
+				world.frame(0.3)
+				world.button(false)
+				eq(world.take(), "BowDraw fire BowDraw fire", "released in the cooldown")
+				eq(#world.sounds, 0, "silent")
+				world.frame(0.1) -- the cooldown is over when the answer comes
+				world.state(outcome, "cooldown")
+				eq(#world.sounds, if outcome == "fired" then 1 else 0, outcome)
+				world.state("fired")
+				eq(#world.sounds, if outcome == "fired" then 1 else 0, outcome .. ": never twice")
+			end
+		end,
+	},
+	{
+		name = "bow client: a press cancelled or unusable before the answer sends no release at the button up",
+		run = function(s)
+			local ends: { [string]: (any, any, any) -> () } = {
+				swap = function(world, character, tool)
+					tool.Parent = nil
+					world.newTool("HuntingCrossbow").Parent = character
+				end,
+				window = function(world)
+					world.input.WindowFocusReleased:Fire()
+				end,
+				textbox = function(world)
+					world.input.TextBoxFocused:Fire()
+				end,
+				alt = function(world)
+					world.input.alt = true
+				end,
+				altForAWhile = function(world)
+					world.input.alt = true
+					world.frame()
+					world.input.alt = false
+				end,
+				block = function(_, character)
+					character:SetAttribute("EldoriaBlocking", true)
+				end,
+				death = function(_, character)
+					local humanoid = character:FindFirstChildOfClass("Humanoid")
+					humanoid.Health = 0
+					humanoid.Died:Fire()
+				end,
+				respawn = function(world)
+					local body = world.spawn(world.player)
+					world.newTool("Shortbow").Parent = body
+				end,
+			}
+			for name, act in pairs(ends) do
+				local world, character, tool = equipped(s, "Shortbow")
+				world.button(true)
+				act(world, character, tool)
+				world.button(false)
+				eq(world.take(), "BowDraw", name .. ": no release")
+				eq(#world.sounds, 0, name .. ": silent")
+				world.state("drawing")
+				eq(world.take(), "abort", name .. ": the draw is ended for free")
+			end
+		end,
+	},
+	{
+		name = "bow client: taps while one is unanswered are lost; rejected and the timeout free the press",
+		run = function(s)
+			local world = equipped(s, "Shortbow")
 			world.button(true)
 			world.button(false)
 			world.button(true)
-			world.state("drawing")
-			world.frame(0.3)
-			assert(world.posed(character), "tap then hold is drawn")
 			world.button(false)
-			eq(world.take(), "BowDraw fire", "one draw, one release")
-			world.state("fired")
-			settle(world)
-			world.button(true)
-			world.button(false)
-			world.state("drawing")
-			eq(world.take(), "BowDraw abort", "tap")
-			world.frame()
-			eq(world.posed(character), false, "a tap shows nothing")
-			world.state("cancelled", "invalid_aim")
-			world.button(true)
-			world.button(false)
-			world.button(true)
-			world.button(false)
-			eq(world.take(), "BowDraw", "blocked while unanswered")
+			eq(world.take(), "BowDraw fire", "blocked while unanswered")
 			world.frame(1.1)
 			world.button(true)
 			eq(world.take(), "BowDraw", "free after the timeout")
 			world.state("rejected", "no_bow")
 			world.button(false)
+			eq(world.take(), "", "nothing to release")
 			world.button(true)
 			eq(world.take(), "BowDraw", "free after rejected")
+			world.button(false)
+			world.state("rejected", "no_bow") -- of a tap
+			world.button(true)
+			eq(world.take(), "fire BowDraw", "free after a rejected tap")
+			world.button(false)
+			world.frame(1.1)
+			world.state("drawing") -- later than the timeout
+			eq(world.take(), "fire abort", "a late drawing is ended")
 		end,
 	},
 	{
@@ -1887,7 +2033,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "own arrow: the draw counts from the sent BowDraw, not from the answer; a tap taken over keeps its first one",
+		name = "own arrow: the draw counts from the sent BowDraw, not from the answer; a request taken over keeps its first one",
 		run = function(s)
 			-- Speed of the shown arrow against the server's formula (BowShotCases compares that one with Combat).
 			local function check(world: any, held: number, label: string)
@@ -1916,6 +2062,7 @@ local cases: { Case } = {
 			local world = archer()
 			world.button(true)
 			world.frame(0.05)
+			world.input.WindowFocusReleased:Fire()
 			world.button(false)
 			world.frame(0.05)
 			world.button(true)
@@ -1923,7 +2070,7 @@ local cases: { Case } = {
 			world.state("drawing")
 			world.frame(0.1)
 			eq(world.take(), "BowDraw", "one draw")
-			check(world, 0.3, "tap, then hold")
+			check(world, 0.3, "cancelled, then hold")
 			-- The next draw has its own start.
 			world.state("fired")
 			world.frame(2)
@@ -1931,6 +2078,95 @@ local cases: { Case } = {
 			world.state("drawing")
 			world.frame(0.2)
 			check(world, 0.2, "second draw")
+			-- A tap: the time between the two sends.
+			world = archer()
+			world.button(true)
+			world.frame(0.1)
+			check(world, 0.1, "tap")
+		end,
+	},
+	{
+		name = "empty quiver: the own string is drawn without an arrow, frame by frame; another player's arrow stays",
+		run = function(s)
+			local world = stringing(s, 0.6)
+			eq(arrows(world), 1, "unknown count: an arrow")
+			world.sync({ CrossbowBolt = 3 })
+			world.frame()
+			eq(arrows(world, 1), 0, "empty: only the string")
+			world.sync({ Arrow = 1 })
+			world.frame()
+			eq(arrows(world), 1, "picked up in the draw")
+			world.button(false)
+			world.state("cancelled", "ammo")
+			world.frame(1)
+			world.button(true)
+			world.state("drawing")
+			world.frame(0.6)
+			eq(arrows(world, 1), 0, "a remembered refusal counts too")
+			local _, body = world.join("Other")
+			local bow = world.newTool("Shortbow")
+			stringed(s, world, body, bow)
+			bow.Parent = body
+			body:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+			world.frame(0.6)
+			eq(arrows(world, 1), 1, "the quiver of others is not known")
+			world.button(false)
+			eq(arrows(world), 1, "the own string snaps back")
+		end,
+	},
+	{
+		name = "empty quiver: a tap is sent, silent and without an arrow; one note per 3 s, at the press or at the refusal",
+		run = function(s)
+			for _, entry in
+				ipairs({
+					{ item = "Shortbow", inventory = { CrossbowBolt = 1 }, note = "combat.no_arrows" },
+					{ item = "HuntingCrossbow", inventory = { Arrow = 1 }, note = "combat.no_bolts" },
+				} :: { any })
+			do
+				local item = entry.item
+				local world, character, tool = equipped(s, item)
+				stringed(s, world, character, tool)
+				world.sync(entry.inventory)
+				world.button(true)
+				eq(table.concat(world.notes, " "), entry.note, item .. ": at the press")
+				world.button(false)
+				eq(world.take(), "BowDraw fire", item .. ": sent all the same")
+				eq(#world.sounds, 0, item .. ": silent")
+				eq(#inFlight(world), 0, item .. ": no arrow")
+				world.state("drawing")
+				world.state("cancelled", "ammo")
+				world.state("rejected", "ammo")
+				eq(#world.sounds, 0, item .. ": refused")
+				world.button(true)
+				eq(#world.notes, 1, item .. ": throttled")
+				world.button(false)
+				world.state("cancelled", "ammo")
+				world.frame(3)
+				world.button(true)
+				eq(#world.notes, 2, item .. ": again after 3 s")
+				eq(
+					s.modules.Loc.resolve({ key = entry.note }, "en-us"),
+					if item == "Shortbow" then "No arrows" else "No bolts",
+					"text"
+				)
+
+				-- Unknown count: only the refusal tells.
+				world, character, tool = equipped(s, item)
+				stringed(s, world, character, tool)
+				world.button(true)
+				world.button(false)
+				world.state("drawing")
+				eq(#world.notes, 0, item .. ": not known yet")
+				world.state("cancelled", "ammo")
+				eq(table.concat(world.notes, " "), entry.note, item .. ": at the refusal")
+				world.state("cancelled", "unequipped")
+				eq(#world.notes, 1, item .. ": no other reason")
+			end
+			local client = s.read("src/client/EldoriaClient.client.luau")
+			local hook = string.match(client, "BowAmmo%.install(%b())")
+			assert(hook, "EldoriaClient shows the note")
+			assert(string.find(hook, "Loc.resolve({ key = key }, player.LocaleId)", 1, true), "translated")
+			assert(string.find(hook, "pushNotification(shown,", 1, true), "as a text")
 		end,
 	},
 	{

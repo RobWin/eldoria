@@ -40,6 +40,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 
 	["combat.blocked"] = { en = "Blocked", de = "Geblockt" },
+	["combat.no_arrows"] = { en = "No arrows", de = "Keine Pfeile" },
+	["combat.no_bolts"] = { en = "No bolts", de = "Keine Bolzen" },
 
 	["run.started"] = {
 		en = "Run started: gather loot, then reach the extraction zone",

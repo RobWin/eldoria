@@ -405,6 +405,7 @@ Presentation only: no draw time, server rule or message changed. **The look is u
 - **Snap back**: at once on release, cancel, unequip, Tool swap, death, respawn and at the end of the pose. The view remembers the
   Tool it changed and restores the transparency it found. In a frame in which the Animator is throttled the arm is not posed, so
   the static string is shown. A bow or hand without the needed parts keeps its static string.
+- **Empty quiver**: the own string is drawn without an arrow while none is left ([section 16](#16-the-arrow-leaves-the-string-own-prediction)).
 - **Arrow**: one anchored local part without collision, built by `BowArrowView.newPart` like the arrow in flight, placed at
   `PreRender` with its tail on the string and pointing past the grip, also when a short draw puts its own middle past the grip (it
   used to turn round there). On release it leaves the string ([section 16](#16-the-arrow-leaves-the-string-own-prediction)). It lies **over the bow hand**, half the depth of the hand plus 0.06 above the
@@ -494,21 +495,28 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   `BowConfig`.
 - **Scope**: active only while the held Tool's `_ItemId` is a ranged item (`RangedWeapon.isRanged`). `EldoriaCombat` returns for
   such a Tool: no `CombatSwing`, no swing, no default slash.
-- **Input**: left mouse button down sends one `BowDraw`; button up in a confirmed draw sends exactly one `BowRelease`.
+- **Input**: left mouse button down sends one `BowDraw`; button up sends exactly one `BowRelease`, in a confirmed draw or, for a
+  tap, before the answer.
 
   | Phase | press | button up | cancel | `drawing` | `fired`, `cancelled` | `rejected` | 1 s without answer |
   | --- | --- | --- | --- | --- | --- | --- | --- |
   | idle | `BowDraw`, requested | - | - | adopt or end | idle | idle | - |
-  | requested | nothing sent | - | - | adopt or end | idle | idle | idle |
+  | requested | nothing sent | tap: shot, closing; else - | - | adopt or end | idle | idle | idle |
   | open | nothing sent | shot, closing | free release, closing | adopt or end | idle | stays open | - |
-  | closing | nothing sent | - | - | adopt or end | idle | idle | idle |
+  | closing | nothing sent | - | - | after a tap: ignored once; else adopt or end | idle | idle | idle |
 
-  "Adopt or end" holds for every `drawing`, also a late one: with the button held and the tool usable the phase becomes open and the
+  **Tap** (button up while requested): the release is sent at once, with the aim of that moment, because the server handles `BowDraw` and
+  `BowRelease` in order. It is a shot at about 30 % (speed and damage) that **costs one arrow** and starts the cooldown; no draw pose is shown. Exactly
+  one `drawing`, that of this tap, is then ignored, also when the button is down again; `fired`, `cancelled`, `rejected` and the
+  timeout end that. A tap sends **nothing**, and its `drawing` is ended for free as below, when the press was cancelled before the button
+  came up (list under Cancel), when the tool cannot be used at that moment, or during the local cooldown. The crossbow does the same with bolts.
+
+  "Adopt or end" holds for every other `drawing`, also a late one: with the button held and the tool usable the phase becomes open and the
   pose starts; otherwise a `BowRelease` without a target point is sent, which the server refuses as `invalid_aim` and which
-  ends its draw without ammo or cooldown. So *tap, then press and hold before the first answer* takes over the draw of the
-  tap. The pose never starts on a press. The pending flag of the client lives in `BowIntent`; `RangedPose` gets `press` and
+  ends its draw without ammo or cooldown. So *press and hold again before the first answer* takes over the draw of a press
+  that did not shoot (cancelled, or a tap in the cooldown); after a tap that shot, that press is lost. The pose never starts on a press. The pending flag of the client lives in `BowIntent`; `RangedPose` gets `press` and
   `ack` together when a draw is adopted.
-- **Known cost**: a press while the previous request is unanswered (one round trip after a shot) is not sent later; the player has
+- **Known cost**: a press while a release is unanswered (one round trip after a shot or a tap) is not sent later; the player has
   to press again.
 - **Cancel** (free release): unequip, Tool swap, death, respawn, window focus lost, text box focused, a free cursor (the rule of
   `EldoriaMovement`: Alt, a visible `EldoriaCursorPanel`, touch or gamepad), `EldoriaBlocking`, and an `EldoriaActionLockUntil` in the
@@ -538,7 +546,7 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
 - **Expedition run**: the test kit is granted in the sandbox only (slice 3b). A bow in an Expedition run needs the separate kit-in-run
   change; this slice does not touch the kit.
 
-Tests: `tests/shared/BowIntentCases.luau` (10, pure rules) and `tests/shared/BowClientCases.luau` (15: the real client scripts, the real
+Tests: `tests/shared/BowIntentCases.luau` (13, pure rules) and `tests/shared/BowClientCases.luau` (the `bow client` cases: the real client scripts, the real
 joint writer and pose modules on fake Instances, input and clock, plus source guards).
 
 **Not verified**: everything in the engine. In particular the camera offset (also against walls and in crouch), the reticle position
@@ -927,10 +935,15 @@ The arrow on the string used to vanish at the release, and the flying one appear
 - At the release one arrow leaves the place where it lay on the string, straight toward the aim point. A draw too short for an arrow on the string starts it over the grip of the bow.
   It stops at the aim point or at the first obstacle of a client raycast and waits there. None is shown for an abort, without an aim point, during the local cooldown or without a bow model.
 - Speed: `ShotPath.launchSpeed`, the server's formula (0.3 to 1.0 of the bow's speed with the draw). It is a mirror; a test compares it with the real `Combat`. The draw time counts from the moment `BowDraw` was **sent**,
-  not from the answer `drawing`: the server counts from the arrival of `BowDraw` to that of `BowRelease`, so the latency cancels out. A tap that is taken over keeps its first send time. Pose and reticle still start with the answer.
+  not from the answer `drawing`: the server counts from the arrival of `BowDraw` to that of `BowRelease`, so the latency cancels out. A request that is taken over keeps its first send time. Pose and reticle still start with the answer.
 - **Empty quiver.** The bow connects no `SyncInventory` listener (a second one could swallow the queued join sync meant for `EldoriaClient`). `EldoriaClient`'s first listener feeds `src/client/BowAmmo.luau` with a copy of each payload; the bow reads it, and keeps a refusal "ammo" as its own local zero, cleared by the next sync, never in the UI's table. "Known" means a sync arrived, even an empty one. After the first sync a missing item means 0; before it the count is unknown and the shot is predicted. The ammo is the weapon's own
   (`weaponAmmo`, bolts too); a weapon without one needs none. `cancelled` with the reason `ammo` sets it to 0 until the next sync. At 0 the release is still sent, because the count may be out of date, but no arrow is shown and the
   release sound waits for `fired`. It then plays once; a refusal, 1 s without an answer, a new release or a new body drops it.
+  The same count, asked in every frame, hides the arrow on the own string during the draw; the string itself is still drawn. The HUD says "No arrows" or "No bolts" (`Loc`
+  keys `combat.no_arrows`, `combat.no_bolts`), at the press that sends `BowDraw` or, when the count was unknown or out of date, at the refusal `ammo`; the same note at most
+  once in 3 s. `BowAmmo.warnEmpty` asks, `EldoriaClient` shows it (`BowAmmo.install`). It has no sound.
+- **Local cooldown.** It starts with `fired`, so it ends up to a round trip after the server's, and a release in it may still be accepted. The release of an open draw is therefore sent, but silent and
+  without an arrow; the sound is owed as with an empty quiver and plays on `fired`. A tap in it is not sent (section 9, slice 3d): one that the server would already accept is lost.
 - The next `BowShot` after the own `fired` whose path starts within 12 studs of root + 1.5 **at the release** takes the arrow over. The tolerance covers a sprint or dodge that the server sees late.
 - **Lead** = time since the release, at most the duration of the path. The path is sampled at the lead. An arrow ahead of it holds still until the path has caught up, then joins it within 0.15 s;
   it never moves backwards. The end of the path always removes it, also when it had flown past the server's impact or the path was over before the answer came.
@@ -942,7 +955,7 @@ The arrow on the string used to vanish at the release, and the flying one appear
 
 **Honest gaps**
 
-- **Phantom arrow.** Until the first `SyncInventory` a release without arrows shows one, with its sound, for a round trip, until `cancelled`. The same for every other refusal, at any time. The arrow on the string during the draw does not depend on the quiver.
+- **Phantom arrow.** Until the first `SyncInventory` a release without arrows shows one, with its sound, for a round trip, until `cancelled`. The same for every other refusal, at any time. Until then the string shows an arrow too. The quiver of other players is not known, so their string always shows one.
 - **Remote viewers** see the hit effects of another player's shot at the server's hit, before the arrow they see lands, and get no `arrowHit` for it (it hangs on the shooter's `CombatResult`). Known, not changed here.
 - The predicted flight is straight, the server's is an arc. On a lob (short draw, far target) the arrow swings up onto the arc when the answer comes.
 - There is no request id. An own shot that is not recognised (more than 12 studs off, or later than 1 s) is drawn like any other, and the predicted arrow may stay beside it until its 1 s is over.

@@ -109,6 +109,10 @@ Remotes.Notify.OnClientEvent:Connect(function(message, colorName)
 	end
 	pushNotification(shown, colorName)
 end)
+BowAmmo.install(function(key)
+	local shown = Loc.resolve({ key = key }, player.LocaleId)
+	pushNotification(shown, "red")
+end)
 
 -- ========================= PANEL HELPERS =========================
 
