@@ -349,8 +349,29 @@ Pants stay on the character: a caller has to deal with them, and equip tools aft
 
 | Item | State |
 |---|---|
-| Dwarf body, shapes, faces, beards | planned |
-| Clothes, armour, assembled variants | planned |
+| Dwarf hero kit: male body, four faces, three beards, headgear and hair, four outfits, eight presets | built in Blender (`heroes.py --race dwarf`), draft |
+| Dwarf modular parts export (players pick face, beard, headgear, outfit, skin and hair colour) | built in Blender only, not uploaded, no game code reads it |
+| Further dwarf bodies (women), clothes and armour beyond the kit | planned |
+
+### Dwarf modular parts export
+
+`export_hero.py -- --kit` writes `assets/export/race-heroes-v1/kit/kit_dwarf.glb` and `KitManifest.luau` (ignored by git, rebuild
+them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_split.py`.
+
+- Mesh names are `<slot>__<option>__<Part>__<skin|hair|fixed>`; slots are body, face, beard, headgear and outfit. The dwarf hair
+  (topknot) is a headgear option, so a helmet or cap replaces it.
+- `skin` and `hair` vertex colours are ratios to one `MeshPart.Color`; `fixed` meshes keep their baked colour (colour them white).
+- Each second tone is its own mesh and tint: `<option>.shade` (`skinShade`: lips, creases) and `<option>.side` (`hairSide`: brows,
+  grey braids). One mesh with a single ratio could not reproduce every preset.
+- A beard or helmet has one `fixed` mesh per outfit colourway that a preset wears (`<option>.<outfit>`); under another outfit the
+  manifest names the default colourway.
+- An outfit holds the garments, shins, footwear and the cloth-coloured parts of the body of one preset. The body alone therefore
+  has no LowerTorso or thighs: always dress an outfit.
+- Faces: `dwarf_broadnose` (default, unchanged), `dwarf_face_young`, `dwarf_face_browscar`, `dwarf_face_clawed`. Cuts are carved
+  inward; garments are fitted on the default head.
+- The export fails unless every preset, rebuilt from the parts, has the triangles and colours of its baked roster meshes.
+
+Not verified: import into Studio, how Roblox multiplies vertex colour by `MeshPart.Color`, mesh names after import.
 
 ## Human body types and exported rig data (draft, not verified in Studio)
 

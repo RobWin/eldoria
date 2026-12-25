@@ -10,6 +10,12 @@ named <presetId>__<Part>, one JSON per race and one RosterManifest.luau over eve
 
   ... --python tools/gen/characters/export_hero.py -- --all [--race orc,dwarf] [--spec FILE] [--out DIR]
 
+The modular parts of one race (dwarf), for players who pick face, beard, headgear, outfit and colours separately: one
+kit_<race>.glb with meshes <slot>__<option>__<Part>__<skin|hair|fixed> (rules in kit_split.py) and a KitManifest.luau. Every
+preset is rebuilt from the parts and compared with its baked roster meshes (triangles and colours) before anything counts:
+
+  ... --python tools/gen/characters/export_hero.py -- --kit [--race dwarf] [--spec FILE] [--out DIR]
+
 The recipe is looked up in assets/specs (role "hero"); the .blend is the spec's own source and is never saved. Colours are
 baked per corner as sRGB, because Roblox reads COLOR_0 as sRGB. Attachments and sizes in the JSON are final studs (after
 the recipe's per-part body scale).
@@ -22,13 +28,19 @@ from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import kit_split as ks  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 ap = argparse.ArgumentParser(prog="export_hero.py")
 mode = ap.add_mutually_exclusive_group(required=True)
 mode.add_argument("--recipe")
 mode.add_argument("--all", action="store_true", help="every kit preset, one GLB per race")
-ap.add_argument("--race", help="with --all: comma list of orc, dwarf, elf_m, elf_f")
+mode.add_argument("--kit", action="store_true", help="modular parts of one race plus KitManifest.luau")
+ap.add_argument("--race", help="with --all: comma list of orc, dwarf, elf_m, elf_f; with --kit: dwarf (default)")
 ap.add_argument("--spec")
 ap.add_argument("--blend")
 ap.add_argument("--out")
@@ -355,9 +367,256 @@ def write_manifest(out):
     print(f"MANIFEST {count} presets, {len(text)} characters")
 
 
-out = Path(args.out).resolve() if args.out else REPO / "assets/export/race-heroes-v1" / ("roster" if args.all else "")
+# --------------------------------------------------------------------------- modular kit
+KIT_RACES = ("dwarf",)  # hair channels and options are declared for the dwarf only (kit_split.HAIR_CHANNELS)
+
+
+def faces_of(obj, matrix, mapping):
+    """[(base material, effective material, positions, corner normals)] of one module object placed by matrix.
+    mapping: overrides for objects that carry none themselves (library meshes), else {}."""
+    me = obj.data.copy()
+    me.transform(matrix)
+    base = [m.name for m in obj.data.materials]
+    eff = [mapping.get(s.material.name, s.material.name) for s in obj.material_slots]
+    normals = [c.vector.copy() for c in me.corner_normals]
+    out = []
+    for poly in me.polygons:
+        i = poly.material_index
+        out.append((base[i], eff[i], [(obj.data.name, v, me.vertices[v].co.copy()) for v in poly.vertices],
+                    [normals[l] for l in poly.loop_indices]))
+    bpy.data.meshes.remove(me)
+    return out
+
+
+def sorted_into(rows, slot, option, part, faces, tints, warn):
+    """Add faces to rows[(slot, option, part, kind, channel)] with the colour as it is baked into the kit mesh."""
+    for base, eff, verts, normals in faces:
+        kind, channel = ks.classify(base, eff)
+        colour = srgb(base_colour(bpy.data.materials[eff], warn))[:3]
+        if channel:
+            colour = ks.ratio(colour, tints[channel])
+        positions = tuple((mesh, v) for mesh, v, _co in verts)  # identity by source mesh: exact across presets
+        rows.setdefault((slot, option, part, kind, channel), []).append(
+            (positions, tuple(round(c, 4) for c in colour), (verts, normals, colour)))
+
+
+def kit_object(name, faces):
+    """A mesh object of the faces, keeping the split normals of the source module and the baked colour per corner."""
+    index, verts, polys, normals, colours = {}, [], [], [], []
+    for _p, _c, (corners, nrm, colour) in faces:
+        poly = []
+        for obj, v, co in corners:
+            if (obj, v) not in index:
+                index[obj, v] = len(verts)
+                verts.append(co)
+            poly.append(index[obj, v])
+        polys.append(poly)
+        normals += nrm
+        colours += [*colour, 1.0] * len(poly)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], polys)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    me.normals_split_custom_set(normals)
+    me.color_attributes.new(ATTR, "FLOAT_COLOR", "CORNER").data.foreach_set("color", colours)
+    obj = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(obj)
+    assert obj.name == me.name == name, (obj.name, me.name, name, "name taken or too long")
+    me.calc_loop_triangles()
+    return obj
+
+
+def mesh_triangles(obj, tint, move=None):
+    """[(corner positions, colour)] of every triangle, colour = baked vertex colour x tint (None = as baked)."""
+    me = obj.data
+    me.calc_loop_triangles()
+    col = me.color_attributes[ATTR].data
+    out = []
+    for tri in me.loop_triangles:
+        c = col[tri.loops[0]].color
+        pts = [move @ me.vertices[v].co if move else me.vertices[v].co.copy() for v in tri.vertices]
+        out.append((pts, [c[i] * (tint[i] if tint else 1.0) for i in range(3)]))
+    return out
+
+
+def check_recomposed(pid, baked, meshes, names, objects, tints, move):
+    """Parts of a preset together = its baked roster meshes: the same triangles (corners within 0.01 mm) with the same
+    colours (within 0.002), each matched exactly once. move: baked frame -> kit frame."""
+    total = 0
+    for part, obj in zip(PARTS, baked):
+        got = []
+        for n in names:
+            (_slot, _option, p, _kind, channel), _faces = meshes[n]
+            if p == part:
+                got += mesh_triangles(objects[n], tints[channel] if channel else None)
+        want = mesh_triangles(obj, None, move)
+        assert len(got) == len(want), (pid, part, "triangles", len(got), len(want))
+        tree = KDTree(len(got))
+        for i, (pts, _c) in enumerate(got):
+            tree.insert(sum(pts, Vector()) / 3, i)
+        tree.balance()
+        used = set()
+        for pts, colour in want:
+            for _co, i, _d in tree.find_range(sum(pts, Vector()) / 3, 2e-5):
+                gp, gc = got[i]
+                if i not in used and max(abs(a - b) for a, b in zip(gc, colour)) <= 0.002 \
+                        and all(min((a - b).length for b in gp) <= 1e-5 for a in pts):
+                    used.add(i)
+                    break
+            else:
+                raise AssertionError((pid, part, "no part triangle matches the baked one", [tuple(v) for v in pts], colour))
+        total += len(want)
+    return total
+
+
+def export_kit(out):
+    key = args.race or "dwarf"
+    assert key in KIT_RACES, f"no modular kit for {key}, known: {list(KIT_RACES)}"
+    found = [(f, json.loads(f.read_text(encoding="utf-8"))) for f in spec_files()]
+    found = [(s, [r for r in s.get("recipes", []) if r.get("role") == "hero" and race_of(r["id"]) == key]) for _f, s in found]
+    (spec, recipes), = [(s, r) for s, r in found if r]
+    open_blend(spec)
+    slots = {s["slot"]: s for s in spec["kit"]["slots"]}
+    options = {n: [o["option"] for o in slots[n]["options"] if o["option"] != "none"] for n in ("face", "headgear", "beard")}
+    warn, presets, rows_by, docs, baked, tints_by, overrides = set(), [], {}, {}, {}, {}, set()
+    ref, origin, moves = None, None, {}
+    tint = lambda name: srgb(base_colour(bpy.data.materials[name], warn))[:3]  # noqa: E731
+    for r in recipes:
+        pid = r["id"]
+        doc, objs = build(spec, r, f"baked_{ks.short_id(pid)}_")
+        rig_checks(doc)
+        docs[pid], baked[pid] = doc, objs
+        src = [o for o in bpy.data.collections[f"VARIANT | {pid}"].all_objects if o.type == "MESH"]
+        # the presets stand at different places of the .blend (rows, footwear lift): one common frame for all parts
+        lo, hi = bbox(world_pts(next(o for o in src if o.name.split(" | ")[2] == "UpperTorso" and o.name.endswith(".body"))))
+        c = (lo + hi) / 2
+        origin = origin or Vector((0, c.y, c.z))
+        shift = Matrix.Translation(origin - c)
+        moves[pid] = Matrix.Translation(origin - Vector((0, c.y, c.z)))  # build() has centred X already
+        head = next(o for o in src if o.name.split(" | ")[2] == "Head" and o.name.endswith(".body"))
+        eff = {m.name: s.material.name for m, s in zip(head.data.materials, head.material_slots)}
+        eff.update({k: v for k, v in r["recolor"].items()})
+        tone = r["skinTone"]
+        tints = tints_by[pid] = {"skin": tint(eff.get("Orc_Body_Skin", f"OrcV_Skin_{tone}")),
+                                 "skinShade": tint(eff.get("Orc_Body_SkinDark", f"OrcV_SkinDark_{tone}")),
+                                 "hair": tint(r["recolor"].get("DwarfH_Beard", "DwarfH_Beard")),
+                                 "hairSide": tint(r["recolor"].get("DwarfH_BeardGrey", "DwarfH_BeardGrey"))}
+        overrides |= {(pid, p) for p in r.get("skinOverrides", {})}
+        rows = rows_by[pid] = {}
+        for o in src:
+            part, mid = o.name.split(" | ")[2], o["eldoria_module"]
+            style = None if mid.startswith("body.") else mid.split(".")[0]
+            slot, option = ks.slot_of(part, style, options)
+            if slot == "face":
+                option = mid.split(".")[2]
+                ref = ref or (shift @ o.matrix_world, eff, tints)
+            elif slot == "body":
+                option = key
+            elif slot == "outfit":
+                option = ks.short_id(pid)
+            sorted_into(rows, slot, option, part, faces_of(o, shift @ o.matrix_world, {}), tints, warn)
+        presets.append(r)
+
+    meshes, names = ks.partition(rows_by, overrides)
+    # faces no preset wears: the library meshes of the .blend, placed and coloured like the default face
+    matrix, eff, tints = ref
+    face_names = {}
+    for face in options["face"]:
+        rows = {}
+        sorted_into(rows, "face", face, "Head", faces_of(bpy.data.objects[f"DwarfH_body.Head.{face}"], matrix, eff), tints, warn)
+        face_names[face] = []
+        for k, faces in rows.items():
+            name = ks.mesh_name(*k)
+            old = meshes.get(name)
+            assert old is None or ks.content_key(old[1]) == ks.content_key(faces), (name, "library mesh differs from the preset")
+            meshes[name] = (k, faces)
+            face_names[face].append(name)
+
+    order = {n: i for i, n in enumerate(("body", "face", "beard", "headgear", "outfit"))}
+    ordered = sorted(meshes, key=lambda n: (order[meshes[n][0][0]], PARTS.index(meshes[n][0][2]), n))
+    objects = {n: kit_object(n, meshes[n][1]) for n in ordered}
+    for r in presets:
+        pid = r["id"]
+        total = check_recomposed(pid, baked[pid], meshes, names[pid], objects, tints_by[pid], moves[pid])
+        assert total == docs[pid]["totalTriangles"], (pid, total)
+    print(f"RECOMPOSED {len(presets)} presets equal their baked meshes (triangles and colours)")
+
+    glb_path = out / f"kit_{key}.glb"
+    write_glb(glb_path, [objects[n] for n in ordered])
+    expected = {n: len(objects[n].data.loop_triangles) for n in ordered}
+    size, worst, tris = check_glb(glb_path, expected)
+
+    # ---- manifest
+    body = docs[recipes[0]["id"]]["meshes"]
+    centre = {p: Vector(body[p]["centreStudsRoblox"]) + Vector(body[p]["bodyModuleCentreOffsetFromMeshCentreStudsRoblox"])
+              for p in PARTS}
+    mesh_rows = {}
+    for n in ordered:
+        (_slot, _option, part, kind, channel), _faces = meshes[n]
+        mn, mx = bbox([v.co.copy() for v in objects[n].data.vertices])
+        row = {"part": part, "kind": kind}
+        if channel:
+            row["tint"] = channel
+        row.update(offset=list(Vector(rbx((mn + mx) / 2)) - centre[part]), size=size_rbx(mn, mx), triangles=expected[n])
+        mesh_rows[n] = row
+    in_slot = lambda pid, slot: [n for n in names[pid] if meshes[n][0][0] == slot]  # noqa: E731
+
+    def worn(slot, option):
+        """Meshes of a head option: those every colourway shares, and the fixed colourway per outfit that wears it."""
+        ways = {ks.short_id(r["id"]): [n for n in in_slot(r["id"], slot) if meshes[n][0][1] == option] for r in recipes}
+        ways = {k: v for k, v in ways.items() if v}
+        common = [n for n in ordered if all(n in v for v in ways.values())]
+        return {"meshes": common, "byOutfit": {k: [n for n in v if n not in common] for k, v in ways.items()},
+                "defaultOutfit": next(iter(ways))}
+
+    common_body = [n for n in ordered if all(n in in_slot(r["id"], "body") for r in recipes if r["id"] not in
+                                             {pid for pid, _p in overrides})]
+    hex3 = lambda c: [round(x * 255) for x in c]  # noqa: E731
+    descriptions = {o["option"]: o.get("description", "") for n in ("face", "beard", "headgear") for o in slots[n]["options"]}
+    outfit_of = {ks.short_id(r["id"]): {"name": r.get("name", r["id"]), "hipHeight": docs[r["id"]]["hipHeightStuds"],
+                                        "replacesBody": sorted(p for pid, p in overrides if pid == r["id"]),
+                                        "meshes": in_slot(r["id"], "outfit")} for r in recipes}
+    manifest = {
+        "race": key, "label": RACES[key], "glb": glb_path.name, "triangleMax": {"mesh": worst, "triangles": tris},
+        "body": {p: {"size": body[p]["heroBodyPartSizeStuds"], "attachments": body[p]["attachmentsRelativeToCentre"]} for p in PARTS},
+        "meshes": mesh_rows,
+        "slots": {
+            "body": {"meshes": common_body},
+            "face": {"default": slots["face"]["default"], "order": options["face"],
+                     "options": {f: {"description": descriptions[f], "meshes": face_names[f]} for f in options["face"]}},
+            "hair": {"inSlot": "headgear", "options": ["dwarf_topknot"]},  # a helmet or cap replaces the hair
+            "beard": {"default": slots["beard"]["default"], "order": options["beard"],
+                      "options": {o: worn("beard", o) for o in options["beard"]}},
+            "headgear": {"default": slots["headgear"]["default"], "order": [*options["headgear"], "none"],
+                         "options": {**{o: worn("headgear", o) for o in options["headgear"]},
+                                     "none": {"meshes": [], "byOutfit": {}}}},
+            "outfit": {"default": ks.short_id(recipes[0]["id"]), "order": list(outfit_of), "options": outfit_of},
+        },
+        "skinTones": {r["skinTone"]: {"skin": hex3(tints_by[r["id"]]["skin"]), "skinShade": hex3(tints_by[r["id"]]["skinShade"])}
+                      for r in recipes},
+        "presets": [{"id": r["id"], "outfit": ks.short_id(r["id"]), "face": slots["face"]["default"],
+                     "beard": next(meshes[n][0][1] for n in in_slot(r["id"], "beard")),
+                     "headgear": next((meshes[n][0][1] for n in in_slot(r["id"], "headgear")), "none"),
+                     "skinTone": r["skinTone"], "hair": hex3(tints_by[r["id"]]["hair"]),
+                     "hairSide": hex3(tints_by[r["id"]]["hairSide"])} for r in recipes],
+    }
+    text = ("--!strict\n-- Generated by tools/gen/characters/export_hero.py --kit. Studs, Roblox axes (front -Z, left -X).\n"
+            "-- body: transparent R15 part size and attachments. meshes: offset = mesh centre relative to the body part centre.\n"
+            "-- MeshPart.Color: tint skin/skinShade from skinTones, hair/hairSide in RGB 0-255, white for fixed meshes.\n"
+            "-- byOutfit: fixed colourway of a beard or headgear under that outfit, else the one of defaultOutfit.\n"
+            f"return {ks.lua(manifest)}\n")
+    assert len(text) < 200_000, "manifest is over the 200000 character limit of Script.Source"
+    (out / "KitManifest.luau").write_text(text, encoding="utf-8", newline="\n")
+    print(f"KIT {key}: {len(ordered)} meshes, {size} bytes, max {tris} triangles ({worst}), "
+          f"{sum(expected.values())} triangles in all, manifest {len(text)} characters, warnings {sorted(warn)}")
+
+
+default_sub = "kit" if args.kit else "roster" if args.all else ""
+out = Path(args.out).resolve() if args.out else REPO / "assets/export/race-heroes-v1" / default_sub
 out.mkdir(parents=True, exist_ok=True)
-if args.all:
+if args.kit:
+    export_kit(out)
+elif args.all:
     export_races(out)
 else:
     export_one(out)

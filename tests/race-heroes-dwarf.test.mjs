@@ -66,12 +66,27 @@ test('dwarf hero face: wrinkles are cut into the skin, never raised, and the hea
   assert.ok(dwarf.recipes[0].triangles <= 30000);
 });
 
+test('dwarf faces: the creased head stays the default, the others are cut inward and no heavier', () => {
+  const face = dwarf.kit.slots.find(s => s.slot === 'face');
+  assert.equal(face.default, 'dwarf_broadnose');
+  assert.deepEqual(face.options.map(o => o.option), ['dwarf_broadnose', 'dwarf_face_young', 'dwarf_face_browscar', 'dwarf_face_clawed']);
+  const tris = id => dwarf.modules.find(m => m.id === id).triangles;
+  const others = dwarf.qa.faceGrooves.otherFaces;
+  assert.deepEqual(Object.keys(others).sort(), face.options.slice(1).map(o => `body.Head.${o.option}`).sort());
+  for (const [id, g] of Object.entries(others)) {
+    within(g.maxOutsideStuds, 0, 1e-5, `${id} outside the uncut skin`);
+    within(g.shallowestGrooveStuds, 0.01, 0.04, `${id} shallowest groove`);
+    assert.ok(tris(id) <= tris('body.Head.dwarf_broadnose'), id);
+  }
+  for (const r of dwarf.recipes) assert.equal(r.bodyStyles.Head, 'dwarf_broadnose', r.id);
+});
+
 // --------------------------------------------------------------------------- modular kit
 const kitSlot = name => dwarf.kit.slots.find(s => s.slot === name);
 const presets = dwarf.recipes.slice(1);
 
 test('dwarf kit: hero_dwarf_v1 keeps its first pieces and triangle count', () => {
-  assert.deepEqual(dwarf.kit.presetPicks.hero_dwarf_v1, {headgear: 'dwarf_helm', beard: 'dwarf_beard', torso: 'thane', legs: 'hero_legs',
+  assert.deepEqual(dwarf.kit.presetPicks.hero_dwarf_v1, {headgear: 'dwarf_helm', face: 'dwarf_broadnose', beard: 'dwarf_beard', torso: 'thane', legs: 'hero_legs',
     shins: 'hero_greaves', footwear: 'hero_boots'});
   assert.equal(dwarf.recipes[0].triangles, 29542);
   const tris = Object.fromEntries(dwarf.modules.map(m => [`${m.style}.${m.r15Part}`, m.triangles]));

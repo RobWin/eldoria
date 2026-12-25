@@ -315,11 +315,11 @@ test('dwarf hero: slots cover helm, beard, plate, pauldrons, belt and boots; shi
   assert.deepEqual(by.torso.options[0].styles, ['dwarf_gorget', 'hero_plate', 'dwarf_pauldrons', 'dwarf_bracers', 'dwarf_kilt', 'dwarf_tassets', 'dwarf_belt']);
   assert.deepEqual([by.headgear.default, by.beard.default, by.torso.default], ['dwarf_helm', 'dwarf_beard', 'thane']);
   assert.deepEqual(dwarf.kit.slots.filter(s => s.open).map(s => [s.slot, s.options.length]),
-    [['headgear', 4], ['beard', 3], ['torso', 4], ['shins', 3], ['footwear', 3]]);
-  assert.equal(dwarf.kit.combinations, 4 * 3 * 4 * 3 * 3);
+    [['headgear', 4], ['face', 4], ['beard', 3], ['torso', 4], ['shins', 3], ['footwear', 3]]);
+  assert.equal(dwarf.kit.combinations, 4 * 4 * 3 * 4 * 3 * 3);
   const q = dwarf.qa.kitQa, legs = q.combinations.filter(c => c.group === 'legs');
   assert.equal(new Set(legs.map(c => `${c.picks.shins}|${c.picks.footwear}`)).size, 9);
-  assert.deepEqual(q.coverage.byGroup, {legs: 9, head: 12, torso: 4, cross: q.combinations.length - 25});
+  assert.deepEqual(q.coverage.byGroup, {legs: 9, head: 48, torso: 4, cross: q.combinations.length - 61});
   assert.ok(adaptSpec('characters-hero-dwarf-v1', dwarf)['characters-hero-dwarf-v1'].tags.includes('hero'));
   assert.ok(buildCatalog().some(r => r.id === 'characters-hero-dwarf-v1'));
 });
