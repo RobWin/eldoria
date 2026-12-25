@@ -5,14 +5,18 @@
 	(vendor systems/Combat.luau) decides everything else, also whether the spear leaves the inventory.
 
 	The send does not depend on the pose: a body without the joints throws after the same time. Whatever ends the throw
-	before the release (Tool gone, death, shield, action lock, free cursor, text box) sends nothing. After it the pose waits
-	for CombatResult: accepted = follow-through, refused or no answer within ANSWER_TIMEOUT = back to the ready pose. There is no
-	request id, so an answer later than that is ignored here. From X to the answer the character attribute
-	EldoriaThrowing (set by this client only, never replicated) keeps EldoriaCombat from swinging.
+	before the release (Tool gone, death, shield, action lock, free cursor, text box) sends nothing.
+
+	At the release the follow-through plays at once and the spear in the hand is hidden, on this client only; neither waits
+	for the server. CombatResult then decides what stays: accepted = hidden until the Tool leaves the character (it may have
+	left before), refused or no answer within ANSWER_TIMEOUT = shown again at once, and what is left of the pose fades. Death and
+	putting the Tool away show it too. There is no request id, so an answer later than that is ignored here. From X to the
+	answer the character attribute EldoriaThrowing (set by this client only, never replicated) keeps EldoriaCombat from swinging.
 
 	Spears in flight (SpearShot, throws of all nearby players and the own ones) are drawn by SpearFlightView; this script
 	only connects it, plays the hit sound where one lands and clears the view when the own character goes away. The
 	message names the thrower: the spear leaves that hand, and another player's character shows the throw from its wind-up on.
+	The own spear leaves the place where the hand was at the release, because by then the arm has followed through.
 
 	INERT without the remotes: SpearThrow and SpearShot exist only where the bow is enabled (Studio test runs). Until
 	they and CombatResult are there this script only listens for new children and loads nothing.
@@ -83,33 +87,70 @@ local function start(throwRemote, shotRemote, resultRemote)
 		return if character and character.Parent then character else nil
 	end
 
-	shotRemote.OnClientEvent:Connect(function(payload)
-		local character = if type(payload) == "table" then characterOf(payload.userId) else nil
-		local hand = character and character:FindFirstChild("RightHand")
-		flights.show(payload, hand and hand.Position)
-		if character and character ~= player.Character then
-			poses.start(character, true)
-		end
-	end)
-
 	-- ========================= The own throw =========================
 
-	local current = nil -- { character, tool, sent }: from X to the answer
+	local current = nil -- { character, tool, sent, handOffset }: from X to the answer
+	local hiddenTool = nil -- the released spear, invisible on this client while it is still in the hand
 	local readyAt = 0 -- os.clock() when the swing time of the last throw is over
 
-	-- Closes the throw. Accepted: the pose follows through; otherwise it returns to the ready stance.
+	-- A LocalTransparencyModifier does not replicate, and nothing else here writes it on a Tool.
+	local function setHidden(tool, hidden)
+		for _, part in ipairs(tool:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.LocalTransparencyModifier = if hidden then 1 else 0
+			end
+		end
+	end
+
+	local function showTool()
+		local tool = hiddenTool
+		if tool then
+			hiddenTool = nil
+			setHidden(tool, false)
+		end
+	end
+
+	local function hideTool(tool)
+		showTool()
+		hiddenTool = tool
+		setHidden(tool, true)
+	end
+
+	-- Closes the throw. Accepted: the follow-through is already running and the spear stays hidden until it leaves the
+	-- character. Otherwise the spear is back at once, also when no pose is left to fade.
 	local function finish(accepted)
 		local throw = current
 		if throw then
 			current = nil
 			throw.character:SetAttribute(THROWING_ATTRIBUTE, nil)
-			if accepted then
-				poses.accept(throw.character)
-			else
+			if not accepted then
+				showTool()
 				poses.fade(throw.character)
 			end
 		end
 	end
+
+	-- Where the hand was at the release, carried along with the root; once, and only for the throw that is still open.
+	local function releasedFrom(character)
+		local throw = current
+		local offset = throw and throw.character == character and throw.handOffset
+		local root = offset and character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return nil
+		end
+		throw.handOffset = nil
+		return root.Position + offset
+	end
+
+	shotRemote.OnClientEvent:Connect(function(payload)
+		local character = if type(payload) == "table" then characterOf(payload.userId) else nil
+		local hand = character and character:FindFirstChild("RightHand")
+		local released = if character then releasedFrom(character) else nil
+		flights.show(payload, released or (hand and hand.Position), released ~= nil)
+		if character and character ~= player.Character then
+			poses.start(character, true)
+		end
+	end)
 
 	resultRemote.OnClientEvent:Connect(function(result)
 		if type(result) ~= "table" or result.source ~= "throw" or not current or not current.sent then
@@ -162,6 +203,9 @@ local function start(throwRemote, shotRemote, resultRemote)
 		if current and (current.character ~= character or current.tool ~= tool) then
 			cancelWindup()
 		end
+		if hiddenTool and hiddenTool ~= tool then -- it left the hand, or the thrower died
+			showTool()
+		end
 	end
 
 	local function onCharacter(character)
@@ -204,6 +248,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 	player.CharacterRemoving:Connect(function(character)
 		flights.clear()
 		finish(false)
+		showTool()
 		poses.stop(character)
 		onCharacter(nil)
 		gui.Enabled = false -- the leaving character may still be player.Character
@@ -275,8 +320,12 @@ local function start(throwRemote, shotRemote, resultRemote)
 			finish(false)
 			return
 		end
+		local root, hand = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChild("RightHand")
+		throw.handOffset = if root and hand then hand.Position - root.Position else nil
 		throw.sent = true
 		throwRemote:FireServer(point)
+		poses.accept(character) -- does not wait for the answer
+		hideTool(tool)
 		task.delay(ANSWER_TIMEOUT, function()
 			if current == throw then
 				finish(false)
