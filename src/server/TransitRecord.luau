@@ -20,6 +20,7 @@ export type Record = {
 	loadout: Stash?, -- the part that was carried at the gate (goes to the backpack in a realm)
 	weapons: Weapons?, -- per item the records of the stashed units, oldest first; loot or loadout are the last
 	equipped: Equipped?, -- [slot] = item id: units of the loot or loadout that were worn (a hint, never extra units)
+	stage: string?, -- hideout stage (campfire, tent, house); absent = none
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
 export type Expected = { userId: number, placeId: number, nonce: string, now: number }
@@ -34,6 +35,7 @@ TransitRecord.MAX_NONCE_LENGTH = 50
 TransitRecord.MAX_WEAPONS = 128
 TransitRecord.MAX_SHIELDS = 32 -- apart from the weapons (WeaponInstances.MAX_SHIELD_RECORDS)
 TransitRecord.MAX_EQUIPPED = 16
+TransitRecord.STAGES = table.freeze({ "campfire", "tent", "house" }) -- pinned to Hideout.STAGES by a test
 local MAX_RARITY_LENGTH = 16
 local MAX_ITEM_ID_LENGTH = 64
 local MAX_SLOT_LENGTH = 16
@@ -187,6 +189,14 @@ function TransitRecord.equippedOf(
 	return if next(out) then out else nil
 end
 
+-- The stage when it is a known one, else nil. The field is optional and never refuses the stash.
+function TransitRecord.stageOf(stage: any): string?
+	if type(stage) == "string" and table.find(TransitRecord.STAGES :: { any }, stage) then
+		return stage
+	end
+	return nil
+end
+
 -- Builds a fresh record with its own copy of the stash, or (nil, reason). Unknown items are refused.
 function TransitRecord.build(
 	fields: any,
@@ -217,6 +227,7 @@ function TransitRecord.build(
 		loadout = loadout,
 		weapons = TransitRecord.weaponsOf(fields.weapons, fields.stash, isShield),
 		equipped = TransitRecord.equippedOf(fields.equipped, loot or loadout, fitsSlot),
+		stage = TransitRecord.stageOf(fields.stage),
 		claimedBy = nil,
 	}
 	reason = checkShape(record)

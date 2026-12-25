@@ -99,6 +99,15 @@ local function fakeWriter(options: any): any
 	}
 end
 
+-- MeleeAnimator without a ShieldWatch next to it: every swing plays its normal clip.
+local NO_SHIELD_WATCH = {
+	Parent = {
+		WaitForChild = function(): any
+			return nil
+		end,
+	},
+}
+
 -- Loads the real MeleeAnimator with fakes. Returns animator, reports, printed lines.
 local function newAnimator(
 	s: any,
@@ -126,6 +135,7 @@ local function newAnimator(
 	}
 	local module = s.load("src/client/MeleeAnimator.luau", {
 		game = game,
+		script = NO_SHIELD_WATCH,
 		require = passThrough,
 		os = {
 			clock = function()

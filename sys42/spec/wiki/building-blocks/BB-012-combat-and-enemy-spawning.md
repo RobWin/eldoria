@@ -4,7 +4,7 @@ type: "building-block"
 title: "Combat and enemy spawning"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-25"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","combat","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Adopted Combat and Mobs own melee and enemy AI via the port; Eldoria spawns 14 archetypes and credits loot. See BB-045; no parallel damage path.
+Adopted Combat and Mobs own melee, enemy blows and damage via the port; [[BB-078-enemy-mind]] owns enemy decisions; Eldoria spawns 14 archetypes and credits loot. See BB-045; no parallel damage path.
 
 ## Interfaces
 

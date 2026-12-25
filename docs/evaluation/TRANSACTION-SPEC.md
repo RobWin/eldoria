@@ -81,6 +81,8 @@ Every statement carries one tag:
 | (c) run payout and escrow return (#3) | 1 (run owner) | the owner's profile save | shape specified for after #3; no code before #3 | [proposal] |
 | (d) direct trade, marketplace sale, any two-player transfer | 2 or more | commit-point record (section 5.3) | NOT enabled; constraints only (section 3.7) | [proposal] |
 
+[proposal] Amended by [ADR 0027](../adr/0027-keep-every-owned-item-in-one-ledger.md): once the carried items and the stash are one item ledger, stash deposit and withdraw are a move without a delta inside one record. They are then no kind (a) transaction and get no op record. The other kinds are unchanged.
+
 ### 3.3 Generic model
 
 [proposal] A tx is `{ txId, kind, terms, termsHash, participants[], steps[] }`. `participants[i] = { participantKey, role, durable }` with `role` in `debit`, `credit`, `both`, `mint-target`. `steps[]` is the ordered list of durable steps for the kind: `reserve` (per participant, only when the kind needs it), `decide`, `apply` (per participant), `release` (per participant, abort path only), `ack` (multi-participant only). Every durable step is written with the op key `<txId>:<participantKey>:<step>` and the session epoch of the writer.
@@ -99,9 +101,10 @@ Every statement carries one tag:
 ### 3.5 Immutable terms
 
 - [proposal] Content (in): `SchemaVersion`, kind, participant list (participantKey, role, an opaque profile reference), per-participant deltas as integer maps (definition id to count, currency to amount, and owned item instance ids where per-instance identity exists, FR-005), authority for any mint (named source: product, run, quest definition, live-ops ticket), the offer revision both sides confirmed (FR-050, kind (d) only), creation time and reservation deadline.
-- [proposal] Out: Roblox Instances, Tool objects, Player objects, grid positions (a capacity view derived from the count ledger, ADR 0022), display strings, client-supplied prices or quantities that were not re-derived by the server, and any mutable instance identity. No visual Instance as identity (AGENTS.md guardrail).
+- [proposal] Out: Roblox Instances, Tool objects, Player objects, grid positions (a property of the item ledger entry, ADR 0027; until its slice 3 a capacity view derived from the count ledger, ADR 0022), display strings, client-supplied prices or quantities that were not re-derived by the server, and any mutable instance identity. No visual Instance as identity (AGENTS.md guardrail).
 - [proposal] Canonical form: keys sorted, integers only (no fractional, NaN or infinite values, DFM FM-18), no nested tables beyond depth 4. Bounded: at most 16 delta lines per participant and at most 2,048 characters serialized; larger terms are refused.
 - [proposal] `termsHash` is computed over the canonical form; a step whose terms hash differs from the stored one is `terms-mismatch` and changes nothing. [open] Hash algorithm (Luau has no built-in one; a pure-Luau function is needed; it guards against bugs, not adversaries, because terms are server-built).
+- [proposal] The deltas of a kind (a) or (b) step come from the item ledger batch that is applied with it (ADR 0027). A batch has at most 16 operations, so it never needs more than 16 delta lines. [open] The core accepts only counts as deltas, so the hash does not bind owned item instance ids; an operation on one item (repair, enchant) must name the entry in its terms before it is journaled.
 - [proposal] Plan before commit: before the decision write the coordinator runs the pure plan for every participant against its current state (ADR 0022 plan-before-write, all-or-nothing capacity gate) and refuses on any failure. For kinds with reservations, the reservation keeps the plan valid until the decision.
 
 ### 3.6 Fully specified kinds
@@ -110,7 +113,7 @@ Every statement carries one tag:
 
 1. [proposal] The coordinator validates the intent (type, bounds, ownership, rate limit, `expectedRevision`), builds terms, plans (section 3.5) and applies effect plus op record to the in-memory profile in one non-yielding step (local acceptance, state COMMITTING).
 2. [proposal] It requests a save and then confirms with an own uncached read that the op record is stored (durable confirmation, COMMITTED). ProfileStore reads `profile.Data` inside the save transform (DFM section 3.2, PS:805), so effect and op record reach the store together.
-3. [open] How the canonical in-memory inventory (vendor count ledger, ADR 0022) is mirrored into `profile.Data` synchronously with the op record; this is T04 design work.
+3. [proposal] The item ledger (ADR 0027) becomes the canonical inventory and lives in `profile.Data` itself, so nothing is mirrored: the ledger batch and the op record are applied in the same step. `Value` is derived from it (`revision`, and `counts` over all locations) and is never stored beside it. [code] The pure ledger exists, unwired (`src/shared/Eldoria/ItemLedger.luau`); a Lune test runs its deltas through `applyAtomic` and gets the same revision and counts. [open] The profile, the journal and the live port do not use it yet (ADR 0027 slices 2 and 3).
 4. [proposal] A client that re-sends the same intent after a crash or reconnect carries the old revision and is rejected `stale-revision`; this, not the txId, protects against client re-sends.
 
 **(b) Platform receipt grant.**
@@ -525,13 +528,39 @@ Gaps (all open):
 - [open] Real port on the adopted store module and the uncached-read patch in it (no such read exists there today); until then `ownerMatches`, the load count and "uncached" are claims of the port.
 - [open] No save-completion trigger: nobody calls `confirm` again by itself after a save landed; kind (a) needs a caller or the T05 executor.
 - [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
-- [open] Mapping of the core's `Value` (`revision`, `counts`) onto the real v1 inventory record (section 3.6 (a) step 3).
+- [open] The journal still reads and swaps a stored `Value`. ADR 0027 settles the mapping: `Value` is derived from the item ledger, and the journal must swap the ledger record together with the section (section 3.6 (a) step 3). The envelope holds that record as `Items` and refuses a stored `Value` (section 7.4); the journal does not know `Items` yet. Not built. For kind (c), `reserve` takes units out of `Value.counts`; the same step must consume them from the ledger (ADR 0027, to be confirmed by #3).
 - [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
-- [open] Size check before a save (FM-18, section 5.2) is not done.
+- [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4); the journal does not call it.
 - [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
 - [open] No Studio evidence and no fresh-process fault injection (T06).
 - [proposal] `reserve`, `settlePending` and `resolvePending` are not exposed; deferred to #3.
 - Limit found at acceptance: an in-place edit of live data during a yield that does not raise `Value.revision` is not detected; wiring must require a non-yielding `hash` and `clock`. With no stored `Tx` the revision check is skipped, so an older live `Value` would be accepted; settle this before wiring.
+
+### 7.4 Profile envelope status (partial)
+
+[code] Date 2026-12-25. `src/server/ProfileEnvelope.luau` is the pure, versioned player profile that a session would hold. It is UNWIRED (guard test), makes no store call, and saves stay OFF. T04 stays open, BB-032 stays `target`. Evidence is Lune only (`tests/shared/ProfileEnvelopeCases.luau`).
+
+- [code] Shape: `SchemaVersion = 1`, the v1 fields except `Inventory` and `EquippedTools` unchanged at the top level (unknown ones too), `Items` (the item ledger record of ADR 0027, the only item authority), `camp` (the camp record, without items) and `Tx` (section 5.2). The schema version stays 1, because no envelope was ever written.
+- [code] A second item authority is refused: a top-level `Inventory`, `EquippedTools` or `Value`, or an instance in `camp.stash`. `Value` is derived from `Items` (counts and revision) and never stored.
+- [code] A load checks only the structure of `Items`. An unknown item, a stack above the catalog size, a full container or a missing position does not refuse it.
+- [code] `importLegacy` turns a stored v1 record into a profile: a `settlement` section is moved into `camp` with the existing lossless migration, its stash instances go on into `Items`, an absent one gives an empty camp, `Tx` starts empty (section 5.5). `create` is for a new player only.
+- [code] Import of the items: `Inventory` counts become carried stacks of at most the catalog stack size, `secured = true`, without a position; zero counts are skipped; an unknown item keeps its count in one stack. Stash instances keep id, quantity and `secured`. The result is compared with the old totals before it is returned.
+- [code] Limits of the import: when the stacks do not fit the 1024 entries, the items with the most stacks keep their remainder in one oversized stack, which can be used up but not grow. The record is then full: a new entry needs a free one first. Refused are more than 1,000,000,000 units of an item, a count that is not an integer of at least 0, an id that is not 1 to 64 printable ASCII characters, a stash instance with an unknown field (for example wear), and more kinds of items plus stash instances than entries.
+- [code] `EquippedTools` adds no unit, not even for a tool that `Inventory` does not count, and no slot is guessed: a worn tool arrives as carried. The list itself is not kept in the profile. The starter-kit clamp of `InventorySchema` is not applied, so tool counts inflated by the old starter kit arrive in full.
+- [code] New ids come from an injected source and never equal a stash id. A failing id source or catalog refuses the import with `quarantine = false`.
+- [code] The purchased hideout is the optional `camp.hideout` (stage, revision, ledger), checked by the injected `Hideout` module. Absent means nothing was bought. A malformed state or a `stash.capacity` that does not fit the stage is `invalid-camp`. A v1 record has no hideout. Nothing copies the live session state into a profile yet.
+- [code] Refused and left unchanged, never reset or repaired: another or missing version, a malformed v1 field, a missing or invalid `camp` or `Tx`, and data JSON cannot hold unchanged. A `settlement` section next to `camp` is quarantined, never merged. "Quarantine" is only the returned flag here; no backup is written.
+- [code] `checkSave` repeats the check and measures the size with an injected encoder. An encoder failure refuses the save.
+- [proposal] Size limit 3,670,016 bytes: the store limit of 4,194,304 characters minus one eighth for what the store module wraps around the profile. The reserve is not measured.
+
+Not done (all open):
+
+- [open] The journal on `Items` (ADR 0027 slice 3, section 7.3). Until then it binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
+- [open] A real id source that never repeats an id, and a player notice or cleanup for oversized stacks and inflated starter tools.
+- [open] The port on the adopted store module, including the uncached read, a call of `checkSave` before each save, a size check of the whole stored value, and the backup of a quarantined record (INV-05).
+- [open] The import run itself: separate store, import marker, legacy key never written (FM-16, INV-09).
+- [open] Fault matrix and fresh-process restart tests (T06), and tests in a disposable Studio place.
+- [open] Wiring behind a flag that is off by default, with the ADR 0019 decision 4 guard change (section 8.2).
 
 ## 8. Mapping, gaps and owner decisions
 

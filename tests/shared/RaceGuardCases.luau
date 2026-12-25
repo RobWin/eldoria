@@ -831,7 +831,7 @@ local function newWorld(s: any): any
 			error(text)
 		end,
 	}
-	for _, name in ipairs({ "CharacterJointWriter", "MeleeAnimator", "ShieldWatch" }) do
+	for _, name in ipairs({ "CharacterJointWriter", "ShieldWatch", "MeleeAnimator" }) do
 		local node = attach(newInstance(s, "ModuleScript", name), scripts)
 		node.module = s.load("src/client/" .. name .. ".luau", environment)
 		world[name] = node.module

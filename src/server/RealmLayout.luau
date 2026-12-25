@@ -63,6 +63,8 @@ local function readGuards(): { camps: { any }, containers: { any }, guards: { [a
 		camp.boss = marker.instance:GetAttribute("Boss") == true
 		camp.guard = textAttribute(marker.instance, "GuardSite")
 		camp.guardKind = textAttribute(marker.instance, "GuardKind")
+		local radius = marker.instance:GetAttribute("GuardRadius")
+		camp.radius = if type(radius) == "number" then radius else nil
 		if camp.guard ~= nil then
 			sites[camp.guard] = true
 		end
@@ -79,6 +81,39 @@ local function readGuards(): { camps: { any }, containers: { any }, guards: { [a
 	return { camps = camps, containers = containers, guards = guards }
 end
 
+-- The EnemyPatrol markers as ways: one per value of the attribute Route, its points by Order (then by name).
+local function readPatrols(): { any }
+	local byName: { [string]: any } = {}
+	local out = {}
+	for _, marker in ipairs(RealmWorld.patrolPoints()) do
+		local instance = marker.instance
+		local name = textAttribute(instance, "Route") or instance.Name
+		local patrol = byName[name]
+		if patrol == nil then
+			patrol = { name = name, points = {}, loop = false, boss = false }
+			byName[name] = patrol
+			table.insert(out, patrol)
+		end
+		local point = spotOf(marker)
+		local order = instance:GetAttribute("Order")
+		point.order = if type(order) == "number" and order == order then order else 0
+		point.name = instance.Name
+		table.insert(patrol.points, point)
+		patrol.loop = patrol.loop or instance:GetAttribute("Loop") == true
+		patrol.boss = patrol.boss or instance:GetAttribute("Boss") == true
+		patrol.guardKind = patrol.guardKind or textAttribute(instance, "GuardKind")
+	end
+	for _, patrol in ipairs(out) do
+		table.sort(patrol.points, function(a, b)
+			return if a.order ~= b.order then a.order < b.order else a.name < b.name
+		end)
+	end
+	table.sort(out, function(a, b)
+		return a.name < b.name
+	end)
+	return out
+end
+
 -- Step 2, inside the plan build: everything else the plan needs.
 local function readInput(read: any): RealmPlan.Input
 	local extraction = {}
@@ -93,6 +128,7 @@ local function readInput(read: any): RealmPlan.Input
 		containers = read.containers,
 		starts = spots(RealmWorld.runStarts()),
 		camps = read.camps,
+		patrols = readPatrols(),
 		extraction = extraction,
 		fallbackStarts = fallback,
 		bounds = RealmWorld.mapBounds(),

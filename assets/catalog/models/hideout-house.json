@@ -1,0 +1,27 @@
+{
+  "id": "hideout-house",
+  "summary": "Hideout stage 3: 48 x 40 stud timber-framed house with thatched roof and porch, double door, leaded windows, stone hearth, furniture and stash chest.",
+  "category": "structure",
+  "realms": [],
+  "tags": [
+    "hideout",
+    "hub",
+    "house",
+    "enterable",
+    "thatch",
+    "chest"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "102928420577088",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat hideout plot, pivot on the plot centre, door side towards the landing (+z)",
+    "maxSlopeDeg": 0,
+    "density": "1 per hideout plot",
+    "goesWith": []
+  }
+}

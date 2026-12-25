@@ -206,7 +206,10 @@ local function hipsFrame(session, hips)
 		startHips(session) -- waits when only the root part is gone; does nothing for a dead or removed character
 		return
 	end
-	if not (hips.root:IsDescendantOf(character) and hips.waist:IsDescendantOf(character)) then
+	if
+		character:GetAttribute("EldoriaAppearanceRev") ~= hips.rev -- new joint offsets (race, figure)
+		or not (hips.root:IsDescendantOf(character) and hips.waist:IsDescendantOf(character))
+	then
 		stopHips(session) -- joints replaced (ApplyDescriptionResetAsync) or streamed out
 		startHips(session, hips.state)
 		return
@@ -254,6 +257,7 @@ function startHips(session, state)
 		writer = writer,
 		root = joints.Root,
 		waist = joints.Waist,
+		rev = character:GetAttribute("EldoriaAppearanceRev"),
 		state = state or StrafeYaw.new(),
 		air = 0,
 		clock = os.clock(),

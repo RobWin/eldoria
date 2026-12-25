@@ -118,7 +118,7 @@ function CampDefs.specs(): { [string]: any }
 			costFields({
 				tier = { type = "integer", required = true, min = 64, max = 112 },
 				buildBudget = { type = "integer", required = true, min = 1, max = 100000 },
-				requirement = { type = "string", required = true },
+				requirement = { type = "string" },
 				paidOption = PAID_OPTION,
 			})
 		),
@@ -176,11 +176,9 @@ function CampDefs.content(): any
 	return {
 		schemaVersion = CampDefs.SCHEMA_VERSION,
 		stashTiers = {
-			tier(1, 8, 5, 1, "free", 0, {}, 1),
-			tier(2, 10, 6, 1, "earn", 500, { mat("Wood", 20), mat("Stone", 10) }, 2),
-			tier(3, 10, 6, 2, "earn", 1500, { mat("Stone", 40), mat("IronOre", 10) }, 3),
-			tier(4, 12, 8, 2, "earn", 4000, { mat("IronOre", 30), mat("Herb", 20) }, 4),
-			tier(5, 12, 8, 3, "earn", 10000, { mat("IronOre", 60), mat("Wood", 100) }, 5),
+			tier(1, 10, 15, 1, "free", 0, {}, 1),
+			tier(2, 10, 24, 1, "earn", 500, { mat("Wood", 20), mat("Stone", 10) }, 2),
+			tier(3, 10, 36, 1, "earn", 1500, { mat("Stone", 40), mat("IronOre", 10) }, 3),
 		},
 		campUpgrades = {
 			upgrade(
@@ -249,11 +247,10 @@ function CampDefs.content(): any
 		landPlots = {
 			{
 				id = "plot.grid.hub.1",
-				tier = 64,
+				tier = 96,
 				buildBudget = 2000,
 				costGold = 1000,
 				costMaterials = { mat("Wood", 50) },
-				requirement = "camp.level.3",
 			},
 		},
 	}
@@ -583,7 +580,7 @@ function CampDefs.build(DR: any, getItem: any, content: any?): (Set?, { any })
 		if table.find(CampDefs.PLOT_TIERS, def.tier) == nil then
 			add(problem(plotRegistry, def.id, "tier", "bad-plot-tier", "tier must be 64, 96 or 112"))
 		end
-		if upgradeById[def.requirement] == nil then
+		if def.requirement ~= nil and upgradeById[def.requirement] == nil then
 			add(
 				problem(
 					plotRegistry,

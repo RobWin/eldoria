@@ -62,6 +62,19 @@
 	    of other systems are shared by reference, not copied), the SAME profile reference when the
 	    existing section is valid, and the original profile plus an issue when it is malformed.
 
+	  * GRID MODE (optional, hideout stash; injected, this module requires nothing). deposit takes
+	    policy.grid = { inventory = GridInventory, width, height, defs = (itemId) -> Def?,
+	    classify = (itemId) -> "weapon" | "shield" | nil, caps = { weapon, shield } }. stash.capacity is then
+	    W*H cells (the caller stores it; Settlement.gridCapacity). Positions are NOT stored: Settlement.layout
+	    re-derives them by first-fit over the instance list each time. A deposit that needs a NEW stack must
+	    pack together with all existing stacks, else 'stash-full'; top-ups of existing stacks need no room (the
+	    early count refusal is skipped). Weapon/shield stacks above caps are refused ('stash-weapon-cap' /
+	    'stash-shield-cap') before anything leaves the inventory. validate, withdraw and import never drop,
+	    reject or repack: an over-full stash keeps everything, blocks new stacks only, and
+	    Settlement.unplaced lists what does not fit (the UI shows it as unplaced). policy.credit = true
+	    (credit-back after a partial removal) skips every capacity, cap and grid check; the section then
+	    carries stash.overflow = true when above the stack capacity. Without grid mode nothing changes.
+
 	Not here: session lock / fencing / durable commit (belongs to #12, persistence store decision
 	pending), authority over who may call, and any transport.
 ]]
@@ -92,6 +105,20 @@ Settlement.LEDGER_LIMIT = 32
 Settlement.MAX_LEVEL = 3
 Settlement.MAX_OP_ID_LENGTH = 64
 Settlement.IMPORT_STACKS = 500
+
+-- Grid-mode record caps for the stash (derived from the per-player record budgets of WeaponInstances; the values are
+-- mirrored here because this module requires nothing; a test pins them against the server source).
+Settlement.PROFILE_WEAPON_RECORDS = 64 -- WeaponInstances.MAX_RECORDS_PER_PLAYER (held plus stashed)
+Settlement.PROFILE_SHIELD_RECORDS = 32 -- WeaponInstances.MAX_SHIELD_RECORDS
+Settlement.CARRIED_WEAPONS = 30 -- the larger of backpack and raid loot (provisional, verify with the grid size)
+Settlement.CARRIED_SHIELDS = 7
+Settlement.WORN_PIECES = 1
+Settlement.STASH_WEAPON_CAP = Settlement.PROFILE_WEAPON_RECORDS
+	- Settlement.CARRIED_WEAPONS
+	- Settlement.WORN_PIECES -- 33
+Settlement.STASH_SHIELD_CAP = Settlement.PROFILE_SHIELD_RECORDS
+	- Settlement.CARRIED_SHIELDS
+	- Settlement.WORN_PIECES -- 24
 
 -- Upgrade cost by current level (provisional balance values).
 Settlement.UPGRADE_COSTS = {
@@ -172,6 +199,110 @@ end
 
 local function fail(reason: string): any
 	return { ok = false, reason = reason }
+end
+
+function Settlement.gridCapacity(width: number, height: number): number
+	return width * height
+end
+
+-- Grid mode: first-fit packs the instances in list order. Returns (placed, unplaced); placed[instanceId] =
+-- { x, y, rotated }, unplaced = the instances (copies) that found no spot. Pure; never changes the instances.
+-- Same rules as GridInventory.autoPlace (rows top to bottom, columns left to right, unrotated before rotated, rotate
+-- only when canRotate; unknown definition or quantity above maxStack = unplaced), but on a flat occupancy board:
+-- autoPlace copies the whole grid per stack and stalls on a full stash.
+function Settlement.layout(instances: { any }, grid: any): ({ [string]: any }, { any })
+	local width, height = grid.width, grid.height
+	local cells: { boolean } = {}
+	local function free(x: number, y: number, w: number, h: number): boolean
+		if x + w - 1 > width or y + h - 1 > height then
+			return false
+		end
+		for yy = y, y + h - 1 do
+			local row = (yy - 1) * width
+			for xx = x, x + w - 1 do
+				if cells[row + xx] then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function take(x: number, y: number, w: number, h: number)
+		for yy = y, y + h - 1 do
+			local row = (yy - 1) * width
+			for xx = x, x + w - 1 do
+				cells[row + xx] = true
+			end
+		end
+	end
+	local placed: { [string]: any } = {}
+	local unplaced: { any } = {}
+	local used = 0
+	local capacity = width * height
+	for _, inst in ipairs(instances) do
+		local def = grid.defs(inst.itemId)
+		local good = type(def) == "table"
+			and isInteger(def.width)
+			and isInteger(def.height)
+			and def.width >= 1
+			and def.height >= 1
+			and isInteger(def.maxStack)
+			and def.maxStack >= 1
+			and isInteger(inst.quantity)
+			and inst.quantity >= 1
+			and inst.quantity <= def.maxStack
+			and type(inst.instanceId) == "string"
+			and inst.instanceId ~= ""
+			and placed[inst.instanceId] == nil
+		local spot: any = nil
+		if good and used + def.width * def.height <= capacity then
+			local rotate = def.canRotate == true and def.width ~= def.height
+			for y = 1, height do
+				for x = 1, width do
+					if free(x, y, def.width, def.height) then
+						spot = { x = x, y = y, rotated = false }
+					elseif rotate and free(x, y, def.height, def.width) then
+						spot = { x = x, y = y, rotated = true }
+					end
+					if spot then
+						break
+					end
+				end
+				if spot then
+					break
+				end
+			end
+		end
+		if spot then
+			if spot.rotated then
+				take(spot.x, spot.y, def.height, def.width)
+				used += def.width * def.height
+			else
+				take(spot.x, spot.y, def.width, def.height)
+				used += def.width * def.height
+			end
+			placed[inst.instanceId] = spot
+		else
+			table.insert(unplaced, deepCopy(inst))
+		end
+	end
+	return placed, unplaced
+end
+
+-- The instances of a section that do not fit the grid (display only; nothing is dropped).
+function Settlement.unplaced(section: any, grid: any): { any }
+	local _, unplaced = Settlement.layout(section.stash.instances, grid)
+	return unplaced
+end
+
+local function countClass(instances: { any }, grid: any, class: string): number
+	local n = 0
+	for _, inst in ipairs(instances) do
+		if grid.classify(inst.itemId) == class then
+			n += 1
+		end
+	end
+	return n
 end
 
 local function defaultSection(): any
@@ -464,7 +595,9 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			return fail("insufficient-inventory")
 		end
 
-		if #section.stash.instances > section.stash.capacity then
+		local grid = if policy.credit == true then nil else policy.grid
+		local credit = policy.credit == true
+		if grid == nil and not credit and #section.stash.instances > section.stash.capacity then
 			return fail("stash-full") -- after an import: nothing more until it fits again
 		end
 
@@ -489,11 +622,13 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			end
 		end
 		local n = 0
+		local newStacks = 0
 		while remaining > 0 do
-			if #instances >= section.stash.capacity then
+			if grid == nil and not credit and #instances >= section.stash.capacity then
 				return fail("stash-full")
 			end
 			n += 1
+			newStacks += 1
 			local instanceId = "stash-" .. req.opId .. "-" .. n
 			if ids[instanceId] then
 				return fail("instance-id-collision")
@@ -506,6 +641,19 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			)
 			remaining -= take
 		end
+		if grid ~= nil and newStacks > 0 then
+			local class = grid.classify(req.itemId)
+			if class ~= nil then
+				local cap = if class == "weapon" then grid.caps.weapon else grid.caps.shield
+				if countClass(instances, grid, class) > cap then
+					return fail(if class == "weapon" then "stash-weapon-cap" else "stash-shield-cap")
+				end
+			end
+			local _, unplaced = Settlement.layout(instances, grid)
+			if #unplaced > 0 then
+				return fail("stash-full")
+			end
+		end
 
 		local newInv = deepCopy(inv)
 		newInv[req.itemId] -= req.quantity
@@ -514,6 +662,9 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 		end
 		local newSection = commit(section, req, "deposit", function(out)
 			out.stash.instances = instances
+			if credit and #instances > out.stash.capacity then
+				out.stash.overflow = true
+			end
 		end)
 		return { ok = true, inventory = newInv, section = newSection, replayed = false }
 	end)

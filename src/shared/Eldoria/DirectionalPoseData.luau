@@ -377,6 +377,119 @@ DirectionalPoseData.clips = {
 	MeleePoseData.expand(thrust),
 } :: { Animation }
 
+-- The overhead clip while a shield is worn: the key poses of sword_3_shield (MeleePoseData) in the times of this prototype.
+-- No left-arm keys, small torso turn.
+local overheadShield: Animation = {
+	name = "directional_overhead_shield",
+	description = "overhead chop from behind a shield",
+	markers = MARKERS,
+	keyframes = {
+		neutral(0),
+		{ -- most of the way back, torso ahead of the arm
+			time = 0.2,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { rx = 0.9, ry = 1.7, z = -0.017 },
+				UpperTorso = { rx = 6.9, ry = -4.4 },
+				Head = { rx = -3.1, ry = 3.6 },
+				RightUpperArm = { rx = 87.9, ry = -27.4, rz = -19.1 },
+				RightLowerArm = { rx = 72.9 },
+				RightHand = { rx = 10, ry = -16.6, rz = -5.4 },
+			},
+		},
+		{ -- chamber: hand beside the head, elbow folded, blade hanging down behind the shoulder
+			time = 0.48,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { rx = 1, ry = 2, z = -0.02 },
+				UpperTorso = { rx = 8, ry = -5.1 },
+				Head = { rx = -4.4, ry = 5.1 },
+				RightUpperArm = { rx = 93.6, ry = 15.3, rz = 28.4 },
+				RightLowerArm = { rx = 121.1 },
+				RightHand = { rx = 3.3, ry = -24.5, rz = 4.1 },
+			},
+		},
+		{ -- the hand leads, the blade still points back
+			time = 0.517,
+			easing = "Linear",
+			poses = {
+				UpperTorso = { rx = 4, ry = -3 },
+				Head = { rx = -2.2, ry = 3 },
+				RightUpperArm = { rx = 68.6, ry = -8.4, rz = -2.3 },
+				RightLowerArm = { rx = 101.6 },
+				RightHand = { rx = 4.2, ry = -21.1, rz = 11.2 },
+			},
+		},
+		{ -- hand in front of the chest, blade passes the vertical
+			time = 0.547,
+			easing = "Linear",
+			poses = {
+				UpperTorso = { rx = -13.7, ry = 6.9 },
+				Head = { rx = 7.5, ry = -6.9 },
+				RightUpperArm = { rx = 53.2, ry = 1.1, rz = -0.1 },
+				RightLowerArm = { rx = 82.6 },
+				RightHand = { rx = -11, ry = -5.4, rz = 0.8 },
+			},
+		},
+		{ -- contact: arm nearly straight, blade 22 degrees above level
+			time = 0.6,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { rx = -5.6, ry = 5.2, y = -0.054, z = -0.233 },
+				UpperTorso = { rx = -15.4, ry = 11.5 },
+				Head = { rx = 8.5, ry = -11.5 },
+				RightUpperArm = { rx = 72.5, ry = 1.7, rz = 8.1 },
+				RightLowerArm = { rx = 17.7 },
+				RightHand = { rx = -27.1, ry = -7.4, rz = 7.1 },
+			},
+		},
+		{ -- follow-through
+			time = 0.65,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { rx = -1.1, ry = 4.8, y = -0.066, z = -0.288 },
+				UpperTorso = { rx = -18.8, ry = 8.2 },
+				Head = { rx = 10.3, ry = -8.2 },
+				RightUpperArm = { rx = 80.6, ry = -1, rz = 4.5 },
+				RightLowerArm = { rx = 14.8 },
+				RightHand = { rx = -38.3, ry = -0.1, rz = 4.9 },
+			},
+		},
+		{ -- settle
+			time = 0.72,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { rx = -0.6, ry = 5.5, y = -0.062, z = -0.323 },
+				UpperTorso = { rx = -17.2, ry = 10.8 },
+				Head = { rx = 9.4, ry = -10.8 },
+				RightUpperArm = { rx = 60.4, ry = -2.2, rz = 6.1 },
+				RightLowerArm = { rx = 12.4 },
+				RightHand = { rx = -16.7, ry = 3.1, rz = 0.5 },
+			},
+		},
+		{ -- recovery: the hand comes back first, the point stays up
+			time = 0.795,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				UpperTorso = { rx = -6.7, ry = 2.4 },
+				Head = { rx = 3.7, ry = -2.4 },
+				RightUpperArm = { rx = 43.2, ry = 1.7, rz = 0.8 },
+				RightLowerArm = { rx = 79.9 },
+				RightHand = { rx = -18.2, ry = -4.1, rz = 1.8 },
+			},
+		},
+		neutral(0.87),
+	},
+}
+
+-- [DirectionalSwing step]: played instead of `clips` while a shield is worn (MeleePoseDriver.variant). Its own revision and
+-- checksum (ShieldStrikeCases).
+DirectionalPoseData.SHIELD_REV = 2
+DirectionalPoseData.shieldClips = { [3] = MeleePoseData.expand(overheadShield) } :: { [number]: Animation }
+
 -- [direction][part] = degrees, Euler YXZ.
 DirectionalPoseData.guards = {
 	-- blade up in front of the left shoulder, leaning outward

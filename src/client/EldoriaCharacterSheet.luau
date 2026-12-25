@@ -11,7 +11,8 @@
 	  restored, every LuaSourceContainer, Tool, Animator, ForceField and BillboardGui destroyed BEFORE the
 	  clone is parented, all parts anchored). It is built once when the panel opens and rebuilt only while
 	  open, debounced, on CharacterAppearanceLoaded and changes of RaceId / EldoriaCustomBody /
-	  EldoriaVisualStatus. All connections are dropped on close and on CharacterRemoving. No per-frame work.
+	  EldoriaVisualStatus / EldoriaAppearanceRev. All connections are dropped on close and on
+	  CharacterRemoving. No per-frame work.
 	- Honest stats only: live Health/MaxHealth, race name, base walk speed (16 x RaceData.WalkSpeedMult;
 	  the multiplier is not replicated, so the shared RaceData is read), DamageMult and HarvestBonus
 	  (character attributes), Hunger/Thirst (hardcore mode only) and Energy (player attributes, '--' when missing).
@@ -54,12 +55,13 @@ local UiLayout = loadShared("UiLayout")
 local UiTheme = loadShared("UiTheme")
 local Adapter = loadShared("SurvivorCoreAdapter")
 local GameMode = loadShared("GameMode")
+local Loc = loadShared("Loc")
 
 local SURVIVAL = GameMode.rules(GameMode.CURRENT).survival -- Hunger/Thirst exist in hardcore mode only
 local palette = UiTheme.palette
 local REBUILD_DELAY = 0.3
 local BASE_WALK_SPEED = 16 -- RaceData.WalkSpeedMult scales this (see EldoriaRaceSystem applyRace)
-local WATCHED_ATTRIBUTES = { "RaceId", "EldoriaCustomBody", "EldoriaVisualStatus" }
+local WATCHED_ATTRIBUTES = { "RaceId", "EldoriaCustomBody", "EldoriaVisualStatus", "EldoriaAppearanceRev" }
 local STAT_ROW_HEIGHT = 20
 
 local CharacterSheet = {}
@@ -159,12 +161,14 @@ local function makeCloseButton(panel)
 	return close
 end
 
--- options: gui (the existing ScreenGui), kit (UiKit), onCraft(recipeId) (fires the existing remote).
+-- options: gui (the existing ScreenGui), kit (UiKit), onCraft(recipeId) (fires the existing remote),
+-- onLook(sheetFrame) (opens the look panel, which closes with the sheet).
 -- Returns { toggleSheet, toggleCraft, setInventory, isSheetOpen, isCraftOpen }.
 function CharacterSheet.init(options)
 	local gui = options.gui
 	local kit = options.kit
 	local onCraft = options.onCraft
+	local onLook = options.onLook
 	local player = Players.LocalPlayer
 
 	local inventory = {}
@@ -183,6 +187,29 @@ function CharacterSheet.init(options)
 	})
 	CollectionService:AddTag(sheet, "EldoriaCursorPanel") -- frees the mouse cursor while open (EldoriaMovement)
 	local sheetClose = makeCloseButton(sheet)
+
+	-- Title bar, left of Close. Shown only once the character has a race (renderStats).
+	local lookButton = Instance.new("TextButton")
+	lookButton.Name = "Look"
+	lookButton.AnchorPoint = Vector2.new(1, 0)
+	lookButton.Position = UDim2.new(1, -32, 0, 2)
+	lookButton.Size = UDim2.fromOffset(84, 24)
+	lookButton.BackgroundColor3 = rgb(palette.borderDark)
+	lookButton.Text = Loc.format("look.button", nil, player.LocaleId)
+	lookButton.TextColor3 = rgb(palette.text)
+	lookButton.Font = Enum.Font.GothamBold
+	lookButton.TextSize = 13
+	lookButton.ZIndex = 10
+	lookButton.Visible = false
+	lookButton.Parent = sheet
+	local lookCorner = Instance.new("UICorner")
+	lookCorner.CornerRadius = UDim.new(0, 5)
+	lookCorner.Parent = lookButton
+	lookButton.MouseButton1Click:Connect(function()
+		if onLook then
+			onLook(sheet)
+		end
+	end)
 
 	local viewport = Instance.new("ViewportFrame")
 	viewport.Name = "Preview"
@@ -275,6 +302,8 @@ function CharacterSheet.init(options)
 	end
 
 	local function renderStats()
+		local body = player.Character
+		lookButton.Visible = onLook ~= nil and body ~= nil and type(body:GetAttribute("RaceId")) == "string"
 		local lines = UiLayout.statLines(gatherFields(), SURVIVAL)
 		for index, line in ipairs(lines) do
 			local row = statRows[index]

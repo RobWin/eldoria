@@ -17,6 +17,23 @@ local PACKS = {
 	{ "Kobold", "GiantRat", "Kobold", "GiantRat" },
 }
 
+-- Camps marked with one of these GuardKind values hold figure peoples, in every realm.
+local PEOPLE_PACKS: { [string]: { string } } = {
+	orc_raiders = { "OrcRaider" },
+	dwarf_outlaws = { "DwarfOutlaw" },
+	elf_rogues = { "ElfRogue" },
+	raiders = { "OrcRaider", "DwarfOutlaw", "ElfRogue" },
+}
+
+-- The people that mix into the default camps of a realm (no GuardKind, no GuardSite), by PlaceConfig realm name.
+local REALM_PEOPLE: { [string]: { string } } = {
+	Humans = { "OrcRaider", "ElfRogue" },
+	Elves = { "OrcRaider" },
+	Dwarves = { "OrcRaider" },
+	Orcs = { "DwarfOutlaw", "ElfRogue" },
+	four = { "OrcRaider", "DwarfOutlaw", "ElfRogue" }, -- the combined place
+}
+
 local BANDIT_BOSS = { kind = "Bandit", Name = "Bandit Captain", Health = 270, Damage = 18 }
 local BOSSES = {
 	BANDIT_BOSS,
@@ -27,16 +44,29 @@ local BOSSES = {
 -- One entry per camp of the layout, in the shape CampDirector takes: 2 to 4 enemies, never more than the
 -- camp has places; the first enemy of a boss camp is the boss. A bandit camp (guardKind) has bandits and the
 -- Bandit Captain only, and does not take a turn in the boss rotation. guard is passed through for the loot lock.
-function RealmEnemies.roster(camps: { any }): { any }
+-- A camp of a PEOPLE_PACKS kind holds that people (a boss camp keeps the boss of the rotation first). With a realm,
+-- the second enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never. Only that
+-- slot, so every species of the packs still appears in the default camps.
+function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 	local out = {}
 	local bosses = 0
 	for index, camp in ipairs(camps) do
 		local bandits = camp.guardKind == BANDIT_KIND
 		local pack = if bandits then BANDIT_PACK else PACKS[(index - 1) % #PACKS + 1]
+		local people = PEOPLE_PACKS[camp.guardKind or ""]
+		local plain = camp.guardKind == nil and camp.guard == nil
+		local mix = if plain and realm ~= nil then REALM_PEOPLE[realm] else nil
 		local enemies = {}
-		for n = 1, math.min(#camp.spawns, 2 + index % 3) do
+		-- A patrol is always three: a column that looks like one.
+		for n = 1, math.min(#camp.spawns, if camp.route then 3 else 2 + index % 3) do
 			local spot = camp.spawns[n]
-			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = pack[n] }
+			local kind = pack[n]
+			if people then
+				kind = people[(index + n - 2) % #people + 1]
+			elseif mix and n == 2 then
+				kind = mix[(index - 1) % #mix + 1]
+			end
+			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = kind }
 			if camp.boss and n == 1 then
 				if bandits then
 					enemy.boss = BANDIT_BOSS
@@ -46,6 +76,17 @@ function RealmEnemies.roster(camps: { any }): { any }
 				end
 				enemy.kind = enemy.boss.kind
 			end
+			enemy.post = {
+				group = index,
+				index = n, -- its duty follows from it (EnemyHost)
+				x = camp.x,
+				y = camp.y,
+				z = camp.z,
+				radius = camp.radius,
+				round = camp.round,
+				loop = camp.loop,
+				route = camp.route,
+			}
 			table.insert(enemies, enemy)
 		end
 		table.insert(out, { x = camp.x, z = camp.z, guard = camp.guard, enemies = enemies })

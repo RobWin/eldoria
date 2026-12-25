@@ -140,7 +140,7 @@ local function feedback(s: any): any
 	}
 	screen.Parent = world.scripts
 
-	world.player.LocaleId = "de-de"
+	world.player.LocaleId, world.player.UserId = "de-de", 1
 	world.addRemotes({ "CombatResult", "IncomingHit" })
 	local enemies = world.instance("Folder", "Enemies")
 	enemies.Parent = world.workspace
@@ -165,6 +165,7 @@ local function feedback(s: any): any
 	world.me = living(world.newCharacter(roblox.Vector3.new(0, 3, 0)))
 	world.player.Character = world.me
 	world.mob = living(world.newCharacter(roblox.Vector3.new(0, 3, -30)))
+	world.mob:SetAttribute("EnemyType", "Goblin")
 	world.mob.Parent = enemies
 	world.run("src/client/EldoriaHitFeedback.client.luau")
 	world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette").AbsoluteSize =
@@ -190,7 +191,23 @@ local function feedback(s: any): any
 		label.TextTransparency, outline.Transparency = 1, 1 -- the fake tweens change nothing
 		return text
 	end
-	-- Everything shown since the last call: numbers, shield sparks (*) and sounds.
+	-- The marks at a target created since the last shown().
+	function world.marks(): { any }
+		local out = {}
+		for _, created in ipairs(world.created) do
+			local inst: any = created
+			if inst.Name == "ShotMarkAnchor" then
+				local gui = inst:FindFirstChildOfClass("BillboardGui")
+				table.insert(out, {
+					at = inst.CFrame.Position,
+					gui = gui,
+					label = gui:FindFirstChildOfClass("TextLabel"),
+				})
+			end
+		end
+		return out
+	end
+	-- Everything shown since the last call: numbers, marks, shield sparks (*) and sounds.
 	function world.shown(): string
 		local out = {}
 		for _, created in ipairs(world.created) do
@@ -235,7 +252,7 @@ local function withBow(s: any): any
 	world.instance("Folder", "LootChests").Parent = world.workspace
 	local function nothing() end
 	local function stub(parent: any, name: string, module: any)
-		local node = world.instance("ModuleScript", name)
+		local node = parent:FindFirstChild(name) or world.instance("ModuleScript", name)
 		world.moduleOf[node] = module
 		node.Parent = parent
 	end
@@ -246,7 +263,8 @@ local function withBow(s: any): any
 		build = function(): any
 			return {}
 		end,
-		ENEMY_VOICES = {},
+		ENEMY_VOICES = { Goblin = "goblin" },
+		OWN_RANGE = s.client.modules.SoundDefs.OWN_RANGE,
 	})
 	stub(eldoria, "SoundDirector", {
 		music = nothing,
@@ -269,8 +287,8 @@ local function withBow(s: any): any
 	stub(world.scripts, "SoundPlayer", {
 		new = function(): any
 			return {
-				play = function(_: any, cue: string, position: any): boolean
-					table.insert(world.sounds, { cue = cue, position = position })
+				play = function(_: any, cue: string, position: any, range: number?): boolean
+					table.insert(world.sounds, { cue = cue, position = position, range = range })
 					return true
 				end,
 				loop = nothing,
@@ -454,7 +472,7 @@ local cases: { Case } = {
 				})
 			end
 			result("hit", 12)
-			eq(world.shown(), "12 hitEnemy", "at once")
+			eq(world.shown(), "12 hitEnemy banditHurt", "at once")
 			result("dodged", 0)
 			result("hit", 0)
 			world.send("CombatResult", { ok = true, source = "melee", hit = false })
@@ -463,7 +481,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat feedback client: a blocked own attack shows one clash in either order, no hit; a foreign block its own",
+		name = "Combat feedback client: a blocked own attack shows one block in either order, no hit; a foreign block its own",
 		run = function(s)
 			local world = feedback(s)
 			local sequence = 0
@@ -486,11 +504,11 @@ local cases: { Case } = {
 			result("melee", "blocked")
 			counter()
 			world.frame(0.3)
-			eq(world.shown(), "* weaponClash", "result first")
+			eq(world.shown(), "* shieldBlock", "result first")
 			counter()
 			result("melee", "blocked")
 			world.frame(0.3)
-			eq(world.shown(), "* weaponClash", "counter first")
+			eq(world.shown(), "* shieldBlock", "counter first")
 			result("melee", "guardBreak")
 			counter("EldoriaGuardBreakSeq")
 			world.frame(0.3)
@@ -505,7 +523,7 @@ local cases: { Case } = {
 			world.frame(0.4)
 			eq(world.shown(), "", "the arrow is still flying")
 			world.frame(0.2)
-			eq(world.shown(), "* shieldBlock", "at its arrival")
+			eq(world.shown(), "* Geblockt shieldBlock", "at its arrival")
 			world.me:SetAttribute("EldoriaBlockSeq", 1)
 			eq(world.shown(), "* shieldBlock", "the own block is never delayed")
 		end,
@@ -517,7 +535,7 @@ local cases: { Case } = {
 			local V3 = s.client.roblox.Vector3
 			world.hurt(world.mob, 7)
 			world.frame()
-			eq(world.shown(), "7 hitEnemy", "unannounced")
+			eq(world.shown(), "7 hitEnemy goblinHurt", "unannounced")
 			world.send("CombatResult", {
 				ok = true,
 				source = "bow",
@@ -533,11 +551,11 @@ local cases: { Case } = {
 			eq(world.shown(), "", "in flight")
 			eq(world.mob:FindFirstChild("Humanoid").Health, 84, "the health itself is not delayed")
 			world.frame(0.15)
-			eq(world.shown(), "9 hitEnemy", "arrived")
+			eq(world.shown(), "9 hitEnemy goblinHurt", "arrived")
 			world.frame(0.1) -- past the throttle per target
 			world.hurt(world.mob, 5)
 			world.frame()
-			eq(world.shown(), "5 hitEnemy", "the next hit is not delayed")
+			eq(world.shown(), "5 hitEnemy goblinHurt", "the next hit is not delayed")
 		end,
 	},
 	{
@@ -591,7 +609,7 @@ local cases: { Case } = {
 				world.frame(0.03)
 				local shown = string.split(world.shown(), " ")
 				table.sort(shown)
-				eq(table.concat(shown, " "), "9 arrowHit hitEnemy", label .. ": at the arrival")
+				eq(table.concat(shown, " "), "9 arrowHit goblinHurt hitEnemy", label .. ": at the arrival")
 				world.frame(1.5)
 				eq(world.workspace:FindFirstChild("EldoriaBowShot"), nil, label .. ": no arrow left")
 				eq(world.shown(), "", label .. ": once")
@@ -599,7 +617,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Combat feedback client: own damage gives number, one sound, vignette and direction; a block text and kick",
+		name = "Combat feedback client: own damage gives number, hit sound and cry, vignette and direction; a block text and kick",
 		run = function(s)
 			local world = feedback(s)
 			local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette")
@@ -616,7 +634,7 @@ local cases: { Case } = {
 			world.send("IncomingHit", { outcome = "hit", damage = 8, from = V3.new(9, 3, 0) })
 			world.hurt(world.me, 8)
 			world.frame()
-			eq(world.shown(), "8 hitSelf", "one number, one sound")
+			eq(world.shown(), "8 heroHurt hitSelf", "one number, one hit sound, one cry")
 			local render = world.bound.EldoriaHitFeedback
 			render()
 			eq(direction(), 90, "from the right")
@@ -736,21 +754,33 @@ local cases: { Case } = {
 				local spark = if target then "* " else ""
 				result("melee", "blocked", target)
 				eq(world.blockText("AttackBlocked"), "Gegner blockt", label .. "melee, at once")
-				eq(world.shown(), if target then spark .. "weaponClash" else "", label .. "spark and clash")
+				eq(world.shown(), if target then spark .. "shieldBlock" else "", label .. "spark and sound")
 				result("melee", "guardBreak", target)
 				eq(world.blockText("AttackBlocked"), "Deckung durchbrochen!", label .. "guard break")
 				eq(world.shown(), if target then spark .. "shieldBreak" else "", label .. "break effect")
 				for _, source in ipairs({ "bow", "throw" }) do
 					result(source, "blocked", target)
 					world.frame(0.4)
-					eq(world.blockText("AttackBlocked"), "", label .. source .. ": still flying")
+					eq(world.shown(), "", label .. source .. ": still flying")
 					world.frame(0.2)
 					eq(
-						world.blockText("AttackBlocked"),
-						"Gegner blockt",
-						label .. source .. ": at the arrival"
+						world.shown(),
+						if target then "* Geblockt shieldBlock" else "Geblockt",
+						label .. source .. ": marked at the target"
 					)
-					world.shown()
+					eq(world.blockText("AttackBlocked"), "", label .. source .. ": not on the screen too")
+					result(source, "guardBreak", target)
+					world.frame(0.6)
+					eq(
+						world.shown(),
+						if target then "* Geblockt shieldBreak" else "Geblockt",
+						label .. source .. ": guard break"
+					)
+					eq(
+						world.blockText("AttackBlocked"),
+						"Deckung durchbrochen!",
+						label .. source .. ": the open guard is said on the screen"
+					)
 				end
 				result("melee", "dodged", target)
 				eq(world.blockText("AttackBlocked"), "", label .. "none for a dodge")
@@ -765,11 +795,264 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat feedback client: the cry comes with every landed hit and with nothing else",
+		run = function(s)
+			local world = feedback(s)
+			local function cries(): number
+				local count = 0
+				for _, sound in ipairs(world.sounds) do
+					count += if sound.cue == "heroHurt" then 1 else 0
+				end
+				world.shown()
+				return count
+			end
+			for hit = 1, 20 do
+				world.send("IncomingHit", { outcome = "hit", damage = 1 }) -- a mob without a root has no position
+				world.hurt(world.me, 1)
+				world.frame(0.4)
+				eq(cries(), 1, "hit " .. hit)
+			end
+			world.hurt(world.me, 3) -- starvation and poison send no message
+			world.frame(0.1) -- past the throttle per target
+			eq(world.shown(), "3 hitSelf", "starvation")
+			local humanoid = world.me:FindFirstChild("Humanoid")
+			humanoid.MaxHealth, humanoid.Health = 60, 60
+			humanoid.HealthChanged:Fire(60)
+			world.frame(0.1)
+			eq(world.shown(), "", "a lower maximum")
+			for _, outcome in ipairs({ "blocked", "guardBreak", "dodged", "hit" }) do
+				world.send("IncomingHit", { outcome = outcome, damage = 0 })
+				eq(cries(), 0, outcome .. " without damage")
+			end
+		end,
+	},
+	{
+		name = "Combat feedback client: 20 hits give 20 grunts; a kill leaves the voice to the death cry, if there is one",
+		run = function(s)
+			local world = feedback(s)
+			for hit = 1, 20 do
+				world.hurt(world.mob, 2)
+				world.frame(0.35)
+				eq(world.shown(), "2 hitEnemy goblinHurt", "hit " .. hit)
+			end
+			world.hurt(world.mob, 60)
+			world.frame(0.1)
+			eq(world.shown(), "60 hitEnemy", "killed: goblinDeath sounds instead")
+			for enemyType, grunt in pairs({ Wolf = " wolfHurt", Slime = "" }) do
+				local other = feedback(s)
+				other.mob:SetAttribute("EnemyType", enemyType)
+				other.hurt(other.mob, 40)
+				other.frame(0.1)
+				eq(other.shown(), "40 hitEnemy" .. grunt, enemyType .. " hit")
+				other.hurt(other.mob, 60)
+				other.frame(0.1)
+				eq(other.shown(), "60 hitEnemy" .. grunt, enemyType .. " killed, has no death voice")
+			end
+		end,
+	},
+	{
+		name = "Combat feedback client: sword and shield sound different on both sides, by the guard at the arrival of the message",
+		run = function(s)
+			local V3 = s.client.roblox.Vector3
+			local GUARD = "EldoriaGuardDir"
+			local sequence = 0
+			for _, guard in ipairs({ "left", false } :: { any }) do
+				local world = feedback(s)
+				local cue = if guard then "swordBlock" else "shieldBlock"
+				local function block(character: any)
+					sequence += 1
+					character:SetAttribute("EldoriaBlockSeq", sequence)
+				end
+				-- The guard is lowered (or another one raised) while the effect still waits.
+				local function swap(character: any)
+					character:SetAttribute(GUARD, if guard then nil else "left")
+				end
+				local function result(source: string)
+					world.send("CombatResult", {
+						ok = true,
+						source = source,
+						hit = true,
+						victim = world.other,
+						outcome = "blocked",
+						damage = 0,
+						path = if source == "melee" then nil else { V3.new(0, 3, 0), V3.new(0, 3, -50) },
+						speed = 100,
+					})
+				end
+				world.me:SetAttribute(GUARD, guard or nil)
+				block(world.me)
+				eq(world.shown(), "* " .. cue, "own guard")
+				world.other:SetAttribute(GUARD, guard or nil)
+				result("melee")
+				eq(world.shown(), "* " .. cue, "own blow")
+				block(world.other) -- claimed by the blow
+				for _, source in ipairs({ "bow", "throw" }) do
+					world.other:SetAttribute(GUARD, guard or nil)
+					result(source)
+					block(world.other)
+					swap(world.other)
+					world.frame(0.6)
+					eq(world.shown(), "* Geblockt " .. cue, "own " .. source)
+				end
+				world.other:SetAttribute(GUARD, guard or nil)
+				block(world.other)
+				swap(world.other)
+				world.frame(0.2)
+				eq(world.shown(), "* " .. cue, "somebody else's blow")
+			end
+		end,
+	},
+	{
+		name = "Combat feedback client: an own shot that misses or is dodged is marked where it ends, when it arrives; melee never",
+		run = function(s)
+			local world = feedback(s)
+			local V3 = s.client.roblox.Vector3
+			local impact = V3.new(4, 1, -50)
+			local function result(source: string, fields: { [string]: any })
+				local payload: { [string]: any } =
+					{ ok = true, source = source, path = { V3.new(4, 1, 0), impact }, speed = 100 }
+				for key, value in pairs(fields) do
+					payload[key] = value
+				end
+				world.send("CombatResult", payload)
+			end
+			local dodge = { hit = true, outcome = "dodged", damage = 0, victim = world.other }
+			for _, source in ipairs({ "bow", "throw" }) do
+				result(source, { hit = false })
+				world.frame(0.4)
+				eq(world.shown(), "", source .. ": still flying")
+				world.frame(0.2)
+				local mark = world.marks()[1]
+				eq(mark.at, impact, source .. ": where it landed")
+				assert(
+					mark.gui.MaxDistance >= 300 + 128,
+					"readable at the longest bow shot and the farthest zoom"
+				)
+				assert(mark.gui.AlwaysOnTop, "not hidden by what the arrow hit")
+				eq(world.shown(), "Daneben", source .. ": miss")
+				result(source, dodge)
+				world.frame(0.6)
+				local at = world.marks()[1].at
+				local root = world.other:FindFirstChild("HumanoidRootPart").Position
+				assert(at.X == root.X and at.Z == root.Z and at.Y > root.Y, source .. ": above the victim")
+				eq(world.shown(), "Ausgewichen", source .. ": dodge")
+				result(source, { hit = true, outcome = "hit", damage = 0, victim = world.other })
+				result(source, { ok = false, hit = false })
+				world.frame(0.6)
+				eq(world.shown(), "", source .. ": no damage is no miss, a refusal is no shot")
+				result(source, { hit = false, path = {} })
+				world.frame(0.6)
+				eq(world.shown(), "", source .. ": no place, no mark")
+			end
+			for _, source in ipairs({ "melee", "spell" }) do
+				result(source, { hit = false })
+				result(source, dodge)
+				world.frame(0.6)
+				eq(world.shown(), "", source .. ": no mark")
+			end
+			-- Near the camera as large as the block texts, smaller from afar, and the box always holds the text.
+			world.player.LocaleId = "en-us"
+			result("bow", { hit = false })
+			result("throw", dodge)
+			result("bow", { hit = false, path = { V3.new(4, 1, -200), V3.new(4, 1, -250) } })
+			world.frame(0.6)
+			world.send("IncomingHit", { outcome = "blocked", damage = 0 })
+			local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette")
+			local texts, sizes = {}, {}
+			for _, mark in ipairs(world.marks()) do
+				table.insert(texts, mark.label.Text)
+				local distance = (mark.at - world.workspace.CurrentCamera.CFrame.Position).Magnitude
+				sizes[if distance < 40 then "near" elseif distance < 80 then "middle" else "far"] =
+					mark.label.TextSize
+				local box = mark.gui.Size.X.Offset
+				assert(box >= mark.label.TextSize * 0.6 * #mark.label.Text + 6, "text and outline fit")
+			end
+			table.sort(texts)
+			eq(table.concat(texts, " "), "Dodged Miss Miss", "English")
+			eq(sizes.near, gui:FindFirstChild("Blocked").TextSize, "near: the size of the block texts")
+			assert(sizes.middle < sizes.near and sizes.middle > sizes.far, "shrinks with the distance")
+			eq(sizes.far, 28, "still readable from afar")
+		end,
+	},
+	{
+		name = "Combat feedback client: only the results of the own attacks are heard from afar, by the last damager at the drop",
+		run = function(s)
+			local OWN = s.client.modules.SoundDefs.OWN_RANGE
+			assert(OWN >= 300 + 128, "the longest bow shot and the farthest zoom")
+			local V3 = s.client.roblox.Vector3
+			local world = withBow(s)
+			-- Every sound since the last call has this range.
+			local function heard(cues: string, range: number?, label: string)
+				local names = {}
+				for _, sound in ipairs(world.sounds) do
+					table.insert(names, sound.cue)
+					eq(sound.range, range, label .. ": range of " .. sound.cue)
+				end
+				table.sort(names)
+				eq(table.concat(names, " "), cues, label)
+				world.shown()
+			end
+			local function result(source: string, outcome: string, victim: any, damage: number?)
+				world.send("CombatResult", {
+					ok = true,
+					source = source,
+					hit = true,
+					victim = victim,
+					outcome = outcome,
+					damage = damage,
+					path = if source == "melee" then nil else { V3.new(0, 3, 0), V3.new(0, 3, -50) },
+					speed = 100,
+				})
+			end
+			local function mobHit(userId: number?)
+				world.mob:SetAttribute("LastDamagerUserId", userId)
+				world.hurt(world.mob, 5)
+				world.frame(0.1)
+			end
+			mobHit(nil)
+			heard("goblinHurt hitEnemy", nil, "nobody's hit")
+			mobHit(2)
+			heard("goblinHurt hitEnemy", nil, "somebody else's hit")
+			mobHit(1)
+			heard("goblinHurt hitEnemy", OWN, "own hit")
+
+			result("bow", "hit", world.mob)
+			mobHit(1)
+			world.mob:SetAttribute("LastDamagerUserId", 2) -- while the arrow is still flying
+			world.frame(0.6)
+			heard("arrowHit goblinHurt hitEnemy", OWN, "own arrow at a mob")
+			result("throw", "hit", world.other, 9)
+			world.frame(0.6)
+			heard("banditHurt hitEnemy", OWN, "own spear at a player")
+
+			local counters = { blocked = "EldoriaBlockSeq", guardBreak = "EldoriaGuardBreakSeq" }
+			for outcome, cue in pairs({ blocked = "shieldBlock", guardBreak = "shieldBreak" }) do
+				result("bow", outcome, world.other, 0)
+				world.other:SetAttribute(counters[outcome], 1)
+				world.frame(0.6)
+				heard(cue, OWN, "own shot, " .. outcome)
+				world.other:SetAttribute(counters[outcome], 2)
+				world.frame(0.2)
+				heard(cue, nil, "somebody else's attack, " .. outcome)
+			end
+			world.hurt(world.me, 3)
+			world.frame(0.1)
+			heard("hitSelf", nil, "own damage")
+
+			for userId, range in pairs({ [1] = OWN, [2] = false } :: { any }) do
+				world.mob:SetAttribute("LastDamagerUserId", userId)
+				world.mob:SetAttribute("Dead", true)
+				heard("goblinDeath", range or nil, "killed by " .. userId)
+			end
+		end,
+	},
+	{
 		name = "Combat feedback client: a blocked sword swing bounces back and ends early; before its hit nothing happens",
 		run = function(s)
 			local function swing(blocked: boolean, frames: number): (any, any)
 				local world = kit.newWorld(s.client)
 				world.addRemotes({ "CombatSwing", "CombatResult" })
+				world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
 				world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
 				world.run("src/client/EldoriaCombat.client.luau")
 				local character = world.spawn(world.player)

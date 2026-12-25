@@ -1,0 +1,96 @@
+--!strict
+--[[
+	EnemyMoves - every way an enemy can hit, as data. ALL NUMBERS ARE PLACEHOLDERS until playtests.
+
+	windup    seconds the player can see the blow coming; nil = the enemy type's own (EnemyAttackProfiles)
+	reach     extra studs a target may have moved away and still be hit; nil = the enemy type's own
+	damage    factor on the enemy's damage
+	recover   seconds after the blow in which the enemy stands open
+	from, to  distance to the target at which the move can be chosen
+	sweep     hits every player in the half circle in front
+	dash      runs this far at a spot fixed when the dash begins, so stepping aside avoids it
+	tell      seconds of standing still before a dash
+	feint     starts a blow, breaks it off, then makes a real one with its own full wind-up
+
+	Fairness (tested): every blow is visible for at least MIN_WARNING seconds and leaves the enemy open afterwards.
+]]
+
+export type Move = {
+	id: string,
+	windup: number?,
+	reach: number?,
+	damage: number,
+	recover: number,
+	from: number,
+	to: number,
+	sweep: boolean?,
+	dash: number?,
+	tell: number?,
+	feint: number?,
+}
+
+local EnemyMoves = {}
+
+EnemyMoves.MIN_WARNING = 0.3
+EnemyMoves.MIN_RECOVER = 0.35
+
+EnemyMoves.byId = {
+	strike = { id = "strike", damage = 1, recover = 0.7, from = 0, to = 7 },
+	quick = { id = "quick", windup = 0.3, reach = 1.5, damage = 0.7, recover = 0.45, from = 0, to = 6 },
+	heavy = { id = "heavy", windup = 0.8, reach = 2.5, damage = 1.5, recover = 1, from = 0, to = 7 },
+	sweep = {
+		id = "sweep",
+		windup = 0.95,
+		reach = 3,
+		damage = 1.2,
+		recover = 1.1,
+		from = 0,
+		to = 8,
+		sweep = true,
+	},
+	charge = {
+		id = "charge",
+		windup = 0.3,
+		reach = 1.5,
+		damage = 1.3,
+		recover = 1.2,
+		from = 9,
+		to = 24,
+		tell = 0.5,
+		dash = 26,
+	},
+	feint = {
+		id = "feint",
+		windup = 0.35,
+		reach = 1.5,
+		damage = 1,
+		recover = 0.9,
+		from = 0,
+		to = 7,
+		feint = 0.3,
+	},
+} :: { [string]: Move }
+
+-- One of the moves in `weights` (move id -> weight) that fits the distance; nil when none does. `roll` is 0..1.
+function EnemyMoves.pick(weights: { [string]: number }, distance: number, roll: number): Move?
+	local ids: { string } = {}
+	local total = 0
+	for id, weight in pairs(weights) do
+		local move = EnemyMoves.byId[id]
+		if move and weight > 0 and distance >= move.from and distance <= move.to then
+			table.insert(ids, id)
+			total += weight
+		end
+	end
+	table.sort(ids) -- the order of pairs is not defined; the same roll must give the same move
+	local mark = math.clamp(roll, 0, 1) * total
+	for _, id in ipairs(ids) do
+		mark -= weights[id]
+		if mark <= 0 then
+			return EnemyMoves.byId[id]
+		end
+	end
+	return nil
+end
+
+return EnemyMoves

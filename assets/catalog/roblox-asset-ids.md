@@ -179,7 +179,12 @@ Walk-tested in a local test place only.
 
 ## Race roster for the disposable test place (2026-12-24, all Approved)
 
-Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`. Test place only; not in the game.
+Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`.
+In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf_v2, roster_elf_m and
+roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
+only; a published place and the runtime rigs are not verified.
+The same assets are the player figures of Elf, Dwarf and Orc (`CharacterKitWear`, loaded in every place, also the hub);
+Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|

@@ -474,6 +474,20 @@ function WeaponInstances.new(deps: any): (any, { string })
 			end
 		end
 
+		-- Takes exactly this record out of loose, or out of the inventory when an align has already given it to a unit
+		-- without one (cap). Returns whether it was there.
+		local function pull(pools: PlayerPools, record: Record): boolean
+			local pool = pools.items[record.itemId]
+			for _, list in ipairs({ pools.loose, if pool then pool.held else {} }) do
+				local at = table.find(list, record)
+				if at then
+					table.remove(list, at)
+					return true
+				end
+			end
+			return false
+		end
+
 		-- The newest loose record of itemId. After several drops the first one retaken can be another weapon than the
 		-- one in that bag: a bag stores counts only.
 		local function takeLoose(pools: PlayerPools, itemId: string): Record?
@@ -797,6 +811,53 @@ function WeaponInstances.new(deps: any): (any, { string })
 			return table.unpack(results, 2, results.n)
 		end
 
+		-- The record of the last throw, after its spear became a ground bag: it leaves the thrower and belongs to that bag
+		-- (GroundBagService:attachRecord). Nil when the spear had none (cap). The hit that follows still wears it.
+		function store.takeThrown(player: any): Record?
+			local pools, throw = players[player], swung[player]
+			if pools == nil or throw == nil or not pull(pools, throw.record) then
+				return nil
+			end
+			safeAlign(player)
+			return throw.record
+		end
+
+		--[[
+			Runs grant() -> (arrived, ...) of one unit whose record lies in a ground bag, for any player. The record lies
+			on top of loose while it runs, as in stashGrant, but pushes no other record out. Arrived: the record is the
+			player's, and no earlier swing or throw can wear it any more. Not arrived: it is with nobody again and the
+			caller keeps it. A raising grant drops it, unless the unit had already taken it.
+		]]
+		function store.adopt(player: any, record: Record, grant: () -> ...any): ...any
+			safeAlign(player)
+			local pools = poolsOf(player, (host :: any).userId(player))
+			table.insert(pools.loose, record)
+			local results = table.pack(pcall(grant))
+			safeAlign(player)
+			local arrived = results[1] and results[2] == true
+			if not results[1] then
+				local at = table.find(pools.loose, record)
+				if at then
+					table.remove(pools.loose, at)
+				end
+			elseif not arrived then
+				pull(pools, record)
+				safeAlign(player)
+			end
+			if arrived or not results[1] then
+				for other, throw in pairs(swung) do
+					if throw.record == record then
+						swung[other] = nil
+					end
+				end
+			end
+			if arrived and table.find(poolOf(pools, record.itemId).held, record) then
+				announce(player, record)
+			end
+			assert(results[1], tostring(results[2]))
+			return table.unpack(results, 2, results.n)
+		end
+
 		-- The newest n stashed units leave the stash without reaching the inventory (they become a ground bag).
 		function store.unstash(player: any, itemId: string, n: number)
 			local pools = players[player]
@@ -974,7 +1035,7 @@ function WeaponInstances.new(deps: any): (any, { string })
 		end
 
 		-- The record a melee swing or a throw uses; remembered, so that the wear of its hit lands on the same weapon. A
-		-- thrown one has left the inventory by then: it is the same table in loose.
+		-- thrown one has left the inventory by then: it is the same table in its ground bag (or in loose).
 		function store.swing(player: any, itemId: string, stackId: string?): Record?
 			local record = store.activeFor(player, itemId, stackId)
 			swung[player] = if record then { itemId = itemId, record = record } else nil
@@ -1005,6 +1066,9 @@ function WeaponInstances.new(deps: any): (any, { string })
 				or not (isFinite(ctx.damage) and ctx.damage > 0)
 			then
 				return nil, nil
+			end
+			if ctx.source == "throw" then
+				swung[ctx.attacker] = nil -- one throw, one hit: the spear is out of the hand
 			end
 			local record = swing.record
 			local notice = wear(record, itemRules.WEAR.hit)

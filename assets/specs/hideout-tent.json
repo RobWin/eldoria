@@ -1,0 +1,579 @@
+{
+  "id": "hideout-tent",
+  "category": "environment",
+  "description": "Hideout stage 2: ridge tent of sagging canvas with tied-back flaps, crossed carved poles, ropes, furnished inside, lantern post and stash chest.",
+  "maxTriangles": 24000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 8 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    14.096,
+    19.751,
+    8.711
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "plot centre at ground level (0,0,0); door/entrance side -Y (game +z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "canvas",
+      "role": "structure",
+      "triangles": 2840,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "sagging cream canvas, red hem, leather ridge cap, sewn hide patches (orc)",
+      "extentStuds": [
+        12.02,
+        14.17,
+        6.91
+      ]
+    },
+    {
+      "name": "flaps",
+      "role": "door",
+      "triangles": 912,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "entrance flaps, tied open",
+      "extentStuds": [
+        11.43,
+        1.02,
+        6.11
+      ]
+    },
+    {
+      "name": "frame",
+      "role": "structure",
+      "triangles": 1046,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "crossed poles with leaf finials (elf), ridge pole, ropes, pegs",
+      "extentStuds": [
+        14.1,
+        15.42,
+        8.67
+      ]
+    },
+    {
+      "name": "stones",
+      "role": "structure",
+      "triangles": 704,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "dressed dwarf stones on the hem and a stone threshold",
+      "extentStuds": [
+        13.07,
+        14.49,
+        0.92
+      ]
+    },
+    {
+      "name": "interior",
+      "role": "prop",
+      "triangles": 1144,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "rug, bedroll with pelt, pillow, stool with cup, pack",
+      "extentStuds": [
+        9.8,
+        11.8,
+        2.01
+      ]
+    },
+    {
+      "name": "lantern-post",
+      "role": "structure",
+      "triangles": 604,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "post with lantern frame and a small skull (orc)",
+      "extentStuds": [
+        1.6,
+        1.47,
+        6.35
+      ]
+    },
+    {
+      "name": "chest",
+      "role": "stash",
+      "triangles": 1580,
+      "cell_origin_m": [
+        0.952,
+        -2.8,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "stash chest; own mesh so the runtime can tag and prompt it",
+      "extentStuds": [
+        2.53,
+        4.08,
+        2.49
+      ]
+    },
+    {
+      "name": "lantern-glow",
+      "role": "flame",
+      "triangles": 48,
+      "cell_origin_m": [
+        -1.008,
+        -2.8,
+        1.456
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | lantern light_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.54,
+        0.54,
+        0.77
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/hideout-tent-collision.glb",
+    "proxies": [
+      {
+        "name": "COL chest",
+        "module": "chest",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL canvas -1",
+        "module": "canvas",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL canvas 1",
+        "module": "canvas",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 0",
+        "module": "canvas",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 1",
+        "module": "canvas",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 2",
+        "module": "canvas",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back 3",
+        "module": "canvas",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lantern post",
+        "module": "lantern-post",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Crownguard | interior trim sheet",
+    "Hideout | lantern light_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "crownguard-interior-trim (reused; one sheet per module; nothing new generated)",
+    "files": [
+      "assets/textures/crownguard/crownguard-interior-trim-albedo.png",
+      "assets/textures/crownguard/crownguard-interior-trim-normal.png",
+      "assets/textures/crownguard/crownguard-interior-trim-roughness.png"
+    ],
+    "sheetPerModule": {
+      "canvas": "crownguard-interior-trim",
+      "flaps": "crownguard-interior-trim",
+      "frame": "crownguard-interior-trim",
+      "stones": "crownguard-interior-trim",
+      "interior": "crownguard-interior-trim",
+      "lantern-post": "crownguard-interior-trim",
+      "chest": "crownguard-interior-trim",
+      "lantern-glow": null
+    },
+    "cells": {
+      "crownguard-interior-trim": [
+        "beam dark",
+        "beam light",
+        "fabric a",
+        "fabric b",
+        "fabric c",
+        "floor stone",
+        "leather",
+        "metal ware",
+        "plaster wall",
+        "rug",
+        "soot iron",
+        "tabletop"
+      ]
+    },
+    "uvPeriodStuds": {
+      "crownguard-interior-trim": 8.0
+    },
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "faces": {
+      "lod0": {
+        "faces": 4952,
+        "glow_faces": 0,
+        "moss_switched": 0,
+        "stone_sheet_faces": 0,
+        "flat_modules": 1
+      }
+    },
+    "normalStrength": "0.35 in the Blender material; a Roblox SurfaceAppearance has no such slider, so Studio needs a softened normal map or none",
+    "flatModules": "glow (_Neon) and window glass have no sheet cell and stay flat on purpose",
+    "provenance": "procedural, reused: sheets generated by tools/gen/gv_trim.py and realm_trim.py from fixed seeds",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/hideout-tent.blend",
+  "generator": "tools/gen/hideout.py (helpers tools/gen/hideout_lib.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "docs/HIDEOUT-MODELS.md (gv_lib, surprises_trim.Sheet/process_objects, both trim sheets reused; no new texture or dependency)",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Replaces the plain-Part recipe of src/shared/Eldoria/HideoutBuild.luau later; runtime unchanged in this slice.",
+  "runtimeContract": {
+    "axes": "studs, game axes x, y up, z = -Blender y; door side +z",
+    "footprintHalf": [
+      8,
+      13
+    ],
+    "reachHalf": [
+      7.05,
+      12.04
+    ],
+    "stage": "tent",
+    "stash": {
+      "module": "chest",
+      "bottomCentre": [
+        3.4,
+        0,
+        10
+      ],
+      "size": [
+        2.5,
+        2.5,
+        4
+      ],
+      "rotY": "quarter turn"
+    },
+    "lights": [
+      {
+        "module": "lantern-glow",
+        "position": [
+          -3.6,
+          5.15,
+          10
+        ],
+        "color": [
+          255,
+          190,
+          110
+        ],
+        "brightness": 1.6,
+        "range": 24
+      }
+    ]
+  },
+  "collisionSpec": {
+    "rule": "CanCollide only on the COL proxies (Blender axes, z up); every visual mesh CanCollide=false",
+    "shape": "sizeStuds is the UNROTATED size, centerStuds the centre, rotationDeg = Blender x,y,z degrees applied as Rz*Ry*Rx; fidelity Hull = rotated, Box = axis-aligned",
+    "proxies": [
+      {
+        "name": "COL chest",
+        "fidelity": "Box",
+        "module": "chest",
+        "centerStuds": [
+          3.4,
+          -10,
+          1.25
+        ],
+        "sizeStuds": [
+          2.5,
+          4.0,
+          2.5
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL canvas -1",
+        "fidelity": "Hull",
+        "module": "canvas",
+        "centerStuds": [
+          -2.75,
+          0,
+          3.2
+        ],
+        "sizeStuds": [
+          8.4,
+          14,
+          0.4
+        ],
+        "rotationDeg": [
+          0,
+          -50.194,
+          0
+        ]
+      },
+      {
+        "name": "COL canvas 1",
+        "fidelity": "Hull",
+        "module": "canvas",
+        "centerStuds": [
+          2.75,
+          0,
+          3.2
+        ],
+        "sizeStuds": [
+          8.4,
+          14,
+          0.4
+        ],
+        "rotationDeg": [
+          0,
+          50.194,
+          0
+        ]
+      },
+      {
+        "name": "COL back 0",
+        "fidelity": "Box",
+        "module": "canvas",
+        "centerStuds": [
+          0,
+          6.85,
+          0.83
+        ],
+        "sizeStuds": [
+          9.62,
+          0.4,
+          1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL back 1",
+        "fidelity": "Box",
+        "module": "canvas",
+        "centerStuds": [
+          0,
+          6.85,
+          2.48
+        ],
+        "sizeStuds": [
+          6.88,
+          0.4,
+          1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL back 2",
+        "fidelity": "Box",
+        "module": "canvas",
+        "centerStuds": [
+          0,
+          6.85,
+          4.13
+        ],
+        "sizeStuds": [
+          4.12,
+          0.4,
+          1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL back 3",
+        "fidelity": "Box",
+        "module": "canvas",
+        "centerStuds": [
+          0,
+          6.85,
+          5.78
+        ],
+        "sizeStuds": [
+          1.38,
+          0.4,
+          1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "name": "COL lantern post",
+        "fidelity": "Box",
+        "module": "lantern-post",
+        "centerStuds": [
+          -3.6,
+          -10,
+          2.9
+        ],
+        "sizeStuds": [
+          0.6,
+          0.6,
+          5.8
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "tent entrance body (x +-1.2, y 0.4..3.2)",
+        "minStuds": [
+          -1.2,
+          -7.6,
+          0.4
+        ],
+        "maxStuds": [
+          1.2,
+          -5.0,
+          3.2
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "tent entrance head (x +-0.6, y 3.2..5.0)",
+        "minStuds": [
+          -0.6,
+          -7.6,
+          3.2
+        ],
+        "maxStuds": [
+          0.6,
+          -5.0,
+          5.0
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "flaps, ropes, pegs, hem stones",
+      "rug, bedroll, stool, pack",
+      "lantern frame and glow"
+    ]
+  }
+}

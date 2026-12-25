@@ -569,7 +569,7 @@ local cases: { Case } = {
 				assert(listed[name], "template not in ENEMY_TEMPLATES: " .. name)
 			end
 			assert(
-				nServer == 14 and nListed == nServer,
+				nServer == 17 and nListed == nServer,
 				string.format("server %d, listed %d", nServer, nListed)
 			)
 		end,
@@ -642,11 +642,11 @@ local cases: { Case } = {
 				"_ItemId must be set unconditionally"
 			)
 			-- Adopt after parenting to Workspace, inside makeEnemy (covers all archetypes).
-			local makeAt = string.find(server, "local function makeEnemy(config, position)", 1, true)
+			local makeAt = string.find(server, "local function makeEnemy(config, position, post)", 1, true)
 			local parentAt = string.find(server, "model.Parent = enemiesFolder", makeAt or 1, true)
 			local adoptAt = string.find(
 				server,
-				"if not SurvivorCorePort.adoptEnemy(model, config) then\n\t\tmodel:Destroy()\n\t\treturn nil, true",
+				"if not SurvivorCorePort.adoptEnemy(model, config, post) then\n\t\tmodel:Destroy()\n\t\treturn nil, true",
 				1,
 				true
 			)
@@ -665,7 +665,7 @@ local cases: { Case } = {
 			)
 			assert(string.find(server, "not disabledSpawns[i]", 1, true), "disabled spawn must not retry")
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
-			assert(templates == 14, "expected 14 enemy archetypes, found " .. templates)
+			assert(templates == 17, "expected 17 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
 			-- Definition, Greenvale spawner and realm camp director.
 			assert(spawns == 3, "every enemy must be created through makeEnemy")
@@ -2046,6 +2046,17 @@ local cases: { Case } = {
 				["14202464705"] = true,
 				["18856103258"] = true,
 				["251657030"] = true,
+				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
+				-- assets/catalog/roblox-asset-ids.md, "Race roster".
+				["109647793131260"] = true, -- roster_orc
+				["123326976255521"] = true, -- roster_dwarf_v2
+				["112943993004804"] = true, -- roster_elf_m
+				["136130870064193"] = true, -- roster_elf_f
+				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
+				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
+				["135629253292812"] = true, -- hideout-campfire
+				["88964058392033"] = true, -- hideout-tent
+				["102928420577088"] = true, -- hideout-house
 			}
 			local exceptions = io.decodeJson(io.read("assets/catalog/license-exceptions.json"))
 			for _, id in ipairs({

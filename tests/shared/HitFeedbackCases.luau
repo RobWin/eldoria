@@ -133,6 +133,48 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "hitfeedback rangedMark: miss, dodge and block of an own shot; never for melee, spells or a landed hit",
+		run = function(m)
+			for _, source in ipairs({ "bow", "throw" }) do
+				local function mark(hit: any, outcome: any?, damage: any?): string?
+					return m.rangedMark({
+						ok = true,
+						source = source,
+						hit = hit,
+						outcome = outcome,
+						damage = damage,
+					})
+				end
+				assert(mark(false) == "combat.miss", source .. ": miss")
+				assert(mark(true, "dodged", 0) == "combat.dodged", source .. ": dodge")
+				assert(mark(true, "blocked", 0) == "combat.blocked", source .. ": block")
+				assert(mark(true, "guardBreak", 0) == "combat.blocked", source .. ": guard break")
+				assert(mark(true, "hit") == nil and mark(true, "hit", 5) == nil, source .. ": hit")
+				assert(mark(true, "hit", 0) == nil, source .. ": no damage is no miss")
+				assert(mark(true) == nil and mark(nil) == nil and mark(true, 5) == nil, source .. ": junk")
+				assert(
+					m.rangedMark({ ok = false, source = source, hit = false }) == nil,
+					source .. ": refused"
+				)
+			end
+			for _, source in ipairs({ "melee", "spell", 1 } :: { any }) do
+				assert(m.rangedMark({ ok = true, source = source, hit = false }) == nil, "other source")
+				assert(
+					m.rangedMark({ ok = true, source = source, hit = true, outcome = "dodged" }) == nil,
+					"x"
+				)
+			end
+			assert(m.rangedMark(nil) == nil and m.rangedMark("miss") == nil, "junk")
+		end,
+	},
+	{
+		name = "hitfeedback blockCue: a sword guard has its own sound",
+		run = function(m)
+			assert(m.blockCue("left") == "swordBlock" and m.blockCue("overhead") == "swordBlock", "sword")
+			assert(m.blockCue(nil) == "shieldBlock", "shield")
+		end,
+	},
+	{
 		name = "hitfeedback victimView: direction only with damage, text for a block and for a guard break",
 		run = function(m)
 			assert(m.victimView({ outcome = "hit", damage = 4 }) == "hit", "hit")
@@ -182,6 +224,19 @@ local cases: { Case } = {
 			end
 			assert(m.cueLayout(perPixel, 10, 10).textSize == 1, "tiny screen: never below 1")
 			assert(m.cueLayout(0, 1280, 720).textSize == 60, "nothing measured: the maximum")
+		end,
+	},
+	{
+		name = "hitfeedback markSize: full size near, shrinks with the distance, never below 28 px or above the layout",
+		run = function(m)
+			local layout = m.cueLayout(17, 1280, 720)
+			for _, entry in ipairs({ { 0, 60 }, { 40, 60 }, { 60, 40 }, { 86, 28 }, { 428, 28 } }) do
+				local size, width = m.markSize(layout, entry[1])
+				assert(size == entry[2], entry[1] .. " studs: " .. size)
+				assert(width == size * 17 + 2 * m.CUE.OUTLINE, entry[1] .. " studs: the box fits the text")
+			end
+			local small = m.cueLayout(17, 300, 700) -- 15 px on a narrow screen
+			assert(m.markSize(small, 0) == 15 and m.markSize(small, 400) == 15, "never larger than near")
 		end,
 	},
 	{

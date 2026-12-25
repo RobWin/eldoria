@@ -1,6 +1,6 @@
 --!nonstrict
 -- Module "Marker": places the Studio-authored run markers the game reads (CollectionService tags RunStart, SpawnZone,
--- ExtractionPoint, LootContainer, EnemyCamp, plus SpawnLocation) at a clicked point. Conventions are copied from
+-- ExtractionPoint, LootContainer, EnemyCamp, EnemyPatrol, plus SpawnLocation) at a clicked point. Conventions are copied from
 -- tools/studio/realm-layout-bake.luau (invisible 4x1x4 Parts, centre 1 stud above the surface) and from the readers
 -- src/server/RealmWorld.luau, RealmPlan.luau, RealmRules.luau, GroundProbe.luau and src/shared/Eldoria/ChestPlacement.luau.
 -- plan() is pure; apply() writes into Workspace.EldoriaTools/markers and warns where the game would treat the spot
@@ -12,7 +12,8 @@ M.id = "markers"
 M.title = "Marker"
 M.inputs = "point"
 
-local KIND_OPTIONS = { "Expeditionsstart", "Spawnzone", "Spawnpunkt", "Extraktion", "Beute", "Gegnerlager" }
+local KIND_OPTIONS =
+	{ "Expeditionsstart", "Spawnzone", "Spawnpunkt", "Extraktion", "Beute", "Gegnerlager", "Patrouille" }
 
 M.params = {
 	{
@@ -30,7 +31,17 @@ M.params = {
 		min = 4,
 		max = 200,
 	},
-	{ key = "boss", label = "Boss-Lager", type = "boolean", default = false },
+	{ key = "boss", label = "Mit Boss (Lager, Patrouille)", type = "boolean", default = false },
+	{
+		key = "guardRadius",
+		label = "Verteidigter Umkreis des Lagers (Studs)",
+		type = "number",
+		default = 90,
+		min = 25,
+		max = 250,
+	},
+	{ key = "route", label = "Nummer der Patrouille", type = "number", default = 1, min = 1, max = 99 },
+	{ key = "loop", label = "Patrouille läuft im Kreis", type = "boolean", default = false },
 }
 
 -- Per kind: class, tag and name of the instance, editor colour. SpawnLocation has no tag.
@@ -56,12 +67,19 @@ local SPEC = {
 		color = { 240, 170, 50 },
 	},
 	Gegnerlager = { className = "Part", tag = "EnemyCamp", baseName = "EnemyCamp", color = { 220, 70, 70 } },
+	Patrouille = {
+		className = "Part",
+		tag = "EnemyPatrol",
+		baseName = "EnemyPatrol",
+		color = { 235, 120, 40 },
+	},
 }
 
 local MARKER_SIZE = { x = 4, y = 1, z = 4 }
 local TAGGED_LIFT = 1 -- tagged Parts: centre 1 stud above the surface (bake convention)
 local SPAWN_LIFT = 0.5 -- SpawnLocation: pad bottom on the surface
 local RADIUS_DEFAULT, RADIUS_MIN, RADIUS_MAX = 40, 4, 200
+local GUARD_DEFAULT, GUARD_MIN, GUARD_MAX = 90, 25, 250 -- RealmPlan.GUARD_RADIUS and its limits
 -- RealmRules.spawnRadius: only a quarter of the SpawnZone Radius is used, at most 30 studs.
 local SPAWN_RADIUS_FRACTION, SPAWN_RADIUS_MAX = 0.25, 30
 -- A terrain surface further than this from the clicked surface is reported.
@@ -148,9 +166,18 @@ function M.plan(params, input, sampleHeight)
 		)
 	elseif kind == "Gegnerlager" then
 		attributes.Boss = params.boss == true
+		attributes.GuardRadius = clampNumber(params.guardRadius, GUARD_MIN, GUARD_MAX, GUARD_DEFAULT)
 		table.insert(
 			warnings,
 			"Gegnerlager: Ein einziger Gegnerlager-Marker ersetzt ALLE berechneten Lager. Wer einen setzt, sollte alle gewünschten Lager selbst setzen."
+		)
+	elseif kind == "Patrouille" then
+		attributes.Route = string.format("Weg %d", math.floor(clampNumber(params.route, 1, 99, 1)))
+		attributes.Boss = params.boss == true
+		attributes.Loop = params.loop == true
+		table.insert(
+			warnings,
+			"Patrouille: Alle Marker mit derselben Nummer bilden einen Weg, in der Reihenfolge, in der sie gesetzt werden (Attribut Order). Ein einzelner Marker ist eine Wegwache. Kein Punkt darf weiter als 250 Studs von der Mitte des Wegs liegen."
 		)
 	end
 
@@ -200,6 +227,7 @@ local NO_TERRAIN = {
 	Spawnzone = "Spawnzone: In der Mitte der Zone liegt kein trockenes Gelände. Das Spiel setzt Spieler auf Gelände; die Mitte liefert keinen Spawn, Punkte im Umkreis können noch Gelände finden.",
 	Extraktion = "Extraktion: Unter dem Marker liegt kein trockenes Gelände. Das Spiel nimmt dann die Höhe des Markers (zum Beispiel für einen Steg).",
 	Gegnerlager = "Gegnerlager: Unter dem Marker liegt kein trockenes Gelände. Die Gegnerplätze rund um das Lager brauchen trockenes, ebenes, offenes Gelände; ohne Gelände entstehen keine.",
+	Patrouille = "Patrouille: Unter dem Marker liegt kein trockenes Gelände. Das Spiel nimmt dann die Höhe des Markers (zum Beispiel für eine Brücke).",
 }
 
 local OFF_BASE = {
@@ -207,6 +235,7 @@ local OFF_BASE = {
 	Spawnzone = "Das Spiel setzt Spieler auf das Gelände, nicht auf die angeklickte Fläche (zum Beispiel einen Gebäudeboden).",
 	Extraktion = "Der Interaktionspunkt liegt am Gelände, nicht auf der angeklickten Fläche.",
 	Gegnerlager = "Gegnerplätze entstehen auf dem Gelände, nicht auf der angeklickten Fläche.",
+	Patrouille = "Der Weg läuft über das Gelände, nicht über die angeklickte Fläche.",
 }
 
 -- Pure: warnings from what the terrain probe saw. facts = { terrainY = number?, floorOk = boolean? }.
@@ -324,6 +353,18 @@ local function uniqueName(folder, baseName)
 	return baseName .. "_" .. index
 end
 
+-- The next place in a way: one behind the last marker of the same Route in the folder.
+local function nextOrder(folder, route)
+	local last = 0
+	for _, child in folder:GetChildren() do
+		local order = child:GetAttribute("Order")
+		if child:GetAttribute("Route") == route and type(order) == "number" then
+			last = math.max(last, order)
+		end
+	end
+	return last + 1
+end
+
 function M.apply(plan, services)
 	local new = services.newInstance or Instance.new
 	local log = services.log or function() end
@@ -349,6 +390,9 @@ function M.apply(plan, services)
 	end
 	for key, value in plan.attributes do
 		part:SetAttribute(key, value)
+	end
+	if plan.kind == "Patrouille" then
+		part:SetAttribute("Order", nextOrder(folder, plan.attributes.Route))
 	end
 	-- Editor-only visual; not saved with the place.
 	local box = new("BoxHandleAdornment")

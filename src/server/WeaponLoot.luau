@@ -11,10 +11,11 @@
 	Realm flavour: in a realm place the caller passes the people of that realm. Chests then favour its rows inside each
 	class (REALM_CHEST_BOOST; the class shares do not move), and a share of the enemy drops (REALM_ENEMY_SHARE) comes
 	from its rows. Bandits also carry human weapons everywhere (TEMPLATE_EXTRA_PEOPLE). Elf, dwarf and orc weapons
-	therefore drop from enemies only in their own realm; chests give every row in every place.
+	drop from their figure enemies (OrcRaider, DwarfOutlaw, ElfRogue) in every place that has them, and from the
+	other enemies only in their own realm; chests give every row in every place.
 
 	Class shares hold inside one pool: chests have all five classes (sum 18), an enemy pool only those its people has
-	(goblin and undead have no axe: sum 16; bandit has neither sword nor axe: sum 10). The axe weight is 2 because only
+	(goblin, undead and elf have no axe: sum 16; bandit has neither sword nor axe: sum 10). The axe weight is 2 because only
 	four axes share it: without a realm about 2.8 % per axe (sword 3.3 %, spear 2.1 %, hammer 1.4 %, dagger 1.3 % per
 	item). Re-balance when more axes exist.
 ]]
@@ -34,6 +35,9 @@ WeaponLoot.TEMPLATE_PEOPLE = {
 	Bandit = "bandit",
 	Skeleton = "undead",
 	Kobold = "goblin", -- no kobold weapons exist
+	OrcRaider = "orc",
+	DwarfOutlaw = "dwarf",
+	ElfRogue = "elf",
 } :: { [string]: string }
 
 -- Chance per kill that the enemy drops one weapon.
@@ -41,6 +45,9 @@ WeaponLoot.DROP_CHANCE = {
 	goblin = 0.06,
 	bandit = 0.06,
 	undead = 0.06,
+	orc = 0.06,
+	dwarf = 0.06,
+	elf = 0.06,
 } :: { [string]: number }
 
 WeaponLoot.CLASS_WEIGHTS = { dagger = 5, spear = 3, hammer = 2, sword = 6, axe = 2 } :: { [string]: number }
