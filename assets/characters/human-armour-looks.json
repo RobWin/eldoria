@@ -63,6 +63,38 @@
         "Armour_Leather": [92, 54, 34], "Armour_Accent": [36, 62, 138], "Armour_Bone": [212, 196, 160],
         "Armour_Patch": [178, 116, 58]
       }
+    },
+    "leather_new": {
+      "file": "assets/characters/human-armour-looks/leather_new.png",
+      "wear": "clean",
+      "rust": 0,
+      "colours": {
+        "Armour_Metal": [150, 152, 158], "Armour_Dark": [62, 42, 30], "Armour_Brass": [188, 142, 70],
+        "Armour_Leather": [134, 82, 44], "Armour_Accent": [150, 40, 30], "Armour_Bone": [206, 190, 156],
+        "Armour_Patch": [150, 152, 158]
+      }
+    },
+    "leather_worn": {
+      "file": "assets/characters/human-armour-looks/leather_worn.png",
+      "wear": "worn",
+      "rust": 0,
+      "scuff": 0.6,
+      "scuffColour": [178, 140, 100],
+      "colours": {
+        "Armour_Metal": [118, 116, 112], "Armour_Dark": [52, 38, 30], "Armour_Brass": [146, 112, 60],
+        "Armour_Leather": [108, 72, 46], "Armour_Accent": [112, 46, 36], "Armour_Bone": [178, 162, 130],
+        "Armour_Patch": [118, 116, 112]
+      }
+    },
+    "leather_dark": {
+      "file": "assets/characters/human-armour-looks/leather_dark.png",
+      "wear": "clean",
+      "rust": 0,
+      "colours": {
+        "Armour_Metal": [92, 92, 98], "Armour_Dark": [30, 22, 18], "Armour_Brass": [140, 104, 52],
+        "Armour_Leather": [60, 39, 28], "Armour_Accent": [96, 22, 24], "Armour_Bone": [150, 136, 112],
+        "Armour_Patch": [92, 92, 98]
+      }
     }
   }
 }

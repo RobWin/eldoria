@@ -431,8 +431,9 @@ Armour of the poorer warrior, style `leather`: a banded cuirass (`armour.leather
 straps from the breast to the back rim, three overlapping shoulder flaps per side outside the strap; and a leather skirt (`pelvis.leather_pteruges`, one LowerTorso mesh
 `People_Armour_PteruBelt_<family>`): a waist belt over the lower edge of the cuirass with 16 short flaps round the hips.
 The strips are short and hip-only because split leg strips (one mesh per UpperLeg) missed the burial limits. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
-Common, over the shirt, not with outer, belt, pouch or arms. Flat colours, no looks. Renders:
-`assets/previews/characters-human-people-v1/leather/` (local).
+Common, over the shirt, not with outer, belt, pouch or arms. Looks `leather_new`, `leather_worn` and `leather_dark`
+(see below). Renders: `assets/previews/characters-human-people-v1/leather/` (flat material colours) and
+`leather-looks/` (the three looks), both local; `--render DIR --only leather` renders just these.
 
 | Measure | Measured | Limit |
 |---|---|---|
@@ -444,6 +445,8 @@ Common, over the shirt, not with outer, belt, pouch or arms. Flat colours, no lo
 | flaps buried, standing / bent / stride | up to 5% / 9% / 6% (counter-check 86% or more); raised up to 44%, reported only | 25% / 50% / 50% |
 | flaps visible, standing / raised | at least 76% / 35% (counter-case, flaps sunk: at most 5%) | at least 60% / 30% |
 | rivets visible, standing | 100% (counter-case, former shoulder rivets: 0%) | at least 50% |
+| leather UVs on the cell border (the faces on the back seam) / smeared, without straps and flaps | 0.8-4% / 4-10% (counter-case, one row: 100%) | 6% / 15% |
+| leather UVs on the cell border / smeared, straps and flaps | 0% / up to 3% (counter-case, no outward term: 44-51%) | 2% / 6% |
 
 Skirt (flaps 0.36 studs below the belt):
 
@@ -582,7 +585,7 @@ leaves accent and bone out. New: all helmets are gated, and the helm/gorget pair
 own counter-check. The ceilings for burial, poke, pairs and beards are unchanged. Wings against pauldrons and arms in
 armour are not gated, only looked at in the renders. How a kept beard sits under the cheek plates is not gated either.
 
-### Looks (the whole knight armour; Blender only, not verified in Studio)
+### Looks (knight and leather armour; Blender only, not verified in Studio)
 
 A look is a palette texture on an unchanged mesh. `tools/gen/characters/human_helmets.py` puts every face in the fixed
 cell of its material (UV layout `armour-look-v1`: 8 x 4 cells of 128 px in a 1024 x 512 PNG), for the helmets (steel helm
@@ -599,7 +602,7 @@ frame (-0.95 to 0.90 stud round the reference head, the same on every head kind)
 wing tips, is clamped to the top edge of the cell. On the kettle hat, the officer helm, the sallet, the bascinet and the warlord mask v also runs on
 with the way outwards past the skull (`folded_down`), so brim, nape guard, tail and beak do not smear one row of rust. All other materials sit on their cell's centre. UVs keep 8 px away
 from the cell border (`inset`). That is one texel at mip level 3, so up to there no neighbouring cell bleeds in;
-smaller mips are not covered. In worn looks the steel cell carries a computed rust pattern: blotches and specks,
+smaller mips are not covered. In rusty looks the steel cell carries a computed rust pattern: blotches and specks,
 denser towards the bottom, continuous across the seam. Cell 6 (`Armour_Patch` in the table) only holds the rust colour
 for that pattern; no mesh uses it.
 
@@ -610,6 +613,13 @@ for that pattern; no mesh uses it.
 | `steel_battered` | dark steel, dull brass and cloth | much, red-brown |
 | `black_iron` | near-black iron, old gold, dark red | none |
 | `bronze` | bronze, light rims, blue accent | none |
+
+Leather looks, on the leather cuirass and skirt: `leather_new` (warm tan), `leather_worn` (dull brown with dark stains
+and pale scuffs) and `leather_dark`. `scuff` (0..1) and `scuffColour` are fields of the look and paint the
+`Armour_Leather` cell; a look is `worn` if it has rust or scuffs. The leather (the style's primary material) is unrolled
+round the torso over its whole cell; on the nearly level shoulder straps and flaps v also runs with the way outwards.
+Brass and dark faces sit on their cell's centre. A surface is smeared where the unroll gives less than 8 texels per stud
+in its worst direction.
 
 - Source: `assets/characters/human-armour-looks.json` (cells, inset, colours and amount of rust, read by both generators). Palettes:
   `assets/characters/human-armour-looks/<id>.png`, written by `node tools/armour-looks.mjs generate` (`--check` compares

@@ -164,7 +164,7 @@
     },
     "leather": {
       "families": ["male", "female", "heavy-man"],
-      "looks": [],
+      "looks": ["leather_new", "leather_worn", "leather_dark"],
       "chest": "LeatherChest",
       "materials": {
         "allowed": ["Armour_Leather", "Armour_Dark", "Armour_Brass"],
