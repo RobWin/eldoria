@@ -8,37 +8,37 @@
  "material": "Pig_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-pig-v1.blend",
-  "sha256": "9fe81b1424b85a0ee0d095911bc4a4b55d69ed9a0628d69594b4dae6b8acad20"
+  "sha256": "6367fb1a4d51b3a232b57781709cb092bc20b01949e356ad6e3029ff8ad01540"
  },
  "furBlend": {
   "path": "assets/source/creatures-pig-v1-fur.blend",
-  "sha256": "806c07dc58aa21d07cff813b075299ec46f46b195678615eafb129f55f5d8a41"
+  "sha256": "d845c0029143d0fbdfded0e9cf8f94dbd024dfea1f00209f3f3cf8ed4b8dda31"
  },
  "maps": {
   "color": {
    "file": "creatures-pig-v1_color.png",
-   "sha256": "abfab67e70658d64161aeced106209246b2080901a05da5a667766b74f853436",
-   "bytes": 1503530
+   "sha256": "0127d33e334b04d0c0490159ffd9d6fcdc2fdcc971798e49abe45ce471a5a6ac",
+   "bytes": 1451301
   },
   "normal": {
    "file": "creatures-pig-v1_normal.png",
-   "sha256": "9386f6f25a73240519da945545b262f06c1d078150b1f6f31dfd11ec6906b490",
-   "bytes": 1867459
+   "sha256": "2616fa2da56e0ad1de8c919e4e6834565adae0e9c8c52bb95e5906c4c00ce113",
+   "bytes": 1779122
   },
   "roughness": {
    "file": "creatures-pig-v1_roughness.png",
-   "sha256": "ca4dce58cee378cba0cc3370027e0e4d8497f0444e5f97b18fecc9aa6de5ea14",
-   "bytes": 456371
+   "sha256": "662b16d7d150edb20b9b4ed27073a020c2f7845394e139a22b0cf535641cde08",
+   "bytes": 437877
   }
  },
  "measurements": {
   "uvOverlapTexels": 0,
-  "coverage": 0.7571,
-  "metresPerTexel": 0.0023,
+  "coverage": 0.7119,
+  "metresPerTexel": 0.00236,
   "triangles": 7028,
   "meanSrgb": [
-   0.756,
-   0.536,
+   0.755,
+   0.535,
    0.484
   ],
   "geometryChanged": false,
@@ -52,9 +52,9 @@
     ],
     "faces": 6,
     "meanSrgb": [
-     0.801,
-     0.534,
-     0.5
+     0.839,
+     0.564,
+     0.528
     ]
    },
    "flank": {
@@ -65,9 +65,9 @@
     ],
     "faces": 6,
     "meanSrgb": [
-     0.889,
-     0.621,
-     0.582
+     0.876,
+     0.611,
+     0.573
     ]
    },
    "hoof": {
@@ -78,8 +78,8 @@
     ],
     "faces": 98,
     "meanSrgb": [
-     0.243,
-     0.18,
+     0.244,
+     0.181,
      0.157
     ]
    }
