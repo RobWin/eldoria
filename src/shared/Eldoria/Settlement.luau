@@ -207,28 +207,84 @@ end
 
 -- Grid mode: first-fit packs the instances in list order. Returns (placed, unplaced); placed[instanceId] =
 -- { x, y, rotated }, unplaced = the instances (copies) that found no spot. Pure; never changes the instances.
+-- Same rules as GridInventory.autoPlace (rows top to bottom, columns left to right, unrotated before rotated, rotate
+-- only when canRotate; unknown definition or quantity above maxStack = unplaced), but on a flat occupancy board:
+-- autoPlace copies the whole grid per stack and stalls on a full stash.
 function Settlement.layout(instances: { any }, grid: any): ({ [string]: any }, { any })
-	local gi = grid.inventory
-	local ctx = { defs = grid.defs }
-	local board = gi.new(grid.width, grid.height)
-	local unplaced: { any } = {}
-	for _, inst in ipairs(instances) do
-		local entry = {
-			instanceId = inst.instanceId,
-			itemId = inst.itemId,
-			quantity = inst.quantity,
-			secured = true,
-		}
-		local nextBoard, ok = gi.autoPlace(board, entry, ctx)
-		if ok then
-			board = nextBoard
-		else
-			table.insert(unplaced, deepCopy(inst))
+	local width, height = grid.width, grid.height
+	local cells: { boolean } = {}
+	local function free(x: number, y: number, w: number, h: number): boolean
+		if x + w - 1 > width or y + h - 1 > height then
+			return false
+		end
+		for yy = y, y + h - 1 do
+			local row = (yy - 1) * width
+			for xx = x, x + w - 1 do
+				if cells[row + xx] then
+					return false
+				end
+			end
+		end
+		return true
+	end
+	local function take(x: number, y: number, w: number, h: number)
+		for yy = y, y + h - 1 do
+			local row = (yy - 1) * width
+			for xx = x, x + w - 1 do
+				cells[row + xx] = true
+			end
 		end
 	end
 	local placed: { [string]: any } = {}
-	for id, p in pairs(board.items) do
-		placed[id] = { x = p.x, y = p.y, rotated = p.rotated }
+	local unplaced: { any } = {}
+	local used = 0
+	local capacity = width * height
+	for _, inst in ipairs(instances) do
+		local def = grid.defs(inst.itemId)
+		local good = type(def) == "table"
+			and isInteger(def.width)
+			and isInteger(def.height)
+			and def.width >= 1
+			and def.height >= 1
+			and isInteger(def.maxStack)
+			and def.maxStack >= 1
+			and isInteger(inst.quantity)
+			and inst.quantity >= 1
+			and inst.quantity <= def.maxStack
+			and type(inst.instanceId) == "string"
+			and inst.instanceId ~= ""
+			and placed[inst.instanceId] == nil
+		local spot: any = nil
+		if good and used + def.width * def.height <= capacity then
+			local rotate = def.canRotate == true and def.width ~= def.height
+			for y = 1, height do
+				for x = 1, width do
+					if free(x, y, def.width, def.height) then
+						spot = { x = x, y = y, rotated = false }
+					elseif rotate and free(x, y, def.height, def.width) then
+						spot = { x = x, y = y, rotated = true }
+					end
+					if spot then
+						break
+					end
+				end
+				if spot then
+					break
+				end
+			end
+		end
+		if spot then
+			if spot.rotated then
+				take(spot.x, spot.y, def.height, def.width)
+				used += def.width * def.height
+			else
+				take(spot.x, spot.y, def.width, def.height)
+				used += def.width * def.height
+			end
+			placed[inst.instanceId] = spot
+		else
+			table.insert(unplaced, deepCopy(inst))
+		end
 	end
 	return placed, unplaced
 end

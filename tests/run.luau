@@ -352,7 +352,25 @@ for _, case in ipairs(require("./shared/HideoutCases")) do
 			)(),
 			settlement = settlement,
 			gridInventory = hideoutGridInventory,
+			record = loadPure("src/server/TransitRecord.luau", "TransitRecord"),
+			realmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
 			read = fs.readFile,
+		},
+	})
+end
+local hideoutPlots = loadPure("src/shared/Eldoria/HideoutPlots.luau", "HideoutPlots")
+for _, case in ipairs(require("./shared/HideoutSessionCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			sessionModule = settlementSession,
+			settlement = settlement,
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			plots = hideoutPlots,
+			gridInventory = hideoutGridInventory,
+			getItem = function(id: string): any
+				return if id == "Wood" then { Name = "Wood", Type = "Material", maxStack = 10 } else nil
+			end,
 		},
 	})
 end
@@ -2366,6 +2384,8 @@ local transitSubject = {
 	RealmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
 	TravelRules = loadPure("src/server/TravelRules.luau", "TravelRules"),
 	Session = settlementSession,
+	Hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+	Plots = hideoutPlots,
 	Settlement = settlement,
 	PlaceConfig = placeConfig,
 	LoadGate = loadPure("src/server/PlayerLoadGate.luau", "PlayerLoadGate"),

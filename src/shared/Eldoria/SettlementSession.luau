@@ -63,6 +63,15 @@
 	delivery each named unit is taken out of the loot like any other, first, and then put into its slot if that
 	is empty. A unit that cannot be put on stays in the backpack.
 
+	Hideout stage (slice B1, optional): port.hideout (the Hideout module), port.plots (HideoutPlots allocator),
+	port.canPurchase(player) -> boolean (grant permission; absent or false = "purchases not available"),
+	port.userId(player) (plot key; default the player). Intent { kind = "purchase", opId, expectedRevision =
+	the revision of the hideout state (view.hideout.revision), toStage } is handled like any request (busy, frozen,
+	rate, loaded, alive, range) and runs: plan (Hideout.plan) -> reserve the plot (first purchase only; a refusal
+	changes nothing) -> commit (stage and stash.capacity = W*H in one step). A replay reserves nothing.
+	The stage travels in the extras of freeze/import; on arrival it is applied BEFORE the stash import (also when
+	that import is refused) and the higher stage wins. Without a stage the capacity stays 20.
+
 	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
 	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
 ]]
@@ -103,6 +112,13 @@ local MESSAGES: { [string]: string } = {
 	["insufficient-stash"] = "The chest does not hold that many.",
 	["insufficient-material"] = "You lack the materials for that.",
 	["stash-full"] = "The chest is full.",
+	["purchases-unavailable"] = "Purchases are not available.",
+	purchased = "Land improved!",
+	["no-plot"] = "No free plot is available right now.",
+	["op-id-reused"] = "That request was already used.",
+	["stage-skip"] = "Build the previous stage first.",
+	["stage-duplicate"] = "You already have that.",
+	["invalid-stage"] = "That stage does not exist.",
 	["max-level"] = "The workbench is already at its highest level.",
 	["inventory-full"] = "Inventory full. Nothing was taken.",
 	["remove-failed"] = "The items could not be removed. Nothing was changed.",
@@ -227,11 +243,17 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return if ok and type(value) == "number" and value >= 0 then value else math.huge
 	end
 
-	local function policy(itemId: string): any
+	local function stageOf(record: any): string
+		return if record.hideout then record.hideout.stage else "none"
+	end
+
+	local function policy(player: any, record: any, itemId: string): any
 		if depositAllowed(itemId) then
 			local rules: any = { securedItems = { [itemId] = true } }
 			if port.grid ~= nil then
-				local ok, grid = pcall(port.grid)
+				-- The grid is per player and per stage; no stage = the port's default.
+				local stage = stageOf(record)
+				local ok, grid = pcall(port.grid, player, if stage == "none" then nil else stage)
 				if ok and type(grid) == "table" then
 					rules.grid = grid -- optional grid mode (Settlement header)
 				end
@@ -258,7 +280,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	-- Every operation returns (ok, code, lost?).
 	local function deposit(player: any, record: any, request: any, inventory: any): (boolean, string, any?)
 		local base = record.section
-		local rules = policy(request.itemId)
+		local rules = policy(player, record, request.itemId)
 		local plan = settlement.deposit(inventory, base, request, getItem, rules)
 		if plan.ok and plan.replayed then
 			return true, "replayed"
@@ -378,7 +400,87 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		return false, "materials-lost", lost
 	end
 
-	local operations: { [string]: any } = { deposit = deposit, withdraw = withdraw, upgrade = upgrade }
+	local function plotKey(player: any): any
+		if port.userId ~= nil then
+			local ok, id = pcall(port.userId, player)
+			if ok and id ~= nil then
+				return id
+			end
+		end
+		return player
+	end
+
+	-- A stage the hideout module knows, never "none"; anything else is dropped.
+	local function validStage(stage: any): boolean
+		return port.hideout ~= nil
+			and type(stage) == "string"
+			and stage ~= "none"
+			and table.find(port.hideout.STAGES, stage) ~= nil
+	end
+
+	local function rankOf(stage: string): number
+		return table.find(port.hideout.STAGES, stage) or 0
+	end
+
+	-- Re-reserves a plot for a player that has a stage but none (arrival; a refusal keeps the stage and the grid).
+	local function ensurePlot(player: any, record: any)
+		if port.plots ~= nil and record.plot == nil and stageOf(record) ~= "none" then
+			local ok, id = pcall(port.plots.reserve, plotKey(player))
+			record.plot = if ok then id else nil
+		end
+	end
+
+	-- Stage and stash.capacity (W*H) change in one step; the section revision moves with it.
+	local function setStage(record: any, state: any)
+		local section = settlement.normalize(record.section)
+		local w, h = port.hideout.grid(state.stage)
+		if w ~= nil and h ~= nil then
+			section.stash.capacity = settlement.gridCapacity(w, h)
+			section.stash.overflow = if #section.stash.instances > section.stash.capacity then true else nil
+		end
+		section.revision += 1
+		record.section = section
+		record.hideout = state
+	end
+
+	local function purchase(player: any, record: any, request: any, _inventory: any): (boolean, string, any?)
+		if port.hideout == nil or record.hideout == nil or not is("canPurchase", player) then
+			return false, "purchases-unavailable"
+		end
+		local plan = port.hideout.plan(record.hideout, {
+			opId = request.opId,
+			expectedRevision = request.expectedRevision,
+			toStage = request.toStage,
+		})
+		if not plan.ok then
+			return false, plan.reason
+		elseif plan.replayed then
+			return true, "replayed"
+		end
+		local first = record.hideout.stage == "none"
+		local reserved = false
+		if first and port.plots ~= nil then
+			local ok, id = pcall(port.plots.reserve, plotKey(player))
+			if not ok or id == nil then
+				return false, "no-plot" -- nothing was changed
+			end
+			record.plot = id
+			reserved = true
+		end
+		local ok, err = pcall(setStage, record, plan.state)
+		if not ok then
+			if reserved then
+				pcall(port.plots.release, plotKey(player))
+				record.plot = nil
+			end
+			warnText("purchase not applied: " .. tostring(err))
+			return false, "internal-error"
+		end
+		return true, "purchased"
+	end
+
+	local operations: { [string]: any } =
+		{ deposit = deposit, withdraw = withdraw, upgrade = upgrade, purchase = purchase }
 
 	local function itemName(itemId: string): string
 		local def = getItem(itemId)
@@ -454,6 +556,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			capacity = section.stash.capacity,
 			depositable = depositList,
 			depositEnabled = depositsEnabled(),
+			hideout = if record.hideout
+				then { stage = record.hideout.stage, revision = record.hideout.revision, plot = record.plot }
+				else nil,
 		}
 	end
 
@@ -508,7 +613,12 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		end
 		local clean =
 			{ kind = request.kind, opId = request.opId, expectedRevision = request.expectedRevision }
-		if request.kind ~= "upgrade" then
+		if request.kind == "purchase" then
+			if type(request.toStage) ~= "string" or #request.toStage > 16 then
+				return nil, "invalid-stage"
+			end
+			clean.toStage = request.toStage
+		elseif request.kind ~= "upgrade" then
 			if type(request.itemId) ~= "string" or #request.itemId > 64 or getItem(request.itemId) == nil then
 				return nil, "unknown-item"
 			end
@@ -694,6 +804,15 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			if record.imported[entry.id] then
 				continue
 			end
+			-- The stage first: it stays even when the stash import below is refused. The higher stage wins.
+			local stage = if entry.extras then entry.extras.stage else nil
+			if validStage(stage) and record.hideout ~= nil and rankOf(stage) > rankOf(stageOf(record)) then
+				local state = table.clone(record.hideout)
+				state.stage = stage
+				state.revision += 1
+				setStage(record, state)
+			end
+			ensurePlot(player, record)
 			local result = settlement.import(record.section, entry.stash, entry.id, getItem)
 			if result.ok then
 				record.section = result.section
@@ -791,6 +910,8 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				loot = nil, -- arrived or returned units that still have to reach the inventory
 				equipped = nil, -- [slot] = item id: which of the loot goes back into a slot
 				lootOps = 0,
+				hideout = if port.hideout ~= nil then port.hideout.new() else nil,
+				plot = nil,
 			}
 		end
 	end
@@ -913,6 +1034,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 				loadout = if next(packed :: any) then table.clone(packed :: any) else nil,
 				weapons = weapons,
 				equipped = if next(slots :: any) then table.clone(slots :: any) else nil,
+				stage = if stageOf(record) ~= "none" then stageOf(record) else nil,
 			}
 	end
 
@@ -958,6 +1080,7 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 					loot = if extras.loot then table.clone(extras.loot) else nil,
 					weapons = extras.weapons,
 					equipped = if extras.equipped then table.clone(extras.equipped) else nil,
+					stage = if validStage(extras.stage) then extras.stage else nil,
 				}
 				else nil,
 		})
@@ -975,6 +1098,9 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	end
 
 	function session.leave(player: any)
+		if records[player] ~= nil and port.plots ~= nil then
+			pcall(port.plots.release, plotKey(player))
+		end
 		records[player] = nil
 	end
 

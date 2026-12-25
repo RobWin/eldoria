@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/shared/Eldoria/Hideout.luau (pure stages) and the optional grid mode of Settlement.luau.
--- Subject: { hideout, CD (CampDefs), settlement, gridInventory, read }.
+-- Subject: { hideout, CD (CampDefs), settlement, gridInventory, record, realmReturn, read }.
 type Case = { name: string, run: (any) -> () }
 
 local function eq(got: any, want: any, message: string)
@@ -248,6 +248,117 @@ local cases: { Case } = {
 			local plain = ctx.settlement.normalize(nil)
 			local r = dep(ctx, { Wood = 1000 }, plain, "p1", "Wood", 1000, { securedItems = { Wood = true } })
 			eq(r.reason, "stash-full", "plain mode keeps the 20 stack limit")
+		end,
+	},
+	{
+		name = "layout: the flat board packs exactly like GridInventory.autoPlace (rotation, unknown, over-stack)",
+		run = function(ctx)
+			local defs: { [string]: any } = {
+				Bar = { width = 1, height = 3, canRotate = true, maxStack = 1 },
+				Slab = { width = 2, height = 2, canRotate = true, maxStack = 5 },
+				Bit = { width = 1, height = 1, canRotate = false, maxStack = 10 },
+				Rod = { width = 1, height = 4, canRotate = false, maxStack = 1 },
+			}
+			local grid = {
+				inventory = ctx.gridInventory,
+				width = 5,
+				height = 6,
+				defs = function(id: string): any
+					return defs[id]
+				end,
+				classify = function(): string?
+					return nil
+				end,
+				caps = { weapon = 99, shield = 99 },
+			}
+			local order =
+				{ "Bar", "Rod", "Slab", "Bit", "Ghost", "Bar", "Slab", "Bit", "Bar", "Rod", "Bit", "Bar" }
+			local instances = {}
+			for i, itemId in ipairs(order) do
+				local quantity = if itemId == "Slab" and i == 7 then 9 else 1 -- one stack above maxStack
+				table.insert(
+					instances,
+					{ instanceId = "i" .. i, itemId = itemId, quantity = quantity, secured = true }
+				)
+			end
+			local placed, unplaced = ctx.settlement.layout(instances, grid)
+			-- Reference: the same list through autoPlace.
+			local board = ctx.gridInventory.new(5, 6)
+			local refUnplaced = {}
+			for _, inst in ipairs(instances) do
+				local nextBoard, ok = ctx.gridInventory.autoPlace(board, inst, { defs = grid.defs })
+				if ok then
+					board = nextBoard
+				else
+					table.insert(refUnplaced, inst.instanceId)
+				end
+			end
+			local got = {}
+			for _, inst in ipairs(unplaced) do
+				table.insert(got, inst.instanceId)
+			end
+			eq(table.concat(got, ","), table.concat(refUnplaced, ","), "same stacks stay unplaced")
+			assert(#got >= 2, "the unknown and the over-stack are unplaced")
+			local count = 0
+			for id, p in pairs(board.items) do
+				count += 1
+				local mine = placed[id]
+				assert(mine ~= nil, id .. " placed")
+				eq(mine.x, p.x, id .. " x")
+				eq(mine.y, p.y, id .. " y")
+				eq(mine.rotated, p.rotated, id .. " rotated")
+			end
+			for _ in pairs(placed) do
+				count -= 1
+			end
+			eq(count, 0, "no extra placements")
+		end,
+	},
+	{
+		name = "layout: a full 10x36 house with 360 1x1 stacks packs fast and the 361st stays unplaced",
+		run = function(ctx)
+			local grid = {
+				inventory = ctx.gridInventory,
+				width = 10,
+				height = 36,
+				defs = function(): any
+					return { width = 1, height = 1, canRotate = false, maxStack = 10 }
+				end,
+				classify = function(): string?
+					return nil
+				end,
+				caps = { weapon = 99, shield = 99 },
+			}
+			local instances = {}
+			for i = 1, 361 do
+				table.insert(
+					instances,
+					{ instanceId = "w" .. i, itemId = "Wood", quantity = 1, secured = true }
+				)
+			end
+			local started = os.clock()
+			local placed, unplaced = ctx.settlement.layout(instances, grid)
+			local elapsed = os.clock() - started
+			local n = 0
+			for _ in pairs(placed) do
+				n += 1
+			end
+			eq(n, 360, "all 360 placed")
+			eq(#unplaced, 1, "one overflow")
+			assert(elapsed < 0.25, "packing took " .. elapsed .. " s")
+		end,
+	},
+	{
+		name = "stage lists: Hideout, TransitRecord and RealmReturn name the same stages in the same order",
+		run = function(ctx)
+			local list = {}
+			for _, stage in ipairs(ctx.hideout.STAGES) do
+				if stage ~= "none" then
+					table.insert(list, stage)
+				end
+			end
+			eq(table.concat(ctx.record.STAGES, ","), table.concat(list, ","), "TransitRecord")
+			eq(table.concat(ctx.realmReturn.STAGES, ","), table.concat(list, ","), "RealmReturn")
 		end,
 	},
 }

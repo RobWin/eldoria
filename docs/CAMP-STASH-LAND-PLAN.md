@@ -110,6 +110,11 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 7. **Paid paths** (`PlotGrant`, convenience stash tiers) via `ReceiptLedger`/`ProcessReceipt`; only after #12, #16, #17 and PolicyGate approval.
 8. **Recovery drills**: crash/replay tests, snapshot restore, audit queries.
 
+### Slice B1 status (pure/session, unwired, no client, no remotes)
+- `Settlement.layout` packs on a flat occupancy board (same first-fit rules as `GridInventory.autoPlace`; a full 10x36 house no longer stalls). `stash.capacity` is set to W*H together with the stage. `port.grid(player, stage)` is per player.
+- `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> commit. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
+- The stage travels as an optional field through freeze/import, the transit record, `RealmReturn` and `ExpeditionWorld` (ADR 0024). Not done: remotes, client, Studio plots, saves (#12).
+
 ## 10. Proposed issue structure
 - Parent: "Starter camp, secure stash and land/upgrade expansion" as a slice under #2 (settlement) / #24 (containers), not a sibling epic; links #6/#15/#16/#17, #12, #80, #8, #10.
 - Children: (A) definitions and catalog validation, (B) camp state and Settlement migration, (C) grid stash planner and tiers, (D) camp operations service with idempotency and invariants, (E) earned upgrades and station/furniture, (F) hub camp presentation, (G) land plots (earn and receipt paths), (H) recovery, audit and anti-dupe drills.

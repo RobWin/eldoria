@@ -1,0 +1,299 @@
+--!strict
+-- Tests for the hideout slice B1: the plot allocator and the purchase/stage logic of SettlementSession.luau.
+-- Subject: { sessionModule, settlement, hideout, plots, gridInventory, getItem }.
+type Case = { name: string, run: (any) -> () }
+
+local PLAYER = "player-1"
+
+local function eq(got: any, want: any, message: string)
+	assert(got == want, message .. ": got " .. tostring(got) .. ", want " .. tostring(want))
+end
+
+-- Catalog: Wood is a 1x1 stack; every other id is unknown (so only Wood is stored).
+local function world(ctx: any, candidates: { any }?): any
+	local w: any = { inv = { Wood = 100000 }, now = 0, warnings = {}, canBuy = true, gridCalls = {}, ops = 0 }
+	w.plots = ctx.plots.new(candidates or { { id = "plotA", size = 120 } })
+	local port = {
+		projection = function()
+			return table.clone(w.inv)
+		end,
+		remove = function(_, id: string, n: number)
+			w.inv[id] = (w.inv[id] or 0) - n
+			return true
+		end,
+		grant = function(_, id: string, n: number)
+			w.inv[id] = (w.inv[id] or 0) + n
+			return true, nil
+		end,
+		isLoaded = function()
+			return true
+		end,
+		alive = function()
+			return w.alive ~= false
+		end,
+		inRange = function()
+			return w.near ~= false
+		end,
+		isStudio = function()
+			return true
+		end,
+		clock = function()
+			return w.now
+		end,
+		warn = function(text: string)
+			table.insert(w.warnings, text)
+		end,
+		keep = function()
+			return 0
+		end,
+		hideout = ctx.hideout,
+		plots = w.plots,
+		canPurchase = function()
+			return w.canBuy
+		end,
+		userId = function()
+			return 42
+		end,
+		grid = function(player: any, stage: any)
+			table.insert(w.gridCalls, { player = player, stage = stage })
+			local gw, gh = ctx.hideout.grid(stage or "campfire")
+			return {
+				inventory = ctx.gridInventory,
+				width = gw,
+				height = gh,
+				defs = function(id: string): any
+					if id ~= "Wood" then
+						return nil
+					end
+					return { width = 1, height = 1, canRotate = false, maxStack = 10 }
+				end,
+				classify = function(): string?
+					return nil
+				end,
+				caps = { weapon = 99, shield = 99 },
+			}
+		end,
+	}
+	w.session = ctx.sessionModule.new(ctx.settlement, ctx.getItem, port)
+	w.session.join(PLAYER)
+	function w.raw(request: any): any
+		w.now += 1
+		return w.session.handle(PLAYER, request)
+	end
+	function w.buy(stage: string, opId: string?): any
+		w.ops += 1
+		return w.raw({
+			kind = "purchase",
+			opId = opId or ("buy-" .. w.ops),
+			expectedRevision = w.session.view(PLAYER).hideout.revision,
+			toStage = stage,
+		})
+	end
+	function w.deposit(quantity: number): any
+		w.ops += 1
+		return w.raw({
+			kind = "deposit",
+			opId = "dep-" .. w.ops,
+			expectedRevision = w.session.view(PLAYER).revision,
+			itemId = "Wood",
+			quantity = quantity,
+		})
+	end
+	return w
+end
+
+local cases: { Case } = {
+	{
+		name = "plots: one plot of at least 96 per key, release frees it, none free returns nil",
+		run = function(ctx)
+			local plots = ctx.plots.new({
+				{ id = "small", size = 50 },
+				{ id = "a", size = 96 },
+				{ id = "b", size = 200 },
+				{ id = "a", size = 300 },
+			})
+			eq(plots.freeCount(), 2, "the small one and the duplicate are no candidates")
+			eq(plots.reserve(1), "a", "first fit")
+			eq(plots.reserve(1), "a", "same key, same plot")
+			eq(plots.reserve(2), "b", "second key")
+			eq(plots.reserve(3), nil, "none free")
+			eq(plots.plotOf(3), nil, "nothing recorded")
+			plots.release(1)
+			eq(plots.reserve(3), "a", "freed plot")
+			plots.release(99) -- unknown key: no change
+			eq(plots.freeCount(), 0, "all taken")
+			eq(plots.reserve(nil), nil, "no key")
+		end,
+	},
+	{
+		name = "purchase: plan, reserve the plot, commit stage and capacity in one step",
+		run = function(ctx)
+			local w = world(ctx)
+			eq(w.session.view(PLAYER).capacity, 20, "no stage: 20")
+			local r = w.buy("campfire")
+			assert(r.ok, tostring(r.code))
+			eq(r.code, "purchased", "code")
+			local view = w.session.view(PLAYER)
+			eq(view.capacity, 150, "campfire 10x15")
+			eq(view.hideout.stage, "campfire", "stage")
+			eq(view.hideout.plot, "plotA", "plot")
+			eq(w.plots.plotOf(42), "plotA", "reserved")
+			assert(w.buy("tent").ok, "tent")
+			eq(w.session.view(PLAYER).capacity, 240, "tent 10x24")
+			assert(w.buy("house").ok, "house")
+			eq(w.session.view(PLAYER).capacity, 360, "house 10x36")
+			eq(w.plots.freeCount(), 0, "one plot only")
+		end,
+	},
+	{
+		name = "purchase: replay reserves nothing; stale, skip, duplicate and reused ids change nothing",
+		run = function(ctx)
+			local w = world(ctx)
+			assert(w.buy("campfire", "same").ok, "first")
+			w.plots.release(42) -- a replay must not reserve again
+			local again =
+				w.raw({ kind = "purchase", opId = "same", expectedRevision = 0, toStage = "campfire" })
+			assert(again.ok and again.code == "replayed", "replayed: " .. tostring(again.code))
+			eq(w.plots.plotOf(42), nil, "the replay reserved nothing")
+			w.plots.reserve(42)
+			local revision = w.session.view(PLAYER).revision
+			eq(w.buy("house").code, "stage-skip", "skip")
+			eq(w.buy("campfire").code, "stage-duplicate", "duplicate")
+			eq(
+				w.raw({ kind = "purchase", opId = "x", expectedRevision = 5, toStage = "tent" }).code,
+				"stale-revision",
+				"stale"
+			)
+			eq(
+				w.raw({ kind = "purchase", opId = "same", expectedRevision = 1, toStage = "tent" }).code,
+				"op-id-reused",
+				"reused"
+			)
+			eq(
+				w.raw({ kind = "purchase", opId = "y", expectedRevision = 1, toStage = "castle" }).code,
+				"invalid-stage",
+				"unknown"
+			)
+			eq(
+				w.raw({ kind = "purchase", opId = "z", expectedRevision = 1 }).code,
+				"invalid-stage",
+				"no stage"
+			)
+			eq(w.session.view(PLAYER).revision, revision, "nothing changed")
+			eq(w.session.view(PLAYER).hideout.stage, "campfire", "stage kept")
+		end,
+	},
+	{
+		name = "purchase: no grant permission, no free plot, dead and out of range change nothing",
+		run = function(ctx)
+			local w = world(ctx)
+			w.canBuy = false
+			local r = w.buy("campfire")
+			assert(not r.ok, "refused")
+			eq(r.code, "purchases-unavailable", "code")
+			eq(r.message, "Purchases are not available.", "message")
+			eq(w.session.view(PLAYER).hideout.stage, "none", "no stage")
+			eq(w.session.view(PLAYER).capacity, 20, "capacity")
+			eq(w.plots.plotOf(42), nil, "no plot")
+			w.canBuy = true
+			w.alive = false
+			eq(w.buy("campfire").code, "dead", "dead")
+			w.alive = true
+			w.near = false
+			eq(w.buy("campfire").code, "out-of-range", "range")
+			w.near = true
+
+			local none = world(ctx, {})
+			local refused = none.buy("campfire")
+			eq(refused.code, "no-plot", "no plot free")
+			eq(none.session.view(PLAYER).hideout.stage, "none", "stage unchanged")
+			eq(none.session.view(PLAYER).capacity, 20, "capacity unchanged")
+			eq(none.session.view(PLAYER).hideout.revision, 0, "hideout state unchanged")
+			-- A rate-limited request is refused before anything is read.
+			local fast = world(ctx)
+			fast.session.handle(PLAYER, { kind = "refresh" })
+			eq(fast.session.handle(PLAYER, { kind = "refresh" }).code, "rate-limited", "rate")
+		end,
+	},
+	{
+		name = "capacity: 21+ stacks keep every operation and the departure packing working with a stage",
+		run = function(ctx)
+			local w = world(ctx)
+			assert(w.buy("campfire").ok, "stage")
+			-- 40 stacks of Wood (maxStack 10 in the grid): 400 units.
+			local r = w.deposit(99)
+			assert(r.ok, "deposit: " .. tostring(r.code))
+			for _ = 1, 3 do
+				assert(w.deposit(99).ok, "more")
+			end
+			assert(#w.session.view(PLAYER).stash == 1, "one item row")
+			assert(
+				w.session.view(PLAYER).stacks > 20,
+				"more than 20 stacks: " .. w.session.view(PLAYER).stacks
+			)
+			local w2 = w.raw({
+				kind = "withdraw",
+				opId = "wd",
+				expectedRevision = w.session.view(PLAYER).revision,
+				itemId = "Wood",
+				quantity = 5,
+			})
+			assert(w2.ok, "withdraw: " .. tostring(w2.code))
+			-- Departure packing: the carried wood goes into the chest on top of 40 stacks.
+			local stash, code, extras = w.session.freeze(PLAYER)
+			assert(stash ~= nil, "freeze: " .. tostring(code))
+			assert((stash :: any).Wood > 300, "all of it packed")
+			eq(extras.stage, "campfire", "the stage travels")
+			w.session.release(PLAYER, true)
+			eq(w.session.view(PLAYER).capacity, 150, "capacity kept after travelling")
+			eq(w.session.view(PLAYER).hideout.stage, "campfire", "stage kept after travelling")
+			-- The grid is asked per player and per stage.
+			local last = w.gridCalls[#w.gridCalls]
+			eq(last.player, PLAYER, "grid player")
+			eq(last.stage, "campfire", "grid stage")
+		end,
+	},
+	{
+		name = "arrival: the stage applies before the stash import (also when refused), the higher stage wins, bad ones drop",
+		run = function(ctx)
+			local w = world(ctx)
+			-- A stash entry with an unknown item is refused as a whole: the items are lost, the stage is not.
+			assert(w.session.import(PLAYER, { Ghost = 3 }, "a1", { stage = "tent" }), "queued")
+			eq(w.session.view(PLAYER).hideout.stage, "tent", "applied although the import was refused")
+			eq(w.session.view(PLAYER).capacity, 240, "capacity with it")
+			eq(w.plots.plotOf(42), "plotA", "plot re-reserved on arrival")
+			assert(w.session.import(PLAYER, { Wood = 7 }, "a2", { stage = "campfire" }), "late, lower")
+			eq(w.session.view(PLAYER).hideout.stage, "tent", "the higher stage stays")
+			assert(w.session.import(PLAYER, { Wood = 1 }, "a3", { stage = "house" }), "higher")
+			eq(w.session.view(PLAYER).hideout.stage, "house", "raised")
+			eq(w.session.view(PLAYER).capacity, 360, "capacity")
+			local bad = world(ctx)
+			assert(bad.session.import(PLAYER, { Wood = 5 }, "b1", { stage = "castle" }), "bad stage")
+			assert(bad.session.import(PLAYER, { Wood = 5 }, "b2", { stage = 7 }), "bad type")
+			assert(bad.session.import(PLAYER, { Wood = 5 }, "b3", nil), "no extras")
+			eq(bad.session.view(PLAYER).hideout.stage, "none", "dropped")
+			eq(bad.session.view(PLAYER).capacity, 20, "20")
+			eq(bad.session.view(PLAYER).stash[1].count, 15, "the items arrived")
+		end,
+	},
+	{
+		name = "arrival: no free plot keeps the stage and the grid and the chest still works; leave frees the plot",
+		run = function(ctx)
+			local w = world(ctx, { { id = "only", size = 100 } })
+			w.plots.reserve(7) -- somebody else holds the only plot
+			assert(w.session.import(PLAYER, { Wood = 5 }, "c1", { stage = "tent" }), "arrival")
+			local view = w.session.view(PLAYER)
+			eq(view.hideout.stage, "tent", "stage kept")
+			eq(view.hideout.plot, nil, "no plot")
+			eq(view.capacity, 240, "grid kept")
+			assert(w.deposit(3).ok, "the chest works")
+			w.plots.release(7)
+			assert(w.session.import(PLAYER, { Wood = 1 }, "c2", { stage = "tent" }), "next arrival")
+			eq(w.session.view(PLAYER).hideout.plot, "only", "re-reserved")
+			w.session.leave(PLAYER)
+			eq(w.plots.plotOf(42), nil, "released on leave")
+		end,
+	},
+}
+
+return cases
