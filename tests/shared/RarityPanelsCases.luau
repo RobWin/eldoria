@@ -238,6 +238,11 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		UiTheme = s.theme,
 		UiLayout = s.layout,
 		ItemIcons = s.itemIcons,
+		ItemIconImages = {
+			imageFor = function(): any
+				return nil
+			end,
+		},
 		ItemData = w.itemData,
 		ShieldDefs = s.shieldDefs,
 		EquipmentCore = s.equipmentCore,

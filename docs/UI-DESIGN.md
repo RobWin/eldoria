@@ -14,7 +14,7 @@ Status: U1 (foundation) and U2 (live HUD restyle: hotbar, Hunger/Thirst bars, st
 
 ## UiKit
 
-`UiKit` is a set of plain helper functions, not a framework (see the UI row in [REUSE-STRATEGY](REUSE-STRATEGY.md)): `color`, `panel`, `slot`, `drawIcon`, `tooltip`, `bar`. It owns no state, does no per-frame work, makes no remote calls and uses no asset ids. Each builder returns a `destroy` function or a Frame. Shared modules are loaded with `WaitForChild` and a timeout, like the MeleeAnimator load-order fix.
+`UiKit` is a set of plain helper functions, not a framework (see the UI row in [REUSE-STRATEGY](REUSE-STRATEGY.md)): `color`, `panel`, `slot`, `drawIcon`, `tooltip`, `bar`. It owns no state, does no per-frame work, makes no remote calls and has no asset ids of its own (item icon images come from the shared `ItemIconImages` module). Each builder returns a `destroy` function or a Frame. Shared modules are loaded with `WaitForChild` and a timeout, like the MeleeAnimator load-order fix.
 
 ## Icon system
 
@@ -91,11 +91,11 @@ Status: implemented in `src/client/EldoriaCharacterSheet.luau`, wired from `Eldo
 - Vendor `src/shared/SurvivorCore/client/CharacterSheet.luau` is deliberately not reused (reuse gate, [REUSE-STRATEGY](REUSE-STRATEGY.md)): it is dormant (never booted by Eldoria), depends on the vendor panel manager, which Eldoria does not run, and displays stats Eldoria does not have. UiKit is used instead, so there is one panel style and no second UI framework.
 - Tests: `tests/shared/CharacterSheetCases.luau` covers `statLines`, `sheetRect` (no overlap with any HUD block at 1280 and 1920 px, small and non-finite views), `viewportCameraDistance`, `recipeOrder` and `canCraft` edge cases, plus source guards (no RunService/per-frame events, no remote calls in the module, K and not the L key, sanitising strings, sync-before-async order in EldoriaClient). The class/enum allowlist scan in `UiKitCases` now also covers `EldoriaClient` and the new module (ViewportFrame, Camera, ScrollingFrame and UIGridLayout were added deliberately).
 
-## Future Blender-rendered icons
+## Blender-rendered icons
 
-Rendered icons would need explicit owner approval and asset-catalog entries (ids, source, licence). The current limit is test-place-only uploads, so code-drawn icons are the baseline.
+The Blender-rendered icons (98 items) were uploaded by the owner on 2026-12-25. `src/shared/Eldoria/ItemIconImages.luau` maps itemId to the image id and `UiKit.drawIcon` shows it; the code-drawn icons stay the fallback for ids without an image. Ids, source PNGs and status (load check 98/98 on 2026-12-25) are in `assets/catalog/roblox-asset-ids.md`. Licence: AI-assisted own work, no commercial release before review. The play-mode PreloadAsync check loaded 98/98; the look in the UI is not reviewed.
 
-On 2026-12-22 the owner asked for Blender-rendered UI icons. The generators live in [tools/gen/icons](../tools/gen/icons/README.md), the id list and status in `assets/specs/ui-icons.json`; renders stay local and git-ignored. Uploading still needs explicit approval, and the game still draws icons in code until then.
+On 2026-12-22 the owner asked for Blender-rendered UI icons. The generators live in [tools/gen/icons](../tools/gen/icons/README.md), the id list and status in `assets/specs/ui-icons.json`; renders stay local and git-ignored. Uploads need explicit approval; see above for the current wiring.
 
 ## Gallery
 
