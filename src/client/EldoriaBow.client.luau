@@ -18,7 +18,8 @@
 	Joint Transforms do not replicate: other players' draws are posed here from the server's character attribute
 	EldoriaBowDrawStart, within RangedPose.REMOTE_RADIUS and REMOTE_CAP. It clears for a shot and for a cancel alike, so a cancelled draw of another player also shows the recoil.
 	The keys fit the default block body only, so each bow draw is fitted to the measured body (BowIK); a body that cannot
-	be measured keeps the keys.
+	be measured keeps the keys. The own fitted draw also follows the pitch of the camera; that of other players is not
+	replicated, they aim level.
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView; this script only connects it.
 	The drawn string and the arrow on it are drawn by BowStringView; this script only says when they are held.
 	EldoriaMovement alone turns the character.
@@ -36,6 +37,7 @@ local CURSOR_TAG = "EldoriaCursorPanel"
 local LAYER_ORDER = 100
 local CAMERA_OFFSET = Vector3.new(2, 0.5, 0) -- over the right shoulder; value of the vendor CombatInput
 local RETICLE_CLEAR, RETICLE_DIM = 0.15, 0.6 -- transparency
+local RETICLE_OPEN, RETICLE_CLOSED = 9, 5 -- pixels from the dot to the middle of a line: at rest and at full draw
 
 local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local CollectionService = game:GetService("CollectionService")
@@ -83,6 +85,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 
 	local poses = {} -- [character] = running pose
 	local bowString = BowStringView.start()
+	local closeReticle -- (draw fraction), below
 
 	local function toCFrame(pose)
 		return CFrame.new(pose.x, pose.y, pose.z)
@@ -152,6 +155,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			rightGrip = rightGrip,
 			toolGrip = toolGrip,
 			stringZ = stringZ,
+			leftHand = leftHand.Size,
+			rightHand = rightHand.Size,
 		})
 		return if rig then { rig = rig, draw = data.draw, root = joints.LowerTorso } else nil
 	end
@@ -190,6 +195,9 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			poses[character] = nil
 			bowString.hide(character)
 			pose.writer:removeLayer(pose.layer)
+			if not pose.remote then
+				closeReticle(0)
+			end
 		end
 	end
 
@@ -226,8 +234,17 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			return
 		end
 		local fraction = RangedPose.drawFraction(pose.state, now - pose.startedAt, pose.drawTime)
+		if not pose.remote then
+			local camera = Workspace.CurrentCamera
+			if camera then
+				pose.pitch = BowIK.followPitch(pose.pitch, camera.CFrame.LookVector, now - pose.pitchedAt)
+			end
+			pose.pitchedAt = now
+			closeReticle(fraction or 0)
+		end
 		if pose.fit and fraction then
-			BowIK.fit(pose.fit.rig, result, pose.fit.draw, fraction, pose.writer:animated(pose.fit.root))
+			local pelvis = pose.writer:animated(pose.fit.root)
+			BowIK.fit(pose.fit.rig, result, pose.fit.draw, fraction, pelvis, pose.pitch)
 		end
 		-- An arm that is not posed this frame (writing = false) holds no string.
 		if
@@ -240,7 +257,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 				now - pose.shownAt
 			)
 		then
-			bowString.show(character, pose.tool)
+			bowString.show(character, pose.tool, pose.fit and pose.fit.rig.arrow)
 		else
 			bowString.hide(character)
 		end
@@ -286,6 +303,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 				startedAt = now,
 				shownAt = now, -- when the blend into the present state began on this client
 				drawTime = item.weaponDrawTime,
+				pitch = 0, -- degrees, from level into the aim of the camera; stays 0 for other players
+				pitchedAt = now,
 				from = nil,
 				weight = 0,
 				samples = {}, -- [part] = sample of this frame
@@ -331,17 +350,28 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	reticle.DisplayOrder = 4
 	reticle.Enabled = false
 	local marks = {}
-	for _, spec in ipairs({ { 0, 0, 2, 2 }, { -9, 0, 8, 1 }, { 9, 0, 8, 1 }, { 0, -9, 1, 8 }, { 0, 9, 1, 8 } }) do
+	for _, spec in ipairs({ { 0, 0, 2, 2 }, { -1, 0, 8, 1 }, { 1, 0, 8, 1 }, { 0, -1, 1, 8 }, { 0, 1, 1, 8 } }) do
 		local mark = Instance.new("Frame")
 		mark.AnchorPoint = Vector2.new(0.5, 0.5)
-		mark.Position = UDim2.new(0.5, spec[1], 0.5, spec[2])
 		mark.Size = UDim2.fromOffset(spec[3], spec[4])
 		mark.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		mark.BackgroundTransparency = RETICLE_CLEAR
 		mark.BorderSizePixel = 0
 		mark.Parent = reticle
-		table.insert(marks, mark)
+		table.insert(marks, { frame = mark, x = spec[1], y = spec[2] })
 	end
+	local spread = nil
+	-- The lines close in on the dot with the draw (0 = at rest, 1 = full draw).
+	function closeReticle(fraction)
+		local now = math.round(RETICLE_OPEN + (RETICLE_CLOSED - RETICLE_OPEN) * fraction)
+		if now ~= spread then
+			spread = now
+			for _, mark in ipairs(marks) do
+				mark.frame.Position = UDim2.new(0.5, mark.x * now, 0.5, mark.y * now)
+			end
+		end
+	end
+	closeReticle(0)
 	reticle.Parent = player:WaitForChild("PlayerGui")
 
 	-- ========================= Own bow =========================
@@ -358,7 +388,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		reticle.Enabled = current.tool ~= nil
 		local dim = intent.phase ~= "idle" or os.clock() < cooldownUntil
 		for _, mark in ipairs(marks) do
-			mark.BackgroundTransparency = if dim then RETICLE_DIM else RETICLE_CLEAR
+			mark.frame.BackgroundTransparency = if dim then RETICLE_DIM else RETICLE_CLEAR
 		end
 	end
 

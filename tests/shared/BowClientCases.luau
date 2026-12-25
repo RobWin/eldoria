@@ -589,6 +589,11 @@ local function drawing(s: any): (any, any, any)
 	return world, character, tool
 end
 
+-- How far above the Handle centre the arrow lies on this body.
+local function liftOf(s: any, character: any): number
+	return s.modules.BowIK.arrowHeight(character:FindFirstChild("RightHand").Size)
+end
+
 -- Gives a bow Tool its Handle and String and the body its left grip: what the drawn string needs.
 local function stringed(s: any, world: any, character: any, tool: any)
 	local handle, rest = world.instance("Part", "Handle"), world.instance("Part", "String")
@@ -605,7 +610,7 @@ local function stringed(s: any, world: any, character: any, tool: any)
 		local turned = s.roblox.CFrame.new(0, -0.15, 0)
 			* s.roblox.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
 		local grip = world.instance("Attachment", "LeftGripAttachment")
-		grip.WorldPosition = s.roblox.Vector3.new(0, 4, -1)
+		grip.WorldPosition = s.roblox.Vector3.new(0, 4 + liftOf(s, character), -1)
 		grip.CFrame = turned
 		grip.Parent = hand
 		local right = world.instance("Attachment", "RightGripAttachment")
@@ -960,6 +965,8 @@ local cases: { Case } = {
 		run = function(s)
 			local V = s.roblox.Vector3
 			local world, character, tool = stringing(s, 0.4)
+			local up = 4 + liftOf(s, character) -- the nock is over the bow hand, not at the middle of the bow
+			assert(up > 4.2, "over the hand")
 			eq(strung(tool), false, "lifting: the static string")
 			eq(world.runService.PreRender:connectionCount(), 0, "no frame work yet")
 			world.frame(0.15)
@@ -973,7 +980,7 @@ local cases: { Case } = {
 					local half = child.Size.Z / 2
 					local tip = child.CFrame * V.new(0, 0, half)
 					assert(
-						(child.CFrame * V.new(0, 0, -half) - V.new(0, 4, -1)).Magnitude < 1e-3,
+						(child.CFrame * V.new(0, 0, -half) - V.new(0, up, -1)).Magnitude < 1e-3,
 						"to the fingers"
 					)
 					assert(math.abs(tip.X) < 1e-3 and math.abs(tip.Z + 2.55) < 1e-3, "in the string plane")
@@ -1001,18 +1008,18 @@ local cases: { Case } = {
 				eq(arrow[property], false, property)
 			end
 			eq(arrow.Anchored, true, "Anchored")
-			assert((arrow.CFrame.Position - V.new(0, 4, -2.3)).Magnitude < 1e-3, "tail on the string")
-			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "through the grip")
+			assert((arrow.CFrame.Position - V.new(0, up, -2.3)).Magnitude < 1e-3, "tail on the string")
+			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "level over the grip")
 			character:FindFirstChild("LeftHand"):FindFirstChild("LeftGripAttachment").WorldPosition =
-				V.new(0, 4, 0)
+				V.new(0, up, 0)
 			world.frame(1)
 			eq(strung(tool), true, "held")
 			eq(arrows(world), 1, "not built again each frame")
 			eq(#tool:FindFirstChild("Handle"):GetChildren(), 0, "nothing in the Tool")
-			assert((arrow.CFrame.Position - V.new(0, 4, -1.3)).Magnitude < 1e-3, "follows the hand")
+			assert((arrow.CFrame.Position - V.new(0, up, -1.3)).Magnitude < 1e-3, "follows the hand")
 			-- A short draw: the middle of the arrow is past the grip, the arrow still points ahead.
 			character:FindFirstChild("LeftHand"):FindFirstChild("LeftGripAttachment").WorldPosition =
-				V.new(0, 4, -2.5)
+				V.new(0, up, -2.5)
 			world.frame()
 			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "not turned round")
 			world.button(false)
@@ -1040,6 +1047,119 @@ local cases: { Case } = {
 				local shown = character:FindFirstChild("UpperTorso"):FindFirstChild("Waist").Transform
 				local _, ry = shown:ToEulerAnglesYXZ()
 				assert(math.abs(math.deg(ry) - pose.ry) < 0.1, race .. " " .. math.deg(ry))
+			end
+		end,
+	},
+	{
+		name = "bow string: without a fit to the body the arrow stays at the height of the grip, where the keys hold it",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world, character, tool = equipped(s, "Shortbow")
+			stringed(s, world, character, tool)
+			local hand = character:FindFirstChild("LeftHand")
+			hand:FindFirstChild("LeftGripAttachment").WorldPosition = V.new(0, 4, -1)
+			local wrist = character:FindFirstChild("RightHand"):FindFirstChild("RightWrist")
+			wrist.C0 = wrist.C0 * s.roblox.CFrame.fromEulerAnglesYXZ(0, 1, 0) -- not a body BowIK knows
+			world.button(true)
+			world.state("drawing")
+			world.frame(0.6)
+			local arrow = world.workspace:FindFirstChild("EldoriaNockedArrow")
+			assert((arrow.CFrame.LookVector - V.new(0, 0, -1)).Magnitude < 1e-3, "level")
+			assert(math.abs(arrow.CFrame.Position.Y - 4) < 1e-3, "at the grip")
+		end,
+	},
+	{
+		name = "bow client: the own draw follows the camera pitch, another player's does not; a missing camera changes nothing",
+		run = function(s)
+			local function play(degrees: number): (any, any, any)
+				local world, character, tool = equipped(s, "Shortbow")
+				stringed(s, world, character, tool)
+				local other, body = world.join("Other")
+				local bow = world.newTool("Shortbow")
+				stringed(s, world, body, bow)
+				bow.Parent = body
+				assert(other.Character == body, "joined")
+				local camera = world.workspace.CurrentCamera
+				camera.CFrame *= s.roblox.CFrame.fromEulerAnglesYXZ(math.rad(degrees), 0, 0)
+				body:SetAttribute("EldoriaBowDrawStart", world.workspace:GetServerTimeNow())
+				world.button(true)
+				world.state("drawing")
+				for _ = 1, 90 do
+					world.frame()
+				end
+				local function arm(who: any): any
+					return who:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder").Transform
+				end
+				return arm(character), arm(body), world
+			end
+			local function apart(a: any, b: any): number
+				return (a.LookVector - b.LookVector).Magnitude + (a.UpVector - b.UpVector).Magnitude
+			end
+			local own, others = play(0)
+			assert(apart(own, others) < 1e-3, "level: alike")
+			for _, degrees in ipairs({ -30, 30 }) do
+				local pitched, still = play(degrees)
+				assert(apart(pitched, own) > 0.3, "the own arm goes with " .. degrees)
+				assert(apart(still, others) < 1e-3, "the other one stays level at " .. degrees)
+			end
+			assert(apart((play(30)), (play(80))) < 1e-3, "30 degrees at most")
+			local _, _, world = play(30)
+			local shoulder =
+				world.player.Character:FindFirstChild("RightUpperArm"):FindFirstChild("RightShoulder")
+			local before = shoulder.Transform
+			world.workspace.CurrentCamera = nil
+			world.frame()
+			assert(apart(shoulder.Transform, before) < 1e-3, "no camera")
+		end,
+	},
+	{
+		name = "bow client: the reticle closes with the draw and opens again in every ending",
+		run = function(s)
+			local ends: { [string]: (any, any, any) -> () } = {
+				shot = function(world)
+					world.button(false)
+				end,
+				cancel = function(world)
+					world.input.WindowFocusReleased:Fire()
+				end,
+				unequip = function(_, _, tool)
+					tool.Parent = nil
+				end,
+				death = function(_, character)
+					character:FindFirstChildOfClass("Humanoid").Health = 0
+				end,
+				respawn = function(world)
+					world.spawn(world.player)
+				end,
+			}
+			for _, item in ipairs({ "Shortbow", "HuntingCrossbow" }) do
+				for name, act in pairs(ends) do
+					local world, character, tool = equipped(s, item)
+					local marks = world.reticle().children
+					local function gap(): number
+						local x = marks[3].Position.X.Offset
+						eq(marks[2].Position.X.Offset, -x, "left")
+						eq(marks[4].Position.Y.Offset, -x, "above")
+						eq(marks[5].Position.Y.Offset, x, "below")
+						eq(marks[1].Position.X.Offset, 0, "dot")
+						return x
+					end
+					local open = gap()
+					world.button(true)
+					world.frame()
+					eq(gap(), open, "not before the answer")
+					world.state("drawing")
+					local last = open
+					for _ = 1, 130 do
+						world.frame()
+						assert(gap() <= last, "only closes")
+						last = gap()
+					end
+					assert(last > 4 and last < open, item .. " closed at full draw, the lines off the dot")
+					act(world, character, tool)
+					world.frame()
+					eq(gap(), open, item .. " open after " .. name)
+				end
 			end
 		end,
 	},

@@ -99,6 +99,14 @@ local function newWorld(
 		return gui
 	end
 	local time: any = nil
+	local eye = s.Vector3.new(0, 5, 10)
+	local camera: any = {
+		CFrame = { Position = eye, LookVector = s.Vector3.new(0, 0, -1) },
+		ViewportSize = { X = 800, Y = 600 },
+	}
+	function camera.ViewportPointToRay(): any
+		return { Origin = eye, Direction = camera.CFrame.LookVector }
+	end
 	local scripts = { "src/client/EldoriaRaceGuard.client.luau", "src/client/EldoriaBow.client.luau" }
 	for _, path in ipairs(more or {}) do
 		table.insert(scripts, path)
@@ -128,13 +136,7 @@ local function newWorld(
 				end,
 			},
 			Workspace = {
-				CurrentCamera = {
-					CFrame = { Position = s.Vector3.new(0, 5, 10) },
-					ViewportSize = { X = 800, Y = 600 },
-					ViewportPointToRay = function(): any
-						return { Origin = s.Vector3.new(0, 5, 10), Direction = s.Vector3.new(0, 0, -1) }
-					end,
-				},
+				CurrentCamera = camera,
 				Raycast = function() end,
 				GetServerTimeNow = function(): number
 					return time()
@@ -160,6 +162,11 @@ local function newWorld(
 		return client.time
 	end
 	local world: any = { client = client, character = character, sent = sent }
+	-- Pitch of the camera in degrees, up is positive.
+	function world.look(degrees: number)
+		local a = math.rad(degrees)
+		camera.CFrame = { Position = eye, LookVector = s.Vector3.new(0, math.sin(a), -math.cos(a)) }
+	end
 	local button = { UserInputType = Enum.UserInputType.MouseButton1 }
 	function world.state(state: string)
 		remotes:FindFirstChild("BowState").OnClientEvent:fire({ state = state })
@@ -746,15 +753,19 @@ local function armed(s: any, world: any, rig: any)
 	kit.attach(kit.newInstance("Part", "String"), tool)
 end
 
--- Miss of the cheek anchor (studs) and angle between arrow and straight ahead of the HumanoidRootPart.
-local function shot(s: any, rig: any, body: any, transforms: any): (number, number)
+-- Miss of the cheek anchor (studs) and angle between the arrow, over the bow hand, and the aim: straight ahead of the
+-- HumanoidRootPart, `pitch` degrees up.
+local function shot(s: any, rig: any, body: any, transforms: any, pitch: number?): (number, number)
 	local frames = kit.kinematics(s, body, transforms)
 	local handle = frames.RightHand * gripOf(s, rig, -1) * s.CFrame.new(0, 0, -s.grips.get("bow").gripPosZ)
 	local fingers = (frames.LeftHand * gripOf(s, rig, 1)).Position
 	local head = body.Head
 	local cheek = frames.Head * s.Vector3.new(-head.width / 3, -head.height / 3, -head.depth * 0.725)
-	local along = (handle.Position - fingers).Unit
-	return (cheek - fingers).Magnitude, math.deg(math.acos(math.clamp(-along.Z, -1, 1)))
+	local lift = s.bowModules.BowIK.arrowHeight({ Z = body.RightHand.depth })
+	local along = (handle * s.Vector3.new(0, lift, 0) - fingers).Unit
+	local a = math.rad(pitch or 0)
+	local aim = s.Vector3.new(0, math.sin(a), -math.cos(a))
+	return (cheek - fingers).Magnitude, math.deg(math.acos(math.clamp(along:Dot(aim), -1, 1)))
 end
 
 case("client: measured bodies draw to the cheek and straight ahead out of every race's stance", function(s)
@@ -792,6 +803,54 @@ case("client: measured bodies draw to the cheek and straight ahead out of every 
 		end
 	end
 end)
+
+case(
+	"client: measured bodies aim up and down with the camera, through jumps, release and the next draw",
+	function(s)
+		for _, race in ipairs({ "Human", "Orc" }) do
+			for _, rig in ipairs(BOW_RIGS) do
+				if rig.orc ~= (race == "Orc") then
+					continue
+				end
+				for _, first in ipairs({ -30, 30 }) do
+					local body = measuredBody(s, rig)
+					local world = newWorld(s, race, body, ITEMS.bow)
+					armed(s, world, rig)
+					local label = string.format("%s %s first %d", race, rig.name, first)
+					local function aims(when: string, pitch: number)
+						local miss, angle = shot(s, rig, body, world.now(), pitch)
+						expect(
+							miss <= 0.15 and angle <= 3,
+							string.format("%s %s: miss %.3f, arrow %.1f", label, when, miss, angle)
+						)
+					end
+					world.look(first)
+					world.draw()
+					world.smooth(label .. " draw", 65)
+					aims("full draw", first)
+					world.look(-3 * first) -- past the limit
+					world.smooth(label .. " jump", 40)
+					aims("after the jump", -first)
+					local held = world.now()
+					world.release()
+					world.smooth(label .. " release", 1)
+					expect(
+						model.angleBetween(held.RightUpperArm, world.now().RightUpperArm) < 6,
+						label .. " recoil"
+					)
+					world.smooth(label .. " recoil", 8)
+					world.look(0)
+					world.draw()
+					world.smooth(label .. " again", 65)
+					aims("again", 0)
+					world.cancel()
+					world.smooth(label .. " cancel", 40)
+					expect(off(s, world.now(), s.guard.bow(race, "bow")) < 0.2, label .. " ready again")
+				end
+			end
+		end
+	end
+)
 
 case(
 	"client: a changed body is measured again at the next draw; without the string part the keys stay",

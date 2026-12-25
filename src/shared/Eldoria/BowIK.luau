@@ -7,16 +7,20 @@
 	rig(measured)   the lengths of one body and the way it holds the bow, or nil when they cannot be used (missing joint,
 	                turned joint frame, bone without length). nil = the caller plays the keys unchanged.
 	fit(...)        replaces the arm samples of one RangedPose result. Torso and head stay as keyed.
+	followPitch()   the pitch for fit(): the camera's, clamped and smoothed. Only for the character of this client.
 
 	Space: axes of the HumanoidRootPart (-Z = straight ahead), origin in the middle of the upper torso. Only differences
 	of positions matter, so where the body stands does not. `pelvis` is the turn of the LowerTorso, which the bow does not
 	key: the arms undo it, up to MAX_PELVIS.
 
+	The AIM is straight ahead, raised by `pitch`. The arrow lies on a line along it, over the bow hand: arrowHeight() above the
+	Handle centre. Fingers and arrow are on that line, the bow stands square to it, that much lower.
+
 	Targets, by draw fraction (`solve` and `nock` are fields of the draw data):
 	- solve .. nock  the weight of the solve rises 0 -> 1; the fingers are at the string at rest
-	- nock .. 1      the fingers go from there to the cheek anchor and the bow to the line straight ahead through it.
-	                 The arrow points straight ahead and the bow stands upright all the time.
+	- nock .. 1      the fingers go from there to the cheek anchor and the bow to the line through it.
 	The bow is as far out as the right arm reaches (ARM_REACH), at the nock not farther than the left hand reaches too.
+	A wide string hand is drawn to a point beside the anchor, away from the head, as far as MIN_DRAW allows.
 
 	Elbows are hinges (X axis only) and bend toward a named direction, BOW_ELBOW and STRING_ELBOW. The string wrist has a
 	fixed turn, the bow wrist takes the rest. An unreachable target gives a stretched arm that points at it, never NaN.
@@ -32,6 +36,8 @@ export type Measured = {
 	rightGrip: CFrame, -- RightGrip weld: C0, in the RightHand ...
 	toolGrip: CFrame, -- ... and C1 = Tool.Grip, in the Handle
 	stringZ: number, -- the string at rest behind the Handle centre
+	leftHand: Vector3, -- sizes of the hands
+	rightHand: Vector3,
 }
 type Arm = {
 	shoulder: Vector3, -- joint in the upper torso
@@ -49,6 +55,8 @@ export type Rig = {
 	handOfBow: CFrame, -- right hand in the Handle
 	bowOfHand: CFrame,
 	stringZ: number,
+	arrow: number, -- arrow and nock above the Handle centre (arrowHeight)
+	outward: number, -- wanted way of the string hand from the cheek anchor to the left
 }
 
 local BowIK = {}
@@ -72,6 +80,13 @@ BowIK.NOCK_LINE = 0.4 -- part of the way from the keyed place of the bow to the 
 BowIK.BOW_ELBOW = Vector3.new(0, -1, 0) -- down, away from the string
 BowIK.STRING_ELBOW = Vector3.new(-1, -0.45, 0) -- out to the left, a little down
 BowIK.STRING_WRIST = { rx = 45, ry = 20, rz = 20 }
+BowIK.BOW_ELBOW_LOW = 1 -- added to BOW_ELBOW to the right at the lowest pitch: straight down would push the arm into the chest
+BowIK.ARROW_GAP = 0.06 -- studs between the bow hand and the middle of the arrow
+BowIK.MAX_PITCH = 30 -- degrees up and down
+BowIK.PITCH_TIME = 0.08 -- seconds; time constant of followPitch
+BowIK.MIN_DRAW = 1.2 -- studs from the fingers to the bow along the aim that the way outward leaves at full draw
+BowIK.HAND_WIDTH = 0.7 -- a hand up to this width goes to the anchor itself (real avatars: 0.55, Orc 0.69) ...
+BowIK.MAX_OUTWARD = 0.14 -- ... a wider one to the left of it, by half of what it is wider, at most this
 local MIN_BONE = 0.05
 local MAX_FLEX = math.rad(150)
 
@@ -129,6 +144,23 @@ local function arm(joints: { [string]: Bone }, side: string): Arm?
 	}
 end
 
+-- How far above the Handle centre the arrow lies: over the bow hand, whose depth stands upright when it holds the bow. The one
+-- source for the solve and for the arrow on the string (Rig.arrow). A body without a rig keeps the keys, whose fingers are at
+-- the height of the Handle: there the height is 0.
+function BowIK.arrowHeight(rightHand: Vector3): number
+	return rightHand.Z / 2 + BowIK.ARROW_GAP
+end
+
+-- The next pitch in degrees (up is positive) after `dt` seconds, from the one shown and the look direction of the camera.
+function BowIK.followPitch(shown: number, look: Vector3, dt: number): number
+	local wanted = math.deg(math.atan2(look.Y, math.sqrt(look.X * look.X + look.Z * look.Z)))
+	if not finite(wanted) then
+		return shown
+	end
+	local target = math.clamp(wanted, -BowIK.MAX_PITCH, BowIK.MAX_PITCH)
+	return shown + (target - shown) * (1 - math.exp(-math.max(dt, 0) / BowIK.PITCH_TIME))
+end
+
 function BowIK.rig(measured: Measured): Rig?
 	for _, part in ipairs(BowIK.PARTS) do
 		if not straight(measured.joints[part]) then
@@ -138,7 +170,12 @@ function BowIK.rig(measured: Measured): Rig?
 	local left, right = arm(measured.joints, "Left"), arm(measured.joints, "Right")
 	local size = measured.headSize
 	local held = measured.toolGrip * measured.rightGrip:Inverse()
-	if not left or not right or not finite(held.X + held.Y + held.Z + size.X + size.Y + size.Z) then
+	local arrow, width = BowIK.arrowHeight(measured.rightHand), measured.leftHand.X
+	if
+		not left
+		or not right
+		or not finite(held.X + held.Y + held.Z + size.X + size.Y + size.Z + arrow + width)
+	then
 		return nil
 	end
 	local cheek = BowIK.CHEEK / BowIK.HEAD_SIZE
@@ -151,6 +188,8 @@ function BowIK.rig(measured: Measured): Rig?
 		handOfBow = held,
 		bowOfHand = held:Inverse(),
 		stringZ = measured.stringZ,
+		arrow = arrow,
+		outward = math.clamp((width - BowIK.HAND_WIDTH) / 2, 0, BowIK.MAX_OUTWARD),
 	}
 end
 
@@ -206,19 +245,33 @@ local function limited(turn: CFrame): CFrame
 	return if angle > limit then CFrame.new():Lerp(rotation(turn), limit / angle) else rotation(turn)
 end
 
--- Farthest z (most negative) at which an arm still reaches a point with the x and y of `line`.
-local function farthest(limb: Arm, torso: CFrame, line: Vector3): number
-	local shoulder = torso * limb.shoulder
-	local dx, dy, reach = line.X - shoulder.X, line.Y - shoulder.Y, limb.reach * BowIK.ARM_REACH
-	return shoulder.Z - math.sqrt(math.max(reach * reach - dx * dx - dy * dy, 0))
+-- Farthest way along the unit vector `aim` from `from` at which an arm still reaches: where the ray leaves the sphere of its
+-- reach. A line that misses the sphere gives the point nearest to the shoulder.
+local function reachAlong(limb: Arm, torso: CFrame, from: Vector3, aim: Vector3): number
+	local offset = torso * limb.shoulder - from
+	local reach, middle = limb.reach * BowIK.ARM_REACH, offset:Dot(aim)
+	return middle + math.sqrt(math.max(reach * reach - offset:Dot(offset) + middle * middle, 0))
+end
+
+-- How far left of `anchor` the string hand may go: rig.outward, less where the bow would come nearer than MIN_DRAW. At that
+-- distance the wrist has to stay in the sphere of the right arm. 0 where even the anchor itself is too near.
+local function outwardAt(rig: Rig, torso: CFrame, anchor: Vector3, tilt: CFrame, toWrist: Vector3): number
+	if rig.outward <= 0 then
+		return 0
+	end
+	local shoulder = tilt:Inverse() * (torso * rig.right.shoulder - anchor - toWrist)
+	local reach, short = rig.right.reach * BowIK.ARM_REACH, math.max(BowIK.MIN_DRAW + shoulder.Z, 0)
+	local wide = math.sqrt(math.max(reach * reach - shoulder.Y * shoulder.Y - short * short, 0))
+	return math.clamp(wide - shoulder.X, 0, rig.outward)
 end
 
 --[[
 	Replaces the arm samples of `result` (RangedPose.evaluate, drawing or holding, before any other use) by the solved ones.
-	draw: RangedPoseData draw block; fraction: RangedPose.drawFraction; pelvis: joint value of the LowerTorso.
+	draw: RangedPoseData draw block; fraction: RangedPose.drawFraction; pelvis: joint value of the LowerTorso; pitch: of the
+	aim in degrees, up is positive (followPitch), nil = level.
 	Inside a blend the key sample sits in sample.target: that one is replaced, so the blend runs to the solved pose.
 ]]
-function BowIK.fit(rig: Rig, result: any, draw: any, fraction: number, pelvis: CFrame?)
+function BowIK.fit(rig: Rig, result: any, draw: any, fraction: number, pelvis: CFrame?, pitch: number?)
 	local weight = math.clamp((fraction - draw.solve) / (draw.nock - draw.solve), 0, 1)
 	if weight <= 0 then
 		return
@@ -246,24 +299,32 @@ function BowIK.fit(rig: Rig, result: any, draw: any, fraction: number, pelvis: C
 	local left = table.clone(rig.left)
 	left.lower += stringWrist * (rig.fingers - left.wrist)
 	left.reach = reachOf(left.upper, left.lower)
-	local toWrist = rig.handOfBow * rig.right.wrist -- Handle to right wrist, the bow upright and straight ahead
-
-	local lined = BowIK.NOCK_LINE + (1 - BowIK.NOCK_LINE) * pulled
-	local line = Vector3.new(keyed.X + (cheek.X - keyed.X) * lined, keyed.Y + (cheek.Y - keyed.Y) * lined, 0)
-	local farZ = farthest(rig.right, torso, line + toWrist) - toWrist.Z
-	local nockZ = math.max(farZ, farthest(left, torso, line) - rig.stringZ)
+	local tilt = CFrame.fromEulerAnglesYXZ(math.rad(pitch or 0), 0, 0)
+	local aim = tilt * Vector3.new(0, 0, -1)
+	-- From the arrow line to the right wrist, the Handle below the arrow.
+	local toWrist = tilt * (rig.handOfBow * rig.right.wrist - Vector3.new(0, rig.arrow, 0))
+	-- The arrow line, at the height of the cheek along it: first where the keys hold the bow, at full draw through the anchor.
+	local free = (1 - BowIK.NOCK_LINE) * (1 - pulled)
+	local outward = outwardAt(rig, torso, cheek, tilt, toWrist) * pulled
+	local line = cheek
+		+ tilt
+			* Vector3.new((keyed.X - cheek.X) * free - outward, (keyed.Y + rig.arrow - cheek.Y) * free, 0)
+	-- Ways along the aim from there.
+	local far = reachAlong(rig.right, torso, line + toWrist, aim)
+	local nocked = math.min(far, reachAlong(left, torso, line, aim) + rig.stringZ)
 	-- Out quickly, so the bow arm does not stay bent while the torso turns.
-	local bowZ = nockZ + (farZ - nockZ) * (1 - (1 - pulled) ^ 2)
-	local restZ = nockZ + rig.stringZ
-	local fingersZ = restZ + (cheek.Z - restZ) * pulled
+	local bow = nocked + (far - nocked) * (1 - (1 - pulled) ^ 2)
+	local fingers = (nocked - rig.stringZ) * (1 - pulled)
 
+	local low = math.clamp(-(pitch or 0) / BowIK.MAX_PITCH, 0, 1)
+	local bowElbow = BowIK.BOW_ELBOW + Vector3.new(BowIK.BOW_ELBOW_LOW * low, 0, 0)
 	local solved: { [string]: CFrame } = { LeftHand = stringWrist }
 	local forearm
 	solved.LeftUpperArm, solved.LeftLowerArm =
-		BowIK.solveArm(left, torso, line + Vector3.new(0, 0, fingersZ), BowIK.STRING_ELBOW)
+		BowIK.solveArm(left, torso, line + aim * fingers, tilt * BowIK.STRING_ELBOW)
 	solved.RightUpperArm, solved.RightLowerArm, forearm =
-		BowIK.solveArm(rig.right, torso, line + Vector3.new(0, 0, bowZ) + toWrist, BowIK.BOW_ELBOW)
-	solved.RightHand = forearm:Inverse() * rotation(rig.handOfBow)
+		BowIK.solveArm(rig.right, torso, line + aim * bow + toWrist, tilt * bowElbow)
+	solved.RightHand = forearm:Inverse() * tilt * rotation(rig.handOfBow)
 	for index, sample in ipairs(result.samples) do
 		local frame = solved[sample.part]
 		if frame then

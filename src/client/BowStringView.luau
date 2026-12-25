@@ -3,7 +3,8 @@
 	says when a string is held, nothing here is reported back and the server knows nothing of it.
 
 	Requiring the module does nothing. BowStringView.start() returns a view:
-	  view.show(character, tool)  the left hand holds the string of this Tool; may be called every frame
+	  view.show(character, tool, lift)  the left hand holds the string of this Tool; may be called every frame. lift: how
+	                              far the arrow passes above the Handle centre, over the bow hand (BowIK, Rig.arrow; nil = 0)
 	  view.hide(character)        the string snaps back to its rest and the arrow goes; nothing shown = nothing to do
 
 	While shown, the rigid String part of the prototype bow is transparent and two thin parts run from the limb tips to the
@@ -34,14 +35,14 @@ for _, spec in ipairs(RangedWeaponParts.get("bow")) do
 end
 
 function BowStringView.start()
-	local active = {} -- [character] = { tool, handle, rest, transparency, grip, halves, arrow }
+	local active = {} -- [character] = { tool, handle, lift, rest, transparency, grip, halves, arrow }
 	local connection = nil
 
-	-- Tail on the string, pointing at the middle of the grip. Looks along the shot, not at the grip: with a short draw the
-	-- middle of the arrow is already past it.
+	-- Tail on the string, passing the grip at the height `lift`, over the bow hand. Looks along the shot, not at the grip:
+	-- with a short draw the middle of the arrow is already past it.
 	local function placeArrow(entry)
 		local tail = entry.grip.WorldPosition
-		local along = entry.handle.Position - tail
+		local along = entry.handle.CFrame * Vector3.new(0, entry.lift, 0) - tail
 		if along.Magnitude > 0.01 then
 			local centre = tail + along.Unit * entry.arrow.Size.Z / 2
 			entry.arrow.CFrame = CFrame.lookAt(centre, centre + along.Unit)
@@ -101,10 +102,11 @@ function BowStringView.start()
 		end
 	end
 
-	function view.show(character, tool)
+	function view.show(character, tool, lift)
 		local shown = active[character]
 		if shown then
 			if shown.tool == tool and not isStale(character, shown) then
+				shown.lift = lift or 0
 				return
 			end
 			view.hide(character)
@@ -147,6 +149,7 @@ function BowStringView.start()
 		active[character] = {
 			tool = tool,
 			handle = handle,
+			lift = lift or 0,
 			rest = rest,
 			transparency = rest.Transparency,
 			grip = grip,
