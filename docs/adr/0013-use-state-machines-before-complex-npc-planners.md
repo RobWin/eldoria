@@ -1,6 +1,6 @@
 # ADR 0013: Use state machines before complex NPC planners
 
-**Status:** Proposed target decision for review in this PR. Apply the architecture guardrails to new work; existing code is not claimed compliant. Optional framework adoption requires separate evidence.
+**Status:** Proposed target decision for review in this PR. Apply the architecture guardrails to new work; existing code is not claimed compliant. Optional framework adoption requires separate evidence. For hostile enemies the question of behaviour trees is answered by [ADR 0026](0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md).
 
 ## Context
 

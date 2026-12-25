@@ -58,10 +58,10 @@ Tested offline only (joint math on the real factory and attachment code). **Not 
 
 ## Attack wind-up
 
-Every enemy attack has a short wind-up before damage resolves; damage, health and the shared 1.2 s attack cooldown are unchanged. Values live in `src/shared/Eldoria/EnemyAttackProfiles.luau`; `Port.adoptEnemy` passes `EnemyAttackProfiles.Get(template)` to `Adapter.mobAttributes`, which sets the model attributes `AttackWindup`, `AttackReach` and `AttackArchetype` before `Mobs.adopt`.
+Every enemy attack has a short wind-up before damage resolves. A hostile enemy chooses between several blows, each with its own wind-up, reach, damage factor and recovery (`src/server/EnemyMoves.luau`, [ENEMY-AI.md](ENEMY-AI.md)); the values below are those of its ordinary blow. Values live in `src/shared/Eldoria/EnemyAttackProfiles.luau`; `Port.adoptEnemy` passes `EnemyAttackProfiles.Get(template)` to `Adapter.mobAttributes`, which sets the model attributes `AttackWindup`, `AttackReach` and `AttackArchetype` before `Mobs.adopt`.
 
 - Server flow (`src/shared/SurvivorCore/systems/Mobs.luau`): on attack the mob faces the target, fires the hook `mob:windup` `{ instance, mobType, player, windup, position }` and holds position (no movement, no second attack). After `AttackWindup` seconds (`task.delay` plus a token) the pure rule `src/shared/SurvivorCore/systems/AttackWindup.luau` decides: `land` if mob and target are alive and the target is within `attackRange + AttackReach` studs, which applies damage and fires `mob:attack`; otherwise `mob:whiff` `{ instance, mobType, player, position }`. Mob death or removal cancels a pending wind-up. Mobs without `AttackWindup` attack instantly as before.
-- Attributes: `AttackStamp` (set at `mob:windup`, see above), `AttackWindup` (seconds), `AttackReach` (studs), `AttackArchetype` (presentation family).
+- Attributes: `AttackStamp` (set at `mob:windup`, see above), `AttackWindup` (seconds, set again for every blow), `AttackReach` (studs), `AttackArchetype` (presentation family).
 
 | Archetype | Types | Wind-up (s) | Recover (s) | Reach (studs beyond range 5) |
 | --- | --- | --- | --- | --- |
