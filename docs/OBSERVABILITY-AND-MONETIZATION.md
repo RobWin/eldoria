@@ -4,7 +4,7 @@ Status: research draft, 2026-12-21; gameplay hooks added 2026-12-22 (see section
 
 ## 1. Current state in the repo
 
-- `AnalyticsService` is wrapped by `TelemetryAdapter` and wired by `EldoriaTelemetry.server.luau` (see section 5a). No `MarketplaceService`, `ProcessReceipt`, `ConfigService` or error-reporting code exists in `src/`. Otherwise only ad hoc `warn`/`print`.
+- `AnalyticsService` is wrapped by `TelemetryAdapter` and wired by `EldoriaTelemetry.server.luau` (see section 5a). `ConfigService` is wrapped by `LiveConfig` (five tuned keys, ADR 0023 amendment 4; fake port in Lune only, nothing published). No `MarketplaceService`, `ProcessReceipt` or error-reporting code exists in `src/`. Otherwise only ad hoc `warn`/`print`.
 - Pure, unwired modules: `PolicyGate`, `ProductCatalog`, `ReceiptLedger`.
 - The expedition/extraction loop (run ID, Preparing/Deployed/Extracting/Dead) does not exist in `src/` yet (docs/EXPEDITION-DESIGN.md, A1). A server-side death hook exists and emits `PlayerDeath` (section 5a); run-level metrics (Run funnel, `RunEnded`) still need the expedition state transitions.
 - Docs already ask for it: ARCHITECTURE.md:41 (post-commit analytics, telemetry failure must not invalidate gameplay), SOLUTION-STRATEGY.md:27, FR-119 (economy instrumentation), FR-120 (ConfigService), FR-054, GAME-ARCHITECTURE-PATTERNS.md:25 (`src/server/infrastructure/telemetry/`, target only).
@@ -72,7 +72,7 @@ Rule from the skill: one trigger, one primary event; priority Economy > Funnel >
 **Shop funnel** (`ShopCheckout`, GUID per open): Opened, Viewed Item, Confirm Prompt, Purchase Complete.
 
 **Economy events** (`LogEconomyEvent`, amount always positive, `endingBalance` after the write, itemSku set):
-- Currencies (max 5): `Gold` (soft), `Robux` bundle grants as Source/IAP with the product ID as sku, optionally `Materials`, `Tokens`.
+- Currencies (max 5): `Gold` (soft; log bought gold as its own currency, separate from earned gold, ADR 0018 amendment 2026-12-25), `Robux` bundle grants as Source/IAP with the product ID as sku, optionally `Materials`, `Tokens`.
 - Sources: Gameplay (loot sold, quest, extraction reward), TimedReward, Onboarding, IAP.
 - Sinks: Shop (vendor), Gameplay (repair, craft, enchant, stash slot), ContextualPurchase (insurance, re-deploy).
 
@@ -150,7 +150,7 @@ Fit for extraction/combat (the pattern list is **our proposal, not sourced from 
 2. **Convenience:** extra stash slots, extra loadout presets, faster crafting/repair queues, run-insurance for one item. Keep the free path complete.
 3. **Subscription** ("Founder"/"Season pass"): stash slots, cosmetic track, small soft-currency stipend. Predictable revenue; needs retention to pay off.
 4. **Private servers / co-op squads:** low effort, attractive to friend groups.
-5. **Developer products:** Gold bundles (Source/IAP), revive or re-deploy tokens (ContextualPurchase). Watch pay-to-win perception: sources cite roughly 30 % drop-off from perceived pay-to-win (unreliable claim).
+5. **Developer products:** bought-gold bundles (Source/IAP; one-way, see ADR 0018 amendment 2026-12-25), revive or re-deploy tokens (ContextualPurchase). Watch pay-to-win perception: sources cite roughly 30 % drop-off from perceived pay-to-win (unreliable claim).
 6. **Immersive ads:** consider later, never as the way to reward random items (prohibited).
 
 Rules and guardrails:

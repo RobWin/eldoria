@@ -460,6 +460,12 @@ local cases: { Case } = {
 				local current = character
 				local player = {}
 				local applyRace = s.loadText(body .. "\nreturn applyRace", {
+					-- No figures here (RaceRespawnCases covers them).
+					FigureLibrary = { PLAYER_RACES = {}, KITS = {} },
+					wearFigure = function(): boolean
+						return false
+					end,
+					reseatGrip = function() end,
 					RaceData = {
 						Get = function(): any
 							return {
@@ -502,6 +508,8 @@ local cases: { Case } = {
 					applyOutfit = function()
 						log.outfits += 1
 					end,
+					refreshLook = function() end, -- RaceRespawnCases runs the real look
+					bumpAppearance = function() end,
 				})
 				applyRace(character, "Orc")
 				return log, humanoid

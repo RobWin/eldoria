@@ -129,14 +129,15 @@ local function newWorld(s: any, characters: { any }): any
 	})
 end
 
--- One swing of a standing fighter; frame(transforms, seconds) after every frame until 0.3 s after its end.
+-- One swing of a fighter, standing unless `moving`; frame(transforms, seconds) after every frame until 0.3 s after its end.
 local function play(
 	s: any,
 	client: any,
 	character: any,
 	weaponType: string,
 	step: number,
-	frame: (any, number) -> ()
+	frame: (any, number) -> (),
+	moving: boolean?
 )
 	local modules: any = s.race.modules
 	local animators = s.load("src/client/MeleeAnimator.luau", {
@@ -146,6 +147,11 @@ local function play(
 			end,
 		},
 		CFrame = s.CFrame,
+		script = { Parent = {
+			WaitForChild = function(): any
+				return client.shieldWatch
+			end,
+		} },
 		require = function(target: any): any
 			return target
 		end,
@@ -157,7 +163,7 @@ local function play(
 	local animator = animators.new(character, noop, noop, nil, {
 		report = noop,
 		isMoving = function(): boolean
-			return false
+			return moving == true
 		end,
 	})
 	local writer = client.writers.forCharacter(character)

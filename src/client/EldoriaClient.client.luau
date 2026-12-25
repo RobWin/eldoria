@@ -440,8 +440,16 @@ QuickHeal.install({
 		Remotes.UseItemRequest:FireServer(itemId)
 	end,
 	notify = pushNotification,
+	-- Cooldown display only (server time, like EldoriaHealing); the server enforces the cooldown.
+	readyAt = function()
+		return player:GetAttribute(HealingUse.READY_ATTRIBUTE)
+	end,
+	now = function()
+		return workspace:GetServerTimeNow()
+	end,
 })
 QuickHeal.setInventory(inventory)
+player:GetAttributeChangedSignal(HealingUse.READY_ATTRIBUTE):Connect(QuickHeal.refreshCooldown)
 
 local function quickHeal()
 	QuickHeal.use()
@@ -462,6 +470,31 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+local lookPanel = nil -- EldoriaLookPanel controller, built on the first click
+local function onLook(sheet)
+	local ok, err = pcall(function()
+		if not lookPanel then
+			local UiKit = require(script.Parent:WaitForChild("UiKit", 10))
+			local Panel = require(script.Parent:WaitForChild("EldoriaLookPanel", 10))
+			lookPanel = Panel.init({
+				gui = gui,
+				kit = UiKit,
+				onSelect = function(raceId, slot, optionId)
+					local folder = ReplicatedStorage.Eldoria:WaitForChild("LookRemotes", 10)
+					local remote = folder and folder:WaitForChild("SelectLook", 10)
+					if remote then
+						remote:FireServer(raceId, slot, optionId)
+					end
+				end,
+			})
+		end
+		lookPanel.toggle(sheet)
+	end)
+	if not ok then
+		warn("[Eldoria] Look panel unavailable: " .. tostring(err))
+	end
+end
+
 -- U3: the character sheet (K) and the restyled crafting panel live in EldoriaCharacterSheet. Everything
 -- above is already live and synchronous; this loads afterwards. If UiKit or the module cannot load
 -- (kitFailed) the old crafting panel above simply stays in use and K does nothing.
@@ -475,6 +508,7 @@ task.spawn(function()
 			onCraft = function(recipeId)
 				Remotes.CraftRequest:FireServer(recipeId)
 			end,
+			onLook = onLook,
 		})
 	end)
 	if ok and result then

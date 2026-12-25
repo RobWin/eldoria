@@ -20,11 +20,17 @@
 	  resync(player)
 	  now() -> seconds
 	  delay(seconds, fn) -> handle; cancel(handle)
-	  makeVisual(position, kind, handlers) -> object with :Destroy(); handlers = { onTrigger(player), onGone() }
+	  makeVisual(position, kind, handlers, ownerUserId, bagId, basket, details) -> object with :Destroy(); handlers =
+	    { onTrigger(player), onGone() }. Of a "thrown" bag it stays hidden until the service calls its :reveal().
+	  adoptRecord(player, record, grant) -> ... (optional, WeaponInstances store.adopt): runs the grant of a bag with a
+	    weapon record, so that the record goes to the taker with the unit. Without it no bag ever gets a record.
 	  isAlive(player), rootPosition(player) -> {x,y,z}|vector|nil, itemKnown(itemId)
 	  isInventoryEmpty(player)
 	  tryAcquire(player, now) -> boolean (per-player cooldown), forgetCooldown(player)
 	  warn(text) (optional)
+	  deathBagWindows() -> ttlSeconds, ownerOnlySeconds (optional, live tuning, epic #1): read when a death bag is
+	    created and stored on that bag, so a later change never alters a bag that already exists. Anything
+	    unusable (throws, not finite numbers, lock >= ttl) keeps the core defaults for that bag.
 	  fits(player, itemId) -> number (optional): units of itemId that fit right now; only "> 0" is used
 	    by the interim prompt (`trigger`) to skip entries that cannot fit (access checks run first, at
 	    most MAX_FITS_PER_TRIGGER ids are probed, warnings are rate limited). Absent = the prompt takes
@@ -42,6 +48,10 @@
 	The range sweep reuses `delay`/`cancel`. One open bag per player; every handler is synchronous
 	(no yields between the access check and the commit). takeEntry/takeAll skip tryAcquire: the
 	command token bucket limits the rate on this path.
+
+	Thrown spears (kind "thrown", docs/RANGED-ANIMATION.md section 13): the bag exists from the throw on, but it is
+	hidden and refuses every pickup until its flight time is over. It is the only bag that can hold a weapon record
+	(attachRecord): the record leaves with the unit, comes back on a refused pickup and ends with the bag.
 ]]
 
 local GroundBagService = {}
@@ -58,8 +68,10 @@ GroundBagService.SWEEP_INTERVAL = 0.5
 GroundBagService.MAX_LOOT_ITEMS = 64
 GroundBagService.MAX_LOOT_COUNT = 9999
 GroundBagService.MAX_FOOTPRINT_SIDE = 16
+-- Longest time a thrown bag stays hidden, whatever the caller asks for (seconds).
+GroundBagService.MAX_FLIGHT = 5
 
-local KINDS = { death = true, drop = true, spill = true }
+local KINDS = { death = true, drop = true, spill = true, thrown = true }
 
 type Position = { x: number, y: number, z: number }
 
@@ -180,6 +192,11 @@ function GroundBagService:_remove(bagId: number, destroyVisual: boolean)
 		pcall(self.deps.cancel, bag.timer)
 		bag.timer = nil
 	end
+	if bag.landTimer ~= nil then
+		pcall(self.deps.cancel, bag.landTimer)
+		bag.landTimer = nil
+	end
+	bag.record = nil -- expired, evicted or destroyed: the record ends with the bag
 	bag.gone = true
 	if destroyVisual and bag.visual ~= nil then
 		pcall(function()
@@ -319,14 +336,16 @@ end
 -- caller still owns the whole basket. spawnBag itself sets no lock: anyone in range may loot the bag.
 -- Only onDeath marks its bag ownerOnly, and only then does _access compare ownerUserId with the
 -- collector for OWNER_ONLY_SECONDS (drop and spill bags stay open to everyone). When the 40-bag cap is reached the core
--- evicts spill bags first, then drop bags, then death bodies; a spill or drop bag never evicts a
+-- evicts spill bags first, then drop bags, then thrown ones, then death bodies; no other bag evicts a
 -- death body (G2b-2b-3b): when only death bodies could make room the spawn is REFUSED (ok = false,
 -- the visual is destroyed, nothing is evicted) and the caller keeps the basket (spill re-queues).
+-- `details` (thrown bags only) = { flightTime = seconds until it lands, ... }; the visual gets all of it.
 function GroundBagService:spawnBag(
 	position: any,
 	basket: any,
 	kind: any,
-	ownerUserId: any
+	ownerUserId: any,
+	details: any?
 ): (boolean, { [string]: number }, number?)
 	local deps = self.deps
 	local pos = readPosition(position)
@@ -355,7 +374,7 @@ function GroundBagService:spawnBag(
 			end
 		end,
 	}
-	local okVisual, visual = pcall(deps.makeVisual, pos, kind, handlers, ownerUserId, bagId)
+	local okVisual, visual = pcall(deps.makeVisual, pos, kind, handlers, ownerUserId, bagId, kept, details)
 	if not okVisual or visual == nil then
 		return false, {}, nil
 	end
@@ -368,6 +387,14 @@ function GroundBagService:spawnBag(
 	local okPlan, evictIds, refusal =
 		pcall(deps.core.planEviction, live, { id = bagId, createdAt = createdAt, kind = kind })
 	local okTtl, ttl = pcall(deps.core.ttlFor, kind)
+	local ownerOnlySeconds: number? = nil
+	if kind == "death" and deps.deathBagWindows ~= nil then
+		local okWin, winTtl, winLock = pcall(deps.deathBagWindows)
+		if okWin and finite(winTtl) and finite(winLock) and winLock >= 0 and winLock < winTtl then
+			ttl = winTtl
+			ownerOnlySeconds = winLock
+		end
+	end
 	if not okPlan or not okTtl or type(evictIds) ~= "table" then
 		pcall(function()
 			visual:Destroy()
@@ -396,7 +423,10 @@ function GroundBagService:spawnBag(
 		busy = false,
 		gone = false,
 		ownerUserId = ownerUserId,
+		ownerOnlySeconds = ownerOnlySeconds,
 		viewers = {},
+		flying = kind == "thrown",
+		record = nil,
 	}
 	self.bags[bagId] = bag
 	local okTimer, handle = pcall(deps.delay, ttl, function()
@@ -406,7 +436,88 @@ function GroundBagService:spawnBag(
 	if okTimer then
 		bag.timer = handle
 	end
+	if bag.flying then
+		self:_startFlight(bag, details)
+	end
 	return true, cut, bagId
+end
+
+-- Cosmetic only: the hit is long decided. Until the spear lands the bag is hidden and refuses every pickup.
+function GroundBagService:_startFlight(bag: any, details: any)
+	local seconds = if type(details) == "table" then details.flightTime else nil
+	if finite(seconds) and seconds > 0 then
+		local okTimer, handle = pcall(
+			self.deps.delay,
+			math.min(seconds, GroundBagService.MAX_FLIGHT),
+			function()
+				bag.landTimer = nil
+				self:_land(bag)
+			end
+		)
+		if okTimer and handle ~= nil then
+			bag.landTimer = handle
+			return
+		end
+	end
+	self:_land(bag)
+end
+
+function GroundBagService:_land(bag: any)
+	if bag.gone then
+		return
+	end
+	bag.flying = false
+	local ok, err = pcall(function()
+		bag.visual:reveal()
+	end)
+	if not ok then
+		self:_warn("[GroundBag] thrown bag " .. tostring(bag.id) .. " stays hidden: " .. tostring(err))
+	end
+end
+
+-- Hands a weapon record to a live thrown bag. `take()` moves it away from its present owner and returns it (nil = the
+-- unit has none); it runs only when the bag can hold the record, so a record never ends up nowhere. Never throws.
+function GroundBagService:attachRecord(bagId: any, take: () -> any): boolean
+	local bag = if type(bagId) == "number" then self.bags[bagId] else nil
+	if
+		bag == nil
+		or bag.gone
+		or bag.kind ~= "thrown"
+		or bag.record ~= nil
+		or self.deps.adoptRecord == nil
+	then
+		return false
+	end
+	local ok, record = pcall(take)
+	if not ok then
+		self:_warn("[GroundBag] weapon record not handed over: " .. tostring(record))
+		return false
+	end
+	if type(record) ~= "table" then
+		return false
+	end
+	bag.record = record
+	return true
+end
+
+-- Runs grant() -> (arrived, ...) for `entries` of the bag; a record of the bag goes along and comes back when the unit
+-- did not arrive. It is off the bag while the grant runs, so it is given away at most once; a raise drops it.
+function GroundBagService:_withRecord(
+	player: any,
+	bag: any,
+	entries: { [string]: number },
+	grant: () -> ...any
+): ...any
+	local record = bag.record
+	if record == nil or entries[record.itemId] == nil then
+		return grant()
+	end
+	bag.record = nil
+	local results = table.pack(self.deps.adoptRecord(player, record, grant))
+	if results[1] ~= true and not bag.gone then
+		bag.record = record
+	end
+	return table.unpack(results, 1, results.n)
 end
 
 -- Death hook. Drains everything except the starter kit and what stays worn, spawns one body
@@ -461,8 +572,8 @@ function GroundBagService:_rollback(player: any, entries: { [string]: number })
 end
 
 -- Access check without the cooldown. Returns (bag, nil) or (bag?, reason) with the FIRST failing
--- reason in this order: "down", "bad_id", "gone", "busy", "dead", "far" (no root counts as far),
--- "locked" (owner-only window of a death bag; mapped to the not_allowed family).
+-- reason in this order: "down", "bad_id", "gone", "flying" (a thrown spear before it lands), "busy", "dead",
+-- "far" (no root counts as far), "locked" (owner-only window of a death bag; mapped to the not_allowed family).
 -- A failing isAlive/rootPosition is treated like dead / far (fail closed).
 function GroundBagService:_access(player: any, bagId: any): (any, string?)
 	local deps = self.deps
@@ -475,6 +586,9 @@ function GroundBagService:_access(player: any, bagId: any): (any, string?)
 	local bag = self.bags[bagId]
 	if bag == nil or bag.gone then
 		return nil, "gone"
+	end
+	if bag.flying then
+		return bag, "flying"
 	end
 	if bag.busy then
 		return bag, "busy"
@@ -510,7 +624,7 @@ function GroundBagService:_ownerLockLeft(player: any, bag: any): number
 	if not okNow then
 		return 0
 	end
-	local okLeft, left = pcall(deps.core.ownerOnlyRemaining, bag.createdAt, now)
+	local okLeft, left = pcall(deps.core.ownerOnlyRemaining, bag.createdAt, now, bag.ownerOnlySeconds)
 	if okLeft and finite(left) and left > 0 then
 		return left
 	end
@@ -547,7 +661,11 @@ function GroundBagService:_apply(player: any, bag: any, entries: { [string]: num
 	local deps = self.deps
 	bag.busy = true
 	local okApply, result = pcall(deps.core.applyPickup, entries, function(id: string, n: number)
-		return deps.addUpTo(player, id, n)
+		local _, placed = self:_withRecord(player, bag, { [id] = n }, function(): (boolean, any)
+			local count = deps.addUpTo(player, id, n)
+			return finite(count) and count >= 1, count
+		end)
+		return placed
 	end)
 	bag.busy = false
 	if not okApply or type(result) ~= "table" then
@@ -667,6 +785,7 @@ local ACCESS_CODE = {
 	bad_id = "not_found",
 	gone = "not_found",
 	busy = "unavailable",
+	flying = "unavailable",
 	dead = "not_allowed",
 	far = "out_of_range",
 	locked = "not_allowed",
@@ -741,7 +860,11 @@ end
 function GroundBagService:_takeBasket(player: any, bag: any, entries: { [string]: number }): string
 	local deps = self.deps
 	bag.busy = true
-	local okCall, ok, code = pcall(deps.addBasket, player, entries)
+	local okCall, ok, code = pcall(function(): ...any
+		return self:_withRecord(player, bag, entries, function(): ...any
+			return deps.addBasket(player, entries)
+		end)
+	end)
 	bag.busy = false
 	if not okCall then
 		-- The grant may already have happened before the raise. Keeping the entries would allow a

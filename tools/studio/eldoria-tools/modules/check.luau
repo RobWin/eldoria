@@ -45,7 +45,8 @@ local KIND_COLOR = {
 }
 
 local TOOLS_NAME = "EldoriaTools"
-local MARKER_TAGS = { "RunStart", "SpawnZone", "ExtractionPoint", "LootContainer", "EnemyCamp" }
+local MARKER_TAGS =
+	{ "RunStart", "SpawnZone", "ExtractionPoint", "LootContainer", "EnemyCamp", "EnemyPatrol" }
 local VISIBLE_BELOW = 0.95 -- Transparency under this counts as visible
 local CORE_FRACTION = 0.5 -- the collision core is the bounding box shrunk to this fraction around its centre
 local YIELD_EVERY = 200

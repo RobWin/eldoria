@@ -204,6 +204,10 @@ local function newWorld(s: any): any
 	local writerNode = attach(newInstance(s, "ModuleScript", "CharacterJointWriter"), scripts)
 	writerNode.module = s.load("src/client/CharacterJointWriter.luau", world.environment)
 	world.writers = writerNode.module
+	if s.modules.ShieldDefs then
+		local watchNode = attach(newInstance(s, "ModuleScript", "ShieldWatch"), scripts)
+		watchNode.module = s.load("src/client/ShieldWatch.luau", world.environment)
+	end
 	local animatorNode = attach(newInstance(s, "ModuleScript", "MeleeAnimator"), scripts)
 	animatorNode.module = s.load("src/client/MeleeAnimator.luau", world.environment)
 	world.animator = animatorNode.module

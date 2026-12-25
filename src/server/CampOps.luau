@@ -9,11 +9,15 @@
 	open(deps, ownerId, camp) -> (session?, code?)
 	  deps = {
 	    record = CampRecord, settlement = Settlement, cooldownGate = CooldownGate, getItem = ItemData.Get,
+	    hideout = Hideout (optional; only passed on to check a camp that has a hideout state),
 	    clock() -> seconds,
 	    config = { enabled = false, minInterval = 0.25, maxQuantity = 99 },  -- the defaults
 	    ports = {
 	      counts(ownerId) -> { [itemId] = count }, remove(ownerId, itemId, n), grant(ownerId, itemId, n),
 	      depositRule(itemId) -> boolean (optional), warn(text) (optional) } }
+	  Deposits here count stacks and know no grid, so a camp with a hideout stage other than "none" is
+	  refused with "hideout-stage-unsupported". A hideout state without deps.hideout is
+	  "hideout-unavailable".
 	  The camp is checked and deep-copied. enabled is read again on every request (kill switch); only an
 	  exact true enables. No port may yield; every port call runs under pcall.
 	  A deposit needs an exact true from depositRule, everything else denies. A stash instance holds only an
@@ -98,6 +102,7 @@ local function depsAreValid(deps: any): boolean
 		and type(deps.record) == "table"
 		and type(deps.settlement) == "table"
 		and type(deps.cooldownGate) == "table"
+		and (deps.hideout == nil or type(deps.hideout) == "table")
 		and type(deps.getItem) == "function"
 		and type(deps.clock) == "function"
 		and (deps.config == nil or type(deps.config) == "table")
@@ -113,9 +118,12 @@ function CampOps.open(deps: any, ownerId: any, initial: any): (any?, string?)
 	elseif ownerId == nil then
 		return nil, "invalid-owner"
 	end
-	local valid, why = deps.record.checkInvariant(initial)
+	local hideout = deps.hideout
+	local valid, why = deps.record.checkInvariant(initial, nil, hideout)
 	if not valid then
 		return nil, why or "malformed-camp"
+	elseif initial.hideout ~= nil and initial.hideout.stage ~= "none" then
+		return nil, "hideout-stage-unsupported"
 	end
 
 	local ports = deps.ports
@@ -279,7 +287,7 @@ function CampOps.open(deps: any, ownerId: any, initial: any): (any?, string?)
 			return answer(true, DONE[request.kind], request, request.expectedRevision + 1, true)
 		end
 		local after = nextCamp(result.section)
-		if not deps.record.checkInvariant(after) then
+		if not deps.record.checkInvariant(after, nil, hideout) then
 			return reject("invalid-plan", request)
 		end
 

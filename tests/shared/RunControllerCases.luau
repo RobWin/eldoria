@@ -175,6 +175,11 @@ local function newWorld(subject, opts)
 		wornItems = function(player)
 			return w.slots[player] and copy(w.slots[player]) or nil
 		end,
+		runLimits = if opts.runLimits
+			then function(player)
+				return opts.runLimits(player)
+			end
+			else nil,
 		inRange = function(player)
 			return w.inRange[player] == true
 		end,
@@ -871,6 +876,69 @@ local cases: { Case } = {
 			w.advance(2)
 			expect(w.controller:requestExtract(P1).ok)
 			expect(w.count("extracted") == 1 and w.realStash:totals(P1).Wood == 2)
+		end,
+	},
+	{
+		name = "live tuning: run timeout and extract channel are read once at start and frozen for the run",
+		run = function(w0)
+			local reads = {}
+			local limits = { timeoutSeconds = 600, extractChannelSeconds = 2 }
+			local w = newWorld(w0, {
+				runLimits = function(player)
+					table.insert(reads, player)
+					return limits
+				end,
+			})
+			expect(#reads == 0, "nothing is read before a run starts")
+			startRun(w, P1)
+			expect(#reads == 1 and reads[1] == P1, "read once, for the starting player")
+			local startedAt = nil
+			for _, n in ipairs(w.notes) do
+				if n.kind == "started" then
+					startedAt = n.data.endsAt
+				end
+			end
+			expect(startedAt == w.now - 2 + 600, "endsAt uses the tuned 600 s, got " .. tostring(startedAt))
+			-- a later change does not touch the running run
+			limits = { timeoutSeconds = 100, extractChannelSeconds = 40 }
+			w.give(P1, "Wood", 2)
+			w.controller:requestExtract(P1)
+			w.advance(1.9)
+			expect(w.count("extracted") == 0, "channel not over at 1.9 s")
+			w.advance(0.2)
+			expect(w.count("extracted") == 1, "channel of 2 s completed the extraction")
+			expect(#reads == 1, "no second read during the run")
+			-- the second player and run get the new values
+			startRun(w, P2)
+			expect(#reads == 2 and reads[2] == P2)
+			w.advance(97)
+			expect(#w.killed == 0, "the 100 s run is still alive at 99 s")
+			w.advance(2)
+			expect(#w.killed == 1 and w.killed[1] == P2, "killed by the new 100 s timeout")
+		end,
+	},
+	{
+		name = "live tuning: a failing or nonsensical runLimits port keeps the config values",
+		run = function(w0)
+			for _, answer in ipairs({ "boom", "table-bad", "nil" }) do
+				local w = newWorld(w0, {
+					runLimits = function()
+						if answer == "boom" then
+							error("config down")
+						elseif answer == "table-bad" then
+							return { timeoutSeconds = -5, extractChannelSeconds = "x" }
+						end
+						return nil
+					end,
+				})
+				startRun(w, P1)
+				w.give(P1, "Wood", 2)
+				w.controller:requestExtract(P1)
+				w.advance(4.9)
+				expect(w.count("extracted") == 0, answer .. ": default 5 s channel")
+				w.advance(0.2)
+				expect(w.count("extracted") == 1, answer .. ": extracted after 5 s")
+			end
 		end,
 	},
 }

@@ -162,6 +162,18 @@ local RACE_LOOKS = {
 	},
 }
 
+-- The procedural hair cap, also used for a chosen dwarf hair colour (EldoriaRaceSystem refreshLook).
+function CreatureFactory.AttachHair(character, color)
+	return attach(character, "Head", {
+		Name = "Hair",
+		Shape = "Ball",
+		Size = Vector3.new(1.15, 0.8, 1.1),
+		Color = color,
+		Material = Enum.Material.Fabric,
+		Offset = CFrame.new(0, 0.32, 0.08),
+	})
+end
+
 function CreatureFactory.ApplyRaceAppearance(character, raceId)
 	local look = RACE_LOOKS[raceId]
 	if not look then
@@ -228,14 +240,7 @@ function CreatureFactory.ApplyRaceAppearance(character, raceId)
 	end
 
 	-- Hair cap
-	attach(character, "Head", {
-		Name = "Hair",
-		Shape = "Ball",
-		Size = Vector3.new(1.15, 0.8, 1.1),
-		Color = hairColor,
-		Material = Enum.Material.Fabric,
-		Offset = CFrame.new(0, 0.32, 0.08),
-	})
+	CreatureFactory.AttachHair(character, hairColor)
 
 	if raceId == "Elf" then
 		-- Long hair down the back
@@ -1247,6 +1252,57 @@ ENEMY_TEMPLATES.ForestGuardian = {
 				Parent = model,
 			})
 		end
+	end,
+}
+
+-- Figure peoples: shown only while their FigureLibrary model is not loaded. The variant (a preset id) is unused.
+ENEMY_TEMPLATES.OrcRaider = {
+	RootSize = Vector3.new(2.3, 2.6, 1.4),
+	HipHeight = 2.0,
+	Build = function(model, root)
+		local _, weaponRig = buildSmallHumanoid(model, root, {
+			Skin = Color3.fromRGB(105, 130, 80),
+			Cloth = Color3.fromRGB(70, 58, 46),
+			LegLength = 2.0,
+			HeadSize = Vector3.new(1.4, 1.3, 1.3),
+			PointyEars = true,
+			Mouth = true,
+			Weapon = "Sword",
+		})
+		return weaponRig
+	end,
+}
+
+ENEMY_TEMPLATES.DwarfOutlaw = {
+	RootSize = Vector3.new(2.2, 2.0, 1.4),
+	HipHeight = 1.4,
+	Build = function(model, root)
+		local _, weaponRig = buildSmallHumanoid(model, root, {
+			Skin = Color3.fromRGB(215, 170, 135),
+			Cloth = Color3.fromRGB(96, 62, 44),
+			LegLength = 1.4,
+			HeadSize = Vector3.new(1.4, 1.4, 1.3),
+			Weapon = "Sword",
+		})
+		return weaponRig
+	end,
+}
+
+ENEMY_TEMPLATES.ElfRogue = {
+	RootSize = Vector3.new(1.8, 2.5, 1.1),
+	HipHeight = 2.2,
+	Build = function(model, root)
+		local _, weaponRig = buildSmallHumanoid(model, root, {
+			Skin = Color3.fromRGB(230, 200, 170),
+			Cloth = Color3.fromRGB(62, 82, 55),
+			LegLength = 2.2,
+			HeadSize = Vector3.new(1.2, 1.3, 1.2),
+			PointyEars = true,
+			Hood = true,
+			HoodColor = Color3.fromRGB(58, 76, 50),
+			Weapon = "Sword",
+		})
+		return weaponRig
 	end,
 }
 

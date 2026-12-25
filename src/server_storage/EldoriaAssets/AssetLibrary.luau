@@ -171,6 +171,66 @@ function Assets.ClearOutfit(character)
 	end
 end
 
+-- An approved kit accessory with a mesh Handle, or nil.
+function Assets.GetPiece(folderName, name)
+	local folder = Library:FindFirstChild(folderName)
+	local template = folder and folder:FindFirstChild(name)
+	local handle = template and template:IsA("Accessory") and template:FindFirstChild("Handle")
+	if
+		handle
+		and handle:IsA("MeshPart")
+		and handle.MeshId ~= ""
+		and template:GetAttribute("ReviewStatus") == "Approved"
+	then
+		return template
+	end
+	return nil
+end
+
+-- Clones one template onto the character, tagged as part of the outfit setName. Returns the clone, or nil and
+-- the reason. No yielding.
+local function attachTemplate(character, humanoid, template, setName)
+	local handle = template:FindFirstChild("Handle")
+	local anchor = handle and handle:FindFirstChildOfClass("Attachment")
+	local bodyAnchor
+	if anchor then
+		for _, bodyPart in character:GetChildren() do
+			local candidate = bodyPart:IsA("BasePart") and bodyPart:FindFirstChild(anchor.Name)
+			if candidate and candidate:IsA("Attachment") then
+				bodyAnchor = candidate
+				break
+			end
+		end
+	end
+	if not bodyAnchor then
+		return nil, "no body attachment"
+	end
+	local clone = template:Clone()
+	clone:SetAttribute("EldoriaOutfit", setName)
+	local part = clone.Handle
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.Massless = true
+	part.Anchored = false
+	local ok = pcall(humanoid.AddAccessory, humanoid, clone)
+	if ok and hasAccessoryJoint(part) then
+		return clone, nil
+	end
+	clone:Destroy()
+	return nil, "attach failed"
+end
+
+-- One piece of the kit on top of an outfit (a chosen look). Returns the accessory, or nil and the reason.
+function Assets.AttachPiece(character, folderName, name, setName)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local template = Assets.GetPiece(folderName, name)
+	if not humanoid or not template then
+		return nil, "missing"
+	end
+	return attachTemplate(character, humanoid, template, setName)
+end
+
 -- Replaces any previous outfit pieces. No yielding between removal and adding.
 -- Returns { applied = { {Name, Folder, Replaces} }, skipped = { {Name, Reason} } }.
 function Assets.ApplyOutfit(character, setName)
@@ -182,41 +242,16 @@ function Assets.ApplyOutfit(character, setName)
 	local templates = Assets.GetOutfitTemplates(setName)
 	Assets.ClearOutfit(character)
 	for _, template in templates do
-		local handle = template:FindFirstChild("Handle")
-		local anchor = handle and handle:FindFirstChildOfClass("Attachment")
-		local bodyAnchor
-		if anchor then
-			for _, bodyPart in character:GetChildren() do
-				local candidate = bodyPart:IsA("BasePart") and bodyPart:FindFirstChild(anchor.Name)
-				if candidate and candidate:IsA("Attachment") then
-					bodyAnchor = candidate
-					break
-				end
-			end
-		end
-		if not bodyAnchor then
-			table.insert(skipped, { Name = template.Name, Reason = "no body attachment" })
+		local clone, reason = attachTemplate(character, humanoid, template, setName)
+		if clone then
+			local replaces = template:GetAttribute("Replaces")
+			table.insert(applied, {
+				Name = template.Name,
+				Folder = template.Parent.Name,
+				Replaces = if type(replaces) == "string" then replaces else nil,
+			})
 		else
-			local clone = template:Clone()
-			clone:SetAttribute("EldoriaOutfit", setName)
-			local part = clone.Handle
-			part.CanCollide = false
-			part.CanTouch = false
-			part.CanQuery = false
-			part.Massless = true
-			part.Anchored = false
-			local ok = pcall(humanoid.AddAccessory, humanoid, clone)
-			if ok and hasAccessoryJoint(part) then
-				local replaces = template:GetAttribute("Replaces")
-				table.insert(applied, {
-					Name = template.Name,
-					Folder = template.Parent.Name,
-					Replaces = if type(replaces) == "string" then replaces else nil,
-				})
-			else
-				clone:Destroy()
-				table.insert(skipped, { Name = template.Name, Reason = "attach failed" })
-			end
+			table.insert(skipped, { Name = template.Name, Reason = reason })
 		end
 	end
 	return { applied = applied, skipped = skipped }

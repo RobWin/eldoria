@@ -267,8 +267,31 @@ proposed visual mapping. Every slot draws from its own random substream (`recipe
 
 ### Runtime kit
 
-Game-side code so R15 characters can wear composed people and orcs. **Nothing calls it yet**: race system, equipment
-visuals, spawner and race preview are unchanged, and no mesh library exists.
+Game-side code so R15 characters can wear composed people and orcs. **The kit plans (`CharacterKit`, `dressNpc`) are
+still not called**: spawner and race preview are unchanged, and no kit mesh library exists.
+
+`CharacterKitWear.wear` is wired for two other plans: the player figures of Elf and Orc (below, "Player figures") and
+the modular Dwarf parts ("Dwarf modular parts export").
+
+#### Player figures (Studio UNVERIFIED)
+
+- The player keeps the own R15 character (Humanoid, joints, Animate, scripts, HumanoidRootPart). The 15 body parts turn
+  invisible and take the figure's part sizes and full attachment CFrames (rotation included, also in the joints'
+  C0/C1); the root joint takes the figure's rotation at the avatar's position. The figure's 15 `Skin_*` meshes are
+  welded on.
+  `player.Character` is not replaced and `ReplaceBodyPartR15` is not used.
+- `FigureLibrary.wearPlan(id)` gives the plan (`hideBody = true`, `layer.frame` = the template's `SkinWeld.C0`) and the
+  template, which is passed to `wear` as the library (`ReviewStatus = "Approved"`).
+- `EldoriaRaceSystem` wears the chosen preset when built. Else it waits until the race's figures are settled (Elf: both
+  assets) and wears the first built one (male elf presets, then female). If that fails
+  or nothing is built, the look is today's. If the figure assets are still loading, the look is applied once more when
+  they are there, without touching health or speed. Accessories, Shirt, Pants, ShirtGraphic and CharacterMesh are
+  destroyed; the character attribute `EldoriaFigure` holds the preset id.
+- On a figure, worn armour is invisible except the offhand shield, and hair, face and skin choices are stored but not
+  drawn. The figure choice is a session choice; it crosses realm gates (ADR 0024).
+- Dwarf players do not wear a figure preset but the modular parts (below); the roster dwarfs remain the DwarfOutlaw
+  enemies.
+- `InsertService:LoadAsset` for the four roster assets was verified in Studio only, not in a published place.
 
 | File | Role |
 |---|---|
@@ -276,7 +299,7 @@ visuals, spawner and race preview are unchanged, and no mesh library exists.
 | `tools/kit-bake.mjs` | resolves every mesh, computes sizes, attachment positions, layer offsets and hip height, writes the data file |
 | `src/shared/Eldoria/CharacterKitData.luau` | generated, do not edit |
 | `src/shared/Eldoria/CharacterKit.luau` | pure: `recipe(race, seed, role?)`, `enemy(race, seed, {role?, weaponClass?, faction?})`, `preset(id)`, `hero(race)`, `plan(recipe, {playerSafe?})` |
-| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, {role?, weaponClass?, faction?}, seed)` |
+| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, {role?, weaponClass?, faction?}, seed)`; optional `plan.hideBody`, `layer.frame` |
 
 Bake: edit a preset list, run `node tools/kit-bake.mjs` (`--check` fails when the file is stale;
 `tests/kit-bake.test.mjs` checks that too). At most 280 mesh variants for humans (raised for the ten
@@ -335,8 +358,38 @@ Pants stay on the character: a caller has to deal with them, and equip tools aft
 
 | Item | State |
 |---|---|
-| Dwarf body, shapes, faces, beards | planned |
-| Clothes, armour, assembled variants | planned |
+| Dwarf hero kit: male body, four faces, three beards, headgear and hair, four outfits, eight presets | built in Blender (`heroes.py --race dwarf`), draft |
+| Dwarf modular parts export (players pick face, beard, headgear, outfit, skin and hair colour) | uploaded as 118775841628654; Dwarf players choose the parts in the look panel; Studio UNVERIFIED |
+| Further dwarf bodies (women), clothes and armour beyond the kit | planned |
+
+### Dwarf modular parts export
+
+`export_hero.py -- --kit` writes `assets/export/race-heroes-v1/kit/kit_dwarf.glb` and `KitManifest.luau` (ignored by git, rebuild
+them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_split.py`.
+
+- Mesh names are `<slot>__<option>__<Part>__<skin|hair|fixed>`; slots are body, face, beard, headgear and outfit. The dwarf hair
+  (topknot) is a headgear option, so a helmet or cap replaces it.
+- `skin` and `hair` vertex colours are ratios to one `MeshPart.Color`; `fixed` meshes keep their baked colour (colour them white).
+- Each second tone is its own mesh and tint: `<option>.shade` (`skinShade`: lips, creases) and `<option>.side` (`hairSide`: brows,
+  grey braids). One mesh with a single ratio could not reproduce every preset.
+- A beard or helmet has one `fixed` mesh per outfit colourway that a preset wears (`<option>.<outfit>`); under another outfit the
+  manifest names the default colourway.
+- An outfit holds the garments, shins, footwear and the cloth-coloured parts of the body of one preset. The body alone therefore
+  has no LowerTorso or thighs: always dress an outfit.
+- Faces: `dwarf_broadnose` (default, unchanged), `dwarf_face_young`, `dwarf_face_browscar`, `dwarf_face_clawed`. Cuts are carved
+  inward; garments are fitted on the default head.
+- The export fails unless every preset, rebuilt from the parts, has the triangles and colours of its baked roster meshes.
+
+In the game: the upload is asset 118775841628654 and `src/server/KitManifest.luau` is a copy of the exported manifest.
+`FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
+picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
+Players choose skin, face, headgear or hair, hair colour, beard and outfit separately; the default is the forgemaster.
+While the kit is not loaded the earlier Dwarf look (procedural hair colour, kit beards, skin tone) applies. The choice
+lasts for the session (#12) and crosses realm gates (ADR 0024).
+
+Studio UNVERIFIED: loading the asset in a game, mesh names and sizes after import (13 meshes are thinner than 0.05 studs
+at the imported scale; if the engine clamps them, the proportion check refuses the whole kit), and how Roblox multiplies
+vertex colour by `MeshPart.Color`.
 
 ## Human body types and exported rig data (draft, not verified in Studio)
 

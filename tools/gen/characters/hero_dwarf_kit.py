@@ -5,8 +5,9 @@ designs for this project:
   smith    leather apron over the undershirt, BARE arms, flared work cuffs, belt with hammer, tongs and pouch
   ranger   miner and ranger: laced leather jerkin, wide fur mantle, sleeved fur shoulders, split coat, lantern, rope, bed roll
   mail     chain mail hauberk with sleeves and collar, domed shoulder caps, long cloth tabard with a hammer sign
-The undershirt is no garment: the dwarf body is cloth-coloured up to y 0.60 (hero_body "underlayer"). The face has one option:
-the creased head is 22 triangles below its cap, which leaves no room for a scar cut (grooves.py).
+The undershirt is no garment: the dwarf body is cloth-coloured up to y 0.60 (hero_body "underlayer"). The faces (hero_dwarf.FACES)
+differ only in the cuts carved into the same head; the creased default is 22 triangles below its cap, so scarred faces carry fewer
+creases.
 Coordinates are part-local studs (front = -Z, +X = character right); torso and limb parts are scaled in Y afterwards (iso).
 """
 import math

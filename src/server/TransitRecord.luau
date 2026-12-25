@@ -6,6 +6,7 @@
 
 export type Stash = { [string]: number }
 export type Equipped = { [string]: string }
+export type Look = { [string]: string } -- [slot] = option id of the chosen look, for the record's race
 -- Rolled weapons and shields; a shield has the damageRoll 1.
 export type Weapons = { [string]: { { rarity: string, damageRoll: number, durability: number } } }
 export type Record = {
@@ -20,6 +21,8 @@ export type Record = {
 	loadout: Stash?, -- the part that was carried at the gate (goes to the backpack in a realm)
 	weapons: Weapons?, -- per item the records of the stashed units, oldest first; loot or loadout are the last
 	equipped: Equipped?, -- [slot] = item id: units of the loot or loadout that were worn (a hint, never extra units)
+	stage: string?, -- hideout stage (campfire, tent, house); absent = none
+	look: Look?, -- chosen character look; absent = none
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
 export type Expected = { userId: number, placeId: number, nonce: string, now: number }
@@ -34,6 +37,9 @@ TransitRecord.MAX_NONCE_LENGTH = 50
 TransitRecord.MAX_WEAPONS = 128
 TransitRecord.MAX_SHIELDS = 32 -- apart from the weapons (WeaponInstances.MAX_SHIELD_RECORDS)
 TransitRecord.MAX_EQUIPPED = 16
+TransitRecord.MAX_LOOK_ENTRIES = 10 -- one per LookData slot
+TransitRecord.MAX_LOOK_LENGTH = 32
+TransitRecord.STAGES = table.freeze({ "campfire", "tent", "house" }) -- pinned to Hideout.STAGES by a test
 local MAX_RARITY_LENGTH = 16
 local MAX_ITEM_ID_LENGTH = 64
 local MAX_SLOT_LENGTH = 16
@@ -187,6 +193,38 @@ function TransitRecord.equippedOf(
 	return if next(out) then out else nil
 end
 
+-- The stage when it is a known one, else nil. The field is optional and never refuses the stash.
+function TransitRecord.stageOf(stage: any): string?
+	if type(stage) == "string" and table.find(TransitRecord.STAGES :: { any }, stage) then
+		return stage
+	end
+	return nil
+end
+
+-- A bounded copy of the chosen look, else nil. The field is optional and never refuses the stash: anything out of
+-- bounds drops it whole. Which slots and options exist is checked where it is applied (PlayerLooks.seed).
+function TransitRecord.lookOf(look: any): Look?
+	if type(look) ~= "table" then
+		return nil
+	end
+	local out: Look = {}
+	local entries = 0
+	for slot, optionId in pairs(look) do
+		entries += 1
+		if
+			entries > TransitRecord.MAX_LOOK_ENTRIES
+			or type(slot) ~= "string"
+			or #slot > TransitRecord.MAX_LOOK_LENGTH
+			or type(optionId) ~= "string"
+			or #optionId > TransitRecord.MAX_LOOK_LENGTH
+		then
+			return nil
+		end
+		out[slot] = optionId
+	end
+	return if next(out) then out else nil
+end
+
 -- Builds a fresh record with its own copy of the stash, or (nil, reason). Unknown items are refused.
 function TransitRecord.build(
 	fields: any,
@@ -217,6 +255,8 @@ function TransitRecord.build(
 		loadout = loadout,
 		weapons = TransitRecord.weaponsOf(fields.weapons, fields.stash, isShield),
 		equipped = TransitRecord.equippedOf(fields.equipped, loot or loadout, fitsSlot),
+		stage = TransitRecord.stageOf(fields.stage),
+		look = TransitRecord.lookOf(fields.look),
 		claimedBy = nil,
 	}
 	reason = checkShape(record)

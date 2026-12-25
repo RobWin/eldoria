@@ -38,9 +38,24 @@ MeleePoseDriver.POSE_REV = MeleePoseData.POSE_REV
 -- The sampling and easing maths is shared with RangedPose (PoseSample.luau).
 MeleePoseDriver.ease = PoseSample.ease
 
-local function animation(weaponType: string?, stepIndex: number?): any
+-- The clip played instead of the normal one while a shield is worn. Every lookup takes the variant as its last argument.
+MeleePoseDriver.SHIELD = "shield"
+
+local function shieldAnimation(weaponType: string, stepIndex: number): any
+	if weaponType == DirectionalPoseData.WEAPON_TYPE then
+		return DirectionalPoseData.shieldClips[stepIndex]
+	end
+	local steps = MeleePoseData.shieldAnimations[weaponType]
+	return steps and steps[stepIndex]
+end
+
+local function animation(weaponType: string?, stepIndex: number?, variant: string?): any
 	if type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
 		return nil
+	end
+	local data = if variant == MeleePoseDriver.SHIELD then shieldAnimation(weaponType, stepIndex) else nil
+	if data then
+		return data
 	end
 	if weaponType == DirectionalPoseData.WEAPON_TYPE then
 		return DirectionalPoseData.get(stepIndex)
@@ -48,16 +63,26 @@ local function animation(weaponType: string?, stepIndex: number?): any
 	return MeleePoseData.get(weaponType, stepIndex)
 end
 
+-- The variant a step plays: SHIELD with a worn shield when the step has a clip for it, else nil (the normal clip).
+function MeleePoseDriver.variant(weaponType: string?, stepIndex: number?, shielded: boolean): string?
+	if not shielded or type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
+		return nil
+	end
+	return if shieldAnimation(weaponType, stepIndex) then MeleePoseDriver.SHIELD else nil
+end
+
 -- Revision of the pose data a weapon type plays, shown in the swing path log (MeleePathReport).
-function MeleePoseDriver.poseRev(weaponType: string?): number
-	return if weaponType == DirectionalPoseData.WEAPON_TYPE
-		then DirectionalPoseData.POSE_REV
-		else MeleePoseDriver.POSE_REV
+function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
+	local directional = weaponType == DirectionalPoseData.WEAPON_TYPE
+	if variant == MeleePoseDriver.SHIELD then
+		return if directional then DirectionalPoseData.SHIELD_REV else MeleePoseData.SHIELD_REV
+	end
+	return if directional then DirectionalPoseData.POSE_REV else MeleePoseDriver.POSE_REV
 end
 
 -- Seconds from swing start to the last keyframe (== the End marker); 0 without pose data.
-function MeleePoseDriver.stepDuration(weaponType: string?, stepIndex: number?): number
-	local data = animation(weaponType, stepIndex)
+function MeleePoseDriver.stepDuration(weaponType: string?, stepIndex: number?, variant: string?): number
+	local data = animation(weaponType, stepIndex, variant)
 	if not data or #data.keyframes == 0 then
 		return 0
 	end
@@ -65,8 +90,8 @@ function MeleePoseDriver.stepDuration(weaponType: string?, stepIndex: number?): 
 end
 
 -- Copy of the marker times {TrailOn, Hit, TrailOff, End} (seconds from swing start), or nil.
-function MeleePoseDriver.markers(weaponType: string?, stepIndex: number?): Markers?
-	local data = animation(weaponType, stepIndex)
+function MeleePoseDriver.markers(weaponType: string?, stepIndex: number?, variant: string?): Markers?
+	local data = animation(weaponType, stepIndex, variant)
 	if not data then
 		return nil
 	end
@@ -112,8 +137,8 @@ function MeleePoseDriver.recoil(from: number, back: number, since: number): (num
 end
 
 -- Side the torso has turned to at the end of the strike: 1 left, -1 right (the race follow-through goes on that way).
-function MeleePoseDriver.swingSide(weaponType: string?, stepIndex: number?): number
-	local data = animation(weaponType, stepIndex)
+function MeleePoseDriver.swingSide(weaponType: string?, stepIndex: number?, variant: string?): number
+	local data = animation(weaponType, stepIndex, variant)
 	if data then
 		for _, sample in ipairs(PoseSample.keyframes(data.keyframes, { "UpperTorso" }, data.markers.TrailOff)) do
 			return if sample.ry < 0 then -1 else 1
@@ -124,8 +149,13 @@ end
 
 -- Samples every part of one swing at `elapsed` seconds after its start. Sorted by part name; empty list
 -- for a weapon/step without pose data.
-function MeleePoseDriver.evaluate(weaponType: string?, stepIndex: number?, elapsed: number): { Sample }
-	local data = animation(weaponType, stepIndex)
+function MeleePoseDriver.evaluate(
+	weaponType: string?,
+	stepIndex: number?,
+	elapsed: number,
+	variant: string?
+): { Sample }
+	local data = animation(weaponType, stepIndex, variant)
 	if not data then
 		return {}
 	end

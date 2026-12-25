@@ -84,6 +84,7 @@ local function noShield(_p)
 	return false
 end
 local wearsShield = noShield
+local shadow = nil -- LedgerShadow (ADR 0027 slice 3a): Studio-only evidence, decides nothing
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
 local combatStarted = false
@@ -125,6 +126,119 @@ local itemUse = nil -- HealingService (isUsing, cancel); installed by Port.setIt
 -- back what a loaded player's own drop removed).
 function Port.isLoaded(player)
 	return LoadReadiness.isReady(player:GetAttribute("EldoriaLoadState"))
+end
+
+--[[
+	ADR 0027 slice 3a: the shadow ledger (src/server/LedgerShadow.luau). Studio only and never an
+	authority: it observes the item changes and warns when its own books differ from the game.
+	Observed: the vendor Inventory (transact, clearAll), the state writes of EquipmentOwner and
+	the hand-over of the load list. Port.replace is not observed, it ends with a new seed.
+	A failure here is warned and leaves the game without a shadow.
+]]
+-- Port functions that name the origin of the changes inside; the number is the position of the player.
+local SHADOWED = {
+	add = 1,
+	addBasket = 1,
+	addUpTo = 1,
+	remove = 1,
+	newFind = 1,
+	stashRemove = 1,
+	stashGrant = 1,
+	craft = 1,
+	harvest = 2,
+	drainForDeath = 1,
+	layout = 1,
+	dropStack = 1,
+	dropWorn = 1,
+	restoreDropped = 1,
+	equip = 1,
+	unequip = 1,
+	detachWorn = 1,
+	equipArrived = 1,
+}
+
+-- What the player holds: the vendor counts and the grid, each plus worn pieces, the load list and the
+-- countable part of the quarantine. Pieces in limbo are in none of them.
+local function shadowTotals(player)
+	local vendor, grid = {}, {}
+	local function put(map, itemId, n)
+		map[itemId] = (map[itemId] or 0) + n
+	end
+	for _, slot in ipairs(Inventory.getSlots(player)) do
+		put(vendor, slot.itemId, slot.qty)
+	end
+	for _, stack in ipairs(gate.view(player).stacks) do
+		put(grid, stack.itemId, stack.quantity)
+	end
+	for _, piece in ipairs(Port.wornPieces(player)) do
+		put(vendor, piece.itemId, 1)
+		put(grid, piece.itemId, 1)
+	end
+	for _, list in pairs(ledgers[player] or {}) do
+		for _, entry in ipairs(list) do
+			local n = entry.qty or entry.value
+			if Adapter.isValidId(entry.itemId) and type(n) == "number" and n >= 1 and n % 1 == 0 then
+				put(vendor, entry.itemId, n)
+				put(grid, entry.itemId, n)
+			end
+		end
+	end
+	return { vendor = vendor, grid = grid }
+end
+
+local function startShadow()
+	if not RunService:IsStudio() then
+		return
+	end
+	local ok, err = pcall(function()
+		local LedgerShadow = require(script.Parent.LedgerShadow)
+		local created = LedgerShadow.new({
+			eldoria = Eldoria,
+			totals = shadowTotals,
+			maxStack = function(itemId)
+				local def = ItemData.Get(itemId)
+				return def and def.maxStack
+			end,
+			playerId = function(player)
+				return player.UserId
+			end,
+			defer = function(fn)
+				task.defer(fn)
+			end,
+			delay = function(seconds, fn)
+				return task.delay(seconds, fn)
+			end,
+			cancel = function(handle)
+				task.cancel(handle)
+			end,
+			log = print,
+			warn = warn,
+		})
+		-- Second containment: whatever the module does, no error of it reaches a caller.
+		for name, fn in pairs(table.clone(created)) do
+			created[name] = function(...)
+				local called, result = pcall(fn, ...)
+				return called and result
+			end
+		end
+		Inventory.setMutationObserver(created.mutated)
+		for name, position in pairs(SHADOWED) do
+			local body = Port[name]
+			local function done(player, outermost, ...)
+				created.leave(player, outermost)
+				return ...
+			end
+			Port[name] = function(...)
+				local player = select(position, ...)
+				local outermost = created.enter(player, name)
+				return done(player, outermost, body(...))
+			end
+		end
+		shadow = created
+	end)
+	if not ok then
+		warn("[ledger-shadow] not started: " .. tostring(err))
+	end
 end
 
 -- Boots the vendored Inventory system only. Returns true when ready.
@@ -217,6 +331,7 @@ function Port.start()
 		return false
 	end
 	started = true
+	startShadow()
 	print("[Eldoria] SurvivorCore inventory online (Layer 1; saves are off until persistence v2).")
 	return true
 end
@@ -411,6 +526,16 @@ function Port.setWeaponResolver(fn)
 		return false
 	end
 	Combat.setWeaponResolver(fn)
+	return true
+end
+
+-- Installs the mind of the enemies: create(mobs) -> brain (EnemyHost.new, ADR 0026). Before the first adoptEnemy.
+-- Returns false before Port.startCombat succeeded.
+function Port.setEnemyMind(create)
+	if not combatStarted or Mobs == nil or type(create) ~= "function" then
+		return false
+	end
+	Mobs.setBrain(create(Mobs))
 	return true
 end
 
@@ -838,7 +963,8 @@ end
 -- Hands an Eldoria enemy to SurvivorCore Mobs. The model must already be parented to Workspace
 -- (spawn position is read from it). Attributes are set first so resolveMob (Mobs.luau:59) sees
 -- them. Returns true when adopted; the caller must then leave the enemy to SurvivorCore's AI.
-function Port.adoptEnemy(model, config)
+-- post (optional): the camp post of the enemy, { group, x, y, z, radius, ... } (RealmEnemies.roster, EnemyHost).
+function Port.adoptEnemy(model, config, post)
 	if not combatStarted then
 		return false
 	end
@@ -846,7 +972,14 @@ function Port.adoptEnemy(model, config)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
-	local ok, state = pcall(Mobs.adopt, model)
+	local ok, state = pcall(Mobs.adopt, model, {
+		template = config.Template or config.Name,
+		boss = if config.Boss then config.Name else nil,
+		sight = config.AggroRange,
+		walkSpeed = config.WalkSpeed,
+		group = if post then post.group else nil,
+		post = post,
+	})
 	if not ok then
 		warn("[Eldoria] SurvivorCore could not adopt " .. model.Name .. ": " .. tostring(state))
 		return false
@@ -1641,7 +1774,13 @@ function Port.replace(player, v1Inventory)
 	if inventorySync then
 		inventorySync.beginReplace(player)
 	end
+	if shadow then
+		shadow.beginReplace(player)
+	end
 	local ok, result = pcall(replaceBody, player, v1Inventory)
+	if shadow then
+		shadow.endReplace(player) -- also after an error: seeds from what is there now
+	end
 	if inventorySync then
 		inventorySync.endReplace(player)
 	end
@@ -1840,6 +1979,15 @@ function Port.takeLoadOverflow(player)
 	end
 	local pending = ledger.overflow
 	ledger.overflow = {}
+	if shadow then
+		local outermost = shadow.enter(player, "takeLoad")
+		local taken = {}
+		for _, entry in ipairs(pending) do
+			taken[entry.itemId] = (taken[entry.itemId] or 0) - entry.qty
+		end
+		shadow.moved(player, "handed-on", taken)
+		shadow.leave(player, outermost)
+	end
 	return pending
 end
 
@@ -2033,6 +2181,7 @@ function Port.startEquipment(worldDeps)
 					equipmentVisuals.markDirty(p)
 				end
 			end,
+			observer = shadow and { worn = shadow.worn, limbo = shadow.limbo },
 		})
 		-- S3: armor reduces only damage a player receives (mob hits, PvP). Movement 2b: the single
 		-- incoming-damage hook lives in Port.startMovement (i-frames first); this only fills its armor half.
@@ -2271,6 +2420,9 @@ function Port.weaponAllowed(player, itemId)
 end
 
 function Port.forget(player)
+	if shadow then
+		shadow.forget(player) -- first, while the totals can still be read
+	end
 	if equipment ~= nil then
 		pcall(equipment.forget, player)
 	end

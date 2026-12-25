@@ -1745,6 +1745,113 @@ function MeleePoseData.expand(animation: Animation): Animation
 	return animation
 end
 
+-- sword_3 while a shield is worn. The key poses follow a fencer's overhead cut from behind the shield (video study): a small
+-- wind-up, then hand first, blade second. The torso turns little, so the shield stays in front, and there are NO left-arm
+-- keys: that arm belongs to the shield (RaceGuard.shield) and to the crouch while sneaking. Times and markers are those of
+-- sword_3. From an offline solver (not in the repository) against tests/shared/ShieldStrikeCases.luau; changing one key alone
+-- breaks the cut. NOT seen in Studio.
+local sword3Shield: Animation = {
+	name = "sword_3_shield",
+	description = "overhead chop from behind a shield",
+	markers = { TrailOn = 0.09, Hit = 0.15, TrailOff = 0.3, End = 0.52 },
+	keyframes = {
+		neutral(0, "Linear", "In"),
+		{ -- chamber: hand beside the head, elbow folded, blade hanging down behind the shoulder
+			time = 0.09,
+			easing = "Linear",
+			poses = {
+				LowerTorso = { rx = -0.7, ry = 3.4, y = 0.014, z = -0.05 },
+				UpperTorso = { rx = 1.8, ry = -6.3 },
+				Head = { rx = -1, ry = 6.3 },
+				RightUpperArm = { rx = 115.5, ry = 2.8, rz = 10 },
+				RightLowerArm = { rx = 121 },
+				RightHand = { rx = -8.1, ry = -26.9, rz = 6 },
+			},
+		},
+		{ -- the hand leads, the blade still points back
+			time = 0.105,
+			easing = "Linear",
+			poses = {
+				UpperTorso = { rx = 4, ry = -4.8 },
+				Head = { rx = -2.2, ry = 4.8 },
+				RightUpperArm = { rx = 71.5, ry = -3.2, rz = -0.2 },
+				RightLowerArm = { rx = 81.4 },
+				RightHand = { rx = 22.2, ry = -21.6, rz = 0.8 },
+			},
+		},
+		{ -- hand in front of the chest, blade passes the vertical
+			time = 0.124,
+			easing = "Linear",
+			poses = {
+				UpperTorso = { rx = -14.5, ry = 13.1 },
+				Head = { rx = 8, ry = -13.1 },
+				RightUpperArm = { rx = 65, ry = 13.9, rz = 14.7 },
+				RightLowerArm = { rx = 57.7 },
+				RightHand = { rx = -4.4, ry = -6.4, rz = 2.9 },
+			},
+		},
+		{ -- contact: arm nearly straight, blade 22 degrees above level
+			time = 0.15,
+			easing = "CubicV2",
+			direction = "Out",
+			poses = {
+				LowerTorso = { rx = -5.6, ry = 5.2, y = -0.054, z = -0.233 },
+				UpperTorso = { rx = -15.7, ry = 12.6 },
+				Head = { rx = 8.6, ry = -12.6 },
+				RightUpperArm = { rx = 72.8, ry = 2.4, rz = 0.5 },
+				RightLowerArm = { rx = 19.2 },
+				RightHand = { rx = -29.5, ry = -0.6, rz = 13.4 },
+			},
+		},
+		{ -- follow-through
+			time = 0.21,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { rx = -1.1, ry = 4.8, y = -0.066, z = -0.288 },
+				UpperTorso = { rx = -19, ry = 8.2 },
+				Head = { rx = 10.5, ry = -8.2 },
+				RightUpperArm = { rx = 89.7, ry = -0.4, rz = 0.7 },
+				RightLowerArm = { rx = 8.9 },
+				RightHand = { rx = -45.4, ry = 15.2, rz = 6.9 },
+			},
+		},
+		{ -- settle
+			time = 0.3,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				LowerTorso = { rx = -0.6, ry = 5.5, y = -0.062, z = -0.323 },
+				UpperTorso = { rx = -17.5, ry = 8.9 },
+				Head = { rx = 9.6, ry = -8.9 },
+				RightUpperArm = { rx = 46, ry = -2.7, rz = 11.2 },
+				RightLowerArm = { rx = 26.8 },
+				RightHand = { rx = -18, ry = -2.1, rz = 0.1 },
+			},
+		},
+		{ -- recovery: the hand comes back first, the point stays up
+			time = 0.44,
+			easing = "CubicV2",
+			direction = "InOut",
+			poses = {
+				UpperTorso = { rx = -8.1, ry = 5.9 },
+				Head = { rx = 4.5, ry = -5.9 },
+				RightUpperArm = { rx = 53.4, ry = -0.2, rz = 0.3 },
+				RightLowerArm = { rx = 83.6 },
+				RightHand = { rx = -32.4, ry = -0.2, rz = -0.5 },
+			},
+		},
+		neutral(0.52, "Linear", "In"),
+	},
+}
+
+-- [weaponType][step]: played instead of `animations` while a shield is worn (MeleePoseDriver.variant). Its own revision and
+-- checksum (ShieldStrikeCases); steps without an entry play their normal clip.
+MeleePoseData.SHIELD_REV = 1
+MeleePoseData.shieldAnimations = {
+	sword = { [3] = MeleePoseData.expand(sword3Shield) },
+} :: { [string]: { [number]: Animation } }
+
 MeleePoseData.animations = {
 	sword = { MeleePoseData.expand(sword1), MeleePoseData.expand(sword2), MeleePoseData.expand(sword3) },
 	axe = { MeleePoseData.expand(axe1), MeleePoseData.expand(axe2) },

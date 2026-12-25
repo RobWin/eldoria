@@ -72,7 +72,24 @@ local function env(s: any, opts: any?): any
 			end
 		end
 	end
+	-- ADR 0027 slice 3a: the pieces the observer was told about; e.check compares them with the slots.
+	local told: { [string]: any } = {}
+	local parked = { n = 0 }
 	local eq = s.equip.new({
+		observer = {
+			worn = function(_: any, _kind: string, deltas: { [string]: number })
+				for itemId, delta in deltas do
+					local n = (told[itemId] or 0) + delta
+					told[itemId] = if n ~= 0 then n else nil
+				end
+				if o.hookRaises then
+					error("observer boom")
+				end
+			end,
+			limbo = function(_: any, _itemId: string)
+				parked.n += 1
+			end,
+		},
 		onChanged = hook,
 		grants = ownerGrants,
 		gate = ownerGate,
@@ -114,6 +131,14 @@ local function env(s: any, opts: any?): any
 			return inv.getQty(p, id)
 		end, ids)
 		expect(ok, label .. ": vendor count differs from the grid total")
+		local left = table.clone(told)
+		for _, v in eq.view(p) do
+			left[v.itemId] = (left[v.itemId] or 0) - 1
+		end
+		for itemId, n in left do
+			expect(n == 0, label .. ": the observer misses a change of " .. itemId)
+		end
+		expect(parked.n >= #eq.limbo(p), label .. ": the observer misses a limbo entry")
 		for _, v in eq.view(p) do
 			expect(
 				gate.stackOf(p, v.instanceId) == nil,

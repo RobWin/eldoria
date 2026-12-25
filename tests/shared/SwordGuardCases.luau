@@ -128,6 +128,11 @@ local function animatorOf(s: any, client: any, character: any): any
 			end,
 		},
 		CFrame = s.CFrame,
+		script = { Parent = {
+			WaitForChild = function(): any
+				return client.shieldWatch
+			end,
+		} },
 		require = function(target: any): any
 			return target
 		end,

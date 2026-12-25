@@ -1,6 +1,6 @@
 --!strict
 -- Tests for src/server/CampRecord.luau (issue #131; pure, UNWIRED, no save write). Subject:
--- { CR, Settlement, CD, DR, getItem, read, listAll }.
+-- { CR, Settlement, Hideout, CD, DR, getItem, read, listAll }.
 type Case = { name: string, run: (any) -> () }
 
 local function expect(condition: boolean, message: string)
@@ -644,6 +644,173 @@ add("seeded fuzz: real operations, round trip and item conservation", function(s
 			end
 		end
 	end
+end)
+
+-- A hideout state bought step by step up to `stage`.
+local function boughtHideout(s: any, stage: string): any
+	local state = s.Hideout.new()
+	for i = 2, table.find(s.Hideout.STAGES, stage) :: number do
+		local result = s.Hideout.plan(
+			state,
+			{ opId = "buy" .. i, expectedRevision = state.revision, toStage = s.Hideout.STAGES[i] }
+		)
+		expect(result.ok, "buy " .. s.Hideout.STAGES[i])
+		state = result.state
+	end
+	return state
+end
+
+-- A section whose capacity fits the stage, with `count` stacks.
+local function stageSection(s: any, stage: string, count: number): any
+	local section = fresh(s)
+	local w, h = s.Hideout.grid(stage)
+	if w ~= nil then
+		section.stash.capacity = s.Settlement.gridCapacity(w, h)
+	end
+	for i = 1, count do
+		table.insert(section.stash.instances, inst(i, ITEMS[(i % 3) + 1], i, i % 4 ~= 0))
+	end
+	return section
+end
+
+local function hideoutTrip(s: any, section: any, state: any): any
+	local sectionBefore, stateBefore = deepCopy(section), deepCopy(state)
+	local made = s.CR.fromSettlement(s.Settlement, section, s.Hideout, state)
+	expect(made.ok == true, "from: " .. tostring(made.code) .. " " .. tostring(made.detail))
+	expect(not sharesTable(made.camp.hideout, state), "camp shares a table with the state")
+	expect(s.CR.checkInvariant(made.camp, section, s.Hideout), "invariant")
+	local back = s.CR.toSettlement(s.Settlement, made.camp, s.Hideout)
+	expect(back.ok == true, "to: " .. tostring(back.code) .. " " .. tostring(back.detail))
+	expect(deepEqual(back.section, section) and deepEqual(back.hideout, state), "round trip differs")
+	expect(not sharesTable(back.hideout, made.camp.hideout), "result shares a table with the camp")
+	expect(deepEqual(section, sectionBefore) and deepEqual(state, stateBefore), "input was mutated")
+	return made.camp
+end
+
+add("each hideout stage round trips with its capacity; the house holds 360 stacks", function(s)
+	for stage, capacity in pairs({ campfire = 150, tent = 240, house = 360 }) do
+		local state = boughtHideout(s, stage)
+		local camp = hideoutTrip(s, stageSection(s, stage, capacity), state)
+		expect(camp.schema == 1 and camp.stash.tierId == "stash.t1", stage .. ": no new version or tier")
+		expect(camp.stash.capacity == capacity and #camp.stash.instances == capacity, stage .. ": capacity")
+		expect(deepEqual(camp.hideout, state), stage .. ": state stored")
+	end
+	local over = stageSection(s, "house", 361)
+	rejected(
+		s.CR.fromSettlement(s.Settlement, over, s.Hideout, boughtHideout(s, "house")),
+		"malformed-section"
+	)
+	over.stash.overflow = true
+	hideoutTrip(s, over, boughtHideout(s, "house"))
+end)
+
+add("a house raised by an import (revision 1, empty ledger) round trips", function(s)
+	hideoutTrip(s, stageSection(s, "house", 30), { stage = "house", revision = 1, ledger = {} })
+end)
+
+add("a new hideout is stored as an absent field; an explicit one reads the same", function(s)
+	expect(hideoutTrip(s, twentyStacks(s), s.Hideout.new()).hideout == nil, "absent is canonical")
+	local camp = migrate(s, twentyStacks(s))
+	expect(camp.hideout == nil and s.CR.checkInvariant(camp, nil, s.Hideout), "old record is valid")
+	local back = s.CR.toSettlement(s.Settlement, camp, s.Hideout)
+	expect(back.ok and deepEqual(back.hideout, s.Hideout.new()), "absent reads as new")
+	expect(s.CR.toSettlement(s.Settlement, camp).hideout == nil, "without the module nothing is invented")
+	camp.hideout = s.Hideout.new()
+	local explicit = s.CR.toSettlement(s.Settlement, camp, s.Hideout)
+	expect(deepEqual(explicit, back), "explicit reads as absent")
+	local again = s.CR.fromSettlement(s.Settlement, explicit.section, s.Hideout, explicit.hideout)
+	expect(again.ok and again.camp.hideout == nil, "written back in the canonical form")
+end)
+
+add("stage none keeps the free capacity rule, also with a revision", function(s)
+	local section = fresh(s)
+	section.stash.capacity = 77
+	hideoutTrip(s, section, s.Hideout.new())
+	hideoutTrip(s, section, { stage = "none", revision = 3, ledger = {} })
+end)
+
+add("a broken hideout or a capacity that does not fit the stage is refused everywhere", function(s)
+	local function refused(code: string, change: (any, any) -> ())
+		local section, state = stageSection(s, "tent", 5), boughtHideout(s, "tent")
+		local camp = hideoutTrip(s, section, state)
+		change(camp.hideout, camp.stash)
+		change(state, section.stash)
+		local ok, got = s.CR.checkInvariant(camp, nil, s.Hideout)
+		expect(ok == false and got == code, "expected " .. code .. ", got " .. tostring(got))
+		local back = s.CR.toSettlement(s.Settlement, camp, s.Hideout)
+		expect(back.section == nil and back.hideout == nil, "toSettlement returns nothing")
+		expect(back.ok == false and back.code == code and back.quarantine == true, "toSettlement refuses")
+		rejected(s.CR.fromSettlement(s.Settlement, section, s.Hideout, state), code)
+	end
+	refused("malformed-hideout", function(state)
+		state.stage = "castle"
+	end)
+	refused("malformed-hideout", function(state)
+		state.revision = -1
+	end)
+	refused("malformed-hideout", function(state)
+		state.plot = "plot-1"
+	end)
+	refused("malformed-hideout", function(state)
+		state.ledger[1].extra = true
+	end)
+	refused("malformed-hideout", function(state)
+		state.ledger[2].opId = state.ledger[1].opId
+	end)
+	refused("malformed-hideout", function(state)
+		state.ledger = nil
+	end)
+	refused("hideout-capacity", function(_, stash)
+		stash.capacity = 360
+	end)
+	refused("hideout-capacity", function(state)
+		state.stage = "house"
+	end)
+	local cyclic: any = boughtHideout(s, "tent")
+	cyclic.self = cyclic
+	rejected(
+		s.CR.fromSettlement(s.Settlement, stageSection(s, "tent", 1), s.Hideout, cyclic),
+		"malformed-hideout"
+	)
+	rejected(s.CR.fromSettlement(s.Settlement, fresh(s), s.Hideout, false), "malformed-hideout")
+end)
+
+add("a hideout without the module fails closed and is not called a data defect", function(s)
+	local section, state = stageSection(s, "tent", 5), boughtHideout(s, "tent")
+	local camp = hideoutTrip(s, section, state)
+	local ok, code = s.CR.checkInvariant(camp)
+	expect(ok == false and code == "hideout-unavailable", "checkInvariant: " .. tostring(code))
+	local results: { [string]: any } = {
+		from = s.CR.fromSettlement(s.Settlement, section, nil, state),
+		to = s.CR.toSettlement(s.Settlement, camp),
+	}
+	for name, result in pairs(results) do
+		expect(result.ok == false and result.code == "hideout-unavailable", name .. ": code")
+		expect(result.quarantine == false, name .. ": the data is not to blame")
+		expect(result.camp == nil and result.section == nil, name .. ": no result")
+	end
+end)
+
+add("the largest v1 section with a full hideout ledger fits and leaves the spare unchanged", function(s)
+	local section = stageSection(s, "house", 360)
+	section.workbenchLevel = 3
+	local pad: { number } = {}
+	section.pad = pad
+	for _ = 1, 16384 - countVisits(section) do
+		table.insert(pad, 1)
+	end
+	expect(countVisits(section) == 16384 and s.Settlement.validate(section), "largest legal section")
+	local limit = s.Hideout.LEDGER_LIMIT
+	local state: any = { stage = "house", revision = limit, ledger = {} }
+	for i = 1, limit do
+		local opId = string.format("%0" .. s.Hideout.MAX_OP_ID_LENGTH .. "d", i)
+		table.insert(state.ledger, { opId = opId, toStage = "house", expectedRevision = i - 1 })
+	end
+	local camp = hideoutTrip(s, section, state)
+	expect(countVisits(state) == s.CR.HIDEOUT_VISITS, "the budget share is a full hideout")
+	local spare = s.CR.MAX_WALK_VISITS - countVisits(camp)
+	camp.hideout = nil
+	expect(spare == 16384 + 64 - countVisits(camp), "same spare as without a hideout")
 end)
 
 add("produced workbench and tier ids exist in the camp definitions", function(s)

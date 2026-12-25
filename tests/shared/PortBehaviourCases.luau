@@ -9,6 +9,7 @@
 -- an unchanged-state check after each refusal, the apply-path exemptions (replace, restoreDropped), all or
 -- nothing grid capacity through the real gate. NOT covered here (slice 2): startMovement / IncomingDamage
 -- composition, hit-slow Hooks, startCombat/Harvesting/Progression/Quests/Survival.
+-- Slice 3a of ADR 0027: the cases at the end run the same Port with the Studio-only LedgerShadow.
 -- subject = { fakes = RobloxFakes, load(path, env?) -> module, Color3 }
 type Case = { name: string, run: (any) -> () }
 
@@ -72,18 +73,47 @@ local function setState(player: any, state: any)
 end
 
 -- Fresh world + Port per case: module-level Port state (started, ledgers, gate) never leaks between cases.
-local function harness(s: any): any
+-- opts (ledger shadow cases): studio = true runs the Port as in Studio; shadowModule replaces LedgerShadow;
+-- ledgerModule replaces the ItemLedger it requires. h.flush() runs deferred work, h.tick() due timers.
+local function harness(s: any, opts: any?): any
 	local F = s.fakes
+	local o: any = opts or {}
 	local noop = function() end
 	local world = F.newEnvironment(nil, { SurvivorCoreRemotes = true, SurvivorCoreRecipeData = true })
-	local h: any = { warnings = {} }
+	local h: any = { warnings = {}, prints = {}, timers = {} }
+	world.runService.studio = o.studio == true
+	world.env.task.delay = function(seconds: number, fn: () -> ()): any
+		local handle = { seconds = seconds, fn = fn }
+		table.insert(h.timers, handle)
+		return handle
+	end
+	world.env.task.cancel = function(handle: any)
+		local index = table.find(h.timers, handle)
+		assert(index ~= nil, "cancel of an unknown timer")
+		table.remove(h.timers, index)
+	end
+	function h.flush()
+		local queue = world.env.task.deferred
+		while #queue > 0 do
+			(table.remove(queue, 1) :: any)()
+		end
+	end
+	function h.tick()
+		local due: { any } = table.clone(h.timers)
+		table.clear(h.timers)
+		for _, handle in due do
+			handle.fn()
+		end
+	end
 	local function load(path: string, extra: any?): any
 		local env = table.clone(world.env)
 		env.Color3 = s.Color3
 		env.warn = function(...: any)
 			table.insert(h.warnings, table.concat({ ... }, " "))
 		end
-		env.print = noop
+		env.print = function(...: any)
+			table.insert(h.prints, table.concat({ ... }, " "))
+		end
 		for k, v in pairs(extra or {}) do
 			env[k] = v
 		end
@@ -178,18 +208,33 @@ local function harness(s: any): any
 			return { markDirty = noop }
 		end,
 	}
+	if o.studio then
+		map["Eldoria/ItemLedger"] = o.ledgerModule or load("src/shared/Eldoria/ItemLedger.luau")
+		map["ServerScriptService/LedgerShadow"] = o.shadowModule
+			or load("src/server/LedgerShadow.luau", { require = F.makeRequire(map, "LedgerShadow") })
+	end
 	h.port = load(PORT, {
 		script = F.node({ "ServerScriptService", "EldoriaSurvivorCorePort" }),
 		require = F.makeRequire(map, "Port"),
 	})
 	h.inventory = inventory
+	-- The observer the Port installed (the shadow's), to feed or bypass it by hand.
+	local installed: any = nil
+	local install = inventory.setMutationObserver
+	inventory.setMutationObserver = function(observer: any)
+		installed = installed or observer
+		install(observer)
+	end
+	function h.observer(): any
+		return installed
+	end
 	h.player = F.newPlayer("PortTester")
 	return h
 end
 
 -- Started Port (inventory + crafting + equipment) and a player whose ledger exists (replace done).
-local function started(s: any, contents: { [string]: number }?, gameMode: string?): any
-	local h = harness(s)
+local function started(s: any, contents: { [string]: number }?, gameMode: string?, opts: any?): any
+	local h = harness(s, opts)
 	local modeName = gameMode or "normal"
 	expect(h.port.start() == true, "Port.start failed: " .. table.concat(h.warnings, " | "))
 	expect(h.port.startCrafting() == true, "Port.startCrafting failed: " .. table.concat(h.warnings, " | "))
@@ -240,6 +285,226 @@ end
 
 local function qty(h: any, itemId: string): number
 	return h.inventory.getQty(h.player, itemId)
+end
+
+-- Ledger shadow (ADR 0027 slice 3a) ---------------------------------------------------------------
+
+local STUDIO = { studio = true }
+
+local function lines(list: { string }, needle: string): { string }
+	local out = {}
+	for _, text in ipairs(list) do
+		if string.find(text, needle, 1, true) then
+			table.insert(out, text)
+		end
+	end
+	return out
+end
+
+-- The last summary line as { [field] = text }.
+local function lastSummary(h: any): any
+	local all = lines(h.prints, "[ledger-shadow] player=")
+	expect(#all > 0, "no summary line")
+	local fields: { [string]: string } = {}
+	for key, value in string.gmatch(all[#all], "(%w+)=(%S+)") do
+		if key ~= nil and value ~= nil then
+			fields[key] = value
+		end
+	end
+	return fields
+end
+
+local RANDOM_ITEMS = {
+	"Wood",
+	"Stone",
+	"Bandage",
+	"WoodenSword",
+	"LeatherCap",
+	"LeatherJerkin",
+	"CopperRing",
+	"WoodenShield",
+	"HealingSalve",
+}
+local SLOTS = { "head", "chest", "offhand", "ring1", "ring2", "weapon1", "weapon2" }
+
+-- One seeded sequence over every Port function that changes items, plus the direct vendor calls. Returns
+-- everything the game answered and the final state. Deferred work runs only between two operations.
+local function playRandom(s: any, seed: number, steps: number, opts: any?): (string, any, any)
+	local state = seed
+	local function roll(n: number): number
+		state = (state * 1103515245 + 12345) % 2147483648
+		return math.floor(state / 65536) % n + 1
+	end
+	local h = started(s, { Wood = 30, LeatherCap = 1, NoSuchItem = 3 }, "hardcore", opts)
+	local p, port = h.player, h.port
+	setState(p, "Ready")
+	local answers: { string } = {}
+	local done: { [string]: number } = {}
+	local function item(): string
+		return RANDOM_ITEMS[roll(#RANDOM_ITEMS)]
+	end
+	local function stackId(): string
+		local stacks = port.gridSnapshot(p).stacks
+		return if #stacks == 0 then "none" else stacks[roll(#stacks)].instanceId
+	end
+	local actions: { { any } } = {
+		{
+			"add",
+			function()
+				return port.add(p, item(), roll(12))
+			end,
+		},
+		{
+			"addBasket",
+			function()
+				return port.addBasket(p, { [item()] = roll(4), Stone = roll(9) })
+			end,
+		},
+		{
+			"addUpTo",
+			function()
+				return port.addUpTo(p, item(), roll(60)) > 0
+			end,
+		},
+		{
+			"remove",
+			function()
+				return port.remove(p, item(), roll(9))
+			end,
+		},
+		{
+			"dropStack",
+			function()
+				local ok, code, basket = port.dropStack(p, stackId(), nil)
+				if ok and roll(2) == 1 then
+					return port.restoreDropped(p, { [basket.itemId] = basket.count })
+				end
+				return ok, code
+			end,
+		},
+		{
+			"equip",
+			function()
+				return port.equip(p, stackId(), nil)
+			end,
+		},
+		{
+			"equip",
+			function()
+				local stack =
+					firstStack(h, ({ "LeatherCap", "WoodenShield", "WoodenSword", "CopperRing" })[roll(4)])
+				return port.equip(p, if stack then stack.instanceId else "none", nil)
+			end,
+		},
+		{
+			"unequip",
+			function()
+				return port.unequip(p, SLOTS[roll(#SLOTS)])
+			end,
+		},
+		{
+			"dropWorn",
+			function()
+				local worn = port.wornPieces(p)
+				return port.dropWorn(p, if #worn > 0 then worn[roll(#worn)].instanceId else "none")
+			end,
+		},
+		{
+			"layout",
+			function()
+				return port.layout(
+					p,
+					{ kind = "split", id = stackId(), n = 1, x = roll(10) - 1, y = roll(6) - 1, rot = 0 }
+				)
+			end,
+		},
+		{
+			"craft",
+			function()
+				return port.craft(p, "WoodenSword")
+			end,
+		},
+		{
+			"stash",
+			function()
+				local id, n = item(), roll(5)
+				local out = port.stashRemove(p, id, n)
+				return out,
+					out and port.stashGrant(p, id, n, function()
+						return port.addUpTo(p, id, roll(n))
+					end)
+			end,
+		},
+		{
+			"newFind",
+			function()
+				return port.newFind(p, function()
+					return port.add(p, item(), 1)
+				end)
+			end,
+		},
+		{
+			"vendor",
+			function()
+				return h.inventory.remove(p, item(), 1)
+			end,
+		},
+		{
+			"vendor",
+			function()
+				return h.inventory.add(p, item(), 1)
+			end,
+		},
+		{
+			"journey",
+			function()
+				local worn = port.wornItems(p)
+				port.detachWorn(p)
+				for slot, itemId in pairs(worn) do
+					port.add(p, itemId, 1)
+					port.equipArrived(p, slot, itemId)
+				end
+				return next(worn) ~= nil
+			end,
+		},
+		{
+			"overflow",
+			function()
+				return #port.takeLoadOverflow(p) > 0
+			end,
+		},
+	}
+	for step = 1, steps do
+		local rare = roll(40)
+		local name, results
+		if rare == 1 then
+			name = "death"
+			h.dead = true
+			results = table.pack(next(port.drainForDeath(p, nil)) ~= nil)
+			h.dead = false
+		elseif rare == 2 then
+			name = "replace"
+			-- More than the grid holds, an unknown id and a broken count: overflow and quarantine.
+			results =
+				table.pack(true, port.replace(p, { Wood = 5000, LeatherCap = 2, Gone = 4, Stone = 0.5 }))
+		else
+			local action = actions[roll(#actions)]
+			name = action[1]
+			results = table.pack(action[2]())
+		end
+		if results[1] == true then
+			done[name] = (done[name] or 0) + 1
+		end
+		table.insert(answers, step .. name .. serialize(results))
+		if roll(3) == 1 then
+			h.flush()
+		end
+		if roll(50) == 1 then
+			h.tick()
+		end
+	end
+	h.flush()
+	return table.concat(answers, "\n") .. fingerprint(h) .. serialize(port.wornPieces(p)), h, done
 end
 
 -- Gate matrix: setup(h) prepares (state "Ready" while preparing, if needed); call(h) mutates and returns
@@ -627,6 +892,254 @@ local cases: { Case } = {
 		end,
 	},
 }
+
+local function addCase(name: string, run: (any) -> ())
+	table.insert(cases, { name = "LedgerShadow: " .. name, run = run })
+end
+
+addCase("random play finds no difference, no refusal and no error on any path", function(s: any)
+	local total: { [string]: number } = {}
+	for seed = 1, 8 do
+		local _, h, done = playRandom(s, seed * 7919, 400, STUDIO)
+		for name, n in pairs(done) do
+			total[name] = (total[name] or 0) + n
+		end
+		h.port.forget(h.player)
+		local got = lastSummary(h)
+		local shadowWarnings = lines(h.warnings, "[ledger-")
+		for _, field in ipairs({ "mismatches", "refusals", "errors", "limbo" }) do
+			expect(
+				got[field] == "0",
+				seed .. ": " .. field .. "=" .. got[field] .. " " .. serialize(shadowWarnings)
+			)
+		end
+		expect(got.disabled == "none", "still on")
+		expect((tonumber(got.ops) :: number) > 100, "observed operations: " .. got.ops)
+		expect((tonumber(got.compares) :: number) >= 200, "compares: " .. got.compares)
+		expect(#lines(h.warnings, "[ledger-parity]") == 0, "no parity warning")
+		expect(#h.timers == 0, "forget stops the timer")
+	end
+	for _, name in ipairs({
+		"add",
+		"addBasket",
+		"addUpTo",
+		"remove",
+		"dropStack",
+		"equip",
+		"unequip",
+		"dropWorn",
+		"layout",
+		"craft",
+		"stash",
+		"newFind",
+		"vendor",
+		"journey",
+		"overflow",
+		"death",
+		"replace",
+	}) do
+		expect((total[name] or 0) > 0, "never succeeded: " .. name)
+	end
+end)
+
+addCase(
+	"the same play with, without and with a broken shadow gives the same answers and state",
+	function(s: any)
+		local function boom()
+			error("shadow boom")
+		end
+		local raising: any = {}
+		for _, name in ipairs({
+			"mutated",
+			"worn",
+			"limbo",
+			"moved",
+			"enter",
+			"leave",
+			"beginReplace",
+			"endReplace",
+			"forget",
+		}) do
+			raising[name] = boom
+		end
+		local variants: { [string]: any } = {
+			on = STUDIO,
+			raisingModule = {
+				studio = true,
+				shadowModule = {
+					new = function(): any
+						return table.clone(raising)
+					end,
+				},
+			},
+			failingStart = { studio = true, shadowModule = { new = boom } },
+			raisingLedger = {
+				studio = true,
+				ledgerModule = {
+					MAX_OPS = 16,
+					MAX_COUNT = 1000000000,
+					new = boom,
+					apply = boom,
+					counts = boom,
+				},
+			},
+			yieldingLedger = {
+				studio = true,
+				ledgerModule = {
+					MAX_OPS = 16,
+					MAX_COUNT = 1000000000,
+					new = function(): any
+						return { entries = {} }
+					end,
+					apply = function(): any
+						return coroutine.yield()
+					end,
+					counts = boom,
+				},
+			},
+		}
+		for seed = 1, 3 do
+			local plain = playRandom(s, seed * 104729, 250, nil)
+			for name, opts in pairs(variants) do
+				local got, h = playRandom(s, seed * 104729, 250, opts)
+				expect(got == plain, name .. ": the shadow changed the game, seed " .. seed)
+				h.port.forget(h.player)
+				if name == "yieldingLedger" then
+					expect(#lines(h.warnings, "it yielded") > 0, "a yield is reported")
+					expect(lastSummary(h).disabled == "all", "and switches the shadow off")
+				end
+				if name == "failingStart" then
+					expect(#lines(h.warnings, "[ledger-shadow] not started") == 1, "a failed start is warned")
+				end
+			end
+		end
+	end
+)
+
+addCase("runs in Studio only", function(s: any)
+	local h = started(s, { Wood = 5 }, nil, { studio = false })
+	setState(h.player, "Ready")
+	expect(h.port.add(h.player, "Wood", 1) == true, "add")
+	h.flush()
+	h.port.forget(h.player)
+	expect(#lines(h.prints, "[ledger-") == 0 and #lines(h.warnings, "[ledger-") == 0, "silent")
+	expect(#h.timers == 0, "no timer")
+end)
+
+addCase("log lines: ready at the seed, a summary per active period and on leave", function(s: any)
+	local h = started(s, { Wood = 5, Gone = 3 }, nil, STUDIO)
+	setState(h.player, "Ready")
+	local ready = lines(h.prints, "[ledger-shadow] ready")
+	expect(#ready == 1, "one ready line")
+	expect(string.find(ready[1], "items=2 units=8 disabled=none", 1, true), ready[1])
+	expect(#h.timers == 1 and h.timers[1].seconds == 60, "one timer")
+	h.tick()
+	expect(#lines(h.prints, "[ledger-shadow] player=") == 0, "silent without activity")
+	expect(h.port.add(h.player, "Wood", 2) == true, "add")
+	expect(h.inventory.remove(h.player, "Wood", 1) == true, "a vendor system")
+	h.flush()
+	h.tick()
+	local got = lastSummary(h)
+	expect(got.ops == "2", "two operations")
+	local text = lines(h.prints, "[ledger-shadow] player=")[1]
+	expect(string.find(text, "byOrigin=add:add=1,vendor:remove=1 ", 1, true), text)
+	expect(#h.timers == 1, "armed again")
+	h.port.forget(h.player)
+	expect(#h.timers == 0, "cancelled on leave")
+	expect(#lines(h.prints, "[ledger-shadow] player=") == 2, "summary on leave")
+	h.port.forget(h.player)
+	expect(#lines(h.prints, "[ledger-shadow] player=") == 2, "once")
+end)
+
+addCase("an unobserved change is found, reseeded, and does not hide the next one", function(s: any)
+	local h = started(s, { Wood = 10, LeatherCap = 1 }, nil, STUDIO)
+	local p = h.player
+	setState(p, "Ready")
+	local vendor = h.inventory
+	local observer = h.observer()
+	local function bypass(n: number)
+		vendor.setMutationObserver(nil)
+		expect(vendor.remove(p, "Wood", n) == true, "bypass")
+		vendor.setMutationObserver(observer)
+	end
+	bypass(3)
+	expect(#lines(h.warnings, "[ledger-parity]") == 0, "not compared yet")
+	expect(h.port.add(p, "Stone", 1) == true, "the next operation compares")
+	local found = lines(h.warnings, "[ledger-parity]")
+	expect(#found == 1, "one item differs: " .. serialize(found))
+	expect(
+		string.find(found[1], "item=Wood expected=10 actual=7 grid=7 ledger=10 after=add:add", 1, true),
+		found[1]
+	)
+	expect(h.port.remove(p, "Wood", 7) == true, "everything that is really there")
+	expect(#lines(h.warnings, "[ledger-parity]") == 1, "the reseed took the real count")
+	expect(h.port.add(p, "Wood", 4) == true, "add")
+	bypass(4)
+	expect(h.port.remove(p, "Wood", 1) == false, "nothing left; a refused call compares too")
+	expect(#lines(h.warnings, "[ledger-parity]") == 2, "the second bypass is found")
+	-- Without any further operation the timer finds it.
+	bypass(h.port.addUpTo(p, "Wood", 2))
+	h.tick()
+	expect(#lines(h.warnings, "[ledger-parity]") == 3, "found by the timer")
+	h.port.forget(p)
+	local got = lastSummary(h)
+	expect(got.mismatches == "3" and got.reseeds == "3", "counted: " .. serialize(got))
+	expect(got.disabled == "none" and got.errors == "0", "still on")
+end)
+
+addCase("a ledger refusal stops only the ledger compare until the next seed", function(s: any)
+	local h = started(s, { Wood = 5 }, nil, STUDIO)
+	local p = h.player
+	setState(p, "Ready")
+	h.observer()(p, "remove", { Stone = -1 }) -- an operation on units nobody has
+	expect(#lines(h.warnings, "[ledger-shadow] refused") == 1, "refused")
+	expect(#lines(h.warnings, "code=underflow at=vendor:remove") == 1, "names code and origin")
+	h.flush()
+	local found = lines(h.warnings, "[ledger-parity]")
+	expect(#found == 1, "the count map still compares")
+	expect(string.find(found[1], "item=Stone expected=-1 actual=0 grid=0 ledger=off", 1, true), found[1])
+	expect(h.port.add(p, "Wood", 1) == true, "add")
+	h.port.forget(p)
+	local got = lastSummary(h)
+	expect(got.refusals == "1" and got.mismatches == "1" and got.disabled == "none", serialize(got))
+end)
+
+addCase("warnings are limited per period and all counted", function(s: any)
+	local h = started(s, { Wood = 5 }, nil, STUDIO)
+	setState(h.player, "Ready")
+	for _ = 1, 40 do
+		h.observer()(h.player, "add", { Stone = 1 })
+		h.flush()
+	end
+	expect(#lines(h.warnings, "[ledger-") == 20, "20 lines")
+	h.port.forget(h.player)
+	local got = lastSummary(h)
+	expect(got.mismatches == "40" and got.reseeds == "40" and got.silenced == "60", serialize(got))
+end)
+
+addCase("replace seeds again, also when it raises halfway", function(s: any)
+	local h = started(s, { Wood = 5 }, nil, STUDIO)
+	local p = h.player
+	setState(p, "Ready")
+	h.port.replace(p, { Stone = 4 })
+	expect(#lines(h.warnings, "reseed player=" .. p.UserId .. " reason=replace") == 1, "logged")
+	-- Raise in the last step: the grid is filled already.
+	local slots = h.inventory.getSlots
+	local calls = 0
+	h.inventory.getSlots = function(...: any): any
+		calls += 1
+		if calls == 1 then
+			error("projection boom")
+		end
+		return slots(...)
+	end
+	expect(not pcall(h.port.replace, p, { Wood = 7, LeatherCap = 1 }), "the error still reaches the caller")
+	h.inventory.getSlots = slots
+	expect(h.port.add(p, "Wood", 1) == true and h.port.remove(p, "Wood", 8) == true, "goes on")
+	h.port.forget(p)
+	local got = lastSummary(h)
+	expect(got.mismatches == "0" and got.reseeds == "2" and got.errors == "0", serialize(got))
+end)
 
 for _, m in ipairs(MUTATORS) do
 	table.insert(cases, {

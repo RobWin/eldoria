@@ -23,21 +23,21 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | vegetation | 0 | 14 | 128 | 59 | 201 |
 | rock | 0 | 5 | 13 | 5 | 23 |
 | terrain | 0 | 10 | 0 | 0 | 10 |
-| structure | 0 | 33 | 61 | 8 | 102 |
+| structure | 0 | 34 | 64 | 8 | 106 |
 | prop | 0 | 25 | 52 | 0 | 77 |
 | weapon | 47 | 64 | 9 | 0 | 120 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
 | character-kit | 0 | 8 | 5 | 0 | 13 |
 | character-body | 0 | 3 | 1 | 0 | 4 |
-| creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 180 | 269 | 72 | 568 |
+| creature | 0 | 5 | 0 | 0 | 5 |
+| **all** | 47 | 184 | 272 | 72 | 575 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (262): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (227): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (265): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (231): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## Part kits
@@ -392,6 +392,10 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `env-surprise-orc-raider-tent` | 26.2x24.2x15.4 | uploaded | orc | orc,raider,site,surprise | Hide tent with crates, barrel, spear rack and fire ring (ORC-05).
 - `env-surprise-orc-scaffold-lift` | 17.9x14.3x39.3 | uploaded | orc | lift,orc,scaffold,site | Timber scaffold with wheel-and-chain lift platform, banner and stone footing.
 - `env-surprise-orc-spiked-tower` | 29.8x30.6x57.6 | uploaded | orc | orc,site,spiked,surprise | Tapering basalt tower with iron bands, radiating spikes, toothed spiked crown...
+- `hideout-campfire` | 15.2x12.9x8.1 | uploaded | - | campfire,chest,hideout,hub | Hideout stage 1: campfire in a dressed stone ring with tripod and cauldron, l...
+- `hideout-cottage` | 40.6x36x30.8 | built | - | chest,cottage,enterable,hideout | Half-size variant of hideout-house: 34 x 28 stud timber-framed cottage with t...
+- `hideout-house` | 54.6x48x34.2 | uploaded | - | chest,enterable,hideout,house | Hideout stage 3: 48 x 40 stud timber-framed house with thatched roof and porc...
+- `hideout-tent` | 14.1x19.8x8.7 | uploaded | - | chest,enterable,hideout,hub | Hideout stage 2: canvas ridge tent with tied-back flaps, crossed carved poles...
 
 ## prop
 
@@ -643,5 +647,8 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 
 ## creature
 
+- `creatures-deer-v1` | 3.1x6.9x8.5 | built | - | creatures,deer,wildlife | Red-deer stag for the Greenvale and Silverwood woods: slender legs, long rais...
 - `creatures-goblin-v1` | ?x?x4 | built | - | creatures,goblin | Goblin creature
+- `creatures-rabbit-v1` | 1.5x3.2x2.4 | built | - | creatures,rabbit,wildlife | Wild rabbit for Greenvale meadows: round body, big haunches and flat hind fee...
+- `creatures-roedeer-v1` | 1.4x4.3x4.1 | built | - | creatures,roedeer,wildlife | Roe deer doe for the Greenvale meadows and woods: small, slim, warm orange-br...
 - `creatures-wolf-v1` | 1.5x7.5x4.5 | built | - | creatures,wolf | Grey timber wolf for Greenvale: lean, long-legged, thick neck ruff, pointed e...

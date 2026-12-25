@@ -32,6 +32,7 @@ local RealmReturn = {}
 
 RealmReturn.RESULT_SECONDS = 4 -- time to read the result of the run
 RealmReturn.RETRY_SECONDS = 3
+RealmReturn.STAGES = { "campfire", "tent", "house" } -- hideout stages in order; pinned to Hideout.STAGES by a test
 -- Grant key of the gear a fallen player wore: this and the run id. No run id (a GUID) starts like that.
 RealmReturn.WORN_KEY_PREFIX = "worn:"
 
@@ -42,6 +43,7 @@ function RealmReturn.new(ports: any): any
 	local returning: { [any]: { cancel: (() -> ())?, told: boolean? } } = {}
 	local loadout: { [any]: Stash } = {} -- still to be put into the backpack
 	local equipped: { [any]: { [string]: string } } = {} -- [slot] = item id: which of it goes into a slot
+	local stages: { [any]: string } = {} -- hideout stage; belongs to the player: kept by release, cleared by leave
 
 	local function add(into: Stash, from: Stash)
 		for itemId, count in pairs(from) do
@@ -66,6 +68,7 @@ function RealmReturn.new(ports: any): any
 				loot = if next(loot) then loot else nil,
 				weapons = weapons,
 				equipped = if next(worn) then worn else nil,
+				stage = stages[player],
 			}
 	end
 
@@ -178,6 +181,18 @@ function RealmReturn.new(ports: any): any
 			add(arrived[player], stash)
 			if extras and extras.weapons and ports.importWeapons then
 				ports.importWeapons(player, extras.weapons)
+			end
+			local stage = if extras then extras.stage else nil
+			if
+				type(stage) == "string"
+				and table.find(RealmReturn.STAGES :: { any }, stage)
+				and (
+					stages[player] == nil
+					or table.find(RealmReturn.STAGES :: { any }, stage) :: number
+						> table.find(RealmReturn.STAGES :: { any }, stages[player]) :: number
+				)
+			then
+				stages[player] = stage -- the higher one stays
 			end
 			if extras and extras.loadout then
 				loadout[player] = loadout[player] or {}
@@ -299,6 +314,7 @@ function RealmReturn.new(ports: any): any
 		imported[player] = nil
 		loadout[player] = nil
 		equipped[player] = nil
+		stages[player] = nil
 	end
 
 	return self

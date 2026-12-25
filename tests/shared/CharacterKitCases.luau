@@ -351,13 +351,14 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "CharacterKit: data fits a Studio script and nothing requires the kit yet",
+		name = "CharacterKit: data fits a Studio script and nothing requires the kit yet (only its wearer is used)",
 		run = function(subject)
 			expect(#subject.read("src/shared/Eldoria/CharacterKitData.luau") < 190000, "data file too long")
 			for _, file in
 				{ "EldoriaRaceSystem.server.luau", "EquipmentVisuals.luau", "EldoriaServer.server.luau" }
 			do
-				local text = subject.read("src/server/" .. file)
+				-- CharacterKitWear is wired for the player figures; the kit and its data are not.
+				local text = string.gsub(subject.read("src/server/" .. file), "CharacterKitWear", "")
 				expect(string.find(text, "CharacterKit", 1, true) == nil, file .. " uses the kit")
 			end
 		end,

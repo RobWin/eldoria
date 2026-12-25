@@ -64,6 +64,8 @@ local RealmReturn = require(script.Parent.RealmReturn)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
 local RunController = require(script.Parent.RunController)
+local LiveConfig = require(script.Parent.LiveConfig)
+local Tuning = require(script.Parent.Tuning)
 
 local START_PART_NAME = "ExpeditionStart"
 local EXTRACT_PART_NAME = "ExpeditionExtract"
@@ -288,7 +290,7 @@ function ExpeditionWorld.start(deps: any): Handle
 			release = returns.release,
 			import = function(player: any, items: any, id: string, extras: any): boolean
 				if found == nil then
-					extras = if extras then { weapons = extras.weapons } else nil -- nothing is handed out
+					extras = if extras then { weapons = extras.weapons, stage = extras.stage } else nil -- nothing is handed out
 				end
 				local ok = returns.import(player, items, id, extras)
 				if found == nil then
@@ -550,6 +552,13 @@ function ExpeditionWorld.start(deps: any): Handle
 			return HttpService:GenerateGUID(false)
 		end,
 		ports = {
+			-- Live tuning (epic #1): read once when a run starts, which is the experiment exposure.
+			runLimits = function(player: any)
+				return {
+					timeoutSeconds = LiveConfig.getPlayer(player, Tuning.KEYS.RUN_TIMEOUT_SECONDS),
+					extractChannelSeconds = LiveConfig.getPlayer(player, Tuning.KEYS.EXTRACT_CHANNEL_SECONDS),
+				}
+			end,
 			projection = function(player: any)
 				return deps.projection(player)
 			end,

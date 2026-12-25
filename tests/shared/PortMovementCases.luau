@@ -15,7 +15,8 @@
 -- NOT covered: real vendor Mobs/Combat hit resolution (the hooks are fired directly with vendor-shaped ctx),
 -- engine Humanoid/TakeDamage, replication, Studio runtime.
 -- subject = { fakes = RobloxFakes, load(path, env?) -> module, compile(source, env) -> result, read, Color3, Vector3,
---   weaponDefs, shieldDefs, items (ItemData; both only for the shield wear cases) }
+--   weaponDefs, shieldDefs, items (ItemData; both only for the shield wear cases),
+--   lateCombat = { newCombat, newArcher } (the real vendor Combat, for the projectile case) }
 type Case = { name: string, run: (any) -> () }
 
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
@@ -1802,6 +1803,100 @@ local cases: { Case } = {
 			h.clock:advance(0.3)
 			h.guard(true, "right")
 			expect(h.shown() == "right", "the repeated intent raises the sword")
+		end,
+	},
+	{
+		name = "Projectiles: arrows and thrown spears of the real Combat are stopped by a shield, never by a sword guard",
+		run = function(s: any)
+			local V = s.Vector3
+			local BOW, SPEAR = "TestBow", "TestSpear"
+			local h, player = duelist(s)
+			local weapons: { [string]: any } = {
+				[BOW] = {
+					id = BOW,
+					weaponKind = "bow",
+					weaponDamage = 10,
+					weaponDrawTime = 0.1,
+					weaponAmmo = "",
+				},
+				[SPEAR] = { id = SPEAR, weaponKind = "melee", weaponDamage = 10 },
+			}
+			local rec = s.lateCombat.newCombat(weapons)
+			local archer = s.lateCombat.newArcher()
+			archer.player.Character.PrimaryPart.Position = V.new(0, 3, -20) -- in front of the guard
+			local target: any = {
+				FindFirstChildOfClass = function(self: any, class: string): any
+					return if class == "Humanoid" then self.hum else nil
+				end,
+				hum = { Health = 1000, TakeDamage = function() end },
+			}
+			rec.friendlyFire = true
+			rec.playerOf[target] = player
+			rec.onRaycast = function(): any
+				return {
+					Position = V.new(0, 3, -1),
+					Instance = {
+						FindFirstAncestorWhichIsA = function(): any
+							return target
+						end,
+					},
+				}
+			end
+			-- The hook of the real Port, with the real Movement and block rules behind it.
+			rec.onIncoming = h.damage.apply
+			rec.module.start({ bow = true, throw = true })
+			rec.module.setThrowProvider({
+				rules = s.load("src/shared/Eldoria/SpearThrow.luau"),
+				prepare = function(): any
+					return { stackId = "a", damage = 10 }
+				end,
+				commit = function(): boolean
+					return true
+				end,
+			})
+			local function outcome(source: string): any
+				local payload = rec.fired[#rec.fired].payload
+				expect(payload.source == source and payload.hit == true, source .. ": it reached the target")
+				local arrived = rec.incoming[#rec.incoming]
+				expect(arrived.source == source and arrived.direction == nil, source .. ": no direction")
+				return payload.outcome
+			end
+			local shots: { [string]: () -> any } = {
+				bow = function()
+					archer.hold(BOW)
+					rec.now += 5
+					rec.handlers.BowDraw[1](archer.player)
+					rec.now += 0.2
+					rec.handlers.BowRelease[1](archer.player, V.new(0, 3, 0), 1)
+					return outcome("bow")
+				end,
+				throw = function()
+					archer.hold(SPEAR)
+					rec.now += 5
+					rec.handlers.SpearThrow[1](archer.player, V.new(0, 3, 0))
+					return outcome("throw")
+				end,
+			}
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+				h.guard(true, direction)
+				h.tick(5)
+				expect(h.shown() == direction, "the sword guards " .. direction)
+				local energy = h.energy[player]
+				for name, shoot in pairs(shots) do
+					expect(shoot() == "hit", name .. " passes the sword guard " .. direction)
+				end
+				expect(h.energy[player] == energy and h.shown() == direction, "and costs the guard nothing")
+			end
+			h.guard(true, "left")
+			h.tick(5)
+			expect(h.strike(5, "right") == 0, "control: the same guard stops a matching sword blow")
+			local shield = h.port.stackIds(player).WoodenShield[1]
+			expect(h.port.equip(player, shield, nil) == true, "shield on")
+			for name, shoot in pairs(shots) do
+				h.energy[player] = 100
+				h.tick(5)
+				expect(shoot() == "blocked", name .. " is stopped by the shield")
+			end
 		end,
 	},
 	{

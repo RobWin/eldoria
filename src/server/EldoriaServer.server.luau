@@ -21,13 +21,18 @@ local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+-- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
+local FigureLibrary = require(script.Parent.FigureLibrary)
+FigureLibrary.start()
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
+local LiveConfig = require(script.Parent.LiveConfig)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local ShieldDefs = require(ReplicatedStorage.Eldoria.ShieldDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
+local SupplyLoot = require(script.Parent.SupplyLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
 local EnemyStats = require(script.Parent.EnemyStats)
 local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
@@ -67,6 +72,18 @@ do
 	end
 end
 
+-- Supply (bandage) drops are disabled (reported) instead of granting invalid content.
+local supplyDropsOk = true
+do
+	local problems = SupplyLoot.validate(function(itemId)
+		return ItemData.Items[itemId] ~= nil
+	end)
+	if #problems > 0 then
+		warn("[Eldoria] supply drops disabled: " .. table.concat(problems, "; "))
+		supplyDropsOk = false
+	end
+end
+
 -- Invalid rank loot data (reported) makes every enemy drop like a rank without bonus and scale.
 local rankLootOk = true
 do
@@ -91,6 +108,10 @@ if not SurvivorCorePort.start() then
 end
 if not SurvivorCorePort.startCombat() then
 	error("[Eldoria] SurvivorCore combat failed to start – server halted (no fallback melee or enemy AI).")
+end
+-- The mind of every enemy (ADR 0026): senses, decisions, tactics and groups. Without it enemies stand still.
+if not SurvivorCorePort.setEnemyMind(require(script.Parent.EnemyHost).new) then
+	error("[Eldoria] enemy mind not installed – server halted (no fallback enemy AI).")
 end
 if not SurvivorCorePort.startCrafting() then
 	error("[Eldoria] SurvivorCore crafting failed to start – server halted (no fallback crafting).")
@@ -1311,7 +1332,55 @@ local function attachEnemyWeapon(model, root, config, position)
 	return if arm then EnemyWeapons.swingStyle(WeaponDefs.byId[itemId].weaponType) else nil
 end
 
-local function makeEnemy(config, position)
+-- A weapon for a figure enemy (FigureLibrary template): welded to the right hand at RightGripAttachment, as the
+-- engine holds a Tool. Look only, like attachEnemyWeapon; on a failure the figure stands empty-handed.
+local function attachFigureWeapon(model, config, position)
+	local hand = model:FindFirstChild("RightHand")
+	local anchor = hand and hand:FindFirstChild("RightGripAttachment")
+	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, nil, position.X, position.Z)
+	if not anchor or not itemId then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = "HeldWeapon"
+	local ok, err = pcall(function()
+		local handle, grip = buildEnemyWeapon(holder, itemId)
+		assert(handle, "no visual")
+		local target = hand.CFrame * anchor.CFrame * grip:Inverse()
+		local oldHandle = handle.CFrame
+		local moved = {}
+		for _, part in ipairs(holder:GetDescendants()) do
+			if part:IsA("BasePart") then
+				table.insert(moved, { part = part, frame = part.CFrame })
+			end
+		end
+		for _, entry in ipairs(moved) do
+			local part = entry.part
+			part.CFrame = target * oldHandle:Inverse() * entry.frame
+			part.Massless = true
+			part.Anchored = false
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+		local joint = Instance.new("Weld")
+		joint.Name = "RightGrip"
+		joint.Part0 = hand
+		joint.Part1 = handle
+		joint.C0 = anchor.CFrame
+		joint.C1 = grip
+		joint.Parent = handle
+	end)
+	if not ok then
+		holder:Destroy()
+		warn("[Eldoria] enemy weapon " .. itemId .. " not attached: " .. tostring(err))
+		return
+	end
+	holder.Parent = model
+end
+
+-- post: the camp post of a realm enemy (RealmEnemies.roster); nil = it guards its own spawn point.
+local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
 	local groundY = terrainGroundY(position)
@@ -1331,6 +1400,11 @@ local function makeEnemy(config, position)
 		return nil
 	end
 	config = applied.config
+	-- Figure enemies: the preset of this spawn, on the copy (never on the shared archetype).
+	local preset = FigureLibrary.variantFor(config.Template, EnemyStats.unit(seed, EnemyStats.PRESET_STREAM))
+	if preset then
+		config.Variant = preset
+	end
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -1371,6 +1445,10 @@ local function makeEnemy(config, position)
 		return nil
 	end
 
+	local figure = template ~= nil and template:GetAttribute("Source") == FigureLibrary.SOURCE
+	if figure then
+		attachFigureWeapon(model, config, position)
+	end
 	if not template then
 		local swingStyle = attachEnemyWeapon(model, root, config, position)
 		-- Read by the client (EldoriaCreatureAnim); nil = no weapon arm swing (built-in weapon moved by the shoulder only,
@@ -1461,6 +1539,9 @@ local function makeEnemy(config, position)
 		root.Anchored = true
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
+		if figure then
+			FigureLibrary.topple(root, humanoid)
+		end
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
@@ -1549,6 +1630,37 @@ local function makeEnemy(config, position)
 			if not okWeapon then
 				warn("[Eldoria] enemy weapon loot failed: " .. tostring(weaponErr))
 			end
+			-- Separate supply roll (server-only odds, SupplyLoot), in addition to the loot above; same place / spill / sync /
+			-- notify order, no new grant authority.
+			local okSupply, supplyErr = pcall(function()
+				if not supplyDropsOk then
+					return
+				end
+				local uSupply = EnemyRankLoot.scaleChanceRoll(math.random(), lootRank)
+				local supplyId = SupplyLoot.rollEnemyDrop(config.Template, uSupply)
+				if supplyId == nil then
+					return
+				end
+				local supplyPlaced = SurvivorCorePort.newFind(killer, function()
+					return SurvivorCorePort.addUpTo(killer, supplyId, 1)
+				end)
+				local supplyRest = SpillRules.remainder(1, supplyPlaced)
+				if supplyRest > 0 then
+					queueOrSpill(killer, { [supplyId] = supplyRest }, root.Position, model)
+					notifyFull(killer)
+					return
+				end
+				TelemetryHub.looted(killer, supplyId, "Enemy", 1)
+				if inventories[killer] then
+					inventories[killer] = SurvivorCorePort.projection(killer)
+					syncInventory(killer)
+				end
+				local supplyData = ItemData.Get(supplyId)
+				notify(killer, "Looted 1x " .. (supplyData and supplyData.Name or supplyId), "green")
+			end)
+			if not okSupply then
+				warn("[Eldoria] enemy supply loot failed: " .. tostring(supplyErr))
+			end
 			TelemetryHub.enemyKilled(killer, config.Template or config.Name)
 		end
 		model:SetAttribute("Dead", true)
@@ -1562,7 +1674,7 @@ local function makeEnemy(config, position)
 	-- SurvivorCore Mobs drives this enemy (adopt after parenting; the port sets the Mobs
 	-- attributes first). An unadopted enemy would be immune to SurvivorCore melee
 	-- (vendor systems/Combat.luau:180), so it is destroyed and reported as a permanent failure.
-	if not SurvivorCorePort.adoptEnemy(model, config) then
+	if not SurvivorCorePort.adoptEnemy(model, config, post) then
 		model:Destroy()
 		return nil, true
 	end
@@ -1767,57 +1879,77 @@ local YOUNGWYVERN = {
 	LootMin = 1,
 	LootMax = 2,
 }
+-- Figure peoples (FigureLibrary; the CreatureFactory model while a figure is not loaded). PLACEHOLDER numbers.
+local ORCRAIDER = {
+	Template = "OrcRaider",
+	Name = "Orc Raider",
+	Health = 50,
+	Damage = 10.4,
+	WalkSpeed = 13,
+	AggroRange = 45,
+	HipHeight = 2.0,
+	RootSize = Vector3.new(2.3, 2.6, 1.4),
+	HeadSize = Vector3.new(1.4, 1.3, 1.3),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 2,
+}
+local DWARFOUTLAW = {
+	Template = "DwarfOutlaw",
+	Name = "Dwarf Outlaw",
+	Health = 48,
+	Damage = 11,
+	WalkSpeed = 12,
+	AggroRange = 40,
+	HipHeight = 1.4,
+	RootSize = Vector3.new(2.2, 2.0, 1.4),
+	HeadSize = Vector3.new(1.4, 1.4, 1.3),
+	Loot = "IronOre",
+	LootMin = 1,
+	LootMax = 2,
+}
+local ELFROGUE = {
+	Template = "ElfRogue",
+	Name = "Elf Rogue",
+	Health = 55,
+	Damage = 11,
+	WalkSpeed = 15,
+	AggroRange = 50,
+	HipHeight = 2.2,
+	RootSize = Vector3.new(1.8, 2.5, 1.1),
+	HeadSize = Vector3.new(1.2, 1.3, 1.2),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 2,
+}
 
--- Spawn definitions: {config, position}, anchored to landmark POIs
+-- Spawn definitions: {config, position}. The authored list is plain data (SandboxSpawns, shared with WorldCamps);
+-- the spawn index is the position in the list.
 local spawnDefs = {}
--- Goblin Camp (419, 325): goblins and their kobold cousins
-for _, offset in ipairs({ { 0, 0, 0 }, { 10, 0, 6 }, { -8, 0, 10 }, { 5, 0, -9 } }) do
-	table.insert(spawnDefs, { GOBLIN, Vector3.new(420 + offset[1], 1, 338 + offset[3]) })
-end
-for _, pos in ipairs({ { 400, 345 }, { 435, 315 } }) do
-	table.insert(spawnDefs, { KOBOLD, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Greenvale meadows: wolf packs and wild boars
-for _, pos in ipairs({ { 80, 280 }, { 140, 320 }, { 40, 340 }, { -60, 250 }, { 180, 260 } }) do
-	table.insert(spawnDefs, { WOLF, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { 110, 300 }, { 160, 280 }, { 60, 360 } }) do
-	table.insert(spawnDefs, { WILDBOAR, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Old Watchtower (348, -258): bandits nest in the ruins, rats scavenge below
-for _, pos in ipairs({ { 330, -230 }, { 370, -270 }, { 310, -290 } }) do
-	table.insert(spawnDefs, { BANDIT, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { 340, -240 }, { 362, -248 } }) do
-	table.insert(spawnDefs, { GIANTRAT, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Moon Temple ruins (-150, -750): undead and constructs guard the hollow
-for _, pos in ipairs({ { -140, -730 }, { -170, -770 }, { -120, -760 } }) do
-	table.insert(spawnDefs, { SKELETON, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -180, -780 }, { -110, -740 } }) do
-	table.insert(spawnDefs, { STONECREATURE, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -100, -700 }, { -160, -720 } }) do
-	table.insert(spawnDefs, { CAVESPIDER, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -190, -800 }, { -130, -790 } }) do
-	table.insert(spawnDefs, { FIREIMP, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -60, -870 }, { -20, -890 } }) do
-	table.insert(spawnDefs, { YOUNGWYVERN, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Forest Guardians protect the Silverwood depths
-for _, pos in ipairs({ { -120, -720 }, { 140, -700 }, { -40, -860 }, { 260, -820 } }) do
-	table.insert(spawnDefs, { FORESTGUARDIAN, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Glowcap Walkers bloom in the deep forest
-for _, pos in ipairs({ { -100, -690 }, { 150, -680 } }) do
-	table.insert(spawnDefs, { MUSHROOMCREATURE, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Gentle slimes near HomeBase for early adventurers
-for _, pos in ipairs({ { 60, 100 }, { 100, -40 }, { 40, 120 } }) do
-	table.insert(spawnDefs, { SLIME, Vector3.new(pos[1], 1, pos[2]) })
+do
+	local SandboxSpawns = require(script.Parent.SandboxSpawns)
+	local spawnConfigs = {
+		GOBLIN = GOBLIN,
+		KOBOLD = KOBOLD,
+		WOLF = WOLF,
+		WILDBOAR = WILDBOAR,
+		BANDIT = BANDIT,
+		GIANTRAT = GIANTRAT,
+		SKELETON = SKELETON,
+		STONECREATURE = STONECREATURE,
+		CAVESPIDER = CAVESPIDER,
+		FIREIMP = FIREIMP,
+		YOUNGWYVERN = YOUNGWYVERN,
+		FORESTGUARDIAN = FORESTGUARDIAN,
+		MUSHROOMCREATURE = MUSHROOMCREATURE,
+		SLIME = SLIME,
+		ORCRAIDER = ORCRAIDER,
+		DWARFOUTLAW = DWARFOUTLAW,
+		ELFROGUE = ELFROGUE,
+	}
+	for _, entry in ipairs(SandboxSpawns.list) do
+		table.insert(spawnDefs, { spawnConfigs[entry.kind], Vector3.new(entry.x, 1, entry.z) })
+	end
 end
 
 -- Spawner keeps the population topped up. Enemy AI (aggro, chase, attack, wander) is
@@ -1843,7 +1975,9 @@ task.spawn(function()
 	while true do
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
-			if not disabledSpawns[i] and not isAliveEnemy(existing) then
+			-- A figure that is still loading waits for a later round.
+			local ready = FigureLibrary.settled(def[1].Template) and not disabledSpawns[i]
+			if ready and not isAliveEnemy(existing) then
 				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
 				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
 				-- vendor Mobs activeMobs (pruned once unparented, Mobs.luau:424-425). Dead enemies keep
@@ -1895,14 +2029,19 @@ if placeBoot.role == "realm" then
 		WildBoar = WILDBOAR,
 		Skeleton = SKELETON,
 		GiantRat = GIANTRAT,
+		OrcRaider = ORCRAIDER,
+		DwarfOutlaw = DWARFOUTLAW,
+		ElfRogue = ELFROGUE,
 	}
-	local director = CampDirector.new(RealmEnemies.roster(require(script.Parent.RealmLayout).get().camps), {
+	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
+	local camps = require(script.Parent.RealmLayout).get().camps
+	local director = CampDirector.new(RealmEnemies.roster(camps, realm), {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
 		spawn = function(enemy)
 			local config = RealmEnemies.config(archetypes, enemy)
-			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z))
+			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)
 			return model, adoptFailed == true
 		end,
 		isAlive = isAliveEnemy,
@@ -1927,6 +2066,8 @@ if placeBoot.role == "realm" then
 		director.shutdown()
 	end)
 	task.spawn(function()
+		-- No camp before the figures have loaded or failed, else its enemies keep the factory models.
+		FigureLibrary.awaitSettled()
 		while running do
 			local ok, err = pcall(director.step)
 			if not ok then
@@ -2216,8 +2357,9 @@ local bagFolder = Instance.new("Folder")
 bagFolder.Name = "EldoriaGroundBags"
 bagFolder.Parent = workspace
 
--- Roblox section: the only ProximityPrompt this module's bags create.
-local function makeBagVisual(position, kind, handlers)
+-- Roblox section: the only ProximityPrompt this module's bags create. A thrown spear is shown stuck in the ground instead
+-- of a bag (the bag look when its model fails), and only from reveal() on, when the visible flight is over.
+local function makeBagVisual(position, kind, handlers, _ownerUserId, _bagId, basket, details)
 	local part = Instance.new("Part")
 	part.Name = if kind == "death" then "Body" else "Bag"
 	part.Anchored = true
@@ -2236,12 +2378,65 @@ local function makeBagVisual(position, kind, handlers)
 	prompt.Parent = part
 	prompt.Triggered:Connect(handlers.onTrigger)
 	part.Destroying:Connect(handlers.onGone)
+	if kind == "thrown" then
+		local itemId = next(basket)
+		prompt.ObjectText = ItemData.Get(itemId).Name
+		local holder = Instance.new("Folder")
+		holder.Name = "StuckWeapon"
+		local ok, err = pcall(function()
+			local handle = buildEnemyWeapon(holder, itemId)
+			assert(handle, "no visual")
+			local flight = details and details.direction
+			local pose = require(ReplicatedStorage.Eldoria.SpearThrow).stuckPose(
+				flight and flight.X,
+				flight and flight.Z,
+				WeaponDefs.byId[itemId].lengthStuds
+			)
+			local point = Vector3.new(pose.x, pose.y, pose.z)
+			-- Adapter.bagPosition lies 0.5 studs above the ground. The point of a weapon is at -Z of its Handle.
+			local middle = part.Position - Vector3.new(0, 0.5, 0) - point * pose.back
+			local target = CFrame.lookAt(middle, middle + point)
+			local oldHandle = handle.CFrame
+			local moved = {}
+			for _, item in ipairs(holder:GetDescendants()) do
+				if item:IsA("BasePart") then
+					table.insert(moved, { part = item, frame = item.CFrame })
+				end
+			end
+			for _, entry in ipairs(moved) do
+				entry.part.Anchored = true
+				entry.part.CanCollide = false
+				entry.part.CanTouch = false
+				entry.part.CanQuery = false
+				entry.part.CFrame = target * oldHandle:Inverse() * entry.frame
+			end
+		end)
+		if ok then
+			part.Transparency = 1
+			holder.Parent = part
+		else
+			holder:Destroy()
+			warn("[GroundBag] thrown " .. tostring(itemId) .. " is shown as a bag: " .. tostring(err))
+		end
+		return {
+			reveal = function()
+				part.Parent = bagFolder
+			end,
+			Destroy = function()
+				part:Destroy()
+			end,
+		}
+	end
 	part.Parent = bagFolder
 	return part
 end
 
 local groundBags = GroundBagService.new({
 	core = GroundBagCore,
+	-- Live tuning (epic #1): GLOBAL death-bag TTL and owner-only window, stored per bag at creation.
+	deathBagWindows = function()
+		return LiveConfig.deathBagWindows()
+	end,
 	addUpTo = function(player, itemId, n)
 		return SurvivorCorePort.addUpTo(player, itemId, n)
 	end,
@@ -2269,6 +2464,8 @@ local groundBags = GroundBagService.new({
 		task.cancel(handle)
 	end,
 	makeVisual = makeBagVisual,
+	-- The weapon record of a thrown spear goes to whoever picks it up.
+	adoptRecord = weaponStore and weaponStore.adopt,
 	isAlive = function(player)
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -2646,8 +2843,8 @@ local inventoryCommands = InventoryCommands.new({
 		return SurvivorCorePort.gridSnapshot(p)
 	end,
 	spawnDrop = InventoryCommands.makeSpawnDrop(groundBags, dropPosition),
-	countDropBags = function(userId)
-		return groundBags:countLive(userId, "drop")
+	countDropBags = function(userId, kind)
+		return groundBags:countLive(userId, kind)
 	end,
 	bagCount = function()
 		return groundBags:count()
@@ -2710,8 +2907,9 @@ local inventoryCommands = InventoryCommands.new({
 })
 
 -- THROWN SPEARS (docs/RANGED-ANIMATION.md section 13): the inventory half of a throw. Combat validates the request and
--- decides the hit; here the worn spear the held Tool stands for leaves its slot through the ordinary drop, as a ground
--- bag at the impact. No yields. The SpearThrow remote exists only where the bow does (Studio).
+-- decides the hit; here the worn spear the held Tool stands for leaves its slot through the ordinary drop, as a
+-- "thrown" ground bag at the impact, which takes its weapon record along. No yields. The SpearThrow
+-- remote exists only where the bow does (Studio).
 do
 	local SpearThrow = require(ReplicatedStorage.Eldoria.SpearThrow)
 	local installed = SurvivorCorePort.setThrowProvider({
@@ -2752,12 +2950,21 @@ do
 			}
 		end,
 		-- Without ground below the impact nothing is thrown away: a bag in the air or at the spawn is no landing.
-		commit = function(player, stackId, impact, from, victim)
+		commit = function(player, stackId, impact, from, victim, flightTime)
 			local position, grounded = spillPosition(player, SpearThrow.landingOrigin(from, impact), victim)
 			if position == nil or position.usedFallback or not grounded then
 				return false
 			end
-			return (inventoryCommands.dropWornAt(player, stackId, position))
+			local ok, _, bagId = inventoryCommands.dropWornAt(player, stackId, position, {
+				flightTime = flightTime,
+				direction = impact - from,
+			})
+			if ok and weaponStore then
+				groundBags:attachRecord(bagId, function()
+					return weaponStore.takeThrown(player)
+				end)
+			end
+			return ok
 		end,
 	})
 	if not installed then

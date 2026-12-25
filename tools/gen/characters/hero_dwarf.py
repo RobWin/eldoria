@@ -26,7 +26,8 @@ import variant_common as vc
 M = ov.M
 TONE = "dwarf_ruddy"
 BEARD, GREY, IRIS = "DwarfH_Beard", "DwarfH_BeardGrey", "DwarfH_Iris"
-GROOVE_QA = {}  # measured by grooves.check on the head of this run
+GROOVE_QA = {}  # head style -> measured report of grooves.check on that head of this run
+HEAD = "dwarf_broadnose"  # the first (default) face; every garment is fitted on it
 MAX_HEAD_TRIS = 3000  # the shared human head (human_body.MAX_HEAD_TRIS); every other body part stays below 2000
 
 TROUSER_VISIBLE = 0.14  # least visible share of the lower trouser legs (kit default 0.20), see finish_spec
@@ -41,7 +42,7 @@ PALETTE = {
 
 
 # --------------------------------------------------------------------------- head
-def build_head():
+def build_head(face=HEAD):
     """Heavy human head made old and weathered: big broad nose, bushy grizzled brows, sunken cheeks, and wrinkles
     cut into the skin (forehead, frown, crow's feet, under the eyes, beside the nose); ears tagged for the helm (wrap_noear)."""
     g = hp.build_head("heavy-man")
@@ -97,26 +98,43 @@ def build_head():
     for s in (1, -1):
         vc.ellipsoid(out, (0.088 * s, -0.060, tip + 0.092), (0.044, 0.040, 0.056), ob.SKIN, u=7, v=4)
     out.tags["ear"] = {used[i] for i in ears}
-    _wrinkles(out)
+    _wrinkles(out, face)
     return out
 
 
-def _wrinkles(g):
-    """Age as geometry: creases cut INTO the skull skin (grooves.py; its gate rejects anything raised). Points are (x, y)
-    on the face; every line but the forehead is mirrored."""
-    cut = [grooves.Groove([(-0.250, 0.272), (-0.110, 0.292), (0.0, 0.288), (0.110, 0.292), (0.250, 0.272)], 0.015, 0.016, 7),
-           grooves.Groove([(-0.160, 0.342), (0.010, 0.353), (0.180, 0.340)], 0.013, 0.014, 6)]  # forehead, seen with the helm off
+# Creases as (points on the face, width, depth, steps). The forehead lines are single, every other line is mirrored.
+_FOREHEAD = [([(-0.250, 0.272), (-0.110, 0.292), (0.0, 0.288), (0.110, 0.292), (0.250, 0.272)], 0.015, 0.016, 7),
+             ([(-0.160, 0.342), (0.010, 0.353), (0.180, 0.340)], 0.013, 0.014, 6)]  # seen with the helm off
+_CREASES = {
+    "frown": [([(0.041, 0.264), (0.031, 0.232), (0.040, 0.196)], 0.012, 0.013, 5)],
+    "crow": [([(0.283, 0.112), (0.325, 0.128), (0.374, 0.160)], 0.012, 0.013, 5),
+             ([(0.283, 0.086), (0.328, 0.074), (0.372, 0.044)], 0.012, 0.013, 5)],
+    "eye": [([(0.110, 0.024), (0.160, 0.006), (0.220, 0.003), (0.288, 0.024)], 0.014, 0.015, 6)],  # under the eye bag
+    "nose": [([(0.186, -0.022), (0.220, -0.075), (0.240, -0.160)], 0.015, 0.016, 6)],  # fold beside the nose
+    "cheek": [([(0.296, -0.020), (0.316, -0.075), (0.312, -0.140)], 0.012, 0.013, 5)],
+}
+# face style -> (description, forehead lines, mirrored creases, one-sided scar cuts; -X = character left)
+FACES = {
+    HEAD: ("old and weathered, deeply creased", _FOREHEAD, ("frown", "crow", "eye", "nose", "cheek"), []),
+    "dwarf_face_young": ("younger, only the folds under the eyes and beside the nose", [], ("eye", "nose"), []),
+    "dwarf_face_browscar": ("a deep cut down the left forehead and one below the left eye", [], ("crow", "eye", "nose"),
+                            [([(-0.205, 0.410), (-0.218, 0.350), (-0.228, 0.292)], 0.040, 0.028, 6),
+                             ([(-0.322, -0.022), (-0.348, -0.076), (-0.362, -0.136)], 0.038, 0.026, 6)]),
+    "dwarf_face_clawed": ("three claw cuts across the right forehead", [], ("eye", "nose", "cheek"),
+                          [([(0.075 + d, 0.400), (0.095 + d, 0.345), (0.118 + d, 0.292)], 0.032, 0.024, 5)
+                           for d in (0.0, 0.085, 0.170)]),
+}
+
+
+def _wrinkles(g, face):
+    """Age and scars as geometry: cut INTO the skull skin (grooves.py; its gate rejects anything raised)."""
+    _desc, forehead, creases, scars = FACES[face]
+    cut = [grooves.Groove(*line) for line in forehead]
     for s in (1, -1):
-        for pts, width, depth, steps in (
-                ([(0.041, 0.264), (0.031, 0.232), (0.040, 0.196)], 0.012, 0.013, 5),  # frown line
-                ([(0.283, 0.112), (0.325, 0.128), (0.374, 0.160)], 0.012, 0.013, 5),  # crow's feet
-                ([(0.283, 0.086), (0.328, 0.074), (0.372, 0.044)], 0.012, 0.013, 5),
-                ([(0.110, 0.024), (0.160, 0.006), (0.220, 0.003), (0.288, 0.024)], 0.014, 0.015, 6),  # under the eye bag
-                ([(0.186, -0.022), (0.220, -0.075), (0.240, -0.160)], 0.015, 0.016, 6),  # fold beside the nose
-                ([(0.296, -0.020), (0.316, -0.075), (0.312, -0.140)], 0.012, 0.013, 5)):  # cheek crease
-            cut.append(grooves.Groove([(x * s, y) for x, y in pts], width, depth, steps))
-    GROOVE_QA.clear()
-    GROOVE_QA.update(grooves.carve(g, cut, ob.SKIN, ob.DARK))
+        for name in creases:
+            cut += [grooves.Groove([(x * s, y) for x, y in pts], w, d, n) for pts, w, d, n in _CREASES[name]]
+    cut += [grooves.Groove(*line) for line in scars]
+    GROOVE_QA[face] = grooves.carve(g, cut, ob.SKIN, ob.DARK)
 
 
 # --------------------------------------------------------------------------- beard
@@ -251,8 +269,9 @@ def register(H):
     cc.PALETTE[f"OrcV_Skin_{TONE}"] = (ov.TONES[TONE][0], 0.0, 0.62)
     cc.PALETTE[f"OrcV_SkinDark_{TONE}"] = (ov.TONES[TONE][1], 0.0, 0.65)
     vc.MAX_BODY_PART_TRIS = MAX_HEAD_TRIS
-    ov.BODY_STYLES["Head"]["dwarf_broadnose"] = build_head
-    ov.PREFITTED.add(("Head", "dwarf_broadnose"))
+    for face in FACES:
+        ov.BODY_STYLES["Head"][face] = (lambda face=face: build_head(face))
+        ov.PREFITTED.add(("Head", face))
     H.register_hero_styles()
     floor = ov.vis_min
     ov.vis_min = lambda m: TROUSER_VISIBLE if (m.style, m.part[-8:]) == ("hero_legs", "LowerLeg") else floor(m)
@@ -281,6 +300,8 @@ def register(H):
 # --------------------------------------------------------------------------- tables
 SLOTS = [
     hdk.HEADGEAR_SLOT,
+    {"slot": "face", "body": "Head", "group": "head", "options": list(FACES),
+     "descriptions": {k: v[0] for k, v in FACES.items()}},
     hdk.BEARD_SLOT,
     hdk.TORSO_SLOT,
     {"slot": "legs", "options": ["hero_legs"]},
@@ -348,7 +369,8 @@ def finish_spec(spec):
                             "S_child*childAttachment. Studio fit is UNVERIFIED.")
     spec["budgets"]["bodyPartNote"] = f"{MAX_HEAD_TRIS} applies to the head; every other body part is checked against 2000"
     spec["qa"]["faceGrooves"] = {
-        "module": "body.Head.dwarf_broadnose", **GROOVE_QA, "vertexToleranceStuds": grooves.TOL,
+        "module": f"body.Head.{HEAD}", **GROOVE_QA[HEAD], "vertexToleranceStuds": grooves.TOL,
+        "otherFaces": {f"body.Head.{k}": v for k, v in GROOVE_QA.items() if k != HEAD},
         "skinFaceToleranceStuds": grooves.FACE_TOL, "minRecessStuds": grooves.MIN_RECESS,
         "note": "wrinkles are cut into the skull skin (grooves.py), measured against the uncut skin; before bodyScale"}
     spec["qa"]["relaxedVisibility"] = [{

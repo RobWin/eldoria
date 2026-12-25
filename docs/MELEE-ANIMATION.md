@@ -33,7 +33,8 @@ Magic staff (cast gesture): ElderStaff has `weaponType "staff"` with a generic c
 - `src/shared/Eldoria/MeleePoseDriver.luau`: pure sampler `evaluate(weaponType, stepIndex, elapsed)`,
   `weight(elapsed, duration, fadeIn, fadeOut)`, `stepDuration`, `markers`, `ease` (tested in
   `tests/shared/MeleeDriverCases.luau`). The type `swordDirectional` plays the four clips of `DirectionalPoseData.luau`
-  instead ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md#client), tested in `tests/shared/DirectionalPoseCases.luau`).
+  instead ([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md#client), tested in `tests/shared/DirectionalPoseCases.luau`). Every lookup takes the variant of the clip last: `"shield"`, or nil
+  for the normal one (see Overhead strike with a shield).
 - `src/shared/Eldoria/TrailMarkers.luau`: pure trail marker state machine used by `MeleeAnimator`.
 - `src/shared/Eldoria/WeaponGrips.luau`: prototype held-weapon grip numbers per `weaponType`, read by the server's
   `makeToolInstance` (tested in `tests/shared/WeaponGripCases.luau`; see Held-weapon grip below).
@@ -370,6 +371,42 @@ Smallest distances in studs from the start to End, standing (E = 0.42). Walking 
   while walking the legs are modelled standing; the left arm and the head turn were not tuned.
 - Tests: `tests/shared/WeaponGripCases.luau`, SWORD CUT BLOCK. The frozen old steps fail there (`sword_1` and `sword_2` on the
   cut direction, `sword_3` on the rise after the contact), and changed keys are caught.
+
+### Overhead strike with a shield
+
+While a shield is worn, `sword_3` and the directional `overhead` play a clip of their own: `MeleePoseData.shieldAnimations` and
+`DirectionalPoseData.shieldClips`. Times, markers, `hitDelay` and the lunge are those of the normal clips; all other steps and
+weapon types play what they always played. The key poses follow a video study of a fencer striking from behind a shield.
+
+| Key | `sword_3` | `overhead` | Pose (offline model, standing) |
+| --- | --- | --- | --- |
+| Chamber (`TrailOn`) | 0.090 s | 0.480 s | Fist beside the head, elbow folded to 59 degrees, blade hanging down behind, 24-25 degrees below level |
+| Hand first | 0.105 s | 0.517 s | Fist ahead of the face, blade still pointing back (159 degrees; 90 = upright, 180 = level backward) |
+| Upright | 0.124 s | 0.547 s | Fist in front of the chest, blade at 81 / 84 degrees |
+| Contact (`Hit`) | 0.150 s | 0.600 s | Elbow at 161 / 162 degrees, blade 22 degrees above level (27-28 walking), chest leaning 15-16 degrees, right shoulder ahead |
+| Recovery | 0.300 - 0.520 s | 0.720 - 0.870 s | The elbow folds first and the point stays up; longer than the strike |
+
+- Choice: `MeleeAnimator` asks `ShieldWatch.wears(character)` when a swing starts and keeps the answer in `run.variant` for the
+  whole swing. The own swing, the directional swing and the swings of other players take the same path. `EldoriaRaceGuard`
+  reads `run.variant` for the side of the race lean. Without the `ShieldWatch` module every swing plays its normal clip.
+- The clips have no left-arm keys: standing and walking the shield layer holds that arm, sneaking the crouch does. The chest
+  turns at most 13.1 degrees, so the shield stays in front.
+- The swing path log shows `SHIELD_REV` of the clip as `poseRev`. Both clips have their own revision and checksum;
+  `POSE_REV` and the checksums of the normal clips are unchanged.
+- `directional_overhead_shield` is at `SHIELD_REV` 2: the chest turn of the hand-first key (0.517 s) is -3 degrees instead of +7.7,
+  which cuts the sideways swing of the tip there from 3.6 to 3.07 studs standing (2.91 walking); asserted at most 3.2 from
+  `TrailOn` to `Hit`. Contact (0.72 studs) is unchanged. `sword_3_shield` stays at revision 1.
+- The fist of the hand-first key is at the height of the nose (0.5 studs above the chin), not of the chin: lower, the blade comes
+  closer than 0.42 studs to the upper arm on the model.
+
+Evidence: `tests/shared/ShieldStrikeCases.luau` (Lune): the key poses, cut direction and edge, at most 60 degrees per joint and
+less than 90 for the sword in ANY 1/60 s (a swing does not start on a frame boundary), the clearances of the sword cuts, and
+every race and body standing, walking, crouched and crouched walking through the real client scripts. Smallest distances there
+in studs, asserted (measured): blade to disc 0.1 (0.11) and to the shield arm 0.25 (0.39), right forearm and hand to the disc 0.1 (0.40) and to the
+shield arm 0.15 (0.40), sword to the ground 0.6 (1.16), to torso and legs 0.2 (0.23) and to the head 0.05 (0.10).
+
+Known limits: NOT verified in Studio. These margins too are smaller than the error of the model. The right arm itself is not checked against
+the head and the chest.
 
 ## Warhammer (hammer)
 
