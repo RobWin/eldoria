@@ -9,7 +9,18 @@
     "dagger",
     "orc"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "84916826988680",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "82639017366129",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "O06",
   "unmergedBranch": "claude/model-dagger-8f252a"

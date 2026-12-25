@@ -9,7 +9,18 @@
     "hammer",
     "human"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107952394358575",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "120626317635649",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "H12",
   "unmergedBranch": "claude/model-hammer-a63811"

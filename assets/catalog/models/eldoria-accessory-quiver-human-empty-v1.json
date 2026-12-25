@@ -4,5 +4,16 @@
   "category": "accessory",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "78327113737270",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "111066616764777",
+      "state": "current"
+    }
+  ]
 }

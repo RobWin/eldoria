@@ -188,7 +188,7 @@ Humanoid enemies and the two giants (ForestGuardian, StoneCreature) built by `Cr
 - **Giants:** ForestGuardian and StoneCreature have no arm joint. The grip sits at the centre of the right `Claw` ball (2.4, 0.2, -2.3) or the right `Arm` ball (1.25, 0.2, 0), root-relative (`EnemyWeapons.HAND_BY_TEMPLATE`), and the Handle is welded to `Body`: no arm swing, only the body lunge, and `WeaponSwing` stays unset. The weapons are not scaled: the 3.1-stud mace looks small on the 7.2-stud torso of the ForestGuardian, and its `Claw` ball floats visibly in front of the arm, so the weapon does too. A decision on scale or placement needs a look in Studio.
 - **Where the three spawn:** FireImp, ForestGuardian and StoneCreature come only from the authored Greenvale `spawnDefs`; the realm rosters (`RealmEnemies`) still do not spawn them.
 - **No bows:** enemies hold no bow. There are no bow rows in `WeaponDefs`, bows and ranged weapons are blocked (`docs/RANGED-ANIMATION.md` SC-03, #12) and enemies have no ranged attack, so a held bow that never shoots would mislead.
-- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. Eight of the table's weapon items have an uploaded `meshId` (2026-12-23: DaggerGoblin, SpearGoblin, HammerGoblinClubhammer, DaggerBandit, SpearBandit, SwordUndeadGrave, HammerBanditMace, HammerUndeadGravemaul), so the server is meant to use their code mesh (loading these ids is UNVERIFIED). Eight have none and show prototype parts until the owner uploads them, after which the code mesh is used without a further change: DaggerGoblinHook, DaggerGoblinShiv, DaggerBanditShort, DaggerUndead, SpearWraith, SwordGoblinRusty, HammerElfOakmace and HammerDwarfGreathammer. The enemy prototype sword scales to the row length (SwordGoblinRusty 2.4 studs: butt about 0.33 behind and tip about 2.07 ahead of the grip), so it no longer looks oversized on a goblin by calculation (NOT verified in Studio; it is the one meshless sword given to an enemy, bandits get none for this reason). Colour, grip, scale in hand and edge direction of the uploaded meshes are UNVERIFIED in Studio (only the mesh sizes were read there). An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
+- The visual follows the player precedence (approved template, code mesh, prototype) and the same grip data. Every `WeaponDefs` item has an uploaded `meshId` (enemy weapons 2026-12-23, the other 44 on 2026-12-25), so the server is meant to use the code mesh (loading these ids is UNVERIFIED); prototype parts remain only as the fallback when the mesh cannot be loaded. Colour, grip, scale in hand and edge direction of the uploaded meshes are UNVERIFIED in Studio (only the mesh sizes were read there). An enemy that spawns before the mesh preload has finished keeps the prototype until it dies.
 - The parts sit in the folder `HeldWeapon` of the enemy model. The Handle is joined to the right arm by the Motor6D `WeaponWrist` (`C0` = the fist, `C1` = the weapon grip), so the weapon follows the body and arm animation, turns about the fist and disappears with the model. A model without the `WeaponArm` joint (the giants) gets a weld to `Body`. They are massless and take no part in collision, touch or queries. There is no Tool and no item attribute, so nothing can be picked up.
 - An unknown enemy or boss name, a missing row or a failed build keeps the built-in part weapon (the giants have none and stay empty-handed). Approved creature templates are not changed.
 - **Arm swing:** the enemy (except the giants) swings the weapon arm in an attack. The model attribute `WeaponSwing` selects the movement (`EnemyWeapons.swingStyle`): `thrust` for spears, `swing` for everything else. The Grave Knight swings the two-handed maul with the right arm only. Angles and timing: `docs/CREATURE-DESIGN.md`, Weapon arm swing.
@@ -208,60 +208,60 @@ Humanoid enemies and the two giants (ForestGuardian, StoneCreature) built by `Cr
 
 | Model / spec (branch) | Arsenal id | Item id | Status |
 | --- | --- | --- | --- |
-| `eldoria-weapon-hatchet-v3` (`feat/weapon-export`) | H08 | AxeHumanHatchet | not uploaded |
-| `eldoria-weapon-cleaver-v3` (`feat/weapon-export`) | O08 (id not in the spec) | AxeOrcCleaver | not uploaded |
+| `eldoria-weapon-hatchet-v3` (`feat/weapon-export`) | H08 | AxeHumanHatchet | uploaded: code mesh `rbxassetid://97240490765732` (`WeaponDefs.luau`) |
+| `eldoria-weapon-cleaver-v3` (`feat/weapon-export`) | O08 (id not in the spec) | AxeOrcCleaver | uploaded: code mesh `rbxassetid://125281566682909` (`WeaponDefs.luau`) |
 | `eldoria-weapon-dagger-bandit-v1` (`claude/model-dagger-8f252a`) | B11 | DaggerBandit | uploaded: code mesh `rbxassetid://113444349209013` (`WeaponDefs.luau`) |
-| `eldoria-weapon-dagger-bandit-boot-v1` (`claude/model-dagger-8f252a`) | B05 | DaggerBanditBoot | not uploaded |
-| `eldoria-weapon-dagger-bandit-short-v1` (`claude/model-dagger-8f252a`) | B12 | DaggerBanditShort | not uploaded |
-| `eldoria-weapon-dagger-bandit-stiletto-v1` (`claude/model-dagger-8f252a`) | B04 | DaggerBanditStiletto | not uploaded |
-| `eldoria-weapon-dagger-dwarf-v1` (`claude/model-dagger-8f252a`) | D05 | DaggerDwarf | not uploaded |
-| `eldoria-weapon-dagger-dwarf-chisel-v1` (`claude/model-dagger-8f252a`) | D07 | DaggerDwarfChisel | not uploaded |
-| `eldoria-weapon-dagger-dwarf-mining-v1` (`claude/model-dagger-8f252a`) | D06 | DaggerDwarfMining | not uploaded |
-| `eldoria-weapon-dagger-elf-v1` (`claude/model-dagger-8f252a`) | E05 | DaggerElf | not uploaded |
-| `eldoria-weapon-dagger-elf-stiletto-v1` (`claude/model-dagger-8f252a`) | E07 | DaggerElfStiletto | not uploaded |
-| `eldoria-weapon-dagger-elf-thorn-v1` (`claude/model-dagger-8f252a`) | E06 | DaggerElfThorn | not uploaded |
+| `eldoria-weapon-dagger-bandit-boot-v1` (`claude/model-dagger-8f252a`) | B05 | DaggerBanditBoot | uploaded: code mesh `rbxassetid://138454455223057` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-bandit-short-v1` (`claude/model-dagger-8f252a`) | B12 | DaggerBanditShort | uploaded: code mesh `rbxassetid://70617290009443` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-bandit-stiletto-v1` (`claude/model-dagger-8f252a`) | B04 | DaggerBanditStiletto | uploaded: code mesh `rbxassetid://78858571105033` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-dwarf-v1` (`claude/model-dagger-8f252a`) | D05 | DaggerDwarf | uploaded: code mesh `rbxassetid://80198156726567` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-dwarf-chisel-v1` (`claude/model-dagger-8f252a`) | D07 | DaggerDwarfChisel | uploaded: code mesh `rbxassetid://140685607858176` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-dwarf-mining-v1` (`claude/model-dagger-8f252a`) | D06 | DaggerDwarfMining | uploaded: code mesh `rbxassetid://102948741323038` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-elf-v1` (`claude/model-dagger-8f252a`) | E05 | DaggerElf | uploaded: code mesh `rbxassetid://132325437854479` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-elf-stiletto-v1` (`claude/model-dagger-8f252a`) | E07 | DaggerElfStiletto | uploaded: code mesh `rbxassetid://120562878987267` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-elf-thorn-v1` (`claude/model-dagger-8f252a`) | E06 | DaggerElfThorn | uploaded: code mesh `rbxassetid://109138116127092` (`WeaponDefs.luau`) |
 | `eldoria-weapon-dagger-goblin-v1` (`claude/model-dagger-8f252a`) | G05 | DaggerGoblin | uploaded: code mesh `rbxassetid://96535246178157` (`WeaponDefs.luau`) |
-| `eldoria-weapon-dagger-goblin-hook-v1` (`claude/model-dagger-8f252a`) | G04 | DaggerGoblinHook | not uploaded |
-| `eldoria-weapon-dagger-goblin-shiv-v1` (`claude/model-dagger-8f252a`) | G03 | DaggerGoblinShiv | not uploaded |
-| `eldoria-weapon-dagger-human-v1` (`claude/model-dagger-8f252a`) | H16 | DaggerHuman | not uploaded |
-| `eldoria-weapon-hunting-dagger-v3` (`feat/weapon-export`) | H05 | DaggerHumanHunting | not uploaded |
-| `eldoria-weapon-rondel-dagger-v3` (`feat/weapon-export`) | H06 | DaggerHumanRondel | not uploaded |
-| `eldoria-weapon-dagger-human-short-v1` (`claude/model-dagger-8f252a`) | H17 | DaggerHumanShort | not uploaded |
-| `eldoria-weapon-dagger-human-throwing-v1` (`claude/model-dagger-8f252a`) | H07 | DaggerHumanThrowing | not uploaded |
-| `eldoria-weapon-dagger-orc-v1` (`claude/model-dagger-8f252a`) | O06 | DaggerOrc | not uploaded |
-| `eldoria-weapon-dagger-orc-bone-v1` (`claude/model-dagger-8f252a`) | O05 | DaggerOrcBone | not uploaded |
-| `eldoria-weapon-dagger-tusk-v1` (`claude/model-dagger-8f252a`) | O07 | DaggerTusk | not uploaded |
-| `eldoria-weapon-dagger-undead-v1` (`claude/model-dagger-8f252a`) | U04 | DaggerUndead | not uploaded |
+| `eldoria-weapon-dagger-goblin-hook-v1` (`claude/model-dagger-8f252a`) | G04 | DaggerGoblinHook | uploaded: code mesh `rbxassetid://79085659622661` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-goblin-shiv-v1` (`claude/model-dagger-8f252a`) | G03 | DaggerGoblinShiv | uploaded: code mesh `rbxassetid://106016591228223` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-human-v1` (`claude/model-dagger-8f252a`) | H16 | DaggerHuman | uploaded: code mesh `rbxassetid://84728987873542` (`WeaponDefs.luau`) |
+| `eldoria-weapon-hunting-dagger-v3` (`feat/weapon-export`) | H05 | DaggerHumanHunting | uploaded: code mesh `rbxassetid://89061487158987` (`WeaponDefs.luau`) |
+| `eldoria-weapon-rondel-dagger-v3` (`feat/weapon-export`) | H06 | DaggerHumanRondel | uploaded: code mesh `rbxassetid://140047086278974` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-human-short-v1` (`claude/model-dagger-8f252a`) | H17 | DaggerHumanShort | uploaded: code mesh `rbxassetid://88528816806222` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-human-throwing-v1` (`claude/model-dagger-8f252a`) | H07 | DaggerHumanThrowing | uploaded: code mesh `rbxassetid://131400755611123` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-orc-v1` (`claude/model-dagger-8f252a`) | O06 | DaggerOrc | uploaded: code mesh `rbxassetid://82639017366129` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-orc-bone-v1` (`claude/model-dagger-8f252a`) | O05 | DaggerOrcBone | uploaded: code mesh `rbxassetid://113205441115199` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-tusk-v1` (`claude/model-dagger-8f252a`) | O07 | DaggerTusk | uploaded: code mesh `rbxassetid://75805623230292` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dagger-undead-v1` (`claude/model-dagger-8f252a`) | U04 | DaggerUndead | uploaded: code mesh `rbxassetid://90155897362308` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-bandit-mace-v1` (`claude/model-hammer-a63811`) | B08 | HammerBanditMace | uploaded: code mesh `rbxassetid://76557391247461` (`WeaponDefs.luau`) |
-| `eldoria-weapon-hammer-dwarf-greathammer-v1` (`claude/model-hammer-a63811`) | D11 | HammerDwarfGreathammer | not uploaded |
-| `eldoria-weapon-hammer-elf-oakmace-v1` (`claude/model-hammer-a63811`) | E11 | HammerElfOakmace | not uploaded |
+| `eldoria-weapon-hammer-dwarf-greathammer-v1` (`claude/model-hammer-a63811`) | D11 | HammerDwarfGreathammer | uploaded: code mesh `rbxassetid://134182322329606` (`WeaponDefs.luau`) |
+| `eldoria-weapon-hammer-elf-oakmace-v1` (`claude/model-hammer-a63811`) | E11 | HammerElfOakmace | uploaded: code mesh `rbxassetid://139268803817264` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-goblin-clubhammer-v1` (`claude/model-hammer-a63811`) | G09 | HammerGoblinClubhammer | uploaded: code mesh `rbxassetid://84173325393176` (`WeaponDefs.luau`) |
-| `eldoria-weapon-hammer-human-flangedmace-v1` (`claude/model-hammer-a63811`) | H11 | HammerHumanFlangedmace | not uploaded |
-| `eldoria-weapon-hammer-human-warhammer-v1` (`claude/model-hammer-a63811`) | H12 | HammerHumanWarhammer | not uploaded |
-| `eldoria-weapon-hammer-orc-maul-v1` (`claude/model-hammer-a63811`) | O12 | HammerOrcMaul | not uploaded |
+| `eldoria-weapon-hammer-human-flangedmace-v1` (`claude/model-hammer-a63811`) | H11 | HammerHumanFlangedmace | uploaded: code mesh `rbxassetid://110247298172859` (`WeaponDefs.luau`) |
+| `eldoria-weapon-hammer-human-warhammer-v1` (`claude/model-hammer-a63811`) | H12 | HammerHumanWarhammer | uploaded: code mesh `rbxassetid://120626317635649` (`WeaponDefs.luau`) |
+| `eldoria-weapon-hammer-orc-maul-v1` (`claude/model-hammer-a63811`) | O12 | HammerOrcMaul | uploaded: code mesh `rbxassetid://110026710425634` (`WeaponDefs.luau`) |
 | `eldoria-weapon-hammer-undead-gravemaul-v1` (`claude/model-hammer-a63811`) | U07 | HammerUndeadGravemaul | uploaded: code mesh `rbxassetid://117655431926824` (`WeaponDefs.luau`) |
 | `eldoria-weapon-spear-bandit-v1` (`claude/model-spear-68757f`) | B10 | SpearBandit | uploaded: code mesh `rbxassetid://130059234091322` (`WeaponDefs.luau`) |
-| `eldoria-weapon-spear-dwarf-v1` (`claude/model-spear-68757f`) | none (proposed addition) | SpearDwarf | not uploaded |
-| `eldoria-weapon-spear-elf-v1` (`claude/model-spear-68757f`) | E13 | SpearElf | not uploaded |
+| `eldoria-weapon-spear-dwarf-v1` (`claude/model-spear-68757f`) | none (proposed addition) | SpearDwarf | uploaded: code mesh `rbxassetid://94575508320927` (`WeaponDefs.luau`) |
+| `eldoria-weapon-spear-elf-v1` (`claude/model-spear-68757f`) | E13 | SpearElf | uploaded: code mesh `rbxassetid://74567974019764` (`WeaponDefs.luau`) |
 | `eldoria-weapon-spear-goblin-v1` (`claude/model-spear-68757f`) | G10 | SpearGoblin | uploaded: code mesh `rbxassetid://109352758757285` (`WeaponDefs.luau`) |
-| `eldoria-weapon-spear-halberd-v1` (`claude/model-spear-68757f`) | D13 | SpearHalberd | not uploaded |
-| `eldoria-weapon-spear-human-v1` (`claude/model-spear-68757f`) | H13 | SpearHuman | not uploaded |
-| `eldoria-weapon-spear-orc-v1` (`claude/model-spear-68757f`) | O13 | SpearOrc | not uploaded |
-| `eldoria-weapon-spear-wraith-v1` (`claude/model-spear-68757f`) | U09 | SpearWraith | not uploaded |
-| `eldoria-weapon-dwarf-broadsword-v3` (`feat/weapon-export`) | D01 | SwordDwarfBroad | not uploaded |
-| `eldoria-weapon-dwarf-shortsword-v3` (`feat/weapon-export`) | D02 | SwordDwarfShort | not uploaded |
-| `eldoria-weapon-leaf-blade-sword-v3` (`feat/weapon-export`) | E01 | SwordElfLeafBlade | not uploaded |
-| `eldoria-weapon-elven-shortsword-v3` (`feat/weapon-export`) | E02 | SwordElfShort | not uploaded |
-| `eldoria-weapon-arming-sword-v3` (`feat/weapon-export`) | H02 | SwordHumanArming | not uploaded |
-| `eldoria-weapon-bastard-sword-v3` (`feat/weapon-export`) | H03 | SwordHumanBastard | not uploaded |
+| `eldoria-weapon-spear-halberd-v1` (`claude/model-spear-68757f`) | D13 | SpearHalberd | uploaded: code mesh `rbxassetid://135799784894921` (`WeaponDefs.luau`) |
+| `eldoria-weapon-spear-human-v1` (`claude/model-spear-68757f`) | H13 | SpearHuman | uploaded: code mesh `rbxassetid://84420358714065` (`WeaponDefs.luau`) |
+| `eldoria-weapon-spear-orc-v1` (`claude/model-spear-68757f`) | O13 | SpearOrc | uploaded: code mesh `rbxassetid://103411409927536` (`WeaponDefs.luau`) |
+| `eldoria-weapon-spear-wraith-v1` (`claude/model-spear-68757f`) | U09 | SpearWraith | uploaded: code mesh `rbxassetid://131782269465217` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dwarf-broadsword-v3` (`feat/weapon-export`) | D01 | SwordDwarfBroad | uploaded: code mesh `rbxassetid://73404849386313` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dwarf-shortsword-v3` (`feat/weapon-export`) | D02 | SwordDwarfShort | uploaded: code mesh `rbxassetid://82570600738878` (`WeaponDefs.luau`) |
+| `eldoria-weapon-leaf-blade-sword-v3` (`feat/weapon-export`) | E01 | SwordElfLeafBlade | uploaded: code mesh `rbxassetid://102548132259423` (`WeaponDefs.luau`) |
+| `eldoria-weapon-elven-shortsword-v3` (`feat/weapon-export`) | E02 | SwordElfShort | uploaded: code mesh `rbxassetid://108426108888962` (`WeaponDefs.luau`) |
+| `eldoria-weapon-arming-sword-v3` (`feat/weapon-export`) | H02 | SwordHumanArming | uploaded: code mesh `rbxassetid://107001409419394` (`WeaponDefs.luau`) |
+| `eldoria-weapon-bastard-sword-v3` (`feat/weapon-export`) | H03 | SwordHumanBastard | uploaded: code mesh `rbxassetid://111340888728017` (`WeaponDefs.luau`) |
 | `eldoria-weapon-longsword-v3` (`feat/weapon-export`) | H01 | IronSword | uploaded: code mesh `rbxassetid://140629651417842` (`CodeWeaponMeshes.luau`, no WeaponDefs row) |
 | `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; code-mesh path unbuilt, see below |
-| `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | not uploaded |
-| `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | not uploaded |
-| `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | not uploaded |
+| `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | uploaded: code mesh `rbxassetid://93098504223213` (`WeaponDefs.luau`) |
+| `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | uploaded: code mesh `rbxassetid://73966172129741` (`WeaponDefs.luau`) |
+| `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | uploaded: code mesh `rbxassetid://120059692235832` (`WeaponDefs.luau`) |
 | `eldoria-weapon-undead-grave-sword-v3` (`feat/weapon-export`) | U01 | SwordUndeadGrave (spec one-and-a-half, one-handed) | uploaded: code mesh `rbxassetid://128180145116130` (`WeaponDefs.luau`) |
-| `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | AxeOrcWar (two-handed) | not uploaded |
-| `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | AxeDwarfBearded (two-handed) | not uploaded |
+| `eldoria-weapon-orc-war-axe-v3` (`feat/weapon-export`) | O09 | AxeOrcWar (two-handed) | uploaded: code mesh `rbxassetid://121498115759447` (`WeaponDefs.luau`) |
+| `eldoria-weapon-dwarf-bearded-axe-v3` (`feat/weapon-export`) | D08 | AxeDwarfBearded (two-handed) | uploaded: code mesh `rbxassetid://72749763678584` (`WeaponDefs.luau`) |
 | no arsenal model | - | OldSword | prototype only |
 | no arsenal model | - | WoodenSword | prototype only |
 | no arsenal model | - | StoneAxe | prototype only |
@@ -272,8 +272,8 @@ ElderStaff has `weaponType = "staff"` (presentation only: generic cast pose, gri
 
 Counts are from the specs on the model branches and `docs/WEAPON-ARSENAL.md` on `feat/weapon-export`; nothing was looked at in Studio, and the model renders were not re-reviewed here.
 
-- Models built locally (spec exists, nothing uploaded except the longsword and the 8 weapons with a mesh that enemies hold (enemies hold 16 weapons, 8 of them without a mesh)): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
-- With a real uploaded mesh id (2026-12-23): 9 (the longsword `IronSword` and the 8 weapons with a mesh that enemies hold (enemies hold 16 weapons, 8 of them without a mesh), code mesh). Every other weapon item uses its prototype visual until the owner uploads. The server sets the loaded code-mesh part to white so vertex colours show unchanged; this also affects `IronSword`. The look in Studio is UNVERIFIED.
+- Models built locally (spec exists, the longsword and the models of all 52 items are uploaded): 11 swords, 22 daggers, 4 axes, 8 hammers, 8 spears and the elder staff, plus 3 bow/crossbow models on separate branches (bow stays blocked by #12). Of the arsenal list's 100 rows, 48 are built, 3 more exist as library models (H14, E14, B09 bows) and 49 are still to design.
+- With a real uploaded mesh id (2026-12-25): 53 (the longsword `IronSword` and all 52 `WeaponDefs` items, code mesh). The orc hornbow and the dwarf heavy crossbow are also uploaded, but their model files are not yet in the repository (deferred). The server sets the loaded code-mesh part to white so vertex colours show unchanged; this also affects `IronSword`. The look in Studio is UNVERIFIED.
 - Items in the game from `WeaponDefs`: 52. Every built melee model has an item now (the three bow models are separate, see above) (the six formerly missing: O01, G01, G02, U01 swords; O09, D08 axes). O01, O09 and D08 are two-handed per their specs (`hands = 2`) and U01 is one-and-a-half (one-handed here), and they play the two-handed poses (docs/MELEE-ANIMATION.md, Two-handed variants), whose offline clearance check covers these lengths; Studio is UNVERIFIED (O01 4.0 studs, O09 3.9, D08 3.7 as total lengths; per side the numbers to compare are O01 0.80 behind the grip against the sword model's 0.7, and O09 3.5 and D08 3.3 in front against the axe model's 2.4).
 - Assignment: every row maps to exactly one spec and one arsenal id (SpearDwarf has none, proposed addition). Name differences: HammerGoblinClubhammer is arsenal G09 "Rock hammer", HammerDwarfGreathammer is D11 "Rune maul", HammerBanditMace is B08 "Cudgel".
 
