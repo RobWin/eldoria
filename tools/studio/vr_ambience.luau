@@ -36,7 +36,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local OUT = "Ambiente_VierReiche"
 local MAX_INSTANCES = 8000 -- everything below workspace, the folders included
 local PER_PLANT = 2 -- planned: one MeshPart and its SurfaceAppearance; build() counts the real ones
-local HARD_STOP_MB = 98 -- above vr_landscape's 93: the built map already measures 96 MB, of that 77 MB terrain
+local HARD_STOP_MB = 93 -- same limit as in vr_landscape
 local BYTES_PER_INSTANCE = 55 -- measured by vr_landscape for scattered plants
 local CELL = 32
 
