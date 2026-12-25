@@ -458,6 +458,7 @@ local cases: { Case } = {
 					end
 				end
 				local current = character
+				local player = {}
 				local applyRace = s.loadText(body .. "\nreturn applyRace", {
 					RaceData = {
 						Get = function(): any
@@ -470,6 +471,11 @@ local cases: { Case } = {
 							}
 						end,
 					},
+					selectedRaces = { [player] = "Orc" },
+					lives = { [player] = { character = character } },
+					waitForAppearance = function(): boolean
+						return true -- RaceRespawnCases runs the real wait
+					end,
 					VisualAssets = {
 						GetBody = function(): any
 							return {}
@@ -478,7 +484,7 @@ local cases: { Case } = {
 					Enum = { HumanoidRigType = { R15 = "R15" } },
 					Players = {
 						GetPlayerFromCharacter = function(_: any, target: any): any
-							return if target == current then {} else nil
+							return if target == current then player else nil
 						end,
 					},
 					originalDescriptions = {},

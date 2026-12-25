@@ -642,6 +642,10 @@ for _, case in ipairs(require("./shared/DeathRagdollCases")) do
 		},
 	})
 end
+-- The real EldoriaRaceSystem script against fake players that reproduce Roblox's avatar loading order.
+for _, case in ipairs(require("./shared/RaceRespawnCases")) do
+	table.insert(suites, { case = case, subject = { load = jointWriterSubject.load, roblox = roblox } })
+end
 -- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
 local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")
 for _, case in ipairs(require("./shared/SpeedModifierCases")) do
