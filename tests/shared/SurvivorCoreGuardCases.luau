@@ -2052,6 +2052,7 @@ local cases: { Case } = {
 				["123326976255521"] = true, -- roster_dwarf_v2
 				["112943993004804"] = true, -- roster_elf_m
 				["136130870064193"] = true, -- roster_elf_f
+				["118775841628654"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

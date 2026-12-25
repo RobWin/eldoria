@@ -162,9 +162,10 @@ local cases: { Case } = {
 	{
 		name = "look catalogue: figures are the manifest presets of the race, in order; none for humans",
 		run = function(s)
-			local groups: any = { Elf = { "elf_m", "elf_f" }, Dwarf = { "dwarf" }, Orc = { "orc" } }
+			local groups: any = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } }
 			assert(s.data.SLOTS[1] == "figure" and s.data.ATTRIBUTES.figure == "EldoriaLookFigure", "slot")
 			assert(s.data.RACES.Human.figure == nil, "no human figures")
+			assert(s.data.RACES.Dwarf.figure == nil, "dwarfs pick kit parts (KitRulesCases)")
 			for raceId, raceIds in groups do
 				local ids = {}
 				for _, wanted in raceIds do
@@ -196,7 +197,7 @@ local cases: { Case } = {
 		name = "look client: figure slot only on a figure, wrapped rows, redrawn when the figure changes",
 		run = function(s)
 			local panel = s.read("src/client/EldoriaLookPanel.luau")
-			assert(has(panel, '(slot == "figure") ~= figure'), "one kind of slot")
+			assert(has(panel, "(LookData.ON_FIGURE[slot] == true) ~= figure"), "one kind of slot")
 			assert(has(panel, 'GetAttribute("EldoriaFigure") == option.id'), "marks the worn figure")
 			assert(has(panel, "(index - 1) // COLUMNS"), "wraps")
 			assert(has(panel, '{ "RaceId", "EldoriaFigure" }'), "redraws")
@@ -232,6 +233,9 @@ local cases: { Case } = {
 				+ 10
 				+ (rows - 1) * (tonumber(height) :: number + 6)
 			assert(total <= 800 and tall <= 360, `panel {total}x{tall}`)
+			-- The six kit slots are taller than that: the rows scroll and the panel never leaves the screen.
+			assert(has(panel, 'Instance.new("ScrollingFrame")'), "scrolls")
+			assert(has(panel, "math.min(height, view.Y)"), "capped to the screen")
 		end,
 	},
 	{

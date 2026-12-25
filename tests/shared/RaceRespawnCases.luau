@@ -136,8 +136,21 @@ end
 local function figureFakes(s: any, world: any, config: any): (any, any)
 	local built: any, settled, waiting = {}, not config.figures, {}
 	local library: any = {
-		PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Dwarf = { "dwarf" }, Orc = { "orc" } },
+		PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } },
+		KITS = { Dwarf = { assetId = 1 } },
 	}
+	-- The dwarf kit is "built" once world.settle names kit_dwarf.
+	world.kitChoices = {}
+	function library.kitReady(raceId: string): boolean
+		return raceId == "Dwarf" and built.kit_dwarf == true
+	end
+	function library.kitPlan(raceId: string, choice: any): (any, any)
+		if not library.kitReady(raceId) then
+			return nil, nil
+		end
+		table.insert(world.kitChoices, choice)
+		return { id = "kit_dwarf" }, "kit library"
+	end
 	function library.librarySettled(): boolean
 		return settled
 	end
@@ -995,6 +1008,101 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "kit: the default is worn on spawn; a change is worn without healing and survives respawn",
+		run = function(s)
+			local world = newWorld(s, { figures = true, outfit = true })
+			world.settle({ "kit_dwarf" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Dwarf")
+			world.finish(player, character)
+			expect(character:GetAttribute("EldoriaFigure") == "kit_dwarf", "worn")
+			expect(names(character) == "CharacterKitLayers,Head,Humanoid", names(character))
+			local first = world.kitChoices[1]
+			expect(first.outfit == "forgemaster" and first.beard == "moustache_braids", "default")
+			expect(first.headgear == "none" and first.skinTone == "dwarf_ruddy", "default head")
+			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
+			world.select(player, "Dwarf", "kitBeard", "beard_full")
+			world.advance(0)
+			world.select(player, "Dwarf", "kitHairColor", "red")
+			world.advance(0)
+			local latest = world.kitChoices[#world.kitChoices]
+			expect(#world.kitChoices == 3 and latest.beard == "beard_full", "chosen beard kept")
+			expect(latest.hair[1] == 146 and latest.hairSide[1] == 92, "hair colour")
+			expect(player:GetAttribute("EldoriaLookKitBeard") == "beard_full", "published")
+			expect(character:GetAttribute("EldoriaAppearanceRev") == 3, "revisions")
+			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
+			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
+			local second = world.spawn(player)
+			world.finish(player, second)
+			expect(second:GetAttribute("EldoriaFigure") == "kit_dwarf", "respawn")
+			expect(world.kitChoices[#world.kitChoices].beard == "beard_full", "survives respawn")
+			expect(#world.looks == 0, "no procedural look")
+			checkIdle(world, second)
+		end,
+	},
+	{
+		name = "kit: a late load swaps the legacy look once; a failed load keeps it and refuses kit slots",
+		run = function(s)
+			for _, mode in ipairs({ "late", "failed" }) do
+				local world = newWorld(s, { figures = true })
+				local player = world.join()
+				local character = world.spawn(player)
+				world.setRace(player, "Dwarf")
+				world.finish(player, character)
+				checkLook(character, "Dwarf")
+				world.select(player, "Dwarf", "kitBeard", "beard_full")
+				expect(player:GetAttribute("EldoriaLookKitBeard") == nil, "refused while not loaded")
+				character.humanoid.Health = 40
+				world.settle(if mode == "late" then { "kit_dwarf" } else {})
+				expect(character.humanoid.Health == 40, mode .. ": not healed")
+				if mode == "late" then
+					expect(character:GetAttribute("EldoriaFigure") == "kit_dwarf", "swapped")
+					expect(#world.wears == 1 and #world.looks == 1, "once")
+				else
+					checkLook(character, "Dwarf")
+					expect(character:GetAttribute("EldoriaFigure") == nil and #world.wears == 0, "legacy")
+					world.select(player, "Dwarf", "hair", "red")
+					expect(player:GetAttribute("EldoriaLookHair") == "red", "legacy slot works")
+				end
+				checkIdle(world, character)
+			end
+		end,
+	},
+	{
+		name = "kit: kept through Dwarf, Orc and Dwarf; unknown and foreign options are refused",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "kit_dwarf", "orc_ironjaw_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Dwarf")
+			world.finish(player, character)
+			world.select(player, "Dwarf", "kitOutfit", "elder")
+			world.advance(0)
+			world.setRace(player, "Orc")
+			world.advance(0)
+			expect(character:GetAttribute("EldoriaFigure") == "orc_ironjaw_v1", "orc figure")
+			expect(player:GetAttribute("EldoriaLookKitOutfit") == nil, "not published for the orc")
+			local wears = #world.wears
+			world.select(player, "Orc", "kitOutfit", "elder")
+			world.select(player, "Dwarf", "kitOutfit", "ironwatch")
+			expect(#world.wears == wears, "foreign refused")
+			world.setRace(player, "Dwarf")
+			world.advance(0)
+			expect(character:GetAttribute("EldoriaFigure") == "kit_dwarf", "dwarf again")
+			expect(world.kitChoices[#world.kitChoices].outfit == "elder", "choice kept")
+			wears = #world.wears
+			world.select(player, "Dwarf", "kitOutfit", "nope")
+			world.select(player, "Dwarf", "figure", "orc_ironjaw_v1")
+			world.advance(0)
+			expect(#world.wears == wears, "unknown refused")
+			expect(player:GetAttribute("EldoriaLookKitOutfit") == "elder", "unchanged")
+			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
+			checkIdle(world, character)
+		end,
+	},
+	{
 		name = "figure: the first built one is worn on first spawn and respawn instead of the race look",
 		run = function(s)
 			local world = newWorld(s, { figures = true, outfit = true })
@@ -1063,12 +1171,12 @@ local cases: { Case } = {
 			local world = newWorld(s, { figures = true })
 			local player = world.join()
 			local character = world.spawn(player)
-			world.setRace(player, "Dwarf")
+			world.setRace(player, "Orc")
 			world.finish(player, character)
-			checkLook(character, "Dwarf")
+			checkLook(character, "Orc")
 			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
-			world.settle({ "dwarf_elder_v1" })
-			expect(character:GetAttribute("EldoriaFigure") == "dwarf_elder_v1", "swapped")
+			world.settle({ "orc_scout_v1" })
+			expect(character:GetAttribute("EldoriaFigure") == "orc_scout_v1", "swapped")
 			expect(#world.wears == 1 and #world.looks == 1, "once, no second race look")
 			expect(character:GetAttribute("EldoriaAppearanceRev") == 2, "revision")
 			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")

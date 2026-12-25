@@ -1,7 +1,8 @@
 --!strict
 -- Tests for src/server/FigureLibrary.luau on Lune's Roblox Instances with a fake asset loader, over the real
 -- RosterManifest. No Studio execution: InsertService, the welds under physics and the death tween are not covered.
--- Subject: load() (a fresh module), manifest, roblox, factory, stats, weapons, profiles, voices, items, read.
+-- The modular kit is tested the same way, with a fake kit asset over KitManifest.
+-- Subject: load() (a fresh module), manifest, kitManifest, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -11,9 +12,12 @@ local function check(condition: any, message: string)
 	assert(condition, message)
 end
 
--- A loaded asset as InsertService returns it: one MeshPart per preset and part, at a smaller scale than the
+-- A loaded figure asset as InsertService returns it: one MeshPart per preset and part, at a smaller scale than the
 -- manifest, plus a script.
 local function fakeAsset(s: any, library: any, raceId: string, stale: string?): any
+	if raceId == "kit" then
+		return s.fakeKit(s)
+	end
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
 	local where: { [string]: any } = {
 		LeftUpperArm = { -1, 3, 0 },
@@ -45,6 +49,34 @@ local function fakeAsset(s: any, library: any, raceId: string, stale: string?): 
 	return asset
 end
 
+-- The uploaded kit: one MeshPart per manifest mesh, at 0.28 of the manifest studs. `mode` breaks one mesh.
+local function fakeKit(s: any, mode: string?): any
+	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
+	local where: { [string]: any } = {
+		body__dwarf__LeftUpperArm__skin = { -1, 3, 0 },
+		body__dwarf__RightUpperArm__skin = { 1, 3, 0 },
+		face__dwarf_broadnose__Head__skin = { 0, 5, 0 },
+		body__dwarf__LeftFoot__skin = { -0.5, 0, 0 },
+	}
+	local asset = Instance.new("Model")
+	for name, spec in s.kitManifest.meshes do
+		local victim = name == "headgear__miner_cap__Head__fixed"
+		if victim and mode == "missing" then
+			continue
+		end
+		local at = where[name] or { 0, 2, 0 }
+		for _ = 1, if victim and mode == "twice" then 2 else 1 do
+			local tall = if victim and mode == "stale" then 1.1 else 1
+			local mesh = Instance.new("MeshPart")
+			mesh.Name = name
+			mesh.Size = Vector3.new(spec.size[1] * 0.28, spec.size[2] * 0.28 * tall, spec.size[3] * 0.28)
+			mesh.CFrame = CFrame.new(at[1], at[2], at[3])
+			mesh.Parent = asset
+		end
+	end
+	return asset
+end
+
 -- Runs start() with synchronous threads. `load(assetId)` gives the asset, errors or yields.
 local function start(s: any, library: any, load: (number) -> any): (any, { string }, any)
 	local assets = s.roblox.Instance.new("Folder")
@@ -69,6 +101,9 @@ local function start(s: any, library: any, load: (number) -> any): (any, { strin
 end
 
 local function raceOf(library: any, assetId: number): string
+	if assetId == library.KITS.Dwarf.assetId then
+		return "kit"
+	end
 	for _, entry in library.RACES do
 		if entry.assetId == assetId then
 			return entry.race
@@ -244,7 +279,9 @@ local cases: { Case } = {
 				for _, kind in TYPES do
 					check(library.settled(kind), mode .. ": settled " .. kind)
 				end
-				check(#warnings == 4, mode .. ": one warning per asset, got " .. #warnings)
+				check(#warnings == 5, mode .. ": one warning per asset, got " .. #warnings)
+				check(not library.kitReady("Dwarf") and library.librarySettled(), mode .. ": no kit")
+				check(asked[library.KITS.Dwarf.assetId] == 2, mode .. ": two kit attempts")
 				for _, entry in library.RACES do
 					check(asked[entry.assetId] == 2, mode .. ": two attempts")
 				end
@@ -307,6 +344,9 @@ local cases: { Case } = {
 			check(library.settled("DwarfOutlaw") and not library.settled("ElfRogue"), "one of two elf assets")
 			finishAsset(4)
 			check(library.settled("ElfRogue"), "both elf assets")
+			check(not library.librarySettled(), "the dwarf kit is still loading")
+			finishAsset(5)
+			check(library.kitReady("Dwarf"), "kit built")
 			check(
 				library.awaitSettled(function()
 					error("nothing to wait for")
@@ -316,7 +356,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "figures: no assets folder settles at once; the hub loads all four assets like every place",
+		name = "figures: no assets folder settles at once; the hub loads all five assets like every place",
 		run = function(s)
 			local library = s.load()
 			library.start({ warn = function() end })
@@ -333,8 +373,8 @@ local cases: { Case } = {
 				loads += 1
 			end
 			check(
-				loads == 4 and #warnings == 0 and #creatures:GetChildren() == 32,
-				"four assets, 32 templates"
+				loads == 5 and #warnings == 0 and #creatures:GetChildren() == 32,
+				"five assets, 32 templates"
 			)
 			check(string.find(s.read(SERVER), "FigureLibrary.start()", 1, true), "no role: the hub loads too")
 		end,
@@ -355,7 +395,7 @@ local cases: { Case } = {
 				library.playerPreset("Orc", "dwarf_elder_v1") == "orc_redcrest_v1",
 				"choice of another race"
 			)
-			check(library.playerPreset("Dwarf") == "dwarf_forgemaster_v1", "dwarf default")
+			check(library.playerPreset("Dwarf") == nil, "dwarf players wear the kit, not a figure")
 			check(library.playerPreset("Elf") == "elf_m_dawnblade_v1", "elf default")
 			check(library.playerPreset("Elf", "elf_f_ivyguard_v1") == "elf_f_ivyguard_v1", "female elf")
 			check(library.playerPreset("Human") == nil and library.playerPreset("orc") == nil, "no figures")
@@ -466,6 +506,86 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "kit: the loaded asset becomes a private library; its plan is worn in colour and restored",
+		run = function(s)
+			local Instance, Color3 = s.roblox.Instance, s.roblox.Color3
+			local library = s.load()
+			check(not library.kitReady("Dwarf") and library.kitPlan("Dwarf", {}) == nil, "before start")
+			local creatures, warnings = start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			check(#creatures:GetChildren() == 32, "enemy templates unchanged")
+			check(library.kitReady("Dwarf") and not library.kitReady("Orc"), "dwarf only")
+			local choice = s.lookData.kitChoice("Dwarf", { kitHeadgear = "dwarf_helm", kitHairColor = "red" })
+			local plan, folder = library.kitPlan("Dwarf", choice)
+			check(folder.Parent == nil and folder:GetAttribute("ReviewStatus") == "Approved", "private")
+			check(#folder:GetChildren() == 16 + 138, "parts and meshes, got " .. #folder:GetChildren())
+			local spec = s.kitManifest.meshes["headgear__miner_cap__Head__fixed"]
+			local cap = folder:FindFirstChild("headgear__miner_cap__Head__fixed")
+			check(math.abs(cap.Size.X - spec.size[1]) < 1e-3, "size from the manifest")
+
+			local model = Instance.new("Model")
+			local names = table.clone(library.PARTS)
+			table.insert(names, "HumanoidRootPart")
+			local skin = Color3.new(0.2, 0.4, 0.6)
+			for _, name in names do
+				local part = Instance.new("MeshPart")
+				part.Name = name
+				part.Color = skin
+				part.Parent = model
+				for attachmentName in if plan.parts[name] then plan.parts[name].attachments else {} do
+					local attachment = Instance.new("Attachment")
+					attachment.Name = attachmentName
+					attachment.Parent = part
+				end
+			end
+			Instance.new("Humanoid").Parent = model
+			local deps = {
+				onDestroying = function(): any
+					return { Disconnect = function() end }
+				end,
+			}
+			local ok, reason = s.wear.wear(model, plan, folder, deps)
+			check(ok, tostring(reason))
+			local layers = model:FindFirstChild("CharacterKitLayers"):GetChildren()
+			check(#layers == #plan.layers, "worn")
+			for i, layer in layers do
+				local wanted = plan.layers[i]
+				check(layer.Name == wanted.key and layer.Color == wanted.color, "colour of " .. wanted.key)
+				local weld = layer:FindFirstChild("KitWeld")
+				check((weld.C0.Position - wanted.frame.Position).Magnitude < 1e-4, "offset " .. wanted.key)
+			end
+			local helm = model
+				:FindFirstChild("CharacterKitLayers")
+				:FindFirstChild("headgear__dwarf_helm.hearthguard__Head__fixed")
+			check(helm and helm.Color == Color3.fromRGB(255, 255, 255), "fixed colours stay white")
+			local restored = s.wear.restore(model, deps)
+			check(restored and model:FindFirstChild("CharacterKitLayers") == nil, "restored")
+			local head = model:FindFirstChild("Head")
+			check(head.Color == skin and head.Transparency == 0, "original colour and visibility")
+		end,
+	},
+	{
+		name = "kit: a missing, double or misshapen mesh builds no kit; the figures are built anyway",
+		run = function(s)
+			for _, mode in { "missing", "twice", "stale" } do
+				local library = s.load()
+				local creatures, warnings = start(s, library, function(id)
+					local race = raceOf(library, id)
+					return if race == "kit" then s.fakeKit(s, mode) else fakeAsset(s, library, race)
+				end)
+				check(not library.kitReady("Dwarf") and library.kitPlan("Dwarf", {}) == nil, mode)
+				check(#creatures:GetChildren() == 32 and library.librarySettled(), mode .. ": the rest")
+				check(
+					#warnings == 1 and string.find(warnings[1], "kit of Dwarf", 1, true),
+					mode .. ": warned"
+				)
+				check(string.find(warnings[1], "miner_cap", 1, true), mode .. ": names the mesh")
+			end
+		end,
+	},
+	{
 		name = "figures: spawners wait without a yield in makeEnemy (source pins)",
 		run = function(s)
 			local server = s.read(SERVER)
@@ -496,7 +616,7 @@ local cases: { Case } = {
 				end,
 				warn = function() end,
 			})
-			check(threads == 4, "one thread per asset")
+			check(threads == 5, "one thread per asset")
 			check(assets:FindFirstChild("Creatures"), "created without any thread running")
 		end,
 	},
@@ -550,5 +670,14 @@ local cases: { Case } = {
 		end,
 	},
 }
+
+-- The cases reach the kit fake through the subject, which fakeAsset also needs.
+for _, case in cases do
+	local run = case.run
+	case.run = function(s)
+		s.fakeKit = fakeKit
+		run(s)
+	end
+end
 
 return cases

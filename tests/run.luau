@@ -3353,6 +3353,16 @@ for _, case in ipairs(require("./shared/EnemyStatsCases")) do
 	})
 end
 
+-- Modular character kit: pure rules over the generated manifest and the kit slots of LookData.
+local kitManifest = loadPure("src/server/KitManifest.luau", "KitManifest")
+local kitRules = loadPure("src/server/KitRules.luau", "KitRules")
+for _, case in ipairs(require("./shared/KitRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = kitRules, manifest = kitManifest, data = lookData, loc = lookLoc },
+	})
+end
+
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
 local figureSubject = {
@@ -3365,9 +3375,18 @@ local figureSubject = {
 				CFrame = roblox.CFrame,
 				Color3 = roblox.Color3,
 				Enum = roblox.Enum,
-				script = { Parent = { RosterManifest = rosterManifest } },
+				script = {
+					Parent = {
+						RosterManifest = rosterManifest,
+						KitManifest = kitManifest,
+						KitRules = kitRules,
+					},
+				},
 				require = function(module: any): any
-					assert(module == rosterManifest, "FigureLibrary may only require RosterManifest")
+					assert(
+						module == rosterManifest or module == kitManifest or module == kitRules,
+						"FigureLibrary may only require its manifests and KitRules"
+					)
 					return module
 				end,
 			},
@@ -3375,6 +3394,8 @@ local figureSubject = {
 		})()
 	end,
 	manifest = rosterManifest,
+	kitManifest = kitManifest,
+	lookData = lookData,
 	roblox = roblox,
 	wear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {
 		debugName = "CharacterKitWear",
