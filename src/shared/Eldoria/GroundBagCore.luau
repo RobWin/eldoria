@@ -14,6 +14,9 @@ GroundBagCore.MAX_ENTRIES = 64
 GroundBagCore.TTL_DEATH = 300
 GroundBagCore.TTL_DROP = 120
 GroundBagCore.TTL_SPILL = 120
+-- Owner-only window of a DEATH bag (owner decision 2026-12-23, "Erst nur ich"): from creation only
+-- the fallen player may loot it, then anyone. Must stay shorter than TTL_DEATH.
+GroundBagCore.OWNER_ONLY_SECONDS = 120
 
 type Basket = { [string]: number }
 
@@ -120,6 +123,21 @@ function GroundBagCore.ttlFor(kind: any): number
 		return GroundBagCore.TTL_SPILL
 	end
 	return GroundBagCore.TTL_DROP
+end
+
+-- Seconds (> 0) the bag is still owner-only at `now`; 0 once the window is over (at exactly
+-- OWNER_ONLY_SECONDS it is over). Invalid input fails open to 0 (no lock) so a bad clock cannot
+-- strand loot; createdAt in the future counts as a full window.
+function GroundBagCore.ownerOnlyRemaining(createdAt: any, now: any): number
+	if not finite(createdAt) or not finite(now) then
+		return 0
+	end
+	local elapsed = math.max(0, (now :: number) - (createdAt :: number))
+	local left = GroundBagCore.OWNER_ONLY_SECONDS - elapsed
+	if left > 0 then
+		return left
+	end
+	return 0
 end
 
 -- bag = { kind, createdAt }. An invalid bag is expired (safe to clean up); an invalid `now` is not.

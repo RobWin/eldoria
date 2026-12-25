@@ -1,0 +1,39 @@
+{
+  "id": "eldoria-weapon-staff-elder-v1",
+  "kind": "WEAPON",
+  "name": "Elder moon staff v1",
+  "category": "weapon",
+  "weaponType": "staff",
+  "class": "mage",
+  "description": "Upright elderwood magic staff: twining vine, leather grip with brass bands, brass ferrule, four-tine crown cradling a faceted moonstone crystal (Neon), small cord charm. Own design; not the Toolbox Arcane_amethyst_staff.",
+  "status": "wip - model built locally, not uploaded, not imported in Studio, not wired to any item",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local previews + local FBX handoff; no Studio, no upload, no src/ edits, no ItemData change",
+  "source": "assets/source/eldoria-weapon-staff-elder-v1.blend",
+  "generator": "tools/gen/build_staff_elder.py (uses tools/gen/common.py unchanged)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+  "provenance": "procedural, own design; no external mesh, texture or concept-board pixels read",
+  "blenderVersion": "5.3.1",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "triangles": 2190,
+  "dimensions": [0.136, 0.136, 1.68],
+  "length": {
+    "studs": 6.0,
+    "metres": 1.68,
+    "note": "Prototype ElderStaff handle is 1x1x4 studs (4.0 long). 6.0 studs was chosen so the crystal crown stays readable at PC distance; this is an owner decision and the generator constants BUTT/TOP rescale it. Not the 1x4 inventory grid size."
+  },
+  "origin": "grip: ROOT at the hand grip (0,0,0); butt at z=-0.62 m, crown tip at z=+1.06 m (build frame, Z up). Grip centre offset from bbox centre: 0.22 m = 0.786 stud toward the butt.",
+  "orientation": {
+    "buildFrame": "Z up, head at +Z (saved .blend, previews)",
+    "handoffFbx": "export copy turned Rx(-90) then Rz(pi); raw FBX head on +Z (asserted, same recipe as the spear generator). Roblox part-local working end -Z is a prediction until a test-place import."
+  },
+  "materials": ["Elder | leather", "Elder | wood", "Elder | wood dark", "Elder | brass", "Elder | moonstone_Neon"],
+  "collision": "none modelled; add a simple box/cylinder proxy or leave the Tool handle non-colliding",
+  "limits": [
+    "flat-colour materials only, no UVs/textures/trim sheet",
+    "Studio import, scale, pivot and Tool.Grip fit not verified",
+    "Workbench previews only; Neon glow is not visible in them",
+    "GLB validator is basic; FBX only checked for Geometry entry count and head direction"
+  ]
+}

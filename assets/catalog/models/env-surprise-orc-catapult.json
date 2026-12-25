@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-catapult",
+  "summary": "Crude timber catapult on wheels with winch, bucket and boulders.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126877158165647",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 11,
+    "density": "1 per site"
+  }
+}

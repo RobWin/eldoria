@@ -1,0 +1,34 @@
+{
+  "id": "env-surprise-hum-bandit-tent",
+  "summary": "Ridge tent in thatch-brown and red cloth with bedroll, crate and lamp (bandit camp, HUM-10).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "enterable",
+    "hum-10",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117457526258793",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat ground",
+    "maxSlopeDeg": 6,
+    "clearanceStuds": 6,
+    "density": "1-3 per camp",
+    "goesWith": [
+      "env-surprise-hum-bandit-watch",
+      "env-surprise-hum-prisoner-cage",
+      "env-surprise-hum-crate-stack"
+    ],
+    "avoidWith": [
+      "env-surprise-hum-ruin-chapel"
+    ]
+  }
+}

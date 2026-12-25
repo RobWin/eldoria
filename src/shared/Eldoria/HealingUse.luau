@@ -7,6 +7,7 @@
 local HealingUse = {}
 
 HealingUse.KEY_NAME = "G" -- Enum.KeyCode name of the quick use
+HealingUse.HOTBAR_SLOT = 4 -- the hotbar slot that does the same quick use (see SlotKinds.HEAL_SLOT)
 HealingUse.COOLDOWN_SECONDS = 10 -- shared by all healing items, only after a completed use
 
 -- Written by the server only. Times are workspace:GetServerTimeNow() seconds.
@@ -75,10 +76,11 @@ function HealingUse.describe(def: any): string?
 		return nil
 	end
 	return string.format(
-		"Restores %d%% health in %g s (quick use: %s)",
+		"Restores %d%% health in %g s (quick use: %s or hotbar slot %d)",
 		math.floor(def.healFraction * 100 + 0.5),
 		def.healSeconds,
-		HealingUse.KEY_NAME
+		HealingUse.KEY_NAME,
+		HealingUse.HOTBAR_SLOT
 	)
 end
 

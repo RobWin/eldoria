@@ -15,24 +15,8 @@ const keys = table => {
 };
 const RANKS = keys('Ranks'), ROLES = keys('Roles');
 
-// Snapshot of the human presets of assets/characters/kit-presets.json of the character-kit runtime, commit cc4684d7
-// (not on this branch).
-const RUNTIME = [
-  {"id":"human-hero","role":"commoner","picks":["body.reference","skin.tan","hairColour.brown","face.plain","hair.swept","beard.boxed","top.shirt","sleeves.shirt-short","legwear.trousers","outer.vest","footwear.boots","belt.leather"]},
-  {"id":"human-commoner-woman","role":"commoner","picks":["body.female","skin.tan","hairColour.red","face.plain","hair.long","top.tunic","legwear.trousers","footwear.shoes","belt.leather"],"colours":{"legwear":"SlateDark"}},
-  {"id":"human-commoner-short","role":"commoner","picks":["body.short","skin.tan","hairColour.blond","face.plain","hair.crop","beard.moustache","top.tunic","sleeves.tunic-short","legwear.trousers","footwear.boots","belt.leather"],"colours":{"top":"Slate","legwear":"Wine"}},
-  {"id":"human-commoner-stout","role":"commoner","picks":["body.heavy-man","skin.tan","hairColour.grey","face.plain","hair.curly","beard.goatee","top.tunic","sleeves.tunic-short","legwear.trousers","footwear.shoes","belt.leather"],"colours":{"top":"Ochre","legwear":"SlateDark"}},
-  {"id":"human-commoner-peg","role":"commoner","picks":["body.strong","skin.tan","hairColour.grey","face.plain","injury.peg-leg","hair.crop","beard.long","top.shirt","sleeves.shirt-one-long","legwear.trousers","footwear.shoes","belt.rope","pouch.left"],"colours":{"top":"Slate","legwear":"Wine"}},
-  {"id":"human-commoner-long-hair","role":"commoner","picks":["body.reference","skin.tan","hairColour.white","face.stubble","hair.shoulder","beard.goatee","top.shirt","sleeves.shirt-one-long","legwear.trousers","footwear.boots","belt.leather","pouch.right"],"colours":{"top":"Rust","legwear":"SlateDark"}},
-  {"id":"human-thug-hook","role":"bandit-thug","picks":["body.reference","skin.tan","hairColour.white","face.plain","injury.hook-hand","hair.curly","top.shirt","legwear.trousers","outer.vest","arms.wraps","footwear.boots","belt.rope"],"colours":{"top":"Bone","legwear":"Jerkin","outer":"Moss"}},
-  {"id":"human-thug-bearded","role":"bandit-thug","picks":["body.reference","skin.tan","hairColour.red","face.stubble","hair.Hair_Messy","beard.boxed","top.tunic","legwear.trousers","footwear.shoes","belt.rope","pouch.right"],"colours":{"top":"Plum","legwear":"Soot"}},
-  {"id":"human-thug-fat","role":"bandit-thug","picks":["body.fat","skin.tan","hairColour.black","face.stubble","hair.buzz","beard.moustache","top.tunic","legwear.trousers","arms.wrap-right","footwear.shoes","belt.rope"],"colours":{"top":"Linen","legwear":"MossDark"}},
-  {"id":"human-thug-woman","role":"bandit-thug","picks":["body.female","skin.tan","hairColour.brown","face.plain","hair.crown-braid","top.tunic","legwear.trousers","arms.armband","footwear.wraps","belt.leather","pouch.both"],"colours":{"top":"Plum"}},
-  {"id":"human-lurker-hood","role":"bandit-lurker","picks":["body.reference","skin.tan","hairColour.brown","face.missing-tooth","injury.missing-tooth","beard.moustache","top.shirt","sleeves.shirt-short","legwear.trousers","outer.vest","arms.wraps","hat.hood","footwear.wraps","belt.rope","pouch.both"],"colours":{"top":"Linen","legwear":"Jerkin","outer":"Moss","hat":"Wine"}},
-  {"id":"human-lurker-scar","role":"bandit-lurker","picks":["body.lean","skin.tan","hairColour.red","face.scar","injury.scar","top.shirt","sleeves.shirt-one-long","legwear.trousers","hat.hood","mask.face-mask","footwear.shoes","belt.rope"],"colours":{"top":"Slate","legwear":"Jerkin","hat":"Soot","mask":"Wine"}},
-  {"id":"human-captain-scarf","role":"bandit-captain","picks":["body.lean","skin.tan","hairColour.brown","face.plain","hair.under-crop","top.shirt","sleeves.shirt-short","legwear.trousers","outer.vest","arms.armband","hat.headscarf","mask.face-mask","footwear.boots","belt.rope","pouch.left"],"colours":{"top":"Slate","legwear":"Jerkin","outer":"Ochre","hat":"Ochre"}},
-  {"id":"human-captain-coat","role":"bandit-captain","picks":["body.short","skin.tan","hairColour.blond","face.plain","hair.under-crop","beard.boxed","top.shirt","legwear.trousers","outer.coat","hat.floppy","footwear.boots","belt.leather"],"colours":{"top":"Slate","outer":"Mud","hat":"Jerkin"}},
-];
+// The other human presets that are baked together with ours.
+const RUNTIME = JSON.parse(text('assets/characters/kit-presets.json')).presets.filter(p => p.race === 'human');
 
 const compose = p => select({picks: p.picks, colours: p.colours, id: p.id}, data);
 const isBandit = p => p.faction === 'bandit' || p.role.startsWith('bandit-');
@@ -113,12 +97,21 @@ function validate({heroes, presets}) {
 }
 
 test('the parsed sources are not empty', () => {
+  assert.ok(RUNTIME.length >= 14);
   assert.ok(weapons.size > 40);
   assert.deepEqual([...RANKS], ['Normal', 'Veteran', 'Elite', 'Boss']);
   assert.deepEqual([...ROLES], ['brawler', 'skirmisher', 'guard']);
 });
 
 test('every human preset composes, has a real weapon and fits its faction', () => validate(file));
+
+test('ten knights wear one new helmet each; captain and swordswoman stay bareheaded', () => {
+  const worn = Object.fromEntries(file.presets.filter(p => p.faction === 'knight').map(p => [p.id.replace('human-knight-', ''), compose(p).slots.headgear]));
+  assert.deepEqual(worn, {
+    footman: 'great_helm', spearman: 'winged_helm', 'man-at-arms': 'warlord', axeman: 'kettle', sergeant: 'hoplite_helm', sentinel: 'sallet',
+    gatewarden: 'officer', captain: undefined, champion: 'barbute', 'maiden-guard': 'bascinet', swordswoman: undefined, dame: 'dread',
+  });
+});
 
 test('the validator rejects bad presets', () => {
   const broken = (change, message) => {

@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-smithy-anvil",
+  "summary": "Anvil on a stump, brick forge with hood and flue, bellows, quench barrel, tongs (blacksmith focal prop).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "102502431340539",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-smithy-house"
+    ]
+  }
+}

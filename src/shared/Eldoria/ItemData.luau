@@ -7,7 +7,8 @@ local ItemData = {}
 
 -- Item type: "Material" | "Tool" | "Consumable" | "Armor" | "Ammo" (Armor: equipSlot category + armor number)
 -- Optional Tool field weaponType: "sword" | "axe" | "hammer" | "spear" | "dagger" (all five also come from
---   WeaponDefs rows at the end of the Items definition) (client melee animation selection only, see MeleeAnimations)
+--   WeaponDefs rows at the end of the Items definition) | "staff" (ElderStaff, set in this table, generic staff cast pose)
+--   (client melee animation selection only, see MeleeAnimations)
 --   | "bow" | "crossbow" (ranged, RangedWeapon.isRanged: SurvivorCoreAdapter.weaponFields registers weaponKind "bow"
 --   for both, never melee). Bow fields, all
 --   required and validated there: Damage, weaponDrawTime (s), weaponProjectileSpeed (studs/s), weaponMaxRange
@@ -15,9 +16,12 @@ local ItemData = {}
 --   Melee Tools from WeaponDefs carry weaponRange (studs) and weaponCooldown (s); a hand-made melee Tool has neither
 --   and keeps the SurvivorCoreAdapter defaults (9 studs, 0.6 s).
 -- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
---   <= 300); the last two are optional, absent or 0 = use the bow's own value.
+--   <= 300); the last two are optional, absent or 0 = use the bow's own value. ammoDrag (quadratic drag in 1/stud,
+--   0 to 0.01) is optional, absent or 0 = no drag.
 -- Healing Consumables carry healFraction (share of MaxHealth) and healSeconds (channel) instead of HealAmount
 --   (HealingUse, HealingService); HealAmount is the instant heal of food and water.
+-- Required Tool field equipSlot: "weapon" (slots weapon1, weapon2) or "tool" (slot tool), see EquipmentCore. It is
+--   declared, never derived: StoneAxe shares the weaponType "axe" with the battle axes and is a tool.
 -- Optional Tool field twoHanded: true (boolean, Tools only; blocks the offhand slot, see EquipmentCore)
 ItemData.Items = {
 	-- Materials
@@ -139,6 +143,7 @@ ItemData.Items = {
 	OldSword = {
 		Name = "Old Sword",
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = "sword",
 		Color = Color3.fromRGB(160, 165, 175),
 		Damage = 10,
@@ -147,6 +152,7 @@ ItemData.Items = {
 	WoodenSword = {
 		Name = "Wooden Sword",
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = "sword",
 		Color = Color3.fromRGB(170, 130, 80),
 		Damage = 12,
@@ -155,6 +161,7 @@ ItemData.Items = {
 	StoneAxe = {
 		Name = "Stone Axe",
 		Type = "Tool",
+		equipSlot = "tool",
 		weaponType = "axe",
 		Color = Color3.fromRGB(140, 140, 138),
 		Damage = 8,
@@ -164,6 +171,7 @@ ItemData.Items = {
 	StonePickaxe = {
 		Name = "Stone Pickaxe",
 		Type = "Tool",
+		equipSlot = "tool",
 		Color = Color3.fromRGB(125, 118, 110),
 		Damage = 7,
 		HarvestBonus = 1,
@@ -173,6 +181,7 @@ ItemData.Items = {
 		rarity = "Uncommon",
 		Name = "Iron Sword",
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = "sword",
 		Color = Color3.fromRGB(200, 205, 215),
 		Damage = 22,
@@ -182,6 +191,8 @@ ItemData.Items = {
 		rarity = "Rare",
 		Name = "Elder Staff",
 		Type = "Tool",
+		weaponType = "staff", -- presentation only: the generic staff cast pose (MeleeAnimations, MeleePoseData, WeaponGrips)
+		equipSlot = "weapon",
 		Color = Color3.fromRGB(110, 90, 160),
 		Damage = 26,
 		HarvestBonus = 1,
@@ -194,6 +205,7 @@ ItemData.Items = {
 	Shortbow = {
 		Name = "Shortbow",
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = "bow",
 		Color = Color3.fromRGB(150, 105, 60),
 		Damage = 10,
@@ -211,6 +223,7 @@ ItemData.Items = {
 	HuntingCrossbow = {
 		Name = "Hunting Crossbow",
 		Type = "Tool",
+		equipSlot = "weapon",
 		weaponType = "crossbow",
 		Color = Color3.fromRGB(120, 85, 55),
 		Damage = 18,
@@ -232,6 +245,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(190, 160, 110),
 		ammoDamage = 1,
 		ammoDrop = 1,
+		ammoDrag = 0, -- placeholder
 		Description = "A plain wooden arrow for a bow.",
 	},
 	WarArrow = {
@@ -240,6 +254,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(150, 150, 160),
 		ammoDamage = 1.5, -- placeholder
 		ammoDrop = 1, -- placeholder
+		ammoDrag = 0, -- placeholder
 		Description = "A heavy arrow with a steel head.",
 	},
 	FireArrow = {
@@ -248,6 +263,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(230, 120, 50),
 		ammoDamage = 1.25, -- placeholder
 		ammoDrop = 1, -- placeholder
+		ammoDrag = 0, -- placeholder
 		Description = "An arrow wrapped in pitch-soaked cloth.",
 	},
 	CrossbowBolt = {
@@ -256,6 +272,7 @@ ItemData.Items = {
 		Color = Color3.fromRGB(170, 140, 95),
 		ammoDamage = 1, -- placeholder
 		ammoDrop = 1, -- placeholder
+		ammoDrag = 0, -- placeholder
 		Description = "A short, stout bolt for a crossbow.",
 	},
 

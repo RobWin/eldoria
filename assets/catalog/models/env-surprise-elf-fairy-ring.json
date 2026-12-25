@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-fairy-ring",
+  "summary": "Ring of eleven mushrooms around four centre stones and a glow gem (ELF-06).",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123454112963110",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 13,
+    "density": "1 per site"
+  }
+}
