@@ -36,7 +36,7 @@ cc.PALETTE[PANTS] = ((98, 100, 104), 0.0, 0.9)
 SNAP = 0.06  # a cut closer than this share of an edge to its end goes through the end vertex
 SURFACE_TOL = 0.012  # studs a point inside a cut face may leave the original surface (quads are not flat); vertices: 0
 
-# Underwear shape per sex, in final studs; h = height above the waist joint, x = distance from the middle.
+# Underwear shape per body_kind, in final studs; h = height above the waist joint, x = distance from the middle.
 CUT = {
     "male": {"body": "reference", "family": None, "head": "man", "hair": "crop",
              "waist": -0.105, "leg_hem": 0.093,
@@ -47,13 +47,13 @@ CUT = {
                "waist": -0.07, "leg_hem": 0.187,
                "strap": (0.25, 0.46), "neck": (1.56, 0.22, 0.14), "armpit": (1.05, 0.76)},
 }
-SEXES = tuple(CUT)
+BODY_KINDS = tuple(CUT)
 
 
-def original_name(sex, part):
-    family = CUT[sex]["family"]
+def original_name(body_kind, part):
+    family = CUT[body_kind]["family"]
     if part == "Head":
-        return "Human_Head" if sex == "male" else hp.head_item("woman")
+        return "Human_Head" if body_kind == "male" else hp.head_item("woman")
     if family and not part.endswith(("Hand", "Foot")):
         return f"{hp.PREFIX}{part}_{family}"
     return hb.PREFIX + part
@@ -62,8 +62,8 @@ def original_name(sex, part):
 PAINTED = ("UpperTorso", "LowerTorso", "LeftUpperLeg", "RightUpperLeg")
 
 
-def base_name(sex, part):
-    return f"Base_{part}_{sex}"
+def base_name(body_kind, part):
+    return f"Base_{part}_{body_kind}"
 
 
 # --------------------------------------------------------------------------- painting
@@ -72,9 +72,9 @@ def smoothstep(t):
     return t * t * (3 - 2 * t)
 
 
-def torso_fields(sex, item):
+def torso_fields(body_kind, item):
     """Signed fields on the torso (positive inside): under the neckline, inside the armholes, above the waist."""
-    cut, scale = CUT[sex], hb.BODY_TYPES[hp.table(CUT[sex]["body"])][item["host"]]
+    cut, scale = CUT[body_kind], hb.BODY_TYPES[hp.table(CUT[body_kind]["body"])][item["host"]]
     off = hb.att(item["host"], "WaistRigAttachment").y
     inner, outer = cut["strap"]
     top, front, back = cut["neck"]
@@ -165,14 +165,14 @@ def cut_faces(verts, faces, mats, islands, field):
     return verts, out_faces, out_mats, spans, inside
 
 
-def paint(sex, part, item):
+def paint(body_kind, part, item):
     """A copy of one original mesh, unpainted to skin and then given the underwear."""
     src = item["geo"]
     g = orc.Geo()
     g.verts, g.faces, g.islands = [Vector(v) for v in src.verts], [list(f) for f in src.faces], list(src.islands)
     g.mats = [hb.SKIN if m == hb.LINEN else m for m in src.mats]
     if part.endswith("Torso"):
-        waist, shirt = torso_fields(sex, item)
+        waist, shirt = torso_fields(body_kind, item)
         g.verts, g.faces, g.mats, g.islands, above = cut_faces(g.verts, g.faces, g.mats, g.islands, waist)
         g.mats = [m if up else PANTS for m, up in zip(g.mats, above)]
         if part == "UpperTorso":
@@ -183,7 +183,7 @@ def paint(sex, part, item):
         else:
             g.mats = [SHIRT if m == hb.SKIN else m for m in g.mats]
     else:
-        hem = CUT[sex]["leg_hem"]
+        hem = CUT[body_kind]["leg_hem"]
         g.verts, g.faces, g.mats, g.islands, above = cut_faces(
             g.verts, g.faces, g.mats, g.islands, lambda v: v.y + item["centre"].y - hem)
         g.mats = [PANTS if up else m for m, up in zip(g.mats, above)]
@@ -204,49 +204,49 @@ def surface_check(old, new):
 
 
 def build():
-    """(originals and clothes of hp.build(), the same with the painted parts in place, per sex)."""
+    """(originals and clothes of hp.build(), the same with the painted parts in place, per body_kind)."""
     items, objs = hp.build()
     painted = {}
-    for sex in SEXES:
+    for body_kind in BODY_KINDS:
         mine = dict(items)
         for part in PAINTED:
-            name = original_name(sex, part)
-            mine[name] = paint(sex, part, items[name])
-        painted[sex] = mine
+            name = original_name(body_kind, part)
+            mine[name] = paint(body_kind, part, items[name])
+        painted[body_kind] = mine
     meshes = {}
-    for sex in SEXES:
+    for body_kind in BODY_KINDS:
         own = dict(objs)
         for part in PAINTED:
-            name = original_name(sex, part)
-            obj = bpy.data.objects.new(base_name(sex, part), hb.make_mesh(base_name(sex, part), painted[sex][name]))
+            name = original_name(body_kind, part)
+            obj = bpy.data.objects.new(base_name(body_kind, part), hb.make_mesh(base_name(body_kind, part), painted[body_kind][name]))
             own[name] = obj
-        meshes[sex] = own
+        meshes[body_kind] = own
     return items, painted, meshes
 
 
-def mesh_names(sex):
+def mesh_names(body_kind):
     """part -> (original mesh name, name in this kit)."""
-    return {p: (original_name(sex, p), base_name(sex, p) if p in PAINTED else original_name(sex, p))
+    return {p: (original_name(body_kind, p), base_name(body_kind, p) if p in PAINTED else original_name(body_kind, p))
             for p in orc.PARTS}
 
 
-def person(sex, tone="medium", hair=False):
-    cut = CUT[sex]
+def person(body_kind, tone="medium", hair=False):
+    cut = CUT[body_kind]
     return hp.person(cut["body"], cut["head"], cut["hair"] if hair else None, None, tone,
-                     "black" if sex == "female" else "brown")
+                     "black" if body_kind == "female" else "brown")
 
 
 # --------------------------------------------------------------------------- QA
-def skin_at_waist(items, sex, pose):
+def skin_at_waist(items, body_kind, pose):
     """Rays round the waist, at heights from below the pants' top to above it, whose first torso surface is skin."""
-    placed, cf = hp.assemble(items, person(sex), pose=pose)
+    placed, cf = hp.assemble(items, person(body_kind), pose=pose)
     trees = []
     for name, m, verts, _s in placed:
         if items[name]["host"] in ("UpperTorso", "LowerTorso"):
             trees.append((orc.BVHTree.FromPolygons([m @ v for v in verts], items[name]["geo"].faces),
                           items[name]["geo"].mats))
-    joint = cf["LowerTorso"] @ hb.pivot_of(items, original_name(sex, "LowerTorso"), "WaistRigAttachment",
-                                           hb.BODY_TYPES[hp.table(CUT[sex]["body"])])
+    joint = cf["LowerTorso"] @ hb.pivot_of(items, original_name(body_kind, "LowerTorso"), "WaistRigAttachment",
+                                           hb.BODY_TYPES[hp.table(CUT[body_kind]["body"])])
     bare = total = 0
     for i in range(41):
         for k in range(72):
@@ -266,12 +266,12 @@ WAIST_POSES = {"standing": None, "bent": orc.BENT_POSE, "waist-forward": {"Waist
 def qa(items, painted, meshes):
     errors, report = [], {"meshes": {}, "bodies": {}, "nonVacuity": {}}
     bpy.context.view_layer.update()
-    for sex in SEXES:
-        mine = painted[sex]
+    for body_kind in BODY_KINDS:
+        mine = painted[body_kind]
         for part in PAINTED:
-            name = original_name(sex, part)
+            name = original_name(body_kind, part)
             old, new = items[name], mine[name]
-            obj = meshes[sex][name]
+            obj = meshes[body_kind][name]
             bpy.context.scene.collection.objects.link(obj)
             bpy.context.view_layer.update()
             r = cc.qa_mesh(obj, max_tris=hb.MAX_PART_TRIS)
@@ -289,56 +289,56 @@ def qa(items, painted, meshes):
                                           "originalTriangles": sum(len(f) - 2 for f in old["geo"].faces)}
             bpy.context.scene.collection.objects.unlink(obj)
 
-        p = person(sex)
+        p = person(body_kind)
         res = hp.qa_body(mine, p)
         placed = hp.assemble(mine, p)[0]
         swaps = [n for n, *_ in placed if n != hb.PREFIX + mine[n]["host"]]
         res["sectionSteps"] = hb.section_probe(mine, hp.table(p["body"]), swaps=swaps)
-        errors += [f"{sex}: section step {j} {v}" for j, v in res["sectionSteps"].items() if v > hb.MAX_SECTION_STEP]
+        errors += [f"{body_kind}: section step {j} {v}" for j, v in res["sectionSteps"].items() if v > hb.MAX_SECTION_STEP]
         if res["balls"]["outsideFull"] or not res["balls"]["samples"]:
-            errors.append(f"{sex}: joint balls {res['balls']['fails']}")
-        errors += [f"{sex}: seam {j} {row}" for j, row in res["seam"].items() if min(row.values()) < 0.08]
+            errors.append(f"{body_kind}: joint balls {res['balls']['fails']}")
+        errors += [f"{body_kind}: seam {j} {row}" for j, row in res["seam"].items() if min(row.values()) < 0.08]
         if res["arm"]["standing"]["depth"] > 0.08:
-            errors.append(f"{sex}: arm in torso {res['arm']['standing']}")
+            errors.append(f"{body_kind}: arm in torso {res['arm']['standing']}")
         res["triangles"] = sum(sum(len(f) - 2 for f in mine[n]["geo"].faces) for n, *_ in placed)
         if res["triangles"] > hb.MAX_BODY_TRIS:
-            errors.append(f"{sex}: {res['triangles']} tris > {hb.MAX_BODY_TRIS}")
+            errors.append(f"{body_kind}: {res['triangles']} tris > {hb.MAX_BODY_TRIS}")
         res["skinAtWaist"] = {}
         for label, pose in WAIST_POSES.items():
-            bare, total = skin_at_waist(mine, sex, pose)
+            bare, total = skin_at_waist(mine, body_kind, pose)
             res["skinAtWaist"][label] = [bare, total]
             if bare or not total:
-                errors.append(f"{sex}: {bare}/{total} rays see skin at the waist, {label}")
+                errors.append(f"{body_kind}: {bare}/{total} rays see skin at the waist, {label}")
         # counter-check: with the pelvis left unpainted the same rays must find skin
-        name = original_name(sex, "LowerTorso")
+        name = original_name(body_kind, "LowerTorso")
         bare_pelvis = {**mine[name], "geo": orc.Geo()}
         g = bare_pelvis["geo"]
         g.verts, g.faces, g.islands = mine[name]["geo"].verts, mine[name]["geo"].faces, mine[name]["geo"].islands
         g.mats = [hb.SKIN] * len(g.faces)
-        found = skin_at_waist({**mine, name: bare_pelvis}, sex, None)[0]
-        report["nonVacuity"][f"{sex} waist rays on a bare pelvis"] = found
+        found = skin_at_waist({**mine, name: bare_pelvis}, body_kind, None)[0]
+        report["nonVacuity"][f"{body_kind} waist rays on a bare pelvis"] = found
         if not found:
-            errors.append(f"{sex}: waist rays vacuous")
-        report["bodies"][sex] = res
+            errors.append(f"{body_kind}: waist rays vacuous")
+        report["bodies"][body_kind] = res
     report["errors"] = errors
     return report
 
 
 def specs(painted, report, folder):
     meshes = {}
-    for sex in SEXES:
-        mine = painted[sex]
-        for name, mine_name in mesh_names(sex).values():
+    for body_kind in BODY_KINDS:
+        mine = painted[body_kind]
+        for name, mine_name in mesh_names(body_kind).values():
             materials = sorted(set(mine[name]["geo"].mats))
             meshes[mine_name] = {**hp.mesh_entry(mine, name), "name": mine_name,
                                  "triangles": sum(len(f) - 2 for f in mine[name]["geo"].faces),
                                  "materials": materials, **({"original": name} if mine_name != name else {})}
     bodies = {}
-    for sex in SEXES:
-        body = CUT[sex]["body"]
-        bodies[sex] = {"bodyType": body, "scaleXYZ": {p: list(hb.BODY_TYPES[hp.table(body)][p]) for p in orc.PARTS},
-                       "meshes": {p: n for p, (_o, n) in mesh_names(sex).items()},
-                       "triangles": report["bodies"][sex]["triangles"]}
+    for body_kind in BODY_KINDS:
+        body = CUT[body_kind]["body"]
+        bodies[body_kind] = {"bodyType": body, "scaleXYZ": {p: list(hb.BODY_TYPES[hp.table(body)][p]) for p in orc.PARTS},
+                       "meshes": {p: n for p, (_o, n) in mesh_names(body_kind).items()},
+                       "triangles": report["bodies"][body_kind]["triangles"]}
     cc.write_json(Path(folder) / f"{KIT_ID}.json", {
         "id": KIT_ID, "category": "character-body", "race": "Human",
         "description": "Adult human base bodies, male and female, in underwear (painted material regions, no shell "
@@ -361,8 +361,8 @@ def specs(painted, report, folder):
 
 
 # --------------------------------------------------------------------------- renders
-def character(items, objs, sex, label, x=0.0, turn=0, pose=None, tone="medium", addons_hair=True):
-    p = person(sex, tone, hair=addons_hair)
+def character(items, objs, body_kind, label, x=0.0, turn=0, pose=None, tone="medium", addons_hair=True):
+    p = person(body_kind, tone, hair=addons_hair)
     col = hb.add_character(objs, hp.assemble(items, p, pose=pose)[0], label, tone=tone)
     move = Matrix.Translation((x, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
     hair = cc.material(f"Human_Hair_{p['colour'].title()}")
@@ -397,37 +397,37 @@ def render(painted, meshes, out, threads, only):
     out = Path(out)
     for name in ("Eldoria | Human People Modules",):
         bpy.context.scene.collection.children[name].hide_render = True
-    for sex in SEXES:
-        items, objs = painted[sex], meshes[sex]
+    for body_kind in BODY_KINDS:
+        items, objs = painted[body_kind], meshes[body_kind]
         if "body" in only:
             for view in ("front", "side", "back", "three-quarter"):
-                shoot([character(items, objs, sex, f"{sex}-{view}")], out, f"{sex}-", (view,), (900, 1300), threads)
+                shoot([character(items, objs, body_kind, f"{body_kind}-{view}")], out, f"{body_kind}-", (view,), (900, 1300), threads)
         if "closeups" in only:
             for label, turn, box in (("neck-front", 0, (0.55, 0.86, 0.75)), ("neck-back", 180, (0.55, 0.86, 0.75)),
                                      ("waist-front", 25, (0.34, 0.60, 0.75)), ("waist-back", 155, (0.34, 0.60, 0.75))):
-                shoot([character(items, objs, sex, f"{sex}-{label}", turn=turn)], out, f"closeup-{sex}-{label}-",
+                shoot([character(items, objs, body_kind, f"{body_kind}-{label}", turn=turn)], out, f"closeup-{body_kind}-{label}-",
                       ("front",), (1100, 900), threads, margin=1.0, box=box)
         if "poses" in only:
             for label, pose in (("bent", orc.BENT_POSE), ("waist-forward", WAIST_POSES["waist-forward"]),
                                 ("raised", hb.RAISED_POSE)):
-                cols = [character(items, objs, sex, f"{sex}-{label}-{i}", x=i * 1.4, turn=turn, pose=pose)
+                cols = [character(items, objs, body_kind, f"{body_kind}-{label}-{i}", x=i * 1.4, turn=turn, pose=pose)
                         for i, turn in enumerate((25, 90, 155))]
-                shoot(cols, out, f"pose-{sex}-{label}-", ("front",), (1800, 1000), threads)
+                shoot(cols, out, f"pose-{body_kind}-{label}-", ("front",), (1800, 1000), threads)
     if "tones" in only:
-        cols = [character(painted[sex], meshes[sex], sex, f"tone-{sex}-{tone}", x=(i * 2 + j) * 1.05, tone=tone)
-                for i, tone in enumerate(("fair", "tan", "dark")) for j, sex in enumerate(SEXES)]
+        cols = [character(painted[body_kind], meshes[body_kind], body_kind, f"tone-{body_kind}-{tone}", x=(i * 2 + j) * 1.05, tone=tone)
+                for i, tone in enumerate(("fair", "tan", "dark")) for j, body_kind in enumerate(BODY_KINDS)]
         shoot(cols, out, "tones-", ("front",), (2400, 900), threads)
     if "dressed" in only:
         for outfit in ("tunic", "coat"):
             cols = []
-            for i, sex in enumerate(SEXES):
-                cut = CUT[sex]
-                desc = hp.combo(sex, cut["body"], outfit)
+            for i, body_kind in enumerate(BODY_KINDS):
+                cut = CUT[body_kind]
+                desc = hp.combo(body_kind, cut["body"], outfit)
                 for j, turn in enumerate((0, 35, 180)):
                     hair = f"{hp.PREFIX}Hair_{cut['hair']}"
-                    placed = hb.assemble(painted[sex], desc["body"], swaps=desc["swaps"],
+                    placed = hb.assemble(painted[body_kind], desc["body"], swaps=desc["swaps"],
                                          addons=[*desc["addons"], hair])[0]
-                    col = hb.add_character(meshes[sex], placed, f"{outfit}-{sex}-{j}", tone="medium")
+                    col = hb.add_character(meshes[body_kind], placed, f"{outfit}-{body_kind}-{j}", tone="medium")
                     move = (Matrix.Translation(((i * 3 + j) * 1.3, 0, 0))
                             @ Matrix.Rotation(math.radians(turn), 4, "Z"))
                     for o in col.objects:
@@ -435,12 +435,12 @@ def render(painted, meshes, out, threads, only):
                         for slot in o.material_slots:
                             if slot.material and slot.material.name == hb.HAIR:
                                 slot.link = "OBJECT"
-                                slot.material = cc.material(f"Human_Hair_{person(sex)['colour'].title()}")
+                                slot.material = cc.material(f"Human_Hair_{person(body_kind)['colour'].title()}")
                     cols.append(col)
             shoot(cols, out, f"dressed-{outfit}-", ("front",), (2600, 900), threads)
-        cols = [hp.armour_column(painted[sex], meshes[sex], f"armour-{sex}", i * 3 + j, CUT[sex]["body"], "medium",
+        cols = [hp.armour_column(painted[body_kind], meshes[body_kind], f"armour-{body_kind}", i * 3 + j, CUT[body_kind]["body"], "medium",
                                  turn=turn)
-                for i, sex in enumerate(SEXES) for j, turn in enumerate((0, 35, 180))]
+                for i, body_kind in enumerate(BODY_KINDS) for j, turn in enumerate((0, 35, 180))]
         shoot(cols, out, "dressed-armour-", ("front",), (2600, 900), threads)
 
 
@@ -449,17 +449,17 @@ def save(painted, meshes, out):
     """Only the two base bodies stay in the file: one collection each, assembled, shared meshes shared."""
     library = bpy.data.collections.new(LIBRARY)
     keep = set()
-    for i, sex in enumerate(SEXES):
-        p = person(sex)
-        placed = hp.assemble(painted[sex], p)[0]
-        col = bpy.data.collections.new(f"BODY | {sex}")
+    for i, body_kind in enumerate(BODY_KINDS):
+        p = person(body_kind)
+        placed = hp.assemble(painted[body_kind], p)[0]
+        col = bpy.data.collections.new(f"BODY | {body_kind}")
         library.children.link(col)
         for name, m, _verts, s in placed:
-            part = painted[sex][name]["host"]
-            mine = mesh_names(sex)[part][1]
-            data = meshes[sex][name].data
+            part = painted[body_kind][name]["host"]
+            mine = mesh_names(body_kind)[part][1]
+            data = meshes[body_kind][name].data
             data.name = mine
-            obj = bpy.data.objects.new(f"{sex} | {mine}", data)
+            obj = bpy.data.objects.new(f"{body_kind} | {mine}", data)
             col.objects.link(obj)
             obj.matrix_world = (Matrix.Translation((i * 1.4, 0, 0)) @ orc.blender_matrix(m)
                                 @ Matrix.Diagonal((s[0], s[2], s[1], 1.0)))
@@ -468,7 +468,7 @@ def save(painted, meshes, out):
         if obj not in keep:
             bpy.data.objects.remove(obj)
     for col in list(bpy.data.collections):
-        if col != library and col.name not in {f"BODY | {s}" for s in SEXES}:
+        if col != library and col.name not in {f"BODY | {s}" for s in BODY_KINDS}:
             bpy.data.collections.remove(col)
     bpy.context.scene.collection.children.link(library)
     bpy.context.scene.world = None
@@ -495,10 +495,10 @@ def main():
     report = qa(items, painted, meshes)
     for name, r in report["meshes"].items():
         print("MESH", name, r)
-    for sex, r in report["bodies"].items():
-        print("BODY", sex, "tris", r["triangles"], "steps", r["sectionSteps"], "waist skin", r["skinAtWaist"])
-        print("SEAM", sex, " ".join(f"{j}={'/'.join(str(v) for v in row.values())}" for j, row in r["seam"].items()))
-        print("BALLS", sex, r["balls"], "ARM", r["arm"])
+    for body_kind, r in report["bodies"].items():
+        print("BODY", body_kind, "tris", r["triangles"], "steps", r["sectionSteps"], "waist skin", r["skinAtWaist"])
+        print("SEAM", body_kind, " ".join(f"{j}={'/'.join(str(v) for v in row.values())}" for j, row in r["seam"].items()))
+        print("BALLS", body_kind, r["balls"], "ARM", r["arm"])
     print("NONVACUITY", report["nonVacuity"])
     print(f"ERRORS {len(report['errors'])}", "; ".join(report["errors"]))
     if args.render:
