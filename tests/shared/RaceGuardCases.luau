@@ -189,6 +189,7 @@ local function bodyFrames(
 		local shoulder = if side == "Right" then m.RIG.rightShoulder else m.LEFT_SHOULDER
 		local arm = joint(f.upper, shoulder, rigid(pose[side .. "UpperArm"]))
 		local fore = joint(arm, m.RIG.rightElbow, rigid(pose[side .. "LowerArm"]))
+		f[side .. "LowerArm"] = fore
 		f[side .. "Hand"] = joint(fore, m.RIG.rightWrist, rigid(pose[side .. "Hand"]))
 	end
 	local grip = s.grips.get(TWO_BASE[weaponType] or weaponType)
@@ -404,17 +405,29 @@ case("the four stances differ clearly for every weapon type", function(s)
 					far += (a.fist[axis] - b.fist[axis]) ^ 2
 				end
 				-- Three cues, each scaled by a clearly visible amount: torso 20 deg, blade 25 deg, fist 0.6 studs.
-				local score = angleBetween(a.torso, b.torso) / 20
-					+ math.deg(math.acos(math.clamp(dot, -1, 1))) / 25
-					+ math.sqrt(far) / 0.6
+				local arm = math.deg(math.acos(math.clamp(dot, -1, 1))) / 25 + math.sqrt(far) / 0.6
+				local score = angleBetween(a.torso, b.torso) / 20 + arm
 				assert(
 					score > 2,
 					string.format("%s: %s and %s score %.2f", weaponType, a.race, b.race, score)
 				)
+				-- Swords differ by blade and fist alone too: Human and Elf both hold theirs raised.
+				assert(
+					weaponType ~= "sword" or arm > 2,
+					string.format("%s and %s sword arm score %.2f", a.race, b.race, arm)
+				)
 			end
 		end
+		if weaponType == "sword" then
+			-- Raised swords: the Human's beside the head and the Elf's above that point forward, the Orc's lies back over
+			-- the shoulder; the Dwarf keeps his low.
+			local human, elf, dwarf, orc = seen[1], seen[2], seen[3], seen[4]
+			assert(human.fist[2] > dwarf.fist[2] + 0.8 and elf.fist[2] > human.fist[2] + 0.4, "fist heights")
+			assert(human.blade[2] > 0.6 and elf.blade[2] > 0.6, "raised blades")
+			assert(human.blade[3] < -0.4 and elf.blade[3] < -0.4 and orc.blade[3] > 0.4, "forward and back")
+		end
 	end
-	-- Character: the Dwarf and the Orc lean, the Elf stands straightest and turned, the Orc holds a sword highest.
+	-- Character: the Dwarf and the Orc lean, the Elf stands straightest and turned.
 	local g = s.guard.guards
 	for _, weaponType in ipairs(TYPES) do
 		assert(g.Dwarf[weaponType].UpperTorso.rx <= -30, "Dwarf bent low")

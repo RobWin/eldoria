@@ -2,7 +2,7 @@
   "version": 1,
   "note": "Modular human people: slots, compatibility and role weights for tools/human-compose.mjs. Draft art, unverified in Studio. Mesh names and triangle counts come from assets/specs/characters-human-people-v1.json.",
   "spec": "assets/specs/characters-human-people-v1.json",
-  "maxTriangles": 30000,
+  "maxTriangles": 36000,
   "kit": "human-people",
   "race": "human",
   "recipeVersion": 4,
@@ -128,7 +128,13 @@
     "FolkMoss": "cloth",
     "FolkBark": "cloth",
     "FolkStorm": "cloth",
-    "FolkFur": "trim"
+    "FolkFur": "trim",
+    "Armour_Metal": "metal",
+    "Armour_Dark": "metal",
+    "Armour_Brass": "metal",
+    "Armour_Leather": "leather",
+    "Armour_Accent": "cloth",
+    "Armour_Bone": "trim"
   },
   "rarities": {
     "Common": "plain",
@@ -136,6 +142,44 @@
     "Rare": "fine",
     "Epic": "ornate",
     "Legendary": "heirloom"
+  },
+  "armourStyles": {
+    "steel": {
+      "families": ["male", "fat", "female", "heavy-man", "heavy-woman"],
+      "looks": ["steel_new", "steel_used", "steel_battered", "black_iron", "bronze"],
+      "chest": "Chest",
+      "materials": {
+        "allowed": ["Armour_Metal", "Armour_Dark", "Armour_Brass", "Armour_Leather", "Armour_Accent", "Armour_Bone"],
+        "primary": "Armour_Metal",
+        "share": 0.5,
+        "ignore": ["Armour_Accent", "Armour_Bone"]
+      },
+      "buried": {
+        "Helm": [0.02, 0.02], "Chest": [0.20, 0.20], "Fauld": [0.10, 0.05], "Pauldron": [0.05, 0.22],
+        "Bracer": [0.30, 0.25], "Gauntlet": [0.18, 0.10], "Cuisse": [0.08, 0.25], "Greave": [0.02, 0.12],
+        "Sabaton": [0.10, 0.10]
+      },
+      "pairs": ["cuisse/fauld", "gauntlet/bracer", "pauldron/cuirass", "knee/greave", "helm/gorget"],
+      "beards": {"limit": 0.12, "check": ["reference", "heavy-man"]}
+    },
+    "leather": {
+      "families": ["male", "female", "heavy-man"],
+      "looks": ["leather_new", "leather_worn", "leather_dark"],
+      "chest": "LeatherChest",
+      "materials": {
+        "allowed": ["Armour_Leather", "Armour_Dark", "Armour_Brass"],
+        "primary": "Armour_Leather",
+        "share": 0.6,
+        "ignore": []
+      },
+      "buried": {"LeatherChest": [0.20, 0.15], "PteruBelt": [0.10, 0.05]},
+      "pairs": ["waist/cuirass"],
+      "beards": {"limit": 0.12, "check": ["reference", "heavy-man"]}
+    }
+  },
+  "armourColours": {
+    "top": "Slate",
+    "legwear": "SlateDark"
   },
   "cultures": {
     "default": [
@@ -474,6 +518,10 @@
         "Folk_Ranger_Boot_Right",
         "Folk_Ranger_Foot_Right",
         "Folk_Horse_Wraps_Right"
+      ],
+      "rejects": [
+        "shins.steel_greaves",
+        "footwear.steel_sabatons"
       ]
     },
     "hook-hand": {
@@ -486,6 +534,9 @@
       ],
       "addons": [
         "Human_Hook_Left"
+      ],
+      "rejects": [
+        "gloves.steel_gauntlets"
       ]
     }
   },
@@ -732,7 +783,363 @@
       "hidesBeard": true
     }
   },
+  "headgear": {
+    "none": {},
+    "steel_helm": {
+      "pieces": [
+        "Armour_Helm"
+      ],
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "winged_helm": {
+      "pieces": [
+        "Armour_Helm_Winged"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "hoplite_helm": {
+      "pieces": [
+        "Armour_Helm_Hoplite"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "great_helm": {
+      "pieces": [
+        "Armour_Helm_Great"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "kettle": {
+      "pieces": [
+        "Armour_Helm_Kettle"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "officer": {
+      "pieces": [
+        "Armour_Helm_Officer"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "sallet": {
+      "pieces": [
+        "Armour_Helm_Sallet"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "bascinet": {
+      "pieces": [
+        "Armour_Helm_Bascinet"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "barbute": {
+      "pieces": [
+        "Armour_Helm_Barbute"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": false,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "dread": {
+      "pieces": [
+        "Armour_Helm_Dread"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "warlord": {
+      "pieces": [
+        "Armour_Helm_Warlord"
+      ],
+      "pickOnly": true,
+      "hidesHair": true,
+      "hidesBeard": true,
+      "excludes": [
+        "hat",
+        "mask"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "armour": {
+    "none": {},
+    "steel_cuirass": {
+      "pieces": [
+        "Armour_Chest"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer"
+      ],
+      "rejects": [
+        "beard.long",
+        "beard.very-long"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "leather_cuirass": {
+      "style": "leather",
+      "pieces": [
+        "Armour_LeatherChest"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "belt",
+        "pouch",
+        "arms"
+      ],
+      "rejects": [
+        "beard.very-long"
+      ],
+      "pickOnly": true,
+      "tiers": [
+        "Common"
+      ]
+    }
+  },
+  "pelvis": {
+    "none": {},
+    "steel_fauld": {
+      "pieces": [
+        "Armour_Fauld"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "belt",
+        "pouch"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
+    "leather_pteruges": {
+      "style": "leather",
+      "pieces": [
+        "Armour_PteruBelt"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "belt",
+        "pouch"
+      ],
+      "pickOnly": true,
+      "tiers": [
+        "Common"
+      ]
+    }
+  },
+  "pauldrons": {
+    "none": {},
+    "steel_pauldrons": {
+      "pieces": [
+        "Armour_Pauldron_Left",
+        "Armour_Pauldron_Right"
+      ],
+      "excludes": [
+        "outer",
+        "arms"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "bracers": {
+    "none": {},
+    "steel_bracers": {
+      "pieces": [
+        "Armour_Bracer_Left",
+        "Armour_Bracer_Right"
+      ],
+      "excludes": [
+        "outer",
+        "arms"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "gloves": {
+    "none": {},
+    "steel_gauntlets": {
+      "pieces": [
+        "Armour_Gauntlet_Left",
+        "Armour_Gauntlet_Right"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "kneeguards": {
+    "none": {},
+    "steel_cuisses": {
+      "pieces": [
+        "Armour_Cuisse_Left",
+        "Armour_Cuisse_Right"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "pouch"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
+  "shins": {
+    "none": {},
+    "steel_greaves": {
+      "pieces": [
+        "Armour_Greave_Left",
+        "Armour_Greave_Right"
+      ],
+      "footwear": [
+        "shoes",
+        "steel_sabatons"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    }
+  },
   "footwear": {
+    "steel_sabatons": {
+      "style": "steel",
+      "pickOnly": true,
+      "pieces": [
+        "Armour_Sabaton_Left",
+        "Armour_Sabaton_Right"
+      ],
+      "tiers": [
+        "Common",
+        "Uncommon"
+      ]
+    },
     "boots": [
       "Boot_Shaft_Left",
       "Boot_Shaft_Right",
@@ -1067,6 +1474,18 @@
           "leather": 4
         }
       }
+    },
+    "knight-soldier": {
+      "weight": 0,
+      "weights": {}
+    },
+    "knight-guard": {
+      "weight": 0,
+      "weights": {}
+    },
+    "knight-captain": {
+      "weight": 0,
+      "weights": {}
     }
   },
   "defaultTags": [

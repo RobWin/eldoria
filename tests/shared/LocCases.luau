@@ -4,8 +4,10 @@ local SOURCES = {
 	"src/server/ExpeditionWorld.luau",
 	"src/client/EldoriaExpedition.client.luau",
 	"src/client/EldoriaRaceUI.client.luau",
+	"src/client/EldoriaHitFeedback.client.luau",
 }
-local PREFIXES = { run = true, cancel = true, refusal = true, hud = true, race = true, msg = true }
+local PREFIXES =
+	{ run = true, cancel = true, refusal = true, hud = true, race = true, msg = true, combat = true }
 
 local function placeholders(text: string): string
 	local names = {}

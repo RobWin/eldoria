@@ -916,6 +916,22 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Spear throw: a raising SpearShot or CombatResult does not lose the damage of the spear",
+		run = function(s)
+			local V = s.Vector3
+			for _, name in ipairs({ "SpearShot", "CombatResult" }) do
+				local t = setup(s)
+				local mob = newVictim(V.new(0, 3, -20))
+				t.scene.victim, t.rec.mobs, t.aim = mob, { mob }, V.new(0, 3, -20)
+				t.rec.players = { t.player }
+				t.rec.raiseOn = name
+				t.throw(t.aim)
+				eq(#t.commits, 1, name .. ": thrown once")
+				eq(#t.rec.damaged, 1, name .. ": the spear still hurts, once")
+			end
+		end,
+	},
+	{
 		name = "Spear throw: players are hit only with FriendlyFire, then through the incoming-damage hook",
 		run = function(s)
 			local V = s.Vector3
@@ -949,7 +965,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after commit and damage, before the result",
+		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after the commit, before result and damage",
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
@@ -959,16 +975,19 @@ local cases: { Case } = {
 				table.insert(t.rec.players, other.player)
 				return other
 			end
+			t.player.UserId = -1 -- a test player of Studio
 			t.rec.players = { t.player }
 			local close, far = join(V.new(50, 3, 0)), join(V.new(0, 3, 900))
 			local dead, edge = join(V.new(20, 3, 0)), join(V.new(0, 3, -265))
 			dead.die()
-			-- With friendly fire the damage runs through the victim here: nothing may be sent before it.
+			-- With friendly fire the damage runs through the victim here: every message goes out before it, so that the
+			-- thrower's client knows the arrival time before it sees the health drop.
 			local victim = newVictim(V.new(0, 3, -20))
 			local sentAtDamage = -1
 			local takeDamage = victim.hum.TakeDamage
 			function victim.hum.TakeDamage(self: any, damage: number)
 				sentAtDamage = #shots(t)
+				eq(t.rec.fired[#t.rec.fired].name, "CombatResult", "the result before the damage")
 				takeDamage(self, damage)
 			end
 			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
@@ -976,7 +995,8 @@ local cases: { Case } = {
 			t.scene.victim, t.aim = victim, V.new(0, 3, -20)
 			t.throw(t.aim)
 			eq(t.last(), "hit", "hit")
-			eq(sentAtDamage, 0, "damage first")
+			eq(sentAtDamage, 3, "damage last")
+			eq(victim.hum.Health < 100, true, "and it lands")
 			eq(#shots(t), 3, "three recipients")
 			eq(#shots(t, t.player), 1, "the thrower, once")
 			eq(#shots(t, close.player), 1, "a near player, once")
@@ -990,7 +1010,12 @@ local cases: { Case } = {
 				table.insert(keys, key)
 			end
 			table.sort(keys)
-			eq(table.concat(keys, ","), "itemId,path,speed", "names nobody")
+			eq(table.concat(keys, ","), "blocked,itemId,path,speed,userId", "nothing else")
+			eq(payload.userId, -1, "names the thrower, for the throw pose")
+			eq(payload.blocked, false, "an open hit")
+			for _, shot in ipairs(shots(t)) do
+				eq(shot.payload.userId, -1, "to every recipient")
+			end
 			expect(payload.itemId == SPEAR and payload.speed == s.spear.SPEED, "item and flight speed")
 			eq(payload.path[1], result.path[1], "starts where the spear started")
 			eq(payload.path[#payload.path], t.commits[1].impact, "ends at the impact")
@@ -1018,6 +1043,39 @@ local cases: { Case } = {
 			local long = shots(t)[4]
 			expect(long.player == t.player and #long.payload.path == s.path.MAX_POINTS, "bounded points")
 			expect(s.path.validate(long.payload) ~= nil, "accepted too")
+		end,
+	},
+	{
+		name = "Spear flight: blocked is true for a block and a guard break only, the same for all, and changes no damage",
+		run = function(s)
+			local V = s.Vector3
+			local t = setup(s)
+			local other = s.newArcher()
+			other.player.Character.PrimaryPart.Position = V.new(20, 3, 0)
+			t.rec.players = { t.player, other.player }
+			t.rec.friendlyFire = true
+			local victim = newVictim(V.new(0, 3, -20))
+			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
+			t.aim = V.new(0, 3, -20)
+			local function throw(label: string, outcome: string?, wanted: boolean, health: number)
+				t.rec.outcome = outcome
+				t.rec.now += 2
+				local before = #shots(t)
+				t.throw(t.aim)
+				local sent = shots(t)
+				eq(#sent, before + 2, label .. ": both players")
+				eq(sent[#sent].payload.blocked, wanted, label .. ": blocked")
+				eq(sent[#sent - 1].payload.blocked, wanted, label .. ": blocked for the other one")
+				eq(t.rec.fired[#t.rec.fired].payload.outcome, outcome, label .. ": the result as before")
+				eq(victim.hum.Health, health, label .. ": health")
+			end
+			t.scene.victim = victim
+			throw("hit", "hit", false, 88)
+			throw("blocked", "blocked", true, 88)
+			throw("guard break", "guardBreak", true, 88)
+			throw("dodged", "dodged", false, 88)
+			t.scene.victim = nil
+			throw("miss", nil, false, 88)
 		end,
 	},
 	{

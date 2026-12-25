@@ -43,18 +43,22 @@ local function serialize(value: any, out: { string })
 	end
 end
 
-local function checksum(poses: any): string
-	local out = {}
-	for _, weapon in ipairs(CHECKED_WEAPONS) do
-		table.insert(out, weapon .. ":")
-		serialize(poses.animations[weapon], out)
-	end
+local function digest(out: { string }): string
 	local text = table.concat(out)
 	local h = 5381
 	for i = 1, #text do
 		h = (h * 33 + string.byte(text, i)) % 4294967296
 	end
 	return string.format("%08x", h)
+end
+
+local function checksum(poses: any): string
+	local out = {}
+	for _, weapon in ipairs(CHECKED_WEAPONS) do
+		table.insert(out, weapon .. ":")
+		serialize(poses.animations[weapon], out)
+	end
+	return digest(out)
 end
 
 local function passThrough(module: any): any
@@ -420,4 +424,12 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- The digest for other case files (DirectionalPoseCases); the runner only iterates the list part.
+local exported: any = cases
+exported.checksum = function(value: any): string
+	local out = {}
+	serialize(value, out)
+	return digest(out)
+end
+
+return exported

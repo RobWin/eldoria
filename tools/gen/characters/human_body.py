@@ -14,7 +14,8 @@ Contents:
   pivot through att(), never through orc.att()). The shoulder is a ball joint in the middle of the deltoid.
   Arms, legs and feet keep centre.y = 0; hands grow downward with wrist and grip attachments fixed;
 - heads: plain, broken nose, scar, missing tooth, missing ear, stubble, beard. All heads share one
-  box, defined by skull, brow and neck (ears and nose stay inside it);
+  box, defined by skull, brow and neck (ears and nose stay inside it). weather() adds the folds of an aged
+  face as the last step of a build, after everything worn was fitted to the smooth head;
 - injuries: peg leg (RightLowerLeg + RightFoot variants), left wrist stump (LeftHand) + hook piece;
 - body types: per-part scale factors applied at assembly to mesh and rig attachments; "fat" adds a
   belly shell. All are NPC/preview drafts; that the runtime sets Size and re-expresses the attachments is
@@ -44,6 +45,8 @@ LIBRARY = "Eldoria | Menschen Body"
 PREFIX = "Human_"
 MAX_PART_TRIS = 2000
 MAX_HEAD_TRIS = 3000  # meshes hosted by the Head part
+MAX_WEATHERED_HEAD_TRIS = 3300  # only the head meshes themselves, never hair, beards or headgear
+MAX_CREASE = 0.010  # studs a skin fold may stand out: the closest wear is the eyepatch at 0.012
 MAX_BODY_TRIS = 14000
 TOL = 0.01
 RIG = orc.RIG
@@ -356,6 +359,143 @@ def build_head(kind="plain"):
         sweep(g, [on(x, y, 0.016) for x, y in ((-0.20, -0.215), (-0.11, -0.140), (0.0, -0.125), (0.11, -0.140),
                                                 (0.20, -0.215))], [0.008, 0.030, 0.022, 0.030, 0.008], HAIR, segs=6)
     return g
+
+
+# --------------------------------------------------------------------------- weathering (final pass)
+# Skin folds of an aged face: (points (x, y) on the unshaped skull, rings, height, gentle and steep half width,
+# direction of the gentle side, mirrored). The steep side throws the shadow line.
+FOLDS = {
+    "strong": [
+        ([(-0.240, 0.272), (-0.120, 0.290), (0.0, 0.283), (0.120, 0.290), (0.240, 0.272)], 7, 0.0095, 0.024, 0.006,
+         (0, 1), False),  # forehead
+        ([(-0.205, 0.322), (-0.100, 0.338), (0.0, 0.331), (0.100, 0.338), (0.205, 0.322)], 7, 0.0095, 0.024, 0.006,
+         (0, 1), False),
+        ([(0.026, 0.198), (0.034, 0.226), (0.028, 0.258)], 5, 0.0095, 0.010, 0.005, (1, 0), True),  # frown lines
+        ([(0.276, 0.122), (0.318, 0.142), (0.362, 0.172)], 4, 0.0095, 0.009, 0.004, (0, 1), True),  # crow's feet
+        ([(0.284, 0.094), (0.330, 0.093), (0.378, 0.098)], 4, 0.0095, 0.009, 0.004, (0, 1), True),
+        ([(0.276, 0.066), (0.318, 0.045), (0.360, 0.024)], 4, 0.0095, 0.009, 0.004, (0, 1), True),
+        ([(0.092, 0.052), (0.130, 0.030), (0.185, 0.022), (0.245, 0.042)], 6, 0.0095, 0.026, 0.006, (0, 1), True),  # eye bag
+        ([(0.088, -0.030), (0.138, -0.076), (0.170, -0.130), (0.178, -0.180)], 6, 0.0095, 0.020, 0.006, (1, 0.6), True),
+        ([(0.262, -0.005), (0.290, -0.060), (0.284, -0.122)], 5, 0.0095, 0.013, 0.005, (1, 0.3), True),  # cheek
+    ],
+    "mild": [
+        ([(-0.190, 0.320), (-0.090, 0.336), (0.0, 0.330), (0.090, 0.336), (0.190, 0.320)], 7, 0.0065, 0.018, 0.005,
+         (0, 1), False),
+        ([(0.292, 0.112), (0.326, 0.124), (0.360, 0.142)], 4, 0.0065, 0.008, 0.003, (0, 1), True),
+        ([(0.290, 0.080), (0.326, 0.066), (0.360, 0.052)], 4, 0.0065, 0.008, 0.003, (0, 1), True),
+        ([(0.098, 0.044), (0.135, 0.026), (0.185, 0.019), (0.240, 0.036)], 6, 0.0065, 0.020, 0.005, (0, 1), True),
+        ([(0.090, -0.050), (0.132, -0.092), (0.160, -0.140), (0.168, -0.190)], 6, 0.0065, 0.020, 0.005, (1, 0.6), True),
+    ],
+}
+
+
+def _along(pts, n):
+    """n evenly spaced points on a polyline (rounded by its own Catmull-Rom curve)."""
+    fine = [Vector((x, y, 0)) for x, y in _catmull(pts, 5)]
+    at = [0.0]
+    for a, b in zip(fine, fine[1:]):
+        at.append(at[-1] + (b - a).length)
+    out, k = [], 0
+    for i in range(n):
+        d = at[-1] * i / (n - 1)
+        while k < len(fine) - 2 and at[k + 1] < d:
+            k += 1
+        out.append(fine[k].lerp(fine[k + 1], (d - at[k]) / (at[k + 1] - at[k])))
+    return out
+
+
+def weather(item, strength="strong", warp=None):
+    """Aged copy of a finished head item: shallow three-sided folds, half buried in the skin.
+
+    Runs after every fit: clothes, hair and helmets must be sampled round the smooth head, or their meshes would
+    follow the folds. Only the head's own islands are extended; size, centre and materials stay. warp(x, y)
+    moves the lines to a reshaped skull. A fold over a hollow is lowered until it keeps MAX_CREASE."""
+    src, c = item["geo"], item["centre"]
+    g = orc.Geo()
+    g.verts, g.faces, g.mats, g.islands = [Vector(v) for v in src.verts], list(src.faces), list(src.mats), list(src.islands)
+    start, stop = src.islands[0]  # the skull
+    faces = src.faces[start:stop]
+    tree = orc.BVHTree.FromPolygons([v + c for v in src.verts], faces)
+
+    front = c.z - item["size"].z / 2
+    # raw tubes may be wound inwards (make_mesh turns the normals later): the forehead tells which way is out
+    out_sign = -1 if tree.ray_cast(Vector((0, 0.3, -3.0)), Vector((0, 0, 1)))[1].z > 0 else 1
+
+    def above(q):
+        """Signed height of q over the skull, the nearest skull point and its outward normal."""
+        near, normal, _i, d = tree.find_nearest(q)
+        normal = normal * out_sign
+        return d if (q - near).dot(normal) > 0 else -d, near, normal
+
+    def hit(x, y):
+        p, n, face, _d = tree.ray_cast(Vector((x, y, -3.0)), Vector((0, 0, 1)))
+        return p, n * out_sign, src.mats[start + face]
+
+    def skin(x, y):
+        """Surface point with a normal averaged over the facets round it."""
+        p, _n, mat = hit(x, y)
+        return p, sum((hit(x + dx, y + dy)[1] for dx in (-0.02, 0, 0.02) for dy in (-0.02, 0, 0.02)),
+                      Vector()).normalized(), mat
+
+    def fold(line, height, gentle, steep, side):
+        rings = [skin(p.x, p.y) for p in line]
+        side, buried, last = Vector((*side, 0)), 0.010, len(rings) - 1
+        verts, mats = [rings[0][0] - rings[0][1] * 0.004], []
+        for k in range(1, last):
+            p, n, _m = rings[k]
+            t = rings[k + 1][0] - rings[k - 1][0]
+            b = (t - n * t.dot(n)).normalized().cross(n)
+            b *= 1 if b.dot(side) > 0 else -1
+            taper = 0.75 + 0.25 * math.sin(math.pi * k / last)
+            h, wide = height * taper, (height + buried) / height * taper
+            verts.append(p + n * h)
+            for q in (p - n * buried + b * gentle * wide, p - n * buried - b * steep * wide):
+                height_q, near, normal = above(q)  # where the face curves away the base must follow
+                verts.append(q if height_q < -0.005 else near - normal * 0.005)
+        verts.append(rings[-1][0] - rings[-1][1] * 0.004)
+        verts = [Vector((v.x, v.y, max(v.z, front))) for v in verts]  # the frown lines sit at the front of the box
+        end, out = len(verts) - 1, []
+        for i in range(3):
+            j = (i + 1) % 3
+            out.append([0, 1 + j, 1 + i])
+            mats.append(rings[0][2])
+            for k in range(last - 2):
+                a, b = 1 + 3 * k, 4 + 3 * k
+                out.append([a + i, a + j, b + j, b + i])
+                mats.append(rings[k + 1][2])
+            out.append([end - 3 + i, end - 3 + j, end])
+            mats.append(rings[-1][2])
+        volume = sum(verts[f[0]].dot(verts[f[m]].cross(verts[f[m + 1]])) for f in out for m in range(1, len(f) - 1))
+        if volume < 0:
+            out = [list(reversed(f)) for f in out]
+        for a, b in {tuple(sorted(e)) for f in out for e in zip(f, f[1:] + f[:1])}:
+            for t in (0.0, 0.25, 0.5, 0.75, 1.0):
+                if above(verts[a].lerp(verts[b], t))[0] > MAX_CREASE:
+                    return False
+        g.add([v - c for v in verts], out, mats)  # the stubble line runs on over a fold
+        return True
+
+    for pts, rings, height, gentle, steep, side, mirrored in FOLDS[strength]:
+        for s in (1, -1) if mirrored else (1,):
+            line = [Vector((p.x * s, p.y, 0)) for p in _along(pts, rings)]
+            if warp:
+                line = [warp(p) for p in line]
+            if not any(fold(line, height * k / 20, gentle, steep, (side[0] * s, side[1])) for k in range(20, 9, -1)):
+                raise ValueError(f"skin fold at {pts[0]} stands out more than {MAX_CREASE}")
+    lo, hi = bbox(g.verts)
+    if (hi - lo - item["size"]).length > 1e-5 or (hi + lo).length > 1e-5:
+        raise ValueError(f"a skin fold leaves the head's box: {tuple(lo)} to {tuple(hi)}, size {tuple(item['size'])}")
+    return {**item, "geo": g, "smooth": src, "weathered": True}
+
+
+def weather_heads(items):
+    """The last step of a build, once everything was fitted: replaces the head variants by their aged copies."""
+    for kind in HEADS:
+        items[head_name(kind)] = weather(items[head_name(kind)])
+
+
+def head_budget(item):
+    return MAX_WEATHERED_HEAD_TRIS if item.get("weathered") else MAX_HEAD_TRIS
 
 
 # --------------------------------------------------------------------------- body (left side / centre)
@@ -788,6 +928,7 @@ def build():
     scene.unit_settings.scale_length = 1.0
     scene.render.filepath = "//"
     items = make_geos()
+    weather_heads(items)
     library = bpy.data.collections.new(LIBRARY)
     scene.collection.children.link(library)
     _pieces, cf = assemble(items, None)
@@ -908,7 +1049,7 @@ def qa(items, objs):
     report = {"meshes": {}, "errors": [], "warnings": []}
     bpy.context.view_layer.update()
     for name, item in items.items():
-        r = cc.qa_mesh(objs[name], max_tris=MAX_HEAD_TRIS if item["host"] == "Head" else MAX_PART_TRIS)
+        r = cc.qa_mesh(objs[name], max_tris=head_budget(item) if item["host"] == "Head" else MAX_PART_TRIS)
         lo, hi = bbox([orc.to_roblox(v.co) for v in objs[name].data.vertices])
         for i, axis in enumerate("XYZ"):
             if abs(hi[i] - lo[i] - item["size"][i]) > TOL or abs(hi[i] + lo[i]) > TOL:
@@ -1021,7 +1162,8 @@ def specs(items, report, specs_dir):
             "leftHookCentre": {"part": "LeftHand", "position": rnd(hook["centre"])},
             "leftHookTip": {"part": "LeftHand", "position": rnd(tip)},
         },
-        "budgets": {"maxTrianglesPerPart": MAX_PART_TRIS, "maxTrianglesPerHeadPart": MAX_HEAD_TRIS, "maxTrianglesBody": MAX_BODY_TRIS,
+        "budgets": {"maxTrianglesPerPart": MAX_PART_TRIS, "maxTrianglesPerHeadPart": MAX_HEAD_TRIS,
+                    "maxTrianglesWeatheredHead": MAX_WEATHERED_HEAD_TRIS, "maxTrianglesBody": MAX_BODY_TRIS,
                     "note": "project targets, not verified Roblox limits"},
         "bodyTriangles": report["bodyTriangles"], "bentTestPoseDegrees": orc.BENT_POSE,
         "raisedTestPoseDegrees": RAISED_POSE,

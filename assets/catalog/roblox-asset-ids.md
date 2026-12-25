@@ -158,6 +158,42 @@ SHA-256 of the uploaded files: water_streaks `1fe73db272efd48283de8cb03a6dbdaff9
 foam `c508f8e384b41e9a45b3088631bc43d027a22c9ca2b1de5d4df34a1b40136487`, lava_flow `5b8341b2c0572727cfbe1c5a528f9aa4f5a0860483bb9e5bf09cc34e3e70ac69`.
 Moderation: the water and lava ids (and the unused foam id) loaded in a Studio playtest on 2026-12-23; the moderation result itself was not queried.
 
+## Orc hero draft (2026-12-24, Open Cloud upload)
+
+| Asset | Type | Id | Moderation |
+|---|---|---|---|
+| hero_orc_v1 (15 meshes, vertex colours) | Model | 133746248013975 (superseded, too dark) | Approved |
+| hero_orc_v1 (sRGB colours) | Model | 118555624790828 (superseded: old proportions; reworked version not uploaded) | Approved |
+
+Inserted and walk-tested in a local test place (scale x3.5714); colours import too dark (linear vertex colours).
+
+## Dwarf and elf hero drafts (2026-12-24, Open Cloud upload)
+
+| Asset | Type | Id | Moderation |
+|---|---|---|---|
+| hero_dwarf_v1 | Model | 133142309539235 | Approved, superseded (old proportions) |
+| hero_elf_m_v1 | Model | 122467941474376 (superseded: old proportions; reworked version not uploaded) | Approved |
+| hero_elf_f_v1 | Model | 139438365208573 | Approved, superseded (old proportions) |
+
+Walk-tested in a local test place only.
+
+## Race roster for the disposable test place (2026-12-24, all Approved)
+
+Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`. Test place only; not in the game.
+
+| Upload | Asset id |
+|---|---|
+| roster_orc.glb (8 presets) | 109647793131260 |
+| roster_dwarf.glb (8 presets; miner cap with candle, superseded) | 103428955986135 |
+| roster_dwarf_v2.glb (8 presets, plain miner cap, 2026-12-25, Approved) | 123326976255521 |
+| roster_elf_m.glb (8 presets, woodland) | 112943993004804 |
+| roster_elf_f.glb (8 presets, woodland) | 136130870064193 |
+| roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
+| roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
+
+roster_kit_v2 still holds the dwarf Head mesh size of the candle cap. To rebuild the roster from it with roster_dwarf_v2, take the Head entry
+of `dwarf_prospector_v1` from a freshly exported `RosterManifest.luau` (done in the local test place on 2026-12-25: 32 presets built, 0 with problems).
+
 ## Store fire textures (third-party, origin unverifiable, RELEASE-BLOCKING)
 
 Look and emitter settings of Creator Store model `12136850996` (uploader o_oYouSussy; the model itself is a source only and is not used).
@@ -175,3 +211,22 @@ rights) before any public release. Switch: workspace attribute `EldoriaFxStoreFi
 | `torchFlame` | `rbxassetid://14202464705` | science6uru | FireAnchor_* store fire layer 5 |
 | `embers` | `rbxassetid://18856103258` | o_oYouSussy | FireAnchor_* store fire layer 6 |
 | `glow` | `rbxassetid://251657030` | SnipzTheAmazing | FireAnchor_* store fire layer 7 |
+
+## Human test knight v1 (2026-12-24)
+
+Uploaded through Open Cloud under user 12232298137 with the owner's approval; test place only. Export:
+`tools/gen/characters/export_human_glb.py` (GLB, 16 MeshParts, scale x1/0.28 in Studio).
+
+| Asset | Type | ID | Moderation |
+|---|---|---|---|
+| human_test_knight_v1.glb | Model | 79773720681166 | Approved |
+| steel_new.png (armour look) | Image | 107627654980814 | Approved |
+| steel_battered.png (armour look) | Image | 77651051374654 | Approved |
+
+Checked by eye in the local place `Eldoria-Figuren-Test`: weathered face renders, and swapping `TextureID` on the
+`Helmet` MeshPart changes the look. Not checked: rig joints, animation, mobile, game distance.
+
+Own work, generated from the project's own Blender sources. SHA-256 of the uploaded files:
+GLB `ca50933eb5b4e50604b72ca094241fe1e9e093b80719ba98e7ad934f3ffa3846`, steel_new
+`848ec74a2ddf052b1323072e8ca5b2f293f2e22aa701488cbc42cb9be256aa79`, steel_battered
+`d9968f779433b034cbacc305e4d929068aee8ec553bd7ad8bb6ea06e92e1e7ab`.

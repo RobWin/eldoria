@@ -744,13 +744,14 @@
   "budgets": {
     "maxTrianglesPerPart": 2000,
     "maxTrianglesPerHeadPart": 3000,
+    "maxTrianglesWeatheredHead": 3300,
     "maxTrianglesBody": 14000,
     "note": "project targets, not verified Roblox limits"
   },
   "bodyTriangles": {
-    "reference": 12940,
-    "largestHead": 13202,
-    "largestHeadWithBelly": 13686
+    "reference": 13240,
+    "largestHead": 13502,
+    "largestHeadWithBelly": 13986
   },
   "bentTestPoseDegrees": {
     "LeftShoulder": [
@@ -3894,7 +3895,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2696,
+      "triangles": 2996,
       "materials": [
         "Human_Skin",
         "Human_EyeWhite",
@@ -3924,7 +3925,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2624,
+      "triangles": 2924,
       "materials": [
         "Human_Skin",
         "Human_EyeWhite",
@@ -3954,7 +3955,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2880,
+      "triangles": 3180,
       "materials": [
         "Human_Skin",
         "Human_EyeWhite",
@@ -3984,7 +3985,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2808,
+      "triangles": 3108,
       "materials": [
         "Human_Skin",
         "Human_EyeWhite",
@@ -4015,7 +4016,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2628,
+      "triangles": 2928,
       "materials": [
         "Human_Skin",
         "Human_EyeWhite",
@@ -4045,7 +4046,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2696,
+      "triangles": 2996,
       "materials": [
         "Human_Stubble",
         "Human_Skin",
@@ -4076,7 +4077,7 @@
         -0.0445,
         0.0052
       ],
-      "triangles": 2958,
+      "triangles": 3258,
       "materials": [
         "Human_Skin",
         "Human_EyeWhite",

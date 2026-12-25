@@ -1945,16 +1945,28 @@ local BOW = {
 }
 -- FROZEN minima over the whole draw, hold and recoil (tolerance 0.02): distance of the sampled box to the torso and head
 -- boxes, negative = inside. The forearm numbers are the inner side next to the chest and are a real overlap of the model
--- boxes, not an exclusion; the hand is the part that travels to the chin.
+-- boxes, not an exclusion; the hand is the part that travels to the cheek.
 local BOW_MIN: { [string]: number } =
-	{ leftHandFull = -0.013, leftForearmCore = -0.21, rightHandFull = 0.67, rightForearmCore = -0.087 }
+	{ leftHandFull = -0.009, leftForearmCore = -0.242, rightHandFull = 0.67, rightForearmCore = -0.087 }
 
 -- FROZEN minima of the crossbow draw, hold and recoil (tolerance 0.02), same metric. The hands only touch the body (model
 -- box noise); the forearm numbers are the inner side next to the chest and are a real overlap of the model boxes.
 local CROSSBOW_MIN: { [string]: number } =
 	{ leftHandFull = -0.020, leftForearmCore = -0.044, rightHandFull = -0.026, rightForearmCore = -0.111 }
 
-local function bowFrames(s: any, weaponType: string, result: any): { [string]: CF }
+-- Body scales of the Orc (EldoriaRaceSystem): width, height, depth of torso and limbs, and the head.
+local ORC: Scale = { body = { 1.25, 1.1, 1.15 }, head = 0.92 }
+type Scale = { body: Vec, head: number }
+local function scaled(c: CF, k: Vec): CF
+	return cf(c.R, { c.p[1] * k[1], c.p[2] * k[2], c.p[3] * k[3] })
+end
+
+local function bowFrames(s: any, weaponType: string, result: any, scale: Scale?): { [string]: CF }
+	local k: Vec = if scale then scale.body else { 1, 1, 1 }
+	local h: number = if scale then scale.head else 1
+	local function limb(parent: CF, j: { CF }, transform: CF): CF
+		return joint(parent, { scaled(j[1], k), scaled(j[2], k) }, transform)
+	end
 	local poses: { [string]: CF } = {}
 	for _, sample in ipairs(result.samples) do
 		local a, b = keyCF(sample.from), keyCF(sample.to)
@@ -1966,32 +1978,42 @@ local function bowFrames(s: any, weaponType: string, result: any): { [string]: C
 		poses[sample.part] = cf(slerp(neutral.R, slerp(a.R, b.R, sample.alpha), result.weight), p)
 	end
 	local grip = s.grips.get(weaponType)
-	local lower = joint(cf(), RIG.root, cf())
-	local upper = joint(lower, RIG.waist, poses.UpperTorso)
+	local lower = limb(cf(), RIG.root, cf())
+	local upper = limb(lower, RIG.waist, poses.UpperTorso)
 	local f: { [string]: CF } = { lower = lower, upper = upper }
-	f.head = joint(upper, NECK, poses.Head)
+	f.head = joint(upper, { scaled(NECK[1], k), scaled(NECK[2], { h, h, h }) }, poses.Head)
 	for _, side in ipairs({ "Right", "Left" }) do
 		local shoulder = if side == "Right" then RIG.rightShoulder else LEFT_SHOULDER
-		local arm = joint(upper, shoulder, poses[side .. "UpperArm"])
-		f[side .. "Forearm"] = joint(arm, RIG.rightElbow, poses[side .. "LowerArm"])
-		f[side .. "Hand"] = joint(f[side .. "Forearm"], RIG.rightWrist, poses[side .. "Hand"])
+		local arm = limb(upper, shoulder, poses[side .. "UpperArm"])
+		f[side .. "Forearm"] = limb(arm, RIG.rightElbow, poses[side .. "LowerArm"])
+		f[side .. "Hand"] = limb(f[side .. "Forearm"], RIG.rightWrist, poses[side .. "Hand"])
 	end
 	local gripCF = cmul(T(grip.gripPosX, grip.gripPosY, grip.gripPosZ), cf(rotX(grip.gripPitchDeg)))
-	f.handle = cmul(cmul(f.RightHand, RIGHT_GRIP), inv(gripCF))
+	f.handle = cmul(cmul(f.RightHand, scaled(RIGHT_GRIP, k)), inv(gripCF))
 	return f
 end
+-- Distance of the string fingers from the anchor at the left cheek (head frame, grows with the head).
+local CHEEK: Vec = { -0.4, -0.4, -0.87 }
+local function cheekMiss(f: { [string]: CF }, scale: Scale?): number
+	local h = if scale then scale.head else 1
+	local fingers = point(f.LeftHand, { 0, -0.15 * (if scale then scale.body[2] else 1), 0 })
+	local gap = sub(point(f.head, { CHEEK[1] * h, CHEEK[2] * h, CHEEK[3] * h }), fingers)
+	return math.sqrt(gap[1] ^ 2 + gap[2] ^ 2 + gap[3] ^ 2)
+end
 -- Smallest distance of a limb box (half width w, half length h) to the torso, waist and head boxes.
-local function limbClearance(f: { [string]: CF }, limb: string, w: number, h: number): number
+local function limbClearance(f: { [string]: CF }, limb: string, w: number, h: number, scale: Scale?): number
 	local worst = math.huge
+	local k: Vec = if scale then scale.body else { 1, 1, 1 }
+	local head = 0.6 * (if scale then scale.head else 1)
 	for _, x in ipairs({ -w, -w / 2, 0, w / 2, w }) do
 		for _, z in ipairs({ -w, -w / 2, 0, w / 2, w }) do
 			for i = 0, 8 do
-				local p = point(f[limb], { x, -h + 2 * h * i / 8, z })
+				local p = point(f[limb], { x * k[1], (-h + 2 * h * i / 8) * k[2], z * k[3] })
 				worst = math.min(
 					worst,
-					boxDistance(f.upper, { 1, 0.8, 0.5 }, p),
-					boxDistance(f.lower, { 1, 0.2, 0.5 }, p),
-					boxDistance(f.head, { 0.6, 0.6, 0.6 }, p)
+					boxDistance(f.upper, { k[1], 0.8 * k[2], 0.5 * k[3] }, p),
+					boxDistance(f.lower, { k[1], 0.2 * k[2], 0.5 * k[3] }, p),
+					boxDistance(f.head, { head, head, head }, p)
 				)
 			end
 		end
@@ -1999,8 +2021,8 @@ local function limbClearance(f: { [string]: CF }, limb: string, w: number, h: nu
 	return worst
 end
 -- Left fingers (0.15 below the hand centre, as the right grip attachment) in the Handle frame.
-local function fingersInHandle(f: { [string]: CF }): Vec
-	return point(cmul(inv(f.handle), f.LeftHand), { 0, -0.15, 0 })
+local function fingersInHandle(f: { [string]: CF }, scale: Scale?): Vec
+	return point(cmul(inv(f.handle), f.LeftHand), { 0, -0.15 * (if scale then scale.body[2] else 1), 0 })
 end
 
 local bowCases: { Case } = {
@@ -2022,7 +2044,7 @@ local bowCases: { Case } = {
 	{
 		name = "weaponbow FK: neutral hold and full draw keep the bow upright and pointing straight ahead",
 		run = function(s)
-			for _, entry in ipairs({ { 0, 2.1 }, { 0.5, 0.2 }, { 1, 0.2 } } :: { { number } }) do
+			for _, entry in ipairs({ { 0, 2.1 }, { 0.5, 0.2 }, { 0.75, 0.2 }, { 1, 0.2 } } :: { { number } }) do
 				local f = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", entry[1] * 10, 10))
 				local forward = angle(apply(f.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
 				local up = angle(apply(f.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
@@ -2040,7 +2062,7 @@ local bowCases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponbow FK: the right hand holds the bow in front, the left hand draws the string back to the chin",
+		name = "weaponbow FK: the right hand holds the bow in front, the left hand draws the string back to the cheek",
 		run = function(s)
 			local nock = bowFrames(s, "bow", s.ranged.evaluate("bow", "drawing", 5, 10))
 			local full = bowFrames(s, "bow", s.ranged.evaluate("bow", "holding", 0, 10))
@@ -2058,10 +2080,19 @@ local bowCases: { Case } = {
 			local length = atFull[3] - BOW.stringZ
 			assert(length >= 1, string.format("draw length %.3f", length))
 			assert(point(full.handle, { 0, 0, 0 })[3] <= -2, "bow arm stretched forward")
-			-- chin: in front of the head box (front face z -0.6), at the height of its lower edge (y 1.0)
+			-- cheek: in front of the head box (front face z -0.6), above its lower edge (y 1.0), on its left side
 			local fingers = point(full.LeftHand, { 0, -0.15, 0 })
-			assert(math.abs(fingers[1]) <= 0.6 and fingers[3] < -0.6 and fingers[3] > -1.2, "before the face")
-			assert(fingers[2] > 0.7 and fingers[2] < 1.3, string.format("chin height %.3f", fingers[2]))
+			assert(fingers[1] <= -0.3 and fingers[1] >= -0.6, string.format("left side %.3f", fingers[1]))
+			assert(fingers[3] < -0.6 and fingers[3] > -1.2, "before the face")
+			assert(fingers[2] > 1.05 and fingers[2] < 1.35, string.format("cheek height %.3f", fingers[2]))
+			local miss = cheekMiss(full)
+			assert(miss <= 0.15, string.format("cheek anchor missed by %.3f", miss))
+			local elbow, shoulder =
+				point(full.LeftForearm, { 0, 0.261, 0 }), point(full.upper, { -1, 0.563, 0 })
+			assert(
+				elbow[2] - shoulder[2] >= 0.2 and elbow[2] - shoulder[2] <= 0.5,
+				string.format("string elbow %.3f above the shoulder", elbow[2] - shoulder[2])
+			)
 			-- the string hand only moves back between nock and full draw, near the arrow line
 			local previous = atNock[3]
 			for i = 21, 40 do
@@ -2071,6 +2102,34 @@ local bowCases: { Case } = {
 				assert(math.abs(at[1]) <= 0.5 and math.abs(at[2]) <= 0.3, "near the arrow line")
 				previous = at[3]
 			end
+		end,
+	},
+	{
+		name = "weaponbow FK Orc body: the shared full draw misses the cheek, the Orc one comes near; bow upright and ahead",
+		run = function(s)
+			local function hold(id: string): { [string]: CF }
+				return bowFrames(s, "bow", s.ranged.evaluate(id, "holding", 0, 10), ORC)
+			end
+			local shared, own = hold("bow"), hold("bow/Orc")
+			local before, after = cheekMiss(shared, ORC), cheekMiss(own, ORC)
+			assert(before > 0.3, string.format("the reason for the override: %.3f", before))
+			assert(after <= 0.25, string.format("Orc cheek anchor missed by %.3f", after))
+			local forward = angle(apply(own.handle.R, { 0, 0, -1 }), { 0, 0, -1 })
+			local up = angle(apply(own.handle.R, { 0, 1, 0 }), { 0, 1, 0 })
+			assert(forward <= 0.2 and up <= 0.2, string.format("aim off %.2f, upright off %.2f", forward, up))
+			local at = fingersInHandle(own, ORC)
+			assert(math.abs(at[1]) <= 0.15 and math.abs(at[2]) <= 0.15, "on the arrow line")
+			assert(at[3] - BOW.stringZ >= 1, string.format("draw length %.3f", at[3] - BOW.stringZ))
+			local previous = -math.huge
+			for i = 20, 40 do
+				local f = bowFrames(s, "bow", s.ranged.evaluate("bow/Orc", "drawing", i / 40 * 10, 10), ORC)
+				local z = fingersInHandle(f, ORC)[3]
+				assert(z > previous, "string hand moves back")
+				previous = z
+			end
+			-- The broad hand sinks a little into the head, as with the shared key (0.039).
+			local clear = limbClearance(own, "LeftHand", BOW.fullWidth, 0.15, ORC)
+			assert(clear >= -0.05, string.format("hand %.3f in the head", clear))
 		end,
 	},
 	{
@@ -3423,7 +3482,7 @@ table.insert(cases, {
 	end,
 })
 
--- The offline model for other case files (RaceGuardCases); the runner only iterates the list part.
+-- The offline model for other case files (RaceGuardCases, DirectionalPoseCases); the runner only iterates the list part.
 local exported: any = cases
 exported.model = {
 	T = T,
@@ -3433,6 +3492,13 @@ exported.model = {
 	point = point,
 	rotX = rotX,
 	handleTurn = handleTurn,
+	rollPerFrame = rollPerFrame,
+	frames = frames,
+	cutFrames = cutFrames,
+	cutClearance = cutClearance,
+	cutMetrics = cutMetrics,
+	CUT_PROTOTYPE = CUT_PROTOTYPE,
+	SWORD_TIP_Z = SWORD_TIP_Z,
 	boxDistance = boxDistance,
 	envelopeSamples = envelopeSamples,
 	RIG = RIG,

@@ -912,6 +912,52 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "jointwriter watch sees the value below the layer in every written frame, also while skipped",
+		run = function(s)
+			local CFrame = s.CFrame
+			local world, writer = writerWorld(s)
+			local joint = jointNamed(world, "Waist")
+			local seen, watched = nil, 0
+			local shift = 1
+			writer:addLayer({
+				order = 1,
+				joints = { waist = joint },
+				skip = function()
+					return shift == 0
+				end,
+				apply = function(_: any, below: any)
+					return below * CFrame.new(shift, 0, 0)
+				end,
+			})
+			writer:addLayer({
+				order = 2,
+				joints = { waist = joint },
+				skip = function()
+					return true
+				end,
+				watch = function(key, below)
+					assert(key == "waist", "key")
+					seen = below
+					watched += 1
+				end,
+				apply = function()
+					error("skipped layer applied")
+				end,
+			})
+			world.signal:fire()
+			assert(seen == CFrame.new(1, 0, 0) and joint.data.Transform == seen, "value of the layer below")
+			shift = 0
+			world.signal:fire()
+			assert(seen == CFrame.identity, "baseline when no layer contributes")
+			local writes = joint.data.writes
+			world.signal:fire()
+			assert(watched == 3 and joint.data.writes == writes, "watching writes nothing")
+			world.animator.EvaluationThrottled = true
+			world.signal:fire()
+			assert(watched == 3, "not in a throttled frame")
+		end,
+	},
+	{
 		name = "jointwriter in-frame self-removal: restored, not applied, other layers still run",
 		run = function(s)
 			local CFrame = s.CFrame

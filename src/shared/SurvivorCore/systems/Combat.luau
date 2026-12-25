@@ -78,10 +78,33 @@ local lastThrowAttempt: { [Player]: number } = {} -- time of the last PROCESSED 
 local ownsItem: (player: any, itemId: string) -> any = function(player, itemId)
 	return Inventory.has(player, itemId)
 end
--- Server time for the replicated draw attribute: options.serverNow, else Workspace:GetServerTimeNow().
+-- Server time for the replicated draw and swing attributes: options.serverNow, else Workspace:GetServerTimeNow().
 local serverNow: () -> number = function()
 	return Workspace:GetServerTimeNow()
 end
+
+--[[
+	Directional melee (Studio-only prototype, docs/DIRECTIONAL-MELEE.md). nil = off: no remote, legacy melee only. The
+	Port injects it through Combat.start, because Combat knows neither the item data nor the equipment:
+	  rules                              DirectionalMeleeRules
+	  isDirectional(itemId) -> boolean   weapons that swing through MeleeIntent and no longer through CombatSwing
+	  identity(player, tool, itemId) -> string?   the worn piece the held Tool stands for; nil refuses
+	Neither function may yield. A swing is bound to the character, the Tool instance and the worn piece it was accepted
+	with; only clearSwing removes it.
+]]
+type Swing = {
+	character: any,
+	tool: any,
+	itemId: string,
+	identity: string,
+	direction: string,
+	connections: { any },
+	timer: any,
+}
+local DIR_SWING_ATTRIBUTE = "EldoriaDirSwing" -- on the character: DirectionalMeleeRules.pack of the pending swing (display only)
+local directional: any = nil
+local swings: { [Player]: Swing } = {}
+local swingSequence: { [Player]: number } = {} -- kept across respawns
 
 -- Optional per-instance melee damage (same shape as IncomingDamage.set). The resolver is server state only;
 -- anything but a finite number in [1, 10000] keeps the definition damage. Range and cooldown are not affected.
@@ -234,28 +257,64 @@ local function fireHit(
 	end
 end
 
--- Apply combat damage to a victim model. Mobs route through Mobs.damage (attribution + reaction);
--- a player victim takes Humanoid damage directly (which syncs to their survival Health HUD).
-local function applyDamage(
+--[[
+	One landed hit has three steps, always in this order and without a yield: decideHit, then every message about it (the
+	shot, the CombatResult), then landHit. The messages go first so that the attacker's client knows the outcome and, for a
+	projectile, the arrival time before it sees the health drop.
+]]
+type Hit = { model: Model, hum: Humanoid, raw: number, dealt: number, outcome: string, toPlayer: boolean }
+
+-- What the hit does to the victim. Changes no health, but the incoming-damage hook spends the Energy of a block.
+local function decideHit(
 	attacker: Player,
 	model: Model,
 	hum: Humanoid,
 	damage: number,
-	weapon: string,
-	source: string
-)
-	local dealt = damage
-	if Mobs.isMob(model) then
-		Mobs.damage(model, damage, attacker)
-	else
+	source: string,
+	direction: string? -- directional melee only
+): Hit
+	local dealt, outcome = damage, "hit"
+	local victim = if Mobs.isMob(model) then nil else Players:GetPlayerFromCharacter(model)
+	if victim then
 		-- Incoming-damage hook (i-frames, shield block, armor) applies only to a player victim, once.
-		local victim = Players:GetPlayerFromCharacter(model)
 		local attackerRoot = playerRoot(attacker)
 		local from = attackerRoot and attackerRoot.Position
-		dealt = if victim then IncomingDamage.apply(victim, damage, source, from) else damage
-		hum:TakeDamage(dealt)
+		dealt, outcome = IncomingDamage.apply(victim, damage, source, from, direction)
 	end
-	fireHit(attacker, model, weapon, source, dealt, hum, damage)
+	return {
+		model = model,
+		hum = hum,
+		raw = damage,
+		dealt = dealt,
+		outcome = outcome or "hit",
+		toPlayer = victim ~= nil,
+	}
+end
+
+-- Apply the damage. Mobs route through Mobs.damage (attribution + reaction); a player victim takes Humanoid damage
+-- directly (which syncs to their survival Health HUD).
+local function landHit(attacker: Player, hit: Hit, weapon: string, source: string)
+	if Mobs.isMob(hit.model) then
+		Mobs.damage(hit.model, hit.raw, attacker)
+	else
+		hit.hum:TakeDamage(hit.dealt)
+	end
+	fireHit(attacker, hit.model, weapon, source, hit.dealt, hit.hum, hit.raw)
+end
+
+-- The CombatResult of an accepted attack, for the attacker's feedback only. A hit names the victim and the outcome
+-- (IncomingDamage), and for a player victim the damage: the attacker's client watches the health of mobs, not of players.
+-- `hit` stays true for a blocked or dodged hit. A ForceField makes TakeDamage do nothing, so the damage is 0 then.
+local function attackResult(source: string, hit: Hit?): { [string]: any }
+	local result: { [string]: any } = { ok = true, source = source, hit = hit ~= nil }
+	if hit then
+		result.victim = hit.model
+		result.outcome = hit.outcome
+		if hit.toPlayer then
+			result.damage = if hit.model:FindFirstChildOfClass("ForceField") then 0 else hit.dealt
+		end
+	end
+	return result
 end
 
 -- Whom a projectile may damage: mobs, and other players only with FriendlyFire. Never the shooter.
@@ -269,10 +328,37 @@ local function fireResult(player: Player, payload: { [string]: any })
 	Remotes.event("CombatResult"):FireClient(player, payload)
 end
 
+-- Messages about an attack are feedback only: one that raises must not lose the damage decided before it.
+local function tryFeedback(send: (...any) -> (), ...: any)
+	local ok, err = pcall(send, ...)
+	if not ok then
+		warn("[Combat] feedback failed: " .. tostring(err))
+	end
+end
+
+-- Tells a living victim what became of a hit (IncomingDamage outcome) and where the attacker stands: feedback only. The
+-- Port's IncomingDamage hook calls it, so it covers the hits of players and mobs. A ForceField takes no damage.
+function Combat.tellVictim(player: Player, raw: number, dealt: number, outcome: string, from: Vector3?)
+	local character = player.Character
+	if not character or not isAlive(player) then
+		return
+	end
+	Remotes.event("IncomingHit"):FireClient(player, {
+		outcome = outcome,
+		damage = if character:FindFirstChildOfClass("ForceField") then 0 else math.clamp(dealt, 0, raw),
+		from = from,
+	})
+end
+
 -- ===== Melee =================================================================
 
--- Find the nearest valid melee target (mob, or another player if FriendlyFire) within range + LoS.
-local function findMeleeTarget(attacker: Player, range: number): (Humanoid?, Model?)
+-- Find the nearest valid melee target (mob, or another player if FriendlyFire) within range + LoS. `accepts` (optional)
+-- gets the offset from the attacker; a refused candidate never hides an accepted one behind it.
+local function findMeleeTarget(
+	attacker: Player,
+	range: number,
+	accepts: ((offset: Vector3) -> boolean)?
+): (Humanoid?, Model?)
 	local aroot = playerRoot(attacker)
 	if not aroot then
 		return nil, nil
@@ -291,6 +377,9 @@ local function findMeleeTarget(attacker: Player, range: number): (Humanoid?, Mod
 		end
 		local d = (root.Position - origin).Magnitude
 		if d > bestDist then
+			return
+		end
+		if accepts and not accepts(root.Position - origin) then
 			return
 		end
 		if cfg.RequireLineOfSight and not clearShot(origin, root.Position, { achar, model }) then
@@ -312,7 +401,20 @@ local function findMeleeTarget(attacker: Player, range: number): (Humanoid?, Mod
 	return bestHum, bestModel
 end
 
+-- Holds a weapon that swings through MeleeIntent. Always false while the prototype is off.
+local function holdsDirectional(player: Player): boolean
+	if directional == nil then
+		return false
+	end
+	local def, itemId = equippedWeapon(player, "melee")
+	return def ~= nil and directional.isDirectional(itemId) == true
+end
+
 local function onMeleeSwing(player: Player)
+	-- Before the gate: an allowing gate ends a healing use, and this swing is never accepted.
+	if holdsDirectional(player) then
+		return
+	end
 	if not isAlive(player) or not gateAllows(player, "swing") then
 		return
 	end
@@ -336,12 +438,133 @@ local function onMeleeSwing(player: Player)
 	local range = tonumber(def.weaponRange) or tonumber(cfg.MeleeRange) or 8
 	local damage = resolveMeleeDamage(player, tool, def, itemId)
 	local hum, model = findMeleeTarget(player, range)
-	if hum and model then
-		applyDamage(player, model, hum, damage, itemId, "melee")
-		fireResult(player, { ok = true, source = "melee", hit = true })
-	else
-		fireResult(player, { ok = true, source = "melee", hit = false })
+	local hit = if hum and model then decideHit(player, model, hum, damage, "melee") else nil
+	tryFeedback(fireResult, player, attackResult("melee", hit))
+	if hit then
+		landHit(player, hit, itemId :: string, "melee")
 	end
+end
+
+-- ===== Directional melee (prototype) =========================================
+
+-- The ONLY way a pending swing ends, landing included. The swing time stays spent. Idempotent.
+local function clearSwing(player: Player)
+	local swing = swings[player]
+	if not swing then
+		return
+	end
+	swings[player] = nil
+	for _, connection in swing.connections do
+		connection:Disconnect()
+	end
+	if swing.timer then
+		task.cancel(swing.timer)
+		swing.timer = nil
+	end
+	swing.character:SetAttribute(DIR_SWING_ATTRIBUTE, nil)
+end
+
+-- Ends only the pending swing and leaves a bow draw alone (the Port: the block button).
+function Combat.cancelSwing(player: Player)
+	clearSwing(player)
+end
+
+local function wornIdentity(player: Player, tool: any, itemId: string): string?
+	local ok, identity = pcall(directional.identity, player, tool, itemId)
+	return if ok and type(identity) == "string" then identity else nil
+end
+
+-- The end of the wind-up. Everything is checked again; the damage (and the wear of the weapon) is resolved only here.
+local function landSwing(player: Player, swing: Swing)
+	clearSwing(player)
+	if player.Character ~= swing.character or not isAlive(player) then
+		return
+	end
+	local def, itemId, tool = equippedWeapon(player, "melee")
+	if not def or tool ~= swing.tool or itemId ~= swing.itemId then
+		return
+	end
+	if wornIdentity(player, tool, swing.itemId) ~= swing.identity then
+		return
+	end
+	local aroot = playerRoot(player)
+	if not aroot or not gateAllows(player, "swing") then
+		return
+	end
+
+	local range = tonumber(def.weaponRange) or tonumber(CombatConfig.get().MeleeRange) or 8
+	local damage = resolveMeleeDamage(player, tool, def, swing.itemId)
+	local look = aroot.CFrame.LookVector
+	local hum, model = findMeleeTarget(player, range, function(offset)
+		return directional.rules.inFrontCone(look.X, look.Z, offset.X, offset.Z)
+	end)
+	local hit = if hum and model then decideHit(player, model, hum, damage, "melee", swing.direction) else nil
+	tryFeedback(fireResult, player, attackResult("melee", hit))
+	if hit then
+		landHit(player, hit, swing.itemId, "melee")
+	end
+end
+
+-- The client sends only the direction. Every refusal is silent and changes nothing, like a refused CombatSwing.
+local function onMeleeIntent(player: Player, direction: any)
+	local rules = directional.rules
+	if not rules.isDirection(direction) or swings[player] ~= nil or not isAlive(player) then
+		return
+	end
+	local def, itemId, tool = equippedWeapon(player, "melee")
+	if not def or directional.isDirectional(itemId) ~= true then
+		return
+	end
+	local now = os.clock()
+	if now < (nextSwingAt[player] or 0) then
+		return
+	end
+	local cooldown = tonumber(def.weaponCooldown) or tonumber(CombatConfig.get().MeleeCooldown) or 0.6
+	local nextSwing = rules.nextSwingTime(now, cooldown)
+	local identity = wornIdentity(player, tool, itemId :: string)
+	-- The gate is last, because an allowing gate ends a healing use.
+	if nextSwing == nil or identity == nil or not gateAllows(player, "swing") then
+		return
+	end
+
+	-- Accepted: the same swing time as legacy melee and throws. A cancelled swing does not give it back.
+	nextSwingAt[player] = nextSwing
+	local character = player.Character :: any
+	local swing: Swing = {
+		character = character,
+		tool = tool,
+		itemId = itemId :: string,
+		identity = identity,
+		direction = direction,
+		connections = {},
+		timer = nil,
+	}
+	swings[player] = swing
+	-- Late (deferred) signals of an older swing must not touch a newer one.
+	local function clearIfCurrent()
+		if swings[player] == swing then
+			clearSwing(player)
+		end
+	end
+	swing.connections = {
+		character:FindFirstChildOfClass("Humanoid").Died:Connect(clearIfCurrent),
+		player.CharacterAdded:Connect(clearIfCurrent),
+		tool.Unequipped:Connect(clearIfCurrent),
+		tool.AncestryChanged:Connect(function()
+			if tool.Parent ~= character then
+				clearIfCurrent()
+			end
+		end),
+	}
+	swing.timer = task.delay(rules.WINDUP, function()
+		swing.timer = nil -- running now: clearSwing must not cancel its own thread
+		if swings[player] == swing then
+			landSwing(player, swing)
+		end
+	end)
+	local sequence = (swingSequence[player] or 0) + 1
+	swingSequence[player] = sequence
+	character:SetAttribute(DIR_SWING_ATTRIBUTE, rules.pack(sequence, direction, serverNow(), rules.WINDUP))
 end
 
 -- ===== Ranged (bow) ==========================================================
@@ -398,13 +621,25 @@ local function sendBowState(player: Player, state: string, reason: string?)
 end
 
 -- BowShot and SpearShot go to the shooter and everyone near the start or the end of the flight, so that they can show
--- it: { path, speed }, for a spear also itemId (what flies). Display only: the hit is decided here and no client answers.
-local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, speed: number, itemId: string?)
+-- it: { path, speed }, for a spear also itemId (what flies), userId (who threw it, for the throw pose) and blocked (a
+-- shield stopped it, guard break included: no hit sound where it lands). Display only: the hit is decided before this and
+-- no client answers.
+local function broadcastShot(
+	remote: any,
+	shooter: Player,
+	path: { Vector3 },
+	speed: number,
+	itemId: string?,
+	blocked: boolean?
+)
 	local payload: any = ShotBroadcast.payload(path, speed)
 	if not payload or not remote then
 		return
 	end
-	payload.itemId = itemId
+	if itemId then
+		payload.itemId, payload.userId = itemId, shooter.UserId
+		payload.blocked = blocked == true
+	end
 	local candidates = {}
 	for _, player in Players:GetPlayers() do
 		local root = if isAlive(player) then playerRoot(player) else nil
@@ -449,9 +684,11 @@ local function clearDraw(player: Player, reason: string, released: boolean?)
 	end
 end
 
--- Ends an open draw from outside (the Port: an accepted dodge). Costs nothing; no draw = no effect.
+-- Ends an open draw and a pending directional swing from outside (the Port: an accepted dodge, the start of a healing
+-- use). Costs nothing; nothing open = no effect.
 function Combat.cancelDraw(player: Player, reason: string)
 	clearDraw(player, reason)
+	clearSwing(player)
 end
 
 local function ownsHeld(player: Player, tool: any, itemId: string): boolean
@@ -685,16 +922,18 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	local hum, model, _hitPos, path =
 		simulateArrow(origin, dir.Unit, speed, gravity, maxRange, { player.Character :: any }, mods.drag)
 
-	local hit = false
-	if hum and model and hum.Health > 0 then
-		if mayHit(player, model) then
-			applyDamage(player, model, hum, damage, itemId, "bow")
-			hit = true
-		end
+	local hit = nil
+	if hum and model and hum.Health > 0 and mayHit(player, model) then
+		hit = decideHit(player, model, hum, damage, "bow")
 	end
-	broadcastShot(bowShotRemote, player, path, speed)
+	tryFeedback(broadcastShot, bowShotRemote, player, path, speed)
 	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
-	fireResult(player, { ok = true, source = "bow", hit = hit, path = path })
+	local result = attackResult("bow", hit)
+	result.path, result.speed = path, speed
+	tryFeedback(fireResult, player, result)
+	if hit then
+		landHit(player, hit, itemId, "bow")
+	end
 end
 
 -- ===== Throw =================================================================
@@ -798,14 +1037,19 @@ local function onSpearThrow(player: Player, targetPoint: any)
 		return
 	end
 
-	local hit = false
+	local hit = nil
 	if hum and model and hum.Health > 0 and mayHit(player, model) then
-		applyDamage(player, model, hum, damage, itemId :: string, "throw")
-		hit = true
+		hit = decideHit(player, model, hum, damage, "throw")
 	end
 	-- The Tool left the hand in the commit, so clients build the flying spear from the item id of this message.
-	broadcastShot(spearShotRemote, player, path, rules.SPEED, itemId :: string)
-	fireResult(player, { ok = true, source = "throw", hit = hit, path = path })
+	local blocked = hit ~= nil and (hit.outcome == "blocked" or hit.outcome == "guardBreak")
+	tryFeedback(broadcastShot, spearShotRemote, player, path, rules.SPEED, itemId :: string, blocked)
+	local result = attackResult("throw", hit)
+	result.path, result.speed = path, rules.SPEED
+	tryFeedback(fireResult, player, result)
+	if hit then
+		landHit(player, hit, itemId :: string, "throw")
+	end
 end
 
 -- Boot options: `options.bow == true` (strict boolean; "true", 1 and absent all stay closed) is the
@@ -817,6 +1061,8 @@ end
 -- Both optional: `options.owns(player, itemId) -> boolean` = the inventory ledger check of bow and throw (must not
 -- yield; default Inventory.has; an error or anything but true refuses), `options.serverNow() -> number` =
 -- clock of the replicated draw attribute (bow only).
+-- `options.directional = { rules, isDirectional, identity }` (see the top of the file) is the only way to create the
+-- MeleeIntent remote; absent = off.
 function Combat.start(options: { [string]: any }?)
 	if started then
 		return
@@ -825,6 +1071,9 @@ function Combat.start(options: { [string]: any }?)
 
 	-- Eager so clients can connect at startup (server→client feedback).
 	Remotes.event("CombatResult")
+	-- For Combat.tellVictim. Created here and not later, because Port.startMovement destroys every remote that appears
+	-- during Movement.start and is not on its list.
+	Remotes.event("IncomingHit")
 
 	Remotes.event("CombatSwing").OnServerEvent:Connect(function(player)
 		onMeleeSwing(player)
@@ -854,8 +1103,24 @@ function Combat.start(options: { [string]: any }?)
 		end)
 	end
 
+	if options ~= nil and options.directional ~= nil then
+		local given = options.directional
+		assert(
+			type(given) == "table"
+				and type(given.rules) == "table"
+				and type(given.isDirectional) == "function"
+				and type(given.identity) == "function",
+			"Combat.start: options.directional must be { rules, isDirectional, identity }"
+		)
+		directional = given
+		Remotes.event("MeleeIntent").OnServerEvent:Connect(function(player, direction)
+			onMeleeIntent(player, direction)
+		end)
+	end
+
 	Players.PlayerRemoving:Connect(function(player)
-		clearDraw(player, "left")
+		Combat.cancelDraw(player, "left")
+		swingSequence[player] = nil
 		nextSwingAt[player] = nil
 		lastShot[player] = nil
 		lastDrawRequest[player] = nil
