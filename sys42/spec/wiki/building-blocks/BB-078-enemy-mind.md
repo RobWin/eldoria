@@ -29,8 +29,8 @@ Decides what every hostile enemy does: whom it notices, which goal it follows, w
 
 ## Quality / Performance
 
-One step per enemy every 0.2 s, only while its camp exists; at most four path requests at once and 24 waiting. Lune tests simulate whole fights with a fixed seed. Studio runs on flat test ground (2026-12-25, docs/ENEMY-AI.md), also with obstacles; the faults found are corrected and passed there. Server cost at full size, real terrain and fun are open.
+One step per enemy every 0.2 s, only while its camp exists; at most four path requests at once and 24 waiting. Lune tests simulate whole fights with a fixed seed. Cover from shots (EnemyTactics.cover, port `hides`) is tested with Lune and in Studio with hits by a test script, not arrows. Studio runs (2026-12-25, docs/ENEMY-AI.md) on flat test ground, with obstacles, on real terrain and in a house with three floors; the faults found are corrected. Server cost at full size, large bodies and fun are open.
 
 ## Open issues
 
-No ranged enemies, no cover, no groups in the sandbox place. All numbers are placeholders until playtests.
+No ranged enemies, no groups in the sandbox place. All numbers are placeholders until playtests.

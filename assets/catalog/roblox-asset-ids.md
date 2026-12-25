@@ -348,3 +348,16 @@ Source: `tools/gen/icons` (Blender), output `assets/ui/item-icons/<Item>.png` (2
 | WoodenShield | `rbxassetid://96286492431911` | `assets/ui/item-icons/WoodenShield.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
 | WoodenSword | `rbxassetid://98226454897875` | `assets/ui/item-icons/WoodenSword.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
 | WyvernScale | `rbxassetid://76265825311873` | `assets/ui/item-icons/WyvernScale.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+
+## Wildlife models v1 (2026-12-25)
+
+Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
+the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
+`src/shared/Eldoria/WildlifeManifest.luau`. Not yet verified in Studio.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Deer | `creatures-deer-v1.glb` | 102685037446303 | Approved | `c65ed1d21ea94e9791c108830d4cd0dfc844ec9e597706ab59dd509e2e2b078d` |
+| RoeDeer | `creatures-roedeer-v1.glb` | 111552405147288 | Approved | `77d6f624ad9b7751b28c1a3f0feb61dfe9ccd7c06c18f40d8e03343a9fcd34c3` |
+| Rabbit | `creatures-rabbit-v1.glb` | 103674516194980 | Approved | `2a67511d0c31215e7841ed0c151aebea48ffcc73d5ebd322b86bbfbae40669b0` |
+| Wolf | `creatures-wolf-v1.glb` | 81354793632023 | Approved | `739d3ee76d9adc247c6f4384a47f71d0aa34ee36e5bd0b7085a34c54a03da550` |

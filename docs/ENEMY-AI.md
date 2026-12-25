@@ -64,6 +64,8 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 | **Goblin Warlord** | Lets his goblins fight and shouts. The fewer are left, the more he fights himself; furious from 40 % |
 | **Grave Knight** | Never steps back. Slow, terrible, always announced; at 50 % and 20 % the pauses shrink |
 
+**Cover.** Shot from a place it cannot fight at (a rock without a way up, or beyond its area), an enemy takes cover: it looks for a place the shooter cannot see, in its area, goes there and waits 2.5 to 5 s. It remembers the shooter for 12 s after the last hit, however short its memory. All enemy types do this, also those that never retreat or step back (stone creature, forest guardian, Grave Knight); otherwise they could be shot for free. Somebody beside it on its own level is still fought. With nothing to hide behind it backs off, never beyond 1.3 times the area. The group remembers an unreachable place for 25 s plus 0 to 6 s for each enemy, so they do not all leave cover in the same moment.
+
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.
 
 ## Check in Studio
@@ -77,13 +79,14 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | 3 | Kill a lone scout within a second of its shout | The camp stays calm |
 | 4 | Let the shout finish | The others come, from different sides; at most two hit at a time |
 | 5 | Stand behind a wall, a fence or a house | They walk around it and do not get stuck |
-| 6 | Run out of the area; then stand just beyond the border | They give up at its border and go back; whoever stays right beside them is attacked |
+| 6 | Run out of the area; then stand just beyond the border | They give up at its border and go back; whoever stays right beside them is attacked. Whoever is hit from beyond the border takes cover instead of standing or going home |
 | 7 | Hide during a chase | They search where they last saw you, then give up |
 | 8 | Step aside when a boar charges | It runs past |
 | 9 | Fight each boss down | Phases show at the health values above; every blow can be seen coming |
 | 10 | Circle an enemy, walking and sprinting | It turns with you without jitter, also during a blow; behind its back you are not hit; the animation fits the hit |
 | 11 | Open the server's script performance view with two camps awake | Note the share of enemy scripts |
 | 12 | Obstacles: step behind a wall during a blow; stand on a rock with a ramp; stand on a block without a way up, hide there, come down | The blow misses; they come up the ramp; below the block they strike no air and keep moving, give up the search and go home, and attack again once you are down |
+| 13 | Stand on a rock without a way up, next to a wall or house; shoot (or hit) an enemy; walk about and jump on the rock; come down | It goes behind the wall and waits there; it can be hit only on its way and when it looks out again, about half of the time or less; jumping changes nothing; once you are down it attacks. With no wall near it backs off but stays in its area |
 
 ### Results
 
@@ -98,10 +101,22 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 
 **2026-12-25, state of PR 363:** the corrections ran in Studio (local copy, placeholder bodies, player with 5000 health). Passed: 2, 5, 6, 10 and the wolf.
 
-**2026-12-25, obstacles (step 12):** three faults seen in the same Studio copy, corrected afterwards. Studio result of the corrections (same copy, simulated ping of about 245 ms): **passed**. Wall during the wind-up 0 of 8 hits, without a wall 6 of 6, over a fence 3 studs high 6 of 6. An enemy put into the corner of the rock was on top after 1.5 s. Below the block no blow in two runs, longest standstill 3.5 s; whoever came down was attacked again. A crate 4.5 studs high, a house with a narrow door, a closing gate and a dead end worked as before. Real terrain, several floors and large bodies: NOT RUN.
+**2026-12-25, obstacles (step 12):** three faults seen in the same Studio copy, corrected afterwards. Studio result of the corrections (same copy, simulated ping of about 245 ms): **passed**. Wall during the wind-up 0 of 8 hits, without a wall 6 of 6, over a fence 3 studs high 6 of 6. An enemy put into the corner of the rock was on top after 1.5 s. Below the block no blow in two runs, longest standstill 3.5 s; whoever came down was attacked again. A crate 4.5 studs high, a house with a narrow door, a closing gate and a dead end worked as before. Large bodies: NOT RUN; real terrain and several floors: see step 13.
 
 | Seen | Cause and correction |
 | --- | --- |
 | A blow landed through a wall that came in between during the wind-up, 8 of 8 times | Only distance and direction were checked. It now also needs a free way |
 | Beside a rock with a ramp an enemy stood for over 20 s | It skipped the jump of its path, because points counted as reached by horizontal distance alone. Height now counts too |
-| Below a player on a block without a way up it stood still for 13 to 18 s, or began blows that could not hit | It looked for a point in the air and never noticed that there is no way. It now notices, attacks only on the same level, prowls for 5 s before it tries again, and no search walks longer than 15 s to one place |
+| Below a player on a block without a way up it stood still for 13 to 18 s, or began blows that could not hit | It looked for a point in the air and never noticed that there is no way. It now notices, attacks only on the same level, prowls for 5 s before it tries again as long as the player stays up there, and no search walks longer than 15 s to one place |
+
+**2026-12-25, cover (step 13), real terrain and several floors:** same Studio copy, terrain of Greenvale, placeholder bodies. The shots were one hit per second by a test script on the nearest enemy with a clear line to the player, not real arrows. **Passed**, measured as the share of seconds with a hit; without cover it is 100 %.
+
+| Scene | Seen |
+| --- | --- |
+| Block without a way up, a crate and a rock near; the player walks about and jumps up there | Two bandits hid behind them, a wolf backed off to more than 120 studs; 27 hits in 57 s (47 %), in the last 25 s one enemy at a time looked out. One bandit alone, player standing still, before the correction below: 21 in 62 s (34 %) |
+| Block in the open, nothing near | Three of four hid at the foot of the block, the fourth backed off to more than 115 studs, inside its area; 17 hits in 43 s (40 %). Before the correction (they backed off too little) 43 in 43 s. Once the player was down they attacked |
+| House with three floors, two stairs | A skeleton followed over both stairs and fought on each floor |
+| Steep hill of 40 studs | A bandit and a wolf climbed it and fought at the top; the second bandit gave up at its border |
+| Village: once round two houses | Two bandits and a wolf kept up, longest standstill 0.6 s |
+
+Large bodies (forest guardian): NOT RUN.

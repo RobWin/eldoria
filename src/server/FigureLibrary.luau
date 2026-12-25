@@ -303,6 +303,15 @@ local function settle(template: string)
 	pending[template] = if left > 0 then left else nil
 end
 
+-- Templates of another library (WildlifeLibrary: "Wolf") that settled() and awaitSettled() also wait for.
+function FigureLibrary.reserve(template: string)
+	pending[template] = (pending[template] or 0) + 1
+end
+
+function FigureLibrary.release(template: string)
+	settle(template)
+end
+
 local function vec(t: { number }): Vector3
 	return Vector3.new(t[1], t[2], t[3])
 end
@@ -674,22 +683,21 @@ function FigureLibrary.start(overrides: any?)
 	end
 end
 
--- Where the root of a corpse lies: turned backwards about the feet.
-function FigureLibrary.toppleFrame(rootFrame: any, rootHeight: number, hipHeight: number): any
+-- Where the root of a corpse lies: turned about the feet, backwards (biped) or onto its side (rigKind "Quad").
+function FigureLibrary.toppleFrame(rootFrame: any, rootHeight: number, hipHeight: number, rigKind: any?): any
+	local turn = if rigKind == "Quad"
+		then CFrame.Angles(0, 0, math.pi / 2)
+		else CFrame.Angles(math.pi / 2, 0, 0)
 	local feet = rootFrame * CFrame.new(0, -(rootHeight / 2 + hipHeight), 0)
-	return CFrame.new(0, TOPPLE_LIFT, 0)
-		* feet
-		* CFrame.Angles(math.pi / 2, 0, 0)
-		* feet:Inverse()
-		* rootFrame
+	return CFrame.new(0, TOPPLE_LIFT, 0) * feet * turn * feet:Inverse() * rootFrame
 end
 
 -- "Parts" rigs are reset to the rest pose at death on every client, so the server lays the anchored root down.
-function FigureLibrary.topple(root: any, humanoid: any)
+function FigureLibrary.topple(root: any, humanoid: any, rigKind: any?)
 	local tween = game:GetService("TweenService"):Create(
 		root,
 		TweenInfo.new(FigureLibrary.TOPPLE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ CFrame = FigureLibrary.toppleFrame(root.CFrame, root.Size.Y, humanoid.HipHeight) }
+		{ CFrame = FigureLibrary.toppleFrame(root.CFrame, root.Size.Y, humanoid.HipHeight, rigKind) }
 	)
 	tween:Play()
 end

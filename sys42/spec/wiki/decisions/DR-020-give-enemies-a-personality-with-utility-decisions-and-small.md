@@ -21,7 +21,7 @@ drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-032-communicate-h
 
 Every hostile enemy did the same: walk straight at the nearest player in range, hit on cooldown, run home. It had no way around an obstacle, no area to defend, no patrol, no comrades. The owner wants fights that are exciting and not scripted, enemies that differ in character, bosses that differ from ordinary enemies, groups that attack in formation, bandits that patrol and guard roads, and he wants it to stay fair.
 
-[ADR 0013](https://github.com/RobWin/eldoria/blob/main/docs/adr/0013-use-state-machines-before-complex-npc-planners.md) asks for state machines first and for behaviour trees only with evidence. The evidence is the number of combinations: nine goals, six ways to hit, four formations, three phases per boss and 14 enemy types. As one table of legal transitions that is a rule for almost every pair; and one fixed priority order is exactly what makes all enemies act alike.
+[ADR 0013](https://github.com/RobWin/eldoria/blob/main/docs/adr/0013-use-state-machines-before-complex-npc-planners.md) asks for state machines first and for behaviour trees only with evidence. The evidence is the number of combinations: ten goals, six ways to hit, four formations, three phases per boss and 14 enemy types. As one table of legal transitions that is a rule for almost every pair; and one fixed priority order is exactly what makes all enemies act alike.
 
 ## Decision drivers
 
@@ -74,7 +74,8 @@ ADR 0013 stays valid for expedition outcomes and for everything that a state mac
 - An enemy type or boss is changed by editing data; a new goal needs a score and a tree.
 - Enemies think five times a second while their camp exists; camps exist only near players. The cost on a live server is not measured yet.
 - Scores are harder to read than a transition table. `brain.agentOf(body)` shows goal and beliefs of one enemy; the tests describe behaviour rather than scores.
-- Not built: enemies that shoot, cover, enemies that fight each other, groups in the Greenvale sandbox (each enemy there is on its own).
+- Goals: duty, investigate, search, hold, strike, circle, flank, withdraw, flee and cover. Cover applies when a player hits an enemy from where it cannot fight back (a place without a way, or beyond its area): the group looks for a place the shooter cannot see and waits there; the host answers `hides` with rays. Every enemy type does it, also those that never retreat.
+- Not built: enemies that shoot, enemies that fight each other, groups in the Greenvale sandbox (each enemy there is on its own).
 
 ## Verification
 

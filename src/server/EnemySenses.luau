@@ -8,7 +8,8 @@
 
 	belief: { x, y, z   where the player was last noticed
 	          sure      0..1; from 1 on the player is known (attacked), from SUSPICIOUS on the place is looked at
-	          known, visible, seenAt }
+	          known, visible, seenAt
+	          hitAt     when the player last hit this enemy; the belief then outlives its memory for HIT_MEMORY }
 	sighting (one per living player, from the host): { id, x, y, z, speed (without the race factor), visible = nothing
 	solid in between }
 ]]
@@ -24,6 +25,7 @@ EnemySenses.WALK_SPEED = 17 -- up to here WALK_LOUDNESS; from SPRINT_SPEED on fu
 EnemySenses.SPRINT_SPEED = 22
 EnemySenses.WALK_LOUDNESS = 0.4
 EnemySenses.HIT_GUESS = 30 -- studs; how far along the direction of a blow the attacker is assumed
+EnemySenses.HIT_MEMORY = 12 -- seconds a belief outlives memory after its player hit the enemy
 
 export type Belief = {
 	x: number,
@@ -33,6 +35,7 @@ export type Belief = {
 	known: boolean,
 	visible: boolean,
 	seenAt: number,
+	hitAt: number?,
 }
 
 local function place(belief: Belief, at: any, now: number)
@@ -66,7 +69,7 @@ function EnemySenses.inView(senses: any, sight: number, eye: any, at: any): bool
 end
 
 -- Updates beliefs (id -> Belief) in place. alert = it already fights: quicker and it looks around.
--- Returns the ids that became known in this step.
+-- keep = an id that is not forgotten for age (the enemy is hiding from that player). Returns the ids that became known.
 function EnemySenses.update(
 	beliefs: { [any]: Belief },
 	senses: any,
@@ -75,7 +78,8 @@ function EnemySenses.update(
 	sightings: { any },
 	now: number,
 	dt: number,
-	alert: boolean
+	alert: boolean,
+	keep: any?
 ): { any }
 	local present: { [any]: boolean } = {}
 	local noticed = {}
@@ -118,7 +122,10 @@ function EnemySenses.update(
 		end
 	end
 	for id, belief in pairs(beliefs) do
-		if not present[id] or belief.sure <= 0 or now - belief.seenAt > senses.memory then
+		local forgotten = id ~= keep
+			and now - belief.seenAt > senses.memory
+			and now - (belief.hitAt or -math.huge) > EnemySenses.HIT_MEMORY
+		if not present[id] or belief.sure <= 0 or forgotten then
 			beliefs[id] = nil
 		end
 	end
@@ -137,10 +144,12 @@ function EnemySenses.told(beliefs: { [any]: Belief }, id: any, at: any, seenAt: 
 	beliefs[id] = told
 end
 
--- Was hit by a player it did not know of: it learns the direction, not the place.
+-- Was hit by a player: one it did not know of is only a direction, not a place.
 function EnemySenses.hit(beliefs: { [any]: Belief }, id: any, eye: any, attacker: any, now: number)
 	local belief = beliefs[id]
 	if belief and belief.known then
+		-- It knows where the player is; the blow only keeps that belief from fading while the player is out of sight.
+		belief.hitAt = now
 		return
 	end
 	local dx, dz = attacker.x - eye.x, attacker.z - eye.z

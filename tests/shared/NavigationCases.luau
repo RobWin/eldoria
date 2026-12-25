@@ -804,6 +804,23 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "nav realm: the combined place keeps its landmarks and has an empty baked grid (surveyed at run time)",
+		run = function(s)
+			local four = s.data.forPlace("realm", "four")
+			assert(four ~= nil and four == s.data.realms.four and four.id == "four", "four realm")
+			local e = four.extents
+			assert(e.minX == -8000 and e.maxX == 8000 and e.minZ == -8000 and e.maxZ == 8000, "extents")
+			assert(four.gridWidth == 0 and four.gridHeight == 0, "grid size")
+			assert(#four.classes == 0 and #four.heights == 0, "no baked rows")
+			assert(not s.realm.hasTerrainData(four), "no terrain data")
+			assert(s.realm.validate(four, s.math.validExtents), "valid")
+			assert(#four.pois > 0, "landmarks")
+			for _, poi in ipairs(four.pois) do
+				assert(s.math.contains(e, poi.x, poi.z), poi.id .. " lies on the map")
+			end
+		end,
+	},
+	{
 		name = "nav survey: cell centres are probed, misses are water, heights span the alphabet",
 		run = function(s)
 			local asked, pauses = {}, 0

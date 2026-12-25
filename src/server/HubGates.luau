@@ -64,7 +64,7 @@ function HubGates.start(deps: any)
 		end
 		wired[gate] = true
 		prompt.ActionText = "Enter (solo)"
-		prompt.ObjectText = tostring(realm)
+		prompt.ObjectText = PlaceConfig.gateLabel(realm, gate:GetAttribute("DisplayName"))
 		prompt.HoldDuration = HOLD_SECONDS
 		prompt.Triggered:Connect(function(player)
 			onTriggered(player, gate, prompt)
