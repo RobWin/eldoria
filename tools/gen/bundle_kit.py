@@ -8,6 +8,8 @@ Output: eldoria-kit-<kit>-<n>.glb and eldoria-kit-test.glb in DIR (default ~/Doc
 manifest tools/studio/vr_kit_manifest.luau. Existing bundles are never overwritten: the script stops instead.
 Mode --house (wave 3): the 16 env-dwarfhouse-* ids -> eldoria-kit-dwarfhouse-1.glb and tools/studio/vr_kit_manifest_house.luau;
 needs a fresh --out, refuses the old folder and old manifests, cannot be combined with --select.
+Mode --wood (wave 4): the 23 env-woodhouse-* ids -> eldoria-kit-woodhouse-<n>.glb and tools/studio/vr_kit_manifest_wood.luau; same rules
+as --house (fresh --out, no old manifest, no other mode).
 --verify only re-imports the bundles named in the manifest and compares them with the manifest and the sources.
 
 Every mesh is laid out on its own grid cell (also the parts of one module), with identity node transforms. To
@@ -80,10 +82,23 @@ HOUSE = {
         "env-dwarfhouse-terrace-parapet",
     ),
 }
+# Wave 4 wood mode (--wood): six wooden houses, their door and shutter leaves, hay props (tools/gen/wood_house_kit.py).
+WOOD = {
+    "woodhouse": (
+        "env-woodhouse-barn-leaf-l", "env-woodhouse-barn-leaf-r", "env-woodhouse-door-raw", "env-woodhouse-door-weath",
+        "env-woodhouse-flap-raw", "env-woodhouse-flap-weath", "env-woodhouse-hay-bale", "env-woodhouse-hay-bales",
+        "env-woodhouse-hay-cart", "env-woodhouse-haystack", "env-woodhouse-house-a", "env-woodhouse-house-b",
+        "env-woodhouse-house-c", "env-woodhouse-house-d", "env-woodhouse-house-e", "env-woodhouse-house-f",
+        "env-woodhouse-shutter-raw-l", "env-woodhouse-shutter-raw-r", "env-woodhouse-shutter-red-l",
+        "env-woodhouse-shutter-red-r", "env-woodhouse-stable-lower", "env-woodhouse-stable-upper",
+        "env-woodhouse-straw-patch",
+    ),
+}
 SELECT_MODE = False
 OLD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest.luau"
 OLD_MANIFEST2 = ROOT / "tools/studio/vr_kit_manifest2.luau"
 HOUSE_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_house.luau"
+WOOD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_wood.luau"
 MAX_BYTES, SPLIT_BYTES = 20_000_000, 17_000_000
 MAX_MESHES, MARKERS, MAX_STUDS = 250, 4, 2048
 LEAF = re.compile(r"^(leaves|strands|foliage)")
@@ -575,10 +590,20 @@ if __name__ == "__main__":
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--select", action="store_true", help="wave 2: town, fort and mark bundles from explicit ids")
     parser.add_argument("--house", action="store_true", help="wave 3: one dwarfhouse bundle from 16 explicit ids")
+    parser.add_argument("--wood", action="store_true", help="wave 4: woodhouse bundles from 23 explicit ids")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if args.house and args.select:
         fail("--house cannot be combined with --select")
-    SELECT_MODE = args.select or args.house
+    if args.wood and (args.house or args.select):
+        fail("--wood cannot be combined with --house or --select")
+    SELECT_MODE = args.select or args.house or args.wood
+    if args.wood:
+        if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
+            args.manifest = WOOD_MANIFEST
+        if args.manifest.resolve() in (OLD_MANIFEST.resolve(), OLD_MANIFEST2.resolve(), HOUSE_MANIFEST.resolve()):
+            fail("refusing an old manifest path")
+        if args.out.resolve() == (Path.home() / "Documents/EldoriaUpload").resolve():
+            fail("refusing the old bundle folder as --out")
     if args.house:
         if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
             args.manifest = HOUSE_MANIFEST
@@ -591,6 +616,8 @@ if __name__ == "__main__":
     if not args.verify:
         if args.house:
             build_select(args.manifest, args.out, HOUSE)
+        elif args.wood:
+            build_select(args.manifest, args.out, WOOD)
         else:
             (build_select if args.select else build)(args.manifest, args.out)
     verify(args.manifest, args.out)

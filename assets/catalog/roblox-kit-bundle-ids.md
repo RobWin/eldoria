@@ -25,3 +25,11 @@ Manifest: `tools/studio/vr_kit_manifest_house.luau`. Import as `ServerStorage.Ki
 | Bundle | Asset id |
 | --- | --- |
 | eldoria-kit-dwarfhouse-1 | 98732688455702 |
+
+## Wave 4 (wooden houses, 2026-12-25)
+
+Manifest: `tools/studio/vr_kit_manifest_wood.luau`. Import as `ServerStorage.KitWoodhouse1`.
+
+| Bundle | Asset id |
+| --- | --- |
+| eldoria-kit-woodhouse-1 | 94100296112642 |

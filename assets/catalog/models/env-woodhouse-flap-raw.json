@@ -1,0 +1,19 @@
+{
+  "id": "env-woodhouse-flap-raw",
+  "summary": "Top-hung window flap 3.92 x 3.8, raw boards.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "door",
+    "kit",
+    "medieval",
+    "openable",
+    "poor",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: hinge line at the head of the leaf, middle of the width, centre of the thickness; outside = -Y; turns about the horizontal X. Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}

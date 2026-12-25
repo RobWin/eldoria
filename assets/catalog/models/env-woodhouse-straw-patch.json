@@ -1,0 +1,19 @@
+{
+  "id": "env-woodhouse-straw-patch",
+  "summary": "Flat scattered straw 10 x 8 for yards, stables and floors.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hay",
+    "kit",
+    "medieval",
+    "poor",
+    "straw",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: ground, middle. Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}
