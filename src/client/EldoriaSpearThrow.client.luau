@@ -145,8 +145,8 @@ local function start(throwRemote, shotRemote, resultRemote)
 	shotRemote.OnClientEvent:Connect(function(payload)
 		local character = if type(payload) == "table" then characterOf(payload.userId) else nil
 		local hand = character and character:FindFirstChild("RightHand")
-		local from = character and releasedFrom(character) or (hand and hand.Position)
-		flights.show(payload, from)
+		local released = if character then releasedFrom(character) else nil
+		flights.show(payload, released or (hand and hand.Position), released ~= nil)
 		if character and character ~= player.Character then
 			poses.start(character, true)
 		end

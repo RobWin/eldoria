@@ -522,6 +522,34 @@ local function throwing(s: any, itemId: string, withMelee: boolean?): (any, any,
 	return world, character, tool
 end
 
+-- An own throw released at root (0, 3, 0) and hand (1.5, 4.5, -1); the body then moves on for `latency` seconds and the
+-- SpearShot with `path` arrives. Returns the world, middle() of the flying spear (nil when it is gone) and the hand.
+local function movingThrow(s: any, velocity: any, latency: number, path: { any }): (any, () -> any, any)
+	local V = s.roblox.Vector3
+	local world, character = throwing(s, "SpearHuman")
+	local hand, root = character:FindFirstChild("RightHand"), character:FindFirstChild("HumanoidRootPart")
+	root.Position, hand.Position = V.new(0, 3, 0), V.new(1.5, 4.5, -1)
+	world.key()
+	world.wind()
+	eq(world.take(), "SpearThrow", "sent")
+	root.Position += velocity * latency
+	hand.Position += velocity * latency
+	world.frame(latency)
+	world.storage:FindFirstChild("SurvivorCoreRemotes"):FindFirstChild("SpearShot").OnClientEvent:Fire({
+		path = path,
+		speed = 90,
+		itemId = "SpearHuman",
+		userId = 1,
+	})
+	local spec = s.modules.WeaponDefs.prototypeParts(s.modules.WeaponDefs.byId.SpearHuman)[1]
+	return world,
+		function(): any
+			local model = world.workspace:FindFirstChild("EldoriaSpearShot")
+			return model and (model:GetChildren()[1].CFrame * s.roblox.CFrame.new(0, 0, -spec.z)).Position
+		end,
+		hand
+end
+
 -- World with the running spell cast client (real MeleeAnimator and joint writer, recording effect modules), a floor at
 -- y = 0 and the Elder Staff in hand.
 local function casting(s: any, withRemotes: boolean?): (any, any, any)
@@ -3252,6 +3280,117 @@ local cases: { Case } = {
 				assert((middle() - V.new(0, 5, 0)).Magnitude < 1e-3, label .. " hand: from the path")
 				world.frame(1)
 			end
+		end,
+	},
+	{
+		name = "spear flight: thrown on the move it starts at the hand, stays ahead of it and never flies below half speed",
+		run = function(s)
+			local V = s.roblox.Vector3
+			for label, velocity in
+				pairs({
+					forward = V.new(0, 0, -30),
+					sideways = V.new(30, 0, 0),
+					backwards = V.new(0, 0, 30),
+					standing = V.new(0, 0, 0),
+				} :: { [string]: any })
+			do
+				local world, middle, hand =
+					movingThrow(s, velocity, 0.25, { V.new(0, 4.5, 0), V.new(0, 4.5, -60) })
+				local last = middle()
+				assert((last - (hand.Position + V.new(0, 0, -2))).Magnitude < 1e-3, label .. ": at the hand")
+				local frames = 0
+				while true do
+					hand.Position += velocity / 60
+					world.frame()
+					local now = middle()
+					if not now then
+						break
+					end
+					frames += 1
+					assert(last.Z - now.Z > 45 / 60 - 1e-3, label .. ": at least 45 studs/s ahead")
+					assert(now.Z <= hand.Position.Z - 2 + 1e-3, label .. ": never behind the hand")
+					assert(math.abs(now.X) <= math.abs(last.X) + 1e-3, label .. ": only towards the path")
+					last = now
+				end
+				assert(frames >= 38, label .. ": the full flight was checked")
+				eq(world.sounds[1].position, V.new(0, 4.5, -60), label .. ": same end")
+			end
+		end,
+	},
+	{
+		name = "spear flight: on a short path the end point wins, without a step back",
+		run = function(s)
+			local V = s.roblox.Vector3
+			for _, length in ipairs({ 5, 10, 20 }) do
+				local label = length .. " studs"
+				local world, middle =
+					movingThrow(s, V.new(0, 0, -30), 0.25, { V.new(0, 4.5, 0), V.new(0, 4.5, -length) })
+				local last = middle()
+				-- The hand is 10.5 studs ahead; at most half the path is used.
+				assert((last - V.new(1.5, 4.5, -length / 2)).Magnitude < 1e-3, label .. ": start")
+				local step = 1 / 240
+				for _ = 1, math.floor((length / 90 - 1e-3) / step) do
+					world.frame(step)
+					local now = middle()
+					assert(last.Z - now.Z > 45 * step - 1e-3, label .. ": never slower than half")
+					assert(now.Z >= -length - 1e-3, label .. ": never past the end")
+					last = now
+				end
+				assert((last - V.new(0, 4.5, -length)).Magnitude < 0.6, label .. ": arrives at the end")
+				world.frame(0.01)
+				eq(middle(), nil, label .. ": same duration")
+				eq(world.sounds[1].position, V.new(0, 4.5, -length), label .. ": same end")
+			end
+		end,
+	},
+	{
+		name = "spear flight: a steep arc joins once and stays on the path; only the own release may be 14 studs off",
+		run = function(s)
+			local V = s.roblox.Vector3
+			-- Up 40 studs and down again, 8 studs away: the end is near the start.
+			local arc, length = {}, 0
+			for index = 0, 40 do
+				local share = index / 40
+				arc[index + 1] = V.new(0, 4.5 + 160 * share * (1 - share), -8 * share)
+				if index > 0 then
+					length += (arc[index + 1] - arc[index]).Magnitude
+				end
+			end
+			local world, middle = movingThrow(s, V.new(0, 0, -30), 0.25, arc)
+			local offset = V.new(1.5, 0, -8.5) + (arc[2] - arc[1]).Unit * 2
+			assert((middle() - arc[1] - offset).Magnitude < 1e-3, "at the hand")
+			local off, seconds = offset.Magnitude, 0
+			local join = 2 * off
+			while true do
+				world.frame()
+				seconds += 1 / 60
+				local now = middle()
+				if not now then
+					break
+				end
+				local onPath = s.modules.ShotPath.positionAt(arc, 90, seconds)
+				local rest = (now - onPath).Magnitude
+				assert(
+					math.abs(rest - math.max(0, off * (1 - 90 * seconds / join))) < 1e-2,
+					"fades along the arc"
+				)
+			end
+			assert(seconds > length / 90 - 1e-3, "the full flight was checked")
+
+			local straight = { V.new(0, 4.5, 0), V.new(0, 4.5, -60) }
+			local _, near = movingThrow(s, V.new(0, 0, -30), 0.35, straight)
+			assert((near() - V.new(1.5, 4.5, -13.5)).Magnitude < 1e-3, "13.6 studs: still the hand")
+			local _, late = movingThrow(s, V.new(0, 0, -30), 0.45, straight)
+			assert((late() - straight[1]).Magnitude < 1e-3, "more latency: from the path")
+			local _, teleported = movingThrow(s, V.new(400, 0, 0), 0.25, straight)
+			assert((teleported() - straight[1]).Magnitude < 1e-3, "teleport: from the path")
+			-- Without a place of the release the limit stays 6 studs.
+			local plain, character = throwing(s, "SpearHuman")
+			character:FindFirstChild("RightHand").Position = V.new(1.5, 5, -6)
+			plain.thrown(1)
+			local shaft = plain.workspace:FindFirstChild("EldoriaSpearShot"):GetChildren()[1]
+			local spec = s.modules.WeaponDefs.prototypeParts(s.modules.WeaponDefs.byId.SpearHuman)[1]
+			assert((shaft.CFrame.Position - V.new(0, 5, spec.z)).Magnitude < 1e-3, "8 studs: from the path")
 		end,
 	},
 	{
