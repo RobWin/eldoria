@@ -8,40 +8,41 @@
  "material": "RoeDeer_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-roedeer-v1.blend",
-  "sha256": "b693ba65a58642b6a153e7be8728a5506b9e98645a06479638d3604268624d4e"
+  "sha256": "32075488d97a42569aeeebdecf8196e91b20c58233bdb37d158557d2d5d9b2d8"
  },
  "furBlend": {
   "path": "assets/source/creatures-roedeer-v1-fur.blend",
-  "sha256": "d72372aea6a71ee05ce57e18c8c39f7308394161e4484c3371e9b086f6023be8"
+  "sha256": "073a17bbbf320e96c1233a5289e0e25d46bc6c3550de848dcbe8ec1985d76980"
  },
  "maps": {
   "color": {
    "file": "creatures-roedeer-v1_color.png",
-   "sha256": "9d9527d0e0b704b789f481c46652a08356672245679ce4013f3b55aa0f22c20c",
-   "bytes": 1924591
+   "sha256": "6bbd06b59feeac4eca2fb2ed508783f6f01f41501c865b6da1b9bb66b9e94b3f",
+   "bytes": 1667412
   },
   "normal": {
    "file": "creatures-roedeer-v1_normal.png",
-   "sha256": "35186d8589adf879db66638db60c5fd608125b031eaf0b7e54295ec1c911923d",
-   "bytes": 2037573
+   "sha256": "72444c67f40556ea796a91ba71123d22b6b1563d72710f5f8def421708ae0c74",
+   "bytes": 1767351
   },
   "roughness": {
    "file": "creatures-roedeer-v1_roughness.png",
-   "sha256": "58d5268d3dd9f127c41990be5ea3b34a23d74b0fe67243bef604bf297d4271ef",
-   "bytes": 511789
+   "sha256": "354ec69d0f8d0dfa5786bde67763e24e17433d6951201d092e392ef148dee10f",
+   "bytes": 435437
   }
  },
  "measurements": {
   "uvOverlapTexels": 0,
-  "coverage": 0.738,
-  "metresPerTexel": 0.00148,
+  "coverage": 0.6352,
+  "metresPerTexel": 0.00168,
   "triangles": 7000,
   "meanSrgb": [
-   0.642,
-   0.47,
+   0.643,
+   0.471,
    0.335
   ],
   "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
   "probes": {
    "nose": {
     "point": [
@@ -51,9 +52,9 @@
     ],
     "faces": 18,
     "meanSrgb": [
-     0.092,
-     0.077,
-     0.073
+     0.091,
+     0.076,
+     0.072
     ]
    },
    "rump": {
@@ -62,11 +63,11 @@
      0.3926,
      0.6835
     ],
-    "faces": 280,
+    "faces": 274,
     "meanSrgb": [
-     0.834,
-     0.791,
-     0.713
+     0.833,
+     0.789,
+     0.712
     ]
    },
    "back": {
@@ -75,24 +76,24 @@
      0.0391,
      0.7647
     ],
-    "faces": 20,
+    "faces": 18,
     "meanSrgb": [
-     0.432,
-     0.293,
-     0.197
+     0.437,
+     0.299,
+     0.202
     ]
    },
    "belly": {
     "point": [
      0.0,
      0.0391,
-     0.4423
+     0.4426
     ],
-    "faces": 10,
+    "faces": 14,
     "meanSrgb": [
-     0.846,
-     0.714,
-     0.58
+     0.784,
+     0.663,
+     0.533
     ]
    }
   }
