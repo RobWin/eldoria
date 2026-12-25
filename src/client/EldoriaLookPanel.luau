@@ -20,8 +20,8 @@ local LookData = require(Eldoria:WaitForChild("LookData", 10))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 
 local palette = UiTheme.palette
-local BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = 92, 28, 6, 10
-local COLUMNS = 4
+local BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = 140, 28, 6, 10 -- wide enough for the longest figure name on one line
+local COLUMNS = 3
 local WIDTH = COLUMNS * BUTTON_WIDTH + (COLUMNS - 1) * GAP + 2 * MARGIN + 12
 local ROW_HEIGHT = 20 + BUTTON_HEIGHT + 10
 local WRAP_HEIGHT = BUTTON_HEIGHT + GAP

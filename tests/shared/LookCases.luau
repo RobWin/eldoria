@@ -193,13 +193,45 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "look client: figure slot only on a figure, rows of four, redrawn when the figure changes",
+		name = "look client: figure slot only on a figure, wrapped rows, redrawn when the figure changes",
 		run = function(s)
 			local panel = s.read("src/client/EldoriaLookPanel.luau")
 			assert(has(panel, '(slot == "figure") ~= figure'), "one kind of slot")
 			assert(has(panel, 'GetAttribute("EldoriaFigure") == option.id'), "marks the worn figure")
 			assert(has(panel, "(index - 1) // COLUMNS"), "wraps")
 			assert(has(panel, '{ "RaceId", "EldoriaFigure" }'), "redraws")
+		end,
+	},
+	{
+		name = "look client: the longest figure name (de and en) fits one button, the panel fits the screen",
+		run = function(s)
+			local panel = s.read("src/client/EldoriaLookPanel.luau")
+			local width, height, gap, margin =
+				string.match(panel, "BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = (%d+), (%d+), (%d+), (%d+)")
+			local columns = tonumber(string.match(panel, "local COLUMNS = (%d+)")) :: number
+			-- Estimate, not a Studio measurement: at most 7 px per character at text size 12, 4 px padding.
+			for raceId, race in s.data.RACES do
+				for _, option in if race.figure then race.figure.options else {} do
+					local text = s.loc.CATALOG[option.locKey]
+					for _, name in { text.de, text.en } do
+						assert(
+							(utf8.len(name) :: number) * 7 <= tonumber(width) :: number - 4,
+							raceId .. " too long: " .. name
+						)
+					end
+				end
+			end
+			local total = columns * tonumber(width) :: number
+				+ (columns - 1) * tonumber(gap) :: number
+				+ 2 * tonumber(margin) :: number
+				+ 12
+			local rows = math.ceil(#s.data.RACES.Elf.figure.options / columns)
+			local tall = 44
+				+ 20
+				+ tonumber(height) :: number
+				+ 10
+				+ (rows - 1) * (tonumber(height) :: number + 6)
+			assert(total <= 800 and tall <= 360, `panel {total}x{tall}`)
 		end,
 	},
 	{

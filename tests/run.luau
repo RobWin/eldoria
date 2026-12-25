@@ -3034,6 +3034,8 @@ local weaponLootSubject = {
 	defs = weaponDefs,
 	items = catalog,
 	places = placeConfig,
+	visual = codeWeaponVisual,
+	meshes = codeWeaponMeshes,
 	read = fs.readFile,
 }
 for _, case in ipairs(require("./shared/WeaponLootCases")) do
