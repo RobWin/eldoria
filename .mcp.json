@@ -2,10 +2,10 @@
   "mcpServers": {
     "blender": {
       "type": "stdio",
-      "command": "C:/Users/Anwender/.local/bin/uv.exe",
+      "command": "${USERPROFILE}/.local/bin/uv.exe",
       "args": [
         "--directory",
-        "C:/Users/Anwender/AppData/Local/BlenderMCP/blender_mcp/mcp",
+        "${LOCALAPPDATA}/BlenderMCP/blender_mcp/mcp",
         "run",
         "blender-mcp"
       ],

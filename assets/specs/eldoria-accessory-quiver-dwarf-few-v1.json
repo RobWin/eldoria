@@ -190,7 +190,7 @@
   "outfitFit": {
     "pass": true,
     "source": "assets/source/eldoria-characters-dwarf-v2.blend",
-    "sourceSha256": "a47435a50256f56c93ab0a15a2081562a779fe04ed1c41514ed50f6b6a499108",
+    "sourceSha256": "8e70d45bee006c4b2ebb9675005df97a1f3d625fec3b17fb28fcbf674c7d3303",
     "kit": [
       "Dwarf_Helmet",
       "Dwarf_Goggles",

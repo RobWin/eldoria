@@ -1,0 +1,697 @@
+--!strict
+--[[
+	Eldoria - figure enemies, people and player figures (ModuleScript, server only). Loads the four uploaded roster assets
+	(assets/catalog/roblox-asset-ids.md), builds one rigid R15 rig per preset of RosterManifest and publishes it as
+	ServerStorage.EldoriaAssets.Creatures."<Type>_<presetId>", which AssetLibrary.GetCreature hands to the enemy
+	spawner. Player races in KITS have no figure presets: their uploaded modular parts (KitManifest, KitRules) are
+	built into a private mesh library that stays out of the DataModel. The rig logic comes from tools/roblox/test-roster/BuildRoster.luau and RosterRules.luau.
+
+	  FigureLibrary.start()                          -- once, from the composition root; returns at once
+	  FigureLibrary.settled(template)                -- false while an asset of that enemy type is still loading
+	  FigureLibrary.awaitSettled()                   -- yields until all are settled, bounded
+	  FigureLibrary.variantFor(template, u)          -- preset id of one enemy spawn
+	  FigureLibrary.spawnModel(race, presetIdOrSeed) -- unparented clone, nil while not loaded
+	  FigureLibrary.topple(model, root, humanoid)    -- corpse of a figure enemy
+	  FigureLibrary.librarySettled()                 -- false while any asset is still loading
+	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none (yet)
+	  FigureLibrary.isBuilt(id)
+	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
+	  FigureLibrary.kitReady(raceId)                 -- the modular kit of that race is built
+	  FigureLibrary.kitPlan(raceId, choice)          -- plan, library for CharacterKitWear.wear; nil while not built.
+	                                                 -- choice: LookData.kitChoice
+
+	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
+]]
+
+local FigureLibrary = {}
+
+FigureLibrary.SOURCE = "FigureLibrary" -- attribute "Source" of a published template
+FigureLibrary.LOAD_TIMEOUT = 20 -- seconds per attempt
+FigureLibrary.LOAD_ATTEMPTS = 2
+-- Upper bound of awaitSettled: longer than all attempts of one asset.
+FigureLibrary.SETTLE_TIMEOUT = FigureLibrary.LOAD_ATTEMPTS * FigureLibrary.LOAD_TIMEOUT + 10
+FigureLibrary.TOPPLE_SECONDS = 0.4
+local TOPPLE_LIFT = 0.5 -- studs, so the body does not lie half in the ground
+local POLL = 0.1
+
+-- One entry per race of the manifest: the enemy type it belongs to and its uploaded asset.
+FigureLibrary.RACES = {
+	{ race = "orc", template = "OrcRaider", assetId = 109647793131260 },
+	{ race = "dwarf", template = "DwarfOutlaw", assetId = 123326976255521 },
+	{ race = "elf_m", template = "ElfRogue", assetId = 112943993004804 },
+	{ race = "elf_f", template = "ElfRogue", assetId = 136130870064193 },
+}
+-- Player races (RaceData ids) and their manifest races; Human has no figures.
+FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: { [string]: { string } }
+-- Player races dressed from separately chosen parts.
+FigureLibrary.KITS = { Dwarf = { assetId = 118775841628654 } } :: { [string]: { assetId: number } }
+-- spawnModel also takes these.
+local RACE_GROUPS: { [string]: { string } } = { elf = { "elf_m", "elf_f" } }
+
+FigureLibrary.PARTS = {
+	"Head",
+	"UpperTorso",
+	"LowerTorso",
+	"LeftUpperArm",
+	"LeftLowerArm",
+	"LeftHand",
+	"RightUpperArm",
+	"RightLowerArm",
+	"RightHand",
+	"LeftUpperLeg",
+	"LeftLowerLeg",
+	"LeftFoot",
+	"RightUpperLeg",
+	"RightLowerLeg",
+	"RightFoot",
+}
+local MAX_ID_LENGTH = 64
+local SHAPE_TOLERANCE = 0.03 -- how far the three size ratios (manifest / imported) of a mesh may differ
+local SOLID: { [string]: boolean } = { Head = true, UpperTorso = true, LowerTorso = true }
+
+-- Rig attachment name (without "RigAttachment"), parent part, child part, Motor6D name. The motor names are the
+-- ones of CreaturePose.Joints where the client animates them.
+local JOINTS = {
+	{ "Root", "HumanoidRootPart", "LowerTorso", "Root" },
+	{ "Waist", "LowerTorso", "UpperTorso", "Waist" },
+	{ "Neck", "UpperTorso", "Head", "Neck" },
+	{ "LeftShoulder", "UpperTorso", "LeftUpperArm", "Shoulder_L" },
+	{ "LeftElbow", "LeftUpperArm", "LeftLowerArm", "Elbow_L" },
+	{ "LeftWrist", "LeftLowerArm", "LeftHand", "Wrist_L" },
+	{ "RightShoulder", "UpperTorso", "RightUpperArm", "Shoulder_R" },
+	{ "RightElbow", "RightUpperArm", "RightLowerArm", "Elbow_R" },
+	{ "RightWrist", "RightLowerArm", "RightHand", "Wrist_R" },
+	{ "LeftHip", "LowerTorso", "LeftUpperLeg", "Hip_L" },
+	{ "LeftKnee", "LeftUpperLeg", "LeftLowerLeg", "Knee_L" },
+	{ "LeftAnkle", "LeftLowerLeg", "LeftFoot", "Ankle_L" },
+	{ "RightHip", "LowerTorso", "RightUpperLeg", "Hip_R" },
+	{ "RightKnee", "RightUpperLeg", "RightLowerLeg", "Knee_R" },
+	{ "RightAnkle", "RightLowerLeg", "RightFoot", "Ankle_R" },
+}
+
+local manifest: any = nil
+local built: { [string]: any } = {} -- [presetId] = published template
+local kits: { [string]: any } = {} -- [raceId] = { manifest, library, turn }, only complete ones
+local started = false
+local pending: { [string]: number } = {} -- [template] = assets that have neither loaded nor failed
+for _, entry in FigureLibrary.RACES do
+	pending[entry.template] = (pending[entry.template] or 0) + 1
+end
+for raceId in FigureLibrary.KITS do
+	pending["kit_" .. raceId] = 1 -- so that librarySettled and awaitSettled include the kit
+end
+
+local function getManifest(): any
+	if manifest == nil then
+		manifest = require((script :: any).Parent.RosterManifest)
+	end
+	return manifest
+end
+
+-- Every problem of a manifest (empty when it is usable): duplicate or missing ids, missing parts, hip heights.
+function FigureLibrary.manifestProblems(data: any): { string }
+	local problems: { string } = {}
+	if type(data) ~= "table" or type(data.races) ~= "table" or #data.races == 0 then
+		return { "manifest has no races" }
+	end
+	local seen: { [string]: boolean } = {}
+	for _, race in data.races do
+		for _, part in FigureLibrary.PARTS do
+			if type(race.body) ~= "table" or race.body[part] == nil then
+				table.insert(problems, `{race.id}: body part {part} is missing`)
+			end
+		end
+		for _, preset in race.presets or {} do
+			local id = preset.id
+			if type(id) ~= "string" or id == "" or #id > MAX_ID_LENGTH then
+				table.insert(problems, `{race.id}: a preset has no valid id`)
+				continue
+			end
+			if seen[id] then
+				table.insert(problems, `{id}: duplicate id`)
+			end
+			seen[id] = true
+			if type(preset.hipHeight) ~= "number" or not (preset.hipHeight > 0 and preset.hipHeight < 20) then
+				table.insert(problems, `{id}: bad hipHeight`)
+			end
+			for _, part in FigureLibrary.PARTS do
+				if type(preset.mesh) ~= "table" or preset.mesh[part] == nil then
+					table.insert(problems, `{id}: mesh {part} is missing`)
+				end
+			end
+		end
+	end
+	return problems
+end
+
+local function manifestRace(data: any, raceId: string): any
+	for _, race in data.races do
+		if race.id == raceId then
+			return race
+		end
+	end
+	return nil
+end
+
+-- Preset ids of the given races, in manifest order.
+local function presetIds(raceIds: { string }): { string }
+	local ids = {}
+	local data = getManifest()
+	for _, raceId in raceIds do
+		local race = manifestRace(data, raceId)
+		for _, preset in if race then race.presets else {} do
+			table.insert(ids, preset.id)
+		end
+	end
+	return ids
+end
+
+local function builtOnly(ids: { string }): { string }
+	local out = {}
+	for _, id in ids do
+		if built[id] then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- The preset of one spawn of an enemy type, u in [0, 1): among the loaded ones, else among all of them (the
+-- CreatureFactory model is used then). nil for a type without figures.
+function FigureLibrary.variantFor(template: any, u: number): string?
+	local raceIds = {}
+	for _, entry in FigureLibrary.RACES do
+		if entry.template == template then
+			table.insert(raceIds, entry.race)
+		end
+	end
+	if #raceIds == 0 then
+		return nil
+	end
+	local ids = presetIds(raceIds)
+	local pool = builtOnly(ids)
+	if #pool == 0 then
+		pool = ids
+	end
+	return pool[math.min(#pool, math.floor(u * #pool) + 1)]
+end
+
+-- An unparented copy of one person: race "orc", "dwarf", "elf", "elf_m" or "elf_f"; a preset id of that race, or
+-- an integer seed. nil while that preset is not loaded. These people do not animate.
+function FigureLibrary.spawnModel(race: string, presetIdOrSeed: any): any
+	local raceIds = RACE_GROUPS[race]
+	if not raceIds then
+		for _, entry in FigureLibrary.RACES do
+			if entry.race == race then
+				raceIds = { race }
+			end
+		end
+	end
+	if not raceIds then
+		return nil
+	end
+	local ids = presetIds(raceIds)
+	local id: string? = nil
+	if type(presetIdOrSeed) == "string" then
+		id = if table.find(ids, presetIdOrSeed) then presetIdOrSeed else nil
+	elseif type(presetIdOrSeed) == "number" and math.abs(presetIdOrSeed) < 2 ^ 53 then
+		local pool = builtOnly(ids)
+		if #pool > 0 then
+			id = pool[math.floor(presetIdOrSeed) % #pool + 1]
+		end
+	end
+	local template = if id then built[id] else nil
+	return if template then template:Clone() else nil
+end
+
+-- True when nothing more will be loaded for this enemy type, whether it worked or not. Also for other types.
+function FigureLibrary.settled(template: any): boolean
+	return (pending[template] or 0) == 0
+end
+
+-- Waits until every figure type is settled, at most SETTLE_TIMEOUT. false after the timeout. Yields.
+function FigureLibrary.awaitSettled(wait: ((number) -> ())?): boolean
+	local pause: (number) -> () = wait or task.wait
+	local waited = 0
+	while next(pending) ~= nil and waited < FigureLibrary.SETTLE_TIMEOUT do
+		pause(POLL)
+		waited += POLL
+	end
+	return next(pending) == nil
+end
+
+function FigureLibrary.librarySettled(): boolean
+	return next(pending) == nil
+end
+
+function FigureLibrary.isBuilt(id: any): boolean
+	return built[id] ~= nil
+end
+
+-- The chosen preset when it is built and of that race. Else nil while the race's default template is loading (for
+-- elves both assets), then the first built one in manifest order (the default when it is built), else nil.
+function FigureLibrary.playerPreset(raceId: any, chosenId: any?): string?
+	local raceIds = FigureLibrary.PLAYER_RACES[raceId]
+	if not raceIds then
+		return nil
+	end
+	local ids = presetIds(raceIds)
+	local pool = builtOnly(ids)
+	if table.find(pool, chosenId) then
+		return chosenId :: any
+	end
+	for _, entry in FigureLibrary.RACES do
+		if entry.race == raceIds[1] and not FigureLibrary.settled(entry.template) then
+			return nil
+		end
+	end
+	return pool[1]
+end
+
+-- A CharacterKitWear plan of one built preset and the template it takes its meshes from. The character keeps its own
+-- R15 parts (hidden, in the figure's sizes and joints) and wears the figure's Skin_* meshes as welded layers.
+function FigureLibrary.wearPlan(id: any): (any, any)
+	local template = built[id]
+	if not template then
+		return nil, nil
+	end
+	for _, race in getManifest().races do
+		for _, preset in race.presets do
+			if preset.id ~= id then
+				continue
+			end
+			local plan = { hipHeight = preset.hipHeight, hideBody = true, parts = {}, layers = {} }
+			for _, partName in FigureLibrary.PARTS do
+				local body = race.body[partName]
+				plan.parts[partName] = { size = body.size, attachments = body.attachments }
+				local key = "Skin_" .. partName
+				table.insert(plan.layers, {
+					part = partName,
+					key = key,
+					size = preset.mesh[partName][2],
+					frame = template:FindFirstChild(key):FindFirstChild("SkinWeld").C0,
+				})
+			end
+			return plan, template
+		end
+	end
+	return nil, nil
+end
+
+local function settle(template: string)
+	local left = (pending[template] or 0) - 1
+	pending[template] = if left > 0 then left else nil
+end
+
+local function vec(t: { number }): Vector3
+	return Vector3.new(t[1], t[2], t[3])
+end
+
+local function newPart(name: string, size: Vector3, solid: boolean): any
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.Transparency = 1
+	part.CanCollide = solid
+	part.Anchored = false
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	return part
+end
+
+local function addAttachment(part: any, name: string, position: Vector3)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = name
+	-- Grips point down the hand, as on the default R15 body (assets/specs/r15-reference-rig.json).
+	local turn = if name:match("GripAttachment$") then CFrame.Angles(-math.pi / 2, 0, 0) else CFrame.new()
+	attachment.CFrame = CFrame.new(position) * turn
+	attachment.Parent = part
+end
+
+-- Turn from the imported mesh axes to Roblox character axes (left = -X, front = -Z), measured on the preset itself.
+local function meshTurn(id: string, found: { [string]: any }): CFrame
+	local left, right, head = found.LeftUpperArm, found.RightUpperArm, found.Head
+	local across = left.CFrame:VectorToObjectSpace(left.CFrame.Position - right.CFrame.Position)
+	local up = left.CFrame:VectorToObjectSpace(head.CFrame.Position - found.LeftFoot.CFrame.Position)
+	assert(
+		across.Magnitude > 0.1 and math.abs(across.X) > 0.9 * across.Magnitude and up.Y > 0.9 * up.Magnitude,
+		`{id}: the imported parts do not keep their layout`
+	)
+	return if across.X > 0 then CFrame.Angles(0, math.pi, 0) else CFrame.new()
+end
+
+-- A clean copy of an imported mesh at its manifest size; the caller places and welds it.
+local function prepareMesh(source: any, size: Vector3): any
+	local from = source.Size
+	local x, y, z = size.X / from.X, size.Y / from.Y, size.Z / from.Z
+	assert(
+		math.max(x, y, z) / math.min(x, y, z) < 1 + SHAPE_TOLERANCE,
+		`{source.Name}: proportions differ from the manifest (stale asset?)`
+	)
+	local mesh = source:Clone()
+	mesh:ClearAllChildren()
+	mesh.Size = size
+	mesh.Color = Color3.new(1, 1, 1) -- vertex colours are multiplied by it
+	mesh.Material = Enum.Material.SmoothPlastic
+	mesh.Transparency = 0
+	mesh.Anchored = false
+	mesh.Massless = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+	return mesh
+end
+
+local function addMesh(source: any, body: any, offset: Vector3, size: Vector3, turn: CFrame)
+	local mesh = prepareMesh(source, size)
+	mesh.Name = "Skin_" .. body.Name -- must not be a limb name, the Animator finds limbs by name
+	mesh.CFrame = body.CFrame * CFrame.new(offset) * turn
+	mesh.Parent = body.Parent
+	local weld = Instance.new("Weld")
+	weld.Name = "SkinWeld"
+	weld.Part0 = body
+	weld.Part1 = mesh
+	weld.C0 = CFrame.new(offset) * turn
+	weld.Parent = mesh
+end
+
+local function buildPreset(race: any, preset: any, meshes: { [string]: any }): any
+	local found: { [string]: any } = {}
+	for _, partName in FigureLibrary.PARTS do
+		local mesh = meshes[`{preset.id}__{partName}`]
+		assert(mesh, `{preset.id}__{partName}: mesh not found (or twice) in the asset`)
+		found[partName] = mesh
+	end
+	local turn = meshTurn(preset.id, found)
+
+	local model = Instance.new("Model")
+	model.Name = preset.id
+	local parts: { [string]: any } = {}
+	local rootSize = Vector3.new(2, 2, 1)
+	local root = newPart("HumanoidRootPart", rootSize, false)
+	root.CFrame = CFrame.new(0, preset.hipHeight + rootSize.Y / 2, 0)
+	addAttachment(root, "RootAttachment", Vector3.new(0, 0, 0))
+	addAttachment(root, "RootRigAttachment", Vector3.new(0, -rootSize.Y / 2, 0))
+	root.Parent = model
+	parts.HumanoidRootPart = root
+	for _, partName in FigureLibrary.PARTS do
+		local body = race.body[partName]
+		local part = newPart(partName, vec(body.size), SOLID[partName] == true)
+		for name, position in body.attachments do
+			addAttachment(part, name, vec(position))
+		end
+		part.Parent = model
+		parts[partName] = part
+	end
+	for _, joint in JOINTS do
+		local name, parent, child = joint[1], parts[joint[2]], parts[joint[3]]
+		local a = parent:FindFirstChild(name .. "RigAttachment")
+		local b = child:FindFirstChild(name .. "RigAttachment")
+		assert(a and b, `{preset.id}: joint {name} has no attachment pair`)
+		child.CFrame = parent.CFrame * a.CFrame * b.CFrame:Inverse()
+		local motor = Instance.new("Motor6D")
+		motor.Name = joint[4]
+		motor.Part0 = parent
+		motor.Part1 = child
+		motor.C0 = a.CFrame
+		motor.C1 = b.CFrame
+		motor.Parent = child
+	end
+	for _, partName in FigureLibrary.PARTS do
+		local mesh = preset.mesh[partName]
+		addMesh(found[partName], parts[partName], vec(mesh[1]), vec(mesh[2]), turn)
+	end
+	model.PrimaryPart = root
+
+	local humanoid = Instance.new("Humanoid")
+	humanoid.RigType = Enum.HumanoidRigType.R15
+	humanoid.AutomaticScalingEnabled = false -- otherwise the engine rescales the parts and overwrites HipHeight
+	humanoid.HipHeight = preset.hipHeight
+	humanoid.DisplayName = preset.name
+	humanoid.BreakJointsOnDeath = false -- the corpse topples as one piece
+	local animator = Instance.new("Animator")
+	animator.Parent = humanoid
+	humanoid.Parent = model
+
+	model:SetAttribute("RigStyle", "Parts")
+	model:SetAttribute("RigKind", "Biped")
+	model:SetAttribute("ReviewStatus", "Approved")
+	model:SetAttribute("Source", FigureLibrary.SOURCE)
+	return model
+end
+
+-- The MeshParts of a loaded asset by name, without its scripts; a name used twice gives none.
+local function meshesOf(asset: any): { [string]: any }
+	for _, item in asset:GetDescendants() do
+		if item:IsA("LuaSourceContainer") then
+			item:Destroy()
+		end
+	end
+	local meshes: { [string]: any } = {}
+	local twice: { [string]: boolean } = {}
+	for _, item in asset:GetDescendants() do
+		if item:IsA("MeshPart") then
+			if meshes[item.Name] then
+				twice[item.Name] = true
+			end
+			meshes[item.Name] = item
+		end
+	end
+	for name in twice do
+		meshes[name] = nil
+	end
+	return meshes
+end
+
+-- Builds and publishes every preset of one loaded asset; a broken preset is reported and skipped.
+local function publish(entry: any, asset: any, creatures: any, report: (string) -> ())
+	local meshes = meshesOf(asset)
+	local data = getManifest()
+	local race = manifestRace(data, entry.race)
+	if not race then
+		report(`{entry.race}: not in the manifest`)
+		return
+	end
+	for _, preset in race.presets do
+		local ok, result = pcall(function()
+			local name = `{entry.template}_{preset.id}`
+			local existing = creatures:FindFirstChild(name)
+			if existing and existing:GetAttribute("Source") ~= FigureLibrary.SOURCE then
+				return nil -- a hand-authored template stays
+			end
+			local model = buildPreset(race, preset, meshes)
+			model.Name = name
+			if existing then
+				existing:Destroy()
+			end
+			model.Parent = creatures -- complete before it is visible
+			return model
+		end)
+		if not ok then
+			report(tostring(result))
+		elseif result then
+			built[preset.id] = result
+		end
+	end
+end
+
+-- The mesh library of one modular kit: hidden R15 parts with their attachments and every mesh under its own name.
+-- All or nothing: any missing, double or misshapen mesh raises.
+local function buildKit(raceId: string, kitData: any, asset: any): any
+	local meshes = meshesOf(asset)
+	for name in kitData.meshes do
+		assert(meshes[name], `{name}: mesh not found (or twice) in the asset`)
+	end
+	local body = `body__{kitData.race}__`
+	local turn = meshTurn(`kit {kitData.race}`, {
+		LeftUpperArm = meshes[body .. "LeftUpperArm__skin"],
+		RightUpperArm = meshes[body .. "RightUpperArm__skin"],
+		LeftFoot = meshes[body .. "LeftFoot__skin"],
+		Head = meshes[`face__{kitData.slots.face.default}__Head__skin`],
+	})
+	local library = Instance.new("Folder")
+	library.Name = "Kit" .. raceId
+	library:SetAttribute("ReviewStatus", "Approved")
+	local root = newPart("HumanoidRootPart", Vector3.new(2, 2, 1), false)
+	addAttachment(root, "RootAttachment", Vector3.new(0, 0, 0))
+	addAttachment(root, "RootRigAttachment", Vector3.new(0, -root.Size.Y / 2, 0))
+	root.Parent = library
+	for _, partName in FigureLibrary.PARTS do
+		local spec = kitData.body[partName]
+		assert(spec, `{partName}: not in the kit body`)
+		local part = newPart(partName, vec(spec.size), SOLID[partName] == true)
+		for name, position in spec.attachments do
+			addAttachment(part, name, vec(position))
+		end
+		part.Parent = library
+	end
+	for name, spec in kitData.meshes do
+		local mesh = prepareMesh(meshes[name], vec(spec.size))
+		mesh.Name = name
+		mesh.Parent = library
+	end
+	return { manifest = kitData, library = library, turn = turn }
+end
+
+local function kitModules(): (any, any)
+	local folder = (script :: any).Parent
+	return require(folder.KitManifest) :: any, require(folder.KitRules) :: any
+end
+
+function FigureLibrary.kitReady(raceId: any): boolean
+	return kits[raceId] ~= nil
+end
+
+function FigureLibrary.kitPlan(raceId: any, choice: any): (any, any)
+	local kit = kits[raceId]
+	if not kit then
+		return nil, nil
+	end
+	local _, rules = kitModules()
+	local plan = rules.plan(kit.manifest, choice)
+	for _, layer in plan.layers do
+		layer.frame = CFrame.new(vec(layer.offset)) * kit.turn
+		layer.color = Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
+	end
+	return plan, kit.library
+end
+
+-- One asset with a bounded wait and one retry. Yields; only called from the preload threads.
+local function loadAsset(assetId: number, deps: any): any
+	local problem = "timeout"
+	for _ = 1, FigureLibrary.LOAD_ATTEMPTS do
+		local done, abandoned = false, false
+		local result: any = nil
+		deps.spawn(function()
+			local ok, value = pcall(deps.loadAsset, assetId)
+			if abandoned then
+				if ok and value then
+					value:Destroy()
+				end
+				return
+			end
+			done = true
+			if ok then
+				result = value
+			else
+				problem = tostring(value)
+			end
+		end)
+		local waited = 0
+		while not done and waited < FigureLibrary.LOAD_TIMEOUT do
+			deps.wait(POLL)
+			waited += POLL
+		end
+		abandoned = true
+		if result then
+			return result
+		end
+	end
+	deps.warn(`[Eldoria] figure asset {assetId} not loaded: {problem}`)
+	return nil
+end
+
+-- Shared with HideoutModelLibrary: deps = { loadAsset, spawn, wait, warn }. Returns the loaded model or nil. Yields.
+FigureLibrary.loadAsset = loadAsset
+
+local function defaultDeps(): any
+	return {
+		loadAsset = function(assetId: number): any
+			return game:GetService("InsertService"):LoadAsset(assetId)
+		end,
+		assets = game:GetService("ServerStorage"):FindFirstChild("EldoriaAssets"),
+		spawn = task.spawn,
+		wait = task.wait,
+		warn = warn,
+	}
+end
+
+-- Creates the Creatures folder at once, then loads the figure and kit assets in the background. `overrides` replaces the
+-- engine calls in tests. Every place loads them, also the hub: players wear the figures there.
+function FigureLibrary.start(overrides: any?)
+	if started then
+		return
+	end
+	started = true
+	local deps: any = overrides or defaultDeps()
+	if not deps.assets then
+		deps.warn("[Eldoria] ServerStorage.EldoriaAssets is missing; no figures")
+		table.clear(pending)
+		return
+	end
+	local creatures = deps.assets:FindFirstChild("Creatures")
+	if not creatures then
+		creatures = Instance.new("Folder")
+		creatures.Name = "Creatures"
+		creatures.Parent = deps.assets
+	end
+	for _, entry in FigureLibrary.RACES do
+		deps.spawn(function()
+			local ok, err = pcall(function()
+				for _, problem in FigureLibrary.manifestProblems(getManifest()) do
+					deps.warn("[Eldoria] figure manifest: " .. problem)
+				end
+				local asset = loadAsset(entry.assetId, deps)
+				if not asset then
+					return
+				end
+				publish(entry, asset, creatures, function(problem: string)
+					deps.warn("[Eldoria] figure not built: " .. problem)
+				end)
+				asset:Destroy()
+			end)
+			if not ok then
+				deps.warn(`[Eldoria] figures of {entry.race} failed: {err}`)
+			end
+			settle(entry.template)
+		end)
+	end
+	for raceId, entry in FigureLibrary.KITS do
+		deps.spawn(function()
+			local ok, err = pcall(function()
+				local kitData, rules = kitModules()
+				local problems = rules.problems(kitData)
+				for _, problem in problems do
+					deps.warn("[Eldoria] kit manifest: " .. problem)
+				end
+				if #problems > 0 then
+					return
+				end
+				local asset = loadAsset(entry.assetId, deps)
+				if not asset then
+					return
+				end
+				local complete, kit = pcall(buildKit, raceId, kitData, asset)
+				asset:Destroy()
+				assert(complete, kit)
+				kits[raceId] = kit
+			end)
+			if not ok then
+				deps.warn(`[Eldoria] kit of {raceId} not built: {err}`)
+			end
+			settle("kit_" .. raceId)
+		end)
+	end
+end
+
+-- Where the root of a corpse lies: turned backwards about the feet.
+function FigureLibrary.toppleFrame(rootFrame: any, rootHeight: number, hipHeight: number): any
+	local feet = rootFrame * CFrame.new(0, -(rootHeight / 2 + hipHeight), 0)
+	return CFrame.new(0, TOPPLE_LIFT, 0)
+		* feet
+		* CFrame.Angles(math.pi / 2, 0, 0)
+		* feet:Inverse()
+		* rootFrame
+end
+
+-- "Parts" rigs are reset to the rest pose at death on every client, so the server lays the anchored root down.
+function FigureLibrary.topple(root: any, humanoid: any)
+	local tween = game:GetService("TweenService"):Create(
+		root,
+		TweenInfo.new(FigureLibrary.TOPPLE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+		{ CFrame = FigureLibrary.toppleFrame(root.CFrame, root.Size.Y, humanoid.HipHeight) }
+	)
+	tween:Play()
+end
+
+return FigureLibrary

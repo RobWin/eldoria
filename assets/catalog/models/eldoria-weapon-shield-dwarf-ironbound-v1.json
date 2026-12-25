@@ -1,0 +1,19 @@
+{
+  "id": "eldoria-weapon-shield-dwarf-ironbound-v1",
+  "summary": "Thick round dwarven oak shield: heavy riveted iron rim, three iron bars, octagonal boss plate with copper accents.",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "shield",
+    "offhand",
+    "dwarf",
+    "round",
+    "iron",
+    "oak",
+    "ironpeak"
+  ],
+  "ids": [],
+  "notes": "Worn on LeftLowerArm, not held: accessory convention, origin at the arm centre, front is Blender -Y (Roblox -Z predicted), pivot is the box centre; offset and mount roll are in the spec (mount). No collision (CanCollide, CanTouch and CanQuery off when worn). Upright only in the block pose. Front, side, rear and three-quarter renders looked at 2026-12-24 by the building agent (Claude); second review open. Not imported in Studio, not uploaded, not placed, no item row, not walk-tested."
+}

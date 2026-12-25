@@ -318,6 +318,14 @@ local function newHub(ctx: any, w: any, serverId: string?): any
 		warn = function(text: string)
 			table.insert(s.warnings, text)
 		end,
+		hideout = ctx.Hideout,
+		plots = ctx.Plots.new({ { id = "plotA", size = 120 } }),
+		canPurchase = function()
+			return true
+		end,
+		userId = function()
+			return USER
+		end,
 	})
 	s.holder = {
 		freeze = s.session.freeze,
@@ -2936,6 +2944,106 @@ local cases: { Case } = {
 				"no run while returning"
 			)
 			assert(has(expedition, "return deps.transit.canTeleport(player)"), "one rule for both directions")
+		end,
+	},
+	{
+		name = "transit stage: hub -> realm -> hub keeps the hideout stage in both records, also after death",
+		run = function(ctx)
+			for _, dead in ipairs({ false, true }) do
+				local w, hub, player = hubWithWood(ctx)
+				w.advance(1)
+				local buy = hub.session.handle(player, {
+					kind = "purchase",
+					opId = "buy-1",
+					expectedRevision = 0,
+					toStage = "campfire",
+				})
+				assert(buy.ok, "purchase: " .. tostring(buy.code))
+				hub.depart(player)
+				eq(w.store[tostring(USER)].stage, "campfire", "first record")
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "realm arrival")
+				local _, _, extras = realm.returns.freeze(traveller)
+				eq(extras.stage, "campfire", "the realm holds the stage")
+				realm.extracted[traveller] = { Wood = 5 }
+				realm.returns.runEnded(traveller, if dead then "run-dead" else nil)
+				w.advance(5)
+				eq(w.store[tostring(USER)].stage, "campfire", "second record")
+				local back = moveTo(realm, hub, traveller)
+				eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "hub arrival")
+				local view = hub.session.view(back)
+				eq(view.hideout.stage, "campfire", "stage after the round trip")
+				eq(view.capacity, 150, "grid capacity after the round trip")
+				eq(hub.usable(back), 35, "items kept")
+			end
+		end,
+	},
+	{
+		name = "transit stage: invalid values are dropped without losing items; old records still load",
+		run = function(ctx)
+			eq(ctx.Record.stageOf("tent"), "tent", "known")
+			eq(ctx.Record.stageOf("none"), nil, "none is no stage")
+			eq(ctx.Record.stageOf("castle"), nil, "unknown")
+			eq(ctx.Record.stageOf(3), nil, "type")
+			local fields = {
+				userId = USER,
+				nonce = "n1",
+				destinationPlaceId = 5,
+				issuedAt = 1,
+				stash = { Wood = 4 },
+			}
+			local old = ctx.Record.build(fields, function()
+				return true
+			end)
+			assert(old ~= nil and old.stage == nil and old.stash.Wood == 4, "no field")
+			assert(
+				ctx.Record.refusal(old, { userId = USER, placeId = 5, nonce = "n1", now = 2 }) == nil,
+				"loads"
+			)
+			fields.stage = "castle"
+			local bad = ctx.Record.build(fields, function()
+				return true
+			end)
+			assert(bad ~= nil and bad.stage == nil and bad.stash.Wood == 4, "dropped, items kept")
+			-- A record from a newer server with an unknown stage still claims; the items arrive.
+			local w, hub, player = hubWithWood(ctx)
+			hub.depart(player)
+			w.store[tostring(USER)].stage = "castle"
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "claimed")
+			local stash, _, extras = realm.returns.freeze(traveller)
+			eq(stash.Wood, 30, "items kept")
+			eq(extras.stage, nil, "stage dropped")
+		end,
+	},
+	{
+		name = "transit stage: a record already taken keeps the stage; the realm clears it only on leave",
+		run = function(ctx)
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			arrive(w, realm, player, nil)
+			realm.returns.import(player, {}, "seed", { stage = "tent" })
+			realm.extracted[player] = { Wood = 12 }
+			realm.returns.runEnded(player)
+			w.advance(5)
+			eq(w.store[tostring(USER)].stage, "tent", "in the record")
+			local hub = newHub(ctx, w)
+			hub.transit.setHolder(hub.holder)
+			local back = newPlayer()
+			hub.join(back)
+			eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "claimed")
+			w.advance(200) -- the realm still sees the player and retries
+			eq(next(w.store[tostring(USER)].stash), nil, "nothing is sent twice")
+			eq(w.store[tostring(USER)].stage, "tent", "but the stage is")
+			local _, _, extras = realm.returns.freeze(player)
+			eq(extras.stage, "tent", "release(true) kept it")
+			realm.returns.leave(player)
+			local _, _, after = realm.returns.freeze(player)
+			eq(after.stage, nil, "leave cleared it")
 		end,
 	},
 }

@@ -36,13 +36,13 @@ Define the loss/recovery rules for death, resource respawn economy, race balance
 
 ## Target economy and replayability (planned)
 
-The intended loop is prepare → explore → fight/discover/gather → extract → secure loot → craft, trade, repair and improve the settlement → prepare again. Players can stop at any time under the documented recovery rules. The world and enjoyable combat are the primary reasons to return.
+The intended loop is prepare → explore → fight/discover/gather → extract → secure loot → craft, trade, repair and improve the settlement → prepare again. Players can stop at any time under the documented recovery rules. A run that only gathers resources (hunting, wood, stone, herbs, gems) is a full extraction; no artifact, relic or kill is required, and the loss rules stay unchanged (owner, 2026-12-25). The world and enjoyable combat are the primary reasons to return.
 
 - Distinguish item definitions, unique instances, stackable consumables, secured loot and trade eligibility.
 - Durable equipment, explicitly limited-use equipment, rechargeable magical abilities, arrows, scrolls and potions coexist. Show remaining uses and repair/recharge costs; reserve ordinary starter equipment for reliable earnable access.
 - Gold is earned in play. Crafting, repairs and material consumption are sinks; trades transfer value and only disclosed fees remove gold.
 - Initial professions: smithing, woodworking, alchemy and enchanting. Direct trade precedes cross-server marketplace.
-- Optional Robux purchases use native platform flows; favor cosmetic benefits and avoid pay-to-win, paid random rewards or artificial pressure. Gold and Robux remain separate.
+- Optional Robux purchases use native platform flows; favor cosmetic benefits and avoid pay-to-win beyond the bought gold stated below, paid random rewards or artificial pressure. Earned gold and bought gold are tracked as separate balances; Robux to gold is one-way and never converted back, bought gold may be used in player trade and the marketplace and may buy combat gear (owner-accepted pay-to-win, priced high so that a few hours of play earn more than buying it), but never random items or Robux-priced listings, and everything stays earnable (ADR 0018, amendment 2026-12-25).
 - Validate balance with deterministic simulations and playtests; usage counts, drop rates and costs are hypotheses, not established balancing values.
 
 See [PRD](PRD.md) and GitHub epics [#4](https://github.com/RobWin/eldoria/issues/4)–[#7](https://github.com/RobWin/eldoria/issues/7).

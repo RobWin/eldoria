@@ -11,14 +11,15 @@
 	builds a minimal blocky placeholder), the `Mobs` registry def (health/speed/ranges/faction), and
 	the death/spawn juice via `SurvivorCore.Mobs.onReaction`.
 
-	A reusable FSM drives behavior, with the profile chosen by DATA (the def's `faction`):
-	  • "hostile" → idle/wander → chase (line-of-sight + leash) → attack → return on leash break.
+	Behavior is chosen by DATA (the def's `faction`):
+	  • "hostile" → decided by the brain installed with Mobs.setBrain (Eldoria: EnemyBrain, ADR 0026). This module
+	    keeps the body: health, wind-up, damage, death. Without a brain a hostile mob stands still.
 	  • "passive" → idle/wander → flee from a near (or attacking) player.
 	  • "neutral" → idle/wander only; flees when struck.
 
 	One shared scheduler ticks every active mob at `Config "Mobs".TickRate`. Movement is idiomatic
-	`Humanoid:MoveTo` (a creator's rig walks/animates naturally; PathfindingService is a future
-	enhancement). Tuning: the "Mobs" Config section. Started by SurvivorCore.start().
+	`Humanoid:MoveTo` (a creator's rig walks/animates naturally).
+	Tuning: the "Mobs" Config section. Started by SurvivorCore.start().
 ]]
 
 local Players = game:GetService("Players")
@@ -43,6 +44,18 @@ local MOB_TAG = "Mob"
 local BOUND_ATTR = "_MobBound"
 local started = false
 local schedulerRunning = false
+-- { adopt(model, mind), step(model), struck(model, source), forget(model, died) }; see Mobs.setBrain.
+local brain: any = nil
+
+-- Asks the brain. A mistake in it must never stop a hit, a death or the loot after it.
+local function think(what: string, ...: any)
+	if brain then
+		local ok, err = pcall(brain[what], ...)
+		if not ok then
+			warn(`[SurvivorCore.Mobs] brain.{what} failed: {tostring(err)}`)
+		end
+	end
+end
 
 -- model -> live AI state. The shared scheduler iterates this every tick.
 local activeMobs: { [Model]: any } = {}
@@ -164,16 +177,6 @@ local function nearestPlayer(pos: Vector3, maxDist: number): (Player?, number, B
 	return best, bestDist, bestRoot
 end
 
--- Clear sight from the mob to a target part (raycast, ignoring the mob's own model + the target char).
-local function hasLineOfSight(from: BasePart, mobModel: Model, targetRoot: BasePart): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { mobModel, targetRoot.Parent :: Instance }
-	local origin = from.Position
-	local result = Workspace:Raycast(origin, (targetRoot.Position - origin), params)
-	return result == nil
-end
-
 local function moveTo(s: any, pos: Vector3, speed: number)
 	if s.humanoid.WalkSpeed ~= speed then
 		s.humanoid.WalkSpeed = speed
@@ -208,12 +211,12 @@ local function playMobAnim(s: any, state: string)
 end
 
 -- Damage the target and fire the `mob:attack` lifecycle (Hooks + Reactions + EventBridge).
-local function landHit(s: any, target: Player, position: Vector3)
+local function landHit(s: any, target: Player, position: Vector3, attackDamage: number)
 	local hum = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
 	-- Incoming-damage hook (i-frames, shield block, armor): mitigated once, when the hit resolves. `position` is
 	-- the victim's; the block arc needs the mob's.
 	local root = mobRoot(s.model)
-	local dealt = IncomingDamage.apply(target, s.attackDamage, "mob", root and root.Position)
+	local dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position)
 	if hum and hum.Health > 0 then
 		hum:TakeDamage(dealt)
 	end
@@ -222,7 +225,7 @@ local function landHit(s: any, target: Player, position: Vector3)
 		mobType = s.mobType,
 		player = target,
 		damage = dealt,
-		rawDamage = s.attackDamage,
+		rawDamage = attackDamage,
 		position = position,
 	}
 	Hooks.run("mob:attack", ctx)
@@ -231,7 +234,7 @@ local function landHit(s: any, target: Player, position: Vector3)
 		mob = s.model,
 		mobType = s.mobType,
 		damage = dealt,
-		rawDamage = s.attackDamage,
+		rawDamage = attackDamage,
 	})
 end
 
@@ -241,9 +244,62 @@ local function cancelWindup(s: any)
 	s.windToken = (s.windToken or 0) + 1
 end
 
--- Resolve a wind-up when its delay ends: land (target alive and within attackRange + attackReach)
--- or whiff. Ignored when the token is stale or the mob is dead or removed.
-local function resolveWindup(s: any, token: number, target: Player)
+-- A blow hits only what is in front: this many degrees, a sweep the whole half circle.
+local BLOW_ARC, SWEEP_ARC = 120, 180
+
+-- Whether a blow gets from one root to the other: nothing solid in between, or only something low (a second look
+-- 1.5 studs higher). Creatures and characters are no cover.
+local function nothingBetween(from: Vector3, to: Vector3): boolean
+	local ignore: { Instance } = {}
+	for model in activeMobs do
+		table.insert(ignore, model)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(ignore, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	return Workspace:Raycast(from, to - from, params) == nil
+		or Workspace:Raycast(from + Vector3.new(0, 1.5, 0), to - from, params) == nil
+end
+
+-- Whether a wind-up lands on this player: alive, within attackRange + reach of the mob, in front of it and not behind
+-- something solid.
+local function lands(s: any, root: BasePart, target: Player, blow: any): (boolean, BasePart?)
+	local char = target.Character
+	local targetHum = char and char:FindFirstChildOfClass("Humanoid")
+	local targetRoot = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local offset = if targetRoot then targetRoot.Position - root.Position else Vector3.zero
+	local look = root.CFrame.LookVector
+	local inputs: AttackWindup.Inputs = {
+		mobAlive = true,
+		targetAlive = targetHum ~= nil and targetHum.Health > 0 and targetRoot ~= nil,
+		distance = if targetRoot then offset.Magnitude else math.huge,
+		attackRange = s.attackRange,
+		reach = blow.reach,
+		inArc = AttackWindup.inArc(
+			look.X,
+			look.Z,
+			offset.X,
+			offset.Z,
+			if blow.sweep then SWEEP_ARC else BLOW_ARC
+		),
+	}
+	-- The look through the world only where it can matter.
+	if targetRoot and AttackWindup.Decide(inputs) == "land" then
+		inputs.clear = nothingBetween(root.Position, targetRoot.Position)
+	end
+	return AttackWindup.Decide(inputs) == "land", targetRoot
+end
+
+-- Resolve a wind-up when its delay ends: land or whiff. Ignored when the token is stale or the mob is dead or
+-- removed. A sweep reaches every player in the half circle the mob faces.
+local function resolveWindup(s: any, token: number, target: Player, blow: any)
 	if s.windToken ~= token then
 		return
 	end
@@ -254,21 +310,15 @@ local function resolveWindup(s: any, token: number, target: Player)
 	if s.dead or not model.Parent or not mobHum or mobHum.Health <= 0 or not root then
 		return
 	end
-	local char = target.Character
-	local targetHum = char and char:FindFirstChildOfClass("Humanoid")
-	local targetRoot = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local targetAlive = targetHum ~= nil and targetHum.Health > 0 and targetRoot ~= nil
-	local distance = if targetRoot then (targetRoot.Position - root.Position).Magnitude else math.huge
-	local decision = AttackWindup.Decide({
-		mobAlive = true,
-		targetAlive = targetAlive,
-		distance = distance,
-		attackRange = s.attackRange,
-		reach = s.attackReach,
-	})
-	if decision == "land" and targetRoot then
-		landHit(s, target, targetRoot.Position)
-	else
+	local landed = false
+	for _, victim in if blow.sweep then Players:GetPlayers() else { target } do
+		local hit, victimRoot = lands(s, root, victim, blow)
+		if hit and victimRoot then
+			landed = true
+			landHit(s, victim, victimRoot.Position, blow.damage)
+		end
+	end
+	if not landed then
 		Hooks.run("mob:whiff", {
 			instance = model,
 			mobType = s.mobType,
@@ -278,27 +328,10 @@ local function resolveWindup(s: any, token: number, target: Player)
 	end
 end
 
--- A hostile mob attacks a player, respecting the per-mob attack cooldown. With an attack wind-up
--- (s.attackWindup > 0) it faces the target, fires `mob:windup` and resolves after the wind-up via
--- task.delay (land -> `mob:attack`, else `mob:whiff`); without one the hit lands instantly.
-local function tryAttack(s: any, target: Player, targetRoot: BasePart)
-	local now = os.clock()
-	if now - (s.lastAttack or 0) < s.attackCooldown then
-		return
-	end
-	s.lastAttack = now
-	local windup = s.attackWindup
-	if type(windup) ~= "number" or windup <= 0 then
-		playMobAnim(s, "attack")
-		landHit(s, target, targetRoot.Position)
-		return
-	end
-
-	s.winding = true
-	local token = (s.windToken or 0) + 1
-	s.windToken = token
+-- Turns to the target (unless `keepFacing`) and shows the beginning of a blow (`mob:windup`).
+local function windUp(s: any, target: Player, targetRoot: BasePart, windup: number, keepFacing: boolean?)
 	local root = mobRoot(s.model)
-	if root then
+	if root and not keepFacing then
 		-- Face the target horizontally; skip when the horizontal delta is tiny (NaN guard).
 		local tx, tz = targetRoot.Position.X, targetRoot.Position.Z
 		local flat = Vector3.new(tx - root.Position.X, 0, tz - root.Position.Z)
@@ -306,6 +339,7 @@ local function tryAttack(s: any, target: Player, targetRoot: BasePart)
 			root.CFrame = CFrame.lookAt(root.Position, Vector3.new(tx, root.Position.Y, tz))
 		end
 	end
+	s.model:SetAttribute("AttackWindup", windup) -- the client animation lasts as long as the wind-up
 	playMobAnim(s, "attack")
 	Hooks.run("mob:windup", {
 		instance = s.model,
@@ -314,7 +348,50 @@ local function tryAttack(s: any, target: Player, targetRoot: BasePart)
 		windup = windup,
 		position = if root then root.Position else targetRoot.Position,
 	})
-	task.delay(windup, resolveWindup, s, token, target)
+end
+
+local function strikeTarget(model: Model, target: Player): (any, BasePart?)
+	local s = activeMobs[model]
+	local char = target.Character
+	local targetRoot = char and char:FindFirstChild("HumanoidRootPart")
+	if not s or s.dead or s.winding or not targetRoot then
+		return nil, nil
+	end
+	return s, targetRoot :: BasePart
+end
+
+-- For the brain: one blow at a player. move = { windup?, reach?, damage (factor), sweep?, dash? }; a missing value
+-- is the mob type's own. After a dash it does not turn to the target any more. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
+-- False when the mob cannot strike now.
+function Mobs.strike(model: Model, target: Player, move: any): boolean
+	local s, targetRoot = strikeTarget(model, target)
+	if not s or not targetRoot then
+		return false
+	end
+	local windup = math.max(move.windup or s.attackWindup, 0.05)
+	s.winding = true
+	local token = (s.windToken or 0) + 1
+	s.windToken = token
+	windUp(s, target, targetRoot, windup, move.dash ~= nil)
+	task.delay(windup, resolveWindup, s, token, target, {
+		reach = move.reach or s.attackReach,
+		damage = math.max(1, math.round(s.attackDamage * (move.damage or 1))),
+		sweep = move.sweep == true,
+	})
+	return true
+end
+
+-- For the brain: only the beginning of a blow; nothing resolves.
+function Mobs.feint(model: Model, target: Player, windup: number)
+	local s, targetRoot = strikeTarget(model, target)
+	if s and targetRoot then
+		windUp(s, target, targetRoot, windup)
+	end
+end
+
+function Mobs.isStriking(model: Model): boolean
+	local s = activeMobs[model]
+	return s ~= nil and s.winding == true
 end
 
 -- One FSM tick for one mob. Behavior profile is chosen by faction (data), not by subclassing.
@@ -323,34 +400,14 @@ local function step(s: any)
 	if not root then
 		return
 	end
+	if s.faction == "hostile" then
+		think("step", s.model)
+		return
+	end
 	local pos = root.Position
 	local player, dist, targetRoot = nearestPlayer(pos, math.max(s.aggroRange, 1))
 
-	if s.faction == "hostile" then
-		-- Mid wind-up: hold position, no movement and no second attack until it resolves.
-		if s.winding then
-			return
-		end
-		local seesPlayer = player ~= nil
-			and (not s.requireLoS or hasLineOfSight(root, s.model, targetRoot))
-			and (pos - s.spawnPos).Magnitude <= s.leashRange
-
-		if seesPlayer then
-			s.current = "chase"
-			if dist <= s.attackRange then
-				moveTo(s, pos, s.walkSpeed) -- stop closing; hold position and swing
-				tryAttack(s, player, targetRoot)
-			else
-				moveTo(s, targetRoot.Position, s.runSpeed)
-			end
-			return
-		end
-
-		-- No valid target: if we wandered off chasing, walk back to spawn; otherwise idle/wander.
-		if (pos - s.spawnPos).Magnitude > s.wanderRadius + 2 and s.current == "chase" then
-			s.current = "return"
-		end
-	elseif s.faction == "passive" then
+	if s.faction == "passive" then
 		local threatened = player ~= nil and (dist <= s.aggroRange or os.clock() < (s.fleeUntil or 0))
 		if threatened then
 			s.current = "flee"
@@ -369,15 +426,7 @@ local function step(s: any)
 		end
 	end
 
-	-- Idle / wander / return-to-spawn fallback (shared by every faction when not engaged).
-	if s.current == "return" then
-		moveTo(s, s.spawnPos, s.walkSpeed)
-		if (pos - s.spawnPos).Magnitude < 4 then
-			s.current = "idle"
-		end
-		return
-	end
-
+	-- Idle / wander (shared by every faction when not engaged).
 	if os.clock() >= (s.wanderUntil or 0) then
 		if s.current == "wander" then
 			s.current = "idle"
@@ -471,6 +520,7 @@ local function onDied(s: any)
 	s.current = "dead"
 	cancelWindup(s)
 	activeMobs[s.model] = nil
+	think("forget", s.model, true)
 
 	local root = mobRoot(s.model)
 	local ctx = {
@@ -527,6 +577,7 @@ local function ensureScheduler()
 				elseif not model.Parent then
 					cancelWindup(s)
 					activeMobs[model] = nil
+					think("forget", model, false)
 				end
 			end
 		end
@@ -535,7 +586,8 @@ end
 
 -- Bring a Model (tagged "Mob", with a Humanoid + PrimaryPart) under engine AI control. Idempotent —
 -- safe to call from both the `Mob` component's onSetup and `Mobs.spawn`. Returns the live state.
-function Mobs.adopt(model: Model): any?
+-- mind: what the brain should know about this mob, handed on as it is.
+function Mobs.adopt(model: Model, mind: any?): any?
 	if typeof(model) ~= "Instance" or not model:IsA("Model") then
 		return nil
 	end
@@ -578,7 +630,6 @@ function Mobs.adopt(model: Model): any?
 		carcassYieldMin = r.carcassYieldMin,
 		carcassYieldMax = r.carcassYieldMax,
 		carcassSeconds = r.carcassSeconds,
-		requireLoS = MobsConfig.get().RequireLineOfSight ~= false,
 		spawnPos = root.Position,
 		spawnCFrame = model:GetPivot(),
 		current = "idle",
@@ -592,6 +643,9 @@ function Mobs.adopt(model: Model): any?
 	model:SetAttribute(BOUND_ATTR, true)
 	model:SetAttribute("_MobType", r.mobType)
 	activeMobs[model] = s
+	if s.faction == "hostile" then
+		think("adopt", model, mind)
+	end
 	ensureScheduler()
 
 	hum.Died:Once(function()
@@ -657,6 +711,7 @@ function Mobs.damage(model: Model, amount: number, source: Player?): boolean
 			damage = amount,
 			hpLeft = math.max(0, hum.Health - amount),
 		}
+		think("struck", model, source)
 		Hooks.run("mob:hit", ctx)
 		Reactions.run(s.mobType, "hit", ctx)
 	end
@@ -675,6 +730,11 @@ function Mobs.getActive(): { Model }
 		table.insert(out, model)
 	end
 	return out
+end
+
+-- Installs the mind of hostile mobs; before the first adopt. No call of it may yield.
+function Mobs.setBrain(newBrain: any)
+	brain = newBrain
 end
 
 function Mobs.start(_options: { [string]: any }?)

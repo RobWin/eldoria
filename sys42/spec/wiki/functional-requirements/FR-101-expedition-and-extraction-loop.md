@@ -4,7 +4,7 @@ type: "functional-requirement"
 title: "Expedition and Extraction Loop"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-25"
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
 related: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-003-secure-expedition-loot]]","[[FR-013-adventure-alone-or-cooperatively]]","[[FR-014-resume-saved-progression]]","[[QR-001-conserve-items-and-gold]]","[[QR-002-recover-interrupted-transactions]]","[[QR-006-support-accessible-multiplayer-performance]]"]
 tags: ["functional-requirement"]
@@ -43,6 +43,7 @@ Players need a repeatable reason to leave a safe settlement, take risks in the w
 
 ## Acceptance criteria
 - A player can prepare, deploy, collect loot, and successfully extract it to persistent storage.
+- A run that only gathers resources can be extracted successfully without an artifact, relic or kill.
 - A player who dies or fails to extract loses only the documented unsecured items.
 - Rejoining during a run returns the player to a defined recovery state without duplicating or silently erasing items.
 - Two players can contest extraction without duplicating rewards.

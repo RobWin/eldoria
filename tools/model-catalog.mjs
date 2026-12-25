@@ -110,7 +110,7 @@ export function adaptSpec(name, j) {
   }
   if (j.category === 'character-variants' && Array.isArray(j.modules) && Array.isArray(j.recipes)) {
     // Modules differ per body type and recipe, so the record lists the assembled variants, not 300 meshes.
-    return {[id]: {...base, realms: j.race ? [String(j.race).toLowerCase()] : [], tags: ['variants'], size: unknownSize(),
+    return {[id]: {...base, realms: j.race ? [String(j.race).toLowerCase()] : [], tags: ['variants', ...j.recipes.some(r => r.role === 'hero') ? ['hero'] : []], size: unknownSize(),
       front: frontOf(j), pivot: j.meshOrigin ?? 'unknown', pieces: j.recipes.map(r => ({name: r.id}))}};
   }
   if (j.category === 'creature' && Array.isArray(j.parts)) {

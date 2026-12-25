@@ -191,7 +191,7 @@
   "outfitFit": {
     "pass": true,
     "source": "assets/source/eldoria-characters-orc-v2.blend",
-    "sourceSha256": "ebe41888f0af090bf51498f3f24e5bcbf904352bfa496a2fa36f624a60518396",
+    "sourceSha256": "86396bf700f7aad1cb308dc84b67fc97a9724faa9f5c4102cf16bbbd4ed4cb21",
     "kit": [
       "Orc_Topknot",
       "Orc_Braid",

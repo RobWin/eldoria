@@ -180,6 +180,15 @@ local function newWorld(CFrame: any, variant: string): any
 	return world
 end
 
+-- MeleeAnimator without a ShieldWatch next to it: every swing plays its normal clip.
+local NO_SHIELD_WATCH = {
+	Parent = {
+		WaitForChild = function(): any
+			return nil
+		end,
+	},
+}
+
 local function fakeGame(s: any, signal: any): any
 	local services = {
 		RunService = { PreSimulation = signal },
@@ -440,10 +449,13 @@ end
 
 local function newRefactored(s: any, world: any): any
 	local writerModule = loadWriterModule(s, world.signal)
-	local animatorModule = s.load(
-		"src/client/MeleeAnimator.luau",
-		{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame, print = function() end }
-	)
+	local animatorModule = s.load("src/client/MeleeAnimator.luau", {
+		game = fakeGame(s, world.signal),
+		script = NO_SHIELD_WATCH,
+		require = passThrough,
+		CFrame = s.CFrame,
+		print = function() end,
+	})
 	animatorModule.setClock(function()
 		return world.time
 	end)
@@ -684,6 +696,7 @@ local cases: { Case } = {
 			local delayed: { { at: number, run: () -> () } } = {}
 			local module = s.load("src/client/MeleeAnimator.luau", {
 				game = fakeGame(s, world.signal),
+				script = NO_SHIELD_WATCH,
 				require = passThrough,
 				CFrame = s.CFrame,
 				print = function() end,
@@ -736,6 +749,7 @@ local cases: { Case } = {
 			local world = newWorld(s.CFrame, "motor")
 			local module = s.load("src/client/MeleeAnimator.luau", {
 				game = fakeGame(s, world.signal),
+				script = NO_SHIELD_WATCH,
 				require = passThrough,
 				CFrame = s.CFrame,
 				print = function() end,
@@ -909,6 +923,52 @@ local cases: { Case } = {
 			world.signal:fire()
 			assert(joint.data.writes == 2, "then left alone")
 			assert(writer.states[joint].lastWritten == nil, "lastWritten cleared")
+		end,
+	},
+	{
+		name = "jointwriter watch sees the value below the layer in every written frame, also while skipped",
+		run = function(s)
+			local CFrame = s.CFrame
+			local world, writer = writerWorld(s)
+			local joint = jointNamed(world, "Waist")
+			local seen, watched = nil, 0
+			local shift = 1
+			writer:addLayer({
+				order = 1,
+				joints = { waist = joint },
+				skip = function()
+					return shift == 0
+				end,
+				apply = function(_: any, below: any)
+					return below * CFrame.new(shift, 0, 0)
+				end,
+			})
+			writer:addLayer({
+				order = 2,
+				joints = { waist = joint },
+				skip = function()
+					return true
+				end,
+				watch = function(key, below)
+					assert(key == "waist", "key")
+					seen = below
+					watched += 1
+				end,
+				apply = function()
+					error("skipped layer applied")
+				end,
+			})
+			world.signal:fire()
+			assert(seen == CFrame.new(1, 0, 0) and joint.data.Transform == seen, "value of the layer below")
+			shift = 0
+			world.signal:fire()
+			assert(seen == CFrame.identity, "baseline when no layer contributes")
+			local writes = joint.data.writes
+			world.signal:fire()
+			assert(watched == 3 and joint.data.writes == writes, "watching writes nothing")
+			world.animator.EvaluationThrottled = true
+			world.signal:fire()
+			assert(watched == 3, "not in a throttled frame")
 		end,
 	},
 	{

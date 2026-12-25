@@ -42,7 +42,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "IncomingDamage: the hook receives player, raw, source and the attacker position (nil when unknown)",
+		name = "IncomingDamage: the hook receives player, raw, source, attacker position and direction (nil when unknown)",
 		run = function(s)
 			local m = s.load()
 			local player, position = {}, {}
@@ -56,17 +56,23 @@ local cases: { Case } = {
 			expect(seen[4] == position, "attacker position")
 			m.apply(player, 10, "mob")
 			expect(seen[4] == nil, "unknown attacker")
+			expect(seen[5] == nil, "no direction")
+			m.apply(player, 10, "melee", position, "overhead")
+			expect(seen[4] == position and seen[5] == "overhead", "attack direction as the 5th argument")
 			-- Both callers pass the ATTACKER's position, never the victim's.
 			expect(
 				count(
 					s.read(MOBS),
-					'local root = mobRoot(s.model)\n\tlocal dealt = IncomingDamage.apply(target, s.attackDamage, "mob", root and root.Position)'
+					'local root = mobRoot(s.model)\n\tlocal dealt = IncomingDamage.apply(target, attackDamage, "mob", root and root.Position)'
 				) == 1,
 				"Mobs"
 			)
 			local combat = s.read(COMBAT)
 			expect(count(combat, "local attackerRoot = playerRoot(attacker)") == 1, "Combat attacker root")
-			expect(count(combat, "IncomingDamage.apply(victim, damage, source, from)") == 1, "Combat")
+			expect(
+				count(combat, "IncomingDamage.apply(victim, damage, source, from, direction)") == 1,
+				"Combat"
+			)
 		end,
 	},
 	{
@@ -101,6 +107,39 @@ local cases: { Case } = {
 				error("boom")
 			end)
 			expect(m.apply({}, 10, "x") == 10, "raising hook")
+		end,
+	},
+	{
+		name = "IncomingDamage: the outcome is passed on; unknown answers and every fallback to raw are a hit",
+		run = function(s)
+			local m = s.load()
+			local amount: any, answer: any = 0, nil
+			local function both(raw: any): string
+				local dealt, outcome = m.apply({}, raw, "x")
+				return tostring(dealt) .. " " .. tostring(outcome)
+			end
+			expect(both(10) == "10 hit", "no hook")
+			m.set(function(): (any, any)
+				return amount, answer
+			end)
+			for _, outcome in ipairs({ "hit", "blocked", "guardBreak", "dodged" }) do
+				answer = outcome
+				expect(both(10) == "0 " .. outcome, outcome)
+			end
+			for _, bad in ipairs({ "x", 5, true, {} } :: { any }) do
+				answer = bad
+				expect(both(10) == "0 hit", "unknown answer")
+			end
+			answer = nil
+			expect(both(10) == "0 hit", "a hook with one result")
+			amount, answer = "7", "blocked"
+			expect(both(10) == "10 hit", "an unusable number deals raw, so it was a hit")
+			amount = 0
+			expect(both(0) == "0 hit" and both(-3) == "-3 hit", "raw that skips the hook")
+			m.set(function()
+				error("boom")
+			end)
+			expect(both(10) == "10 hit", "raising hook")
 		end,
 	},
 	{
@@ -157,7 +196,9 @@ local cases: { Case } = {
 			local combat = s.read(COMBAT)
 			expect(count(combat, "IncomingDamage.apply(") == 1, "exactly one apply in Combat")
 			expect(count(combat, "IncomingDamage.apply(victim,") == 1, "player branch only")
-			expect(count(combat, "Mobs.damage(model, damage, attacker)") == 1, "mob branch unchanged")
+			expect(count(combat, "Mobs.damage(hit.model, hit.raw, attacker)") == 1, "mob branch: raw damage")
+			expect(count(combat, "hit.hum:TakeDamage(hit.dealt)") == 1, "player branch: mitigated damage")
+			expect(count(combat, "TakeDamage(") == 1, "one place that damages")
 			expect(not string.find(combat, "wrapDamage", 1, true), "Combat names no wrapDamage")
 		end,
 	},
@@ -183,28 +224,35 @@ local cases: { Case } = {
 			expect(
 				count(
 					movement,
-					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition)"
+					"require(root.systems.IncomingDamage).set(function(player, raw, _source, attackerPosition, direction)"
 				) == 1,
 				"set inside startMovement"
 			)
 			local hookAt = string.find(movement, "IncomingDamage).set(", 1, true) :: number
-			local dodgeAt =
-				string.find(movement, "if movement.isDodging(player) then\n\t\t\t\treturn 0\n", hookAt, true)
-			local armorAt = string.find(movement, "return armorMitigation(player, raw)", hookAt, true)
+			local dodgeAt = string.find(
+				movement,
+				'if movement.isDodging(player) then\n\t\t\t\ttellVictim(player, raw, 0, "dodged", attackerPosition)\n\t\t\t\treturn 0, "dodged"\n',
+				hookAt,
+				true
+			)
+			local armorAt = string.find(movement, "local dealt = armorMitigation(player, raw)", hookAt, true)
 			local startAt = string.find(movement, "movement.start()", 1, true)
 			local blockAt = string.find(
 				movement,
-				"if movement.tryBlock(player, raw, attackerPosition) then\n",
+				"local guard, broke = movement.tryBlock(player, raw, attackerPosition, direction)\n\t\t\tif guard then\n",
 				hookAt,
 				true
 			)
 			-- The shield wear in between is in a pcall and has no way out of its own: the block always ends in return 0.
 			local blockEnd = string.find(
 				movement,
-				"\n\t\t\t\treturn 0\n\t\t\tend\n\t\t\treturn armorMitigation(player, raw)",
+				"\n\t\t\t\treturn 0, outcome\n\t\t\tend\n\t\t\tlocal dealt = armorMitigation(player, raw)",
 				blockAt,
 				true
 			)
+			-- The victim's message has its own pcall: a raise in the hook would deal the raw damage.
+			expect(count(movement, "pcall(Combat.tellVictim,") == 1, "guarded message")
+			expect(count(movement, "Combat.tellVictim") == 2, "named only there and in its comment")
 			expect(blockEnd ~= nil, "a blocked hit returns 0")
 			expect(
 				count(string.sub(movement, blockAt :: number, blockEnd :: number), "return") == 0,

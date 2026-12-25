@@ -9,7 +9,7 @@
 -- }
 -- Voice = { fadeOut = (seconds) -> () }   onDone fires exactly once, when a one-shot voice is gone.
 export type SoundPlayer = {
-	play: (self: SoundPlayer, cueId: string, position: any?) -> boolean,
+	play: (self: SoundPlayer, cueId: string, position: any?, range: number?) -> boolean,
 	loop: (self: SoundPlayer, channel: string, cueId: string?) -> (),
 	stop: (self: SoundPlayer) -> (),
 }
@@ -25,7 +25,7 @@ function SoundPlayer.new(deps: any): SoundPlayer
 	local loops: { [string]: { cueId: string, voice: any } } = {}
 	local stopped = false
 
-	local function start(cue: any, position: any?, fadeIn: number, onDone: () -> ()): any?
+	local function start(cue: any, position: any?, range: number?, fadeIn: number, onDone: () -> ()): any?
 		local index = deps.pick(#cue.ids, lastVariant[cue.id], deps.random())
 		if index == 0 then
 			return nil
@@ -38,14 +38,15 @@ function SoundPlayer.new(deps: any): SoundPlayer
 			loop = cue.loop,
 			fadeIn = fadeIn,
 			position = if cue.range ~= nil then position else nil,
-			range = cue.range,
+			range = if cue.range ~= nil then range or cue.range else nil,
 			onDone = onDone,
 		})
 	end
 
 	local self = {}
 
-	function self.play(_: any, cueId: string, position: any?): boolean
+	-- range: studs until silence for this play instead of the cue's own; nothing for a cue without a range.
+	function self.play(_: any, cueId: string, position: any?, range: number?): boolean
 		local cue = deps.cues[cueId]
 		if stopped or cue == nil or cue.loop or #cue.ids == 0 then
 			return false
@@ -63,7 +64,7 @@ function SoundPlayer.new(deps: any): SoundPlayer
 		end
 		lastStart[cueId] = now
 		voices[cueId] = (voices[cueId] or 0) + 1
-		start(cue, position, 0, function()
+		start(cue, position, range, 0, function()
 			voices[cueId] -= 1
 		end)
 		return true
@@ -84,7 +85,7 @@ function SoundPlayer.new(deps: any): SoundPlayer
 			current.voice.fadeOut(SoundPlayer.CROSSFADE)
 		end
 		if cue ~= nil then
-			local voice = start(cue, nil, SoundPlayer.CROSSFADE, function() end)
+			local voice = start(cue, nil, nil, SoundPlayer.CROSSFADE, function() end)
 			if voice ~= nil then
 				loops[channel] = { cueId = cue.id, voice = voice }
 			end

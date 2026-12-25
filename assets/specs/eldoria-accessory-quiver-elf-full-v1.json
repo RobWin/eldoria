@@ -190,7 +190,7 @@
   "outfitFit": {
     "pass": true,
     "source": "assets/source/eldoria-characters-elf-v2.blend",
-    "sourceSha256": "5d005d58de460dcb6764e4334f5a962928e3fb1bea9583b45b2358d87a9924e3",
+    "sourceSha256": "b41f70f455255e5d7cf3740529d40f1abea8d207c6e5bbf5dd4cba88e1336e04",
     "kit": [
       "Elf_Cloak",
       "Elf_Hair_Long",
