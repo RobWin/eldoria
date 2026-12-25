@@ -66,3 +66,7 @@ Wall pieces lie in the wall plane y = 0 and grow toward -Y (place with the wall'
 | ash-creeper-wall, ash-weeds-strip | orc realm (ash sheet) |
 
 Support audit: 0 floating parts. Status: uploaded (private, owner account, 2026-12-23); not placed or walk-tested.
+
+## Client-only forest floor (trial, combined place "four")
+
+`src/client/EldoriaForestScatter.client.luau` shows litter, ferns, shrubs, fallen trunks and the elf bluebell carpet around the camera only, in one human and one elf rectangle. Rules, coordinates, densities and caps: `src/shared/Eldoria/ForestScatterRules.luau`. The map file only carries the plant templates and one keep-out mask per rectangle, baked in edit mode with `tools/studio/vr_forestscatter.luau` (usage in its header); bake again after buildings, doors, markers or footpaths in a rectangle changed. Tested with Lune fakes only; look and frame rate in Studio are unverified.

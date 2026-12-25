@@ -1838,6 +1838,18 @@ for _, case in ipairs(require("./shared/RegionMoodCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
+-- Client-only forest floor of the combined place "four": pure rules and the controller with a fake world.
+local forestScatterSubject = {
+	rules = loadPure("src/shared/Eldoria/ForestScatterRules.luau", "ForestScatterRules"),
+	start = loadPure("src/client/ForestScatter.luau", "ForestScatter").start,
+	contains = moodSubject.RR.contains,
+	pois = moodSubject.NavRealmData.realms.four.pois,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/ForestScatterCases")) do
+	table.insert(suites, { case = case, subject = forestScatterSubject })
+end
+
 -- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
 -- per use) and source guards for the client modules.
 local fxSubject = {
