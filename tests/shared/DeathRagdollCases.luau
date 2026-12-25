@@ -502,6 +502,8 @@ local cases: { Case } = {
 					applyOutfit = function()
 						log.outfits += 1
 					end,
+					refreshLook = function() end, -- RaceRespawnCases runs the real look
+					bumpAppearance = function() end,
 				})
 				applyRace(character, "Orc")
 				return log, humanoid

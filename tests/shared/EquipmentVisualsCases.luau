@@ -495,13 +495,13 @@ local cases: { Case } = {
 			local fnAt = find(race, "local function applyRace(", 1)
 			expect(fnAt ~= nil, "applyRace")
 			local outfitAt = find(race, "applyOutfit(character, raceId)\n", fnAt)
-			local revAt = find(race, 'character:SetAttribute("EldoriaAppearanceRev",', fnAt)
+			local revAt = find(race, "bumpAppearance(character)", fnAt)
 			local nextFn = find(race, "local function onCharacterAdded", fnAt)
 			expect(outfitAt and revAt and nextFn and outfitAt < revAt and revAt < (nextFn :: number), "order")
 			local tail = string.sub(race, revAt :: number, (nextFn :: number) - 1)
 			local lineEnd = find(tail, "\n", 1) :: number
 			expect(string.sub(tail, lineEnd) == "\nend\n\n", "rev bump is the last statement of applyRace")
-			expect(count(race, "EldoriaAppearanceRev") == 2, "read and write only in applyRace")
+			expect(count(race, "EldoriaAppearanceRev") == 2, "read and write only in bumpAppearance")
 		end,
 	},
 	{

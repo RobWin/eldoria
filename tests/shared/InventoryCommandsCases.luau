@@ -1525,7 +1525,8 @@ local cases: { Case } = {
 			-- EldoriaSettlement and the realm exit added its one intent remote in ExpeditionWorld.
 			-- 6: WeaponCondition in EldoriaServer (server to owner only).
 			-- 8: the two Studio-only, display-only remotes of EldoriaSpellCast (SpellCastCases).
-			expect(remotes == 8, "remote count stays 8, got " .. remotes)
+			-- 9: the look choice of EldoriaRaceSystem (#338).
+			expect(remotes == 9, "remote count stays 9, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")

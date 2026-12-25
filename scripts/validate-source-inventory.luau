@@ -427,6 +427,10 @@ local expected = {
 	"src/server/CharacterKitWear.luau",
 	"tests/shared/CharacterKitCases.luau",
 	"tests/shared/CharacterKitWearCases.luau",
+	"src/shared/Eldoria/LookData.luau",
+	"src/server/PlayerLooks.luau",
+	"src/client/EldoriaLookPanel.luau",
+	"tests/shared/LookCases.luau",
 }
 
 local missing = {}

@@ -162,6 +162,18 @@ local RACE_LOOKS = {
 	},
 }
 
+-- The procedural hair cap, also used for a chosen dwarf hair colour (EldoriaRaceSystem refreshLook).
+function CreatureFactory.AttachHair(character, color)
+	return attach(character, "Head", {
+		Name = "Hair",
+		Shape = "Ball",
+		Size = Vector3.new(1.15, 0.8, 1.1),
+		Color = color,
+		Material = Enum.Material.Fabric,
+		Offset = CFrame.new(0, 0.32, 0.08),
+	})
+end
+
 function CreatureFactory.ApplyRaceAppearance(character, raceId)
 	local look = RACE_LOOKS[raceId]
 	if not look then
@@ -228,14 +240,7 @@ function CreatureFactory.ApplyRaceAppearance(character, raceId)
 	end
 
 	-- Hair cap
-	attach(character, "Head", {
-		Name = "Hair",
-		Shape = "Ball",
-		Size = Vector3.new(1.15, 0.8, 1.1),
-		Color = hairColor,
-		Material = Enum.Material.Fabric,
-		Offset = CFrame.new(0, 0.32, 0.08),
-	})
+	CreatureFactory.AttachHair(character, hairColor)
 
 	if raceId == "Elf" then
 		-- Long hair down the back
