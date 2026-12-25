@@ -14,6 +14,8 @@
 	  position(body) -> { x, y, z }   facing(body) -> lookX, lookZ   health(body) -> 0..1
 	  sees(body, id) -> boolean       nothing solid between the two
 	  clear(body, from, to), path(body, from, to, done)   see EnemyNavigator
+	  ground(body, point) -> y?       height of the root of this body when it stands on the ground below the point;
+	                                  nil = nothing below. Everything the navigator gets has such a standing height.
 	  walk(body, point, speed, jump)  halt(body)  look(body, point?)  nil = look where it walks
 	  strike(body, id, move) -> boolean   striking(body) -> boolean   feint(body, id, move)   say(body, bark)
 	  warp(body, point)   puts a stuck enemy back to its post; only used when no player is near
@@ -168,7 +170,8 @@ function EnemyBrain.new(ports: any): any
 		local outside = isOutside(agent)
 		agent.outsideSince = if outside then agent.outsideSince or agent.now else nil
 		local token = false
-		if visible and not outside then
+		local noWay = agent.now < agent.noWayUntil
+		if visible and not outside and not noWay then
 			local limit = if agent.now < agent.group.rallyUntil
 				then EnemySquad.RALLY_TURNS
 				else EnemySquad.TURNS
@@ -186,6 +189,7 @@ function EnemyBrain.new(ports: any): any
 			comrades = count - 1,
 			morale = count / math.max(1, count + agent.group.fallen),
 			token = token,
+			noWay = noWay,
 			flankRole = EnemySquad.isFlank(agent.slot),
 			behind = visible and isBehind(agent, seen),
 			blocking = visible and seen ~= nil and seen.blocking == true,
@@ -264,7 +268,9 @@ function EnemyBrain.new(ports: any): any
 				agent.stand()
 				return "arrived"
 			end
-			local nextPoint, jump, state = navigator.step(agent.position, point, agent.now)
+			-- A copy: the point may be a belief or a post. Whoever jumps or stands on something is reached on the ground.
+			local goal = { x = point.x, y = ports.ground(body, point) or point.y, z = point.z }
+			local nextPoint, jump, state = navigator.step(agent.position, goal, agent.now)
 			if state == "arrived" then
 				agent.halt()
 			elseif nextPoint then
@@ -472,6 +478,7 @@ function EnemyBrain.new(ports: any): any
 			combo = 0,
 			roundStep = 1,
 			lastStrike = -math.huge,
+			noWayUntil = -math.huge,
 			hurtAt = -math.huge,
 			provokedUntil = -math.huge,
 			spokenAt = {},

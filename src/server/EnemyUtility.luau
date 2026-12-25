@@ -24,6 +24,7 @@ export type Facts = {
 	comrades: number, -- living members of its group, without itself
 	morale: number, -- 0..1, share of the group that still stands
 	token: boolean, -- it is its turn to attack
+	noWay: boolean, -- it found no way to the target a moment ago
 	flankRole: boolean,
 	behind: boolean, -- stands at the target's side or back
 	blocking: boolean, -- the target visibly blocks
@@ -74,7 +75,7 @@ function EnemyUtility.score(f: Facts, personality: any): { [string]: number }
 		return scores
 	end
 	local aggression = math.clamp(d.aggression + personality.bravado * f.comrades, 0, 1)
-	if f.token then
+	if f.token and not f.noWay then
 		-- Patience: up to 1.5 s between two attacks.
 		local waiting = math.max(0, d.patience * 1.5 - f.sinceStrike)
 		scores.strike = 0.5

@@ -1,6 +1,6 @@
 # Enemies: placing them and giving them a character
 
-How it works and why: [ADR 0026](adr/0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md). Tested with Lune, and once in Studio on flat test ground, see [the results](#check-in-studio). All numbers are placeholders.
+How it works and why: [ADR 0026](adr/0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md). Tested with Lune, and in Studio on flat test ground, see [the results](#check-in-studio). All numbers are placeholders.
 
 ## Place them
 
@@ -83,10 +83,11 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | 9 | Fight each boss down | Phases show at the health values above; every blow can be seen coming |
 | 10 | Circle an enemy, walking and sprinting | It turns with you without jitter, also during a blow; behind its back you are not hit; the animation fits the hit |
 | 11 | Open the server's script performance view with two camps awake | Note the share of enemy scripts |
+| 12 | Obstacles: step behind a wall during a blow; stand on a rock with a ramp; stand on a block without a way up, hide there, come down | The blow misses; they come up the ramp; below the block they strike no air and keep moving, give up the search and go home, and attack again once you are down |
 
 ### Results
 
-**2026-12-25, state of PR 352 before its merge:** local copy, flat test ground, placeholder bodies, player with 5000 health. Passed: 1, 3, 4, 6, 7, 8, 9. Step 11 measured: enemy scripts took 8 % of the script time at rest and 11 % in a fight, with six enemies. Not passed, corrected afterwards, **the corrections have not run in Studio yet**:
+**2026-12-25, state of PR 352 before its merge:** local copy, flat test ground, placeholder bodies, player with 5000 health. Passed: 1, 3, 4, 6, 7, 8, 9. Step 11 measured: enemy scripts took 8 % of the script time at rest and 11 % in a fight, with six enemies. Not passed, corrected afterwards:
 
 | # | Seen | Cause and correction |
 | --- | --- | --- |
@@ -94,3 +95,13 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | 5 | After going around an obstacle some stood still, once for over 35 s | After a failed way the enemy gave up at each step and threw the next answer away before it came. It now waits for the answer |
 | 10 | No turning during a blow, hits with its back to the player | Only the distance was checked. It now turns during the wind-up, and a blow needs the target in front |
 | - | A wolf stood idle beside the player at its border for about 15 s | It now fights somebody that close, or goes back after 5 s |
+
+**2026-12-25, state of PR 363:** the corrections ran in Studio (local copy, placeholder bodies, player with 5000 health). Passed: 2, 5, 6, 10 and the wolf.
+
+**2026-12-25, obstacles (step 12):** three faults seen in the same Studio copy, corrected afterwards. Studio result of the corrections (same copy, simulated ping of about 245 ms): **passed**. Wall during the wind-up 0 of 8 hits, without a wall 6 of 6, over a fence 3 studs high 6 of 6. An enemy put into the corner of the rock was on top after 1.5 s. Below the block no blow in two runs, longest standstill 3.5 s; whoever came down was attacked again. A crate 4.5 studs high, a house with a narrow door, a closing gate and a dead end worked as before. Real terrain, several floors and large bodies: NOT RUN.
+
+| Seen | Cause and correction |
+| --- | --- |
+| A blow landed through a wall that came in between during the wind-up, 8 of 8 times | Only distance and direction were checked. It now also needs a free way |
+| Beside a rock with a ramp an enemy stood for over 20 s | It skipped the jump of its path, because points counted as reached by horizontal distance alone. Height now counts too |
+| Below a player on a block without a way up it stood still for 13 to 18 s, or began blows that could not hit | It looked for a point in the air and never noticed that there is no way. It now notices, attacks only on the same level, prowls for 5 s before it tries again, and no search walks longer than 15 s to one place |

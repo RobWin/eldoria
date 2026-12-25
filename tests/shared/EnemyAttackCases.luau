@@ -98,8 +98,15 @@ local cases: { Case } = {
 			local behind = inputs(true, true, 3)
 			behind.inArc = false
 			assert(D(behind) == "whiff", "behind its back whiffs")
+			local covered = inputs(true, true, 3)
+			assert(D(covered) == "land", "not asked whether something is in between")
+			covered.clear = true
+			assert(D(covered) == "land", "nothing in between")
+			covered.clear = false
+			assert(D(covered) == "whiff", "a wall in between whiffs")
 			local mobs = s.io.read(MOBS)
 			assert(find(mobs, "inArc = AttackWindup.inArc("), "every blow is checked for its direction")
+			assert(find(mobs, "inputs.clear = nothingBetween("), "and for something solid in between")
 		end,
 	},
 	{

@@ -17,6 +17,9 @@ local sequence, action, wait, guard =
 
 local APPROACH_SECONDS = 4
 local STAND_CLOSE = 4 -- studs in front of the target where a blow starts
+local SAME_LEVEL = 4 -- studs of height within which a blow can hit
+local NO_WAY_SECONDS = 5 -- after finding no way to the target it does not try to attack for this long
+local WALK_SECONDS = 15 -- a search does not walk longer than this to one place
 
 local function between(agent: any, low: number, high: number): number
 	return low + agent.random() * (high - low)
@@ -24,6 +27,10 @@ end
 
 local function own(agent: any): any
 	return agent.position
+end
+
+local function onLevel(agent: any): boolean
+	return math.abs(agent.position.y - agent.target.y) <= SAME_LEVEL
 end
 
 local function hasTarget(agent: any): boolean
@@ -144,8 +151,12 @@ local function walkTo(choose: (any) -> any, pace: string): any
 	return action({
 		enter = function(agent)
 			agent.walkTo = choose(agent)
+			agent.walkEnds = agent.now + WALK_SECONDS
 		end,
 		tick = function(agent)
+			if agent.now >= agent.walkEnds then
+				return "success"
+			end
 			return if agent.go(agent.walkTo, pace) == "moving" then "running" else "success"
 		end,
 	})
@@ -219,7 +230,11 @@ local approach = action({
 	tick = function(agent)
 		local move = agent.move
 		local distance = EnemyGeometry.distance(own(agent), agent.target)
+		local level = onLevel(agent)
 		if agent.now > agent.approachEnds then
+			if not level and distance <= agent.reachOf(move) then
+				agent.noWayUntil = agent.now + NO_WAY_SECONDS -- right above or below it
+			end
 			return "failure"
 		end
 		if move and move.dash then
@@ -227,13 +242,14 @@ local approach = action({
 				return "success"
 			end
 			agent.move = nil
-		elseif distance <= agent.reachOf(move) then
+		elseif level and distance <= agent.reachOf(move) then
 			if move == nil then
 				chooseMove(agent)
 			end
 			return if agent.move then "success" else "running"
 		end
-		if agent.go(agent.target, "chase", STAND_CLOSE) == "blocked" then
+		if agent.go(agent.target, "chase", if level then STAND_CLOSE else nil) == "blocked" then
+			agent.noWayUntil = agent.now + NO_WAY_SECONDS
 			return "failure"
 		end
 		return "running"
@@ -321,6 +337,7 @@ local recover = action({
 		local again = agent.target ~= nil
 			and agent.combo < 2
 			and EnemyGeometry.distance(own(agent), agent.target) < 7
+			and onLevel(agent)
 			and agent.random() < agent.personality.combo
 		agent.combo = if again then agent.combo + 1 else 0
 		if again then
