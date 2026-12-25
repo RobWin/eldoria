@@ -69,7 +69,7 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 - One active run per player at a time (Q3).
 
 ### 2.5 Exit, extraction and checkpoints
-- Exit is only via a valid extraction point: server checks run is Deployed, player is in range, and no conflicting state. The channel timer, interruption and result display belong to #3 ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md)).
+- Exit is only via a valid extraction point: server checks run is Deployed, player is in range, and no conflicting state. The channel timer, interruption and result display belong to #3 ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md)). A run that only gathers resources is a full extraction; no artifact, relic or kill is required (owner, 2026-12-25).
 - Checkpoints are server-recorded lifecycle facts (state, timestamp, last confirmed position/region) written at deploy, at Extracting start and at every terminal transition, so recovery after a crash can resolve each run to one state (QR-002). Whether checkpoints are also written periodically while Deployed is open (Q7). Storage is #12's single persistence authority, not a new store from #1.
 
 ### 2.6 Published death, disconnect and loss rules (draft wording)
@@ -196,7 +196,7 @@ Decided in chat by the owner, partly reflected (2.1, 2.7; 2.3, 2.5 and 2.7 lines
 
 1. Put the `LootContainer` markers inside the site's model, at any depth. A container elsewhere gets the string attribute `GuardSite` with the name of the site.
 2. Give the site model a name that no other model above a loot container has, for example with a number.
-3. Add an invisible `EnemyCamp` marker (tag) at the site, preferably in `workspace.RunLayout`, with the attributes `GuardSite` (exactly the name of the site model), `GuardKind` (`shipwreck`, `burial` or `bandit`; only `bandit` changes the enemies) and, if wanted, `Boss = true`.
+3. Add an invisible `EnemyCamp` marker (tag) at the site, preferably in `workspace.RunLayout`, with the attributes `GuardSite` (exactly the name of the site model), `GuardKind` (`shipwreck`, `burial`, `bandit`, `orc_raiders`, `dwarf_outlaws`, `elf_rogues` or `raiders`; `shipwreck` and `burial` keep the default packs, the others pick the enemies) and, if wanted, `Boss = true`.
 4. Start the realm and read the `[RealmLayout]` lines: one lists the guard camps with their numbers of linked containers, and there is a warning for a site with several guard camps (all must be cleared), a guard camp without a linked container or without an enemy place, a container whose `GuardSite` has no camp (it stays locked), and another camp nearer than 180 studs.
 
 Failure is closed: if the plan cannot be built, `RealmLayout` keeps the container-to-site links and has no camps, so guarded loot stays locked and unguarded loot stays open. If the links themselves cannot be read (`plan.unknownGuards`), every realm container counts as guarded by an id no camp has, so all loot stays locked; the log shows one `[RealmLayout]` warning.

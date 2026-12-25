@@ -3138,6 +3138,42 @@ for _, case in ipairs(require("./shared/EnemyStatsCases")) do
 	})
 end
 
+-- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
+local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
+local figureSubject = {
+	load = function(): any
+		return luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
+			debugName = "FigureLibrary",
+			environment = {
+				Instance = roblox.Instance,
+				Vector3 = roblox.Vector3,
+				CFrame = roblox.CFrame,
+				Color3 = roblox.Color3,
+				Enum = roblox.Enum,
+				script = { Parent = { RosterManifest = rosterManifest } },
+				require = function(module: any): any
+					assert(module == rosterManifest, "FigureLibrary may only require RosterManifest")
+					return module
+				end,
+			},
+			injectGlobals = true,
+		})()
+	end,
+	manifest = rosterManifest,
+	roblox = roblox,
+	factory = armSwingSubject.factory,
+	stats = enemyStats,
+	weapons = armSwingSubject.weapons,
+	profiles = enemyAttackProfiles,
+	poseJoints = creaturePose.Joints,
+	voices = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs").ENEMY_VOICES,
+	items = catalog,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/FigureLibraryCases")) do
+	table.insert(suites, { case = case, subject = figureSubject })
+end
+
 -- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
 for _, case in ipairs(require("./shared/EnemyRankLootCases")) do
 	table.insert(suites, {

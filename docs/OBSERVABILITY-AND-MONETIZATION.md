@@ -72,7 +72,7 @@ Rule from the skill: one trigger, one primary event; priority Economy > Funnel >
 **Shop funnel** (`ShopCheckout`, GUID per open): Opened, Viewed Item, Confirm Prompt, Purchase Complete.
 
 **Economy events** (`LogEconomyEvent`, amount always positive, `endingBalance` after the write, itemSku set):
-- Currencies (max 5): `Gold` (soft), `Robux` bundle grants as Source/IAP with the product ID as sku, optionally `Materials`, `Tokens`.
+- Currencies (max 5): `Gold` (soft; log bought gold as its own currency, separate from earned gold, ADR 0018 amendment 2026-12-25), `Robux` bundle grants as Source/IAP with the product ID as sku, optionally `Materials`, `Tokens`.
 - Sources: Gameplay (loot sold, quest, extraction reward), TimedReward, Onboarding, IAP.
 - Sinks: Shop (vendor), Gameplay (repair, craft, enchant, stash slot), ContextualPurchase (insurance, re-deploy).
 
@@ -150,7 +150,7 @@ Fit for extraction/combat (the pattern list is **our proposal, not sourced from 
 2. **Convenience:** extra stash slots, extra loadout presets, faster crafting/repair queues, run-insurance for one item. Keep the free path complete.
 3. **Subscription** ("Founder"/"Season pass"): stash slots, cosmetic track, small soft-currency stipend. Predictable revenue; needs retention to pay off.
 4. **Private servers / co-op squads:** low effort, attractive to friend groups.
-5. **Developer products:** Gold bundles (Source/IAP), revive or re-deploy tokens (ContextualPurchase). Watch pay-to-win perception: sources cite roughly 30 % drop-off from perceived pay-to-win (unreliable claim).
+5. **Developer products:** bought-gold bundles (Source/IAP; one-way, see ADR 0018 amendment 2026-12-25), revive or re-deploy tokens (ContextualPurchase). Watch pay-to-win perception: sources cite roughly 30 % drop-off from perceived pay-to-win (unreliable claim).
 6. **Immersive ads:** consider later, never as the way to reward random items (prohibited).
 
 Rules and guardrails:

@@ -21,6 +21,9 @@ local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+-- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
+local FigureLibrary = require(script.Parent.FigureLibrary)
+FigureLibrary.start(nil, placeBoot.role)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
@@ -1324,6 +1327,53 @@ local function attachEnemyWeapon(model, root, config, position)
 	return if arm then EnemyWeapons.swingStyle(WeaponDefs.byId[itemId].weaponType) else nil
 end
 
+-- A weapon for a figure enemy (FigureLibrary template): welded to the right hand at RightGripAttachment, as the
+-- engine holds a Tool. Look only, like attachEnemyWeapon; on a failure the figure stands empty-handed.
+local function attachFigureWeapon(model, config, position)
+	local hand = model:FindFirstChild("RightHand")
+	local anchor = hand and hand:FindFirstChild("RightGripAttachment")
+	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, nil, position.X, position.Z)
+	if not anchor or not itemId then
+		return
+	end
+	local holder = Instance.new("Folder")
+	holder.Name = "HeldWeapon"
+	local ok, err = pcall(function()
+		local handle, grip = buildEnemyWeapon(holder, itemId)
+		assert(handle, "no visual")
+		local target = hand.CFrame * anchor.CFrame * grip:Inverse()
+		local oldHandle = handle.CFrame
+		local moved = {}
+		for _, part in ipairs(holder:GetDescendants()) do
+			if part:IsA("BasePart") then
+				table.insert(moved, { part = part, frame = part.CFrame })
+			end
+		end
+		for _, entry in ipairs(moved) do
+			local part = entry.part
+			part.CFrame = target * oldHandle:Inverse() * entry.frame
+			part.Massless = true
+			part.Anchored = false
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+		end
+		local joint = Instance.new("Weld")
+		joint.Name = "RightGrip"
+		joint.Part0 = hand
+		joint.Part1 = handle
+		joint.C0 = anchor.CFrame
+		joint.C1 = grip
+		joint.Parent = handle
+	end)
+	if not ok then
+		holder:Destroy()
+		warn("[Eldoria] enemy weapon " .. itemId .. " not attached: " .. tostring(err))
+		return
+	end
+	holder.Parent = model
+end
+
 local function makeEnemy(config, position)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
@@ -1344,6 +1394,11 @@ local function makeEnemy(config, position)
 		return nil
 	end
 	config = applied.config
+	-- Figure enemies: the preset of this spawn, on the copy (never on the shared archetype).
+	local preset = FigureLibrary.variantFor(config.Template, EnemyStats.unit(seed, EnemyStats.PRESET_STREAM))
+	if preset then
+		config.Variant = preset
+	end
 	-- Visuals come from the CreatureFactory (Art Direction compliant);
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
@@ -1384,6 +1439,10 @@ local function makeEnemy(config, position)
 		return nil
 	end
 
+	local figure = template ~= nil and template:GetAttribute("Source") == FigureLibrary.SOURCE
+	if figure then
+		attachFigureWeapon(model, config, position)
+	end
 	if not template then
 		local swingStyle = attachEnemyWeapon(model, root, config, position)
 		-- Read by the client (EldoriaCreatureAnim); nil = no weapon arm swing (built-in weapon moved by the shoulder only,
@@ -1474,6 +1533,9 @@ local function makeEnemy(config, position)
 		root.Anchored = true
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
+		if figure then
+			FigureLibrary.topple(root, humanoid)
+		end
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
 		local killer = killerId and Players:GetPlayerByUserId(killerId)
@@ -1811,6 +1873,49 @@ local YOUNGWYVERN = {
 	LootMin = 1,
 	LootMax = 2,
 }
+-- Figure peoples (FigureLibrary; the CreatureFactory model while a figure is not loaded). PLACEHOLDER numbers.
+local ORCRAIDER = {
+	Template = "OrcRaider",
+	Name = "Orc Raider",
+	Health = 50,
+	Damage = 10.4,
+	WalkSpeed = 13,
+	AggroRange = 45,
+	HipHeight = 2.0,
+	RootSize = Vector3.new(2.3, 2.6, 1.4),
+	HeadSize = Vector3.new(1.4, 1.3, 1.3),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 2,
+}
+local DWARFOUTLAW = {
+	Template = "DwarfOutlaw",
+	Name = "Dwarf Outlaw",
+	Health = 48,
+	Damage = 11,
+	WalkSpeed = 12,
+	AggroRange = 40,
+	HipHeight = 1.4,
+	RootSize = Vector3.new(2.2, 2.0, 1.4),
+	HeadSize = Vector3.new(1.4, 1.4, 1.3),
+	Loot = "IronOre",
+	LootMin = 1,
+	LootMax = 2,
+}
+local ELFROGUE = {
+	Template = "ElfRogue",
+	Name = "Elf Rogue",
+	Health = 55,
+	Damage = 11,
+	WalkSpeed = 15,
+	AggroRange = 50,
+	HipHeight = 2.2,
+	RootSize = Vector3.new(1.8, 2.5, 1.1),
+	HeadSize = Vector3.new(1.2, 1.3, 1.2),
+	Loot = "BanditCoin",
+	LootMin = 1,
+	LootMax = 2,
+}
 
 -- Spawn definitions: {config, position}, anchored to landmark POIs
 local spawnDefs = {}
@@ -1864,6 +1969,18 @@ for _, pos in ipairs({ { 60, 100 }, { 100, -40 }, { 40, 120 } }) do
 	table.insert(spawnDefs, { SLIME, Vector3.new(pos[1], 1, pos[2]) })
 end
 
+-- Figure peoples, apart from the landmarks above (positions not yet walked in Studio)
+for _, entry in ipairs({
+	{ ORCRAIDER, 280, -230 },
+	{ ORCRAIDER, 292, -214 },
+	{ DWARFOUTLAW, 230, 70 },
+	{ DWARFOUTLAW, 244, 84 },
+	{ ELFROGUE, -90, -660 },
+	{ ELFROGUE, -74, -672 },
+}) do
+	table.insert(spawnDefs, { entry[1], Vector3.new(entry[2], 1, entry[3]) })
+end
+
 -- Spawner keeps the population topped up. Enemy AI (aggro, chase, attack, wander) is
 -- SurvivorCore Mobs only. A spawn index whose enemy SurvivorCore cannot adopt is disabled and
 -- warned once, so the 15 s retry does not loop on a permanent failure.
@@ -1887,7 +2004,9 @@ task.spawn(function()
 	while true do
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
-			if not disabledSpawns[i] and not isAliveEnemy(existing) then
+			-- A figure that is still loading waits for a later round.
+			local ready = FigureLibrary.settled(def[1].Template) and not disabledSpawns[i]
+			if ready and not isAliveEnemy(existing) then
 				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
 				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
 				-- vendor Mobs activeMobs (pruned once unparented, Mobs.luau:424-425). Dead enemies keep
@@ -1939,8 +2058,13 @@ if placeBoot.role == "realm" then
 		WildBoar = WILDBOAR,
 		Skeleton = SKELETON,
 		GiantRat = GIANTRAT,
+		OrcRaider = ORCRAIDER,
+		DwarfOutlaw = DWARFOUTLAW,
+		ElfRogue = ELFROGUE,
 	}
-	local director = CampDirector.new(RealmEnemies.roster(require(script.Parent.RealmLayout).get().camps), {
+	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
+	local camps = require(script.Parent.RealmLayout).get().camps
+	local director = CampDirector.new(RealmEnemies.roster(camps, realm), {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
@@ -1971,6 +2095,8 @@ if placeBoot.role == "realm" then
 		director.shutdown()
 	end)
 	task.spawn(function()
+		-- No camp before the figures have loaded or failed, else its enemies keep the factory models.
+		FigureLibrary.awaitSettled()
 		while running do
 			local ok, err = pcall(director.step)
 			if not ok then

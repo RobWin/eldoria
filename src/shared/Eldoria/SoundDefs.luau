@@ -39,6 +39,9 @@ SoundDefs.ENEMY_VOICES = table.freeze({
 	Bandit = "bandit",
 	Skeleton = "skeleton",
 	CaveSpider = "spider",
+	OrcRaider = "goblin",
+	DwarfOutlaw = "bandit",
+	ElfRogue = "bandit",
 })
 SoundDefs.CATALOG = "assets/catalog/roblox-audio-asset-ids.md"
 

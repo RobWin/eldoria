@@ -14,7 +14,7 @@ Verification: migration, replay, invalid-action, conservation, salvage-loop and 
 
 ## SOL-003
 ### Recoverable trading and marketplace
-Drivers: FR-008/009, QR-001/002/005. DataStore updates are per key, not cross-profile atomic. Define durable journal, immutable terms, reservations, per-participant deduplication, session/fencing checks and reconciliation owner. Prove commit/compensation model with failure injection before enabling trading. Direct trade requires both players confirm identical revision. Cross-server listings are durable; MemoryStore optional transient index, MessagingService notification hint; revalidate at purchase. Offline settlement and cancellation are recoverable. Earned gold only; unknown eligibility fails closed.
+Drivers: FR-008/009, QR-001/002/005. DataStore updates are per key, not cross-profile atomic. Define durable journal, immutable terms, reservations, per-participant deduplication, session/fencing checks and reconciliation owner. Prove commit/compensation model with failure injection before enabling trading. Direct trade requires both players confirm identical revision. Cross-server listings are durable; MemoryStore optional transient index, MessagingService notification hint; revalidate at purchase. Offline settlement and cancellation are recoverable. Earned and bought gold (separate balances; ADR 0018 amendment 2026-12-25); trades involving paid gold or items need IsPaidItemTradingAllowed for both players; unknown eligibility fails closed.
 Verification: faults after every durable write, concurrent purchase/cancel, stale index and restart/two-server tests (#5, #12–#14).
 
 ## SOL-004
