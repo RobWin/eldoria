@@ -80,6 +80,8 @@ ARM_END_RADII = (0.36, 0.32)                                # lower arm ring jus
 # to 0.11. At and above it a hand with "wrist_end" stays inside wrist_end.
 ARM_END_Y = WRIST[1] - 0.048
 
+CLAMP_FADE = 0.06                                           # y span below ARM_END_Y over which clamp_to_wrist fades in
+
 # Human forearm end ring (human_body.py build_lower_arm, last tube ring: half axes X 0.098, Z 0.115). Elf and dwarf
 # bodies do not exist: ASSUMPTION = their forearm end is the human ring scaled per race (elf 0.95 slender,
 # dwarf 1.12 stocky), and their hands live at human scale (human fist fingers r about 0.055).
@@ -111,7 +113,9 @@ ORC = {
     # grip underside of the carpal block: gap above the handle channel, depth along the handle (share of the knuckle row),
     # tilt against the handle (deg); values that keep one handle tunnel and the thumb joint seated
     "heel_gap": 0.045,
-    "hypo": 0.22,                                   # little-finger edge tube radius, share of the wrist half X
+    # solid under the rear half of the wrist, hanging down both flanks of the handle channel (heel_saddle): depth below
+    # the arm end, clearance to the curled fingers in voxels; keeps one handle tunnel
+    "saddle": 0.135, "saddle_gap": 3.3,
     # thumb CMC joint per pose in the hand frame H: (x, y, factor of the index slot z); must lie inside the palm solids
     "cmc": {"grip": (0.06, -0.02, 1.0), "fist": (-0.02, -0.02, 0.75), "open": (0.0, -0.06, 0.9)},
 }
@@ -123,7 +127,8 @@ ELF = dict(
     finger_radii=[0.037, 0.039, 0.037, 0.032], finger_gap=0.016, finger_length=0.43,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.42, 0.31, 0.27),
     joint_bulge=(0.08, 0.07, 0.05), taper=0.82, thumb_radius=0.042, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.01, heel_depth=0.6, heel_tau=10.0, hypo=0.0, flare=1.08, heel_end=1.1,
+    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.0, heel_depth=0.6, heel_tau=10.0, saddle=0.0, flare=1.15, heel_end=1.2, heel_x=0.15, clamp_fade=0.1,
+    clamp_c=0.5,
     # thumb root a little further inside the hand: deep enough in the narrower block without a flap beyond the wrist
     cmc=dict(ORC["cmc"], grip=(0.06, -0.02, 0.85)),
     gates={"lengthOverWidth": (1.00, 1.45), "indexOverPalm": (0.90, 1.30)},
@@ -136,7 +141,7 @@ DWARF = dict(
     finger_radii=[0.052, 0.055, 0.052, 0.046], finger_gap=0.024, finger_length=0.47,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.40, 0.32, 0.28),
     joint_bulge=(0.12, 0.10, 0.08), taper=0.92, thumb_radius=0.060, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.009, skin_tris=1700, wrist_ball_r=0.09, wrist_end=(0.223, 0.251), heel_gap=0.022, heel_tau=10.0, hypo=0.2,
+    voxel=0.009, skin_tris=1700, wrist_ball_r=0.09, wrist_end=(0.223, 0.251), heel_gap=0.022, heel_tau=10.0, saddle=0.16, saddle_gap=2.5,
     cmc={"grip": (0.05, -0.02, 1.0), "fist": (-0.02, -0.02, 0.75), "open": (0.0, -0.06, 0.9)},
     gates={"lengthOverWidth": (0.70, 1.10), "indexOverPalm": (0.90, 1.30)},
 )
@@ -537,14 +542,17 @@ def clamp_to_wrist(P, pose, p, r):
     """Metacarpal root point: where the tube reaches the arm end, centre + radius stays inside the wrist_end ellipse."""
     a, b = P["wrist_end"]
     h = g2h(p)
-    if h.y + r < ARM_END_Y:
+    fade = P.get("clamp_fade", CLAMP_FADE) if pose["mode"] == "wrap" else 1e-9
+    w = min(1.0, max(0.0, (h.y + r - ARM_END_Y) / fade + P.get("clamp_c", 1.0)))     # grip: faded in below the arm end, no step
+    if w <= 0.0:
         return p, r
-    r = min(r, 0.85 * min(a, b))
+    w = w * w * (3.0 - 2.0 * w)
+    r += (min(r, 0.85 * min(a, b)) - r) * w
     k = math.hypot(h.x / (a - r), h.z / (b - r))
     if k <= 1.0:
         return p, r
     q = h2g((h.x / k, h.y, h.z / k))
-    return clear_of_handle(pose, q, r), r
+    return clear_of_handle(pose, p.lerp(q, w), r), r
 
 
 def carpal_block(P, pose):
@@ -569,7 +577,7 @@ def carpal_block(P, pose):
     start = h2g((0.0, ARM_END_Y, 0.0))
     if wrap:
         y1 = pose["rc"] + P.get("heel_gap", 0.022)      # just above the channel; z so that the underside stays centred in the hand (H z = 0)
-        end, end_a, end_tau = Vector((0.0, y1, y1 * math.tan(TILT))), a * P.get("heel_end", 0.93), P.get("heel_tau", 0.0)
+        end, end_a, end_tau = Vector((a * P.get("heel_x", 0.0), y1, y1 * math.tan(TILT))), a * P.get("heel_end", 0.93), P.get("heel_tau", 0.0)
     else:
         opened = pose["mode"] == "open"
         end = h2g((pose["root_x"], -0.15 if opened else -0.028, 0.0))
@@ -588,25 +596,51 @@ def carpal_block(P, pose):
     return [clear_of_handle(pose, v) for v in verts], faces
 
 
-def hypothenar(P, pose):
-    """Grip pose: the underside follows the tilted handle and rises on the little-finger side; one tube along that edge
-    keeps the hand as deep as the wrist below the arm end (no neck in depth)."""
-    if pose["mode"] != "wrap" or not P.get("hypo"):
+def heel_saddle(P, pose):
+    """Grip pose: the underside of the carpal block follows the tilted handle, which rises toward the rear (+Z), so on the
+    handle axis there is no room below the arm end there. A second solid under the rear half of the wrist hangs down both
+    flanks to the curled little finger; its middle is pressed up onto the top of the handle channel (no hollow or ledge
+    under the forearm seen from behind)."""
+    if pose["mode"] != "wrap" or not P.get("saddle"):
         return []
     a, b = P["wrist_end"]
-    r = P["hypo"] * a
-    z = b - r - 0.006
-    ctrl = [(ARM_END_Y, z, r), (ARM_END_Y - 0.06, z, r), (ARM_END_Y - 0.12, z - 0.5 * r, 0.7 * r)]
-    pts = [clear_of_handle(pose, h2g((0.0, y, cz)), rad) for y, cz, rad in ctrl]
-    pts, radii = catmull(pts, [c[2] for c in ctrl], n=5)
-    return [sweep(pts, radii, 16)]
+    z, lim, drop = b * P.get("saddle_z", 0.52), pose["rc"] + 0.004, P["saddle"]
+    rings = [{"c": h2g((0.0, ARM_END_Y + up - drop * t, z)), "tau": math.degrees(TILT), "a": a * P.get("saddle_x", 0.86) * k,
+              "b": b * 0.46 * k, "e": 2.4}
+             for up, t, k in ((0.03, 0.0, 0.96), (0.0, 0.0, 1.0), (0.0, 0.25, 1.0), (0.0, 0.5, 0.98), (0.0, 0.7, 0.93),
+                              (0.0, 0.85, 0.82), (0.0, 0.95, 0.66))]
+    top, bottom = h2g((0.0, ARM_END_Y + 0.05, z)), h2g((0.0, ARM_END_Y - drop, z))
+    verts, faces = loft_rings(rings, 64, top, bottom)
+
+    def inside(v):     # at and above the arm end the solid stays inside the wrist_end ellipse, as the block does
+        h = g2h(v)
+        k = math.hypot(h.x / (a - 0.006), h.z / (b - 0.006))
+        return h2g((h.x / k, h.y, h.z / k)) if k > 1.0 and h.y > ARM_END_Y - 0.02 else v
+    verts = [inside(v) for v in verts]
+    over = lambda v: math.sqrt(max(0.0, lim * lim - v.x * v.x))
+    verts = [Vector((v.x, max(v.y, over(v)), v.z)) if abs(v.x) < lim else v for v in verts]
+    # palm-side flank (-X): stay clear of the curled fingers, a tip fused to it would close a second handle tunnel
+    tubes = [finger_geometry(P, pose, i)[0] for i in range(len(P["finger_radii"]))]
+    trees = [BVHTree.FromPolygons(v, f) for v, f in tubes]
+    gap = P.get("saddle_gap", 2.5) * P["voxel"]
+
+    def near(v):
+        return any(point_in_tree(t, v) or t.find_nearest(v)[3] < gap for t in trees)
+    for i, v in enumerate(verts):
+        if v.x < 0.0:
+            for _ in range(40):
+                if not near(v):
+                    break
+                v = v + Vector((0.0, 0.008, 0.0))
+            verts[i] = v
+    return [(verts, faces)]
 
 
 def palm_geometry(P, pose, fingers):
     """Carpal block (or, without "wrist_end", the old wrist collar and ball) plus one metacarpal ray per finger; their
     fused envelope is the palm."""
     if "wrist_end" in P:
-        solids = [carpal_block(P, pose)] + hypothenar(P, pose)
+        solids = [carpal_block(P, pose)] + heel_saddle(P, pose)
         for i, f in enumerate(fingers):
             pts, radii = metacarpal_ray(P, pose, f, i, len(fingers))
             solids.append(sweep(pts, radii, P["sides"]))
@@ -1029,6 +1063,35 @@ def thumb_profile_report(P, geo, info):
         if m[k] < lim or m[k] < 0.6 * rt:
             bad.append("station %d radius %.4f < %.4f" % (k, m[k], max(lim, 0.6 * rt)))
     return {"radii": rnd(m, 4), "misses": misses, "neck": bad}
+
+
+def wrist_profile(geo, end, a, skin=ob.SKIN):
+    """Outline of the hand (frame H) in 0.02 slices from the arm end y = end down 0.10: flank = lowest rear depth beside
+    the handle channel (both sides) as a share of the depth there at the arm end; lip = largest drop of the rear-most
+    point between two slices; step = largest outward growth of the +X outline between two slices."""
+    faces = [f for f, m in zip(geo.faces, geo.mats) if m == skin]
+    x_f = max(0.55 * a, 0.118)
+    rows = []
+    for k in range(6):
+        y = end - 0.02 * k + 0.0007
+        segs = []
+        for f in faces:
+            vs = [geo.verts[i] for i in f]
+            pts = [p.lerp(q, (y - p.y) / (q.y - p.y)) for p, q in zip(vs, vs[1:] + vs[:1]) if (p.y - y) * (q.y - y) < 0]
+            if len(pts) == 2:
+                segs.append(pts)
+        if not segs:
+            break
+
+        def rear(x):
+            return max((p.z + (q.z - p.z) * (x - p.x) / (q.x - p.x) for p, q in segs if (p.x - x) * (q.x - x) < 0),
+                       default=-1.0)
+        verts = [v for sg in segs for v in sg]
+        rows.append((max(v.x for v in verts), max(v.z for v in verts), rear(x_f), rear(-x_f)))
+    flank = min(r[i] / rows[0][i] for r in rows for i in (2, 3))
+    lip = max(p[1] - q[1] for p, q in zip(rows, rows[1:]))
+    step = max(q[0] - p[0] for p, q in zip(rows, rows[1:]))
+    return {"flank": flank, "lip": lip, "step": step}
 
 
 def wrist_ball(geo, radius=0.12):

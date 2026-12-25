@@ -1600,6 +1600,11 @@ WRIST_BENDS = (-76, -35, 35, 76)
 WRIST_TOL = 0.004           # studs a resting hand vertex may stand off the forearm
 WRIST_BENT_TOL = 0.02       # the same for the joint region of a bent wrist
 WRIST_NOTCH = 0.80          # reach on the outer side of the bend, as a share of the smaller of its two ends
+# outline in 0.02 slices below the arm end (hands.wrist_profile); the bounding-box checks cannot see these
+WRIST_FLANK = 0.60          # grip, wide wrists: rear depth beside the handle channel, share of the depth at the arm end
+WRIST_FLANK_MIN_A = 0.20    # below this wrist half X (elves) the channel leaves no flank to measure
+WRIST_LIP = 0.015           # the rear-most point recedes at most this much per slice (ledge, chopped stump)
+WRIST_STEP = 0.0165         # the +X outline grows at most this much per slice (slab, knob)
 
 
 def _reach(solids, origin, d, step=0.004, limit=0.6):
@@ -1672,9 +1677,19 @@ def wrist_fit_qa(lib, race_key, poses, wrist_end):
             errors.append(f"{label}: bent wrist pokes {worst_out:.4f} studs through the forearm")
         if worst_notch < WRIST_NOTCH:
             errors.append(f"{label}: bent wrist opens a notch (reach {worst_notch:.3f} of the sides)")
+        profile = hands.wrist_profile(hand, end, wrist_end[0])
+        if pose == "grip" and wrist_end[0] >= WRIST_FLANK_MIN_A and profile["flank"] < WRIST_FLANK:
+            errors.append(f"{label}: hollow beside the handle channel (flank {profile['flank']:.3f} < {WRIST_FLANK})")
+        if profile["lip"] > WRIST_LIP:
+            errors.append(f"{label}: ledge or lip at the rear (recedes {profile['lip']:.4f} per slice)")
+        if profile["step"] > WRIST_STEP:
+            errors.append(f"{label}: step in the back-of-hand outline (+X grows {profile['step']:.4f} per slice)")
         rows.append({"part": f"{side}Hand", "pose": pose, "armEndY": round(end, 4), "forearmEndStuds": vc.r4((a_w, a_d)),
                      "cover": vc.r4((cover_w, cover_d), 3), "outsideStuds": round(outside, 4), "necks": len(necks),
-                     "bentOutsideStuds": round(worst_out, 4), "bentNotchRatio": round(worst_notch, 3)})
+                     "bentOutsideStuds": round(worst_out, 4), "bentNotchRatio": round(worst_notch, 3),
+                     "rearLipStuds": round(profile["lip"], 4), "plusXStepStuds": round(profile["step"], 4),
+                     **({"flankRatio": round(profile["flank"], 3)}
+                        if pose == "grip" and wrist_end[0] >= WRIST_FLANK_MIN_A else {})})
     return rows, errors
 
 
