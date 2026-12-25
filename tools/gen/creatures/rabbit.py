@@ -45,149 +45,119 @@ FUR, DARK, BELLY, WHITE, BLACK, PINK = ("Rabbit_Fur", "Rabbit_FurDark", "Rabbit_
 
 ROOT_POS = (0.0, 0.8, 0.0)
 NECK = (0.0, 1.0, -0.8)
-SKULL = (0.0, 1.18, -1.05)
-TAIL1 = (0.0, 1.18, 1.2)
-TAIL2 = (0.0, 1.3, 1.4)
-TAIL_TIP = (0.0, 1.4, 1.56)
+TAIL1 = (0.0, 1.1, 1.18)
+TAIL2 = (0.0, 1.15, 1.3)
+TAIL_TIP = (0.0, 1.22, 1.45)
 SHOULDER = (0.3, 0.95, -0.5)
-ELBOW = (0.3, 0.6, -0.52)
 CARPUS = (0.3, 0.43, -0.66)  # Knee_F*: 45 % of the shoulder-joint height
-FETLOCK_F = (0.3, 0.14, -0.76)
 HIP = (0.5, 0.95, 0.62)
 STIFLE = (0.56, 0.58, 0.1)  # Knee_B*
-HOCK = (0.5, 0.32, 1.22)  # baked into Rabbit_LowerLeg_B*
-FOOT_END = (0.5, 0.1, 0.9)
 
-BODY = wc.Body([(-0.95, 1.0, 0.5, 0.18), (-0.75, 1.15, 0.36, 0.32), (-0.3, 1.3, 0.3, 0.42),
-                (0.25, 1.42, 0.3, 0.5), (0.75, 1.46, 0.3, 0.54), (1.1, 1.3, 0.36, 0.46),
-                (1.35, 1.05, 0.5, 0.26)], n=16)
+# One continuous rounded silhouette: the haunch is the widest ring of the body loft, the thigh is a swept
+# teardrop that starts inside it and grows out of it.
+BODY = wc.Body([(-0.95, 1.0, 0.5, 0.18), (-0.7, 1.14, 0.36, 0.36), (-0.3, 1.3, 0.3, 0.52),
+                (0.2, 1.42, 0.3, 0.6), (0.7, 1.46, 0.3, 0.7), (1.1, 1.3, 0.36, 0.58),
+                (1.38, 1.05, 0.5, 0.3)], n=18)
+BODY_SEGS = 20
+
+# Whole-leg curves, cut into rigid parts with overlap (no joint knobs).
+FRONT = wc.Limb(
+    [(0.3, 0.99, -0.48), SHOULDER, (0.3, 0.75, -0.55), (0.3, 0.58, -0.55), CARPUS, (0.3, 0.2, -0.76),
+     (0.3, 0.1, -0.86), (0.3, 0.07, -1.0)],
+    [(0.09, 0.12), (0.15, 0.2), (0.13, 0.16), (0.105, 0.12), (0.075, 0.085), (0.07, 0.08), (0.085, 0.075),
+     (0.09, 0.07)])
+THIGH = wc.Limb(
+    [(0.5, 0.99, 0.6), HIP, (0.53, 0.72, 0.42), STIFLE, (0.55, 0.45, 0.65), (0.5, 0.3, 1.2), (0.5, 0.26, 1.3)],
+    [(0.1, 0.18), (0.22, 0.4), (0.2, 0.34), (0.13, 0.16), (0.115, 0.13), (0.085, 0.095), (0.08, 0.085)])
+FOOT = wc.Limb(
+    [(0.5, 0.26, 1.24), (0.5, 0.1, 1.17), (0.5, 0.09, 0.95), (0.5, 0.09, 0.65), (0.5, 0.09, 0.42)],
+    [(0.085, 0.09), (0.1, 0.09), (0.14, 0.09), (0.15, 0.09), (0.12, 0.08)])
+HEAD = wc.Limb(
+    [(0, 0.95, -0.55), NECK, (0, 1.15, -1.0), (0, 1.12, -1.25), (0, 1.08, -1.45), (0, 1.1, -1.56)],
+    [(0.28, 0.3), (0.27, 0.3), (0.31, 0.33), (0.24, 0.25), (0.14, 0.14), (0.08, 0.075)])
 
 
-def axis_zone(a, b, up):
-    a, b, up = Vector(a), Vector(b), Vector(up).normalized()
-
-    def zone(c):
-        t = wc.tube_t(c, a, b)
-        off = c - (a + (b - a) * t)
-        return t, (off.dot(up) / off.length if off.length > 1e-6 else 0.0)
-    return zone
+def side_limb(limb, side):
+    if side == 1:
+        return limb
+    return wc.Limb([(-x, y, z) for x, y, z in zip(*limb.cols)], list(zip(*limb.rcols)))
 
 
+# --------------------------------------------------------------------------- parts
 def build_torso():
     g = cr.Geo()
-    BODY.add(g, 0.85, FUR, segs=18, e=2.1, cap0=0.04, cap1=0.04)  # island 0 = body (withers QA)
+    BODY.add(g, 0.85, FUR, segs=BODY_SEGS, e=2.1, cap0=0.04, cap1=0.04)  # island 0 = body (withers QA)
+    zs = [(a[0] + b[0]) / 2 for a, b in zip(BODY.rings, BODY.rings[1:])]
 
-    def zones(c):
-        rel, _lat = BODY.rel(c)
-        if rel < 0.3:
+    def zones(p, a):
+        if wc.near(a, 90, 45):
             return BELLY
-        if rel > 0.82 and c.z < 0.9:
+        if zs[p] < 0.9 and wc.near(a, 270, 45):
             return DARK
         return None
-    wc.recolour(g, 0, zones)
-    cr.ellipsoid(g, (0, 0.62, -0.7), (0.26, 0.3, 0.3), BELLY, u=12, v=8)  # fluffy chest
-    cr.ellipsoid(g, NECK, (0.22, 0.22, 0.22), FUR, u=12, v=8)  # neck joint ball
-    cr.ellipsoid(g, TAIL1, (0.2, 0.2, 0.2), FUR, u=12, v=8)  # tail root ball
-    for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.3, 0.98, -0.55)), (0.14, 0.22, 0.26), FUR, u=10, v=6)  # shoulder
-        cr.ellipsoid(g, V(s, SHOULDER), (0.14, 0.17, 0.18), FUR, u=10, v=6)  # shoulder joint ball
-        cr.ellipsoid(g, V(s, (0.5, 0.92, 0.62)), (0.26, 0.46, 0.52), FUR, u=12, v=6)  # haunch
-        cr.ellipsoid(g, V(s, HIP), (0.2, 0.22, 0.24), FUR, u=10, v=6)  # hip joint ball
+    wc.recolour_rings(g, 0, BODY_SEGS, zones)
     return g
 
 
 def build_head():
     g = cr.Geo()
-    cr.ellipsoid(g, NECK, (0.22, 0.22, 0.22), FUR, u=12, v=8)  # neck joint ball
-    cr.tube(g, NECK, SKULL, [(0.0, 0.24, 0.26), (1.0, 0.28, 0.3)], FUR, segs=14, cap0=0.05, cap1=0.1)  # neck
-    cr.ellipsoid(g, SKULL, (0.3, 0.31, 0.36), FUR, u=18, v=10)
-    cr.ellipsoid(g, (0, 1.1, -1.36), (0.17, 0.16, 0.22), FUR, u=14, v=8)  # snout
-    cr.ellipsoid(g, (0, 0.97, -1.3), (0.12, 0.08, 0.18), BELLY, u=10, v=6)  # chin
-    cr.ellipsoid(g, (0, 1.12, -1.57), (0.075, 0.058, 0.055), PINK, u=10, v=6)  # nose
+    segs = 16
+    ss = wc.sweep(g, HEAD, 0, 5, 16, FUR, segs=segs, cap0=0.1, cap1=0.05)
+    mids = wc.ring_mid(ss)
+    wc.recolour_rings(g, 0, segs, lambda p, a: PINK if mids[p] >= 4.55 else (
+        BELLY if 2.6 <= mids[p] <= 4.4 and wc.near(a, 90, 25) else None))
     for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.2, 1.04, -1.22)), (0.2, 0.2, 0.24), FUR, u=12, v=8)  # puffy cheek
-        cr.ellipsoid(g, V(s, (0.24, 1.27, -1.15)), (0.062, 0.08, 0.075), BLACK, u=10, v=6)  # eye
-        # Long ears: plane faces front/back, splayed slightly out and back, pink inside, dark tips.
-        a, b = V(s, (0.15, 1.42, -0.92)), V(s, (0.36, 2.62, -0.66))
-        wc.leaf(g, a, b, 0.2, 0.05, FUR, segs=12, bulge=0.45)
-        zone = axis_zone(a, b, (0, 0, 1))
-        wc.recolour(g, len(g.islands) - 1, lambda c, z=zone: DARK if z(c)[0] > 0.85 else None)
-        wc.leaf(g, a + Vector((0, 0.04, -0.045)), b + Vector((-0.03 * s, -0.25, -0.045)), 0.12, 0.03, PINK,
-                segs=10, bulge=0.45)
+        cr.ellipsoid(g, V(s, (0.15, 1.04, -1.25)), (0.12, 0.12, 0.15), FUR, u=10, v=6)  # soft cheek, small
+        cr.ellipsoid(g, V(s, (0.25, 1.26, -1.12)), (0.055, 0.075, 0.07), BLACK, u=10, v=6)  # eye
+        # Long ears: plane faces front/back, slightly splayed, rounded tips; the inner ear follows the shape.
+        a, b = V(s, (0.15, 1.4, -0.95)), V(s, (0.34, 2.42, -0.72))
+        isl, sg, nr = wc.leaf(g, a, b, 0.21, 0.05, FUR, segs=12)
+        wc.recolour_rings(g, isl, sg, lambda p, ang: DARK if p >= nr - 3 else None)
+        wc.ear_inner(g, a, b, 0.13, 0.03, PINK, 0.045)
     return g
 
 
 def build_tail1():
     g = cr.Geo()
-    cr.ellipsoid(g, TAIL1, (0.2, 0.2, 0.2), FUR, u=12, v=8)
-    cr.tube(g, TAIL1, TAIL2, [(0.0, 0.16, 0.17), (1.0, 0.17, 0.18)], FUR, segs=12, cap0=0.05, cap1=0.1)
-    cr.ellipsoid(g, TAIL2, (0.17, 0.17, 0.17), WHITE, u=12, v=8)  # Tail2 joint ball
+    cr.ellipsoid(g, TAIL1, (0.17, 0.17, 0.17), FUR, u=12, v=8)
+    cr.ellipsoid(g, TAIL2, (0.16, 0.16, 0.16), WHITE, u=12, v=8)
     return g
 
 
 def build_tail2():
     g = cr.Geo()
-    cr.ellipsoid(g, TAIL2, (0.17, 0.17, 0.17), WHITE, u=12, v=8)
-    cr.ellipsoid(g, (0, 1.36, 1.46), (0.22, 0.22, 0.22), WHITE, u=14, v=8)  # round white scut
+    cr.ellipsoid(g, (0, 1.16, 1.36), (0.21, 0.22, 0.2), WHITE, u=14, v=8)  # scut, half sunk into the rump
     return g
 
 
-def build_upper_leg_front(s):
+def part(limb, side, s0, s1, n, segs, paw=None, sole=False):
     g = cr.Geo()
-    cr.ellipsoid(g, V(s, SHOULDER), (0.14, 0.18, 0.18), FUR, u=12, v=8)
-    cr.tube(g, V(s, SHOULDER), V(s, ELBOW), [(0.0, 0.15, 0.17), (1.0, 0.12, 0.13)], FUR, segs=12, cap0=0.04,
-            cap1=0.04)
-    cr.tube(g, V(s, ELBOW), V(s, CARPUS), [(0.0, 0.11, 0.12), (1.0, 0.085, 0.095)], FUR, segs=12, cap0=0.03,
-            cap1=0.03)
-    cr.ellipsoid(g, V(s, CARPUS), (0.085, 0.09, 0.09), FUR, u=12, v=8)
-    return g
-
-
-def build_lower_leg_front(s):
-    g = cr.Geo()
-    cr.ellipsoid(g, V(s, CARPUS), (0.085, 0.09, 0.09), FUR, u=12, v=8)
-    cr.tube(g, V(s, CARPUS), V(s, FETLOCK_F), [(0.0, 0.085, 0.095), (1.0, 0.08, 0.09)], FUR, segs=10,
-            cap0=0.03, cap1=0.04)
-    cr.ellipsoid(g, V(s, (0.3, 0.07, -0.86)), (0.09, 0.07, 0.16), BELLY, u=12, v=6)  # paw
-    for dx in (-0.045, 0.045):
-        cr.ellipsoid(g, V(s, (0.3 + dx, 0.04, -1.0)), (0.035, 0.04, 0.06), BELLY, u=8, v=4)  # toes
-    return g
-
-
-def build_upper_leg_back(s):
-    g = cr.Geo()
-    cr.ellipsoid(g, V(s, HIP), (0.2, 0.22, 0.24), FUR, u=12, v=8)
-    cr.ellipsoid(g, V(s, (0.54, 0.74, 0.38)), (0.25, 0.3, 0.38), FUR, u=12, v=6)  # big thigh
-    cr.tube(g, V(s, HIP), V(s, STIFLE), [(0.0, 0.24, 0.3), (0.5, 0.2, 0.24), (1.0, 0.13, 0.15)], FUR, segs=14,
-            cap0=0.05, cap1=0.04)
-    cr.ellipsoid(g, V(s, STIFLE), (0.13, 0.13, 0.13), FUR, u=10, v=6)
-    return g
-
-
-def build_lower_leg_back(s):
-    g = cr.Geo()
-    cr.ellipsoid(g, V(s, STIFLE), (0.13, 0.13, 0.13), FUR, u=10, v=6)
-    cr.tube(g, V(s, STIFLE), V(s, HOCK), [(0.0, 0.12, 0.14), (0.4, 0.1, 0.12), (1.0, 0.075, 0.085)], FUR,
-            segs=10, cap0=0.04, cap1=0.04)  # tibia
-    cr.ellipsoid(g, V(s, HOCK) + Vector((0, 0.0, 0.04)), (0.1, 0.12, 0.12), FUR, u=10, v=6)  # baked hock
-    # Big hind foot lying flat: heel, long metatarsus on the ground, toes.
-    cr.tube(g, V(s, HOCK), V(s, FOOT_END), [(0.0, 0.09, 0.1), (0.5, 0.1, 0.09), (1.0, 0.1, 0.075)], FUR, segs=12,
-            cap0=0.04, cap1=0.05)
-    cr.ellipsoid(g, V(s, (0.5, 0.11, 0.82)), (0.15, 0.11, 0.46), FUR, u=12, v=6)  # foot
-    cr.ellipsoid(g, V(s, (0.5, 0.07, 0.42)), (0.14, 0.07, 0.14), BELLY, u=10, v=6)  # toe pad
-    for dx in (-0.055, 0.055):
-        cr.ellipsoid(g, V(s, (0.5 + dx * 1.3, 0.035, 0.31)), (0.045, 0.035, 0.08), BELLY, u=8, v=4)
+    lm = side_limb(limb, side)
+    ss = wc.sweep(g, lm, s0, s1, n, FUR, segs=segs)
+    mids = wc.ring_mid(ss)
+    if paw is not None:
+        wc.recolour_rings(g, 0, segs, lambda p, a: BELLY if mids[p] >= paw or (sole and wc.near(a, 90, 40)) else None)
     return g
 
 
 def build_all():
     return {
         "Torso": build_torso(), "Head": build_head(), "Tail1": build_tail1(), "Tail2": build_tail2(),
-        "UpperLeg_FL": build_upper_leg_front(-1), "UpperLeg_FR": build_upper_leg_front(1),
-        "UpperLeg_BL": build_upper_leg_back(-1), "UpperLeg_BR": build_upper_leg_back(1),
-        "LowerLeg_FL": build_lower_leg_front(-1), "LowerLeg_FR": build_lower_leg_front(1),
-        "LowerLeg_BL": build_lower_leg_back(-1), "LowerLeg_BR": build_lower_leg_back(1),
+        "UpperLeg_FL": part(FRONT, -1, 0, 4.6, 12, 12), "UpperLeg_FR": part(FRONT, 1, 0, 4.6, 12, 12),
+        "UpperLeg_BL": part(THIGH, -1, 0, 3.7, 16, 20), "UpperLeg_BR": part(THIGH, 1, 0, 3.7, 16, 20),
+        "LowerLeg_FL": part(FRONT, -1, 3.4, 7, 12, 12, paw=5.4), "LowerLeg_FR": part(FRONT, 1, 3.4, 7, 12, 12, paw=5.4),
+        "LowerLeg_BL": lower_back(-1), "LowerLeg_BR": lower_back(1),
     }
+
+
+def lower_back(side):
+    g = part(THIGH, side, 1.9, 6, 16, 12)
+    foot = side_limb(FOOT, side)
+    ss = wc.sweep(g, foot, 0, 4, 14, FUR, segs=12, cap0=0.08, cap1=0.06)
+    mids = wc.ring_mid(ss)
+    wc.recolour_rings(g, len(g.islands) - 1, 12,
+                      lambda p, a: BELLY if mids[p] >= 3.3 or (mids[p] > 1.5 and wc.near(a, 90, 40)) else None)
+    return g
 
 
 JOINTS = [

@@ -143,44 +143,118 @@ class Body:
         return (c.y - bot) / max(top - bot, 1e-6), abs(c.x) / max(hw, 1e-6)
 
 
-def recolour(g, island, fn):
-    """Re-assign the material of every face of one island by its centre; fn(centre) -> material name or None."""
-    f0, f1 = g.islands[island]
-    for k in range(f0, f1):
-        pts = [g.verts[i] for i in g.faces[k]]
-        m = fn(sum(pts, Vector()) / len(pts))
-        if m:
-            g.mats[k] = m
+def recolour_rings(g, island, segs, fn):
+    """Zone colouring along edge loops: fn(pair, angle_deg) -> material name or None.
+
+    Valid for islands built as ring stacks (Body.add, sweep, tube): the side faces are ordered ring pair by
+    ring pair, `segs` faces per pair; angle 0 = +X, 90 = ventral (down for a vertical limb), 270 = dorsal.
+    Colour edges therefore follow edge loops and never cut through quads.
+    """
+    f0, _f1 = g.islands[island]
+    pairs = (_f1 - f0 - 2 * segs) // segs
+    for p in range(pairs):
+        for i in range(segs):
+            m = fn(p, 360.0 * (i + 0.5) / segs)
+            if m:
+                g.mats[f0 + p * segs + i] = m
 
 
-def tube_t(c, a, b):
-    """Parameter 0..1 of point c along the segment a->b (for colour zones on tubes)."""
-    a, b, c = Vector(a), Vector(b), Vector(c)
-    d = b - a
-    return max(0.0, min(1.0, (c - a).dot(d) / max(d.length_squared, 1e-9)))
+def near(ang, centre, half):
+    """True when ang (degrees) lies within +-half of centre on the circle."""
+    return abs((ang - centre + 180.0) % 360.0 - 180.0) <= half
 
 
-def branch(g, pts, radii, mat, segs=8, rz_scale=1.0):
-    """Smooth antler/horn-like branch: tapered tubes along a polyline, joined by ball ends."""
-    for (a, b), (ra, rb) in zip(zip(pts, pts[1:]), zip(radii, radii[1:])):
-        cr.tube(g, a, b, [(0.0, ra, ra * rz_scale), (1.0, rb, rb * rz_scale)], mat, segs=segs,
-                cap0=ra * 0.2, cap1=rb * 0.2)
-    for p, r in zip(pts[:-1], radii[:-1]):
-        cr.ellipsoid(g, p, (r * 1.02, r * 1.02, r * 1.02), mat, u=segs, v=4)
-    cr.ellipsoid(g, pts[-1], (radii[-1] * 1.1, radii[-1] * 1.4, radii[-1] * 1.1), mat, u=segs, v=4)
+class Limb:
+    """Smooth curve through control points with an elliptical radius (rx sideways, rz depth) per point.
+
+    One Limb describes a whole leg; the rigid parts are cut from it with overlap (sweep s0..s1), so the two
+    parts share the same surface at the joint and read as one tapering limb.
+    """
+
+    def __init__(self, pts, radii):
+        self.m = len(pts)
+        self.cols = [list(c) for c in zip(*[tuple(p) for p in pts])]
+        self.rcols = [list(c) for c in zip(*radii)]
+
+    def pos(self, s):
+        s = min(max(s, 0.0), self.m - 1.0)
+        return Vector(tuple(_cr(c, s) for c in self.cols))
+
+    def rad(self, s):
+        s = min(max(s, 0.0), self.m - 1.0)
+        return tuple(_cr(c, s) for c in self.rcols)
+
+    def tangent(self, s, h=0.02):
+        a, b = self.pos(s - h), self.pos(s + h)
+        return (b - a).normalized()
 
 
-def leaf(g, a, b, width, thick, mat, segs=10, bulge=0.4):
-    """Flat leaf/ear shape from a to b; width along local X, thickness along local Z."""
-    cr.tube(g, a, b, [(0.0, width * 0.55, thick * 1.0), (bulge * 0.6, width * 0.95, thick),
-                      (bulge + 0.25, width, thick * 0.9), (0.9, width * 0.45, thick * 0.55),
-                      (1.0, width * 0.1, thick * 0.3)], mat, segs=segs, cap0=thick * 0.6, cap1=width * 0.25)
+def sweep(g, limb, s0, s1, n, mat, segs=12, e=2.0, cap0=None, cap1=None, pole1=None):
+    """Closed swept tube along limb between control parameters s0..s1 (n rings). Returns the ring parameters.
+
+    Ring frame: width axis = world X projected off the tangent, depth axis = tangent x width (ventral for a
+    limb running down or forward). Poles lie along the end tangents (or at pole1 for the last one).
+    """
+    verts, faces, loops, ss = [], [], [], []
+    ends = []
+    for k in range(n):
+        s = s0 + (s1 - s0) * k / (n - 1)
+        ss.append(s)
+        pc = limb.pos(s)
+        t = limb.tangent(s)
+        w = Vector((1, 0, 0)) - t * t.x
+        if w.length < 1e-4:
+            w = Vector((0, 0, 1)) - t * t.z
+        w.normalize()
+        d = t.cross(w)
+        rx, rz = limb.rad(s)
+        base = len(verts)
+        for i in range(segs):
+            ang = 2 * math.pi * i / segs
+            verts.append(pc + w * (rx * cr._se(math.cos(ang), e)) + d * (rz * cr._se(math.sin(ang), e)))
+        loops.append(list(range(base, base + segs)))
+        ends.append((pc, t, rx, rz))
+    for p, q in zip(loops, loops[1:]):
+        for i in range(segs):
+            j = (i + 1) % segs
+            faces.append([p[i], p[j], q[j], q[i]])
+    (p0, t0, rx0, rz0), (p1, t1, rx1, rz1) = ends[0], ends[-1]
+    c0 = 0.7 * min(rx0, rz0) if cap0 is None else cap0
+    c1 = 0.7 * min(rx1, rz1) if cap1 is None else cap1
+    pv0 = len(verts)
+    verts.append(p0 - t0 * c0)
+    for i in range(segs):
+        faces.append([loops[0][(i + 1) % segs], loops[0][i], pv0])
+    pv1 = len(verts)
+    verts.append(Vector(pole1) if pole1 is not None else p1 + t1 * c1)
+    for i in range(segs):
+        faces.append([loops[-1][i], loops[-1][(i + 1) % segs], pv1])
+    g.add(verts, faces, mat)
+    return ss
 
 
-def hoof_pair(g, c, size, mat, spread=0.045):
-    """Cloven hoof: two small tapered halves side by side (c = ground contact centre above y=0)."""
-    for dx in (-spread, spread):
-        cr.ellipsoid(g, Vector(c) + Vector((dx, size[1], 0.0)), (size[0], size[1], size[2]), mat, u=8, v=4)
+def ring_mid(ss):
+    """Parameter at the middle of each ring pair, for colour zones: ring_mid(ss)[pair]."""
+    return [(a + b) / 2 for a, b in zip(ss, ss[1:])]
+
+
+def leaf(g, a, b, width, thick, mat, segs=12):
+    """Rounded leaf (ear) from a to b: width along local X, thickness along local Z. Returns (island, segs, rings)."""
+    ts = [0.0, 0.1, 0.28, 0.48, 0.68, 0.84, 0.95, 1.0]
+    ws = [0.42, 0.7, 0.92, 1.0, 0.93, 0.72, 0.42, 0.12]
+    th = [1.0, 1.0, 0.98, 0.92, 0.82, 0.68, 0.5, 0.3]
+    cr.tube(g, a, b, [(t, width * w, thick * q) for t, w, q in zip(ts, ws, th)], mat, segs=segs,
+            cap0=thick * 0.6, cap1=width * 0.12)
+    return len(g.islands) - 1, segs, len(ts)
+
+
+def ear_inner(g, a, b, width, thick, mat, shift, segs=10):
+    """Inner ear: the same outline, narrower and shorter, sunk into the front face of the outer ear."""
+    a2, b2 = a + (b - a) * 0.1, a + (b - a) * 0.9
+    off = cr.frame(b - a).transposed()[2].copy()
+    if off.y > 0 or off.z > 0:
+        off = -off
+    leaf(g, a2 + off * shift, b2 + off * shift, width, thick, mat, segs=segs)
 
 
 # --------------------------------------------------------------------------- gait (CreaturePose.SampleQuad port)
