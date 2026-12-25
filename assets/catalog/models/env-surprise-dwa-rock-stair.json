@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-rock-stair",
+  "summary": "Fourteen-step carved stair with rune risers, side walls and landing.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "82560511826484",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 19,
+    "density": "1 per site"
+  }
+}

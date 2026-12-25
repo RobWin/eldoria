@@ -22,8 +22,8 @@ equip it; the pending equip/unequip mark only picks the reject text (EquipmentVi
 Use: right-click a usable (Consumable) stack of the own grid, or select it and press the Use button (touch).
 This goes through opts.onUse(itemId), not through `send`; the server decides. Not for bag or chest stacks.
 
-Wield: right-click, double-click or the first button ("Equip") on a Tool stack calls opts.onEquipTool(itemId).
-The server equips per itemId, not the clicked copy. The same button equips a selected armor piece.
+Weapons and tools are equipped like armor (right-click, double-click or the first button, "Equip"): exactly the clicked
+copy goes into a hand slot. It is drawn with the hotbar, never from the grid.
 
 Weapon condition: each stack shows the rarity and wear of its own record from WeaponConditionClient.getStack (without
 stack data from the server: the statement per itemId, see WeaponConditionView). The data arrives on its own remote and
@@ -112,14 +112,13 @@ local function rgb(t)
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), onUse(itemId), onEquipTool(itemId).
+-- opts: gui (ScreenGui), kit (UiKit), onToast(message, colorName), onUse(itemId).
 -- Returns the controller.
 function Grid.init(opts)
 	local gui = opts.gui
 	local kit = opts.kit
 	local onToast = opts.onToast or function() end
 	local onUse = opts.onUse or function() end
-	local onEquipTool = opts.onEquipTool or function() end
 
 	local model = UiLayout.invNewModel()
 	local bucket = UiLayout.throttleNew(THROTTLE_BURST)
@@ -336,15 +335,11 @@ function Grid.init(opts)
 		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isUsable(stack.itemId, ItemDefs)
 	end
 
-	local function holdable(stack)
-		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isHoldable(stack.itemId, ItemDefs)
-	end
-
 	local function wearable(stack)
 		return stack ~= nil and EquipmentView ~= nil and EquipmentView.isEquippable(stack, ItemDefs)
 	end
 
-	-- " - Rare, Condition 20/100 (worn), Best: Epic" for a weapon stack with known records, otherwise "". Never throws.
+	-- " - Rare, Condition 20/100 (worn)" for a weapon stack with known records, otherwise "". Never throws.
 	local function conditionText(stack)
 		if not (ConditionView and ConditionClient) then
 			return ""
@@ -366,7 +361,7 @@ function Grid.init(opts)
 		local suffix = if model.pendingRot then " (rotated preview)" else ""
 		local hint = if usable(sel)
 			then " - right-click or Use"
-			elseif holdable(sel) or wearable(sel) then " - right-click or Equip"
+			elseif wearable(sel) then " - right-click or Equip"
 			else ""
 		-- The condition comes before the hint: the line is cut at its end.
 		return sel.itemId .. " x" .. tostring(sel.quantity) .. suffix .. conditionText(sel) .. hint
@@ -545,7 +540,7 @@ function Grid.init(opts)
 			rotateBtn.TextTransparency = if UiLayout.invSelected(model) then 0 else 0.55
 			dropBtn.TextTransparency = rotateBtn.TextTransparency
 			local sel = UiLayout.invSelected(model)
-			local equips = holdable(sel) or wearable(sel)
+			local equips = wearable(sel)
 			useBtn.Text = if equips then "Equip" else "Use"
 			useBtn.TextTransparency = if usable(sel) or equips then 0 else 0.55
 		end
@@ -669,9 +664,7 @@ function Grid.init(opts)
 					local stack = UiLayout.stackAt(model.stacks, cx, cy)
 					if usable(stack) then
 						onUse(stack.itemId)
-					elseif holdable(stack) then
-						onEquipTool(stack.itemId)
-					elseif stack and EquipmentView.isEquippable(stack, ItemDefs) then
+					elseif wearable(stack) then
 						local cmd = EquipmentView.equipCmd(model, stack, nil)
 						if cmd then
 							send(cmd)
@@ -688,17 +681,13 @@ function Grid.init(opts)
 				return
 			end
 			if EquipmentView then
-				-- Double-click an equippable or holdable stack: equip it and skip the select/deselect click.
+				-- Double-click an equippable stack: equip it and skip the select/deselect click.
 				local stack = UiLayout.stackAt(model.stacks, cx, cy)
 				if
 					stack
 					and EquipmentView.isDoubleClick(clickState, stack.instanceId, os.clock())
-					and (wearable(stack) or holdable(stack))
+					and wearable(stack)
 				then
-					if holdable(stack) then
-						onEquipTool(stack.itemId)
-						return
-					end
 					local cmd = EquipmentView.equipCmd(model, stack, nil)
 					if cmd then
 						send(cmd)
@@ -790,8 +779,6 @@ function Grid.init(opts)
 		local sel = UiLayout.invSelected(model)
 		if usable(sel) then
 			onUse(sel.itemId)
-		elseif holdable(sel) then
-			onEquipTool(sel.itemId)
 		elseif wearable(sel) then
 			local cmd = EquipmentView.equipCmd(model, sel, nil)
 			if cmd then

@@ -219,10 +219,12 @@ local cases: { Case } = {
 			-- G3b-2B: one of the remotes is the ONE InventoryCommand RemoteEvent in EldoriaServer. WeatherChanged was
 			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
 			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
-			-- EldoriaServer only sends display data to the owner.
+			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
+			-- and only show effects (SpellCastCases).
 			check(
-				remotes == 6,
-				"remote creation count is 6 (4 + settlement helper + realm exit), got " .. remotes
+				remotes == 8,
+				"remote creation count is 8 (4 + settlement helper + realm exit + 2 spell preview), got "
+					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, CHESTS }) do
 				local text = s.read(path)
@@ -292,11 +294,10 @@ local cases: { Case } = {
 			)
 			check(not string.find(server, "addItem(killer", 1, true), "enemy loot no longer uses addItem")
 
-			local tool = slice(server, "local function makeToolInstance(player, itemId)", "\nend\n")
-			local ledger =
-				string.find(tool, "(SurvivorCorePort.projection(player)[itemId] or 0) >= 1", 1, true)
-			local weapon = string.find(tool, "VisualAssets.GetWeapon(itemId)", 1, true)
-			check(ledger and weapon and ledger < weapon, "ledger check before GetWeapon")
+			local tool = slice(server, "local function wearFromGrid(player, itemId)", "\nend\n")
+			check(string.find(tool, "SurvivorCorePort.stackIds(player)[itemId]", 1, true), "grid units only")
+			local _, makes = string.gsub(server, "makeToolInstance", "")
+			check(makes == 3, "only the reconcile deps make Tools (definition, use, one comment)")
 
 			check(
 				string.find(

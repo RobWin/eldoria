@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-mine-cart",
+  "summary": "Timber ore cart with iron straps and brass ore on a wooden rail section with buffer stop (DWA-06).",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "83760780976837",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 12,
+    "density": "1 per site"
+  }
+}

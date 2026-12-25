@@ -6,39 +6,49 @@
 
 local RealmEnemies = {}
 
+local BANDIT_KIND = "bandit" -- attribute GuardKind of a camp marker
+local BANDIT_PACK = { "Bandit", "Bandit", "Wolf", "Bandit" }
+
 local PACKS = {
 	{ "Goblin", "Goblin", "Kobold", "Goblin" },
-	{ "Bandit", "Bandit", "Wolf", "Bandit" },
+	BANDIT_PACK,
 	{ "Wolf", "Wolf", "Wolf", "WildBoar" },
 	{ "Skeleton", "Skeleton", "GiantRat", "Skeleton" },
 	{ "Kobold", "GiantRat", "Kobold", "GiantRat" },
 }
 
+local BANDIT_BOSS = { kind = "Bandit", Name = "Bandit Captain", Health = 270, Damage = 18 }
 local BOSSES = {
-	{ kind = "Bandit", Name = "Bandit Captain", Health = 270, Damage = 18 },
+	BANDIT_BOSS,
 	{ kind = "Goblin", Name = "Goblin Warlord", Health = 240, Damage = 18 },
 	{ kind = "Skeleton", Name = "Grave Knight", Health = 300, Damage = 18 },
 }
 
 -- One entry per camp of the layout, in the shape CampDirector takes: 2 to 4 enemies, never more than the
--- camp has places; the first enemy of a boss camp is the boss.
+-- camp has places; the first enemy of a boss camp is the boss. A bandit camp (guardKind) has bandits and the
+-- Bandit Captain only, and does not take a turn in the boss rotation. guard is passed through for the loot lock.
 function RealmEnemies.roster(camps: { any }): { any }
 	local out = {}
 	local bosses = 0
 	for index, camp in ipairs(camps) do
-		local pack = PACKS[(index - 1) % #PACKS + 1]
+		local bandits = camp.guardKind == BANDIT_KIND
+		local pack = if bandits then BANDIT_PACK else PACKS[(index - 1) % #PACKS + 1]
 		local enemies = {}
 		for n = 1, math.min(#camp.spawns, 2 + index % 3) do
 			local spot = camp.spawns[n]
 			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = pack[n] }
 			if camp.boss and n == 1 then
-				bosses += 1
-				enemy.boss = BOSSES[(bosses - 1) % #BOSSES + 1]
+				if bandits then
+					enemy.boss = BANDIT_BOSS
+				else
+					bosses += 1
+					enemy.boss = BOSSES[(bosses - 1) % #BOSSES + 1]
+				end
 				enemy.kind = enemy.boss.kind
 			end
 			table.insert(enemies, enemy)
 		end
-		table.insert(out, { x = camp.x, z = camp.z, enemies = enemies })
+		table.insert(out, { x = camp.x, z = camp.z, guard = camp.guard, enemies = enemies })
 	end
 	return out
 end

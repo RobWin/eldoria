@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-hall-wall",
+  "summary": "Hall wall segment with four piers, three arched bays, flame torches and a rune frieze.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "115798404801357",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 22,
+    "density": "1 per site"
+  }
+}

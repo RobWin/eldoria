@@ -38,7 +38,38 @@ end
 local seed = (os.time() * 31 + math.floor(os.clock() * 1000)) % 2147483646 + 1
 local random = Random.new(seed)
 
+-- Rotating sky: invalid or failing sky content only skips the sky, never the weather.
+local skyDeps = nil
+do
+	local ok, result = pcall(function()
+		local SkyDefs = require(Eldoria:WaitForChild("SkyDefs"))
+		local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+		local set, skyProblems = SkyDefs.build(DefinitionRegistry)
+		if set == nil then
+			warn("[Eldoria] Sky content invalid, rotating sky disabled", skyProblems[1])
+			return nil
+		end
+		-- A separate Random: the weather sequence for a seed must not change.
+		local skyRandom = Random.new(seed + 1)
+		local role = PlaceConfig.role(game.PlaceId, game.GameId)
+		return {
+			defs = SkyDefs,
+			set = set,
+			poolKey = SkyDefs.poolKey(role, PlaceConfig.realmOf(game.PlaceId)),
+			rng = function()
+				return skyRandom:NextNumber()
+			end,
+		}
+	end)
+	if ok then
+		skyDeps = result
+	else
+		warn("[Eldoria] Rotating sky disabled", result)
+	end
+end
+
 local handle = WeatherService.start({
+	sky = skyDeps,
 	weather = weather,
 	defs = WeatherDefs,
 	lighting = Lighting,

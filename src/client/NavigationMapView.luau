@@ -3,8 +3,9 @@
 	create(parent, deps) builds a full-screen backdrop (an Active TextButton, so map clicks never reach
 	the Tool.Activated combat path, tagged "EldoriaCursorPanel" so EldoriaMovement frees the mouse) and a
 	map panel. The terrain image is drawn once (again by redraw() when the server survey arrives) into an
-	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable a pooled
-	32 x 32 Frame mosaic from the same sampler is used. Markers (own arrow, waypoint, POI pins) are pooled
+	EditableImage (WritePixelsBuffer); if AssetService:CreateEditableImage is unavailable pooled Frames
+	are used: up to 128 x 128 cells, merged into horizontal runs of equal colour (height in 8 shades,
+	isolated class specks removed; at most 4096 Frames, else a 64 x 64 raster), see NavigationRealm.fallbackRuns. Markers (own arrow, waypoint, POI pins) are pooled
 	and repositioned at most every REFRESH_SECONDS while the map is open; nothing runs while it is closed.
 	Hardcore: the rules say mapShowsPlayer = false, so the arrow is never created and the player position
 	is never passed into this view. Exits of a run (state.exits) are shown in both modes and a click within
@@ -23,8 +24,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local PARTY_SLOTS = 4
 local REFRESH_SECONDS = 0.1
-local IMAGE_SIZE = 256
-local MOSAIC = 32
+local IMAGE_SIZE = 512 -- smooth sampling (bilinear + relief), drawn in bands of BAND_ROWS rows
+local BAND_ROWS = 64
 local MAX_POI_PINS = 64
 local MAX_PANEL = 600
 local SNAP_PIXELS = 10 -- a left click this close to an exit marks the exit itself
@@ -152,20 +153,83 @@ function MapView.create(parent: Instance, deps)
 		"Click: waypoint (shared with your party). Right click: clear. Ctrl+click: ping only. M, Tab or Esc: close."
 	info.Parent = frame
 
+	-- Not Active: clicks on the map still reach the image below.
+	local noData = Instance.new("TextLabel")
+	noData.Name = "NoTerrain"
+	noData.AnchorPoint = Vector2.new(0.5, 0.5)
+	noData.Position = UDim2.fromScale(0.5, 0.5)
+	noData.Size = UDim2.fromOffset(220, 28)
+	noData.BackgroundColor3 = rgb(palette.backgroundDeep)
+	noData.BackgroundTransparency = 0.2
+	noData.BorderSizePixel = 0
+	noData.Font = Enum.Font.GothamBold
+	noData.TextSize = 14
+	noData.TextColor3 = rgb(palette.text)
+	noData.Text = "No terrain data yet"
+	noData.ZIndex = 4
+	noData.Visible = false
+	noData.Parent = mapImage
+	local function showNoData()
+		noData.Visible = not deps.NavigationRealm.hasTerrainData(realm)
+	end
+
 	-- ===== terrain image (drawn once, again only when the survey arrives) =====
 	local editable = nil
-	local cells = {} -- mosaic fallback, [py * MOSAIC + px + 1]
-	local function drawImage(image)
-		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
-		deps.NavigationRealm.fillPixels(realm, rules.mapStyle, pixels, IMAGE_SIZE, IMAGE_SIZE, buffer.writeu8)
-		image:WritePixelsBuffer(Vector2.zero, Vector2.new(IMAGE_SIZE, IMAGE_SIZE), pixels)
+	local cells = {} -- fallback: pooled Frames, one per merged run
+	local useFallback = false
+	local drawToken = 0 -- a newer draw (redraw) cancels an older one that is still running
+	local function drawBand(image, pixels, rowFrom: number, rowTo: number)
+		deps.NavigationRealm.fillPixels(
+			realm,
+			rules.mapStyle,
+			pixels,
+			IMAGE_SIZE,
+			IMAGE_SIZE,
+			buffer.writeu8,
+			rowFrom,
+			rowTo
+		)
+		local rows = rowTo - rowFrom + 1
+		local band = buffer.create(IMAGE_SIZE * rows * 4)
+		buffer.copy(band, 0, pixels, rowFrom * IMAGE_SIZE * 4, IMAGE_SIZE * rows * 4)
+		image:WritePixelsBuffer(Vector2.new(0, rowFrom), Vector2.new(IMAGE_SIZE, rows), band)
 	end
-	local function colourCells()
-		for py = 0, MOSAIC - 1 do
-			for px = 0, MOSAIC - 1 do
-				local r, g, b = deps.NavigationRealm.pixelColor(realm, rules.mapStyle, px, py, MOSAIC, MOSAIC)
-				cells[py * MOSAIC + px + 1].BackgroundColor3 = Color3.fromRGB(r, g, b)
+	-- First band at once, the rest one band per frame so opening the game never hitches.
+	local function drawImage(image, immediate: boolean?)
+		drawToken += 1
+		local token = drawToken
+		local pixels = buffer.create(IMAGE_SIZE * IMAGE_SIZE * 4)
+		drawBand(image, pixels, 0, math.min(BAND_ROWS, IMAGE_SIZE) - 1)
+		task.spawn(function()
+			for rowFrom = BAND_ROWS, IMAGE_SIZE - 1, BAND_ROWS do
+				if not immediate then
+					task.wait()
+				end
+				if token ~= drawToken or editable ~= image then
+					return
+				end
+				drawBand(image, pixels, rowFrom, math.min(rowFrom + BAND_ROWS, IMAGE_SIZE) - 1)
 			end
+		end)
+	end
+	-- Fallback: merged runs of equal colour (at most FALLBACK_MAX_RUNS Frames), pooled and reused.
+	local function colourCells()
+		local runs, size = deps.NavigationRealm.fallbackRuns(realm, rules.mapStyle)
+		for i, run in ipairs(runs) do
+			local cell = cells[i]
+			if cell == nil then
+				cell = Instance.new("Frame")
+				cell.BorderSizePixel = 0
+				cell.Parent = mapImage
+				cells[i] = cell
+			end
+			cell.Position = UDim2.fromScale(run.x / size, run.y / size)
+			cell.Size = UDim2.fromScale(run.len / size + 0.001, 1 / size + 0.001)
+			cell.BackgroundColor3 = Color3.fromRGB(run.r, run.g, run.b)
+			cell.Visible = true
+		end
+		for i = #runs + 1, #cells do
+			cells[i].Visible = false
 		end
 	end
 	local okEditable = pcall(function()
@@ -173,24 +237,19 @@ function MapView.create(parent: Instance, deps)
 		if image == nil then
 			error("no editable image")
 		end
+		editable = image
 		drawImage(image)
 		mapImage.ImageContent = Content.fromObject(image)
-		editable = image
 	end)
 	if not okEditable then
-		-- Fallback: pooled mosaic, created once.
-		for py = 0, MOSAIC - 1 do
-			for px = 0, MOSAIC - 1 do
-				local cell = Instance.new("Frame")
-				cell.BorderSizePixel = 0
-				cell.Position = UDim2.fromScale(px / MOSAIC, py / MOSAIC)
-				cell.Size = UDim2.fromScale(1 / MOSAIC + 0.001, 1 / MOSAIC + 0.001)
-				cell.Parent = mapImage
-				cells[py * MOSAIC + px + 1] = cell
-			end
+		if editable ~= nil then
+			editable:Destroy()
+			editable = nil
 		end
+		useFallback = true
 		colourCells()
 	end
+	showNoData()
 
 	-- ===== pooled markers =====
 	local function marker(text: string, size: number, color): TextLabel
@@ -221,6 +280,16 @@ function MapView.create(parent: Instance, deps)
 		pingMarkers[slot].ZIndex = 5
 	end
 	local waypointPin = marker(if rules.waypointKind == "note" then "x" else "*", 22, rgb(palette.danger))
+	-- Own waypoint: the race icon (NavigationIcons) when an image id exists, else the text pin above.
+	local waypointIcon = Instance.new("ImageLabel")
+	waypointIcon.Name = "WaypointIcon"
+	waypointIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	waypointIcon.BackgroundTransparency = 1
+	waypointIcon.Size = UDim2.fromOffset(40, 40)
+	waypointIcon.ZIndex = 4
+	waypointIcon.Visible = false
+	waypointIcon.Parent = mapImage
+	local waypointIconId = ""
 	local poiPins = {}
 	for i = 1, MAX_POI_PINS do
 		local pin = marker(".", 18, rgb(palette.accent))
@@ -312,10 +381,25 @@ function MapView.create(parent: Instance, deps)
 		end
 		local wp = state.waypoint
 		if wp ~= nil then
-			place(waypointPin, wp.x, wp.z)
-			waypointPin.Visible = true
+			local iconId = if deps.getWaypointIcon then deps.getWaypointIcon() else nil
+			if iconId ~= nil then
+				if iconId ~= waypointIconId then
+					waypointIconId = iconId
+					waypointIcon.Image = iconId
+				end
+				place(waypointIcon, wp.x, wp.z)
+				waypointIcon.Visible = true
+				-- The text pin stays until the image has really loaded, so a waypoint is never invisible.
+				place(waypointPin, wp.x, wp.z)
+				waypointPin.Visible = not waypointIcon.IsLoaded
+			else
+				place(waypointPin, wp.x, wp.z)
+				waypointPin.Visible = true
+				waypointIcon.Visible = false
+			end
 		else
 			waypointPin.Visible = false
+			waypointIcon.Visible = false
 		end
 		for i, point in ipairs(state.exits) do
 			local pin = exitPins[i] or exitPin()
@@ -348,6 +432,8 @@ function MapView.create(parent: Instance, deps)
 		end
 		info.Text = text
 	end
+
+	table.insert(connections, waypointIcon:GetPropertyChangedSignal("IsLoaded"):Connect(refresh))
 
 	local function mapPointFromInput(input: InputObject): (number, number)
 		local abs, size = mapImage.AbsolutePosition, mapImage.AbsoluteSize
@@ -405,9 +491,10 @@ function MapView.create(parent: Instance, deps)
 	function self.redraw()
 		if editable ~= nil then
 			pcall(drawImage, editable)
-		elseif #cells > 0 then
+		elseif useFallback then
 			colourCells()
 		end
+		showNoData()
 	end
 
 	function self.isOpen(): boolean

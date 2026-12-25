@@ -50,6 +50,12 @@
 	EldoriaBlocking. While it is up: no attack, no sprint, slower walking, no Energy regeneration.
 	Movement.tryBlock (called by the Port's IncomingDamage hook) checks everything again per hit, spends the
 	Energy and starts the guard break. The victim's facing is client-owned like all character physics.
+
+	Eldoria change (directional melee prototype, docs/DIRECTIONAL-MELEE.md): when the Port installed
+	BlockProvider.setDirectional, a player without a shield can guard with a worn one-handed sword. The same request,
+	Energy, rate limit and guard break apply; BlockIntent then also carries the guard direction and may repeat while held.
+	A guard belongs to one worn piece: any other piece lowers it. The sword guard publishes the CHARACTER attribute
+	EldoriaGuardDir instead of EldoriaBlocking. Nothing installed = shield block only.
 ]]
 
 local Players = game:GetService("Players")
@@ -79,6 +85,7 @@ local DODGE_DURATION_ATTRIBUTE = "EldoriaDodgeDuration" -- character attribute: 
 
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil" -- character attribute: server time attacks are refused until
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking" -- character attribute: the shield is up
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir" -- character attribute: direction of a raised sword guard, else nil
 local ACTION_SPEED_FLOOR = 0.35 -- roll recovery and blocking never slow below this factor (MovementModifiers floorMult)
 
 local started = false
@@ -93,7 +100,11 @@ type State = {
 	blockSeq: number, -- like dodgeSeq: kept across respawns
 	guardBreakSeq: number,
 	blockRequested: boolean, -- the client holds the block button
+	blockHeld: boolean, -- the last BlockIntent; unlike blockRequested it is not dropped with the guard
 	block: any?, -- BlockRules state of the current life
+	guard: any?, -- DirectionalMeleeRules guard state of the current life (prototype only)
+	guardKind: string?, -- "shield" or "sword" while a guard is up
+	guardKey: string?, -- the worn piece it was raised with (BlockProvider.guard)
 	lastEnergyUseTime: number,
 	lastJumpDrainTime: number,
 	currentWalkSpeed: number,
@@ -103,6 +114,7 @@ type State = {
 
 local states: { [Player]: State } = {}
 local dodgeListener: ((player: Player) -> ())? = nil
+local blockListener: ((player: Player) -> ())? = nil
 
 local function cfg(): any
 	return MovementConfig.get()
@@ -164,6 +176,14 @@ local function setSneaking(state: State, sneaking: boolean)
 	end
 end
 
+-- The only EldoriaGuardDir writer.
+local function publishGuardDirection(state: State, direction: string?)
+	local character = state.character
+	if character and character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= direction then
+		character:SetAttribute(GUARD_DIRECTION_ATTRIBUTE, direction)
+	end
+end
+
 -- The only EldoriaBlocking writer.
 local function publishBlocking(state: State, blocking: boolean)
 	local character = state.character
@@ -221,8 +241,11 @@ local function setupCharacter(player: Player, character: Model)
 	setSneaking(state, false)
 	state.dodge = nil -- every spawn starts without dodge cooldown or i-frames
 	state.blockRequested = false -- the client has to press again
+	state.blockHeld = false
 	state.block = nil
+	state.guard, state.guardKind, state.guardKey = nil, nil, nil
 	publishBlocking(state, false)
+	publishGuardDirection(state, nil)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
 	if not humanoid or not humanoid:IsA("Humanoid") then
 		return
@@ -282,7 +305,11 @@ local function addPlayer(player: Player)
 		blockSeq = 0,
 		guardBreakSeq = 0,
 		blockRequested = false,
+		blockHeld = false,
 		block = nil,
+		guard = nil,
+		guardKind = nil,
+		guardKey = nil,
 		lastEnergyUseTime = os.clock(),
 		lastJumpDrainTime = 0,
 		currentWalkSpeed = cfg().Movement.WalkSpeed,
@@ -353,20 +380,35 @@ local function lowerBlock(state: State)
 	if rules ~= nil and state.block ~= nil then
 		rules.lower(state.block)
 	end
+	local directional = BlockProvider.directionalRules()
+	if directional ~= nil and state.guard ~= nil then
+		directional.lower(state.guard)
+	end
+	state.guardKind, state.guardKey = nil, nil
 	publishBlocking(state, false)
+	publishGuardDirection(state, nil)
 end
 
--- Alive, loaded and wearing a shield. Checked to raise, on every tick while raised and on every hit.
-local function mayHoldShield(player: Player, state: State): boolean
+-- What an alive, loaded player can block with now: "shield" or "sword" (prototype only) and the key of the worn piece;
+-- nil = nothing. Checked to raise, on every tick while raised and on every hit.
+local function usableGuard(player: Player, state: State): (string?, string?)
 	local humanoid = state.humanoid
-	return humanoid ~= nil
-		and humanoid.Parent ~= nil
-		and humanoid.Health > 0
-		and LoadGate.allows(player)
-		and BlockProvider.hasShield(player)
+	if humanoid == nil or humanoid.Parent == nil or humanoid.Health <= 0 or not LoadGate.allows(player) then
+		return nil, nil
+	end
+	return BlockProvider.guard(player)
 end
 
--- Brings the shield in line with the request (see the header).
+-- Directional prototype: the direction the client guards. Missing or invalid = keep the last one ("left" at first).
+local function wishGuard(state: State, now: number, direction: any)
+	local directional = BlockProvider.directionalRules()
+	if directional ~= nil and directional.isDirection(direction) then
+		state.guard = state.guard or directional.newState()
+		directional.wish(state.guard, now, direction)
+	end
+end
+
+-- Brings the guard in line with the request (see the header).
 local function updateBlock(player: Player, state: State, now: number)
 	if not state.blockRequested then
 		if isBlocking(state) then
@@ -379,22 +421,49 @@ local function updateBlock(player: Player, state: State, now: number)
 		state.blockRequested = false
 		return
 	end
-	local raised = isBlocking(state)
-	if not raised then
-		if isDodgeBusy(state, now) or isGuardBroken(state, now) then
-			return -- the held request waits
+	if isBlocking(state) then
+		local kind, key = usableGuard(player, state)
+		if kind ~= nil and key == state.guardKey then
+			if kind == "sword" then
+				BlockProvider.directionalRules().settle(state.guard, now)
+				publishGuardDirection(state, state.guard.direction)
+			end
+			return
 		end
-		state.block = state.block or rules.newState()
-		if not rules.takeAttempt(state.block, now, blockCfg) then
-			return -- rate limited: the next tick tries again
+		lowerBlock(state)
+		if kind == nil then
+			state.blockRequested = false
+			return
 		end
+		-- Another piece took over: it has to be raised like a new guard.
 	end
-	if not mayHoldShield(player, state) then
+	if isDodgeBusy(state, now) or isGuardBroken(state, now) then
+		return -- the held request waits
+	end
+	state.block = state.block or rules.newState()
+	if not rules.takeAttempt(state.block, now, blockCfg) then
+		return -- rate limited: the next tick tries again
+	end
+	local kind, key = usableGuard(player, state)
+	if kind == nil then
 		state.blockRequested = false
 		lowerBlock(state)
-	elseif not raised and energyOf(player) >= blockCfg.minRaiseEnergy then -- else the held request waits
+	elseif energyOf(player) >= blockCfg.minRaiseEnergy then -- else the held request waits
 		rules.raise(state.block, now, blockCfg)
-		publishBlocking(state, true)
+		state.guardKind, state.guardKey = kind, key
+		if kind == "sword" then
+			local directional = BlockProvider.directionalRules()
+			local guard = state.guard or directional.newState()
+			state.guard = guard
+			-- The latched direction, not the current one: raising with the current one would clear the latch.
+			directional.raise(guard, now, guard.pending or guard.direction)
+			publishGuardDirection(state, guard.direction)
+		else
+			publishBlocking(state, true)
+		end
+		if blockListener then
+			blockListener(player)
+		end
 	end
 end
 
@@ -408,21 +477,45 @@ function Movement.canAttack(player: Player): boolean
 		and not isGuardBroken(state, now)
 end
 
--- Eldoria change (Combat 3): true when the raised shield stops this hit (the caller then deals 0). Spends
--- the Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position,
--- a hit from outside the arc or a shield that is not up yet is not blocked and changes nothing. One blocked
--- hit raises exactly one of the character attributes EldoriaBlockSeq / EldoriaGuardBreakSeq (client feedback only).
-function Movement.tryBlock(player: Player, raw: number, attackerPosition: any): boolean
+-- Eldoria change (Combat 3): the kind of guard ("shield" or "sword") that stops this hit, else false (a stopped hit
+-- deals 0). Spends the Energy; a hit that uses it up is still blocked but breaks the guard. An unknown attacker position,
+-- a hit from outside the arc or a guard that is not up yet is not blocked and changes nothing. A sword guard (prototype)
+-- also needs an attack `direction` that matches the guarded one; a shield ignores the direction. One blocked hit raises
+-- exactly one of the character attributes EldoriaBlockSeq / EldoriaGuardBreakSeq (client feedback only). Second result:
+-- true when this blocked hit broke the guard (nil when nothing was blocked).
+function Movement.tryBlock(
+	player: Player,
+	raw: number,
+	attackerPosition: any,
+	direction: any
+): (string | boolean, boolean?)
 	local state = states[player]
 	local rules, blockCfg = BlockProvider.get()
 	local now = os.clock()
-	if state == nil or rules == nil or not rules.protects(state.block, now) then
+	if state == nil or rules == nil or not isBlocking(state) then
+		return false
+	end
+	local kind = state.guardKind
+	local directional = BlockProvider.directionalRules()
+	local guarded = nil -- sword only: the direction that is guarded right now, with its own raise time
+	if kind == "sword" then
+		guarded = directional.protectingDirection(state.guard, now)
+		if guarded == nil then
+			return false
+		end
+	elseif not rules.protects(state.block, now) then
 		return false
 	end
 	local character = state.character
-	if not character or not mayHoldShield(player, state) then
-		state.blockRequested = false
-		lowerBlock(state)
+	local usableKind, usableKey = usableGuard(player, state)
+	if not character or usableKey ~= state.guardKey then
+		if usableKind == nil then
+			state.blockRequested = false
+		end
+		lowerBlock(state) -- another piece took over: the held request raises it anew
+		return false
+	end
+	if kind == "sword" and not directional.blocks(direction, guarded, false, false) then
 		return false
 	end
 	local root: any = character:FindFirstChild("HumanoidRootPart")
@@ -438,20 +531,28 @@ function Movement.tryBlock(player: Player, raw: number, attackerPosition: any): 
 	state.lastEnergyUseTime = now
 	if broke then
 		publishActionLock(character, blockCfg.breakSeconds)
-		publishBlocking(state, false)
+		lowerBlock(state)
 		state.guardBreakSeq += 1
 		character:SetAttribute(GUARD_BREAK_SEQ_ATTRIBUTE, state.guardBreakSeq)
 	else
 		state.blockSeq += 1
 		character:SetAttribute(BLOCK_SEQ_ATTRIBUTE, state.blockSeq)
 	end
-	return true
+	return kind or false, broke == true
 end
 
 -- Eldoria change: one optional listener, called after every ACCEPTED dodge (the Port ends an open bow draw).
 function Movement.setDodgeListener(fn: ((player: Player) -> ())?)
 	assert(fn == nil or type(fn) == "function", "Movement.setDodgeListener expects a function or nil")
 	dodgeListener = fn
+end
+
+-- Eldoria change (directional melee prototype): one optional listener, called when the block button goes down (not for a
+-- repeated BlockIntent(true)), with or without a guard, and again when the guard goes up (a held request may raise it
+-- later, from the tick). One press may call it twice.
+function Movement.setBlockListener(fn: ((player: Player) -> ())?)
+	assert(fn == nil or type(fn) == "function", "Movement.setBlockListener expects a function or nil")
+	blockListener = fn
 end
 
 -- Eldoria change (Movement 2b): one dodge intent. No payload is read; every refusal changes nothing.
@@ -536,16 +637,30 @@ function Movement.start(_options: { [string]: any }?)
 		onDodgeIntent(player)
 	end)
 
-	-- Eldoria change (Combat 3): absolute boolean, no toggle. The flag alone has no effect; see updateBlock.
+	-- Eldoria change (Combat 3): absolute boolean, no toggle. The flag alone has no effect; see updateBlock. The second
+	-- argument (guard direction) is read only by the directional prototype.
 	local blockRemote = Remotes.event("BlockIntent")
-	blockRemote.OnServerEvent:Connect(function(player, wantsToBlock)
+	blockRemote.OnServerEvent:Connect(function(player, wantsToBlock, direction)
 		if typeof(wantsToBlock) ~= "boolean" then
 			return -- ignore malformed client input
 		end
 		local state = states[player]
-		if state and state.blockRequested ~= wantsToBlock then
+		if not state then
+			return
+		end
+		local now = os.clock()
+		if wantsToBlock then
+			if not state.blockHeld and blockListener then
+				blockListener(player)
+			end
+			wishGuard(state, now, direction) -- may repeat while held
+		end
+		state.blockHeld = wantsToBlock
+		if state.blockRequested ~= wantsToBlock then
 			state.blockRequested = wantsToBlock
-			updateBlock(player, state, os.clock())
+			updateBlock(player, state, now)
+		elseif state.guardKind == "sword" then
+			publishGuardDirection(state, state.guard.direction)
 		end
 	end)
 
@@ -597,13 +712,16 @@ function Movement.start(_options: { [string]: any }?)
 				SurvivalStats.adjust(player, "Energy", -c.Energy.SprintDrainPerSecond * step)
 				state.lastEnergyUseTime = os.clock()
 			elseif
-				not moving
-				and not swimming
+				not swimming
 				and mayRegen
+				-- Eldoria change: walking regenerates slowly, but not while sprint or block is requested
+				-- (a guard-broken held shield therefore does not recover while walking either).
+				and (not moving or (not state.sprintRequested and not state.blockRequested))
 				and not regenBlocked(player)
 				and os.clock() - state.lastEnergyUseTime >= c.Energy.RegenDelaySeconds
 			then
-				SurvivalStats.adjust(player, "Energy", c.Energy.RegenPerSecond * step)
+				local rate = if moving then c.Energy.WalkRegenPerSecond else c.Energy.RegenPerSecond
+				SurvivalStats.adjust(player, "Energy", rate * step)
 			end
 
 			-- Jump gate: no jump below MinToJump (drop JumpPower to 0).

@@ -147,9 +147,9 @@ local ENDS: { End } = {
 
 local cases: { Case } = {
 	{
-		name = "Bow draw: production config creates no bow remote, Studio config creates all three",
+		name = "Bow draw: production config creates no bow remote, Studio config creates all four",
 		run = function(s)
-			local names = { "BowDraw", "BowRelease", "BowState" }
+			local names = { "BowDraw", "BowRelease", "BowState", "BowShot" }
 			local live = s.newCombat({})
 			live.module.start({ bow = s.config.isEnabled(false) })
 			local studio = s.newCombat({})

@@ -19,7 +19,11 @@
 	equippable item selected in the grid to equip it there, or click a worn slot to take it off.
 	Footer: attack, defense, health, stamina and speed. An armor piece or weapon selected in the grid shows
 	what it would change (green / red). Weapon damage arrives with WeaponConditionClient, and so do the rarity and wear
-	of the worn shield (by its instance id); without its record the cell shows the neutral "?".
+	of the worn weapons and shield (by instance id); without its record the cell shows the neutral "?".
+
+	Slot kinds: the weapon cells and the tool cell carry their kind (SlotKinds): a colour bar, a small icon drawn from Frames
+	(no font glyph) and the colour, also while empty. Selecting a weapon or tool in the grid lights the cells it can be
+	worn in (only these panel cells: tapping there equips); armor and consumables light nothing.
 
 	Held weapon: the same rule as the server (the Tool in the character and its ItemId attribute) drives the
 	two-handed hint that dims the offhand cell. The hooks are dropped when the character is removed.
@@ -55,6 +59,7 @@ local Adapter = loadShared("SurvivorCoreAdapter")
 local RaceData = loadShared("RaceData")
 local ShieldDefs = loadShared("ShieldDefs")
 local ConditionView = loadShared("WeaponConditionView")
+local SlotKinds = loadShared("SlotKinds")
 local CollectionService = game:GetService("CollectionService")
 
 local palette = UiTheme.palette
@@ -104,7 +109,7 @@ function Panel.init(opts)
 	local connections = {} -- init-time connections (CharacterAdded, CharacterRemoving)
 	local charConnections = {} -- per character (ChildAdded, ChildRemoved)
 	local ownModel = nil -- the grid's view model (a live table; read at click time)
-	local heldItemId = nil
+	local heldItemId, heldInstanceId = nil, nil
 	local shown = false
 	local rootFrame, cellLayer, statsLabel, figureHostFrame
 	local currentCharacter = nil
@@ -121,6 +126,15 @@ function Panel.init(opts)
 		end
 	else
 		warn("[EquipmentPanel] WeaponConditionClient not found; attack uses the plain definition.")
+	end
+
+	local HudIcons = nil -- optional: without it the kind marking has the bar and the highlight, no icon
+	local iconModule = script.Parent:FindFirstChild("HudIcons")
+	if iconModule then
+		local ok, result = pcall(require, iconModule)
+		if ok then
+			HudIcons = result
+		end
 	end
 
 	local controller = {}
@@ -150,23 +164,111 @@ function Panel.init(opts)
 			defs = ItemData.Items,
 			equipment = equipmentList(),
 			heldItemId = heldItemId,
-			conditions = conditionClient and conditionClient.get,
+			heldInstanceId = heldInstanceId,
+			condition = conditionClient and function(instanceId)
+				return (conditionClient.getStack(instanceId))
+			end,
 			damageMult = currentCharacter and currentCharacter:GetAttribute("DamageMult"),
 			maxHealth = humanoid and humanoid.MaxHealth,
 			walkSpeedMult = if race then race.WalkSpeedMult else 1,
 		}
 	end
 
-	local function selectedItemId()
+	-- Item id and stack id of the stack selected in the grid.
+	local function selectedStack()
 		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
-			return nil
+			return nil, nil
 		end
 		for _, stack in ipairs(ownModel.stacks) do
 			if stack.instanceId == ownModel.selectedId then
-				return stack.itemId
+				return stack.itemId, stack.instanceId
 			end
 		end
-		return nil
+		return nil, nil
+	end
+
+	-- Panel slots (with a kind) the item selected in the grid can be worn in; the same test as the slot click.
+	local function fittingSlots()
+		local set = {}
+		if not ownModel or not ownModel.selectedId or type(ownModel.stacks) ~= "table" then
+			return set
+		end
+		for _, stack in ipairs(ownModel.stacks) do
+			if stack.instanceId == ownModel.selectedId then
+				if EquipmentView.isEquippable(stack, ItemData.Items) then
+					for _, slot in ipairs(SlotKinds.panelSlotsFor(ItemData.Items[stack.itemId], core)) do
+						set[slot] = true
+					end
+				end
+				break
+			end
+		end
+		return set
+	end
+
+	-- Kind marking of one cell: bottom colour bar, small icon, and the highlight when the selected item fits.
+	local function markKind(b, slot, empty, fits)
+		local kind = SlotKinds.ofEquipSlot(slot)
+		local def = SlotKinds.get(kind)
+		if not def then
+			return
+		end
+		local color = Color3.fromRGB(def.color[1], def.color[2], def.color[3])
+		local bar = Instance.new("Frame")
+		bar.Name = "KindBar"
+		bar.AnchorPoint = Vector2.new(0.5, 1)
+		bar.Position = UDim2.new(0.5, 0, 1, -3)
+		bar.Size = UDim2.new(1, -12, 0, 3)
+		bar.BackgroundColor3 = color
+		bar.BorderSizePixel = 0
+		bar.ZIndex = 3
+		bar.Parent = b
+		if HudIcons then
+			local holder = Instance.new("Frame")
+			holder.Name = "KindIconHolder"
+			holder.AnchorPoint = Vector2.new(1, 0)
+			holder.Position = UDim2.new(1, -3, 0, 3)
+			holder.Size = UDim2.fromOffset(18, 18)
+			holder.BackgroundTransparency = 1
+			holder.ZIndex = 3
+			holder.Parent = b
+			local drawn = HudIcons.fromParts(holder, nil, def.parts, def.color)
+			if not empty then
+				HudIcons.setTransparency(drawn, 0.45) -- the parts only, never the container
+			end
+		end
+		if fits then
+			local glow = Instance.new("Frame")
+			glow.Name = "Fits"
+			glow.Size = UDim2.fromScale(1, 1)
+			glow.BackgroundColor3 = color
+			glow.BackgroundTransparency = 0.8
+			glow.BorderSizePixel = 0
+			glow.Active = false
+			glow.ZIndex = 4
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, 5)
+			corner.Parent = glow
+			glow.Parent = b
+			-- A 2 px frame border of the kind colour (four edge frames; the cell rings belong to kit.styleCell).
+			local edges = {
+				{ UDim2.fromOffset(0, 0), UDim2.new(1, 0, 0, 2) },
+				{ UDim2.new(0, 0, 1, -2), UDim2.new(1, 0, 0, 2) },
+				{ UDim2.fromOffset(0, 0), UDim2.new(0, 2, 1, 0) },
+				{ UDim2.new(1, -2, 0, 0), UDim2.new(0, 2, 1, 0) },
+			}
+			for _, e in ipairs(edges) do
+				local edge = Instance.new("Frame")
+				edge.Name = "FitsEdge"
+				edge.Position = e[1]
+				edge.Size = e[2]
+				edge.BackgroundColor3 = color
+				edge.BorderSizePixel = 0
+				edge.Active = false
+				edge.ZIndex = 4
+				edge.Parent = b
+			end
+		end
 	end
 
 	local function number(value)
@@ -192,7 +294,7 @@ function Panel.init(opts)
 	local function statsText()
 		local ctx = statsContext()
 		local stats = CharacterStats.compute(ctx)
-		local delta = CharacterStats.compare(ctx, selectedItemId()) or {}
+		local delta = CharacterStats.compare(ctx, selectedStack()) or {}
 		return table.concat({
 			"Attack " .. number(stats.attack) .. change(delta.attack),
 			string.format(
@@ -206,7 +308,7 @@ function Panel.init(opts)
 		}, "\n")
 	end
 
-	-- ----- drawing (event-driven: snapshot, held item change; at most nine cells) -----
+	-- ----- drawing (event-driven: snapshot, held item change; at most twelve cells) -----
 
 	local function redraw()
 		if not rootFrame then
@@ -215,6 +317,7 @@ function Panel.init(opts)
 		clearChildren(cellLayer)
 		local equipment = equipmentList()
 		local views = EquipmentView.slotsView(equipment, core, ItemData.Items, heldItemId)
+		local fits = fittingSlots()
 		for _, v in ipairs(views) do
 			local c = cellRects[v.slot]
 			if c then
@@ -234,7 +337,9 @@ function Panel.init(opts)
 				b.TextYAlignment = Enum.TextYAlignment.Center
 				b.TextColor3 = rgb(if v.empty then palette.textDim else palette.text)
 				b.TextTransparency = if dim then 0.6 else 0
-				b.Text = if v.empty then v.label else (v.name or v.itemId or v.label)
+				-- Empty cells keep their slot label as text; an item is drawn like in the inventory grid (icon plus a
+				-- small name label), so the button text stays empty.
+				b.Text = if v.empty or v.itemId == nil then v.label else ""
 				local corner = Instance.new("UICorner")
 				corner.CornerRadius = UDim.new(0, 5)
 				corner.Parent = b
@@ -258,7 +363,43 @@ function Panel.init(opts)
 						kit.wearBar(b, view.wear.fraction, view.wear.tier)
 					end
 				end
+				if v.itemId ~= nil and not v.empty then
+					-- Same icon as the inventory grid. Z 2 (below kind bar, kind icon, rings and wear bar); a square box
+					-- under the name line and above the wear bar; neither object takes clicks (Active false).
+					local side = math.max(c.h - 24, 16)
+					local iconBox = Instance.new("Frame")
+					iconBox.Name = "Icon"
+					iconBox.AnchorPoint = Vector2.new(0.5, 0)
+					iconBox.Position = UDim2.new(0.5, 0, 0, 11)
+					iconBox.Size = UDim2.fromOffset(side, side)
+					iconBox.BackgroundTransparency = 1
+					iconBox.BorderSizePixel = 0
+					iconBox.Active = false
+					iconBox.ZIndex = 2
+					iconBox.Parent = b
+					if not pcall(kit.drawIcon, iconBox, v.itemId) then
+						iconBox:Destroy()
+					end
+					local nameLabel = Instance.new("TextLabel")
+					nameLabel.Name = "ItemName"
+					nameLabel.Position = UDim2.fromOffset(4, 1)
+					nameLabel.Size = UDim2.new(1, -26, 0, 11)
+					nameLabel.BackgroundTransparency = 1
+					nameLabel.Active = false
+					nameLabel.Font = Enum.Font.GothamBold
+					nameLabel.TextSize = 9
+					nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+					nameLabel.TextWrapped = false
+					nameLabel.ClipsDescendants = true
+					nameLabel.TextColor3 = rgb(palette.text)
+					nameLabel.TextStrokeTransparency = 0.5
+					nameLabel.TextTransparency = if dim then 0.6 else 0
+					nameLabel.Text = v.name or v.itemId
+					nameLabel.ZIndex = 5
+					nameLabel.Parent = b
+				end
 				local slot = v.slot
+				markKind(b, slot, v.empty or v.itemId == nil, fits[slot] == true and not dim)
 				b.MouseButton1Click:Connect(function()
 					controller.clickSlot(slot)
 				end)
@@ -362,14 +503,11 @@ function Panel.init(opts)
 
 	local function heldOf(character)
 		local tool = character and character:FindFirstChildOfClass("Tool")
-		if not tool then
-			return nil
-		end
-		local id = tool:GetAttribute("ItemId")
+		local id = tool and tool:GetAttribute("ItemId")
 		if type(id) == "string" then
-			return id
+			return id, tool:GetAttribute("InstanceId")
 		end
-		return nil
+		return nil, nil
 	end
 
 	local function unhookCharacter()
@@ -385,7 +523,7 @@ function Panel.init(opts)
 		currentCharacter = character
 		local watched = nil -- the Humanoid whose MaxHealth is connected
 		local function recompute()
-			heldItemId = heldOf(character)
+			heldItemId, heldInstanceId = heldOf(character)
 			local humanoid = character:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid ~= watched then
 				watched = humanoid
@@ -408,7 +546,7 @@ function Panel.init(opts)
 			connections,
 			player.CharacterRemoving:Connect(function()
 				unhookCharacter()
-				heldItemId = nil
+				heldItemId, heldInstanceId = nil, nil
 				redraw()
 			end)
 		)

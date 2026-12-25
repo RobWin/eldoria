@@ -47,7 +47,7 @@ Priority 1 = first slice (built), 2 = next, 3 = later. Ids are final; all start 
 | 1 | `env-ashlands-lava-crust-rock` | crust plates with lava-crack network (baked glowing cracks) | built, LOD0-2 |
 | 1 | `env-ashlands-bone-spike-fence` | 16-stud fence segment, snaps end to end | built, LOD0-2 |
 | 2 | war-gate modules: gate-span variants (closed portcullis, broken), corner tower, palisade corner/end piece, stair/ramp to the wall walk | | not built |
-| 2 | `env-ashlands-lava-bank` (16-stud river segment) and `env-ashlands-volcano-rim` (48-stud crater-rim wall segment, a straight chaining piece, **not** a full cone landmark) | built 2026-12-21, LOD0-2, snap length and seams unchecked in Studio, no advisor pass yet | partly built; the full volcano cone landmark and curved/corner rim pieces are still open |
+| 2 | `env-ashlands-lava-bank` (16-stud river segment) and `env-ashlands-volcano-rim` (48-stud crater-rim wall segment, a straight chaining piece, **not** a full cone landmark) | built 2026-12-21, LOD0-2, snap length and seams unchecked in Studio, no advisor pass yet | partly built; curved/corner rim pieces are still open (the cone landmark is its own id, see the volcano section) |
 | 2 | `env-ashlands-war-drum`, `-banner-post`, `-hide-tent`: orc dwelling scatter pieces (old ENV-406..408 exist as the earlier kit) | built 2026-12-21 after the first slice, LOD0-2, not yet through a second Acceptance review | built |
 | 3 | cave mouth / underground fortress entrance, dragon-cave entrance, obsidian bridge, hand-made landmark LODs | | not built |
 
@@ -139,18 +139,28 @@ Findings from the Roblox creator docs and staff DevForum posts. Official pages a
 
 **Plan for the later emissive step (not done):** add a fourth sheet map (`ashlands-trim-emissive.png`, grayscale, mask only on the `lava crust` and `ember orange` cells, free cells remain), export it as a glTF emissive texture, and in the Ashlands Studio import test (see [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), items 10 and 15) check whether the importer builds an `EmissiveMaskContent`; if not, set mask, strength and tint by hand on the SurfaceAppearance in the test place. Until then the ember look stays baked as colour.
 
+## Volcano cone landmark (2026-12-22)
+
+`env-ashlands-volcano-cone`: about 115 x 114 x 60 studs (x, depth, height), ROOT at the corner of an 8 x 8 cell footprint. Nine modules, each under 64 studs: four base quadrants (z 0 to 8.96 m), four rim quadrants (from 8.96 m) and a lava lake disc. All quadrants sample one function of (column, height), so LOD0 seams share vertex positions. LOD0 2352 triangles, LOD1 816, LOD2 564; no merged far proxy. Collision: 216 thin convex hulls (two columns x one height band) plus the lake, so the crater stays open; measured with radial rays on the LOD0 flank, the hulls stand up to about 2.3 studs outside the mesh (95th percentile 0.7); at the crest the hulls fill the notches and stand up to about 3.7 studs above the visible rim. 217 collision parts is a performance cost to check in Studio. Built, `prepare` exit 0, validator ok, `node --test` 5/5; Cycles previews reviewed. Limits: the lava gully is a straight line on the front; ash patches appear where up-facing faces switch to the ash cell; LOD seams between neighbouring modules of different LOD levels can step; walkability, seams and the look in Studio are unchecked; glow is baked colour; not uploaded.
+
+## Pyre and camp pieces from other kits (2026-12-23)
+
+`env-ashlands-pyre`: 15.9 x 16.1 x 12.3 studs, LOD0/1/2 408 / 272 / 132 triangles, two box proxies (log stack, post; stone ring does not collide, the post box reaches the lower half of the skull), unlit (baked ember colour). Built, `prepare` exit 0, validator ok, front, side, rear and three-quarter Cycles views reviewed after the skull fix; not uploaded, unchecked in Studio.
+
+Forge, prison cage, gibbet cage, brazier, altar, raider tent, spiked tower and an iron gate already exist as `env-surprise-orc-*` in the surprise kit (PR #216, open at the time of writing), so they are not rebuilt here.
+
 ## Missing for the orc camp (status 2026-12-21)
 
 Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence, obsidian spire and shards, basalt columns, ash boulder, lava-crust rock, dead trees. Lava bank and volcano rim are built but not uploaded yet. Still missing for a believable camp:
 
 - **Palisade end and corner pieces**, a **corner tower** and **gate-span variants** (closed portcullis, broken), and a wall **stair/ramp** (already in the priority-2 row above).
 - **Main tent / longhouse with a walkable interior and loot spots**: the hide tent is a visual cone, not enterable (the extraction design wants enterable buildings, see the project notes); this needs a modular interior kit and a separate collision plan.
-- **Forge / smithy** (anvil, bellows, quench trough), **prisoner cage**, **pyre** (scheduled for a later emissive pass), plus smaller dressing: weapon racks, hide racks, crates and barrels, torches and braziers as standalone props, ground-cover (ash and bone patches).
-- The full **volcano cone** landmark and curved/corner rim pieces.
+- Forge and prisoner cage: covered by the surprise kit (above). Still open: smaller dressing such as hide racks, crates, torches and ground cover, where the surprise kit does not already have them.
+- Curved/corner rim pieces. The **volcano cone** is built (see the section above), not uploaded.
 
 ## Remaining / owner decisions needed
 
 1. **Glow material step (owner: later):** the Roblox docs are checked (section above); the build and the Bloom check come after the Studio import test.
 2. **Studio import measurements for Ashlands** (the pieces were uploaded afterwards, see the catalog; nothing is recorded here yet, and the catalog says nothing was inserted into a place when it was written): checklist in [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), not executed.
 3. **Landmark LODs:** the automatic per-module LODs are accepted for now (owner decision 2026-12-21); hand-made LODs only after a Studio check (each part under 64 studs).
-4. Remaining second-priority modules: gate-span variants, corner tower, palisade ends, wall stairs, the full volcano cone landmark and curved or corner rim pieces (table above); an art review of the textured result by the owner before more assets are built.
+4. Remaining second-priority modules: gate-span variants, corner tower, palisade ends, wall stairs, curved or corner rim pieces (table above); an art review of the textured result by the owner before more assets are built.

@@ -66,6 +66,14 @@ MeleeAnimations.weapons = {
 			{ animationId = "", hitDelay = 0.12, duration = 0.45, procedural = true },
 		},
 	},
+	-- Staff cast (docs/CASTING-ANIMATION.md): one step; hitDelay 0.15 is the accepted send delay for the cast release.
+	-- Generic per weaponType: later staff models with other geometry reuse this step.
+	staff = {
+		resetAfter = 1.2,
+		steps = {
+			{ animationId = "", hitDelay = 0.15, duration = 0.5, procedural = true },
+		},
+	},
 	-- Two-handed variants (left hand on the haft), picked by typeFor for items with twoHanded. Same step count, hitDelay,
 	-- duration and resetAfter as the base type (tested): only the pose data differs.
 	axe2h = {
