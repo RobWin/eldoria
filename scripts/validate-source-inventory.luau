@@ -330,6 +330,7 @@ local expected = {
 	"src/shared/Eldoria/SpearThrow.luau",
 	"src/client/EldoriaSpearThrow.client.luau",
 	"src/client/SpearFlightView.luau",
+	"src/client/WeaponVisualCache.luau",
 	"src/shared/Eldoria/ThrowPoseData.luau",
 	"src/client/ThrowPoseView.luau",
 	"tests/shared/ThrowPoseCases.luau",
