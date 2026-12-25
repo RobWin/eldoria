@@ -163,6 +163,11 @@ or a recipe without a torso or leg window in the skin-gap check.
 Unverified: per-recipe palette in Studio (the blend holds library pieces only, so the dyes appear only in renders
 and in the spec).
 
+Human base bodies, male and female, in underwear (`human_base.py`, spec `characters-human-base-v1.json`,
+renders in the ignored `assets/previews/characters-human-base-v1/`): state **built** (Blender renders looked at by the
+authoring session only); not uploaded, not Studio verified, not wired into the game. The underwear is painted
+material on the unchanged body surface of the reference and female bodies.
+
 ## Orcs — second session
 
 | Item | State |
