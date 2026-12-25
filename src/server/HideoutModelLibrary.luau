@@ -13,6 +13,8 @@
 	  library.instantiate(stage, origin, options?) -> { instances, solids } or nil, reason
 	      origin = the plot centre on the ground; options.skipProxies[name] = true leaves a collision box out.
 	      Everything is anchored; visual meshes never collide, collision boxes do; nothing is parented.
+	      options.yaw (radians, default 0) turns the whole copy about the vertical axis through origin (meshes, boxes, lights).
+	      options.skipModules[name] = true leaves a module's mesh and the boxes of that module out (scenery without a chest).
 	  library.stop()                                  drops the prefabs and ignores late results
 ]]
 
@@ -185,12 +187,19 @@ function HideoutModelLibrary.new(overrides: any?)
 		end
 		local prefab = state.prefab
 		local skip = if options and options.skipProxies then options.skipProxies else {}
-		local base = CFrame.new(origin + Vector3.new(prefab.offset[1], prefab.offset[2], prefab.offset[3]))
+		local skipModules = if options and options.skipModules then options.skipModules else {}
+		local turn = CFrame.new(origin)
+			* CFrame.Angles(0, if options and options.yaw then options.yaw else 0, 0)
+		local base = turn
+			* CFrame.new(prefab.offset[1], prefab.offset[2], prefab.offset[3])
 			* CFrame.Angles(0, prefab.yaw, 0)
 		local instances: { Instance } = {}
 		local solids: { BasePart } = {}
 
 		for _, module in stageData.modules do
+			if skipModules[module.name] then
+				continue
+			end
 			local source = prefab.parts[rules.moduleName(stageData, module.name)]
 			local mesh = source:Clone() :: MeshPart
 			for _, item in mesh:GetDescendants() do
@@ -211,14 +220,13 @@ function HideoutModelLibrary.new(overrides: any?)
 		end
 
 		for _, proxy in stageData.proxies do
-			if skip[proxy.name] then
+			if skip[proxy.name] or (proxy.module ~= nil and skipModules[proxy.module]) then
 				continue
 			end
 			local part = Instance.new("Part")
 			part.Name = PROXY_PREFIX .. proxy.name
 			part.Size = Vector3.new(proxy.size[1], proxy.size[2], proxy.size[3])
-			part.CFrame = CFrame.new(origin)
-				* CFrame.new(proxy.pos[1], proxy.pos[2], proxy.pos[3], table.unpack(proxy.rot))
+			part.CFrame = turn * CFrame.new(proxy.pos[1], proxy.pos[2], proxy.pos[3], table.unpack(proxy.rot))
 			part.Anchored = true
 			part.CanCollide = true
 			part.CanTouch = false
@@ -240,8 +248,7 @@ function HideoutModelLibrary.new(overrides: any?)
 			host.Size = Vector3.new(0.2, 0.2, 0.2)
 			host.Transparency = 1
 			invisible(host)
-			host.CFrame =
-				CFrame.new(origin + Vector3.new(light.position[1], light.position[2], light.position[3]))
+			host.CFrame = turn * CFrame.new(light.position[1], light.position[2], light.position[3])
 			local pointLight = Instance.new("PointLight")
 			pointLight.Color = color(light.color)
 			pointLight.Brightness = light.brightness

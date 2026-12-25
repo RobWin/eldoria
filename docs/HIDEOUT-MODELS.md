@@ -138,3 +138,21 @@ and the sidecars `assets/catalog/models/hideout-*.json`.
 - Vertex-colour shading (`Col`) in Studio is unverified, as for the other trim-sheet models.
 - No LODs. The house has 36 modules; draw cost next to other plots is unmeasured.
 - Upload was approved and done (see section 6); the tent entrance walk test is still open.
+
+## 8. Scenery on the normal maps (WorldCamps)
+
+The same three models also stand on the realm and sandbox maps (not the hub), purely as decoration you can walk into: no loot,
+no prompt, and the chest module and chest collision are left out of every placed copy. `src/server/WorldCamps.server.luau`
+reads the world and places; `src/shared/Eldoria/WorldCampRules.luau` (pure, tested) chooses the sites.
+
+- **Camps**: tent + campfire on a 55-95 stud ring around enemy camps (realm: `RealmLayout.get()`; sandbox: the authored
+  `SandboxSpawns.list`, clustered), clear of spawns, patrol segments, round radius, starts, extractions, chests, markers,
+  HomePlots and pickups. Cap 12.
+- **Houses**: only at real `workspace.LootChests` chests with no enemy spawn within 75 studs, cap 4. The house is turned so its
+  chest spot lands on the chest, the floor is the highest footprint ground + 0.2 (spread at most 4, door step at most 1.5, else
+  the house is skipped), a skirt reaches down to the ground, and the chest is raised onto the floor. Without the chests signal
+  (`ServerStorage.EldoriaChestsDone`, 90 s) no house is placed.
+- `HideoutModelLibrary.instantiate` got `options.yaw` and `options.skipModules`; the hub defaults are unchanged (tests).
+- One log line `[Eldoria] WorldCamps: ...` gives counts and the reasons for skipped sites.
+- **Not verified**: everything in Studio (terrain probes, obstacle queries, door reach, walking in), second asset load next to
+  the hub-style settlement in the sandbox, all numbers are placeholders.

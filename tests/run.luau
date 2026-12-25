@@ -3415,6 +3415,22 @@ for _, case in ipairs(require("./shared/HideoutModelsCases")) do
 	})
 end
 
+-- Hideout models as scenery on the normal maps: pure site rules, the authored sandbox spawns, wiring of the scripts.
+local worldCampRules = loadPure("src/shared/Eldoria/WorldCampRules.luau", "WorldCampRules")
+local sandboxSpawns = loadPure("src/server/SandboxSpawns.luau", "SandboxSpawns")
+for _, case in ipairs(require("./shared/WorldCampRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			rules = worldCampRules,
+			spawns = sandboxSpawns,
+			data = hideoutModelData,
+			roblox = roblox,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
 for _, case in ipairs(require("./shared/EnemyRankLootCases")) do
 	table.insert(suites, {
