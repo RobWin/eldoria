@@ -180,6 +180,15 @@ local function newWorld(CFrame: any, variant: string): any
 	return world
 end
 
+-- MeleeAnimator without a ShieldWatch next to it: every swing plays its normal clip.
+local NO_SHIELD_WATCH = {
+	Parent = {
+		WaitForChild = function(): any
+			return nil
+		end,
+	},
+}
+
 local function fakeGame(s: any, signal: any): any
 	local services = {
 		RunService = { PreSimulation = signal },
@@ -440,10 +449,13 @@ end
 
 local function newRefactored(s: any, world: any): any
 	local writerModule = loadWriterModule(s, world.signal)
-	local animatorModule = s.load(
-		"src/client/MeleeAnimator.luau",
-		{ game = fakeGame(s, world.signal), require = passThrough, CFrame = s.CFrame, print = function() end }
-	)
+	local animatorModule = s.load("src/client/MeleeAnimator.luau", {
+		game = fakeGame(s, world.signal),
+		script = NO_SHIELD_WATCH,
+		require = passThrough,
+		CFrame = s.CFrame,
+		print = function() end,
+	})
 	animatorModule.setClock(function()
 		return world.time
 	end)
@@ -684,6 +696,7 @@ local cases: { Case } = {
 			local delayed: { { at: number, run: () -> () } } = {}
 			local module = s.load("src/client/MeleeAnimator.luau", {
 				game = fakeGame(s, world.signal),
+				script = NO_SHIELD_WATCH,
 				require = passThrough,
 				CFrame = s.CFrame,
 				print = function() end,
@@ -736,6 +749,7 @@ local cases: { Case } = {
 			local world = newWorld(s.CFrame, "motor")
 			local module = s.load("src/client/MeleeAnimator.luau", {
 				game = fakeGame(s, world.signal),
+				script = NO_SHIELD_WATCH,
 				require = passThrough,
 				CFrame = s.CFrame,
 				print = function() end,

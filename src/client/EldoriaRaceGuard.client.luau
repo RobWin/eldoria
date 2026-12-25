@@ -267,7 +267,7 @@ local function characterFrame(guard)
 	if not guard.visible or not swing or not swing.markers then
 		return
 	end
-	local side = MeleePoseDriver.swingSide(swing.weaponType, swing.stepIndex)
+	local side = MeleePoseDriver.swingSide(swing.weaponType, swing.stepIndex, swing.variant)
 	local lean, twist = RaceMotion.swingOffset(guard.stance.race, swing.markers, swing.elapsed, side)
 	if lean ~= 0 or twist ~= 0 then
 		local weight = guard.weight * (swing.fade or 1) -- fade: a cancelled directional swing

@@ -864,6 +864,10 @@ end
 for _, case in ipairs(require("./shared/ShieldPoseCases")) do
 	table.insert(suites, { case = case, subject = fighterSubject })
 end
+-- The overhead strike of a sword from behind a worn shield: both variant clips on the same bodies and scripts.
+for _, case in ipairs(require("./shared/ShieldStrikeCases")) do
+	table.insert(suites, { case = case, subject = fighterSubject })
+end
 -- Ready stances with bow and crossbow: the real bow, guard, movement and swing scripts on one joint writer.
 local bowSubject = table.clone(fighterSubject)
 bowSubject.ranged = rangedPoseData
@@ -1811,6 +1815,7 @@ for _, case in ipairs(require("./shared/SwingObserverCases")) do
 				MeleePathReport = jointWriterSubject.pathReport,
 				MeleePoseDriver = meleePoseDriver,
 				MovementPose = movementPose,
+				ShieldDefs = shieldDefs,
 				SwingObserver = swingObserver,
 				TrailMarkers = meleePoseSubject.trail,
 			},
