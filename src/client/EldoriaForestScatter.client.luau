@@ -1,9 +1,9 @@
 --[[
-	Eldoria - dense forest around the camera (client presentation only, combined place "four"). Two layers: the floor
-	(litter, ferns, shrubs, fallen trunks, bluebell carpet) and, with a longer range, trees between the saved ones. All of
-	it exists on this client only, so neither the server nor enemies know it. Floor and crowns have no collision; a tree
+	Eldoria - dense forest around the camera (client presentation only, combined place "four"). Three layers: the
+	floor (litter, ferns, shrubs, fallen trunks, bluebell carpet), with a longer range trees between the saved ones, and
+	with the longest range the giant trees of the elf forest, also between the trees of the elf city. All of it exists on this client only, so neither the server nor enemies know it. Floor and crowns have no collision; a tree
 	has an invisible trunk that stops this player's own character. Trees keep out of the reach of every enemy camp, since
-	enemies would walk through them. What grows where is ForestScatterRules, the work per frame and the pool are
+	enemies would walk through them. Plants and triangles are capped per layer; a low frame rate lowers the caps. What grows where is ForestScatterRules, the work per frame and the pool are
 	ForestScatter.
 
 	Needs ReplicatedStorage.EldoriaForestScatter (templates, keep-out masks, enemy zones), written in edit mode by
@@ -66,37 +66,40 @@ for id in Rules.speciesOf(rects) do
 	templates[id] = template
 end
 
--- Tree templates carry their measures. The list has to be the same on every client, so an incomplete one means no trees.
+-- Tree templates (also those of the giants) carry their measures. The list has to be the same on every client, so an incomplete one means no trees.
 local function readTrees()
-	local zones = baked:WaitForChild("Zonen", 10)
-	local list = if zones ~= nil and zones:IsA("StringValue") then Rules.decodeZones(zones.Value) else nil
+	local function discs(name)
+		local value = baked:WaitForChild(name, 10)
+		return if value ~= nil and value:IsA("StringValue") then Rules.decodeZones(value.Value) else nil
+	end
+	local list, sites = discs("Zonen"), discs("Haine")
 	local count = baked:GetAttribute("Trees")
-	if list == nil or type(count) ~= "number" then
-		return nil, nil
+	if list == nil or sites == nil or type(count) ~= "number" then
+		return nil
 	end
 	local kinds, found = {}, {}
 	for i = 1, count do
 		local template = baked:WaitForChild("Baum_" .. i, 10)
 		local tree = if template ~= nil and template:IsA("MeshPart") then Rules.readTree(template) else nil
 		if tree == nil then
-			return nil, nil
+			return nil
 		end
 		found[tree.id] = template
 		kinds[tree.realm] = kinds[tree.realm] or {}
 		table.insert(kinds[tree.realm], tree)
 	end
-	return kinds, list, found
+	return kinds, list, sites, found
 end
 
-local treeKinds, zones, treeTemplates = readTrees()
+local treeKinds, zones, sites, treeTemplates = readTrees()
 if treeKinds == nil then
-	warn("[Eldoria] Forest: tree templates or enemy zones missing, only the floor is shown")
+	warn("[Eldoria] Forest: tree templates, enemy zones or elf sites missing, only the floor is shown")
 else
 	for id, template in treeTemplates do
 		templates[id] = template
 	end
 end
-local field = Rules.field(masks, { trees = treeKinds, zones = zones })
+local field = Rules.field(masks, { trees = treeKinds, zones = zones, sites = sites })
 
 local folder = Instance.new("Folder")
 folder.Name = "EldoriaForestFloor"
@@ -125,9 +128,8 @@ local function positionOf(instance)
 	return nil
 end
 
-local function markerRadius(instance, smallest)
-	local radius = instance:GetAttribute("Radius")
-	return if type(radius) == "number" then math.max(radius, smallest) else smallest
+local function markerRadius(instance, tag)
+	return Rules.markerRadius(tag, instance:GetAttribute("Radius"), instance:GetAttribute("GuardSite"))
 end
 
 local function isCharacter(part)
@@ -157,11 +159,11 @@ local function obstacles(x, z, half, low, high)
 			table.insert(out.boxes, { x0 = at.X - hx, x1 = at.X + hx, z0 = at.Z - hz, z1 = at.Z + hz })
 		end
 	end
-	for tag, smallest in Rules.MARKERS do
+	for tag in Rules.MARKERS do
 		for _, instance in CollectionService:GetTagged(tag) do
 			local at = positionOf(instance)
-			if at ~= nil and instance:IsDescendantOf(workspace) then
-				local r = markerRadius(instance, smallest)
+			if at ~= nil and at.Y < high + Rules.MARKER_ABOVE and instance:IsDescendantOf(workspace) then
+				local r = markerRadius(instance, tag)
 				if math.abs(at.X - x) < half + r and math.abs(at.Z - z) < half + r then
 					table.insert(out.discs, { x = at.X, z = at.Z, r = r })
 				end
@@ -215,8 +217,14 @@ local function newPlant(id, castShadow)
 	return part
 end
 
+local governor, share = ForestScatter.governor(), 1
+local function load()
+	return share
+end
+
 local scatter = ForestScatter.start({
 	rules = Rules.floorLayer(field),
+	load = load,
 	now = os.clock,
 	cameraXZ = cameraXZ,
 	ground = ground,
@@ -240,15 +248,10 @@ local scatter = ForestScatter.start({
 
 -- Trees only follow the baked masks: what happens to be streamed in on this client must not change where they stand.
 local NOTHING = { boxes = {}, discs = {}, trunks = {} }
-local treeColors = {}
-for id in treeTemplates or {} do
-	treeColors[id] = Rules.readColors(templates[id]:GetAttribute("Colors"))
-end
-
-local trees = if treeKinds == nil
-	then nil
-	else ForestScatter.start({
-		rules = Rules.treeLayer(field),
+local function startTrees(rules)
+	return ForestScatter.start({
+		rules = rules,
+		load = load,
 		now = os.clock,
 		cameraXZ = cameraXZ,
 		ground = ground,
@@ -274,10 +277,8 @@ local trees = if treeKinds == nil
 			local template = templates[id]
 			tree.crown.Size = template.Size * placement.scale
 			tree.crown.CFrame = frameOf(id, placement)
-			local colors = treeColors[id]
-			if #colors > 0 then
-				local color = colors[math.min(#colors, math.floor(item.tint * #colors) + 1)]
-				tree.crown.Color = Color3.fromRGB(color[1], color[2], color[3])
+			if template:GetAttribute("Paint") == true then
+				tree.crown.Color = Color3.fromRGB(Rules.leafColor(item.x, item.z, item.tint))
 			end
 			local height = template:GetAttribute("TrunkHeight") * placement.scale
 			tree.trunk.Size = Vector3.new(height, item.trunk, item.trunk)
@@ -296,15 +297,22 @@ local trees = if treeKinds == nil
 		end,
 		connectStep = connectStep,
 	})
+end
+local trees = if treeKinds == nil then nil else startTrees(Rules.treeLayer(field))
+local giants = if treeKinds == nil then nil else startTrees(Rules.giantLayer(field))
 
-local connections = {}
-for tag, smallest in Rules.MARKERS do
+local connections = {
+	RunService.Heartbeat:Connect(function(dt)
+		share = governor(dt)
+	end),
+}
+for tag in Rules.MARKERS do
 	table.insert(
 		connections,
 		CollectionService:GetInstanceAddedSignal(tag):Connect(function(instance)
 			local at = if instance:IsDescendantOf(workspace) then positionOf(instance) else nil
 			if at ~= nil then
-				scatter.dropAround(at.X, at.Z, markerRadius(instance, smallest))
+				scatter.dropAround(at.X, at.Z, markerRadius(instance, tag))
 			end
 		end)
 	)
@@ -317,6 +325,7 @@ script.Destroying:Once(function()
 	scatter.stop()
 	if trees ~= nil then
 		trees.stop()
+		giants.stop()
 	end
 	folder:Destroy()
 	treeFolder:Destroy()

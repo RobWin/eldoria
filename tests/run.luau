@@ -1858,6 +1858,7 @@ local forestScatterSubject = {
 		return luau.load("return " .. string.match(source, "\nlocal " .. name .. " = (%b{})") :: string)()
 	end,
 	start = loadPure("src/client/ForestScatter.luau", "ForestScatter").start,
+	scatter = loadPure("src/client/ForestScatter.luau", "ForestScatter"),
 	contains = moodSubject.RR.contains,
 	pois = moodSubject.NavRealmData.realms.four.pois,
 	read = fs.readFile,

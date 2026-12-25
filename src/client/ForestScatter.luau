@@ -1,5 +1,5 @@
 --!strict
--- Shows one layer of ForestScatterRules (floor or trees) around the camera: cells are planned, set on the real ground, taken from
+-- Shows one layer of ForestScatterRules (floor, trees or giants) around the camera: cells are planned, set on the real ground, taken from
 -- a pool and given back, all within a budget per step. No Roblox services here; the composition root
 -- (EldoriaForestScatter.client.luau) passes everything in, the Lune tests pass fakes.
 --
@@ -7,13 +7,15 @@
 -- and is tried again. There is no fallback height.
 --
 -- deps:
---   rules                                  ForestScatterRules.floorLayer(field) or .treeLayer(field); plan() may give
+--   rules                                  ForestScatterRules.floorLayer / treeLayer / giantLayer(field); plan() may give
 --                                          nil = not ready, asked again in the next step
 --   cameraXZ() -> x?, z?
 --   ground(x, z) -> { y, nx, ny, nz, material }?     nil = nothing there (yet)
 --   obstacles(x, z, half, lowY, highY) -> { boxes = { { x0, x1, z0, z1 } }, discs = { { x, z, r } }, trunks = { same } }
 --   create(id) -> handle, place(handle, id, placement, item), hide(handle), destroy(handle)
 --   now() -> seconds, connectStep(fn) -> disconnect
+--   load() -> 0..1                         optional: share of the plant and triangle caps in use (governor); what is over
+--                                          the caps goes away from the farthest cell on
 
 local ForestScatter = {}
 
@@ -21,15 +23,47 @@ local REFRESH_SECONDS = 0.25
 local REFRESH_DISTANCE = 8
 local HIDES_PER_PLACE = 3 -- hiding is cheaper than placing
 
+-- One share for all layers from the frame times: down when the frame rate stays low, slowly up again when it is good.
+-- step(dt) -> share. The numbers are placeholders until somebody has measured the place.
+ForestScatter.LOAD =
+	table.freeze({ WINDOW = 3, LOW_FPS = 35, GOOD_FPS = 50, CALM_WINDOWS = 5, STEP = 0.1, SMALLEST = 0.4 })
+function ForestScatter.governor(): (number) -> number
+	local L = ForestScatter.LOAD
+	local share, time, frames, calm = 1, 0, 0, 0
+	return function(dt: number): number
+		if dt > 0.5 then
+			return share -- loading or a window without focus, not a frame rate
+		end
+		time += dt
+		frames += 1
+		if time >= L.WINDOW then
+			local fps = frames / time
+			time, frames = 0, 0
+			calm = if fps > L.GOOD_FPS then calm + 1 else 0
+			if fps < L.LOW_FPS then
+				share = math.max(L.SMALLEST, share - L.STEP)
+			elseif calm >= L.CALM_WINDOWS then
+				share, calm = math.min(1, share + L.STEP), 0
+			end
+		end
+		return share
+	end
+end
+
 function ForestScatter.start(deps: any): any
 	local rules = deps.rules
 	local cells: { [string]: any } = {}
 	local queue: { any } = {}
 	local leaving: { any } = {} -- { id, handle } still visible, to be hidden
 	local pool: { [string]: { any } } = {}
-	local pooled, shown = 0, 0
+	local pooled, shown, triangles = 0, 0, 0
+	local maxPlants, maxTriangles = rules.MAX_PLANTS, rules.MAX_TRIANGLES or math.huge
 	local lastX: number?, lastZ: number?, lastRefresh = nil, nil, -math.huge
 	local self = {}
+
+	local function weight(id: string): number
+		return rules.SPECIES[id].triangles or 0
+	end
 
 	local function release(key: string)
 		local cell = cells[key]
@@ -147,14 +181,19 @@ function ForestScatter.start(deps: any): any
 		return false
 	end
 
-	-- Frees room for a cell by giving up a clearly farther one. False: this cell has to wait.
-	local function makeRoom(cell: any): boolean
+	local function farthestCell(): any
 		local farthest = nil
 		for _, other in cells do
 			if #other.entries > 0 and (farthest == nil or other.distance > farthest.distance) then
 				farthest = other
 			end
 		end
+		return farthest
+	end
+
+	-- Frees room for a cell by giving up a clearly farther one. False: this cell has to wait.
+	local function makeRoom(cell: any): boolean
+		local farthest = farthestCell()
 		if farthest == nil or farthest.distance <= cell.distance + rules.CELL then
 			return false
 		end
@@ -173,10 +212,22 @@ function ForestScatter.start(deps: any): any
 			lastX, lastZ, lastRefresh = x, z, began
 			refresh(x, z)
 		end
+		if deps.load ~= nil then
+			local share = deps.load()
+			maxPlants = rules.MAX_PLANTS * share
+			maxTriangles = (rules.MAX_TRIANGLES or math.huge) * share
+			if #leaving == 0 and (shown > maxPlants or triangles > maxTriangles) then
+				local farthest = farthestCell()
+				if farthest ~= nil then
+					release(farthest.key)
+				end
+			end
+		end
 
 		for _ = 1, math.min(#leaving, rules.PLACES_PER_STEP * HIDES_PER_PLACE) do
 			local entry = table.remove(leaving) :: any
 			shown -= 1
+			triangles -= weight(entry.id)
 			if pooled < rules.MAX_POOL then
 				deps.hide(entry.handle)
 				pool[entry.id] = pool[entry.id] or {}
@@ -247,13 +298,13 @@ function ForestScatter.start(deps: any): any
 				if places <= 0 then
 					return
 				end
-				if shown >= rules.MAX_PLANTS then
+				local found = cell.found[cell.next]
+				local id = found.item.id
+				if shown + 1 > maxPlants or triangles + weight(id) > maxTriangles then
 					makeRoom(cell)
 					return -- the plants given up are hidden in the next step
 				end
 				places -= 1
-				local found = cell.found[cell.next]
-				local id = found.item.id
 				local free = pool[id]
 				local handle = if free ~= nil then table.remove(free) else nil
 				if handle ~= nil then
@@ -263,6 +314,7 @@ function ForestScatter.start(deps: any): any
 				end
 				deps.place(handle, id, found.placement, found.item)
 				shown += 1
+				triangles += weight(id)
 				table.insert(cell.entries, { id = id, handle = handle })
 				cell.next += 1
 			end
@@ -282,7 +334,7 @@ function ForestScatter.start(deps: any): any
 	end
 
 	function self.stats(): any
-		return { shown = shown, pooled = pooled, leaving = #leaving }
+		return { shown = shown, pooled = pooled, leaving = #leaving, triangles = triangles }
 	end
 
 	local disconnect = deps.connectStep(step)
@@ -309,7 +361,7 @@ function ForestScatter.start(deps: any): any
 		table.clear(queue)
 		table.clear(leaving)
 		table.clear(pool)
-		pooled, shown = 0, 0
+		pooled, shown, triangles = 0, 0, 0
 	end
 
 	return self
