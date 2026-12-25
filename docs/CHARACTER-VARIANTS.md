@@ -383,7 +383,11 @@ them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_spli
 In the game: the upload is asset 118775841628654 and `src/server/KitManifest.luau` is a copy of the exported manifest.
 `FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
 picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
-Players choose skin, face, headgear or hair, hair colour, beard and outfit separately; the default is the forgemaster.
+Players choose skin, face, hair or topknot (headgear: none or `dwarf_topknot`), hair colour, beard and outfit separately;
+the default is the forgemaster. Helmets are not a cosmetic choice: a worn `IronHelm` shows the kit headgear `dwarf_helm`,
+a `LeatherCap` shows `miner_cap` (`src/shared/Eldoria/KitHeadgear.luau`, built by `EquipmentVisuals` from the kit plan
+with the chosen outfit colourway as Model `Armor_head`; the topknot is hidden while one is worn). An old stored cosmetic
+helmet value falls back to none. Only for `EldoriaFigure == "kit_dwarf"`; Studio UNVERIFIED.
 While the kit is not loaded the earlier Dwarf look (procedural hair colour, kit beards, skin tone) applies. The choice
 lasts for the session (#12) and crosses realm gates (ADR 0024).
 

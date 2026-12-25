@@ -2224,6 +2224,43 @@ function Port.startEquipment(worldDeps)
 		equipmentVisuals = EquipmentVisuals.start({
 			view = owned.view,
 			warn = worldDeps.warn,
+			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header).
+			kitFor = function(player)
+				local KitHeadgear = require(Eldoria:WaitForChild("KitHeadgear"))
+				local LookData = require(Eldoria:WaitForChild("LookData"))
+				local FigureLibrary = require(script.Parent.FigureLibrary)
+				local CharacterKitWear = require(script.Parent.CharacterKitWear)
+				return {
+					buildLayer = CharacterKitWear.buildLayer,
+					lookTexture = CharacterKitWear.lookTexture,
+					headgear = function(itemId)
+						local headgear = KitHeadgear.forItem(itemId)
+						if headgear == nil then
+							return nil
+						end
+						local chosen = {}
+						for slot, attribute in LookData.ATTRIBUTES do
+							chosen[slot] = player:GetAttribute(attribute)
+						end
+						local choice = LookData.kitChoice("Dwarf", chosen)
+						if choice == nil then
+							return nil
+						end
+						choice.headgear = headgear -- the item, not the cosmetic choice; the outfit gives the colourway
+						local plan, library = FigureLibrary.kitPlan("Dwarf", choice)
+						if plan == nil then
+							return nil
+						end
+						local layers = {}
+						for _, layer in plan.layers do
+							if layer.slot == "headgear" then
+								table.insert(layers, layer)
+							end
+						end
+						return layers, library
+					end,
+				}
+			end,
 		})
 	end)
 	if not okVis then
