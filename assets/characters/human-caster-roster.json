@@ -1,0 +1,3199 @@
+{
+ "id": "human_caster",
+ "label": "Human caster",
+ "script": "tools/gen/characters/export_human_caster_glb.py",
+ "status": "exported locally; not uploaded, not in Studio, not walk-tested",
+ "glb": "roster_human_caster.glb",
+ "fileBytes": 1687380,
+ "glbSha256": "bebbafe14455410fee4de30811ffe7d2d795fead62e3334c8140ff3c1e8ec230",
+ "meshCount": 45,
+ "meshSha256": "063b1fed561d1a2125681df1e9dc694433095328a4248508675bb8b11a6da207",
+ "specMeshSha256": "063b1fed561d1a2125681df1e9dc694433095328a4248508675bb8b11a6da207",
+ "presetsFile": "assets/characters/human-caster-presets.json",
+ "presetsSha256": "ab32215f3c9432d139ce8cc7b5f5dc6104499f12a81e6b3d7e80be015936b603",
+ "blender": "5.3.1",
+ "gitCommit": "7ddacff1044e442f1789dbe156ae44816b4916b0",
+ "worktreeDirty": true,
+ "stud": "1 stud = 0.28 m",
+ "axes": "positions in studs as X=-BlenderX, Y=BlenderZ, Z=BlenderY: character faces -Z, left = -X, floor Y=0. The GLB itself is glTF +Y up in metres (character faces +Z, left = +X); nodes have identity transforms, the presets overlap at the origin. How Roblox's importer orients it is NOT verified (BuildRoster measures the turn from where left and right lie).",
+ "colourBake": "per-corner sRGB-encoded material base colour in COLOR_0 (object-linked hair, tone and colourway materials resolved); no materials, no UVs, no skins, no animations; custom normals kept",
+ "limits": {
+  "maxTrianglesPerMesh": 20000,
+  "maxTrianglesPerCharacter": 24000,
+  "maxMageTriangles": 9800,
+  "maxTrianglesPerPiece": 4000,
+  "maxFileBytes": 20000000
+ },
+ "maxTrianglesPerMesh": {
+  "mesh": "human_caster_grey_v1__Head",
+  "triangles": 4672
+ },
+ "glbVertices": {
+  "human_caster_dark_v1__Head": 3277,
+  "human_caster_dark_v1__LeftFoot": 647,
+  "human_caster_dark_v1__LeftHand": 590,
+  "human_caster_dark_v1__LeftLowerArm": 697,
+  "human_caster_dark_v1__LeftLowerLeg": 574,
+  "human_caster_dark_v1__LeftUpperArm": 859,
+  "human_caster_dark_v1__LeftUpperLeg": 558,
+  "human_caster_dark_v1__LowerTorso": 1447,
+  "human_caster_dark_v1__RightFoot": 647,
+  "human_caster_dark_v1__RightHand": 590,
+  "human_caster_dark_v1__RightLowerArm": 700,
+  "human_caster_dark_v1__RightLowerLeg": 574,
+  "human_caster_dark_v1__RightUpperArm": 852,
+  "human_caster_dark_v1__RightUpperLeg": 558,
+  "human_caster_dark_v1__UpperTorso": 2150,
+  "human_caster_grey_v1__Head": 3601,
+  "human_caster_grey_v1__LeftFoot": 647,
+  "human_caster_grey_v1__LeftHand": 590,
+  "human_caster_grey_v1__LeftLowerArm": 752,
+  "human_caster_grey_v1__LeftLowerLeg": 790,
+  "human_caster_grey_v1__LeftUpperArm": 623,
+  "human_caster_grey_v1__LeftUpperLeg": 558,
+  "human_caster_grey_v1__LowerTorso": 1786,
+  "human_caster_grey_v1__RightFoot": 647,
+  "human_caster_grey_v1__RightHand": 590,
+  "human_caster_grey_v1__RightLowerArm": 754,
+  "human_caster_grey_v1__RightLowerLeg": 790,
+  "human_caster_grey_v1__RightUpperArm": 626,
+  "human_caster_grey_v1__RightUpperLeg": 558,
+  "human_caster_grey_v1__UpperTorso": 1478,
+  "human_caster_offwhite_v1__Head": 3601,
+  "human_caster_offwhite_v1__LeftFoot": 647,
+  "human_caster_offwhite_v1__LeftHand": 590,
+  "human_caster_offwhite_v1__LeftLowerArm": 752,
+  "human_caster_offwhite_v1__LeftLowerLeg": 790,
+  "human_caster_offwhite_v1__LeftUpperArm": 623,
+  "human_caster_offwhite_v1__LeftUpperLeg": 558,
+  "human_caster_offwhite_v1__LowerTorso": 1786,
+  "human_caster_offwhite_v1__RightFoot": 647,
+  "human_caster_offwhite_v1__RightHand": 590,
+  "human_caster_offwhite_v1__RightLowerArm": 754,
+  "human_caster_offwhite_v1__RightLowerLeg": 790,
+  "human_caster_offwhite_v1__RightUpperArm": 626,
+  "human_caster_offwhite_v1__RightUpperLeg": 558,
+  "human_caster_offwhite_v1__UpperTorso": 1478
+ },
+ "normalCheck": [
+  {
+   "preset": "human_caster_grey_v1",
+   "piece": "Mage_Hat_Wizard",
+   "part": "Head",
+   "corners": 2496,
+   "importedVsSourceMaxDeg": 0.256,
+   "importedVsSourceMeanDeg": 0.001,
+   "sourceCustomVsSmoothVertexMaxDeg": 180.0,
+   "sourceCustomVsSmoothVertexMeanDeg": 7.43
+  },
+  {
+   "preset": "human_caster_grey_v1",
+   "piece": "Mage_Robe_Plain_Skirt",
+   "part": "LowerTorso",
+   "corners": 3472,
+   "importedVsSourceMaxDeg": 0.485,
+   "importedVsSourceMeanDeg": 0.0015,
+   "sourceCustomVsSmoothVertexMaxDeg": 101.02,
+   "sourceCustomVsSmoothVertexMeanDeg": 8.77
+  },
+  {
+   "preset": "human_caster_grey_v1",
+   "piece": "Mage_Robe_Plain_Torso",
+   "part": "UpperTorso",
+   "corners": 2560,
+   "importedVsSourceMaxDeg": 0.131,
+   "importedVsSourceMeanDeg": 0.0003,
+   "sourceCustomVsSmoothVertexMaxDeg": 82.53,
+   "sourceCustomVsSmoothVertexMeanDeg": 11.29
+  },
+  {
+   "preset": "human_caster_offwhite_v1",
+   "piece": "Mage_Hat_Wizard",
+   "part": "Head",
+   "corners": 2496,
+   "importedVsSourceMaxDeg": 0.256,
+   "importedVsSourceMeanDeg": 0.001,
+   "sourceCustomVsSmoothVertexMaxDeg": 180.0,
+   "sourceCustomVsSmoothVertexMeanDeg": 7.43
+  },
+  {
+   "preset": "human_caster_offwhite_v1",
+   "piece": "Mage_Robe_Plain_Skirt",
+   "part": "LowerTorso",
+   "corners": 3472,
+   "importedVsSourceMaxDeg": 0.485,
+   "importedVsSourceMeanDeg": 0.0015,
+   "sourceCustomVsSmoothVertexMaxDeg": 101.02,
+   "sourceCustomVsSmoothVertexMeanDeg": 8.77
+  },
+  {
+   "preset": "human_caster_offwhite_v1",
+   "piece": "Mage_Robe_Plain_Torso",
+   "part": "UpperTorso",
+   "corners": 2560,
+   "importedVsSourceMaxDeg": 0.131,
+   "importedVsSourceMeanDeg": 0.0003,
+   "sourceCustomVsSmoothVertexMaxDeg": 82.53,
+   "sourceCustomVsSmoothVertexMeanDeg": 11.29
+  }
+ ],
+ "presets": [
+  {
+   "id": "human_caster_grey_v1",
+   "name": "Human caster (grey)",
+   "recipeId": "human_caster_grey_v1",
+   "colourway": "grey",
+   "body": "tall",
+   "skinTone": "aged",
+   "hairColour": "black",
+   "slots": {
+    "face": "plain",
+    "injury": "none",
+    "hair": "Hair_Sides",
+    "beard": "LongMoustache",
+    "top": "simple-long",
+    "sleeves": "bell",
+    "legwear": "under-robe",
+    "outer": "none",
+    "arms": "none",
+    "hat": "wizard-pointed",
+    "mask": "none",
+    "footwear": "slippers",
+    "belt": "sash",
+    "pouch": "none"
+   },
+   "totalTriangles": 22732,
+   "mageTriangles": 9792,
+   "hipHeightStuds": 2.5572,
+   "largestJointGapStuds": {
+    "joint": "LeftShoulder",
+    "studs": 0.0
+   },
+   "boundingBoxStudsRoblox": {
+    "size": [
+     3.8027,
+     7.0214,
+     2.4124
+    ],
+    "centre": [
+     0.0353,
+     3.5107,
+     0.0358
+    ]
+   },
+   "orientationCheck": {
+    "leftUpperArmCentreStudsRoblox": [
+     -0.9178,
+     3.9923,
+     -0.024
+    ],
+    "rightUpperArmCentreStudsRoblox": [
+     0.9178,
+     3.9998,
+     -0.0238
+    ],
+    "leftArmIsRobloxNegativeX": true,
+    "eyesMeanZStudsRoblox": -0.3692,
+    "headBodyCentreZStudsRoblox": -0.0172,
+    "faceFrontIsRobloxNegativeZ": true
+   },
+   "meshes": {
+    "Head": {
+     "meshName": "human_caster_grey_v1__Head",
+     "sourcePieces": [
+      "Human_Head",
+      "Mage_Brows_White",
+      "Mage_Hat_Wizard",
+      "Mage_Hair_Sides",
+      "Mage_Beard_LongMoustache"
+     ],
+     "triangles": 4672,
+     "vertices": 2396,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.0143,
+      5.1449,
+      0.0017
+     ],
+     "sizeStudsRoblox": [
+      2.3615,
+      3.7531,
+      2.023
+     ],
+     "bodyPartSizeStuds": [
+      0.8755,
+      1.1439,
+      0.9623
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      5.3434,
+      -0.0172
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0143,
+      0.1985,
+      -0.0189
+     ],
+     "attachmentsRelativeToCentre": {
+      "HatAttachment": [
+       0.0,
+       0.571,
+       -0.0045
+      ],
+      "HairAttachment": [
+       0.0,
+       0.571,
+       -0.0045
+      ],
+      "FaceFrontAttachment": [
+       0.0,
+       0.04,
+       -0.5222
+      ],
+      "FaceCenterAttachment": [
+       0.0,
+       -0.0428,
+       -0.0045
+      ],
+      "NeckRigAttachment": [
+       0.0,
+       -0.4784,
+       -0.0045
+      ]
+     }
+    },
+    "UpperTorso": {
+     "meshName": "human_caster_grey_v1__UpperTorso",
+     "sourcePieces": [
+      "Human_UpperTorso",
+      "Mage_Robe_Plain_Torso"
+     ],
+     "triangles": 2580,
+     "vertices": 1292,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.0001,
+      3.9091,
+      -0.0411
+     ],
+     "sizeStudsRoblox": [
+      1.6687,
+      2.057,
+      0.9564
+     ],
+     "bodyPartSizeStuds": [
+      1.567,
+      2.057,
+      0.8263
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      3.9091,
+      -0.042
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0001,
+      0.0,
+      -0.0009
+     ],
+     "attachmentsRelativeToCentre": {
+      "NeckRigAttachment": [
+       0.0,
+       0.9559,
+       0.0203
+      ],
+      "NeckAttachment": [
+       0.0,
+       0.9559,
+       0.0203
+      ],
+      "LeftShoulderRigAttachment": [
+       -0.836,
+       0.484,
+       0.0203
+      ],
+      "RightShoulderRigAttachment": [
+       0.836,
+       0.484,
+       0.0203
+      ],
+      "LeftCollarAttachment": [
+       -0.9234,
+       0.9559,
+       0.0203
+      ],
+      "RightCollarAttachment": [
+       0.9234,
+       0.9559,
+       0.0203
+      ],
+      "BodyFrontAttachment": [
+       0.0,
+       -0.2112,
+       -0.4416
+      ],
+      "BodyBackAttachment": [
+       0.0,
+       -0.2112,
+       0.4821
+      ],
+      "WaistRigAttachment": [
+       0.0,
+       -0.9119,
+       0.0203
+      ]
+     }
+    },
+    "LowerTorso": {
+     "meshName": "human_caster_grey_v1__LowerTorso",
+     "sourcePieces": [
+      "Human_LowerTorso",
+      "Mage_Robe_Plain_Skirt",
+      "Mage_Belt_Sash"
+     ],
+     "triangles": 2724,
+     "vertices": 1376,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.0353,
+      1.7405,
+      0.0358
+     ],
+     "sizeStudsRoblox": [
+      3.8027,
+      2.7995,
+      2.4124
+     ],
+     "bodyPartSizeStuds": [
+      1.5726,
+      0.671,
+      0.8531
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      2.8047,
+      0.0
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0353,
+      1.0642,
+      -0.0358
+     ],
+     "attachmentsRelativeToCentre": {
+      "WaistRigAttachment": [
+       0.0,
+       0.1925,
+       -0.0217
+      ],
+      "RootRigAttachment": [
+       0.0,
+       -0.2475,
+       -0.0217
+      ],
+      "WaistCenterAttachment": [
+       0.0,
+       -0.2475,
+       -0.0217
+      ],
+      "WaistFrontAttachment": [
+       0.0,
+       -0.2475,
+       -0.4836
+      ],
+      "WaistBackAttachment": [
+       0.0,
+       -0.2475,
+       0.4401
+      ],
+      "LeftHipRigAttachment": [
+       -0.399,
+       -0.2475,
+       -0.0217
+      ],
+      "RightHipRigAttachment": [
+       0.399,
+       -0.2475,
+       -0.0217
+      ]
+     }
+    },
+    "LeftUpperArm": {
+     "meshName": "human_caster_grey_v1__LeftUpperArm",
+     "sourcePieces": [
+      "Human_LeftUpperArm",
+      "Mage_Sleeve_Upper_Left"
+     ],
+     "triangles": 1020,
+     "vertices": 512,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9178,
+      3.9923,
+      -0.024
+     ],
+     "sizeStudsRoblox": [
+      0.6576,
+      1.4358,
+      0.5989
+     ],
+     "bodyPartSizeStuds": [
+      0.5157,
+      1.356,
+      0.4775
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.9016,
+      3.9524,
+      -0.019
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0162,
+      -0.0399,
+      0.005
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftShoulderRigAttachment": [
+       0.0656,
+       0.4407,
+       -0.0027
+      ],
+      "LeftShoulderAttachment": [
+       0.0186,
+       0.7018,
+       -0.0027
+      ],
+      "LeftElbowRigAttachment": [
+       -0.0754,
+       -0.452,
+       -0.0027
+      ]
+     }
+    },
+    "LeftLowerArm": {
+     "meshName": "human_caster_grey_v1__LeftLowerArm",
+     "sourcePieces": [
+      "Human_LeftLowerArm",
+      "Mage_Sleeve_Bell_Left"
+     ],
+     "triangles": 1304,
+     "vertices": 654,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9873,
+      3.1348,
+      -0.0562
+     ],
+     "sizeStudsRoblox": [
+      0.8854,
+      1.3754,
+      0.9799
+     ],
+     "bodyPartSizeStuds": [
+      0.3834,
+      1.2656,
+      0.392
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.977,
+      3.1897,
+      -0.0232
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0103,
+      0.0549,
+      0.033
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftElbowRigAttachment": [
+       0.0,
+       0.3107,
+       0.0015
+      ],
+      "LeftWristRigAttachment": [
+       0.0,
+       -0.6012,
+       0.0015
+      ]
+     }
+    },
+    "LeftHand": {
+     "meshName": "human_caster_grey_v1__LeftHand",
+     "sourcePieces": [
+      "Human_LeftHand"
+     ],
+     "triangles": 880,
+     "vertices": 454,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "sizeStudsRoblox": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyPartSizeStuds": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftWristRigAttachment": [
+       0.0029,
+       0.233,
+       0.0277
+      ],
+      "LeftGripAttachment": [
+       0.0029,
+       -0.0802,
+       0.0277
+      ]
+     }
+    },
+    "RightUpperArm": {
+     "meshName": "human_caster_grey_v1__RightUpperArm",
+     "sourcePieces": [
+      "Human_RightUpperArm",
+      "Mage_Sleeve_Upper_Right"
+     ],
+     "triangles": 1020,
+     "vertices": 512,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.9178,
+      3.9998,
+      -0.0238
+     ],
+     "sizeStudsRoblox": [
+      0.6576,
+      1.4507,
+      0.5995
+     ],
+     "bodyPartSizeStuds": [
+      0.5157,
+      1.356,
+      0.4775
+     ],
+     "bodyCentreStudsRoblox": [
+      0.9016,
+      3.9524,
+      -0.019
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0162,
+      -0.0474,
+      0.0048
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightShoulderRigAttachment": [
+       -0.0656,
+       0.4407,
+       -0.0027
+      ],
+      "RightShoulderAttachment": [
+       -0.0186,
+       0.7018,
+       -0.0027
+      ],
+      "RightElbowRigAttachment": [
+       0.0754,
+       -0.452,
+       -0.0027
+      ]
+     }
+    },
+    "RightLowerArm": {
+     "meshName": "human_caster_grey_v1__RightLowerArm",
+     "sourcePieces": [
+      "Human_RightLowerArm",
+      "Mage_Sleeve_Bell_Right"
+     ],
+     "triangles": 1304,
+     "vertices": 654,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      1.0601,
+      3.1687,
+      -0.0528
+     ],
+     "sizeStudsRoblox": [
+      0.9265,
+      1.3076,
+      0.9748
+     ],
+     "bodyPartSizeStuds": [
+      0.3834,
+      1.2656,
+      0.392
+     ],
+     "bodyCentreStudsRoblox": [
+      0.977,
+      3.1897,
+      -0.0232
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0831,
+      0.021,
+      0.0296
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightElbowRigAttachment": [
+       0.0,
+       0.3107,
+       0.0015
+      ],
+      "RightWristRigAttachment": [
+       0.0,
+       -0.6012,
+       0.0015
+      ]
+     }
+    },
+    "RightHand": {
+     "meshName": "human_caster_grey_v1__RightHand",
+     "sourcePieces": [
+      "Human_RightHand"
+     ],
+     "triangles": 880,
+     "vertices": 454,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "sizeStudsRoblox": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyPartSizeStuds": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyCentreStudsRoblox": [
+      0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightWristRigAttachment": [
+       -0.0029,
+       0.233,
+       0.0277
+      ],
+      "RightGripAttachment": [
+       -0.0029,
+       -0.0802,
+       0.0277
+      ]
+     }
+    },
+    "LeftUpperLeg": {
+     "meshName": "human_caster_grey_v1__LeftUpperLeg",
+     "sourcePieces": [
+      "Human_LeftUpperLeg",
+      "Mage_Robe_Under_Upper_Left"
+     ],
+     "triangles": 928,
+     "vertices": 466,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.3994,
+      1.9769,
+      -0.0091
+     ],
+     "sizeStudsRoblox": [
+      0.9055,
+      1.6263,
+      0.9087
+     ],
+     "bodyPartSizeStuds": [
+      0.7315,
+      1.5678,
+      0.7469
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.399,
+      2.0062,
+      -0.0108
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0004,
+      0.0293,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftHipRigAttachment": [
+       0.0,
+       0.551,
+       -0.0109
+      ],
+      "LeftKneeRigAttachment": [
+       0.0,
+       -0.5254,
+       -0.0109
+      ]
+     }
+    },
+    "LeftLowerLeg": {
+     "meshName": "human_caster_grey_v1__LeftLowerLeg",
+     "sourcePieces": [
+      "Human_LeftLowerLeg",
+      "Mage_Under_Plain_Left",
+      "Mage_Robe_Under_Lower_Left"
+     ],
+     "triangles": 1288,
+     "vertices": 646,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.4,
+      1.0093,
+      0.007
+     ],
+     "sizeStudsRoblox": [
+      0.9279,
+      1.521,
+      0.9324
+     ],
+     "bodyPartSizeStuds": [
+      0.4959,
+      1.4976,
+      0.5134
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.399,
+      0.9976,
+      0.0056
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.001,
+      -0.0117,
+      -0.0014
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftKneeRigAttachment": [
+       0.0,
+       0.4832,
+       -0.0273
+      ],
+      "LeftAnkleRigAttachment": [
+       0.0,
+       -0.6973,
+       -0.0273
+      ]
+     }
+    },
+    "LeftFoot": {
+     "meshName": "human_caster_grey_v1__LeftFoot",
+     "sourcePieces": [
+      "Human_LeftFoot",
+      "Mage_Slipper_Left"
+     ],
+     "triangles": 958,
+     "vertices": 503,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.399,
+      0.1995,
+      -0.1623
+     ],
+     "sizeStudsRoblox": [
+      0.5944,
+      0.399,
+      0.8087
+     ],
+     "bodyPartSizeStuds": [
+      0.4568,
+      0.3276,
+      0.7733
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.4013,
+      0.189,
+      -0.164
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0023,
+      -0.0105,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftAnkleRigAttachment": [
+       0.0023,
+       0.1113,
+       0.1423
+      ],
+      "LeftFootAttachment": [
+       0.0194,
+       -0.168,
+       0.0953
+      ]
+     }
+    },
+    "RightUpperLeg": {
+     "meshName": "human_caster_grey_v1__RightUpperLeg",
+     "sourcePieces": [
+      "Human_RightUpperLeg",
+      "Mage_Robe_Under_Upper_Right"
+     ],
+     "triangles": 928,
+     "vertices": 466,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.3987,
+      1.9769,
+      -0.0091
+     ],
+     "sizeStudsRoblox": [
+      0.9055,
+      1.6263,
+      0.9087
+     ],
+     "bodyPartSizeStuds": [
+      0.7315,
+      1.5678,
+      0.7469
+     ],
+     "bodyCentreStudsRoblox": [
+      0.399,
+      2.0062,
+      -0.0108
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0003,
+      0.0293,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightHipRigAttachment": [
+       0.0,
+       0.551,
+       -0.0109
+      ],
+      "RightKneeRigAttachment": [
+       0.0,
+       -0.5254,
+       -0.0109
+      ]
+     }
+    },
+    "RightLowerLeg": {
+     "meshName": "human_caster_grey_v1__RightLowerLeg",
+     "sourcePieces": [
+      "Human_RightLowerLeg",
+      "Mage_Under_Plain_Right",
+      "Mage_Robe_Under_Lower_Right"
+     ],
+     "triangles": 1288,
+     "vertices": 646,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.398,
+      1.0093,
+      0.007
+     ],
+     "sizeStudsRoblox": [
+      0.9279,
+      1.521,
+      0.9324
+     ],
+     "bodyPartSizeStuds": [
+      0.4959,
+      1.4976,
+      0.5134
+     ],
+     "bodyCentreStudsRoblox": [
+      0.399,
+      0.9976,
+      0.0056
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.001,
+      -0.0117,
+      -0.0014
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightKneeRigAttachment": [
+       0.0,
+       0.4832,
+       -0.0273
+      ],
+      "RightAnkleRigAttachment": [
+       0.0,
+       -0.6973,
+       -0.0273
+      ]
+     }
+    },
+    "RightFoot": {
+     "meshName": "human_caster_grey_v1__RightFoot",
+     "sourcePieces": [
+      "Human_RightFoot",
+      "Mage_Slipper_Right"
+     ],
+     "triangles": 958,
+     "vertices": 503,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.399,
+      0.1995,
+      -0.1623
+     ],
+     "sizeStudsRoblox": [
+      0.5944,
+      0.399,
+      0.8087
+     ],
+     "bodyPartSizeStuds": [
+      0.4568,
+      0.3276,
+      0.7733
+     ],
+     "bodyCentreStudsRoblox": [
+      0.4013,
+      0.189,
+      -0.164
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0023,
+      -0.0105,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightAnkleRigAttachment": [
+       -0.0023,
+       0.1113,
+       0.1423
+      ],
+      "RightFootAttachment": [
+       -0.0194,
+       -0.168,
+       0.0953
+      ]
+     }
+    }
+   },
+   "expectedColours8bit": [
+    [
+     26,
+     21,
+     19
+    ],
+    [
+     58,
+     24,
+     22
+    ],
+    [
+     64,
+     66,
+     72
+    ],
+    [
+     108,
+     108,
+     104
+    ],
+    [
+     132,
+     116,
+     90
+    ],
+    [
+     140,
+     142,
+     146
+    ],
+    [
+     150,
+     134,
+     122
+    ],
+    [
+     162,
+     90,
+     80
+    ],
+    [
+     176,
+     180,
+     188
+    ],
+    [
+     190,
+     128,
+     108
+    ],
+    [
+     214,
+     210,
+     198
+    ],
+    [
+     222,
+     222,
+     216
+    ],
+    [
+     224,
+     216,
+     204
+    ]
+   ],
+   "decodedColours8bit": [
+    [
+     26,
+     21,
+     19
+    ],
+    [
+     58,
+     24,
+     22
+    ],
+    [
+     64,
+     66,
+     72
+    ],
+    [
+     108,
+     108,
+     104
+    ],
+    [
+     132,
+     116,
+     90
+    ],
+    [
+     140,
+     142,
+     146
+    ],
+    [
+     150,
+     134,
+     122
+    ],
+    [
+     162,
+     90,
+     80
+    ],
+    [
+     176,
+     180,
+     188
+    ],
+    [
+     190,
+     128,
+     108
+    ],
+    [
+     214,
+     210,
+     198
+    ],
+    [
+     222,
+     222,
+     216
+    ],
+    [
+     224,
+     216,
+     204
+    ]
+   ],
+   "colourwayColours8bit": {
+    "base": [
+     140,
+     142,
+     146
+    ],
+    "shade": [
+     108,
+     108,
+     104
+    ],
+    "trim": [
+     214,
+     210,
+     198
+    ]
+   }
+  },
+  {
+   "id": "human_caster_offwhite_v1",
+   "name": "Human caster (off-white)",
+   "recipeId": "human_caster_offwhite_v1",
+   "colourway": "off-white",
+   "body": "tall",
+   "skinTone": "aged",
+   "hairColour": "black",
+   "slots": {
+    "face": "plain",
+    "injury": "none",
+    "hair": "Hair_Sides",
+    "beard": "LongMoustache",
+    "top": "simple-long",
+    "sleeves": "bell",
+    "legwear": "under-robe",
+    "outer": "none",
+    "arms": "none",
+    "hat": "wizard-pointed",
+    "mask": "none",
+    "footwear": "slippers",
+    "belt": "sash",
+    "pouch": "none"
+   },
+   "totalTriangles": 22732,
+   "mageTriangles": 9792,
+   "hipHeightStuds": 2.5572,
+   "largestJointGapStuds": {
+    "joint": "LeftShoulder",
+    "studs": 0.0
+   },
+   "boundingBoxStudsRoblox": {
+    "size": [
+     3.8027,
+     7.0214,
+     2.4124
+    ],
+    "centre": [
+     0.0353,
+     3.5107,
+     0.0358
+    ]
+   },
+   "orientationCheck": {
+    "leftUpperArmCentreStudsRoblox": [
+     -0.9178,
+     3.9923,
+     -0.024
+    ],
+    "rightUpperArmCentreStudsRoblox": [
+     0.9178,
+     3.9998,
+     -0.0238
+    ],
+    "leftArmIsRobloxNegativeX": true,
+    "eyesMeanZStudsRoblox": -0.3692,
+    "headBodyCentreZStudsRoblox": -0.0172,
+    "faceFrontIsRobloxNegativeZ": true
+   },
+   "meshes": {
+    "Head": {
+     "meshName": "human_caster_offwhite_v1__Head",
+     "sourcePieces": [
+      "Human_Head",
+      "Mage_Brows_White",
+      "Mage_Hat_Wizard",
+      "Mage_Hair_Sides",
+      "Mage_Beard_LongMoustache"
+     ],
+     "triangles": 4672,
+     "vertices": 2396,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.0143,
+      5.1449,
+      0.0017
+     ],
+     "sizeStudsRoblox": [
+      2.3615,
+      3.7531,
+      2.023
+     ],
+     "bodyPartSizeStuds": [
+      0.8755,
+      1.1439,
+      0.9623
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      5.3434,
+      -0.0172
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0143,
+      0.1985,
+      -0.0189
+     ],
+     "attachmentsRelativeToCentre": {
+      "HatAttachment": [
+       0.0,
+       0.571,
+       -0.0045
+      ],
+      "HairAttachment": [
+       0.0,
+       0.571,
+       -0.0045
+      ],
+      "FaceFrontAttachment": [
+       0.0,
+       0.04,
+       -0.5222
+      ],
+      "FaceCenterAttachment": [
+       0.0,
+       -0.0428,
+       -0.0045
+      ],
+      "NeckRigAttachment": [
+       0.0,
+       -0.4784,
+       -0.0045
+      ]
+     }
+    },
+    "UpperTorso": {
+     "meshName": "human_caster_offwhite_v1__UpperTorso",
+     "sourcePieces": [
+      "Human_UpperTorso",
+      "Mage_Robe_Plain_Torso"
+     ],
+     "triangles": 2580,
+     "vertices": 1292,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.0001,
+      3.9091,
+      -0.0411
+     ],
+     "sizeStudsRoblox": [
+      1.6687,
+      2.057,
+      0.9564
+     ],
+     "bodyPartSizeStuds": [
+      1.567,
+      2.057,
+      0.8263
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      3.9091,
+      -0.042
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0001,
+      0.0,
+      -0.0009
+     ],
+     "attachmentsRelativeToCentre": {
+      "NeckRigAttachment": [
+       0.0,
+       0.9559,
+       0.0203
+      ],
+      "NeckAttachment": [
+       0.0,
+       0.9559,
+       0.0203
+      ],
+      "LeftShoulderRigAttachment": [
+       -0.836,
+       0.484,
+       0.0203
+      ],
+      "RightShoulderRigAttachment": [
+       0.836,
+       0.484,
+       0.0203
+      ],
+      "LeftCollarAttachment": [
+       -0.9234,
+       0.9559,
+       0.0203
+      ],
+      "RightCollarAttachment": [
+       0.9234,
+       0.9559,
+       0.0203
+      ],
+      "BodyFrontAttachment": [
+       0.0,
+       -0.2112,
+       -0.4416
+      ],
+      "BodyBackAttachment": [
+       0.0,
+       -0.2112,
+       0.4821
+      ],
+      "WaistRigAttachment": [
+       0.0,
+       -0.9119,
+       0.0203
+      ]
+     }
+    },
+    "LowerTorso": {
+     "meshName": "human_caster_offwhite_v1__LowerTorso",
+     "sourcePieces": [
+      "Human_LowerTorso",
+      "Mage_Robe_Plain_Skirt",
+      "Mage_Belt_Sash"
+     ],
+     "triangles": 2724,
+     "vertices": 1376,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.0353,
+      1.7405,
+      0.0358
+     ],
+     "sizeStudsRoblox": [
+      3.8027,
+      2.7995,
+      2.4124
+     ],
+     "bodyPartSizeStuds": [
+      1.5726,
+      0.671,
+      0.8531
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      2.8047,
+      0.0
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0353,
+      1.0642,
+      -0.0358
+     ],
+     "attachmentsRelativeToCentre": {
+      "WaistRigAttachment": [
+       0.0,
+       0.1925,
+       -0.0217
+      ],
+      "RootRigAttachment": [
+       0.0,
+       -0.2475,
+       -0.0217
+      ],
+      "WaistCenterAttachment": [
+       0.0,
+       -0.2475,
+       -0.0217
+      ],
+      "WaistFrontAttachment": [
+       0.0,
+       -0.2475,
+       -0.4836
+      ],
+      "WaistBackAttachment": [
+       0.0,
+       -0.2475,
+       0.4401
+      ],
+      "LeftHipRigAttachment": [
+       -0.399,
+       -0.2475,
+       -0.0217
+      ],
+      "RightHipRigAttachment": [
+       0.399,
+       -0.2475,
+       -0.0217
+      ]
+     }
+    },
+    "LeftUpperArm": {
+     "meshName": "human_caster_offwhite_v1__LeftUpperArm",
+     "sourcePieces": [
+      "Human_LeftUpperArm",
+      "Mage_Sleeve_Upper_Left"
+     ],
+     "triangles": 1020,
+     "vertices": 512,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9178,
+      3.9923,
+      -0.024
+     ],
+     "sizeStudsRoblox": [
+      0.6576,
+      1.4358,
+      0.5989
+     ],
+     "bodyPartSizeStuds": [
+      0.5157,
+      1.356,
+      0.4775
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.9016,
+      3.9524,
+      -0.019
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0162,
+      -0.0399,
+      0.005
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftShoulderRigAttachment": [
+       0.0656,
+       0.4407,
+       -0.0027
+      ],
+      "LeftShoulderAttachment": [
+       0.0186,
+       0.7018,
+       -0.0027
+      ],
+      "LeftElbowRigAttachment": [
+       -0.0754,
+       -0.452,
+       -0.0027
+      ]
+     }
+    },
+    "LeftLowerArm": {
+     "meshName": "human_caster_offwhite_v1__LeftLowerArm",
+     "sourcePieces": [
+      "Human_LeftLowerArm",
+      "Mage_Sleeve_Bell_Left"
+     ],
+     "triangles": 1304,
+     "vertices": 654,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9873,
+      3.1348,
+      -0.0562
+     ],
+     "sizeStudsRoblox": [
+      0.8854,
+      1.3754,
+      0.9799
+     ],
+     "bodyPartSizeStuds": [
+      0.3834,
+      1.2656,
+      0.392
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.977,
+      3.1897,
+      -0.0232
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0103,
+      0.0549,
+      0.033
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftElbowRigAttachment": [
+       0.0,
+       0.3107,
+       0.0015
+      ],
+      "LeftWristRigAttachment": [
+       0.0,
+       -0.6012,
+       0.0015
+      ]
+     }
+    },
+    "LeftHand": {
+     "meshName": "human_caster_offwhite_v1__LeftHand",
+     "sourcePieces": [
+      "Human_LeftHand"
+     ],
+     "triangles": 880,
+     "vertices": 454,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "sizeStudsRoblox": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyPartSizeStuds": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftWristRigAttachment": [
+       0.0029,
+       0.233,
+       0.0277
+      ],
+      "LeftGripAttachment": [
+       0.0029,
+       -0.0802,
+       0.0277
+      ]
+     }
+    },
+    "RightUpperArm": {
+     "meshName": "human_caster_offwhite_v1__RightUpperArm",
+     "sourcePieces": [
+      "Human_RightUpperArm",
+      "Mage_Sleeve_Upper_Right"
+     ],
+     "triangles": 1020,
+     "vertices": 512,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.9178,
+      3.9998,
+      -0.0238
+     ],
+     "sizeStudsRoblox": [
+      0.6576,
+      1.4507,
+      0.5995
+     ],
+     "bodyPartSizeStuds": [
+      0.5157,
+      1.356,
+      0.4775
+     ],
+     "bodyCentreStudsRoblox": [
+      0.9016,
+      3.9524,
+      -0.019
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0162,
+      -0.0474,
+      0.0048
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightShoulderRigAttachment": [
+       -0.0656,
+       0.4407,
+       -0.0027
+      ],
+      "RightShoulderAttachment": [
+       -0.0186,
+       0.7018,
+       -0.0027
+      ],
+      "RightElbowRigAttachment": [
+       0.0754,
+       -0.452,
+       -0.0027
+      ]
+     }
+    },
+    "RightLowerArm": {
+     "meshName": "human_caster_offwhite_v1__RightLowerArm",
+     "sourcePieces": [
+      "Human_RightLowerArm",
+      "Mage_Sleeve_Bell_Right"
+     ],
+     "triangles": 1304,
+     "vertices": 654,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      1.0601,
+      3.1687,
+      -0.0528
+     ],
+     "sizeStudsRoblox": [
+      0.9265,
+      1.3076,
+      0.9748
+     ],
+     "bodyPartSizeStuds": [
+      0.3834,
+      1.2656,
+      0.392
+     ],
+     "bodyCentreStudsRoblox": [
+      0.977,
+      3.1897,
+      -0.0232
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0831,
+      0.021,
+      0.0296
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightElbowRigAttachment": [
+       0.0,
+       0.3107,
+       0.0015
+      ],
+      "RightWristRigAttachment": [
+       0.0,
+       -0.6012,
+       0.0015
+      ]
+     }
+    },
+    "RightHand": {
+     "meshName": "human_caster_offwhite_v1__RightHand",
+     "sourcePieces": [
+      "Human_RightHand"
+     ],
+     "triangles": 880,
+     "vertices": 454,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "sizeStudsRoblox": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyPartSizeStuds": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyCentreStudsRoblox": [
+      0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightWristRigAttachment": [
+       -0.0029,
+       0.233,
+       0.0277
+      ],
+      "RightGripAttachment": [
+       -0.0029,
+       -0.0802,
+       0.0277
+      ]
+     }
+    },
+    "LeftUpperLeg": {
+     "meshName": "human_caster_offwhite_v1__LeftUpperLeg",
+     "sourcePieces": [
+      "Human_LeftUpperLeg",
+      "Mage_Robe_Under_Upper_Left"
+     ],
+     "triangles": 928,
+     "vertices": 466,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.3994,
+      1.9769,
+      -0.0091
+     ],
+     "sizeStudsRoblox": [
+      0.9055,
+      1.6263,
+      0.9087
+     ],
+     "bodyPartSizeStuds": [
+      0.7315,
+      1.5678,
+      0.7469
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.399,
+      2.0062,
+      -0.0108
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0004,
+      0.0293,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftHipRigAttachment": [
+       0.0,
+       0.551,
+       -0.0109
+      ],
+      "LeftKneeRigAttachment": [
+       0.0,
+       -0.5254,
+       -0.0109
+      ]
+     }
+    },
+    "LeftLowerLeg": {
+     "meshName": "human_caster_offwhite_v1__LeftLowerLeg",
+     "sourcePieces": [
+      "Human_LeftLowerLeg",
+      "Mage_Under_Plain_Left",
+      "Mage_Robe_Under_Lower_Left"
+     ],
+     "triangles": 1288,
+     "vertices": 646,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.4,
+      1.0093,
+      0.007
+     ],
+     "sizeStudsRoblox": [
+      0.9279,
+      1.521,
+      0.9324
+     ],
+     "bodyPartSizeStuds": [
+      0.4959,
+      1.4976,
+      0.5134
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.399,
+      0.9976,
+      0.0056
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.001,
+      -0.0117,
+      -0.0014
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftKneeRigAttachment": [
+       0.0,
+       0.4832,
+       -0.0273
+      ],
+      "LeftAnkleRigAttachment": [
+       0.0,
+       -0.6973,
+       -0.0273
+      ]
+     }
+    },
+    "LeftFoot": {
+     "meshName": "human_caster_offwhite_v1__LeftFoot",
+     "sourcePieces": [
+      "Human_LeftFoot",
+      "Mage_Slipper_Left"
+     ],
+     "triangles": 958,
+     "vertices": 503,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.399,
+      0.1995,
+      -0.1623
+     ],
+     "sizeStudsRoblox": [
+      0.5944,
+      0.399,
+      0.8087
+     ],
+     "bodyPartSizeStuds": [
+      0.4568,
+      0.3276,
+      0.7733
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.4013,
+      0.189,
+      -0.164
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0023,
+      -0.0105,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftAnkleRigAttachment": [
+       0.0023,
+       0.1113,
+       0.1423
+      ],
+      "LeftFootAttachment": [
+       0.0194,
+       -0.168,
+       0.0953
+      ]
+     }
+    },
+    "RightUpperLeg": {
+     "meshName": "human_caster_offwhite_v1__RightUpperLeg",
+     "sourcePieces": [
+      "Human_RightUpperLeg",
+      "Mage_Robe_Under_Upper_Right"
+     ],
+     "triangles": 928,
+     "vertices": 466,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.3987,
+      1.9769,
+      -0.0091
+     ],
+     "sizeStudsRoblox": [
+      0.9055,
+      1.6263,
+      0.9087
+     ],
+     "bodyPartSizeStuds": [
+      0.7315,
+      1.5678,
+      0.7469
+     ],
+     "bodyCentreStudsRoblox": [
+      0.399,
+      2.0062,
+      -0.0108
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0003,
+      0.0293,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightHipRigAttachment": [
+       0.0,
+       0.551,
+       -0.0109
+      ],
+      "RightKneeRigAttachment": [
+       0.0,
+       -0.5254,
+       -0.0109
+      ]
+     }
+    },
+    "RightLowerLeg": {
+     "meshName": "human_caster_offwhite_v1__RightLowerLeg",
+     "sourcePieces": [
+      "Human_RightLowerLeg",
+      "Mage_Under_Plain_Right",
+      "Mage_Robe_Under_Lower_Right"
+     ],
+     "triangles": 1288,
+     "vertices": 646,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.398,
+      1.0093,
+      0.007
+     ],
+     "sizeStudsRoblox": [
+      0.9279,
+      1.521,
+      0.9324
+     ],
+     "bodyPartSizeStuds": [
+      0.4959,
+      1.4976,
+      0.5134
+     ],
+     "bodyCentreStudsRoblox": [
+      0.399,
+      0.9976,
+      0.0056
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.001,
+      -0.0117,
+      -0.0014
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightKneeRigAttachment": [
+       0.0,
+       0.4832,
+       -0.0273
+      ],
+      "RightAnkleRigAttachment": [
+       0.0,
+       -0.6973,
+       -0.0273
+      ]
+     }
+    },
+    "RightFoot": {
+     "meshName": "human_caster_offwhite_v1__RightFoot",
+     "sourcePieces": [
+      "Human_RightFoot",
+      "Mage_Slipper_Right"
+     ],
+     "triangles": 958,
+     "vertices": 503,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.399,
+      0.1995,
+      -0.1623
+     ],
+     "sizeStudsRoblox": [
+      0.5944,
+      0.399,
+      0.8087
+     ],
+     "bodyPartSizeStuds": [
+      0.4568,
+      0.3276,
+      0.7733
+     ],
+     "bodyCentreStudsRoblox": [
+      0.4013,
+      0.189,
+      -0.164
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0023,
+      -0.0105,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightAnkleRigAttachment": [
+       -0.0023,
+       0.1113,
+       0.1423
+      ],
+      "RightFootAttachment": [
+       -0.0194,
+       -0.168,
+       0.0953
+      ]
+     }
+    }
+   },
+   "expectedColours8bit": [
+    [
+     26,
+     21,
+     19
+    ],
+    [
+     58,
+     24,
+     22
+    ],
+    [
+     64,
+     66,
+     72
+    ],
+    [
+     132,
+     116,
+     90
+    ],
+    [
+     150,
+     134,
+     122
+    ],
+    [
+     162,
+     90,
+     80
+    ],
+    [
+     176,
+     180,
+     188
+    ],
+    [
+     184,
+     182,
+     176
+    ],
+    [
+     190,
+     128,
+     108
+    ],
+    [
+     214,
+     210,
+     198
+    ],
+    [
+     222,
+     222,
+     216
+    ],
+    [
+     224,
+     216,
+     204
+    ]
+   ],
+   "decodedColours8bit": [
+    [
+     26,
+     21,
+     19
+    ],
+    [
+     58,
+     24,
+     22
+    ],
+    [
+     64,
+     66,
+     72
+    ],
+    [
+     132,
+     116,
+     90
+    ],
+    [
+     150,
+     134,
+     122
+    ],
+    [
+     162,
+     90,
+     80
+    ],
+    [
+     176,
+     180,
+     188
+    ],
+    [
+     184,
+     182,
+     176
+    ],
+    [
+     190,
+     128,
+     108
+    ],
+    [
+     214,
+     210,
+     198
+    ],
+    [
+     222,
+     222,
+     216
+    ],
+    [
+     224,
+     216,
+     204
+    ]
+   ],
+   "colourwayColours8bit": {
+    "base": [
+     214,
+     210,
+     198
+    ],
+    "shade": [
+     184,
+     182,
+     176
+    ],
+    "trim": [
+     214,
+     210,
+     198
+    ]
+   }
+  },
+  {
+   "id": "human_caster_dark_v1",
+   "name": "Human caster (dark)",
+   "recipeId": "human_caster_dark_v1",
+   "colourway": "dark",
+   "body": "tall",
+   "skinTone": "aged",
+   "hairColour": "black",
+   "slots": {
+    "face": "plain",
+    "injury": "none",
+    "hair": "Hair_Sides",
+    "beard": "LongMoustache",
+    "top": "robe-long",
+    "sleeves": "drape",
+    "legwear": "under-robe",
+    "outer": "cloak-ragged",
+    "arms": "none",
+    "hat": "cowl",
+    "mask": "none",
+    "footwear": "slippers",
+    "belt": "sash",
+    "pouch": "none"
+   },
+   "totalTriangles": 21642,
+   "mageTriangles": 8702,
+   "hipHeightStuds": 2.5572,
+   "largestJointGapStuds": {
+    "joint": "RightShoulder",
+    "studs": 0.0
+   },
+   "boundingBoxStudsRoblox": {
+    "size": [
+     3.19,
+     6.4094,
+     2.8056
+    ],
+    "centre": [
+     0.002,
+     3.2047,
+     0.4479
+    ]
+   },
+   "orientationCheck": {
+    "leftUpperArmCentreStudsRoblox": [
+     -1.091,
+     3.9923,
+     0.0074
+    ],
+    "rightUpperArmCentreStudsRoblox": [
+     1.093,
+     3.9998,
+     -0.0194
+    ],
+    "leftArmIsRobloxNegativeX": true,
+    "eyesMeanZStudsRoblox": -0.3692,
+    "headBodyCentreZStudsRoblox": -0.0172,
+    "faceFrontIsRobloxNegativeZ": true
+   },
+   "meshes": {
+    "Head": {
+     "meshName": "human_caster_dark_v1__Head",
+     "sourcePieces": [
+      "Human_Head",
+      "Mage_Brows_White",
+      "Mage_Cowl_Hood",
+      "Mage_Hair_Sides",
+      "Mage_Beard_LongMoustache"
+     ],
+     "triangles": 4254,
+     "vertices": 2195,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.0,
+      4.8389,
+      -0.0855
+     ],
+     "sizeStudsRoblox": [
+      1.1116,
+      3.1411,
+      1.7388
+     ],
+     "bodyPartSizeStuds": [
+      0.8755,
+      1.1439,
+      0.9623
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      5.3434,
+      -0.0172
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.5045,
+      0.0683
+     ],
+     "attachmentsRelativeToCentre": {
+      "HatAttachment": [
+       0.0,
+       0.571,
+       -0.0045
+      ],
+      "HairAttachment": [
+       0.0,
+       0.571,
+       -0.0045
+      ],
+      "FaceFrontAttachment": [
+       0.0,
+       0.04,
+       -0.5222
+      ],
+      "FaceCenterAttachment": [
+       0.0,
+       -0.0428,
+       -0.0045
+      ],
+      "NeckRigAttachment": [
+       0.0,
+       -0.4784,
+       -0.0045
+      ]
+     }
+    },
+    "UpperTorso": {
+     "meshName": "human_caster_dark_v1__UpperTorso",
+     "sourcePieces": [
+      "Human_UpperTorso",
+      "Mage_Robe_Torso",
+      "Mage_Cloak"
+     ],
+     "triangles": 3284,
+     "vertices": 1654,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.0324,
+      2.9256,
+      0.6079
+     ],
+     "sizeStudsRoblox": [
+      2.393,
+      5.0692,
+      2.4855
+     ],
+     "bodyPartSizeStuds": [
+      1.567,
+      2.057,
+      0.8263
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      3.9091,
+      -0.042
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0324,
+      0.9835,
+      -0.6499
+     ],
+     "attachmentsRelativeToCentre": {
+      "NeckRigAttachment": [
+       0.0,
+       0.9559,
+       0.0203
+      ],
+      "NeckAttachment": [
+       0.0,
+       0.9559,
+       0.0203
+      ],
+      "LeftShoulderRigAttachment": [
+       -0.836,
+       0.484,
+       0.0203
+      ],
+      "RightShoulderRigAttachment": [
+       0.836,
+       0.484,
+       0.0203
+      ],
+      "LeftCollarAttachment": [
+       -0.9234,
+       0.9559,
+       0.0203
+      ],
+      "RightCollarAttachment": [
+       0.9234,
+       0.9559,
+       0.0203
+      ],
+      "BodyFrontAttachment": [
+       0.0,
+       -0.2112,
+       -0.4416
+      ],
+      "BodyBackAttachment": [
+       0.0,
+       -0.2112,
+       0.4821
+      ],
+      "WaistRigAttachment": [
+       0.0,
+       -0.9119,
+       0.0203
+      ]
+     }
+    },
+    "LowerTorso": {
+     "meshName": "human_caster_dark_v1__LowerTorso",
+     "sourcePieces": [
+      "Human_LowerTorso",
+      "Mage_Robe_Skirt",
+      "Mage_Belt_Sash"
+     ],
+     "triangles": 1900,
+     "vertices": 986,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.0011,
+      1.7035,
+      -0.0476
+     ],
+     "sizeStudsRoblox": [
+      1.8615,
+      2.8735,
+      1.2842
+     ],
+     "bodyPartSizeStuds": [
+      1.5726,
+      0.671,
+      0.8531
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.0,
+      2.8047,
+      0.0
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0011,
+      1.1012,
+      0.0476
+     ],
+     "attachmentsRelativeToCentre": {
+      "WaistRigAttachment": [
+       0.0,
+       0.1925,
+       -0.0217
+      ],
+      "RootRigAttachment": [
+       0.0,
+       -0.2475,
+       -0.0217
+      ],
+      "WaistCenterAttachment": [
+       0.0,
+       -0.2475,
+       -0.0217
+      ],
+      "WaistFrontAttachment": [
+       0.0,
+       -0.2475,
+       -0.4836
+      ],
+      "WaistBackAttachment": [
+       0.0,
+       -0.2475,
+       0.4401
+      ],
+      "LeftHipRigAttachment": [
+       -0.399,
+       -0.2475,
+       -0.0217
+      ],
+      "RightHipRigAttachment": [
+       0.399,
+       -0.2475,
+       -0.0217
+      ]
+     }
+    },
+    "LeftUpperArm": {
+     "meshName": "human_caster_dark_v1__LeftUpperArm",
+     "sourcePieces": [
+      "Human_LeftUpperArm",
+      "Mage_Sleeve_Upper_Left",
+      "Mage_Sleeve_Over_Left"
+     ],
+     "triangles": 1336,
+     "vertices": 672,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -1.091,
+      3.9923,
+      0.0074
+     ],
+     "sizeStudsRoblox": [
+      1.0039,
+      1.4358,
+      1.0082
+     ],
+     "bodyPartSizeStuds": [
+      0.5157,
+      1.356,
+      0.4775
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.9016,
+      3.9524,
+      -0.019
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.1894,
+      -0.0399,
+      -0.0264
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftShoulderRigAttachment": [
+       0.0656,
+       0.4407,
+       -0.0027
+      ],
+      "LeftShoulderAttachment": [
+       0.0186,
+       0.7018,
+       -0.0027
+      ],
+      "LeftElbowRigAttachment": [
+       -0.0754,
+       -0.452,
+       -0.0027
+      ]
+     }
+    },
+    "LeftLowerArm": {
+     "meshName": "human_caster_dark_v1__LeftLowerArm",
+     "sourcePieces": [
+      "Human_LeftLowerArm",
+      "Mage_Sleeve_Drape_Left"
+     ],
+     "triangles": 1048,
+     "vertices": 528,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -1.1131,
+      2.7942,
+      0.1312
+     ],
+     "sizeStudsRoblox": [
+      0.9023,
+      2.0566,
+      0.939
+     ],
+     "bodyPartSizeStuds": [
+      0.3834,
+      1.2656,
+      0.392
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.977,
+      3.1897,
+      -0.0232
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.1361,
+      0.3955,
+      -0.1544
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftElbowRigAttachment": [
+       0.0,
+       0.3107,
+       0.0015
+      ],
+      "LeftWristRigAttachment": [
+       0.0,
+       -0.6012,
+       0.0015
+      ]
+     }
+    },
+    "LeftHand": {
+     "meshName": "human_caster_dark_v1__LeftHand",
+     "sourcePieces": [
+      "Human_LeftHand"
+     ],
+     "triangles": 880,
+     "vertices": 454,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "sizeStudsRoblox": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyPartSizeStuds": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftWristRigAttachment": [
+       0.0029,
+       0.233,
+       0.0277
+      ],
+      "LeftGripAttachment": [
+       0.0029,
+       -0.0802,
+       0.0277
+      ]
+     }
+    },
+    "RightUpperArm": {
+     "meshName": "human_caster_dark_v1__RightUpperArm",
+     "sourcePieces": [
+      "Human_RightUpperArm",
+      "Mage_Sleeve_Upper_Right",
+      "Mage_Sleeve_Over_Right"
+     ],
+     "triangles": 1336,
+     "vertices": 672,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      1.093,
+      3.9998,
+      -0.0194
+     ],
+     "sizeStudsRoblox": [
+      1.008,
+      1.4507,
+      1.0537
+     ],
+     "bodyPartSizeStuds": [
+      0.5157,
+      1.356,
+      0.4775
+     ],
+     "bodyCentreStudsRoblox": [
+      0.9016,
+      3.9524,
+      -0.019
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.1914,
+      -0.0474,
+      0.0004
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightShoulderRigAttachment": [
+       -0.0656,
+       0.4407,
+       -0.0027
+      ],
+      "RightShoulderAttachment": [
+       -0.0186,
+       0.7018,
+       -0.0027
+      ],
+      "RightElbowRigAttachment": [
+       0.0754,
+       -0.452,
+       -0.0027
+      ]
+     }
+    },
+    "RightLowerArm": {
+     "meshName": "human_caster_dark_v1__RightLowerArm",
+     "sourcePieces": [
+      "Human_RightLowerArm",
+      "Mage_Sleeve_Drape_Right"
+     ],
+     "triangles": 1048,
+     "vertices": 528,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      1.1135,
+      2.8394,
+      0.1318
+     ],
+     "sizeStudsRoblox": [
+      0.9015,
+      1.9662,
+      0.9379
+     ],
+     "bodyPartSizeStuds": [
+      0.3834,
+      1.2656,
+      0.392
+     ],
+     "bodyCentreStudsRoblox": [
+      0.977,
+      3.1897,
+      -0.0232
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.1365,
+      0.3503,
+      -0.155
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightElbowRigAttachment": [
+       0.0,
+       0.3107,
+       0.0015
+      ],
+      "RightWristRigAttachment": [
+       0.0,
+       -0.6012,
+       0.0015
+      ]
+     }
+    },
+    "RightHand": {
+     "meshName": "human_caster_dark_v1__RightHand",
+     "sourcePieces": [
+      "Human_RightHand"
+     ],
+     "triangles": 880,
+     "vertices": 454,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "sizeStudsRoblox": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyPartSizeStuds": [
+      0.2678,
+      0.5913,
+      0.4218
+     ],
+     "bodyCentreStudsRoblox": [
+      0.9799,
+      2.3555,
+      -0.0494
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightWristRigAttachment": [
+       -0.0029,
+       0.233,
+       0.0277
+      ],
+      "RightGripAttachment": [
+       -0.0029,
+       -0.0802,
+       0.0277
+      ]
+     }
+    },
+    "LeftUpperLeg": {
+     "meshName": "human_caster_dark_v1__LeftUpperLeg",
+     "sourcePieces": [
+      "Human_LeftUpperLeg",
+      "Mage_Robe_Under_Upper_Left"
+     ],
+     "triangles": 928,
+     "vertices": 466,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.3994,
+      1.9769,
+      -0.0091
+     ],
+     "sizeStudsRoblox": [
+      0.9055,
+      1.6263,
+      0.9087
+     ],
+     "bodyPartSizeStuds": [
+      0.7315,
+      1.5678,
+      0.7469
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.399,
+      2.0062,
+      -0.0108
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0004,
+      0.0293,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftHipRigAttachment": [
+       0.0,
+       0.551,
+       -0.0109
+      ],
+      "LeftKneeRigAttachment": [
+       0.0,
+       -0.5254,
+       -0.0109
+      ]
+     }
+    },
+    "LeftLowerLeg": {
+     "meshName": "human_caster_dark_v1__LeftLowerLeg",
+     "sourcePieces": [
+      "Human_LeftLowerLeg",
+      "Mage_Robe_Under_Lower_Left"
+     ],
+     "triangles": 952,
+     "vertices": 478,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.3995,
+      1.0093,
+      0.0024
+     ],
+     "sizeStudsRoblox": [
+      0.7034,
+      1.521,
+      0.708
+     ],
+     "bodyPartSizeStuds": [
+      0.4959,
+      1.4976,
+      0.5134
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.399,
+      0.9976,
+      0.0056
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0005,
+      -0.0117,
+      0.0032
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftKneeRigAttachment": [
+       0.0,
+       0.4832,
+       -0.0273
+      ],
+      "LeftAnkleRigAttachment": [
+       0.0,
+       -0.6973,
+       -0.0273
+      ]
+     }
+    },
+    "LeftFoot": {
+     "meshName": "human_caster_dark_v1__LeftFoot",
+     "sourcePieces": [
+      "Human_LeftFoot",
+      "Mage_Slipper_Left"
+     ],
+     "triangles": 958,
+     "vertices": 503,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      -0.399,
+      0.1995,
+      -0.1623
+     ],
+     "sizeStudsRoblox": [
+      0.5944,
+      0.399,
+      0.8087
+     ],
+     "bodyPartSizeStuds": [
+      0.4568,
+      0.3276,
+      0.7733
+     ],
+     "bodyCentreStudsRoblox": [
+      -0.4013,
+      0.189,
+      -0.164
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      -0.0023,
+      -0.0105,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "LeftAnkleRigAttachment": [
+       0.0023,
+       0.1113,
+       0.1423
+      ],
+      "LeftFootAttachment": [
+       0.0194,
+       -0.168,
+       0.0953
+      ]
+     }
+    },
+    "RightUpperLeg": {
+     "meshName": "human_caster_dark_v1__RightUpperLeg",
+     "sourcePieces": [
+      "Human_RightUpperLeg",
+      "Mage_Robe_Under_Upper_Right"
+     ],
+     "triangles": 928,
+     "vertices": 466,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.3987,
+      1.9769,
+      -0.0091
+     ],
+     "sizeStudsRoblox": [
+      0.9055,
+      1.6263,
+      0.9087
+     ],
+     "bodyPartSizeStuds": [
+      0.7315,
+      1.5678,
+      0.7469
+     ],
+     "bodyCentreStudsRoblox": [
+      0.399,
+      2.0062,
+      -0.0108
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0003,
+      0.0293,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightHipRigAttachment": [
+       0.0,
+       0.551,
+       -0.0109
+      ],
+      "RightKneeRigAttachment": [
+       0.0,
+       -0.5254,
+       -0.0109
+      ]
+     }
+    },
+    "RightLowerLeg": {
+     "meshName": "human_caster_dark_v1__RightLowerLeg",
+     "sourcePieces": [
+      "Human_RightLowerLeg",
+      "Mage_Robe_Under_Lower_Right"
+     ],
+     "triangles": 952,
+     "vertices": 478,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.3985,
+      1.0093,
+      0.0024
+     ],
+     "sizeStudsRoblox": [
+      0.7034,
+      1.521,
+      0.708
+     ],
+     "bodyPartSizeStuds": [
+      0.4959,
+      1.4976,
+      0.5134
+     ],
+     "bodyCentreStudsRoblox": [
+      0.399,
+      0.9976,
+      0.0056
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0005,
+      -0.0117,
+      0.0032
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightKneeRigAttachment": [
+       0.0,
+       0.4832,
+       -0.0273
+      ],
+      "RightAnkleRigAttachment": [
+       0.0,
+       -0.6973,
+       -0.0273
+      ]
+     }
+    },
+    "RightFoot": {
+     "meshName": "human_caster_dark_v1__RightFoot",
+     "sourcePieces": [
+      "Human_RightFoot",
+      "Mage_Slipper_Right"
+     ],
+     "triangles": 958,
+     "vertices": 503,
+     "vertexColours": true,
+     "uvs": false,
+     "centreStudsRoblox": [
+      0.399,
+      0.1995,
+      -0.1623
+     ],
+     "sizeStudsRoblox": [
+      0.5944,
+      0.399,
+      0.8087
+     ],
+     "bodyPartSizeStuds": [
+      0.4568,
+      0.3276,
+      0.7733
+     ],
+     "bodyCentreStudsRoblox": [
+      0.4013,
+      0.189,
+      -0.164
+     ],
+     "bodyModuleCentreOffsetFromMeshCentreStudsRoblox": [
+      0.0023,
+      -0.0105,
+      -0.0017
+     ],
+     "attachmentsRelativeToCentre": {
+      "RightAnkleRigAttachment": [
+       -0.0023,
+       0.1113,
+       0.1423
+      ],
+      "RightFootAttachment": [
+       -0.0194,
+       -0.168,
+       0.0953
+      ]
+     }
+    }
+   },
+   "expectedColours8bit": [
+    [
+     26,
+     21,
+     19
+    ],
+    [
+     26,
+     22,
+     22
+    ],
+    [
+     46,
+     40,
+     38
+    ],
+    [
+     58,
+     24,
+     22
+    ],
+    [
+     64,
+     66,
+     72
+    ],
+    [
+     108,
+     108,
+     104
+    ],
+    [
+     132,
+     116,
+     90
+    ],
+    [
+     150,
+     134,
+     122
+    ],
+    [
+     162,
+     90,
+     80
+    ],
+    [
+     176,
+     180,
+     188
+    ],
+    [
+     190,
+     128,
+     108
+    ],
+    [
+     222,
+     222,
+     216
+    ],
+    [
+     224,
+     216,
+     204
+    ]
+   ],
+   "decodedColours8bit": [
+    [
+     26,
+     21,
+     19
+    ],
+    [
+     26,
+     22,
+     22
+    ],
+    [
+     46,
+     40,
+     38
+    ],
+    [
+     58,
+     24,
+     22
+    ],
+    [
+     64,
+     66,
+     72
+    ],
+    [
+     108,
+     108,
+     104
+    ],
+    [
+     132,
+     116,
+     90
+    ],
+    [
+     150,
+     134,
+     122
+    ],
+    [
+     162,
+     90,
+     80
+    ],
+    [
+     176,
+     180,
+     188
+    ],
+    [
+     190,
+     128,
+     108
+    ],
+    [
+     222,
+     222,
+     216
+    ],
+    [
+     224,
+     216,
+     204
+    ]
+   ],
+   "colourwayColours8bit": {
+    "base": [
+     46,
+     40,
+     38
+    ],
+    "shade": [
+     26,
+     22,
+     22
+    ],
+    "trim": [
+     108,
+     108,
+     104
+    ]
+   }
+  }
+ ]
+}

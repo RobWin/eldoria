@@ -1,0 +1,571 @@
+{
+  "recipes": [
+    {
+      "recipeVersion": 2,
+      "id": "human_caster_grey_v1",
+      "body": "tall",
+      "family": "male",
+      "headKind": "man",
+      "tone": "aged",
+      "hairColour": "black",
+      "slots": {
+        "face": "plain",
+        "injury": "none",
+        "hair": "Hair_Sides",
+        "beard": "LongMoustache",
+        "top": "simple-long",
+        "sleeves": "bell",
+        "legwear": "under-robe",
+        "outer": "none",
+        "arms": "none",
+        "hat": "wizard-pointed",
+        "mask": "none",
+        "footwear": "slippers",
+        "belt": "sash",
+        "pouch": "none"
+      },
+      "swaps": [
+        "Human_Head"
+      ],
+      "addons": [
+        "Mage_Brows_White",
+        "Mage_Robe_Plain_Torso",
+        "Mage_Robe_Plain_Skirt",
+        "Mage_Under_Plain_Left",
+        "Mage_Under_Plain_Right",
+        "Mage_Sleeve_Upper_Left",
+        "Mage_Sleeve_Upper_Right",
+        "Mage_Sleeve_Bell_Left",
+        "Mage_Sleeve_Bell_Right",
+        "Mage_Robe_Under_Upper_Left",
+        "Mage_Robe_Under_Upper_Right",
+        "Mage_Robe_Under_Lower_Left",
+        "Mage_Robe_Under_Lower_Right",
+        "Mage_Slipper_Left",
+        "Mage_Slipper_Right",
+        "Mage_Belt_Sash",
+        "Mage_Hat_Wizard",
+        "Mage_Hair_Sides",
+        "Mage_Beard_LongMoustache"
+      ],
+      "dye": {
+        "Mage_Robe_Plain_Torso": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Plain_Skirt": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Under_Plain_Left": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Under_Plain_Right": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Upper_Left": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Upper_Right": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Bell_Left": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Bell_Right": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Upper_Left": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Upper_Right": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Lower_Left": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Lower_Right": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Slipper_Left": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Slipper_Right": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Belt_Sash": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Hat_Wizard": {
+          "Mage_Charcoal": "Mage_Mist",
+          "Mage_Ash": "Mage_Mist",
+          "Mage_Soot": "Mage_Ash",
+          "Mage_Wine": "Mage_Ash",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        }
+      },
+      "triangles": 22732,
+      "colourway": "grey"
+    },
+    {
+      "recipeVersion": 2,
+      "id": "human_caster_offwhite_v1",
+      "body": "tall",
+      "family": "male",
+      "headKind": "man",
+      "tone": "aged",
+      "hairColour": "black",
+      "slots": {
+        "face": "plain",
+        "injury": "none",
+        "hair": "Hair_Sides",
+        "beard": "LongMoustache",
+        "top": "simple-long",
+        "sleeves": "bell",
+        "legwear": "under-robe",
+        "outer": "none",
+        "arms": "none",
+        "hat": "wizard-pointed",
+        "mask": "none",
+        "footwear": "slippers",
+        "belt": "sash",
+        "pouch": "none"
+      },
+      "swaps": [
+        "Human_Head"
+      ],
+      "addons": [
+        "Mage_Brows_White",
+        "Mage_Robe_Plain_Torso",
+        "Mage_Robe_Plain_Skirt",
+        "Mage_Under_Plain_Left",
+        "Mage_Under_Plain_Right",
+        "Mage_Sleeve_Upper_Left",
+        "Mage_Sleeve_Upper_Right",
+        "Mage_Sleeve_Bell_Left",
+        "Mage_Sleeve_Bell_Right",
+        "Mage_Robe_Under_Upper_Left",
+        "Mage_Robe_Under_Upper_Right",
+        "Mage_Robe_Under_Lower_Left",
+        "Mage_Robe_Under_Lower_Right",
+        "Mage_Slipper_Left",
+        "Mage_Slipper_Right",
+        "Mage_Belt_Sash",
+        "Mage_Hat_Wizard",
+        "Mage_Hair_Sides",
+        "Mage_Beard_LongMoustache"
+      ],
+      "dye": {
+        "Mage_Robe_Plain_Torso": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Plain_Skirt": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Under_Plain_Left": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Under_Plain_Right": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Upper_Left": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Upper_Right": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Bell_Left": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Sleeve_Bell_Right": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Upper_Left": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Upper_Right": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Lower_Left": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Robe_Under_Lower_Right": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Slipper_Left": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Slipper_Right": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Belt_Sash": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        },
+        "Mage_Hat_Wizard": {
+          "Mage_Charcoal": "Mage_Pale",
+          "Mage_Ash": "Mage_Pale",
+          "Mage_Soot": "Mage_Fog",
+          "Mage_Wine": "Mage_Fog",
+          "Mage_Bone": "Mage_Pale",
+          "Mage_Glow": "Mage_Pale",
+          "Mage_Rune": "Mage_Pale"
+        }
+      },
+      "triangles": 22732,
+      "colourway": "off-white"
+    },
+    {
+      "recipeVersion": 2,
+      "id": "human_caster_dark_v1",
+      "body": "tall",
+      "family": "male",
+      "headKind": "man",
+      "tone": "aged",
+      "hairColour": "black",
+      "slots": {
+        "face": "plain",
+        "injury": "none",
+        "hair": "Hair_Sides",
+        "beard": "LongMoustache",
+        "top": "robe-long",
+        "sleeves": "drape",
+        "legwear": "under-robe",
+        "outer": "cloak-ragged",
+        "arms": "none",
+        "hat": "cowl",
+        "mask": "none",
+        "footwear": "slippers",
+        "belt": "sash",
+        "pouch": "none"
+      },
+      "swaps": [
+        "Human_Head"
+      ],
+      "addons": [
+        "Mage_Brows_White",
+        "Mage_Robe_Torso",
+        "Mage_Robe_Skirt",
+        "Mage_Sleeve_Upper_Left",
+        "Mage_Sleeve_Upper_Right",
+        "Mage_Sleeve_Drape_Left",
+        "Mage_Sleeve_Drape_Right",
+        "Mage_Robe_Under_Upper_Left",
+        "Mage_Robe_Under_Upper_Right",
+        "Mage_Robe_Under_Lower_Left",
+        "Mage_Robe_Under_Lower_Right",
+        "Mage_Cloak",
+        "Mage_Sleeve_Over_Left",
+        "Mage_Sleeve_Over_Right",
+        "Mage_Slipper_Left",
+        "Mage_Slipper_Right",
+        "Mage_Belt_Sash",
+        "Mage_Cowl_Hood",
+        "Mage_Hair_Sides",
+        "Mage_Beard_LongMoustache"
+      ],
+      "dye": {
+        "Mage_Robe_Torso": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Robe_Skirt": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Sleeve_Upper_Left": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Sleeve_Upper_Right": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Sleeve_Drape_Left": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Sleeve_Drape_Right": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Robe_Under_Upper_Left": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Robe_Under_Upper_Right": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Robe_Under_Lower_Left": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Robe_Under_Lower_Right": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Cloak": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Sleeve_Over_Left": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Sleeve_Over_Right": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Slipper_Left": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Slipper_Right": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Belt_Sash": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        },
+        "Mage_Cowl_Hood": {
+          "Mage_Ash": "Mage_Charcoal",
+          "Mage_Wine": "Mage_Soot",
+          "Mage_Bone": "Mage_Ash",
+          "Mage_Glow": "Mage_Ash",
+          "Mage_Rune": "Mage_Ash"
+        }
+      },
+      "triangles": 21642,
+      "colourway": "dark"
+    }
+  ]
+}
