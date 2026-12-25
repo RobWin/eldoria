@@ -13,10 +13,12 @@ end
 -- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }?, pathSeconds? }
 -- pathSeconds: answers come later, as in Roblox; without it at once.
 -- block = { minX, maxX, minZ, maxZ, y }: solid, its top is y high and nobody gets up there; it hides nobody. Bodies and
--- players on the ground have y = 0, so a standing height is the height of the ground here.
+-- players on the ground have y = 0, so a standing height is the height of the ground here. A wall hides: from behind
+-- it a point cannot be seen, and a shot cannot pass it.
 function EnemyWorld.new(modules: any, options: any?): any
 	local o = options or {}
-	local world: any = { now = 100, players = {}, bodies = {}, barks = {}, blows = {}, paths = 0, warps = 0 }
+	local world: any =
+		{ now = 100, players = {}, bodies = {}, barks = {}, blows = {}, paths = 0, warps = 0, shots = 0 }
 	local state = o.seed or 1
 	local answers: { any } = {}
 
@@ -90,6 +92,9 @@ function EnemyWorld.new(modules: any, options: any?): any
 				end
 			end
 			return false
+		end,
+		hides = function(_body: any, point: any, target: any): boolean
+			return blocked(target, point)
 		end,
 		clear = function(_body: any, from: any, to: any)
 			return not blocked(from, to) and not crossesBlock(from, to)
@@ -165,6 +170,17 @@ function EnemyWorld.new(modules: any, options: any?): any
 		end
 		body.agent = brain.adopt(body, mind)
 		return body
+	end
+
+	-- The player shoots at body: at most once a second, and only when nothing solid is in between. True when it hit.
+	function world.shoot(player: any, body: any): boolean
+		if world.now - (player.shotAt or -math.huge) < 1 or blocked(player, body) then
+			return false
+		end
+		player.shotAt = world.now
+		world.shots += 1
+		brain.struck(body, player.id)
+		return true
 	end
 
 	function world.kill(body: any)

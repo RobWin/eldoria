@@ -4,6 +4,7 @@
 	enemy's agent (EnemyBrain), which offers now, personality, target (its belief; aim = the last one it had), and the actions
 	  go(point, pace) -> "arrived" | "moving" | "blocked"   stand()   look(point)
 	  strike(move) -> boolean   striking() -> boolean   feint(move)   dash(point, speed)   say(bark)   random()
+	  noWay()   inArea(point)   intoArea(point)   groundAt(point)   hides(point)   coverTaken(point)   badCover(point)
 	Trees are shared and hold no state.
 ]]
 
@@ -18,8 +19,12 @@ local sequence, action, wait, guard =
 local APPROACH_SECONDS = 4
 local STAND_CLOSE = 4 -- studs in front of the target where a blow starts
 local SAME_LEVEL = 4 -- studs of height within which a blow can hit
-local NO_WAY_SECONDS = 5 -- after finding no way to the target it does not try to attack for this long
 local WALK_SECONDS = 15 -- a search does not walk longer than this to one place
+local COVER_RINGS = { 6, 14, 24, 36 } -- studs around itself in which hiding places are looked for, one ring per step
+local COVER_ANGLES = 12 -- places on a ring
+local COVER_DROP = 8 -- studs of height it may climb or drop to a hiding place
+local COVER_WALK_SECONDS = 6
+local COVER_AWAY = 25 -- studs it backs off at a time when there is nothing to hide behind
 
 local function between(agent: any, low: number, high: number): number
 	return low + agent.random() * (high - low)
@@ -215,6 +220,131 @@ local hold = action({
 	end,
 })
 
+-- ===== cover: out of the line of fire of somebody it cannot reach =====
+
+local function leaveCover(agent: any)
+	agent.coverAt = nil
+end
+
+-- A place the target cannot see, in its area, not taken by a comrade and not already tried. Ground and rays are the
+-- costly part, so the cheap checks come first.
+local function hidingPlace(agent: any, point: any): any
+	if not agent.inArea(point) or agent.coverTaken(point) then
+		return nil
+	end
+	local height = agent.groundAt(point)
+	if not height or math.abs(height - agent.position.y) > COVER_DROP then
+		return nil
+	end
+	local standing = { x = point.x, y = height, z = point.z }
+	return if agent.hides(standing) then standing else nil
+end
+
+-- With nothing to hide behind it gets out of the way: farther from the target, inside the area.
+local function backOff(agent: any): any
+	local target = agent.target
+	local dx, dz = EnemyGeometry.direction(target, own(agent))
+	local gap = EnemyGeometry.distance(own(agent), target) + COVER_AWAY
+	local side = if agent.random() < 0.5 then -1 else 1
+	local first
+	for _, angle in ipairs({ between(agent, -40, 40), side * 80, -side * 80, side * 120, -side * 120 }) do
+		local point = EnemyGeometry.around(target, dx, dz, angle, gap)
+		point.y = own(agent).y
+		first = first or point
+		if agent.inArea(point) then
+			return point
+		end
+	end
+	return agent.intoArea(first)
+end
+
+-- Its own place first, then ring by ring around it.
+local findCover = action({
+	enter = function(agent)
+		agent.stand()
+		leaveCover(agent)
+		agent.coverRing = 0
+		agent.coverStart = between(agent, 0, 360)
+		agent.coverGo = nil
+		if agent.target then
+			agent.target.hitAt = agent.now -- it remembers where the shots come from while it hides
+		end
+	end,
+	tick = function(agent)
+		if not agent.target then
+			return "failure"
+		end
+		agent.coverRing += 1
+		if agent.coverRing == 1 then
+			agent.coverAt = hidingPlace(agent, own(agent))
+		end
+		local radius, index = COVER_RINGS[agent.coverRing], 0
+		while not agent.coverAt and index < COVER_ANGLES do
+			local angle = agent.coverStart + index * 360 / COVER_ANGLES
+			agent.coverAt = hidingPlace(agent, EnemyGeometry.around(own(agent), 1, 0, angle, radius))
+			index += 1
+		end
+		if agent.coverAt then
+			agent.coverGo = agent.coverAt
+			return "success"
+		end
+		if agent.coverRing < #COVER_RINGS then
+			return "running"
+		end
+		agent.coverGo = backOff(agent)
+		return "success"
+	end,
+	halt = leaveCover,
+})
+
+local walkToCover = action({
+	enter = function(agent)
+		agent.coverEnds = agent.now + COVER_WALK_SECONDS
+	end,
+	tick = function(agent)
+		local point = agent.coverGo
+		local state = if agent.now >= agent.coverEnds then "blocked" else agent.go(point, "chase")
+		if state == "blocked" then
+			if agent.coverAt then
+				agent.badCover(agent.coverAt)
+				leaveCover(agent)
+			end
+			return "failure"
+		end
+		return if state == "moving" then "running" else "success"
+	end,
+	halt = leaveCover,
+})
+
+-- Waits there, looking at where the shots come from. It has not found a good place when it is hit or sees the target.
+local waitInCover = action({
+	enter = function(agent)
+		agent.coverSince = agent.now
+		agent.coverEnds = agent.now + between(agent, 2.5, 5)
+	end,
+	tick = function(agent)
+		local target = agent.target
+		if not agent.coverAt or not target then
+			return "success"
+		end
+		agent.stand()
+		agent.look(target)
+		if agent.hurtAt > agent.coverSince or target.visible then
+			agent.badCover(agent.coverAt)
+			leaveCover(agent)
+			return "failure"
+		end
+		if agent.now >= agent.coverEnds then
+			leaveCover(agent)
+			return "success"
+		end
+		return "running"
+	end,
+	halt = leaveCover,
+})
+
+local cover = guard(hasTarget, sequence({ findCover, walkToCover, waitInCover }))
+
 -- ===== the fight =====
 
 local function chooseMove(agent: any)
@@ -233,7 +363,7 @@ local approach = action({
 		local level = onLevel(agent)
 		if agent.now > agent.approachEnds then
 			if not level and distance <= agent.reachOf(move) then
-				agent.noWayUntil = agent.now + NO_WAY_SECONDS -- right above or below it
+				agent.noWay() -- right above or below it
 			end
 			return "failure"
 		end
@@ -249,7 +379,7 @@ local approach = action({
 			return if agent.move then "success" else "running"
 		end
 		if agent.go(agent.target, "chase", if level then STAND_CLOSE else nil) == "blocked" then
-			agent.noWayUntil = agent.now + NO_WAY_SECONDS
+			agent.noWay()
 			return "failure"
 		end
 		return "running"
@@ -481,4 +611,5 @@ return {
 	flank = flank,
 	withdraw = withdraw,
 	flee = flee,
+	cover = cover,
 } :: { [string]: any }
