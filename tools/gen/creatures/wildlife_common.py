@@ -293,6 +293,13 @@ def sample_quad(walk_phase, move_blend, idle_time):
             "Knee_BL": (r(knee(pb)), 0, 0), "Knee_BR": (r(knee(pa)), 0, 0)}
 
 
+def quad_bob(walk_phase, move_blend, idle_time):
+    """Root bob in studs from CreaturePose.SampleQuad (Q_BOB 0.05 walking, 0.02 breathing idle)."""
+    mb = min(max(move_blend, 0.0), 1.0)
+    p = math.fmod(walk_phase, 2 * math.pi)
+    return 0.05 * math.sin(2 * p) * mb + 0.02 * math.sin(idle_time * 2) * (1 - mb)
+
+
 def standard_poses():
     return {
         "idle": sample_quad(0.0, 0.0, 0.8),  # idleTime 0.8 s, standing: breathing and a tail flick
