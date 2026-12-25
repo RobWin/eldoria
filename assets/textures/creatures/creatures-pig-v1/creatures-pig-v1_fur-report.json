@@ -12,7 +12,7 @@
  },
  "furBlend": {
   "path": "assets/source/creatures-pig-v1-fur.blend",
-  "sha256": "a1c080c7a0cdf5ba9a3fc038f286165fc688e93937705f645c4b606284045b0f"
+  "sha256": "806c07dc58aa21d07cff813b075299ec46f46b195678615eafb129f55f5d8a41"
  },
  "maps": {
   "color": {
@@ -76,11 +76,11 @@
      -0.35,
      0.0
     ],
-    "faces": 11,
+    "faces": 98,
     "meanSrgb": [
-     0.241,
-     0.178,
-     0.155
+     0.243,
+     0.18,
+     0.157
     ]
    }
   }

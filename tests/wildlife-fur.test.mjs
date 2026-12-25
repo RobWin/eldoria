@@ -41,7 +41,7 @@ test('local textured handoff export (if present) carries byte-identical maps and
   assert.ok(!read('assets/export/handoff/deer-fur/Deer.fbx').includes('LayerElementColor'));
 });
 
-// Fur maps of the roe deer, rabbit and wolf (tools/gen/creatures/fur_species.py + fur_<species>.py). Only a
+// Fur maps of the roe deer, rabbit, wolf, pig, sheep, goat, cow and horse (tools/gen/creatures/fur_species.py + fur_<species>.py). Only a
 // provenance/QA report sits next to the maps; every hash below is recomputed, never trusted from the report.
 import { execFileSync } from 'node:child_process';
 
@@ -50,11 +50,18 @@ const FUR_SPECIES = [
   ['creatures-roedeer-v1', 'roedeer'],
   ['creatures-rabbit-v1', 'rabbit'],
   ['creatures-wolf-v1', 'wolf'],
+  ['creatures-pig-v1', 'pig'],
+  ['creatures-sheep-v1', 'sheep'],
+  ['creatures-goat-v1', 'goat'],
+  ['creatures-cow-v1', 'cow'],
+  ['creatures-horse-v1', 'horse'],
 ];
 for (const [id, name] of FUR_SPECIES) {
   const dir = `assets/textures/creatures/${id}`;
   const reportPath = `${dir}/${id}_fur-report.json`;
-  if (!fs.existsSync(path.join(root, reportPath))) continue; // species not generated yet
+  const have = fs.existsSync(path.join(root, reportPath));
+  test(`${name} fur: report exists`, () => assert.ok(have, `${reportPath} is missing`));
+  if (!have) continue;
   const rep = JSON.parse(read(reportPath).toString('utf8'));
   test(`${name} fur: three maps <= 1024 px, 8 bit, hashes recomputed`, () => {
     assert.equal(rep.assetId, id);

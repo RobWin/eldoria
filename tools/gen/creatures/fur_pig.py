@@ -67,7 +67,7 @@ fur_maps = FF.make_fur_maps(sys.modules[__name__])
 def probes(L, tb):
     return {"dorsal": (FF.pick(tb, "Torso", "dark", CHANNELS, 0.8, lambda p: p[:, 2]), 0.06),
             "flank": (FF.pick(tb, "Torso", "skin", CHANNELS, 0.9, lambda p: np.abs(p[:, 0])), 0.06),
-            "hoof": (FF.pick(tb, "LowerLeg_FL", "hoof", CHANNELS, 0.8, lambda p: -p[:, 2]), 0.03)}
+            "hoof": (FF.pick(tb, "LowerLeg_FL", "hoof", CHANNELS, 0.8, lambda p: -p[:, 2]), 0.07)}
 
 
 def expect(p):
