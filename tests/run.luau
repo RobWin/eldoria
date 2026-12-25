@@ -3411,6 +3411,8 @@ local navigationSubject = {
 	party = loadPure("src/shared/Eldoria/NavigationParty.luau", "NavigationParty"),
 	data = navRealmData,
 	markProbe = loadPure("src/server/EnemyMarkProbe.luau", "EnemyMarkProbe"),
+	sight = loadPure("src/shared/Eldoria/SightRay.luau", "SightRay"),
+	v3 = roblox.Vector3,
 	read = fs.readFile,
 }
 for _, case in ipairs(require("./shared/NavigationCases")) do

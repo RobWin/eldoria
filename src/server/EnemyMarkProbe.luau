@@ -1,8 +1,9 @@
 --[[
 	Eldoria enemy marks (#345) - what the server checks about a marked enemy: is it a living direct child of
 	Workspace.Enemies, how far away is it, is a world block in between. Rules live in NavigationParty.mark.
-	The world comes in through deps, so the checks run in Lune. Same sight rule as the enemies themselves
-	(EnemyHost): characters and enemies never count as obstacles.
+	The world comes in through deps, so the checks run in Lune. Characters and enemies never count as
+	obstacles, and invisible parts without collision are seen through (shared/SightRay, the see-through rule
+	of EnemyHost); EnemyHost itself still has its own 4-step loop.
 ]]
 
 local EnemyMarkProbe = {}

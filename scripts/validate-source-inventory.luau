@@ -155,6 +155,7 @@ local expected = {
 	"src/server/NavigationSurveyServer.server.luau",
 	"src/server/EnemyMarkProbe.luau",
 	"src/client/EnemyMarkBadges.luau",
+	"src/shared/Eldoria/SightRay.luau",
 	"tests/shared/EnemyMarkCases.luau",
 	"src/shared/Eldoria/NavigationParty.luau",
 	"src/shared/Eldoria/PartyConfig.luau",

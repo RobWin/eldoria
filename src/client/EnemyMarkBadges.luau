@@ -17,7 +17,7 @@ local EnemyMarkBadges = {}
 local TOLERANCE_PIXELS = 40
 local RING_PIXELS = 3
 
--- deps: { NavigationParty, NavigationIcons, NavigationShapes }
+-- deps: { NavigationParty, NavigationIcons, NavigationShapes, SightRay }
 function EnemyMarkBadges.create(playerGui: Instance, deps)
 	local NavigationParty = deps.NavigationParty
 	local self = {}
@@ -60,13 +60,24 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 		local aim = aimPoint(camera)
 		local ray = camera:ViewportPointToRay(aim.X, aim.Y)
 		local reach = (ray.Origin - own.Position).Magnitude + range
-		local hit = workspace:Raycast(ray.Origin, ray.Direction * reach, params)
-		local model: Instance? = hit and hit.Instance
-		while model ~= nil and model.Parent ~= enemies do
-			model = model.Parent
-		end
-		if model ~= nil and model:IsA("Model") and livingRoot(model) ~= nil then
-			return model
+		-- A hit on a living enemy ends the ray BEFORE the see-through rule (enemy rigs have invisible parts);
+		-- invisible non-colliding world parts are stepped through by SightRay.
+		local aimed: Model? = nil
+		deps.SightRay.clear(function(origin, direction, excluded)
+			params.FilterDescendantsInstances = excluded
+			local hit = workspace:Raycast(origin, direction, params)
+			local model: Instance? = hit and hit.Instance
+			while model ~= nil and model.Parent ~= enemies do
+				model = model.Parent
+			end
+			if model ~= nil and model:IsA("Model") and livingRoot(model) ~= nil then
+				aimed = model
+				return { Instance = workspace, Position = origin } -- not see-through: ends the loop
+			end
+			return hit
+		end, ray.Origin, ray.Origin + ray.Direction * reach, ignore)
+		if aimed ~= nil then
+			return aimed
 		end
 
 		local candidates = {}
@@ -84,7 +95,11 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 		for _, enemy in ipairs(NavigationParty.nearAim(candidates, aim.X, aim.Y, TOLERANCE_PIXELS)) do
 			local root = livingRoot(enemy) :: BasePart
 			local from = camera.CFrame.Position
-			if workspace:Raycast(from, root.Position - from, params) == nil then
+			local free = deps.SightRay.clear(function(origin, direction, excluded)
+				params.FilterDescendantsInstances = excluded
+				return workspace:Raycast(origin, direction, params)
+			end, from, root.Position, ignore)
+			if free then
 				return enemy
 			end
 		end

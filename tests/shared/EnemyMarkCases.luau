@@ -97,7 +97,132 @@ local function world(blocked: ((any, any, any) -> boolean)?): any
 	return { folder = folder, me = me, friend = friend, deps = deps }
 end
 
+-- Parts along +X as { x, CanCollide, Transparency }; a cast hits the nearest part that is not excluded.
+local function spec(x: number, collide: boolean, transparency: number): any
+	return { x :: any, collide, transparency }
+end
+
+local function line(s: any, specs: { any }): (any, { number })
+	local parts = {}
+	for _, entry in ipairs(specs) do
+		table.insert(parts, {
+			x = entry[1],
+			CanCollide = entry[2],
+			Transparency = entry[3],
+			IsA = function(_, class: string): boolean
+				return class == "BasePart"
+			end,
+		})
+	end
+	local count = { 0 }
+	local function cast(origin: any, direction: any, excluded: { any }): any
+		count[1] += 1
+		local best: any = nil
+		for _, p in ipairs(parts) do
+			local inside = p.x > origin.X and p.x <= origin.X + direction.X
+			if inside and not table.find(excluded, p) and (best == nil or p.x < best.x) then
+				best = p
+			end
+		end
+		return if best then { Instance = best, Position = s.v3.new(best.x, 0, 0) } else nil
+	end
+	return cast, count
+end
+
 local cases: { Case } = {
+	{
+		name = "sight ray: a harvested node (many invisible parts) and an invisible enemy part do not block",
+		run = function(s)
+			local specs: { any } = {}
+			for index = 1, 10 do
+				table.insert(specs, spec(index, false, 1))
+			end
+			table.insert(specs, spec(12, false, 0.95)) -- a part of an enemy rig
+			local cast = line(s, specs)
+			local from, to = s.v3.new(0, 0, 0), s.v3.new(20, 0, 0)
+			assert(s.sight.clear(cast, from, to, {}), "clear through 11 invisible parts")
+			local ignore = {}
+			assert(s.sight.clear(cast, from, to, ignore) and #ignore == 0, "the ignore list is not changed")
+		end,
+	},
+	{
+		name = "sight ray: solid, visible or colliding parts block, also a wall right behind an invisible part",
+		run = function(s)
+			local from, to = s.v3.new(0, 0, 0), s.v3.new(20, 0, 0)
+			local function clear(specs: { any }): boolean
+				return s.sight.clear((line(s, specs)), from, to, {})
+			end
+			assert(not clear({ spec(5, true, 0) }), "wall")
+			assert(not clear({ spec(5, false, 0.5) }), "visible part without collision")
+			assert(not clear({ spec(5, true, 1) }), "invisible but colliding")
+			assert(
+				not clear({ spec(5, false, 1), spec(5.05, true, 0) }),
+				"wall right behind an invisible part"
+			)
+			assert(
+				not clear({ spec(5, false, 1), spec(6, false, 1), spec(6.05, true, 0) }),
+				"wall behind two"
+			)
+			assert(clear({ spec(19.95, false, 1) }), "an invisible part at the very end: 0.1 or less remains")
+			assert(
+				not clear({ spec(19.5, false, 1), spec(20, true, 0) }),
+				"wall at the target is still found"
+			)
+		end,
+	},
+	{
+		name = "sight ray: at most 16 casts, then fail closed",
+		run = function(s)
+			local specs: { any } = {}
+			for index = 1, 40 do
+				table.insert(specs, spec(index, false, 1))
+			end
+			local cast, count = line(s, specs)
+			assert(not s.sight.clear(cast, s.v3.new(0, 0, 0), s.v3.new(100, 0, 0), {}), "too many parts")
+			assert(count[1] == 16, "bounded at 16 casts, got " .. count[1])
+			local few: { any } = {}
+			for index = 1, 15 do
+				table.insert(few, spec(index, false, 1))
+			end
+			assert(s.sight.clear((line(s, few)), s.v3.new(0, 0, 0), s.v3.new(100, 0, 0), {}), "15 parts pass")
+			local noPosition = function(): any
+				return {
+					Instance = {
+						IsA = function(): boolean
+							return true
+						end,
+						CanCollide = false,
+						Transparency = 1,
+					},
+				}
+			end
+			assert(not s.sight.clear(noPosition, s.v3.new(0, 0, 0), s.v3.new(5, 0, 0), {}), "no position")
+		end,
+	},
+	{
+		name = "sight ray guard: server probe and both client rays use the shared helper",
+		run = function(s)
+			local server = s.read("src/server/NavigationPartyServer.server.luau")
+			assert(has(server, "SightRay.clear("), "server ray")
+			assert(not has(server, "workspace:Raycast(from, to - from"), "no plain server ray")
+			local badges = s.read("src/client/EnemyMarkBadges.luau")
+			local _, uses = string.gsub(badges, "deps%.SightRay%.clear%(", "")
+			assert(uses == 2, "both client rays, got " .. uses)
+			local _, casts = string.gsub(badges, "workspace:Raycast%(", "")
+			assert(casts == 2, "no further plain ray")
+			assert(has(badges, "table.insert(ignore, enemies)"), "second ray ignores the enemies")
+			local aim = string.find(badges, "aimed = model", 1, true)
+			assert(
+				aim ~= nil and aim < (string.find(badges, "return hit\n", 1, true) or 0),
+				"enemy check before see-through"
+			)
+			assert(
+				has(server, "Enemies") and has(s.read("src/server/EnemyMarkProbe.luau"), "deps.enemies()"),
+				"enemies ignored"
+			)
+			assert(has(s.read("src/client/EldoriaNavigation.client.luau"), "SightRay = require("), "injected")
+		end,
+	},
 	{
 		name = "enemy mark: a member's mark reaches the party snapshot with slot and race",
 		run = function(s)

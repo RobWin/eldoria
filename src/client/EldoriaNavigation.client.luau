@@ -112,6 +112,7 @@ local enemyMarks = EnemyMarkBadges.create(player:WaitForChild("PlayerGui"), {
 	NavigationParty = NavigationParty,
 	NavigationIcons = NavigationIcons,
 	NavigationShapes = NavigationShapes,
+	SightRay = require(Eldoria:WaitForChild("SightRay")),
 })
 
 -- Party remotes arrive asynchronously (the server creates them); the client only sends intent.

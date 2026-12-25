@@ -28,6 +28,7 @@ local NavigationRules = require(Eldoria:WaitForChild("NavigationRules"))
 local NavRealmData = require(Eldoria:WaitForChild("NavRealmData"))
 local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
 local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+local SightRay = require(Eldoria:WaitForChild("SightRay"))
 local EnemyMarkProbe = require(script.Parent:WaitForChild("EnemyMarkProbe"))
 
 local realm =
@@ -139,8 +140,10 @@ local markDeps = {
 	blocked = function(from: Vector3, to: Vector3, ignore: { Instance }): boolean
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
-		params.FilterDescendantsInstances = ignore
-		return workspace:Raycast(from, to - from, params) ~= nil
+		return not SightRay.clear(function(origin, direction, excluded)
+			params.FilterDescendantsInstances = excluded
+			return workspace:Raycast(origin, direction, params)
+		end, from, to, ignore)
 	end,
 }
 local watched: { [Instance]: { RBXScriptConnection } } = {} -- marked enemies: their end is seen at once
