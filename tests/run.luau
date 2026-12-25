@@ -695,6 +695,8 @@ for _, case in ipairs(require("./shared/PortBehaviourCases")) do
 		},
 	})
 end
+-- The real vendor Combat for the projectile guard case; filled in below, where newCombat exists.
+local lateCombat = {} :: any
 -- Port BEHAVIOUR slice 2: startMovement, the single IncomingDamage hook (i-frames + armor) and hit-slow Hooks
 -- against the real Port start chain with start-only fakes for Mobs/Combat/Harvesting/Progression/Achievements/Quests.
 for _, case in ipairs(require("./shared/PortMovementCases")) do
@@ -708,6 +710,7 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 			shieldDefs = shieldDefs,
 			items = catalog,
 			read = fs.readFile,
+			lateCombat = lateCombat,
 			load = function(path: string, environment: any?): any
 				return luau.load(fs.readFile(path), {
 					debugName = path,
@@ -1446,6 +1449,7 @@ local function newCombat(defs: { [string]: any })
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
 		incoming = {} :: { { victim: any, damage: number, source: any, from: any, direction: any } }, -- IncomingDamage.apply calls
+		onIncoming = nil :: ((...any) -> (number, string?))?, -- answers IncomingDamage.apply instead of the fake
 		outcome = nil :: string?, -- second answer of IncomingDamage.apply; anything but "hit" deals 0
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
 		friendlyFire = false,
@@ -1498,6 +1502,9 @@ local function newCombat(defs: { [string]: any })
 					rec.incoming,
 					{ victim = victim, damage = damage, source = source, from = from, direction = direction }
 				)
+				if rec.onIncoming then
+					return rec.onIncoming(victim, damage, source, from, direction)
+				end
 				if rec.outcome then
 					return if rec.outcome == "hit" then damage else 0, rec.outcome
 				end
@@ -1646,6 +1653,7 @@ local function newCombat(defs: { [string]: any })
 	})()
 	return rec
 end
+lateCombat.newCombat, lateCombat.newArcher = newCombat, newArcher
 for _, case in ipairs(require("./shared/CombatBowGateCases")) do
 	table.insert(suites, {
 		case = case,
@@ -2916,6 +2924,7 @@ for _, case in ipairs(require("./shared/SpearThrowCases")) do
 			instances = weaponInstances,
 			rules = itemRules,
 			defs = weaponDefs,
+			roblox = roblox,
 			equip = equipmentOwner,
 			equipCore = equipmentCore,
 			hands = loadPure("src/server/HandTools.luau", "HandTools"),
@@ -3028,6 +3037,8 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 			grid = gridInventoryForOwner,
 			grants = inventoryGrants,
 			newVendor = newVendor,
+			service = groundBagService,
+			core = groundBagCore,
 			protocol = weaponConditionProtocol,
 			outbox = weaponConditionSubject.outbox,
 			state = weaponConditionSubject.state,
