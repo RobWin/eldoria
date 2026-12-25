@@ -3,13 +3,15 @@
 	Puts a CharacterKit plan on an R15 character and takes it off again (docs/CHARACTER-VARIANTS.md "Runtime kit").
 	NOT WIRED: nothing calls this yet. Server only, display only. Studio UNVERIFIED (ApplyMesh, joints, welds, HipHeight).
 
-	wear(model, plan, libraryFolder, deps?)      -> ok, reason
+	wear(model, plan, libraryFolder, deps?)      -> ok, reason, warnings (list, when ok)
 	restore(model, deps?)                        -> ok, reason
 	release(model)                               forgets the model as it is (no restore possible afterwards)
-	dressNpc(model, race, role, seed, deps?)     -> ok, reason
+	dressNpc(model, race, filter, seed, deps?)   -> ok, reason, warnings   filter: CharacterKit.enemy; never the hero
 
 	libraryFolder: ServerStorage.EldoriaAssets.KitMeshes.<Race>, MeshParts named by plan key, attribute
-	ReviewStatus = "Approved". Every part and mesh is resolved before the first change; a failure during the change puts
+	ReviewStatus = "Approved". Its child Looks holds one StringValue per look id, the value is the TextureID
+	("rbxassetid://<number>"). A layer with a look shows that texture alone: a SurfaceAppearance of the library part is
+	removed from the layer. A missing or malformed look gives an untextured layer and a warning. Every part and mesh is resolved before the first change; a failure during the change puts
 	back the state before the call. When that fails too, the snapshot stays, so restore can be tried again. Reapplying keeps
 	the snapshot of the original body, so restore always returns to it.
 	A clone of a dressed model has kit layers but no snapshot: its look counts as the original, but the first successful
@@ -49,6 +51,16 @@ local function onDestroying(deps: Deps?, model: any, callback: () -> ()): any
 		return deps.onDestroying(model, callback)
 	end
 	return model.Destroying:Connect(callback)
+end
+
+-- The TextureID of a look, nil when the library has none that can be used.
+local function lookTexture(libraryFolder: any, look: string): string?
+	local looks = libraryFolder:FindFirstChild("Looks")
+	local value = looks and looks:FindFirstChild(look)
+	if value and value:IsA("StringValue") and string.match(value.Value, "^rbxassetid://[1-9]%d*$") then
+		return value.Value
+	end
+	return nil
 end
 
 local function toVector(v: { number }): Vector3
@@ -193,10 +205,16 @@ local function revert(model: any, state: any, deps: Deps?): string?
 	return firstError
 end
 
-local function buildLayer(host: any, source: any, layer: any): any
+local function buildLayer(host: any, source: any, layer: any, textures: { [string]: string }): any
 	local part = source:Clone()
 	assert(part ~= nil, "cannot clone " .. layer.key)
 	local offset = CFrame.new(toVector(layer.offset))
+	if layer.look ~= nil then
+		for _, surface in surfacesOf(part) do
+			surface:Destroy() -- it would hide the TextureID
+		end
+		part.TextureID = textures[layer.look] or ""
+	end
 	part.Size = toVector(layer.size)
 	part.Anchored = false
 	part.Massless = true
@@ -219,6 +237,7 @@ local function dress(
 	humanoid: any,
 	targets: any,
 	sources: any,
+	textures: { [string]: string },
 	plan: any,
 	state: any,
 	deps: Deps?
@@ -263,7 +282,7 @@ local function dress(
 	folder.Name = FOLDER_NAME
 	folder:AddTag(TAG)
 	for _, layer in plan.layers do
-		buildLayer(targets[layer.part], sources[layer.key], layer).Parent = folder
+		buildLayer(targets[layer.part], sources[layer.key], layer, textures).Parent = folder
 	end
 	for _, old in state.folders do
 		old.Parent = nil -- destroyed once everything worked
@@ -276,7 +295,12 @@ local function dress(
 	humanoid.HipHeight = plan.hipHeight - below
 end
 
-function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: Deps?): (boolean, string?)
+function CharacterKitWear.wear(
+	model: any,
+	plan: any,
+	libraryFolder: any,
+	deps: Deps?
+): (boolean, string?, { string }?)
 	if model == nil or type(plan) ~= "table" then
 		return false, "model and plan required"
 	end
@@ -319,6 +343,9 @@ function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: 
 	if targets.Head == nil then
 		return false, "plan has no Head"
 	end
+	local textures: { [string]: string } = {}
+	local checked: { [string]: boolean } = {}
+	local warnings: { string } = {}
 	for _, layer in plan.layers do
 		if targets[layer.part] == nil then
 			return false, "no part " .. tostring(layer.part) .. " for " .. layer.key
@@ -326,6 +353,16 @@ function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: 
 		local missing = resolve(layer.key)
 		if missing then
 			return false, missing
+		end
+		local look = layer.look
+		if look ~= nil and not checked[look] then
+			checked[look] = true
+			local texture = lookTexture(libraryFolder, look)
+			if texture ~= nil then
+				textures[look] = texture
+			else
+				table.insert(warnings, "look " .. look .. " has no usable texture in the library")
+			end
 		end
 	end
 
@@ -342,7 +379,7 @@ function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: 
 		end
 	end
 	local ok, err = pcall(function()
-		dress(model, humanoid, targets, sources, plan, state, deps)
+		dress(model, humanoid, targets, sources, textures, plan, state, deps)
 		connect()
 	end)
 	if not ok then
@@ -363,7 +400,7 @@ function CharacterKitWear.wear(model: any, plan: any, libraryFolder: any, deps: 
 		end
 	end
 	entry.state.folders = {}
-	return true, nil
+	return true, nil, warnings
 end
 
 -- Forgets the model without changing it: for a caller that keeps the look, or drops the model without destroying it.
@@ -392,16 +429,16 @@ function CharacterKitWear.restore(model: any, deps: Deps?): (boolean, string?)
 	return true, nil
 end
 
--- race is a RaceData id ("Human", "Orc"); role and seed pick the preset. Not for player characters: no playerSafe plan.
+-- race is a RaceData id ("Human", "Orc"); filter and seed pick an enemy preset. Not for player characters: no playerSafe plan.
 function CharacterKitWear.dressNpc(
 	model: any,
 	race: string,
-	role: string?,
+	filter: { role: string?, weaponClass: string?, faction: string? }?,
 	seed: number,
 	deps: Deps?
-): (boolean, string?)
+): (boolean, string?, { string }?)
 	local kit = deps and deps.kit or require(game:GetService("ReplicatedStorage").Eldoria.CharacterKit) :: any
-	local recipe, noRecipe = kit.recipe(string.lower(race), seed, role)
+	local recipe, noRecipe = kit.enemy(string.lower(race), seed, filter)
 	if recipe == nil then
 		return false, noRecipe
 	end

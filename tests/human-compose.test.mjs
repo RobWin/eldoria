@@ -9,7 +9,7 @@ import {validateSidecar} from '../tools/model-catalog.mjs';
 const data = load();
 const parts = Object.fromEntries(buildParts(data).parts.map(p => [p.id, p]));
 const full = p => createHash('sha256').update(JSON.stringify(p)).digest('hex');
-const GOLDEN = ['1c8b726ebf29fca6','8fa95e456dba2fbb','16f06574310cd8ad'];
+const GOLDEN = ['ee444e528c99b5e6','e9d91c604e58a195','3946f14ffaa7b261'];
 const hash = seed => createHash('sha256').update(JSON.stringify({...compose(seed, data), recipeVersion: undefined})).digest('hex').slice(0, 16);
 
 test('same seed gives the same person, golden seeds', () => {
@@ -378,7 +378,10 @@ test('armour: parts are steel, plain or dyed only, with their exclusions', () =>
   assert.ok(!parts['headgear.steel_helm'].excludes.includes('slot:beard'));
   assert.equal(select({picks: knight('reference'), tier: {armour: 'Uncommon'}}, data).tier.armour, 'Uncommon');
   assert.throws(() => select({picks: knight('reference'), tier: {armour: 'Rare'}}, data), /no tier/);
-  const steel = data.spec.meshes.filter(m => m.name.startsWith('People_Armour_'));
+  const styled = style => new Set(Object.values(parts).filter(p => style ? p.style === style : p.style).flatMap(p => p.meshes.map(m => m.mesh)));
+  const armour = data.spec.meshes.filter(m => m.name.startsWith('People_Armour_'));
+  assert.deepEqual(armour.filter(m => !styled().has(m.name)), [], 'every armour mesh belongs to a style');
+  const steel = armour.filter(m => styled('steel').has(m.name));
   assert.equal(steel.length, 90);
   const share = data.spec.fitQa.armour.metalShare;
   for (const m of steel) assert.deepEqual(materialFlaws(m.materials, share[m.name]), [], m.name);
@@ -390,4 +393,78 @@ test('armour: parts are steel, plain or dyed only, with their exclusions', () =>
   assert.deepEqual(materialFlaws(['Armour_Metal', 'Steel'], 0.9), ['Steel not allowed']);
   assert.deepEqual(materialFlaws(['Armour_Brass', 'Armour_Metal'], 0.3), ['Armour_Metal not dominant']);
   assert.deepEqual(materialFlaws(['Armour_Leather'], undefined), ['Armour_Metal not dominant']);
+});
+
+// A second style, made of the steel meshes: a cuirass, a helm and sabatons of its own, on the male family only.
+const withFakeStyle = () => {
+  const copy = structuredClone(data);
+  const m = copy.manifest;
+  m.armourStyles.hide = {...m.armourStyles.steel, families: ['male']};
+  m.armour.hide_coat = {...m.armour.steel_cuirass, style: 'hide'};
+  m.headgear.hide_cap = {...m.headgear.steel_helm, style: 'hide'};
+  m.footwear.hide_boots = {...m.footwear.steel_sabatons, style: 'hide'};
+  return copy;
+};
+const HIDE = ['body.reference', 'skin.tan', 'hairColour.brown', 'face.plain', 'top.shirt', 'sleeves.shirt-one-long',
+  'legwear.trousers', 'belt.none', 'beard.none'];
+
+test('armour styles: one style per person, helmets and sabatons included; ordinary boots go with any', () => {
+  const fake = withFakeStyle();
+  const wear = (...picks) => select({picks: [...HIDE, ...picks]}, fake);
+  for (const boots of ['footwear.hide_boots', 'footwear.boots']) wear('armour.hide_coat', 'headgear.hide_cap', boots);
+  for (const boots of ['footwear.steel_sabatons', 'footwear.boots']) wear('armour.steel_cuirass', 'headgear.steel_helm', boots);
+  for (const picks of [
+    ['armour.hide_coat', 'headgear.steel_helm', 'footwear.boots'], ['armour.steel_cuirass', 'headgear.hide_cap', 'footwear.boots'],
+    ['armour.hide_coat', 'pelvis.steel_fauld', 'footwear.boots'], ['headgear.hide_cap', 'pelvis.steel_fauld', 'footwear.boots'],
+    ['armour.hide_coat', 'footwear.steel_sabatons'], ['armour.steel_cuirass', 'footwear.hide_boots'],
+  ]) assert.throws(() => wear(...picks), /is not allowed here/, picks.join(' '));
+});
+
+test('armour styles: a style is limited to its families and an unknown style is an error', () => {
+  const fake = withFakeStyle();
+  // No steel picks here: with them the mixing rule would reject the coat before the family filter is asked.
+  const coat = body => ({picks: [...HIDE.map(p => p.startsWith('body.') ? `body.${body}` : p), 'armour.hide_coat', 'footwear.boots']});
+  select(coat('reference'), fake);
+  for (const body of ['female', 'heavy-man']) {
+    assert.throws(() => select(coat(body), fake), /armour\.hide_coat is not allowed/);
+  }
+  const built = Object.fromEntries(buildParts(fake).parts.map(p => [p.id, p]));
+  assert.deepEqual(built['armour.hide_coat'].bodyFamily, ['male']);
+  assert.equal(built['armour.hide_coat'].style, 'hide');
+  assert.equal(built['armour.steel_cuirass'].bodyFamily.length, 5);
+  assert.equal(built['footwear.steel_sabatons'].style, 'steel');
+  assert.equal(built['footwear.boots'].style, undefined);
+  fake.manifest.armour.hide_coat.style = 'silk';
+  assert.throws(() => buildParts(fake), /unknown armour style silk/);
+});
+
+test('leather armour: pelvis.leather_pteruges goes with the leather cuirass, not with steel or on fat bodies', () => {
+  const wear = (body, ...more) => [`body.${body}`, 'skin.tan', 'hairColour.brown', 'face.plain', 'top.shirt',
+    'sleeves.shirt-one-long', 'legwear.trousers', 'footwear.boots', 'pelvis.leather_pteruges',
+    `hair.${data.manifest.hairStyle[data.manifest.bodies[body].headKind].find(h => h !== 'none')}`, ...more];
+  assert.equal(parts['pelvis.leather_pteruges'].style, 'leather');
+  assert.deepEqual(parts['pelvis.leather_pteruges'].bodyFamily, ['male', 'female', 'heavy-man']);
+  for (const body of ['reference', 'female', 'heavy-man']) select({picks: wear(body, 'armour.leather_cuirass')}, data);
+  assert.throws(() => select({picks: wear('reference', 'armour.steel_cuirass')}, data), /is not allowed here/);
+  for (const body of ['fat', 'heavy-woman']) {
+    assert.throws(() => select({picks: wear(body)}, data), /pelvis\.leather_pteruges is not allowed/, body);
+  }
+});
+
+test('leather armour: the cuirass fits three families, goes over the shirt alone and rejects the very long beard', () => {
+  const wear = (body, ...more) => [...knight(body, ...more.filter(p => p.startsWith('beard.')))
+    .filter(p => !p.includes('steel_') && !p.startsWith('footwear.')), 'armour.leather_cuirass', 'footwear.boots',
+    `hair.${data.manifest.hairStyle[data.manifest.bodies[body].headKind].find(h => h !== 'none')}`,
+    ...more.filter(p => !p.startsWith('beard.'))];
+  assert.deepEqual(data.manifest.armourStyles.leather.families, ['male', 'female', 'heavy-man']);
+  assert.deepEqual(parts['armour.leather_cuirass'].bodyFamily, ['male', 'female', 'heavy-man']);
+  for (const body of ['reference', 'female', 'heavy-man']) select({picks: wear(body)}, data);
+  for (const body of ['fat', 'heavy-woman']) {
+    assert.throws(() => select({picks: wear(body)}, data), /armour\.leather_cuirass is not allowed/, body);
+  }
+  select({picks: wear('reference', 'beard.long')}, data);
+  assert.throws(() => select({picks: wear('reference', 'beard.very-long')}, data), /beard\.very-long is not allowed/);
+  for (const piece of ['headgear.steel_helm', 'pelvis.steel_fauld']) {
+    assert.throws(() => select({picks: wear('reference', piece)}, data), /is not allowed here/, piece);
+  }
 });

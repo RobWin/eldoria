@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Look palettes of the human armour: one PNG per look, one cell per material. Cells are flat colour, but in worn looks
-// the steel cell carries rust. Meshes stay `inset` pixels inside their cell; those 8 pixels are one texel at mip level 3,
+// the steel cell carries rust (`rust`) or the leather cell scuffs and stains (`scuff`, `scuffColour`). Meshes stay `inset` pixels inside their cell; those 8 pixels are one texel at mip level 3,
 // so up to there neither filtering nor mipmaps mix in the next cell.
 // Source: assets/characters/human-armour-looks.json (cell table and colours, also read by
 // tools/gen/characters/human_helmets.py for the UVs). No dependencies.
@@ -15,6 +15,7 @@ export const LOOKS_FILE = 'assets/characters/human-armour-looks.json';
 export const loadLooks = () => JSON.parse(fs.readFileSync(path.join(ROOT, LOOKS_FILE), 'utf8'));
 
 const MIP = 3; // the last mip level without bleeding
+const isColour = c => Array.isArray(c) && c.length === 3 && c.every(v => Number.isInteger(v) && v >= 0 && v <= 255);
 
 // What is wrong with a table, as a list; empty means usable.
 export function tableFlaws(table) {
@@ -29,10 +30,12 @@ export function tableFlaws(table) {
     if (!/^[a-z]+(_[a-z]+)*$/.test(id)) flaws.push(`${id}: not a stable id`);
     if (path.posix.basename(look.file) !== `${id}.png`) flaws.push(`${id}: file ${look.file}`);
     if (Object.keys(look.colours).sort().join() !== Object.keys(cells).sort().join()) flaws.push(`${id}: colours do not match the cells`);
-    if (Object.values(look.colours).some(c => c.length !== 3 || c.some(v => !Number.isInteger(v) || v < 0 || v > 255))) flaws.push(`${id}: bad colour`);
+    if (!Object.values(look.colours).every(isColour)) flaws.push(`${id}: bad colour`);
     const patched = String(look.colours.Armour_Patch) !== String(look.colours.Armour_Metal);
-    if (!['clean', 'worn'].includes(look.wear) || patched !== (look.wear === 'worn')) flaws.push(`${id}: the rust colour differs from the metal in worn looks only`);
-    if (!(look.rust >= 0 && look.rust <= 1) || look.rust > 0 !== (look.wear === 'worn')) flaws.push(`${id}: rust in worn looks only`);
+    const {rust, scuff = 0, scuffColour} = look;
+    if (patched !== rust > 0) flaws.push(`${id}: the rust colour differs from the metal in rusty, so worn looks only`);
+    if (!(scuff >= 0 && scuff <= 1) || (scuff > 0 ? !isColour(scuffColour) : scuffColour !== undefined)) flaws.push(`${id}: bad scuff`);
+    if (!['clean', 'worn'].includes(look.wear) || !(rust >= 0 && rust <= 1) || (rust > 0 || scuff > 0) !== (look.wear === 'worn')) flaws.push(`${id}: rust in worn looks only (worn means rust or scuffs)`);
   }
   return flaws;
 }
@@ -64,25 +67,39 @@ export function rusty(u, v, amount, metal, rust) {
   return metal.map((m, k) => Math.round(Math.min(255, m * (1 - cover) + rust[k] * tone * cover)));
 }
 
+// Colour of used leather at u, v as for `rusty`: broad dark stains and short pale scuffs across the grain. Periodic
+// in u like the rust.
+export function scuffed(u, v, amount, leather, scuff) {
+  const bent = [u + 0.06 * (noise(u, v, 9, 7, 11) - 0.5), v + 0.08 * (noise(u, v, 9, 7, 12) - 0.5)];
+  const stain = amount * ramp(0.52, 0.72, 0.7 * noise(...bent, 6, 5, 13) + 0.3 * noise(...bent, 17, 13, 14));
+  const worn = ramp(0.62 - 0.22 * amount, 0.80 - 0.22 * amount, noise(...bent, 8, 6, 15));
+  const scrape = ramp(0.60, 0.78, noise(...bent, 16, 44, 16)) * worn;
+  const speck = ramp(0.80, 0.92, noise(u, v, 52, 52, 17));
+  const cover = Math.min(1, amount * (1.3 * scrape + 0.6 * speck)), grain = 0.93 + 0.14 * noise(u, v, 40, 40, 18);
+  return leather.map((c, k) => Math.round(Math.min(255, c * grain * (1 - 0.45 * stain) * (1 - cover) + scuff[k] * cover)));
+}
+
 // RGB rows of one look.
 export function pixels(table, id) {
   const {image: [width, height], grid: [cols, rows], inset, cells, unused, looks} = table;
-  const w = width / cols, h = height / rows, {rust, colours} = looks[id];
+  const w = width / cols, h = height / rows, {rust, scuff, scuffColour, colours} = looks[id];
   const colour = Array.from({length: cols * rows}, () => unused);
   for (const [material, cell] of Object.entries(cells)) colour[cell] = looks[id].colours[material];
   const out = Buffer.alloc(width * height * 3);
   for (let y = 0, at = 0; y < height; y++) {
     for (let x = 0; x < width; x++, at += 3) out.set(colour[Math.floor(y / (height / rows)) * cols + Math.floor(x / (width / cols))], at);
   }
-  if (rust) { // over the whole cell: the inset repeats the pattern of the other side
-    const left = cells.Armour_Metal % cols * w, top = Math.floor(cells.Armour_Metal / cols) * h;
+  const paint = (material, shade) => { // over the whole cell: the inset repeats the pattern of the other side
+    const left = cells[material] % cols * w, top = Math.floor(cells[material] / cols) * h;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const u = (((x - inset + 0.5) / (w - 2 * inset)) % 1 + 1) % 1, v = (y - inset + 0.5) / (h - 2 * inset);
-        out.set(rusty(u, v, rust, colours.Armour_Metal, colours.Armour_Patch), ((top + y) * width + left + x) * 3);
+        out.set(shade(u, v), ((top + y) * width + left + x) * 3);
       }
     }
-  }
+  };
+  if (rust) paint('Armour_Metal', (u, v) => rusty(u, v, rust, colours.Armour_Metal, colours.Armour_Patch));
+  if (scuff) paint('Armour_Leather', (u, v) => scuffed(u, v, scuff, colours.Armour_Leather, scuffColour));
   return out;
 }
 

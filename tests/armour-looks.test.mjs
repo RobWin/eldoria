@@ -6,7 +6,8 @@ import {decodePng, encodePng, loadLooks, paletteFlaw, pixels, tableFlaws} from '
 const table = loadLooks();
 const spec = JSON.parse(fs.readFileSync('assets/specs/characters-human-people-v1.json', 'utf8'));
 const png = id => fs.readFileSync(table.looks[id].file);
-const LOOKS = ['steel_new', 'steel_used', 'steel_battered', 'black_iron', 'bronze'];
+const STEEL_LOOKS = ['steel_new', 'steel_used', 'steel_battered', 'black_iron', 'bronze'];
+const LOOKS = [...STEEL_LOOKS, 'leather_new', 'leather_worn', 'leather_dark'];
 
 // The spec's look section against the table and its own mesh list.
 function specFlaws({meshes, meshLooks, defaultUvLayout}) {
@@ -36,6 +37,11 @@ test('looks: the table is usable, and a broken one is caught', () => {
   assert.match(broken(t => { t.looks.steel_used.rust = 0; }), /rust in worn looks only/);
   assert.match(broken(t => { delete t.looks.bronze.colours.Armour_Bone; }), /do not match/);
   assert.match(broken(t => { t.looks.steel_new.colours.Armour_Patch = [108, 64, 38]; }), /worn looks only/);
+  assert.match(broken(t => { t.looks.leather_worn.scuff = 1.5; }), /bad scuff/);
+  assert.match(broken(t => { delete t.looks.leather_worn.scuffColour; }), /bad scuff/);
+  assert.match(broken(t => { t.looks.leather_new.scuffColour = [1, 2, 3]; }), /bad scuff/);
+  assert.match(broken(t => { t.looks.leather_worn.scuff = 0; delete t.looks.leather_worn.scuffColour; }), /worn means rust or scuffs/);
+  assert.match(broken(t => { Object.assign(t.looks.leather_new, {scuff: 0.2, scuffColour: [1, 2, 3]}); }), /worn means rust or scuffs/);
 });
 
 test('looks: the committed palettes hold the colours of the table', () => {
@@ -58,11 +64,12 @@ function cellOf(id, k) {
 }
 const SIZE = 128, ALL = Array.from({length: SIZE}, (_, i) => i), INNER = ALL.slice(table.inset, SIZE - table.inset);
 
-test('looks: a cell is one flat colour up to its border, only the steel of worn looks is not', () => {
+test('looks: a cell is one flat colour up to its border, only rusty steel and scuffed leather are not', () => {
   for (const id of LOOKS) {
     for (const [material, k] of Object.entries(table.cells)) {
       const at = cellOf(id, k), found = new Set(ALL.flatMap(y => ALL.map(x => at(x, y))));
-      if (material === 'Armour_Metal' && table.looks[id].wear === 'worn') assert.ok(found.size > 100, `${id}: ${found.size} colours`);
+      const {rust, scuff} = table.looks[id];
+      if ((material === 'Armour_Metal' && rust > 0) || (material === 'Armour_Leather' && scuff > 0)) assert.ok(found.size > 100, `${id}: ${found.size} colours`);
       else assert.deepEqual([...found], [table.looks[id].colours[material].join()], `${id} ${material}`);
     }
   }
@@ -84,11 +91,36 @@ test('looks: rust runs round the head without a seam, also in the inset, and gat
   assert.ok(coverage.steel_battered > coverage.steel_used && coverage.steel_battered < 0.75, JSON.stringify(coverage));
 });
 
-test('looks: the spec names layout and looks of exactly the new helmets, apart from the geometry', () => {
+test('looks: scuffs run round without a seam, also in the inset', () => {
+  const at = cellOf('leather_worn', table.cells.Armour_Leather), period = SIZE - 2 * table.inset;
+  for (const y of ALL) for (let x = 0; x < 2 * table.inset; x++) assert.equal(at(x, y), at(x + period, y), `${x},${y}`);
+  // Not vacuous: half a turn on, the pattern is another one.
+  assert.ok(ALL.some(y => at(table.inset, y) !== at(table.inset + period / 2, y)));
+});
+
+test('looks: the spec names layout and looks of every armour mesh, apart from the geometry', () => {
   assert.deepEqual(specFlaws(spec), []);
-  const expected = ['Winged', 'Hoplite', 'Great', 'Kettle', 'Officer', 'Sallet', 'Bascinet', 'Barbute', 'Dread', 'Warlord'].flatMap(s => ['man', 'woman', 'heavy-man', 'heavy-woman'].map(k => `People_Armour_Helm_${s}_head-${k}`));
-  assert.deepEqual(Object.keys(spec.meshLooks).sort(), expected.sort());
-  for (const {looks} of Object.values(spec.meshLooks)) assert.deepEqual(Object.keys(looks), LOOKS);
+  const {armourStyles} = JSON.parse(fs.readFileSync('assets/characters/human-people.manifest.json', 'utf8'));
+  const catalog = JSON.parse(fs.readFileSync('assets/characters/human-people.parts.json', 'utf8')).parts;
+  const styleOf = Object.fromEntries(catalog.filter(p => p.style).flatMap(p => p.meshes.map(m => [m.mesh, p.style])));
+  const armour = spec.meshes.map(m => m.name).filter(n => n.startsWith('People_Armour_'));
+  assert.deepEqual(armour.filter(n => !styleOf[n]), [], 'every armour mesh belongs to a style');
+  const expected = armour.filter(n => styleOf[n] === 'steel');
+  // 44 helmets (steel and ten looks on four head kinds), breast plate and fauld on five families, four limb pieces left
+  // and right on four families each, gauntlet and sabaton left and right once for everybody.
+  assert.equal(expected.length, 90);
+  const helmets = ['Winged', 'Hoplite', 'Great', 'Kettle', 'Officer', 'Sallet', 'Bascinet', 'Barbute', 'Dread', 'Warlord'].flatMap(s => ['man', 'woman', 'heavy-man', 'heavy-woman'].map(k => `People_Armour_Helm_${s}_head-${k}`));
+  for (const name of [...helmets, 'People_Armour_Helm_head-man', 'People_Armour_Sabaton_Left']) assert.ok(expected.includes(name), name);
+  // Each mesh has its own style's looks; a style without looks gets none.
+  assert.deepEqual(armourStyles.steel.looks, STEEL_LOOKS);
+  assert.deepEqual(armourStyles.leather.looks, ['leather_new', 'leather_worn', 'leather_dark']);
+  // Cuirass and skirt on the three families the leather armour is fitted to.
+  const leather = armour.filter(n => styleOf[n] === 'leather');
+  assert.equal(leather.length, 6);
+  for (const name of leather) assert.deepEqual(Object.keys(spec.meshLooks[name]?.looks ?? {}), armourStyles.leather.looks, name);
+  assert.equal(Object.keys(spec.meshLooks).length, 96);
+  assert.deepEqual(Object.keys(spec.meshLooks).sort(), armour.filter(n => armourStyles[styleOf[n]].looks?.length).sort());
+  for (const [name, {looks}] of Object.entries(spec.meshLooks)) assert.deepEqual(Object.keys(looks), armourStyles[styleOf[name]].looks, name);
   assert.ok(spec.meshes.every(m => !('looks' in m) && !('uvLayout' in m)));
   // Red counter-cases: an unknown look, a foreign material, a layout nobody wrote.
   const broken = change => { const s = structuredClone(spec); change(s); return specFlaws(s).join(' '); };

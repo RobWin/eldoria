@@ -9,10 +9,9 @@ local vegetation = require("../../tools/studio/eldoria-tools/modules/vegetation"
 local linebuild = require("../../tools/studio/eldoria-tools/modules/linebuild")
 local village = require("../../tools/studio/eldoria-tools/modules/village")
 
--- The repo-relative registry is preferred; the absolute path of another worktree is only an optional fallback.
+-- The registry is resolved from the repo-relative path.
 local REGISTRY_PATHS = {
 	"tools/studio/eldoria-tools/core/Registry.luau",
-	"C:/Users/Anwender/projects/eldoria/.claude/worktrees/loving-mclaren-574fd2/tools/studio/eldoria-tools/core/Registry.luau",
 }
 local function findRegistry(): string?
 	for _, path in REGISTRY_PATHS do

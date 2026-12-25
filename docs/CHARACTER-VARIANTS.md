@@ -71,10 +71,25 @@ Smoothing pass (human generators only):
   joints jumps by more than 0.022 studs between samples 0.02 apart (standing pose only).
 - The joint and waist rings in Blender also depend on custom vertex normals (`hb.make_mesh`). Whether Studio import
   keeps them is not verified.
-- Triangle limits (project targets): head parts (head, hair, beard) 3000, other parts 2000, bare body 14000
+- Triangle limits (project targets): head parts (hair, beard, headgear) 3000, the aged head mesh itself 3300, other parts 2000, bare body 14000
   (hair and beard not counted), dressed bandit 24000.
 - Still visible: the deltoid sits on the torso as a separate rounded part (R15 parts are rigid), a faint line at the
   waist on slim bodies, the heavy bellies still read as round from the side, faces and hair are stylised low poly.
+
+Aged faces (state **built**: Blender renders looked at by the authoring session only). `weather()` in `human_body.py`
+adds shallow three-sided skin folds to every human head: men (all seven `Human_Head*`, man, heavy man) nine lines, seven of
+them mirrored: two on the forehead, frown line, three crow's feet, eye bag, nose-to-mouth fold, cheek crease (+300
+triangles); woman and heavy woman five finer lines (+174).
+
+- Colour: the skin under the fold (on the stubble head also its stubble material). No new material, slot or mesh.
+- Order: the pass is the last step of each `build()`. Clothes, hair, helmets and masks are fitted to the smooth head;
+  fitting them to the aged head would change their meshes.
+- Height: at most 0.010 studs over the skull (`MAX_CREASE`; built 0.0095 men, 0.0065 women); the eyepatch sits at 0.012.
+  A fold that would stand out more is lowered. The head's box, size and centre stay as they were.
+- Renders: `human_people.py -- --render DIR --only faces` (local folder `assets/previews/characters-human-faces/`):
+  every head in two skin tones, before/after overviews, and heads under beard, mask, eyepatch and open helmets.
+- Known: with the mohawk a forehead line shows through the edge of the shaved scalp in a few spots. There is no
+  permanent gate for folds against headwear; it was measured once with rays. Visibility in Studio light is unverified.
 
 Skin-gap check (`coverage` in `human_bandit.py`, part of its QA; per-recipe counts in the bandit spec under
 `skinCoverage`): rays from outside at the waist band, shins, shoulders (cloth-claimed only) and knee fronts, in
@@ -251,17 +266,31 @@ visuals, spawner and race preview are unchanged, and no mesh library exists.
 
 | File | Role |
 |---|---|
-| `assets/characters/kit-presets.json` | preset list: `id` (stable), `race`, `role`, then `picks`/`colours` (human, through `human-compose.mjs`; `seed` works too, but its person changes with `recipeVersion`) or `recipe` (orc), optional `weaponId` (WeaponDefs); `heroes` names one preset per race |
+| `assets/characters/kit-presets.json`, `assets/characters/human-presets.json` | preset lists, baked together (the second holds the human hero, knights and more bandits): `id` (stable), `race`, `role`, then `picks`/`colours` (human, through `human-compose.mjs`; `seed` works too, but its person changes with `recipeVersion`) or `recipe` (orc), optional `weaponId` with its `weaponClass` (checked against WeaponDefs), `faction` (`hero`, `knight`, `bandit`), `rank` and `combatRole` (hints, see below), `look`; `heroes` names one preset per race, in one of the files only |
 | `tools/kit-bake.mjs` | resolves every mesh, computes sizes, attachment positions, layer offsets and hip height, writes the data file |
 | `src/shared/Eldoria/CharacterKitData.luau` | generated, do not edit |
-| `src/shared/Eldoria/CharacterKit.luau` | pure: `recipe(race, seed, role?)`, `preset(id)`, `hero(race)`, `plan(recipe, {playerSafe?})` |
-| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, role, seed)` |
+| `src/shared/Eldoria/CharacterKit.luau` | pure: `recipe(race, seed, role?)`, `enemy(race, seed, {role?, weaponClass?, faction?})`, `preset(id)`, `hero(race)`, `plan(recipe, {playerSafe?})` |
+| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, {role?, weaponClass?, faction?}, seed)` |
 
-Bake: edit the preset list, run `node tools/kit-bake.mjs` (`--check` fails when the file is stale;
-`tests/kit-bake.test.mjs` checks that too). At most 250 mesh variants per race and 190000 characters: above that the
-script fails with the counts; remove whole presets, never single meshes. Human presets are commoners and bandits only,
-because the composer has no other roles yet; so the human hero is a commoner without a hat. Culture people can be baked
-but have no preset yet.
+Bake: edit a preset list, run `node tools/kit-bake.mjs` (`--check` fails when the file is stale;
+`tests/kit-bake.test.mjs` checks that too). At most 280 mesh variants for humans (raised for the ten
+helmets, owner approved; no uploads), 250 for orcs, and 190000 characters: above that the script fails with the counts;
+remove whole presets, never single meshes. A preset id or a hero pointer that appears twice, in one file or across both,
+fails too. The human hero is the bareheaded `human-hero-knight`; `human-hero` stays a commoner preset. Culture people
+can be baked but have no preset yet.
+
+Enemies: `enemy` and `dressNpc` never pick the hero of the race (by the `heroes` pointer, not by faction).
+`orc-hero` is the only orc berserker, so that role returns no enemy preset. `rank` and `combatRole` are baked as hints;
+`src/server/EnemyStats.luau` stays authoritative. Gaps in `kit-presets.json`: no preset there has a `weaponClass`
+(none names a weapon, and the recipes do not say which one fits), so a `weaponClass` filter finds no orc; commoners have
+no `faction` (there is none for civilians), nor do orcs other than the hero. A human lookup without role or
+faction can therefore return a commoner.
+
+Goal of 20 enemy variants per race: met for humans only (31: 12 knights, 19 bandits). Orcs have 8, elves and dwarves none.
+
+Looks: every layer whose mesh allows looks (`meshLooks` in the people spec, not the slot name) carries a look id, the
+preset's `look` or else `steel_new`. The id is outside the mesh key. The bake fails for a look the mesh does not allow and
+for a `look` on a preset without such a layer. `looks` in the data file maps each id to its palette file.
 
 Sources of the human numbers: body scales, joints (`rigAttachments`) and the materials of culture clothes come from the
 people spec, hands and feet from the body spec. Grips, feet, hats and other non-joint attachments come from
@@ -271,9 +300,15 @@ than 0.001 stud, or when the computed hip height differs from `hipHeightStuds` b
 Library: `ServerStorage.EldoriaAssets.KitMeshes.Human` and `.Orc`, each a Folder with the attribute
 `ReviewStatus = "Approved"` holding one MeshPart per key. A key is `<mesh>__<8 hex digits>`: the spec mesh name (orc: the full
 module id) and a hash of its material names after skin tone, hair colour, dye, recolour and painted skin.
-`node tools/kit-bake.mjs --variants FILE` lists, per key, the mesh and which material becomes which. Raise
+`node tools/kit-bake.mjs --variants FILE` lists, per key, the mesh, which material becomes which and, for meshes with looks,
+`uvLayout` and the allowed `looks`. Raise
 `PALETTE_VERSION` in the script when the colour behind a material name changes. MeshPart colour, material, texture and
 SurfaceAppearance are taken from the library part.
+
+Look textures: a Folder `Looks` in the race folder (`KitMeshes.Human.Looks`) with one StringValue per look id, its value
+the `TextureID` (`rbxassetid://<number>`). `wear` sets it on the cloned layer and removes any SurfaceAppearance from that clone. A look that is
+missing, empty or malformed does not fail: the layer stays untextured (library texture and SurfaceAppearance are removed too) and `wear`
+returns a list of warnings as third result, which `dressNpc` passes on. No wear tinting at runtime.
 
 `playerSafe` keeps the body, face (for orcs tusks and face marks), hair, beard and underclothes, and drops every other
 slot. It returns nil with a reason for presets with a hook or a peg, for skin painted as cloth, and for orcs without a
@@ -379,6 +414,57 @@ Other known flaws (draft art, not verified in Studio or with real animations):
 - the trouser layer check is only meaningful where its counter-check is non-zero;
 - arm wraps, armbands and pouches are shared by several cultures and do not identify one.
 
+## Armour styles (`steel` and `leather` built)
+
+`armourStyles.<id>` in the human manifest declares a style's `families`, allowed `looks`, material rule, burial limits
+per piece kind, checked plate `pairs` and beard rule. An option in an armour slot is `steel` unless it names another
+`style`; outside those slots (`footwear.steel_sabatons`) a style must be named, and ordinary boots have none. One
+person wears one style only, helmets and sabatons included (`human-compose.mjs`, `armoured()`); beard rejections stay on
+the options (`rejects`). A style without helmets declares no `helm/gorget` pair. The Blender QA runs for every
+declared style (`steel` reports at `fitQa.armour`, another style at `fitQa.armour_<style>`). A style with meshes on the
+UpperTorso names their piece kind as `chest` (checked against the meshes; the beard rule and the chest pairs use it).
+
+## Leather armour (humans; draft, cuirass and skirt, built in Blender only, not verified in Studio)
+
+Armour of the poorer warrior, style `leather`: a banded cuirass (`armour.leather_cuirass`, UpperTorso, mesh
+`People_Armour_LeatherChest_<family>`): overlapping horizontal hoops, laced front with brass rivets, narrow shoulder
+straps from the breast to the back rim, three overlapping shoulder flaps per side outside the strap; and a leather skirt (`pelvis.leather_pteruges`, one LowerTorso mesh
+`People_Armour_PteruBelt_<family>`): a waist belt over the lower edge of the cuirass with 16 short flaps round the hips.
+The strips are short and hip-only because split leg strips (one mesh per UpperLeg) missed the burial limits. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
+Common, over the shirt, not with outer, belt, pouch or arms. Looks `leather_new`, `leather_worn` and `leather_dark`
+(see below). Renders: `assets/previews/characters-human-people-v1/leather/` (flat material colours) and
+`leather-looks/` (the three looks), both local; `--render DIR --only leather` renders just these.
+
+| Measure | Measured | Limit |
+|---|---|---|
+| triangles per mesh | 3086 | 3500 |
+| buried, standing / other poses | up to 14% / 12% (burial counter-check 31-34%) | 20% / 15% |
+| leather share of the outer area | 74-78% | at least 60% |
+| beards inside the cuirass | long up to 9%, very-long 19-25% | 12% (`very-long` rejected) |
+| shoulder strap ends off breast and back plate | at most 0.004 studs (counter-case, former fixed ends: 0.09-0.13) | 0.02 studs |
+| flaps buried, standing / bent / stride | up to 5% / 9% / 6% (counter-check 86% or more); raised up to 44%, reported only | 25% / 50% / 50% |
+| flaps visible, standing / raised | at least 76% / 35% (counter-case, flaps sunk: at most 5%) | at least 60% / 30% |
+| rivets visible, standing | 100% (counter-case, former shoulder rivets: 0%) | at least 50% |
+| leather UVs on the cell border (the faces on the back seam) / smeared, without straps and flaps | 0.8-4% / 4-10% (counter-case, one row: 100%) | 6% / 15% |
+| leather UVs on the cell border / smeared, straps and flaps | 0% / up to 3% (counter-case, no outward term: 44-51%) | 2% / 6% |
+
+Skirt (flaps 0.36 studs below the belt):
+
+| Measure | Measured | Limit |
+|---|---|---|
+| triangles per mesh | 2212 | 3000 |
+| buried, whole mesh, standing / posed | up to 8.8% / 4.0% | 10% / 5% |
+| dark belt edges visible from outside, standing | 100% (counter-case, old radius sampling: worst edge 0 to 42%) | at least 95% |
+| buried, flaps alone, standing / bent / stride (reported only) | up to 5.9% / 6.4% / 0.9% | none |
+| belt top over the cuirass hem, standing and bent | at least 0.026 studs (counter-case, skirt slid down 0.1: below 0) | at least 0.02 |
+| pair `waist/cuirass`, standing and posed | skirt in cuirass up to 0.1%, cuirass in skirt 3.8% (with counter-checks) | 12% / 18% |
+
+The flaps lie 0.004 studs inside the sampled outline: what buries them standing is mostly the hanging forearms.
+
+Rivet visibility definition: a rivet counts as seen only along its own stored outward vector (breast rivets to the
+front, strap rivets up), over the samples of its outward half. A slanted ray from another side does not show that the
+rivet can be seen where it sits. The flaps use the full set of level and 45-degree views and the straight top view.
+
 ## Knight armour (humans; draft, built in Blender only, not verified in Studio)
 
 One steel set with brass trim and leather straps, original design with its own emblem: a lantern above two river waves,
@@ -401,6 +487,7 @@ raised on a dark roundel on the breastplate (`tools/gen/characters/human_armour.
 | headgear | `headgear.warlord` | Head | `pickOnly`; boss mask with crown and great horns, closed; hides hair and beard; excludes hat and mask |
 | armour | `armour.steel_cuirass` | UpperTorso | top must be shirt; excludes outer; rejects the long and very long beard |
 | pelvis | `pelvis.steel_fauld` | LowerTorso | top shirt; excludes outer, belt, pouch |
+| pelvis | `pelvis.leather_pteruges` | LowerTorso | `pickOnly`; top shirt; excludes outer, belt, pouch; leather style (male, female, heavy-man) |
 | pauldrons | `pauldrons.steel_pauldrons` | UpperArm | excludes outer, arms |
 | bracers | `bracers.steel_bracers` | LowerArm | excludes outer, arms |
 | gloves | `gloves.steel_gauntlets` | Hand | rejected with hook hand |
@@ -417,8 +504,8 @@ Cultures other than lowfolk cannot pick it. The eyepatch stays allowed: its stra
 (plume, cloth, gem) and `Armour_Bone` (horn tips, and the pale tufts and feather of the officer helm and the sallet);
 at most 6 per mesh. `Armour_Metal` covers at least 50 % of the outward-facing area of every
 mesh, `Armour_Accent` and `Armour_Bone` left out of that area (`fitQa.armour.metalShare`). In `materialSlots` dark
-steel and brass count as `metal`, the accent as `cloth`, bone as `trim`. The first set and the steel helm have
-flat colours and no textures; the ten `pickOnly` helmets carry looks (next section).
+steel and brass count as `metal`, the accent as `cloth`, bone as `trim`. All armour meshes, the first set, the
+steel helm and the ten `pickOnly` helmets, carry palette UVs for the looks (next section).
 
 **Wear and rarity rule.** A mesh never differs by wear or rarity. A runtime can show wear by changing `Color` and
 `Enum.Material` of a MeshPart (player wear from `wearFromDurability`, NPC wear from the recipe). There is one MeshPart
@@ -428,14 +515,13 @@ runtime does this yet, and how the four materials of one mesh arrive in Studio i
 
 **Budget.** 90 meshes, each one mesh library entry: helmets 44 (eleven, each for four head kinds), cuirass and fauld 5 each (body
 families), pauldrons, bracers, cuisses and greaves 8 each (four limb families, left and right; male and fat share),
-gauntlets 2, sabatons 2. The runtime bake (`tools/kit-bake.mjs` on `feat/character-kit-runtime`, not in this branch)
-allows 250 per race; its baked human data had 188 keys when this was written, so baking all 90 would reach 278, 28 over that limit:
-the bake needs a higher limit or a choice of helmets first.
+gauntlets 2, sabatons 2. The runtime bake (`tools/kit-bake.mjs`) counts only what presets wear: 251 human keys with ten
+of the new helmets, each on one head kind (limit 280).
 A set is the body pieces and the most expensive helmet: 16340 triangles (limit 16500; 14990 with the steel helm). Steel
 helm 1516, winged helm 2520, hoplite helm 2458, great helm 2564, kettle hat 2636, officer helm 2584, sallet 2692,
 bascinet 2558, barbute 2558, dread helm 2670, warlord mask 2866 (3000 each), cuirass with gorget and emblem 2962 (3000), fauld 1088 (1200),
 and per side pauldron 1192 (1300), bracer 600 (700), gauntlet 608 (700), cuisse with tasset 1308 (1500), greave 718
-(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves, any helmet and any beard allowed with it has at most 35018
+(950), sabaton 286 (500). A full knight with shirt, trousers, sleeves, any helmet and any beard allowed with it has at most 35318
 triangles (limit 36000) on all 13 body types. All limits are project targets.
 
 **Colours.** Under picked armour a shirt defaults to `Slate` and trousers to `SlateDark` (manifest `armourColours`);
@@ -499,18 +585,24 @@ leaves accent and bone out. New: all helmets are gated, and the helm/gorget pair
 own counter-check. The ceilings for burial, poke, pairs and beards are unchanged. Wings against pauldrons and arms in
 armour are not gated, only looked at in the renders. How a kept beard sits under the cheek plates is not gated either.
 
-### Looks (the ten `pickOnly` helmets; Blender only, not verified in Studio)
+### Looks (knight and leather armour; Blender only, not verified in Studio)
 
 A look is a palette texture on an unchanged mesh. `tools/gen/characters/human_helmets.py` puts every face in the fixed
-cell of its material (UV layout `armour-look-v1`: 8 x 4 cells of 128 px in a 1024 x 512 PNG); older meshes keep one cell
-per material slot in slot order (`material-slots`) and have no looks.
+cell of its material (UV layout `armour-look-v1`: 8 x 4 cells of 128 px in a 1024 x 512 PNG), for the helmets (steel helm
+and the ten `pickOnly` ones) and for every body armour mesh; all other meshes keep one cell per material slot in slot
+order (`material-slots`) and have no looks.
 
-Steel is unrolled round the head over its whole cell: u is the angle (seam at the back), v the height in the fixed hull
+Body plates (`piece_unroll`) are unrolled round each piece's own axis with one fixed range per kind over all body
+families, about half the circumference high; u = 0.5 is the front on breast plate and fauld and the outer side on limbs
+(mirrored pieces mirror the rust), the sabaton goes round its long axis (toe at v = 0, seam under the sole), and the
+pauldron's v also runs outwards over its domed cap. Faces across the seam are clamped to the cell's side edge.
+
+Helmet steel is unrolled round the head over its whole cell: u is the angle (seam at the back), v the height in the fixed hull
 frame (-0.95 to 0.90 stud round the reference head, the same on every head kind). What rises above that, such as the
 wing tips, is clamped to the top edge of the cell. On the kettle hat, the officer helm, the sallet, the bascinet and the warlord mask v also runs on
 with the way outwards past the skull (`folded_down`), so brim, nape guard, tail and beak do not smear one row of rust. All other materials sit on their cell's centre. UVs keep 8 px away
 from the cell border (`inset`). That is one texel at mip level 3, so up to there no neighbouring cell bleeds in;
-smaller mips are not covered. In worn looks the steel cell carries a computed rust pattern: blotches and specks,
+smaller mips are not covered. In rusty looks the steel cell carries a computed rust pattern: blotches and specks,
 denser towards the bottom, continuous across the seam. Cell 6 (`Armour_Patch` in the table) only holds the rust colour
 for that pattern; no mesh uses it.
 
@@ -522,16 +614,25 @@ for that pattern; no mesh uses it.
 | `black_iron` | near-black iron, old gold, dark red | none |
 | `bronze` | bronze, light rims, blue accent | none |
 
+Leather looks, on the leather cuirass and skirt: `leather_new` (warm tan), `leather_worn` (dull brown with dark stains
+and pale scuffs) and `leather_dark`. `scuff` (0..1) and `scuffColour` are fields of the look and paint the
+`Armour_Leather` cell; a look is `worn` if it has rust or scuffs. The leather (the style's primary material) is unrolled
+round the torso over its whole cell; on the nearly level shoulder straps and flaps v also runs with the way outwards.
+Brass and dark faces sit on their cell's centre. A surface is smeared where the unroll gives less than 8 texels per stud
+in its worst direction.
+
 - Source: `assets/characters/human-armour-looks.json` (cells, inset, colours and amount of rust, read by both generators). Palettes:
   `assets/characters/human-armour-looks/<id>.png`, written by `node tools/armour-looks.mjs generate` (`--check` compares
   the pixels). Test: `tests/armour-looks.test.mjs`.
-- Blender gate: every UV of the look helmets lies in its material's cell inside the inset (`fitQa.armour.lookUvs`);
+- Blender gate: every UV of the armour meshes lies in its material's cell inside the inset (`fitQa.armour.lookUvs`);
   counter-checks with one corner moved into the inset and with the default layout.
 - `meshLooks` in the people spec names the UV layout and the allowed looks (stable id -> palette file) per mesh, apart
   from the geometry in `meshes`. The parts file does not show looks.
-- Contract for the runtime kit (not built): one MeshPart per mesh has one `Enum.Material`, so plume, brass and steel
+- Contract of the runtime kit (built, see "Runtime kit"; not verified in Studio): one MeshPart per mesh has one `Enum.Material`, so plume, brass and steel
   share one surface; the look is its `TextureID`, chosen outside the mesh variant key, so five looks cost no further
-  mesh library entries. The look id belongs to the recipe or the item instance, never to the mesh name.
+  mesh library entries. The look id belongs to the preset or the item instance, never to the mesh name.
+- The test export (`export_human_glb.py`) carries UVs on "Helmet" only: the body looks do not reach the exported GLB
+  yet, the body parts go out with vertex colours.
 - Unverified in Roblox: that `TextureID` shows the cells unblurred at a distance, how it mixes with `Color` and
   `Material`, and that the import keeps these UVs. This needs a Studio test. Each PNG would be its own upload; nothing
   has been uploaded.
@@ -540,23 +641,27 @@ for that pattern; no mesh uses it.
 Weak: one rust pixel is about 0.03 stud wide, so rust is soft close up; on the feathers and the comb it is stretched
 or changes from one blade to the next, because they stand off the cylinder it is unrolled on; all ten helmets have the same
 rust in the same places; the plume is made of flat tufts and looks
-like folded paper close up; in a look the cloth shines like the metal; the other armour pieces have no looks yet, so a
-bronze or black helmet sits on bright steel; no preset uses the new helmets. The brim of the kettle hat
+like folded paper close up; in a look the cloth shines like the metal; ten knight presets use the new helmets, all in `steel_new`. The brim of the kettle hat
 hides the eyes from the front, as in the concept; the eyes show through the sights of the great helm, the sallet and the bascinet;
 the glowing eyes of the dread helm and the warlord mask are dark bands (a glow needs its own part or material);
 horns share the leather colour; horns, fan and crown are not gated against pauldrons and arms in armour;
 the concept's mail is left out (kettle hat: leather coif; sallet, bascinet and warlord mask: neck lames; the others: bare neck above the gorget).
 
-## Hero and enemy presets (humans; data only)
+## Hero and enemy presets (humans; baked, not spawned)
 
 `assets/characters/human-presets.json` holds 1 armoured hero, 12 knights and 11 bandits in the schema of the runtime
-kit presets (`kit-presets.json` of the character-kit runtime), plus `weaponClass`, `rank`, `combatRole` and `faction`.
-`heroes.human` is a proposed replacement of the runtime pointer `human-hero`; that commoner preset keeps existing.
+kit presets (`kit-presets.json`), with `weaponClass`, `rank`, `combatRole` and `faction` filled.
+`heroes.human` is the runtime pointer to the human hero; the commoner preset `human-hero` keeps existing.
 The roles `knight-soldier`, `knight-guard` and `knight-captain` have weight 0: seeded people never draw them.
 Checked by `tests/human-presets.test.mjs`.
 
-Nothing bakes or spawns these presets yet. `rank`, `combatRole` and `weaponId` are hints only: server stats
+`tools/kit-bake.mjs` bakes these presets; nothing spawns them yet. `rank`, `combatRole` and `weaponId` are hints only: server stats
 (`src/server/EnemyStats.luau`) stay authoritative and unchanged.
+
+Ten knights wear one new helmet each: footman great helm, spearman winged helm, man-at-arms warlord mask, axeman kettle
+hat, sergeant hoplite helm, sentinel sallet, gatewarden officer helm, champion barbute, maiden-guard bascinet, dame dread
+helm. Captain, swordswoman and the hero are bareheaded. The ten kept their ids although they look different now: a one-time
+exception to "ids are never reused", because nothing had been baked or spawned from them before.
 
 | id | faction | role | rank | combatRole | weapon |
 |---|---|---|---|---|---|
@@ -586,18 +691,16 @@ Nothing bakes or spawns these presets yet. `rank`, `combatRole` and `weaponId` a
 | human-bandit-chief | bandit | bandit-captain | Boss | brawler | SwordHumanBastard |
 
 **Visible difference.** Every pair with one of these presets, among themselves and against the runtime human presets
-(snapshot of commit `cc4684d7` in the test), differs on the composed person in at least 3 areas: body mesh family,
+(read from `kit-presets.json` by the test), differs on the composed person in at least 3 areas: body mesh family,
 hair with colour, beard, headwear, mask, top with colour, sleeves, outer with colour, legwear colour, footwear,
 injury, each armour slot. Belt, pouch and arm wraps do not count; a hider and what it hides count once. A pair with a
 bandit also differs in body mesh family, top, outer or legwear colour. Two judgement calls: beards count by shape, not
 colour; under a headscarf or floppy hat hair counts only if both show hair and the colours differ. Legwear colour counts
 in full although cuisses and greaves leave only small parts of it visible.
 
-**Variant cost** (before the ten helmet options; with them the count would be 278, over the limit). Measured with a scratch copy of `tools/kit-bake.mjs` of the character-kit runtime (commit `cc4684d7`)
-over its presets plus these: human mesh variants 188 -> 244 (limit 250, agreed budget 245), presets 14 -> 38, baked text
-102650 -> 130918 characters (limit 190000; the text includes the orc presets). The 6 free variants leave almost no room
-for new pieces or colours.
+**Variant cost**, from `node tools/kit-bake.mjs`: with these presets human mesh variants 188 -> 251 (limit 280), presets
+14 -> 38, baked text 102650 -> 134037 characters (limit 190000; the text includes the orc presets).
 
 Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ by scale only; several knights differ
-mainly by the other armour pieces, trouser colour, hair and beard; helm knights look alike from behind; weapons are not rendered; the
-lineup is Blender only, not verified in Studio.
+mainly by the other armour pieces, trouser colour, hair and beard; the knights with the new helmets have not been rendered as a lineup; weapons are not rendered; the
+earlier lineup is Blender only, not verified in Studio.

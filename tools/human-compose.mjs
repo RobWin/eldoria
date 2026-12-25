@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {PART_ORDER, buildParts, fill, headName, meshOf, partId, renderParts, slotPieces} from './kit-parts.mjs';
+import {ARMOUR_SLOTS, PART_ORDER, buildParts, fill, headName, meshOf, partId, renderParts, slotPieces, styleOf} from './kit-parts.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = file => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
@@ -39,8 +39,7 @@ function pick(random, options, weightOf = () => 1) {
   return options[index];
 }
 
-// Armour slots (orc vocabulary) exist only in a recipe that picks them: seeded people never wear them.
-export const ARMOUR_SLOTS = ['headgear', 'armour', 'pelvis', 'pauldrons', 'bracers', 'gloves', 'kneeguards', 'shins'];
+export {ARMOUR_SLOTS};
 
 // The one rule function of compose and select. `choose(slot, options, weightOf)` decides every slot; the order of
 // the calls is the draw order of a seed, so changing it changes every composed person.
@@ -60,7 +59,10 @@ function assemble(choose, colourOf, {manifest, spec}, {fit, armour = [], seeded 
     const own = group ? group[slot] ?? ['none'] : Object.keys(manifest[slot]).filter(o => !claimed(slot).includes(o));
     const only = defs.map(d => (slot === 'top' ? d.tops : slot === 'footwear' ? d.footwear : undefined)).filter(Boolean);
     const rejected = [...manifest.injury[injury].rejects ?? [], ...rejects()];
-    return own.filter(o => !(seeded && manifest[slot][o]?.pickOnly) && only.every(list => list.includes(o)) && !rejected.includes(`${slot}.${o}`));
+    // One armour style per person (helmets and sabatons included), and only on the families it is built for.
+    const wornStyle = Object.entries(worn).map(([s, o]) => styleOf(manifest, s, o)).find(Boolean);
+    const styleFits = style => !style || (manifest.armourStyles[style].families.includes(family) && (!wornStyle || style === wornStyle));
+    return own.filter(o => styleFits(styleOf(manifest, slot, o)) && !(seeded && manifest[slot][o]?.pickOnly) && only.every(list => list.includes(o)) && !rejected.includes(`${slot}.${o}`));
   };
   const body = choose('body', Object.keys(manifest.bodies));
   const {family, headKind} = manifest.bodies[body];

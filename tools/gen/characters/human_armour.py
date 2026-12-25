@@ -2,7 +2,7 @@
 wave), draft art.
 
 Imported by human_people.py. Every mesh is People_Armour_*, rigid on ONE R15 part, in the flat materials of
-MATERIALS with Armour_Metal dominant (METAL_SHARE); right pieces are the mirrored left ones. Each plate is sampled
+its armour style's materials with the primary one dominant; right pieces are the mirrored left ones. Each plate is sampled
 round what is really worn under it (body plus shirt, trousers and sleeves), so it follows the body. Torso plates are fitted per body family, the helmet per head kind,
 limb plates per limb family (male and fat share their limbs); hands and feet are shared by all. Wear and rarity are
 never part of a mesh (docs/CHARACTER-VARIANTS.md, "Knight armour").
@@ -22,8 +22,6 @@ ACCENT, BONE = "Armour_Accent", "Armour_Bone"  # plume, cloth, gem; horn
 cc.PALETTE.update({METAL: ((166, 173, 184), 0.55, 0.36), DARK: ((62, 67, 78), 0.50, 0.50),
                    BRASS: ((196, 146, 66), 0.55, 0.36), LEATHER: ((96, 60, 38), 0.0, 0.75),
                    ACCENT: ((158, 26, 28), 0.0, 0.80), BONE: ((206, 190, 156), 0.0, 0.55)})
-MATERIALS = {METAL, DARK, BRASS, LEATHER, ACCENT, BONE}  # the allowed set; nothing else may appear on an armour mesh
-METAL_SHARE = 0.50  # least share of METAL in the outward-facing area of every mesh, without ACCENT and BONE
 TAU = math.tau
 # Cuisse outline per limb family: how far the top edge dips in front, how far the plate reaches round the back and the
 # inside of the thigh (radians from the outer side and from the front), and how far the top edge drops at the back.
@@ -39,10 +37,18 @@ HEAD_KINDS = ("man", "woman", "heavy-man", "heavy-woman")
 HELM_STYLES = ("Winged", "Hoplite", "Great", "Kettle", "Officer", "Sallet", "Bascinet", "Barbute", "Dread", "Warlord")
 # fit piece -> triangle budget of its mesh
 BUDGET = {"Helm": 3000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
-          "Cuisse": 1500, "Greave": 950, "Sabaton": 500}
+          "Cuisse": 1500, "Greave": 950, "Sabaton": 500, "LeatherChest": 3500,
+          "PteruBelt": 3000}
+# LeatherChest, measured: 3086 tris (budget 3500); buried standing max 0.14, other poses 0.12 (limits 0.20, 0.15),
+# counter-check 0.31-0.34; leather share 0.74-0.78 (least 0.6); worst beard kept (long) 0.09 (limit 0.12), very-long 0.25;
+# shoulder strap ends off the plates at most 0.004 (limit 0.02; former fixed ends 0.09-0.13)
 SET_BUDGET = 16500  # body pieces and the most expensive helmet
 HOSTS = {"Chest": "UpperTorso", "Fauld": "LowerTorso", "Pauldron": "UpperArm", "Bracer": "LowerArm",
-         "Gauntlet": "Hand", "Cuisse": "UpperLeg", "Greave": "LowerLeg", "Sabaton": "Foot"}
+         "Gauntlet": "Hand", "Cuisse": "UpperLeg", "Greave": "LowerLeg", "Sabaton": "Foot",
+         "LeatherChest": "UpperTorso",
+         "PteruBelt": "LowerTorso"}
+# the body families the banded leather cuirass is fitted to
+LEATHER_FAMILIES = ("male", "female", "heavy-man")
 
 
 def kind_of(name):
@@ -53,7 +59,7 @@ def mesh_name(kind, side=None, family=None):
     name = PREFIX + kind + (f"_{side}" if side else "")
     if kind == "Helm":
         return f"{name}_head-{family}"
-    if kind in ("Chest", "Fauld"):
+    if kind in ("Chest", "Fauld", "LeatherChest", "PteruBelt"):
         return f"{name}_{family}"
     return name if kind in ("Gauntlet", "Sabaton") else f"{name}_{LIMB_FAMILY[family]}"
 
@@ -61,6 +67,9 @@ def mesh_name(kind, side=None, family=None):
 def body_fit(family):
     """fit piece name -> mesh of one body family."""
     out = {f"Armour_{k}": mesh_name(k, family=family) for k in ("Chest", "Fauld")}
+    if family in LEATHER_FAMILIES:
+        out["Armour_LeatherChest"] = mesh_name("LeatherChest", family=family)
+        out["Armour_PteruBelt"] = mesh_name("PteruBelt", family=family)
     for side in SIDES:
         for k in ("Pauldron", "Bracer", "Gauntlet", "Cuisse", "Greave", "Sabaton"):
             out[f"Armour_{k}_{side}"] = mesh_name(k, side, family)
@@ -160,12 +169,14 @@ def trim(g, w, edge, width=0.036, lift=0.010, dark=0.0, mat=BRASS):
         band(g, at, n, w.closed, [(-0.004, -0.012), (-0.004, lift), (width, lift), (width, -0.012)], [mat] * 4)
 
 
-def hoop(g, over, y0, y1, lift=0.012, n=16, arc=None, mat=LEATHER):
-    """A strap round everything in the envelope `over`, between two heights (numbers or functions of the angle)."""
+def hoop(g, over, y0, y1, lift=0.012, n=16, arc=None, mat=LEATHER, sample=None):
+    """A strap round everything in the envelope `over`, between two heights (numbers or functions of the angle).
+    sample: the two heights its radius is taken over instead of its own, so that a trim lies on the strap below it."""
     a0, a1 = arc or (0.0, TAU)
     angles = [a0 + (a1 - a0) * i / (n - 1 if arc else n) for i in range(n)]
     lo, hi = ([y(a) if callable(y) else y for a in angles] for y in (y0, y1))
-    rad = [over.radius((p + q) / 2, a, q - p, (a1 - a0) / n) for a, p, q in zip(angles, lo, hi)]
+    s_lo, s_hi = ([y(a) if callable(y) else y for a in angles] for y in sample) if sample else (lo, hi)
+    rad = [over.radius((p + q) / 2, a, q - p, (a1 - a0) / n) for a, p, q in zip(angles, s_lo, s_hi)]
     band(g, lambda i, t, e: over.point(lo[i] + (hi[i] - lo[i]) * t, angles[i], rad[i] + e), n, arc is None,
          [(0, -0.014), (0, lift), (1, lift), (1, -0.014)], [mat] * 4)
 
@@ -425,7 +436,10 @@ def gorget(g, env, neck):
         band(g, at, n, True, [(-0.005, -0.012), (-0.005, 0.012), (wide, 0.010), (wide, -0.012)], [BRASS] * 4)
 
 
+FLAP_DEPTH = 0.28  # half the run of a shoulder flap from front to back
 SHOULDER = (0.50, 0.44)  # middle of the shoulder strap, men and women
+STRAP_GAP = 0.02  # most a leather shoulder strap's end may stand off the breast or back plate
+OLD_STRAP_ZS = (-0.30, -0.20, -0.10, 0.0, 0.10, 0.20, 0.30)  # the former fixed ends: the strap gate's counter-case
 
 
 def chest(env, under_env, fauld_env, neck, female, heavy):
@@ -515,6 +529,181 @@ def chest(env, under_env, fauld_env, neck, female, heavy):
     start = len(g.faces)
     emblem(g, 0.045 if female else 0.02, 0.225 if female else 0.285 if heavy else 0.265)
     g.emblem = (start, len(g.faces))  # left out of the side-profile measurement
+    return g
+
+
+def end_gaps(verts, plate_faces, strap_faces):
+    """(front, back) distance of one strap's end rings from the plate faces, the nearest of each ring's corners and
+    edge middles."""
+    tree = orc.BVHTree.FromPolygons(verts, plate_faces)
+    used = sorted({i for f in strap_faces for i in f})
+    out = []
+    for z in (min(verts[i].z for i in used), max(verts[i].z for i in used)):
+        ring = [verts[i] for i in used if abs(verts[i].z - z) < 1e-5]
+        pts = ring + [(a + b) / 2 for a in ring for b in ring]
+        out.append(min(tree.find_nearest(p)[3] for p in pts))
+    return out
+
+
+def leather_chest(env, female):
+    """Banded leather cuirass of the poorer warrior: horizontal hoops, each lying over the one below, two breast rows up
+    to the armholes and neck, a laced front with brass rivets, narrow straps over the shoulders and three overlapping
+    bands on each shoulder outside the strap."""
+    g = orc.Geo()
+
+    def high(a):
+        s = abs(math.sin(a))
+        return 0.42 + 0.38 * min(1.0, s * 1.35) ** 1.5 - 0.09 * gauss(turn(a, FRONT), 0.42)
+
+    w = hbn.Wrap(env, -0.74, high, gap=0.024 if female else 0.018, th=0.030, segs=36, rows=22, sloped=True)
+    smooth(w, 2 if female else 3)
+    n = len(w.angles)
+
+    def surface(i, y, e):
+        ys = w.ys[i]
+        j = next((j for j in range(w.nv) if y <= ys[j + 1]), w.nv - 1)
+        u = (y - ys[j]) / (ys[j + 1] - ys[j])
+        return w.point(i, j, w.gap + e).lerp(w.point(i, j + 1, w.gap + e), u)
+
+    def hoop_(lo, hi):
+        band(g, lambda i, t, e: surface(i, lo(i) + (hi(i) - lo(i)) * t, e), n, True,
+             [(0, -0.012), (0, 0.052), (0.09, 0.051), (0.55, 0.032), (1, 0.014), (1, -0.012)],
+             [DARK, DARK, LEATHER, LEATHER, LEATHER, LEATHER])
+
+    waist = 0.26  # above it the rows follow the armholes and the neck line
+    for k in range(5):  # bottom up, so every row's lower edge lies over the top of the row under it
+        lo, hi = -0.74 + 0.20 * k, -0.54 + 0.20 * k
+        hoop_(lambda i, y=lo: y, lambda i, y=hi: y)
+    for k in range(2):
+        hoop_(lambda i, k=k: waist - 0.035 + (w.ys[i][-1] - waist + 0.035) * k / 2,
+              lambda i, k=k: waist - 0.035 + (w.ys[i][-1] - waist + 0.035) * (k + 1) / 2 + (0.035 if not k else 0.0))
+    rim = [w.point(i, w.nv, w.gap + 0.010) for i in range(n)]
+    hbn.cord(g, rim, 0.022, DARK, segs=3, closed=True)
+    plate_faces = len(g.faces)  # hoops and top rim: what a strap's end must reach
+    front = w.col(FRONT)
+    top = w.ys[front][-1]
+    hbn.cord(g, [surface(front, -0.72 + (top + 0.70) * k / 12, 0.052) for k in range(13)], 0.014, DARK, segs=3)
+    z = face_of(g, 0.01)
+    g.rivets, g.old_rivets = [], {}  # (first face, end face, outward); former offset of the shoulder rivets
+    for y in (-0.66, -0.46, -0.26, -0.06, 0.14):  # one pair per row, holding the lacing
+        for x in (-0.085, 0.085):
+            start = len(g.faces)
+            rivet(g, Vector((x, y, z(x, y) - 0.004)), 0.026)
+            g.rivets.append((start, len(g.faces), Vector((0.0, 0.0, -1.0))))
+    worn = [*env.trees, orc.BVHTree.FromPolygons(g.verts, g.faces)]
+
+    def over(x, z_):
+        hits = [t.ray_cast(Vector((x, 3.0, z_)), Vector((0, -1, 0)))[0] for t in worn]
+        return max((h.y for h in hits if h is not None), default=None)
+
+    x = SHOULDER[1 if female else 0]
+
+    def rim_z(at_x):  # where the top rim passes over the shoulder, on the breast and on the back
+        zs = [a.z + (b.z - a.z) * (at_x - a.x) / (b.x - a.x)
+              for a, b in zip(rim, rim[1:] + rim[:1]) if a.x != b.x and (a.x - at_x) * (b.x - at_x) <= 0]
+        return min(zs), max(zs)
+
+    def shoulder(to, s, zs):
+        ys = [max(over(s * (x + d), q) for d in (-0.05, 0.0, 0.05)) for q in zs]
+        band(to, lambda k, t, e: Vector((s * (x + t), ys[k] + e, zs[k])), len(zs), False,
+             [(-0.055, -0.03), (-0.055, 0.008), (0.055, 0.008), (0.055, -0.03)], [LEATHER] * 4)
+        return ys
+
+    g.straps, g.old_gaps = [], []
+    for s in (-1, 1):
+        lo, hi = rim_z(s * x)
+        zs = [lo + (hi - lo) * k / 6 for k in range(7)]
+        old = orc.Geo()
+        shoulder(old, s, OLD_STRAP_ZS)
+        g.old_gaps += end_gaps(g.verts + old.verts, g.faces[:plate_faces],
+                               [[len(g.verts) + i for i in f] for f in old.faces])
+        start = len(g.faces)
+        ys = shoulder(g, s, zs)
+        g.straps.append((start, len(g.faces)))
+        for q in (lo + 0.025, hi - 0.025):  # just in from the ends, on the strap's own top face
+            k = next(k for k in range(6) if q <= zs[k + 1])
+            y = ys[k] + (ys[k + 1] - ys[k]) * (q - zs[k]) / (zs[k + 1] - zs[k]) + 0.008
+            g.old_rivets[len(g.rivets)] = Vector((0.0, over(s * x, q) + 0.012 - y, 0.0))
+            start = len(g.faces)
+            rivet(g, Vector((s * x, y, q)), 0.024)
+            g.rivets.append((start, len(g.faces), Vector((0.0, 1.0, 0.0))))
+    g.plate_faces = plate_faces
+
+    # shoulder flaps: each band arches from front to back and lies over the inner edge of the next one out
+    first, g.flap_outer = len(g.faces), []
+    x0, wide, zs = x + 0.066, 0.16, [-FLAP_DEPTH + FLAP_DEPTH * k / 4 for k in range(9)]
+    for s in (-1, 1):
+        inner = [over(s * x0, q) + 0.042 for q in zs]
+        for j in range(3):
+            xa = x0 + j * (wide - 0.04)
+            outer = [y - 0.022 for y in inner]
+            start = len(g.faces)
+            band(g, lambda k, t, e: Vector((s * (xa + wide * t), inner[k] + (outer[k] - inner[k]) * t + e, zs[k])),
+                 len(zs), False, [(0, -0.028), (0, 0.008), (1, 0.008), (1, -0.028)], [DARK, LEATHER, DARK, DARK])
+            # all but the underside and the two end caps: what is meant to be seen
+            g.flap_outer += [start + f for f in range((len(zs) - 1) * 4) if f % 4 != 3]
+            inner = [y - 0.026 for y in outer]
+    g.flaps = (first, len(g.faces))
+    return g
+
+
+PTERU_FLAPS = 16  # short leather flaps round the hips; no split strips down the legs (they miss the burial limits)
+PTERU_DROP = 0.18  # the belt's lower edge below the cuirass's lowest vertex
+PTERU_RISE = 0.035  # its upper edge above that vertex
+PTERU_LENGTH = 0.36  # a flap below the belt
+PTERU_HIDDEN = 0.04  # run of a flap's upper end behind the belt
+PTERU_LIFT = -0.004  # flaps and belt lie tight: the hanging forearms are just outside
+PTERU_OVERLAP = 0.02  # least height the belt covers of the cuirass's lower edge
+PTERU_RED_SHIFT = 0.10  # the overlap counter-case: the skirt slid down by this much
+
+
+def pteru_flaps(env, hem):
+    """Hanging leather flaps of the leather skirt, LowerTorso frame: each follows the hips outwards and never tucks
+    back in, a brass stud near its lower end."""
+    g = orc.Geo()
+    lo, top = hem - PTERU_DROP - PTERU_LENGTH, hem - PTERU_DROP + PTERU_HIDDEN
+    step = TAU / PTERU_FLAPS
+    for k in range(PTERU_FLAPS):
+        a, half = FRONT + step * (k + 0.5), step * 0.44
+        cols = [a - half, a, a + half]
+        ys = [lo + (top - lo) * j / 3 for j in range(4)]  # upwards
+        rad = []
+        for b in cols:
+            r, column = 0.0, []
+            for y in reversed(ys):
+                r = max(r, env.radius(y, b, (top - lo) / 3, half / 2))
+                column.append(r)
+            rad.append(column[::-1])
+
+        def at(i, j, e, rad=rad, cols=cols, ys=ys):
+            return env.point(ys[j], cols[i], rad[i][j] + e)
+
+        hbn.grid_shell(g, 2, 3, False, lambda i, j: at(i, j, PTERU_LIFT + 0.020), lambda i, j: at(i, j, PTERU_LIFT), None, LEATHER)
+        rivet(g, at(1, 0, PTERU_LIFT + 0.018).lerp(at(1, 1, PTERU_LIFT + 0.018), 0.6), 0.022)
+    return g
+
+
+def pteru_skirt(flaps, env, hem):
+    """The leather skirt as one mesh: the flaps and the waist belt they hang from, over the lower edge of the cuirass.
+    env: body, clothes, cuirass and flaps."""
+    g = flaps
+    g.flap_faces = len(g.faces)
+    lo, hi = hem - PTERU_DROP, hem + PTERU_RISE
+    hoop(g, env, lo, hi, lift=PTERU_LIFT + 0.010, n=36)
+    g.edges, g.old_edges = [], {}  # face ranges; per vertex, the way back to edges sampled over their own height
+    for y in (lo, hi - 0.022):  # dark stitched edges, on the belt's own radius
+        first, base, old = len(g.faces), len(g.verts), orc.Geo()
+        hoop(g, env, y, y + 0.022, lift=PTERU_LIFT + 0.016, n=36, mat=DARK, sample=(lo, hi))
+        hoop(old, env, y, y + 0.022, lift=PTERU_LIFT + 0.016, n=36, mat=DARK)
+        g.edges.append((first, len(g.faces)))
+        g.old_edges.update({base + i: v - g.verts[base + i] for i, v in enumerate(old.verts)})
+    z = face_of(g, 0.01)
+    mid = (lo + hi) / 2
+    buckle(g, z, 0.0, mid, 0.085, 0.062)
+    for k in range(10):
+        a = TAU * (k + 0.5) / 10
+        if abs(turn(a, FRONT)) > 0.4:
+            rivet(g, env.point(mid, a, env.radius(mid, a, hi - lo, 0.17) + PTERU_LIFT + 0.014), 0.022)
     return g
 
 
@@ -802,6 +991,23 @@ def make_items(items, ctx):
         add(mesh_name("Chest", family=family),
             chest(hbn.Envelope(torso), hbn.Envelope([g for g in torso if g is not tucked]),
                   hbn.Envelope([tucked]), neck, female, family.startswith("heavy") or family == "fat"), "UpperTorso")
+    for family in LEATHER_FAMILIES:  # body, shirt and trousers only: no steel fauld is worn under leather
+        fit, part = ctx["fits"][family], ctx["names"](family)
+        lift = offset("LowerTorso", "UpperTorso", "Waist")
+        torso = [shifted(items, part["UpperTorso"]), shifted(items, part["LowerTorso"], lift),
+                 shifted(items, fit["Shirt_Torn"]), shifted(items, fit["Trousers_Hips"], lift)]
+        add(mesh_name("LeatherChest", family=family), leather_chest(hbn.Envelope(torso), family == "female"),
+            "UpperTorso")
+        cuirass = hbn.shifted(out[mesh_name("LeatherChest", family=family)], -lift)  # LowerTorso frame
+        hips = [shifted(items, part["LowerTorso"]), shifted(items, fit["Trousers_Hips"]),
+                shifted(items, fit["Shirt_Torn"], -lift)]
+        for side in SIDES:
+            hip = offset(side + "UpperLeg", "LowerTorso", side + "Hip")
+            hips += [shifted(items, part[side + "UpperLeg"], hip), shifted(items, fit[f"Trousers_Upper_{side}"], hip)]
+        hem = min(v.y for v in cuirass.verts)
+        flaps = pteru_flaps(hbn.Envelope(hips), hem)
+        add(mesh_name("PteruBelt", family=family),
+            pteru_skirt(flaps, hbn.Envelope([*hips, cuirass, flaps]), hem), "LowerTorso")
     for kind in HEAD_KINDS:
         heads = [hb.head_name(k) for k in hb.HEADS] if kind == "man" else [ctx["head_item"](kind)]
         worn = [shifted(items, n) for n in heads]
@@ -814,23 +1020,16 @@ def make_items(items, ctx):
 
 # --------------------------------------------------------------------------- gates (all on the assembled bodies)
 POKE_LIMIT = 12  # rays per plate and body: body or clothes first, the plate at most 0.12 studs behind
-# Share of a plate's outer area lying inside body or clothes of ANOTHER R15 part (rigid parts turning into each other).
-# Rigid R15 parts overlap by construction (arms rest against the torso, a raised thigh turns into the belly), so
-# these are ceilings chosen a little above what was measured on the 13 body types; standing, then the three poses.
-BURIED = {"Helm": (0.02, 0.02), "Chest": (0.20, 0.20), "Fauld": (0.10, 0.05), "Pauldron": (0.05, 0.22),
-          "Bracer": (0.30, 0.25), "Gauntlet": (0.18, 0.10), "Cuisse": (0.08, 0.25), "Greave": (0.02, 0.12),
-          "Sabaton": (0.10, 0.10)}
-BURIED_LIMIT = {(k, label): v[label != "standing"] for k, v in BURIED.items()
-                for label in ("standing", "bent", "raised", "stride")}
+# Burial limits, material rule, declared pairs, beard rule, families and looks are per armour style: the manifest's
+# armourStyles (docs/CHARACTER-VARIANTS.md, "Armour styles").
+POSES = ("standing", "bent", "raised", "stride")
 SHRINK_POKE = 0.65
 # Armour against armour: each plate of a pair against the other, same side. (name, piece, partner, per side of each)
 PAIRS = (("cuisse/fauld", "Cuisse", "Fauld"), ("gauntlet/bracer", "Gauntlet", "Bracer"),
          ("pauldron/cuirass", "Pauldron", "Chest"), ("knee/greave", "Cuisse", "Greave"),
-         ("helm/gorget", "Helm", "Chest"))
-PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave", "helm/gorget")  # first-named plate is the smaller one
+         ("helm/gorget", "Helm", "Chest"), ("waist/cuirass", "PteruBelt", "Chest"))
+PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave", "helm/gorget", "waist/cuirass")  # first-named plate is the smaller one
 PAIR_LIMIT = {"standing": 0.12, "bent": 0.18, "raised": 0.18, "stride": 0.18}
-BEARD_LIMIT = 0.12  # share of a beard style's area hidden in cuirass and gorget, standing
-BEARD_CHECK = ("reference", "heavy-man")
 # closed from above, so rays from above count too; the others are open tubes a ray may legitimately look into
 DOMED = ("Helm", "Pauldron", "Sabaton")
 
@@ -901,17 +1100,57 @@ def outer_faces(g, cz, index=False):
     return out
 
 
-def material_errors(name, mats, share):
-    """The material rule: only MATERIALS, and the primary metal over at least METAL_SHARE of the outward area."""
-    errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - MATERIALS)]
-    if share < METAL_SHARE:
-        errors.append(f"{name}: {METAL} on {share:.0%} of the outer area (least {METAL_SHARE:.0%})")
+def material_errors(name, mats, share, rule):
+    """The material rule of one style: only its allowed materials, and its primary one over at least its share of the
+    outward area (the ignored ones left out)."""
+    errors = [f"{name}: material {m} not allowed" for m in sorted(set(mats) - set(rule["allowed"]))]
+    if share < rule["share"]:
+        errors.append(f"{name}: {rule['primary']} on {share:.0%} of the outer area (least {rule['share']:.0%})")
     return errors
 
 
-def metal_share(g, cz):
-    faces = [(g.mats[k], a) for k, a in outer_faces(g, cz, index=True) if g.mats[k] not in (ACCENT, BONE)]
-    return sum(a for m, a in faces if m == METAL) / max(sum(a for _m, a in faces), 1e-9)
+def primary_share(g, cz, rule):
+    faces = [(g.mats[k], a) for k, a in outer_faces(g, cz, index=True) if g.mats[k] not in rule["ignore"]]
+    return sum(a for m, a in faces if m == rule["primary"]) / max(sum(a for _m, a in faces), 1e-9)
+
+
+def burial_limit(buried_rule, kind, label):
+    """(limit, None), or (None, error) for a piece kind the style gives no burial limit: never skipped silently."""
+    if kind not in buried_rule or kind not in BUDGET:
+        return None, f"unknown piece kind {kind}"
+    return buried_rule[kind][label != "standing"], None
+
+
+def pairs_for(chest):
+    """PAIRS with the style's chest kind in place of the steel "Chest"."""
+    return tuple((name, *(chest if k == "Chest" else k for k in (a, b))) for name, a, b in PAIRS)
+
+
+def chest_kind(items, mine, style):
+    """(chest kind, None) - None, None for a style without UpperTorso meshes - or (None, error) when the manifest's
+    "chest" does not name exactly the kind of the style's UpperTorso meshes."""
+    worn = sorted({kind_of(n) for n in mine if items[n]["host"] == "UpperTorso"})
+    declared = style.get("chest")
+    if declared is None:
+        return None, f"no chest kind declared for UpperTorso meshes of kind {', '.join(worn)}" if worn else None
+    if worn != [declared]:
+        return None, f"declared chest kind {declared}, but the UpperTorso meshes are of kind {', '.join(worn) or 'none'}"
+    return declared, None
+
+
+def pair_errors(declared, kinds, chest="Chest"):
+    """A style's declared pairs against PAIRS and the kinds it has."""
+    table = {name: {a, b} for name, a, b in pairs_for(chest)}
+    return ([f"pair {n} is not defined" for n in declared if n not in table]
+            + [f"pair {n}: the style lacks a kind of it" for n in declared if n in table and not table[n] <= kinds]
+            + [f"pair {n} undeclared" for n, k in table.items() if k <= kinds and n not in declared])
+
+
+def set_triangles(tris, armour):
+    """Body pieces and the most expensive helmet, if the style has any."""
+    helms = [n for n in armour if kind_of(n) == "Helm"]
+    # a piece QA rejected (unknown kind) has no count: its own error must be reported, not a KeyError here
+    return sum(tris.get(n, 0) for n in armour if n not in helms) + max((tris.get(n, 0) for n in helms), default=0)
 
 
 def buried(faces, matrix, movers, shift=Vector()):
@@ -981,10 +1220,12 @@ def pair_sides(a, b, first, second, helms):
     return out, missing if helms or a != "Helm" else ["Helm"]
 
 
-def qa_pairs(items, body, label, placed, cf, helms, errors, report):
+def qa_pairs(items, body, label, placed, cf, helms, declared, chest, errors, report):
     """Plate inside plate, both ways; standing, each direction has a counter-check that moves the partner in."""
     limit = PAIR_LIMIT[label]
-    for pair, a, b in PAIRS:
+    for pair, a, b in pairs_for(chest):
+        if pair not in declared:
+            continue
         first, second = _plates(items, placed, cf, a), _plates(items, placed, cf, b)
         sides, missing = pair_sides(a, b, first, second, helms)
         errors += [f"{body}/{pair}: {m} missing ({label})" for m in missing]
@@ -1014,9 +1255,10 @@ def qa_pairs(items, body, label, placed, cf, helms, errors, report):
                         errors.append(f"{body}/{key}: standing pair check vacuous ({inside:.0%})")
 
 
-def qa_beards(items, ctx, body, errors, report):
-    """Every beard style of the body's head against the cuirass and gorget (one mesh), standing. Styles the manifest
+def qa_beards(items, ctx, body, chest, errors, report):
+    """Every beard style of the body's head against the cuirass and gorget (one mesh, of the style's chest kind), standing. Styles the manifest
     rejects with the cuirass are only measured and reported."""
+    rule = ctx["style"]["beards"]
     for name, suffix in ctx["beards"](body):
         swaps, under, armour = ctx["loadout"](body)
         placed, cf = hb.assemble(items, ctx["table"](body), swaps=swaps, addons=[*under, *armour, name])
@@ -1027,18 +1269,18 @@ def qa_beards(items, ctx, body, errors, report):
             pts = [local.verts[i] for i in f]
             normal = sum((p.cross(pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)), Vector())
             faces.append((sum(pts, Vector()) / len(pts), normal.length / 2))
-        chest_ = _plates(items, placed, cf, "Chest")[""]
+        chest_ = _plates(items, placed, cf, chest)[""]
         share = buried(faces, cf["Head"], [chest_[2]])
         rejected = suffix in ctx["rejectedBeards"]
         report["beardsRejected" if rejected else "beards"].setdefault(body, {})[suffix] = round(share, 3)
         if rejected:
             continue
-        if share > BEARD_LIMIT:
-            errors.append(f"{body}/beard {suffix}: {share:.0%} inside the cuirass (limit {BEARD_LIMIT:.0%})")
-        if body in BEARD_CHECK:
+        if share > rule["limit"]:
+            errors.append(f"{body}/beard {suffix}: {share:.0%} inside the cuirass (limit {rule['limit']:.0%})")
+        if body in rule["check"]:
             inside = moved_in(faces, cf["Head"], [chest_[2]])
             report["nonVacuity"][f"{body}/beard {suffix}"] = round(inside, 3)
-            if inside <= BEARD_LIMIT:
+            if inside <= rule["limit"]:
                 errors.append(f"{body}/beard {suffix}: beard check vacuous ({inside:.0%})")
 
 
@@ -1072,36 +1314,240 @@ def breast_profile(items, family):
             "overhang": round(max(lame[0] - rim[0], rim[1] - lame[1]), 3)}
 
 
+# Leather shoulder flaps: rays come from these directions only, level and from above (rivets: see qa_flaps)
+VIEWS = [Vector((math.cos(TAU * i / 8) * math.cos(e), math.sin(e), math.sin(TAU * i / 8) * math.cos(e)))
+         for e in (0.0, math.radians(45)) for i in range(8)] + [Vector((0.0, 1.0, 0.0))]
+FLAP_BURIED = {"standing": 0.25, "bent": 0.50, "stride": 0.50}  # raised: reported only
+FLAP_VISIBLE = {"standing": 0.60, "raised": 0.30}
+RIVET_VISIBLE = 0.50  # of the outward half, standing, seen along the rivet's own outward vector only
+EDGE_VISIBLE = 0.95  # of each dark belt edge's outer face
+FLAP_RED_SHIFT = Vector((0.0, -0.15, 0.0))  # the visibility counter-case: flaps sunk into the shoulder
+
+
+def _samples(verts, geo, faces):
+    """(centroid, outward normal, area) of the fan triangles of `faces`; outward by the island's signed volume."""
+    sign = {}
+    for a, b in geo.islands:
+        volume = sum(verts[f[0]].dot(verts[f[i]].cross(verts[f[i + 1]]))
+                     for f in geo.faces[a:b] for i in range(1, len(f) - 1))
+        sign.update({k: 1.0 if volume >= 0 else -1.0 for k in range(a, b)})
+    out = []
+    for k in faces:
+        f = geo.faces[k]
+        for i in range(1, len(f) - 1):
+            p, q, r = verts[f[0]], verts[f[i]], verts[f[i + 1]]
+            n = (q - p).cross(r - p)
+            if n.length > 1e-9:
+                out.append(((p + q + r) / 3, n.normalized() * sign[k], n.length / 2))
+    return out
+
+
+def _visible(tree, samples, views=VIEWS):
+    """Area share of the samples that a ray from outside, along one of `views`, reaches first."""
+    def seen(p, n):
+        for d in views:
+            if n.dot(d) > 0.1:
+                hit = tree.ray_cast(p + d * 6.0, -d, 7.0)[3]
+                if hit is None or hit > 6.0 - 0.004:
+                    return True
+        return False
+
+    return sum(a for p, n, a in samples if seen(p, n)) / max(sum(a for _p, _n, a in samples), 1e-9)
+
+
+def edge_shares(geo, verts):
+    """Per dark belt edge, the area share of its outer faces from which a ray outwards leaves the whole skirt."""
+    tree = _tree([_local({"skirt": {"geo": geo}}, "skirt", Matrix.Identity(4), verts)])
+    out = []
+    for first, end in geo.edges:
+        samples = _samples(verts, geo, range(first + 1, end, 4))  # profile side 1 of the hoop: its outer face
+        clear = sum(a for p, n, a in samples if tree.ray_cast(p + n * 0.001, n, 2.0)[0] is None)
+        out.append(round(clear / max(sum(a for _p, _n, a in samples), 1e-9), 3))
+    return out
+
+
+def qa_edges(items, name, body, errors, report):
+    geo = items[name]["geo"]
+    shares = edge_shares(geo, geo.verts)
+    red = edge_shares(geo, [v + geo.old_edges.get(i, Vector()) for i, v in enumerate(geo.verts)])
+    report.setdefault("beltEdges", {})[f"{body}/{name}"] = shares
+    report["nonVacuity"][f"{body}/belt edges on their own sample"] = red
+    if len(shares) != 2 or min(shares) < EDGE_VISIBLE:
+        errors.append(f"{body}/{name}: belt edges {shares} visible (least {EDGE_VISIBLE:.0%})")
+    if not red or min(red) >= EDGE_VISIBLE:
+        errors.append(f"{body}/{name}: belt edge check vacuous {red}")
+
+
+def waist_overlap(skirt, cuirass):
+    """Least height by which the skirt's top reaches above the cuirass's lowest edge, per eighth of the way round
+    (both in the LowerTorso frame)."""
+    low, top = {}, {}
+    for out, verts, pick in ((low, cuirass, min), (top, skirt, max)):
+        for v in verts:
+            k = int((math.atan2(v.z, v.x) % TAU) / (TAU / 8)) % 8
+            out[k] = pick(out.get(k, v.y), v.y)
+    return min(top.get(k, -math.inf) - y for k, y in low.items())
+
+
+def qa_waist_overlap(body, label, placed, cf, errors, report):
+    inv = cf["LowerTorso"].inverted()
+    skirt, cuirass = ([inv @ m @ v for n, m, verts, _s in placed
+                       if n.startswith(PREFIX) and kind_of(n) == kind for v in verts]
+                      for kind in ("PteruBelt", "LeatherChest"))
+    share = waist_overlap(skirt, cuirass)
+    red = waist_overlap([v - Vector((0.0, PTERU_RED_SHIFT, 0.0)) for v in skirt], cuirass)
+    report.setdefault("waistOverlap", {}).setdefault(body, {})[label] = round(share, 3)
+    report["nonVacuity"][f"{body}/waist overlap slid down, {label}"] = round(red, 3)
+    if share < PTERU_OVERLAP:
+        errors.append(f"{body}: belt covers {share:.3f} of the cuirass hem ({label}, least {PTERU_OVERLAP})")
+    if red >= PTERU_OVERLAP:
+        errors.append(f"{body}: waist overlap check vacuous ({label}, {red:.3f})")
+
+
+def qa_flaps(items, name, body, label, placed, errors, report):
+    """Shoulder flaps (burial and visibility) and, standing, the rivets, against everything worn, the mesh itself too."""
+    raw = items[name]["geo"]
+    world = [(n, [m @ v for v in verts]) for n, m, verts, _s in placed]
+    matrix = next(m for n, m, _v, _s in placed if n == name)
+    turn_ = matrix.to_3x3().normalized()
+    own = next(v for n, v in world if n == name)
+    geos = {n: _local(items, n, Matrix.Identity(4), v) for n, v in world}
+
+    def tree_with(moved):
+        geo = _local(items, name, Matrix.Identity(4), moved)
+        return _tree([geo if n == name else g for n, g in geos.items()])
+
+    def shifted_verts(ranges):
+        out = list(own)
+        for faces, delta in ranges:
+            for i in {i for f in faces for i in raw.faces[f]}:
+                out[i] = own[i] + turn_ @ delta
+        return out
+
+    movers = {}
+    for n, v in world:
+        lo, hi = hb.bbox(v)
+        movers[n] = (lo, hi, orc.Solid(geos[n]).inside)
+    samples = _samples(own, raw, raw.flap_outer)
+    points = [(p + n * 0.003, a) for p, n, a in samples]
+    tree = tree_with(own)
+    row = {"buried": round(buried(points, Matrix.Identity(4), movers.values()), 3),
+           "visible": round(_visible(tree, samples), 3)}
+    report.setdefault("flaps", {}).setdefault(body, {})[label] = row
+    where = f"{body}/{name}"
+    if label in FLAP_BURIED:
+        if row["buried"] > FLAP_BURIED[label]:
+            errors.append(f"{where}: flaps {row['buried']:.0%} buried ({label}, limit {FLAP_BURIED[label]:.0%})")
+        inside = moved_in(points, Matrix.Identity(4), [v for n, v in movers.items() if n != name])
+        report["nonVacuity"][f"{where}: flaps buried, {label}"] = round(inside, 3)
+        if inside <= FLAP_BURIED[label]:
+            errors.append(f"{where}: flap burial check vacuous ({label}, {inside:.0%})")
+    if label in FLAP_VISIBLE:
+        least = FLAP_VISIBLE[label]
+        if row["visible"] < least:
+            errors.append(f"{where}: flaps {row['visible']:.0%} visible ({label}, least {least:.0%})")
+        faces = range(*raw.flaps)
+        sunk = shifted_verts([(faces, FLAP_RED_SHIFT)])
+        red = _visible(tree_with(sunk), _samples(sunk, raw, raw.flap_outer))
+        report["nonVacuity"][f"{where}: flaps sunk, {label} visible"] = round(red, 3)
+        if red >= least:
+            errors.append(f"{where}: flap visibility check vacuous ({label}, {red:.0%})")
+    if label != "standing":
+        return
+
+    def rivet_shares(verts, tree_, which):
+        out = []
+        for k in which:
+            a, b, outward = raw.rivets[k]
+            d = turn_ @ outward
+            out.append(_visible(tree_, [s for s in _samples(verts, raw, range(a, b)) if s[1].dot(d) > 0], [d]))
+        return [round(v, 3) for v in out]
+
+    shares = rivet_shares(own, tree, range(len(raw.rivets)))
+    report.setdefault("rivets", {})[where] = shares
+    if min(shares) < RIVET_VISIBLE:
+        errors.append(f"{where}: rivets {shares} visible (least {RIVET_VISIBLE:.0%})")
+    old = shifted_verts([(range(*raw.rivets[k][:2]), delta) for k, delta in raw.old_rivets.items()])
+    red = rivet_shares(old, tree_with(old), raw.old_rivets)
+    report["nonVacuity"][f"{where}: old shoulder rivets"] = red
+    if len(red) != 4 or max(red) >= RIVET_VISIBLE:
+        errors.append(f"{where}: rivet check vacuous {red}")
+
+
 def qa(items, objs, ctx):
+    style = ctx["style"]
+    rule, burial, declared = style["materials"], style["buried"], style["pairs"]
+    mine = [n for n in items if n in ctx["styleMeshes"]]
+    kinds = {kind_of(n) for n in mine}
     errors, report = [], {"meshes": {}, "metalShare": {}, "set": {}, "poke": {}, "buried": {}, "pairs": {}, "beards": {},
                   "beardsRejected": {}, "nonVacuity": {},
-                  "profile": {f: breast_profile(items, f) for f in TORSO_FAMILIES}}
-    mine = [n for n in items if n.startswith(PREFIX)]
+                  "profile": {f: breast_profile(items, f) for f in style["families"]}
+                  # measures the meshes of these names only, so only a style that has them
+                  if {mesh_name(k, family=f) for k in ("Chest", "Fauld") for f in style["families"]} <= set(mine)
+                  else {}}
+    errors += [f"{n}: armour mesh of no style" for n in items
+               if n.startswith(PREFIX) and n not in ctx["allStyleMeshes"]]
+    chest, error = chest_kind(items, mine, style)
+    if error:
+        errors.append(error)
+    paired = chest or "Chest"
+    errors += pair_errors(declared, kinds, paired)
     for name in mine:
-        budget = BUDGET[kind_of(name)]
-        r = cc.qa_mesh(objs[name], max_tris=budget)
+        error = burial_limit(burial, kind_of(name), "standing")[1]
+        if error:
+            errors.append(f"{name}: {error}")
+            continue
+        r = cc.qa_mesh(objs[name], max_tris=BUDGET[kind_of(name)])
         errors += [f"{name}: {e}" for e in r["errors"]]
         report["meshes"][name] = r["triangles"]
         geo = hbn.shifted(items[name])
-        share = metal_share(geo, _axis_z(items[name]["host"]))
+        share = primary_share(geo, _axis_z(items[name]["host"]), rule)
         report["metalShare"][name] = round(share, 3)
-        errors += material_errors(name, geo.mats, share)
-    probe = mine[0]
+        errors += material_errors(name, geo.mats, share, rule)
+        if kind_of(name) == "LeatherChest":
+            raw = items[name]["geo"]
+            gaps = [d for a, b in raw.straps
+                    for d in end_gaps(raw.verts, raw.faces[:raw.plate_faces], raw.faces[a:b])]
+            report.setdefault("strapGaps", {})[name] = [round(d, 3) for d in gaps]
+            report["nonVacuity"][f"{name}: old strap ends"] = [round(d, 3) for d in raw.old_gaps]
+            if len(gaps) != 4 or max(gaps) > STRAP_GAP:
+                errors.append(f"{name}: shoulder strap ends {report['strapGaps'][name]} off the plates (limit {STRAP_GAP})")
+            if len(raw.old_gaps) != 4 or min(raw.old_gaps) <= STRAP_GAP:
+                errors.append(f"{name}: strap gap check vacuous")
+    probe = next((n for n in mine if n in report["meshes"]), None)  # a rejected mesh has no triangle count
+    if probe is None:
+        errors.append("no armour mesh with a triangle count")
+        report["errors"] = errors
+        return report
     if not cc.qa_mesh(objs[probe], max_tris=report["meshes"][probe] - 1)["errors"]:
         errors.append("armour budget check vacuous")
     # counter-checks of the material rule: a foreign material, and brass or accent where the steel should be (accent is
     # left out of the area, so a plate of cloth must not pass as steel)
-    found = report["nonVacuity"]["materials"] = {"foreign": len(material_errors(probe, [METAL, "Steel"], 1.0))}
+    found = report["nonVacuity"]["materials"] = {
+        "foreign": len(material_errors(probe, [rule["primary"], "Steel"], 1.0, rule)),
+        "foreignStyle": len(material_errors(probe, [rule["primary"], "Armour_OtherStyle"], 1.0, rule))}
     for label, other in (("brassForMetal", BRASS), ("accentForMetal", ACCENT)):
         geo = hbn.shifted(items[probe])
-        geo.mats = [other if m == METAL else m for m in geo.mats]
-        found[label] = len(material_errors(probe, geo.mats, metal_share(geo, _axis_z(items[probe]["host"]))))
+        geo.mats = [other if m == rule["primary"] else m for m in geo.mats]
+        share = primary_share(geo, _axis_z(items[probe]["host"]), rule)
+        found[label] = len(material_errors(probe, geo.mats, share, rule))
     if not all(report["nonVacuity"]["materials"].values()):
         errors.append("armour material check vacuous")
-    for body in ctx["bodies"]:
+    # counter-checks of the style rules: a kind without a limit, a loadout without a helmet, a pair left out
+    unknown = report["nonVacuity"]["unknown piece kind"] = int(burial_limit(burial, "Tabard", "standing")[1] is not None)
+    bodies = [b for b, f in ctx["bodies"].items() if f in style["families"]]
+    bare = ctx["loadout"](bodies[0], ())[2]
+    helmetless = report["nonVacuity"]["helmetless loadout"] = {
+        "triangles": set_triangles(report["meshes"], bare),
+        "errorsWithHelmPair": len(pair_errors(declared, {kind_of(n) for n in bare}, paired))}
+    left_out = report["nonVacuity"]["undeclared pair"] = len(pair_errors(declared[1:], kinds, paired))
+    if not unknown or (declared and not left_out) or not helmetless["triangles"] or any(kind_of(n) == "Helm" for n in bare) \
+            or bool(helmetless["errorsWithHelmPair"]) != ("helm/gorget" in declared):
+        errors.append("armour style check vacuous")
+    for body in bodies:
         swaps, under, armour = ctx["loadout"](body)
         helms = [n for n in armour if kind_of(n) == "Helm"]  # every helmet option, each checked on its own
-        total = sum(report["meshes"][n] for n in armour if n not in helms) + max(report["meshes"][n] for n in helms)
+        total = set_triangles(report["meshes"], armour)
         report["set"][body] = total
         if total > SET_BUDGET:
             errors.append(f"{body}: armour set {total} > {SET_BUDGET} tris")
@@ -1122,12 +1568,34 @@ def qa(items, objs, ctx):
                 part = items[name]["host"]
                 cz, inv = _axis_z(part), cf[part].inverted()
                 local = _local(items, name, inv @ m, verts)
-                faces = outer_faces(local, cz)
+                if kind_of(name) == "LeatherChest":  # its flaps have their own gates
+                    qa_flaps(items, name, body, label, placed, errors, report)
+                    end = items[name]["geo"].flaps[0]
+                    plates = _local(items, name, inv @ m, verts)
+                    plates.faces, plates.mats = plates.faces[:end], plates.mats[:end]
+                    plates.islands = [i for i in plates.islands if i[1] <= end]
+                    faces = outer_faces(plates, cz)
+                else:
+                    faces = outer_faces(local, cz)
                 others = [s[4] for s in solids if s[0] != part]  # the gate's filter, counter-check included
+                if kind_of(name) == "PteruBelt":  # the flaps alone, reported: the limit holds for the whole mesh
+                    end = items[name]["geo"].flap_faces
+                    flaps = _local(items, name, inv @ m, verts)
+                    flaps.faces, flaps.mats = flaps.faces[:end], flaps.mats[:end]
+                    flaps.islands = [i for i in flaps.islands if i[1] <= end]
+                    report.setdefault("flapBuried", {}).setdefault(body, {})[label] = round(
+                        buried(outer_faces(flaps, cz), cf[part], others), 3)
+                    if label == "standing":
+                        qa_edges(items, name, body, errors, report)
+                    if label in ("standing", "bent"):
+                        qa_waist_overlap(body, label, placed, cf, errors, report)
                 share = buried(faces, cf[part], others)
                 report["buried"][body].setdefault(name, {})[label] = round(share, 3)
-                limit = BURIED_LIMIT.get((kind_of(name), label))
-                if limit is not None and share > limit:
+                limit, error = burial_limit(burial, kind_of(name), label)
+                if error:
+                    errors.append(f"{body}/{name}: {error}")
+                    continue
+                if share > limit:
                     errors.append(f"{body}/{name}: {share:.0%} of the plate buried ({label}, limit {limit:.0%})")
                 if label != "standing":
                     continue
@@ -1144,10 +1612,11 @@ def qa(items, objs, ctx):
                     report["nonVacuity"][f"{body}/{name}"] = {"poke": shrunk, "buried": round(inside, 3)}
                     if shrunk <= POKE_LIMIT:
                         errors.append(f"{body}/{name}: poke check vacuous ({shrunk} rays)")
-                    worst = max((v for (k, _p), v in BURIED_LIMIT.items() if k == kind_of(name)), default=0.0)
+                    worst = max(burial_limit(burial, kind_of(name), p)[0] for p in POSES)
                     if inside <= worst:
                         errors.append(f"{body}/{name}: burial check vacuous ({inside:.0%})")
-            qa_pairs(items, body, label, placed, cf, helms, errors, report)
-        qa_beards(items, ctx, body, errors, report)
+            qa_pairs(items, body, label, placed, cf, helms, declared, paired, errors, report)
+        if chest:
+            qa_beards(items, ctx, body, chest, errors, report)
     report["errors"] = errors
     return report

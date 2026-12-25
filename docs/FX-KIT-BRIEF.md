@@ -22,7 +22,7 @@ For the burnt villages: flames, embers, rising smoke and flickering light in sma
 
 ## Rules
 - Report in English, the owner is German. Read AGENTS.md, docs/maps/LORE-RULEBOOK.md, docs/maps/REALM-BUILD-NOTES-*.md first.
-- Never publish. Uploads only with the owner's explicit yes in the session's own chat, test place only. Existing assets are updated in place (same id), new ones are registered in assets/catalog. Shared upload folder: `C:\Users\Anwender\Documents\EldoriaUpload` (new files only).
+- Never publish. Uploads only with the owner's explicit yes in the session's own chat, test place only. Existing assets are updated in place (same id), new ones are registered in assets/catalog. Shared upload folder: `%USERPROFILE%\Documents\EldoriaUpload` (new files only).
 - Textures: generate procedurally or in Blender, no unlicensed images, record provenance.
 - Realm Studio places belong to other sessions: do not click into their windows. Prototype in a disposable place and hand over via the coordinator.
 - Lighting uses LightingStyle Realistic. Load list_roblox_skills and get_best_practices before building.

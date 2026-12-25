@@ -1,0 +1,510 @@
+{
+  "id": "eldoria-weapon-shield-human-heater-v1",
+  "kind": "WEAPON",
+  "name": "Human heater shield v1",
+  "category": "weapon",
+  "weaponType": "shield",
+  "description": "Curved heater shield of the Humans: blue painted board with one cream chevron edged in brass, riveted steel rim.",
+  "race": "human",
+  "status": "wip - model built locally, not uploaded, not imported in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural build + local bake + local FBX exports; no Studio import, no upload, no src/ edits, no item row",
+  "source": "assets/source/eldoria-weapon-shield-human-heater-v1.blend",
+  "sourceSha256": "edc46a7ae69771e49a85bf9c7bc32d3dcc5432065b9807664dabffd31036ec2c",
+  "generator": "tools/gen/build_shield_set.py",
+  "generatorSha256": "7df1eab48103293777f2a75359308b624a9f29e7376563a456a073a12f69e16b",
+  "weaponBakeLibSha256": "8ddb19dc404c90f4b5a40c9bf3b23f5d11b52d5ff7af67a933f2324c627f62b1",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "procedural, own design; no concept, game or film reference used, no existing emblem; plain geometric motifs",
+  "blenderVersion": "5.2.5 LTS",
+  "triangles": 1754,
+  "vertexCount": 931,
+  "maxTriangles": 3000,
+  "meshCount": 1,
+  "meshName": "Handle",
+  "meshSha256": "1acd9b1a91244bcf29766d69d1772e61abdf8a3df25a22c330d238f43bda54b5",
+  "geometryDeterministic": true,
+  "dimensionsStuds": [
+    1.51,
+    1.429,
+    1.683
+  ],
+  "dimensionsNote": "Blender axes (width, depth, height); depth includes the strap loop round the arm",
+  "boardSizeStuds": [
+    1.51,
+    0.235,
+    1.683
+  ],
+  "measure": {
+    "triangles": 1754,
+    "vertices": 931,
+    "trianglesPerMaterial": {
+      "Shield | human field blue": 160,
+      "Shield | human wood": 224,
+      "Shield | human cream": 128,
+      "Shield | human brass": 670,
+      "Shield | human steel": 384,
+      "Shield | leather": 188
+    },
+    "bboxMin": [
+      -0.2114,
+      -0.2358,
+      -0.2794
+    ],
+    "bboxMax": [
+      0.2114,
+      0.1644,
+      0.1918
+    ],
+    "minStuds": [
+      -0.755,
+      -0.8422,
+      -0.998
+    ],
+    "maxStuds": [
+      0.755,
+      0.587,
+      0.685
+    ],
+    "centreStuds": [
+      0.0,
+      -0.1276,
+      -0.1565
+    ],
+    "sizeStuds": [
+      1.51,
+      1.429,
+      1.683
+    ],
+    "boardSizeStuds": [
+      1.51,
+      0.235,
+      1.683
+    ],
+    "boardBackDistanceStuds": 0.607,
+    "faceDistanceStuds": 0.8422,
+    "boardRadiusStuds": 0.998,
+    "strapRadiusStuds": 0.6651,
+    "strapRearmostStuds": 0.587
+  },
+  "expectedMeshSizeStuds": {
+    "robloxAxes": [
+      1.51,
+      1.683,
+      1.429
+    ],
+    "axisOrder": "X = width, Y = up, Z = depth"
+  },
+  "origin": "centre of the wearer's LeftLowerArm (accessory convention, no blade grip)",
+  "forwardAxisBlender": "-Y",
+  "frames": {
+    "build": "metres, face -Y, up +Z, wearer's left +X, origin = centre of LeftLowerArm",
+    "file": "vertices (x, z, -y) in cm, no Lcl transform; face on file +Z (asserted on the file)",
+    "predictedRoblox": "(-x, z, y): face -Z, up +Y. PREDICTED, not measured in Studio; if the import is turned by 180 degrees about Y, negate x and z of the offset"
+  },
+  "orientation": {
+    "status": "PREDICTED: face -Z, up +Y in Roblox axes (face -Y, up +Z in Blender)"
+  },
+  "mount": {
+    "part": "LeftLowerArm",
+    "bboxCentreOffsetStuds": {
+      "blender": [
+        0.0,
+        -0.1276,
+        -0.1565
+      ],
+      "robloxPredicted": [
+        0.0,
+        -0.1565,
+        -0.1276
+      ],
+      "note": "a MeshPart pivots on its box centre; this is that centre relative to the arm centre, in the UPRIGHT model frame, before the mount roll"
+    },
+    "forearmRollBlockDeg": 148.7,
+    "mountRollDeg": -148.7,
+    "weldC0": "CFrame.Angles(0, 0, math.rad(-148.7)) * CFrame.new(0.0, -0.1565, -0.1276)",
+    "weldNote": "Part0 = LeftLowerArm, Part1 = the MeshPart; PREDICTED, not run in Studio",
+    "rollSource": "src/shared/Eldoria/RaceGuard.luau blocks, limb(LeftUpperArm) * limb(LeftLowerArm)",
+    "forearmToHandBlenderXZ": [
+      -0.5195,
+      0.8545
+    ],
+    "guard": {
+      "forearmRollSwordGuardDeg": 61.5,
+      "tiltOfShieldDeg": -87.2,
+      "note": "with the block mount the shield is upright only in the block; in the sword guard it is turned by this angle about the look axis (0 = upright). Needs a decision when it is wired up"
+    },
+    "scale": "arm box 1.001 x 1.118 x 1.002 studs (r15-reference-rig); scale the mesh with the limb where a race scales it"
+  },
+  "envelope": {
+    "boardRadiusStuds": 0.998,
+    "maxRadiusStuds": 1.0,
+    "boardBackDistanceStuds": 0.607,
+    "minBackDistanceStuds": 0.6,
+    "faceDistanceStuds": 0.8422,
+    "woodenShieldFaceDistanceStuds": 0.777,
+    "note": "the guard and block poses are solved for a disc of radius 1.0 and thickness 0.15; parts of the face lie further forward than that disc, weapon clearance there was not re-checked"
+  },
+  "materialNames": [
+    "Shield | human field blue",
+    "Shield | human cream",
+    "Shield | human steel",
+    "Shield | human brass",
+    "Shield | human wood",
+    "Shield | leather"
+  ],
+  "metalness": {
+    "Shield | human field blue": 0.0,
+    "Shield | human cream": 0.0,
+    "Shield | human steel": 1.0,
+    "Shield | human brass": 1.0,
+    "Shield | human wood": 0.0,
+    "Shield | leather": 0.0
+  },
+  "baseColoursSrgb": {
+    "Shield | human field blue": "#2F548C",
+    "Shield | human cream": "#D9CBA4",
+    "Shield | human steel": "#7C8187",
+    "Shield | human brass": "#A67C38",
+    "Shield | human wood": "#7A5632",
+    "Shield | leather": "#5E3C26"
+  },
+  "uv": {
+    "uvLayers": [
+      "UVMap"
+    ],
+    "triangles": 1754,
+    "loopsOutside0to1": 0,
+    "degenerateUvTriangles": 0,
+    "islands": 184,
+    "overlappingTrianglePairs": 0,
+    "overlapsBetweenIslands": 0,
+    "overlapsWithinIsland": 0,
+    "uvCoverage": 0.336,
+    "surfaceAreaM2": 0.77847,
+    "texelDensityPxPerM": {
+      "atSize": 1024,
+      "overall": 672.8,
+      "islandMin": 576.6,
+      "islandMedian": 668.6,
+      "islandMax": 692.2,
+      "perMaterial": {
+        "Shield | human field blue": 688.4,
+        "Shield | human wood": 684.5,
+        "Shield | human cream": 680.0,
+        "Shield | human brass": 655.2,
+        "Shield | human steel": 656.3,
+        "Shield | leather": 665.5
+      }
+    },
+    "seamEdges": 813,
+    "seamLengthM": 25.1252,
+    "openEdges": 0
+  },
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "normalMapConvention": "OpenGL",
+  "mapChecks": {
+    "flatNormalTexels": {
+      "method": "nearest texel at the centroid of the largest triangles of materials with flat=True that lie >= 2.5 bevel radii from every crease edge (dihedral > 5 deg)",
+      "materials": [
+        "Shield | human steel",
+        "Shield | human brass"
+      ],
+      "samples": [
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.0007540365913882852,
+          "texel": [
+            131,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0079
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.0007540365913882852,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0079
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.0007502397638745606,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0079
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.0007502397638745606,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0079
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.000683524296618998,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0061
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.000683524296618998,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0061
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.0006817235262133181,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0062
+        },
+        {
+          "material": "Shield | human steel",
+          "smooth": true,
+          "area": 0.0006817234680056572,
+          "texel": [
+            128,
+            128,
+            255
+          ],
+          "creaseDistM": 0.0062
+        }
+      ],
+      "worstDeviation": 3,
+      "pass": null,
+      "worstFlatShaded": null,
+      "worstSmoothShadedNotJudged": 3
+    },
+    "openGlSignTest": {
+      "method": "at convex edges (>= 25 deg) of flat-shaded faces, sample 0.35 bevel radii inside the face; sign(R-128) must match neighbourNormal.T and sign(G-128) neighbourNormal.B with B = dP/dv (+V up = OpenGL); DirectX would flip G",
+      "samplesX": 406,
+      "agreeX": 387,
+      "samplesY": 227,
+      "agreeYOpenGL": 216,
+      "agreeYDirectX": 11,
+      "pass": true
+    },
+    "metalness": {
+      "texels0": 897620,
+      "texels255": 150956,
+      "nonBinaryTexels": 0,
+      "nonBinaryNotAtBorder": 0,
+      "perMaterialTriangleCentroidMatchesTable": {
+        "Shield | human field blue": {
+          "match": 160,
+          "of": 160
+        },
+        "Shield | human wood": {
+          "match": 224,
+          "of": 224
+        },
+        "Shield | human cream": {
+          "match": 128,
+          "of": 128
+        },
+        "Shield | human brass": {
+          "match": 670,
+          "of": 670
+        },
+        "Shield | human steel": {
+          "match": 384,
+          "of": 384
+        },
+        "Shield | leather": {
+          "match": 188,
+          "of": 188
+        }
+      },
+      "pass": true
+    }
+  },
+  "determinism": {
+    "bakeA": {
+      "colour": "7277ae62d4ea1ee7b1cfebb4fdb9b6e7bf39635dd9123b380b78646f70495531",
+      "normal": "c25284245aa69a21331d555f613716ce65103f14c132081a24a41c14bb6164eb",
+      "roughness": "5f99d17e32d592d9c46f64e1a32b31163153c7537357b676c8fc66b813fdf8e5",
+      "metalness": "99554e8e796b8b55f5a45d700b2e5dd6177ea076a16318ee3253fe1ae0bb5fac"
+    },
+    "bakeB": {
+      "colour": "7277ae62d4ea1ee7b1cfebb4fdb9b6e7bf39635dd9123b380b78646f70495531",
+      "normal": "c25284245aa69a21331d555f613716ce65103f14c132081a24a41c14bb6164eb",
+      "roughness": "5f99d17e32d592d9c46f64e1a32b31163153c7537357b676c8fc66b813fdf8e5",
+      "metalness": "99554e8e796b8b55f5a45d700b2e5dd6177ea076a16318ee3253fe1ae0bb5fac"
+    },
+    "identical": true
+  },
+  "textures": [
+    {
+      "role": "colour",
+      "robloxSlot": "SurfaceAppearance.ColorMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-human-heater-v1/eldoria-weapon-shield-human-heater-v1_color.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "colourSpace": "sRGB",
+      "sha256": "7277ae62d4ea1ee7b1cfebb4fdb9b6e7bf39635dd9123b380b78646f70495531",
+      "tracked": false
+    },
+    {
+      "role": "normal",
+      "robloxSlot": "SurfaceAppearance.NormalMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-human-heater-v1/eldoria-weapon-shield-human-heater-v1_normal.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 3,
+      "colourSpace": "Non-Color",
+      "sha256": "c25284245aa69a21331d555f613716ce65103f14c132081a24a41c14bb6164eb",
+      "tracked": false
+    },
+    {
+      "role": "roughness",
+      "robloxSlot": "SurfaceAppearance.RoughnessMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-human-heater-v1/eldoria-weapon-shield-human-heater-v1_roughness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "colourSpace": "Non-Color",
+      "sha256": "5f99d17e32d592d9c46f64e1a32b31163153c7537357b676c8fc66b813fdf8e5",
+      "tracked": false
+    },
+    {
+      "role": "metalness",
+      "robloxSlot": "SurfaceAppearance.MetalnessMap",
+      "path": "assets/export/textures/eldoria-weapon-shield-human-heater-v1/eldoria-weapon-shield-human-heater-v1_metalness.png",
+      "size": [
+        1024,
+        1024
+      ],
+      "bitDepth": 8,
+      "channels": 1,
+      "colourSpace": "Non-Color",
+      "sha256": "99554e8e796b8b55f5a45d700b2e5dd6177ea076a16318ee3253fe1ae0bb5fac",
+      "tracked": false
+    }
+  ],
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-shield-human-heater-v1/eldoria-weapon-shield-human-heater-v1.fbx",
+      "sha256": "b5bc28d4038b5ace201222b0949dd33287a6199dc30a4a08d84024f3c70ed77c",
+      "check": {
+        "rawBboxMinCm": [
+          -21.14,
+          -27.944,
+          -16.436
+        ],
+        "rawBboxMaxCm": [
+          21.14,
+          19.18,
+          23.582
+        ],
+        "worstVertexDeviationCm": 0.0,
+        "materials": [
+          "Shield | human field blue",
+          "Shield | human cream",
+          "Shield | human steel",
+          "Shield | human brass",
+          "Shield | human wood",
+          "Shield | leather"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 1,
+        "distinctColours": 6,
+        "errors": [],
+        "pass": true
+      }
+    },
+    "texturedFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-shield-human-heater-v1/eldoria-weapon-shield-human-heater-v1-textured.fbx",
+      "sha256": "ddfd4a96ad4cb5e9f409d2a0e55f5145e4f1dd3ad3f3deb0615ca603c8f6d734",
+      "check": {
+        "rawBboxMinCm": [
+          -21.14,
+          -27.944,
+          -16.436
+        ],
+        "rawBboxMaxCm": [
+          21.14,
+          19.18,
+          23.582
+        ],
+        "worstVertexDeviationCm": 0.0,
+        "materials": [
+          "Shield | human field blue"
+        ],
+        "layerElementUV": 1,
+        "layerElementColor": 0,
+        "distinctColours": 0,
+        "errors": [],
+        "pass": true
+      }
+    },
+    "tracked": false
+  },
+  "previews": {
+    "textured": [
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/front.png",
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/side.png",
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/rear.png",
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/three-quarter.png",
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/rear-three-quarter.png",
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/worn-rear.png",
+      "assets/previews/eldoria-weapon-shield-human-heater-v1/textured/worn-three-quarter.png"
+    ],
+    "prepare": "assets/previews/eldoria-weapon-shield-human-heater-v1",
+    "icon": "assets/previews/icons/eldoria-weapon-shield-human-heater-v1",
+    "tracked": false,
+    "renderer": "Eevee (textured views), Cycles (icon); not Roblox rendering"
+  },
+  "collision": {
+    "export": false,
+    "note": "worn part: CanCollide, CanTouch and CanQuery off, Massless"
+  },
+  "notVerified": [
+    "Studio import (scale, axes, pivot)",
+    "SurfaceAppearance look in Roblox",
+    "weld on real avatars and at race body scales",
+    "weapon clearance of the real silhouette in Lune"
+  ]
+}
