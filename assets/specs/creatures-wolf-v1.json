@@ -58,7 +58,7 @@
     "maxMaterialsPerPart": 5,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 7304,
+  "totalTriangles": 7864,
   "parts": [
     {
       "name": "Wolf_Torso",
@@ -205,7 +205,7 @@
     },
     {
       "name": "Wolf_LowerLeg_FL",
-      "tris": 368,
+      "tris": 508,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
@@ -223,7 +223,7 @@
     },
     {
       "name": "Wolf_LowerLeg_FR",
-      "tris": 368,
+      "tris": 508,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
@@ -241,7 +241,7 @@
     },
     {
       "name": "Wolf_LowerLeg_BL",
-      "tris": 472,
+      "tris": 612,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"
@@ -259,7 +259,7 @@
     },
     {
       "name": "Wolf_LowerLeg_BR",
-      "tris": 472,
+      "tris": 612,
       "materials": [
         "Wolf_Fur",
         "Wolf_FurDark"

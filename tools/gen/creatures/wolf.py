@@ -154,7 +154,7 @@ def build_torso():
     cr.ellipsoid(g, NECK, (0.3, 0.3, 0.3), FUR, u=10, v=6)  # neck joint ball
     cr.ellipsoid(g, TAIL1, (0.2, 0.2, 0.2), FUR, u=10, v=6)  # tail root ball
     for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.4, 2.98, -1.12)), (0.2, 0.42, 0.34), FUR, u=12, v=8)  # shoulder blade
+        cr.ellipsoid(g, V(s, (0.4, 2.98, -1.12)), (0.16, 0.36, 0.3), FUR, u=12, v=8)  # shoulder blade
         cr.ellipsoid(g, V(s, SHOULDER), (0.22, 0.26, 0.3), FUR, u=10, v=6)  # shoulder joint ball
         cr.ellipsoid(g, V(s, (0.4, 2.72, 1.5)), (0.36, 0.64, 0.7), FUR, u=12, v=8)  # haunch
         cr.ellipsoid(g, V(s, HIP), (0.2, 0.24, 0.26), FUR, u=10, v=6)  # hip joint ball
@@ -228,8 +228,13 @@ def build_upper_leg_front(s):
     return g
 
 
-def paw(g, s, centre):
+def paw(g, s, centre, fet):
     c = V(s, centre)
+    f = V(s, fet)
+    # ankle bridge: overlaps the leg end and the foot, so the paw is joined and not just touched by the cone tip
+    cr.ellipsoid(g, (c + f) / 2 + Vector((0, 0.0, 0)), (0.125, 0.17, 0.17), FUR, u=10, v=6)
+    cr.tube(g, f + Vector((0, 0.1, 0)), c + Vector((0, 0.06, -0.04)), [(0.0, 0.11, 0.11), (1.0, 0.12, 0.13)], FUR,
+            segs=10, cap0=0.03, cap1=0.03)
     cr.ellipsoid(g, c + Vector((0, 0, -0.04)), (0.14, 0.13, 0.27), FUR, u=10, v=6)  # one foot, joined to the leg
     for dx in (-0.07, 0.07):
         cr.ellipsoid(g, c + Vector((dx, -0.07, -0.25)), (0.045, 0.05, 0.05), FUR, u=6, v=4)  # toe bump
@@ -241,7 +246,7 @@ def build_lower_leg_front(s):
     cr.ellipsoid(g, V(s, CARPUS), (0.13, 0.13, 0.13), FUR, u=8, v=5)
     cr.tube(g, V(s, CARPUS), V(s, FETLOCK_F), [(0.0, 0.11, 0.12), (0.6, 0.095, 0.1), (1.0, 0.12, 0.12)], FUR,
             segs=10, cap0=0.04, cap1=0.06)
-    paw(g, s, PAW_F)
+    paw(g, s, PAW_F, FETLOCK_F)
     return g
 
 
@@ -262,7 +267,7 @@ def build_lower_leg_back(s):
     cr.ellipsoid(g, V(s, HOCK) + Vector((0, 0.02, 0.03)), (0.1, 0.12, 0.12), FUR, u=8, v=5)  # baked hock
     cr.tube(g, V(s, HOCK), V(s, FETLOCK_B), [(0.0, 0.09, 0.1), (1.0, 0.095, 0.1)], FUR, segs=10, cap0=0.04,
             cap1=0.06)  # metatarsus
-    paw(g, s, PAW_B)
+    paw(g, s, PAW_B, FETLOCK_B)
     return g
 
 
