@@ -1,0 +1,181 @@
+--!strict
+-- Issue #338 slice 1: the look catalogue (pure), the per-player choice state on the real CooldownGate with a fake
+-- clock, and source pins for the client. The server wiring runs in RaceRespawnCases.
+-- Subject: { data, looks, gate, loc, read }.
+type Case = { name: string, run: (any) -> () }
+
+local RACES = { "Human", "Elf", "Dwarf", "Orc" }
+
+local function has(text: string, needle: string): boolean
+	return string.find(text, needle, 1, true) ~= nil
+end
+
+local function context(overrides: any?): any
+	local result: any = {
+		ready = true,
+		race = "Human",
+		alive = true,
+		hasTemplates = function(): boolean
+			return true
+		end,
+	}
+	for key, value in (overrides or {}) :: any do
+		result[key] = value
+	end
+	return result
+end
+
+local function newLooks(s: any): (any, any)
+	local clock = { now = 0 }
+	local looks = s.looks.new({
+		data = s.data,
+		gate = s.gate,
+		clock = function(): number
+			return clock.now
+		end,
+	})
+	return looks, clock
+end
+
+local cases: { Case } = {
+	{
+		name = "look catalogue: unique ids, both languages, only uploaded pieces, frozen",
+		run = function(s)
+			local ids = s.read("assets/catalog/roblox-asset-ids.md")
+			local function translated(key: string)
+				local entry = s.loc.CATALOG[key]
+				assert(entry and entry.en ~= "" and entry.de ~= "", "missing text " .. key)
+			end
+			for _, slot in s.data.SLOTS do
+				translated("look.slot." .. slot)
+				assert(s.data.ATTRIBUTES[slot], "attribute of " .. slot)
+			end
+			translated("look.button")
+			translated("look.title")
+			translated("look.race_chosen")
+			for _, raceId in RACES do
+				local race = s.data.RACES[raceId]
+				assert(race and race.hair and race.skin, raceId .. " has hair and skin")
+				assert(table.isfrozen(race.hair.options), "frozen")
+				for slot, entry in race do
+					local seen = {}
+					for _, option in entry.options do
+						assert(not seen[option.id], raceId .. " " .. slot .. " duplicate " .. option.id)
+						seen[option.id] = true
+						assert(
+							#option.id <= 32 and s.data.option(raceId, slot, option.id) == option,
+							"lookup"
+						)
+						translated(option.locKey)
+						for _, piece in option.pieces do
+							assert(
+								has(ids, "| " .. piece.folder .. "/" .. piece.name .. " |"),
+								"not uploaded: " .. piece.folder .. "/" .. piece.name
+							)
+						end
+					end
+				end
+			end
+			assert(s.data.RACES.Elf.face == nil, "elves have no face slot")
+			assert(s.data.option("Orc", "nope", "none") == nil, "unknown slot")
+		end,
+	},
+	{
+		name = "look catalogue: the first tone and the hair colours are today's, no tone is brighter",
+		run = function(s)
+			local factory = s.read("src/shared/Eldoria/CreatureFactory.luau")
+			for _, raceId in RACES do
+				local tones = s.data.RACES[raceId].skin.options
+				assert(#tones >= 3 and #tones <= 4, "3-4 tones")
+				local r, g, b = string.match(
+					factory,
+					"\n\t" .. raceId .. " = {%s*Skin = Color3%.fromRGB%((%d+), (%d+), (%d+)%)"
+				)
+				local default = tones[1].color
+				assert(
+					default[1] == tonumber(r) and default[2] == tonumber(g) and default[3] == tonumber(b),
+					raceId
+				)
+				for _, option in tones do
+					for i = 1, 3 do
+						assert(option.color[i] <= default[i], raceId .. " " .. option.id .. " is brighter")
+					end
+				end
+			end
+			for id, name in { brown = "Brown", red = "Red", grey = "Gray" } :: any do
+				local r, g, b =
+					string.match(factory, "\n\t" .. name .. " = Color3%.fromRGB%((%d+), (%d+), (%d+)%)")
+				local c = s.data.option("Dwarf", "hair", id).procedural
+				assert(
+					c[1] == tonumber(r) and c[2] == tonumber(g) and c[3] == tonumber(b),
+					"hair colour " .. id
+				)
+			end
+		end,
+	},
+	{
+		name = "PlayerLooks: every refusal leaves the choice unchanged; forget clears it",
+		run = function(s)
+			local looks, clock = newLooks(s)
+			local player = {}
+			assert(looks.get(player, "Human") == nil, "never chose")
+			assert(looks.select(player, "Human", "hair", "short", context()), "accepted")
+			local function refused(reason: string, raceId: any, slot: any, id: any, overrides: any?)
+				clock.now += 1
+				local ok, why = looks.select(player, raceId, slot, id, context(overrides))
+				assert(not ok and why == reason, reason .. " expected, got " .. tostring(why))
+				local stored = looks.get(player, "Human")
+				assert(
+					stored.hair == "short" and stored.face == nil and stored.skin == nil,
+					reason .. " changed"
+				)
+			end
+			refused("invalid", nil, "hair", "none")
+			refused("invalid", "Human", 5, "none")
+			refused("invalid", "Human", "hair", {})
+			refused("invalid", "Human", "hair", string.rep("a", 33))
+			refused("not_ready", "Human", "hair", "none", { ready = false })
+			refused("race", "Elf", "hair", "long")
+			refused("dead", "Human", "hair", "none", { alive = false })
+			refused("option", "Human", "hair", "long")
+			refused("option", "Human", "legs", "none")
+			refused("templates", "Human", "hair", "braid", {
+				hasTemplates = function(): boolean
+					return false
+				end,
+			})
+			local ok, why = looks.select(player, "Human", "hair", "none", context())
+			assert(not ok and why == "rate", "second request inside the cooldown")
+			assert(looks.get(player, "Human").hair == "short", "rate limited unchanged")
+			clock.now += 0.3
+			assert(looks.select(player, "Human", "hair", "none", context()), "ready again")
+			looks.get(player, "Human").hair = "braid"
+			assert(looks.get(player, "Human").hair == "none", "get returns a copy")
+			looks.forget(player)
+			assert(looks.get(player, "Human") == nil, "forgotten")
+			assert(
+				looks.select(player, "Human", "hair", "short", context()),
+				"forget also clears the cooldown"
+			)
+		end,
+	},
+	{
+		name = "look client: the panel owns no remote or ScreenGui; the sheet watches the appearance revision",
+		run = function(s)
+			local panel = s.read("src/client/EldoriaLookPanel.luau")
+			assert(
+				not has(panel, "FireServer") and not has(panel, 'Instance.new("ScreenGui")'),
+				"presentation only"
+			)
+			assert(has(panel, '"EldoriaCursorPanel"'), "frees the cursor")
+			assert(
+				has(panel, "player:GetAttribute(LookData.ATTRIBUTES[slot])"),
+				"marks what the server holds"
+			)
+			local sheet = s.read("src/client/EldoriaCharacterSheet.luau")
+			assert(has(sheet, '"EldoriaAppearanceRev"'), "preview follows a look change")
+		end,
+	},
+}
+
+return cases
