@@ -11,9 +11,10 @@ nichts wird gespeichert. Die Oberflaeche sagt das: `TEST SHOP - simulated approv
 nothing is saved`.
 
 Der fruehere Testplace wurde in Studio angeklickt: Liste, Kaufdialog, Erfolg, Besitz, offene
-Bestaetigung, eingeschraenktes Konto und erneute Zustellung. **Nicht** in Studio geprueft ist die neue
-Anbindung an die echten Places (Knopf-Lage, Umhang am Avatar, echte Policy-Abfrage) sowie "lookup
-fails", "unbekannt, verloren", die Kategorie-Reiter, kleine Bildschirme, Gamepad und Touch.
+Bestaetigung, eingeschraenktes Konto und erneute Zustellung. In einem lokalen Testplace geprueft
+(2026-12-26): Knopf-Lage, Taste P, Testkauf des Umhangs und Umhang am Avatar. **Nicht** geprueft sind die
+echten Places Hub und Vier Reiche, Umhang nach Respawn oder Rassenwechsel, "lookup fails", "unbekannt,
+verloren", die Kategorie-Reiter, kleine Bildschirme, Gamepad und Touch.
 
 ## Starten
 
