@@ -18,6 +18,7 @@ export type Facts = {
 	known: boolean,
 	visible: boolean,
 	outside: boolean, -- the target or the enemy itself left the area it may fight in
+	watched: number, -- seconds since it is outside
 	distance: number,
 	health: number, -- 0..1, own
 	comrades: number, -- living members of its group, without itself
@@ -31,6 +32,8 @@ export type Facts = {
 }
 
 local EnemyUtility = {}
+
+local WATCH_SECONDS = 5 -- it watches somebody beyond its border for this long, then goes back to its post
 
 EnemyUtility.GOALS = {
 	"strike",
@@ -62,7 +65,7 @@ function EnemyUtility.score(f: Facts, personality: any): { [string]: number }
 	end
 	if f.outside then
 		-- Shot at from outside it does not stand there as a target.
-		scores.hold = if f.visible and not hurt then 0.6 else 0
+		scores.hold = if f.visible and not hurt and f.watched < WATCH_SECONDS then 0.6 else 0
 		scores.duty = 0.4
 		return scores
 	end

@@ -244,17 +244,29 @@ local function cancelWindup(s: any)
 	s.windToken = (s.windToken or 0) + 1
 end
 
--- Whether a wind-up lands on this player: alive, and within attackRange + reach of the mob.
-local function lands(s: any, root: BasePart, target: Player, reach: number): (boolean, BasePart?)
+-- A blow hits only what is in front: this many degrees, a sweep the whole half circle.
+local BLOW_ARC, SWEEP_ARC = 120, 180
+
+-- Whether a wind-up lands on this player: alive, within attackRange + reach of the mob and in front of it.
+local function lands(s: any, root: BasePart, target: Player, blow: any): (boolean, BasePart?)
 	local char = target.Character
 	local targetHum = char and char:FindFirstChildOfClass("Humanoid")
 	local targetRoot = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local offset = if targetRoot then targetRoot.Position - root.Position else Vector3.zero
+	local look = root.CFrame.LookVector
 	local decision = AttackWindup.Decide({
 		mobAlive = true,
 		targetAlive = targetHum ~= nil and targetHum.Health > 0 and targetRoot ~= nil,
-		distance = if targetRoot then (targetRoot.Position - root.Position).Magnitude else math.huge,
+		distance = if targetRoot then offset.Magnitude else math.huge,
 		attackRange = s.attackRange,
-		reach = reach,
+		reach = blow.reach,
+		inArc = AttackWindup.inArc(
+			look.X,
+			look.Z,
+			offset.X,
+			offset.Z,
+			if blow.sweep then SWEEP_ARC else BLOW_ARC
+		),
 	})
 	return decision == "land", targetRoot
 end
@@ -274,13 +286,10 @@ local function resolveWindup(s: any, token: number, target: Player, blow: any)
 	end
 	local landed = false
 	for _, victim in if blow.sweep then Players:GetPlayers() else { target } do
-		local hit, victimRoot = lands(s, root, victim, blow.reach)
+		local hit, victimRoot = lands(s, root, victim, blow)
 		if hit and victimRoot then
-			local inFront = root.CFrame.LookVector:Dot(victimRoot.Position - root.Position) >= 0
-			if not blow.sweep or inFront then
-				landed = true
-				landHit(s, victim, victimRoot.Position, blow.damage)
-			end
+			landed = true
+			landHit(s, victim, victimRoot.Position, blow.damage)
 		end
 	end
 	if not landed then
@@ -293,10 +302,10 @@ local function resolveWindup(s: any, token: number, target: Player, blow: any)
 	end
 end
 
--- Turns to the target and shows the beginning of a blow (`mob:windup`).
-local function windUp(s: any, target: Player, targetRoot: BasePart, windup: number)
+-- Turns to the target (unless `keepFacing`) and shows the beginning of a blow (`mob:windup`).
+local function windUp(s: any, target: Player, targetRoot: BasePart, windup: number, keepFacing: boolean?)
 	local root = mobRoot(s.model)
-	if root then
+	if root and not keepFacing then
 		-- Face the target horizontally; skip when the horizontal delta is tiny (NaN guard).
 		local tx, tz = targetRoot.Position.X, targetRoot.Position.Z
 		local flat = Vector3.new(tx - root.Position.X, 0, tz - root.Position.Z)
@@ -325,8 +334,8 @@ local function strikeTarget(model: Model, target: Player): (any, BasePart?)
 	return s, targetRoot :: BasePart
 end
 
--- For the brain: one blow at a player. move = { windup?, reach?, damage (factor), sweep? }; a missing value is the
--- mob type's own. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
+-- For the brain: one blow at a player. move = { windup?, reach?, damage (factor), sweep?, dash? }; a missing value
+-- is the mob type's own. After a dash it does not turn to the target any more. The blow resolves after the wind-up via task.delay (land -> `mob:attack`, else `mob:whiff`).
 -- False when the mob cannot strike now.
 function Mobs.strike(model: Model, target: Player, move: any): boolean
 	local s, targetRoot = strikeTarget(model, target)
@@ -337,7 +346,7 @@ function Mobs.strike(model: Model, target: Player, move: any): boolean
 	s.winding = true
 	local token = (s.windToken or 0) + 1
 	s.windToken = token
-	windUp(s, target, targetRoot, windup)
+	windUp(s, target, targetRoot, windup, move.dash ~= nil)
 	task.delay(windup, resolveWindup, s, token, target, {
 		reach = move.reach or s.attackReach,
 		damage = math.max(1, math.round(s.attackDamage * (move.damage or 1))),

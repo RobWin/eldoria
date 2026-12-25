@@ -96,7 +96,9 @@ function EnemyHost.new(mobs: any): any
 					x = root.Position.X,
 					y = root.Position.Y,
 					z = root.Position.Z,
-					speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude,
+					-- Without the race factor: a quick race is not heard sprinting when it walks.
+					speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+						/ math.max(tonumber(humanoid:GetAttribute("EldoriaSpeedMult")) or 1, 0.1),
 					lookX = flat.X,
 					lookZ = flat.Z,
 					blocking = character:GetAttribute("EldoriaBlocking") == true,

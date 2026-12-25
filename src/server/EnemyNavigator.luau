@@ -7,7 +7,7 @@
 	Failed paths are asked for again after 1, 2, 4 and at most 8 seconds.
 
 	step(from, goal, now) -> next point?, jump?, state
-	  state "moving" | "arrived" | "blocked" (no way for now; the caller decides what to do)
+	  state "moving" | "arrived" | "blocked" (no way, and no answer is awaited; the caller decides what to do)
 ]]
 
 local EnemyNavigator = {}
@@ -31,6 +31,7 @@ function EnemyNavigator.new(ports: any): any
 	local route: { any }?, index, routeGoal = nil, 1, nil :: any
 	local token, waitingSince = 0, nil :: number?
 	local requestedAt, failures, retryAt = -math.huge, 0, 0
+	local failedGoal = nil :: any
 	local markAt, mark, forced = 0, nil :: any, false
 
 	local function dropRoute()
@@ -51,6 +52,7 @@ function EnemyNavigator.new(ports: any): any
 			else
 				dropRoute()
 				failures += 1
+				failedGoal = goal
 				forced = false -- without a path the straight way is the better guess
 				retryAt = requestedAt + math.min(2 ^ (failures - 1), 8)
 			end
@@ -99,6 +101,10 @@ function EnemyNavigator.new(ports: any): any
 			return goal, false, "moving"
 		end
 
+		-- That there was no way to another place says nothing about this one.
+		if failures > 0 and distance(failedGoal, goal) > EnemyNavigator.REPATH_DISTANCE then
+			failures, retryAt = 0, 0
+		end
 		if waitingSince and now - waitingSince > EnemyNavigator.ANSWER_SECONDS then
 			token += 1
 			waitingSince = nil
@@ -127,7 +133,8 @@ function EnemyNavigator.new(ports: any): any
 			return nil, false, "moving"
 		end
 		mark = nil -- it waits for an answer, so it is not stuck
-		return nil, false, if failures > 0 then "blocked" else "moving"
+		-- Not "blocked" while it waits: the caller would give up and reset, which throws the coming answer away.
+		return nil, false, if failures > 0 and waitingSince == nil then "blocked" else "moving"
 	end
 
 	return self
