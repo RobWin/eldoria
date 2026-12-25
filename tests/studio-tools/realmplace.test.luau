@@ -32,6 +32,50 @@ roblox.implementMethod("WorldRoot", "Raycast", function(_, from)
 	local y, material = ground(from.X, from.Z)
 	return { Position = Vector3.new(from.X, y, from.Z), Material = material }
 end)
+-- Voxels in a sparse store (cell index -> material); everything below the ground that is not listed is Grass.
+local voxels: { [string]: any } = {}
+local function voxelKey(ix: number, iy: number, iz: number): string
+	return ix .. "," .. iy .. "," .. iz
+end
+local function voxelAt(ix: number, iy: number, iz: number): any
+	local set = voxels[voxelKey(ix, iy, iz)]
+	if set then
+		return set
+	end
+	local top = ground(ix * 4 + 2, iz * 4 + 2)
+	return if iy * 4 < top then Enum.Material.Grass else Enum.Material.Air
+end
+local function eachCell(region: any, visit: (number, number, number) -> ())
+	for _, corner in { region.low, region.high } do
+		assert(corner.X % 4 == 0 and corner.Y % 4 == 0 and corner.Z % 4 == 0, "region is not on the grid")
+	end
+	for ix = region.low.X / 4, region.high.X / 4 - 1 do
+		for iy = region.low.Y / 4, region.high.Y / 4 - 1 do
+			for iz = region.low.Z / 4, region.high.Z / 4 - 1 do
+				visit(ix, iy, iz)
+			end
+		end
+	end
+end
+roblox.implementMethod("Terrain", "ReadVoxels", function(_, region, resolution)
+	assert(resolution == 4, "resolution must be 4")
+	local out = {}
+	eachCell(region, function(ix, iy, iz)
+		local x, y = ix - region.low.X / 4 + 1, iy - region.low.Y / 4 + 1
+		out[x] = out[x] or {}
+		out[x][y] = out[x][y] or {}
+		table.insert(out[x][y], voxelAt(ix, iy, iz))
+	end)
+	return out
+end)
+roblox.implementMethod("Terrain", "ReplaceMaterial", function(_, region, resolution, from, to)
+	assert(resolution == 4, "resolution must be 4")
+	eachCell(region, function(ix, iy, iz)
+		if voxelAt(ix, iy, iz) == from then
+			voxels[voxelKey(ix, iy, iz)] = to
+		end
+	end)
+end)
 roblox.implementMethod("RunService", "IsRunning", function()
 	return false
 end)
@@ -77,6 +121,11 @@ local function load(path: string, patch: ((string) -> string)?): any
 			RaycastParams = {
 				new = function()
 					return {}
+				end,
+			},
+			Region3 = {
+				new = function(low, high)
+					return { low = low, high = high }
 				end,
 			},
 			task = { wait = function() end },
@@ -202,8 +251,64 @@ local f = plan.sites.fortress
 local standing = { tree(t.x, t.z), tree(f.x, f.z) }
 local far = tree(t.x + 1200, t.z)
 
+-- Terrain under the town before the build: a strip of LeafyGrass and one of Cobblestone that are not from this tool.
+local townFrame = realm.frames[1](t)
+local townInverse = townFrame:Inverse()
+local function townCell(x: number, y: number, depth: number): (number, number, number)
+	local p = townFrame * Vector3.new(x, 0, -y)
+	local ix, iz = math.floor(p.X / 4), math.floor(p.Z / 4)
+	return ix, math.floor(ground(ix * 4 + 2, iz * 4 + 2) / 4) - depth, iz
+end
+local foreign: { [string]: any } = {}
+for x = -100, 100, 4 do
+	foreign[voxelKey(townCell(x, 10, 0))] = Enum.Material.LeafyGrass
+	foreign[voxelKey(townCell(x, 30, 0))] = Enum.Material.Cobblestone
+end
+for key, material in foreign do
+	voxels[key] = material
+end
+
 local result = realm.build()
 check("build", result.ok, result.error)
+
+-- No Grass is left at the surface below the foundation and its margin; far from it nothing changed.
+local rectangle = realm.townRect
+local blades, changedFar, changed = nil, nil, 0
+for x = rectangle[1] - 3, rectangle[2] + 3, 4 do
+	for y = rectangle[3] - 3, rectangle[4] + 3, 4 do
+		if voxelAt(townCell(x, y, 0)) == Enum.Material.Grass then
+			blades = x .. ", " .. y
+		end
+	end
+end
+for key, material in voxels do
+	if foreign[key] then
+		changedFar = if foreign[key] == material then changedFar else "foreign voxel " .. key
+	else
+		changed += 1
+		local n = string.split(key, ",")
+		local p = townInverse
+			* Vector3.new(tonumber(n[1]) :: number * 4 + 2, t.y, tonumber(n[3]) :: number * 4 + 2)
+		local outside =
+			math.max(rectangle[1] - p.X, p.X - rectangle[2], rectangle[3] + p.Z, -p.Z - rectangle[4])
+		if material ~= Enum.Material.LeafyGrass or outside > 6 then
+			changedFar = key
+		end
+	end
+end
+check("no grass blades under the town", blades == nil, blades)
+check("only Grass voxels at the town were repainted", changedFar == nil, changedFar)
+check(
+	"the repainted voxels are counted",
+	changed > 1500 and result.sites.town.grassCovered == changed,
+	string.format("%d / %s", changed, tostring(result.sites.town.grassCovered))
+)
+check("the repainted voxels are recorded", storage:FindFirstChild("VR_RealmGrass") ~= nil)
+-- Someone paints a road over two of them: clear() must leave these alone.
+local later = { voxelKey(townCell(-60, -20, 0)), voxelKey(townCell(60, -20, 0)) }
+for _, key in later do
+	voxels[key] = Enum.Material.Mud
+end
 check("second build is refused", realm.build("town").ok == false)
 for _, plant in standing do
 	check("plant is stored", plant.Parent ~= nil and plant:IsDescendantOf(storage))
@@ -473,6 +578,15 @@ local straight = crooked.CFrame
 local cleared = realm.clear()
 check("clear", cleared.ok and cleared.plantsReturned == 2 and cleared.plantsLost == 0, cleared.plantsReturned)
 check("clear leaves nothing", workspace:FindFirstChild("VierReiche_Reiche") == nil)
+check("clear restores the grass", cleared.grassRestored == result.sites.town.grassCovered)
+check("clear empties the grass record", storage:FindFirstChild("VR_RealmGrass") == nil)
+local wrongVoxel = nil
+for key, material in voxels do
+	local expected = foreign[key]
+		or (if table.find(later, key) then Enum.Material.Mud else Enum.Material.Grass)
+	wrongVoxel = if material == expected then wrongVoxel else key .. " is " .. tostring(material)
+end
+check("clear never turns another material into Grass", wrongVoxel == nil, wrongVoxel)
 check("clear empties the plant store", storage:FindFirstChild("VR_RealmMoved") == nil)
 for _, plant in standing do
 	check("plant is back", plant.Parent == sector)

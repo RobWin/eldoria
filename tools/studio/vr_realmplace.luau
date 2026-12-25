@@ -17,8 +17,13 @@
 	put together outside the workspace after a dry pass, so a refused call leaves the place as it was.
 
 	OUTPUT  workspace.VierReiche_Reiche.<Marktstadt | Kriegsfestung | Waechter>. Kit meshes are visual only; the invisible
-	parts in the folder "Kollision" carry the collision (one per wall, so houses can be entered). The terrain is only read:
-	foundations and ramps reach down to it. Plants inside a footprint move to ServerStorage.VR_RealmMoved until clear.
+	parts in the folder "Kollision" carry the collision (one per wall, so houses can be entered). The shape of the terrain
+	is only read: foundations and ramps reach down to it. Plants inside a footprint move to ServerStorage.VR_RealmMoved
+	until clear.
+GRASS    The blades of the terrain material Grass would stand in the houses and between the paving of the town, so the Grass
+	voxels below the town foundation and GRASS_MARGIN around it become LeafyGrass, which has no blades. Exactly these
+	voxels are listed in ServerStorage.VR_RealmGrass.<which>; clear() turns them back, except where the material was
+	changed since. No other voxel and no shape is touched.
 
 	MARKERS  The contract of vr_strongholds: invisible parts with the tags EnemyCamp (GuardSite, optional Boss, GuardKind,
 	LeashRange, WanderRadius; children "SpawnPoint") and LootContainer (GuardSite; Authored = true under a roof).
@@ -31,6 +36,7 @@ local M = {}
 
 local ServerStorage = game:GetService("ServerStorage")
 local LIB, OUT, MOVED = "VR_KitLib2", "VierReiche_Reiche", "VR_RealmMoved"
+local GRASS_STORE = "VR_RealmGrass"
 local ORDER = { "town", "fortress", "wardens" }
 local FOLDERS = { town = "Marktstadt", fortress = "Kriegsfestung", wardens = "Waechter" }
 local MAX_RESIDUAL = 0.5
@@ -1766,6 +1772,145 @@ local function buildWardens(sink, site)
 	end
 end
 
+-- ---------------------------------------------------------------------------------------------- grass
+
+local TERRAIN_CELL = 4
+local GRASS_MARGIN = 6 -- studs around the foundation: the blades lean out of their voxel
+local BARE = Enum.Material.LeafyGrass -- same colour family as Grass, but without blades
+local STORE_TEXT = 100000 -- characters per StringValue (the engine allows 200,000)
+
+-- One run of voxels { ix, iy, iz, count } along z. ReplaceMaterial leaves shape, water and other materials alone.
+local function swapRun(run, from, to)
+	local low = Vector3.new(run[1], run[2], run[3]) * TERRAIN_CELL
+	local size = Vector3.new(1, 1, run[4]) * TERRAIN_CELL
+	workspace.Terrain:ReplaceMaterial(Region3.new(low, low + size), TERRAIN_CELL, from, to)
+	breathe()
+end
+
+-- Runs of Grass voxels below the foundation of the town, near the surface.
+local function grassRuns(site)
+	local F = siteFrame(site)
+	local inverse, columns = F:Inverse(), {}
+	local x0, x1, y0, y1 = table.unpack(TOWN_RECT)
+	local reach = math.max(-x0, x1, -y0, y1) * 1.5 + GRASS_MARGIN
+	local low, high = math.huge, -math.huge
+	local ix0, ix1 = math.floor((site.x - reach) / TERRAIN_CELL), math.floor((site.x + reach) / TERRAIN_CELL)
+	local iz0, iz1 = math.floor((site.z - reach) / TERRAIN_CELL), math.floor((site.z + reach) / TERRAIN_CELL)
+	for ix = ix0, ix1 do
+		for iz = iz0, iz1 do
+			local x, z = (ix + 0.5) * TERRAIN_CELL, (iz + 0.5) * TERRAIN_CELL
+			local p = inverse * Vector3.new(x, site.y, z)
+			if
+				p.X > x0 - GRASS_MARGIN
+				and p.X < x1 + GRASS_MARGIN
+				and -p.Z > y0 - GRASS_MARGIN
+				and -p.Z < y1 + GRASS_MARGIN
+			then
+				local ground = groundY(x, z)
+				if ground then
+					columns[ix * 65536 + iz] = true
+					low, high = math.min(low, ground), math.max(high, ground)
+				end
+			end
+		end
+		breathe()
+	end
+	local runs = {}
+	if low > high then
+		return runs
+	end
+	local iy0, iy1 = math.floor((low - 6) / TERRAIN_CELL), math.ceil((high + 3) / TERRAIN_CELL)
+	for from = ix0, ix1, 16 do
+		local to = math.min(from + 16, ix1 + 1)
+		local materials = workspace.Terrain:ReadVoxels(
+			Region3.new(
+				Vector3.new(from, iy0, iz0) * TERRAIN_CELL,
+				Vector3.new(to, iy1, iz1 + 1) * TERRAIN_CELL
+			),
+			TERRAIN_CELL
+		)
+		for ix = from, to - 1 do
+			for iy = iy0, iy1 - 1 do
+				local row, run = materials[ix - from + 1][iy - iy0 + 1], nil
+				for iz = iz0, iz1 do
+					if columns[ix * 65536 + iz] and row[iz - iz0 + 1] == Enum.Material.Grass then
+						if run == nil then
+							run = { ix, iy, iz, 0 }
+							table.insert(runs, run)
+						end
+						run[4] += 1
+					else
+						run = nil
+					end
+				end
+			end
+		end
+		breathe()
+	end
+	return runs
+end
+
+-- Turns the recorded voxels back; the ones with another material by now stay as they are. Returns their number.
+local function restoreGrass(which)
+	local root = ServerStorage:FindFirstChild(GRASS_STORE)
+	local folder = root and root:FindFirstChild(which)
+	local count = 0
+	for _, value in if folder then folder:GetChildren() else {} do
+		for _, text in string.split(value.Value, ";") do
+			local run = numbers(text)
+			if #run == 4 then
+				swapRun(run, BARE, Enum.Material.Grass)
+				count += run[4]
+			end
+		end
+	end
+	if folder then
+		folder:Destroy()
+	end
+	if root and #root:GetChildren() == 0 then
+		root:Destroy()
+	end
+	return count
+end
+
+-- The record is complete before the first voxel changes, so clear() also repairs an interrupted build.
+local function coverGrass(which, site)
+	restoreGrass(which) -- a record without a town: its folder was deleted by hand
+	local runs, texts, length, count = grassRuns(site), { {} }, 0, 0
+	for _, run in runs do
+		local text = table.concat(run, ",")
+		if length + #text + 1 > STORE_TEXT then
+			table.insert(texts, {})
+			length = 0
+		end
+		table.insert(texts[#texts], text)
+		length += #text + 1
+		count += run[4]
+	end
+	if count == 0 then
+		return 0
+	end
+	local root = ServerStorage:FindFirstChild(GRASS_STORE)
+	if root == nil then
+		root = Instance.new("Folder")
+		root.Name = GRASS_STORE
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = which
+	for index, list in texts do
+		local value = Instance.new("StringValue")
+		value.Name = tostring(index)
+		value.Value = table.concat(list, ";")
+		value.Parent = folder
+	end
+	folder.Parent = root
+	root.Parent = ServerStorage
+	for _, run in runs do
+		swapRun(run, Enum.Material.Grass, BARE)
+	end
+	return count
+end
+
 -- ---------------------------------------------------------------------------------------------- public functions
 
 local BUILDERS = { town = buildTown, fortress = buildFortress, wardens = buildWardens }
@@ -1914,6 +2059,7 @@ function M.build(which, opts)
 		local row = found[name].row
 		row.plantsMoved = movePlants(name, footprint(name, found[name].site))
 		containers[name].Parent = root
+		row.grassCovered = if name == "town" then coverGrass(name, found[name].site) else 0
 		result.sites[name] = row
 	end
 	return result
@@ -1929,7 +2075,7 @@ function M.clear(which)
 		return fail(unknown)
 	end
 	local root = workspace:FindFirstChild(OUT)
-	local result = { ok = true, removed = 0, plantsReturned = 0, plantsLost = 0 }
+	local result = { ok = true, removed = 0, plantsReturned = 0, plantsLost = 0, grassRestored = 0 }
 	for _, name in list do
 		local folder = root and root:FindFirstChild(FOLDERS[name])
 		if folder then
@@ -1939,6 +2085,7 @@ function M.clear(which)
 		local back, lost = returnPlants(name)
 		result.plantsReturned += back
 		result.plantsLost += lost
+		result.grassRestored += restoreGrass(name)
 	end
 	if root and #root:GetChildren() == 0 then
 		root:Destroy()

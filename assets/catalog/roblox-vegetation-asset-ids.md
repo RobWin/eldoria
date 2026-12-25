@@ -149,3 +149,60 @@ New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
 | env-veg-bldg-frost-moss-strip | 95731388298095 |
 | env-veg-bldg-ash-creeper-wall | 83133287818276 |
 | env-veg-bldg-ash-weeds-strip | 133289681482804 |
+
+## Ground plants placed by the ambience tool (uploaded 2026-12-22)
+
+Used by `tools/studio/vr_ambience.luau` in the combined place. Model uploads via Open Cloud (owner userId 12232298137, owner approval in chat), all moderationState Approved, state Active; copied from the upload record `docs/VEGETATION-UPLOAD-IDS-2026-12-22.md` (main checkout, 112 uploads). Source file of each: `C:\Users\Anwender\Documents\EldoriaUpload\env-veg-<name>.glb`; description, dimensions, generator, provenance and license: `assets/specs/env-veg-<name>.json` (procedural, first-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed). "not recorded": the operationId was lost for the first rows of the upload. The particles of the tool use only the built-in `rbxasset://textures/particles/sparkles_main.dds` and `smoke_main.dds`.
+
+| name | assetId | operationId | moderation |
+|---|---|---|---|
+| env-veg-ash-fern | 139338249539331 | not recorded | Approved |
+| env-veg-ash-grass-a | 72294141915651 | not recorded | Approved |
+| env-veg-ash-grass-b | 97675286766724 | not recorded | Approved |
+| env-veg-ash-grass-c | 125666265527751 | not recorded | Approved |
+| env-veg-ash-scrub-b | 76115835060914 | not recorded | Approved |
+| env-veg-berry-bush-b | 134184671208510 | not recorded | Approved |
+| env-veg-bone-thorns | 72980431270767 | not recorded | Approved |
+| env-veg-buttercup | 99381930550801 | not recorded | Approved |
+| env-veg-cattails | 99007486667473 | not recorded | Approved |
+| env-veg-charred-roots | 109276936776361 | not recorded | Approved |
+| env-veg-cinder-litter | 94728821658590 | not recorded | Approved |
+| env-veg-clover-patch | 99391474881212 | not recorded | Approved |
+| env-veg-ember-bloom | 114744223280698 | 5d869e88-824d-4560-8782-7a6b8994b5f6 | Approved |
+| env-veg-ember-crust | 126246556518383 | 42a40117-261c-4fe4-8e5c-018f1c9c347d | Approved |
+| env-veg-ember-crystal | 100280468536728 | 6c222786-e36f-4f74-850b-a341631b60df | Approved |
+| env-veg-ember-thorn-b | 71222615539843 | d59f8369-cf1c-45d2-ad71-78644215481e | Approved |
+| env-veg-fern-a | 107779797942188 | d5183e25-0fb5-495f-8d89-88f66d6b0a37 | Approved |
+| env-veg-fern-b | 119889635506776 | 26218686-5373-430a-b69e-fbe3aeb375e6 | Approved |
+| env-veg-fern-c | 76306754004817 | bd459790-c970-40a9-aa13-87a0156ad17a | Approved |
+| env-veg-fire-cap-b | 102510366012570 | 6ea17fd2-312b-43b5-92c2-65e76a7592ca | Approved |
+| env-veg-fire-poppy | 124813623302720 | c5b47d0e-0e20-4c2c-be15-bafe68198f3e | Approved |
+| env-veg-giant-mushroom-a | 130237300356157 | 8c94a01f-6bee-47f4-9431-e3e7a3cbcbfe | Approved |
+| env-veg-giant-mushroom-stone | 96657741261565 | 3010f0d8-0ced-4940-9c02-58776f37bcb9 | Approved |
+| env-veg-glow-moss | 91445088397123 | 6742c305-cd69-4ea7-9f4b-cdbb0830b13c | Approved |
+| env-veg-grass-tuft-b | 113224116215848 | e8af15ed-fcfc-46d4-90d6-28411227121b | Approved |
+| env-veg-grass-tuft-c | 116740158667918 | c85edd5c-539d-4193-8ee8-a5806103dd55 | Approved |
+| env-veg-heather-b | 99873563556869 | 81c857d2-319b-4e5c-b44e-0e1be2cea44a | Approved |
+| env-veg-heather-c | 73002161998366 | 8ab401f3-61c1-42b0-bf1c-c8a978757435 | Approved |
+| env-veg-ice-crystal-a | 140702967027234 | 65ac7224-6496-4857-9f58-53c61e2d124a | Approved |
+| env-veg-ice-crystal-b | 91655484122903 | dc9960e3-6881-418e-8aa8-e0921c17ae6d | Approved |
+| env-veg-leaf-litter-a | 98929012624070 | f04adcca-787a-4869-a3f0-63944700bf3f | Approved |
+| env-veg-lichen-patch | 130012718860362 | 18c84b11-cbf9-461a-a4ad-a61273f6f3bf | Approved |
+| env-veg-moonbell | 101662922082118 | 79b60068-11d0-48a6-bb1b-f72b49c230a4 | Approved |
+| env-veg-moonstone-crystal | 104167957668795 | 41d84c5c-cbf3-4833-8a9d-d5111d0dd613 | Approved |
+| env-veg-moss-patch | 112150641702501 | 470a0077-4827-4bd4-bf68-9ec7446bf0df | Approved |
+| env-veg-mushroom-brown | 110605200986653 | 1281cc5a-6eb4-4d9c-a3df-9f489c84a5e3 | Approved |
+| env-veg-mushroom-cluster | 109298413761237 | 324b4fd6-1459-4902-8170-69c530f9148b | Approved |
+| env-veg-petal-litter | 89890818743236 | b8534698-9750-4e06-9931-30e5c77c202f | Approved |
+| env-veg-root-patch | 118950044912968 | 7326150e-9ea1-49c4-86c4-49ebe1644b54 | Approved |
+| env-veg-silver-grass-a | 129921450131346 | 9b6eb003-4319-41c1-ac88-7cadb73c4649 | Approved |
+| env-veg-silver-grass-b | 99986834171522 | 8c6c58a0-e926-4146-90d1-19bc82a9ace1 | Approved |
+| env-veg-silver-roots | 101235238109608 | 2073cd25-cd1d-49bc-a8d2-aa33dc30efe5 | Approved |
+| env-veg-spirit-lily | 78390845058575 | ea86385c-a4d6-49f8-a901-a85dd0dbbfc8 | Approved |
+| env-veg-spore-cap-a | 80319463393810 | 63b710aa-1906-4ee6-a283-b013c5655142 | Approved |
+| env-veg-spore-cap-b | 117552732168447 | 47006b41-7428-42e9-9ed8-ac1a15c50b66 | Approved |
+| env-veg-starberry-bush-a | 86380342453646 | 64bc525e-d6e4-4b5d-ad14-4a9a428db1e0 | Approved |
+| env-veg-stone-cap | 115648804205821 | 22ae1501-b797-4e50-a22b-ed4d723e7490 | Approved |
+| env-veg-sunflower | 125439262122275 | 8c3cd6ad-8a0c-4cee-8811-e6b7a867f360 | Approved |
+| env-veg-wildmix-a | 87078053123836 | 7fb672ea-fc5a-47a3-adc9-3f5484de1ad4 | Approved |
+| env-veg-wildmix-b | 87426705489970 | 7b55ec95-b97e-4b63-bd72-70a7d90c318a | Approved |
