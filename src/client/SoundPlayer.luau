@@ -58,6 +58,9 @@ function SoundPlayer.new(deps: any): SoundPlayer
 		if (last ~= nil and now - last < cue.minGap) or (voices[cueId] or 0) >= cue.maxVoices then
 			return false
 		end
+		if cue.chance ~= nil and deps.random() >= cue.chance then
+			return false
+		end
 		lastStart[cueId] = now
 		voices[cueId] = (voices[cueId] or 0) + 1
 		start(cue, position, 0, function()

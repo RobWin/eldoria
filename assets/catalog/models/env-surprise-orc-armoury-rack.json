@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-armoury-rack",
+  "summary": "Crooked timber rack with notched rusted blades, a club, a shield and a skull: loot container 'rack', tier mid.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "122889685897523",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

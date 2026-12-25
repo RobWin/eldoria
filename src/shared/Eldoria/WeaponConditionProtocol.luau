@@ -4,8 +4,8 @@
 	effective damage of the held weapon records per itemId. Pure; the only require is the rarity list of UiTheme. docs/WEAPON-ITEMS.md
 	"Weapon condition". Both directions work on a whitelist: uid, serial and roll never enter a message.
 
-	The lists are per itemId and best-first. Entry i is NOT inventory stack i: `stacks` says which rarity and condition
-	an inventory stack (grid stack id) has. A message without `stacks` comes from a server that does not know it.
+	The lists are per itemId and best-first. Entry i is NOT inventory stack i: `stacks` says which entry
+	an inventory stack or a worn piece (stack id) has. A message without `stacks` comes from a server that does not know it.
 ]]
 
 local UiTheme = require(script.Parent.UiTheme)
@@ -18,8 +18,7 @@ export type Entry = {
 	damage: number, -- server-computed (rarity and wear applied), integer
 }
 export type Items = { [string]: { Entry } }
-export type StackEntry = { rarity: string, durability: number, maxDurability: number, broken: boolean }
-export type Stacks = { [string]: StackEntry }
+export type Stacks = { [string]: Entry }
 export type Message = { t: string, rev: number, items: Items, stacks: Stacks? }
 
 local WeaponConditionProtocol = {}
@@ -33,7 +32,6 @@ WeaponConditionProtocol.MAX_REV = 9007199254740991
 
 local MAX_ENTRIES = WeaponConditionProtocol.MAX_ENTRIES
 local ENTRY_FIELDS = { rarity = true, durability = true, maxDurability = true, broken = true, damage = true }
-local STACK_FIELDS = { rarity = true, durability = true, maxDurability = true, broken = true }
 local MESSAGE_FIELDS = { t = true, rev = true, items = true, stacks = true }
 
 -- Rolled weapons are Common..Epic; Legendary (named definitions only) is not part of this message.
@@ -62,8 +60,8 @@ local function onlyFields(value: any, allowed: { [string]: boolean }): boolean
 	return true
 end
 
--- A plain copy of the four fields of a stack, or nil when one of them is not allowed.
-local function copyStack(raw: any): StackEntry?
+-- A plain copy of the fields, or nil when one of them is not allowed.
+local function copyEntry(raw: any): Entry?
 	if
 		type(raw) ~= "table"
 		or type(raw.rarity) ~= "string"
@@ -71,6 +69,8 @@ local function copyStack(raw: any): StackEntry?
 		or not inRange(raw.maxDurability, 0, WeaponConditionProtocol.MAX_DURABILITY)
 		or not inRange(raw.durability, 0, raw.maxDurability)
 		or type(raw.broken) ~= "boolean"
+		or not inRange(raw.damage, 0, WeaponConditionProtocol.MAX_DURABILITY)
+		or raw.damage % 1 ~= 0
 	then
 		return nil
 	end
@@ -79,33 +79,15 @@ local function copyStack(raw: any): StackEntry?
 		durability = raw.durability,
 		maxDurability = raw.maxDurability,
 		broken = raw.broken,
-	}
-end
-
--- The same plus the damage.
-local function copyEntry(raw: any): Entry?
-	local stack = copyStack(raw)
-	if
-		stack == nil
-		or not inRange(raw.damage, 0, WeaponConditionProtocol.MAX_DURABILITY)
-		or raw.damage % 1 ~= 0
-	then
-		return nil
-	end
-	return {
-		rarity = stack.rarity,
-		durability = stack.durability,
-		maxDurability = stack.maxDurability,
-		broken = stack.broken,
 		damage = raw.damage,
 	}
 end
 
 -- The entries the client accepts, cut to MAX_STACKS: unbroken, then rarity, then stack id.
 local function encodeStacks(map: { [string]: any }): Stacks
-	local all: { { id: string, entry: StackEntry } } = {}
+	local all: { { id: string, entry: Entry } } = {}
 	for id, raw in pairs(map) do
-		local entry = if isId(id) then copyStack(raw) else nil
+		local entry = if isId(id) then copyEntry(raw) else nil
 		if entry then
 			table.insert(all, { id = id, entry = entry })
 		end
@@ -236,11 +218,11 @@ function WeaponConditionProtocol.validate(msg: any): (Message?, string?)
 			if size > WeaponConditionProtocol.MAX_STACKS then
 				return nil, "too-many"
 			end
-			local entry = copyStack(raw)
+			local entry = copyEntry(raw)
 			if entry == nil then
 				return nil, "bad-entry"
 			end
-			if not onlyFields(raw, STACK_FIELDS) then
+			if not onlyFields(raw, ENTRY_FIELDS) then
 				return nil, "unknown-field"
 			end
 			copies[id] = entry

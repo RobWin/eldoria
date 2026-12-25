@@ -180,6 +180,51 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "BlockProvider.setDirectional: guard fails closed, needs a kind and an identity; off = the shield question",
+		run = function(s)
+			local P = s.loadProvider()
+			expect(P.guard({}) == nil and P.directionalRules() == nil, "nothing installed")
+			P.set(s.rules, s.rules.DEFAULTS, function()
+				return true
+			end)
+			local kind, key = P.guard({})
+			expect(kind == "shield" and key == "shield", "off: hasShield alone")
+			local rules: any = {}
+			expect(not pcall(P.setDirectional, rules, noop), "missing functions raise")
+			for _, name in ipairs({
+				"isDirection",
+				"newState",
+				"wish",
+				"settle",
+				"raise",
+				"lower",
+				"protectingDirection",
+				"blocks",
+			}) do
+				rules[name] = noop
+			end
+			expect(not pcall(P.setDirectional, rules, nil), "missing guard raises")
+			local answer: any = { "sword", "weapon1:a" }
+			P.setDirectional(rules, function(): (any, any)
+				return answer[1], answer[2]
+			end)
+			kind, key = P.guard({})
+			expect(kind == "sword" and key == "sword:weapon1:a" and P.directionalRules() == rules, "sword")
+			for _, bad in
+				ipairs({ {}, { "sword" }, { "axe", "weapon1:a" }, { "shield", 1 :: any } } :: { any })
+			do
+				answer = bad
+				expect(P.guard({}) == nil, "malformed answer")
+			end
+			P.setDirectional(rules, function()
+				error("owner bug")
+			end)
+			expect(P.guard({}) == nil, "error = no guard, the shield question is not asked")
+			P.setDirectional(nil)
+			expect(P.guard({}) == "shield" and P.directionalRules() == nil, "cleared")
+		end,
+	},
+	{
 		name = "BlockRules and BlockProvider source: no requires, no Instances, no services, no clock",
 		run = function(s)
 			for _, path in ipairs({

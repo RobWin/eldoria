@@ -1,0 +1,60 @@
+name: Model catalogue
+# docs/MODEL-CATALOG.md is generated here after a merge, never in a pull request: it lists every model, so
+# concurrent model branches would conflict in it. The asset tests validate its sources on every pull request.
+on:
+  push:
+    branches: [main]
+    paths:
+      - assets/specs/**
+      - assets/catalog/**
+      - assets/characters/**
+      - tools/model-catalog*.mjs
+      - docs/MODEL-CATALOG.md
+      - .github/workflows/model-catalog.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-catalog
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: '2026.12.14'
+          install_args: node
+      # A push with github.token starts no workflows, so this cannot loop.
+      - name: Generate and commit to main
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            # Start from the newest main each time, in case another merge landed meanwhile.
+            git fetch --quiet --depth=1 "$REMOTE" main
+            git checkout --quiet --force --detach FETCH_HEAD
+            node tools/model-catalog.mjs generate
+            git add docs/MODEL-CATALOG.md
+            if git diff --cached --quiet; then echo 'Already current.'; exit 0; fi
+            git commit --quiet -m 'docs: regenerate model catalogue'
+            if git push "$REMOTE" HEAD:refs/heads/main; then exit 0; fi
+            echo "Push attempt $attempt failed, retrying."
+            sleep 5
+          done
+          echo '::error::Could not push the regenerated model catalogue to main.'
+          exit 1

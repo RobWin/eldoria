@@ -6,13 +6,32 @@
 
 local EnemyWeapons = {}
 
--- Enemy config.Template -> the weapon ids it may hold; more than one is chosen by the spawn position.
+-- Enemy config.Template -> the weapon ids it may hold; one is chosen by the spawn position, so enemies of one kind
+-- hold different weapons. An id that appears twice is twice as likely. The ORDER is pinned: with these lists the
+-- authored Greenvale spawns pick distinct weapons (tests/shared/EnemyWeaponsCases.luau); change it only together
+-- with that test. No bows: there are no bow rows and enemies have no ranged attack (docs/WEAPON-ITEMS.md).
 EnemyWeapons.BY_TEMPLATE = {
-	Goblin = { "DaggerGoblin" },
-	Kobold = { "HammerGoblinClubhammer" },
-	Bandit = { "DaggerBandit", "SpearBandit" },
-	Skeleton = { "SwordUndeadGrave" },
+	Goblin = { "DaggerGoblin", "SpearGoblin", "SwordGoblinRusty", "DaggerGoblin", "DaggerGoblinHook" },
+	Kobold = { "HammerGoblinClubhammer", "DaggerGoblinShiv" },
+	Bandit = { "DaggerBandit", "SpearBandit", "DaggerBanditShort", "DaggerBandit" },
+	Skeleton = { "DaggerUndead", "SwordUndeadGrave", "SpearWraith", "SwordUndeadGrave" },
+	FireImp = { "DaggerGoblinShiv" },
+	ForestGuardian = { "HammerElfOakmace" },
+	StoneCreature = { "HammerDwarfGreathammer" },
 } :: { [string]: { string } }
+
+-- Hand point relative to the root centre (= Body at rest) for the giants, whose hand is not at the end of a hanging
+-- arm. Every other kind uses the humanoid fist (root.Size.X / 2 + 0.25, -0.4 * root.Size.Y, 0) of attachEnemyWeapon.
+-- Taken from CreatureFactory, right side = +X (side = 1), root.CFrame * CFrame.new(...):
+--   ForestGuardian: "Claw" ball (diameter 1.0) at (1 * 2.4, 0.2, -2.3). The humanoid fist would be
+--     (3.6 / 2 + 0.25, -0.4 * 7.2, 0) = (2.05, -2.88, 0), 3.86 studs away from the claw.
+--   StoneCreature: "Arm" ball (diameter 0.7) at (1 * 1.25, 0.2, 0). The humanoid fist would be
+--     (1.8 / 2 + 0.25, -0.4 * 1.9, 0) = (1.15, -0.76, 0), 0.97 studs away from the arm centre.
+-- Weapons are not scaled for the giants, see docs/WEAPON-ITEMS.md. Tests compare the table with the built models.
+EnemyWeapons.HAND_BY_TEMPLATE = {
+	ForestGuardian = { x = 2.4, y = 0.2, z = -2.3 },
+	StoneCreature = { x = 1.25, y = 0.2, z = 0 },
+} :: { [string]: { x: number, y: number, z: number } }
 
 -- Boss name (RealmEnemies) -> weapon id.
 EnemyWeapons.BY_BOSS = {

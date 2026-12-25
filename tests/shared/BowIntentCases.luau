@@ -32,29 +32,111 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "bowintent: a tap before the ack is ended without a target, also when the ack comes late",
+		name = "bowintent: a tap before the ack fires at once, once; its drawing is swallowed, also with the button down again",
 		run = function(s)
 			local B = s.intent
-			for _, at in ipairs({ 0.2, 5 }) do
-				local i = B.new()
-				B.press(i, true, 0)
-				eq(B.lift(i, true, 0.1), nil, "nothing to release yet")
-				B.tick(i, at)
-				eq(B.answer(i, "drawing", true, at), "abort", "ack at " .. at)
-				eq(i.phase, "closing", "waits for the answer")
-				eq(B.answer(i, "cancelled", true, at + 0.1), nil, "cancelled")
-				eq(B.answer(i, "rejected", true, at + 0.1), nil, "rejected")
-				eq(i.phase, "idle", "resolved")
+			for _, again in ipairs({ false, true }) do
+				for _, outcome in ipairs({ "fired", "cancelled", "rejected" }) do
+					local label = outcome .. (if again then ", pressed again" else "")
+					local i = B.new()
+					B.press(i, true, 0)
+					eq(B.lift(i, true, 0.1), "fire", label .. ": released")
+					eq(i.phase, "closing", label .. ": waits for the answer")
+					eq(B.lift(i, true, 0.1), nil, label .. ": once")
+					if again then
+						eq(B.press(i, true, 0.15), nil, label .. ": lost while closing")
+					end
+					eq(B.answer(i, "drawing", true, 0.2), nil, label .. ": swallowed")
+					eq(i.phase, "closing", label .. ": still waits")
+					eq(B.answer(i, outcome, true, 0.3), nil, label)
+					eq(i.phase, "idle", label .. ": resolved")
+					eq(B.lift(i, true, 0.4), nil, label .. ": nothing left to release")
+					eq(B.press(i, true, 0.5), "draw", label .. ": next press")
+					eq(B.answer(i, "drawing", true, 0.6), "begin", label .. ": its drawing counts")
+				end
 			end
 		end,
 	},
 	{
-		name = "bowintent: tap, then press and hold before the first ack adopts the draw of the tap",
+		name = "bowintent: only one drawing is swallowed; an outcome without it clears the mark",
+		run = function(s)
+			local B = s.intent
+			local i = B.new()
+			B.press(i, true, 0)
+			B.lift(i, true, 0.1)
+			B.answer(i, "drawing", true, 0.2)
+			eq(B.answer(i, "drawing", true, 0.3), "abort", "a second one is ended")
+			for _, outcome in ipairs({ "fired", "cancelled", "rejected" }) do
+				i = B.new()
+				B.press(i, true, 0)
+				B.lift(i, true, 0.1)
+				B.answer(i, outcome, true, 0.2)
+				eq(B.answer(i, "drawing", true, 0.3), "abort", "after " .. outcome)
+			end
+		end,
+	},
+	{
+		name = "bowintent: a tap without an answer times out; a late drawing is ended, or adopted while held",
+		run = function(s)
+			local B = s.intent
+			for _, held in ipairs({ false, true }) do
+				local i = B.new()
+				B.press(i, true, 0)
+				B.lift(i, true, 0.5)
+				B.tick(i, 0.5 + B.TIMEOUT - 0.01)
+				eq(i.phase, "closing", "the time counts from the release")
+				B.tick(i, 0.5 + B.TIMEOUT)
+				eq(i.phase, "idle", "timed out")
+				if held then
+					eq(B.press(i, true, 2), "draw", "press again")
+				end
+				eq(B.answer(i, "drawing", true, 5), if held then "begin" else "abort", "late drawing")
+			end
+		end,
+	},
+	{
+		name = "bowintent: a tap that was cancelled, is ineligible or in the cooldown sends nothing; its drawing is ended",
+		run = function(s)
+			local B = s.intent
+			local taps: { [string]: (any) -> any } = {
+				cancelled = function(i)
+					eq(B.cancel(i, 0.05), nil, "nothing to end yet")
+					return B.lift(i, true, 0.1)
+				end,
+				ineligible = function(i)
+					return B.lift(i, false, 0.1)
+				end,
+				cooldown = function(i)
+					return B.lift(i, true, 0.1, true)
+				end,
+			}
+			for name, tap in pairs(taps) do
+				for _, at in ipairs({ 0.2, 5 }) do
+					local i = B.new()
+					B.press(i, true, 0)
+					eq(tap(i), nil, name .. ": nothing sent")
+					eq(i.phase, "requested", name .. ": the request stays")
+					B.tick(i, at)
+					eq(B.answer(i, "drawing", true, at), "abort", name .. ": ack at " .. at)
+					eq(i.phase, "closing", name .. ": waits for the answer")
+					eq(B.answer(i, "cancelled", true, at + 0.1), nil, name .. ": cancelled")
+					eq(B.answer(i, "rejected", true, at + 0.1), nil, name .. ": rejected")
+					eq(i.phase, "idle", name .. ": resolved")
+				end
+			end
+			local i = B.new()
+			B.press(i, true, 0)
+			B.answer(i, "drawing", true, 0.1)
+			eq(B.lift(i, true, 0.2, true), "fire", "an open draw is released in the cooldown too")
+		end,
+	},
+	{
+		name = "bowintent: press and hold before the ack of a tap that did not shoot adopts its draw",
 		run = function(s)
 			local B = s.intent
 			local i = B.new()
 			eq(B.press(i, true, 0), "draw", "tap")
-			B.lift(i, true, 0.05)
+			eq(B.lift(i, true, 0.05, true), nil, "in the cooldown")
 			eq(B.press(i, true, 0.1), nil, "second press sends nothing")
 			eq(B.answer(i, "drawing", true, 0.2), "begin", "adopted")
 			eq(B.lift(i, true, 1), "fire", "one release")

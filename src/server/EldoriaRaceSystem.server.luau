@@ -22,8 +22,11 @@ local RACE_ATTRIBUTE = LoadReadiness.RACE_ATTRIBUTE
 -- Only the hub lets a chosen race change, and there it must not change while the player travels.
 local transit = if role == "hub" then require(script.Parent.TransitWorld).get() else nil
 local applying = {} -- [player] = running applyRace calls
-local originalBodies = setmetatable({}, { __mode = "k" }) -- [character] = what applyBodyMeshes replaced
-local originalDescriptions = setmetatable({}, { __mode = "k" }) -- [character] = before a race body
+local connections = {} -- [player] = its character connections; nil before join and after leave
+local lives = {} -- [player] = record of the current character, see lifeOf
+-- Both are cleared by endLife (strong keys: a weak Instance key may vanish while the character lives).
+local originalBodies = {} -- [character] = what applyBodyMeshes replaced
+local originalDescriptions = {} -- [character] = before a race body
 
 -- Outfit set per race id (RaceData ids).
 local OUTFIT_BY_RACE = {
@@ -355,7 +358,103 @@ local function applyBodyMeshes(character, raceId)
 	return expected > 0 and applied == expected
 end
 
-local function applyRace(character, raceId)
+-- Roblox adds the avatar's clothes after CharacterAdded, then fires CharacterAppearanceLoaded, resets the
+-- body colors and parents the character. A look applied before that is overwritten, so it waits for both the
+-- event and the parent, but never longer than this.
+local APPEARANCE_TIMEOUT = 5
+
+local runQueue -- defined below applyRace
+
+-- Ends a running wait. goOn = false: the waiting applyRace call must not apply its look any more.
+local function endWait(life, goOn)
+	local thread = life.waiting
+	if thread then
+		life.waiting = nil
+		task.spawn(thread, goOn)
+	end
+end
+
+local function checkReady(life)
+	if life.ready or not life.loaded or not life.character:IsDescendantOf(workspace) then
+		return
+	end
+	life.ready = true
+	life.ancestry:Disconnect()
+	if life.waiting then
+		endWait(life, true)
+	elseif life.timedOut then
+		life.redo = true -- the avatar arrived after the look: once more, appearance only
+		runQueue(life)
+	end
+end
+
+local function endLife(life)
+	lives[life.player] = nil
+	originalBodies[life.character] = nil
+	originalDescriptions[life.character] = nil
+	life.ancestry:Disconnect()
+	endWait(life, false)
+end
+
+-- The record of the player's current character. It ends on respawn and leave.
+local function lifeOf(player, character)
+	local life = lives[player]
+	if life and life.character == character then
+		return life
+	end
+	if life then
+		endLife(life)
+	end
+	life = {
+		player = player,
+		character = character,
+		loaded = false, -- CharacterAppearanceLoaded seen
+		ready = false, -- loaded and in the workspace
+		timedOut = false, -- a look was applied without waiting any longer
+		wanted = false, -- a full applyRace is due
+		redo = false, -- an appearance-only applyRace is due
+	}
+	lives[player] = life
+	life.ancestry = character.AncestryChanged:Connect(function()
+		checkReady(life)
+	end)
+	return life
+end
+
+-- Yields until the avatar is complete or the timeout is over (true), or until the character died, was
+-- replaced or another race was chosen (false).
+local function waitForAppearance(life, humanoid)
+	if life.ready then
+		return true
+	end
+	life.deadline = life.deadline or os.clock() + APPEARANCE_TIMEOUT -- one budget per character
+	local remaining = life.deadline - os.clock()
+	if remaining <= 0 then
+		life.timedOut = true
+		return true
+	end
+	local timer
+	timer = task.delay(remaining, function()
+		timer = nil
+		life.timedOut = true
+		endWait(life, true)
+	end)
+	local died = humanoid and humanoid.Died:Connect(function()
+		endWait(life, false)
+	end)
+	life.waiting = coroutine.running()
+	local goOn = coroutine.yield()
+	if timer then
+		task.cancel(timer)
+	end
+	if died then
+		died:Disconnect()
+	end
+	return goOn
+end
+
+-- lookOnly: the look again after a late avatar, without touching health or speed.
+local function applyRace(character, raceId, lookOnly)
 	local race = RaceData.Get(raceId)
 	if not race then
 		return
@@ -365,15 +464,24 @@ local function applyRace(character, raceId)
 	if humanoid and humanoid.Health <= 0 then
 		return -- never refill or rebuild a dead body (ragdoll); the next spawn applies the race
 	end
-	if humanoid then
+	if humanoid and not lookOnly then
 		humanoid.MaxHealth = race.MaxHealth
 		humanoid.Health = race.MaxHealth
 		humanoid.WalkSpeed = 16 * race.WalkSpeedMult
 	end
 
-	stripPreviousRace(character)
-	-- Restoring the avatar yields: the player may have died or respawned meanwhile.
-	if (humanoid and humanoid.Health <= 0) or not Players:GetPlayerFromCharacter(character) then
+	-- Checked after every yield: the player may have died, respawned, left or got another race meanwhile.
+	local function isCurrent()
+		local player = Players:GetPlayerFromCharacter(character)
+		local life = player and lives[player]
+		return life ~= nil
+			and life.character == character
+			and selectedRaces[player] == raceId
+			and not (humanoid and humanoid.Health <= 0)
+	end
+
+	stripPreviousRace(character) -- yields when it restores the avatar
+	if not isCurrent() then
 		return
 	end
 
@@ -381,6 +489,12 @@ local function applyRace(character, raceId)
 	character:SetAttribute("RaceId", raceId)
 	character:SetAttribute("DamageMult", race.DamageMult)
 	character:SetAttribute("HarvestBonus", race.HarvestBonus)
+
+	-- Only the look waits for the avatar; what it replaces is remembered after the wait.
+	local life = lives[Players:GetPlayerFromCharacter(character)]
+	if not waitForAppearance(life, humanoid) or not isCurrent() then
+		return
+	end
 
 	-- Appearance: stylized modular race outfit from the CreatureFactory
 	-- (matches the Art Direction doc; visuals stay separate from stats)
@@ -393,8 +507,8 @@ local function applyRace(character, raceId)
 		if not ok then
 			warn("[Eldoria] Could not apply " .. raceId .. " body: " .. tostring(err))
 		end
-		if humanoid.Health <= 0 then
-			return -- died while the description was loading
+		if not isCurrent() then
+			return
 		end
 	end
 	if not approved then
@@ -402,6 +516,9 @@ local function applyRace(character, raceId)
 		local okAppearance, appearanceErr = pcall(CreatureFactory.ApplyRaceAppearance, character, raceId)
 		if not okAppearance then
 			warn("[Eldoria] Could not apply " .. raceId .. " appearance: " .. tostring(appearanceErr))
+		end
+		if not isCurrent() then
+			return
 		end
 	end
 	character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
@@ -441,16 +558,48 @@ local function applyRace(character, raceId)
 end
 
 local function onCharacterAdded(player, character)
+	if not connections[player] or player.Character ~= character then
+		return -- not joined yet (onPlayerAdded calls again), already left, or replaced before this ran
+	end
+	local life = lifeOf(player, character)
 	local raceId = selectedRaces[player]
-	if raceId then
-		-- applyRace yields; the count keeps a change of race out until it is done.
-		applying[player] = (applying[player] or 0) + 1
-		local ok, err = pcall(applyRace, character, raceId)
-		applying[player] = if applying[player] and applying[player] > 1 then applying[player] - 1 else nil
-		if not ok then
-			warn("[Eldoria] Could not apply " .. raceId .. ": " .. tostring(err))
+	if not raceId or (life.applyingRace == raceId and not life.wanted) then
+		return -- nothing to apply, or this very race is being applied
+	end
+	life.wanted = true
+	endWait(life, false) -- an earlier race that still waits gives way
+	runQueue(life)
+end
+
+-- One applyRace at a time per character; a request during a run is applied after it, the latest race wins.
+function runQueue(life)
+	if life.running then
+		return
+	end
+	life.running = true
+	local player, character = life.player, life.character
+	-- applyRace yields; the count keeps a change of race out until it is done.
+	applying[player] = (applying[player] or 0) + 1
+	while lives[player] == life and (life.wanted or life.redo) do
+		local raceId = selectedRaces[player]
+		local lookOnly = not life.wanted
+		if life.redo then
+			-- Taken from the body before the avatar arrived: worthless now.
+			originalBodies[character] = nil
+			originalDescriptions[character] = nil
+		end
+		life.wanted, life.redo = false, false
+		if raceId then
+			life.applyingRace = raceId
+			local ok, err = pcall(applyRace, character, raceId, lookOnly)
+			life.applyingRace = nil
+			if not ok then
+				warn("[Eldoria] Could not apply " .. raceId .. ": " .. tostring(err))
+			end
 		end
 	end
+	applying[player] = if applying[player] and applying[player] > 1 then applying[player] - 1 else nil
+	life.running = false
 end
 
 Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
@@ -505,15 +654,53 @@ Remotes.SelectRace.OnServerEvent:Connect(function(player, raceId)
 	Remotes.Notify:FireClient(player, "You are now a " .. race.Name .. "!", "green")
 end)
 
-Players.PlayerAdded:Connect(function(player)
-	player.CharacterAdded:Connect(function(char)
-		onCharacterAdded(player, char)
-	end)
-end)
+local function onPlayerAdded(player)
+	if connections[player] then
+		return
+	end
+	connections[player] = {
+		player.CharacterAdded:Connect(function(character)
+			onCharacterAdded(player, character)
+		end),
+		player.CharacterAppearanceLoaded:Connect(function(character)
+			if player.Character == character then
+				local life = lifeOf(player, character)
+				life.loaded = true
+				checkReady(life)
+			end
+		end),
+		player.CharacterRemoving:Connect(function(character)
+			local life = lives[player]
+			if life and life.character == character then
+				endLife(life)
+			end
+		end),
+	}
+	local character = player.Character
+	if character then
+		-- The event may have fired before this connection.
+		local life = lifeOf(player, character)
+		life.loaded = life.loaded or player:HasAppearanceLoaded()
+		checkReady(life)
+		onCharacterAdded(player, character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
 
 Players.PlayerRemoving:Connect(function(player)
 	selectedRaces[player] = nil
 	applying[player] = nil
+	for _, connection in connections[player] or {} do
+		connection:Disconnect()
+	end
+	connections[player] = nil
+	if lives[player] then
+		endLife(lives[player])
+	end
 end)
 
 -- ========================= PERSISTENCE BRIDGES =========================
