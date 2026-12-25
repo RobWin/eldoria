@@ -1563,7 +1563,10 @@ local cases: { Case } = {
 			local half = s.defs.byId[SPEAR].lengthStuds / 2
 			local tip = (handle.CFrame * C.new(0, 0, -half)).Position
 			local butt = (handle.CFrame * C.new(0, 0, half)).Position
-			expect(tip.Y < -0.3 and tip.Y > -1, "the point is in the ground: " .. tip.Y)
+			expect(tip.Y < 0 and tip.Y > -1, "the point is in the ground: " .. tip.Y)
+			local headLength = s.defs.prototypeParts(s.defs.byId[SPEAR])[2].size.z
+			local headCentre = (handle.CFrame * C.new(0, 0, -(half - headLength / 2))).Position
+			expect(headCentre.Y > 0, "the head shows above the ground: " .. headCentre.Y)
 			expect(butt.Y > 3 and butt.Z > tip.Z, "the shaft stands, leaning back to the thrower")
 			expect(math.abs(tip.X - 3) < 0.01 and math.abs(tip.Z + 8) < 0.5, "at the impact")
 			visual:Destroy()

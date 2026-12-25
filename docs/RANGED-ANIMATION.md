@@ -815,7 +815,7 @@ Without ground within 60 studs below, nothing is thrown away (`not_thrown`). The
 - it disappears after **300 s**. When 40 bags are reached, spill and drop bags go before it; only a new death body (or, by the rule, another thrown spear) can evict it.
 - anyone may take it, with its state: rarity, damage roll and wear go to whoever picks it up (docs/WEAPON-ITEMS.md), into the backpack; it has to be equipped again.
 - the item is in the bag from the throw on (nothing can get lost in the air), but the bag is hidden and refuses every pickup until the flight time is over.
-- the prompt opens the loot window like every bag. The look is the model of the spear, leaning 25 degrees back towards the thrower; if it cannot be built, a bag.
+- the prompt opens the loot window like every bag. The look is the model of the spear, leaning 25 degrees back towards the thrower, its point 0.15 studs deep in the ground (`STUCK_DEPTH`) so that the 0.7 stud head shows above it; if it cannot be built, a bag.
 
 **Test it (Studio only).** The Studio-only test kit grants one `SpearHuman` (it is no loot-only item: the chests also roll spears, but rarely). Open the backpack with `B`, right-click the spear and choose "Equip", close the backpack, draw it with `1` or `2`, aim at a mob and press `X` (the cursor must be locked); the spear flies, damages the target and sticks in the ground for 300 s; take it (prompt) and equip it again. In a live server there is no `SpearThrow` remote and `X` does nothing.
 

@@ -21,7 +21,7 @@ SpearThrow.ATTEMPT_INTERVAL = 0.1 -- seconds between processed requests per play
 
 local LANDING_BACKSTEP = 1 -- studs
 local STUCK_LEAN = math.rad(25) -- from upright, back towards the thrower
-local STUCK_DEPTH = 0.6 -- studs of the point in the ground
+local STUCK_DEPTH = 0.15 -- studs of the point in the ground
 
 -- item = ItemData row. Every one-handed spear; the two-handed halberd is excluded.
 function SpearThrow.canThrow(item: any): boolean
