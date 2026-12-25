@@ -18,21 +18,21 @@
     "leftRightRule": "_FL/_BL parts at Roblox X < 0 (Blender +X); _FR/_BR parts at Roblox X > 0 (Blender -X); F parts at Roblox Z < 0, B parts and tails at Roblox Z > 0"
   },
   "measuredFrom": "reopened .blend (save -> reopen -> measure)",
-  "maxTriangles": 7250,
+  "maxTriangles": 7500,
   "maxTrianglesPerMesh": 2000,
   "bboxStuds": {
     "lo": [
-      -0.7992,
+      -0.83,
       -0.0046,
       -1.6091
     ],
     "hi": [
-      0.7992,
+      0.83,
       2.4511,
       1.555
     ],
     "size": [
-      1.5984,
+      1.66,
       2.4557,
       3.1641
     ]
@@ -61,7 +61,7 @@
     "maxMaterialsPerPart": 5,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 6580,
+  "totalTriangles": 6716,
   "parts": [
     {
       "name": "Rabbit_Torso",
@@ -174,36 +174,36 @@
     },
     {
       "name": "Rabbit_UpperLeg_BL",
-      "tris": 560,
+      "tris": 676,
       "materials": [
         "Rabbit_Fur"
       ],
       "bboxCentreStuds": [
-        -0.5149,
-        0.7695,
-        0.4227
+        -0.5,
+        0.7882,
+        0.4081
       ],
       "bboxSizeStuds": [
-        0.5672,
-        0.9063,
-        1.0335
+        0.66,
+        0.9436,
+        1.0399
       ]
     },
     {
       "name": "Rabbit_UpperLeg_BR",
-      "tris": 560,
+      "tris": 676,
       "materials": [
         "Rabbit_Fur"
       ],
       "bboxCentreStuds": [
-        0.5149,
-        0.7695,
-        0.4227
+        0.5,
+        0.7882,
+        0.4081
       ],
       "bboxSizeStuds": [
-        0.5672,
-        0.9063,
-        1.0335
+        0.66,
+        0.9436,
+        1.0399
       ]
     },
     {
@@ -244,38 +244,38 @@
     },
     {
       "name": "Rabbit_LowerLeg_BL",
-      "tris": 720,
+      "tris": 672,
       "materials": [
         "Rabbit_Fur",
         "Rabbit_Belly"
       ],
       "bboxCentreStuds": [
-        -0.5269,
-        0.522,
-        0.6354
+        -0.5403,
+        0.5034,
+        0.6305
       ],
       "bboxSizeStuds": [
-        0.5448,
-        1.0532,
-        1.4392
+        0.4947,
+        1.016,
+        1.449
       ]
     },
     {
       "name": "Rabbit_LowerLeg_BR",
-      "tris": 720,
+      "tris": 672,
       "materials": [
         "Rabbit_Fur",
         "Rabbit_Belly"
       ],
       "bboxCentreStuds": [
-        0.5269,
-        0.522,
-        0.6354
+        0.5403,
+        0.5034,
+        0.6305
       ],
       "bboxSizeStuds": [
-        0.5448,
-        1.0532,
-        1.4392
+        0.4947,
+        1.016,
+        1.449
       ]
     }
   ],

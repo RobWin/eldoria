@@ -140,18 +140,25 @@ def part(limb, side, s0, s1, n, segs, paw=None, sole=False):
     return g
 
 
+def haunch(side):
+    """Upper hind leg: a rounded haunch blob blended into the body, plus the smooth thigh sweep."""
+    g = part(THIGH, side, 0.7, 2.7, 12, 20)
+    cr.ellipsoid(g, V(side, (0.5, 0.8, 0.44)), (0.33, 0.46, 0.5), FUR, u=14, v=8, e=2.1)
+    return g
+
+
 def build_all():
     return {
         "Torso": build_torso(), "Head": build_head(), "Tail1": build_tail1(), "Tail2": build_tail2(),
         "UpperLeg_FL": part(FRONT, -1, 0, 3.6, 12, 12), "UpperLeg_FR": part(FRONT, 1, 0, 3.6, 12, 12),
-        "UpperLeg_BL": part(THIGH, -1, 0, 2.7, 14, 20), "UpperLeg_BR": part(THIGH, 1, 0, 2.7, 14, 20),
+        "UpperLeg_BL": haunch(-1), "UpperLeg_BR": haunch(1),
         "LowerLeg_FL": part(FRONT, -1, 2.4, 6, 12, 12, paw=4.4), "LowerLeg_FR": part(FRONT, 1, 2.4, 6, 12, 12, paw=4.4),
         "LowerLeg_BL": lower_back(-1), "LowerLeg_BR": lower_back(1),
     }
 
 
 def lower_back(side):
-    g = part(THIGH, side, 0.9, 5, 16, 12)
+    g = part(THIGH, side, 1.3, 5, 14, 12)
     foot = side_limb(FOOT, side)
     ss = wc.sweep(g, foot, 0, 4, 14, FUR, segs=12, cap0=0.08, cap1=0.06)
     mids = wc.ring_mid(ss)
