@@ -2917,6 +2917,92 @@ for _, case in ipairs(require("./shared/ChestPlacementCases")) do
 	table.insert(suites, { case = case, subject = chestPlacement })
 end
 
+-- Containers and furnishings in the wooden houses: pure layout over the real house data of the Studio tool.
+local housePieces = loadPure("src/shared/Eldoria/HousePieces.luau", "HousePieces")
+local houseLayoutSubject = {
+	pieces = housePieces,
+	layout = luau.load(fs.readFile("src/shared/Eldoria/HouseLayout.luau"), {
+		debugName = "HouseLayout",
+		environment = {
+			script = { Parent = { HousePieces = housePieces } },
+			require = function(module: any): any
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})(),
+	houses = loadPure("tools/studio/vr_woodhouse_data.luau", "WoodHouseData").houses,
+}
+for _, case in ipairs(require("./shared/HouseLayoutCases")) do
+	table.insert(suites, { case = case, subject = houseLayoutSubject })
+end
+
+-- The loot container service with fake services; every load is a fresh server.
+local lootContainerSubject = {
+	loot = loadPure("src/server/HouseLootRules.luau", "HouseLootRules"),
+	rules = worldGrantRules,
+	items = catalog.Items,
+	read = fs.readFile,
+	load = function(bridge: any): any
+		local out: any = { notices = {}, warned = {}, delays = {} }
+		out.guards = loadPure("src/server/CampGuards.luau", "CampGuards")
+		local services: any = {
+			ReplicatedStorage = {
+				Eldoria = {
+					ItemData = {
+						Get = function(itemId: string): any
+							return { Name = "Name of " .. itemId }
+						end,
+					},
+					WorldGrantRules = worldGrantRules,
+					Remotes = {
+						Notify = {
+							FireClient = function(_self: any, player: any, text: string, color: string)
+								table.insert(out.notices, { player = player, text = text, color = color })
+							end,
+						},
+					},
+				},
+			},
+			ServerStorage = {
+				WaitForChild = function(_self: any, name: string): any
+					return if name == "EldoriaGrantItem" then bridge else nil
+				end,
+			},
+		}
+		out.service = luau.load(fs.readFile("src/server/LootContainerService.luau"), {
+			debugName = "LootContainerService",
+			environment = {
+				game = {
+					GetService = function(_self: any, name: string): any
+						return services[name]
+					end,
+				},
+				script = { Parent = { CampGuards = out.guards } },
+				require = function(module: any): any
+					return module
+				end,
+				task = {
+					spawn = function(run: any)
+						run()
+					end,
+					delay = function(seconds: number, run: any)
+						table.insert(out.delays, { seconds = seconds, run = run })
+					end,
+				},
+				warn = function(message: string)
+					table.insert(out.warned, message)
+				end,
+			},
+			injectGlobals = true,
+		})()
+		return out
+	end,
+}
+for _, case in ipairs(require("./shared/LootContainerCases")) do
+	table.insert(suites, { case = case, subject = lootContainerSubject })
+end
+
 local loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
 for _, case in ipairs(require("./shared/LocCases")) do
 	table.insert(suites, { case = case, subject = { loc = loc, read = fs.readFile } })

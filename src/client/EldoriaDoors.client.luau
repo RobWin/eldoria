@@ -2,7 +2,7 @@
 	Eldoria – openable door and shutter animation (client presentation only).
 
 	For each Model tagged "EldoriaOpenable" (docs/OPENABLES.md) the Leaf parts swing around their "Hinge"
-	attachment when the server's "Open" attribute changes. On join or stream-in the current state is applied
+	attachment (or slide along its Z axis, attribute SlideDistance) when the server's "Open" attribute changes. On join or stream-in the current state is applied
 	without a tween. A new change cancels the running tween; tag removal disconnects everything. No remotes.
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -14,13 +14,16 @@ local TAG = "EldoriaOpenable"
 local DEFAULT_ANGLE = 90
 local DEFAULT_SECONDS = 0.4
 
-type Leaf = { part: BasePart, closed: CFrame, hinge: CFrame, sign: number }
+type Leaf = { part: BasePart, closed: CFrame, hinge: CFrame, sign: number, slide: number? }
 type Bound = { model: Model, leaves: { Leaf }, tweens: { Tween }, connection: RBXScriptConnection }
 
 local bound: { [Model]: Bound } = {}
 
 local function openedCFrame(leaf: Leaf, angle: number): CFrame
 	local pivot = leaf.closed * leaf.hinge
+	if leaf.slide then
+		return pivot * CFrame.new(0, 0, leaf.slide) * leaf.hinge:Inverse()
+	end
 	return pivot * CFrame.Angles(0, math.rad(angle * leaf.sign), 0) * leaf.hinge:Inverse()
 end
 
@@ -68,6 +71,7 @@ local function collect(model: Model): { Leaf }
 					then attachment.CFrame
 					else CFrame.new(),
 				sign = if sign == -1 then -1 else 1,
+				slide = tonumber(descendant:GetAttribute("SlideDistance")),
 			})
 		end
 	end

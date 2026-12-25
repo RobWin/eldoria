@@ -340,7 +340,7 @@ local cases: { Case } = {
 				"WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random(), realmPeople)",
 				"return weaponId, 1",
 				"return entry[1], math.random(entry[2], entry[3])",
-				"WorldGrantRules.chestBegin(state, rollLoot)",
+				"local itemId, count = rollLoot()",
 			})
 			check(
 				string.find(

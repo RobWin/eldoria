@@ -7,6 +7,8 @@ type Case = { name: string, run: (any) -> () }
 local SERVER = "src/server/EldoriaServer.server.luau"
 local PICKUPS = "src/server/EldoriaPickups.server.luau"
 local CHESTS = "src/server/EldoriaLootChests.server.luau"
+local SERVICE = "src/server/LootContainerService.luau"
+local HOUSES = "src/server/HouseContainers.luau"
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
 -- Retired remote name, split so this guard file does not itself match a repo-wide grep.
 local OLD_PICKUP_REMOTE = "EldoriaPickup" .. "Collected"
@@ -121,32 +123,107 @@ local cases: { Case } = {
 		run = function(s)
 			local r = s.rules
 			local rolls = 0
-			local function roll(): (string, number)
+			local function roll(): { any }
 				rolls += 1
-				return "Wood", rolls
+				return { { itemId = "Wood", count = rolls } }
 			end
-			local chest = r.newChest()
+			local asked: { any } = {}
+			local function answer(ok: boolean, code: string?): (any) -> (boolean, string?)
+				return function(one: any): (boolean, string?)
+					table.insert(asked, one)
+					return ok, code
+				end
+			end
+			local chest = r.newContainer()
 			-- player A is full: chest stays open, the roll is kept
-			local first = r.chestBegin(chest, roll)
-			check(first and first.itemId == "Wood" and first.count == 1 and rolls == 1, "first roll")
-			check(r.chestBegin(chest, roll) == nil, "busy while a grant is in flight")
-			check(r.chestFinish(chest, false, "full") == "kept" and chest.open, "full keeps chest open")
+			local nested: any = nil
+			local result = r.search(chest, roll, function(one: any): (boolean, string?)
+				nested = r.search(chest, roll, answer(true))
+				return answer(false, "full")(one)
+			end)
+			check(asked[1].itemId == "Wood" and asked[1].count == 1 and rolls == 1, "first roll")
+			check(nested.outcome == "busy" and #asked == 1, "busy while a grant is in flight")
+			check(result.outcome == "kept" and chest.open and not chest.busy, "full keeps chest open")
 			-- player B in a row gets the SAME roll (no re-roll)
-			local second = r.chestBegin(chest, roll)
-			check(second == first and rolls == 1, "kept roll is reused, no re-roll")
-			check(r.chestFinish(chest, false, "unavailable") == "kept", "unavailable keeps the roll")
-			local third = r.chestBegin(chest, roll)
-			check(third == first and rolls == 1, "still the same roll")
-			check(r.chestFinish(chest, true) == "granted", "success")
-			check(not chest.open and chest.pendingRoll == nil and not chest.busy, "closed, roll cleared")
-			check(r.chestBegin(chest, roll) == nil and rolls == 1, "closed chest does not roll")
-			r.chestRefill(chest)
-			local fresh = r.chestBegin(chest, roll)
-			check(fresh and fresh.count == 2 and rolls == 2, "refill rolls fresh")
-			check(r.chestFinish(chest, false, "invalid") == "dropped", "invalid drops")
-			check(chest.open and chest.pendingRoll == nil, "dropped roll, chest open")
-			local after = r.chestBegin(chest, roll)
-			check(after and after.count == 3 and rolls == 3, "next trigger rolls again")
+			check(
+				r.search(chest, roll, answer(false, "unavailable")).outcome == "kept",
+				"unavailable keeps the roll"
+			)
+			check(asked[2] == asked[1] and rolls == 1, "kept roll is reused, no re-roll")
+			result = r.search(chest, roll, answer(true))
+			check(asked[3] == asked[1] and rolls == 1, "still the same roll")
+			check(result.outcome == "granted" and result.granted[1] == asked[1], "success")
+			check(not chest.open and chest.pending == nil and not chest.busy, "closed, roll cleared")
+			check(r.search(chest, roll, answer(true)).outcome == "closed", "closed")
+			check(rolls == 1 and #asked == 3, "closed chest does not roll and grants nothing")
+			r.refill(chest)
+			result = r.search(chest, roll, answer(false, "invalid"))
+			check(asked[4].count == 2 and rolls == 2, "refill rolls fresh")
+			check(result.outcome == "dropped" and result.dropped[1] == asked[4], "invalid drops")
+			check(chest.open and chest.pending == nil, "dropped roll, chest open")
+			r.search(chest, roll, answer(true))
+			check(asked[5].count == 3 and rolls == 3, "next trigger rolls again")
+		end,
+	},
+	{
+		name = "world grant: an empty container closes until the refill, without a grant and without a new roll",
+		run = function(s)
+			local r = s.rules
+			local rolls, grants = 0, 0
+			local function roll(): { any }
+				rolls += 1
+				return {}
+			end
+			local function grant(): boolean
+				grants += 1
+				return true
+			end
+			local box = r.newContainer()
+			check(r.search(box, roll, grant).outcome == "empty" and not box.open, "empty closes it")
+			for _ = 1, 5 do
+				check(r.search(box, roll, grant).outcome == "closed", "stays closed")
+			end
+			check(rolls == 1 and grants == 0, "one roll, the bridge is never asked")
+			r.refill(box)
+			check(r.search(box, roll, grant).outcome == "empty" and rolls == 2, "a refill rolls once more")
+		end,
+	},
+	{
+		name = "world grant: a partial grant leaves only the rest; the rest never comes with a second helping",
+		run = function(s)
+			local r = s.rules
+			local rolls = 0
+			local content = { { itemId = "Wood", count = 3 }, { itemId = "Herb", count = 1 } }
+			local function roll(): { any }
+				rolls += 1
+				return content
+			end
+			local given: { string } = {}
+			local refused: { [string]: string } = { Wood = "full" }
+			local function grant(one: any): (boolean, string?)
+				if refused[one.itemId] then
+					return false, refused[one.itemId]
+				end
+				table.insert(given, one.itemId)
+				return true, nil
+			end
+			local box = r.newContainer()
+			local result = r.search(box, roll, grant)
+			check(result.outcome == "granted" and #result.granted == 1, "the second roll fits")
+			check(box.open and #box.pending == 1 and box.pending[1].itemId == "Wood", "only the rest is left")
+			check(#content == 2, "the list of the caller is not changed")
+			check(r.search(box, roll, grant).outcome == "kept", "still full")
+			refused = {}
+			result = r.search(box, roll, grant)
+			check(result.outcome == "granted" and not box.open and box.pending == nil, "the rest closes it")
+			check(table.concat(given, ",") == "Herb,Wood" and rolls == 1, "each roll exactly once")
+			-- The rest is dropped as invalid after something was granted: closed, not rolled again.
+			r.refill(box)
+			refused = { Wood = "full" }
+			r.search(box, roll, grant)
+			refused = { Wood = "invalid" }
+			check(r.search(box, roll, grant).outcome == "dropped" and not box.open, "paid already: closed")
+			check(rolls == 2 and #given == 3, "no second helping")
 		end,
 	},
 	{
@@ -226,7 +303,7 @@ local cases: { Case } = {
 				"remote creation count is 8 (4 + settlement helper + realm exit + 2 spell preview), got "
 					.. remotes
 			)
-			for _, path in ipairs({ PICKUPS, CHESTS }) do
+			for _, path in ipairs({ PICKUPS, SERVICE }) do
 				local text = s.read(path)
 				check(
 					not string.find(text, 'Instance.new("BindableEvent")', 1, true),
@@ -245,6 +322,28 @@ local cases: { Case } = {
 					path .. " pcall"
 				)
 			end
+			-- Chests and house containers have no way to an item but the service.
+			for _, path in ipairs({ CHESTS, HOUSES }) do
+				local text = s.read(path)
+				check(
+					string.find(text, "LootContainerService.attach({", 1, true),
+					path .. " uses the service"
+				)
+				for _, banned in ipairs({
+					'Instance.new("BindableEvent")',
+					'Instance.new("RemoteEvent")',
+					"EldoriaGrantItem",
+					"Invoke",
+					"WorldGrantRules",
+					".Triggered",
+				}) do
+					check(not string.find(text, banned, 1, true), path .. " must not contain " .. banned)
+				end
+			end
+			check(
+				string.find(s.read(CHESTS), "LootContainerService.start()", 1, true),
+				"the service is started"
+			)
 		end,
 	},
 	{
@@ -272,15 +371,27 @@ local cases: { Case } = {
 	{
 		name = "world grant guard: chest Found after Invoke, roll is closure-local; enemy loot and tools gated",
 		run = function(s)
-			local chests = s.read(CHESTS)
-			local invoke = string.find(chests, "pcall(grantBridge.Invoke", 1, true)
-			local found = string.find(chests, '"Found "', 1, true)
+			local service = s.read(SERVICE)
+			local invoke = string.find(service, "pcall(grantBridge.Invoke", 1, true)
+			local found = string.find(service, '"Found "', 1, true)
 			check(invoke and found and invoke < found, "Found after Invoke")
-			check(not string.find(chests, "SetAttribute", 1, true), "no replicated chest attributes")
+			for _, path in ipairs({ CHESTS, SERVICE }) do
+				check(
+					not string.find(s.read(path), "SetAttribute", 1, true),
+					"no replicated chest attributes"
+				)
+			end
+			-- A house container publishes how it opens, never what it holds.
+			local allowed = { Open = 1, OpenAngle = 1, OpenSeconds = 1, Range = 1, Label = 1, Doorway = 1 }
+			allowed.HingeSign, allowed.SlideDistance = 1, 1
+			for name in string.gmatch(s.read(HOUSES), 'SetAttribute%("(%w+)"') do
+				check(allowed[name], "attribute " .. name .. " of a house container")
+			end
 			check(
-				string.find(chests, "WorldGrantRules.chestBegin(state, rollLoot)", 1, true),
+				string.find(service, "WorldGrantRules.search(state, spec.roll, ", 1, true),
 				"roll via state"
 			)
+			check(string.find(s.read(CHESTS), "local itemId, count = rollLoot()", 1, true), "chest roll")
 
 			local server = s.read(SERVER)
 			-- G2b-2b-3a: enemy loot places what fits and announces only the placed amount.

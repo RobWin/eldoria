@@ -210,6 +210,76 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "realm layout: a house without a marker is guarded by its site, a marker in it brings its guard along",
+		run = function(s)
+			local sites = node("Sites", node("_Landscape"))
+			local bandits = node("Bandit camp_1", sites)
+			local siteHouse = node("house", node("Houses", bandits))
+			local selfSite = node("Hermit_1", sites)
+			local village = node("Village")
+			local markers = node("Markers", village)
+			local plain, visited = node("house", village), node("house", village)
+			local own = node("house", village, { GuardSite = "Hermit_1" })
+			local beside = node("Loot", markers, { GuardSite = "Bandit camp_1" })
+			local holding = node("house", village)
+			local below = node("Loot", holding, { GuardSite = "Hermit_1" })
+			local layout = s.load(world({
+				containers = { marker(5, 0, beside), marker(9, 0, below) },
+				starts = { marker(-900, 0) },
+				camps = {
+					marker(0, 0, node("G1", nil, { GuardSite = "Bandit camp_1" })),
+					marker(500, 0, node("G2", nil, { GuardSite = "Hermit_1" })),
+				},
+			}))
+			local plan = layout.get()
+			local function inHouse(instance: any): boolean
+				return instance == beside
+			end
+			local function nowhere(_instance: any): boolean
+				return false
+			end
+			expect(layout.guardOfHouse(plan, siteHouse) == "Bandit camp_1", "ancestor, no marker needed")
+			expect(layout.guardOfHouse(plan, siteHouse, nowhere) == "Bandit camp_1", "no marker inside")
+			expect(layout.guardOfHouse(plan, siteHouse, inHouse) == "Bandit camp_1", "the same guard twice")
+			expect(layout.guardOfHouse(plan, selfSite) == "Hermit_1", "the house itself is the site")
+			expect(layout.guardOfHouse(plan, own) == "Hermit_1", "its own attribute")
+			expect(layout.guardOfHouse(plan, visited, inHouse) == "Bandit camp_1", "marker by position")
+			expect(layout.guardOfHouse(plan, holding, nowhere) == "Hermit_1", "marker below the house")
+			expect(layout.guardOfHouse(plan, plain, nowhere) == nil, "an ordinary house is open")
+			local mixed = layout.guardOfHouse(plan, holding, inHouse)
+			expect(mixed ~= nil and mixed ~= "Hermit_1" and mixed ~= "Bandit camp_1", "two guards: locked")
+			local broken = layout.guardOfHouse(plan, plain, function(_instance: any): boolean
+				error("gone")
+			end)
+			expect(broken ~= nil and broken == mixed, "an error locks")
+		end,
+	},
+	{
+		name = "realm layout: houses stay locked after a failed build and with unreadable guard links",
+		run = function(s)
+			local bandits = node("Bandit camp_1", node("Sites"))
+			local guarded, open = node("house", bandits), node("house", node("Village"))
+			local layout = s.load(world({
+				brokenStarts = true,
+				camps = { marker(0, 0, node("G1", nil, { GuardSite = "Bandit camp_1" })) },
+			}))
+			local plan = layout.get()
+			expect(#plan.camps == 0 and plan.sites["Bandit camp_1"], "failed build keeps the site ids")
+			expect(layout.guardOfHouse(plan, guarded) == "Bandit camp_1", "guarded, and no camp can clear it")
+			expect(layout.guardOfHouse(plan, open) == nil, "an ordinary house is open")
+
+			layout = s.load(world({ broken = true }))
+			plan = layout.get()
+			expect(plan.unknownGuards == true)
+			for _, house in ipairs({ guarded, open }) do
+				local guard = layout.guardOfHouse(plan, house)
+				expect(guard ~= nil and guard ~= "Bandit camp_1", "every house is locked")
+			end
+			plan = { starts = {}, camps = {}, extraction = {}, guards = {}, problems = {} }
+			expect(layout.guardOfHouse(plan, open) ~= nil, "a plan without site ids locks too")
+		end,
+	},
+	{
 		name = "realm world: plan extraction points keep x, y and z and their host",
 		run = function(s)
 			local realmWorld = s.loadWorld({})

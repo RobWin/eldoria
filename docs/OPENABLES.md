@@ -11,6 +11,8 @@ No persistence: every openable starts as its `Open` attribute says (default clos
   `CanQuery` to false on them. Leaves should be Anchored.
 - Hinge: an `Attachment` named `Hinge` inside each leaf. The leaf rotates about that attachment's Y axis.
   Without it the leaf rotates about its own centre. Attribute `HingeSign = -1` on a leaf mirrors the swing.
+- Attribute `SlideDistance` on a leaf (studs): it slides along the attachment's Z axis instead of turning (drawers).
+- Attribute `Doorway = false` on the model: a lid or drawer, so a player beside it never keeps it from closing.
 - Optional part `Collider` (direct child): the closed door body. Closed: `CanCollide` and `CanQuery` true;
   open: both false, always together, because SurvivorCore combat rays (`systems/Combat.luau`) ignore
   `CanCollide`. A model without `Collider` blocks nothing.
@@ -30,3 +32,23 @@ No persistence: every openable starts as its `Open` attribute says (default clos
   this tag, so the two do not conflict.
 
 Runtime behaviour is unverified in Studio.
+
+## Containers in the wooden houses
+
+At server start `src/server/HouseContainers.luau` puts containers (cupboard, chest, crate, barrel, drawers) and plain
+furnishings (crockery shelf, tool rack, bucket and broom) into every house of `tools/studio/vr_woodhouses.luau`. Nothing
+is saved in the place. It runs after the treasure chests of `EldoriaLootChests`, whose places and every `ChestSpot` stay
+free. Places without loot chests (hub) get none.
+
+- Layout: `src/shared/Eldoria/HouseLayout.luau` (pure, seeded): back to a wall, way in free, front reachable from the
+  door. At most 3 containers per house and 150 per server; small rooms (houses e and f) mostly hold one. Shapes:
+  `src/shared/Eldoria/HousePieces.luau`, at most 8 parts each, placeholders until there are meshes.
+- Use: E opens and closes (this system), G searches while it is open (`src/server/LootContainerService.luau`, the same
+  authority as the treasure chests: guards, grant bridge, refill after 180 s).
+- Loot (`src/server/HouseLootRules.luau`, placeholder numbers): 35 % empty, 55 % one common item, 9 % two, 1 % one weapon
+  or armor piece. An empty one stays empty until the refill. What does not fit stays inside.
+- Guards: `RealmLayout.guardOfHouse` (GuardSite of the house, its site, or a LootContainer marker in it). Opening is always
+  possible, searching only after the fight. Two different guards in one house lock it for good: fix the markers.
+
+Evidence: Lune tests only (`HouseLayoutCases`, `LootContainerCases`, `RealmLayoutCases`,
+`tests/studio-tools/housecontainers.test.luau`); not run in Studio.

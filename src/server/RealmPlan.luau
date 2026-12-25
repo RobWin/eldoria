@@ -46,6 +46,7 @@ export type Plan = {
 	extraction: { Extraction },
 	guards: { [any]: string }, -- container instance -> guard id; its loot is locked until the camps are cleared
 	problems: { string },
+	sites: { [string]: boolean }?, -- RealmLayout only: the ids of the guard camps; nil = unknown
 	unknownGuards: boolean?, -- RealmLayout only: the guard links could not be read, so every container counts as guarded
 }
 

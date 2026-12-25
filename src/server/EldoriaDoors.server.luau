@@ -4,8 +4,8 @@
 	Handles every Model tagged "EldoriaOpenable" (contract: docs/OPENABLES.md). Per model it creates one
 	ProximityPrompt (Open/Close, key E), owns the "Open" attribute, and validates the request through
 	OpenableRules: living requester, range, per-openable cooldown, and never closing while a living Humanoid
-	stands in the doorway. The optional "Collider" part gets CanCollide AND CanQuery together (SurvivorCore
-	combat rays ignore CanCollide). Leaf parts always have CanCollide and CanQuery false.
+	stands in the doorway (attribute Doorway = false: a lid or drawer, nobody can stand in it). The optional
+	"Collider" part gets CanCollide AND CanQuery together (SurvivorCore combat rays ignore CanCollide). Leaf parts always have CanCollide and CanQuery false.
 	The client tweens the leaves from the Open attribute. No persistence, no remotes.
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
@@ -88,7 +88,9 @@ local function onTriggered(entry: Entry, player: Player)
 		now = os.clock(),
 		distance = distance - RANGE_SLACK,
 		alive = humanoid ~= nil and humanoid.Health > 0,
-		occupants = entry.state.open and livingHumanoidsInDoorway(entry) or 0,
+		occupants = if entry.state.open and entry.model:GetAttribute("Doorway") ~= false
+			then livingHumanoidsInDoorway(entry)
+			else 0,
 	})
 	if result.ok then
 		publish(entry)
