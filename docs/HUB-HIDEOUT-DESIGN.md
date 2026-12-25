@@ -13,7 +13,7 @@ Terminology: the hideout is the owner's word for what the PRD calls the "persona
 1. **One Hub place, two modes.** The same place file runs as (a) a public **lobby server** (plaza, realm gates, party meeting spot) and (b) a **private hideout server** (reserved server per player or party, built from saved data). No place per player.
 2. **Server owns everything durable.** Clients send intent (move item X to slot Y, place decor D at slot S, buy upgrade U). The server validates, plans, commits, then replicates a snapshot.
 3. **Hideout is the reason to come home.** Raids are risk; the hideout is the safe, cosy, personal reward: show loot, show history, show taste.
-4. **Fair.** Paid items are cosmetic or convenience; raid power is earned (FR-007, QR-019). No paid random items in v1 (ADR 0018 point 3).
+4. **Fair.** Paid items are cosmetic or convenience; raid power is earned (FR-007, QR-019); the one exception is bought gold, which may speed up the gold share of the player's own upgrades but never sells gear or relics (ADR 0018, amendment 2026-12-25). No paid random items in v1 (ADR 0018 point 3).
 5. **Light.** The scene is built from few instances and streams items in per visitor (section 9). Hideout is PC-first (see memory: max detail on PC), but instance counts stay bounded by per-room caps.
 6. **Incremental.** Slice 0 is the visual scene (done, section 11). Persistence and purchases come after #12.
 
@@ -131,9 +131,10 @@ Policy base: FR-010/FR-011, ADR 0018, OBSERVABILITY-AND-MONETIZATION section 7, 
 | Convenience: storage | Extra stash tab, extra stash rows, extra loadout presets | Tabs 1-5 earnable by hideout level (3.1) | Low: more *storage* but no raid power; see open question O3 |
 | Convenience: time | Extra crafting queue slot (not faster than earnable) | Earnable via workshop levels | Low; keep modest |
 | Founder/season pass (later) | Cosmetic track, a few stash slots, soft-currency stipend | Tracks have free tier | Low if no power items |
+| Bought gold (one-way Robux to gold, ADR 0018 amendment 2026-12-25) | Gold share of own upgrades, account-bound building material, cosmetics | Earned gold | Pace advantage, also felt in PvP; relics stay required |
 | **Not allowed** | Gear, weapons, run-insurance that grants power, luck boosts, paid keys/boxes | n/a | Forbidden in v1 |
 
-Earn-by-play unlocks (free): hideout levels, trophies for milestones, decor from crafting and bosses, titles, race-themed set pieces. Goal: Robux speeds up *taste*, never *power* (FR-007: no essential progression gated by Robux).
+Earn-by-play unlocks (free): hideout levels, trophies for milestones, decor from crafting and bosses, titles, race-themed set pieces. Goal: Robux speeds up *taste*, and may also speed up the gold share of the player's own upgrades (bought gold, ADR 0018 amendment 2026-12-25); never gear or relics (FR-007: no essential progression gated by Robux).
 
 ### 5.2 Paid random items
 
@@ -406,7 +407,7 @@ One place cannot be one shared world for all players: a server holds a bounded n
 | Estate | 2x2 plots | Hall/trophy room kit, +tabs | Earnable late; paid shortcut |
 | Castle | 3x3 plots | Castle kit, armory, many displays | Earnable via long milestones; paid shortcut |
 
-- **Sold:** land size, storage tabs/rows, build budget, decor and castle kits (all as direct sale, no random boxes; PolicyService rules of 5.2 apply if ever randomised). **Never sold:** anything that raises raid power, extra loot, or faster gear (QR-019, FR-007).
+- **Sold:** land size, storage tabs/rows, build budget, decor and castle kits (all as direct sale, no random boxes; PolicyService rules of 5.2 apply if ever randomised). **Never sold:** anything that raises raid power, extra loot, or faster gear (QR-019, FR-007); the one exception is bought gold, which may speed up the gold share of the player's own upgrades and never sells gear or relics (ADR 0018 amendment 2026-12-25).
 - **Free path must reach the same endpoints:** every paid land/budget step has a gold + materials + milestone equivalent; Robux only shortens time. State this on the shop card (FR-052).
 - **No fake scarcity:** do not sell "limited land" if plots are unlimited (districts can be added). If a district is full, the player is placed in a new one. Any limit (e.g. adjacent plots taken) must be real and shown: adjacency is a real constraint, so reserve expansion room at plot assignment (each starter plot gets guaranteed adjacent cells) so a purchase never fails because a neighbour moved in.
 - **Refunds/abuse:** receipts idempotent (5.3); chargeback/refund handling is an open question (revoke cosmetic kits, never revoke earned items); a purchase made while storage would be lost is blocked, not charged; mismatch between receipt and entitlement is retried, never double-granted.
@@ -492,7 +493,7 @@ West district --- START PLAZA --- East district
 
 ### 15.2 Marketplace (design only; refers FR-008, FR-009)
 
-Currency: **gold only** (in-game, FR-007). No Robux, no real-money listings, no Robux-priced offers; paid items follow `IsPaidItemTradingAllowed` (ADR 0018) and are non-tradable unless the owner approves otherwise.
+Currency: **earned gold only** (in-game, FR-007; bought gold is excluded, ADR 0018 amendment 2026-12-25). No Robux, no real-money listings, no Robux-priced offers; paid items follow `IsPaidItemTradingAllowed` (ADR 0018) and are non-tradable unless the owner approves otherwise.
 
 **Listing flow with escrow (exactly one state at a time):**
 

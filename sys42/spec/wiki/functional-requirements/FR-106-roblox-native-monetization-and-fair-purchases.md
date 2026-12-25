@@ -4,7 +4,7 @@ type: "functional-requirement"
 title: "Roblox-Native Monetization and Fair Purchases"
 status: "draft"
 created: "2026-12-19"
-updated: "2026-12-19"
+updated: "2026-12-25"
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
 related: ["[[FR-010-offer-transparent-optional-purchases]]","[[FR-011-respect-roblox-purchase-and-trading-policies]]","[[QR-002-recover-interrupted-transactions]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-004-preserve-fair-free-player-progression]]","[[QR-009-protect-data-and-public-documentation]]"]
 tags: ["functional-requirement"]
@@ -28,7 +28,7 @@ Players can optionally purchase cosmetics and clearly described products through
 ## Requirements
 - Prefer native Roblox Shop, Developer Products, passes, regional pricing and MarketplaceService receipt handling; evaluate official Bundles/Core feature packages.
 - Prioritize cosmetics and optional noncompetitive benefits; any limited-use products must be transparent, balanced and have equivalent earnable gameplay opportunities.
-- No paid random loot, pressure prompts, artificial scarcity, pay-to-win or purchase-linked loss of permanent progression.
+- No paid random loot, pressure prompts, artificial scarcity, pay-to-win or purchase-linked loss of permanent progression. Exception ([[DR-016-roblox-native-monetization-policy-and-safe-defaults]], amendment 2026-12-25): bought gold, bought with Robux one way only, may speed up the gold share of a player's own upgrades. This is a pace advantage that other players also feel in PvP. Bought gold never buys combat gear, relics or random items.
 - Validate PolicyService restrictions and current Roblox policies, including any paid-item trading and Robux transfer rules.
 - Evaluate Creator Rewards and optional private servers/subscriptions without assuming revenue eligibility.
 ## Acceptance criteria

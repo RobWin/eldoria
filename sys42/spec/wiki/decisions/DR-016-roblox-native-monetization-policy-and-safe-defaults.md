@@ -4,9 +4,9 @@ type: "decision-record"
 title: "Roblox-native monetization policy and safe defaults"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-25"
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
-related: ["[[FR-011-respect-roblox-purchase-and-trading-policies]]","[[FR-052-disclose-optional-purchase-terms]]","[[FR-053-fulfill-verified-purchase-receipts-once]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-019-safe-free-player-progression]]"]
+related: ["[[FR-011-respect-roblox-purchase-and-trading-policies]]","[[FR-052-disclose-optional-purchase-terms]]","[[FR-053-fulfill-verified-purchase-receipts-once]]","[[QR-003-fulfill-purchases-exactly-once]]","[[QR-019-safe-free-player-progression]]","[[FR-010-offer-transparent-optional-purchases]]","[[FR-110-establish-earnable-gold-and-resource-sources-and-sinks]]"]
 tags: ["decision-record","monetization","security"]
 aliases: ["ADR-0018"]
 kind: "architecture"
@@ -40,7 +40,7 @@ Issue #17 (research gate under epic #6) asks which monetization features Eldoria
 
 ### Definition
 
-A "paid item" is an item obtained with Robux or real currency. Gold is a separate in-game currency and is not a paid item. No paid-item exchange exists unless `IsPaidItemTradingAllowed == true` AND the owner explicitly approves it.
+A "paid item" is an item obtained with Robux or real currency. Earned gold is a separate in-game currency and is not a paid item; bought gold, and anything obtained with it, is treated as a paid item (amended 2026-12-25). No paid-item exchange exists unless `IsPaidItemTradingAllowed == true` AND the owner explicitly approves it.
 
 ## Decision
 
@@ -102,5 +102,20 @@ Roblox documents the fields but not behavior on error, so failing closed is the 
 ## Limitations
 
 Tests run in Lune only (`tests/shared/PolicyGateCases.luau`), not in Studio. The native Studio run and a capability check in an authorized environment were NOT executed.
+
+## Amendment 2026-12-25: bought gold (owner decision, chat)
+
+Options weighed (see [ECONOMY-CONCEPT](../ECONOMY-CONCEPT.md) section 5): A, Robux only for space, land and cosmetics (the rule until now); B, additionally gold for the player's own upgrades; C, everything, including gear from other players. The owner chose **B**, to balance revenue against fair play.
+
+- Robux to bought gold is one-way: bought gold is never converted back to Robux or money.
+- Earned gold and bought gold are tracked as separate balances. Bought gold is never used in player trade or the marketplace.
+- Allowed uses of bought gold: the gold share of the player's own upgrades, account-bound building material, and cosmetics.
+- Relics from runs stay required for strong upgrades. Bought gold never buys combat gear, relics or random items; paid random loot stays forbidden (point 3).
+- A run that only gathers resources is a full extraction (FR-003); this does not change any loss rule.
+- Consequence: bought gold gives a pace advantage that other players also feel in PvP.
+- Known gap: paying upgrades with bought gold frees earned gold for trade.
+- Open dependency: whether relics are account-bound is not decided. If relics are tradable, freed earned gold can buy them, and then "relics stay required" no longer limits what Robux achieves. Binding is not stated as decided here.
+- Unverified: whether Roblox accepts the two-balance split as sufficient for its paid-item rules; refund handling for gold purchases.
+- Nothing is enabled. #12, #16 and the per-class owner approval above still apply; issues #80 and #133 are still to be aligned.
 
 [Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0018-monetization-policy.md)
