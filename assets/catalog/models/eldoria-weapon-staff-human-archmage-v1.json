@@ -12,5 +12,16 @@
     "archmage",
     "weapon"
   ],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "113892982777874",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "121975932516852",
+      "state": "current"
+    }
+  ]
 }

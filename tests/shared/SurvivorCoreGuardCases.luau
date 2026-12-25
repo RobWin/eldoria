@@ -2033,6 +2033,51 @@ local cases: { Case } = {
 				["76557391247461"] = true, -- HammerBanditMace
 				["109352758757285"] = true, -- SpearGoblin
 				["117655431926824"] = true, -- HammerUndeadGravemaul
+				-- The other 44 WeaponDefs meshes (uploaded 2026-12-25), same catalog file.
+				["72749763678584"] = true, -- AxeDwarfBearded
+				["97240490765732"] = true, -- AxeHumanHatchet
+				["125281566682909"] = true, -- AxeOrcCleaver
+				["121498115759447"] = true, -- AxeOrcWar
+				["138454455223057"] = true, -- DaggerBanditBoot
+				["70617290009443"] = true, -- DaggerBanditShort
+				["78858571105033"] = true, -- DaggerBanditStiletto
+				["80198156726567"] = true, -- DaggerDwarf
+				["140685607858176"] = true, -- DaggerDwarfChisel
+				["102948741323038"] = true, -- DaggerDwarfMining
+				["132325437854479"] = true, -- DaggerElf
+				["120562878987267"] = true, -- DaggerElfStiletto
+				["109138116127092"] = true, -- DaggerElfThorn
+				["79085659622661"] = true, -- DaggerGoblinHook
+				["106016591228223"] = true, -- DaggerGoblinShiv
+				["84728987873542"] = true, -- DaggerHuman
+				["89061487158987"] = true, -- DaggerHumanHunting
+				["140047086278974"] = true, -- DaggerHumanRondel
+				["88528816806222"] = true, -- DaggerHumanShort
+				["131400755611123"] = true, -- DaggerHumanThrowing
+				["82639017366129"] = true, -- DaggerOrc
+				["113205441115199"] = true, -- DaggerOrcBone
+				["75805623230292"] = true, -- DaggerTusk
+				["90155897362308"] = true, -- DaggerUndead
+				["134182322329606"] = true, -- HammerDwarfGreathammer
+				["139268803817264"] = true, -- HammerElfOakmace
+				["110247298172859"] = true, -- HammerHumanFlangedmace
+				["120626317635649"] = true, -- HammerHumanWarhammer
+				["110026710425634"] = true, -- HammerOrcMaul
+				["94575508320927"] = true, -- SpearDwarf
+				["74567974019764"] = true, -- SpearElf
+				["135799784894921"] = true, -- SpearHalberd
+				["84420358714065"] = true, -- SpearHuman
+				["103411409927536"] = true, -- SpearOrc
+				["131782269465217"] = true, -- SpearWraith
+				["73404849386313"] = true, -- SwordDwarfBroad
+				["82570600738878"] = true, -- SwordDwarfShort
+				["102548132259423"] = true, -- SwordElfLeafBlade
+				["108426108888962"] = true, -- SwordElfShort
+				["120059692235832"] = true, -- SwordGoblinRusty
+				["73966172129741"] = true, -- SwordGoblinScrap
+				["107001409419394"] = true, -- SwordHumanArming
+				["111340888728017"] = true, -- SwordHumanBastard
+				["93098504223213"] = true, -- SwordOrcSlab
 				-- FX kit textures (own procedural work, tools/gen/fx_textures.py), only in FxDefs.luau;
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
@@ -2088,12 +2133,27 @@ local cases: { Case } = {
 			local seen = {}
 			-- Sound ids live only in SoundDefs; SoundCases checks source, author and licence of each catalog row.
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
+			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
+			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
+				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
-					local catalogued = isSoundDefs
+					local catalogued = (
+						isSoundDefs
 						and string.find(audioCatalog, "`rbxassetid://" .. id .. "`", 1, true) ~= nil
+					)
+						or (
+							isItemIconImages
+							and string.find(
+									assetCatalog,
+									"| `rbxassetid://" .. id .. "` | `assets/ui/item-icons/",
+									1,
+									true
+								)
+								~= nil
+						)
 					assert(
 						allowed[id] or catalogued,
 						path

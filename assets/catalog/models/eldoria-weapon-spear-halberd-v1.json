@@ -9,7 +9,18 @@
     "spear",
     "dwarf"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138249608023886",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "135799784894921",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "D13",
   "unmergedBranch": "claude/model-spear-68757f"

@@ -9,7 +9,18 @@
     "hammer",
     "orc"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "138336314146771",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "110026710425634",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "O12",
   "unmergedBranch": "claude/model-hammer-a63811"

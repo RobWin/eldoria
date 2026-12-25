@@ -7,7 +7,18 @@
     "dagger",
     "undead"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126083650887441",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "90155897362308",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "U04",
   "unmergedBranch": "claude/model-dagger-8f252a"

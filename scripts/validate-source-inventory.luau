@@ -156,6 +156,7 @@ local expected = {
 	"src/client/UiKit.luau",
 	"src/client/EldoriaCharacterSheet.luau",
 	"src/shared/Eldoria/UiTheme.luau",
+	"src/shared/Eldoria/ItemIconImages.luau",
 	"src/shared/Eldoria/ItemIcons.luau",
 	"src/shared/Eldoria/UiLayout.luau",
 	"src/shared/Eldoria/GameMode.luau",

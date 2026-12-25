@@ -16,9 +16,11 @@ Arsenal rows taken by this set:
 
 | Arsenal id | Working title | Asset id | State |
 |---|---|---|---|
-| B09 | Short bow | `eldoria-weapon-bow-bandit-shortbow-v1` | built locally, not uploaded |
-| E14 | Yew recurve bow | `eldoria-weapon-bow-elf-yewrecurve-v1` | built locally, not uploaded |
-| H14 | Hunting crossbow | `eldoria-weapon-crossbow-human-hunting-v1` | built locally, not uploaded |
+| B09 | Short bow | `eldoria-weapon-bow-bandit-shortbow-v1` | uploaded 2026-12-25, not wired |
+| E14 | Yew recurve bow | `eldoria-weapon-bow-elf-yewrecurve-v1` | uploaded 2026-12-25, not wired |
+| H14 | Hunting crossbow | `eldoria-weapon-crossbow-human-hunting-v1` | uploaded 2026-12-25, not wired |
+
+Upload state (2026-12-25, asset ids in `assets/catalog/roblox-landscape-asset-ids.md`): the three models above, the arrows, the bolt and the human quivers are uploaded; this supersedes the "not uploaded" remarks for them. The orc hornbow and the dwarf heavy crossbow are uploaded too, but their model files are not yet in the repository (deferred).
 
 ## Bandit short bow (B09)
 
@@ -109,7 +111,7 @@ The recurve is the tight one: an arrow shaft thicker than about 4.7 mm radius wo
 ### Quiver (human / bandit, 3 fill levels)
 
 Generator: `tools/gen/build_quiver_set.py` (separate, because an accessory uses the axes of the character kits and not the
-weapon axes). Built locally, **not uploaded, not wired** into the characters or the HUD. The fill level will be chosen in
+weapon axes). The human set is uploaded (2026-12-25), **not wired** into the characters or the HUD. The fill level will be chosen in
 slice 3e of [RANGED-ANIMATION.md](RANGED-ANIMATION.md).
 
 | id | arrows in the mesh | triangles (cap) | size x, y (up), z (studs) | `handleAttachmentPositionStuds` |

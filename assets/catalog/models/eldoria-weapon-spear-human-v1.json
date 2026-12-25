@@ -9,7 +9,18 @@
     "spear",
     "human"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123000804627195",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "84420358714065",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "H13",
   "unmergedBranch": "claude/model-spear-68757f"

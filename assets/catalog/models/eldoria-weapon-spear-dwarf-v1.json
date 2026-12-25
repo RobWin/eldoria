@@ -1,0 +1,26 @@
+{
+  "id": "eldoria-weapon-spear-dwarf-v1",
+  "summary": "Dwarf spear",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "spear",
+    "dwarf"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123456628039742",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "94575508320927",
+      "state": "current"
+    }
+  ],
+  "specMissing": true,
+  "unmergedBranch": "claude/model-spear-68757f"
+}

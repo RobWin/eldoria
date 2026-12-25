@@ -1122,6 +1122,10 @@ local itemIcons = luau.load(fs.readFile("src/shared/Eldoria/ItemIcons.luau"), {
 	debugName = "ItemIcons",
 	injectGlobals = true,
 })()
+local itemIconImages = luau.load(fs.readFile("src/shared/Eldoria/ItemIconImages.luau"), {
+	debugName = "ItemIconImages",
+	injectGlobals = true,
+})()
 local uiLayout = luau.load(fs.readFile("src/shared/Eldoria/UiLayout.luau"), {
 	debugName = "UiLayout",
 	injectGlobals = true,
@@ -1131,6 +1135,7 @@ for _, case in ipairs(require("./shared/UiKitCases")) do
 		case = case,
 		subject = {
 			icons = itemIcons,
+			images = itemIconImages,
 			theme = uiTheme,
 			layout = uiLayout,
 			items = catalog.Items,
@@ -3272,6 +3277,7 @@ local rarityPanelsSubject = {
 	inventoryProtocol = inventoryProtocol,
 	itemData = catalog,
 	itemIcons = itemIcons,
+	itemIconImages = itemIconImages,
 	raceData = raceData,
 	gameMode = gameMode,
 	equipmentCore = equipmentCore,

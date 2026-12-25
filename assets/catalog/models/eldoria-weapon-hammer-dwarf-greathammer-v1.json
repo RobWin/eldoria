@@ -9,7 +9,18 @@
     "hammer",
     "dwarf"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "135619890954296",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "134182322329606",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "D11",
   "unmergedBranch": "claude/model-hammer-a63811"

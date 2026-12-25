@@ -18,7 +18,7 @@
     "leftRightRule": "_FL/_BL parts at Roblox X < 0 (Blender +X); _FR/_BR parts at Roblox X > 0 (Blender -X); F parts at Roblox Z < 0, B parts and tails at Roblox Z > 0"
   },
   "measuredFrom": "reopened .blend (save -> reopen -> measure)",
-  "maxTriangles": 16250,
+  "maxTriangles": 16500,
   "maxTrianglesPerMesh": 5500,
   "bboxStuds": {
     "lo": [
@@ -61,7 +61,7 @@
     "maxMaterialsPerPart": 6,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 14684,
+  "totalTriangles": 14812,
   "parts": [
     {
       "name": "Horse_Torso",
@@ -82,7 +82,7 @@
     },
     {
       "name": "Horse_Head",
-      "tris": 4844,
+      "tris": 4972,
       "materials": [
         "Horse_Bay",
         "Horse_White",

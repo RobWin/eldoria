@@ -9,7 +9,18 @@
     "spear",
     "elf"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93233011257284",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "74567974019764",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "E13",
   "unmergedBranch": "claude/model-spear-68757f"

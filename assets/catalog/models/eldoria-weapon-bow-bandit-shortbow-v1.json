@@ -4,5 +4,11 @@
   "category": "weapon",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "78728751057302",
+      "state": "current"
+    }
+  ]
 }

@@ -8,38 +8,38 @@
  "material": "Horse_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-horse-v1.blend",
-  "sha256": "4e1b97f610d18b9572809ec1cdf7c49eb65b2aa12a30172ff5e4a413aaefda81"
+  "sha256": "10ac67546e3af02ac4bf5cc1101b6a4ff17ae513d44198762f17552290b097f1"
  },
  "furBlend": {
   "path": "assets/source/creatures-horse-v1-fur.blend",
-  "sha256": "996418b1168385c7f00ddf07ee3713967c6f0126faed0846792a8b9bd16ef623"
+  "sha256": "a3834ae10a5188247a64ef4ea4a0c17ea1bc74313d8018fbfa56c30c9f504544"
  },
  "maps": {
   "color": {
    "file": "creatures-horse-v1_color.png",
-   "sha256": "194bb73efcc0a595b10bb11abfcd5009b95a9eb37a95702463bb31e177a7fbe0",
-   "bytes": 1209660
+   "sha256": "fb48eff6fdbc9ab78b608fbcc25f185cfabfd1317a0c0a41d5e90427c8d145bd",
+   "bytes": 1196392
   },
   "normal": {
    "file": "creatures-horse-v1_normal.png",
-   "sha256": "8c24a6976a883c647b4fd0bba537cd1c0a26f6b27600a249529544d72a224954",
-   "bytes": 1769250
+   "sha256": "44b869a71266a42fa67b78dd99db7be83072f6a1381ce14d717a538442340b56",
+   "bytes": 1749374
   },
   "roughness": {
    "file": "creatures-horse-v1_roughness.png",
-   "sha256": "c42f7ceaf33ca1c12058f89c8cbf6cb5ec3184206d7e9678410c5113e2d00b18",
-   "bytes": 447535
+   "sha256": "c8fe8a6503334ee0331cfed6d9fd3574bf339e8631f79638f7d5702470441990",
+   "bytes": 440710
   }
  },
  "measurements": {
   "uvOverlapTexels": 0,
-  "coverage": 0.5336,
-  "metresPerTexel": 0.00627,
-  "triangles": 14684,
+  "coverage": 0.528,
+  "metresPerTexel": 0.00629,
+  "triangles": 14812,
   "meanSrgb": [
-   0.425,
-   0.306,
-   0.237
+   0.426,
+   0.307,
+   0.238
   ],
   "geometryChanged": false,
   "unwrapRepairedComponents": 0,
@@ -52,9 +52,9 @@
     ],
     "faces": 4,
     "meanSrgb": [
-     0.501,
-     0.279,
-     0.157
+     0.467,
+     0.258,
+     0.142
     ]
    },
    "tail": {
@@ -65,9 +65,9 @@
     ],
     "faces": 22,
     "meanSrgb": [
-     0.142,
-     0.115,
-     0.105
+     0.148,
+     0.12,
+     0.11
     ]
    },
    "hoof": {
@@ -78,9 +78,9 @@
     ],
     "faces": 16,
     "meanSrgb": [
-     0.257,
-     0.218,
-     0.179
+     0.258,
+     0.219,
+     0.18
     ]
    }
   }
