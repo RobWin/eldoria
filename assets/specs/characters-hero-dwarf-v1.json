@@ -1226,6 +1226,135 @@
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
     {
+      "id": "body.Head.dwarf_face_browscar",
+      "kind": "body",
+      "r15Part": "Head",
+      "slot": "Head.body",
+      "style": "dwarf_face_browscar",
+      "bodyStyle": "dwarf_face_browscar",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 2880,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_SkinDark",
+        "Orc_Body_Eye",
+        "DwarfH_Iris",
+        "DwarfH_BeardGrey"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.9926,
+        1.271,
+        1.2092
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.0445,
+        -0.0594
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.0445,
+        -0.0594
+      ],
+      "partSizeStuds": [
+        0.9926,
+        1.271,
+        1.2092
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.Head.dwarf_face_clawed",
+      "kind": "body",
+      "r15Part": "Head",
+      "slot": "Head.body",
+      "style": "dwarf_face_clawed",
+      "bodyStyle": "dwarf_face_clawed",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 2848,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_SkinDark",
+        "Orc_Body_Eye",
+        "DwarfH_Iris",
+        "DwarfH_BeardGrey"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.9926,
+        1.271,
+        1.2092
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.0445,
+        -0.0594
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.0445,
+        -0.0594
+      ],
+      "partSizeStuds": [
+        0.9926,
+        1.271,
+        1.2092
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
+      "id": "body.Head.dwarf_face_young",
+      "kind": "body",
+      "r15Part": "Head",
+      "slot": "Head.body",
+      "style": "dwarf_face_young",
+      "bodyStyle": "dwarf_face_young",
+      "attachment": null,
+      "attachmentPositionStuds": null,
+      "triangles": 2712,
+      "materials": [
+        "Orc_Body_Skin",
+        "Orc_Body_SkinDark",
+        "Orc_Body_Eye",
+        "DwarfH_Iris",
+        "DwarfH_BeardGrey"
+      ],
+      "layersWorn": null,
+      "fitPass": null,
+      "fittedForBodyType": null,
+      "coverage": [],
+      "bboxSizeStuds": [
+        0.9926,
+        1.271,
+        1.2092
+      ],
+      "bboxCentreOffsetStuds": [
+        0.0,
+        -0.0445,
+        -0.0594
+      ],
+      "bboxCentreInPartStuds": [
+        0.0,
+        -0.0445,
+        -0.0594
+      ],
+      "partSizeStuds": [
+        0.9926,
+        1.271,
+        1.2092
+      ],
+      "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
+    },
+    {
       "id": "body.LeftFoot.hero_dwarf",
       "kind": "body",
       "r15Part": "LeftFoot",
@@ -14100,6 +14229,7 @@
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard"
           },
           "triangles": 29542,
@@ -14108,6 +14238,7 @@
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "beard_full"
           },
           "triangles": 28498,
@@ -14116,6 +14247,7 @@
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "moustache_braids"
           },
           "triangles": 29474,
@@ -14123,7 +14255,89 @@
         },
         {
           "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_young",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 29276,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_young",
+            "beard": "beard_full"
+          },
+          "triangles": 28232,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_young",
+            "beard": "moustache_braids"
+          },
+          "triangles": 29208,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_browscar",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 29444,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_browscar",
+            "beard": "beard_full"
+          },
+          "triangles": 28400,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_browscar",
+            "beard": "moustache_braids"
+          },
+          "triangles": 29376,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_clawed",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 29412,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_clawed",
+            "beard": "beard_full"
+          },
+          "triangles": 28368,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_helm",
+            "face": "dwarf_face_clawed",
+            "beard": "moustache_braids"
+          },
+          "triangles": 29344,
+          "group": "head"
+        },
+        {
+          "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard"
           },
           "triangles": 29440,
@@ -14132,6 +14346,7 @@
         {
           "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_broadnose",
             "beard": "beard_full"
           },
           "triangles": 28396,
@@ -14140,6 +14355,7 @@
         {
           "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_broadnose",
             "beard": "moustache_braids"
           },
           "triangles": 29372,
@@ -14147,7 +14363,89 @@
         },
         {
           "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_young",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 29174,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_young",
+            "beard": "beard_full"
+          },
+          "triangles": 28130,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_young",
+            "beard": "moustache_braids"
+          },
+          "triangles": 29106,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_browscar",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 29342,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_browscar",
+            "beard": "beard_full"
+          },
+          "triangles": 28298,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_browscar",
+            "beard": "moustache_braids"
+          },
+          "triangles": 29274,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_clawed",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 29310,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_clawed",
+            "beard": "beard_full"
+          },
+          "triangles": 28266,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "miner_cap",
+            "face": "dwarf_face_clawed",
+            "beard": "moustache_braids"
+          },
+          "triangles": 29242,
+          "group": "head"
+        },
+        {
+          "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard"
           },
           "triangles": 29058,
@@ -14156,6 +14454,7 @@
         {
           "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_broadnose",
             "beard": "beard_full"
           },
           "triangles": 28014,
@@ -14164,6 +14463,7 @@
         {
           "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_broadnose",
             "beard": "moustache_braids"
           },
           "triangles": 28990,
@@ -14171,7 +14471,89 @@
         },
         {
           "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_young",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 28792,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_young",
+            "beard": "beard_full"
+          },
+          "triangles": 27748,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_young",
+            "beard": "moustache_braids"
+          },
+          "triangles": 28724,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 28960,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
+            "beard": "beard_full"
+          },
+          "triangles": 27916,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
+            "beard": "moustache_braids"
+          },
+          "triangles": 28892,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_clawed",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 28928,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_clawed",
+            "beard": "beard_full"
+          },
+          "triangles": 27884,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": "dwarf_topknot",
+            "face": "dwarf_face_clawed",
+            "beard": "moustache_braids"
+          },
+          "triangles": 28860,
+          "group": "head"
+        },
+        {
+          "picks": {
             "headgear": null,
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard"
           },
           "triangles": 28250,
@@ -14180,6 +14562,7 @@
         {
           "picks": {
             "headgear": null,
+            "face": "dwarf_broadnose",
             "beard": "beard_full"
           },
           "triangles": 27206,
@@ -14188,9 +14571,91 @@
         {
           "picks": {
             "headgear": null,
+            "face": "dwarf_broadnose",
             "beard": "moustache_braids"
           },
           "triangles": 28182,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_young",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 27984,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_young",
+            "beard": "beard_full"
+          },
+          "triangles": 26940,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_young",
+            "beard": "moustache_braids"
+          },
+          "triangles": 27916,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_browscar",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 28152,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_browscar",
+            "beard": "beard_full"
+          },
+          "triangles": 27108,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_browscar",
+            "beard": "moustache_braids"
+          },
+          "triangles": 28084,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_clawed",
+            "beard": "dwarf_beard"
+          },
+          "triangles": 28120,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_clawed",
+            "beard": "beard_full"
+          },
+          "triangles": 27076,
+          "group": "head"
+        },
+        {
+          "picks": {
+            "headgear": null,
+            "face": "dwarf_face_clawed",
+            "beard": "moustache_braids"
+          },
+          "triangles": 28052,
           "group": "head"
         },
         {
@@ -14224,6 +14689,7 @@
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard",
             "torso": "thane",
             "shins": "hero_greaves",
@@ -14235,6 +14701,7 @@
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard",
             "torso": "smith",
             "shins": "hero_splints",
@@ -14246,6 +14713,7 @@
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard",
             "torso": "ranger",
             "shins": null,
@@ -14257,105 +14725,115 @@
         {
           "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_face_young",
             "beard": "beard_full",
             "torso": "thane",
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 28780,
+          "triangles": 28514,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_face_young",
             "beard": "beard_full",
             "torso": "smith",
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 24892,
+          "triangles": 24626,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_face_young",
             "beard": "beard_full",
             "torso": "mail",
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26088,
+          "triangles": 25822,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
             "beard": "moustache_braids",
             "torso": "thane",
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 26862,
+          "triangles": 26764,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
             "beard": "moustache_braids",
             "torso": "ranger",
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28982,
+          "triangles": 28884,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
             "beard": "moustache_braids",
             "torso": "mail",
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 29194,
+          "triangles": 29096,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": null,
+            "face": "dwarf_face_clawed",
             "beard": "dwarf_beard",
             "torso": "mail",
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28070,
+          "triangles": 27940,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": null,
+            "face": "dwarf_face_clawed",
             "beard": "beard_full",
             "torso": "ranger",
             "shins": "hero_splints",
             "footwear": "boots"
           },
-          "triangles": 27582,
+          "triangles": 27452,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": null,
+            "face": "dwarf_face_clawed",
             "beard": "moustache_braids",
             "torso": "smith",
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 22550,
+          "triangles": 22420,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "dwarf_helm",
+            "face": "dwarf_broadnose",
             "beard": "dwarf_beard",
             "torso": "mail",
             "shins": "hero_greaves",
@@ -14367,34 +14845,37 @@
         {
           "picks": {
             "headgear": "miner_cap",
+            "face": "dwarf_face_young",
             "beard": "dwarf_beard",
             "torso": "ranger",
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 29432,
+          "triangles": 29166,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": "dwarf_topknot",
+            "face": "dwarf_face_browscar",
             "beard": "dwarf_beard",
             "torso": "smith",
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 25554,
+          "triangles": 25456,
           "group": "cross"
         },
         {
           "picks": {
             "headgear": null,
+            "face": "dwarf_face_clawed",
             "beard": "dwarf_beard",
             "torso": "thane",
             "shins": "hero_greaves",
             "footwear": "hero_boots"
           },
-          "triangles": 28250,
+          "triangles": 28120,
           "group": "cross"
         }
       ],
@@ -16876,51 +17357,195 @@
           "checked": 1046,
           "poking": 0
         },
-        "kit-head-dwarf_helm-dwarf_beard": {
+        "kit-head-dwarf_helm-dwarf_broadnose-dwarf_beard": {
           "checked": 322,
           "poking": 0
         },
-        "kit-head-dwarf_helm-beard_full": {
+        "kit-head-dwarf_helm-dwarf_broadnose-beard_full": {
           "checked": 322,
           "poking": 0
         },
-        "kit-head-dwarf_helm-moustache_braids": {
+        "kit-head-dwarf_helm-dwarf_broadnose-moustache_braids": {
           "checked": 322,
           "poking": 0
         },
-        "kit-head-miner_cap-dwarf_beard": {
+        "kit-head-dwarf_helm-dwarf_face_young-dwarf_beard": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_young-beard_full": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_young-moustache_braids": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_browscar-dwarf_beard": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_browscar-beard_full": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_browscar-moustache_braids": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_clawed-dwarf_beard": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_clawed-beard_full": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-dwarf_helm-dwarf_face_clawed-moustache_braids": {
+          "checked": 322,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_broadnose-dwarf_beard": {
           "checked": 274,
           "poking": 0
         },
-        "kit-head-miner_cap-beard_full": {
+        "kit-head-miner_cap-dwarf_broadnose-beard_full": {
           "checked": 274,
           "poking": 0
         },
-        "kit-head-miner_cap-moustache_braids": {
+        "kit-head-miner_cap-dwarf_broadnose-moustache_braids": {
           "checked": 274,
           "poking": 0
         },
-        "kit-head-dwarf_topknot-dwarf_beard": {
+        "kit-head-miner_cap-dwarf_face_young-dwarf_beard": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_young-beard_full": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_young-moustache_braids": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_browscar-dwarf_beard": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_browscar-beard_full": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_browscar-moustache_braids": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_clawed-dwarf_beard": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_clawed-beard_full": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-miner_cap-dwarf_face_clawed-moustache_braids": {
+          "checked": 274,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_broadnose-dwarf_beard": {
           "checked": 192,
           "poking": 0
         },
-        "kit-head-dwarf_topknot-beard_full": {
+        "kit-head-dwarf_topknot-dwarf_broadnose-beard_full": {
           "checked": 192,
           "poking": 0
         },
-        "kit-head-dwarf_topknot-moustache_braids": {
+        "kit-head-dwarf_topknot-dwarf_broadnose-moustache_braids": {
           "checked": 192,
           "poking": 0
         },
-        "kit-head-none-dwarf_beard": {
+        "kit-head-dwarf_topknot-dwarf_face_young-dwarf_beard": {
           "checked": 192,
           "poking": 0
         },
-        "kit-head-none-beard_full": {
+        "kit-head-dwarf_topknot-dwarf_face_young-beard_full": {
           "checked": 192,
           "poking": 0
         },
-        "kit-head-none-moustache_braids": {
+        "kit-head-dwarf_topknot-dwarf_face_young-moustache_braids": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_face_browscar-dwarf_beard": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_face_browscar-beard_full": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_face_browscar-moustache_braids": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_face_clawed-dwarf_beard": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_face_clawed-beard_full": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-dwarf_topknot-dwarf_face_clawed-moustache_braids": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_broadnose-dwarf_beard": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_broadnose-beard_full": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_broadnose-moustache_braids": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_young-dwarf_beard": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_young-beard_full": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_young-moustache_braids": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_browscar-dwarf_beard": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_browscar-beard_full": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_browscar-moustache_braids": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_clawed-dwarf_beard": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_clawed-beard_full": {
+          "checked": 192,
+          "poking": 0
+        },
+        "kit-head-none-dwarf_face_clawed-moustache_braids": {
           "checked": 192,
           "poking": 0
         },
@@ -16965,18 +17590,54 @@
         "kit-none-hero_boots": [],
         "kit-none-boots": [],
         "kit-none-foot_wraps": [],
-        "kit-head-dwarf_helm-dwarf_beard": [],
-        "kit-head-dwarf_helm-beard_full": [],
-        "kit-head-dwarf_helm-moustache_braids": [],
-        "kit-head-miner_cap-dwarf_beard": [],
-        "kit-head-miner_cap-beard_full": [],
-        "kit-head-miner_cap-moustache_braids": [],
-        "kit-head-dwarf_topknot-dwarf_beard": [],
-        "kit-head-dwarf_topknot-beard_full": [],
-        "kit-head-dwarf_topknot-moustache_braids": [],
-        "kit-head-none-dwarf_beard": [],
-        "kit-head-none-beard_full": [],
-        "kit-head-none-moustache_braids": [],
+        "kit-head-dwarf_helm-dwarf_broadnose-dwarf_beard": [],
+        "kit-head-dwarf_helm-dwarf_broadnose-beard_full": [],
+        "kit-head-dwarf_helm-dwarf_broadnose-moustache_braids": [],
+        "kit-head-dwarf_helm-dwarf_face_young-dwarf_beard": [],
+        "kit-head-dwarf_helm-dwarf_face_young-beard_full": [],
+        "kit-head-dwarf_helm-dwarf_face_young-moustache_braids": [],
+        "kit-head-dwarf_helm-dwarf_face_browscar-dwarf_beard": [],
+        "kit-head-dwarf_helm-dwarf_face_browscar-beard_full": [],
+        "kit-head-dwarf_helm-dwarf_face_browscar-moustache_braids": [],
+        "kit-head-dwarf_helm-dwarf_face_clawed-dwarf_beard": [],
+        "kit-head-dwarf_helm-dwarf_face_clawed-beard_full": [],
+        "kit-head-dwarf_helm-dwarf_face_clawed-moustache_braids": [],
+        "kit-head-miner_cap-dwarf_broadnose-dwarf_beard": [],
+        "kit-head-miner_cap-dwarf_broadnose-beard_full": [],
+        "kit-head-miner_cap-dwarf_broadnose-moustache_braids": [],
+        "kit-head-miner_cap-dwarf_face_young-dwarf_beard": [],
+        "kit-head-miner_cap-dwarf_face_young-beard_full": [],
+        "kit-head-miner_cap-dwarf_face_young-moustache_braids": [],
+        "kit-head-miner_cap-dwarf_face_browscar-dwarf_beard": [],
+        "kit-head-miner_cap-dwarf_face_browscar-beard_full": [],
+        "kit-head-miner_cap-dwarf_face_browscar-moustache_braids": [],
+        "kit-head-miner_cap-dwarf_face_clawed-dwarf_beard": [],
+        "kit-head-miner_cap-dwarf_face_clawed-beard_full": [],
+        "kit-head-miner_cap-dwarf_face_clawed-moustache_braids": [],
+        "kit-head-dwarf_topknot-dwarf_broadnose-dwarf_beard": [],
+        "kit-head-dwarf_topknot-dwarf_broadnose-beard_full": [],
+        "kit-head-dwarf_topknot-dwarf_broadnose-moustache_braids": [],
+        "kit-head-dwarf_topknot-dwarf_face_young-dwarf_beard": [],
+        "kit-head-dwarf_topknot-dwarf_face_young-beard_full": [],
+        "kit-head-dwarf_topknot-dwarf_face_young-moustache_braids": [],
+        "kit-head-dwarf_topknot-dwarf_face_browscar-dwarf_beard": [],
+        "kit-head-dwarf_topknot-dwarf_face_browscar-beard_full": [],
+        "kit-head-dwarf_topknot-dwarf_face_browscar-moustache_braids": [],
+        "kit-head-dwarf_topknot-dwarf_face_clawed-dwarf_beard": [],
+        "kit-head-dwarf_topknot-dwarf_face_clawed-beard_full": [],
+        "kit-head-dwarf_topknot-dwarf_face_clawed-moustache_braids": [],
+        "kit-head-none-dwarf_broadnose-dwarf_beard": [],
+        "kit-head-none-dwarf_broadnose-beard_full": [],
+        "kit-head-none-dwarf_broadnose-moustache_braids": [],
+        "kit-head-none-dwarf_face_young-dwarf_beard": [],
+        "kit-head-none-dwarf_face_young-beard_full": [],
+        "kit-head-none-dwarf_face_young-moustache_braids": [],
+        "kit-head-none-dwarf_face_browscar-dwarf_beard": [],
+        "kit-head-none-dwarf_face_browscar-beard_full": [],
+        "kit-head-none-dwarf_face_browscar-moustache_braids": [],
+        "kit-head-none-dwarf_face_clawed-dwarf_beard": [],
+        "kit-head-none-dwarf_face_clawed-beard_full": [],
+        "kit-head-none-dwarf_face_clawed-moustache_braids": [],
         "kit-torso-thane": [],
         "kit-torso-smith": [],
         "kit-torso-ranger": [],
@@ -16984,8 +17645,8 @@
       },
       "visibility": {
         "note": "What a viewer sees, without the 0.12 stud depth window of find_pokes: on a 3 degree x 0.02 stud lattice over the\ndeclared coverage of every open-slot module a ray from 1 stud outside towards the part axis must meet that module (or\na higher-ranked one) before any lower layer or skin of the same leg",
-        "rows": 182,
-        "rays": 358706,
+        "rows": 290,
+        "rays": 442568,
         "lowerLayerSeen": 0,
         "otherPartSeen": [
           {
@@ -17160,21 +17821,27 @@
         "note": "every combination inside a part group; across groups every pair of options is worn together at least once (shell pair overlap only); the other full combinations are not built",
         "byGroup": {
           "legs": 9,
-          "head": 12,
+          "head": 48,
           "torso": 4,
           "cross": 16
         },
-        "crossGroupOptionPairs": 94,
-        "fullCombinations": 432
+        "crossGroupOptionPairs": 134,
+        "fullCombinations": 1728
       },
       "triangleMaximum": {
-        "fixed": 14666,
+        "fixed": 11688,
         "bySlot": {
           "headgear": {
             "dwarf_helm": 1292,
             "miner_cap": 1190,
             "dwarf_topknot": 808,
             "none": 0
+          },
+          "face": {
+            "dwarf_broadnose": 2978,
+            "dwarf_face_young": 2712,
+            "dwarf_face_browscar": 2880,
+            "dwarf_face_clawed": 2848
           },
           "beard": {
             "dwarf_beard": 2636,
@@ -17359,7 +18026,7 @@
             "covered": false
           }
         },
-        "kit-head-dwarf_helm-dwarf_beard": {
+        "kit-head-dwarf_helm-dwarf_broadnose-dwarf_beard": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17369,7 +18036,7 @@
             "covered": false
           }
         },
-        "kit-head-dwarf_helm-beard_full": {
+        "kit-head-dwarf_helm-dwarf_broadnose-beard_full": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17379,7 +18046,7 @@
             "covered": false
           }
         },
-        "kit-head-dwarf_helm-moustache_braids": {
+        "kit-head-dwarf_helm-dwarf_broadnose-moustache_braids": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17389,7 +18056,7 @@
             "covered": false
           }
         },
-        "kit-head-miner_cap-dwarf_beard": {
+        "kit-head-dwarf_helm-dwarf_face_young-dwarf_beard": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17399,7 +18066,7 @@
             "covered": false
           }
         },
-        "kit-head-miner_cap-beard_full": {
+        "kit-head-dwarf_helm-dwarf_face_young-beard_full": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17409,7 +18076,7 @@
             "covered": false
           }
         },
-        "kit-head-miner_cap-moustache_braids": {
+        "kit-head-dwarf_helm-dwarf_face_young-moustache_braids": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17419,7 +18086,7 @@
             "covered": false
           }
         },
-        "kit-head-dwarf_topknot-dwarf_beard": {
+        "kit-head-dwarf_helm-dwarf_face_browscar-dwarf_beard": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17429,7 +18096,7 @@
             "covered": false
           }
         },
-        "kit-head-dwarf_topknot-beard_full": {
+        "kit-head-dwarf_helm-dwarf_face_browscar-beard_full": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17439,7 +18106,7 @@
             "covered": false
           }
         },
-        "kit-head-dwarf_topknot-moustache_braids": {
+        "kit-head-dwarf_helm-dwarf_face_browscar-moustache_braids": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17449,7 +18116,7 @@
             "covered": false
           }
         },
-        "kit-head-none-dwarf_beard": {
+        "kit-head-dwarf_helm-dwarf_face_clawed-dwarf_beard": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17459,7 +18126,7 @@
             "covered": false
           }
         },
-        "kit-head-none-beard_full": {
+        "kit-head-dwarf_helm-dwarf_face_clawed-beard_full": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17469,7 +18136,367 @@
             "covered": false
           }
         },
-        "kit-head-none-moustache_braids": {
+        "kit-head-dwarf_helm-dwarf_face_clawed-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_broadnose-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_broadnose-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_broadnose-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_young-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_young-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_young-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_browscar-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_browscar-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_browscar-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_clawed-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_clawed-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-miner_cap-dwarf_face_clawed-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_broadnose-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_broadnose-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_broadnose-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_young-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_young-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_young-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_browscar-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_browscar-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_browscar-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_clawed-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_clawed-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-dwarf_topknot-dwarf_face_clawed-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_broadnose-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_broadnose-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_broadnose-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_young-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_young-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_young-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_browscar-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_browscar-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_browscar-moustache_braids": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_clawed-dwarf_beard": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_clawed-beard_full": {
+          "L": {
+            "visibleFraction": 1.0,
+            "covered": false
+          },
+          "R": {
+            "visibleFraction": 1.0,
+            "covered": false
+          }
+        },
+        "kit-head-none-dwarf_face_clawed-moustache_braids": {
           "L": {
             "visibleFraction": 1.0,
             "covered": false
@@ -17712,6 +18739,36 @@
         "samples": 76,
         "outside": 0,
         "module": "body.Head.dwarf_broadnose"
+      },
+      {
+        "part": "Head",
+        "attachment": "NeckRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.Head.dwarf_face_browscar"
+      },
+      {
+        "part": "Head",
+        "attachment": "NeckRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.Head.dwarf_face_clawed"
+      },
+      {
+        "part": "Head",
+        "attachment": "NeckRigAttachment",
+        "radius": 0.2,
+        "xStretch": 1.0,
+        "mode": "half+Y",
+        "samples": 76,
+        "outside": 0,
+        "module": "body.Head.dwarf_face_young"
       },
       {
         "part": "LeftFoot",
@@ -18399,6 +19456,32 @@
       "shallowestGrooveStuds": 0.0124,
       "deepestGrooveStuds": 0.0166,
       "vertexToleranceStuds": 1e-05,
+      "otherFaces": {
+        "body.Head.dwarf_face_young": {
+          "grooves": 4,
+          "vertices": 68,
+          "maxOutsideStuds": 0.0,
+          "maxSkinFaceOutsideStuds": 0.0019,
+          "shallowestGrooveStuds": 0.015,
+          "deepestGrooveStuds": 0.0166
+        },
+        "body.Head.dwarf_face_browscar": {
+          "grooves": 10,
+          "vertices": 158,
+          "maxOutsideStuds": 0.0,
+          "maxSkinFaceOutsideStuds": 0.0019,
+          "shallowestGrooveStuds": 0.0125,
+          "deepestGrooveStuds": 0.0309
+        },
+        "body.Head.dwarf_face_clawed": {
+          "grooves": 9,
+          "vertices": 138,
+          "maxOutsideStuds": 0.0,
+          "maxSkinFaceOutsideStuds": 0.0019,
+          "shallowestGrooveStuds": 0.0127,
+          "deepestGrooveStuds": 0.0231
+        }
+      },
       "skinFaceToleranceStuds": 0.003,
       "minRecessStuds": 0.01,
       "note": "wrinkles are cut into the skull skin (grooves.py), measured against the uncut skin; before bodyScale"
@@ -19662,6 +20745,47 @@
         "group": "head"
       },
       {
+        "slot": "face",
+        "open": true,
+        "default": "dwarf_broadnose",
+        "bulkCapStuds": null,
+        "options": [
+          {
+            "option": "dwarf_broadnose",
+            "description": "old and weathered, deeply creased",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "body.Head.dwarf_broadnose"
+            }
+          },
+          {
+            "option": "dwarf_face_young",
+            "description": "younger, only the folds under the eyes and beside the nose",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "body.Head.dwarf_face_young"
+            }
+          },
+          {
+            "option": "dwarf_face_browscar",
+            "description": "a deep cut down the left forehead and one below the left eye",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "body.Head.dwarf_face_browscar"
+            }
+          },
+          {
+            "option": "dwarf_face_clawed",
+            "description": "three claw cuts across the right forehead",
+            "excludesSlots": [],
+            "modules": {
+              "Head": "body.Head.dwarf_face_clawed"
+            }
+          }
+        ],
+        "group": "head"
+      },
+      {
         "slot": "beard",
         "open": true,
         "default": "dwarf_beard",
@@ -19895,10 +21019,11 @@
         ]
       }
     ],
-    "combinations": 432,
+    "combinations": 1728,
     "presetPicks": {
       "hero_dwarf_v1": {
         "headgear": "dwarf_helm",
+        "face": "dwarf_broadnose",
         "beard": "dwarf_beard",
         "torso": "thane",
         "legs": "hero_legs",
@@ -19907,6 +21032,7 @@
       },
       "dwarf_forgemaster_v1": {
         "headgear": "none",
+        "face": "dwarf_broadnose",
         "beard": "moustache_braids",
         "torso": "smith",
         "legs": "hero_legs",
@@ -19915,6 +21041,7 @@
       },
       "dwarf_journeyman_v1": {
         "headgear": "dwarf_topknot",
+        "face": "dwarf_broadnose",
         "beard": "beard_full",
         "torso": "smith",
         "legs": "hero_legs",
@@ -19923,6 +21050,7 @@
       },
       "dwarf_prospector_v1": {
         "headgear": "miner_cap",
+        "face": "dwarf_broadnose",
         "beard": "moustache_braids",
         "torso": "ranger",
         "legs": "hero_legs",
@@ -19931,6 +21059,7 @@
       },
       "dwarf_snowranger_v1": {
         "headgear": "dwarf_topknot",
+        "face": "dwarf_broadnose",
         "beard": "beard_full",
         "torso": "ranger",
         "legs": "hero_legs",
@@ -19939,6 +21068,7 @@
       },
       "dwarf_hearthguard_v1": {
         "headgear": "dwarf_helm",
+        "face": "dwarf_broadnose",
         "beard": "dwarf_beard",
         "torso": "mail",
         "legs": "hero_legs",
@@ -19947,6 +21077,7 @@
       },
       "dwarf_deepwarden_v1": {
         "headgear": "none",
+        "face": "dwarf_broadnose",
         "beard": "beard_full",
         "torso": "mail",
         "legs": "hero_legs",
@@ -19955,6 +21086,7 @@
       },
       "dwarf_elder_v1": {
         "headgear": "dwarf_topknot",
+        "face": "dwarf_broadnose",
         "beard": "dwarf_beard",
         "torso": "thane",
         "legs": "hero_legs",
@@ -19963,6 +21095,7 @@
       },
       "dwarf_ironwatch_v1": {
         "headgear": "dwarf_helm",
+        "face": "dwarf_broadnose",
         "beard": "moustache_braids",
         "torso": "thane",
         "legs": "hero_legs",
