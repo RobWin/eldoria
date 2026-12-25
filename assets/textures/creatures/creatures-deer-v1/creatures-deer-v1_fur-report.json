@@ -5,7 +5,7 @@
  "uvLayer": "FurUV",
  "material": "Deer_Fur",
  "uvOverlapTexels": 0,
- "coverage": 0.6989,
+ "coverage": 0.6966,
  "tipChecks": [
   {
    "part": "Head",
@@ -23,18 +23,18 @@
  "maps": {
   "color": {
    "file": "creatures-deer-v1_color.png",
-   "bytes": 1863286,
-   "sha256": "2305b032c3fbec91374da9f586ca583f71f103f085e17a32dfc25e3976faafa8"
+   "bytes": 1763293,
+   "sha256": "3454ac42da775c0d02678fa60428dea9304e0d01f558c56bf3b3dc8fa82a614a"
   },
   "normal": {
    "file": "creatures-deer-v1_normal.png",
-   "bytes": 2029105,
-   "sha256": "e4d4069171e6d939c2a3ebde0e464c3f1c4c9c527914b2fa225970abd6f6a18b"
+   "bytes": 2041658,
+   "sha256": "6889d05bdbe5de9443ab9d84bdb140247a85d8da36bc6169ee4e6e0899bc6150"
   },
   "roughness": {
    "file": "creatures-deer-v1_roughness.png",
-   "bytes": 556766,
-   "sha256": "8a5d7086e37230d466e1d216c9925b03d784d2e4d94ffdd4fd179fb2361f55ae"
+   "bytes": 557622,
+   "sha256": "352351eb444ec2242b7c4a40251cc66d4a508af372466930d9264eea1100fa5f"
   }
  },
  "errors": []

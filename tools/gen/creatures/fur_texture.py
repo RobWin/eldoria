@@ -56,7 +56,7 @@ PAD = 5  # texels of edge padding for the maps
 # sRGB 0..255, own palette (red deer, autumn coat): warm brown flank, dark shaggy neck, pale buff belly and rump.
 C_COAT = np.array((158, 106, 66), np.float32) / 255
 C_DARK = np.array((78, 51, 35), np.float32) / 255
-C_BELLY = np.array((214, 190, 156), np.float32) / 255
+C_BELLY = np.array((192, 154, 114), np.float32) / 255
 C_WHITE = np.array((226, 206, 174), np.float32) / 255
 C_LEG = np.array((92, 66, 50), np.float32) / 255
 C_ANT_BASE = np.array((124, 94, 68), np.float32) / 255
@@ -186,6 +186,26 @@ def mark_seams(me):
             k = prev[k]
     bm.to_mesh(me)
     bm.free()
+
+
+def thicken_legs(objs, k_max=0.28):
+    """Fur variant only: widen the legs near the body (smooth function of height, so both parts of a leg keep one
+    shared surface). Scales x/z about the leg's own centre line; triangle counts and UVs are untouched."""
+    for pname, o in objs.items():
+        if not pname.startswith(("UpperLeg", "LowerLeg")):
+            continue
+        limb = D.FRONT if pname.endswith(("FL", "FR")) else D.BACK
+        sign = 1 if pname.endswith("R") else -1
+        ss = np.arange(0, limb.m - 1 + 1e-6, 0.1)
+        cl = np.array([(sign * limb.pos(float(x)).x, limb.pos(float(x)).y, limb.pos(float(x)).z) for x in ss])
+        me = o.data
+        for v in me.vertices:
+            r = cr.to_roblox(v.co)
+            c = cl[np.argmin(((cl - np.array(tuple(r))) ** 2).sum(1))]
+            k = 1 + k_max * float(sstep(np.array([r.y]), 2.2, 3.7)[0])
+            r2 = Vector((c[0] + (r.x - c[0]) * k, r.y, c[2] + (r.z - c[2]) * k))
+            v.co = cr.to_blender(r2)
+        me.update()
 
 
 def unwrap(objs):
@@ -441,6 +461,9 @@ def surface(tb, tri_id, bary, valid):
     g[other] = ax[other]
     origin[other], along0[other] = cen[other], 0.0
     g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
+    capw = sstep(np.abs((N * g).sum(1)), 0.35, 0.8) * ((pn == "Torso") | np.char.startswith(pn, "Tail"))  # rump, chest
+    g = g * (1 - capw)[:, None] + down * capw[:, None]
+    g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
     return dict(origin=origin, along0=along0, P=P, N=N, W=W, g=g, pn=pn, s=s_tex, other=other, comp=comp, t=t)
 
 
@@ -454,6 +477,10 @@ def fur_maps(S):
     fw = W[:, :4] / np.maximum(W[:, :4].sum(1, keepdims=True), 1e-6)
     big = iso(P, 0.14, 11)
     mott = iso(P, 0.05, 12)
+    chest = sstep(-P[:, 1] / cc.STUD_M, 0.3, 1.7) * ((pn == "Torso") | ((pn == "Head") & (S["s"] < 4.8)))  # the pale belly does not wrap around the chest of a stag
+    fw = fw.copy()
+    fw[:, 0] += fw[:, 2] * chest * 0.85
+    fw[:, 2] *= 1 - chest * 0.85
     # soften zone borders with noise so they are ragged like real fur
     fw = np.clip(fw + (iso(P, 0.025, 13)[:, None] - 0.5) * 0.35, 0, None)
     fw /= fw.sum(1, keepdims=True) + 1e-9
@@ -462,8 +489,11 @@ def fur_maps(S):
     leg = sstep(1.3 - P[:, 2], 0.0, 0.8) * ((pn != "Head") & (pn != "Torso") & (np.char.find(pn.astype(str), "Tail") < 0))
     leg *= 1 - fw[:, 2] * 0.85  # pale pasterns stay pale
     col = col * (1 - leg[:, None] * 0.85) + C_LEG * leg[:, None] * 0.85
-    neck = ((pn == "Head") * (1 - sstep(S["s"], 3.2, 4.8))).astype(np.float32) * (1 - fw[:, 2])
-    col = col * (1 - neck[:, None] * 0.55) + C_DARK * neck[:, None] * 0.55
+    zs, ys = P[:, 1] / cc.STUD_M, P[:, 2] / cc.STUD_M  # Roblox z (front = -z) and height in studs
+    isleg = np.char.startswith(pn.astype(str), "UpperLeg") | np.char.startswith(pn.astype(str), "LowerLeg")
+    # dark neck: one field of position, so head tube, neck base and chest share it (no edge between the parts)
+    neck = (sstep(-zs, 1.1, 2.4) * (1 - sstep(-zs, 3.3, 4.1)) * sstep(ys, 3.3, 4.5)).astype(np.float32) * (~isleg)
+    col = col * (1 - neck[:, None] * 0.5) + C_DARK * neck[:, None] * 0.5
     # darker face / muzzle toward the nose and gradual shoulder darkening
     face = ((pn == "Head") * sstep(S["s"], 4.6, 6.2)).astype(np.float32) * (1 - fw[:, 2]) * 0.35
     col = col * (1 - face[:, None]) + C_DARK * 1.15 * face[:, None]
@@ -472,15 +502,16 @@ def fur_maps(S):
     mane = np.clip(fw[:, 1] + neck, 0, 1)
     lg_mul = 1 + 1.6 * mane
     clump = aniso(P, fr_, 0.10 * lg_mul, 0.013, 21)
-    strand = aniso(P, fr_, 0.040 * lg_mul, 0.0048, 22)
-    fine = aniso(P, fr_, 0.016, 0.0024, 23)
-    fine2 = aniso(P, fr_, 0.010, 0.0016, 24)
+    lwk = np.where(isleg | np.char.startswith(pn.astype(str), "Tail"), 0.5, 1.0).astype(np.float32)  # thin parts: finer hair
+    strand = aniso(P, fr_, 0.040 * lg_mul, 0.0048 * lwk, 22)
+    fine = aniso(P, fr_, 0.016, 0.0024 * lwk, 23)
+    fine2 = aniso(P, fr_, 0.010, 0.0016 * lwk, 24)
     c = lambda x, k: 0.5 + (x - 0.5) * k  # noqa: E731 contrast
     mod = ((clump - 0.5) * 0.28 + (c(strand, 1.5) - 0.5) * 0.62 + (c(fine, 1.4) - 0.5) * 0.45
            + (fine2 - 0.5) * 0.22 + (big - 0.5) * 0.30 + (mott - 0.5) * 0.18)
     # surfaces facing along the growth direction (rump end, hoof and nose tips) cut the strands across: calm them
     calm = 1 - 0.7 * sstep(np.abs((N * S["g"]).sum(1)), 0.4, 0.9)
-    mod = mod * calm
+    mod = mod * calm * (1 - 0.45 * (lwk < 1))
     lum = col.mean(1, keepdims=True)
     col = lum + (col - lum) * (1 - mod[:, None] * 0.3)  # darker strands are a little more saturated
     col = col * (1 + mod[:, None])
@@ -664,6 +695,43 @@ def scrub():
             raise SystemExit(f"absolute image path {im.filepath}")
 
 
+SLOTS = {"color": ("colour", "SurfaceAppearance.ColorMap", "sRGB", 3), "normal": ("normal", "SurfaceAppearance.NormalMap",
+         "Non-Color", 3), "roughness": ("roughness", "SurfaceAppearance.RoughnessMap", "Non-Color", 1)}
+
+
+def update_spec(paths, size, out_blend):
+    """Record the maps and the fur blend in the deer spec and catalog entry (idempotent, generated, not hand-edited)."""
+    spec_path = REPO / "assets/specs" / f"{ASSET_ID}.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    spec["description"] = spec["description"].replace(
+        "peaceful, flat vertex colours", "peaceful; flat vertex-colour variant plus a fur-textured variant (textured)")
+    spec["textures"] = [{"role": SLOTS[k][0], "robloxSlot": SLOTS[k][1],
+                         "path": str(p.relative_to(REPO)).replace("\\", "/"), "size": [size, size], "bitDepth": 8,
+                         "channels": SLOTS[k][3], "alpha": False, "colourSpace": SLOTS[k][2],
+                         "sha256": hashlib.sha256(p.read_bytes()).hexdigest(), "tracked": True}
+                        for k, p in paths.items()]
+    spec["textured"] = {
+        "blend": str(out_blend.relative_to(REPO)).replace("\\", "/"), "material": MATERIAL, "uvLayer": UV_LAYER,
+        "generator": "tools/gen/creatures/fur_texture.py",
+        "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at "
+                      "for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+        "geometryNote": "fur variant only: legs widened by up to 28 % near the body, triangles triangulated "
+                        "(same counts); the flat variant and the measurements above are the unchanged source .blend",
+        "handoff": "blender --background --factory-startup --disable-autoexec assets/source/creatures-deer-v1-fur.blend "
+                   "--python tools/gen/export_vertex_colors.py -- --textured --maps assets/textures/creatures/"
+                   "creatures-deer-v1 assets/export/handoff/deer-fur Deer (no vertex-colour layer; tangents opt-in "
+                   "via --tangents; maps are copied next to the FBX). Not verified in Roblox"}
+    cc.write_json(spec_path, spec)
+    cat_path = REPO / "assets/catalog/models" / f"{ASSET_ID}.json"
+    cat = cat_path.read_text(encoding="utf-8")
+    mark = " Fur-textured variant: assets/source/creatures-deer-v1-fur.blend with maps in assets/textures/creatures/creatures-deer-v1 (tools/gen/creatures/fur_texture.py, own work, not verified in Studio)."
+    if mark not in cat:
+        i = cat.index('"notes": "') + len('"notes": "')
+        j = cat.index('"', i)
+        cat = cat[:j] + mark + cat[j:]
+        cat_path.write_text(cat, encoding="utf-8")
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="fur_texture.py")
@@ -684,6 +752,7 @@ def main():
     objs = part_objs()
     for o in objs.values():
         triangulate(o.data)
+    thicken_legs(objs)
     unwrap(objs)
     tb = Tables(objs)
     m = build_maps(tb, args.size)
@@ -727,6 +796,8 @@ def main():
                   k: {"file": p.name, "bytes": sizes[k], "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
                   for k, p in paths.items()}, "errors": errors}
     print(json.dumps(report, indent=1))
+    if not errors:
+        update_spec(paths, args.size, out_blend)
     if args.report:
         Path(args.report).write_text(json.dumps(report, indent=1), encoding="utf-8")
     if errors:
