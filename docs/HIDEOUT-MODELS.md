@@ -153,6 +153,11 @@ reads the world and places; `src/shared/Eldoria/WorldCampRules.luau` (pure, test
   chest spot lands on the chest, the floor is the highest footprint ground + 0.2 (spread at most 4, door step at most 1.5, else
   the house is skipped), a skirt reaches down to the ground, and the chest is raised onto the floor. Without the chests signal
   (`ServerStorage.EldoriaChestsDone`, 90 s) no house is placed.
+- **Grass**: decoration grass (Terrain.Decoration, `Enum.Material.Grass`) grew through house floors. After parenting, the
+  server calls `Terrain:ReplaceMaterial(region, 4, Grass, LeafyGrass)` under every built house, tent and the Hub hideout
+  (own pcall; `src/shared/Eldoria/HouseGrassRegion.luau` computes the region: footprint with plinth about 50 x 42, yaw, X/Z
+  rounded outward to the 4-grid, Y from skirt bottom -4 to floor top +4; on the Hub origin -8 .. +8). Runtime only: nothing
+  is restored when the building goes, custom terrain slots are ignored. Not verified in Studio.
 - `HideoutModelLibrary.instantiate` got `options.yaw` and `options.skipModules`; the hub defaults are unchanged (tests).
 - One log line `[Eldoria] WorldCamps: ...` gives counts and the reasons for skipped sites.
 - **Not verified**: everything in Studio (terrain probes, obstacle queries, door reach, walking in), second asset load next to

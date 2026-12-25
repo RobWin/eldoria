@@ -95,6 +95,8 @@ local expected = {
 	"src/shared/Eldoria/HideoutModelRules.luau",
 	"src/server/HideoutModelLibrary.luau",
 	"tests/shared/HideoutModelsCases.luau",
+	"src/shared/Eldoria/HouseGrassRegion.luau",
+	"tests/shared/HouseGrassRegionCases.luau",
 	"src/shared/Eldoria/WorldCampRules.luau",
 	"src/server/SandboxSpawns.luau",
 	"src/server/WorldCamps.server.luau",
