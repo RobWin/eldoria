@@ -30,6 +30,7 @@ local UiKit = require(script.Parent:WaitForChild("UiKit"))
 local remotes = Eldoria:WaitForChild("SettlementRemotes")
 local requestRemote = remotes:WaitForChild("SettlementRequest")
 local updateRemote = remotes:WaitForChild("SettlementUpdate")
+local gotoRemote = remotes:WaitForChild("HideoutGoto")
 
 local WIDTH, HEIGHT = 600, 540
 local CELL = 26 -- pixels per grid cell of the hideout stash
@@ -575,6 +576,33 @@ updateRemote.OnClientEvent:Connect(function(update)
 end)
 
 player.CharacterRemoving:Connect(close)
+
+-- "Go to my hideout": shown while the server has built a hideout for this player (attribute set by the builder).
+-- Only a request; the server checks plot, life and travel and moves the player.
+local GOTO_ATTRIBUTE = "EldoriaHideoutPlot"
+local GOTO_COOLDOWN = 3
+local gotoReadyAt = 0
+local gotoButton = button(
+	gui,
+	"HideoutGo",
+	UDim2.new(0, 12, 0.62, 0),
+	UDim2.fromOffset(170, 34),
+	L("hideout.go"),
+	function()
+		if os.clock() < gotoReadyAt then
+			return
+		end
+		gotoReadyAt = os.clock() + GOTO_COOLDOWN
+		gotoRemote:FireServer()
+	end
+)
+gotoButton.TextSize = 13
+gotoButton.BackgroundTransparency = 0.1
+local function showGoto()
+	gotoButton.Visible = player:GetAttribute(GOTO_ATTRIBUTE) ~= nil
+end
+player:GetAttributeChangedSignal(GOTO_ATTRIBUTE):Connect(showGoto)
+showGoto()
 render()
 
 -- Weapon condition: optional, in its own thread because WaitForChild and require may yield. The panel has no teardown,

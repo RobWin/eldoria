@@ -21,6 +21,7 @@ local placeBoot = require(Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 local GridInventory = require(Eldoria:WaitForChild("GridInventory"))
 local Hideout = require(Eldoria:WaitForChild("Hideout"))
 local HideoutPlots = require(Eldoria:WaitForChild("HideoutPlots"))
+local Loc = require(Eldoria:WaitForChild("Loc"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local WeaponDefs = require(Eldoria:WaitForChild("WeaponDefs"))
 local Settlement = require(Eldoria:WaitForChild("Settlement"))
@@ -54,6 +55,7 @@ local function remote(name)
 end
 local requestRemote = remote("SettlementRequest") -- client -> server: one intent
 local updateRemote = remote("SettlementUpdate") -- server -> client: open or result, with state
+local gotoRemote = remote("HideoutGoto") -- client -> server: "go to my hideout" (no arguments are read)
 
 local grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
 if not grantBridge then
@@ -67,6 +69,7 @@ local chest = nil
 -- id without a position is not offered (reserve answers nil = 'no-plot').
 local plotAllocator = HideoutPlots.new(HideoutPlots.slotCandidates())
 local plotPositions = {} -- [plot id] = Vector3, set by resolvePlots
+local plotGround = {} -- [plot id] = y of the top of the plot part, set by resolvePlots
 local plotFacade = {
 	reserve = function(key)
 		local id = plotAllocator.reserve(key)
@@ -81,7 +84,27 @@ local plotFacade = {
 	freeCount = plotAllocator.freeCount,
 }
 
--- Slice C listens: (player, stage, plot id or nil). Fires for every stage or plot change, also silent imports, and
+-- Slice C: the builder is fed by the direct `changed` callback of the session (below) and exists before the session
+-- and before the transit holder is set, so an arriving stage is built at once. openStash is filled in further down.
+local openStash = nil
+local builder = require(script.Parent.HideoutBuilder).new({
+	plotPosition = function(id)
+		return plotPositions[id]
+	end,
+	plotGround = function(id)
+		return plotGround[id]
+	end,
+	openStash = function(player, position)
+		if openStash then
+			openStash(player, position)
+		end
+	end,
+	warn = function(text)
+		warn(text)
+	end,
+})
+
+-- Others listen: (player, stage, plot id or nil). Fires for every stage or plot change, also silent imports, and
 -- announces a removal (stage, nil) before the plot is given on.
 local hideoutChanged = ServerStorage:FindFirstChild("EldoriaHideoutChanged")
 if not hideoutChanged then
@@ -134,6 +157,7 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 		}
 	end,
 	changed = function(player, stage, plot)
+		builder.changed(player, stage, plot) -- direct and non-yielding; it pcalls and warns its own errors
 		hideoutChanged:Fire(player, stage, plot)
 	end,
 	projection = Port.projection,
@@ -176,12 +200,21 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 			and humanoid ~= nil
 			and humanoid.Health > 0
 	end,
+	-- The hub chest, or the stash chest of the player's OWN building (never somebody else's).
 	inRange = function(player)
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		return root ~= nil
-			and chest ~= nil
+		if root == nil then
+			return false
+		end
+		if
+			chest ~= nil
 			and chest.Parent ~= nil
 			and (root.Position - chest.Position).Magnitude <= USE_DISTANCE
+		then
+			return true
+		end
+		local own = builder.stashPositionOf(player)
+		return own ~= nil and (root.Position - own).Magnitude <= USE_DISTANCE
 	end,
 	clock = os.clock,
 	-- Hub: every known item. Elsewhere the Studio list.
@@ -358,6 +391,20 @@ end
 
 buildChest()
 
+-- The stash chest of an own building: the same panel, but the client measures its distance from THIS chest. The
+-- builder has already checked owner and distance; the position comes from the server's own building.
+openStash = function(player, position)
+	if player.Parent ~= Players then
+		return
+	end
+	local view = session.view(player)
+	watched[player] = { view = view, queued = false }
+	updateRemote:FireClient(
+		player,
+		{ kind = "open", state = view, position = position, range = USE_DISTANCE }
+	)
+end
+
 -- Plots: parts tagged HomePlot at least 96 studs wide, in PlotId order. Only in Studio and only when there is none,
 -- a few code-made 96x96 fallback plots beside the chest. Positions only; release and re-reserve live in the session.
 local function resolvePlots()
@@ -376,6 +423,7 @@ local function resolvePlots()
 	local picked = HideoutPlots.select(list)
 	for order, index in ipairs(picked) do
 		plotPositions["plot-" .. order] = parts[index].Position
+		plotGround["plot-" .. order] = parts[index].Position.Y + parts[index].Size.Y / 2
 	end
 	if #picked == 0 and RunService:IsStudio() and chest ~= nil then
 		for i = 1, 4 do
@@ -391,7 +439,77 @@ local function resolvePlots()
 			CollectionService:AddTag(part, "HomePlot")
 			part.Parent = workspace
 			plotPositions["plot-" .. i] = part.Position
+			plotGround["plot-" .. i] = part.Position.Y + part.Size.Y / 2
 		end
 	end
 end
 resolvePlots()
+-- Imports may have arrived before the positions existed: give those players a plot and announce it.
+session.refreshPlots()
+
+-- ===== "Go to my hideout" (client button; the server decides) =====
+local GOTO_INTERVAL = 3 -- seconds between two uses per player
+local gotoReady = {} -- [player] = os.clock() from which the next use is accepted
+local gotoBusy = {} -- [player] = true while a teleport waits for streaming
+local transitWorld = if placeBoot.transit then require(script.Parent.TransitWorld).get() else nil
+
+local function travelling(player)
+	-- isTravelling may be absent (older transit object): then nothing is travelling.
+	local check = if transitWorld ~= nil then transitWorld.isTravelling else nil
+	return type(check) == "function" and check(player) == true
+end
+
+-- The same alive test as the session uses.
+local function isAlive(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return player.Parent == Players
+		and character ~= nil
+		and character.Parent ~= nil
+		and humanoid ~= nil
+		and humanoid.Health > 0
+end
+
+local function canGo(player)
+	return isAlive(player) and builder.plotOf(player) ~= nil and not travelling(player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	gotoReady[player] = nil
+	gotoBusy[player] = nil
+end)
+
+gotoRemote.OnServerEvent:Connect(function(player)
+	local now = os.clock()
+	if gotoBusy[player] or now < (gotoReady[player] or 0) then
+		return
+	end
+	gotoReady[player] = now + GOTO_INTERVAL
+	if not canGo(player) then
+		local text = Loc.format("hideout.go_refused", nil, player.LocaleId)
+		Eldoria.Remotes.Notify:FireClient(
+			player,
+			text or "You cannot go to your hideout right now.",
+			"yellow"
+		)
+		return
+	end
+	local target = builder.landingOf(player)
+	if target == nil then
+		return
+	end
+	gotoBusy[player] = true
+	task.spawn(function()
+		-- Streaming can take a while; nothing is trusted afterwards: alive, plot and travelling are read again.
+		pcall(player.RequestStreamAroundAsync, player, target.Position)
+		gotoBusy[player] = nil
+		if not canGo(player) then
+			return
+		end
+		local again = builder.landingOf(player)
+		local character = player.Character
+		if again ~= nil and character ~= nil then
+			character:PivotTo(again)
+		end
+	end)
+end)

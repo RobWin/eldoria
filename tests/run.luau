@@ -358,6 +358,10 @@ for _, case in ipairs(require("./shared/HideoutCases")) do
 		},
 	})
 end
+local hideoutBuild = loadPure("src/shared/Eldoria/HideoutBuild.luau", "HideoutBuild")
+for _, case in ipairs(require("./shared/HideoutBuildCases")) do
+	table.insert(suites, { case = case, subject = { build = hideoutBuild } })
+end
 local hideoutPlots = loadPure("src/shared/Eldoria/HideoutPlots.luau", "HideoutPlots")
 for _, case in ipairs(require("./shared/HideoutSessionCases")) do
 	table.insert(suites, {

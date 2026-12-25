@@ -1162,6 +1162,17 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		end
 	end
 
+	-- Call once the plot positions are known: players with a stage but no plot (imports that arrived earlier) get a
+	-- plot and the change is announced. A player without a stage or with a plot stays as it is.
+	function session.refreshPlots()
+		for player, record in pairs(records) do
+			if not record.busy and stageOf(record) ~= "none" then
+				ensurePlot(player, record)
+				announce(player, record)
+			end
+		end
+	end
+
 	function session.leave(player: any)
 		local record = records[player]
 		if record ~= nil and port.changed ~= nil and record.announced ~= nil then

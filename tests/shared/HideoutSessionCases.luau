@@ -388,6 +388,39 @@ local cases: { Case } = {
 			eq(plots.reserve(1), "plot-1", "fixed id")
 		end,
 	},
+	{
+		name = "refreshPlots: a stage imported before the plot positions existed gets its plot and is announced",
+		run = function(ctx)
+			local w = world(ctx)
+			local real = w.plots.reserve
+			local open = false
+			w.plots.reserve = function(key: any): any
+				if not open then
+					return nil -- the world has no plot positions yet
+				end
+				return real(key)
+			end
+			assert(w.session.import(PLAYER, { Wood = 5 }, "r1", { stage = "tent" }), "arrival")
+			eq(w.session.view(PLAYER).hideout.plot, nil, "no plot yet")
+			eq(w.events[#w.events].stage, "tent", "the stage is announced")
+			eq(w.events[#w.events].plot, nil, "without a plot")
+			local before = #w.events
+			w.session.refreshPlots()
+			eq(#w.events, before, "still nothing to place")
+			open = true
+			w.session.refreshPlots()
+			eq(w.session.view(PLAYER).hideout.plot, "plotA", "plot reserved")
+			eq(#w.events, before + 1, "one announcement")
+			eq(w.events[#w.events].plot, "plotA", "with the plot")
+			eq(w.events[#w.events].stage, "tent", "and the stage")
+			w.session.refreshPlots()
+			eq(#w.events, before + 1, "idempotent")
+			local none = world(ctx)
+			none.session.refreshPlots()
+			eq(#none.events, 0, "a player without a stage is not announced")
+			eq(none.plots.plotOf(42), nil, "and gets no plot")
+		end,
+	},
 }
 
 return cases

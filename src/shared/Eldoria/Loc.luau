@@ -167,6 +167,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hideout.maxed"] = { en = "Highest stage reached", de = "Höchste Stufe erreicht" },
 	["hideout.unavailable"] = { en = "Purchases not available", de = "Käufe nicht verfügbar" },
 	["hideout.unplaced"] = { en = "Does not fit the grid:", de = "Passt nicht ins Raster:" },
+	["hideout.go"] = { en = "Go to my hideout", de = "Zu meinem Versteck" },
+	["hideout.go_refused"] = {
+		en = "You cannot go to your hideout right now.",
+		de = "Du kannst gerade nicht zu deinem Versteck.",
+	},
 	["hideout.grid_title"] = { en = "Chest grid ({stacks} stacks)", de = "Truhenraster ({stacks} Stapel)" },
 }
 Loc.CATALOG = CATALOG
