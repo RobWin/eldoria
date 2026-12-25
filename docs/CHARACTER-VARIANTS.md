@@ -424,11 +424,13 @@ the options (`rejects`). A style without helmets declares no `helm/gorget` pair.
 declared style (`steel` reports at `fitQa.armour`, another style at `fitQa.armour_<style>`). A style with meshes on the
 UpperTorso names their piece kind as `chest` (checked against the meshes; the beard rule and the chest pairs use it).
 
-## Leather armour (humans; draft, first piece only, built in Blender only, not verified in Studio)
+## Leather armour (humans; draft, cuirass and skirt, built in Blender only, not verified in Studio)
 
-Armour of the poorer warrior, style `leather`: so far one banded cuirass (`armour.leather_cuirass`, UpperTorso, mesh
+Armour of the poorer warrior, style `leather`: a banded cuirass (`armour.leather_cuirass`, UpperTorso, mesh
 `People_Armour_LeatherChest_<family>`): overlapping horizontal hoops, laced front with brass rivets, narrow shoulder
-straps from the breast to the back rim, three overlapping shoulder flaps per side outside the strap; no skirt. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
+straps from the breast to the back rim, three overlapping shoulder flaps per side outside the strap; and a leather skirt (`pelvis.leather_pteruges`, one LowerTorso mesh
+`People_Armour_PteruBelt_<family>`): a waist belt over the lower edge of the cuirass with 16 short flaps round the hips.
+The strips are short and hip-only because split leg strips (one mesh per UpperLeg) missed the burial limits. Families `male`, `female`, `heavy-man` (none for `fat`, `heavy-woman`). Pick only,
 Common, over the shirt, not with outer, belt, pouch or arms. Flat colours, no looks. Renders:
 `assets/previews/characters-human-people-v1/leather/` (local).
 
@@ -442,6 +444,19 @@ Common, over the shirt, not with outer, belt, pouch or arms. Flat colours, no lo
 | flaps buried, standing / bent / stride | up to 5% / 9% / 6% (counter-check 86% or more); raised up to 44%, reported only | 25% / 50% / 50% |
 | flaps visible, standing / raised | at least 76% / 35% (counter-case, flaps sunk: at most 5%) | at least 60% / 30% |
 | rivets visible, standing | 100% (counter-case, former shoulder rivets: 0%) | at least 50% |
+
+Skirt (flaps 0.36 studs below the belt):
+
+| Measure | Measured | Limit |
+|---|---|---|
+| triangles per mesh | 2212 | 3000 |
+| buried, whole mesh, standing / posed | up to 8.8% / 4.0% | 10% / 5% |
+| dark belt edges visible from outside, standing | 100% (counter-case, old radius sampling: worst edge 0 to 42%) | at least 95% |
+| buried, flaps alone, standing / bent / stride (reported only) | up to 5.9% / 6.4% / 0.9% | none |
+| belt top over the cuirass hem, standing and bent | at least 0.026 studs (counter-case, skirt slid down 0.1: below 0) | at least 0.02 |
+| pair `waist/cuirass`, standing and posed | skirt in cuirass up to 0.1%, cuirass in skirt 3.8% (with counter-checks) | 12% / 18% |
+
+The flaps lie 0.004 studs inside the sampled outline: what buries them standing is mostly the hanging forearms.
 
 Rivet visibility definition: a rivet counts as seen only along its own stored outward vector (breast rivets to the
 front, strap rivets up), over the samples of its outward half. A slanted ray from another side does not show that the
@@ -469,6 +484,7 @@ raised on a dark roundel on the breastplate (`tools/gen/characters/human_armour.
 | headgear | `headgear.warlord` | Head | `pickOnly`; boss mask with crown and great horns, closed; hides hair and beard; excludes hat and mask |
 | armour | `armour.steel_cuirass` | UpperTorso | top must be shirt; excludes outer; rejects the long and very long beard |
 | pelvis | `pelvis.steel_fauld` | LowerTorso | top shirt; excludes outer, belt, pouch |
+| pelvis | `pelvis.leather_pteruges` | LowerTorso | `pickOnly`; top shirt; excludes outer, belt, pouch; leather style (male, female, heavy-man) |
 | pauldrons | `pauldrons.steel_pauldrons` | UpperArm | excludes outer, arms |
 | bracers | `bracers.steel_bracers` | LowerArm | excludes outer, arms |
 | gloves | `gloves.steel_gauntlets` | Hand | rejected with hook hand |

@@ -37,14 +37,16 @@ HEAD_KINDS = ("man", "woman", "heavy-man", "heavy-woman")
 HELM_STYLES = ("Winged", "Hoplite", "Great", "Kettle", "Officer", "Sallet", "Bascinet", "Barbute", "Dread", "Warlord")
 # fit piece -> triangle budget of its mesh
 BUDGET = {"Helm": 3000, "Chest": 3000, "Fauld": 1200, "Pauldron": 1300, "Bracer": 700, "Gauntlet": 700,
-          "Cuisse": 1500, "Greave": 950, "Sabaton": 500, "LeatherChest": 3500}
+          "Cuisse": 1500, "Greave": 950, "Sabaton": 500, "LeatherChest": 3500,
+          "PteruBelt": 3000}
 # LeatherChest, measured: 3086 tris (budget 3500); buried standing max 0.14, other poses 0.12 (limits 0.20, 0.15),
 # counter-check 0.31-0.34; leather share 0.74-0.78 (least 0.6); worst beard kept (long) 0.09 (limit 0.12), very-long 0.25;
 # shoulder strap ends off the plates at most 0.004 (limit 0.02; former fixed ends 0.09-0.13)
 SET_BUDGET = 16500  # body pieces and the most expensive helmet
 HOSTS = {"Chest": "UpperTorso", "Fauld": "LowerTorso", "Pauldron": "UpperArm", "Bracer": "LowerArm",
          "Gauntlet": "Hand", "Cuisse": "UpperLeg", "Greave": "LowerLeg", "Sabaton": "Foot",
-         "LeatherChest": "UpperTorso"}
+         "LeatherChest": "UpperTorso",
+         "PteruBelt": "LowerTorso"}
 # the body families the banded leather cuirass is fitted to
 LEATHER_FAMILIES = ("male", "female", "heavy-man")
 
@@ -57,7 +59,7 @@ def mesh_name(kind, side=None, family=None):
     name = PREFIX + kind + (f"_{side}" if side else "")
     if kind == "Helm":
         return f"{name}_head-{family}"
-    if kind in ("Chest", "Fauld", "LeatherChest"):
+    if kind in ("Chest", "Fauld", "LeatherChest", "PteruBelt"):
         return f"{name}_{family}"
     return name if kind in ("Gauntlet", "Sabaton") else f"{name}_{LIMB_FAMILY[family]}"
 
@@ -67,6 +69,7 @@ def body_fit(family):
     out = {f"Armour_{k}": mesh_name(k, family=family) for k in ("Chest", "Fauld")}
     if family in LEATHER_FAMILIES:
         out["Armour_LeatherChest"] = mesh_name("LeatherChest", family=family)
+        out["Armour_PteruBelt"] = mesh_name("PteruBelt", family=family)
     for side in SIDES:
         for k in ("Pauldron", "Bracer", "Gauntlet", "Cuisse", "Greave", "Sabaton"):
             out[f"Armour_{k}_{side}"] = mesh_name(k, side, family)
@@ -166,12 +169,14 @@ def trim(g, w, edge, width=0.036, lift=0.010, dark=0.0, mat=BRASS):
         band(g, at, n, w.closed, [(-0.004, -0.012), (-0.004, lift), (width, lift), (width, -0.012)], [mat] * 4)
 
 
-def hoop(g, over, y0, y1, lift=0.012, n=16, arc=None, mat=LEATHER):
-    """A strap round everything in the envelope `over`, between two heights (numbers or functions of the angle)."""
+def hoop(g, over, y0, y1, lift=0.012, n=16, arc=None, mat=LEATHER, sample=None):
+    """A strap round everything in the envelope `over`, between two heights (numbers or functions of the angle).
+    sample: the two heights its radius is taken over instead of its own, so that a trim lies on the strap below it."""
     a0, a1 = arc or (0.0, TAU)
     angles = [a0 + (a1 - a0) * i / (n - 1 if arc else n) for i in range(n)]
     lo, hi = ([y(a) if callable(y) else y for a in angles] for y in (y0, y1))
-    rad = [over.radius((p + q) / 2, a, q - p, (a1 - a0) / n) for a, p, q in zip(angles, lo, hi)]
+    s_lo, s_hi = ([y(a) if callable(y) else y for a in angles] for y in sample) if sample else (lo, hi)
+    rad = [over.radius((p + q) / 2, a, q - p, (a1 - a0) / n) for a, p, q in zip(angles, s_lo, s_hi)]
     band(g, lambda i, t, e: over.point(lo[i] + (hi[i] - lo[i]) * t, angles[i], rad[i] + e), n, arc is None,
          [(0, -0.014), (0, lift), (1, lift), (1, -0.014)], [mat] * 4)
 
@@ -642,6 +647,66 @@ def leather_chest(env, female):
     return g
 
 
+PTERU_FLAPS = 16  # short leather flaps round the hips; no split strips down the legs (they miss the burial limits)
+PTERU_DROP = 0.18  # the belt's lower edge below the cuirass's lowest vertex
+PTERU_RISE = 0.035  # its upper edge above that vertex
+PTERU_LENGTH = 0.36  # a flap below the belt
+PTERU_HIDDEN = 0.04  # run of a flap's upper end behind the belt
+PTERU_LIFT = -0.004  # flaps and belt lie tight: the hanging forearms are just outside
+PTERU_OVERLAP = 0.02  # least height the belt covers of the cuirass's lower edge
+PTERU_RED_SHIFT = 0.10  # the overlap counter-case: the skirt slid down by this much
+
+
+def pteru_flaps(env, hem):
+    """Hanging leather flaps of the leather skirt, LowerTorso frame: each follows the hips outwards and never tucks
+    back in, a brass stud near its lower end."""
+    g = orc.Geo()
+    lo, top = hem - PTERU_DROP - PTERU_LENGTH, hem - PTERU_DROP + PTERU_HIDDEN
+    step = TAU / PTERU_FLAPS
+    for k in range(PTERU_FLAPS):
+        a, half = FRONT + step * (k + 0.5), step * 0.44
+        cols = [a - half, a, a + half]
+        ys = [lo + (top - lo) * j / 3 for j in range(4)]  # upwards
+        rad = []
+        for b in cols:
+            r, column = 0.0, []
+            for y in reversed(ys):
+                r = max(r, env.radius(y, b, (top - lo) / 3, half / 2))
+                column.append(r)
+            rad.append(column[::-1])
+
+        def at(i, j, e, rad=rad, cols=cols, ys=ys):
+            return env.point(ys[j], cols[i], rad[i][j] + e)
+
+        hbn.grid_shell(g, 2, 3, False, lambda i, j: at(i, j, PTERU_LIFT + 0.020), lambda i, j: at(i, j, PTERU_LIFT), None, LEATHER)
+        rivet(g, at(1, 0, PTERU_LIFT + 0.018).lerp(at(1, 1, PTERU_LIFT + 0.018), 0.6), 0.022)
+    return g
+
+
+def pteru_skirt(flaps, env, hem):
+    """The leather skirt as one mesh: the flaps and the waist belt they hang from, over the lower edge of the cuirass.
+    env: body, clothes, cuirass and flaps."""
+    g = flaps
+    g.flap_faces = len(g.faces)
+    lo, hi = hem - PTERU_DROP, hem + PTERU_RISE
+    hoop(g, env, lo, hi, lift=PTERU_LIFT + 0.010, n=36)
+    g.edges, g.old_edges = [], {}  # face ranges; per vertex, the way back to edges sampled over their own height
+    for y in (lo, hi - 0.022):  # dark stitched edges, on the belt's own radius
+        first, base, old = len(g.faces), len(g.verts), orc.Geo()
+        hoop(g, env, y, y + 0.022, lift=PTERU_LIFT + 0.016, n=36, mat=DARK, sample=(lo, hi))
+        hoop(old, env, y, y + 0.022, lift=PTERU_LIFT + 0.016, n=36, mat=DARK)
+        g.edges.append((first, len(g.faces)))
+        g.old_edges.update({base + i: v - g.verts[base + i] for i, v in enumerate(old.verts)})
+    z = face_of(g, 0.01)
+    mid = (lo + hi) / 2
+    buckle(g, z, 0.0, mid, 0.085, 0.062)
+    for k in range(10):
+        a = TAU * (k + 0.5) / 10
+        if abs(turn(a, FRONT)) > 0.4:
+            rivet(g, env.point(mid, a, env.radius(mid, a, hi - lo, 0.17) + PTERU_LIFT + 0.014), 0.022)
+    return g
+
+
 def pauldron(env, slim=False):
     """Four overlapping lames set at a slant: a ridged cap and three that run down the upper arm, the lowest one
     long and pointed on the outside. Open towards the body. slim: the female limb family, closer to the arm."""
@@ -933,6 +998,16 @@ def make_items(items, ctx):
                  shifted(items, fit["Shirt_Torn"]), shifted(items, fit["Trousers_Hips"], lift)]
         add(mesh_name("LeatherChest", family=family), leather_chest(hbn.Envelope(torso), family == "female"),
             "UpperTorso")
+        cuirass = hbn.shifted(out[mesh_name("LeatherChest", family=family)], -lift)  # LowerTorso frame
+        hips = [shifted(items, part["LowerTorso"]), shifted(items, fit["Trousers_Hips"]),
+                shifted(items, fit["Shirt_Torn"], -lift)]
+        for side in SIDES:
+            hip = offset(side + "UpperLeg", "LowerTorso", side + "Hip")
+            hips += [shifted(items, part[side + "UpperLeg"], hip), shifted(items, fit[f"Trousers_Upper_{side}"], hip)]
+        hem = min(v.y for v in cuirass.verts)
+        flaps = pteru_flaps(hbn.Envelope(hips), hem)
+        add(mesh_name("PteruBelt", family=family),
+            pteru_skirt(flaps, hbn.Envelope([*hips, cuirass, flaps]), hem), "LowerTorso")
     for kind in HEAD_KINDS:
         heads = [hb.head_name(k) for k in hb.HEADS] if kind == "man" else [ctx["head_item"](kind)]
         worn = [shifted(items, n) for n in heads]
@@ -952,8 +1027,8 @@ SHRINK_POKE = 0.65
 # Armour against armour: each plate of a pair against the other, same side. (name, piece, partner, per side of each)
 PAIRS = (("cuisse/fauld", "Cuisse", "Fauld"), ("gauntlet/bracer", "Gauntlet", "Bracer"),
          ("pauldron/cuirass", "Pauldron", "Chest"), ("knee/greave", "Cuisse", "Greave"),
-         ("helm/gorget", "Helm", "Chest"))
-PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave", "helm/gorget")  # first-named plate is the smaller one
+         ("helm/gorget", "Helm", "Chest"), ("waist/cuirass", "PteruBelt", "Chest"))
+PIECE_FIRST = ("cuisse/fauld", "pauldron/cuirass", "knee/greave", "helm/gorget", "waist/cuirass")  # first-named plate is the smaller one
 PAIR_LIMIT = {"standing": 0.12, "bent": 0.18, "raised": 0.18, "stride": 0.18}
 # closed from above, so rays from above count too; the others are open tubes a ray may legitimately look into
 DOMED = ("Helm", "Pauldron", "Sabaton")
@@ -1245,6 +1320,7 @@ VIEWS = [Vector((math.cos(TAU * i / 8) * math.cos(e), math.sin(e), math.sin(TAU 
 FLAP_BURIED = {"standing": 0.25, "bent": 0.50, "stride": 0.50}  # raised: reported only
 FLAP_VISIBLE = {"standing": 0.60, "raised": 0.30}
 RIVET_VISIBLE = 0.50  # of the outward half, standing, seen along the rivet's own outward vector only
+EDGE_VISIBLE = 0.95  # of each dark belt edge's outer face
 FLAP_RED_SHIFT = Vector((0.0, -0.15, 0.0))  # the visibility counter-case: flaps sunk into the shoulder
 
 
@@ -1277,6 +1353,55 @@ def _visible(tree, samples, views=VIEWS):
         return False
 
     return sum(a for p, n, a in samples if seen(p, n)) / max(sum(a for _p, _n, a in samples), 1e-9)
+
+
+def edge_shares(geo, verts):
+    """Per dark belt edge, the area share of its outer faces from which a ray outwards leaves the whole skirt."""
+    tree = _tree([_local({"skirt": {"geo": geo}}, "skirt", Matrix.Identity(4), verts)])
+    out = []
+    for first, end in geo.edges:
+        samples = _samples(verts, geo, range(first + 1, end, 4))  # profile side 1 of the hoop: its outer face
+        clear = sum(a for p, n, a in samples if tree.ray_cast(p + n * 0.001, n, 2.0)[0] is None)
+        out.append(round(clear / max(sum(a for _p, _n, a in samples), 1e-9), 3))
+    return out
+
+
+def qa_edges(items, name, body, errors, report):
+    geo = items[name]["geo"]
+    shares = edge_shares(geo, geo.verts)
+    red = edge_shares(geo, [v + geo.old_edges.get(i, Vector()) for i, v in enumerate(geo.verts)])
+    report.setdefault("beltEdges", {})[f"{body}/{name}"] = shares
+    report["nonVacuity"][f"{body}/belt edges on their own sample"] = red
+    if len(shares) != 2 or min(shares) < EDGE_VISIBLE:
+        errors.append(f"{body}/{name}: belt edges {shares} visible (least {EDGE_VISIBLE:.0%})")
+    if not red or min(red) >= EDGE_VISIBLE:
+        errors.append(f"{body}/{name}: belt edge check vacuous {red}")
+
+
+def waist_overlap(skirt, cuirass):
+    """Least height by which the skirt's top reaches above the cuirass's lowest edge, per eighth of the way round
+    (both in the LowerTorso frame)."""
+    low, top = {}, {}
+    for out, verts, pick in ((low, cuirass, min), (top, skirt, max)):
+        for v in verts:
+            k = int((math.atan2(v.z, v.x) % TAU) / (TAU / 8)) % 8
+            out[k] = pick(out.get(k, v.y), v.y)
+    return min(top.get(k, -math.inf) - y for k, y in low.items())
+
+
+def qa_waist_overlap(body, label, placed, cf, errors, report):
+    inv = cf["LowerTorso"].inverted()
+    skirt, cuirass = ([inv @ m @ v for n, m, verts, _s in placed
+                       if n.startswith(PREFIX) and kind_of(n) == kind for v in verts]
+                      for kind in ("PteruBelt", "LeatherChest"))
+    share = waist_overlap(skirt, cuirass)
+    red = waist_overlap([v - Vector((0.0, PTERU_RED_SHIFT, 0.0)) for v in skirt], cuirass)
+    report.setdefault("waistOverlap", {}).setdefault(body, {})[label] = round(share, 3)
+    report["nonVacuity"][f"{body}/waist overlap slid down, {label}"] = round(red, 3)
+    if share < PTERU_OVERLAP:
+        errors.append(f"{body}: belt covers {share:.3f} of the cuirass hem ({label}, least {PTERU_OVERLAP})")
+    if red >= PTERU_OVERLAP:
+        errors.append(f"{body}: waist overlap check vacuous ({label}, {red:.3f})")
 
 
 def qa_flaps(items, name, body, label, placed, errors, report):
@@ -1453,6 +1578,17 @@ def qa(items, objs, ctx):
                 else:
                     faces = outer_faces(local, cz)
                 others = [s[4] for s in solids if s[0] != part]  # the gate's filter, counter-check included
+                if kind_of(name) == "PteruBelt":  # the flaps alone, reported: the limit holds for the whole mesh
+                    end = items[name]["geo"].flap_faces
+                    flaps = _local(items, name, inv @ m, verts)
+                    flaps.faces, flaps.mats = flaps.faces[:end], flaps.mats[:end]
+                    flaps.islands = [i for i in flaps.islands if i[1] <= end]
+                    report.setdefault("flapBuried", {}).setdefault(body, {})[label] = round(
+                        buried(outer_faces(flaps, cz), cf[part], others), 3)
+                    if label == "standing":
+                        qa_edges(items, name, body, errors, report)
+                    if label in ("standing", "bent"):
+                        qa_waist_overlap(body, label, placed, cf, errors, report)
                 share = buried(faces, cf[part], others)
                 report["buried"][body].setdefault(name, {})[label] = round(share, 3)
                 limit, error = burial_limit(burial, kind_of(name), label)

@@ -172,8 +172,8 @@
         "share": 0.6,
         "ignore": []
       },
-      "buried": {"LeatherChest": [0.20, 0.15]},
-      "pairs": [],
+      "buried": {"LeatherChest": [0.20, 0.15], "PteruBelt": [0.10, 0.05]},
+      "pairs": ["waist/cuirass"],
       "beards": {"limit": 0.12, "check": ["reference", "heavy-man"]}
     }
   },
@@ -1022,6 +1022,24 @@
       "tiers": [
         "Common",
         "Uncommon"
+      ]
+    },
+    "leather_pteruges": {
+      "style": "leather",
+      "pieces": [
+        "Armour_PteruBelt"
+      ],
+      "tops": [
+        "shirt"
+      ],
+      "excludes": [
+        "outer",
+        "belt",
+        "pouch"
+      ],
+      "pickOnly": true,
+      "tiers": [
+        "Common"
       ]
     }
   },
