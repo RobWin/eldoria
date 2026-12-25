@@ -141,9 +141,9 @@ local cases: { Case } = {
 		run = function(s)
 			local chests = s.read(CHESTS)
 			check(has(chests, '{ "Bandage", 1, 2, 14 },'), "bandage row")
-			check(has(chests, "4 of 156") and has(chests, "8 of 156"), "comments")
-			check(not has(chests, "of 142"), "no stale total")
-			check(math.abs(4 / 156 - 0.026) < 0.0005 and math.abs(8 / 156 - 0.051) < 0.0005, "shares")
+			check(has(chests, "14 of 166") and has(chests, "8 of 166"), "comments")
+			check(not has(chests, "of 156"), "no stale total")
+			check(math.abs(14 / 166 - 0.084) < 0.0005 and math.abs(8 / 166 - 0.048) < 0.0005, "shares")
 		end,
 	},
 }
