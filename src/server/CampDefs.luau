@@ -1,11 +1,13 @@
 --!strict
 -- Camp definitions (issue #130; docs/CAMP-STASH-LAND-PLAN.md; BB-075): stash tiers, camp upgrades incl. furniture
--- and land plots as validated data. PURE and UNWIRED: no requires, no Instances, no import side effects, no save
--- write, no flags. The boot-time call comes with #132. Reuse decision: the injected DefinitionRegistry core does
+-- and land plots as validated data. PURE: no requires, no Instances, no import side effects, no save write, no
+-- flags. It is validated once at server start-up by EldoriaCampDefs.server.luau (warn on problems); nothing
+-- consumes the definitions yet. Reuse decision: the injected DefinitionRegistry core does
 -- duplicate ids, integer/NaN/range/unknown-field checks, freezing and atomic load; only the cross-rules live here.
 --
 --   CampDefs.content()                       -> envelope (fresh table each call)
 --   CampDefs.build(DR, getItem, content?)    -> (Set?, { Problem })   never throws; nil Set = "do not activate"
+--   CampDefs.describeProblems(problems)      -> { string }            one readable line per problem
 --
 -- ALL NUMBERS BELOW ARE PROVISIONAL until the economy pass (#20). There is no Gold item: costGold is a future
 -- balance per #10. Shipped content has NO paidOption; a paidOption is only legal with an earnable path and must
@@ -258,6 +260,24 @@ end
 
 local function problem(registry: string, id: string?, field: string?, code: string, message: string): any
 	return { registry = registry, id = id, field = field, code = code, message = message }
+end
+
+function CampDefs.describeProblems(problems: { any }): { string }
+	local lines: { string } = {}
+	for _, p in ipairs(problems) do
+		table.insert(
+			lines,
+			string.format(
+				"[Eldoria] camp definitions: registry=%s code=%s id=%s field=%s message=%s",
+				tostring(p.registry),
+				tostring(p.code),
+				tostring(p.id),
+				tostring(p.field),
+				tostring(p.message)
+			)
+		)
+	end
+	return lines
 end
 
 local function isEarnable(def: any): boolean

@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-036-store-and-retrieve-property-at-a-personal-settlement]]", "[[FR-037-place-and-upgrade-owned-settlement-structures]]"]
 decisions: ["[[DR-004-separate-data-driven-content-from-runtime-identity]]"]
 uses: []
-location: "src/server/CampDefs.luau; tests/shared/CampDefsCases.luau"
+location: "src/server/CampDefs.luau; src/server/EldoriaCampDefs.server.luau; tests/shared/CampDefsCases.luau"
 state: current
 superseded-by:
 ---
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Camp content as validated data: stash tiers, camp upgrades (camp level, workbench) with cosmetic furniture, and land plots, with requirements; stash tiers, upgrades and plots carry earnable costs (furniture comes from upgrades). Pure, unwired, Lune tests only: nothing reads it at runtime, nothing is saved, there is no flags table; the boot-time call comes with #132. Issue #130, plan in docs/CAMP-STASH-LAND-PLAN.md. All numbers are provisional until #20.
+Camp content as validated data: stash tiers, camp upgrades (camp level, workbench) with cosmetic furniture, and land plots, with requirements; stash tiers, upgrades and plots carry earnable costs (furniture comes from upgrades). CampDefs itself is pure. The server script EldoriaCampDefs.server.luau validates the shipped content once at start-up (warn on problems, one info line on success); the result is not stored or handed on, so nothing consumes the definitions yet. Nothing is saved, there is no flags table. Lune tests cover the rules; the start-up info line was seen in one Studio play run of the code-only build (2026-12-25). Issue #130, plan in docs/CAMP-STASH-LAND-PLAN.md. All numbers are provisional until #20.
 
 ## Interfaces
 
@@ -33,4 +33,4 @@ Tests run the shipped set against the real ItemData and negative fixtures for th
 
 ## Open issues
 
-Not wired and not run in Studio. Gold is a future balance (#10); there is no Gold item. Prices, tier sizes and plot budgets await #20.
+Validated at start-up but consumed by nothing. Gold is a future balance (#10); there is no Gold item. Prices, tier sizes and plot budgets await #20.

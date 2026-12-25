@@ -1,5 +1,5 @@
 --!strict
--- Tests for src/server/CampDefs.luau (issue #130; pure, UNWIRED, no save write). Subject:
+-- Tests for src/server/CampDefs.luau (issue #130; pure, read only by the start-up check, no save write). Subject:
 -- { CD, DR, getItem, Settlement, read, listAll }. The golden set runs against the real ItemData; every
 -- cross-rule has one negative fixture asserting a nil set and the stable problem code.
 type Case = { name: string, run: (any) -> () }
@@ -299,7 +299,25 @@ add("rejects structural problems without throwing", function(s)
 	)
 end)
 
-add("source guard: CampDefs is pure and referenced by no other file in src", function(s)
+add("describeProblems: negative gold yields readable lines, shipped content none", function(s)
+	local content = s.CD.content()
+	content.stashTiers[2].costGold = -5
+	local set, problems = s.CD.build(s.DR, s.getItem, content)
+	expect(set == nil and #problems > 0, "negative gold is rejected")
+	local lines = s.CD.describeProblems(problems)
+	expect(#lines == #problems, "one line per problem")
+	local p = problems[1]
+	local line = lines[1]
+	expect(string.sub(line, 1, 26) == "[Eldoria] camp definitions", "line prefix")
+	for _, part in ipairs({ p.registry, p.code, p.id, p.field, p.message }) do
+		expect(string.find(line, tostring(part), 1, true) ~= nil, "line contains " .. tostring(part))
+	end
+	expect(string.find(line, "costGold", 1, true) ~= nil, "names the field costGold")
+	local shipped, shippedProblems = s.CD.build(s.DR, s.getItem)
+	expect(shipped ~= nil and #s.CD.describeProblems(shippedProblems) == 0, "shipped content yields no lines")
+end)
+
+add("source guard: CampDefs is pure and read only by the start-up script", function(s)
 	local text = s.read("src/server/CampDefs.luau")
 	expect(string.find(text, "require(", 1, true) == nil, "no require")
 	expect(
@@ -308,9 +326,13 @@ add("source guard: CampDefs is pure and referenced by no other file in src", fun
 	)
 	expect(string.find(text, "DataStore", 1, true) == nil, "no persistence")
 	for _, path in ipairs(s.listAll("src")) do
-		if path ~= "src/server/CampDefs.luau" then
+		if path ~= "src/server/CampDefs.luau" and path ~= "src/server/EldoriaCampDefs.server.luau" then
 			expect(string.find(s.read(path), "CampDefs", 1, true) == nil, path .. " mentions CampDefs")
 		end
+	end
+	local reader = s.read("src/server/EldoriaCampDefs.server.luau")
+	for _, word in ipairs({ "DataStore", "Remote", "_G", "SetAttribute", "Bindable" }) do
+		expect(string.find(reader, word, 1, true) == nil, "start-up script has no " .. word)
 	end
 end)
 
