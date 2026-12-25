@@ -4,13 +4,14 @@
 	maths is the pure module ShotPath, as for the arrows (BowArrowView).
 
 	Requiring the module does nothing. SpearFlightView.start(onImpact?) returns a view:
-	  view.show(payload, from?, released?)  shows one flight { path, speed, itemId }; an unusable or too distant one is
+	  view.show(payload, from?, released?)  shows one flight { path, speed, itemId, blocked? }; an unusable or too distant one is
 	                      ignored. from = where the throwing hand is: the spear leaves it and joins the path, whose end
 	                      always counts. released = true: from is the hand of the own release, carried along with the
 	                      root, so it may be farther from the path (MAX_OWN_OFFSET)
 	  view.clear()        removes every flying spear and the frame listener; later ones are shown again
 	  view.stop()         clear(), and the view stays off
-	onImpact(position) is called when a spear reaches the end of its path, not when it is removed earlier.
+	onImpact(position, blocked) is called when a spear reaches the end of its path, not when it is removed earlier.
+	blocked = true when the server said that a shield stopped it (exactly `true` in the payload).
 
 	The spear is built from WeaponDefs.prototypeParts, also for items with a mesh. At most MAX_ACTIVE at once: one more
 	removes the oldest. A spear is destroyed at the end of its path; nothing stays stuck and nothing can be picked
@@ -107,7 +108,7 @@ local function joinOf(offset, path, speed)
 end
 
 function SpearFlightView.start(onImpact)
-	local active = {} -- oldest first: { model, parts, path, speed, startedAt, offset, joinTime }
+	local active = {} -- oldest first: { model, parts, path, speed, startedAt, offset, joinTime, blocked }
 	local connection = nil
 	local stopped = false
 
@@ -141,15 +142,15 @@ function SpearFlightView.start(onImpact)
 			if place(active[index], now) then
 				local flight = table.remove(active, index)
 				flight.model:Destroy()
-				table.insert(landed, flight.path[#flight.path])
+				table.insert(landed, flight)
 			end
 		end
 		if #active == 0 then
 			disconnect()
 		end
 		if onImpact then
-			for _, position in ipairs(landed) do
-				onImpact(position)
+			for _, flight in ipairs(landed) do
+				onImpact(flight.path[#flight.path], flight.blocked)
 			end
 		end
 	end
@@ -192,6 +193,7 @@ function SpearFlightView.start(onImpact)
 			startedAt = now,
 			offset = offset,
 			joinTime = joinTime,
+			blocked = payload.blocked == true,
 		}
 		place(flight, now)
 		model.Parent = Workspace

@@ -1010,8 +1010,9 @@ local cases: { Case } = {
 				table.insert(keys, key)
 			end
 			table.sort(keys)
-			eq(table.concat(keys, ","), "itemId,path,speed,userId", "nothing else")
+			eq(table.concat(keys, ","), "blocked,itemId,path,speed,userId", "nothing else")
 			eq(payload.userId, -1, "names the thrower, for the throw pose")
+			eq(payload.blocked, false, "an open hit")
 			for _, shot in ipairs(shots(t)) do
 				eq(shot.payload.userId, -1, "to every recipient")
 			end
@@ -1042,6 +1043,39 @@ local cases: { Case } = {
 			local long = shots(t)[4]
 			expect(long.player == t.player and #long.payload.path == s.path.MAX_POINTS, "bounded points")
 			expect(s.path.validate(long.payload) ~= nil, "accepted too")
+		end,
+	},
+	{
+		name = "Spear flight: blocked is true for a block and a guard break only, the same for all, and changes no damage",
+		run = function(s)
+			local V = s.Vector3
+			local t = setup(s)
+			local other = s.newArcher()
+			other.player.Character.PrimaryPart.Position = V.new(20, 3, 0)
+			t.rec.players = { t.player, other.player }
+			t.rec.friendlyFire = true
+			local victim = newVictim(V.new(0, 3, -20))
+			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
+			t.aim = V.new(0, 3, -20)
+			local function throw(label: string, outcome: string?, wanted: boolean, health: number)
+				t.rec.outcome = outcome
+				t.rec.now += 2
+				local before = #shots(t)
+				t.throw(t.aim)
+				local sent = shots(t)
+				eq(#sent, before + 2, label .. ": both players")
+				eq(sent[#sent].payload.blocked, wanted, label .. ": blocked")
+				eq(sent[#sent - 1].payload.blocked, wanted, label .. ": blocked for the other one")
+				eq(t.rec.fired[#t.rec.fired].payload.outcome, outcome, label .. ": the result as before")
+				eq(victim.hum.Health, health, label .. ": health")
+			end
+			t.scene.victim = victim
+			throw("hit", "hit", false, 88)
+			throw("blocked", "blocked", true, 88)
+			throw("guard break", "guardBreak", true, 88)
+			throw("dodged", "dodged", false, 88)
+			t.scene.victim = nil
+			throw("miss", nil, false, 88)
 		end,
 	},
 	{
