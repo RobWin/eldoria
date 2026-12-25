@@ -2581,6 +2581,30 @@ for _, case in ipairs(require("./shared/CampRecordCases")) do
 	table.insert(suites, { case = case, subject = campRecordSubject })
 end
 
+-- #12: pure, unwired player profile envelope on the real camp, settlement, transaction and load gate modules.
+local profileEnvelopeSubject = {
+	PE = luau.load(
+		fs.readFile("src/server/ProfileEnvelope.luau"),
+		{ debugName = "ProfileEnvelope", injectGlobals = true }
+	)(),
+	CR = campRecordSubject.CR,
+	Settlement = settlement,
+	core = transactionCore,
+	journal = transactionJournal,
+	validateLegacy = playerLoadGate.validateProfileShape,
+	encode = function(value: any): string
+		return serde.encode("json", value)
+	end,
+	decode = function(text: string): any
+		return serde.decode("json", text)
+	end,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/ProfileEnvelopeCases")) do
+	table.insert(suites, { case = case, subject = profileEnvelopeSubject })
+end
+
 -- #132 (part): pure, unwired camp deposit and withdraw on the real Settlement rules.
 local campOpsSubject = {
 	CO = luau.load(fs.readFile("src/server/CampOps.luau"), { debugName = "CampOps", injectGlobals = true })(),
