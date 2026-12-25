@@ -2238,6 +2238,54 @@ local campSubject = {
 for _, case in ipairs(require("./shared/CampDirectorCases")) do
 	table.insert(suites, { case = case, subject = campSubject })
 end
+-- The enemy mind (ADR 0026): the real modules, requiring each other through a fake script.Parent.
+local enemyMindFiles = {
+	"BehaviorTree",
+	"EnemyGeometry",
+	"EnemyMoves",
+	"EnemyPersonalities",
+	"EnemySenses",
+	"EnemySquad",
+	"EnemyUtility",
+	"EnemyNavigator",
+	"EnemyTactics",
+	"EnemyBrain",
+}
+local enemyMindModules: { [string]: any } = {}
+for _, name in ipairs(enemyMindFiles) do
+	enemyMindModules[name] = luau.load(fs.readFile("src/server/" .. name .. ".luau"), {
+		debugName = name,
+		environment = {
+			script = { Parent = enemyMindModules },
+			require = function(target: any): any
+				return target
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
+local enemyWorld = require("./shared/EnemyWorld")
+local enemyMindSubject = {
+	tree = enemyMindModules.BehaviorTree,
+	geometry = enemyMindModules.EnemyGeometry,
+	moves = enemyMindModules.EnemyMoves,
+	personalities = enemyMindModules.EnemyPersonalities,
+	senses = enemyMindModules.EnemySenses,
+	squad = enemyMindModules.EnemySquad,
+	utility = enemyMindModules.EnemyUtility,
+	navigator = enemyMindModules.EnemyNavigator,
+	world = function(options: any): any
+		return enemyWorld.new({ brain = enemyMindModules.EnemyBrain }, options)
+	end,
+	templates = survivorCoreAdapter.ENEMY_TEMPLATES,
+	bosses = { ["Bandit Captain"] = true, ["Goblin Warlord"] = true, ["Grave Knight"] = true },
+	pureFiles = enemyMindFiles,
+	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/EnemyMindCases")) do
+	table.insert(suites, { case = case, subject = enemyMindSubject })
+end
 local campGuardsSubject = {
 	load = function(): any
 		return loadPure("src/server/CampGuards.luau", "CampGuards") -- fresh: it holds the registered function
@@ -2587,6 +2635,30 @@ for _, case in ipairs(require("./shared/CampRecordCases")) do
 	table.insert(suites, { case = case, subject = campRecordSubject })
 end
 
+-- #12: pure, unwired player profile envelope on the real camp, settlement, transaction and load gate modules.
+local profileEnvelopeSubject = {
+	PE = luau.load(
+		fs.readFile("src/server/ProfileEnvelope.luau"),
+		{ debugName = "ProfileEnvelope", injectGlobals = true }
+	)(),
+	CR = campRecordSubject.CR,
+	Settlement = settlement,
+	core = transactionCore,
+	journal = transactionJournal,
+	validateLegacy = playerLoadGate.validateProfileShape,
+	encode = function(value: any): string
+		return serde.encode("json", value)
+	end,
+	decode = function(text: string): any
+		return serde.decode("json", text)
+	end,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/ProfileEnvelopeCases")) do
+	table.insert(suites, { case = case, subject = profileEnvelopeSubject })
+end
+
 -- #132 (part): pure, unwired camp deposit and withdraw on the real Settlement rules.
 local campOpsSubject = {
 	CO = luau.load(fs.readFile("src/server/CampOps.luau"), { debugName = "CampOps", injectGlobals = true })(),
@@ -2647,6 +2719,36 @@ for _, case in ipairs(require("./shared/TelemetryGameplayCases")) do
 			Gameplay = telemetryGameplay,
 			StudioLog = telemetryStudioLog,
 			Hub = telemetryHub,
+			read = fs.readFile,
+		},
+	})
+end
+
+-- Live tuning (epic #1, ADR 0023 amendment 4): pure schema and the ConfigService holder with a fake port.
+local tuning = luau.load(fs.readFile("src/server/Tuning.luau"), {
+	debugName = "Tuning",
+	injectGlobals = true,
+})()
+local liveConfig = luau.load(fs.readFile("src/server/LiveConfig.luau"), {
+	debugName = "LiveConfig",
+	environment = {
+		script = { Parent = { Tuning = tuning } },
+		require = function(target: any): any
+			assert(target == tuning, "LiveConfig may only require Tuning")
+			return target
+		end,
+	},
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/LiveConfigCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			Tuning = tuning,
+			LiveConfig = liveConfig,
+			ExpeditionConfig = expeditionConfig,
+			GroundBagCore = groundBagCore,
+			Settlement = settlement,
 			read = fs.readFile,
 		},
 	})

@@ -56,7 +56,8 @@ function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 		local plain = camp.guardKind == nil and camp.guard == nil
 		local mix = if plain and realm ~= nil then REALM_PEOPLE[realm] else nil
 		local enemies = {}
-		for n = 1, math.min(#camp.spawns, 2 + index % 3) do
+		-- A patrol is always three: a column that looks like one.
+		for n = 1, math.min(#camp.spawns, if camp.route then 3 else 2 + index % 3) do
 			local spot = camp.spawns[n]
 			local kind = pack[n]
 			if people then
@@ -74,6 +75,17 @@ function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 				end
 				enemy.kind = enemy.boss.kind
 			end
+			enemy.post = {
+				group = index,
+				index = n, -- its duty follows from it (EnemyHost)
+				x = camp.x,
+				y = camp.y,
+				z = camp.z,
+				radius = camp.radius,
+				round = camp.round,
+				loop = camp.loop,
+				route = camp.route,
+			}
 			table.insert(enemies, enemy)
 		end
 		table.insert(out, { x = camp.x, z = camp.z, guard = camp.guard, enemies = enemies })

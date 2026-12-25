@@ -527,11 +527,29 @@ Gaps (all open):
 - [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
 - [open] Mapping of the core's `Value` (`revision`, `counts`) onto the real v1 inventory record (section 3.6 (a) step 3).
 - [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
-- [open] Size check before a save (FM-18, section 5.2) is not done.
+- [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4); the journal does not call it.
 - [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
 - [open] No Studio evidence and no fresh-process fault injection (T06).
 - [proposal] `reserve`, `settlePending` and `resolvePending` are not exposed; deferred to #3.
 - Limit found at acceptance: an in-place edit of live data during a yield that does not raise `Value.revision` is not detected; wiring must require a non-yielding `hash` and `clock`. With no stored `Tx` the revision check is skipped, so an older live `Value` would be accepted; settle this before wiring.
+
+### 7.4 Profile envelope status (partial)
+
+[code] Date 2026-12-25. `src/server/ProfileEnvelope.luau` is the pure, versioned player profile that a session would hold. It is UNWIRED (guard test), makes no store call, and saves stay OFF. T04 stays open, BB-032 stays `target`. Evidence is Lune only (`tests/shared/ProfileEnvelopeCases.luau`).
+
+- [code] Shape: `SchemaVersion = 1`, the v1 fields unchanged at the top level (unknown ones too), `camp` (the camp record, the only durable stash) and `Tx` (section 5.2).
+- [code] `importLegacy` turns a stored v1 record into a profile: a `settlement` section is moved into `camp` with the existing lossless migration, an absent one gives an empty camp, `Tx` starts empty (section 5.5). `create` is for a new player only.
+- [code] Refused and left unchanged, never reset or repaired: another or missing version, a malformed v1 field, a missing or invalid `camp` or `Tx`, and data JSON cannot hold unchanged. A `settlement` section next to `camp` is quarantined, never merged. "Quarantine" is only the returned flag here; no backup is written.
+- [code] `checkSave` repeats the check and measures the size with an injected encoder. An encoder failure refuses the save.
+- [proposal] Size limit 3,670,016 bytes: the store limit of 4,194,304 characters minus one eighth for what the store module wraps around the profile. The reserve is not measured.
+
+Not done (all open):
+
+- [open] Mapping of `Value` onto the v1 `Inventory`. Until then a profile with `Value` is refused (two item authorities), so the journal binds on a profile but its item and receipt operations are rejected.
+- [open] The port on the adopted store module, including the uncached read, a call of `checkSave` before each save, a size check of the whole stored value, and the backup of a quarantined record (INV-05).
+- [open] The import run itself: separate store, import marker, legacy key never written (FM-16, INV-09).
+- [open] Fault matrix and fresh-process restart tests (T06), and tests in a disposable Studio place.
+- [open] Wiring behind a flag that is off by default, with the ADR 0019 decision 4 guard change (section 8.2).
 
 ## 8. Mapping, gaps and owner decisions
 

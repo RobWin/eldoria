@@ -354,7 +354,8 @@ local cases: { Case } = {
 			local wait = string.find(server, "FigureLibrary.awaitSettled()", 1, true)
 			local step = string.find(server, "pcall(director.step)", 1, true)
 			check(wait and step and wait < step, "the camp loop waits")
-			local from = string.find(server, "local function makeEnemy(config, position)", 1, true) :: number
+			local from =
+				string.find(server, "local function makeEnemy(config, position, post)", 1, true) :: number
 			local make = string.sub(server, from, string.find(server, "\nend\n", from, true) :: number)
 			check(not string.find(make, "Settled", 1, true), "makeEnemy does not wait")
 		end,

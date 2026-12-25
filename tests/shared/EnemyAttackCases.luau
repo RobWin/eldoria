@@ -122,14 +122,14 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Mobs.luau resolves the wind-up via task.delay with a token, holds position and fires windup/whiff",
+		name = "Mobs.luau resolves the wind-up via task.delay with a token, starts no second one and fires windup/whiff",
 		run = function(s)
 			local mobs = s.io.read(MOBS)
 			assert(find(mobs, "require(script.Parent.AttackWindup)"), "AttackWindup require missing")
 			assert(find(mobs, '"mob:windup"'), "mob:windup hook missing")
 			assert(find(mobs, '"mob:whiff"'), "mob:whiff hook missing")
 			assert(find(mobs, '"mob:attack"'), "mob:attack hook missing")
-			assert(find(mobs, "if s.winding then"), "hold-position guard missing")
+			assert(find(mobs, "or s.winding or"), "no second blow during a wind-up")
 			assert(find(mobs, "s.windToken ~= token"), "token check missing")
 			assert(find(mobs, "task.delay(windup"), "task.delay resolution missing")
 			assert(find(mobs, "AttackWindup.Decide("), "Decide call missing")

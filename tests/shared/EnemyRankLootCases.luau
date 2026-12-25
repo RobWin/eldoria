@@ -206,7 +206,7 @@ local cases: { Case } = {
 			check(string.find(gate, "EnemyRankLoot.validate(EnemyStats.Ranks)", 1, true), "validated")
 			check(string.find(gate, "\t\trankLootOk = false\n", 1, true), "fails closed")
 			check(occurrences(server, "rankLootOk") == 3, "flag: declared, cleared, read once")
-			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
+			local make = slice(server, "local function makeEnemy(config, position, post)", "\nend\n")
 			check(
 				string.find(
 					make,
@@ -286,7 +286,7 @@ local cases: { Case } = {
 				"the id comes from the Player instance"
 			)
 
-			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
+			local make = slice(server, "local function makeEnemy(config, position, post)", "\nend\n")
 			for _, needle in { "OnServerEvent", "OnServerInvoke", "Remotes", "RemoteEvent", "RemoteFunction" } do
 				check(occurrences(make, needle) == 0, "makeEnemy contains " .. needle)
 			end
