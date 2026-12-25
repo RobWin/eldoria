@@ -287,7 +287,7 @@ the modular Dwarf parts ("Dwarf modular parts export").
   they are there, without touching health or speed. Accessories, Shirt, Pants, ShirtGraphic and CharacterMesh are
   destroyed; the character attribute `EldoriaFigure` holds the preset id.
 - On a figure, worn armour is invisible except the offhand shield, and hair, face and skin choices are stored but not
-  drawn. The figure choice is a session choice and resets at realm gates.
+  drawn. The figure choice is a session choice; it crosses realm gates (ADR 0024).
 - Dwarf players do not wear a figure preset but the modular parts (below); the roster dwarfs remain the DwarfOutlaw
   enemies.
 - `InsertService:LoadAsset` for the four roster assets was verified in Studio only, not in a published place.
@@ -384,7 +384,7 @@ In the game: the upload is asset 118775841628654 and `src/server/KitManifest.lua
 picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
 Players choose skin, face, headgear or hair, hair colour, beard and outfit separately; the default is the forgemaster.
 While the kit is not loaded the earlier Dwarf look (procedural hair colour, kit beards, skin tone) applies. The choice
-lasts for the session and resets at realm gates (#12).
+lasts for the session (#12) and crosses realm gates (ADR 0024).
 
 Studio UNVERIFIED: loading the asset in a game, mesh names and sizes after import (13 meshes are thinner than 0.05 studs
 at the imported scale; if the engine clamps them, the proportion check refuses the whole kit), and how Roblox multiplies

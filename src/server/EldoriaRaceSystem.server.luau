@@ -1026,6 +1026,33 @@ local getRaceFunc = Instance.new("BindableFunction")
 getRaceFunc.Name = "EldoriaGetRace"
 getRaceFunc.Parent = ServerStorage
 
+-- The look bridges of the transit (ADR 0024). Created before EldoriaSetRace, which persistence waits for.
+local getLookFunc = Instance.new("BindableFunction")
+getLookFunc.Name = "EldoriaGetLook"
+getLookFunc.Parent = ServerStorage
+
+local setLookEvent = Instance.new("BindableEvent")
+setLookEvent.Name = "EldoriaSetLook"
+setLookEvent.Parent = ServerStorage
+
+getLookFunc.OnInvoke = function(player)
+	local raceId = selectedRaces[player]
+	return raceId and looks.get(player, raceId)
+end
+
+setLookEvent.Event:Connect(function(player, raceId, look)
+	-- No connections: the player has left (or is no player of this script).
+	if not connections[player] or not looks.seed(player, raceId, look) then
+		return
+	end
+	publishLook(player)
+	local life = lives[player]
+	if selectedRaces[player] == raceId and life and life.character == player.Character then
+		life.again = true
+		runQueue(life)
+	end
+end)
+
 local setRaceEvent = Instance.new("BindableEvent")
 setRaceEvent.Name = "EldoriaSetRace"
 setRaceEvent.Parent = ServerStorage
