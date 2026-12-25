@@ -766,6 +766,7 @@ exported.kit = {
 	boxToBox = boxToBox,
 	discToBox = discToBox,
 	leftOf = leftOf,
+	toBox = toBox,
 	wear = wear,
 	itemOf = itemOf,
 }

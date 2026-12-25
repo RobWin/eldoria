@@ -360,6 +360,11 @@ case("the clips are pinned to POSE_REV by a checksum", function(s)
 end)
 
 local exported: any = cases
-exported.kit = { asSword = asSword } -- for SwordGuardCases
+exported.kit = { -- for SwordGuardCases and ShieldStrikeCases
+	asSword = asSword,
+	swordAt = swordAt,
+	tipGap = tipGap,
+	tipSpeed = tipSpeed,
+}
 
 return exported

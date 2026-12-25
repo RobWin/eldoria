@@ -19,6 +19,7 @@
 	   target = keyFrom:Lerp(keyTo, alpha). Never C0/C1, never multiplied deltas. Marker times from the driver
 	   drive the trail by a per-frame clock check. Under a weapon guard (writer:guard(), EldoriaRaceGuard) the neutral
 	   start and end keys of the guarded parts are replaced by `below`, so the swing leaves and re-enters the guard.
+	   With a worn shield (ShieldWatch) a step may have a clip of its own: run.variant, latched when the swing starts.
 	   Requires R15 joints (AnimationConstraint or Motor6D) for every keyed arm/torso part and a writer; otherwise the procedural swing is not run (soft fail, see swing()).
 	3. Neither -> default "Slash" toolanim (playDefault).
 	With nothing usable for a weapon type, swing() returns false and EldoriaCombat keeps the original behaviour
@@ -41,6 +42,9 @@ local MeleeCombo = require(ReplicatedStorage.Eldoria.MeleeCombo)
 local TrailMarkers = require(ReplicatedStorage.Eldoria.TrailMarkers)
 local MeleePoseDriver = require(ReplicatedStorage.Eldoria.MeleePoseDriver)
 local MeleePathReport = require(ReplicatedStorage.Eldoria.MeleePathReport)
+-- Without the module every swing plays its normal clip.
+local shieldModule = script.Parent:WaitForChild("ShieldWatch", 10)
+local ShieldWatch = if shieldModule then require(shieldModule) else nil
 
 local MeleeAnimator = {}
 MeleeAnimator.__index = MeleeAnimator
@@ -237,14 +241,15 @@ end
 -- ===== swing path report =====
 
 -- Reports which path this swing takes. Facts of the tool (visual status, Tool.Grip pitch) are read defensively.
-function MeleeAnimator:_report(tool, weaponType, category)
+-- variant: of the clip that was tried, nil for the normal one.
+function MeleeAnimator:_report(tool, weaponType, category, variant)
 	self.reported = true
 	local visual = if tool and tool.GetAttribute then tool:GetAttribute("EldoriaVisualStatus") else nil
 	self.report({
 		character = self.character,
 		category = category,
 		weaponType = weaponType,
-		poseRev = MeleePoseDriver.poseRev(weaponType),
+		poseRev = MeleePoseDriver.poseRev(weaponType, variant),
 		visual = visual,
 		gripPitch = MeleePathReport.gripPitch(if tool then tool.Grip else nil),
 	})
@@ -252,16 +257,22 @@ end
 
 -- ===== procedural swing =====
 
+-- The clip variant of a swing that starts now (MeleePoseDriver.variant).
+function MeleeAnimator:_variant(weaponType, stepIndex)
+	local shielded = ShieldWatch ~= nil and ShieldWatch.wears(self.character)
+	return MeleePoseDriver.variant(weaponType, stepIndex, shielded)
+end
+
 -- Resolves the joints of every part the step keys through the character's joint writer (per swing, no
 -- cache: ApplyDescriptionResetAsync can replace joints). Returns { [part] = joint } or nil when a required
 -- (arm/torso) joint is missing or there is no writer: non-R15 bodies such as the Orc/Troll trial then skip
 -- the procedural swing.
-function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
+function MeleeAnimator:_resolveJoints(weaponType, stepIndex, variant)
 	local writer = self.jointWriter
 	if not writer then
 		return nil
 	end
-	local requests = self:_jointRequests(weaponType, stepIndex)
+	local requests = self:_jointRequests(weaponType, stepIndex, variant)
 	if not requests then
 		return nil
 	end
@@ -269,8 +280,8 @@ function MeleeAnimator:_resolveJoints(weaponType, stepIndex)
 end
 
 -- Joint requests of a step (one per keyed part); nil when the step has no pose data.
-function MeleeAnimator:_jointRequests(weaponType, stepIndex)
-	local samples = MeleePoseDriver.evaluate(weaponType, stepIndex, 0)
+function MeleeAnimator:_jointRequests(weaponType, stepIndex, variant)
+	local samples = MeleePoseDriver.evaluate(weaponType, stepIndex, 0, variant)
 	if #samples == 0 then
 		return nil
 	end
@@ -288,13 +299,13 @@ end
 
 -- Why the procedural step cannot run on this character (diagnostics only): a MeleePathReport reason, or nil
 -- when joints and pose data are fine (a refused layer is then the cause).
-function MeleeAnimator:_stepFailure(weaponType, stepIndex)
+function MeleeAnimator:_stepFailure(weaponType, stepIndex, variant)
 	local writer = self.jointWriter
 	if not writer then
 		return "no-writer"
 	end
-	local requests = self:_jointRequests(weaponType, stepIndex)
-	if not requests or not MeleePoseDriver.markers(weaponType, stepIndex) then
+	local requests = self:_jointRequests(weaponType, stepIndex, variant)
+	if not requests or not MeleePoseDriver.markers(weaponType, stepIndex, variant) then
 		return "no-pose-data"
 	end
 	if writer:resolve(requests) then
@@ -311,7 +322,7 @@ function MeleeAnimator:_unplayableReason(weaponType, config)
 	end
 	for index, step in ipairs(config.steps) do
 		if step.procedural then
-			return self:_stepFailure(weaponType, index) or "layer-refused"
+			return self:_stepFailure(weaponType, index, self:_variant(weaponType, index)) or "layer-refused"
 		end
 	end
 	return "no-animation-config"
@@ -320,7 +331,7 @@ end
 -- True when at least one procedural step of this config can run on the current character.
 function MeleeAnimator:_canRunProcedural(weaponType, config)
 	for index, step in ipairs(config.steps) do
-		if step.procedural and self:_resolveJoints(weaponType, index) then
+		if step.procedural and self:_resolveJoints(weaponType, index, self:_variant(weaponType, index)) then
 			return true
 		end
 	end
@@ -408,7 +419,7 @@ function MeleeAnimator:_proceduralFrame(run, writing)
 	run.moving = self:_moving(humanoid)
 	run.elapsed = elapsed
 	local targets, blends = {}, {}
-	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed)) do
+	for _, sample in ipairs(MeleePoseDriver.evaluate(run.weaponType, run.stepIndex, elapsed, run.variant)) do
 		if run.joints[sample.part] then
 			local from, to = poseCFrame(sample.from), poseCFrame(sample.to)
 			targets[sample.part] = from:Lerp(to, sample.alpha)
@@ -428,22 +439,24 @@ end
 
 -- Starts the procedural swing for one step as one writer layer. Returns false (nothing started) when the
 -- step has no pose data, the character lacks a required joint or there is no writer.
--- directional: nil, or { elapsed, windup, onStrike } of playDirectional.
+-- directional: nil, or { elapsed, windup, onStrike } of playDirectional. Second result: the variant it chose.
 function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
-	local joints = self:_resolveJoints(weaponType, stepIndex)
-	local markers = MeleePoseDriver.markers(weaponType, stepIndex)
+	local variant = self:_variant(weaponType, stepIndex)
+	local joints = self:_resolveJoints(weaponType, stepIndex, variant)
+	local markers = MeleePoseDriver.markers(weaponType, stepIndex, variant)
 	if not joints or not markers then
-		return false
+		return false, variant
 	end
 	local now = clock()
 	local run = {
 		weaponType = weaponType,
 		stepIndex = stepIndex,
+		variant = variant, -- latched: a shield put on or taken off meanwhile changes only the next swing
 		startedAt = now - (if directional then directional.elapsed else 0),
 		shownAt = now,
 		windup = if directional then directional.windup else nil, -- set = directional swing
 		onStrike = if directional then directional.onStrike else nil,
-		duration = MeleePoseDriver.stepDuration(weaponType, stepIndex),
+		duration = MeleePoseDriver.stepDuration(weaponType, stepIndex, variant),
 		markers = markers,
 		fired = {},
 		joints = joints,
@@ -460,7 +473,7 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 	run.layer = self.jointWriter:addLayer({
 		order = MELEE_LAYER_ORDER,
 		joints = joints,
-		swing = run, -- weaponType and moving: the crouch; weaponType, stepIndex, markers and elapsed: the race lean
+		swing = run, -- weaponType and moving: the crouch; weaponType, stepIndex, variant, markers and elapsed: the race lean
 		step = function(writing)
 			self:_proceduralFrame(run, writing)
 		end,
@@ -480,9 +493,9 @@ function MeleeAnimator:_startProcedural(weaponType, stepIndex, directional)
 	})
 	if not run.layer then
 		self.procedural = nil
-		return false
+		return false, variant
 	end
-	return true
+	return true, variant
 end
 
 -- ===== swing =====
@@ -502,15 +515,18 @@ function MeleeAnimator:_start(tool, weaponType, config, decision)
 		self:_report(tool, weaponType, MeleePathReport.AUTHORED)
 	else
 		self.currentTrack = nil
-		local started = step.procedural and self:_startProcedural(weaponType, decision.step)
+		local started, variant = false, nil
+		if step.procedural then
+			started, variant = self:_startProcedural(weaponType, decision.step)
+		end
 		if not started then
 			self.playDefault(tool) -- default toolslash when neither a track nor a runnable procedural swing exists
 			local reason = if step.procedural
-				then self:_stepFailure(weaponType, decision.step) or "layer-refused"
+				then self:_stepFailure(weaponType, decision.step, variant) or "layer-refused"
 				else "no-animation-config"
-			self:_report(tool, weaponType, MeleePathReport.category(reason))
+			self:_report(tool, weaponType, MeleePathReport.category(reason), variant)
 		else
-			self:_report(tool, weaponType, MeleePathReport.PROCEDURAL)
+			self:_report(tool, weaponType, MeleePathReport.PROCEDURAL, variant)
 		end
 	end
 	local delaySeconds = decision.sendAt - os.clock()
@@ -592,7 +608,7 @@ function MeleeAnimator:playRemote(tool, weaponType, stepIndex, jointWriter)
 	self:_stopProcedural() -- on the writer it was started with
 	self.jointWriter = jointWriter
 	self:_prepareTrail(tool)
-	return self:_startProcedural(weaponType, stepIndex)
+	return (self:_startProcedural(weaponType, stepIndex))
 end
 
 -- Directional melee prototype: plays the clip of `direction` (DirectionalPoseData, Hit at the end of the wind-up of
@@ -613,7 +629,7 @@ function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWr
 	self.jointWriter = jointWriter
 	self:_prepareTrail(tool)
 	local weaponType = DirectionalSwing.WEAPON_TYPE
-	local started = self:_startProcedural(
+	local started, variant = self:_startProcedural(
 		weaponType,
 		stepIndex,
 		{ elapsed = elapsed, windup = windup, onStrike = onStrike }
@@ -623,7 +639,10 @@ function MeleeAnimator:playDirectional(tool, direction, elapsed, windup, jointWr
 		weaponType,
 		if started
 			then MeleePathReport.PROCEDURAL
-			else MeleePathReport.category(self:_stepFailure(weaponType, stepIndex) or "layer-refused")
+			else MeleePathReport.category(
+				self:_stepFailure(weaponType, stepIndex, variant) or "layer-refused"
+			),
+		variant
 	)
 	return started
 end

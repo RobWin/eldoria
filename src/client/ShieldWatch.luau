@@ -1,6 +1,6 @@
 --[[
 	Eldoria - tells the pose scripts whether a character wears a shield (client presentation only, ModuleScript used by
-	EldoriaRaceGuard and EldoriaMovementPose). It reads what the server shows on every character: the Model Armor_offhand
+	EldoriaRaceGuard, EldoriaMovementPose and MeleeAnimator). It reads what the server shows on every character: the Model Armor_offhand
 	in the Folder EldoriaArmor (EquipmentVisuals), whose ItemId must be a row of ShieldDefs. No gameplay decision.
 
 	Event-driven, no polling. EquipmentVisuals destroys and rebuilds the whole folder for every change of any slot, so the

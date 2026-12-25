@@ -503,6 +503,11 @@ local function crouchedSwing(
 			end,
 		},
 		CFrame = s.CFrame,
+		script = { Parent = {
+			WaitForChild = function(): any
+				return client.shieldWatch
+			end,
+		} },
 		require = function(target: any): any
 			return target
 		end,

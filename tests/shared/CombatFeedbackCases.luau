@@ -1052,6 +1052,7 @@ local cases: { Case } = {
 			local function swing(blocked: boolean, frames: number): (any, any)
 				local world = kit.newWorld(s.client)
 				world.addRemotes({ "CombatSwing", "CombatResult" })
+				world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
 				world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
 				world.run("src/client/EldoriaCombat.client.luau")
 				local character = world.spawn(world.player)

@@ -95,6 +95,11 @@ Wind-ups: `right` sword out to the right beside the shoulder, `left` arm across 
 `overhead` blade tilted back behind the head, `thrust` fist beside the hip and point forward. In the offline R15 model the
 sword tips are at least 4 studs apart at 0.48 s and at least 2 at 0.25 s.
 
+**Overhead with a shield.** While a shield is worn, `overhead` plays `DirectionalPoseData.shieldClips` instead: blade hanging
+down behind the shoulder, hand first, blade second. Times, markers and the rules of the table above are the same, and its tip
+keeps the same distances to the wind-ups of the other three directions. Not verified in Studio. Key poses, choice of the clip
+and measurements: [MELEE-ANIMATION](MELEE-ANIMATION.md#overhead-strike-with-a-shield).
+
 **Swing from the raised stances.** Human and Elf hold a sword raised at rest ([MELEE-ANIMATION](MELEE-ANIMATION.md), Race guard).
 In the offline model, on the block bodies and the measured ones, standing, running and strafing, that rest is at least 2.5
 studs (tip) and 35 degrees (blade) from each of the four guards, and 2.5 studs or 35 degrees from each wind-up at 0.48 s.
@@ -105,7 +110,8 @@ before), because a walking thrust has no lunge and the side-on Elf turns the far
 If `EldoriaDirSwing` goes away more than 0.05 s before the end of the wind-up, the swing was cancelled and the pose fades out
 over 0.1 s; later than that the follow-through finishes. A raised guard, unequipping and an action lock fade it too.
 
-The clips have their own `POSE_REV` and checksum (`DirectionalPoseCases`); the ones of `MeleePoseData` do not cover them.
+The clips have their own `POSE_REV` and checksum (`DirectionalPoseCases`); the ones of `MeleePoseData` do not cover them. The
+shield clip has its own `SHIELD_REV` and checksum (`ShieldStrikeCases`).
 
 **Guard poses** (`DirectionalPoseData.guards`, `EldoriaMovementPose`). While `EldoriaGuardDir` is set and a one-handed sword
 is in the hand, the sword arm goes into the guard of that direction, for the own and every other character. The left arm,
@@ -136,7 +142,7 @@ swing that was already running when a character is first seen is not shown.
 
 ## Known limits
 
-- The four clips, the four guard poses and the chevron ring were checked in Lune only (offline body model), not seen in
+- The four clips, the overhead clip with a shield, the four guard poses and the chevron ring were checked in Lune only (offline body model), not seen in
   Studio.
 - The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
 - A blocked hit does not move the guard.
@@ -156,5 +162,5 @@ swing that was already running when a character is first seen is not shown.
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
-`DirectionalClientCases`, `DirectionalPoseCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
+`DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.

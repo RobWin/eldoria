@@ -454,6 +454,7 @@ local function throwing(s: any, itemId: string, withMelee: boolean?): (any, any,
 	end
 	if withMelee then
 		world.addRemotes({ "CombatSwing" })
+		world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
 		world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
 		world.run(COMBAT)
 	end
@@ -572,6 +573,7 @@ local function casting(s: any, withRemotes: boolean?): (any, any, any)
 			table.insert(world.effects, { id = id, context = context })
 		end,
 	})
+	world.loadScript("ShieldWatch", "src/client/ShieldWatch.luau")
 	world.loadScript("MeleeAnimator", "src/client/MeleeAnimator.luau")
 	world.player.UserId = 1
 	world.players.GetPlayerByUserId = function(_: any, userId: number): any

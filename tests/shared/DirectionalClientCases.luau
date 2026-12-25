@@ -128,6 +128,40 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "directional combat: a click for overhead with a worn shield plays the shield clip, without one the normal clip",
+		run = function(s)
+			local D, driver = s.modules.DirectionalSwing, s.modules.MeleePoseDriver
+			local CFrame = s.roblox.CFrame
+			for _, shielded in ipairs({ true, false }) do
+				local world, character, tool = fighting(s, "IronSword")
+				if shielded then
+					world.wearShield(character)
+				end
+				world.move(0, -60)
+				tool.Activated:Fire()
+				eq(world.log(), "MeleeIntent overhead", "sent")
+				world.frames(24)
+				local step = D.STEPS.overhead
+				local variant = if shielded then driver.SHIELD else nil
+				local checked = 0
+				for _, sample in ipairs(driver.evaluate(D.WEAPON_TYPE, step, 24 / 60, variant)) do
+					if sample.part == "RightLowerArm" then
+						local shown =
+							character:FindFirstChild("RightLowerArm"):FindFirstChild("RightElbow").Transform
+						local wanted = CFrame.fromEulerAnglesYXZ(math.rad(sample.rx), 0, 0)
+						local _, turn = (wanted:Inverse() * shown):ToAxisAngle()
+						assert(
+							math.abs(turn) < math.rad(0.2),
+							"elbow of the clip, shield " .. tostring(shielded)
+						)
+						checked += 1
+					end
+				end
+				eq(checked, 1, "elbow keyed")
+			end
+		end,
+	},
+	{
 		name = "directional swing: the attribute starts each sequence once; gone early = cancel, gone at the end = landed",
 		run = function(s)
 			local D, R = s.modules.DirectionalSwing, s.modules.DirectionalMeleeRules
