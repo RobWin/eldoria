@@ -116,6 +116,17 @@ local function newWorld(
 		storage = { remotes },
 		client = {
 			SoundHub = { play = function() end },
+			BowAmmo = {
+				count = function(): any
+					return nil
+				end,
+				known = function(): boolean
+					return false
+				end,
+				revision = function(): number
+					return 0
+				end,
+			},
 			BowArrowView = {
 				start = function(): any
 					return { show = function() end, predict = function() end, clear = function() end }

@@ -294,6 +294,7 @@ local expected = {
 	"src/client/EldoriaBow.client.luau",
 	"src/client/BowArrowView.luau",
 	"src/client/BowStringView.luau",
+	"src/client/BowAmmo.luau",
 	"src/client/ShotLead.luau",
 	"src/shared/Eldoria/ShotPath.luau",
 	"src/shared/SurvivorCore/systems/ShotBroadcast.luau",

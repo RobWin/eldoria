@@ -22,7 +22,7 @@
 	replicated, they aim level.
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView. With the bow the own arrow leaves the
 	string at the release, before the server answered; the own BowShot then takes it over (ShotLead says which one that
-	is). A refusal, 1 s without an answer or a new body removes it. With an empty quiver (last SyncInventory) the release is
+	is). A refusal, 1 s without an answer or a new body removes it. With an empty quiver (last SyncInventory, fed by EldoriaClient's first listener through BowAmmo; the bow connects none itself) the release is
 	sent all the same, but nothing is predicted: no arrow, and the sound waits for "fired".
 	The drawn string and the arrow on it are drawn by BowStringView; this script only says when they are held.
 	EldoriaMovement alone turns the character.
@@ -44,17 +44,25 @@ local RETICLE_CLEAR, RETICLE_DIM = 0.15, 0.6 -- transparency
 local RETICLE_OPEN, RETICLE_CLOSED = 9, 5 -- pixels from the dot to the middle of a line: at rest and at full draw
 
 -- Ammunition as the server last told it, from the load of this script on. Presentation only: the server spends and refuses.
-local ammoCounts = {} -- [itemId] = count
-local ammoSynced = false -- false: nothing is known yet
+-- The bow connects no SyncInventory listener (it could swallow the queued join sync): BowAmmo is fed by EldoriaClient.
+local ammoSource = nil -- BowAmmo, set at the start
+local ammoZeros = {} -- [itemId] = true: a refusal "ammo", own table, cleared by the next sync
+local ammoZerosRevision = 0
 
 -- True only when the weapon needs ammunition and none is left. The projection leaves out items at 0.
 local function outOfAmmo(ammoId)
-	if type(ammoId) ~= "string" or ammoId == "" then
+	if type(ammoId) ~= "string" or ammoId == "" or not ammoSource then
 		return false
 	end
-	local count = ammoCounts[ammoId]
+	if ammoZerosRevision ~= ammoSource.revision() then
+		ammoZeros, ammoZerosRevision = {}, ammoSource.revision()
+	end
+	if ammoZeros[ammoId] then
+		return true
+	end
+	local count = ammoSource.count(ammoId)
 	if count == nil then
-		return ammoSynced
+		return ammoSource.known()
 	end
 	return count <= 0
 end
@@ -79,11 +87,13 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 	local RangedWeaponParts = require(Eldoria:WaitForChild("RangedWeaponParts"))
 	local ShotPath = require(Eldoria:WaitForChild("ShotPath"))
+	local BowAmmo = require(script.Parent:WaitForChild("BowAmmo"))
 	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
 	local BowStringView = require(script.Parent:WaitForChild("BowStringView"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
+	ammoSource = BowAmmo
 
 	local player = Players.LocalPlayer
 
@@ -654,7 +664,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	stateRemote.OnClientEvent:Connect(function(message)
 		local state = type(message) == "table" and message.state
 		if state == "cancelled" and message.reason == "ammo" and shotAmmo then
-			ammoCounts[shotAmmo] = 0
+			outOfAmmo(shotAmmo) -- drops zeros of an older sync first
+			ammoZeros[shotAmmo] = true
 		end
 		run(BowIntent.answer(intent, state, eligible(), os.clock()))
 		if intent.phase ~= "idle" then
@@ -801,20 +812,6 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 end
 
 -- ========================= Ammunition and waiting for the remotes (never yields) =========================
-
--- Connected at the load, not at the start: a sync before the bow remotes exist would be lost. Without the remote the
--- count stays unknown.
-local eldoriaFolder = ReplicatedStorage:FindFirstChild("Eldoria")
-local eldoriaRemotes = eldoriaFolder and eldoriaFolder:FindFirstChild("Remotes")
-local syncRemote = eldoriaRemotes and eldoriaRemotes:FindFirstChild("SyncInventory")
-if syncRemote then
-	syncRemote.OnClientEvent:Connect(function(inventory)
-		if type(inventory) == "table" then
-			ammoCounts = table.clone(inventory)
-			ammoSynced = true
-		end
-	end)
-end
 
 local function watchFolder(folder)
 	local connection = nil

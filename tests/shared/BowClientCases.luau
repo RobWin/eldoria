@@ -10,6 +10,7 @@ local COMBAT = "src/client/EldoriaCombat.client.luau"
 local ARROW_VIEW = "src/client/BowArrowView.luau"
 local SHOT_LEAD = "src/client/ShotLead.luau"
 local STRING_VIEW = "src/client/BowStringView.luau"
+local BOW_AMMO = "src/client/BowAmmo.luau"
 local THROW = "src/client/EldoriaSpearThrow.client.luau"
 local SPEAR_VIEW = "src/client/SpearFlightView.luau"
 local THROW_POSE_VIEW = "src/client/ThrowPoseView.luau"
@@ -230,8 +231,12 @@ local function newWorld(s: any): any
 	gameRemotes.Parent = eldoria
 	world.gameRemotes = gameRemotes
 	-- The projection of the server: itemId -> count, items at 0 are absent.
+	-- EldoriaClient's first listener feeds BowAmmo with the payload; a world without the remote has no such listener.
 	function world.sync(inventory: any)
 		syncRemote.OnClientEvent:Fire(inventory)
+		if gameRemotes.Parent ~= nil then
+			world.ammo.set(inventory)
+		end
 	end
 	eldoria.Parent = storage
 	storage.Eldoria = eldoria
@@ -347,6 +352,10 @@ local function newWorld(s: any): any
 	moduleOf[leadNode] = s.load(SHOT_LEAD, environment)
 	leadNode.Parent = scripts
 	world.shotLead = moduleOf[leadNode]
+	local ammoNode = instance("ModuleScript", "BowAmmo")
+	moduleOf[ammoNode] = s.load(BOW_AMMO, environment)
+	ammoNode.Parent = scripts
+	world.ammo = moduleOf[ammoNode]
 	local viewNode = instance("ModuleScript", "BowArrowView")
 	moduleOf[viewNode] = s.load(ARROW_VIEW, environment)
 	viewNode.Parent = scripts
@@ -1977,6 +1986,71 @@ local cases: { Case } = {
 					world.state("cancelled", "unequipped")
 				end
 			end
+		end,
+	},
+	{
+		name = "bow ammo: the bow connects no SyncInventory listener, so the join sync stays queued for EldoriaClient",
+		run = function(s)
+			local world = newWorld(s)
+			world.run(BOW)
+			world.addRemotes(BOW_REMOTES)
+			local sync = world.gameRemotes:FindFirstChild("SyncInventory")
+			eq(sync.OnClientEvent:connectionCount(), 0, "the bow listens to nothing")
+			-- A later first listener (EldoriaClient) still gets the payload.
+			local got: any = nil
+			sync.OnClientEvent:Connect(function(inventory: any)
+				got = inventory
+			end)
+			world.sync({ Arrow = 2 })
+			eq(got and got.Arrow, 2, "the first listener gets the payload")
+			local code = string.gsub(string.gsub(s.read(BOW), "%-%-%[%[.-%]%]", ""), "%-%-[^\n]*", "")
+			assert(
+				not string.find(code, "SyncInventory", 1, true),
+				"the bow source never names SyncInventory"
+			)
+			local client = s.read("src/client/EldoriaClient.client.luau")
+			local first =
+				string.find(client, "Remotes.SyncInventory.OnClientEvent:Connect(function(inv)", 1, true)
+			assert(first, "first listener")
+			local feed = string.find(client, "BowAmmo.set(inv)", 1, true)
+			assert(feed and feed > first and feed < first + 200, "the first listener feeds the bow's ammo")
+			local _, listeners = string.gsub(client, "BowAmmo%.set%(", "")
+			eq(listeners, 1, "fed once")
+		end,
+	},
+	{
+		name = "bow ammo: known after an empty sync, the local zero never touches the fed table and the next sync clears it",
+		run = function(s)
+			local world, character, tool = equipped(s, "Shortbow")
+			stringed(s, world, character, tool)
+			local fed = { Arrow = 3 }
+			world.sync(fed)
+			world.button(true)
+			world.state("drawing")
+			world.frame(1)
+			world.button(false)
+			eq(#inFlight(world), 1, "arrows: predicted")
+			world.state("cancelled", "ammo")
+			eq(fed.Arrow, 3, "the refusal does not mutate the table")
+			eq(world.ammo.count("Arrow"), 3, "nor the module's copy")
+			world.frame(1)
+			world.button(true)
+			world.state("drawing")
+			world.frame(1)
+			world.button(false)
+			eq(#inFlight(world), 0, "the local zero holds without a sync")
+			world.state("cancelled", "unequipped")
+			world.sync({ Arrow = 3 })
+			world.frame(1)
+			world.button(true)
+			world.state("drawing")
+			world.frame(1)
+			world.button(false)
+			eq(#inFlight(world), 1, "the next sync clears it")
+			local empty = newWorld(s)
+			empty.ammo.set({})
+			eq(empty.ammo.known(), true, "an empty sync is known")
+			eq(empty.ammo.count("Arrow"), nil, "absent")
 		end,
 	},
 	{

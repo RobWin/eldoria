@@ -12,7 +12,7 @@ parent: "[[BB-003-roblox-server-gameplay]]"
 drivers: ["[[FR-030-resolve-melee-attacks-on-the-server]]","[[FR-031-resolve-ranged-attacks-with-ammunition]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[FR-033-separate-carried-loot-from-secured-property]]","[[QR-005-reject-unauthorized-gameplay-mutations]]","[[QR-016-responsive-combat-feedback]]","[[QR-021-prevent-unsafe-inventory-and-trade-commands]]","[[QR-024-bound-simulation-work-under-load]]"]
 decisions: ["[[DR-015-survivorcore-adopted-as-eldoria-code]]","[[DR-002-use-a-modular-game-monolith-with-explicit-lifecycle]]"]
 uses: ["[[BB-044-adopted-survivorcore-inventory-and-server-port]]","[[BB-018-item-and-recipe-model]]"]
-location: "src/shared/SurvivorCore/systems/Combat.luau; Ballistics.luau; ShotBroadcast.luau; Mobs.luau; src/server/EldoriaSurvivorCorePort.luau; src/shared/Eldoria/BowConfig.luau; src/client/EldoriaBow.client.luau; src/client/BowArrowView.luau; src/client/ShotLead.luau; src/shared/Eldoria/ShotPath.luau; src/shared/Eldoria/SpearThrow.luau; src/client/EldoriaSpearThrow.client.luau; src/client/SpearFlightView.luau; src/shared/Eldoria/ThrowPoseData.luau; src/client/ThrowPoseView.luau"
+location: "src/shared/SurvivorCore/systems/Combat.luau; Ballistics.luau; ShotBroadcast.luau; Mobs.luau; src/server/EldoriaSurvivorCorePort.luau; src/shared/Eldoria/BowConfig.luau; src/client/EldoriaBow.client.luau; src/client/BowAmmo.luau; src/client/BowArrowView.luau; src/client/ShotLead.luau; src/shared/Eldoria/ShotPath.luau; src/shared/Eldoria/SpearThrow.luau; src/client/EldoriaSpearThrow.client.luau; src/client/SpearFlightView.luau; src/shared/Eldoria/ThrowPoseData.luau; src/client/ThrowPoseView.luau"
 state: "current"
 superseded-by: 
 ---
