@@ -15,7 +15,7 @@
 	player attribute "QuestLog" ({ v = 1, active = { [id] = { p = { n, ... } } },
 	ready = { [id] = true }, done = { [id] = true } }, vendor shared/QuestData.luau LOG_ATTR).
 	Nothing is saved until persistence v2 (#12): a rejoin on another server restarts every quest
-	and pays its reward again.
+	and pays its reward again. That includes the gold of goblin_trouble: it repeats per server.
 ]]
 
 local QuestDefs = {}
@@ -33,6 +33,7 @@ QuestDefs.Defs = {
 		},
 		rewards = {
 			{ item = "HealingSalve", count = 2 },
+			{ item = "BanditCoin", count = 5 }, -- gold
 		},
 	},
 	{

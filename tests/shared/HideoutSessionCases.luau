@@ -10,9 +10,9 @@ local function eq(got: any, want: any, message: string)
 end
 
 -- Catalog: Wood is a 1x1 stack; every other id is unknown (so only Wood is stored).
-local function world(ctx: any, candidates: { any }?): any
+local function world(ctx: any, candidates: { any }?, settlement: any?): any
 	local w: any = {
-		inv = { Wood = 100000 },
+		inv = { Wood = 100000, Stone = 100000, WolfPelt = 100, BanditCoin = 1000 },
 		now = 0,
 		warnings = {},
 		canBuy = true,
@@ -26,10 +26,17 @@ local function world(ctx: any, candidates: { any }?): any
 			return table.clone(w.inv)
 		end,
 		remove = function(_, id: string, n: number)
+			w.removes = (w.removes or 0) + 1
+			if w.onRemove then
+				return w.onRemove(id, n, w.removes)
+			end
 			w.inv[id] = (w.inv[id] or 0) - n
 			return true
 		end,
 		grant = function(_, id: string, n: number)
+			if w.onGrant then
+				return w.onGrant(id, n), nil
+			end
 			w.inv[id] = (w.inv[id] or 0) + n
 			return true, nil
 		end,
@@ -85,7 +92,7 @@ local function world(ctx: any, candidates: { any }?): any
 			}
 		end,
 	}
-	w.session = ctx.sessionModule.new(ctx.settlement, ctx.getItem, port)
+	w.session = ctx.sessionModule.new(settlement or ctx.settlement, ctx.getItem, port)
 	w.session.join(PLAYER)
 	function w.raw(request: any): any
 		w.now += 1
@@ -113,7 +120,141 @@ local function world(ctx: any, candidates: { any }?): any
 	return w
 end
 
+-- Inventory, stage, capacity and plot in one comparable string.
+local function stateOf(w: any): string
+	local view = w.session.view(PLAYER)
+	return table.concat({
+		"wood " .. (w.inv.Wood or 0),
+		"stone " .. (w.inv.Stone or 0),
+		"pelt " .. (w.inv.WolfPelt or 0),
+		"gold " .. (w.inv.BanditCoin or 0),
+		view.hideout.stage,
+		"rev " .. view.hideout.revision,
+		"section " .. view.revision,
+		"cap " .. view.capacity,
+		"plot " .. tostring(w.plots.plotOf(42)) .. "/" .. tostring(view.hideout.plot),
+	}, ", ")
+end
+
 local cases: { Case } = {
+	{
+		name = "price: every stage takes exactly its cost once; a replay and every refusal take nothing",
+		run = function(ctx)
+			local w = world(ctx)
+			w.inv = { Wood = 31, Stone = 13, WolfPelt = 1, BanditCoin = 12 }
+			local cost = w.session.view(PLAYER).hideout.cost
+			eq(cost[1].itemId .. cost[1].have .. "/" .. cost[1].count, "Stone13/3", "shown price")
+			eq(cost[2].itemId .. cost[2].have .. "/" .. cost[2].count, "Wood31/6", "shown price")
+			eq(ctx.sessionModule.canAfford(cost), true, "affordable")
+			assert(w.buy("campfire", "same").ok, "campfire")
+			eq(w.inv.Wood .. " " .. w.inv.Stone .. " " .. w.inv.BanditCoin, "25 10 12", "campfire price")
+			local after = stateOf(w)
+			local again =
+				w.raw({ kind = "purchase", opId = "same", expectedRevision = 0, toStage = "campfire" })
+			eq(again.code, "replayed", "replay")
+			eq(
+				w.raw({ kind = "purchase", opId = "x", expectedRevision = 0, toStage = "tent" }).code,
+				"stale-revision",
+				"stale"
+			)
+			eq(w.buy("house").code, "stage-skip", "skip")
+			eq(stateOf(w), after, "nothing paid")
+			assert(w.buy("tent").ok, "tent")
+			eq(w.inv.Wood .. " " .. w.inv.WolfPelt .. " " .. w.inv.BanditCoin, "15 0 8", "tent price")
+			assert(w.buy("house").ok, "house")
+			eq(w.inv.Wood .. " " .. w.inv.Stone .. " " .. w.inv.BanditCoin, "0 0 0", "house price")
+			eq(w.session.view(PLAYER).hideout.cost, nil, "no next stage")
+			eq(#w.warnings, 0, "no warnings")
+		end,
+	},
+	{
+		name = "price: too little of one item or no free plot refuses before anything is taken or reserved",
+		run = function(ctx)
+			local w = world(ctx)
+			w.inv = { Wood = 6, Stone = 2 }
+			local before = stateOf(w)
+			local result = w.buy("campfire")
+			eq(result.code, "insufficient-material", "short")
+			eq(ctx.sessionModule.canAfford(result.state.hideout.cost), false, "shown as short")
+			w.inv.Stone = 3
+			w.plots.reserve(7) -- somebody else holds the only plot
+			eq(w.buy("campfire").code, "no-plot", "no plot")
+			w.plots.release(7)
+			w.inv.Stone = 2
+			eq(stateOf(w), before, "nothing changed")
+			eq(w.removes, nil, "nothing was taken")
+			-- Every stage has a price made of known materials; "none" has none.
+			for index, stage in ipairs(ctx.hideout.STAGES) do
+				eq(ctx.hideout.cost(stage) ~= nil, index > 1, "price of " .. stage)
+			end
+			eq(ctx.hideout.cost("castle"), nil, "unknown stage")
+		end,
+	},
+	{
+		name = "price: a removal that falls short gives everything back and frees the new plot",
+		run = function(ctx)
+			local w = world(ctx)
+			w.inv = { Wood = 6, Stone = 3 }
+			local before = stateOf(w)
+			w.onRemove = function(id: string, n: number, call: number)
+				w.inv[id] -= if call == 1 then n else 2 -- the second one is partial, then reports success
+				return true
+			end
+			local result = w.buy("campfire")
+			eq(result.code, "purchase-failed", "code")
+			eq(result.ok, false, "ok")
+			eq(stateOf(w), before, "refunded, no stage, no plot")
+			eq(w.plots.freeCount(), 1, "the plot is free again")
+			eq(#w.events, 0, "nothing announced")
+			eq(#w.warnings, 0, "nothing lost")
+			w.onRemove = nil
+			assert(w.buy("campfire").ok, "the next try works")
+		end,
+	},
+	{
+		name = "price: a stage that cannot be applied gives everything back; an own plot stays, a new one is freed",
+		run = function(ctx)
+			local settlement = table.clone(ctx.settlement)
+			local w = world(ctx, nil, settlement)
+			settlement.gridCapacity = function()
+				error("boom")
+			end
+			local before = stateOf(w)
+			eq(w.buy("campfire").code, "purchase-failed", "first stage")
+			eq(stateOf(w), before, "refunded, no stage, no plot")
+			settlement.gridCapacity = ctx.settlement.gridCapacity
+			assert(w.buy("campfire").ok, "works again")
+			settlement.gridCapacity = function()
+				error("boom")
+			end
+			before = stateOf(w)
+			eq(w.buy("tent").code, "purchase-failed", "second stage")
+			eq(stateOf(w), before, "refunded, campfire and plot stay")
+			eq(w.plots.plotOf(42), "plotA", "own plot kept")
+			eq(#w.warnings, 2, "both failures are logged")
+		end,
+	},
+	{
+		name = "price: materials that cannot be given back are named, the stage does not rise",
+		run = function(ctx)
+			local w = world(ctx)
+			w.inv = { Wood = 6, Stone = 3 }
+			w.onRemove = function(id: string, n: number, call: number)
+				if call == 1 then
+					w.inv[id] -= n
+				end
+				return true
+			end
+			w.onGrant = function()
+				return true -- claims success, nothing arrived
+			end
+			local result = w.buy("campfire")
+			eq(result.code, "materials-lost", "code")
+			eq(result.lost[1].itemId .. result.lost[1].count, "Stone3", "named")
+			eq(w.session.view(PLAYER).hideout.stage, "none", "no stage")
+			eq(w.plots.plotOf(42), nil, "no plot")
+		end,
+	},
 	{
 		name = "plots: one plot of at least 96 per key, release frees it, none free returns nil",
 		run = function(ctx)
@@ -231,6 +372,7 @@ local cases: { Case } = {
 		run = function(ctx)
 			local w = world(ctx)
 			assert(w.buy("campfire").ok, "stage")
+			w.inv = { Wood = 100000 } -- the catalog of this world stores only Wood
 			-- 40 stacks of Wood (maxStack 10 in the grid): 400 units.
 			local r = w.deposit(99)
 			assert(r.ok, "deposit: " .. tostring(r.code))

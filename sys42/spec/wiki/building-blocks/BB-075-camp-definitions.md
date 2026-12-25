@@ -4,7 +4,7 @@ type: building-block
 title: Camp definitions
 status: draft
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-25
 sources: ["[[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]"]
 related: []
 tags: ["building-block","camp","current-architecture"]
@@ -33,4 +33,4 @@ Tests run the shipped set against the real ItemData and negative fixtures for th
 
 ## Open issues
 
-Validated at start-up but consumed by nothing. Gold is a future balance (#10); there is no Gold item. Prices, tier sizes and plot budgets await #20.
+Validated at start-up but consumed by nothing. `costGold` is an amount of the gold item BanditCoin; a separate balance is still open (#10). The workbench rows equal the prices the settlement session charges (pinned by a test). The stash tier and land costs are not the prices of the hideout stages, which are cheaper test values in `Hideout.COSTS`. Prices, tier sizes and plot budgets await #20.

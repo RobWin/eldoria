@@ -3,8 +3,12 @@
 	Eldoria - Hideout server decisions (pure; no Roblox Instances, no services). The server scripts supply the world
 	reads and the effects; the decisions live here so that lune tests can pin them.
 
-	  HideoutRules.canPurchase(boot, isStudio) -> boolean
-	    Studio only, hub or sandbox role, and a settlement chest in this place.
+	  HideoutRules.canPurchase(boot) -> boolean
+	    Hub or sandbox role and a settlement chest in this place, in Studio and in a live server. Owner decision
+	    2026-12-25: a stage is paid with session-only materials and gold (Hideout.COSTS). No Robux, no real purchase.
+	  HideoutRules.useFallbackPlots(boot, isStudio, tagged, fitting) -> boolean
+	    May the server make its own plots? tagged = parts with the tag HomePlot, fitting = those large enough.
+	    Studio: when none fits. Live: only in the hub and only when no part is tagged at all.
 	  HideoutRules.canUseStash(info) -> boolean
 	    info = { user, owner, standing, distance (number? from the user's root part to the chest), maxDistance }
 	    Only the owner, only while the building stands, only in range.
@@ -18,11 +22,18 @@
 
 local HideoutRules = {}
 
-function HideoutRules.canPurchase(boot: any, isStudio: boolean): boolean
-	if isStudio ~= true or type(boot) ~= "table" then
+function HideoutRules.canPurchase(boot: any): boolean
+	if type(boot) ~= "table" then
 		return false
 	end
 	return (boot.role == "hub" or boot.role == "sandbox") and boot.settlementChest == true
+end
+
+function HideoutRules.useFallbackPlots(boot: any, isStudio: boolean, tagged: number, fitting: number): boolean
+	if isStudio == true then
+		return fitting == 0
+	end
+	return type(boot) == "table" and boot.role == "hub" and tagged == 0
 end
 
 function HideoutRules.canUseStash(info: any): boolean
