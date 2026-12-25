@@ -16,7 +16,7 @@ local checksum = (require("./MeleePathReportCases") :: any).checksum
 -- Pinned: when a clip changes, bump its SHIELD_REV and update both numbers.
 local PINNED = {
 	sword = { rev = 1, checksum = "5eb457d1" },
-	swordDirectional = { rev = 1, checksum = "3697413d" },
+	swordDirectional = { rev = 2, checksum = "df79a9e7" },
 }
 
 local TYPES = { "sword", "swordDirectional" }
@@ -678,6 +678,23 @@ case("client: the race lean turns to the side of the variant, for every race", f
 		end
 	end
 end)
+
+-- The tip of the wind-up must not swing far out to the side (it was 3.6 studs at the hand-first key, 0.7 at contact).
+case(
+	"directional: the tip stays within 3.2 studs of the body line from the chamber to the contact",
+	function(s)
+		local clip = clipOf(s, "swordDirectional")
+		for _, walking in ipairs(WALKING) do
+			local peak = 0
+			for i = 0, 480 do
+				local t = clip.markers.TrailOn + (clip.markers.Hit - clip.markers.TrailOn) * i / 480
+				local tip = direct.swordAt(s.race, clip, t, walking)
+				peak = math.max(peak, math.abs(tip[1]))
+			end
+			expect(peak <= 3.2, string.format("walking=%s: lateral peak %.2f", tostring(walking), peak))
+		end
+	end
+)
 
 case("the clips are pinned to their SHIELD_REV by checksums", function(s)
 	for weaponType, pin in pairs(PINNED) do

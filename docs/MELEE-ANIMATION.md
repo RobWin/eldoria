@@ -393,6 +393,9 @@ weapon types play what they always played. The key poses follow a video study of
   turns at most 13.1 degrees, so the shield stays in front.
 - The swing path log shows `SHIELD_REV` of the clip as `poseRev`. Both clips have their own revision and checksum;
   `POSE_REV` and the checksums of the normal clips are unchanged.
+- `directional_overhead_shield` is at `SHIELD_REV` 2: the chest turn of the hand-first key (0.517 s) is -3 degrees instead of +7.7,
+  which cuts the sideways swing of the tip there from 3.6 to 3.07 studs standing (2.91 walking); asserted at most 3.2 from
+  `TrailOn` to `Hit`. Contact (0.72 studs) is unchanged. `sword_3_shield` stays at revision 1.
 - The fist of the hand-first key is at the height of the nose (0.5 studs above the chin), not of the chin: lower, the blade comes
   closer than 0.42 studs to the upper arm on the model.
 

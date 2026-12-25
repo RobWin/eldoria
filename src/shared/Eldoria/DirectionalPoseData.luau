@@ -413,8 +413,8 @@ local overheadShield: Animation = {
 			time = 0.517,
 			easing = "Linear",
 			poses = {
-				UpperTorso = { rx = 4, ry = 7.7 },
-				Head = { rx = -2.2, ry = -7.7 },
+				UpperTorso = { rx = 4, ry = -3 },
+				Head = { rx = -2.2, ry = 3 },
 				RightUpperArm = { rx = 68.6, ry = -8.4, rz = -2.3 },
 				RightLowerArm = { rx = 101.6 },
 				RightHand = { rx = 4.2, ry = -21.1, rz = 11.2 },
@@ -487,7 +487,7 @@ local overheadShield: Animation = {
 
 -- [DirectionalSwing step]: played instead of `clips` while a shield is worn (MeleePoseDriver.variant). Its own revision and
 -- checksum (ShieldStrikeCases).
-DirectionalPoseData.SHIELD_REV = 1
+DirectionalPoseData.SHIELD_REV = 2
 DirectionalPoseData.shieldClips = { [3] = MeleePoseData.expand(overheadShield) } :: { [number]: Animation }
 
 -- [direction][part] = degrees, Euler YXZ.
