@@ -6,13 +6,22 @@
 	Slots 1..4: lowest free slot, kept until the member leaves (no recolouring when others join/leave).
 	One live ping per slot (a new ping replaces the old one). Every ping/clear message passes the same
 	per-user rate limit first.
+	One enemy mark per slot (#345) with its own rate limit; it ends with the enemy, the member or the
+	safety cap. The enemy itself is an opaque key here, the server injects a probe that knows the world.
 ]]
 
 export type Appearance = { slot: number, name: string, color: { number }, symbol: string }
 
 export type Ping = { x: number, z: number, expiresAt: number }
 
+export type Mark = { target: any, race: string?, expiresAt: number }
+
 export type State = {
+	markRange: number,
+	markInterval: number,
+	markLifetime: number,
+	marks: { [string]: { [number]: Mark } }, -- partyId -> slot -> mark
+	lastMark: { [number]: number },
 	maxSize: number,
 	pingInterval: number,
 	pingLifetime: number,
@@ -39,11 +48,23 @@ NavigationParty.MAX_PARTY_ID_LENGTH = 64
 -- table keeps 4 entries so a later size change does not recolour anyone.
 NavigationParty.PARTY_SIZE = 3
 
-function NavigationParty.new(
-	options: { maxSize: number?, pingInterval: number?, pingLifetime: number? }?
-): State
-	local o: { maxSize: number?, pingInterval: number?, pingLifetime: number? } = options or {}
+export type Options = {
+	maxSize: number?,
+	pingInterval: number?,
+	pingLifetime: number?,
+	markRange: number?,
+	markInterval: number?,
+	markLifetime: number?,
+}
+
+function NavigationParty.new(options: Options?): State
+	local o: Options = options or {}
 	return {
+		markRange = o.markRange or 120,
+		markInterval = o.markInterval or 0.5,
+		markLifetime = o.markLifetime or 600,
+		marks = {},
+		lastMark = {},
 		maxSize = math.min(o.maxSize or NavigationParty.PARTY_SIZE, #NavigationParty.APPEARANCES),
 		pingInterval = o.pingInterval or 2,
 		pingLifetime = o.pingLifetime or 60,
@@ -89,14 +110,26 @@ function NavigationParty.join(state: State, partyId: any, userId: number): numbe
 	return nil
 end
 
--- Removes a user (and their ping). Returns partyId and slot they had, or nil.
+local function dropMark(state: State, partyId: string, slot: number)
+	local marks = state.marks[partyId]
+	if marks ~= nil then
+		marks[slot] = nil
+		if next(marks) == nil then
+			state.marks[partyId] = nil
+		end
+	end
+end
+
+-- Removes a user (and their ping and enemy mark). Returns partyId and slot they had, or nil.
 function NavigationParty.leave(state: State, userId: number): (string?, number?)
 	local partyId = state.partyOfUser[userId]
 	local slot = state.slotOfUser[userId]
 	state.lastAction[userId] = nil
+	state.lastMark[userId] = nil
 	if partyId == nil or slot == nil then
 		return nil, nil
 	end
+	dropMark(state, partyId, slot)
 	local party = state.members[partyId]
 	if party ~= nil then
 		party[slot] = nil
@@ -248,6 +281,237 @@ function NavigationParty.livePings(
 		end
 	end
 	return out
+end
+
+-- What the server knows about a target. classify: "ok", or the reject reason ("not_enemy", "dead").
+export type MarkProbe = {
+	classify: (target: any) -> string,
+	distance: (target: any) -> number?, -- from the marking player; nil without a living character
+	visible: (target: any) -> boolean, -- no world block between the player and the target
+}
+
+-- Marks an enemy, or removes the mark when it is the sender's current one. Returns the party to update,
+-- or nil plus a reason. A rejected message still counts for the rate limit; the ray runs last.
+function NavigationParty.mark(
+	state: State,
+	userId: number,
+	target: any,
+	race: any,
+	probe: MarkProbe,
+	now: number
+): (string?, string?)
+	local partyId = state.partyOfUser[userId]
+	if partyId == nil then
+		return nil, "no_party"
+	end
+	local last = state.lastMark[userId]
+	if last ~= nil and now >= last and now - last < state.markInterval then
+		return nil, "rate_limited"
+	end
+	state.lastMark[userId] = now
+	if target == nil then
+		return nil, "not_enemy"
+	end
+	local slot = state.slotOfUser[userId]
+	local marks = state.marks[partyId]
+	if marks ~= nil and marks[slot] ~= nil and marks[slot].target == target then
+		dropMark(state, partyId, slot)
+		return partyId, nil
+	end
+	local kind = probe.classify(target)
+	if kind ~= "ok" then
+		return nil, kind
+	end
+	local distance = probe.distance(target)
+	if distance == nil or not (distance <= state.markRange) then -- also rejects NaN
+		return nil, "out_of_range"
+	end
+	if not probe.visible(target) then
+		return nil, "unseen"
+	end
+	if marks == nil then
+		marks = {}
+		state.marks[partyId] = marks
+	end
+	marks[slot] = {
+		target = target,
+		race = if type(race) == "string" then race else nil,
+		expiresAt = now + state.markLifetime,
+	}
+	return partyId, nil
+end
+
+-- Drops marks whose target is gone or whose safety cap is over; returns the parties that changed.
+function NavigationParty.pruneMarks(state: State, alive: (any) -> boolean, now: number): { string }
+	local changed = {}
+	for partyId, marks in pairs(state.marks) do
+		local dropped = false
+		for slot, mark in pairs(marks) do
+			if mark.expiresAt <= now or not alive(mark.target) then
+				marks[slot] = nil
+				dropped = true
+			end
+		end
+		if dropped then
+			table.insert(changed, partyId)
+		end
+		if next(marks) == nil then
+			state.marks[partyId] = nil
+		end
+	end
+	return changed
+end
+
+function NavigationParty.isMarked(state: State, target: any): boolean
+	for _, marks in pairs(state.marks) do
+		for _, mark in pairs(marks) do
+			if mark.target == target then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+export type MarkEntry = { slot: number, enemy: any, race: string? }
+
+-- All marks of a party in slot order (the full snapshot; empty when there are none).
+function NavigationParty.marksOf(state: State, partyId: string): { MarkEntry }
+	local out = {}
+	local marks = state.marks[partyId]
+	if marks ~= nil then
+		for slot = 1, state.maxSize do
+			local mark = marks[slot]
+			if mark ~= nil then
+				table.insert(out, { slot = slot, enemy = mark.target, race = mark.race })
+			end
+		end
+	end
+	return out
+end
+
+-- Client: a snapshot grouped per enemy, entries in snapshot (slot) order.
+function NavigationParty.groupMarks(entries: { MarkEntry }): { [any]: { MarkEntry } }
+	local out: { [any]: { MarkEntry } } = {}
+	for _, entry in ipairs(entries) do
+		local group = out[entry.enemy] or {}
+		table.insert(group, entry)
+		out[entry.enemy] = group
+	end
+	return out
+end
+
+-- Client: targets within `tolerance` pixels of the aim point, nearest first.
+function NavigationParty.nearAim(
+	candidates: { { target: any, x: number, y: number } },
+	x: number,
+	y: number,
+	tolerance: number
+): { any }
+	local near = {}
+	for _, candidate in ipairs(candidates) do
+		local gap = math.sqrt((candidate.x - x) ^ 2 + (candidate.y - y) ^ 2)
+		if gap <= tolerance then
+			table.insert(near, { target = candidate.target, gap = gap })
+		end
+	end
+	table.sort(near, function(a, b)
+		return a.gap < b.gap
+	end)
+	local out = {}
+	for _, entry in ipairs(near) do
+		table.insert(out, entry.target)
+	end
+	return out
+end
+
+-- Badge row in pixels, hung 0.5 stud over the top of the enemy (its bottom edge on the anchor point).
+NavigationParty.BADGE_SIZE = 22
+local BADGE_GAP, BADGE_PAD = 6, 3
+
+-- Anchor height in studs relative to the root part centre. rootSizeY: root part height. headCentreY/headSizeY:
+-- Head centre relative to the root centre and its height (nil without a Head). barY: StudsOffset.Y of the
+-- enemy HealthBar BillboardGui (nil without one); the row never goes higher than 1.4 studs under it.
+function NavigationParty.badgeOffsetY(
+	rootSizeY: number,
+	headCentreY: number?,
+	headSizeY: number?,
+	barY: number?
+): number
+	local top
+	if headCentreY ~= nil and headSizeY ~= nil then
+		top = math.max(rootSizeY / 2, headCentreY + headSizeY / 2)
+	else
+		top = math.max(rootSizeY / 2, (barY or 4) - 2 - rootSizeY / 2)
+	end
+	local offset = top + 0.5
+	if barY ~= nil then
+		offset = math.min(offset, barY - 1.4)
+	end
+	return offset
+end
+
+export type BadgeLayout = { width: number, height: number, sizeOffsetY: number, centers: { number } }
+
+function NavigationParty.badgeLayout(count: number): BadgeLayout
+	local size = NavigationParty.BADGE_SIZE
+	local height = size + 2 * BADGE_PAD
+	local centers = {}
+	for index = 1, count do
+		centers[index] = BADGE_PAD + size / 2 + (index - 1) * (size + BADGE_GAP)
+	end
+	return {
+		width = count * size + math.max(count - 1, 0) * BADGE_GAP + 2 * BADGE_PAD,
+		height = height,
+		-- BillboardGui.SizeOffset counts in own sizes: 0.5 puts the bottom edge on the point.
+		sizeOffsetY = 0.5,
+		centers = centers,
+	}
+end
+
+-- Client: is the enemy HealthBar shown? enabled flag and camera distance within the bar's MaxDistance.
+function NavigationParty.barVisible(enabled: boolean, distance: number, maxDistance: number): boolean
+	return enabled == true and distance <= maxDistance
+end
+
+local BESIDE_MARGIN_PX, BESIDE_HYSTERESIS_PX, BESIDE_SIDE_GAP_PX = 2, 6, 6
+
+-- Client: should the row sit beside the bar (true) or at its low spot (false)? depth: camera-space depth of
+-- the enemy root (WorldToViewportPoint Z); <= 0 keeps wasBeside. rowY/bar.y: StudsOffset.Y of row and bar;
+-- bar = { y, w, h } in studs/pixels, nil when no visible bar (low spot). Moves beside when the pixel gap
+-- between the row's bottom and the bar's centre is under rowH + barH/2 + 2, back only at 6 px more.
+function NavigationParty.badgeBeside(
+	wasBeside: boolean,
+	depth: number,
+	fovDegrees: number,
+	viewportHeight: number,
+	rowY: number,
+	rowHeight: number,
+	bar: { y: number, w: number, h: number }?
+): boolean
+	if bar == nil then
+		return false
+	end
+	if depth ~= depth or depth <= 0 or fovDegrees <= 0 or fovDegrees >= 180 or viewportHeight <= 0 then
+		return wasBeside
+	end
+	local pxPerStud = viewportHeight / (2 * depth * math.tan(math.rad(fovDegrees) / 2))
+	local gapPx = (bar.y - rowY) * pxPerStud
+	local limit = rowHeight + bar.h / 2 + BESIDE_MARGIN_PX
+	if wasBeside then
+		return gapPx < limit + BESIDE_HYSTERESIS_PX
+	end
+	return gapPx < limit
+end
+
+-- Beside spot: StudsOffset.Y and SizeOffset (x, y) of the row; vertically centred on the bar, its left edge
+-- 6 px right of the bar's right edge.
+function NavigationParty.badgeBesideSpot(
+	barY: number,
+	barWidth: number,
+	rowWidth: number
+): (number, number, number)
+	return barY, 0.5 + (barWidth / 2 + BESIDE_SIDE_GAP_PX) / rowWidth, 0
 end
 
 -- True while any party has members (the server runs its 1 Hz loop only then).
