@@ -11,6 +11,11 @@
 	The numbers come from an offline solver (not in the repository) on the R15 model of tests/shared/WeaponGripCases.luau
 	with the -70 deg sword grip. The contact, follow-through and settle keys of the three cuts start from sword_1 - sword_3.
 	Changing one torso or right-arm key alone breaks a cut: see tests/shared/DirectionalPoseCases.luau. NOT seen in Studio.
+
+	guards: the sword arm of the four guards (EldoriaMovementPose, block layer), from an offline solver of the same kind on the
+	block body and the measured bodies of tests/shared/BowRigs.luau. The sides are the DEFENDER's own: guard "left" stops the
+	attack "right" (DirectionalMeleeRules). The upper arm is in ROOT space, elbow and wrist are joint rotations; torso, head
+	and left arm stay in the race's stance.
 ]]
 
 local DirectionalMeleeRules = require(script.Parent.DirectionalMeleeRules)
@@ -24,6 +29,8 @@ local DirectionalPoseData = {}
 DirectionalPoseData.WEAPON_TYPE = "swordDirectional"
 -- Bump with every edit of the clips (pinned with a checksum in DirectionalPoseCases); the swing path log shows it.
 DirectionalPoseData.POSE_REV = 1
+-- The same for `guards`, with a checksum of its own.
+DirectionalPoseData.GUARD_REV = 1
 -- The shortest swing interval, and the time MeleePoseDriver fades out after End: the next swing starts from rest.
 DirectionalPoseData.MAX_LENGTH = DirectionalMeleeRules.WINDUP + DirectionalMeleeRules.SWING_RECOVERY
 DirectionalPoseData.FADE_OUT = 0.08
@@ -369,6 +376,34 @@ DirectionalPoseData.clips = {
 	MeleePoseData.expand(overhead),
 	MeleePoseData.expand(thrust),
 } :: { Animation }
+
+-- [direction][part] = degrees, Euler YXZ.
+DirectionalPoseData.guards = {
+	-- blade up in front of the left shoulder, leaning outward
+	left = {
+		RightUpperArm = { rx = 48.4, ry = 93, rz = 72 },
+		RightLowerArm = { rx = 54.5 },
+		RightHand = { rx = -35.6, ry = -37.8, rz = -31.5 },
+	},
+	-- blade up in front of the right shoulder, leaning outward
+	right = {
+		RightUpperArm = { rx = 58, ry = 27.6, rz = 24.2 },
+		RightLowerArm = { rx = 66.8 },
+		RightHand = { rx = -23.3, ry = -35, rz = 30.3 },
+	},
+	-- blade across in front of and above the head, point to the left
+	overhead = {
+		RightUpperArm = { rx = 187.4, ry = -114.8, rz = -76.2 },
+		RightLowerArm = { rx = 9.6 },
+		RightHand = { rx = 4, ry = -10.7, rz = 32.5 },
+	},
+	-- blade low across the front, point forward
+	thrust = {
+		RightUpperArm = { rx = -15.4, ry = 39.9, rz = 111.3 },
+		RightLowerArm = { rx = 68.7 },
+		RightHand = { rx = -60.2, ry = -24, rz = -30.4 },
+	},
+} :: { [string]: { [string]: { rx: number?, ry: number?, rz: number? } } }
 
 function DirectionalPoseData.get(stepIndex: number): Animation?
 	return DirectionalPoseData.clips[stepIndex]

@@ -1,7 +1,7 @@
 --!strict
 -- Visible crouch and dodge roll: pure maths of src/shared/Eldoria/MovementPose.luau (checked with an own forward
 -- kinematics on an R15-sized box body), layer composition on the real CharacterJointWriter, and the client script
--- EldoriaMovementPose run against fakes. subject = { pose, visualDefs, dash, driver, melee, animations, trail, combo, pathReport,
+-- EldoriaMovementPose run against fakes. subject = { pose, visualDefs, dash, driver, directional, rules, items, melee, animations, trail, combo, pathReport,
 -- grips, defs, CFrame, load(path, env), read }
 type Case = { name: string, run: (any) -> () }
 
@@ -309,6 +309,9 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		{ Name = "DodgeDash", module = s.dash },
 		{ Name = "RaceGuard", module = s.guard },
 		{ Name = "ShieldDefs", module = s.shieldDefs },
+		{ Name = "DirectionalMeleeRules", module = s.rules },
+		{ Name = "DirectionalPoseData", module = s.directional },
+		{ Name = "ItemData", module = s.items },
 	}
 	local replicated = newInstance("ReplicatedStorage", "ReplicatedStorage")
 	attach(eldoria, replicated)
@@ -1272,19 +1275,46 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "EldoriaMovementPose client: the sword guard raises the same left arm for every direction, until it goes down",
+		name = "EldoriaMovementPose client: the sword guard moves the sword arm of own and remote players, one pose per direction, until it goes down",
 		run = function(s)
-			local character = newCharacter(s)
-			local client = newClient(s, { newPlayer(character) })
-			local target = s.pose.applyBlock(1, "LeftLowerArm", s.CFrame.identity)
-			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
-				character.set("EldoriaGuardDir", direction)
-				client.frames(60)
-				expect(sameFrame(character.joints.LeftLowerArm.Transform, target, 1e-4), direction)
-			end
-			character.set("EldoriaGuardDir", nil)
+			local own, other = newCharacter(s), newCharacter(s)
+			local client = newClient(s, { newPlayer(own), newPlayer(other) })
+			own.set("EldoriaGuardDir", "left")
 			client.frames(60)
-			expect(character.joints.LeftLowerArm.Transform == s.CFrame.identity, "lowered")
+			expect(#client.signal.connections == 0, "no sword in the hand: no guard")
+			for _, character in ipairs({ own, other }) do
+				local tool = attach(newInstance("Tool", "Sword"), character)
+				function tool.GetAttribute(_: any, name: string): any
+					return if name == "_ItemId" then "IronSword" else nil
+				end
+				character.ChildAdded:fire(tool)
+			end
+			client.frames(1)
+			expect(
+				own.joints.RightHand.Transform ~= s.CFrame.identity,
+				"the sword arrived after the direction"
+			)
+			for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, character in ipairs({ own, other }) do
+					character.set("EldoriaGuardDir", direction)
+				end
+				client.frames(60)
+				for _, character in ipairs({ own, other }) do
+					for key, pose in pairs(s.directional.guards[direction]) do
+						local shown = character.joints[key].Transform
+						expect(sameFrame(shown, s.pose.limb(pose), 1e-4), direction .. " " .. key)
+					end
+					for _, key in ipairs({ "LeftUpperArm", "LeftLowerArm", "LeftHand", "UpperTorso" }) do
+						expect(character.joints[key].Transform == s.CFrame.identity, "left free: " .. key)
+					end
+				end
+			end
+			own.set("EldoriaGuardDir", "sideways")
+			other.set("EldoriaGuardDir", nil)
+			client.frames(60)
+			for _, character in ipairs({ own, other }) do
+				expect(character.joints.RightLowerArm.Transform == s.CFrame.identity, "lowered")
+			end
 			expect(#client.signal.connections == 0, "nothing left running")
 		end,
 	},

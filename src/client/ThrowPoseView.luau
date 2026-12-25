@@ -12,7 +12,7 @@
 	  view.accept(character)          the follow-through of a held throw
 	  view.fade(character)            back to the pose below
 	  view.stop(character)            at once
-	A pose fades by itself behind a shield, under an action lock and when another Tool is taken, and stops on death and when
+	A pose fades by itself behind a shield or a sword guard, under an action lock and when another Tool is taken, and stops on death and when
 	the character leaves the world. Losing the spear does not end it. Not run in Studio.
 ]]
 
@@ -29,6 +29,7 @@ local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointW
 local LAYER_ORDER = 100 -- the melee swing and the bow; after a refusal a click may swing during the 0.15 s fade
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
 
 local ThrowPoseView = {}
 
@@ -45,6 +46,7 @@ end
 local function attackLocked(character)
 	local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
 	return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+		or character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= nil
 		or (type(lockUntil) == "number" and Workspace:GetServerTimeNow() < lockUntil)
 end
 

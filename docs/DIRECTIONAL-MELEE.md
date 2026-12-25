@@ -1,8 +1,8 @@
 # Directional melee (prototype)
 
 Studio-only trial of a four-direction sword attack (`left`, `right`, `overhead`, `thrust`) for one-handed swords. Off by
-default; it cannot be turned on in a live server. Status: rules, server attack, server guard, client input, marker and
-animation exist and pass Lune tests with fakes. Nothing here has run in Studio.
+default; it cannot be turned on in a live server. Status: rules, server attack, server guard, client input, marker,
+swing animation and guard poses exist and pass Lune tests with fakes. Nothing here has run in Studio.
 
 ## Turn it on
 
@@ -100,13 +100,39 @@ over 0.1 s; later than that the follow-through finishes. A raised guard, unequip
 
 The clips have their own `POSE_REV` and checksum (`DirectionalPoseCases`); the ones of `MeleePoseData` do not cover them.
 
+**Guard poses** (`DirectionalPoseData.guards`, `EldoriaMovementPose`). While `EldoriaGuardDir` is set and a one-handed sword
+is in the hand, the sword arm goes into the guard of that direction, for the own and every other character. The left arm,
+torso and head stay in the race's stance. The sides are the defender's own: the attacker's `right` cut arrives at the
+defender's left and is stopped by guard `left`.
+
+| Guard | Sword | Tip in the Human stance (right, up, forward of the root, studs) |
+| --- | --- | --- |
+| `left` | Blade up in front of the left shoulder, leaning outward | -1.8, 5.0, 1.2 |
+| `right` | Blade up in front of the right shoulder, leaning outward | 2.9, 4.8, 2.4 |
+| `overhead` | Blade across above the head, point to the left | -2.6, 2.7, 3.0 |
+| `thrust` | Blade low across the front, point forward | -1.1, -0.2, 4.7 |
+
+- The upper arm is given in root space and turned against the composed torso of the frame, like the shield block. So a
+  race's stance, sneaking or strafing moves the shoulder but does not turn the blade. In the offline model the tips are at
+  least 2.5 studs and the blades at least 35 degrees apart, on the block bodies and the five measured ones.
+- It is the block layer (order 150) of the shield block. Raising and lowering fade with the 0.07 s time constant; the last
+  direction stays while it fades. A change of direction and a swap between shield and sword take 0.12 s.
+- Another Tool in the hand (or none) takes the arm out of the guard in 0.1 s, also before the server clears the attribute.
+- A guard raised in the middle of a swing rises over the pose that fades out; a swing out of a guard starts under it.
+- The guards have their own `GUARD_REV` and checksum (`SwordGuardCases`).
+
+While the guard is up no spear can be thrown: `EldoriaSpearThrow` and `ThrowPoseView` treat `EldoriaGuardDir` like the
+raised shield, and a running wind-up ends.
+
 Other players see the swing through `EldoriaSwingObserver`, which starts it at the server time that has already passed. A
 swing that was already running when a character is first seen is not shown.
 
 ## Known limits
 
-- The four clips and the chevron ring were checked in Lune only (offline body model), not in Studio.
-- The sword guard shows the raised left arm of the shield block, the same for every direction.
+- The four clips, the four guard poses and the chevron ring were checked in Lune only (offline body model), not seen in
+  Studio.
+- The guard poses do not turn the torso or the head. On wide bodies the forearm of guard `left` touches the chest.
+- A blocked hit does not move the guard.
 - Gamepad and touch cannot attack with a one-handed sword in this mode. They can block; the server then keeps the last
   direction.
 - The animation starts before the server answers. If the server refuses the swing, it still plays to the end.
@@ -119,9 +145,9 @@ swing that was already running when a character is first seen is not shown.
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
-(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `DirectionalPoseData.luau` (the clips), `src/client/DirectionInput.luau` (sampler and marker),
+(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
-`DirectionalClientCases`, `DirectionalPoseCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
+`DirectionalClientCases`, `DirectionalPoseCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.

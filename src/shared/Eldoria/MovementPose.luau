@@ -1,6 +1,6 @@
 --!strict
 --[[
-	MovementPose - pure pose maths for the client-side crouch, dodge roll and shield block (presentation only). No requires,
+	MovementPose - pure pose maths for the client-side crouch, dodge roll, shield block and sword guard (presentation only). No requires,
 	no Instances, no services: only the CFrame datatype. EldoriaMovementPose measures the body and puts the
 	results on the CharacterJointWriter as layers.
 
@@ -26,6 +26,8 @@
 	applyBlock(w, key, below) the left arm raised in front of the chest, blended over the value below. The target is
 	                 relative to the upper torso, so it follows a crouched torso. With a worn shield the race's block
 	                 (RaceGuard.blocks) takes its place through shieldBlock, which keeps the disc forward in root space.
+	fromRoot(torso, turn) joint value of an arm whose orientation is given in root space (shield arm, sword guard; the
+	                 guard poses come from the caller). slide, ease: blends of a fixed duration.
 	The feet are exact over an unanimated body and at w = 1 (a melee root pitch or lunge still moves them with the
 	pelvis); at partial weight one foot floats a little.
 ]]
@@ -741,15 +743,28 @@ local BLOCK: { [string]: CFrame } = {
 	LeftHand = CFrame.identity,
 }
 
+local SWORD_ARM: { [string]: boolean } = { RightUpperArm = true, RightLowerArm = true, RightHand = true }
+
+-- The parts the block layer holds: the shield arm and the sword arm.
 function MovementPose.isBlockPart(key: string): boolean
-	return BLOCK[key] ~= nil
+	return BLOCK[key] ~= nil or SWORD_ARM[key] == true
+end
+
+function MovementPose.isSwordArm(key: string): boolean
+	return SWORD_ARM[key] == true
+end
+
+-- Shoulder value that gives the upper arm the orientation `turn` in ROOT space, whatever way the race's stance, a crouch
+-- or a strafe turns the chest. torso: orientation of the UpperTorso in root space in this frame (Root and Waist composed).
+function MovementPose.fromRoot(torso: CFrame, turn: CFrame): CFrame
+	return torso.Rotation:Inverse() * turn
 end
 
 -- Joint target of a shield block. arm: the race's block (RaceGuard.block) as joint rotations, its upper arm in root space;
--- torso: orientation of the UpperTorso in root space in this frame (Root and Waist composed).
+-- torso as in fromRoot.
 function MovementPose.shieldBlock(arm: { [string]: CFrame }, torso: CFrame, key: string): CFrame
 	local turn = arm[key]
-	return if key == "LeftUpperArm" then torso.Rotation:Inverse() * turn else turn
+	return if key == "LeftUpperArm" then MovementPose.fromRoot(torso, turn) else turn
 end
 
 -- shield: the target with a worn shield (shieldBlock), nil = none; share: how far it replaces the plain raised arm.
@@ -769,6 +784,17 @@ function MovementPose.applyBlock(
 	end
 	return below:Lerp(target, clamp01(weight))
 end
+
+-- ===== blends of a fixed duration =====
+
+-- Moves a share (0..1) toward 0 or 1 at a constant rate: the whole way takes `duration` seconds.
+function MovementPose.slide(current: number, target: number, dt: number, duration: number): number
+	local step = if finite(dt) then math.max(dt, 0) / duration else 0
+	return if target > current then math.min(current + step, target) else math.max(current - step, target)
+end
+
+-- Smooth start and end for a share that slide moves.
+MovementPose.ease = smooth
 
 -- ===== direction =====
 
