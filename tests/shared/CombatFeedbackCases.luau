@@ -76,6 +76,7 @@ local function feedback(s: any): any
 	local env = world.environment
 	world.tweens, world.shakes, world.pulses, world.bound = {}, {}, {}, {}
 	world.services.Debris = { AddItem = function() end }
+	world.services.GuiService = { ReducedMotionEnabled = false }
 	world.services.TweenService = {
 		Create = function(_: any, target: any): any
 			table.insert(world.tweens, target)
@@ -647,6 +648,23 @@ local cases: { Case } = {
 			world.player.LocaleId = "en-us"
 			incoming("guardBreak")
 			eq(world.blockText("Blocked"), "Your guard is broken!", "English")
+		end,
+	},
+	{
+		name = "Combat feedback client: a guard break pulses the screen, but not under reduced motion; the text stays",
+		run = function(s)
+			local V3 = s.client.roblox.Vector3
+			for _, reduced in ipairs({ true, false }) do
+				local world = feedback(s)
+				world.services.GuiService.ReducedMotionEnabled = reduced
+				world.send("IncomingHit", { outcome = "guardBreak", damage = 0, from = V3.new(9, 3, 0) })
+				eq(#world.pulses, if reduced then 0 else 1, "pulses, reduced = " .. tostring(reduced))
+				eq(
+					world.blockText("Blocked"),
+					"Deine Deckung ist gebrochen!",
+					"text, reduced = " .. tostring(reduced)
+				)
+			end
 		end,
 	},
 	{

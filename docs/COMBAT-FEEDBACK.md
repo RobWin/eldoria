@@ -92,6 +92,8 @@ and `SpearShot` does not tell a dodge.
 
 ## Limits and open items
 
+- Reduced motion (`GuiService.ReducedMotionEnabled`, read per event): the guard-break screen pulse is skipped and its
+  text stays. Known gap: the camera shakes (`EldoriaBlockKick`, the damage shake) still run under reduced motion.
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
   Heals and MaxHealth changes do not.
 - (a) Real R15 attack animations do not exist yet. Pose data for the seven sword/axe/hammer swings is in

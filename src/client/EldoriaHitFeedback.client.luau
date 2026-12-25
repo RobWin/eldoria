@@ -17,6 +17,7 @@
 ]]
 
 local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -374,17 +375,23 @@ end
 
 -- The own guard broke. Spark and sound (shieldBreak) come from the shield feedback here too.
 local function showGuardBreak()
-	ScreenFx.pulse(
-		"EldoriaGuardBreak",
-		CONFIG.GUARD_BREAK_LOOK,
-		CONFIG.GUARD_BREAK_PULSE_PEAK,
-		CONFIG.GUARD_BREAK_PULSE_ATTACK,
-		CONFIG.GUARD_BREAK_PULSE_DURATION,
-		nil,
-		0,
-		0,
-		true
-	)
+	-- Read per event: the setting can change while playing. The text stays under reduced motion.
+	local readOk, reduced = pcall(function()
+		return GuiService.ReducedMotionEnabled
+	end)
+	if not (readOk and reduced == true) then
+		ScreenFx.pulse(
+			"EldoriaGuardBreak",
+			CONFIG.GUARD_BREAK_LOOK,
+			CONFIG.GUARD_BREAK_PULSE_PEAK,
+			CONFIG.GUARD_BREAK_PULSE_ATTACK,
+			CONFIG.GUARD_BREAK_PULSE_DURATION,
+			nil,
+			0,
+			0,
+			true
+		)
+	end
 	showBlockText(
 		blockedLabel,
 		"combat.guard_broken_own",
