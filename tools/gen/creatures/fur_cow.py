@@ -1,5 +1,5 @@
-"""Cow fur surface (creatures-cow-v1): a plain ginger Highland coat without patches and with long shaggy hair; the ~88
-hanging locks of the body (and the leg and tail tufts) grow straight down (growth override), muzzle and horns keep their
+"""Cow fur surface (creatures-cow-v1): a plain ginger Highland coat without patches and with long shaggy hair; the
+shingled broad tufts of the body (about 160 overlapping, rounded, lying against the surface) (and the leg and tail tufts) grow straight down (growth override), muzzle and horns keep their
 own colour, black hooves, nostrils and eyes. Texels are coarse (6-7 mm): strands are thinned to about one texel.
 Own work (engine: fur_farm.py)."""
 import sys
@@ -36,7 +36,7 @@ def classify(part, mat, ext, cen):
 
 
 def growth(c):
-    """Hanging locks (small components of body, legs and tail) grow straight down; the body hair falls down and back."""
+    """Hanging tufts (small components of body, legs and tail) grow straight down; the body hair falls down and back."""
     g, pn, other = c["g"].copy(), c["pn"], c["other"]
     DOWN, BACK = c["DOWN"], c["BACK"]
     body = pn == "Torso"
