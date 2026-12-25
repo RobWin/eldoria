@@ -122,8 +122,6 @@ def build_head():
             return BELLY  # throat
         return None
     wc.recolour_rings(g, 0, segs, zones)
-    for k in range(len(g.faces) - segs, len(g.faces)):
-        g.mats[k] = BLACK  # nose cap
     for s in (1, -1):
         cr.ellipsoid(g, V(s, (0.22, 5.62, -3.25)), (0.05, 0.07, 0.075), BLACK, u=10, v=6)  # eye
         a, b = V(s, (0.19, 5.8, -2.9)), V(s, (0.8, 6.3, -2.72))
@@ -217,23 +215,26 @@ JOINTS = [
     ("Knee_BR", "UpperLeg_BR", "LowerLeg_BR", tuple(V(1, STIFLE))),
 ]
 
-# QA limits rescaled from the wolf (withers 3.2-3.45, ruff 3.85, ball 0.1, hip 1.3, tail drop 30):
-# the stag stands about 1.3x taller, so withers 4.2-4.5, mane top 4.75, ball 0.07 (slim swept legs), hip height
-# 2.3, tail may hang 45 degrees (short white flag).
+# QA limits rescaled from the wolf (withers 3.2-3.45, ruff 3.85, ball 0.1, hip 1.3, root box 2.2x2.0x4.6, knee
+# 0.40-0.50, tail drop 30, per part 4000, total 9000): the stag stands about 1.3x taller, so withers 4.2-4.5, torso
+# top 4.75, ball 0.07 (slim swept legs), hip height 2.3, root box 1.3x2.0x4.4 centred on the Root joint (bottom =
+# hip height), knee ratio range unchanged (a proportion), tail may hang 45 degrees (short white flag). Triangle
+# caps: total 9000 as for the wolf (actual 8096), per part 3000 (largest part, the head, is 2704).
 SPECIES = wc.Species(
     name="Deer", asset_id="creatures-deer-v1",
     description="Red-deer stag for the Greenvale and Silverwood woods: slender legs, long raised neck, big leaf "
                 "ears, branched antlers, white rump patch and short white tail; peaceful, flat vertex colours",
     generator_rel="tools/gen/creatures/deer.py",
-    min_tris=100, max_tris=4000, max_total=12000, max_materials=5,
+    min_tris=100, max_tris=3000, max_total=9000, max_materials=5,
     withers_range=(4.2, 4.5), max_torso_top=4.75, ball_radius=0.07, root_pos=ROOT_POS,
     root_box={"sizeStuds": [1.3, 2.0, 4.4], "centreStuds": [0, 3.3, 0]}, hip_height=2.3,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=45.0, shoulder=SHOULDER, carpus=CARPUS,
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
-    colour_zones={"back": "Deer_CoatDark along the back line and the upper neck", "belly": "Deer_Belly under the "
-                  "chest and belly, throat, muzzle ring, lower jaw, inner ears, pasterns",
+    colour_zones={"back": "Deer_CoatDark along the back line and the upper neck (mane)", "belly": "Deer_Belly "
+                  "under the chest and belly, a narrow throat patch, inner ears and the pasterns (the muzzle and "
+                  "jaw are plain Deer_Coat)",
                   "rump": "Deer_White rump patch and tail (tail top Deer_CoatDark)",
-                  "antlers": "Deer_Antler; hooves, nose and eyes Deer_Black"},
+                  "antlers": "Deer_Antler; hooves, nose tip and eyes Deer_Black"},
     anatomy={"note": "stag; antlers belong to Deer_Head (hornless hind variant would need a second head build)"},
 )
 wc.run(SPECIES, "deer.py")

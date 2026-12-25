@@ -157,6 +157,10 @@ def recolour_rings(g, island, segs, fn):
             m = fn(p, 360.0 * (i + 0.5) / segs)
             if m:
                 g.mats[f0 + p * segs + i] = m
+    # End caps (segs triangles each, after the side faces) take the colour of the adjacent ring pair, per sector.
+    for i in range(segs):
+        g.mats[f0 + pairs * segs + i] = g.mats[f0 + i]  # first cap <- first pair
+        g.mats[f0 + pairs * segs + segs + i] = g.mats[f0 + (pairs - 1) * segs + i]  # last cap <- last pair
 
 
 def near(ang, centre, half):
@@ -478,6 +482,8 @@ def spec_dict(sp, report, meas, poses):
     total = sum(p["tris"] for p in parts)
     return {
         "id": sp.asset_id,
+        "renderReview": "renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; "
+                        "owner review pending",
         "category": "creature",
         "creature": sp.name,
         "rigKind": "Quad",

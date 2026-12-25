@@ -1,5 +1,6 @@
 {
   "id": "creatures-deer-v1",
+  "renderReview": "renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending",
   "category": "creature",
   "creature": "Deer",
   "rigKind": "Quad",
@@ -55,8 +56,8 @@
   },
   "budgets": {
     "minTrisPerPart": 100,
-    "maxTrisPerPart": 4000,
-    "maxTrisTotal": 12000,
+    "maxTrisPerPart": 3000,
+    "maxTrisTotal": 9000,
     "maxMaterialsPerPart": 5,
     "note": "project targets, not verified Roblox limits"
   },
@@ -413,10 +414,10 @@
     "note": "stag; antlers belong to Deer_Head (hornless hind variant would need a second head build)"
   },
   "colourZones": {
-    "back": "Deer_CoatDark along the back line and the upper neck",
-    "belly": "Deer_Belly under the chest and belly, throat, muzzle ring, lower jaw, inner ears, pasterns",
+    "back": "Deer_CoatDark along the back line and the upper neck (mane)",
+    "belly": "Deer_Belly under the chest and belly, a narrow throat patch, inner ears and the pasterns (the muzzle and jaw are plain Deer_Coat)",
     "rump": "Deer_White rump patch and tail (tail top Deer_CoatDark)",
-    "antlers": "Deer_Antler; hooves, nose and eyes Deer_Black"
+    "antlers": "Deer_Antler; hooves, nose tip and eyes Deer_Black"
   },
   "materials": [
     {

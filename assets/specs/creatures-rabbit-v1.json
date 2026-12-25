@@ -1,5 +1,6 @@
 {
   "id": "creatures-rabbit-v1",
+  "renderReview": "renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending",
   "category": "creature",
   "creature": "Rabbit",
   "rigKind": "Quad",
@@ -17,21 +18,21 @@
     "leftRightRule": "_FL/_BL parts at Roblox X < 0 (Blender +X); _FR/_BR parts at Roblox X > 0 (Blender -X); F parts at Roblox Z < 0, B parts and tails at Roblox Z > 0"
   },
   "measuredFrom": "reopened .blend (save -> reopen -> measure)",
-  "maxTriangles": 7500,
+  "maxTriangles": 7250,
   "maxTrianglesPerMesh": 2000,
   "bboxStuds": {
     "lo": [
-      -0.7338,
+      -0.7289,
       -0.0046,
       -1.6091
     ],
     "hi": [
-      0.7338,
+      0.7289,
       2.4442,
       1.555
     ],
     "size": [
-      1.4676,
+      1.4578,
       2.4488,
       3.1641
     ]
@@ -55,12 +56,12 @@
   },
   "budgets": {
     "minTrisPerPart": 100,
-    "maxTrisPerPart": 2500,
-    "maxTrisTotal": 9000,
+    "maxTrisPerPart": 2000,
+    "maxTrisTotal": 7500,
     "maxMaterialsPerPart": 5,
     "note": "project targets, not verified Roblox limits"
   },
-  "totalTriangles": 6740,
+  "totalTriangles": 6580,
   "parts": [
     {
       "name": "Rabbit_Torso",
@@ -145,13 +146,13 @@
       ],
       "bboxCentreStuds": [
         -0.3,
-        0.6652,
-        -0.5545
+        0.6431,
+        -0.5557
       ],
       "bboxSizeStuds": [
-        0.3014,
-        0.8478,
-        0.4819
+        0.28,
+        0.8037,
+        0.4796
       ]
     },
     {
@@ -162,47 +163,47 @@
       ],
       "bboxCentreStuds": [
         0.3,
-        0.6652,
-        -0.5545
+        0.6431,
+        -0.5557
       ],
       "bboxSizeStuds": [
-        0.3014,
-        0.8478,
-        0.4819
+        0.28,
+        0.8037,
+        0.4796
       ]
     },
     {
       "name": "Rabbit_UpperLeg_BL",
-      "tris": 640,
+      "tris": 560,
       "materials": [
         "Rabbit_Fur"
       ],
       "bboxCentreStuds": [
-        -0.5069,
-        0.8064,
-        0.4632
+        -0.5149,
+        0.7643,
+        0.42
       ],
       "bboxSizeStuds": [
-        0.4538,
-        0.8972,
-        1.0455
+        0.4279,
+        0.8129,
+        0.9173
       ]
     },
     {
       "name": "Rabbit_UpperLeg_BR",
-      "tris": 640,
+      "tris": 560,
       "materials": [
         "Rabbit_Fur"
       ],
       "bboxCentreStuds": [
-        0.5069,
-        0.8064,
-        0.4632
+        0.5149,
+        0.7643,
+        0.42
       ],
       "bboxSizeStuds": [
-        0.4538,
-        0.8972,
-        1.0455
+        0.4279,
+        0.8129,
+        0.9173
       ]
     },
     {
@@ -250,12 +251,12 @@
       ],
       "bboxCentreStuds": [
         -0.5269,
-        0.502,
+        0.499,
         0.6616
       ],
       "bboxSizeStuds": [
-        0.4074,
-        1.0132,
+        0.4038,
+        1.0072,
         1.3802
       ]
     },
@@ -268,12 +269,12 @@
       ],
       "bboxCentreStuds": [
         0.5269,
-        0.502,
+        0.499,
         0.6616
       ],
       "bboxSizeStuds": [
-        0.4074,
-        1.0132,
+        0.4038,
+        1.0072,
         1.3802
       ]
     }
@@ -407,10 +408,10 @@
     "frontKneeHeightRatio": 0.453
   },
   "colourZones": {
-    "back": "Rabbit_FurDark along the back line and the ear tips",
-    "belly": "Rabbit_Belly under the body, chest, chin, paws and hind-foot toes",
+    "back": "Rabbit_FurDark along the back line (front two thirds) and the ear tips",
+    "belly": "Rabbit_Belly under the body, a narrow chin patch, front paws, hind-foot soles and toes",
     "scut": "Rabbit_White round tail",
-    "face": "Rabbit_Pink nose and inner ears; eyes Rabbit_Black"
+    "face": "Rabbit_Pink nose tip and inner ears; eyes Rabbit_Black"
   },
   "materials": [
     {

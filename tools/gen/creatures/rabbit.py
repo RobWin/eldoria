@@ -62,13 +62,13 @@ BODY_SEGS = 20
 
 # Whole-leg curves, cut into rigid parts with overlap (no joint knobs).
 FRONT = wc.Limb(
-    [(0.3, 0.99, -0.48), SHOULDER, (0.3, 0.75, -0.55), (0.3, 0.58, -0.55), CARPUS, (0.3, 0.2, -0.76),
+    [SHOULDER, (0.3, 0.75, -0.55), (0.3, 0.58, -0.55), CARPUS, (0.3, 0.2, -0.76),
      (0.3, 0.1, -0.86), (0.3, 0.07, -1.0)],
-    [(0.09, 0.12), (0.15, 0.2), (0.13, 0.16), (0.105, 0.12), (0.075, 0.085), (0.07, 0.08), (0.085, 0.075),
+    [(0.14, 0.19), (0.13, 0.16), (0.105, 0.12), (0.075, 0.085), (0.07, 0.08), (0.085, 0.075),
      (0.09, 0.07)])
 THIGH = wc.Limb(
-    [(0.5, 0.99, 0.6), HIP, (0.53, 0.72, 0.42), STIFLE, (0.55, 0.45, 0.65), (0.5, 0.3, 1.2), (0.5, 0.26, 1.3)],
-    [(0.1, 0.18), (0.22, 0.4), (0.2, 0.34), (0.13, 0.16), (0.115, 0.13), (0.085, 0.095), (0.08, 0.085)])
+    [HIP, (0.53, 0.72, 0.42), STIFLE, (0.55, 0.45, 0.65), (0.5, 0.3, 1.2), (0.5, 0.26, 1.3)],
+    [(0.2, 0.34), (0.2, 0.34), (0.13, 0.16), (0.115, 0.13), (0.085, 0.095), (0.08, 0.085)])
 FOOT = wc.Limb(
     [(0.5, 0.26, 1.24), (0.5, 0.1, 1.17), (0.5, 0.09, 0.95), (0.5, 0.09, 0.65), (0.5, 0.09, 0.42)],
     [(0.085, 0.09), (0.1, 0.09), (0.14, 0.09), (0.15, 0.09), (0.12, 0.08)])
@@ -143,15 +143,15 @@ def part(limb, side, s0, s1, n, segs, paw=None, sole=False):
 def build_all():
     return {
         "Torso": build_torso(), "Head": build_head(), "Tail1": build_tail1(), "Tail2": build_tail2(),
-        "UpperLeg_FL": part(FRONT, -1, 0, 4.6, 12, 12), "UpperLeg_FR": part(FRONT, 1, 0, 4.6, 12, 12),
-        "UpperLeg_BL": part(THIGH, -1, 0, 3.7, 16, 20), "UpperLeg_BR": part(THIGH, 1, 0, 3.7, 16, 20),
-        "LowerLeg_FL": part(FRONT, -1, 3.4, 7, 12, 12, paw=5.4), "LowerLeg_FR": part(FRONT, 1, 3.4, 7, 12, 12, paw=5.4),
+        "UpperLeg_FL": part(FRONT, -1, 0, 3.6, 12, 12), "UpperLeg_FR": part(FRONT, 1, 0, 3.6, 12, 12),
+        "UpperLeg_BL": part(THIGH, -1, 0, 2.7, 14, 20), "UpperLeg_BR": part(THIGH, 1, 0, 2.7, 14, 20),
+        "LowerLeg_FL": part(FRONT, -1, 2.4, 6, 12, 12, paw=4.4), "LowerLeg_FR": part(FRONT, 1, 2.4, 6, 12, 12, paw=4.4),
         "LowerLeg_BL": lower_back(-1), "LowerLeg_BR": lower_back(1),
     }
 
 
 def lower_back(side):
-    g = part(THIGH, side, 1.9, 6, 16, 12)
+    g = part(THIGH, side, 0.9, 5, 16, 12)
     foot = side_limb(FOOT, side)
     ss = wc.sweep(g, foot, 0, 4, 14, FUR, segs=12, cap0=0.08, cap1=0.06)
     mids = wc.ring_mid(ss)
@@ -182,21 +182,24 @@ HOP = {"Neck": (-10, 0, 0), "Shoulder_FL": (45, 0, 0), "Shoulder_FR": (45, 0, 0)
        "Knee_FR": (-10, 0, 0)}
 
 # QA limits rescaled from the wolf (withers 3.2-3.45, ruff 3.85, ball 0.1, hip 1.3, tail drop 30, knee 0.40-0.50):
-# the rabbit is about 0.43x the wolf's height, so withers 1.35-1.6, hump limit 1.65, ball 0.05, hip height 0.3;
-# the knee ratio range is unchanged (a proportion), the tail rises so the 30 degree drop limit stays.
+# the rabbit is about 0.43x the wolf's height, so withers 1.35-1.6, torso top 1.65, ball 0.05, hip height 0.3,
+# root box 1.0x1.0x2.0 centred on the Root joint (bottom = hip height); the knee ratio range is unchanged (a
+# proportion), the tail rises so the 30 degree drop limit stays; triangle caps total 7500 (actual 6740) and per
+# part 2000 (largest part, the head, is 1616), below the wolf's 9000 and 4000.
 SPECIES = wc.Species(
     name="Rabbit", asset_id="creatures-rabbit-v1",
     description="Wild rabbit for Greenvale meadows: round body, big haunches and flat hind feet, long upright ears "
                 "with pink insides, white scut; peaceful, flat vertex colours",
     generator_rel="tools/gen/creatures/rabbit.py",
-    min_tris=100, max_tris=2500, max_total=9000, max_materials=5,
+    min_tris=100, max_tris=2000, max_total=7500, max_materials=5,
     withers_range=(1.35, 1.6), max_torso_top=1.65, ball_radius=0.05, root_pos=ROOT_POS,
     root_box={"sizeStuds": [1.0, 1.0, 2.0], "centreStuds": [0, 0.8, 0]}, hip_height=0.3,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=30.0, shoulder=SHOULDER, carpus=CARPUS,
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
-    colour_zones={"back": "Rabbit_FurDark along the back line and the ear tips", "belly": "Rabbit_Belly under the "
-                  "body, chest, chin, paws and hind-foot toes", "scut": "Rabbit_White round tail",
-                  "face": "Rabbit_Pink nose and inner ears; eyes Rabbit_Black"},
+    colour_zones={"back": "Rabbit_FurDark along the back line (front two thirds) and the ear tips", "belly": "Rabbit_Belly "
+                  "under the body, a narrow chin patch, front paws, hind-foot soles and toes",
+                  "scut": "Rabbit_White round tail",
+                  "face": "Rabbit_Pink nose tip and inner ears; eyes Rabbit_Black"},
     extra_poses={"hop": HOP},
     extra_pose_note="hop is a PREVIEW-ONLY pose (not a CreaturePose.SampleQuad value; no hop animation exists)",
     head_view_pad=0.08,
