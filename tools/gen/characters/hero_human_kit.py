@@ -70,11 +70,17 @@ HUMAN_HANDS = dict(
     hands.DWARF, race="human", label="MENSCH", prefix="Human_Hand_", source="assets/source/eldoria-human-hands-v1.blend",
     collection="Eldoria | Human Hands v1", skin_mat=ob.SKIN, skin_tris=1200, collar=hands.HUMAN_ARM_END, palm_root=0.072,
     finger_radii=[0.045, 0.048, 0.045, 0.039], finger_gap=0.020, finger_length=0.46, joint_bulge=(0.10, 0.09, 0.07),
-    taper=0.88, thumb_radius=0.052, voxel=0.008, wrist_ball_r=0.08, gates={"lengthOverWidth": (0.80, 1.30), "indexOverPalm": (0.90, 1.30)})
+    taper=0.88, thumb_radius=0.052, voxel=0.008, wrist_ball_r=0.08, gates={"lengthOverWidth": (0.80, 1.30), "indexOverPalm": (0.90, 1.30)},
+    # carpal end about 0.008 inside the widened forearm end (FOREARM_END times bodyScale), heel and saddle for it
+    wrist_end=(0.142, 0.157), heel_gap=0.02, heel_round=0.04, heel_depth=0.6, heel_tau=20.0, saddle=0.0, flare=1.15, heel_end=0.8, heel_x=0.0,
+    clamp_fade=0.1, clamp_c=0.3,
+    cmc=dict(hands.DWARF["cmc"], grip=(0.04, -0.02, 0.9)))
 HANDS = {
     "m": HUMAN_HANDS,
     "f": dict(HUMAN_HANDS, collar=(0.086, 0.100), palm_root=0.064, finger_radii=[0.039, 0.042, 0.039, 0.034],
-              finger_gap=0.017, finger_length=0.445, thumb_radius=0.045, thumb_segments=(0.16, 0.125, 0.105), wrist_ball_r=0.07),
+              finger_gap=0.017, finger_length=0.445, thumb_radius=0.045, thumb_segments=(0.16, 0.125, 0.105), wrist_ball_r=0.07,
+              wrist_end=(0.122, 0.137), clamp_fade=0.12,
+              cmc=dict(hands.DWARF["cmc"], grip=(0.04, 0.0, 0.9))),
 }
 
 
@@ -99,6 +105,27 @@ def _scale_table(sex):
             ("Head", "UpperTorso", "LowerTorso", "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot")}
 
 
+# Final full wrist width (studs): 0.30 man, 0.26 woman (the base forearm ends at 0.20 / 0.16, far narrower than any
+# hand). Half X / Z of the end ring BEFORE bodyScale (female forearm X/Z 0.82); only the hero kit copy is widened.
+FOREARM_END = {"m": (0.150, 0.165), "f": (0.158, 0.177)}
+FOREARM_END_Y, FOREARM_BOTTOM = -0.532, -0.56
+
+
+def widen_forearm(g, sex):
+    """Add the missing wrist girth to every ring: all of it at the wrist, faded out below the elbow (y 0.02)."""
+    end = [v for v in g.verts if abs(v.y - FOREARM_END_Y) < 0.002]
+    dx = FOREARM_END[sex][0] - max(abs(v.x) for v in end)
+    dz = FOREARM_END[sex][1] - max(abs(v.z) for v in end)
+    for i, v in enumerate(g.verts):
+        r = math.hypot(v.x, v.z)
+        if r < 1e-6:
+            continue  # poles
+        t = min(1.0, max(0.0, (0.02 - v.y) / 0.52))
+        w = t * t * (3.0 - 2.0 * t)
+        a = math.atan2(v.z, v.x)
+        g.verts[i] = Vector((v.x + dx * w * math.cos(a), v.y, v.z + dz * w * math.sin(a)))
+
+
 def body_geo(sex, gen):
     """LEFT or centre mesh of the base body, in the reference part frame, with the clothing colour painted on."""
     if gen == "Foot":
@@ -110,6 +137,8 @@ def body_geo(sex, gen):
     else:
         g = hp.build_limb("female", gen, False)
     g = vc.Geo.adopt(g)
+    if gen == "LowerArm":
+        widen_forearm(g, sex)
     paint = {"UpperTorso": SHIRT, "UpperArm": SHIRT, "LowerTorso": TROUSERS, "UpperLeg": TROUSERS, "LowerLeg": TROUSERS}.get(gen)
     for k, (f, mat) in enumerate(zip(g.faces, g.mats)):
         if mat in (hb.SKIN, hb.LINEN):
@@ -123,7 +152,9 @@ def body_geo(sex, gen):
 
 def register_proportions(key, sex):
     row = {"skin": ob.SKIN, "dark": ob.DARK, "nail": ob.NAIL, "pivots": dict(hb._LEFT_OFFSETS_FLAT), "balls": _BALLS,
-           "targets": [], "ballsAtScale": False, "bodyScale": _scale_table(sex), **MEASURED[sex]}
+           "targets": [], "ballsAtScale": False, "bodyScale": _scale_table(sex), **MEASURED[sex],
+           # arm end for the wrist gate (heroes.wrist_fit_qa), before bodyScale
+           "lowerArm": {"rows": [(FOREARM_END_Y,)], "bottom": FOREARM_BOTTOM}}
     hbd.PROPORTIONS[key] = row
     for gen, fn in list(hbd.BUILDERS.items()):
         hbd.BUILDERS[gen] = lambda race, gen=gen, fn=fn: body_geo(sex, gen) if race == key else fn(race)
@@ -956,7 +987,7 @@ def finish_spec(spec, sex):
     spec["generator"] = (f"tools/gen/characters/heroes.py --race human_{sex} (+ hero_human_kit.py, hero_human_overlaps.py, "
                          "human_body.py, human_people.py, grooves.py, fur.py, orc_variants.py, variant_common.py, hands.py)")
     spec["provenance"] = ("procedural (no external mesh or texture); body meshes of the base bodies (human_body.py; women: "
-                          "human_people.py), head, hair and beards from human_people.py, hands from hands.py (human preset)")
+                          "human_people.py; hero kit copy of the forearm widened towards the wrist), head, hair and beards from human_people.py, hands from hands.py (human preset)")
     spec["fitTransform"]["note"] = "not used by this kit: body, head and hands are authored in the reference part frames"
     spec["fitTransform"]["parts"] = {}
     spec["bodyTypeNote"] = ("Per-part scale table of the base body (mesh, garments and rig attachments of a part scale together). "
@@ -980,7 +1011,7 @@ def finish_spec(spec, sex):
         "across part groups only every pair of options is built together, not every full combination"]
     body = spec["heroBody"]
     body["generator"] = "tools/gen/characters/hero_human_kit.py (base-body meshes)"
-    body["note"] = (f"the adult base body ({word}), meshes and rig pivots unchanged, body-type table '{SCALES[sex]}'; only the "
+    body["note"] = (f"the adult base body ({word}), rig pivots unchanged and meshes unchanged except the forearm widened towards the wrist, body-type table '{SCALES[sex]}'; only the "
                     "face materials are replaced by clothing colour on torso, upper arms and legs; sizeStuds, centres and "
                     "attachments in heroBody.parts are BEFORE bodyScale; hands: hands.py human preset at scale 1")
     body["jointBallsStuds"] = {"note": "radii of the base body's own joint check, on the unscaled part", "unresolved": [],
