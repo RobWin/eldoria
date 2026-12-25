@@ -202,7 +202,11 @@ def thicken_legs(objs, k_max=0.28):
         for v in me.vertices:
             r = cr.to_roblox(v.co)
             c = cl[np.argmin(((cl - np.array(tuple(r))) ** 2).sum(1))]
-            k = 1 + k_max * float(sstep(np.array([r.y]), 2.2, 3.7)[0])
+            ry = np.array([r.y])
+            if pname.endswith(("FL", "FR")):  # front legs: bulge peaks mid-height and fades before the shoulder
+                k = 1 + 0.2 * float((sstep(ry, 2.2, 3.0) * (1 - sstep(ry, 3.2, 3.9)))[0])
+            else:
+                k = 1 + k_max * float(sstep(ry, 2.2, 3.7)[0])
             r2 = Vector((c[0] + (r.x - c[0]) * k, r.y, c[2] + (r.z - c[2]) * k))
             v.co = cr.to_blender(r2)
         me.update()
@@ -477,29 +481,33 @@ def fur_maps(S):
     fw = W[:, :4] / np.maximum(W[:, :4].sum(1, keepdims=True), 1e-6)
     big = iso(P, 0.14, 11)
     mott = iso(P, 0.05, 12)
-    chest = sstep(-P[:, 1] / cc.STUD_M, 0.3, 1.7) * ((pn == "Torso") | ((pn == "Head") & (S["s"] < 4.8)))  # the pale belly does not wrap around the chest of a stag
-    fw = fw.copy()
-    fw[:, 0] += fw[:, 2] * chest * 0.85
-    fw[:, 2] *= 1 - chest * 0.85
+    zs, ys = P[:, 1] / cc.STUD_M, P[:, 2] / cc.STUD_M  # Roblox z (front = -z) and height in studs
+    isleg = np.char.startswith(pn.astype(str), "UpperLeg") | np.char.startswith(pn.astype(str), "LowerLeg")
+    # Chest, shoulder and neck colour is ONE smooth field of position, replacing the per-part zone weights there
+    # (the head tube and the torso carry different Deer_CoatDark/Deer_Belly weights, which showed as a straight
+    # edge where the neck enters the chest). Ears (own components) and the face keep their zones.
+    zone_area = (pn == "Torso") | ((pn == "Head") & (S["s"] < 4.8) & ~S["other"])
+    mo = (sstep(-zs, 0.8, 1.7) * zone_area * (~isleg)).astype(np.float32)
+    nd = ((0.12 + 0.7 * sstep(-zs, 2.1, 3.9)) * (0.6 + 0.4 * sstep(ys, 3.2, 4.5))).astype(np.float32)
+    pos = np.stack([1 - nd, nd, 0 * nd, 0 * nd], 1)
+    fw = fw * (1 - mo[:, None]) + pos * mo[:, None]
     # soften zone borders with noise so they are ragged like real fur
     fw = np.clip(fw + (iso(P, 0.025, 13)[:, None] - 0.5) * 0.35, 0, None)
     fw /= fw.sum(1, keepdims=True) + 1e-9
     col = (fw[:, 0:1] * C_COAT + fw[:, 1:2] * C_DARK + fw[:, 2:3] * C_BELLY + fw[:, 3:4] * C_WHITE)
+    # the neck tube meets the chest at a geometric crease that lights about 20 % darker on the neck side: lift the
+    # neck tube colour toward its base (smooth in s, applied to the head tube only, ears and face excluded)
+    col = col * (1 + 0.22 * ((pn == "Head") & ~S["other"]) * (1 - sstep(S["s"], 2.2, 4.2)))[:, None]
     # darker lower legs and a dark shaggy neck (follows the photo references: legs and neck read darker than the flank)
     leg = sstep(1.3 - P[:, 2], 0.0, 0.8) * ((pn != "Head") & (pn != "Torso") & (np.char.find(pn.astype(str), "Tail") < 0))
     leg *= 1 - fw[:, 2] * 0.85  # pale pasterns stay pale
     col = col * (1 - leg[:, None] * 0.85) + C_LEG * leg[:, None] * 0.85
-    zs, ys = P[:, 1] / cc.STUD_M, P[:, 2] / cc.STUD_M  # Roblox z (front = -z) and height in studs
-    isleg = np.char.startswith(pn.astype(str), "UpperLeg") | np.char.startswith(pn.astype(str), "LowerLeg")
-    # dark neck: one field of position, so head tube, neck base and chest share it (no edge between the parts)
-    neck = (sstep(-zs, 1.1, 2.4) * (1 - sstep(-zs, 3.3, 4.1)) * sstep(ys, 3.3, 4.5)).astype(np.float32) * (~isleg)
-    col = col * (1 - neck[:, None] * 0.5) + C_DARK * neck[:, None] * 0.5
     # darker face / muzzle toward the nose and gradual shoulder darkening
     face = ((pn == "Head") * sstep(S["s"], 4.6, 6.2)).astype(np.float32) * (1 - fw[:, 2]) * 0.35
     col = col * (1 - face[:, None]) + C_DARK * 1.15 * face[:, None]
 
     # strand structure (longer hair on the dark mane)
-    mane = np.clip(fw[:, 1] + neck, 0, 1)
+    mane = np.clip(fw[:, 1], 0, 1)
     lg_mul = 1 + 1.6 * mane
     clump = aniso(P, fr_, 0.10 * lg_mul, 0.013, 21)
     lwk = np.where(isleg | np.char.startswith(pn.astype(str), "Tail"), 0.5, 1.0).astype(np.float32)  # thin parts: finer hair
@@ -715,7 +723,7 @@ def update_spec(paths, size, out_blend):
         "generator": "tools/gen/creatures/fur_texture.py",
         "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at "
                       "for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
-        "geometryNote": "fur variant only: legs widened by up to 28 % near the body, triangles triangulated "
+        "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated "
                         "(same counts); the flat variant and the measurements above are the unchanged source .blend",
         "handoff": "blender --background --factory-startup --disable-autoexec assets/source/creatures-deer-v1-fur.blend "
                    "--python tools/gen/export_vertex_colors.py -- --textured --maps assets/textures/creatures/"

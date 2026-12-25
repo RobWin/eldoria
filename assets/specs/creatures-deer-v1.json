@@ -728,7 +728,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "3454ac42da775c0d02678fa60428dea9304e0d01f558c56bf3b3dc8fa82a614a",
+      "sha256": "d8c60a64490ec72e147f7147641fb050d56c115f2477387855c9cc3411612704",
       "tracked": true
     },
     {
@@ -743,7 +743,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "6889d05bdbe5de9443ab9d84bdb140247a85d8da36bc6169ee4e6e0899bc6150",
+      "sha256": "f8a2feae18d33fe1876ac7429e1c1cb56224a74bb227ffc126b471b51bce5529",
       "tracked": true
     },
     {
@@ -758,7 +758,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "352351eb444ec2242b7c4a40251cc66d4a508af372466930d9264eea1100fa5f",
+      "sha256": "c639cd147c57c671e1ad8182589a6eda355d3ab19aed711fc73864927ece5904",
       "tracked": true
     }
   ],
@@ -768,7 +768,7 @@
     "uvLayer": "FurUV",
     "generator": "tools/gen/creatures/fur_texture.py",
     "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
-    "geometryNote": "fur variant only: legs widened by up to 28 % near the body, triangles triangulated (same counts); the flat variant and the measurements above are the unchanged source .blend",
+    "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated (same counts); the flat variant and the measurements above are the unchanged source .blend",
     "handoff": "blender --background --factory-startup --disable-autoexec assets/source/creatures-deer-v1-fur.blend --python tools/gen/export_vertex_colors.py -- --textured --maps assets/textures/creatures/creatures-deer-v1 assets/export/handoff/deer-fur Deer (no vertex-colour layer; tangents opt-in via --tangents; maps are copied next to the FBX). Not verified in Roblox"
   }
 }
