@@ -111,6 +111,7 @@ ORC = {
     # grip underside of the carpal block: gap above the handle channel, depth along the handle (share of the knuckle row),
     # tilt against the handle (deg); values that keep one handle tunnel and the thumb joint seated
     "heel_gap": 0.045,
+    "hypo": 0.22,                                   # little-finger edge tube radius, share of the wrist half X
     # thumb CMC joint per pose in the hand frame H: (x, y, factor of the index slot z); must lie inside the palm solids
     "cmc": {"grip": (0.06, -0.02, 1.0), "fist": (-0.02, -0.02, 0.75), "open": (0.0, -0.06, 0.9)},
 }
@@ -122,7 +123,9 @@ ELF = dict(
     finger_radii=[0.037, 0.039, 0.037, 0.032], finger_gap=0.016, finger_length=0.43,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.42, 0.31, 0.27),
     joint_bulge=(0.08, 0.07, 0.05), taper=0.82, thumb_radius=0.042, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.022, heel_depth=0.58, heel_tau=10.0,
+    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.01, heel_depth=0.6, heel_tau=10.0, hypo=0.0, flare=1.08, heel_end=1.1,
+    # thumb root a little further inside the hand: deep enough in the narrower block without a flap beyond the wrist
+    cmc=dict(ORC["cmc"], grip=(0.06, -0.02, 0.85)),
     gates={"lengthOverWidth": (1.00, 1.45), "indexOverPalm": (0.90, 1.30)},
 )
 DWARF = dict(
@@ -133,7 +136,7 @@ DWARF = dict(
     finger_radii=[0.052, 0.055, 0.052, 0.046], finger_gap=0.024, finger_length=0.47,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.40, 0.32, 0.28),
     joint_bulge=(0.12, 0.10, 0.08), taper=0.92, thumb_radius=0.060, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.009, skin_tris=1700, wrist_ball_r=0.09, wrist_end=(0.223, 0.251), heel_gap=0.022,
+    voxel=0.009, skin_tris=1700, wrist_ball_r=0.09, wrist_end=(0.223, 0.251), heel_gap=0.022, heel_tau=10.0, hypo=0.2,
     cmc={"grip": (0.05, -0.02, 1.0), "fist": (-0.02, -0.02, 0.75), "open": (0.0, -0.06, 0.9)},
     gates={"lengthOverWidth": (0.70, 1.10), "indexOverPalm": (0.90, 1.30)},
 )
@@ -569,9 +572,9 @@ def carpal_block(P, pose):
         end, end_a, end_tau = Vector((0.0, y1, y1 * math.tan(TILT))), a * P.get("heel_end", 0.93), P.get("heel_tau", 0.0)
     else:
         opened = pose["mode"] == "open"
-        end = h2g((pose["root_x"], -0.15 if opened else -0.02, 0.0))
+        end = h2g((pose["root_x"], -0.15 if opened else -0.028, 0.0))
         end_a, end_tau = P["palm_root"] * (1.20 if opened else 1.05), tilt
-    end_b = total * P.get("heel_depth", 0.46)
+    end_b = min(total * P.get("heel_depth", 0.46), b * P.get("flare", 1.0))      # never deeper than the wrist: no flare below it
     steps = 16
     for k in range(1, steps + 1):
         t = k / steps
@@ -585,11 +588,25 @@ def carpal_block(P, pose):
     return [clear_of_handle(pose, v) for v in verts], faces
 
 
+def hypothenar(P, pose):
+    """Grip pose: the underside follows the tilted handle and rises on the little-finger side; one tube along that edge
+    keeps the hand as deep as the wrist below the arm end (no neck in depth)."""
+    if pose["mode"] != "wrap" or not P.get("hypo"):
+        return []
+    a, b = P["wrist_end"]
+    r = P["hypo"] * a
+    z = b - r - 0.006
+    ctrl = [(ARM_END_Y, z, r), (ARM_END_Y - 0.06, z, r), (ARM_END_Y - 0.12, z - 0.5 * r, 0.7 * r)]
+    pts = [clear_of_handle(pose, h2g((0.0, y, cz)), rad) for y, cz, rad in ctrl]
+    pts, radii = catmull(pts, [c[2] for c in ctrl], n=5)
+    return [sweep(pts, radii, 16)]
+
+
 def palm_geometry(P, pose, fingers):
     """Carpal block (or, without "wrist_end", the old wrist collar and ball) plus one metacarpal ray per finger; their
     fused envelope is the palm."""
     if "wrist_end" in P:
-        solids = [carpal_block(P, pose)] 
+        solids = [carpal_block(P, pose)] + hypothenar(P, pose)
         for i, f in enumerate(fingers):
             pts, radii = metacarpal_ray(P, pose, f, i, len(fingers))
             solids.append(sweep(pts, radii, P["sides"]))
@@ -811,7 +828,8 @@ def hand_geo(P, pose_name):
     pose = POSES[pose_name]
     solids, claws, info = build_hand_g(P, pose)
     # tris_scale (elf, grip): the carpal block adds skin area; a larger budget keeps the thin fingers out of the channel
-    sv, sf, rinfo = remesh_fuse(solids, P["voxel"], int(P["skin_tris"] * (P.get("tris_scale", 1.0) if pose["mode"] == "wrap" else 1.0)))
+    sv, sf, rinfo = remesh_fuse(solids, P["voxel"], min(int(P["skin_tris"] * (P.get("tris_scale", 1.0) if pose["mode"] == "wrap" else 1.0)),
+                                     MAX_HAND_TRIS - 100))
     info["remesh"] = rinfo
     g = ob.Geo()
     g.add([g2h(v) for v in sv], sf, P["skin_mat"])

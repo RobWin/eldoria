@@ -348,7 +348,7 @@ _WRIST = ("dwarf-specific: the dwarf hand is built around a wrist ball of r 0.09
 ACCEPTED = [
     {"id": f"dwarf-hand-wrist-ball-{side.lower()}", "kind": "jointBall", "module": f"body.{side}Hand.hero_grip",
      "attachment": f"{side}WristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": cap,
-     "reason": _WRIST} for side, cap in (("Left", 26), ("Right", 27))]
+     "reason": _WRIST} for side, cap in (("Left", 15), ("Right", 16))]
 UNRESOLVED = []
 
 

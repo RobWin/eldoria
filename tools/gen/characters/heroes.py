@@ -1457,10 +1457,10 @@ _WRIST_REASON = ("orc-specific: the orc hand is built around a wrist ball of r 0
                  "the taper from the wrist into the palm, so the hand does not contain all of it. Hands stay at scale 1, so it is not changed.")
 ACCEPTED_FINDINGS = [
     {"id": "orc-hand-wrist-ball-left", "kind": "jointBall", "module": "body.LeftHand.hero_grip",
-     "attachment": "LeftWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 24,
+     "attachment": "LeftWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 20,
      "reason": _WRIST_REASON},
     {"id": "orc-hand-wrist-ball-right", "kind": "jointBall", "module": "body.RightHand.hero_grip",
-     "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 21,
+     "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 20,
      "reason": _WRIST_REASON},
 ]
 # Failures that could not be fixed: named, capped, listed in the spec as unresolved (never dropped). None for the orc.

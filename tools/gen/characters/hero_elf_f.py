@@ -230,7 +230,7 @@ KIT_PAIR_OK = {
 }
 HANDS_F = dict(hands.ELF, collar=tuple(round(v * 0.94, 4) for v in hands.ELF["collar"]),
                finger_radii=[0.034, 0.036, 0.034, 0.029], finger_length=0.42, thumb_radius=0.038, wrist_end=(0.116, 0.130))
-ACCEPTED = [dict(a, maxOutside=cap) for a, cap in zip(E.ACCEPTED, (63, 63))]
+ACCEPTED = [dict(a, maxOutside=cap) for a, cap in zip(E.ACCEPTED, (63, 61))]
 
 SHOULDER_Y = round(0.598 + ELF_F["pivots"]["UpperTorso", "LeftShoulderRigAttachment"][1], 4)  # 0.598: reference rig
 

@@ -390,6 +390,13 @@ Studio UNVERIFIED: loading the asset in a game, mesh names and sizes after impor
 at the imported scale; if the engine clamps them, the proportion check refuses the whole kit), and how Roblox multiplies
 vertex colour by `MeshPart.Color`.
 
+### Forearm to hand transition (orc, dwarf, elf man, elf woman)
+
+The hands (`hands.py`, `wrist_end`) now end in a rounded carpal block almost as wide as the forearm end. `heroes.py` checks
+cover, step, neck and a bent wrist per side (`qa.wristFit`). Blender sources and specs are rebuilt; **in game the hands stay
+the old ones until the hero GLBs and the dwarf kit are exported and uploaded again** (owner approval; no asset id changed, the
+committed `RosterManifest`/`KitManifest` still describe the old meshes).
+
 ## Human body types and exported rig data (draft, not verified in Studio)
 
 13 body types (`bodies` in the people manifest): reference, thin, lean, strong, fat, short, tall, female, heavy-man,
