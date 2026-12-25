@@ -31,7 +31,7 @@ PlaceConfig.REALMS = table.freeze({
 	Elves = 125591122962083,
 	Dwarves = 116380495773514,
 	Orcs = 70528221358250,
-	four = 76842038277632, -- combined place, no hub gate; no single people, so no weapon people below
+	four = 76842038277632, -- combined place, the one hub gate (owner decision 2026-12-25); no single people, so no weapon people below
 })
 
 local BOOT: { [Role]: Boot } = {
@@ -106,6 +106,11 @@ function PlaceConfig.gateDestination(realm: any, placeId: any): number?
 		return nil
 	end
 	return if PlaceConfig.realmOf(placeId) == realm then placeId else nil
+end
+
+-- Text shown on a gate prompt: its DisplayName attribute when that is a non-empty string, else the realm name.
+function PlaceConfig.gateLabel(realmName: string, displayName: any): string
+	return if type(displayName) == "string" and displayName ~= "" then displayName else realmName
 end
 
 function PlaceConfig.role(placeId: any, gameId: any): Role
