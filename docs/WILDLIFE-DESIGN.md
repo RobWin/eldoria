@@ -92,7 +92,7 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 5. Adapter/Port: passive faction path, leash clamp, carcass attributes (needs plan check and tests).
 6. Models, rigs, then Studio import and playtest.
 
-## Current slice: ambient, showcase and farm animals (implemented, not yet verified in Studio)
+## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
 
 Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12
 parts) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
@@ -119,8 +119,7 @@ generated `WildlifeManifest`. A species with `assetId = 0` (not uploaded yet) is
 warning.
 
 `export_wildlife.py` writes the upload GLBs from the `*-fur.blend` files with the colour, normal and roughness map
-embedded. The four asset ids in the manifest are still the older vertex-colour uploads without fur; they are replaced
-after the next upload.
+embedded. The manifest holds the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
 
 Interim deviations from the plan above:
 
