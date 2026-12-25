@@ -45,7 +45,8 @@ local BOSSES = {
 -- camp has places; the first enemy of a boss camp is the boss. A bandit camp (guardKind) has bandits and the
 -- Bandit Captain only, and does not take a turn in the boss rotation. guard is passed through for the loot lock.
 -- A camp of a PEOPLE_PACKS kind holds that people (a boss camp keeps the boss of the rotation first). With a realm,
--- the second and fourth enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never.
+-- the second enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never. Only that
+-- slot, so every species of the packs still appears in the default camps.
 function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 	local out = {}
 	local bosses = 0
@@ -62,8 +63,8 @@ function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 			local kind = pack[n]
 			if people then
 				kind = people[(index + n - 2) % #people + 1]
-			elseif mix and n % 2 == 0 then
-				kind = mix[(index + n // 2 - 2) % #mix + 1]
+			elseif mix and n == 2 then
+				kind = mix[(index - 1) % #mix + 1]
 			end
 			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = kind }
 			if camp.boss and n == 1 then

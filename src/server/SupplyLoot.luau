@@ -16,6 +16,9 @@ SupplyLoot.ITEM = "Bandage"
 SupplyLoot.DROP_CHANCE = {
 	Bandit = 0.2,
 	Goblin = 0.1,
+	OrcRaider = 0.1,
+	DwarfOutlaw = 0.1,
+	ElfRogue = 0.1,
 } :: { [string]: number }
 
 local function isFinite(n: any): boolean

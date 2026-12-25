@@ -4,8 +4,9 @@
 -- while a player is near its camp. Distances are horizontal studs.
 --
 -- camps = { { x, z, guard?, enemies = { { x, y, z, ... } } } }; an enemy entry is handed to ports.spawn as it is.
+-- An enemy skipped because a player stood too near is tried again while its camp is active.
 -- A camp with a guard id protects the loot of that site: cleared(id) says whether its enemies were beaten. While
--- it is active it keeps trying to place enemies that are still missing, so the loot cannot stay locked for good.
+-- it is active it also retries failed spawns, so the loot cannot stay locked for good. A plain camp does not.
 -- ports (none may yield):
 --   playerPositions() -> { { x, z } }           living players only
 --   spawn(enemy) -> (handle?, permanent?)       permanent = it can never work, do not try again
@@ -46,6 +47,7 @@ function CampDirector.new(camps: { any }, ports: any): any
 				retryAt = 0,
 				failures = 0,
 				givenUp = false,
+				skipped = false, -- not attempted the last time, a player stood too near
 			})
 		end
 		states[index] = {
@@ -86,8 +88,10 @@ function CampDirector.new(camps: { any }, ports: any): any
 
 	local function trySpawn(state: any, slot: any, players: { any })
 		if nearest(slot.enemy, players) < CampDirector.SAFE_SPAWN_RADIUS then
+			slot.skipped = true
 			return
 		end
+		slot.skipped = false
 		slot.killed = false -- its time is over, also when this spawn fails
 		local ok, handle, permanent = pcall(ports.spawn, slot.enemy)
 		if ok and handle ~= nil then
@@ -112,14 +116,15 @@ function CampDirector.new(camps: { any }, ports: any): any
 		end
 	end
 
-	-- Enemies of an active guard camp that never appeared, for example because a player stood too near. The
-	-- beaten ones are left alone: they come back only when the camp is entered again.
+	-- Enemies of an active camp that never appeared: in a guard camp all of them, in a plain camp only those
+	-- skipped for a near player. The beaten ones are left alone: they come back only when the camp is entered again.
 	local function retryMissing(state: any, players: { any })
 		for _, slot in ipairs(state.slots) do
 			if
 				slot.handle == nil
 				and not slot.killed
 				and not slot.givenUp
+				and (state.guard ~= nil or slot.skipped)
 				and ports.now() >= slot.retryAt
 			then
 				trySpawn(state, slot, players)
@@ -136,7 +141,7 @@ function CampDirector.new(camps: { any }, ports: any): any
 				reap(state)
 				if distance > CampDirector.DESPAWN_RADIUS then
 					deactivate(state)
-				elseif state.guard ~= nil then
+				else
 					retryMissing(state, players)
 				end
 			elseif distance <= CampDirector.ACTIVATE_RADIUS then
