@@ -728,7 +728,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "d8c60a64490ec72e147f7147641fb050d56c115f2477387855c9cc3411612704",
+      "sha256": "5774afe210efeb940bda622eb3d0b041d5483b1fb89c93afade53bb493512ed1",
       "tracked": true
     },
     {
@@ -743,7 +743,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "f8a2feae18d33fe1876ac7429e1c1cb56224a74bb227ffc126b471b51bce5529",
+      "sha256": "92434bae4c58f0c399bfccb752ac10255846b8769d4463afd8f5a281e5e46ca9",
       "tracked": true
     },
     {
@@ -758,7 +758,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "c639cd147c57c671e1ad8182589a6eda355d3ab19aed711fc73864927ece5904",
+      "sha256": "50f615c95b46f58fafa5c2f9c088e2f52d00914b38494e214b37c623dc7c0ba3",
       "tracked": true
     }
   ],
@@ -769,6 +769,7 @@
     "generator": "tools/gen/creatures/fur_texture.py",
     "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
     "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated (same counts); the flat variant and the measurements above are the unchanged source .blend",
+    "lightingCompensation": "colour lift of up to 20 % on the front and underside of the neck tube (head part, arc parameter s < 4.2, fading with s and with surface facing) to cancel a lighting step at the neck/chest crease; measured step 27 -> about 10 of 255 on a front render (uniform-grey render: 29.5). Sides, top, ears and face are not lifted",
     "handoff": "blender --background --factory-startup --disable-autoexec assets/source/creatures-deer-v1-fur.blend --python tools/gen/export_vertex_colors.py -- --textured --maps assets/textures/creatures/creatures-deer-v1 assets/export/handoff/deer-fur Deer (no vertex-colour layer; tangents opt-in via --tangents; maps are copied next to the FBX). Not verified in Roblox"
   }
 }

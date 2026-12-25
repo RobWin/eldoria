@@ -23,18 +23,18 @@
  "maps": {
   "color": {
    "file": "creatures-deer-v1_color.png",
-   "bytes": 1808988,
-   "sha256": "d8c60a64490ec72e147f7147641fb050d56c115f2477387855c9cc3411612704"
+   "bytes": 1808450,
+   "sha256": "5774afe210efeb940bda622eb3d0b041d5483b1fb89c93afade53bb493512ed1"
   },
   "normal": {
    "file": "creatures-deer-v1_normal.png",
-   "bytes": 2034114,
-   "sha256": "f8a2feae18d33fe1876ac7429e1c1cb56224a74bb227ffc126b471b51bce5529"
+   "bytes": 2034545,
+   "sha256": "92434bae4c58f0c399bfccb752ac10255846b8769d4463afd8f5a281e5e46ca9"
   },
   "roughness": {
    "file": "creatures-deer-v1_roughness.png",
    "bytes": 554320,
-   "sha256": "c639cd147c57c671e1ad8182589a6eda355d3ab19aed711fc73864927ece5904"
+   "sha256": "50f615c95b46f58fafa5c2f9c088e2f52d00914b38494e214b37c623dc7c0ba3"
   }
  },
  "errors": []

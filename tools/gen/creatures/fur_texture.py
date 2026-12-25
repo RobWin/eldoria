@@ -486,7 +486,7 @@ def fur_maps(S):
     # Chest, shoulder and neck colour is ONE smooth field of position, replacing the per-part zone weights there
     # (the head tube and the torso carry different Deer_CoatDark/Deer_Belly weights, which showed as a straight
     # edge where the neck enters the chest). Ears (own components) and the face keep their zones.
-    zone_area = (pn == "Torso") | ((pn == "Head") & (S["s"] < 4.8) & ~S["other"])
+    zone_area = (pn == "Torso") + ((pn == "Head") & ~S["other"]) * (1 - sstep(S["s"], 3.6, 4.8))  # fades along the neck
     mo = (sstep(-zs, 0.8, 1.7) * zone_area * (~isleg)).astype(np.float32)
     nd = ((0.12 + 0.7 * sstep(-zs, 2.1, 3.9)) * (0.6 + 0.4 * sstep(ys, 3.2, 4.5))).astype(np.float32)
     pos = np.stack([1 - nd, nd, 0 * nd, 0 * nd], 1)
@@ -496,8 +496,10 @@ def fur_maps(S):
     fw /= fw.sum(1, keepdims=True) + 1e-9
     col = (fw[:, 0:1] * C_COAT + fw[:, 1:2] * C_DARK + fw[:, 2:3] * C_BELLY + fw[:, 3:4] * C_WHITE)
     # the neck tube meets the chest at a geometric crease that lights about 20 % darker on the neck side: lift the
-    # neck tube colour toward its base (smooth in s, applied to the head tube only, ears and face excluded)
-    col = col * (1 + 0.22 * ((pn == "Head") & ~S["other"]) * (1 - sstep(S["s"], 2.2, 4.2)))[:, None]
+    # colour of the front/underside of the neck tube toward its base (smooth in s and in facing; sides, top, ears and
+    # face untouched). Recorded in the spec as textured.lightingCompensation.
+    facing = sstep(-0.6 * N[:, 1] - 0.8 * N[:, 2], 0.1, 0.55)
+    col = col * (1 + 0.2 * ((pn == "Head") & ~S["other"]) * (1 - sstep(S["s"], 2.2, 4.2)) * facing)[:, None]
     # darker lower legs and a dark shaggy neck (follows the photo references: legs and neck read darker than the flank)
     leg = sstep(1.3 - P[:, 2], 0.0, 0.8) * ((pn != "Head") & (pn != "Torso") & (np.char.find(pn.astype(str), "Tail") < 0))
     leg *= 1 - fw[:, 2] * 0.85  # pale pasterns stay pale
@@ -725,6 +727,10 @@ def update_spec(paths, size, out_blend):
                       "for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
         "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated "
                         "(same counts); the flat variant and the measurements above are the unchanged source .blend",
+        "lightingCompensation": "colour lift of up to 20 % on the front and underside of the neck tube (head part, arc "
+                                "parameter s < 4.2, fading with s and with surface facing) to cancel a lighting step "
+                                "at the neck/chest crease; measured step 27 -> about 10 of 255 on a front render "
+                                "(uniform-grey render: 29.5). Sides, top, ears and face are not lifted",
         "handoff": "blender --background --factory-startup --disable-autoexec assets/source/creatures-deer-v1-fur.blend "
                    "--python tools/gen/export_vertex_colors.py -- --textured --maps assets/textures/creatures/"
                    "creatures-deer-v1 assets/export/handoff/deer-fur Deer (no vertex-colour layer; tangents opt-in "
