@@ -36,9 +36,9 @@ local cases: { Case } = {
 				assert(found, needle)
 				return found
 			end
-			local openAt = at("if not state.open then")
+			local openAt = at("if not WorldGrantRules.personalIsOpen(state, player.UserId, os.clock()) then")
 			local lockAt = at("if CampGuards.locked(guard) then")
-			local rollAt = at("WorldGrantRules.chestBegin(state, rollLoot)")
+			local rollAt = at("WorldGrantRules.personalBegin(state, userId, os.clock(), rollLoot)")
 			expect(openAt < lockAt and lockAt < rollAt, "open check, lock, roll")
 			local body = string.sub(chests, lockAt, (string.find(chests, "\n\t\tend\n", lockAt, true)))
 			expect(string.find(body, "Die Wachen leben noch. Besiege sie zuerst!", 1, true), "message")

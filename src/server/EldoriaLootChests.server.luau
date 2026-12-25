@@ -10,6 +10,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local Players = game:GetService("Players")
 
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 if placeBoot.lootChests == "none" then
@@ -95,6 +96,14 @@ local function rollLoot()
 	return LOOT_TABLE[1][1], LOOT_TABLE[1][2]
 end
 
+-- The personal state of every chest; one PlayerRemoving prunes open entries (closed ones wait for their refill).
+local allStates = {}
+Players.PlayerRemoving:Connect(function(player)
+	for _, state in ipairs(allStates) do
+		WorldGrantRules.personalLeave(state, player.UserId)
+	end
+end)
+
 -- guard: id of the guarded site the chest belongs to, or nil.
 local function makeChest(position, guard: string?)
 	local chest = Instance.new("Model")
@@ -138,9 +147,12 @@ local function makeChest(position, guard: string?)
 	-- Closure-local state (NOT an attribute: attributes replicate). pendingRoll keeps the rolled loot
 	-- while no player can take it: a full inventory keeps the chest open and the roll; an invalid
 	-- roll is dropped; success closes the chest until refill.
-	local state = WorldGrantRules.newChest()
+	-- Personal loot: open/busy/cooldown state per UserId (WorldGrantRules.personal*), one refill clock per player.
+	local state = WorldGrantRules.newPersonalChest()
+	table.insert(allStates, state)
+	local lidGeneration = 0
 	prompt.Triggered:Connect(function(player)
-		if not state.open then
+		if not WorldGrantRules.personalIsOpen(state, player.UserId, os.clock()) then
 			Remotes.Notify:FireClient(player, "The chest is empty. It may refill later...", "yellow")
 			return
 		end
@@ -151,13 +163,14 @@ local function makeChest(position, guard: string?)
 		if not grantBridge then
 			return
 		end
-		local roll = WorldGrantRules.chestBegin(state, rollLoot)
+		local userId = player.UserId
+		local roll = WorldGrantRules.personalBegin(state, userId, os.clock(), rollLoot)
 		if not roll then
 			return
 		end
 		local ok, code =
 			WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, roll.itemId, roll.count))
-		local outcome = WorldGrantRules.chestFinish(state, ok, code)
+		local outcome = WorldGrantRules.personalFinish(state, userId, os.clock(), ok, code, CHEST_COOLDOWN)
 		if outcome == "dropped" then
 			warn(
 				"[Eldoria] loot chest roll dropped: " .. tostring(roll.itemId) .. " x" .. tostring(roll.count)
@@ -170,9 +183,11 @@ local function makeChest(position, guard: string?)
 		lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
 		local data = ItemData.Get(roll.itemId)
 		Remotes.Notify:FireClient(player, "Found " .. roll.count .. "x " .. data.Name .. "!", "green")
+		-- The lid is shared: it follows the last opener and closes CHEST_COOLDOWN after that opening.
+		lidGeneration += 1
+		local generation = lidGeneration
 		task.delay(CHEST_COOLDOWN, function()
-			if body.Parent then
-				WorldGrantRules.chestRefill(state)
+			if body.Parent and generation == lidGeneration then
 				lid.CFrame = body.CFrame * CFrame.new(0, 1.8, 0)
 			end
 		end)

@@ -141,4 +141,99 @@ function WorldGrantRules.chestRefill(chest: Chest)
 	chest.open = true
 end
 
+-- ===== personal loot chest (owner decision: containers give personal loot per player) =====
+-- One Chest state per UserId plus its refill time, so every player opens a chest once per cooldown. The
+-- caller injects `now` (fake clock in tests). A closed entry is kept until its refill time, also across
+-- leave and rejoin, and pruned after; an open entry (possibly with a pending roll) is pruned on leave.
+
+export type PersonalEntry = { chest: Chest, refillAt: number?, left: boolean }
+export type PersonalChest = { entries: { [number]: PersonalEntry } }
+
+function WorldGrantRules.newPersonalChest(): PersonalChest
+	return { entries = {} }
+end
+
+-- Removes closed entries whose refill time has passed (they equal an absent entry).
+function WorldGrantRules.personalPrune(personal: PersonalChest, now: number)
+	for userId, entry in pairs(personal.entries) do
+		if
+			not entry.chest.open
+			and entry.refillAt ~= nil
+			and now >= entry.refillAt
+			and not entry.chest.busy
+		then
+			personal.entries[userId] = nil
+		end
+	end
+end
+
+-- True when the user may open the chest now (never opened, refilled, or an open entry).
+function WorldGrantRules.personalIsOpen(personal: PersonalChest, userId: number, now: number): boolean
+	local entry = personal.entries[userId]
+	if entry == nil then
+		return true
+	end
+	if entry.chest.open then
+		return true
+	end
+	return entry.refillAt ~= nil and now >= entry.refillAt
+end
+
+-- Like chestBegin for one user. Returns the roll to grant, or nil (closed, cooling down or busy).
+function WorldGrantRules.personalBegin(
+	personal: PersonalChest,
+	userId: number,
+	now: number,
+	roll: () -> (string, number)
+): Roll?
+	WorldGrantRules.personalPrune(personal, now)
+	local entry = personal.entries[userId]
+	if entry == nil then
+		entry = { chest = WorldGrantRules.newChest(), refillAt = nil, left = false }
+		personal.entries[userId] = entry
+	end
+	local current = entry :: PersonalEntry
+	if not current.chest.open and current.refillAt ~= nil and now >= current.refillAt then
+		WorldGrantRules.chestRefill(current.chest)
+		current.refillAt = nil
+	end
+	current.left = false
+	return WorldGrantRules.chestBegin(current.chest, roll)
+end
+
+-- Applies the grant result for one user (see chestFinish). A success starts the cooldown.
+function WorldGrantRules.personalFinish(
+	personal: PersonalChest,
+	userId: number,
+	now: number,
+	ok: boolean,
+	code: string?,
+	cooldown: number
+): string
+	local entry = personal.entries[userId]
+	if entry == nil then
+		return "dropped"
+	end
+	local outcome = WorldGrantRules.chestFinish(entry.chest, ok, code)
+	if outcome == "granted" then
+		entry.refillAt = now + cooldown
+	elseif entry.left and entry.chest.open then
+		personal.entries[userId] = nil -- the player left while the grant was in flight
+	end
+	return outcome
+end
+
+-- PlayerRemoving: an open entry (and its pending roll) goes; a closed one stays until its refill.
+function WorldGrantRules.personalLeave(personal: PersonalChest, userId: number)
+	local entry = personal.entries[userId]
+	if entry == nil then
+		return
+	end
+	if entry.chest.busy then
+		entry.left = true
+	elseif entry.chest.open then
+		personal.entries[userId] = nil
+	end
+end
+
 return WorldGrantRules

@@ -150,6 +150,59 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "world grant: personal chest, one state and cooldown per player with an injected clock",
+		run = function(s)
+			local r = s.rules
+			local rolls = 0
+			local function roll(): (string, number)
+				rolls += 1
+				return "Wood", rolls
+			end
+			local p = r.newPersonalChest()
+			local a, b = 101, 202
+			check(r.personalIsOpen(p, a, 0) and r.personalIsOpen(p, b, 0), "open for everybody")
+			local first = r.personalBegin(p, a, 0, roll)
+			check(first and first.count == 1, "A rolls")
+			check(r.personalBegin(p, a, 0, roll) == nil, "A busy while the grant is in flight")
+			local other = r.personalBegin(p, b, 0, roll)
+			check(other and other.count == 2, "B rolls its own loot while A is busy")
+			check(r.personalFinish(p, a, 1, true, nil, 180) == "granted", "A granted")
+			check(not r.personalIsOpen(p, a, 100), "A cooling down")
+			check(r.personalBegin(p, a, 100, roll) == nil, "A cannot open during the cooldown")
+			check(r.personalFinish(p, b, 1, false, "full", 180) == "kept", "B full keeps the roll")
+			check(r.personalIsOpen(p, b, 2), "B's chest stays open")
+			-- B leaves: open entry and pending roll are pruned; A's closed entry stays
+			r.personalLeave(p, b)
+			check(p.entries[b] == nil and p.entries[a] ~= nil, "open entry pruned, closed entry kept")
+			local again = r.personalBegin(p, b, 3, roll)
+			check(again and again.count == 3, "B rolls fresh after rejoin")
+			r.personalFinish(p, b, 3, false, "full", 180)
+			-- A leaves and rejoins inside the cooldown: still closed
+			r.personalLeave(p, a)
+			check(p.entries[a] ~= nil and not r.personalIsOpen(p, a, 150), "closed entry survives a leave")
+			check(r.personalBegin(p, a, 150, roll) == nil, "no reopen by rejoining")
+			-- refill time passes: opens, and the stale entry is pruned
+			check(r.personalIsOpen(p, a, 181), "A refilled after 180 s")
+			local refilled = r.personalBegin(p, a, 181, roll)
+			check(refilled and refilled.count == 4, "A rolls fresh after the refill")
+			r.personalFinish(p, a, 181, false, "invalid", 180)
+			check(r.personalIsOpen(p, a, 182), "dropped roll leaves the chest open")
+			-- a closed entry of an absent player is pruned once its time has passed
+			r.personalBegin(p, 303, 200, roll)
+			r.personalFinish(p, 303, 200, true, nil, 180)
+			r.personalLeave(p, 303)
+			check(p.entries[303] ~= nil, "closed entry kept after leaving")
+			r.personalPrune(p, 381)
+			check(p.entries[303] == nil, "pruned after the refill time")
+			-- leave while in flight: the open entry goes when the grant fails
+			local flight = r.personalBegin(p, 404, 400, roll)
+			check(flight ~= nil, "404 in flight")
+			r.personalLeave(p, 404)
+			r.personalFinish(p, 404, 401, false, "unavailable", 180)
+			check(p.entries[404] == nil, "left during the grant: pruned after the failed grant")
+		end,
+	},
+	{
 		name = "world grant guard: one EldoriaGrantItem bridge, OnInvoke before Parent, handler never yields",
 		run = function(s)
 			local server = s.read(SERVER)
@@ -278,7 +331,12 @@ local cases: { Case } = {
 			check(invoke and found and invoke < found, "Found after Invoke")
 			check(not string.find(chests, "SetAttribute", 1, true), "no replicated chest attributes")
 			check(
-				string.find(chests, "WorldGrantRules.chestBegin(state, rollLoot)", 1, true),
+				string.find(
+					chests,
+					"WorldGrantRules.personalBegin(state, userId, os.clock(), rollLoot)",
+					1,
+					true
+				),
 				"roll via state"
 			)
 
