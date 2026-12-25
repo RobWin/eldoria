@@ -343,12 +343,12 @@ KIT_PAIR_OK = {
     ("hero_legs", "hero_splints", "cross"): (107, _KNEE),
 }
 _WRIST = ("dwarf-specific: the dwarf hand is built around a wrist ball of r 0.09 (hands.py wrist_ball_r), which its own check "
-          "contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole dwarf wrist. The "
+          "contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball reaches below the taper into the palm. The "
           "wrist joint is covered by the forearm end and the bracer. Hands stay at scale 1.")
 ACCEPTED = [
     {"id": f"dwarf-hand-wrist-ball-{side.lower()}", "kind": "jointBall", "module": f"body.{side}Hand.hero_grip",
      "attachment": f"{side}WristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": cap,
-     "reason": _WRIST} for side, cap in (("Left", 56), ("Right", 54))]
+     "reason": _WRIST} for side, cap in (("Left", 15), ("Right", 16))]
 UNRESOLVED = []
 
 
