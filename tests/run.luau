@@ -1838,9 +1838,25 @@ for _, case in ipairs(require("./shared/RegionMoodCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
--- Client-only forest floor of the combined place "four": pure rules and the controller with a fake world.
+-- Client-only forest of the combined place "four": pure rules on the generated map data and the controller with a fake
+-- world. The rules require their two pure siblings, served from the environment.
+local forestScatterMap = loadPure("src/shared/Eldoria/ForestScatterMap.luau", "ForestScatterMap")
 local forestScatterSubject = {
-	rules = loadPure("src/shared/Eldoria/ForestScatterRules.luau", "ForestScatterRules"),
+	map = forestScatterMap,
+	rules = luau.load(fs.readFile("src/shared/Eldoria/ForestScatterRules.luau"), {
+		debugName = "ForestScatterRules",
+		environment = {
+			script = { Parent = { ForestScatterMap = forestScatterMap, RealmRegions = moodSubject.RR } },
+			require = function(target: any): any
+				return target
+			end,
+		},
+		injectGlobals = true,
+	})(),
+	landscape = function(name: string): any
+		local source = fs.readFile("tools/studio/vr_landscape.luau")
+		return luau.load("return " .. string.match(source, "\nlocal " .. name .. " = (%b{})") :: string)()
+	end,
 	start = loadPure("src/client/ForestScatter.luau", "ForestScatter").start,
 	contains = moodSubject.RR.contains,
 	pois = moodSubject.NavRealmData.realms.four.pois,

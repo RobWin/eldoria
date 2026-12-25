@@ -1,5 +1,5 @@
 --!strict
--- Shows the forest floor of ForestScatterRules around the camera: cells are planned, set on the real ground, taken from
+-- Shows one layer of ForestScatterRules (floor or trees) around the camera: cells are planned, set on the real ground, taken from
 -- a pool and given back, all within a budget per step. No Roblox services here; the composition root
 -- (EldoriaForestScatter.client.luau) passes everything in, the Lune tests pass fakes.
 --
@@ -7,11 +7,12 @@
 -- and is tried again. There is no fallback height.
 --
 -- deps:
---   rules, masks { [rect.id] = mask }      a rectangle without a mask stays empty
+--   rules                                  ForestScatterRules.floorLayer(field) or .treeLayer(field); plan() may give
+--                                          nil = not ready, asked again in the next step
 --   cameraXZ() -> x?, z?
 --   ground(x, z) -> { y, nx, ny, nz, material }?     nil = nothing there (yet)
 --   obstacles(x, z, half, lowY, highY) -> { boxes = { { x0, x1, z0, z1 } }, discs = { { x, z, r } }, trunks = { same } }
---   create(id) -> handle, place(handle, id, placement), hide(handle), destroy(handle)
+--   create(id) -> handle, place(handle, id, placement, item), hide(handle), destroy(handle)
 --   now() -> seconds, connectStep(fn) -> disconnect
 
 local ForestScatter = {}
@@ -22,13 +23,6 @@ local HIDES_PER_PLACE = 3 -- hiding is cheaper than placing
 
 function ForestScatter.start(deps: any): any
 	local rules = deps.rules
-	local rects = {}
-	for _, rect in rules.RECTS do
-		if deps.masks[rect.id] ~= nil then
-			table.insert(rects, rect)
-		end
-	end
-
 	local cells: { [string]: any } = {}
 	local queue: { any } = {}
 	local leaving: { any } = {} -- { id, handle } still visible, to be hidden
@@ -53,17 +47,16 @@ function ForestScatter.start(deps: any): any
 			end
 		end
 		table.clear(queue)
-		for _, near in rules.cellsNear(x, z, rules.RADIUS, rects) do
-			local key = near.rect.id .. ":" .. near.ix .. ":" .. near.iz
+		for _, near in rules.cells(x, z) do
+			local key = near.ix .. ":" .. near.iz
 			local cell = cells[key]
 			if cell == nil then
 				cell = {
 					key = key,
-					rect = near.rect,
 					ix = near.ix,
 					iz = near.iz,
-					x = near.rect.x0 + (near.ix + 0.5) * rules.CELL,
-					z = near.rect.z0 + (near.iz + 0.5) * rules.CELL,
+					x = near.x,
+					z = near.z,
 					distance = near.distance,
 					entries = {},
 					state = "new",
@@ -84,7 +77,7 @@ function ForestScatter.start(deps: any): any
 		if hit == nil then
 			return nil, "wait"
 		end
-		if not rules.groundAllowed(hit.material, hit.ny) then
+		if not rules.groundAllowed(hit.material, hit.ny, item.realm) then
 			return nil, "drop"
 		end
 		local out = {
@@ -108,7 +101,7 @@ function ForestScatter.start(deps: any): any
 				local side = deps.ground(item.x + at[1] * c + at[2] * s, item.z - at[1] * s + at[2] * c)
 				if side == nil then
 					return nil, "wait"
-				elseif not rules.groundAllowed(side.material, side.ny) then
+				elseif not rules.groundAllowed(side.material, side.ny, item.realm) then
 					return nil, "drop"
 				end
 				heights[i] = side.y
@@ -207,7 +200,10 @@ function ForestScatter.start(deps: any): any
 					return
 				end
 				planned = true
-				cell.items = rules.plan(cell.rect, cell.ix, cell.iz, deps.masks[cell.rect.id])
+				cell.items = rules.plan(cell.ix, cell.iz)
+				if cell.items == nil then
+					return -- the plan goes on in the next step
+				end
 				cell.state, cell.next, cell.found = "ground", 1, {}
 			end
 			if cell.state == "ground" then
@@ -265,7 +261,7 @@ function ForestScatter.start(deps: any): any
 				else
 					handle = deps.create(id)
 				end
-				deps.place(handle, id, found.placement)
+				deps.place(handle, id, found.placement, found.item)
 				shown += 1
 				table.insert(cell.entries, { id = id, handle = handle })
 				cell.next += 1
@@ -289,7 +285,7 @@ function ForestScatter.start(deps: any): any
 		return { shown = shown, pooled = pooled, leaving = #leaving }
 	end
 
-	local disconnect = if #rects > 0 then deps.connectStep(step) else nil
+	local disconnect = deps.connectStep(step)
 
 	function self.stop()
 		if disconnect ~= nil then

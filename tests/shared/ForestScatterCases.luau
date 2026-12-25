@@ -1,7 +1,7 @@
 --!strict
--- Tests for the client-only forest floor: ForestScatterRules (plan, every exclusion, mask) and the ForestScatter
--- controller with a fake world. Not covered: the look, real terrain, streaming and the frame rate.
--- Subject: { rules, start, contains, pois, read } (tests/run.luau).
+-- Tests for the client-only forest: ForestScatterRules (floor, trees, every exclusion, mask, tiles) and the
+-- ForestScatter controller with a fake world. Not covered: the look, real terrain, streaming and the frame rate.
+-- Subject: { rules, map, landscape, start, contains, pois, read } (tests/run.luau).
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -15,38 +15,107 @@ local function expect(condition: any, message: string)
 	end
 end
 
-local function eachItem(rules: any, rect: any, mask: any, visit: (any) -> ())
-	for ix = 0, (rect.x1 - rect.x0) / rules.CELL - 1 do
-		for iz = 0, (rect.z1 - rect.z0) / rules.CELL - 1 do
-			for _, item in rules.plan(rect, ix, iz, mask) do
-				visit(item)
+-- Rectangle 1 is the human trial wood, rectangle 2 the elf one.
+local function empty(): any
+	return { floor = {}, trunks = {} }
+end
+
+local function kind(id: string, realm: string, width: number, trunk: number, low: number, high: number): any
+	return {
+		id = id,
+		realm = realm,
+		width = width,
+		depth = width,
+		height = width * 1.2,
+		trunk = trunk,
+		weight = 1,
+		scaleMin = low,
+		scaleMax = high,
+	}
+end
+
+local TREES = {
+	humans = { kind("Baum_1", "humans", 34, 3, 0.8, 1.2), kind("Baum_2", "humans", 24, 2, 0.8, 1.2) },
+	elves = { kind("Baum_3", "elves", 76, 7, 0.6, 1.15) },
+	dwarves = { kind("Baum_4", "dwarves", 22, 2, 0.8, 1.2) },
+	orcs = { kind("Baum_5", "orcs", 20, 2, 0.8, 1.2) },
+}
+
+-- One baked rectangle on the real map data.
+local function realField(rules: any, rect: any, mask: any?, change: any?): any
+	local options: any = { rects = { rect }, trees = TREES }
+	for key, value in change or {} do
+		options[key] = value
+	end
+	return rules.field({ [rect.id] = mask or empty() }, options)
+end
+
+-- The human rectangle as one closed wood without anything in it.
+local function openField(rules: any, change: any?, mask: any?): any
+	local options: any = { roads = {}, places = {}, threshold = -10 }
+	for key, value in change or {} do
+		options[key] = value
+	end
+	return realField(rules, rules.RECTS[1], mask, options)
+end
+
+local function eachItem(rules: any, field: any, visit: (any) -> ())
+	for _, rect in field.rects do
+		for ix = rect.x0 / rules.CELL, rect.x1 / rules.CELL - 1 do
+			for iz = rect.z0 / rules.CELL, rect.z1 / rules.CELL - 1 do
+				for _, item in rules.plan(field, ix, iz) do
+					visit(item)
+				end
 			end
 		end
 	end
 end
 
--- A small wood without anything in it.
-local function openRect(rules: any, change: any?): any
-	local rect = table.clone(rules.RECTS[1])
-	rect.roads, rect.keepOut, rect.threshold = {}, {}, -10
-	for key, value in change or {} do
-		rect[key] = value
+local function allTrees(rules: any, field: any): { any }
+	local list = {}
+	local size = rules.TREES.CELL
+	for _, rect in field.rects do
+		for ix = rect.x0 / size, rect.x1 / size - 1 do
+			for iz = rect.z0 / size, rect.z1 / size - 1 do
+				for _, tree in rules.trees(field, ix, iz) do
+					table.insert(list, tree)
+				end
+			end
+		end
 	end
-	return rect
+	return list
+end
+
+local function rectOf(rules: any, id: string): any
+	for _, rect in rules.RECTS do
+		if rect.id == id then
+			return rect
+		end
+	end
+	error("no rectangle " .. id)
 end
 
 -- ---------------------------------------------------------------------------------------------- data
 
-add("rectangles fit the grids and lie in their region", function(s)
-	expect(#s.rules.RECTS == 2, "one human and one elf rectangle")
-	for _, rect in s.rules.RECTS do
-		for _, side in { rect.x1 - rect.x0, rect.z1 - rect.z0 } do
-			expect(side > 0 and side % s.rules.CELL == 0, rect.id .. " fits the cells")
-			expect(side % (s.rules.MASK_GRID * 4) == 0, rect.id .. " fits the mask digits")
+add("rectangles fit the grids, start with the trial and cover the map", function(s)
+	local rules = s.rules
+	expect(rules.RECTS[1].id == "human" and rules.RECTS[2].id == "elf", "trial first")
+	expect(table.concat(rules.TRIAL, ",") == "human,elf", "trial")
+	local area, ids = 0, {}
+	for i, rect in rules.RECTS do
+		expect(not ids[rect.id], "id twice")
+		ids[rect.id] = true
+		for _, at in { rect.x0, rect.z0, rect.x1, rect.z1 } do
+			expect(at % 64 == 0 and math.abs(at) <= 8000, rect.id .. " off the grid")
 		end
+		area += if i > 2 then (rect.x1 - rect.x0) * (rect.z1 - rect.z0) else 0
+	end
+	expect(area == 16000 * 16000, "tiles cover the map")
+	for i, region in { "humans", "elves" } do
+		local rect = rules.RECTS[i]
 		for _, x in { rect.x0, rect.x1 } do
 			for _, z in { rect.z0, rect.z1 } do
-				expect(s.contains(rect.region, x, z), rect.id .. " corner outside " .. rect.region)
+				expect(s.contains(region, x, z), rect.id .. " corner outside " .. region)
 			end
 		end
 	end
@@ -59,195 +128,403 @@ add("species are current catalog uploads and no trees", function(s)
 		local text = s.read("assets/catalog/models/" .. spec.source .. ".json")
 		local after = string.match(text, '"id": "' .. spec.assetId .. '",%s*"state": "(%a+)"')
 		expect(after == "current", name .. " id is not current")
-		for _, tree in { "oak", "birch", "sapling", "silverleaf", "blossom", "maple", "willow" } do
-			expect(not string.find(spec.source, tree, 1, true), name .. " is a tree")
+		for _, tree in { "oak", "birch", "sapling", "silverleaf", "blossom", "maple", "%-tree", "spruce" } do
+			expect(not string.find(spec.source, tree), name .. " is a tree")
 		end
 	end
-	expect(count == 15, "15 templates")
-	for _, rect in s.rules.RECTS do
-		for _, mix in { rect.mix, rect.carpet or {} } do
+	expect(count == 28, "28 species")
+	for realm, spec in s.rules.REALMS do
+		for _, mix in { spec.mix, spec.carpet or {} } do
 			for _, row in mix do
-				expect(s.rules.SPECIES[row[1]] ~= nil, "unknown species " .. row[1])
+				expect(s.rules.SPECIES[row[1]] ~= nil, "unknown species " .. row[1] .. " in " .. realm)
 			end
+		end
+	end
+	local elf = s.rules.speciesOf({ s.rules.RECTS[2] })
+	expect(elf.bluebell and elf.silverLog and not elf.ashFern and not elf.berry, "species of one realm")
+end)
+
+add("the generated map data follows vr_landscape", function(s)
+	local roads, regions = s.landscape("ROADS"), s.landscape("REGIONS")
+	expect(#roads == #s.map.roads, "roads")
+	for i, road in roads do
+		expect(road == s.map.roads[i], "road " .. i)
+	end
+	for realm, spec in regions do
+		local data = s.map.realms[realm]
+		expect(data.woodSeed == spec.seed and data.threshold == spec.threshold, "wood of " .. realm)
+		expect(s.rules.REALMS[realm] ~= nil, "no mix for " .. realm)
+		expect(table.find(data.ground, spec.floor), "floor of " .. realm)
+		for _, material in { spec.path, table.unpack(spec.roadMaterials) } do
+			expect(not table.find(data.ground, material), material .. " is a road in " .. realm)
 		end
 	end
 end)
 
-add("roads are those of vr_landscape", function(s)
-	local block = string.match(s.read("tools/studio/vr_landscape.luau"), "local ROADS = (%b{})") :: string
-	for _, rect in s.rules.RECTS do
-		for text in string.gmatch(block, '"([^"]+)"') do
-			local width, points = string.match(text, "^(%d+):(.*)$")
-			local n = {}
-			for number in string.gmatch(points :: string, "[^,]+") do
-				table.insert(n, tonumber(number) :: number)
-			end
-			for i = 1, #n - 3, 2 do
-				for k = 0, 40 do
-					local x, z = n[i] + (n[i + 2] - n[i]) * k / 40, n[i + 1] + (n[i + 3] - n[i + 1]) * k / 40
-					if x >= rect.x0 and x <= rect.x1 and z >= rect.z0 and z <= rect.z1 then
-						local edge = s.rules.roadDistance(rect, x, z)
-						expect(
-							edge <= -(tonumber(width) :: number) / 2 + 0.01,
-							rect.id .. " misses road " .. text
-						)
-					end
-				end
-			end
-		end
+add("every place of the map is in the data and in its realm", function(s)
+	local byId = {}
+	for _, row in s.map.places do
+		byId[row[1]] = row
+		expect(s.contains(row[3], row[4], row[5]), row[1] .. " realm")
+		expect(row[6] >= 40, row[1] .. " radius")
+	end
+	for _, poi in s.pois do
+		local row = byId[poi.id]
+		expect(row ~= nil and row[4] == poi.x and row[5] == poi.z and row[6] >= poi.radius, poi.id)
 	end
 end)
 
-add("every place of the map data near a rectangle is kept free", function(s)
-	for _, rect in s.rules.RECTS do
-		for _, poi in s.pois do
-			local dx = math.max(rect.x0 - poi.x, 0, poi.x - rect.x1)
-			local dz = math.max(rect.z0 - poi.z, 0, poi.z - rect.z1)
-			if math.sqrt(dx * dx + dz * dz) < poi.radius then
-				local found = false
-				for _, disc in rect.keepOut do
-					found = found or (disc.x == poi.x and disc.z == poi.z and disc.r >= poi.radius)
-				end
-				expect(found, rect.id .. " misses " .. poi.id)
-			end
-		end
-	end
+add("the enemy reach is that of vr_landscape and the adapter", function(s)
+	local source, enemy = s.read("tools/studio/vr_landscape.luau"), s.rules.ENEMY
+	local adapter = s.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+	expect(string.find(source, "add(marker, " .. enemy.camp .. ")", 1, true), "camp")
+	expect(string.find(source, "add(marker, " .. enemy.guard .. ")", 1, true), "guard")
+	expect(string.find(source, "MAX_CAMP_AGGRO = " .. enemy.aggro .. " ", 1, true), "aggro")
+	expect(string.find(source, "radius + leashRange() + " .. enemy.margin .. ",", 1, true), "margin")
+	expect(string.find(adapter, "ENEMY_LEASH_FACTOR = " .. enemy.leashFactor .. "\n", 1, true), "leash")
+	expect(s.rules.enemyReach(32) == 140 and s.rules.enemyReach(80) == 188, "reach")
 end)
 
--- ---------------------------------------------------------------------------------------------- plan
+-- ---------------------------------------------------------------------------------------------- floor
 
 add("plans are repeatable, dense and capped", function(s)
-	for _, rect in s.rules.RECTS do
+	for i, name in { "human", "elf" } do
+		local rect = s.rules.RECTS[i]
+		local field, again = realField(s.rules, rect), realField(s.rules, rect)
 		local total, planted, bluebells = 0, 0, 0
-		for ix = 0, 31 do
-			for iz = 0, 31 do
-				local a, b = s.rules.plan(rect, ix, iz, {}), s.rules.plan(rect, ix, iz, {})
+		for ix = rect.x0 / 32, rect.x1 / 32 - 1 do
+			for iz = rect.z0 / 32, rect.z1 / 32 - 1 do
+				local a, b = s.rules.plan(field, ix, iz), s.rules.plan(again, ix, iz)
 				expect(#a == #b and #a <= s.rules.MAX_PER_CELL, "count")
-				for i, item in a do
-					expect(item.x == b[i].x and item.yaw == b[i].yaw and item.id == b[i].id, "repeatable")
-					expect(
-						math.floor((item.x - rect.x0) / 32) == ix
-							and math.floor((item.z - rect.z0) / 32) == iz,
-						"inside its cell"
-					)
+				for k, item in a do
+					expect(item.x == b[k].x and item.yaw == b[k].yaw and item.id == b[k].id, "repeatable")
+					expect(item.x // 32 == ix and item.z // 32 == iz, "inside its cell")
 					bluebells += if item.id == "bluebell" then 1 else 0
 				end
 				total += #a
 				planted += if #a > 0 then 1 else 0
 			end
 		end
-		expect(planted > 300 and total / planted > 8, rect.id .. " is too thin")
-		expect((bluebells > 1000) == (rect.id == "elf"), rect.id .. " bluebells " .. bluebells)
+		expect(planted > 300 and total / planted > 8, name .. " is too thin")
+		expect((bluebells > 1000) == (name == "elf"), name .. " bluebells " .. bluebells)
+		expect(#s.rules.plan(field, rect.x0 / 32 - 1, rect.z0 / 32) == 0, "outside")
 	end
-	expect(
-		#s.rules.plan(s.rules.RECTS[1], -1, 0, {}) == 0 and #s.rules.plan(s.rules.RECTS[1], 32, 0, {}) == 0,
-		"outside"
-	)
 end)
 
 add("roads stay free with the whole plant", function(s)
-	for _, rect in s.rules.RECTS do
-		eachItem(s.rules, rect, {}, function(item)
-			expect(s.rules.roadDistance(rect, item.x, item.z) >= item.radius, "on a road")
+	for i = 1, 2 do
+		local field = realField(s.rules, s.rules.RECTS[i])
+		eachItem(s.rules, field, function(item)
+			expect(s.rules.roadDistance(field, item.x, item.z) >= item.radius, "on a road")
 		end)
 	end
-	local rect = openRect(s.rules, { roads = { "20:-2560,7000,-1536,7000" } })
 	local beside = 0
-	eachItem(s.rules, rect, {}, function(item)
+	eachItem(s.rules, openField(s.rules, { roads = { "20:-2560,7000,-1536,7000" } }), function(item)
 		expect(math.abs(item.z - 7000) >= 10 + item.radius, "on the test road")
 		beside += if math.abs(item.z - 7000) < 40 then 1 else 0
 	end)
 	expect(beside > 50, "but plants grow beside it")
 end)
 
-for _, kind in
-	{
-		{ "start points", "RunStart" },
-		{ "extraction points", "ExtractionPoint" },
-		{ "camps", "EnemyCamp" },
-		{ "loot sites", "LootContainer" },
-		{ "doors", "EldoriaOpenable" },
-	}
-do
-	add(kind[1] .. " stay free", function(s)
-		local r = s.rules.MARKERS[kind[2]]
-		expect(type(r) == "number" and r >= 14, "radius of " .. kind[2])
-		local rect = openRect(s.rules, { keepOut = { { x = -2000, z = 7200, r = r } } })
-		eachItem(s.rules, rect, {}, function(item)
-			expect((item.x + 2000) ^ 2 + (item.z - 7200) ^ 2 >= (r + item.radius) ^ 2 - 1e-6, "inside")
+add("starts, exits, camps and places stay free", function(s)
+	for tag, radius in s.rules.MARKERS do
+		expect(radius >= 14, "radius of " .. tag)
+	end
+	for _, name in { "start", "exit", "camp", "surprise", "burnt" } do
+		local r = 60
+		local field = openField(s.rules, { places = { { "x", name, "humans", -2000, 7200, r } :: { any } } })
+		eachItem(s.rules, field, function(item)
+			expect(
+				(item.x + 2000) ^ 2 + (item.z - 7200) ^ 2 >= (r + item.radius) ^ 2 - 1e-6,
+				"inside " .. name
+			)
 		end)
-	end)
-end
-
-add("the designed starts and camps stay free", function(s)
-	for _, rect in s.rules.RECTS do
-		eachItem(s.rules, rect, {}, function(item)
-			for _, disc in rect.keepOut do
-				local d = math.sqrt((item.x - disc.x) ^ 2 + (item.z - disc.z) ^ 2)
-				expect(d >= disc.r + item.radius - 1e-6, "too close")
+	end
+	for i = 1, 2 do
+		local seen = 0
+		eachItem(s.rules, realField(s.rules, s.rules.RECTS[i]), function(item)
+			for _, row in s.map.places do
+				if row[2] == "camp" or row[2] == "start" then
+					local d = math.sqrt((item.x - row[4]) ^ 2 + (item.z - row[5]) ^ 2)
+					expect(d >= row[6] + item.radius - 1e-6, "too close to " .. row[1])
+					seen += if d < 150 then 1 else 0
+				end
 			end
 		end)
+		expect(seen > 50, "undergrowth near the camps")
 	end
 end)
 
 add("baked buildings stay free with the whole plant", function(s)
-	local rect = openRect(s.rules)
+	local rect = s.rules.RECTS[1]
 	local x0, z0 = rect.x0 + 50 * 8, rect.z0 + 40 * 8
-	local text = s.rules.encodeMask(rect, function(ix, iz)
+	local text = s.rules.encodeMask(rect, function(ix: number, iz: number)
 		return ix >= 50 and ix < 56 and iz >= 40 and iz < 45
 	end)
-	local mask = s.rules.decodeMask(rect, text)
-	local around = 0
-	eachItem(s.rules, rect, mask, function(item)
+	local field = openField(s.rules, nil, s.rules.decodeMask(rect, text))
+	local function gap(item: any): number
 		local dx = math.max(x0 - item.x, 0, item.x - (x0 + 48))
 		local dz = math.max(z0 - item.z, 0, item.z - (z0 + 40))
-		expect(math.max(dx, dz) >= item.radius - 1e-6, "in the building")
-		around += if math.max(dx, dz) < 30 then 1 else 0
+		return math.max(dx, dz)
+	end
+	local around = 0
+	eachItem(s.rules, field, function(item)
+		expect(gap(item) >= item.radius - 1e-6, "in the building")
+		around += if gap(item) < 30 then 1 else 0
 	end)
 	expect(around > 20, "plants around it")
+	for _, tree in allTrees(s.rules, field) do
+		expect(gap(tree) >= 0.6 * tree.radius - 1e-6, "crown in the building")
+	end
 end)
 
 add("mask survives the round trip and refuses foreign text", function(s)
-	local rect = s.rules.RECTS[2]
-	local function pattern(ix: number, iz: number): boolean
-		return (ix * 7 + iz * 13) % 5 == 0
-	end
-	local text = s.rules.encodeMask(rect, pattern)
-	local mask = s.rules.decodeMask(rect, text)
-	for ix = 0, 127 do
-		for iz = 0, 127 do
-			expect((mask[iz * 128 + ix] == true) == pattern(ix, iz), "field " .. ix .. "," .. iz)
+	local rules = s.rules
+	for _, rect in { rules.RECTS[2], rules.RECTS[3] } do
+		local columns = (rect.x1 - rect.x0) / 8
+		local function pattern(ix: number, iz: number): boolean
+			return (ix * 7 + iz * 13) % 5 == 0 or iz > 90
+		end
+		local function trunk(ix: number, iz: number): boolean
+			return (ix * 11 + iz * 5) % 23 == 0
+		end
+		local mask = rules.decodeMask(rect, rules.encodeMask(rect, pattern, trunk))
+		for ix = 0, columns - 1 do
+			for iz = 0, columns - 1 do
+				local at = iz * columns + ix
+				expect((mask.floor[at] == true) == pattern(ix, iz), "field " .. ix .. "," .. iz)
+				expect((mask.trunks[at] == true) == trunk(ix, iz), "trunk " .. ix .. "," .. iz)
+			end
 		end
 	end
-	for _, bad in { "", string.sub(text, 2), "g" .. string.sub(text, 2), 5 :: any } do
-		expect(s.rules.decodeMask(rect, bad) == nil, "accepted a bad mask")
+	local rect = rules.RECTS[2]
+	local text = rules.encodeMask(rect, function(ix: number)
+		return ix % 9 == 0
+	end, function(ix: number, iz: number)
+		return ix == 5 and iz % 7 == 0
+	end)
+	expect(rules.decodeMask(rect, text) ~= nil, "good text")
+	for _, bad in { "", string.sub(text, 2), string.sub(text, 1, -2), "!" .. text, text .. "1", 5 :: any } do
+		expect(rules.decodeMask(rect, bad) == nil, "accepted a bad mask")
 	end
-	expect(s.rules.decodeMask(rect, nil) == nil, "accepted a missing mask")
-	expect(s.rules.maskKey(rect) ~= s.rules.maskKey(s.rules.RECTS[1]), "keys differ")
+	expect(rules.decodeMask(rect, nil) == nil, "accepted a missing mask")
+	expect(rules.decodeMask(rules.RECTS[3], text) == nil, "accepted the mask of a smaller rectangle")
+	expect(rules.maskKey(rect) ~= rules.maskKey(rules.RECTS[1]), "keys differ")
+	expect(#rules.encodeMask(rect, function()
+		return false
+	end) < 12, "an empty tile costs nothing")
+	local zones = rules.decodeZones(rules.encodeZones({ { x = -12.4, z = 7, r = 139.2 } }))
+	expect(#zones == 1 and zones[1].x == -12 and zones[1].r == 140, "zones")
+	expect(#rules.decodeZones("") == 0 and rules.decodeZones("1,2") == nil, "zone text")
 end)
 
-add("only flat forest ground carries plants", function(s)
-	expect(s.rules.groundAllowed("LeafyGrass", 1) and s.rules.groundAllowed("Grass", 0.9), "forest floor")
-	expect(not s.rules.groundAllowed("Grass", math.cos(math.rad(31))), "steep slope")
-	for _, material in { "Water", "Cobblestone", "Ground", "Mud", "Sand", "Rock", "CrackedLava" } do
-		expect(not s.rules.groundAllowed(material, 1), material)
+add("only flat forest ground of the realm carries plants", function(s)
+	local allowed = s.rules.groundAllowed
+	expect(allowed("LeafyGrass", 1, "humans") and allowed("Grass", 0.9, "elves"), "forest floor")
+	expect(allowed("Ground", 1, "dwarves") and allowed("Basalt", 1, "orcs"), "floor of the other realms")
+	expect(not allowed("Ground", 1, "humans") and not allowed("Mud", 1, "dwarves"), "roads of the realm")
+	for realm in s.rules.REALMS do
+		expect(not allowed("Grass", math.cos(math.rad(31)), realm), "steep slope")
+		for _, material in { "Water", "Cobblestone", "Sand", "Rock", "CrackedLava" } do
+			expect(not allowed(material, 1, realm), material)
+		end
 	end
 end)
 
-add("cells come nearest first and only within the radius", function(s)
-	local rect = s.rules.RECTS[1]
-	local list = s.rules.cellsNear(-2048, 7296, 150)
+add("cells come nearest first, only within the radius and only on baked ground", function(s)
+	local field = realField(s.rules, s.rules.RECTS[1])
+	local list = s.rules.cellsNear(field, 32, -2048, 7296, 150)
 	expect(#list > 50 and #list < 90, "count " .. #list)
 	for i, near in list do
-		expect(near.rect == rect and near.distance <= 150, "near")
+		expect(near.distance <= 150 and near.x == near.ix * 32 + 16, "near")
 		expect(i == 1 or near.distance >= list[i - 1].distance, "order")
 	end
-	expect(#s.rules.cellsNear(3000, 3000, 150) == 0, "nothing elsewhere")
+	expect(#s.rules.cellsNear(field, 32, 3000, 3000, 150) == 0, "nothing elsewhere")
+	expect(#s.rules.cellsNear(field, 32, -2560, 7296, 150) < #list * 0.6, "half at the border")
+end)
+
+-- ---------------------------------------------------------------------------------------------- trees
+
+add("trees keep their distance across cells and are dense", function(s)
+	for i = 1, 2 do
+		local field = realField(s.rules, s.rules.RECTS[i])
+		local list = allTrees(s.rules, field)
+		expect(#list > 500, "trees " .. #list)
+		for a, tree in list do
+			for b = a + 1, #list do
+				local other = list[b]
+				local need = s.rules.TREE_GAP_MIN
+				expect((tree.x - other.x) ^ 2 + (tree.z - other.z) ^ 2 >= need * need, "trunks too close")
+			end
+		end
+	end
+	local dense = #allTrees(s.rules, openField(s.rules))
+	expect(dense / (1024 * 1024 / 10000) > 14, "closed wood " .. dense)
+end)
+
+add("the order of asking does not change the trees", function(s)
+	local rect = s.rules.RECTS[2]
+	local forward, backward = realField(s.rules, rect), realField(s.rules, rect)
+	for ix = rect.x1 / 64 - 1, rect.x0 / 64, -1 do
+		for iz = rect.z1 / 64 - 1, rect.z0 / 64, -1 do
+			local calls = 0
+			while not s.rules.prepareTrees(backward, ix, iz) do
+				calls += 1
+				expect(calls < 40, "never ready")
+			end
+		end
+	end
+	local a, b = allTrees(s.rules, forward), allTrees(s.rules, backward)
+	expect(#a == #b, "count")
+	for i, tree in a do
+		expect(tree.x == b[i].x and tree.z == b[i].z and tree.scale == b[i].scale, "tree " .. i)
+	end
+end)
+
+add("adjacent tiles have no seam and no fade between them", function(s)
+	local rules = s.rules
+	local west, east = rectOf(rules, "t_3_9"), rectOf(rules, "t_4_9")
+	local whole = { id = "whole", x0 = west.x0, z0 = west.z0, x1 = east.x1, z1 = east.z1 }
+	local options = { trees = TREES, roads = {}, places = {}, threshold = -10 }
+	local function with(rects: { any }): any
+		local masks, all = {}, table.clone(options) :: any
+		for _, rect in rects do
+			masks[rect.id] = empty()
+		end
+		all.rects = rects
+		return rules.field(masks, all)
+	end
+	local split, joined, alone = with({ west, east }), with({ whole }), with({ west })
+	local border, z0 = west.x1, west.z0 + 320
+	local function strip(field: any, from: number, to: number): (number, number, string)
+		local trees, plants, text = 0, 0, {}
+		for x = from, to - 1, 64 do
+			for z = z0, z0 + 639, 64 do
+				for _, tree in rules.trees(field, x / 64, z / 64) do
+					trees += 1
+					table.insert(text, tree.x .. "," .. tree.z)
+				end
+			end
+		end
+		for x = from, to - 1, 32 do
+			for z = z0, z0 + 639, 32 do
+				for _, item in rules.plan(field, x / 32, z / 32) do
+					plants += 1
+					table.insert(text, item.id .. item.x .. "," .. item.z)
+				end
+			end
+		end
+		return trees, plants, table.concat(text, " ")
+	end
+	local trees, plants, text = strip(split, border - 64, border + 64)
+	local _, _, same = strip(joined, border - 64, border + 64)
+	expect(text == same, "two tiles differ from one")
+	local innerTrees, innerPlants = strip(split, border - 384, border - 256)
+	expect(trees > innerTrees * 0.8 and plants > innerPlants * 0.85, "thin at the border")
+	local fadedTrees, fadedPlants = strip(alone, border - 64, border)
+	expect(fadedTrees < trees * 0.35 and fadedPlants < plants * 0.35, "an open edge thins out")
+end)
+
+add("trees stay out of the reach of every camp", function(s)
+	for i = 1, 2 do
+		local near = 0
+		for _, tree in allTrees(s.rules, realField(s.rules, s.rules.RECTS[i])) do
+			for _, row in s.map.places do
+				local d = math.sqrt((tree.x - row[4]) ^ 2 + (tree.z - row[5]) ^ 2)
+				if row[2] == "camp" then
+					expect(d >= 140 + tree.trunk / 2, "enemies of " .. row[1])
+					near += if d < 260 then 1 else 0
+				elseif row[2] == "start" then
+					expect(d >= 40, "on " .. row[1])
+				end
+			end
+		end
+		expect(near > 20, "forest right behind it")
+	end
+	local field = openField(s.rules, { zones = { { x = -2048, z = 7296, r = 188 } } })
+	for _, tree in allTrees(s.rules, field) do
+		expect((tree.x + 2048) ^ 2 + (tree.z - 7296) ^ 2 >= 188 ^ 2, "baked guard camp")
+	end
+	expect(#s.rules.plan(field, -2048 / 32, 7296 / 32) > 0, "undergrowth stays")
+end)
+
+add("trees leave roads and saved trunks free", function(s)
+	local rules, rect = s.rules, s.rules.RECTS[1]
+	local field = openField(rules, { roads = { "20:-2560,7000,-1536,7000" } })
+	for _, tree in allTrees(rules, field) do
+		expect(math.abs(tree.z - 7000) >= 13 + tree.trunk / 2, "on the road")
+	end
+	-- A saved tree every 48 studs, also in the cells next to each other.
+	local text = rules.encodeMask(rect, function()
+		return false
+	end, function(ix: number, iz: number)
+		return ix % 6 == 0 and iz % 6 == 0
+	end)
+	local mask = rules.decodeMask(rect, text)
+	local list = allTrees(rules, openField(rules, nil, mask))
+	expect(#list > 200, "still room between them")
+	for _, tree in list do
+		local dx = (tree.x - rect.x0) % 48
+		local dz = (tree.z - rect.z0) % 48
+		local nx = if dx > 28 then dx - 48 else dx
+		local nz = if dz > 28 then dz - 48 else dz
+		-- Distance to the nearest point of the field that holds the trunk.
+		local gx, gz = math.max(-nx, 0, nx - 8), math.max(-nz, 0, nz - 8)
+		expect(gx * gx + gz * gz >= rules.TREE_GAP_MIN ^ 2 - 1e-6, "at a saved trunk")
+	end
+end)
+
+add("elf settlements lie in the wood, others stay open", function(s)
+	local rules = s.rules
+	local function around(realm: string): number
+		local count = 0
+		local field = openField(
+			rules,
+			{ places = { { "v", "village", realm, -2048, 7296, 200 } :: { any } }, threshold = 10 }
+		)
+		local open = openField(rules, { places = { { "v", "village", realm, -2048, 7296, 200 } :: { any } } })
+		for _, tree in allTrees(rules, if realm == "elves" then field else open) do
+			local d = math.sqrt((tree.x + 2048) ^ 2 + (tree.z - 7296) ^ 2)
+			expect(d > 70, "on the square")
+			count += if d < 200 then 1 else 0
+		end
+		return count
+	end
+	expect(around("elves") > 80, "elf houses without a wood")
+	expect(around("humans") == 0, "trees in a human village")
+end)
+
+add("logs do not lie through client trees", function(s)
+	local field = openField(s.rules, { mix = { { "log", 3, 1, 1.4 } :: { any } } })
+	local list, logs = allTrees(s.rules, field), 0
+	eachItem(s.rules, field, function(item)
+		logs += 1
+		for _, tree in list do
+			local need = item.radius + tree.trunk / 2
+			expect((item.x - tree.x) ^ 2 + (item.z - tree.z) ^ 2 >= need * need, "through a trunk")
+		end
+	end)
+	expect(logs > 100, "logs " .. logs)
+end)
+
+add("a layer plans one missing tree cell per call", function(s)
+	local field = openField(s.rules)
+	local layer = s.rules.treeLayer(field)
+	local calls, before, items = 0, 0, nil :: any
+	repeat
+		items = layer.plan(-31, 115)
+		calls += 1
+		expect(field.cellCount - before <= 1, "more than one cell")
+		before = field.cellCount
+	until items ~= nil or calls > 40
+	expect(calls > 4 and calls <= 26, "calls " .. calls)
+	expect(#items == #s.rules.trees(openField(s.rules), -31, 115), "same trees")
+	expect(layer.SPECIES.Baum_1.size[2] == 34 * 1.2, "sizes for the controller")
 end)
 
 -- ---------------------------------------------------------------------------------------------- controller
 
-local function newWorld(s: any, change: any?)
+local function newWorld(s: any, change: any?, options: any?, trees: boolean?)
 	local w: any = {
 		x = -2048,
 		z = 7296,
@@ -264,7 +541,8 @@ local function newWorld(s: any, change: any?)
 		end,
 		around = { boxes = {}, discs = {}, trunks = {} },
 	}
-	local rules = setmetatable({ RECTS = { openRect(s.rules) } }, { __index = s.rules })
+	local field = openField(s.rules, options)
+	local rules = if trees then s.rules.treeLayer(field) else s.rules.floorLayer(field)
 	for key, value in change or {} do
 		rules[key] = value
 	end
@@ -278,7 +556,6 @@ local function newWorld(s: any, change: any?)
 	w.rules = rules
 	w.scatter = s.start({
 		rules = rules,
-		masks = w.masks or { human = {} },
 		now = function()
 			return w.time
 		end,
@@ -296,8 +573,9 @@ local function newWorld(s: any, change: any?)
 			w.created += 1
 			return { index = w.created }
 		end,
-		place = function(handle: any, id: string, placement: any)
+		place = function(handle: any, id: string, placement: any, item: any)
 			expect(not w.visible[handle], "placed twice")
+			expect(item.id == id and item.x == placement.x, "item")
 			w.visible[handle] = { id = id, at = placement }
 			w.count += 1
 			w.places += 1
@@ -428,7 +706,7 @@ add("moving on reuses plants from the pool and keeps the cap", function(s)
 	w.x = 5000
 	w.run(200)
 	expect(w.count == 0, "left behind")
-	expect(w.scatter.stats().pooled <= s.rules.MAX_POOL, "pool cap")
+	expect(w.scatter.stats().pooled <= s.rules.FLOOR.MAX_POOL, "pool cap")
 end)
 
 add("a low plant cap keeps the nearest cells", function(s)
@@ -457,8 +735,8 @@ add("a new marker clears its cells", function(s)
 end)
 
 add("logs lie on the slope and not across a hollow", function(s)
-	local only = { { "log", 6, 1, 1 } :: { any } }
-	local w = newWorld(s, { RECTS = { openRect(s.rules, { mix = only }) } })
+	local only = { mix = { { "log", 6, 1, 1 } :: { any } } }
+	local w = newWorld(s, nil, only)
 	w.ground = function(x: number)
 		local n = math.sqrt(1.04)
 		return { y = 20 + 0.2 * (x + 2048), nx = -0.2 / n, ny = 1 / n, nz = 0, material = "Grass" }
@@ -468,7 +746,7 @@ add("logs lie on the slope and not across a hollow", function(s)
 	for _, plant in w.visible do
 		expect(math.abs(plant.at.nx + 0.2 / math.sqrt(1.04)) < 1e-6 and math.abs(plant.at.nz) < 1e-6, "tilt")
 	end
-	local hollow = newWorld(s, { RECTS = { openRect(s.rules, { mix = only }) } })
+	local hollow = newWorld(s, nil, only)
 	hollow.ground = function(x: number)
 		return { y = math.abs((x % 12) - 6) * 2, nx = 0, ny = 1, nz = 0, material = "Grass" }
 	end
@@ -476,22 +754,38 @@ add("logs lie on the slope and not across a hollow", function(s)
 	expect(hollow.count < w.count / 2, "logs across hollows")
 end)
 
+add("the tree layer reaches farther, keeps its own cap and hides what is left behind", function(s)
+	local w = newWorld(s, nil, nil, true)
+	w.run(900)
+	local far = 0
+	for _, tree in w.visible do
+		local d = math.sqrt((tree.at.x - w.x) ^ 2 + (tree.at.z - w.z) ^ 2)
+		expect(d < s.rules.TREES.RADIUS + 46, "too far")
+		far += if d > 250 then 1 else 0
+	end
+	expect(w.count > 400 and far > 150, "trees " .. w.count .. ", far " .. far)
+	expect(w.count <= s.rules.TREES.MAX_PLANTS, "cap")
+	local capped = newWorld(s, { MAX_PLANTS = 100 }, nil, true)
+	capped.run(900)
+	expect(capped.count > 80 and capped.count <= 100, "own cap")
+	w.x = 5000
+	w.run(400)
+	expect(w.count == 0, "left behind")
+end)
+
 add("no mask means no plants, stop removes everything", function(s)
-	local connected = false
-	s.start({
-		rules = s.rules,
-		masks = {},
-		connectStep = function()
-			connected = true
-			return function() end
-		end,
-	})
-	expect(not connected, "runs without a mask")
-	local w = newWorld(s)
-	w.run(200)
-	w.scatter.stop()
-	expect(not w.connected() and w.count == 0 and w.destroyed == w.created, "left something")
-	w.scatter.stop()
+	local field = s.rules.field({}, { trees = TREES })
+	expect(#s.rules.floorLayer(field).cells(-2048, 7296) == 0, "floor without a mask")
+	expect(#s.rules.treeLayer(field).cells(-2048, 7296) == 0, "trees without a mask")
+	expect(#s.rules.trees(field, -32, 114) == 0 and #s.rules.plan(field, -64, 228) == 0, "planned")
+	for _, trees in { false, true } do
+		local w = newWorld(s, nil, nil, trees)
+		w.run(200)
+		expect(w.count > 0, "nothing to remove")
+		w.scatter.stop()
+		expect(not w.connected() and w.count == 0 and w.destroyed == w.created, "left something")
+		w.scatter.stop()
+	end
 end)
 
 add("the client script is presentation only", function(s)
@@ -502,11 +796,14 @@ add("the client script is presentation only", function(s)
 			"CanCollide = false",
 			"CanQuery = false",
 			"CanTouch = false",
-			"CastShadow = false",
 		}
 	do
 		expect(string.find(source, "part." .. flag, 1, true), flag)
 	end
+	-- The only solid thing is the trunk, and no raycast may stop at it.
+	local _, solid = string.gsub(source, "CanCollide = true", "")
+	expect(solid == 1 and string.find(source, "trunk.CanCollide = true", 1, true), "trunk collision")
+	expect(string.find(source, "trunk.CanQuery = false", 1, true), "trunk query")
 	for _, word in { 'GetService("Lighting")', "RemoteEvent", "FireServer" } do
 		expect(not string.find(source, word, 1, true), word)
 	end

@@ -1,10 +1,12 @@
 --[[
-	Eldoria - dense forest floor around the camera (client presentation only, trial in the combined place "four").
-	Litter, ferns, shrubs, fallen trunks and the bluebell carpet of the elf wood exist on this client only: anchored,
-	without collision, query, touch and shadow, so neither the server nor enemies know them. What grows where is
-	ForestScatterRules, the work per frame and the pool are ForestScatter.
+	Eldoria - dense forest around the camera (client presentation only, combined place "four"). Two layers: the floor
+	(litter, ferns, shrubs, fallen trunks, bluebell carpet) and, with a longer range, trees between the saved ones. All of
+	it exists on this client only, so neither the server nor enemies know it. Floor and crowns have no collision; a tree
+	has an invisible trunk that stops this player's own character. Trees keep out of the reach of every enemy camp, since
+	enemies would walk through them. What grows where is ForestScatterRules, the work per frame and the pool are
+	ForestScatter.
 
-	Needs ReplicatedStorage.EldoriaForestScatter (plant templates and keep-out masks), written in edit mode by
+	Needs ReplicatedStorage.EldoriaForestScatter (templates, keep-out masks, enemy zones), written in edit mode by
 	tools/studio/vr_forestscatter.luau. Without that folder nothing happens. Writes no lighting.
 	Look and frame rate are UNVERIFIED in Studio.
 ]]
@@ -33,30 +35,76 @@ end
 
 local ForestScatter = require(script.Parent:WaitForChild("ForestScatter"))
 
+-- Only the baked tiles are listed; everywhere else the client forest does not exist.
+local rects, masks = {}, {}
+local ids = baked:GetAttribute("Tiles")
+for _, rect in Rules.RECTS do
+	if type(ids) == "string" and table.find(string.split(ids, ","), rect.id) then
+		local value = baked:WaitForChild("Maske_" .. rect.id, 10)
+		if value ~= nil and value:IsA("StringValue") and value:GetAttribute("Key") == Rules.maskKey(rect) then
+			masks[rect.id] = Rules.decodeMask(rect, value.Value)
+		end
+		if masks[rect.id] ~= nil then
+			table.insert(rects, rect)
+		else
+			warn("[Eldoria] Forest: no valid keep-out mask, bake again for " .. rect.id)
+		end
+	end
+end
+if #rects == 0 then
+	warn("[Eldoria] Forest not started, no valid bake (tools/studio/vr_forestscatter.luau)")
+	return
+end
+
 local templates = {}
-for id in Rules.SPECIES do
+for id in Rules.speciesOf(rects) do
 	local template = baked:WaitForChild(id, 10)
 	if template == nil or not template:IsA("MeshPart") then
-		warn("[Eldoria] Forest floor not started, plant template missing: " .. id)
+		warn("[Eldoria] Forest not started, plant template missing: " .. id)
 		return
 	end
 	templates[id] = template
 end
 
-local masks = {}
-for _, rect in Rules.RECTS do
-	local value = baked:WaitForChild("Maske_" .. rect.id, 10)
-	if value ~= nil and value:IsA("StringValue") and value:GetAttribute("Key") == Rules.maskKey(rect) then
-		masks[rect.id] = Rules.decodeMask(rect, value.Value)
+-- Tree templates carry their measures. The list has to be the same on every client, so an incomplete one means no trees.
+local function readTrees()
+	local zones = baked:WaitForChild("Zonen", 10)
+	local list = if zones ~= nil and zones:IsA("StringValue") then Rules.decodeZones(zones.Value) else nil
+	local count = baked:GetAttribute("Trees")
+	if list == nil or type(count) ~= "number" then
+		return nil, nil
 	end
-	if masks[rect.id] == nil then
-		warn("[Eldoria] Forest floor: no valid keep-out mask, bake again for " .. rect.id)
+	local kinds, found = {}, {}
+	for i = 1, count do
+		local template = baked:WaitForChild("Baum_" .. i, 10)
+		local tree = if template ~= nil and template:IsA("MeshPart") then Rules.readTree(template) else nil
+		if tree == nil then
+			return nil, nil
+		end
+		found[tree.id] = template
+		kinds[tree.realm] = kinds[tree.realm] or {}
+		table.insert(kinds[tree.realm], tree)
+	end
+	return kinds, list, found
+end
+
+local treeKinds, zones, treeTemplates = readTrees()
+if treeKinds == nil then
+	warn("[Eldoria] Forest: tree templates or enemy zones missing, only the floor is shown")
+else
+	for id, template in treeTemplates do
+		templates[id] = template
 	end
 end
+local field = Rules.field(masks, { trees = treeKinds, zones = zones })
 
 local folder = Instance.new("Folder")
 folder.Name = "EldoriaForestFloor"
 folder.Parent = workspace
+
+local treeFolder = Instance.new("Folder")
+treeFolder.Name = "EldoriaForestTrees"
+treeFolder.Parent = workspace
 
 local terrain = workspace.Terrain
 local groundParams = RaycastParams.new()
@@ -66,7 +114,7 @@ groundParams.IgnoreWater = false
 
 local overlapParams = OverlapParams.new()
 overlapParams.FilterType = Enum.RaycastFilterType.Exclude
-overlapParams.FilterDescendantsInstances = { terrain, folder }
+overlapParams.FilterDescendantsInstances = { terrain, folder, treeFolder }
 
 local function positionOf(instance)
 	if instance:IsA("BasePart") then
@@ -133,40 +181,48 @@ local function frameOf(id, placement)
 		* templates[id].CFrame.Rotation
 end
 
+local function cameraXZ()
+	local camera = workspace.CurrentCamera
+	if camera == nil then
+		return nil, nil
+	end
+	return camera.CFrame.X, camera.CFrame.Z
+end
+
+local function ground(x, z)
+	local hit = workspace:Raycast(Vector3.new(x, 2000, z), Vector3.new(0, -4000, 0), groundParams)
+	if hit == nil then
+		return nil
+	end
+	local normal = hit.Normal
+	return { y = hit.Position.Y, nx = normal.X, ny = normal.Y, nz = normal.Z, material = hit.Material.Name }
+end
+
+local function connectStep(step)
+	local connection = RunService.Heartbeat:Connect(step)
+	return function()
+		connection:Disconnect()
+	end
+end
+
+local function newPlant(id, castShadow)
+	local part = templates[id]:Clone()
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = castShadow
+	return part
+end
+
 local scatter = ForestScatter.start({
-	rules = Rules,
-	masks = masks,
+	rules = Rules.floorLayer(field),
 	now = os.clock,
-	cameraXZ = function()
-		local camera = workspace.CurrentCamera
-		if camera == nil then
-			return nil, nil
-		end
-		return camera.CFrame.X, camera.CFrame.Z
-	end,
-	ground = function(x, z)
-		local hit = workspace:Raycast(Vector3.new(x, 2000, z), Vector3.new(0, -4000, 0), groundParams)
-		if hit == nil then
-			return nil
-		end
-		local normal = hit.Normal
-		return {
-			y = hit.Position.Y,
-			nx = normal.X,
-			ny = normal.Y,
-			nz = normal.Z,
-			material = hit.Material.Name,
-		}
-	end,
+	cameraXZ = cameraXZ,
+	ground = ground,
 	obstacles = obstacles,
 	create = function(id)
-		local part = templates[id]:Clone()
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanQuery = false
-		part.CanTouch = false
-		part.CastShadow = false
-		return part
+		return newPlant(id, false)
 	end,
 	place = function(part, id, placement)
 		part.Size = templates[id].Size * placement.scale
@@ -179,13 +235,67 @@ local scatter = ForestScatter.start({
 	destroy = function(part)
 		part:Destroy()
 	end,
-	connectStep = function(step)
-		local connection = RunService.Heartbeat:Connect(step)
-		return function()
-			connection:Disconnect()
-		end
-	end,
+	connectStep = connectStep,
 })
+
+-- Trees only follow the baked masks: what happens to be streamed in on this client must not change where they stand.
+local NOTHING = { boxes = {}, discs = {}, trunks = {} }
+local treeColors = {}
+for id in treeTemplates or {} do
+	treeColors[id] = Rules.readColors(templates[id]:GetAttribute("Colors"))
+end
+
+local trees = if treeKinds == nil
+	then nil
+	else ForestScatter.start({
+		rules = Rules.treeLayer(field),
+		now = os.clock,
+		cameraXZ = cameraXZ,
+		ground = ground,
+		obstacles = function()
+			return NOTHING
+		end,
+		create = function(id)
+			local crown = newPlant(id, true)
+			-- An upright cylinder (its axis is X) that only this client's physics knows. No query: aiming and other
+			-- raycasts must not stop at something the server does not have.
+			local trunk = Instance.new("Part")
+			trunk.Name = "ClientTrunk"
+			trunk.Shape = Enum.PartType.Cylinder
+			trunk.Anchored = true
+			trunk.CanCollide = true
+			trunk.CanQuery = false
+			trunk.CanTouch = false
+			trunk.CastShadow = false
+			trunk.Transparency = 1
+			return { crown = crown, trunk = trunk }
+		end,
+		place = function(tree, id, placement, item)
+			local template = templates[id]
+			tree.crown.Size = template.Size * placement.scale
+			tree.crown.CFrame = frameOf(id, placement)
+			local colors = treeColors[id]
+			if #colors > 0 then
+				local color = colors[math.min(#colors, math.floor(item.tint * #colors) + 1)]
+				tree.crown.Color = Color3.fromRGB(color[1], color[2], color[3])
+			end
+			local height = template:GetAttribute("TrunkHeight") * placement.scale
+			tree.trunk.Size = Vector3.new(height, item.trunk, item.trunk)
+			tree.trunk.CFrame = CFrame.new(placement.x, placement.y + height / 2, placement.z)
+				* CFrame.Angles(0, 0, math.pi / 2)
+			tree.crown.Parent = treeFolder
+			tree.trunk.Parent = treeFolder
+		end,
+		hide = function(tree)
+			tree.crown.Parent = nil
+			tree.trunk.Parent = nil
+		end,
+		destroy = function(tree)
+			tree.crown:Destroy()
+			tree.trunk:Destroy()
+		end,
+		connectStep = connectStep,
+	})
 
 local connections = {}
 for tag, smallest in Rules.MARKERS do
@@ -205,5 +315,9 @@ script.Destroying:Once(function()
 		connection:Disconnect()
 	end
 	scatter.stop()
+	if trees ~= nil then
+		trees.stop()
+	end
 	folder:Destroy()
+	treeFolder:Destroy()
 end)

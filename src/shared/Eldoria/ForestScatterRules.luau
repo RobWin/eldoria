@@ -1,16 +1,22 @@
 --!strict
--- Trial: dense forest floor in two rectangles of the combined place "four" (pure, no requires, no Instances).
--- The client (ForestScatter) shows it around the camera only; nothing of it is saved in the map except the plant
--- templates and one keep-out mask per rectangle (tools/studio/vr_forestscatter.luau). Presentation only: nothing here
--- collides or decides anything.
+-- Client-only forest of the combined place "four" (pure, no Instances): a floor layer (litter, ferns, shrubs, logs) and
+-- a tree layer, both planned per cell and shown around the camera only (ForestScatter). The map file carries templates,
+-- one mask per baked tile and the enemy zones (tools/studio/vr_forestscatter.luau). Nothing here decides anything; the
+-- trunks collide on the client only.
 --
---   plan(rect, ix, iz, mask)      -> items of one cell, the same for the same seed; {} where nothing may grow
---   blocked(rect, mask, x, z, r)  -> true when a plant of radius r would touch something that stays free
---   encodeMask / decodeMask       -> the baked occupancy of buildings, doors, markers and footpaths, 1 bit per 8 studs
---   groundAllowed(material, ny)   -> forest floor only; roads, water and rock are other materials
+--   field(masks, options?)          -> what a plan depends on; only rectangles with a mask are planted
+--   plan(field, ix, iz)             -> floor items of one 32 stud cell
+--   trees(field, ix, iz)            -> trees of one 64 stud cell, spaced across cell and tile borders
+--   floorLayer / treeLayer(field)   -> the same with ranges and budgets, for ForestScatter
+--   encodeMask / decodeMask         -> baked buildings, doors, markers, footpaths and saved trunks, 8 stud grid
+--   groundAllowed(material, ny, realm)
 --
--- ROADS, starts and camps are design data (vr_landscape.ROADS and the map plan); the test compares the roads with
--- vr_landscape. All densities and caps are placeholders until somebody has looked at them.
+-- Cells are counted from the map origin and seeded per realm, so a plan never depends on the tile it lies in, on the
+-- order of loading or on streamed parts. Roads, places and forest floor materials are ForestScatterMap (generated).
+-- Where rectangles overlap the first one counts. Densities and caps are placeholders until somebody has looked at them.
+
+local Map = require(script.Parent.ForestScatterMap)
+local RealmRegions = require(script.Parent.RealmRegions)
 
 export type Species = {
 	assetId: number,
@@ -22,53 +28,83 @@ export type Species = {
 }
 export type Item = {
 	id: string,
+	realm: string,
 	x: number,
 	z: number,
 	yaw: number,
 	scale: number,
 	radius: number,
+	trunk: number?, -- trees: trunk diameter
+	tint: number?, -- trees: 0..1, picks one of the colours
 }
-export type Disc = { x: number, z: number, r: number }
-export type Rect = {
+export type Rect = { id: string, x0: number, z0: number, x1: number, z1: number }
+export type Mask = { floor: { [number]: boolean }, trunks: { [number]: boolean } }
+-- A tree template, measured at a saved tree of the realm.
+export type Tree = {
 	id: string,
-	region: string,
-	x0: number,
-	z0: number,
-	x1: number,
-	z1: number,
+	realm: string,
+	width: number,
+	depth: number,
+	height: number,
+	trunk: number,
+	weight: number,
+	scaleMin: number,
+	scaleMax: number,
+}
+export type Zone = { x: number, z: number, r: number }
+export type Realm = {
 	seed: number,
-	woodSeed: number,
-	threshold: number,
+	woodBias: number, -- lowers the threshold of the planted woods: more forest than vr_landscape planted
+	treeDensity: number, -- trees per 100 x 100 studs, saved ones included
 	mix: { { any } },
 	carpet: { { any } }?,
-	roads: { string },
-	keepOut: { Disc },
 }
-export type Mask = { [number]: boolean }
+export type Field = any
 
 local Rules = {}
 
 Rules.PLACE = "four"
 Rules.FOLDER = "EldoriaForestScatter" -- in ReplicatedStorage, written by the bake tool
-Rules.VERSION = 1
+Rules.VERSION = 2
 
 Rules.CELL = 32
-Rules.RADIUS = 150 -- studs from the camera to the middle of a cell
-Rules.KEEP_RADIUS = 174 -- a shown cell stays until here, so a step back does not rebuild it
 Rules.MAX_PER_CELL = 24
-Rules.MAX_PLANTS = 1600 -- shown at the same time; one MeshPart (and its SurfaceAppearance) each
-Rules.MAX_POOL = 400 -- hidden plants kept for reuse, all species together
-Rules.RAYS_PER_STEP = 40
-Rules.PLACES_PER_STEP = 12
-Rules.SECONDS_PER_STEP = 0.001
-Rules.RETRY_SECONDS = 1 -- for a cell whose terrain is not streamed in yet
-
 Rules.MASK_GRID = 8
 Rules.ROAD_PAD = 3
 Rules.PART_PAD = 3
 Rules.DOOR_RADIUS = 14
 Rules.MIN_NORMAL_Y = math.cos(math.rad(30))
-Rules.LOG_MAX_GAP = 1.2 -- studs between a log and the ground under its ends
+Rules.FADE = 96 -- thinning towards ground without a mask
+
+-- Range and budgets per layer. radius: camera to the middle of a cell; a shown cell stays until keep.
+Rules.FLOOR = table.freeze({
+	CELL = Rules.CELL,
+	RADIUS = 150,
+	KEEP_RADIUS = 174,
+	MAX_PLANTS = 1600, -- shown at the same time; one MeshPart (and its SurfaceAppearance) each
+	MAX_POOL = 400, -- hidden plants kept for reuse, all species together
+	RAYS_PER_STEP = 40,
+	PLACES_PER_STEP = 12,
+	SECONDS_PER_STEP = 0.001,
+	RETRY_SECONDS = 1, -- for a cell whose terrain is not streamed in yet
+	LOG_MAX_GAP = 1.2, -- studs between a log and the ground under its ends
+})
+Rules.TREES = table.freeze({
+	CELL = 64,
+	RADIUS = 420,
+	KEEP_RADIUS = 470,
+	MAX_PLANTS = 1200, -- one MeshPart and one invisible trunk cylinder each
+	MAX_POOL = 200,
+	RAYS_PER_STEP = 24,
+	PLACES_PER_STEP = 6,
+	SECONDS_PER_STEP = 0.001,
+	RETRY_SECONDS = 2,
+	LOG_MAX_GAP = 1.2,
+})
+Rules.TREE_SINK = 0.02
+Rules.TREE_GAP_MIN = 12 -- between two trunks; 0.8 x crown radius in between
+Rules.TREE_GAP_MAX = 24
+Rules.TREE_TRIES = 8
 
 -- Keep-out radius of a marker (CollectionService tag); a larger Radius attribute wins.
 Rules.MARKERS = table.freeze({
@@ -79,6 +115,18 @@ Rules.MARKERS = table.freeze({
 	LootContainer = 14,
 	EldoriaOpenable = Rules.DOOR_RADIUS,
 } :: { [string]: number })
+
+-- The server does not know the client's trunks, so none may stand where an enemy can walk: the "exclusion" of
+-- vr_landscape = spawn radius + leash (factor x highest aggro range) + 8.
+Rules.ENEMY = table.freeze({ camp = 32, guard = 80, aggro = 50, leashFactor = 2, margin = 8 })
+function Rules.enemyReach(spawnRadius: number): number
+	return spawnRadius + Rules.ENEMY.aggro * Rules.ENEMY.leashFactor + Rules.ENEMY.margin
+end
+
+-- Elf settlements lie in the wood: only their middle stays open (houses, doors and paths come from the mask), and the
+-- wood is closed around them.
+Rules.ELF_CORE = 0.35
+Rules.ELF_GROVE = 250
 
 local function species(
 	assetId: number,
@@ -100,7 +148,7 @@ local function species(
 	}
 end
 
--- Current uploads of the catalog. No broadleaf tree or sapling: their atlas renders white in this place.
+-- Current uploads of the catalog. No tree or sapling: trees come from the saved ones (field.trees).
 Rules.SPECIES = {
 	litter = species(98929012624070, "env-veg-leaf-litter-a", 9.13, 0.21, 8.81, 112, "flat", 0),
 	moss = species(112150641702501, "env-veg-moss-patch", 10.93, 0.62, 10.29, 80, "flat", 0.15),
@@ -117,20 +165,27 @@ Rules.SPECIES = {
 	starberry = species(86380342453646, "env-veg-starberry-bush-a", 9.24, 5.72, 7.03, 1834, "stand", 0.05),
 	lumenHazel = species(89865408396064, "env-veg-lumen-hazel", 14.02, 12.25, 15.42, 1072, "stand", 0.03),
 	silverLog = species(81005046341528, "env-veg-war-fallen-log-elf", 15.53, 3.07, 10.22, 281, "log", 0.12),
+	frostFern = species(117979780542377, "env-veg-frost-fern", 5.33, 1.27, 5.71, 496, "stand", 0.06),
+	frostHeather = species(103907740600161, "env-veg-frost-heather-a", 5.37, 1.56, 5.29, 1624, "stand", 0.06),
+	alpineWillow = species(86804204832894, "env-veg-alpine-willow-b", 9.27, 5.42, 8.75, 928, "stand", 0.05),
+	pineLitter = species(107653080484297, "env-veg-pine-litter", 9.16, 0.23, 8.13, 112, "flat", 0),
+	lichen = species(130012718860362, "env-veg-lichen-patch", 10.93, 0.62, 10.29, 80, "flat", 0.15),
+	stoneCap = species(115648804205821, "env-veg-stone-cap", 4.98, 1.83, 4.55, 588, "stand", 0.08),
+	frostLog = species(105442902145925, "env-veg-war-fallen-log-dwarf", 18.37, 2.23, 12.2, 311, "log", 0.12),
+	ashFern = species(139338249539331, "env-veg-ash-fern", 5.88, 1.14, 5.91, 464, "stand", 0.06),
+	ashScrub = species(76115835060914, "env-veg-ash-scrub-b", 11.49, 7.95, 12.03, 710, "stand", 0.05),
+	emberThorn = species(103704149694523, "env-veg-ember-thorn-a", 7.89, 4.13, 7.73, 1735, "stand", 0.05),
+	charredRoot = species(109276936776361, "env-veg-charred-roots", 10.89, 1.51, 12.32, 557, "flat", 0.15),
+	cinderLitter = species(94728821658590, "env-veg-cinder-litter", 8.79, 0.22, 7.83, 112, "flat", 0),
+	ashLog = species(123963808483452, "env-veg-war-fallen-log-a", 17.03, 3.3, 11.08, 281, "log", 0.12),
 } :: { [string]: Species }
 
 -- Mix rows: { species, plants per full cell, smallest scale, largest scale }. Order = who gets the space first.
-Rules.RECTS = {
-	{
-		id = "human",
-		region = "humans",
-		x0 = -2560,
-		z0 = 6784,
-		x1 = -1536,
-		z1 = 7808,
+Rules.REALMS = {
+	humans = {
 		seed = 5101,
-		woodSeed = 1101, -- seed and threshold of vr_landscape, so the floor lies under the planted woods
-		threshold = -0.02,
+		woodBias = 0,
+		treeDensity = 18,
 		mix = {
 			{ "log", 0.4, 0.8, 1.4 },
 			{ "berry", 1.4, 0.7, 1.2 },
@@ -142,30 +197,11 @@ Rules.RECTS = {
 			{ "moss", 1.6, 0.7, 1.2 },
 			{ "litter", 5, 0.9, 1.5 },
 		},
-		roads = {
-			"20:-2200,7500,-2000,7500",
-			"20:-2000,7500,-1920,7500,-1888,7507,-1835,7524,-1784,7546,-1217,7829",
-			"14:-2660,7526,-2500,7500",
-			"14:-2500,7500,-2000,7500",
-			"14:-2639,7120,-2500,7250",
-			"14:-2500,7250,-2500,7500",
-			"14:-2500,6960,-2500,7250",
-		},
-		keepOut = {
-			{ x = -2200, z = 7500, r = 40 }, -- start_08
-			{ x = -2500, z = 6900, r = 60 }, -- camp_29 and its loot
-		},
 	},
-	{
-		id = "elf",
-		region = "elves",
-		x0 = -7552,
-		z0 = -1664,
-		x1 = -6528,
-		z1 = -640,
+	elves = {
 		seed = 5203,
-		woodSeed = 2203,
-		threshold = -0.1,
+		woodBias = 0.2,
+		treeDensity = 20,
 		mix = {
 			{ "silverLog", 0.3, 0.8, 1.3 },
 			{ "lumenHazel", 0.4, 0.6, 1 },
@@ -187,61 +223,196 @@ Rules.RECTS = {
 			{ "petals", 1.5, 0.9, 1.4 },
 			{ "moss", 1, 0.7, 1.2 },
 		},
-		roads = {
-			"28:-6693,-1731,-6625,-1625",
-			"28:-6625,-1625,-6000,-375",
-			"20:-7500,-1400,-7419,-1464,-7392,-1480,-7355,-1495,-7324,-1500,-7125,-1500",
-			"20:-7125,-1500,-6926,-1500,-6886,-1507,-6833,-1524,-6782,-1546,-6625,-1625",
-			"14:-7045,-1285,-7125,-1375",
-			"14:-7125,-1375,-7125,-1500",
-			"14:-7223,-888,-7240,-959,-7248,-1015,-7250,-1079,-7245,-1103,-7226,-1164,-7204,-1216,-7125,-1375",
-		},
-		keepOut = {
-			{ x = -7500, z = -1400, r = 40 }, -- start_11
-			{ x = -7005.3, z = -1239.7, r = 60 }, -- camp_21 and its loot
-			{ x = -7209, z = -830, r = 60 }, -- camp_22 and its loot
-			{ x = -6800, z = -1900, r = 200 }, -- village_laubruh
+	},
+	dwarves = {
+		seed = 5307,
+		woodBias = 0,
+		treeDensity = 18,
+		mix = {
+			{ "frostLog", 0.4, 0.7, 1.2 },
+			{ "alpineWillow", 1.8, 0.7, 1.2 },
+			{ "root", 0.5, 0.7, 1.1 },
+			{ "frostHeather", 2.5, 0.8, 1.3 },
+			{ "frostFern", 5, 0.8, 1.4 },
+			{ "stoneCap", 0.6, 0.8, 1.2 },
+			{ "lichen", 1.5, 0.7, 1.2 },
+			{ "pineLitter", 5, 0.9, 1.5 },
 		},
 	},
+	orcs = {
+		seed = 5409,
+		woodBias = 0,
+		treeDensity = 14,
+		mix = {
+			{ "ashLog", 0.5, 0.7, 1.2 },
+			{ "ashScrub", 1.6, 0.6, 1.1 },
+			{ "emberThorn", 1, 0.7, 1.2 },
+			{ "charredRoot", 0.8, 0.7, 1.1 },
+			{ "ashFern", 5, 0.8, 1.4 },
+			{ "cinderLitter", 5, 0.9, 1.5 },
+		},
+	},
+} :: { [string]: Realm }
+
+-- The first bake: one human and one elf wood. The tiles after them cover the whole map.
+Rules.TRIAL = { "human", "elf" }
+Rules.RECTS = {
+	{ id = "human", x0 = -2560, z0 = 6784, x1 = -1536, z1 = 7808 },
+	{ id = "elf", x0 = -7552, z0 = -1664, x1 = -6528, z1 = -640 },
 } :: { Rect }
-
--- ---------------------------------------------------------------------------------------------- geometry
-
-type Segment = { x: number, z: number, dx: number, dz: number, len2: number, half: number }
-local segmentCache: { [any]: { Segment } } = {}
-
-local function segmentsOf(rect: Rect): { Segment }
-	local cached = segmentCache[rect]
-	if cached ~= nil then
-		return cached
+Rules.TILE = 1600
+Rules.MAP_HALF = RealmRegions.HALF_EXTENT
+for row = 0, 2 * Rules.MAP_HALF / Rules.TILE - 1 do
+	for column = 0, 2 * Rules.MAP_HALF / Rules.TILE - 1 do
+		local x0, z0 = column * Rules.TILE - Rules.MAP_HALF, row * Rules.TILE - Rules.MAP_HALF
+		table.insert(Rules.RECTS, {
+			id = string.format("t_%d_%d", column, row),
+			x0 = x0,
+			z0 = z0,
+			x1 = x0 + Rules.TILE,
+			z1 = z0 + Rules.TILE,
+		})
 	end
-	local list: { Segment } = {}
-	for _, text in rect.roads do
-		local width, points = string.match(text, "^(%d+):(.*)$")
-		local numbers: { number } = {}
-		for number in string.gmatch(points :: string, "[^,]+") do
-			table.insert(numbers, tonumber(number) :: number)
-		end
-		for i = 1, #numbers - 3, 2 do
-			local dx, dz = numbers[i + 2] - numbers[i], numbers[i + 3] - numbers[i + 1]
-			table.insert(list, {
-				x = numbers[i],
-				z = numbers[i + 1],
-				dx = dx,
-				dz = dz,
-				len2 = dx * dx + dz * dz,
-				half = (tonumber(width) :: number) / 2,
-			})
-		end
-	end
-	segmentCache[rect] = list
-	return list
 end
 
--- Distance to the nearest road edge, negative on the road.
-function Rules.roadDistance(rect: Rect, x: number, z: number): number
+-- ---------------------------------------------------------------------------------------------- lookups
+
+local BUCKET, REACH = 256, 64 -- an index finds everything up to REACH studs away
+local BLOCK = 64 -- all rectangles lie on this grid
+
+local function newIndex(): any
+	local buckets: { [number]: { any } } = {}
+	local index = {}
+	function index.add(item: any, x0: number, x1: number, z0: number, z1: number)
+		for ix = (x0 - REACH) // BUCKET, (x1 + REACH) // BUCKET do
+			for iz = (z0 - REACH) // BUCKET, (z1 + REACH) // BUCKET do
+				local key = ix * 4096 + iz
+				buckets[key] = buckets[key] or {}
+				table.insert(buckets[key], item)
+			end
+		end
+	end
+	function index.at(x: number, z: number): { any }
+		return buckets[x // BUCKET * 4096 + z // BUCKET] or {}
+	end
+	return index
+end
+
+local function roadIndex(roads: { string }): any
+	local index = newIndex()
+	for _, text in roads do
+		local width, points = string.match(text, "^(%d+):(.*)$")
+		local half = tonumber(width) :: number / 2
+		local n: { number } = {}
+		for number in string.gmatch(points :: string, "[^,]+") do
+			table.insert(n, tonumber(number) :: number)
+		end
+		for i = 1, #n - 3, 2 do
+			local dx, dz = n[i + 2] - n[i], n[i + 3] - n[i + 1]
+			local pieces = math.max(1, math.ceil(math.sqrt(dx * dx + dz * dz) / BUCKET))
+			dx, dz = dx / pieces, dz / pieces
+			for k = 0, pieces - 1 do
+				local x, z = n[i] + dx * k, n[i + 1] + dz * k
+				index.add(
+					{ x = x, z = z, dx = dx, dz = dz, len2 = dx * dx + dz * dz, half = half },
+					math.min(x, x + dx) - half,
+					math.max(x, x + dx) + half,
+					math.min(z, z + dz) - half,
+					math.max(z, z + dz) + half
+				)
+			end
+		end
+	end
+	return index
+end
+
+-- places are rows of ForestScatterMap. floor / tree: radius that stays free of plants / trunks.
+local function discIndex(places: { { any } }, zones: { Zone }): (any, any)
+	local discs, groves = newIndex(), newIndex()
+	local function add(index: any, x: number, z: number, r: number, floor: number, tree: number)
+		index.add({ x = x, z = z, r = r, floor = floor, tree = tree }, x - r, x + r, z - r, z + r)
+	end
+	for _, row in places do
+		local kind, realm, x, z, r = row[2], row[3], row[4], row[5], row[6]
+		if kind == "camp" then
+			local tree = math.max(r, Rules.enemyReach(Rules.ENEMY.camp))
+			add(discs, x, z, tree, r, tree)
+		elseif realm == "elves" and (kind == "village" or kind == "castle") then
+			add(discs, x, z, r * Rules.ELF_CORE, r * Rules.ELF_CORE, r * Rules.ELF_CORE)
+			add(groves, x, z, r + Rules.ELF_GROVE, 0, 0)
+		else
+			add(discs, x, z, r, r, r)
+		end
+	end
+	for _, zone in zones do
+		add(discs, zone.x, zone.z, zone.r, 0, zone.r)
+	end
+	return discs, groves
+end
+
+local sharedRoads: any = nil
+
+-- masks: { [rect.id] = decoded mask }.
+-- options (all optional): trees { [realm] = { Tree } }, zones (enemy reach around the baked camps); for tests rects,
+-- roads, places, threshold, mix.
+function Rules.field(masks: { [string]: Mask }, options: any?): Field
+	local o = options or {}
+	local active = {}
+	for _, rect in o.rects or Rules.RECTS do
+		if masks[rect.id] ~= nil then
+			table.insert(active, rect)
+		end
+	end
+	local roads = if o.roads then roadIndex(o.roads) else sharedRoads or roadIndex(Map.roads)
+	if o.roads == nil then
+		sharedRoads = roads
+	end
+	local discs, groves = discIndex(o.places or Map.places, o.zones or {})
+	return {
+		rects = active,
+		masks = masks,
+		treeKinds = o.trees or {},
+		threshold = o.threshold,
+		mix = o.mix,
+		roads = roads,
+		discs = discs,
+		groves = groves,
+		blocks = {},
+		cells = {},
+		cellCount = 0,
+	}
+end
+
+-- The rectangle that counts at a position, nil where nothing is baked.
+function Rules.rectAt(field: Field, x: number, z: number): Rect?
+	local key = x // BLOCK * 4096 + z // BLOCK
+	local found = field.blocks[key]
+	if found == nil then
+		found = false
+		for _, rect in field.rects do
+			if x >= rect.x0 and x < rect.x1 and z >= rect.z0 and z < rect.z1 then
+				found = rect
+				break
+			end
+		end
+		field.blocks[key] = found
+	end
+	return found or nil
+end
+
+function Rules.realmAt(x: number, z: number): string
+	for _, realm in RealmRegions.ORDER do
+		if RealmRegions.contains(realm, x, z) then
+			return realm
+		end
+	end
+	return "humans" -- the polygons tile the map; only a point exactly on a border can get here
+end
+
+-- Distance to the nearest road edge, negative on the road; huge when none is within REACH.
+function Rules.roadDistance(field: Field, x: number, z: number): number
 	local best = math.huge
-	for _, s in segmentsOf(rect) do
+	for _, s in field.roads.at(x, z) do
 		local t = if s.len2 > 0 then math.clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / s.len2, 0, 1) else 0
 		local dx, dz = x - s.x - s.dx * t, z - s.z - s.dz * t
 		best = math.min(best, math.sqrt(dx * dx + dz * dz) - s.half)
@@ -249,45 +420,118 @@ function Rules.roadDistance(rect: Rect, x: number, z: number): number
 	return best
 end
 
-local function maskColumns(rect: Rect): (number, number)
-	return (rect.x1 - rect.x0) // Rules.MASK_GRID, (rect.z1 - rect.z0) // Rules.MASK_GRID
+-- ---------------------------------------------------------------------------------------------- mask
+
+-- Numbers in base 32, low digits first; the characters from 32 on say that another digit follows.
+local DIGITS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_"
+local VALUE: { [number]: number } = {}
+for i = 1, #DIGITS do
+	VALUE[string.byte(DIGITS, i)] = i - 1
 end
 
--- Rows from north to south, one hex digit per four fields from west to east; a set bit is blocked.
-function Rules.encodeMask(rect: Rect, isBlocked: (ix: number, iz: number) -> boolean): string
-	local columns, rows = maskColumns(rect)
+local function writeNumbers(numbers: { number }): string
 	local out: { string } = {}
-	for iz = 0, rows - 1 do
-		for ix = 0, columns - 1, 4 do
-			local digit = 0
-			for bit = 0, 3 do
-				if isBlocked(ix + bit, iz) then
-					digit += 2 ^ bit
-				end
-			end
-			table.insert(out, string.format("%x", digit))
-		end
+	for _, number in numbers do
+		repeat
+			local digit = number % 32
+			number //= 32
+			local at = digit + (if number > 0 then 32 else 0) + 1
+			table.insert(out, string.sub(DIGITS, at, at))
+		until number == 0
 	end
 	return table.concat(out)
 end
 
--- nil when the text does not belong to this rectangle; the caller then shows nothing there.
-function Rules.decodeMask(rect: Rect, text: any): Mask?
-	local columns, rows = maskColumns(rect)
-	if type(text) ~= "string" or #text ~= columns / 4 * rows or string.find(text, "[^0-9a-f]") then
-		return nil
-	end
-	local mask: Mask = {}
+local function readNumbers(text: string): { number }?
+	local out: { number } = {}
+	local number, factor = 0, 1
 	for i = 1, #text do
-		local digit = tonumber(string.sub(text, i, i), 16) :: number
-		if digit ~= 0 then
-			local row, column = (i - 1) // (columns / 4), (i - 1) % (columns / 4) * 4
-			for bit = 0, 3 do
-				if bit32.btest(digit, bit32.lshift(1, bit)) then
-					mask[row * columns + column + bit] = true
-				end
+		local value = VALUE[string.byte(text, i)]
+		if value == nil or factor > 32 ^ 5 then
+			return nil
+		end
+		number += value % 32 * factor
+		factor *= 32
+		if value < 32 then
+			table.insert(out, number)
+			number, factor = 0, 1
+		end
+	end
+	return if factor == 1 then out else nil
+end
+
+local function maskColumns(rect: Rect): (number, number)
+	return (rect.x1 - rect.x0) // Rules.MASK_GRID, (rect.z1 - rect.z0) // Rules.MASK_GRID
+end
+
+-- "<floor>.<trunks>", rows from north to south. floor: number of runs, then their lengths free, blocked, free, ..;
+-- trunks: their number, then the free fields before each one.
+function Rules.encodeMask(
+	rect: Rect,
+	isBlocked: (ix: number, iz: number) -> boolean,
+	isTrunk: ((ix: number, iz: number) -> boolean)?
+): string
+	local columns, rows = maskColumns(rect)
+	local runs: { number }, trunks: { number } = { 0 }, { 0 }
+	local state, length, gap = false, 0, 0
+	for iz = 0, rows - 1 do
+		for ix = 0, columns - 1 do
+			if isBlocked(ix, iz) ~= state then
+				table.insert(runs, length)
+				state, length = not state, 0
+			end
+			length += 1
+			if isTrunk ~= nil and isTrunk(ix, iz) then
+				trunks[1] += 1
+				table.insert(trunks, gap)
+				gap = 0
+			else
+				gap += 1
 			end
 		end
+	end
+	table.insert(runs, length)
+	runs[1] = #runs - 1
+	return writeNumbers(runs) .. "." .. writeNumbers(trunks)
+end
+
+-- nil when the text does not belong to this rectangle; the caller then shows nothing there.
+function Rules.decodeMask(rect: Rect, text: any): Mask?
+	if type(text) ~= "string" then
+		return nil
+	end
+	local first, second = string.match(text, "^([%w%-_]+)%.([%w%-_]+)$")
+	local runs = if first ~= nil then readNumbers(first) else nil
+	local trunks = if second ~= nil then readNumbers(second) else nil
+	if runs == nil or trunks == nil or runs[1] ~= #runs - 1 or trunks[1] ~= #trunks - 1 then
+		return nil
+	end
+	local columns, rows = maskColumns(rect)
+	local size = columns * rows
+	local mask: Mask = { floor = {}, trunks = {} }
+	local at = 0
+	for i = 2, #runs do
+		local length = runs[i]
+		if at + length > size then
+			return nil
+		end
+		if i % 2 == 1 then
+			for index = at, at + length - 1 do
+				mask.floor[index] = true
+			end
+		end
+		at += length
+	end
+	if at ~= size then
+		return nil
+	end
+	at = -1
+	for i = 2, #trunks do
+		at += trunks[i] + 1
+		if at >= size then
+			return nil
+		end
+		mask.trunks[at] = true
 	end
 	return mask
 end
@@ -297,12 +541,84 @@ function Rules.maskKey(rect: Rect): string
 	return string.format("%d:%d,%d,%d,%d", Rules.VERSION, rect.x0, rect.z0, rect.x1, rect.z1)
 end
 
-local function maskHit(rect: Rect, mask: Mask, x: number, z: number, radius: number): boolean
+function Rules.encodeZones(zones: { Zone }): string
+	local out = {}
+	for _, zone in zones do
+		table.insert(out, string.format("%.0f,%.0f,%.0f", zone.x, zone.z, math.ceil(zone.r)))
+	end
+	return table.concat(out, ";")
+end
+
+-- nil when unreadable: without the enemy zones no tree may be shown.
+function Rules.decodeZones(text: any): { Zone }?
+	if type(text) ~= "string" then
+		return nil
+	end
+	local zones: { Zone } = {}
+	for part in string.gmatch(text, "[^;]+") do
+		local x, z, r = string.match(part, "^(%-?%d+),(%-?%d+),(%d+)$")
+		if x == nil then
+			return nil
+		end
+		table.insert(
+			zones,
+			{ x = tonumber(x) :: number, z = tonumber(z) :: number, r = tonumber(r) :: number }
+		)
+	end
+	return zones
+end
+
+-- The measures of a baked tree template, from the attributes of its MeshPart; nil when one is missing.
+function Rules.readTree(template: any): Tree?
+	local realm = template:GetAttribute("Realm")
+	local out: any = { id = template.Name, realm = realm }
+	for key, name in
+		{
+			width = "Crown",
+			depth = "Crown",
+			height = "Height",
+			trunk = "Trunk",
+			weight = "Weight",
+			scaleMin = "ScaleMin",
+			scaleMax = "ScaleMax",
+		}
+	do
+		local value = template:GetAttribute(name)
+		if type(value) ~= "number" or not (value > 0 and value < 1e6) then
+			return nil
+		end
+		out[key] = value
+	end
+	local height = template:GetAttribute("TrunkHeight")
+	return if type(height) == "number" and (Rules.REALMS :: any)[realm] ~= nil then out else nil
+end
+
+-- "r,g,b;r,g,b" as { { r, g, b } }; empty for trees whose colour is in their texture.
+function Rules.readColors(text: any): { { number } }
+	local out = {}
+	for r, g, b in string.gmatch(if type(text) == "string" then text else "", "(%d+),(%d+),(%d+)") do
+		table.insert(out, { tonumber(r) :: number, tonumber(g) :: number, tonumber(b) :: number })
+	end
+	return out
+end
+
+-- Field of the mask that holds the position: rectangle, its mask and the index.
+local function maskAt(field: Field, x: number, z: number): (Mask?, number)
+	local rect = Rules.rectAt(field, x, z)
+	if rect == nil then
+		return nil, 0
+	end
 	local grid = Rules.MASK_GRID
-	local columns, rows = maskColumns(rect)
-	for iz = (z - radius - rect.z0) // grid, (z + radius - rect.z0) // grid do
-		for ix = (x - radius - rect.x0) // grid, (x + radius - rect.x0) // grid do
-			if ix >= 0 and iz >= 0 and ix < columns and iz < rows and mask[iz * columns + ix] then
+	return field.masks[rect.id], (z - rect.z0) // grid * ((rect.x1 - rect.x0) // grid) + (x - rect.x0) // grid
+end
+
+-- Ground without a mask counts as blocked, the seam between two baked tiles does not.
+local function maskHit(field: Field, x: number, z: number, radius: number): boolean
+	local grid = Rules.MASK_GRID
+	for ix = (x - radius) // grid, (x + radius) // grid do
+		for iz = (z - radius) // grid, (z + radius) // grid do
+			local mask, index = maskAt(field, ix * grid, iz * grid)
+			if mask == nil or mask.floor[index] then
 				return true
 			end
 		end
@@ -310,21 +626,32 @@ local function maskHit(rect: Rect, mask: Mask, x: number, z: number, radius: num
 	return false
 end
 
-function Rules.blocked(rect: Rect, mask: Mask, x: number, z: number, radius: number): boolean
-	if x - radius < rect.x0 or x + radius > rect.x1 or z - radius < rect.z0 or z + radius > rect.z1 then
-		return true
-	end
-	for _, disc in rect.keepOut do
-		if (x - disc.x) ^ 2 + (z - disc.z) ^ 2 < (disc.r + radius) ^ 2 then
+local function discHit(field: Field, x: number, z: number, radius: number, layer: string): boolean
+	for _, disc in field.discs.at(x, z) do
+		local r = disc[layer]
+		if r > 0 and (x - disc.x) ^ 2 + (z - disc.z) ^ 2 < (r + radius) ^ 2 then
 			return true
 		end
 	end
-	return maskHit(rect, mask, x, z, radius) or Rules.roadDistance(rect, x, z) < Rules.ROAD_PAD + radius
+	return false
 end
 
--- Forest floor only: roads and footpaths are Cobblestone, Sand, Ground or Mud, water is Water.
-function Rules.groundAllowed(material: string, normalY: number): boolean
-	return (material == "LeafyGrass" or material == "Grass") and normalY >= Rules.MIN_NORMAL_Y
+function Rules.blocked(field: Field, x: number, z: number, radius: number): boolean
+	return maskHit(field, x, z, radius)
+		or discHit(field, x, z, radius, "floor")
+		or Rules.roadDistance(field, x, z) < Rules.ROAD_PAD + radius
+end
+
+-- Crowns may hang over the edge of a road or a place, but hardly over a roof.
+function Rules.treeBlocked(field: Field, x: number, z: number, crown: number, trunk: number): boolean
+	return discHit(field, x, z, trunk / 2 + 0.35 * crown, "tree")
+		or Rules.roadDistance(field, x, z) < Rules.ROAD_PAD + trunk / 2 + 0.35 * crown
+		or maskHit(field, x, z, 0.6 * crown)
+end
+
+-- Forest floor of the realm only: roads, footpaths, water, lava and rock are other materials.
+function Rules.groundAllowed(material: string, normalY: number, realm: string): boolean
+	return normalY >= Rules.MIN_NORMAL_Y and table.find((Map.realms :: any)[realm].ground, material) ~= nil
 end
 
 -- ---------------------------------------------------------------------------------------------- plan
@@ -345,13 +672,23 @@ local function noise(x: number, z: number, size: number, seed: number): number
 	return math.noise(x / size + 0.37, z / size + 0.61, seed * 0.137)
 end
 
--- The wood noise of vr_landscape.
-function Rules.isWood(rect: Rect, x: number, z: number): boolean
-	return noise(x, z, 430, rect.woodSeed) + 0.45 * noise(x, z, 140, rect.woodSeed + 1) > rect.threshold
+-- The wood noise of vr_landscape, so the forest closes around the planted woods.
+function Rules.isWood(field: Field, realm: string, x: number, z: number): boolean
+	local data = (Map.realms :: any)[realm]
+	local threshold = field.threshold or data.threshold - Rules.REALMS[realm].woodBias
+	if noise(x, z, 430, data.woodSeed) + 0.45 * noise(x, z, 140, data.woodSeed + 1) > threshold then
+		return true
+	end
+	for _, disc in field.groves.at(x, z) do
+		if (x - disc.x) ^ 2 + (z - disc.z) ^ 2 < disc.r * disc.r then
+			return true
+		end
+	end
+	return false
 end
 
-function Rules.isCarpet(rect: Rect, x: number, z: number): boolean
-	return rect.carpet ~= nil and noise(x, z, 170, rect.seed) > 0.02
+function Rules.isCarpet(realm: string, x: number, z: number): boolean
+	return Rules.REALMS[realm].carpet ~= nil and noise(x, z, 170, Rules.REALMS[realm].seed) > 0.02
 end
 
 function Rules.itemRadius(id: string, scale: number): number
@@ -359,19 +696,190 @@ function Rules.itemRadius(id: string, scale: number): number
 	return math.max(size[1], size[3]) / 2 * scale
 end
 
-function Rules.plan(rect: Rect, ix: number, iz: number, mask: Mask): { Item }
-	local cell = Rules.CELL
-	local x0, z0 = rect.x0 + ix * cell, rect.z0 + iz * cell
+-- 1 inside the baked ground, less within FADE studs of ground without a mask; borders between tiles do not count.
+function Rules.edgeFade(field: Field, x: number, z: number): number
+	local steps = Rules.FADE / 32
+	for k = 1, steps do
+		local d = k * 32
+		for dx = -d, d, d do
+			for dz = -d, d, d do
+				if Rules.rectAt(field, x + dx, z + dz) == nil then
+					return (k - 0.5) / steps
+				end
+			end
+		end
+	end
+	return 1
+end
+
+-- ---------------------------------------------------------------------------------------------- trees
+
+local MAX_CACHED = 3000
+
+local function treeGap(crown: number): number
+	return math.clamp(0.8 * crown, Rules.TREE_GAP_MIN, Rules.TREE_GAP_MAX)
+end
+
+local function crowded(items: { Item }, x: number, z: number, gap: number): boolean
+	for _, other in items do
+		local need = (gap + treeGap(other.radius)) / 2
+		if (x - other.x) ^ 2 + (z - other.z) ^ 2 < need * need then
+			return true
+		end
+	end
+	return false
+end
+
+-- Cells are filled in four phases (even/odd column and row). A cell respects its neighbours of the earlier phases, the
+-- later ones respect it, and cells of one phase are farther apart than any gap: the result does not depend on the order
+-- in which cells are asked for.
+function Rules.trees(field: Field, ix: number, iz: number): { Item }
+	local key = ix * 4096 + iz
+	local known = field.cells[key]
+	if known ~= nil then
+		return known
+	end
+	local size = Rules.TREES.CELL
+	local x0, z0 = ix * size, iz * size
+	local cx, cz = x0 + size / 2, z0 + size / 2
 	local items: { Item } = {}
-	if ix < 0 or iz < 0 or x0 + cell > rect.x1 or z0 + cell > rect.z1 then
+	local realm = Rules.realmAt(cx, cz)
+	local kinds: { Tree } = field.treeKinds[realm] or {}
+	if #kinds > 0 and Rules.rectAt(field, cx, cz) ~= nil then
+		local phase = ix % 2 + 2 * (iz % 2)
+		local others: { Item } = {}
+		for nx = ix - 1, ix + 1 do
+			for nz = iz - 1, iz + 1 do
+				if nx % 2 + 2 * (nz % 2) < phase then
+					for _, item in Rules.trees(field, nx, nz) do
+						table.insert(others, item)
+					end
+				end
+			end
+		end
+		-- Saved trunks in and around the cell; the mask only knows the field, not the exact spot.
+		local grid = Rules.MASK_GRID
+		local fieldSlack = grid * 0.71
+		local saved: { { number } } = {}
+		local inside = 0
+		for x = x0 - 32 + grid / 2, x0 + size + 32, grid do
+			for z = z0 - 32 + grid / 2, z0 + size + 32, grid do
+				local mask, index = maskAt(field, x, z)
+				if mask ~= nil and mask.trunks[index] then
+					table.insert(saved, { x, z })
+					if x > x0 and x < x0 + size and z > z0 and z < z0 + size then
+						inside += 1
+					end
+				end
+			end
+		end
+
+		local weights = 0
+		for _, kind in kinds do
+			weights += kind.weight
+		end
+		local spec = Rules.REALMS[realm]
+		local float = newRng(spec.seed * 6101 + ix * 7001 + iz * 92821)
+		local wanted = spec.treeDensity * size * size / 10000 * (0.85 + 0.3 * float())
+		local target = math.floor(wanted * Rules.edgeFade(field, cx, cz) + float()) - inside
+		for _ = 1, target * Rules.TREE_TRIES do
+			local x, z = x0 + float() * size, z0 + float() * size
+			local pick, kind = float() * weights, kinds[#kinds]
+			for _, entry in kinds do
+				pick -= entry.weight
+				if pick <= 0 then
+					kind = entry
+					break
+				end
+			end
+			local scale = kind.scaleMin + (kind.scaleMax - kind.scaleMin) * float()
+			local yaw, tint = float() * 2 * math.pi, float()
+			local crown = math.max(kind.width, kind.depth) / 2 * scale
+			local trunk = kind.trunk * scale
+			local gap = treeGap(crown)
+			local free = not crowded(items, x, z, gap)
+				and not crowded(others, x, z, gap)
+				and Rules.isWood(field, realm, x, z)
+			for _, at in if free then saved else {} do
+				if (x - at[1]) ^ 2 + (z - at[2]) ^ 2 < (gap + fieldSlack) ^ 2 then
+					free = false
+					break
+				end
+			end
+			if free and not Rules.treeBlocked(field, x, z, crown, trunk) then
+				table.insert(items, {
+					id = kind.id,
+					realm = realm,
+					x = x,
+					z = z,
+					yaw = yaw,
+					scale = scale,
+					radius = crown,
+					trunk = trunk,
+					tint = tint,
+				})
+				if #items >= target then
+					break
+				end
+			end
+		end
+	end
+	if field.cellCount >= MAX_CACHED then
+		table.clear(field.cells)
+		field.cellCount = 0
+	end
+	field.cells[key] = items
+	field.cellCount += 1
+	return items
+end
+
+-- One cell can need many neighbours. This plans at most one missing cell per call; true when (ix, iz) is there.
+function Rules.prepareTrees(field: Field, ix: number, iz: number): boolean
+	if field.cells[ix * 4096 + iz] ~= nil then
+		return true
+	end
+	local phase = ix % 2 + 2 * (iz % 2)
+	for nx = ix - 1, ix + 1 do
+		for nz = iz - 1, iz + 1 do
+			if nx % 2 + 2 * (nz % 2) < phase and not Rules.prepareTrees(field, nx, nz) then
+				return false
+			end
+		end
+	end
+	Rules.trees(field, ix, iz)
+	return false
+end
+
+local function hitsTrunk(field: Field, x: number, z: number, radius: number): boolean
+	local size = Rules.TREES.CELL
+	for ix = (x - radius - 8) // size, (x + radius + 8) // size do
+		for iz = (z - radius - 8) // size, (z + radius + 8) // size do
+			for _, tree in Rules.trees(field, ix, iz) do
+				local need = radius + tree.trunk :: number / 2
+				if (x - tree.x) ^ 2 + (z - tree.z) ^ 2 < need * need then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+-- ---------------------------------------------------------------------------------------------- floor
+
+function Rules.plan(field: Field, ix: number, iz: number): { Item }
+	local cell = Rules.CELL
+	local x0, z0 = ix * cell, iz * cell
+	local cx, cz = x0 + cell / 2, z0 + cell / 2
+	local items: { Item } = {}
+	if Rules.rectAt(field, cx, cz) == nil then
 		return items
 	end
-	local cx, cz = x0 + cell / 2, z0 + cell / 2
-	local float = newRng(rect.seed * 7919 + ix * 5003 + iz * 104729)
-	-- Thin out towards the edge of the trial, so it does not end in a line.
-	local edge = math.min(cx - rect.x0, rect.x1 - cx, cz - rect.z0, rect.z1 - cz)
-	local dense = math.clamp(edge / 96, 0.15, 1) * (0.8 + 0.4 * float())
-	local mix = if Rules.isCarpet(rect, cx, cz) then rect.carpet :: { { any } } else rect.mix
+	local realm = Rules.realmAt(cx, cz)
+	local spec = Rules.REALMS[realm]
+	local float = newRng(spec.seed * 7919 + ix * 5003 + iz * 104729)
+	local dense = Rules.edgeFade(field, cx, cz) * (0.8 + 0.4 * float())
+	local mix = field.mix or (if Rules.isCarpet(realm, cx, cz) then spec.carpet :: { { any } } else spec.mix)
 	for _, row in mix do
 		local id = row[1] :: string
 		local lie = Rules.SPECIES[id].lie
@@ -382,7 +890,7 @@ function Rules.plan(rect: Rect, ix: number, iz: number, mask: Mask): { Item }
 				local scale = row[3] + (row[4] - row[3]) * float()
 				local yaw = float() * 2 * math.pi
 				local radius = Rules.itemRadius(id, scale)
-				local free = Rules.isWood(rect, x, z) and not Rules.blocked(rect, mask, x, z, radius)
+				local free = Rules.isWood(field, realm, x, z) and not Rules.blocked(field, x, z, radius)
 				if free and lie ~= "flat" then
 					for _, other in items do
 						local otherLie = Rules.SPECIES[other.id].lie
@@ -395,8 +903,19 @@ function Rules.plan(rect: Rect, ix: number, iz: number, mask: Mask): { Item }
 						end
 					end
 				end
+				if free and lie == "log" and hitsTrunk(field, x, z, radius) then
+					free = false
+				end
 				if free then
-					table.insert(items, { id = id, x = x, z = z, yaw = yaw, scale = scale, radius = radius })
+					table.insert(items, {
+						id = id,
+						realm = realm,
+						x = x,
+						z = z,
+						yaw = yaw,
+						scale = scale,
+						radius = radius,
+					})
 					break
 				end
 			end
@@ -408,19 +927,38 @@ function Rules.plan(rect: Rect, ix: number, iz: number, mask: Mask): { Item }
 	return items
 end
 
--- Cells whose middle is within radius of (x, z), nearest first: { rect, ix, iz, distance }.
-function Rules.cellsNear(x: number, z: number, radius: number, rects: { Rect }?): { any }
+-- Species the floor of these rectangles can need, as a set.
+function Rules.speciesOf(rects: { Rect }): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	for _, rect in rects do
+		for x = rect.x0 + BLOCK / 2, rect.x1, BLOCK do
+			for z = rect.z0 + BLOCK / 2, rect.z1, BLOCK do
+				out[Rules.realmAt(x, z)] = true
+			end
+		end
+	end
+	local names: { [string]: boolean } = {}
+	for realm in out do
+		for _, mix in { Rules.REALMS[realm].mix, Rules.REALMS[realm].carpet or {} } do
+			for _, row in mix do
+				names[row[1] :: string] = true
+			end
+		end
+	end
+	return names
+end
+
+-- ---------------------------------------------------------------------------------------------- layers
+
+-- Baked cells whose middle is within radius of (x, z), nearest first: { ix, iz, x, z, distance }.
+function Rules.cellsNear(field: Field, cell: number, x: number, z: number, radius: number): { any }
 	local list = {}
-	local cell = Rules.CELL
-	for _, rect in rects or Rules.RECTS do
-		local columns, rows = (rect.x1 - rect.x0) // cell, (rect.z1 - rect.z0) // cell
-		for ix = math.max(0, (x - radius - rect.x0) // cell), math.min(columns - 1, (x + radius - rect.x0) // cell) do
-			for iz = math.max(0, (z - radius - rect.z0) // cell), math.min(rows - 1, (z + radius - rect.z0) // cell) do
-				local dx, dz = rect.x0 + (ix + 0.5) * cell - x, rect.z0 + (iz + 0.5) * cell - z
-				local distance = math.sqrt(dx * dx + dz * dz)
-				if distance <= radius then
-					table.insert(list, { rect = rect, ix = ix, iz = iz, distance = distance })
-				end
+	for ix = (x - radius) // cell, (x + radius) // cell do
+		for iz = (z - radius) // cell, (z + radius) // cell do
+			local cx, cz = (ix + 0.5) * cell, (iz + 0.5) * cell
+			local distance = math.sqrt((cx - x) ^ 2 + (cz - z) ^ 2)
+			if distance <= radius and Rules.rectAt(field, cx, cz) ~= nil then
+				table.insert(list, { ix = ix, iz = iz, x = cx, z = cz, distance = distance })
 			end
 		end
 	end
@@ -431,6 +969,48 @@ function Rules.cellsNear(x: number, z: number, radius: number, rects: { Rect }?)
 		return a.ix * 4096 + a.iz < b.ix * 4096 + b.iz
 	end)
 	return list
+end
+
+local function layer(field: Field, budget: any, kinds: any): any
+	local out = table.clone(budget)
+	out.SPECIES = kinds
+	out.groundAllowed = Rules.groundAllowed
+	function out.cells(x: number, z: number): { any }
+		return Rules.cellsNear(field, budget.CELL, x, z, budget.RADIUS)
+	end
+	return out
+end
+
+-- plan() of a layer gives nil while the trees around the cell are still being planned: ask again in the next step.
+function Rules.floorLayer(field: Field): any
+	local out = layer(field, Rules.FLOOR, Rules.SPECIES)
+	function out.plan(ix: number, iz: number): { Item }?
+		local size, reach = Rules.TREES.CELL, 24 -- as far as a log looks for trunks
+		for tx = (ix * Rules.CELL - reach) // size, ((ix + 1) * Rules.CELL + reach) // size do
+			for tz = (iz * Rules.CELL - reach) // size, ((iz + 1) * Rules.CELL + reach) // size do
+				if not Rules.prepareTrees(field, tx, tz) then
+					return nil
+				end
+			end
+		end
+		return Rules.plan(field, ix, iz)
+	end
+	return out
+end
+
+function Rules.treeLayer(field: Field): any
+	local sizes = {}
+	for _, kinds in field.treeKinds do
+		for _, kind in kinds do
+			sizes[kind.id] =
+				{ size = { kind.width, kind.height, kind.depth }, lie = "stand", sink = Rules.TREE_SINK }
+		end
+	end
+	local out = layer(field, Rules.TREES, sizes)
+	function out.plan(ix: number, iz: number): { Item }?
+		return if Rules.prepareTrees(field, ix, iz) then Rules.trees(field, ix, iz) else nil
+	end
+	return out
 end
 
 return Rules

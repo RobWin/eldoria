@@ -202,6 +202,8 @@ local expected = {
 	"src/client/RegionGrade.luau",
 	"tests/shared/RegionMoodCases.luau",
 	"src/shared/Eldoria/ForestScatterRules.luau",
+	"src/shared/Eldoria/ForestScatterMap.luau",
+	"scripts/generate-forest-scatter-map.luau",
 	"src/client/ForestScatter.luau",
 	"src/client/EldoriaForestScatter.client.luau",
 	"tests/shared/ForestScatterCases.luau",
