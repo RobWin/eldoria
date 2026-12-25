@@ -1,14 +1,15 @@
-"""Hub hideout models: campfire, tent, house (docs/HIDEOUT-MODELS.md: floor plan, runtime contract, module list).
+"""Hub hideout models: campfire, tent, house and its half-size variant cottage (docs/HIDEOUT-MODELS.md: floor plan, runtime contract, module list).
 
 Run (Blender's bundled Python only):
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/hideout.py -- [--only id,id] [--replace]
   blender --background --factory-startup --disable-autoexec assets/source/hideout-house.blend --python tools/gen/hideout.py -- --beauty
---beauty renders perspective views (and the house interior) of the opened .blend to assets/previews/<id>/ and saves nothing.
+--beauty renders perspective views (and the interiors) of the opened .blend to assets/previews/<id>/ and saves nothing.
 Coordinates in studs, Blender axes: x = game x, y = -game z, z = height. Door side = -Y.
 """
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import bpy
 from mathutils import Vector
@@ -316,27 +317,39 @@ PL, FT = 1.2, 1.4                       # plinth top, floor top
 WALL_TOP = 15.2
 FOOT = 4.2                              # top of the stone wall foot
 SILL, HEAD = 5.2, 11.2                  # windows (HideoutBuild: 4..10 above the plinth)
-WIN = {"front": (-14, 14), "back": (10,), "east": (-8, 8), "west": (-8, 8)}
+DOOR_POSTS = (-4.55, 4.55)
+# hx, hy = half outer walls; wins = window centres; posts = extra wall posts; ww, boards = window width, shutter boards;
+# sag, sag_len = ridge sag; thatch = panel columns, courses; moss = cushions, shift off the porch, size;
+# roof_col = centre y, slope length; spars = crossed hazel spars; gable_col = width, step height;
+# ridge = height of the straw saddle above the underside of the roof;
+# jamb = where the sill rail ends at the door (3.96 = proud of the plaster, no coplanar faces)
+HOUSE = SimpleNamespace(hx=24, hy=20, wins={"front": (-14, 14), "back": (10,), "east": (-8, 8), "west": (-8, 8)},
+                        posts={"front": DOOR_POSTS, "back": (-19.0, -8.5, -1.0), "east": (0.0,), "west": (0.0,)}, ww=6, boards=3,
+                        sag=0.75, sag_len=26.5, thatch=(46, 5), moss=(6, .3, 1.0), roof_col=(11.6, 29.0), spars=17, gable_col=(38, 3.6), ridge=1.35, jamb=4.0)
+COTTAGE = SimpleNamespace(hx=17, hy=14, wins={"front": (-10.1, 10.1), "back": (8,), "east": (-5,), "west": (-3,)},
+                          posts={"front": DOOR_POSTS, "back": (-12.5, -1.5), "east": (4.5,), "west": (5.5,)}, ww=4.4, boards=2,
+                          sag=0.55, sag_len=19.5, thatch=(34, 4), moss=(4, .25, .75), roof_col=(8.6, 21.5), spars=12, gable_col=(26, 2.6), ridge=1.5, jamb=3.96)
 
 
-def side_map(side):
+def side_map(side, H):
     """(a along, d outwards from the wall axis, z) -> point; plus the outward and along vectors."""
     if side == "front":
-        return lambda a, d, z: Vector((a, -19.2 - d, z)), Vector((0, -1, 0)), Vector((1, 0, 0))
+        return lambda a, d, z: Vector((a, -(H.hy - .8) - d, z)), Vector((0, -1, 0)), Vector((1, 0, 0))
     if side == "back":
-        return lambda a, d, z: Vector((a, 19.2 + d, z)), Vector((0, 1, 0)), Vector((1, 0, 0))
+        return lambda a, d, z: Vector((a, H.hy - .8 + d, z)), Vector((0, 1, 0)), Vector((1, 0, 0))
     sx = 1 if side == "east" else -1
-    return lambda a, d, z: Vector((sx * (23.2 + d), a, z)), Vector((sx, 0, 0)), Vector((0, 1, 0))
+    return lambda a, d, z: Vector((sx * (H.hx - .8 + d), a, z)), Vector((sx, 0, 0)), Vector((0, 1, 0))
 
 
-def wall(k, side):
-    P, out, along = side_map(side)
+def wall(k, side, H):
+    P, out, _along = side_map(side, H)
+    q0 = H.ww / 2                                               # half window width
     r = k.rng
     front = side == "front"
-    half = 24.0 if side in ("front", "back") else 18.4
+    half = H.hx if side in ("front", "back") else H.hy - 1.6
     axis, fixed = ("x", P(0, 0, 0).y) if side in ("front", "back") else ("y", P(0, 0, 0).x)
     door = [(0.0, 8.0, PL, HEAD)] if front else []
-    wins = [(c, 6.0, SILL, HEAD) for c in WIN[side]]
+    wins = [(c, H.ww, SILL, HEAD) for c in H.wins[side]]
     yaw = 0 if axis == "x" else 90
     # stone foot, then plaster with openings
     for size, loc in run(axis, fixed, -half, half, PL, FOOT, 1.7, door):
@@ -352,25 +365,25 @@ def wall(k, side):
         side_v = (q - p).cross(out).normalized()
         pts = [p.lerp(q, i / 5) + side_v * bend * math.sin(math.pi * i / 5) for i in range(6)]
         return k.sweep(pts, [w * (1.12 - .2 * math.sin(math.pi * i / 5)) for i in range(6)], dd + j - 0.12, out, cell)
-    spans = [(-half + 0.9, -4.0), (4.0, half - 0.9)] if front else [(-half + 0.9, half - 0.9)]
+    spans = [(-half + 0.9, -H.jamb), (H.jamb, half - 0.9)] if front else [(-half + 0.9, half - 0.9)]
     for a0, a1 in spans:
         t(a0, FOOT + 0.45, a1, FOOT + 0.45, 0.95, 1.9)
     t(-half + 0.9, WALL_TOP - 0.5, half - 0.9, WALL_TOP - 0.5, 1.05, 1.9)
-    posts = sorted({x for c in WIN[side] for x in (c - 3.45, c + 3.45)} | ({-4.55, 4.55} if front else {0.0} if side != "back" else {-19.0, -8.5, -1.0}))
+    posts = sorted({x for c in H.wins[side] for x in (c - q0 - .45, c + q0 + .45)} | set(H.posts[side]))
     for a in posts:
         t(a, PL if front and abs(a) < 5 else FOOT + 0.9, a, WALL_TOP - 1.0, 0.95 if front and abs(a) < 5 else 0.8)
-    for c in WIN[side]:
-        t(c - 3.1, HEAD + 0.35, c + 3.1, HEAD + 0.35, 0.7)
-        t(c - 3.1, SILL - 0.12, c + 3.1, SILL - 0.12, 0.35, 2.3, "oak")
-        t(c - 2.6, HEAD + 0.8, c, WALL_TOP - 1.0, 0.45, bend=0.25)
-        t(c + 2.6, HEAD + 0.8, c, WALL_TOP - 1.0, 0.45, bend=-0.25)
+    for c in H.wins[side]:
+        t(c - q0 - .1, HEAD + 0.35, c + q0 + .1, HEAD + 0.35, 0.7)
+        t(c - q0 - .1, SILL - 0.12, c + q0 + .1, SILL - 0.12, 0.35, 2.3, "oak")
+        t(c - q0 + .4, HEAD + 0.8, c, WALL_TOP - 1.0, 0.45, bend=0.25)
+        t(c + q0 - .4, HEAD + 0.8, c, WALL_TOP - 1.0, 0.45, bend=-0.25)
     if front:
         t(-4.1, HEAD + 0.45, 4.1, HEAD + 0.45, 0.95, 2.1)
         for a in (-6.6, 6.6):
             t(a, HEAD + 0.3, a, WALL_TOP - 1.0, 0.45)
     edges = [-half + 0.9] + posts + [half - 0.9]
     for a0, a1 in zip(edges, edges[1:]):                        # curved braces in the closed panels
-        if a1 - a0 < 1.9 or any(a0 - .1 < c < a1 + .1 for c in WIN[side]) or (front and a0 < 0 < a1):
+        if a1 - a0 < 1.9 or any(a0 - .1 < c < a1 + .1 for c in H.wins[side]) or (front and a0 < 0 < a1):
             continue
         w = a1 - a0
         if w > 6:
@@ -384,16 +397,16 @@ def wall(k, side):
             t(a0 + 0.3 if up else a1 - 0.3, FOOT + 0.9, a1 - 0.3 if up else a0 + 0.3, WALL_TOP - 1.0, 0.6, bend=0.5 if up else -0.5)
     k.module(f"wall-{side}", EXT, role="structure", note="stone foot, plaster, curved timber framing on both sides")
     # windows: frame, leading, shutters, sill board
-    for c in WIN[side]:
-        for da in (-2.8, 2.8):
+    for c in H.wins[side]:
+        for da in (.2 - q0, q0 - .2):
             t(c + da, SILL, c + da, HEAD, 0.4, 0.9, "oak")
         for z in (SILL + 0.2, HEAD - 0.2, 9.2):
-            t(c - 2.6, z, c + 2.6, z, 0.4 if z != 9.2 else 0.3, 0.8, "oak")
+            t(c - q0 + .4, z, c + q0 - .4, z, 0.4 if z != 9.2 else 0.3, 0.8, "oak")
         t(c, SILL + 0.4, c, HEAD - 0.4, 0.35, 0.8, "oak")
         for i in range(-3, 4):                                  # diamond leading
             for s in (-1, 1):
                 a0, z0, a1, z1 = c + i * 1.3 - s * 1.75, 5.6, c + i * 1.3 + s * 1.75, 9.05
-                lo, hi = c - 2.6, c + 2.6
+                lo, hi = c - q0 + .4, c + q0 - .4
                 f0 = 0.0
                 f1 = 1.0
                 for lim in (lo, hi):
@@ -408,46 +421,46 @@ def wall(k, side):
                     k.sweep([pa, pb], 0.07, 0.07, out, "iron")
         for s in (-1, 1):
             m = k.b.new_parts()
-            for i in range(3):
-                k.sweep([P(c + s * (3.35 + 0.42 + i * 0.82), 1.12, SILL + 0.05), P(c + s * (3.35 + 0.42 + i * 0.82), 1.12, SILL + 5.9)], 0.78, 0.2, out, "oak", 0.04)
+            for i in range(H.boards):
+                k.sweep([P(c + s * (q0 + 0.77 + i * 0.82), 1.12, SILL + 0.05), P(c + s * (q0 + 0.77 + i * 0.82), 1.12, SILL + 5.9)], 0.78, 0.2, out, "oak", 0.04)
             for z in (SILL + 1.0, HEAD - 1.0):
-                k.sweep([P(c + s * 3.4, 1.27, z), P(c + s * 5.8, 1.27, z)], 0.42, 0.16, out, "oak dark", 0.04)
-                k.sweep([P(c + s * 3.2, 1.38, z), P(c + s * 4.7, 1.38, z)], 0.16, 0.08, out, "iron")
+                k.sweep([P(c + s * (q0 + .4), 1.27, z), P(c + s * (q0 + .34 + .82 * H.boards), 1.27, z)], 0.42, 0.16, out, "oak dark", 0.04)
+                k.sweep([P(c + s * (q0 + .2), 1.38, z), P(c + s * (q0 + 1.7), 1.38, z)], 0.16, 0.08, out, "iron")
             ang = {"front": 0, "back": 180, "east": 90, "west": -90}[side]
-            k.leaf(1.7, 0.9, "oak dark", P(c + s * 4.6, 1.27, 7.3), (0, 0, ang), 0.16)
+            k.leaf(1.7, 0.9, "oak dark", P(c + s * (q0 + .37 + .41 * H.boards), 1.27, 7.3), (0, 0, ang), 0.16)
     k.module(f"windows-{side}", EXT, role="structure", note="frames, diamond leading, leaf-carved shutters (elf)")
     for n, (size, loc) in enumerate(run(axis, fixed, -half, half, PL, WALL_TOP, 2.0, door + wins)):
         k.col(f"wall {side} {n}", size, loc, f"wall-{side}")
-    for c in WIN[side]:
-        size = (6, 0.4, 6) if axis == "x" else (0.4, 6, 6)
+    for c in H.wins[side]:
+        size = (H.ww, 0.4, 6) if axis == "x" else (0.4, H.ww, 6)
         k.col(f"window {side} {c}", size, P(c, 0, 8.2), "glass")
     return yaw
 
 
-def under(y):
+def under(y, H=HOUSE):
     """Underside of the main roof (straw lies on this)."""
-    return 15.4 + 0.75 * (20.0 - abs(y))
+    return 15.4 + 0.75 * (H.hy - abs(y))
 
 
-def sag(x):
-    return 0.75 * (1 - (x / 26.5) ** 2)
+def sag(x, H=HOUSE):
+    return H.sag * (1 - (x / H.sag_len) ** 2)
 
 
-def house():
-    b, k = start("hideout-house", "Hideout house")
-    r = k.rng
-    # ---- foundation: rubble plinth, steps
-    k.box((48.4, 40.4, 1.1), "stone dark", (0, 0, 0.55), bev=0)
+def base(k, H):
+    """Rubble plinth, steps and floor. D (here and below) = how far the front moves in against the 40 stud deep house."""
+    r, D = k.rng, HOUSE.hy - H.hy
+    X, Y = H.hx, H.hy
+    k.box((2 * X + .4, 2 * Y + .4, 1.1), "stone dark", (0, 0, 0.55), bev=0)
     for sy in (-1, 1):
         if sy < 0:
-            stone_run(k, -25, -4.6, lambda a, z: ((a, -20.4, z), 0), 1.2, 1.2, step=2.9)
-            stone_run(k, 4.6, 25, lambda a, z: ((a, -20.4, z), 0), 1.2, 1.2, step=2.9)
+            stone_run(k, -X - 1, -4.6, lambda a, z: ((a, -Y - .4, z), 0), 1.2, 1.2, step=2.9)
+            stone_run(k, 4.6, X + 1, lambda a, z: ((a, -Y - .4, z), 0), 1.2, 1.2, step=2.9)
         else:
-            stone_run(k, -25, 25, lambda a, z: ((a, 20.4, z), 0), 1.2, 1.2, step=2.9)
+            stone_run(k, -X - 1, X + 1, lambda a, z: ((a, Y + .4, z), 0), 1.2, 1.2, step=2.9)
     for sx in (-1, 1):
-        stone_run(k, -19.8, 19.8, lambda a, z, sx=sx: ((sx * 24.4, a, z), 90), 1.2, 1.2, step=2.9)
+        stone_run(k, -Y + .2, Y - .2, lambda a, z, sx=sx: ((sx * (X + .4), a, z), 90), 1.2, 1.2, step=2.9)
     k.module("foundation", EXT, role="structure", note="rubble plinth")
-    for i, (y, h) in enumerate(((-21.1, 1.2), (-22.2, 0.8), (-23.2, 0.4))):
+    for i, (y, h) in enumerate(((D - 21.1, 1.2), (D - 22.2, 0.8), (D - 23.2, 0.4))):
         x = -4.7
         while x < 4.6:
             w = min(r.uniform(2.2, 3.6), 4.7 - x)
@@ -456,34 +469,36 @@ def house():
             k.box((w - 0.06, 1.35, h), "rock", (x + w / 2, y, h / 2), bev=0.12, jit=0.04)
             x += w
     for sx in (-1, 1):
-        k.box((1.9, 1.5, 0.9), "stone", (sx * 5.9, -23.0, 0.45), bev=0.15, jit=0.05)
+        k.box((1.9, 1.5, 0.9), "stone", (sx * 5.9, D - 23.0, 0.45), bev=0.15, jit=0.05)
     k.module("steps", EXT, role="structure", note="three stone steps, porch pads")
     # ---- floor
-    y = -18.3
+    y = -Y + 1.7
     row = 0
-    while y < 18.2:
-        x = -22.3
+    while y < Y - 1.8:
+        x = -X + 1.7
         w = 1.74
-        while x < 22.2:
-            ln = min(r.uniform(9, 15) if x > -22 else 5 + 4 * (row % 3), 22.3 - x)
-            if 22.3 - x - ln < 3:
-                ln = 22.3 - x
+        while x < X - 1.8:
+            ln = min(r.uniform(9, 15) if x > 2 - X else 5 + 4 * (row % 3), X - 1.7 - x)
+            if X - 1.7 - x - ln < 3:
+                ln = X - 1.7 - x
             k.box((ln - 0.05, w - 0.05, 0.3), "beam light" if r.random() < .7 else "beam dark", (x + ln / 2, y + w / 2, FT - 0.15 - r.uniform(0, 0.03)), bev=0)
             x += ln
         y += w
         row += 1
-    k.box((8.0, 2.2, 0.3), "beam dark", (0, -19.3, FT - 0.14), bev=0.05)
+    k.box((8.0, 2.2, 0.3), "beam dark", (0, D - 19.3, FT - 0.14), bev=0.05)
     k.module("floor", INT, role="structure", note="loose oak boards, threshold beam")
-    k.col("plinth", (50, 42, 1.2), (0, 0, 0.6), "foundation")
-    k.col("floor", (44, 36, 0.2), (0, 0, 1.3), "floor")
-    k.col("step 1", (9.4, 1.2, 0.8), (0, -21.9, 0.4), "steps")
-    k.col("step 2", (9.4, 1.2, 0.4), (0, -23.1, 0.2), "steps")
-    # ---- walls, corner posts
+    k.col("plinth", (2 * X + 2, 2 * Y + 2, 1.2), (0, 0, 0.6), "foundation")
+    k.col("floor", (2 * X - 4, 2 * Y - 4, 0.2), (0, 0, 1.3), "floor")
+    k.col("step 1", (9.4, 1.2, 0.8), (0, D - 21.9, 0.4), "steps")
+    k.col("step 2", (9.4, 1.2, 0.4), (0, D - 23.1, 0.2), "steps")
+
+
+def walls(k, H):
     for side in ("front", "back", "east", "west"):
-        wall(k, side)
+        wall(k, side, H)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            c = (sx * 23.15, sy * 19.15)
+            c = (sx * (H.hx - .85), sy * (H.hy - .85))
             for i in range(3):                                  # quoins
                 k.box((2.6 if i % 2 else 2.1, 2.1 if i % 2 else 2.6, 1.0), "rock", (c[0], c[1], PL + 0.5 + i), bev=0.16, jit=0.05)
             k.sweep([(*c, FOOT), (*c, WALL_TOP + 0.1)], [2.0, 1.75], 1.9, (1, 0, 0), "oak dark", 0.18)
@@ -492,11 +507,40 @@ def house():
                 q = p + Vector((d[0] * 3.4, d[1] * 3.4, 3.4))
                 m = (p + q) / 2 + Vector((d[0] * .5, d[1] * .5, -.5))
                 k.sweep([p, p.lerp(m, .55), m, m.lerp(q, .5), q], 0.7, 2.0, (0, 1, 0) if i == 0 else (1, 0, 0), "oak dark")
-    # ---- gables
     k.module("corner-posts", EXT, role="structure", note="quoins, posts and curved braces")
+
+
+def house_timbers(g):
+    g(-19.6, WALL_TOP + 0.5, 19.6, WALL_TOP + 0.5, 1.0)
+    g(-10.6, 21.4, 10.6, 21.4, 0.85)
+    g(-4.6, 26.0, 4.6, 26.0, 0.7)
+    for s in (-1, 1):
+        g(s * 19.5, WALL_TOP + .6, s * 0.2, 29.7, 0.95)
+        g(s * 2.6, 16.2, s * 2.6, 25.7, 0.8)
+        g(s * 8.0, 16.2, s * 8.0, 21.0, 0.75)
+        g(s * 13.2, 16.2, s * 8.3, 21.0, 0.6, .5 * s)
+        g(s * 3.0, 16.4, s * 7.7, 21.0, 0.6, .6 * s)
+        g(s * 6.6, 21.8, s * 3.0, 25.6, 0.55, .4 * s)
+    g(0, 26.3, 0, 29.2, 0.7)
+    g(-2.3, 21.4, 2.3, 21.4, 0.5)
+
+
+def cottage_timbers(g):
+    g(-13.6, WALL_TOP + 0.5, 13.6, WALL_TOP + 0.5, 1.0)
+    g(-6.6, 20.5, 6.6, 20.5, 0.8)
+    for s in (-1, 1):
+        g(s * 13.5, WALL_TOP + .6, s * 0.2, 25.2, 0.9)
+        g(s * 2.6, 16.2, s * 2.6, 23.0, 0.7)
+        g(s * 8.6, 16.2, s * 3.0, 20.1, 0.55, .5 * s)
+        g(s * 4.9, 20.9, s * 2.9, 22.6, 0.45, .2 * s)
+    g(0, 20.9, 0, 24.7, 0.6)
+
+
+def gables(k, H, timbers, hatch_z, apex):
+    """Timbered gables; `timbers(g)` draws the framing, hatch_z = middle of the 4 studs high loft hatch."""
     for sx, nm in ((1, "east"), (-1, "west")):
-        x = sx * 23.2
-        k.slab([(-19.9, WALL_TOP - .02), (19.9, WALL_TOP - .02), (0, 30.1)], 1.0, "plaster", (x, 0, 0), axis="X")
+        x = sx * (H.hx - .8)
+        k.slab([(.1 - H.hy, WALL_TOP - .02), (H.hy - .1, WALL_TOP - .02), (0, apex)], 1.0, "plaster", (x, 0, 0), axis="X")
         ax = (1, 0, 0)
 
         def g(y0, z0, y1, z1, w=0.85, bend=0.0, cell="oak dark"):
@@ -505,29 +549,20 @@ def house():
                 return k.sweep([p, q], w, 1.7, ax, cell, 0.1)
             n = (q - p).cross(Vector(ax)).normalized()
             return k.sweep([p.lerp(q, i / 5) + n * bend * math.sin(math.pi * i / 5) for i in range(6)], w, 1.6, ax, cell)
-        g(-19.6, WALL_TOP + 0.5, 19.6, WALL_TOP + 0.5, 1.0)
-        g(-10.6, 21.4, 10.6, 21.4, 0.85)
-        g(-4.6, 26.0, 4.6, 26.0, 0.7)
-        for s in (-1, 1):
-            g(s * 19.5, WALL_TOP + .6, s * 0.2, 29.7, 0.95)
-            g(s * 2.6, 16.2, s * 2.6, 25.7, 0.8)
-            g(s * 8.0, 16.2, s * 8.0, 21.0, 0.75)
-            g(s * 13.2, 16.2, s * 8.3, 21.0, 0.6, .5 * s)
-            g(s * 3.0, 16.4, s * 7.7, 21.0, 0.6, .6 * s)
-            g(s * 6.6, 21.8, s * 3.0, 25.6, 0.55, .4 * s)
-        g(0, 26.3, 0, 29.2, 0.7)
-        g(-2.3, 21.4, 2.3, 21.4, 0.5)
+        timbers(g)
         for i in range(4):                                      # boarded loft hatch, leaf carving, hoist beam
-            k.box((1.35, 1.05, 4.0), "oak", (x + sx * 0.02, -1.62 + i * 1.08, 19.0), bev=0.05)
-        for z in (17.6, 20.3):
+            k.box((1.35, 1.05, 4.0), "oak", (x + sx * 0.02, -1.62 + i * 1.08, hatch_z), bev=0.05)
+        for z in (hatch_z - 1.4, hatch_z + 1.3):
             k.box((1.6, 4.2, 0.42), "oak dark", (x, 0, z), bev=0.05)
-        k.beam((x - sx * 1, 0, 24.4), (x + sx * 2.7, 0, 24.4), 0.6, 0.6, "oak dark", bev=0.08)
+        k.beam((x - sx * 1, 0, apex - 5.7), (x + sx * 2.7, 0, apex - 5.7), 0.6, 0.6, "oak dark", bev=0.08)
         for a in (-28, 0, 28):
-            k.leaf(1.9 if a else 2.3, 0.9, "oak", (x + sx * 0.78, a * 0.022, 22.2), (a, 0, 90 * sx), 0.18)
+            k.leaf(1.9 if a else 2.3, 0.9, "oak", (x + sx * 0.78, a * 0.022, hatch_z + 3.2), (a, 0, 90 * sx), 0.18)
         k.module(f"gable-{nm}", EXT, role="structure", note="timbered gable with loft hatch and carved leaf spray (elf)")
         for i in range(4):
-            k.col(f"gable {nm} {i}", (1.6, 38 * (1 - (i + .6) / 4), 3.6), (x, 0, WALL_TOP + 1.8 + 3.6 * i), f"gable-{nm}")
-    # ---- roof frame
+            k.col(f"gable {nm} {i}", (1.6, H.gable_col[0] * (1 - (i + .6) / 4), H.gable_col[1]), (x, 0, WALL_TOP + H.gable_col[1] * (.5 + i)), f"gable-{nm}")
+
+
+def house_frame(k):
     for x in (-24.6, -20, -8.6, -3.0, 3.0, 8.6, 14.4, 20, 24.6):
         for s in (-1, 1):
             k.sweep([(x, s * 22.6, under(22.6) - 0.35), (x, s * 11, under(11) - 0.42 - sag(x) * .5), (x, s * 0.1, under(0) - 0.45 - sag(x))], 0.55, 0.7, (0, .6 * s, .8), "oak dark")
@@ -542,128 +577,164 @@ def house():
     for s in (-1, 1):
         k.beam((-26, s * 11, under(11) - 1.0), (26, s * 11, under(11) - 1.0), 0.6, 0.6, "oak dark", bev=0.06)
     k.module("roof-frame", EXT, role="structure", note="rafters, tie beams, king posts, curved braces; seen from inside")
-    # ---- thatch
+
+
+def roof(k, H):
+    """Thatch, ridge saddle and barge boards."""
+    r, X, Y, top = k.rng, H.hx, H.hy, under(0, H) + H.ridge
     for s, nm in ((-1, "front"), (1, "back")):
         def base(u, t, s=s):
-            x = -26.4 + 52.8 * u
-            eave = 21.4 if s < 0 and abs(x) < 6.4 else 23.4      # the front eave stops behind the porch gable
+            x = (X + 2.4) * (2 * u - 1)
+            eave = Y + (1.4 if s < 0 and abs(x) < 6.4 else 3.4)     # the front eave stops behind the porch gable
             y = eave * (1 - t)
             wave = 0.16 * math.sin(x * 0.9 + s) + 0.1 * math.sin(x * 2.3)
-            return (x, s * (y + wave * (1 - t)), under(y) - sag(x) * t + wave * 0.5 * (1 - t))
-        k.thatch(base, 46, 5, 1.0, 0.62)
-        for i in range(6):                                      # moss cushions
+            return (x, s * (y + wave * (1 - t)), under(y, H) - sag(x, H) * t + wave * 0.5 * (1 - t))
+        k.thatch(base, *H.thatch, 1.0, 0.62)
+        for i in range(H.moss[0]):                              # moss cushions
             u, t = r.uniform(.05, .95), r.uniform(.08, .5)
             if s < 0 and abs(u - .5) < .2:
-                u += .3
+                u += H.moss[1] if u > .5 or H is HOUSE else -H.moss[1]
             p = Vector(base(min(u, .95), t))
-            k.rock((r.uniform(2.6, 5.5), r.uniform(1.8, 3.2), 1.0), "moss", p + Vector((0, 0, 1.0)), detail=1, jag=.35, rot=(-s * 37, 0, 0))
-        k.module(f"roof-{nm}", EXT, role="structure", note="five layered straw courses, ragged eave, moss")
-        k.col(f"roof {nm}", (52.8, 29.0, 1.6), (0, s * 11.6, 15.4 + 0.75 * 8.4 + 0.3), f"roof-{nm}", (-s * 36.87, 0, 0))
+            k.rock((r.uniform(2.6, 5.5) * H.moss[2], r.uniform(1.8, 3.2) * H.moss[2], 1.0), "moss", p + Vector((0, 0, 1.0)), detail=1, jag=.35, rot=(-s * 37, 0, 0))
+        k.module(f"roof-{nm}", EXT, role="structure", note=f"{'five' if H.thatch[1] == 5 else 'four'} layered straw courses, ragged eave, moss")
+        k.col(f"roof {nm}", (2 * X + 4.8, H.roof_col[1], 1.6), (0, s * H.roof_col[0], under(H.roof_col[0], H) + 0.3), f"roof-{nm}", (-s * 36.87, 0, 0))
     # ridge saddle with scalloped skirt and hazel spars
     import bmesh
     import common as C
     from hideout_lib import M
     bm = bmesh.new()
     rings = []
-    n = 52
+    n = round(2 * X) + (4 if H is HOUSE else 2)
     for i in range(n + 1):
-        x = -26.7 + 53.4 * i / n
+        x = (X + 2.7) * (2 * i / n - 1)
         leg = 3.4 + (0.55 if i % 4 in (1, 2) else 0.0) + r.uniform(-.08, .08)
-        z = 31.75 - sag(x) + (0.5 * max(0, abs(x) - 23) / 3.7)
+        z = top - sag(x, H) + (0.5 * max(0, abs(x) - X + 1) / 3.7)
         prof = [(-leg, -0.75 * leg - .15), (-leg * .97, -0.75 * leg + .5), (-1.2, -.25), (0, .45), (1.2, -.25), (leg * .97, -0.75 * leg + .5), (leg, -0.75 * leg - .15), (0, -.55)]
         rings.append([bm.verts.new(Vector((x, a, z + h)) * S) for a, h in prof])
     C._bridge(bm, rings)
     C.emit(k.a, "ridge", bm, M("thatch"), None, True, angle=35)
     for s in (-1, 1):
         def on(x, d):
-            return Vector((x, s * d, 31.75 - sag(x) - .25 - (d - 1.2) * 0.72 + .12 + (0.5 * max(0, abs(x) - 23) / 3.7)))
+            return Vector((x, s * d, top - sag(x, H) - .25 - (d - 1.2) * 0.72 + .12 + (0.5 * max(0, abs(x) - X + 1) / 3.7)))
         for d in (1.3, 3.0):
-            k.tube([on(-26.2 + 52.4 * i / 13, d) for i in range(14)], 0.1, "oak", 4)
-        for i in range(17):
-            x = -25.0 + i * 3.05
+            k.tube([on((X + 2.2) * (2 * i / 13 - 1), d) for i in range(14)], 0.1, "oak", 4)
+        for i in range(H.spars):
+            x = 1.525 * (2 * i - H.spars) + (.925 if H is HOUSE else .75)
             k.tube([on(x, 1.3), on(x + 1.5, 3.0)], 0.08, "oak", 4)
             k.tube([on(x + 1.5, 1.3), on(x, 3.0)], 0.08, "oak", 4)
     k.module("roof-ridge", EXT, role="structure", note="scalloped straw saddle with crossed hazel spars")
     # ---- barge boards with crossed carved ends
     for sx in (-1, 1):
-        x = sx * 26.1
+        x = sx * (X + 2.1)
         for s in (-1, 1):
-            k.sweep([(x, s * 23.7, under(23.7) - .3), (x, s * 12, under(12) - .1), (x, s * 0.2, under(0) - .1), (x, -s * 1.6, under(0) + 2.5)], [1.15, 1.0, .9, .55], 0.35, (1, 0, 0), "oak", 0.05)
-            k.leaf(1.6, 0.8, "oak", (x + sx * .05, -s * 1.5, under(0) + 2.2), (s * 38, 0, 90 * sx), 0.36)
-    # ---- porch
+            k.sweep([(x, s * (Y + 3.7), under(Y + 3.7, H) - .3), (x, s * .6 * Y, under(.6 * Y, H) - .1), (x, s * 0.2, under(0, H) - .1), (x, -s * 1.6, under(0, H) + 2.5)], [1.15, 1.0, .9, .55], 0.35, (1, 0, 0), "oak", 0.05)
+            k.leaf(1.6, 0.8, "oak", (x + sx * .05, -s * 1.5, under(0, H) + 2.2), (s * 38, 0, 90 * sx), 0.36)
+
+
+def porch(k, H):
+    D = HOUSE.hy - H.hy
+
     def pz(x):
         return 13.2 + (7.4 - abs(x)) * 0.95
     for s in (-1, 1):
         def pbase(u, t, s=s):
             x = 7.4 * (1 - t)
             z = pz(x)
-            yb = min(-13.0, -(20 - (z - 16.4) / 0.75))
-            yb = max(yb, -23.2)
-            return (s * x, -23.75 + (yb + 23.75) * u, z)
+            yb = min(D - 13.0, -(H.hy - (z - 16.4) / 0.75))
+            yb = max(yb, D - 23.2)
+            return (s * x, D - 23.75 + (yb + 23.75 - D) * u, z)
         k.thatch(pbase, 9, 3, 0.75, 0.45, up=(0, 0, 1))
-        k.sweep([(s * 7.5, -23.8, pz(7.5) - .15), (s * 3.8, -23.8, pz(3.8) - .05), (0, -23.8, pz(0) - .05), (-s * 1.1, -23.8, pz(0) + 1.9)], [.85, .75, .7, .45], 0.35, (0, 1, 0), "oak", 0.05)
-        k.leaf(1.4, 0.75, "oak", (-s * 1.0, -23.8, pz(0) + 1.7), (0, -s * 42, 0), 0.34)
-        k.sweep([(s * 5.9, -22.9, 0.8), (s * 5.85, -22.92, 6.5), (s * 5.9, -22.9, 12.3)], [1.15, .95, 1.05], 1.0, (0, 1, 0), "oak dark")
-        k.box((1.45, 1.4, .5), "oak dark", (s * 5.9, -22.9, 1.15), bev=.12)
-        k.sweep([(s * 5.8, -22.9, 8.4), (s * 5.2, -22.9, 10.6), (s * 3.2, -22.9, 12.1)], [.75, .6, .6], .7, (0, 1, 0), "oak dark")
-        k.beam((s * 5.9, -23.4, 12.55), (s * 5.9, -19.9, 12.55), .8, .8, "oak dark", bev=.1)
-        k.sweep([(s * 4.4, -22.9, 13.3), (s * 3.0, -22.9, 14.9), (s * .5, -22.9, 16.6)], .5, .7, (0, 1, 0), "oak dark")
-    k.beam((-7.2, -22.9, 12.6), (7.2, -22.9, 12.6), .95, 1.0, "oak dark", bev=.14)
-    k.slab([(-6.6, 13.0), (6.6, 13.0), (0, 19.6)], .5, "plaster", (0, -22.85, 0))
-    k.beam((0, -22.9, 13.0), (0, -22.9, 19.4), .75, .8, "oak dark", (0, 1, 0), .1)
+        k.sweep([(s * 7.5, D - 23.8, pz(7.5) - .15), (s * 3.8, D - 23.8, pz(3.8) - .05), (0, D - 23.8, pz(0) - .05), (-s * 1.1, D - 23.8, pz(0) + 1.9)], [.85, .75, .7, .45], 0.35, (0, 1, 0), "oak", 0.05)
+        k.leaf(1.4, 0.75, "oak", (-s * 1.0, D - 23.8, pz(0) + 1.7), (0, -s * 42, 0), 0.34)
+        k.sweep([(s * 5.9, D - 22.9, 0.8), (s * 5.85, D - 22.92, 6.5), (s * 5.9, D - 22.9, 12.3)], [1.15, .95, 1.05], 1.0, (0, 1, 0), "oak dark")
+        k.box((1.45, 1.4, .5), "oak dark", (s * 5.9, D - 22.9, 1.15), bev=.12)
+        k.sweep([(s * 5.8, D - 22.9, 8.4), (s * 5.2, D - 22.9, 10.6), (s * 3.2, D - 22.9, 12.1)], [.75, .6, .6], .7, (0, 1, 0), "oak dark")
+        k.beam((s * 5.9, D - 23.4, 12.55), (s * 5.9, D - 19.9, 12.55), .8, .8, "oak dark", bev=.1)
+        k.sweep([(s * 4.4, D - 22.9, 13.3), (s * 3.0, D - 22.9, 14.9), (s * .5, D - 22.9, 16.6)], .5, .7, (0, 1, 0), "oak dark")
+    k.beam((-7.2, D - 22.9, 12.6), (7.2, D - 22.9, 12.6), .95, 1.0, "oak dark", bev=.14)
+    k.slab([(-6.6, 13.0), (6.6, 13.0), (0, 19.6)], .5, "plaster", (0, D - 22.85, 0))
+    k.beam((0, D - 22.9, 13.0), (0, D - 22.9, 19.4), .75, .8, "oak dark", (0, 1, 0), .1)
     for a, ln in ((-62, 1.9), (-32, 2.2), (32, 2.2), (62, 1.9)):
-        k.leaf(ln, .85, "oak", (0, -23.4, 13.7), (0, a, 0), .2)
-    k.leaf(2.6, 1.0, "oak", (0, -23.42, 13.8), (0, 0, 0), .24)
+        k.leaf(ln, .85, "oak", (0, D - 23.4, 13.7), (0, a, 0), .2)
+    k.leaf(2.6, 1.0, "oak", (0, D - 23.42, 13.8), (0, 0, 0), .24)
     k.module("porch", EXT, role="structure", note="thatched porch gable, curved braces, carved leaf spray (elf), barge boards")
     for s in (-1, 1):
-        k.col(f"porch post {s}", (1.2, 1.2, 12.2), (s * 5.9, -22.9, 6.1), "porch")
-    # ---- doors: open inwards, own modules with the pivot on the hinge
+        k.col(f"porch post {s}", (1.2, 1.2, 12.2), (s * 5.9, D - 22.9, 6.1), "porch")
+
+
+def doors(k, H):
+    """Two leaves opening inwards, own modules with the pivot on the hinge."""
+    D = HOUSE.hy - H.hy
     for s, nm in ((-1, "left"), (1, "right")):
         m = k.b.new_parts()
         X = s * 4.0
         for i in range(4):
-            k.box((.95, .3, 9.7), "beam light", (X - s * (.5 + i * .975), -18.2, FT + .05 + 4.85), bev=.05, jit=.015)
+            k.box((.95, .3, 9.7), "beam light", (X - s * (.5 + i * .975), D - 18.2, FT + .05 + 4.85), bev=.05, jit=.015)
         for z in (2.6, 6.2, 9.8):
-            k.box((3.7, .26, .6), "beam dark", (X - s * 1.95, -17.95, z), bev=.06)
-        k.beam((X - s * .4, -17.95, 3.0), (X - s * 3.5, -17.95, 5.9), .5, .22, "beam dark", (0, 1, 0), .05)
-        k.beam((X - s * .4, -17.95, 6.6), (X - s * 3.5, -17.95, 9.5), .5, .22, "beam dark", (0, 1, 0), .05)
+            k.box((3.7, .26, .6), "beam dark", (X - s * 1.95, D - 17.95, z), bev=.06)
+        k.beam((X - s * .4, D - 17.95, 3.0), (X - s * 3.5, D - 17.95, 5.9), .5, .22, "beam dark", (0, 1, 0), .05)
+        k.beam((X - s * .4, D - 17.95, 6.6), (X - s * 3.5, D - 17.95, 9.5), .5, .22, "beam dark", (0, 1, 0), .05)
         for z in (2.6, 9.8):
-            k.sweep([(X, -18.4, z), (X - s * 2.4, -18.4, z), (X - s * 3.3, -18.4, z)], [.42, .34, .05], .1, (0, 1, 0), "soot iron")
+            k.sweep([(X, D - 18.4, z), (X - s * 2.4, D - 18.4, z), (X - s * 3.3, D - 18.4, z)], [.42, .34, .05], .1, (0, 1, 0), "soot iron")
             for i in range(3):
-                k.rock((.2, .16, .2), "soot iron", (X - s * (.5 + i * .8), -18.46, z), jag=0, rot=(0, 0, 0))
-        k.tube([(X - s * 3.4 + .3 * math.cos(t), -18.5, 5.8 + .36 * math.sin(t)) for t in [i * math.pi / 4 for i in range(8)]], .07, "soot iron", 5, True)
-        k.leaf(3.0, 1.3, "beam dark", (X - s * 2.0, -18.38, 4.6), (0, 0, 0), .16)
+                k.rock((.2, .16, .2), "soot iron", (X - s * (.5 + i * .8), D - 18.46, z), jag=0, rot=(0, 0, 0))
+        k.tube([(X - s * 3.4 + .3 * math.cos(t), D - 18.5, 5.8 + .36 * math.sin(t)) for t in [i * math.pi / 4 for i in range(8)]], .07, "soot iron", 5, True)
+        k.leaf(3.0, 1.3, "beam dark", (X - s * 2.0, D - 18.38, 4.6), (0, 0, 0), .16)
         for a in (-36, 36):
-            k.leaf(1.7, .75, "beam dark", (X - s * 2.0, -18.38, 4.5), (0, a, 0), .13)
-        k.move(k.since(m), rot=(0, 0, -s * 102), about=(X, -18.0, 0))
-        k.module(f"door-{nm}", INT, (X, -18.0, FT), "door", f"plank leaf, leaf carving; baked open; turn {s * 102:+d} deg about Blender z at its pivot to close")
-        k.col(f"door {nm}", (.6, 3.9, 9.7), (X + s * .35, -16.0, FT + 4.9), f"door-{nm}")
-    # ---- glass
+            k.leaf(1.7, .75, "beam dark", (X - s * 2.0, D - 18.38, 4.5), (0, a, 0), .13)
+        k.move(k.since(m), rot=(0, 0, -s * 102), about=(X, D - 18.0, 0))
+        k.module(f"door-{nm}", INT, (X, D - 18.0, FT), "door", f"plank leaf, leaf carving; baked open; turn {s * 102:+d} deg about Blender z at its pivot to close")
+        k.col(f"door {nm}", (.6, 3.9, 9.7), (X + s * .35, D - 16.0, FT + 4.9), f"door-{nm}")
+
+
+def panes(k, H):
+    import common as C
     gm = glass()
-    for side in WIN:
-        P, _o, _a = side_map(side)
-        for c in WIN[side]:
-            size = (5.4, .1, 5.8) if side in ("front", "back") else (.1, 5.4, 5.8)
+    for side in H.wins:
+        P, _o, _a = side_map(side, H)
+        for c in H.wins[side]:
+            size = (H.ww - .6, .1, 5.8) if side in ("front", "back") else (.1, H.ww - .6, 5.8)
             C.box(k.a, "pane", tuple(v * S for v in size), gm, tuple(v * S for v in P(c, 0, 8.2)), bevel=0)
     k.module("glass", FLAT, role="glass", note="window panes; Roblox Glass material at runtime")
+
+
+def fire(k, X, D=0.0):
+    r = k.rng
+    gl = glow("ember", "#FF6410", 1.2)
+    for i in range(10):
+        k.rock((r.uniform(.5, .9), r.uniform(.4, .7), .45), gl, (X + r.uniform(-1.5, 1.5), 14.6 - D + r.uniform(-.5, .6), 2.15 + r.uniform(0, .2)))
+    flame(k, X, 14.7 - D, 2.1, 2.5, .85, gl, 6)
+    k.module("ember", FLAT, (X, 14.5 - D, FT + .6), "flame", "hearth fire; Neon")
+
+
+def candles(k, x, y, z, rad, n, table):
+    """Flames of the wheel chandelier (centre x, y, candle foot z) and of the table candle."""
+    cg = glow("candle", "#FFD27A", 5)
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        k.lathe([(0, 0), (.09, .1), (.06, .28), (0, .45)], cg, (x + rad * math.cos(t), y + rad * math.sin(t), z), sides=5)
+    k.lathe([(0, 0), (.09, .1), (.06, .28), (0, .45)], cg, table, sides=5)
+    k.module("candles", FLAT, role="flame", note="chandelier and table candle; no light needed")
+
+
+def house():
+    b, k = start("hideout-house", "Hideout house")
+    base(k, HOUSE)
+    walls(k, HOUSE)
+    gables(k, HOUSE, house_timbers, 19.0, 30.1)
+    house_frame(k)
+    roof(k, HOUSE)
+    porch(k, HOUSE)
+    doors(k, HOUSE)
+    panes(k, HOUSE)
     hearth(k)
     furniture(k)
     yard(k)
     chest(k, 15, 15.5, FT)
-    # ---- glow
-    gl = glow("ember", "#FF6410", 1.2)
-    for i in range(10):
-        k.rock((r.uniform(.5, .9), r.uniform(.4, .7), .45), gl, (-14 + r.uniform(-1.5, 1.5), 14.6 + r.uniform(-.5, .6), 2.15 + r.uniform(0, .2)))
-    flame(k, -14, 14.7, 2.1, 2.5, .85, gl, 6)
-    k.module("ember", FLAT, (-14, 14.5, FT + .6), "flame", "hearth fire; Neon")
+    fire(k, -14)
     lantern_glow(k, 7, -21.1, 9.0)
     k.module("lantern-glow", FLAT, (7, -21.1, 9.0), "flame")
-    cg = glow("candle", "#FFD27A", 5)
-    for i in range(8):
-        t = 2 * math.pi * i / 8
-        k.lathe([(0, 0), (.09, .1), (.06, .28), (0, .45)], cg, (2.3 * math.cos(t), 4 + 2.3 * math.sin(t), 12.27), sides=5)
-    k.lathe([(0, 0), (.09, .1), (.06, .28), (0, .45)], cg, (11.6, -.9, 5.3), sides=5)
-    k.module("candles", FLAT, role="flame", note="chandelier and table candle; no light needed")
+    candles(k, 0, 4, 12.27, 2.3, 8, (11.6, -.9, 5.3))
     k.free += [("door corridor (x +-3, game z -8..34)", (-3, -34, 2.2), (3, 8, 7.5), ()),
                ("door opening", (-3.9, -21, 2.2), (3.9, -18.2, 10.4), ())]
     contract = {"stage": "house", "wallsOuter": [48, 40], "door": {"width": 8, "height": 10, "leaves": ["door-left", "door-right"]},
@@ -674,97 +745,104 @@ def house():
                                       "nocol": ["glow and glass meshes (window proxies are separate boxes)", "rug, dishes, chandelier, herbs", "shutters, flower boxes, barge boards, ridge"]}
 
 
-def hearth(k):
-    r = k.rng
+def hearth(k, X=-14, D=0.0, rows=12, cheeks=False):
+    """Hearth centred on X at the back wall; rows = quoin courses of the chimney stack;
+    cheeks = close the side gaps between piers and hood (the house keeps its uploaded shape)."""
+    low = (12 - rows) * 1.12 if rows != 12 else 0             # whole numbers keep the spec of the house byte-identical
     fs = "floor stone"
-    k.box((10.4, 6.6, .45), fs, (-14, 14.7, FT + .18), bev=.12)
-    k.box((8.6, .8, 6.6), "soot iron", (-14, 18.0, 5.0), bev=0)
+    k.box((10.4, 6.6, .45), fs, (X, 14.7 - D, FT + .18), bev=.12)
+    k.box((8.6, .8, 6.6), "soot iron", (X, 18.0 - D, 5.0), bev=0)
     for s in (-1, 1):                                           # piers of dressed blocks
         for i in range(4):
             w = 1.95 if i % 2 else 2.25
-            k.box((w, 4.4, 1.18), fs, (-14 + s * (4.6 - w / 2), 16.1, 2.35 + i * 1.17), bev=.16, jit=.05)
+            k.box((w, 4.4, 1.18), fs, (X + s * (4.6 - w / 2), 16.1 - D, 2.35 + i * 1.17), bev=.16, jit=.05)
     for i in range(9):                                          # arch
         t = math.pi * (i + .5) / 9
-        c = Vector((-14 + 2.95 * math.cos(t), 14.6, 5.0 + 1.95 * math.sin(t)))
+        c = Vector((X + 2.95 * math.cos(t), 14.6 - D, 5.0 + 1.95 * math.sin(t)))
         k.box((1.15, 1.7, 1.15 if i != 4 else 1.7), fs, c, (0, 90 - math.degrees(t), 0), .12, .03)
     for s in (-1, 1):
-        k.box((1.9, 1.5, 1.7), fs, (-14 + s * 3.7, 14.9, 7.0), bev=.12, jit=.04)
-    k.box((9.0, 4.0, 1.3), fs, (-14, 16.3, 7.9), bev=.12)
-    k.box((10.6, 5.2, .75), "beam dark", (-14, 15.7, 8.85), bev=.15, jit=.05)     # mantel
+        k.box((1.9, 1.5, 1.7), fs, (X + s * 3.7, 14.9 - D, 7.0), bev=.12, jit=.04)
+    k.box((9.0, 4.0, 1.3), fs, (X, 16.3 - D, 7.9), bev=.12)
+    if cheeks:
+        for s in (-1, 1):
+            k.box((2.0, 3.4, 1.1), fs, (X + s * 3.5, 16.5 - D, 6.85), bev=.1, jit=.04)
+    k.box((10.6, 5.2, .75), "beam dark", (X, 15.7 - D, 8.85), bev=.15, jit=.05)     # mantel
     for s in (-1, 1):
-        k.box((.7, 1.2, .9), "beam dark", (-14 + s * 4.3, 13.7, 8.1), bev=.12)
+        k.box((.7, 1.2, .9), "beam dark", (X + s * 4.3, 13.7 - D, 8.1), bev=.12)
     # dwarf work: rune frieze and knot keystone
     for i in range(7):
-        x = -17.3 + i * 1.1
+        x = X - 3.3 + i * 1.1
         if i == 3:
             continue
-        k.box((.1, .16, .8), "metal ware", (x, 14.24, 7.85), bev=0)
-        k.box((.1, .16, .5), "metal ware", (x + .16, 14.24, 8.02 - .2 * (i % 2)), (0, 45 if i % 2 else -45, 0), 0)
-    k.box((.75, .2, .75), "metal ware", (-14, 13.72, 7.0), (0, 45, 0), .06)
-    k.box((.4, .28, .4), "soot iron", (-14, 13.72, 7.0), (0, 45, 0), .04)
+        k.box((.1, .16, .8), "metal ware", (x, 14.24 - D, 7.85), bev=0)
+        k.box((.1, .16, .5), "metal ware", (x + .16, 14.24 - D, 8.02 - .2 * (i % 2)), (0, 45 if i % 2 else -45, 0), 0)
+    k.box((.75, .2, .75), "metal ware", (X, 13.72 - D, 7.0), (0, 45, 0), .06)
+    k.box((.4, .28, .4), "soot iron", (X, 13.72 - D, 7.0), (0, 45, 0), .04)
     import common as C
     from hideout_lib import M
     secs = []
     for z, w, d in ((9.2, 8.8, 4.2), (11.5, 7.2, 3.9), (13.6, 5.7, 3.7), (15.4, 5.0, 3.6)):
-        y1 = 18.3
-        secs.append((z * S, [(( -14 - w / 2) * S, (y1 - d) * S), ((-14 + w / 2) * S, (y1 - d) * S), ((-14 + w / 2) * S, y1 * S), ((-14 - w / 2) * S, y1 * S)]))
+        y1 = 18.3 - D
+        secs.append((z * S, [(( X - w / 2) * S, (y1 - d) * S), ((X + w / 2) * S, (y1 - d) * S), ((X + w / 2) * S, y1 * S), ((X - w / 2) * S, y1 * S)]))
     C.loft(k.a, "hood", secs, M(fs))
-    horned_skull(k, -14, 14.35, 11.3, 1.5, "plaster wall", "soot iron")          # orc trophy
+    horned_skull(k, X, 14.35 - D, 11.3, 1.5, "plaster wall", "soot iron")          # orc trophy
     for i in range(3):                                          # logs and irons
-        k.log((-15.7, 14.3 + i * .5, 2.15 + .1 * i), (-12.3, 14.8 + i * .3, 2.2 + .22 * i), .28, "beam dark", 7, "beam light")
+        k.log((X - 1.7, 14.3 - D + i * .5, 2.15 + .1 * i), (X + 1.7, 14.8 - D + i * .3, 2.2 + .22 * i), .28, "beam dark", 7, "beam light")
     for s in (-1, 1):
-        k.tube([(-14 + s * 1.9, 13.6, 1.9), (-14 + s * 1.9, 13.6, 3.0), (-14 + s * 1.9, 13.35, 3.3)], .1, "soot iron", 5)
-    k.tube([(-17.0, 14.8, 5.6), (-15.6, 14.4, 5.75), (-14.6, 14.2, 5.6)], .09, "soot iron", 5)
-    k.tube([(-14.7, 14.2, 5.6), (-14.7, 14.2, 5.0)], .05, "soot iron", 4)
-    k.lathe([(0, 3.9), (.4, 3.92), (.68, 4.3), (.6, 4.75), (.7, 4.85), (.55, 4.8), (0, 4.7)], "soot iron", (-14.7, 14.2, 0), sides=12)
-    k.lathe([(0, 0), (.35, 0), (.5, .5), (.3, 1.0), (.38, 1.2), (0, 1.1)], "leather", (-17.6, 14.3, 9.2), sides=10)
-    k.lathe([(0, 0), (.3, 0), (.34, .75), (0, .75)], "metal ware", (-10.6, 14.0, 9.2), sides=10)
-    k.lathe([(0, 0), (.16, 0), (.16, .8), (0, .85)], "fabric c", (-11.6, 14.0, 9.2), sides=7)
+        k.tube([(X + s * 1.9, 13.6 - D, 1.9), (X + s * 1.9, 13.6 - D, 3.0), (X + s * 1.9, 13.35 - D, 3.3)], .1, "soot iron", 5)
+    k.tube([(X - 3, 14.8 - D, 5.6), (X - 1.6, 14.4 - D, 5.75), (X - 0.6, 14.2 - D, 5.6)], .09, "soot iron", 5)
+    k.tube([(X - 0.7, 14.2 - D, 5.6), (X - 0.7, 14.2 - D, 5.0)], .05, "soot iron", 4)
+    k.lathe([(0, 3.9), (.4, 3.92), (.68, 4.3), (.6, 4.75), (.7, 4.85), (.55, 4.8), (0, 4.7)], "soot iron", (X - 0.7, 14.2 - D, 0), sides=12)
+    k.lathe([(0, 0), (.35, 0), (.5, .5), (.3, 1.0), (.38, 1.2), (0, 1.1)], "leather", (X - 3.6, 14.3 - D, 9.2), sides=10)
+    k.lathe([(0, 0), (.3, 0), (.34, .75), (0, .75)], "metal ware", (X + 3.4, 14.0 - D, 9.2), sides=10)
+    k.lathe([(0, 0), (.16, 0), (.16, .8), (0, .85)], "fabric c", (X + 2.4, 14.0 - D, 9.2), sides=7)
     k.module("hearth", INT, role="structure", note="dressed stone hearth, rune frieze (dwarf), horned trophy (orc), crane and pot")
-    k.col("hearth left", (2.4, 4.6, 6.6), (-17.4, 16.1, 4.7), "hearth")
-    k.col("hearth right", (2.4, 4.6, 6.6), (-10.6, 16.1, 4.7), "hearth")
-    k.col("hearth back", (5, 1.4, 6.0), (-14, 17.7, 4.4), "hearth")
-    k.col("hearth hood", (8, 4.2, 8), (-14, 16.3, 12), "hearth")
+    k.col("hearth left", (2.4, 4.6, 6.6), (X - 3.4, 16.1 - D, 4.7), "hearth")
+    k.col("hearth right", (2.4, 4.6, 6.6), (X + 3.4, 16.1 - D, 4.7), "hearth")
+    k.col("hearth back", (5, 1.4, 6.0), (X, 17.7 - D, 4.4), "hearth")
+    k.col("hearth hood", (8, 4.2, 8), (X, 16.3 - D, 12), "hearth")
     # stack
-    k.box((4.8, 3.6, 16.4), "stone", (-14, 16.5, 23.2), bev=.1)
-    for i in range(12):
+    k.box((4.8, 3.6, 16.4 - low), "stone", (X, 16.5 - D, 23.2 - low / 2), bev=.1)
+    for i in range(rows):
         for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
             a = (i + (sx * sy > 0)) % 2
-            k.box((1.35 if a else .85, .85 if a else 1.35, 1.1), "rock", (-14 + sx * 2.12, 16.5 + sy * 1.55, 18.4 + i * 1.12), bev=.13, jit=.04)
-    k.box((6.2, 5.0, .7), "rock", (-14, 16.5, 31.6), bev=.18, jit=.05)
-    k.box((5.3, 4.2, .5), "stone dark", (-14, 16.5, 32.1), bev=.1)
+            k.box((1.35 if a else .85, .85 if a else 1.35, 1.1), "rock", (X + sx * 2.12, 16.5 - D + sy * 1.55, 18.4 + i * 1.12), bev=.13, jit=.04)
+    k.box((6.2, 5.0, .7), "rock", (X, 16.5 - D, 31.6 - low), bev=.18, jit=.05)
+    k.box((5.3, 4.2, .5), "stone dark", (X, 16.5 - D, 32.1 - low), bev=.1)
     for s in (-1, 1):
-        k.lathe([(0, 0), (.75, 0), (.6, .3), (.55, 1.4), (.72, 1.55), (.72, 1.8), (.45, 1.8), (.42, 1.2), (0, 1.2)], "roof red", (-14 + s * 1.2, 16.5, 32.3), sides=10)
+        k.lathe([(0, 0), (.75, 0), (.6, .3), (.55, 1.4), (.72, 1.55), (.72, 1.8), (.45, 1.8), (.42, 1.2), (0, 1.2)], "roof red", (X + s * 1.2, 16.5 - D, 32.3 - low), sides=10)
     k.module("chimney", EXT, role="structure", note="stone stack with quoins, cap and clay pots")
-    k.col("chimney", (5, 4, 17), (-14, 16.5, 24), "chimney")
+    k.col("chimney", (5, 4, 17 - low), (X, 16.5 - D, 24 - (low and low / 2)), "chimney")
 
 
-def furniture(k):
-    r = k.rng
+def table(k, X, Y):
+    """Table 6 x 3.4, two benches, food."""
     z = FT
-    # table 6 x 3.4 at the contract position, two benches, food
     for i in range(3):
-        k.box((6.2, 1.16, .32), "beam light", (11, -2.17 + i * 1.17, z + 2.92), bev=.07, jit=.03)
+        k.box((6.2, 1.16, .32), "beam light", (X, Y - 1.17 + i * 1.17, z + 2.92), bev=.07, jit=.03)
     for s in (-1, 1):
-        k.box((.55, 2.6, .4), "beam dark", (11 + s * 2.2, -1, z + 2.6), bev=.08)
-        k.sweep([(11 + s * 2.2, -1, z + .3), (11 + s * 2.2, -1, z + 1.4), (11 + s * 2.2, -1, z + 2.5)], [1.0, .6, .9], .5, (1, 0, 0), "beam dark")
-        k.box((.6, 2.8, .36), "beam dark", (11 + s * 2.2, -1, z + .18), bev=.1)
-        k.box((5.6, 1.15, .26), "beam light", (11, -1 + s * 2.75, z + 1.6), bev=.07, jit=.03)
+        k.box((.55, 2.6, .4), "beam dark", (X + s * 2.2, Y, z + 2.6), bev=.08)
+        k.sweep([(X + s * 2.2, Y, z + .3), (X + s * 2.2, Y, z + 1.4), (X + s * 2.2, Y, z + 2.5)], [1.0, .6, .9], .5, (1, 0, 0), "beam dark")
+        k.box((.6, 2.8, .36), "beam dark", (X + s * 2.2, Y, z + .18), bev=.1)
+        k.box((5.6, 1.15, .26), "beam light", (X, Y + s * 2.75, z + 1.6), bev=.07, jit=.03)
         for t in (-1, 1):
-            k.box((.35, .95, 1.5), "beam dark", (11 + t * 2.1, -1 + s * 2.75, z + .75), bev=.06)
-    k.beam((8.9, -1, z + 1.0), (13.1, -1, z + 1.0), .35, .35, "beam dark", bev=.05)
+            k.box((.35, .95, 1.5), "beam dark", (X + t * 2.1, Y + s * 2.75, z + .75), bev=.06)
+    k.beam((X - 2.1, Y, z + 1.0), (X + 2.1, Y, z + 1.0), .35, .35, "beam dark", bev=.05)
     tz = z + 3.08
-    for x, y in ((9.4, -1.7), (12.7, -.2)):
+    for x, y in ((X - 1.6, Y - .7), (X + 1.7, Y + .8)):
         k.lathe([(0, 0), (.3, 0), (.55, .28), (.5, .3), (.26, .08), (0, .08)], "leather", (x, y, tz), sides=10)
         k.lathe([(0, 0), (.22, 0), (.24, .5), (.18, .5), (.18, .1), (0, .1)], "metal ware", (x + .8, y - .3, tz), sides=8)
-    k.lathe([(0, -.65), (.25, -.55), (.36, 0), (.25, .55), (0, .65)], "beam light", (10.8, -.6, tz + .22), (0, 90, 25), 8)
-    k.lathe([(0, 0), (.34, 0), (.36, .08), (.1, .14), (.1, .8), (0, .82)], "fabric c", (11.6, -.9, tz), sides=8)
+    k.lathe([(0, -.65), (.25, -.55), (.36, 0), (.25, .55), (0, .65)], "beam light", (X - .2, Y + .4, tz + .22), (0, 90, 25), 8)
+    k.lathe([(0, 0), (.34, 0), (.36, .08), (.1, .14), (.1, .8), (0, .82)], "fabric c", (X + .6, Y + .1, tz), sides=8)
     k.module("table", INT, role="furniture", note="trestle table, two benches, bowls, bread, candle")
-    k.col("table", (6.2, 3.5, 3.1), (11, -1, z + 1.55), "table")
+    k.col("table", (6.2, 3.5, 3.1), (X, Y, z + 1.55), "table")
     for s in (-1, 1):
-        k.col(f"bench {s}", (5.6, 1.15, 1.75), (11, -1 + s * 2.75, z + .87), "table")
-    # bed 6 x 10 with the head at game z 14
-    X, Y = -17.5, -9.0
+        k.col(f"bench {s}", (5.6, 1.15, 1.75), (X, Y + s * 2.75, z + .87), "table")
+
+
+def bed(k, X, Y):
+    """Bed 6 x 10, head towards the door wall."""
+    z = FT
     for sx in (-1, 1):
         k.box((.4, 9.4, .9), "beam dark", (X + sx * 2.8, Y, z + 1.1), bev=.08)
         for y, h in ((Y - 4.8, 4.6), (Y + 4.8, 2.7)):
@@ -783,23 +861,34 @@ def furniture(k):
         k.lathe([(0, -1.15), (.35, -1.05), (.52, -.5), (.52, .5), (.35, 1.05), (0, 1.15)], "fabric c", (X + sx * 1.25, Y - 3.7, z + 2.12), (0, 90, 0), 9)
     k.module("bed", INT, role="furniture", note="post bed, carved headboard (elf), wool blanket, fur throw (orc)")
     k.col("bed", (6, 10, 2.1), (X, Y, z + 1.05), "bed")
-    # shelf on the east wall, rug, chandelier, herbs, cupboard barrel
+
+
+def shelf(k, X, Y):
+    """Wall shelf on the east wall; its collision box is added by the caller."""
+    r = k.rng
     for i in range(3):
-        k.box((1.3, 6.4, .22), "beam light", (21.6, 0, 5.4 + i * 1.9), bev=.05)
+        k.box((1.3, 6.4, .22), "beam light", (X, Y, 5.4 + i * 1.9), bev=.05)
         for sy in (-1, 1):
-            k.sweep([(22.2, sy * 2.6, 4.6 + i * 1.9), (21.7, sy * 2.6, 4.9 + i * 1.9), (21.2, sy * 2.6, 5.3 + i * 1.9)], .22, .3, (0, 1, 0), "beam dark")
-        y = -2.8
-        while y < 2.7:
+            k.sweep([(X + .6, Y + sy * 2.6, 4.6 + i * 1.9), (X + .1, Y + sy * 2.6, 4.9 + i * 1.9), (X - .4, Y + sy * 2.6, 5.3 + i * 1.9)], .22, .3, (0, 1, 0), "beam dark")
+        y = Y - 2.8
+        while y < Y + 2.7:
             c = r.choice(["pot", "book", "book", "jar"])
             zz = 5.51 + i * 1.9
             if c == "book":
                 h = r.uniform(.8, 1.15)
-                k.box((.8, .24, h), r.choice(["fabric b", "fabric a", "leather"]), (21.6, y, zz + h / 2), (r.uniform(-6, 6), 0, 0), .03)
+                k.box((.8, .24, h), r.choice(["fabric b", "fabric a", "leather"]), (X, y, zz + h / 2), (r.uniform(-6, 6), 0, 0), .03)
                 y += .3
             else:
-                k.lathe([(0, 0), (.3, 0), (.42, .4), (.24, .8), (.3, .95), (0, .9)], "leather" if c == "pot" else "metal ware", (21.6, y + .25, zz), sides=9)
+                k.lathe([(0, 0), (.3, 0), (.42, .4), (.24, .8), (.3, .95), (0, .9)], "leather" if c == "pot" else "metal ware", (X, y + .25, zz), sides=9)
                 y += 1.0
     k.module("shelf", INT, role="furniture", note="wall shelf with books, pots and jars")
+
+
+def furniture(k):
+    z = FT
+    table(k, 11, -1)
+    bed(k, -17.5, -9.0)
+    shelf(k, 21.6, 0)
     k.box((8.8, 6.8, .1), "rug", (8, 7.4, z + .05), bev=0)
     pelt(k, -14, 8.4, z + .03, 3.0, 3.0, "leather", 90)
     k.tube([(2.3 * math.cos(t), 4 + 2.3 * math.sin(t), 11.7) for t in [i * math.pi / 8 for i in range(16)]], .2, "beam dark", 6, True)
@@ -826,39 +915,65 @@ def furniture(k):
     k.col("shelf", (1.4, 6.4, 5), (21.6, 0, 7.4), "shelf")
 
 
+def flower_boxes(k, H):
+    r, D, n = k.rng, HOUSE.hy - H.hy, int(H.ww)
+    for c in H.wins["front"]:
+        k.box((H.ww + .2, 1.0, .9), "oak", (c, D - 20.9, 4.45), bev=.08, jit=.03)
+        for s in (-1, 1):
+            a = c + s * (H.ww / 2 - .6)
+            k.sweep([(a, D - 20.2, 3.2), (a, D - 20.6, 3.7), (a, D - 21.2, 4.0)], .3, .3, (1, 0, 0), "oak dark")
+        for i in range(n):
+            x = c - (n - 1) / 2 + i
+            k.clump(.62, ["leaf", "leaf light"][i % 2], (x, D - 20.95 + r.uniform(-.1, .1), 5.1), 3)
+            for _ in range(3):
+                k.rock((.3, .3, .24), r.choice(["roof red", "plaster", "thatch"]), (x + r.uniform(-.5, .5), D - 21.2 + r.uniform(-.3, .2), 5.35 + r.uniform(-.1, .35)), jag=.1)
+
+
+def creeper(k, x, y):
+    """Climbing leaves on the back wall, centred on x."""
+    r = k.rng
+    for i in range(26):
+        t = i / 25
+        k.clump(r.uniform(.6, 1.15), ["leaf", "leaf shade", "leaf light"][i % 3], (x + r.uniform(-2.6, 2.6) * (1 - .4 * t), y, 1.6 + 11.5 * t), 3)
+    for x0 in (x - 1.3, x + 1.1):
+        k.tube([(x0 + .5 * math.sin(i), y - .1, i * 2.2) for i in range(7)], [.22, .2, .18, .15, .12, .1, .05], "oak dark", 5)
+    k.module("creeper", EXT, role="prop", note="climbing leaves on the back wall")
+
+
+def rain_barrel(k, x, y):
+    k.lathe([(0, 0), (.95, 0), (1.22, 1.6), (.95, 3.2), (.82, 3.1), (.8, 2.6), (0, 2.6)], "oak", (x, y, 0), sides=12)
+    for f in (.12, .36, .66, .88):
+        rr = .95 + .27 * math.sin(math.pi * f) + .03
+        k.tube([(x + rr * math.cos(t), y + rr * math.sin(t), 3.2 * f) for t in [i * math.pi / 6 for i in range(12)]], .07, "iron", 4, True)
+
+
+def hay_bale(k, x, y, zz, a):
+    r = k.rng
+    m = k.b.new_parts()
+    k.box((3.7, 2.0, 1.8), "thatch", (0, 0, 0), bev=.28, jit=.1)
+    for s in (-1, 1):
+        k.box((.12, 2.1, 1.88), "oak dark", (s * .95, 0, 0), bev=.03)
+    for i in range(8):
+        t = r.uniform(-1.6, 1.6)
+        k.tube([(t, -.9, r.uniform(-.7, .7)), (t + r.uniform(-.4, .4), -1.35, r.uniform(-.8, .6))], [.05, .02], "thatch", 4)
+    k.move(k.since(m), rot=(0, 0, a), loc=(x, y, zz))
+
+
 def yard(k):
     r = k.rng
     k.beam((7, -19.8, 10.6), (7, -21.6, 10.6), .4, .4, "oak dark", bev=.05)
     k.sweep([(7, -20.0, 9.4), (7, -20.4, 10.1), (7, -21.2, 10.5)], .28, .3, (1, 0, 0), "oak dark")
     k.tube([(7, -21.1, 10.5), (7, -21.1, 9.9)], .05, "iron", 4)
     lantern(k, 7, -21.1, 9.0)
-    for c in WIN["front"]:                                      # flower boxes
-        k.box((6.2, 1.0, .9), "oak", (c, -20.9, 4.45), bev=.08, jit=.03)
-        for s in (-1, 1):
-            k.sweep([(c + s * 2.4, -20.2, 3.2), (c + s * 2.4, -20.6, 3.7), (c + s * 2.4, -21.2, 4.0)], .3, .3, (1, 0, 0), "oak dark")
-        for i in range(6):
-            x = c - 2.5 + i
-            k.clump(.62, ["leaf", "leaf light"][i % 2], (x, -20.95 + r.uniform(-.1, .1), 5.1), 3)
-            for _ in range(3):
-                k.rock((.3, .3, .24), r.choice(["roof red", "plaster", "thatch"]), (x + r.uniform(-.5, .5), -21.2 + r.uniform(-.3, .2), 5.35 + r.uniform(-.1, .35)), jag=.1)
+    flower_boxes(k, HOUSE)
     # split-log bench, hay bales, barrel, woodpile, creeper
     k.log((-17.6, -22.4, 1.55), (-11.0, -22.4, 1.55), .62, "oak dark", 9)
     for x in (-16.4, -12.2):
         k.log((x, -23.0, .45), (x, -21.7, .45), .5, "oak dark", 8)
     k.module("yard-front", EXT, role="prop", note="lantern bracket, flower boxes, log bench")
     for x, y, zz, a in ((14.6, -22.4, .9, 4), (18.6, -22.45, .9, -3), (16.7, -22.35, 2.65, 2)):
-        m = k.b.new_parts()
-        k.box((3.7, 2.0, 1.8), "thatch", (0, 0, 0), bev=.28, jit=.1)
-        for s in (-1, 1):
-            k.box((.12, 2.1, 1.88), "oak dark", (s * .95, 0, 0), bev=.03)
-        for i in range(8):
-            t = r.uniform(-1.6, 1.6)
-            k.tube([(t, -.9, r.uniform(-.7, .7)), (t + r.uniform(-.4, .4), -1.35, r.uniform(-.8, .6))], [.05, .02], "thatch", 4)
-        k.move(k.since(m), rot=(0, 0, a), loc=(x, y, zz))
-    k.lathe([(0, 0), (.95, 0), (1.22, 1.6), (.95, 3.2), (.82, 3.1), (.8, 2.6), (0, 2.6)], "oak", (22.2, -22.3, 0), sides=12)
-    for f in (.12, .36, .66, .88):
-        rr = .95 + .27 * math.sin(math.pi * f) + .03
-        k.tube([(22.2 + rr * math.cos(t), -22.3 + rr * math.sin(t), 3.2 * f) for t in [i * math.pi / 6 for i in range(12)]], .07, "iron", 4, True)
+        hay_bale(k, x, y, zz, a)
+    rain_barrel(k, 22.2, -22.3)
     k.module("yard-store", EXT, role="prop", note="hay bales, rain barrel")
     for row in range(5):                                        # woodpile on the west side
         for i in range(8 - row % 2):
@@ -867,17 +982,124 @@ def yard(k):
     for y in (-4.5, 4.6):
         k.box((1.5, .3, 5.2), "oak dark", (-25.85, y, 2.6), bev=.06)
     k.module("woodpile", EXT, role="prop")
-    for i in range(26):                                         # creeper on the back wall corner
-        t = i / 25
-        k.clump(r.uniform(.6, 1.15), ["leaf", "leaf shade", "leaf light"][i % 3], (19.5 + r.uniform(-2.6, 2.6) * (1 - .4 * t), 20.35, 1.6 + 11.5 * t), 3)
-    for x0 in (18.2, 20.6):
-        k.tube([(x0 + .5 * math.sin(i), 20.25, i * 2.2) for i in range(7)], [.22, .2, .18, .15, .12, .1, .05], "oak dark", 5)
-    k.module("creeper", EXT, role="prop", note="climbing leaves on the back wall")
+    creeper(k, 19.5, 20.35)
     k.col("bench", (6.6, 1.3, 2.2), (-14.3, -22.4, 1.1), "yard-front")
     k.col("hay", (8.0, 2.2, 1.8), (16.6, -22.4, .9), "yard-store")
     k.col("hay top", (3.8, 2.1, 1.8), (16.7, -22.35, 2.65), "yard-store")
     k.col("rain barrel", (2.3, 2.3, 3.2), (22.2, -22.3, 1.6), "yard-store")
     k.col("woodpile", (1.8, 9.4, 4.8), (-25.8, 0, 2.4), "woodpile")
+
+
+# ------------------------------------------------------------------ cottage
+def cottage_frame(k):
+    H = COTTAGE
+
+    def u(y):
+        return under(y, H)
+    for x in (-17.6, -12, -3.6, 0, 4, 8, 12, 17.6):
+        for s in (-1, 1):
+            k.sweep([(x, s * 16.6, u(16.6) - 0.35), (x, s * 7.7, u(7.7) - 0.42 - sag(x, H) * .5), (x, s * 0.1, u(0) - 0.45 - sag(x, H))], 0.5, 0.65, (0, .6 * s, .8), "oak dark")
+        if abs(x) < 15:
+            k.beam((x, -5.4, 21.0 - sag(x, H)), (x, 5.4, 21.0 - sag(x, H)), 0.45, 0.65, "oak dark", bev=0.06)
+    for x in (-12, 0, 12):
+        k.beam((x, -13.6, WALL_TOP - 0.3), (x, 13.6, WALL_TOP - 0.3), 0.9, 1.05, "oak dark", bev=0.13)
+        k.beam((x, 0, WALL_TOP + 0.2), (x, 0, 20.8 - sag(x, H)), 0.75, 0.75, "oak dark", (1, 0, 0), 0.1)
+        for s in (-1, 1):
+            if x or s > 0:                                      # no knee brace above the door
+                k.sweep([(x, s * 12.4, 10.4), (x, s * 11.2, 12.6), (x, s * 8.6, 14.6)], [.7, .6, .6], 0.7, (1, 0, 0), "oak dark")
+            k.sweep([(x, s * 0.3, 16.9), (x, s * 1.3, 18.8), (x, s * 3.4, 20.4)], 0.45, 0.5, (1, 0, 0), "oak dark")
+    for s in (-1, 1):
+        k.beam((-18.8, s * 7.7, u(7.7) - 1.0), (18.8, s * 7.7, u(7.7) - 1.0), 0.55, 0.55, "oak dark", bev=0.06)
+    k.module("roof-frame", EXT, role="structure", note="rafters, three tie beams, king posts, curved braces; seen from inside")
+
+
+def cottage_furniture(k):
+    z = FT
+    table(k, 10.5, -4)
+    bed(k, -12, -6.8)
+    shelf(k, 14.6, 4.6)
+    k.box((7.4, 5.0, .1), "rug", (8, 4.6, z + .05), bev=0)
+    pelt(k, -7, 2.6, z + .03, 2.6, 2.6, "leather", 90)
+    k.tube([(1.8 * math.cos(t), 1 + 1.8 * math.sin(t), 11.4) for t in [i * math.pi / 8 for i in range(16)]], .18, "beam dark", 6, True)
+    k.cyl(.42, .45, "beam dark", (0, 1, 11.4), sides=8, bev=.08)
+    for i in range(3):
+        t = math.pi * i / 3
+        k.beam((1.7 * math.cos(t), 1 + 1.7 * math.sin(t), 11.4), (-1.7 * math.cos(t), 1 - 1.7 * math.sin(t), 11.4), .18, .18, "beam light", bev=.03)
+    for i in range(6):
+        t = 2 * math.pi * i / 6
+        k.lathe([(0, 0), (.24, 0), (.13, .08), (.13, .4), (0, .42)], "fabric c", (1.8 * math.cos(t), 1 + 1.8 * math.sin(t), 11.55), sides=6)
+    k.tube([(0, 1, 11.5), (0, 1, 14.5)], .07, "soot iron", 4)
+    for i in range(4):                                          # herb bundles on the east tie beam
+        y = -5 + i * 2.1
+        k.lathe([(0, 0), (.34, -.2), (.3, -1.0), (.06, -1.35), (.06, -1.6), (0, -1.6)], "fabric c" if i % 2 else "leather", (12, y, 14.1), sides=7)
+        k.tube([(12, y, 14.0), (12, y, 14.6)], .04, "fabric c", 4)
+    x, y, h = -13.7, 1.3, 3.2
+    k.lathe([(0, 0), (.95, 0), (1.25, h * .5), (.95, h), (.82, h - .08), (0, h - .1)], "beam light", (x, y, z), sides=12)
+    for f in (.14, .4, .68, .88):
+        rr = .95 + .3 * math.sin(math.pi * f) + .03
+        k.tube([(x + rr * math.cos(t), y + rr * math.sin(t), z + h * f) for t in [i * math.pi / 6 for i in range(12)]], .06, "soot iron", 4, True)
+    k.module("fittings", INT, role="furniture", note="rug, hearth pelt (orc), wheel chandelier, herbs, barrel")
+    k.col("barrel", (2.5, 2.5, 3.2), (x, y, z + 1.6), "fittings")
+    k.col("shelf", (1.4, 6.4, 5), (14.6, 4.6, 7.4), "shelf")
+
+
+def cottage_yard(k):
+    r = k.rng
+    k.tube([(0, -16.9, 12.2), (0, -16.9, 11.7)], .05, "iron", 4)
+    lantern(k, 0, -16.9, 10.8)
+    flower_boxes(k, COTTAGE)
+    k.log((-13.4, -16.4, 1.55), (-8.2, -16.4, 1.55), .62, "oak dark", 9)
+    for x in (-12.4, -9.2):
+        k.log((x, -17.0, .45), (x, -15.7, .45), .5, "oak dark", 8)
+    k.module("yard-front", EXT, role="prop", note="porch lantern, flower boxes, log bench")
+    hay_bale(k, 10.4, -16.4, .9, 4)
+    rain_barrel(k, 15.0, -16.3)
+    k.module("yard-store", EXT, role="prop", note="hay bale, rain barrel")
+    for row in range(4):                                        # woodpile on the west side, behind the window
+        for i in range(5 - row % 2):
+            y = 4.4 + i * 1.02 + (row % 2) * .5
+            k.log((-19.4 + r.uniform(-.1, .1), y, .5 + row * .86), (-18.0, y, .5 + row * .86), .48 * r.uniform(.88, 1.04), "oak dark", 7)
+    for y in (3.6, 9.3):
+        k.box((1.4, .3, 4.4), "oak dark", (-18.7, y, 2.2), bev=.06)
+    k.module("woodpile", EXT, role="prop")
+    creeper(k, 14.2, 14.35)
+    k.col("bench", (5.2, 1.3, 2.2), (-10.8, -16.4, 1.1), "yard-front")
+    k.col("hay", (3.8, 2.2, 1.8), (10.4, -16.4, .9), "yard-store")
+    k.col("rain barrel", (2.3, 2.3, 3.2), (15.0, -16.3, 1.6), "yard-store")
+    k.col("woodpile", (1.8, 6.0, 4.0), (-18.7, 6.45, 2.0), "woodpile")
+
+
+def cottage():
+    """Half the floor area of the house, same door, wall and window heights: an own layout, not a scaled copy."""
+    b, k = start("hideout-cottage", "Hideout cottage")
+    H = COTTAGE
+    base(k, H)
+    walls(k, H)
+    gables(k, H, cottage_timbers, 18.2, 25.6)
+    cottage_frame(k)
+    roof(k, H)
+    porch(k, H)
+    doors(k, H)
+    panes(k, H)
+    hearth(k, -7, 6.0, 9, True)
+    cottage_furniture(k)
+    cottage_yard(k)
+    chest(k, 10.5, 9.5, FT)
+    fire(k, -7, 6.0)
+    lantern_glow(k, 0, -16.9, 10.8)
+    k.module("lantern-glow", FLAT, (0, -16.9, 10.8), "flame")
+    candles(k, 0, 1, 11.95, 1.8, 6, (11.1, -3.9, 5.3))
+    k.free += [("door corridor (x +-3, game z -5..28)", (-3, -28, 2.2), (3, 5, 7.5), ()),
+               ("door opening", (-3.9, -15, 2.2), (3.9, -12.2, 10.4), ()),
+               ("way to the chest", (3, 0.2, 2.2), (13, 8, 7.0), ()),
+               ("way to the hearth", (-11, -1, 2.2), (-3, 5.2, 7.0), ())]
+    contract = {"stage": "cottage", "wallsOuter": [34, 28], "door": {"width": 8, "height": 10, "leaves": ["door-left", "door-right"]},
+                "stash": {"module": "chest", "bottomCentre": [10.5, 1.4, -9.5], "size": [4, 2.5, 2.5]},
+                "lights": [{"module": "ember", "position": [-7, 2.45, -8.5], "color": [255, 160, 80], "brightness": 2, "range": 26},
+                           {"module": "lantern-glow", "position": [0, 10.8, 16.9], "color": [255, 190, 110], "brightness": 1.4, "range": 20}]}
+    return b, k, contract, (21, 19), {"description": "Half-size variant of the hideout house: 34 x 28 stud timber-framed cottage with thatched roof and porch, the same double door and wall height, five leaded windows, open roof frame, stone hearth, table, bed, shelf and stash chest.",
+                                      "notes": "Variant of hideout-house with its own floor plan; not a runtime stage, not wired into the game.",
+                                      "nocol": ["glow and glass meshes (window proxies are separate boxes)", "rug, dishes, chandelier, herbs", "shutters, flower boxes, barge boards, ridge, porch lantern"]}
 
 
 # ------------------------------------------------------------------ beauty renders (never saved)
@@ -905,7 +1127,8 @@ def beauty():
     gm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (.12, .2, .05, 1)
     me.materials.append(gm)
     sc.collection.objects.link(bpy.data.objects.new("ground", me))
-    lights = {"hideout-house": [(-14, 11.6, 4.0, 3500), (0, 4, 10.6, 7000), (7, -21.6, 9, 700)], "hideout-tent": [(-3.6, -10.6, 5.2, 900), (0, 0, 4.5, 700)],
+    lights = {"hideout-house": [(-14, 11.6, 4.0, 3500), (0, 4, 10.6, 7000), (7, -21.6, 9, 700)], "hideout-cottage": [(-7, 5.6, 4.0, 2400), (0, 1, 10.4, 4000), (0, -17.5, 10.6, 450)],
+              "hideout-tent": [(-3.6, -10.6, 5.2, 900), (0, 0, 4.5, 700)],
               "hideout-campfire": [(0, 0, 3.6, 2500)]}[aid]
     for x, y, z, e in lights:
         d = bpy.data.lights.new("point", "POINT")
@@ -920,6 +1143,8 @@ def beauty():
     shots = {
         "hideout-house": [("beauty-front-left", (-38, -58, 17), (0, -4, 12), 32), ("beauty-rear-right", (46, 54, 24), (0, 0, 13), 32), ("beauty-door", (5, -48, 7), (0, -18, 10), 34),
                           ("interior-from-door", (1.5, -16.5, 8), (-3, 12, 6.5), 17), ("interior-to-door", (19, 16.5, 9), (-6, -12, 5), 17)],
+        "hideout-cottage": [("beauty-front-left", (-29, -45, 14), (0, -3, 10), 32), ("beauty-rear-right", (35, 42, 19), (0, 0, 10.5), 32), ("beauty-door", (4, -38, 7), (0, -12, 9.5), 34),
+                            ("interior-from-door", (1.5, -11, 7.6), (-1.5, 8, 6), 16), ("interior-to-door", (13, 11.2, 8.4), (-5, -8, 4.5), 16)],
         "hideout-tent": [("beauty-front", (-13, -27, 7), (0, -2, 3.2), 34), ("beauty-rear", (18, 20, 9), (0, 0, 3), 34), ("interior-from-door", (.6, -8.6, 3.8), (-.6, 5, 1.4), 20)],
         "hideout-campfire": [("beauty-front", (-9, -17, 8), (0, 0, 2.2), 36), ("beauty-rear", (13, 14, 7), (0, 0, 2.2), 36)]}[aid]
     for name, pos, look, lens in shots:
@@ -930,7 +1155,7 @@ def beauty():
         bpy.ops.render.render(write_still=True)
 
 
-BUILDERS = {"hideout-campfire": campfire, "hideout-tent": tent, "hideout-house": house}
+BUILDERS = {"hideout-campfire": campfire, "hideout-tent": tent, "hideout-house": house, "hideout-cottage": cottage}
 
 
 def main():
@@ -940,7 +1165,7 @@ def main():
     only = argv[argv.index("--only") + 1].split(",") if "--only" in argv else list(BUILDERS)
     for aid in only:
         b, k, contract, foot, extra = BUILDERS[aid]()
-        extra.update(generator=GEN, pivot=PIVOT, max_triangles=90000, notes="Replaces the plain-Part recipe of src/shared/Eldoria/HideoutBuild.luau later; runtime unchanged in this slice.")
+        extra = {"notes": "Replaces the plain-Part recipe of src/shared/Eldoria/HideoutBuild.luau later; runtime unchanged in this slice.", **extra, "generator": GEN, "pivot": PIVOT, "max_triangles": 90000}
         finalize(b, k, extra, contract, foot, "--replace" in argv)
 
 

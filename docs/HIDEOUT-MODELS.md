@@ -1,8 +1,9 @@
-# Hideout models (campfire, tent, house)
+# Hideout models (campfire, tent, house, cottage)
 
 Blender models meant to replace the plain-Part Hub hideout of `src/shared/Eldoria/HideoutBuild.luau`.
 Status: **uploaded (2026-12-25, approved Model assets) and wired into the server runtime; house door walked in Studio play.**
 The runtime keeps the Part recipe as fallback. See section 6 for what the code does and what is unverified.
+The half-size `hideout-cottage` is **built only: not uploaded, not wired into the runtime, not seen in Studio** (section 9).
 
 Style: lively wooden medieval, neutral for all players, with one quiet mark per race: human timber framing,
 elf leaf carving, dwarf dressed stone with a rune frieze, orc hide and horned skull.
@@ -156,3 +157,48 @@ reads the world and places; `src/shared/Eldoria/WorldCampRules.luau` (pure, test
 - One log line `[Eldoria] WorldCamps: ...` gives counts and the reasons for skipped sites.
 - **Not verified**: everything in Studio (terrain probes, obstacle queries, door reach, walking in), second asset load next to
   the hub-style settlement in the sandbox, all numbers are placeholders.
+
+## 9. Cottage (half-size variant of the house)
+
+`hideout-cottage`: outer walls 34 x 28 studs (952 square studs, half of the 1920 of the house). Same style, door (8 x 10), floor (y 1.4),
+wall top (y 15.2), window height and roof pitch; an own layout, not a scaled copy. The roof is lower because the span is shorter
+(ridge at about y 27, chimney pots y 30.7). Five narrower windows instead of seven, two-board shutters, three tie beams.
+
+1 character = 1 stud across, 1 line = 2 studs, as in section 1.
+
+```
+      x -17       -7           0       +8       +17
+z -14  P======[chimney]=================WWWW=====P
+       |    HHHHHHHHHHH                [CHST]    |   CHST stash (10.5, -9.5)
+       |    H  fire   H                         S|   fire (-7, -8.5), S wall shelf z -7.8..-1.4
+z  -6  |    hearthstone             rrrrrrrr    S|
+       |       pelt                 r  rug r    S|
+       |BB                          rrrrrrrr     |   BB barrel (-13.7, -1.3)
+z   0  |               (chandelier)    -bench-   |
+       W [bed foot]       :     :     [ TABLE ]  W   table (10.5, 4), window west z 3, east z 5
+       W [  BED  ]        :free:       -bench-   W   bed (-12, 6.8), head towards the door wall
+       | [       ]     D  :     :  D             |   D open door leaves
+z +12  | [pillow ]     D  :     :  D             |
+z +14  P===WWWW======/           \======WWWW====P   door x -4..4, windows x -12.3..-7.9 and 7.9..12.3
+          [flowers]  o [ steps ] o   [flowers]       o porch posts, lantern under the porch beam (0, 16.9)
+          [log bench]                [hay][barrel]
+z +28                  landing
+```
+
+| | cottage |
+| --- | --- |
+| `footprint` half x, z | 21, 19 |
+| stash chest, bottom centre, size | (10.5, 1.4, -9.5), 4 x 2.5 x 2.5 |
+| light points | ember (-7, 2.45, -8.5), lantern (0, 10.8, 16.9) |
+| must stay free (checked by the generator) | corridor x +-3, y 2.2..7.5, z -5..28; door gap; way to the chest; way to the hearth |
+
+- Modules: the same 36 names and sheets as the house (section 4). The `window`, `wall`, `roof`, `porch`, `door`, `hearth`, `table`, `bed` and
+  `shelf` functions of `tools/gen/hideout.py` are shared; the sizes are in the `HOUSE` and `COTTAGE` layouts. The house keeps its
+  order of random numbers: a rebuild gives a byte-identical `assets/specs/hideout-house.json` and the same vertices.
+- The hearth has cheek stones between piers and hood; the uploaded house has a small gap there, only visible from the side.
+- `tools/hideout-models.mjs` still generates only the three runtime stages. A runtime stage or a choice between house and cottage is
+  not decided and not built; `runtimeContract.stage` is `cottage`.
+- `tests/hideout-collision.test.mjs` checks door, corridor, roof and gables, the heights against the house, and walks a 2 x 2 x 5
+  stud body from the porch to chest, hearth, table and bed. This is geometry only: **not walk-tested in Studio**.
+- Render review: front, side, rear, three-quarter, perspective and two interior views looked at by the building agent (Claude) on
+  2026-12-25. The owner's review is open.
