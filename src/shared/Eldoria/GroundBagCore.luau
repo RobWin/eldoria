@@ -14,6 +14,7 @@ GroundBagCore.MAX_ENTRIES = 64
 GroundBagCore.TTL_DEATH = 300
 GroundBagCore.TTL_DROP = 120
 GroundBagCore.TTL_SPILL = 120
+GroundBagCore.TTL_THROWN = 300 -- a thrown spear (owner decision: it must not be lost)
 -- Owner-only window of a DEATH bag (owner decision 2026-12-23, "Erst nur ich"): from creation only
 -- the fallen player may loot it, then anyone. Must stay shorter than TTL_DEATH.
 GroundBagCore.OWNER_ONLY_SECONDS = 120
@@ -121,6 +122,8 @@ function GroundBagCore.ttlFor(kind: any): number
 		return GroundBagCore.TTL_DEATH
 	elseif kind == "spill" then
 		return GroundBagCore.TTL_SPILL
+	elseif kind == "thrown" then
+		return GroundBagCore.TTL_THROWN
 	end
 	return GroundBagCore.TTL_DROP
 end
@@ -166,11 +169,11 @@ local function idBefore(a: any, b: any): boolean
 	return tostring(a) < tostring(b)
 end
 
--- Eviction rank per kind (G2b-2b-3a): spill bags go first, then drop bags, then death bodies, so a
+-- Eviction rank per kind (G2b-2b-3a): spill bags go first, then drop bags, then thrown spears, then death bodies, so a
 -- burst of spill bags cannot evict another player's death body. Since G2b-2b-3b a spill or drop bag
 -- never evicts a death body at all (mayEvict below). A missing or unknown kind ranks like "drop"
 -- (ttlFor treats it the same way).
-local EVICT_RANK = { spill = 1, drop = 2, death = 3 }
+local EVICT_RANK = { spill = 1, drop = 2, thrown = 3, death = 4 }
 
 local function evictRank(kind: any): number
 	return EVICT_RANK[kind] or 2
@@ -178,14 +181,14 @@ end
 
 -- Which kinds a new bag may evict (G2b-2b-3b): a non-death bag NEVER evicts a death body. A new
 -- spill bag evicts only spill bags; a new drop bag (or a missing/unknown kind) evicts spill, then
--- drop bags; a new death body may evict spill, then drop, then death bodies.
+-- drop bags; a thrown spear also older thrown ones; a new death body may evict every kind, death bodies last.
 local function mayEvict(newKind: any, victimKind: any): boolean
 	local newRank = evictRank(newKind)
 	return evictRank(victimKind) <= newRank
 end
 
 -- bags = list of { id, createdAt, kind? }. Returns the ids to evict so that adding newBag keeps the
--- count at or below MAX_BAGS: by kind (spill, then drop, then death), within a kind oldest first
+-- count at or below MAX_BAGS: by kind (spill, drop, thrown, death), within a kind oldest first
 -- (createdAt, then id as a deterministic tie-break). A bag with the same id as newBag is not counted
 -- (it is replaced, not added). The new bag itself is never evicted.
 -- Refusal (G2b-2b-3b): when the bags the new kind may evict (see mayEvict) are too few to make room,

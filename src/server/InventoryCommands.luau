@@ -16,8 +16,8 @@
 	  restoreDropped(player, basket) -> (ok, code)           Port.restoreDropped
 	  revision(player) -> integer                            Port.revision
 	  gridSnapshot(player) -> snapshot message?              Port.gridSnapshot
-	  spawnDrop(player, basket, at?) -> (ok, cut, bagId)     see InventoryCommands.makeSpawnDrop
-	  countDropBags(userId) -> number                        live drop bags of that owner (cap check,
+	  spawnDrop(player, basket, at?, kind, details?) -> (ok, cut, bagId)   see InventoryCommands.makeSpawnDrop
+	  countDropBags(userId, kind) -> number                  live bags of that owner and kind, "drop" or "thrown" (cap check,
 	                                                         and recount after a raising spawn)
 	  bagCount() -> number                                   all live ground bags
 	  maxBags                                                GroundBagCore.MAX_BAGS
@@ -44,7 +44,7 @@
 	resync.
 
 	API: InventoryCommands.new(deps) -> { handle(player, raw), forget(player), canDropWorn(player, instanceId),
-	dropWornAt(player, instanceId, position) }. The last two are for server code (a thrown spear), take no
+	dropWornAt(player, instanceId, position, details?) }. The last two are for server code (a thrown spear), take no
 	rate-limit token, answer (ok, code) and send no reject; see their comments. `handle` never
 	throws for any `raw`. Loot ops (G3c-2) carry no rev and trigger no extra resync: a take answers
 	nothing on 'ok' (the service pushes), otherwise a reject from LOOT_CODES ('unavailable' for an
@@ -61,6 +61,8 @@ InventoryCommands.RATE = 10
 InventoryCommands.BURST = 5
 -- Live drop bags one owner may have at the same time.
 InventoryCommands.MAX_DROP_BAGS_PER_OWNER = 3
+-- Thrown spears count on their own, so spears that lie around never block an ordinary drop, nor the other way round.
+InventoryCommands.MAX_THROWN_BAGS_PER_OWNER = 3
 
 local LAYOUT_OPS = { move = true, rotate = true, merge = true, split = true }
 local LOOT_OPS = { lootTake = true, lootTakeAll = true, lootClose = true }
@@ -109,9 +111,9 @@ function InventoryCommands.toBagBasket(basket: any): { [string]: number }?
 	return { [itemId] = count }
 end
 
--- Production adapter for deps.spawnDrop: converts the drop basket and spawns a 'drop' bag at `at` (a
--- position of server code, never of a client), else at the player's server-side position. Returns
--- (ok, cut, bagId) exactly like GroundBagService:spawnBag.
+-- Production adapter for deps.spawnDrop: converts the drop basket and spawns a bag of `kind` ('drop', or
+-- 'thrown' with its `details`) at `at` (a position of server code, never of a client), else at the
+-- player's server-side position. Returns (ok, cut, bagId) exactly like GroundBagService:spawnBag.
 --
 -- CONTRACT (G3b-2A): GroundBagService:spawnBag raises only BEFORE it mutates any state. A raise
 -- therefore means "no bag exists" and the handler restores the WHOLE dropped basket. The handler
@@ -119,7 +121,13 @@ end
 -- when the spawn raised but the owner's drop-bag count grew (or the count is unreadable), a bag
 -- may exist, so it warns "UNKNOWN loss", restores NOTHING (no duplication) and rejects unavailable.
 function InventoryCommands.makeSpawnDrop(bagService: any, positionOf: (any) -> any)
-	return function(player: any, basket: any, at: any): (boolean, { [string]: number }, number?)
+	return function(
+		player: any,
+		basket: any,
+		at: any,
+		kind: string,
+		details: any
+	): (boolean, { [string]: number }, number?)
 		local bagBasket = InventoryCommands.toBagBasket(basket)
 		if bagBasket == nil then
 			return false, {}, nil
@@ -128,7 +136,7 @@ function InventoryCommands.makeSpawnDrop(bagService: any, positionOf: (any) -> a
 		if position == nil then
 			return false, {}, nil
 		end
-		return bagService:spawnBag(position, bagBasket, "drop", player.UserId)
+		return bagService:spawnBag(position, bagBasket, kind, player.UserId, details)
 	end
 end
 
@@ -256,11 +264,20 @@ function InventoryCommands.new(deps: any)
 	end
 
 	-- Where a dropped unit comes from: the snapshot list that names it and the removal. The client command knows
-	-- only the grid.
-	type Source = { list: string, remove: (player: any, id: any, n: any) -> ...any }
-	local GRID: Source = { list = "stacks", remove = deps.dropStack }
+	-- only the grid; a worn piece leaves this way only when it is thrown. `kind` = the bag it becomes, `cap` = how many of
+	-- those one owner may have.
+	type Source =
+		{ list: string, kind: string, cap: number, remove: (player: any, id: any, n: any) -> ...any }
+	local GRID: Source = {
+		list = "stacks",
+		kind = "drop",
+		cap = InventoryCommands.MAX_DROP_BAGS_PER_OWNER,
+		remove = deps.dropStack,
+	}
 	local WORN: Source = {
 		list = "equipment",
+		kind = "thrown",
+		cap = InventoryCommands.MAX_THROWN_BAGS_PER_OWNER,
 		remove = function(player: any, id: any): ...any
 			if type(deps.dropWorn) ~= "function" then
 				return false, "unavailable", nil
@@ -361,8 +378,9 @@ function InventoryCommands.new(deps: any)
 		stackId: any,
 		units: any,
 		at: any,
-		checkOnly: boolean?
-	) -> (boolean, string?, boolean)
+		checkOnly: boolean?,
+		details: any?
+	) -> (boolean, string?, boolean, number?)
 
 	-- The client command.
 	local function drop(player: any, cmd: any)
@@ -376,7 +394,7 @@ function InventoryCommands.new(deps: any)
 	end
 
 	--[[
-		The drop itself, for the client command and for server code. Returns (ok, code, touched); `touched` = the
+		The drop itself, for the client command and for server code. Returns (ok, code, touched, bagId); `touched` = the
 		inventory may have changed, so the caller must resync. `at` = where the bag goes, nil = at the player.
 		`checkOnly` stops before the first change: the bag caps, the lookup and the position were then fine. A worn piece that
 		EquipmentOwner.takeWorn refuses (a starter piece, extras) is refused only at the removal itself.
@@ -387,8 +405,9 @@ function InventoryCommands.new(deps: any)
 		stackId: any,
 		units: any,
 		at: any,
-		checkOnly: boolean?
-	): (boolean, string?, boolean)
+		checkOnly: boolean?,
+		details: any?
+	): (boolean, string?, boolean, number?)
 		if not yes(deps.isAlive, player) then
 			return false, "not_allowed", false
 		end
@@ -409,12 +428,12 @@ function InventoryCommands.new(deps: any)
 		local okUser, userId = pcall(function()
 			return player.UserId
 		end)
-		local own = numberOf(deps.countDropBags, if okUser then userId else nil)
+		local own = numberOf(deps.countDropBags, if okUser then userId else nil, source.kind)
 		local all = numberOf(deps.bagCount)
 		if own == nil or all == nil then
 			return false, "unavailable", false
 		end
-		if own >= InventoryCommands.MAX_DROP_BAGS_PER_OWNER then
+		if own >= source.cap then
 			return false, "not_allowed", false
 		end
 		-- A drop must never evict anyone's bags: refuse while the global cap is reached.
@@ -449,7 +468,7 @@ function InventoryCommands.new(deps: any)
 			return false, "unavailable", true
 		end
 
-		local okSpawn, spawned, cut, bagId = pcall(deps.spawnDrop, player, basket, at)
+		local okSpawn, spawned, cut, bagId = pcall(deps.spawnDrop, player, basket, at, source.kind, details)
 		local cutEmpty = type(cut) == "table" and next(cut) == nil
 		if okSpawn and spawned == true and bagId ~= nil and cutEmpty then
 			-- Tools are destroyed only after the bag exists, and only when no unit is left. An
@@ -463,12 +482,12 @@ function InventoryCommands.new(deps: any)
 					report("drop could not destroy tools: " .. tostring(err))
 				end
 			end
-			return true, nil, true
+			return true, nil, true, bagId
 		end
 
 		-- Defensive check of the makeSpawnDrop contract: a raising spawn must not have left a bag.
 		if not okSpawn then
-			local after = numberOf(deps.countDropBags, if okUser then userId else nil)
+			local after = numberOf(deps.countDropBags, if okUser then userId else nil, source.kind)
 			if after == nil or after > own then
 				report(
 					string.format(
@@ -643,20 +662,28 @@ function InventoryCommands.new(deps: any)
 		return ok, code
 	end
 
-	-- Drops the worn piece `instanceId` as a drop bag at `position` (server code only: a client position is never
-	-- accepted here). The same path as the drop command, with its caps, restore and spill; a restore puts the piece
+	-- Lays the worn piece `instanceId` down as a "thrown" bag at `position` (server code only: a client position is never
+	-- accepted here); `details` goes to the bag. Third result: the bag id. The same path as the drop command, with its caps, restore and spill; a restore puts the piece
 	-- into the grid, not back into its slot. Always resyncs; the caller reports a refusal.
-	function commands.dropWornAt(player: any, instanceId: any, position: any): (boolean, string?)
+	function commands.dropWornAt(
+		player: any,
+		instanceId: any,
+		position: any,
+		details: any?
+	): (boolean, string?, number?)
 		local okCall, ok, code = true, false, "unavailable" :: string?
+		local bagId: number? = nil
 		if position ~= nil then
-			okCall, ok, code = pcall(dropUnits, player, WORN, instanceId, 1, position)
+			local _touched
+			okCall, ok, code, _touched, bagId =
+				pcall(dropUnits, player, WORN, instanceId, 1, position, false, details)
 		end
 		resync(player)
 		if not okCall then
 			report("drop failed: " .. tostring(ok))
 			return false, "unavailable"
 		end
-		return ok, code
+		return ok, code, bagId
 	end
 
 	-- Drops the player's bucket, including its rate_limited flag.

@@ -4,6 +4,14 @@ Creature roles should be recognizable at a distance and reinforce biome, threat,
 
 Each production creature needs a documented role, silhouette, biome, behavior, health/damage range, loot table, rig type, animation set, asset provenance, and performance budget. Keep AI, stats, and loot independent from the visual model. Verify all rigs and animations in a Studio playtest before marking a model approved.
 
+## Figure enemies (orc, dwarf, elf)
+
+`OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the uploaded roster figures (8 presets per race; `ElfRogue` uses the male and female elves). `src/server/FigureLibrary.luau` loads them at server start and publishes one rigid R15 template per preset as `ServerStorage.EldoriaAssets.Creatures.<Type>_<presetId>` with `RigStyle = "Parts"`, `RigKind = "Biped"` and `Source = "FigureLibrary"`; templates without that `Source` are never overwritten. The Motor6Ds carry the `CreaturePose.Joints` names (`Forearm_L` does not exist on R15). The preset of a spawn comes from the spawn seed, among the loaded ones. The held weapon is welded at `RightGripAttachment`. At death the server turns the anchored root over, because clients reset `Parts` rigs to the rest pose. While a figure is not loaded, the enemy shows a `CreatureFactory` model. `FigureLibrary.spawnModel(race, presetIdOrSeed)` gives an unanimated copy for other uses.
+
+Realm camps: figures mix in only at camps with neither `GuardKind` nor `GuardSite`; there the second and fourth enemy (never a boss) is a figure (Humans: orc, elf; Elves and Dwarves: orc; Orcs: dwarf, elf; combined place "four": all three, which takes effect only with PR 306, because `PlaceConfig` does not list that place yet). Shipwreck, burial, bandit and `GuardSite` camps keep their packs unless their `GuardKind` names figures. The server loads the figures at start (not in the hub): Greenvale figure spawns and the realm camp loop wait until the load has worked or failed, the camp loop for about 50 s at most. An `EnemyCamp` marker with `GuardKind` `orc_raiders`, `dwarf_outlaws`, `elf_rogues` or `raiders` holds only those; a boss camp of these kinds keeps the boss of the rotation as its first enemy. Health, damage and loot values are placeholders; on average a Normal Orc Raider has 66 health and 13 damage, a Dwarf Outlaw 55 and 10, an Elf Rogue 40 and 11 (Bandit 66 and 13), before the spawn spread of 10 %.
+
+Status: unit tests only; the rigs, their animation, the weapon grip, the death pose and loading in a published place are not verified.
+
 ## Client-side part-rig animation
 
 Part-rigged creatures (model attribute `RigStyle = "Parts"`, e.g. the Goblin) are animated on each client by `src/client/EldoriaCreatureAnim.client.luau` using the pure sampler `src/shared/Eldoria/CreaturePose.luau`. The script writes `Motor6D.Transform` locally, because Transform does not replicate; the server only replicates positions, health and attributes.

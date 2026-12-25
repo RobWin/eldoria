@@ -8,7 +8,10 @@
 	use(). Without install, count is 0 and use does nothing.
 
 	deps: healing (HealingUse), items (ItemData.Items), humanoid() -> the living-or-dead local Humanoid or nil,
-	fire(itemId), notify(message, colorName).
+	fire(itemId), notify(message, colorName). Optional, for the cooldown display: readyAt() -> the end of the shared
+	cooldown in server time (the player attribute HealingUse.READY_ATTRIBUTE) or nil, now() -> server time.
+	EldoriaClient calls refreshCooldown() when that attribute changes. The display never decides anything: the server
+	refuses a use during the cooldown.
 ]]
 
 local QuickHeal = {}
@@ -35,6 +38,38 @@ end
 function QuickHeal.setInventory(inv: any)
 	inventory = if type(inv) == "table" then inv else {}
 	changed()
+end
+
+-- The listeners are told that the cooldown end changed (the attribute is read from the world, not stored here).
+function QuickHeal.refreshCooldown()
+	changed()
+end
+
+-- Fraction of the shared healing cooldown still running: 0 = ready (also without a source or for an unusable value),
+-- 1 = just started.
+function QuickHeal.cooldownFraction(): number
+	if deps == nil or deps.readyAt == nil or deps.now == nil then
+		return 0
+	end
+	local seconds = deps.healing.COOLDOWN_SECONDS
+	local readyAt = deps.readyAt()
+	local now = deps.now()
+	if
+		type(seconds) ~= "number"
+		or seconds ~= seconds
+		or seconds <= 0
+		or type(readyAt) ~= "number"
+		or type(now) ~= "number"
+		or readyAt ~= readyAt
+		or now ~= now
+	then
+		return 0
+	end
+	local fraction = (readyAt - now) / seconds
+	if fraction ~= fraction then
+		return 0
+	end
+	return math.clamp(fraction, 0, 1)
 end
 
 -- Total number of healing items held.

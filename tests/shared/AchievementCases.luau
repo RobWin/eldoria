@@ -61,7 +61,7 @@ local cases: { Case } = {
 			for _, id in ipairs({ "kills_total", "crafts_total", "gathers_total", "uses_total" }) do
 				assert(vocab[id], "missing " .. id)
 			end
-			assert(#ctx.adapter.ENEMY_TEMPLATES == 14, "14 enemy templates")
+			assert(#ctx.adapter.ENEMY_TEMPLATES == 17, "17 enemy templates")
 			for _, template in ipairs(ctx.adapter.ENEMY_TEMPLATES) do
 				assert(vocab["kills_" .. template], "missing kills_" .. template)
 			end
@@ -94,7 +94,7 @@ local cases: { Case } = {
 			for _ in pairs(ctx.recipes) do
 				recipes += 1
 			end
-			assert(n == 4 + 14 + recipes + materials + consumables, "unexpected extra counters")
+			assert(n == 4 + 17 + recipes + materials + consumables, "unexpected extra counters")
 		end,
 	},
 	{

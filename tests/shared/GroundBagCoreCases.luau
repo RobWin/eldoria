@@ -54,6 +54,7 @@ local cases: { Case } = {
 			check(c.MAX_BAGS == 40 and c.MAX_ENTRIES == 64)
 			check(c.TTL_DEATH == 300 and c.TTL_DROP == 120 and c.TTL_SPILL == 120)
 			check(c.ttlFor("death") == 300 and c.ttlFor("drop") == 120 and c.ttlFor("spill") == 120)
+			check(c.TTL_THROWN == 300 and c.ttlFor("thrown") == 300, "a thrown spear lies as long as a body")
 			check(c.ttlFor("bogus") == 120 and c.ttlFor(nil) == 120)
 		end,
 	},
@@ -316,6 +317,12 @@ local cases: { Case } = {
 				{ kind = "drop", fill = { "death" }, want = "refused" },
 				{ kind = "drop", fill = { "death", "drop" }, want = "drop" },
 				{ kind = "drop", fill = { "death", "drop", "spill" }, want = "spill" },
+				{ kind = "drop", fill = { "thrown" }, want = "refused" },
+				{ kind = "spill", fill = { "thrown" }, want = "refused" },
+				{ kind = "thrown", fill = { "thrown", "drop" }, want = "drop" },
+				{ kind = "thrown", fill = { "death", "thrown" }, want = "thrown" },
+				{ kind = "thrown", fill = { "death" }, want = "refused" },
+				{ kind = "death", fill = { "death", "thrown" }, want = "thrown" },
 				{ kind = "death", fill = { "spill" }, want = "spill" },
 				{ kind = "death", fill = { "drop" }, want = "drop" },
 				{ kind = "death", fill = { "death" }, want = "death" },

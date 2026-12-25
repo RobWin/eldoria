@@ -216,14 +216,14 @@ local cases: { Case } = {
 				),
 				"rank from the resolved stats"
 			)
-			check(occurrences(server, "lootRank") == 4, "rank: declared once, used by the three rolls")
+			check(occurrences(server, "lootRank") == 5, "rank: declared once, used by the four rolls")
 			check(occurrences(server, 'GetAttribute("Rank")') == 0, "the Rank attribute is never read back")
 			local died = slice(make, "humanoid.Died:Connect(function()", "model:Destroy()")
 			check(occurrences(died, "EnemyRankLoot.rollCount(") == 1, "one count roll")
-			check(occurrences(died, "EnemyRankLoot.scaleChanceRoll(") == 2, "weapon and armor chance")
-			-- count, weapon chance, pick, people, armor chance, armor pick: as many as before the rank rules
-			check(occurrences(died, "math.random(") == 6, "no extra rolls")
-			check(occurrences(died, "SurvivorCorePort.addUpTo(") == 2, "no extra grants")
+			check(occurrences(died, "EnemyRankLoot.scaleChanceRoll(") == 3, "weapon, armor and supply chance")
+			-- count, weapon chance, pick, people, armor chance, armor pick, supply chance
+			check(occurrences(died, "math.random(") == 7, "no extra rolls")
+			check(occurrences(died, "SurvivorCorePort.addUpTo(") == 3, "no extra grants")
 		end,
 	},
 	{

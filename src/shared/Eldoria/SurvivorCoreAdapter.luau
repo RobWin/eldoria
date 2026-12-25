@@ -1076,17 +1076,20 @@ end
 	together with a test.
 ]]
 
--- The 14 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
+-- The 17 enemy archetype templates in EldoriaServer (config.Template; a static test keeps the
 -- two lists equal).
 Adapter.ENEMY_TEMPLATES = {
 	"Bandit",
 	"CaveSpider",
+	"DwarfOutlaw",
+	"ElfRogue",
 	"FireImp",
 	"ForestGuardian",
 	"GiantRat",
 	"Goblin",
 	"Kobold",
 	"Mushroom",
+	"OrcRaider",
 	"Skeleton",
 	"Slime",
 	"StoneCreature",
