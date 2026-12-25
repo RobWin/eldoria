@@ -25,19 +25,19 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 | terrain | 0 | 10 | 0 | 0 | 10 |
 | structure | 0 | 33 | 61 | 8 | 102 |
 | prop | 0 | 25 | 52 | 0 | 77 |
-| weapon | 47 | 60 | 9 | 0 | 116 |
+| weapon | 47 | 64 | 9 | 0 | 120 |
 | ammunition | 0 | 4 | 0 | 0 | 4 |
 | accessory | 0 | 12 | 0 | 0 | 12 |
 | character-kit | 0 | 6 | 5 | 0 | 11 |
 | character-body | 0 | 2 | 1 | 0 | 3 |
 | creature | 0 | 2 | 0 | 0 | 2 |
-| **all** | 47 | 173 | 269 | 72 | 561 |
+| **all** | 47 | 177 | 269 | 72 | 565 |
 
 ## Gaps
 
 - **missing summary** (0): none
-- **missing placement or usage** (257): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
-- **missing Model/Mesh id (planned included)** (220): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing placement or usage** (261): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
+- **missing Model/Mesh id (planned included)** (224): ENV-001, ENV-002, ENV-003, ENV-004, ENV-005, ENV-006, ENV-007, ENV-008, ENV-009, ENV-010, ENV-011, ENV-012, ...
 - **categories without a planned list** (10): vegetation, rock, terrain, structure, prop, ammunition, accessory, character-kit, character-body, creature
 
 ## Part kits
@@ -532,6 +532,10 @@ Line format: `id` | size W x D x H in studs | status | realms | tags | summary. 
 - `eldoria-weapon-orc-slab-sword-v3` | 0.2x4x0.3 | built | orc | orc,slab,sword,weapon | Orc slab sword v3
 - `eldoria-weapon-orc-war-axe-v3` | 0.2x3.9x1.3 | built | orc | axe,orc,war,weapon | Orc war axe v3
 - `eldoria-weapon-rondel-dagger-v3` | 0.3x1.9x0.3 | built | human | dagger,human,rondel,weapon | Rondel dagger v3
+- `eldoria-weapon-shield-dwarf-ironbound-v1` | 1.9x1.6x1.9 | built | dwarf | dwarf,iron,ironbound,ironpeak | Thick round dwarven oak shield: heavy riveted iron rim, three iron bars, octa...
+- `eldoria-weapon-shield-elf-leaf-v1` | 1.1x1.6x2 | built | elf | elf,green,leaf,offhand | Slender keeled elven leaf shield: green board with silver midrib, veins and r...
+- `eldoria-weapon-shield-human-heater-v1` | 1.5x1.4x1.7 | built | human | blue,greenvale,heater,human | Curved human heater shield: blue painted board with one cream chevron edged i...
+- `eldoria-weapon-shield-orc-scrapwood-v1` | 1.6x1.6x1.9 | built | orc | ashlands,offhand,orc,planks | Crude orcish shield: five uneven planks nailed together with scrap iron, a pi...
 - `eldoria-weapon-spear-bandit-v1` | ?x?x? | uploaded (no spec) | - | bandit,spear,weapon | Bandit spear
 - `eldoria-weapon-spear-elf-v1` | ?x?x? | built (built on branch claude/model-spear-68757f, unmerged) | elf | elf,spear,weapon | Elven spear
 - `eldoria-weapon-spear-goblin-v1` | ?x?x? | uploaded (no spec) | - | goblin,spear,weapon | Goblin spear
