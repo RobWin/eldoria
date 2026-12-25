@@ -184,6 +184,7 @@
 - [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]
 - [[DR-019-recoverable-item-and-currency-transactions-draft]]
 - [[DR-020-give-enemies-a-personality-with-utility-decisions-and-small]]
+- [[DR-021-keep-every-owned-item-in-one-ledger]]
 
 - [[DR-014-survivorcore-evaluation]]
 - [[DR-015-survivorcore-adopted-as-eldoria-code]]
@@ -307,3 +308,4 @@
 - [[BB-077-camp-operations]]
 - [[BB-078-enemy-mind]]
 - [[BB-079-live-tuning-through-configservice]]
+- [[BB-080-item-ledger]]
