@@ -3338,6 +3338,12 @@ local soundSubject = {
 	newHub = function()
 		return loadPure("src/client/SoundHub.luau", "SoundHub")
 	end,
+	loadBackend = function(env: any)
+		return luau.load(
+			fs.readFile("src/client/SoundBackend.luau"),
+			{ debugName = "SoundBackend", environment = env, injectGlobals = true }
+		)()
+	end,
 	read = fs.readFile,
 }
 for _, case in ipairs(require("./shared/SoundCases")) do

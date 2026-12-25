@@ -140,7 +140,7 @@ local function feedback(s: any): any
 	}
 	screen.Parent = world.scripts
 
-	world.player.LocaleId = "de-de"
+	world.player.LocaleId, world.player.UserId = "de-de", 1
 	world.addRemotes({ "CombatResult", "IncomingHit" })
 	local enemies = world.instance("Folder", "Enemies")
 	enemies.Parent = world.workspace
@@ -263,7 +263,8 @@ local function withBow(s: any): any
 		build = function(): any
 			return {}
 		end,
-		ENEMY_VOICES = {},
+		ENEMY_VOICES = { Goblin = "goblin" },
+		OWN_RANGE = s.client.modules.SoundDefs.OWN_RANGE,
 	})
 	stub(eldoria, "SoundDirector", {
 		music = nothing,
@@ -286,8 +287,8 @@ local function withBow(s: any): any
 	stub(world.scripts, "SoundPlayer", {
 		new = function(): any
 			return {
-				play = function(_: any, cue: string, position: any): boolean
-					table.insert(world.sounds, { cue = cue, position = position })
+				play = function(_: any, cue: string, position: any, range: number?): boolean
+					table.insert(world.sounds, { cue = cue, position = position, range = range })
 					return true
 				end,
 				loop = nothing,
@@ -949,22 +950,100 @@ local cases: { Case } = {
 				world.frame(0.6)
 				eq(world.shown(), "", source .. ": no mark")
 			end
-			-- As large as the block texts, and the box holds the text.
+			-- Near the camera as large as the block texts, smaller from afar, and the box always holds the text.
 			world.player.LocaleId = "en-us"
 			result("bow", { hit = false })
 			result("throw", dodge)
+			result("bow", { hit = false, path = { V3.new(4, 1, -200), V3.new(4, 1, -250) } })
 			world.frame(0.6)
 			world.send("IncomingHit", { outcome = "blocked", damage = 0 })
 			local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette")
-			local texts = {}
+			local texts, sizes = {}, {}
 			for _, mark in ipairs(world.marks()) do
 				table.insert(texts, mark.label.Text)
-				eq(mark.label.TextSize, gui:FindFirstChild("Blocked").TextSize, "one size")
+				local distance = (mark.at - world.workspace.CurrentCamera.CFrame.Position).Magnitude
+				sizes[if distance < 40 then "near" elseif distance < 80 then "middle" else "far"] =
+					mark.label.TextSize
 				local box = mark.gui.Size.X.Offset
 				assert(box >= mark.label.TextSize * 0.6 * #mark.label.Text + 6, "text and outline fit")
 			end
 			table.sort(texts)
-			eq(table.concat(texts, " "), "Dodged Miss", "English")
+			eq(table.concat(texts, " "), "Dodged Miss Miss", "English")
+			eq(sizes.near, gui:FindFirstChild("Blocked").TextSize, "near: the size of the block texts")
+			assert(sizes.middle < sizes.near and sizes.middle > sizes.far, "shrinks with the distance")
+			eq(sizes.far, 28, "still readable from afar")
+		end,
+	},
+	{
+		name = "Combat feedback client: only the results of the own attacks are heard from afar, by the last damager at the drop",
+		run = function(s)
+			local OWN = s.client.modules.SoundDefs.OWN_RANGE
+			assert(OWN >= 300 + 128, "the longest bow shot and the farthest zoom")
+			local V3 = s.client.roblox.Vector3
+			local world = withBow(s)
+			-- Every sound since the last call has this range.
+			local function heard(cues: string, range: number?, label: string)
+				local names = {}
+				for _, sound in ipairs(world.sounds) do
+					table.insert(names, sound.cue)
+					eq(sound.range, range, label .. ": range of " .. sound.cue)
+				end
+				table.sort(names)
+				eq(table.concat(names, " "), cues, label)
+				world.shown()
+			end
+			local function result(source: string, outcome: string, victim: any, damage: number?)
+				world.send("CombatResult", {
+					ok = true,
+					source = source,
+					hit = true,
+					victim = victim,
+					outcome = outcome,
+					damage = damage,
+					path = if source == "melee" then nil else { V3.new(0, 3, 0), V3.new(0, 3, -50) },
+					speed = 100,
+				})
+			end
+			local function mobHit(userId: number?)
+				world.mob:SetAttribute("LastDamagerUserId", userId)
+				world.hurt(world.mob, 5)
+				world.frame(0.1)
+			end
+			mobHit(nil)
+			heard("goblinHurt hitEnemy", nil, "nobody's hit")
+			mobHit(2)
+			heard("goblinHurt hitEnemy", nil, "somebody else's hit")
+			mobHit(1)
+			heard("goblinHurt hitEnemy", OWN, "own hit")
+
+			result("bow", "hit", world.mob)
+			mobHit(1)
+			world.mob:SetAttribute("LastDamagerUserId", 2) -- while the arrow is still flying
+			world.frame(0.6)
+			heard("arrowHit goblinHurt hitEnemy", OWN, "own arrow at a mob")
+			result("throw", "hit", world.other, 9)
+			world.frame(0.6)
+			heard("banditHurt hitEnemy", OWN, "own spear at a player")
+
+			local counters = { blocked = "EldoriaBlockSeq", guardBreak = "EldoriaGuardBreakSeq" }
+			for outcome, cue in pairs({ blocked = "shieldBlock", guardBreak = "shieldBreak" }) do
+				result("bow", outcome, world.other, 0)
+				world.other:SetAttribute(counters[outcome], 1)
+				world.frame(0.6)
+				heard(cue, OWN, "own shot, " .. outcome)
+				world.other:SetAttribute(counters[outcome], 2)
+				world.frame(0.2)
+				heard(cue, nil, "somebody else's attack, " .. outcome)
+			end
+			world.hurt(world.me, 3)
+			world.frame(0.1)
+			heard("hitSelf", nil, "own damage")
+
+			for userId, range in pairs({ [1] = OWN, [2] = false } :: { any }) do
+				world.mob:SetAttribute("LastDamagerUserId", userId)
+				world.mob:SetAttribute("Dead", true)
+				heard("goblinDeath", range or nil, "killed by " .. userId)
+			end
 		end,
 	},
 	{

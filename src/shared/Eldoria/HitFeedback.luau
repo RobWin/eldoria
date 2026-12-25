@@ -152,7 +152,7 @@ function HitFeedback.hitAngle(lookX: number, lookZ: number, x: number, z: number
 end
 
 -- Block and guard break texts: two rows, the own guard above the guard of the target. The marks at the target of a shot
--- (rangedMark) have the same text size.
+-- (rangedMark) have the same text size near the camera.
 HitFeedback.CUE = {
 	KEYS = { -- every Loc key shown there; the longest one sets the text size of all
 		"combat.blocked",
@@ -168,6 +168,8 @@ HitFeedback.CUE = {
 	OWN_Y = 0.62, -- screen fraction of the row centre
 	ATTACK_Y = 0.72,
 	ROW_PADDING = 8, -- pixels between the rows; more than both outlines
+	MARK_NEAR = 40, -- studs from the camera up to which a mark has the full size; beyond it shrinks like its target
+	MARK_MIN_TEXT_SIZE = 28, -- pixels, still readable; reached at about 86 studs
 }
 
 export type CueLayout = { textSize: number, width: number, ownY: number, attackY: number }
@@ -188,6 +190,18 @@ function HitFeedback.cueLayout(widthPerPixel: number, screenWidth: number, scree
 		ownY = ownY,
 		attackY = math.max(cue.ATTACK_Y * screenHeight, ownY + textSize + cue.ROW_PADDING),
 	}
+end
+
+-- Text size and box width in pixels of a mark `distance` studs from the camera. layout = cueLayout.
+function HitFeedback.markSize(layout: CueLayout, distance: number): (number, number)
+	local cue = HitFeedback.CUE
+	local textSize = layout.textSize
+	if distance > cue.MARK_NEAR then
+		local smallest = math.min(cue.MARK_MIN_TEXT_SIZE, textSize)
+		textSize = math.max(smallest, math.floor(textSize * cue.MARK_NEAR / distance))
+	end
+	local textWidth = (layout.width - 2 * cue.OUTLINE) * textSize / layout.textSize
+	return textSize, math.ceil(textWidth) + 2 * cue.OUTLINE
 end
 
 -- Own arrows and spears: the server applies the damage at the release, the attacker's effects wait for the visible impact.

@@ -38,7 +38,7 @@ end
 local player = Players.LocalPlayer
 local role = PlaceConfig.role(game.PlaceId, game.GameId)
 local random = Random.new()
-local backend = SoundBackend.start()
+local backend = SoundBackend.start(cues)
 local sounds = SoundPlayer.new({
 	cues = cues,
 	buses = SoundDefs.BUSES,
@@ -146,8 +146,8 @@ eachChild("Enemies", function(enemy)
 		sounds:play(voice(enemy, "Attack"), at)
 	end)
 	enemy:GetAttributeChangedSignal("Dead"):Connect(function()
-		sounds:play(voice(enemy, "Death"), rootPosition(enemy))
 		local ownKill = enemy:GetAttribute("LastDamagerUserId") == player.UserId
+		sounds:play(voice(enemy, "Death"), rootPosition(enemy), if ownKill then SoundDefs.OWN_RANGE else nil)
 		task.delay(TAUNT_DELAY, function()
 			local now = os.clock()
 			if SoundDirector.mayTaunt(ownKill, now, lastThreat, #livingEnemies(THREAT_STUDS), lastTaunt) then
@@ -200,7 +200,7 @@ task.spawn(function()
 			if landed or payload.hit ~= true then
 				-- The server decided at the release; the sound waits for the visible arrow.
 				task.delay(ShotLead.wait(payload), function()
-					sounds:play("arrowHit", payload.path[#payload.path])
+					sounds:play("arrowHit", payload.path[#payload.path], SoundDefs.OWN_RANGE)
 				end)
 			end
 		elseif payload.source == "melee" and landed then

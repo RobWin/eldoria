@@ -16,8 +16,8 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 | `src/shared/Eldoria/SoundDefs.luau` | Cues: bus, volume, pitch spread, rate and voice limits, range, asset ids |
 | `src/shared/Eldoria/SoundDirector.luau` | Pure rules: which music, ambience and run cue fits, variant choice |
 | `src/client/SoundPlayer.luau` | Limits, variants, loop crossfades; engine part injected |
-| `src/client/SoundBackend.luau` | The engine part: creates and frees audio instances |
-| `src/client/SoundHub.luau` | `SoundHub.play("cue", position?)` for other client scripts; silent until audio runs |
+| `src/client/SoundBackend.luau` | The engine part: creates, reuses and frees audio instances |
+| `src/client/SoundHub.luau` | `SoundHub.play("cue", position?, range?)` for other client scripts; silent until audio runs |
 | `src/client/EldoriaAudio.client.luau` | Composition root, observes published state |
 
 ## Cues
@@ -26,10 +26,10 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 |---|---|
 | `hitEnemy`, `hitSelf` | observed health drop (`EldoriaHitFeedback`); `hitEnemy` also for an own hit on a player, and for an own arrow or spear at its arrival |
 | `<voice>Hurt` | every hit on an enemy or on another player that `EldoriaHitFeedback` shows, with `hitEnemy`; see [Cries and grunts](#cries-and-grunts) |
-| `shieldBlock`, `swordBlock`, `shieldBreak` | a hit blocked with a shield, blocked with a sword, or a guard break of any player (`EldoriaHitFeedback`), for attacker and victim alike. Both block cues have volume 1.7 (limit 2), about twice `enemyAttack` and `weaponClash` |
+| `shieldBlock`, `swordBlock`, `shieldBreak` | a hit blocked with a shield, blocked with a sword, or a guard break of any player (`EldoriaHitFeedback`), for attacker and victim alike. Both block cues have volume 1.4, at least 1.5 times `enemyAttack`; 1.7 clipped in Studio |
 | `weaponClash` | own melee hit, not blocked, on an armed enemy within 0.8 s of its attack start, there is no parry, this is sound only |
 | `swing` | melee request sent (`EldoriaCombat`) |
-| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`), with an empty quiver or in the local cooldown only when the server answers `fired`; end of the arrow path in `CombatResult` when the visible arrow arrives (`ShotLead`), not for a blocked or dodged one; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), not for a blocked one, heard like every `arrowHit` (silent beyond 120 studs, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
+| `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`), with an empty quiver or in the local cooldown only when the server answers `fired`; end of the arrow path in `CombatResult` when the visible arrow arrives (`ShotLead`), not for a blocked or dodged one; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), not for a blocked one, heard like every `arrowHit` (silent beyond 120 studs, for the thrower beyond 450, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
 | `enemyAttack` | enemy `AttackStamp` changes (wind-up start), heard from its direction |
 | `<voice>Attack`, `<voice>Death`, `<voice>Idle` | the same moment, the `Dead` attribute, and every 5 to 12 s one living enemy within 70 studs |
 | `chestOpen` | the lid of a loot chest tilts |
@@ -39,6 +39,20 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 | `windLight`, `windStrong` | always; strong in a storm |
 | `raven`, `hawk`, `wings`, `owl`, `wolfHowl`, `rustle`, `thunderFar`, `thunderNear` | random spots around the player, `SoundDirector.SPOTS` |
 | `musicHub` | hub only |
+
+## Start without delay
+
+A new `AudioPlayer` loads its clip first: in Studio hits sounded 0.15 to 0.45 s late. `SoundBackend` therefore keeps one
+`AudioPlayer` per clip of the effects bus, created and preloaded at the start, and uses it again. Voices that overlap get
+more players of that clip, which are kept too. Attachment, emitter and wire belong to one use. A reused player starts at 0
+with its own volume and speed; the 20 s limit and the `Ended` of an earlier use cannot end it. Nature sounds are kept after
+their first use but not preloaded; a loop has a player of its own.
+
+## Range of the own attacks
+
+A cue is silent beyond its `range`. The results of an own attack reach 450 studs instead (`SoundDefs.OWN_RANGE`): `hitEnemy`,
+the grunt, block and guard break, `arrowHit`, and `<voice>Death` of an own kill. So an archer hears what his shot did. For a
+mob `LastDamagerUserId`, read at the health drop, tells whose hit it was. The fights of others keep the range of the cue.
 
 ## A run has no music
 
@@ -82,7 +96,8 @@ grunt down to 0.35 s, the fastest weapon. More attackers at once can exceed that
 | Bandit, every player | `banditHurt`, the human clips of `banditDeath` |
 | Slime, Mushroom, StoneCreature, FireImp, YoungWyvern, ForestGuardian | none: no catalogued sound fits |
 
-A killing hit has no grunt when the enemy has a death voice; wolf and rat have none and grunt instead.
+A killing hit has no grunt when the enemy has a death voice; wolf and rat have none and grunt instead. All grunts have volume
+0.9, except `ratHurt` with 1.8: its clips were barely audible in Studio.
 
 ### Spoken taunts
 
@@ -139,7 +154,9 @@ OpenAI-compatible endpoint (`/v1/audio/speech`). English test lines exist on tha
 
 ## Known gaps
 
-- Nothing ran in Studio: wiring, volume, distance curve and crossfades are unheard.
+- An earlier version ran in Studio and gave the findings above. The reused players, the 450 studs and the new volumes have not
+  run there; the distance curve and crossfades are not judged.
+- The first time voices of one clip overlap, the added player still loads its clip and may start late.
 - The lid observer relies on `GetPropertyChangedSignal("CFrame")` firing for a replicated change of an anchored part.
 - A storm has thunder but no visible lightning yet.
 - The forest animals play in every realm; the dwarf and orc realms need their own set.

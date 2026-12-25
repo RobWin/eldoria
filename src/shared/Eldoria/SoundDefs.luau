@@ -24,6 +24,9 @@ SoundDefs.REGISTRY_NAME = "soundCues"
 SoundDefs.SCHEMA_VERSION = 1
 -- Bus gain; the audible volume is cue volume x bus gain.
 SoundDefs.BUSES = table.freeze({ music = 0.35, ambience = 0.4, effects = 0.8 })
+-- Studs until silence for the result of an own attack (hit, block, grunt, death), instead of the range of the cue: the
+-- longest shot (300) plus the farthest zoom (128) and some rest, as the marks at the target. For play(), not for a cue.
+SoundDefs.OWN_RANGE = 450
 -- EnemyType attribute -> voice: the cues <voice>Idle, <voice>Attack, <voice>Hurt and <voice>Death; Idle and Death are
 -- optional. Silent on purpose, no fitting sound is catalogued: Slime, Mushroom, StoneCreature, FireImp, YoungWyvern and
 -- ForestGuardian.
@@ -82,8 +85,8 @@ end
 
 -- Grunt of a damaged enemy or player, on every hit: the limits leave room for the fastest weapon (0.35 s between hits)
 -- with clips of up to 2 s.
-local function hurt(id: string, ids: { string }, range: number): any
-	local cue = effect(id, 0.9, 0.05, ids, range)
+local function hurt(id: string, ids: { string }, range: number, volume: number?): any
+	local cue = effect(id, volume or 0.9, 0.05, ids, range)
 	cue.maxVoices = 8
 	return cue
 end
@@ -149,8 +152,8 @@ function SoundDefs.content(): any
 				"rbxassetid://9119747163",
 				"rbxassetid://9119072660",
 			}, 90),
-			effect("shieldBlock", 1.7, 0.1, { "rbxassetid://9119072660" }, 90),
-			effect("swordBlock", 1.7, 0.1, {
+			effect("shieldBlock", 1.4, 0.1, { "rbxassetid://9119072660" }, 90),
+			effect("swordBlock", 1.4, 0.1, {
 				"rbxassetid://9119746592",
 				"rbxassetid://9119746751",
 				"rbxassetid://9119746598",
@@ -217,7 +220,8 @@ function SoundDefs.content(): any
 			hurt(
 				"ratHurt",
 				{ "rbxassetid://9118058248", "rbxassetid://9118056709", "rbxassetid://9118059660" },
-				70
+				70,
+				1.8 -- quiet clips
 			),
 			effect(
 				"banditAttack",

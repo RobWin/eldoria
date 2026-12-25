@@ -227,6 +227,19 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "hitfeedback markSize: full size near, shrinks with the distance, never below 28 px or above the layout",
+		run = function(m)
+			local layout = m.cueLayout(17, 1280, 720)
+			for _, entry in ipairs({ { 0, 60 }, { 40, 60 }, { 60, 40 }, { 86, 28 }, { 428, 28 } }) do
+				local size, width = m.markSize(layout, entry[1])
+				assert(size == entry[2], entry[1] .. " studs: " .. size)
+				assert(width == size * 17 + 2 * m.CUE.OUTLINE, entry[1] .. " studs: the box fits the text")
+			end
+			local small = m.cueLayout(17, 300, 700) -- 15 px on a narrow screen
+			assert(m.markSize(small, 0) == 15 and m.markSize(small, 400) == 15, "never larger than near")
+		end,
+	},
+	{
 		name = "hitfeedback arrivals: the next drop of the announced victim waits for the shot, once and not forever",
 		run = function(m)
 			local A, state = m.Arrivals, {}

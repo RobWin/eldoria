@@ -407,7 +407,8 @@ local function showBlockText(label, key: string, color: Color3, duration: number
 	TweenService:Create(label.outline, info, { Transparency = 1 }):Play()
 end
 
--- The mark of an own arrow or spear, above its victim or, without one, at the end of its path. As large as the block texts.
+-- The mark of an own arrow or spear, above its victim or, without one, at the end of its path. Near the camera as large as
+-- the block texts, smaller from afar, so it does not hide the target.
 local function showMark(payload, key: string)
 	local victim, path = payload.victim, payload.path
 	local root = victim and (victim:FindFirstChild("HumanoidRootPart") or victim.PrimaryPart)
@@ -418,10 +419,12 @@ local function showMark(payload, key: string)
 	if position == nil then
 		return
 	end
-	local layout = currentCueLayout()
+	local camera = workspace.CurrentCamera
+	local distance = if camera then (camera.CFrame.Position - position).Magnitude else 0
+	local textSize, width = HitFeedback.markSize(currentCueLayout(), distance)
 	local anchor = newAnchor("ShotMarkAnchor", position)
 	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(layout.width, layout.textSize + 2 * HitFeedback.CUE.OUTLINE)
+	gui.Size = UDim2.fromOffset(width, textSize + 2 * HitFeedback.CUE.OUTLINE)
 	gui.AlwaysOnTop = true
 	gui.MaxDistance = CONFIG.MARK_MAX_DISTANCE
 	gui.Adornee = anchor
@@ -431,7 +434,7 @@ local function showMark(payload, key: string)
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
 	text.Font = CONFIG.BLOCK_TEXT_FONT
-	text.TextSize = layout.textSize
+	text.TextSize = textSize
 	text.TextColor3 = CONFIG.MARK_COLORS[key]
 	text.Text = Loc.format(key, nil, player.LocaleId) or ""
 	text.Parent = gui
@@ -545,7 +548,8 @@ local function after(seconds: number, run: () -> ())
 end
 
 -- Flash, number, particles, hit sound and grunt on a damaged character. The own cry comes with IncomingHit.
-local function showHit(model: Model, damage: number, isSelf: boolean)
+-- range = how far the sounds reach, nil for the range of the cue (OWN_RANGE for an own attack).
+local function showHit(model: Model, damage: number, isSelf: boolean, range: number?)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	if not root then
 		return
@@ -553,13 +557,13 @@ local function showHit(model: Model, damage: number, isSelf: boolean)
 	local color = isSelf and CONFIG.SELF_NUMBER_COLOR or CONFIG.ENEMY_NUMBER_COLOR
 	flash(model, isSelf and CONFIG.SELF_FLASH_COLOR or CONFIG.ENEMY_FLASH_COLOR)
 	spawnNumberAndBurst(root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0), damage, color)
-	SoundHub.play(if isSelf then "hitSelf" else "hitEnemy", root.Position)
+	SoundHub.play(if isSelf then "hitSelf" else "hitEnemy", root.Position, range)
 	if not isSelf then
 		local humanoid = model:FindFirstChildOfClass("Humanoid")
 		local dead = humanoid ~= nil and humanoid.Health <= 0
 		local grunt = SoundDefs.hurtCue(model:GetAttribute("EnemyType"), dead)
 		if grunt then
-			SoundHub.play(grunt, root.Position)
+			SoundHub.play(grunt, root.Position, range)
 		end
 	end
 end
@@ -568,11 +572,13 @@ local function onDamage(entry, damage: number)
 	local isSelf = entry.kind == "self"
 	-- The own damage is never delayed; a mob hit by an own shot shows it when the shot arrives.
 	local wait = if isSelf then 0 else HitFeedback.Arrivals.take(arrivals, entry.model, os.clock())
+	-- Whose hit it was: read now, during the wait somebody else may hit the mob.
+	local own = not isSelf and entry.model:GetAttribute("LastDamagerUserId") == player.UserId
 	after(wait, function()
 		if entry.removed or not CooldownGate.tryAcquire(throttle, entry.humanoid, os.clock()) then
 			return
 		end
-		showHit(entry.model, damage, isSelf)
+		showHit(entry.model, damage, isSelf, if own then SoundDefs.OWN_RANGE else nil)
 		if isSelf then
 			selfHitScreenFx(HitFeedback.intensity(damage, entry.humanoid.MaxHealth))
 		end
@@ -709,7 +715,7 @@ local function blockCueOf(character: Model, style): string
 	return style.cue or HitFeedback.blockCue(character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE))
 end
 
-local function shieldEffect(character: Model, style, cue: string)
+local function shieldEffect(character: Model, style, cue: string, range: number?)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
 		return
@@ -736,7 +742,7 @@ local function shieldEffect(character: Model, style, cue: string)
 	emitter.Parent = anchor
 	emitter:Emit(style.count)
 
-	SoundHub.play(cue, anchor.Position)
+	SoundHub.play(cue, anchor.Position, range)
 	Debris:AddItem(anchor, SHIELD.LIFETIME + 1) -- removes the anchor with its emitter
 end
 
@@ -836,7 +842,7 @@ local function onCombatResult(payload)
 		end
 		if victim and payload.damage then
 			after(wait, function()
-				showHit(victim, payload.damage, false)
+				showHit(victim, payload.damage, false, SoundDefs.OWN_RANGE)
 			end)
 		elseif victim and wait > 0 then
 			HitFeedback.Arrivals.announce(arrivals, victim, now, now + wait)
@@ -855,7 +861,7 @@ local function onCombatResult(payload)
 				showAttackBlocked(broke) -- needs no character
 			end
 			if victim then
-				shieldEffect(victim, style, cue)
+				shieldEffect(victim, style, cue, SoundDefs.OWN_RANGE)
 			end
 		end)
 	end

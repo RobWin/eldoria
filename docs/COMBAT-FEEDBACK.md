@@ -28,7 +28,8 @@ connections are disconnected when the model leaves the DataModel (enemies are de
   tracks with `AnimationPriority.Action` are set to speed 0 for about 0.06 s and then restored.
 - Sounds: cues `hitEnemy`, `hitSelf`, `shieldBlock`, `swordBlock`, `shieldBreak`, the grunt of the damaged character
   (`SoundDefs.hurtCue`) and the own cry `heroHurt` through `SoundHub` ([AUDIO](AUDIO.md#cries-and-grunts)). All have ids
-  in `SoundDefs`; how they sound is not judged here.
+  in `SoundDefs`; how they sound is not judged here. The results of an own attack are heard up to 450 studs away, those of
+  others as far as the cue reaches ([AUDIO](AUDIO.md#range-of-the-own-attacks)).
 
 ## Tuning
 
@@ -80,8 +81,9 @@ own `pcall`; a dead victim gets none.
   and sound need the character.
 - Marks of an own arrow or spear (`HitFeedback.rangedMark`), a text in the world above the victim or, without one, where
   the path ends: "Daneben" ("Miss"), "Ausgewichen" ("Dodged") and "Geblockt" ("Blocked", also for a guard break). They
-  replace "Gegner blockt" on the screen; "Deckung durchbrochen!" stays there, because it says something else. As large as
-  the block texts, shown for 0.9 s when the shot arrives, up to 450 studs from the camera (longest shot 300 plus the
+  replace "Gegner blockt" on the screen; "Deckung durchbrochen!" stays there, because it says something else. Up to
+  40 studs from the camera as large as the block texts, beyond that smaller in proportion to the distance, but at least 28 px
+  (`HitFeedback.markSize`), so a far target is not hidden. The size is set once, when the mark appears. Shown for 0.9 s when the shot arrives, up to 450 studs from the camera (longest shot 300 plus the
   farthest zoom 128). A hit without damage (ForceField) has no mark. Melee and spells never have one.
 - Bow and spear: only these effects of the attacker wait until the visible shot arrives (`ShotPath.duration`: path and
   speed, at most 1.5 s), with the `arrowHit` of a bow shot. The next health drop of the announced mob within 0.5 s is
@@ -94,7 +96,7 @@ own `pcall`; a dead victim gets none.
 
 **Block text size and rows** (`HitFeedback.cueLayout`, numbers in `HitFeedback.CUE`).
 
-- The four texts and the marks of a shot share one size: 60 px, or less when the longest text of the current language would not fit the screen
+- The four texts and the near marks of a shot share one size: 60 px, or less when the longest text of the current language would not fit the screen
   width minus 16 px margin and 3 px outline per side. Both labels are as wide as that longest text plus its outline;
   `TextScaled` is off, so no text is shrunk on its own.
 - The width is measured per event with `TextService:GetTextSize` at text size 100. It does not yield;
@@ -116,7 +118,7 @@ and `SpearShot` does not tell a dodge.
 ## Limits and open items
 
 - A shot that stops at a player while friendly fire is off is a "Miss": the server reports no hit.
-- Damage numbers are hidden beyond 150 studs and `hitEnemy` beyond 90, so a hit from farther away shows only the flash.
+- Damage numbers are hidden beyond 150 studs, so an own hit from farther away has only the flash and its sounds.
 - Reduced motion (`GuiService.ReducedMotionEnabled`, read per event): the guard-break screen pulse is skipped and its
   text stays. Known gap: the camera shakes (`EldoriaBlockKick`, the damage shake) still run under reduced motion.
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
