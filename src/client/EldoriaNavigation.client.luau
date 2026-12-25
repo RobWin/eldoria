@@ -12,6 +12,8 @@
 	to them; the waypoint is handed to the run HUD as the client-only attribute "EldoriaNavWaypoint".
 	Party: server-validated pings (Ctrl+click on the open map; Ctrl+right click clears yours), identity by slot
 	colour and symbol (NavigationParty.APPEARANCES). Teammate positions are only used when the mode rules allow.
+	Enemy marks (#345): middle mouse sends the aimed enemy as intent; the badges (EnemyMarkBadges) follow the
+	server's snapshots and live outside build(), so a mode change keeps them.
 	Rebinding: set the player attribute "EldoriaNavMapKey" to an Enum.KeyCode name (default "M").
 	Player settings: "EldoriaNavDistance" (default ON; false hides the readout) and "EldoriaNavBeam" (default off, Normal only).
 	Lifecycle: everything is torn down and rebuilt when the mode attribute changes; the compass
@@ -35,6 +37,7 @@ local Compass = require(script.Parent:WaitForChild("NavigationCompass"))
 local MapView = require(script.Parent:WaitForChild("NavigationMapView"))
 local NavigationParty = require(Eldoria:WaitForChild("NavigationParty"))
 local NavigationShapes = require(script.Parent:WaitForChild("NavigationShapes"))
+local EnemyMarkBadges = require(script.Parent:WaitForChild("EnemyMarkBadges"))
 local PartyConfig = require(Eldoria:WaitForChild("PartyConfig"))
 local NavigationIcons = require(Eldoria:WaitForChild("NavigationIcons"))
 local partyConfig = PartyConfig.resolve(nil)
@@ -105,6 +108,12 @@ local function waypointOnExit(): boolean
 			~= nil
 end
 
+local enemyMarks = EnemyMarkBadges.create(player:WaitForChild("PlayerGui"), {
+	NavigationParty = NavigationParty,
+	NavigationIcons = NavigationIcons,
+	NavigationShapes = NavigationShapes,
+})
+
 -- Party remotes arrive asynchronously (the server creates them); the client only sends intent.
 task.spawn(function()
 	local pingEvent = ReplicatedStorage:WaitForChild("NavigationPingEvent", 30)
@@ -115,6 +124,10 @@ task.spawn(function()
 	end
 	if pingEvent ~= nil and pingEvent:IsA("RemoteEvent") then
 		pingEvent.OnClientEvent:Connect(function(message: any)
+			if type(message) == "table" and message.kind == "marks" then
+				enemyMarks.render(message.marks)
+				return
+			end
 			if
 				type(message) ~= "table"
 				or type(message.slot) ~= "number"
@@ -135,6 +148,7 @@ task.spawn(function()
 			elseif message.kind == "reset" then
 				table.clear(pings)
 				table.clear(team)
+				enemyMarks.render(nil)
 				mySlot = nil
 				PingOutbox.reset(outbox)
 			end
@@ -493,6 +507,27 @@ local function build()
 	closeBinding.KeyCode = Enum.KeyCode.Escape
 	closeBinding.Parent = close
 
+	local markEnemy = Instance.new("InputAction")
+	markEnemy.Name = "MarkEnemy"
+	markEnemy.Type = Enum.InputActionType.Bool
+	markEnemy.Parent = context
+	local markBinding = Instance.new("InputBinding")
+	markBinding.KeyCode = Enum.KeyCode.MouseMiddleButton
+	markBinding.Parent = markEnemy
+	table.insert(
+		connections,
+		markEnemy.Pressed:Connect(function()
+			if mapView.isOpen() or pingRemote == nil or mySlot == nil then
+				return
+			end
+			local enemy = enemyMarks.pick(partyConfig.markRangeStuds)
+			if enemy ~= nil then
+				-- Not through the ping outbox: marks have their own server timer.
+				pingRemote:FireServer({ kind = "mark", enemy = enemy })
+			end
+		end)
+	)
+
 	table.insert(
 		connections,
 		toggle.Pressed:Connect(function()
@@ -576,5 +611,6 @@ script.Destroying:Connect(function()
 	characterAdded:Disconnect()
 	exitsChanged:Disconnect()
 	teardown()
+	enemyMarks.destroy()
 	gui:Destroy()
 end)

@@ -26,6 +26,10 @@ local cases: { Case } = {
 					and c.pingLifetimeSeconds == 300,
 				"invite paths"
 			)
+			assert(
+				c.markRangeStuds == 120 and c.markIntervalSeconds == 0.5 and c.markLifetimeSeconds == 600,
+				"enemy marks"
+			)
 			c.partySize = 1
 			assert(s.config.DEFAULTS.partySize == 3, "mutating the result must not change the defaults")
 		end,
