@@ -464,6 +464,92 @@ add("library: a placed copy is anchored, visual meshes never collide, boxes do",
 	end
 end)
 
+local function readyLibrary(ctx: any): any
+	local library, warnings = newLibrary(ctx, function(assetId: number): any
+		for stage, data in ctx.data.stages do
+			if data.assetId == assetId then
+				return fakeAsset(ctx, stage)
+			end
+		end
+		return nil
+	end)
+	library.start()
+	assert(library.ready("house") and library.ready("tent"), table.concat(warnings, " | "))
+	return library
+end
+
+add("library: yaw turns meshes, boxes and lights about the origin; no yaw is the old placement", function(ctx)
+	local Vector3, CFrame = ctx.roblox.Vector3, ctx.roblox.CFrame
+	local library = readyLibrary(ctx)
+	local origin = Vector3.new(100, 5, -40)
+	local plain = library.instantiate("house", origin)
+	local zero = library.instantiate("house", origin, { yaw = 0 })
+	local turned = library.instantiate("house", origin, { yaw = math.pi / 2 })
+	eq(#plain.instances, #zero.instances, "same count")
+	eq(#turned.instances, #plain.instances, "same count when turned")
+	local turnAbout = CFrame.new(origin) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.new(origin):Inverse()
+	for i, instance in plain.instances do
+		assert(
+			(zero.instances[i].CFrame.Position - instance.CFrame.Position).Magnitude < 1e-4,
+			instance.Name .. " is where it was without yaw"
+		)
+		local want = turnAbout * instance.CFrame
+		local got = turned.instances[i].CFrame
+		assert((got.Position - want.Position).Magnitude < 1e-3, instance.Name .. " turned about the origin")
+		assert((got.LookVector - want.LookVector).Magnitude < 1e-4, instance.Name .. " turned in place")
+	end
+	local want = origin + Vector3.new(15, 2.65, -15.5)
+	local chest
+	for _, instance in turned.instances do
+		if instance.Name == "Hideout house | MOD chest" then
+			chest = instance
+		end
+	end
+	local rx = 15 * math.cos(math.pi / 2) + -15.5 * math.sin(math.pi / 2)
+	local rz = -15 * math.sin(math.pi / 2) + -15.5 * math.cos(math.pi / 2)
+	assert(
+		(chest.CFrame.Position - Vector3.new(origin.X + rx, want.Y, origin.Z + rz)).Magnitude < 1e-3,
+		"the chest module turns with the house"
+	)
+end)
+
+add("library: skipModules leaves a module and its boxes out, everything else stays", function(ctx)
+	local library = readyLibrary(ctx)
+	local origin = ctx.roblox.Vector3.new(0, 0, 0)
+	for _, stage in STAGES do
+		local data = ctx.data.stages[stage]
+		local all = library.instantiate(stage, origin)
+		local scenery = library.instantiate(stage, origin, {
+			skipModules = { chest = true },
+			skipProxies = { ["COL chest"] = true },
+		})
+		local boxesOfChest = 0
+		for _, proxy in data.proxies do
+			if proxy.module == "chest" then
+				boxesOfChest += 1
+			end
+		end
+		eq(
+			#scenery.instances,
+			#all.instances - 1 - boxesOfChest,
+			stage .. ": the chest mesh and its box are gone"
+		)
+		eq(#scenery.solids, #all.solids - boxesOfChest, stage .. " solids")
+		for _, instance in scenery.instances do
+			assert(not instance.Name:find("MOD chest$"), "no chest mesh")
+			assert(instance.Name ~= "Hideout collision COL chest", "no chest box")
+		end
+		-- only the module option, without the box name: the boxes of that module still go
+		local byModule = library.instantiate(stage, origin, { skipModules = { chest = true } })
+		eq(#byModule.solids, #scenery.solids, stage .. ": boxes of a skipped module are left out")
+		eq(
+			#library.instantiate(stage, origin, { skipModules = {} }).instances,
+			#all.instances,
+			"empty option"
+		)
+	end
+end)
+
 add("library: load failure, missing module and wrong size keep the Parts and warn once", function(ctx)
 	local mode = "nil"
 	local library, warnings = newLibrary(ctx, function(assetId: number): any

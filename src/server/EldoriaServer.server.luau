@@ -1923,68 +1923,33 @@ local ELFROGUE = {
 	LootMax = 2,
 }
 
--- Spawn definitions: {config, position}, anchored to landmark POIs
+-- Spawn definitions: {config, position}. The authored list is plain data (SandboxSpawns, shared with WorldCamps);
+-- the spawn index is the position in the list.
 local spawnDefs = {}
--- Goblin Camp (419, 325): goblins and their kobold cousins
-for _, offset in ipairs({ { 0, 0, 0 }, { 10, 0, 6 }, { -8, 0, 10 }, { 5, 0, -9 } }) do
-	table.insert(spawnDefs, { GOBLIN, Vector3.new(420 + offset[1], 1, 338 + offset[3]) })
-end
-for _, pos in ipairs({ { 400, 345 }, { 435, 315 } }) do
-	table.insert(spawnDefs, { KOBOLD, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Greenvale meadows: wolf packs and wild boars
-for _, pos in ipairs({ { 80, 280 }, { 140, 320 }, { 40, 340 }, { -60, 250 }, { 180, 260 } }) do
-	table.insert(spawnDefs, { WOLF, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { 110, 300 }, { 160, 280 }, { 60, 360 } }) do
-	table.insert(spawnDefs, { WILDBOAR, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Old Watchtower (348, -258): bandits nest in the ruins, rats scavenge below
-for _, pos in ipairs({ { 330, -230 }, { 370, -270 }, { 310, -290 } }) do
-	table.insert(spawnDefs, { BANDIT, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { 340, -240 }, { 362, -248 } }) do
-	table.insert(spawnDefs, { GIANTRAT, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Moon Temple ruins (-150, -750): undead and constructs guard the hollow
-for _, pos in ipairs({ { -140, -730 }, { -170, -770 }, { -120, -760 } }) do
-	table.insert(spawnDefs, { SKELETON, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -180, -780 }, { -110, -740 } }) do
-	table.insert(spawnDefs, { STONECREATURE, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -100, -700 }, { -160, -720 } }) do
-	table.insert(spawnDefs, { CAVESPIDER, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -190, -800 }, { -130, -790 } }) do
-	table.insert(spawnDefs, { FIREIMP, Vector3.new(pos[1], 1, pos[2]) })
-end
-for _, pos in ipairs({ { -60, -870 }, { -20, -890 } }) do
-	table.insert(spawnDefs, { YOUNGWYVERN, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Forest Guardians protect the Silverwood depths
-for _, pos in ipairs({ { -120, -720 }, { 140, -700 }, { -40, -860 }, { 260, -820 } }) do
-	table.insert(spawnDefs, { FORESTGUARDIAN, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Glowcap Walkers bloom in the deep forest
-for _, pos in ipairs({ { -100, -690 }, { 150, -680 } }) do
-	table.insert(spawnDefs, { MUSHROOMCREATURE, Vector3.new(pos[1], 1, pos[2]) })
-end
--- Gentle slimes near HomeBase for early adventurers
-for _, pos in ipairs({ { 60, 100 }, { 100, -40 }, { 40, 120 } }) do
-	table.insert(spawnDefs, { SLIME, Vector3.new(pos[1], 1, pos[2]) })
-end
-
--- Figure peoples, apart from the landmarks above (positions not yet walked in Studio)
-for _, entry in ipairs({
-	{ ORCRAIDER, 280, -230 },
-	{ ORCRAIDER, 292, -214 },
-	{ DWARFOUTLAW, 230, 70 },
-	{ DWARFOUTLAW, 244, 84 },
-	{ ELFROGUE, -90, -660 },
-	{ ELFROGUE, -74, -672 },
-}) do
-	table.insert(spawnDefs, { entry[1], Vector3.new(entry[2], 1, entry[3]) })
+do
+	local SandboxSpawns = require(script.Parent.SandboxSpawns)
+	local spawnConfigs = {
+		GOBLIN = GOBLIN,
+		KOBOLD = KOBOLD,
+		WOLF = WOLF,
+		WILDBOAR = WILDBOAR,
+		BANDIT = BANDIT,
+		GIANTRAT = GIANTRAT,
+		SKELETON = SKELETON,
+		STONECREATURE = STONECREATURE,
+		CAVESPIDER = CAVESPIDER,
+		FIREIMP = FIREIMP,
+		YOUNGWYVERN = YOUNGWYVERN,
+		FORESTGUARDIAN = FORESTGUARDIAN,
+		MUSHROOMCREATURE = MUSHROOMCREATURE,
+		SLIME = SLIME,
+		ORCRAIDER = ORCRAIDER,
+		DWARFOUTLAW = DWARFOUTLAW,
+		ELFROGUE = ELFROGUE,
+	}
+	for _, entry in ipairs(SandboxSpawns.list) do
+		table.insert(spawnDefs, { spawnConfigs[entry.kind], Vector3.new(entry.x, 1, entry.z) })
+	end
 end
 
 -- Spawner keeps the population topped up. Enemy AI (aggro, chase, attack, wander) is

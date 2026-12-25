@@ -225,6 +225,15 @@ local chestFolder = Instance.new("Folder")
 chestFolder.Name = "LootChests"
 chestFolder.Parent = workspace
 
+-- Signal for WorldCamps (hideout models as scenery): every chest of this place is placed. The value covers a
+-- listener that arrives late (a BoolValue: read it, or wait for Changed); WorldCamps places no house without the signal.
+local chestsDone = Instance.new("BoolValue")
+chestsDone.Name = "EldoriaChestsDone"
+chestsDone.Parent = ServerStorage
+local function announceChestsDone()
+	chestsDone.Value = true
+end
+
 -- Realm: chests at every LootContainer marker a loot camp guards, plus a random sample of the others. A
 -- marker inside a building keeps its floor; a marker with an unusable height (below the terrain, floating)
 -- falls back to open terrain near its XZ.
@@ -291,6 +300,7 @@ local function placeRealmChests()
 			#containers
 		)
 	)
+	announceChestsDone()
 end
 
 if placeBoot.lootChests == "realm" then
@@ -310,3 +320,4 @@ for _, loc in ipairs(LOCATIONS) do
 end
 
 print("[Eldoria] Loot chests placed.")
+announceChestsDone()
