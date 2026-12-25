@@ -321,7 +321,7 @@ def sha(p):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="fur_species.py")
-    ap.add_argument("--species", required=True, choices=("roedeer", "rabbit", "wolf", "pig", "sheep", "goat", "cow", "horse"))
+    ap.add_argument("--species", required=True, choices=("roedeer", "rabbit", "wolf", "pig", "sheep", "goat", "cow", "horse", "hen", "rooster", "goose"))
     ap.add_argument("--size", type=int, default=1024)
     ap.add_argument("--render", default=None, help="folder for the four-view preview renders")
     ap.add_argument("--src", default=None)

@@ -53,9 +53,61 @@ def make_fur_maps(m):
             col = col * (1 - w[:, None]) + pal[c] * (0.85 + 0.3 * pores)[:, None] * w[:, None]
             height = height * (1 - w) + (0.5 + 0.2 * (pores - 0.5)) * h_ * w + 0.5 * (1 - h_) * w
             rough = rough * (1 - w) + r_ * w
+        if hasattr(m, "post"):
+            col, height, rough = m.post(col, height, rough, ctx)
         return np.clip(col, 0, 1), np.clip(height, 0, 1), np.clip(rough, 0.04, 1)
 
     return fur_maps
+
+
+BIRD_PARTS = ["Body", "Neck", "Head", "Tail", "Wing_L", "Wing_R", "UpperLeg_L", "UpperLeg_R", "Foot_L", "Foot_R"]
+
+
+def bird_growth(c, tail_up=0.0):
+    """Feather growth: body and wings sweep back and down, neck feathers run down towards the body, head forward to
+    back, tail back (and up by tail_up), legs and feet down."""
+    pn, DOWN, BACK = c["pn"], c["DOWN"], c["BACK"]
+    g = np.zeros_like(c["g"])
+    for key, v in (("Body", BACK + DOWN * 0.35), ("Neck", DOWN + BACK * 0.35), ("Head", BACK + DOWN * 0.1),
+                   ("Wing", BACK + DOWN * 0.25), ("Tail", BACK + DOWN * 0.1 - DOWN * 2 * tail_up),
+                   ("UpperLeg", DOWN), ("Foot", DOWN * 0.3 - BACK * 0.0 + np.array([0, -0.7, 0], np.float32))):
+        g[np.char.startswith(pn, key)] = v / np.linalg.norm(v)
+    return g
+
+
+def feathers(c, col, h, sizes, strength=1.0, skip=("Foot", "UpperLeg")):
+    """Directional overlapping feather scales: rows along the growth direction, every other row shifted by half a
+    feather, a lighter field and a dark rim at the rounded free tip. sizes = {part prefix: (length, width)} in metres."""
+    P, pn, g = c["P"], c["pn"], c["S"]["g"]
+    a, _ = FS.frame(g)
+    Ls = np.full(len(P), sizes["*"][0], np.float32)
+    Ws = np.full(len(P), sizes["*"][1], np.float32)
+    for k, (lg, wd) in sizes.items():
+        if k != "*":
+            mk = np.char.startswith(pn, k)
+            Ls[mk], Ws[mk] = lg, wd
+    s = (P * g).sum(1) / Ls + (iso(P, 0.05, 81) - 0.5) * 0.4
+    row = np.floor(s)
+    t = (P * a).sum(1) / Ws + 0.5 * (row % 2)
+    x = t - np.floor(t) - 0.5
+    fy = s - row
+    q = fy + 1.3 * x * x
+    rim = FS.sstep(q, 0.86, 1.0) * (1 - FS.sstep(q, 1.0, 1.3))
+    lite = 0.86 + 0.26 * FS.sstep(fy, 0.0, 0.9)
+    w = (1.0 - np.isin(np.char.partition(pn, "_")[:, 0], list(skip)).astype(np.float32)) * strength
+    col = col * (1 + w * (lite - 1 - 0.38 * rim))[:, None]
+    h = h * (1 - 0.7 * w) + w * (0.4 + 0.5 * FS.sstep(fy, 0.0, 0.9) - 0.55 * rim)
+    return col, h
+
+
+def leg_scales(c, col, h, mask, scale=0.007):
+    """Scaly shank/foot skin: small plates separated by darker grooves."""
+    P = c["P"]
+    n1 = 1 - np.abs(2 * iso(P, scale, 91) - 1)
+    groove = 1 - FS.sstep(n1, 0.12, 0.4)
+    col = col * (1 - 0.35 * groove * mask)[:, None]
+    h = h * (1 - mask) + (0.65 - 0.4 * groove) * mask
+    return col, h
 
 
 def pick(tb, part, ch, chans, thr, key):

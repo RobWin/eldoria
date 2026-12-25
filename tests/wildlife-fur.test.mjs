@@ -41,7 +41,7 @@ test('local textured handoff export (if present) carries byte-identical maps and
   assert.ok(!read('assets/export/handoff/deer-fur/Deer.fbx').includes('LayerElementColor'));
 });
 
-// Fur maps of the roe deer, rabbit, wolf, pig, sheep, goat, cow and horse (tools/gen/creatures/fur_species.py + fur_<species>.py). Only a
+// Fur maps of the roe deer, rabbit, wolf, pig, sheep, goat, cow, horse, hen, rooster and goose (tools/gen/creatures/fur_species.py + fur_<species>.py). Only a
 // provenance/QA report sits next to the maps; every hash below is recomputed, never trusted from the report.
 import { execFileSync } from 'node:child_process';
 
@@ -55,8 +55,11 @@ const FUR_SPECIES = [
   ['creatures-goat-v1', 'goat'],
   ['creatures-cow-v1', 'cow'],
   ['creatures-horse-v1', 'horse'],
+  ['creatures-hen-v1', 'hen', 10],
+  ['creatures-rooster-v1', 'rooster', 10],
+  ['creatures-goose-v1', 'goose', 10],
 ];
-for (const [id, name] of FUR_SPECIES) {
+for (const [id, name, parts = 12] of FUR_SPECIES) {
   const dir = `assets/textures/creatures/${id}`;
   const reportPath = `${dir}/${id}_fur-report.json`;
   const have = fs.existsSync(path.join(root, reportPath));
@@ -99,7 +102,7 @@ for (const [id, name] of FUR_SPECIES) {
     assert.ok(line, 'no FURCHECK line');
     const res = JSON.parse(line.slice(9));
     assert.deepEqual(res.errors, []);
-    assert.equal(res.objects, 12);
-    assert.equal(res.glbPrimitives, 12);
+    assert.equal(res.objects, parts);
+    assert.equal(res.glbPrimitives, parts);
   });
 }

@@ -1,0 +1,90 @@
+{
+ "assetId": "creatures-hen-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_hen.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Hen_Fur",
+ "sourceBlend": {
+  "path": "assets/source/creatures-hen-v1.blend",
+  "sha256": "13940a2e35a799142c4c6536d5b75f3a7a7dd89c774c92ff50a0906234df2798"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-hen-v1-fur.blend",
+  "sha256": "35ff62012f662d34b0b313a7cb402c1417987c8925ce2bede480bd45eab7dad0"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-hen-v1_color.png",
+   "sha256": "df03472e3ee43f30b76a398da969897003cf2543ff62c12fe88aec0b35365e04",
+   "bytes": 1700328
+  },
+  "normal": {
+   "file": "creatures-hen-v1_normal.png",
+   "sha256": "b9e0c6b54bea3e26f667b1c0cb71f2324b9c7c7fb8dddacb4f718ae792e24908",
+   "bytes": 1763378
+  },
+  "roughness": {
+   "file": "creatures-hen-v1_roughness.png",
+   "sha256": "0529df0e7a68111d1cf318e4272f2531a46673aee7766871e8377aacd4afb7ca",
+   "bytes": 498277
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.737,
+  "metresPerTexel": 0.00085,
+  "triangles": 4844,
+  "meanSrgb": [
+   0.552,
+   0.338,
+   0.187
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
+  "probes": {
+   "back": {
+    "point": [
+     0.0,
+     0.14,
+     0.2912
+    ],
+    "faces": 234,
+    "meanSrgb": [
+     0.47,
+     0.264,
+     0.152
+    ]
+   },
+   "comb": {
+    "point": [
+     0.0,
+     -0.14,
+     0.3856
+    ],
+    "faces": 337,
+    "meanSrgb": [
+     0.743,
+     0.242,
+     0.176
+    ]
+   },
+   "beak": {
+    "point": [
+     0.0,
+     -0.209,
+     0.3181
+    ],
+    "faces": 224,
+    "meanSrgb": [
+     0.788,
+     0.497,
+     0.213
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-hen-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}
