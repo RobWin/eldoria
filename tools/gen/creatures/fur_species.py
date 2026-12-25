@@ -209,6 +209,91 @@ def build_maps(tb, mod, size):
     return dict(color=cmap, normal=nmap, roughness=rmap, valid=valid, overlap=overlap, tm=tm, S=S, tri_id=tri_id)
 
 
+def overlap_tris(tb, size):
+    """Triangles whose interior shares a texel centre with another triangle (strict test as in FT.rasterise)."""
+    ys, xs = np.mgrid[0:size, 0:size]
+    seen, bad = {}, set()
+    for t in range(len(tb.tri)):
+        uv = tb.tri_uv[t] * size
+        x0, x1 = int(max(np.floor(uv[:, 0].min()), 0)), int(min(np.ceil(uv[:, 0].max()), size - 1))
+        y0, y1 = int(max(np.floor(uv[:, 1].min()), 0)), int(min(np.ceil(uv[:, 1].max()), size - 1))
+        px, py = xs[y0:y1 + 1, x0:x1 + 1] + 0.5, ys[y0:y1 + 1, x0:x1 + 1] + 0.5
+        (ax, ay), (bx, by), (cx, cy) = uv
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-12:
+            bad.add(t)
+            continue
+        l0 = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / den
+        l1 = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / den
+        m = (l0 > 1e-4) & (l1 > 1e-4) & (1 - l0 - l1 > 1e-4)
+        for yy, xx in zip(*np.nonzero(m)):
+            k = (y0 + int(yy), x0 + int(xx))
+            if k in seen:
+                bad.add(t)
+                bad.update(seen[k])
+            seen.setdefault(k, []).append(t)
+    return bad
+
+
+def repair_unwrap(objs, tb, size):
+    """Thin components (lips, tiny tubes) can collapse into slivers that overlap themselves in the angle-based unwrap:
+    re-project just those components (smart project), restore the part's texel density, then pack everything again."""
+    import bmesh
+    bad = overlap_tris(tb, size)
+    if not bad:
+        return 0
+    comps = {int(tb.comp[tb.tri[t][0]]) for t in bad}
+    offs, off = {}, 0
+    for pname, o in objs.items():
+        offs[pname] = off
+        off += len(o.data.polygons)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs.values():
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs["Torso"]
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="DESELECT")
+    for pname, o in objs.items():
+        bm = bmesh.from_edit_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        for f in bm.faces:
+            if int(tb.comp[tb.tri[offs[pname] + f.index][0]]) in comps:
+                f.select_set(True)
+        bmesh.update_edit_mesh(o.data)
+    bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for pname, o in objs.items():
+        me = o.data
+        uv = np.zeros(len(me.loops) * 2, np.float32)
+        me.uv_layers[UV_LAYER].uv.foreach_get("vector", uv)
+        uv = uv.reshape(-1, 3, 2)
+        base = offs[pname]
+        idx = np.arange(len(me.polygons))
+        isbad = np.array([int(tb.comp[tb.tri[base + i][0]]) in comps for i in idx])
+        a3 = 0.5 * np.linalg.norm(np.cross(tb.pos[tb.tri[base + idx][:, 1]] - tb.pos[tb.tri[base + idx][:, 0]],
+                                           tb.pos[tb.tri[base + idx][:, 2]] - tb.pos[tb.tri[base + idx][:, 0]]), axis=1)
+        a2 = 0.5 * np.abs((uv[:, 1, 0] - uv[:, 0, 0]) * (uv[:, 2, 1] - uv[:, 0, 1])
+                          - (uv[:, 2, 0] - uv[:, 0, 0]) * (uv[:, 1, 1] - uv[:, 0, 1]))
+        good = ~isbad & (a3 > 1e-12)
+        target = float(np.median(a2[good] / a3[good])) if good.any() else 1.0
+        polys = np.zeros((len(me.polygons), 3), np.int64)
+        me.polygons.foreach_get("vertices", polys.ravel())
+        flat = uv.reshape(-1, 2)
+        for isl in FT.uv_islands(me, polys, flat):
+            if not isbad[isl[0]]:
+                continue
+            cur = float(a2[isl].sum() / max(a3[isl].sum(), 1e-12))
+            ix = np.concatenate([[3 * f, 3 * f + 1, 3 * f + 2] for f in isl])
+            c = (flat[ix].min(0) + flat[ix].max(0)) / 2
+            flat[ix] = c + (flat[ix] - c) * float(np.sqrt(target / max(cur, 1e-12)))
+        me.uv_layers[UV_LAYER].uv.foreach_set("vector", flat.ravel())
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="SCALED", margin=0.006, shape_method="CONCAVE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return len(comps)
+
+
 def probe(tb, colour_map, size, point, radius):
     """Mean sRGB colour of the colour map at the UV centroids of triangles whose centroid is within radius of point."""
     cen = tb.pos[tb.tri].mean(1)
@@ -259,6 +344,9 @@ def main():
     triangulate_all(objs)
     FT.unwrap(objs)
     tb = Tables(objs, mod)
+    repaired = repair_unwrap(objs, tb, args.size)
+    if repaired:
+        tb = Tables(objs, mod)
     m = build_maps(tb, mod, args.size)
     errors = []
     if m["overlap"]:
@@ -303,7 +391,7 @@ def main():
         "measurements": {"uvOverlapTexels": m["overlap"], "coverage": round(float(m["valid"].mean()), 4),
                          "metresPerTexel": round(m["tm"], 5), "triangles": src_tris,
                          "meanSrgb": [round(float(x), 3) for x in cols.mean(0)],
-                         "geometryChanged": False, "probes": probes},
+                         "geometryChanged": False, "unwrapRepairedComponents": repaired, "probes": probes},
         "consumption": mod.CONSUME, "errors": errors}
     out_json = tex / f"{mod.ASSET_ID}_fur-report.json"
     out_json.write_text(json.dumps(report, indent=1), encoding="utf-8")
