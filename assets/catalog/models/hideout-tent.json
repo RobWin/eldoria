@@ -1,0 +1,20 @@
+{
+  "id": "hideout-tent",
+  "summary": "Hideout stage 2: canvas ridge tent with tied-back flaps, crossed carved poles, furnished inside, lantern post and stash chest.",
+  "category": "structure",
+  "realms": [],
+  "tags": [
+    "hideout",
+    "hub",
+    "tent",
+    "enterable",
+    "chest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat hideout plot, pivot on the plot centre, door side towards the landing (+z)",
+    "maxSlopeDeg": 0,
+    "density": "1 per hideout plot",
+    "goesWith": []
+  }
+}
