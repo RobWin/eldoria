@@ -871,6 +871,10 @@ the track stopping switch it off. Marker timing never triggers a send. Keep `hit
 0.15 s; the `Hit` marker sits exactly at `hitDelay` (enforced by `MeleePoseData.validate`) so look and send
 agree.
 
+The trail itself is a narrow coloured streak (muted steel, half transparent, 0.12 s) over the outer blade only:
+`TrailMarkers.bladeSpan` ends it at the tip and makes it min(35% of the blade-axis length, 1.0 stud) wide.
+Not verified in Studio.
+
 ## Cooldown rules
 
 The server drops a swing silently when it arrives earlier than the previous accepted one plus the cooldown of the
