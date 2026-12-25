@@ -1,6 +1,7 @@
 --[[
 	Eldoria - bow client (slice 3d: input intent and presentation only).
-	Hold the left mouse button with a ranged Tool to draw, release to shoot at the screen centre. The client sends
+	Hold the left mouse button with a ranged Tool to draw, release to shoot at the screen centre. A tap shoots too, weakly
+	and without waiting for the server's "drawing". The client sends
 	BowDraw and BowRelease(targetPoint) and never decides a hit; vendor systems/Combat.luau does. The rules for what is
 	sent are the pure module BowIntent, the aim maths BowAim, the pose RangedPose.
 
@@ -23,7 +24,8 @@
 	Arrows in flight (BowShot, shots of all nearby players) are drawn by BowArrowView. With the bow the own arrow leaves the
 	string at the release, before the server answered; the own BowShot then takes it over (ShotLead says which one that
 	is). A refusal, 1 s without an answer or a new body removes it. With an empty quiver (last SyncInventory, fed by EldoriaClient's first listener through BowAmmo; the bow connects none itself) the release is
-	sent all the same, but nothing is predicted: no arrow, and the sound waits for "fired".
+	sent all the same, but nothing is predicted: no arrow, also none on the string, and the sound waits for "fired", as in the local cooldown.
+	The press, or else a refusal "ammo", then asks for the HUD note (BowAmmo.warnEmpty).
 	The drawn string and the arrow on it are drawn by BowStringView; this script only says when they are held.
 	EldoriaMovement alone turns the character.
 	Runtime behaviour is UNVERIFIED in Studio. See docs/RANGED-ANIMATION.md.
@@ -289,7 +291,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 				now - pose.shownAt
 			)
 		then
-			bowString.show(character, pose.tool, pose.fit and pose.fit.rig.arrow)
+			local bare = not pose.remote and outOfAmmo(pose.ammo)
+			bowString.show(character, pose.tool, pose.fit and pose.fit.rig.arrow, bare)
 		else
 			bowString.hide(character)
 		end
@@ -365,6 +368,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			poses[character] = pose
 		end
 		pose.tool, pose.weaponType, pose.drawTime = tool, weaponType, item.weaponDrawTime
+		pose.ammo = item.weaponAmmo
 		pose.fit = measureFit(character, tool, weaponType, pose.writer)
 		-- The pose starts a draw only for an answer to a press; the server's confirmation stands for both.
 		poseEvent(character, "press")
@@ -415,15 +419,20 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local arrows = BowArrowView.start()
 	local drawSentAt = 0 -- when BowDraw was sent; the server counts the draw from its arrival, not from the answer
 	local shotAmmo = nil -- ammo id of the last release
-	local soundOwed = false -- the last release was silent (empty quiver): "fired" plays its sound
+	local soundOwed = false -- the last release was silent (empty quiver or local cooldown): "fired" plays its sound
 	local predicted = nil -- own arrow in flight that waits for its BowShot
 	local watch = nil -- connected only while the button is held or a request is open
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 
+	-- Starts with "fired", so it ends up to a round trip after the server's: a release in it may still be accepted.
+	local function cooling()
+		return os.clock() < cooldownUntil
+	end
+
 	local function refreshReticle()
 		reticle.Enabled = current.tool ~= nil
-		local dim = intent.phase ~= "idle" or os.clock() < cooldownUntil
+		local dim = intent.phase ~= "idle" or cooling()
 		for _, mark in ipairs(marks) do
 			mark.frame.BackgroundTransparency = if dim then RETICLE_DIM else RETICLE_CLEAR
 		end
@@ -514,7 +523,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		end
 		local from = if not empty
 				and item.weaponType == "bow"
-				and os.clock() >= cooldownUntil
+				and not cooling()
 			then nockFrame(character, tool)
 			else nil
 		if from then
@@ -539,14 +548,18 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if command == "draw" then
 			drawSentAt = os.clock()
 			drawRemote:FireServer()
+			local ammoId = current.item and current.item.weaponAmmo
+			if outOfAmmo(ammoId) then
+				BowAmmo.warnEmpty(ammoId)
+			end
 		elseif command == "fire" then
 			local aim = aimPoint()
 			releaseRemote:FireServer(aim)
 			shotAmmo = current.item and current.item.weaponAmmo
 			local empty = outOfAmmo(shotAmmo)
 			predictShot(aim, empty)
-			soundOwed = empty
-			if not empty then
+			soundOwed = empty or cooling()
+			if not soundOwed then
 				SoundHub.play("bowRelease")
 			end
 			poseEvent(current.character, "release")
@@ -655,7 +668,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	end)
 	UserInputService.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			run(BowIntent.lift(intent, eligible(), os.clock()))
+			run(BowIntent.lift(intent, eligible(), os.clock(), cooling()))
 		end
 	end)
 	UserInputService.WindowFocusReleased:Connect(cancel)
@@ -666,6 +679,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if state == "cancelled" and message.reason == "ammo" and shotAmmo then
 			outOfAmmo(shotAmmo) -- drops zeros of an older sync first
 			ammoZeros[shotAmmo] = true
+			BowAmmo.warnEmpty(shotAmmo)
 		end
 		run(BowIntent.answer(intent, state, eligible(), os.clock()))
 		if intent.phase ~= "idle" then
