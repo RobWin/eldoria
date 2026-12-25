@@ -5,7 +5,8 @@
 
 	Requiring the module does nothing. SpearFlightView.start(onImpact?) returns a view:
 	  view.show(payload, from?)  shows one flight { path, speed, itemId }; an unusable or too distant one is ignored.
-	                      from = where the throwing hand is now: the spear leaves it and joins the path within JOIN studs
+	                      from = where the throwing hand is (own throw: where it was at the release): the spear leaves it
+	                      and joins the path within JOIN studs
 	  view.clear()        removes every flying spear and the frame listener; later ones are shown again
 	  view.stop()         clear(), and the view stays off
 	onImpact(position) is called when a spear reaches the end of its path, not when it is removed earlier.

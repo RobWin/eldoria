@@ -493,11 +493,28 @@ local function throwing(s: any, itemId: string, withMelee: boolean?): (any, any,
 		return true
 	end
 	local character = world.spawn(world.player)
+	character:FindFirstChild("RightHand").Position = s.roblox.Vector3.new(1.5, 3, -1)
 	local tool = world.newTool(itemId)
+	-- Not named Handle: the melee trail would measure it.
+	local shaft = world.instance("Part", "Shaft")
+	shaft.Parent = tool
+	world.instance("Part", "Head").Parent = shaft -- nested, as a welded mesh may be
 	tool.Parent = character
 	function world.key(name: string?, processed: boolean?)
 		local code = s.roblox.Enum.KeyCode[name or "X"]
 		world.input.InputBegan:Fire({ KeyCode = code }, processed == true)
+	end
+	-- True when the spear is invisible on this client; its two parts are always alike.
+	function world.hidden(which: any): boolean
+		local count, hidden = 0, 0
+		for _, part in ipairs(which:GetDescendants()) do
+			if part:IsA("BasePart") then
+				count += 1
+				hidden += if part.LocalTransparencyModifier == 1 then 1 else 0
+			end
+		end
+		assert(count == 2 and (hidden == 0 or hidden == count), "the whole spear or nothing")
+		return hidden == count
 	end
 	function world.dot(): boolean
 		return world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaSpearDot").Enabled
@@ -2784,67 +2801,231 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "spear throw: the pose holds at the release for the answer; accepted follows through although the Tool is gone",
+		name = "throw pose view: the own throw holds at the release until accept, then follows through; accept again is a no-op",
+		run = function(s)
+			local world, character = throwing(s, "SpearHuman")
+			local view
+			for node, module in pairs(world.moduleOf) do
+				if node.Name == "ThrowPoseView" then
+					view = module.new()
+				end
+			end
+			eq(view.start(character), true, "started")
+			world.frame(0.1)
+			world.frame(0.11)
+			local held = world.joints(character).RightUpperArm
+			world.frame(0.3)
+			eq(world.joints(character).RightUpperArm, held, "the pose holds")
+			view.accept(character)
+			world.frame()
+			local arm = world.joints(character).RightUpperArm
+			assert(arm ~= held and arm ~= s.roblox.CFrame.identity, "follow-through, no jump")
+			world.frame(0.2)
+			assert(world.posed(character), "still following through 0.22 s later")
+			view.accept(character)
+			world.frame(0.1)
+			eq(world.atRest(character), true, "over 0.3 s after the first accept")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
+		end,
+	},
+	{
+		name = "spear throw: the follow-through plays at the release without an answer; the throw stays open until it comes",
 		run = function(s)
 			local world, character, tool = throwing(s, "SpearHuman")
 			world.key()
-			world.wind()
+			world.frame(0.1)
+			world.frame(0.09)
+			eq(world.hidden(tool), false, "in the hand during the wind-up")
+			world.frame(0.02)
 			eq(world.take(), "SpearThrow", "sent")
-			local held = world.joints(character)
+			eq(world.hidden(tool), true, "gone from the hand at the release")
+			local atRelease = world.joints(character).RightUpperArm
+			world.frame()
+			local arm = world.joints(character).RightUpperArm
+			assert(arm ~= atRelease and arm ~= s.roblox.CFrame.identity, "the arm goes on at once, no jump")
 			tool.Parent = nil -- the commit removed the spear before the answer arrived
-			world.frame(0.1)
-			world.frame(0.1)
-			eq(character:GetAttribute("EldoriaThrowing"), true, "still open")
-			assert(world.joints(character).RightUpperArm == held.RightUpperArm, "the pose holds")
+			world.frame(0.2)
+			assert(world.posed(character), "still following through 0.22 s later")
 			world.answer({ ok = true, source = "bow" })
 			world.answer({ ok = true })
 			world.answer(nil)
 			eq(character:GetAttribute("EldoriaThrowing"), true, "other answers do not count")
+			world.frame(0.1)
+			eq(world.atRest(character), true, "over 0.3 s after the release")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
+			eq(character:GetAttribute("EldoriaThrowing"), true, "still open")
+			world.key()
+			world.frame(0.1)
+			eq(world.atRest(character), true, "X starts nothing while it is open")
 			world.answer({ ok = true, source = "throw", hit = false, path = {} })
 			eq(character:GetAttribute("EldoriaThrowing"), nil, "closed")
 			world.frame()
-			local arm = world.joints(character).RightUpperArm
-			assert(arm ~= held.RightUpperArm and arm ~= s.roblox.CFrame.identity, "follow-through, no jump")
-			world.frame(0.2)
-			assert(world.posed(character), "still following through 0.22 s later")
-			world.frame(0.1)
-			eq(world.atRest(character), true, "over 0.3 s after the answer")
-			eq(world.runService.PreSimulation:connectionCount(), 0, "no layer left")
+			eq(world.atRest(character), true, "the late accept starts no second follow-through")
+			eq(world.runService.PreSimulation:connectionCount(), 0, "and no layer")
+			world.wind()
 			eq(world.take(), "", "one request in all")
 		end,
 	},
 	{
-		name = "spear throw: a refusal and a missing answer fade the pose out; a late answer changes nothing",
+		name = "spear throw: an accept in the follow-through does not restart it",
 		run = function(s)
-			local function sent(): (any, any)
-				local world, character = throwing(s, "SpearHuman")
+			local answered, answeredBody = throwing(s, "SpearHuman")
+			local silent, silentBody = throwing(s, "SpearHuman")
+			for _, world in ipairs({ answered, silent }) do
+				world.key()
+				world.wind()
+				world.frame(0.1)
+			end
+			answered.answer({ ok = true, source = "throw" })
+			for _ = 1, 11 do
+				answered.frame()
+				silent.frame()
+				local expected = silent.joints(silentBody)
+				for part, transform in pairs(answered.joints(answeredBody)) do
+					eq(transform, expected[part], part .. " as without the answer")
+				end
+			end
+			answered.frame(0.03)
+			eq(answered.atRest(answeredBody), true, "over 0.3 s after the release")
+		end,
+	},
+	{
+		name = "spear throw: a refusal and a missing answer end the pose and show the spear; a late answer changes nothing",
+		run = function(s)
+			local function sent(): (any, any, any)
+				local world, character, tool = throwing(s, "SpearHuman")
 				world.key()
 				world.answer({ ok = true, source = "throw" }) -- of an earlier throw: not waiting yet
+				eq(character:GetAttribute("EldoriaThrowing"), true, "not closed by it")
 				world.frame(0.1)
 				world.wind()
 				eq(world.take(), "SpearThrow", "sent")
-				return world, character
+				eq(world.hidden(tool), true, "hidden")
+				return world, character, tool
 			end
-			local world, character = sent()
+			local world, character, tool = sent()
 			world.answer({ ok = false, source = "throw", reason = "cooldown" })
 			eq(character:GetAttribute("EldoriaThrowing"), nil, "refused: closed")
+			eq(world.hidden(tool), false, "refused: shown at once, not after the fade")
 			world.frame(0.1)
 			assert(world.posed(character), "still fading")
 			world.frame(0.06)
 			eq(world.atRest(character), true, "faded in 0.15 s")
-			world, character = sent()
+			-- The pose is over 0.3 s after the release, long before this refusal.
+			world, character, tool = sent()
+			world.frame(0.31)
+			eq(world.atRest(character), true, "the pose is over")
+			eq(world.hidden(tool), true, "still waiting")
+			world.answer({ ok = false, source = "throw", reason = "cooldown" })
+			eq(world.hidden(tool), false, "shown without a pose to fade")
+			eq(character:GetAttribute("EldoriaThrowing"), nil, "closed too")
+			world.frame()
+			eq(world.atRest(character), true, "no pose for it")
+			world, character, tool = sent()
 			world.frame(0.5)
 			eq(character:GetAttribute("EldoriaThrowing"), true, "waiting")
-			assert(world.posed(character), "holding")
+			eq(world.hidden(tool), true, "no spear while waiting")
 			world.frame(0.11)
 			eq(character:GetAttribute("EldoriaThrowing"), nil, "timeout after 0.6 s")
+			eq(world.hidden(tool), false, "timeout: shown")
 			world.frame(0.05)
 			world.answer({ ok = true, source = "throw" })
+			eq(world.hidden(tool), false, "a late answer hides nothing")
 			world.frame(0.11)
 			eq(world.atRest(character), true, "a late answer starts no follow-through")
 			world.key()
 			world.wind()
 			eq(world.take(), "SpearThrow", "the next throw is possible")
+		end,
+	},
+	{
+		name = "spear throw: accepted keeps the spear hidden until it leaves the character; put away, death and removal show it",
+		run = function(s)
+			local function sent(): (any, any, any)
+				local world, character, tool = throwing(s, "SpearHuman")
+				world.key()
+				world.wind()
+				eq(world.hidden(tool), true, "hidden")
+				return world, character, tool
+			end
+			-- The answer before the removal of the Tool.
+			local world, character, tool = sent()
+			world.answer({ ok = true, source = "throw" })
+			eq(world.hidden(tool), true, "accepted: still hidden")
+			world.frame(0.7)
+			eq(world.hidden(tool), true, "the timeout of an answered throw shows nothing")
+			world.instance("Part", "Hat").Parent = character
+			eq(world.hidden(tool), true, "nor does another child")
+			tool.Parent = nil
+			eq(world.hidden(tool), false, "a Tool that left keeps no trace")
+			local nextTool = world.newTool("SpearHuman")
+			for _, name in ipairs({ "Shaft", "Head" }) do
+				world.instance("Part", name).Parent = nextTool
+			end
+			nextTool.Parent = character
+			eq(world.hidden(nextTool), false, "the next spear is seen")
+			-- Put away while the answer is open, taken out again, then refused.
+			world, character, tool = sent()
+			tool.Parent = nil
+			eq(world.hidden(tool), false, "put away: shown")
+			tool.Parent = character
+			world.answer({ ok = false, source = "throw", reason = "cooldown" })
+			eq(world.hidden(tool), false, "and stays so")
+			world, character, tool = sent()
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			humanoid.Health = 0
+			humanoid.Died:Fire()
+			eq(world.hidden(tool), false, "death: shown")
+			-- Removal, before and after the answer.
+			for _, accepted in ipairs({ false, true }) do
+				world, character, tool = sent()
+				if accepted then
+					world.answer({ ok = true, source = "throw" })
+				end
+				world.player.CharacterRemoving:Fire(character)
+				eq(world.hidden(tool), false, "removal: shown")
+				eq(character:GetAttribute("EldoriaThrowing"), nil, "removal: closed")
+			end
+		end,
+	},
+	{
+		name = "spear flight: the own spear leaves the place of the hand at the release, once and only while the throw is open",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world, character = throwing(s, "SpearHuman")
+			local other, body = world.join("Other", V.new(8, 3, 0))
+			other.UserId = 2
+			local hand, root =
+				character:FindFirstChild("RightHand"), character:FindFirstChild("HumanoidRootPart")
+			body:FindFirstChild("RightHand").Position = V.new(-1, 5, 0)
+			-- The newest spear starts with its middle 2 studs ahead of the hand at `expected`.
+			local function startsAt(expected: any, userId: number, label: string)
+				world.thrown(userId)
+				local children = world.workspace:GetChildren()
+				local shaft = children[#children]:GetChildren()[1]
+				local spec = s.modules.WeaponDefs.prototypeParts(s.modules.WeaponDefs.byId.SpearHuman)[1]
+				local middle = shaft.CFrame.Position - V.new(0, 0, spec.z)
+				assert((middle - (expected + V.new(0, 0, -2))).Magnitude < 1e-3, label)
+			end
+			local function release()
+				root.Position, hand.Position = V.new(0, 3, 0), V.new(1.5, 6, -1)
+				world.key()
+				world.wind()
+				eq(world.take(), "SpearThrow", "sent")
+				hand.Position = V.new(0.5, 3, -1.5) -- followed through
+			end
+			release()
+			root.Position = V.new(0.5, 3, 0) -- walked on
+			startsAt(V.new(-1, 5, 0), 2, "another player's spear leaves that player's hand")
+			startsAt(V.new(2, 6, -1), 1, "the hand of the release, moved with the root")
+			startsAt(V.new(0.5, 3, -1.5), 1, "used once")
+			world.answer({ ok = false, source = "throw", reason = "cooldown" })
+			release()
+			world.answer({ ok = false, source = "throw", reason = "cooldown" })
+			startsAt(V.new(0.5, 3, -1.5), 1, "a closed throw leaves no stale place")
+			release()
+			world.frame(0.61)
+			startsAt(V.new(0.5, 3, -1.5), 1, "nor does a timeout")
 		end,
 	},
 	{
