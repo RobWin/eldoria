@@ -1,0 +1,9 @@
+{
+  "id": "creatures-roedeer-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": ["wildlife"],
+  "ids": [],
+  "notes": "Own work (procedural, tools/gen/creatures/roedeer.py). Doe without antlers; reference photos were viewed for proportions only and are not stored. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+}

@@ -1,0 +1,9 @@
+{
+  "id": "creatures-deer-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": ["wildlife"],
+  "ids": [],
+  "notes": "Own work (procedural, tools/gen/creatures/deer.py). Renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending. Not verified in Studio."
+}
