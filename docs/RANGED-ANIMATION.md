@@ -926,8 +926,11 @@ The arrow on the string used to vanish at the release, and the flying one appear
 
 - At the release one arrow leaves the place where it lay on the string, straight toward the aim point. A draw too short for an arrow on the string starts it over the grip of the bow.
   It stops at the aim point or at the first obstacle of a client raycast and waits there. None is shown for an abort, without an aim point, during the local cooldown or without a bow model.
-- Speed: `ShotPath.launchSpeed`, the server's formula (0.3 to 1.0 of the bow's speed with the draw). It is a mirror; a test compares it with the real `Combat`. The client's draw time is shorter than the server's
-  by about one round trip, so an unfinished draw flies a little slower until the answer.
+- Speed: `ShotPath.launchSpeed`, the server's formula (0.3 to 1.0 of the bow's speed with the draw). It is a mirror; a test compares it with the real `Combat`. The draw time counts from the moment `BowDraw` was **sent**,
+  not from the answer `drawing`: the server counts from the arrival of `BowDraw` to that of `BowRelease`, so the latency cancels out. A tap that is taken over keeps its first send time. Pose and reticle still start with the answer.
+- **Empty quiver.** The client keeps the counts of `SyncInventory`, connected when the script loads. After the first sync a missing item means 0; before it the count is unknown and the shot is predicted. The ammo is the weapon's own
+  (`weaponAmmo`, bolts too); a weapon without one needs none. `cancelled` with the reason `ammo` sets it to 0 until the next sync. At 0 the release is still sent, because the count may be out of date, but no arrow is shown and the
+  release sound waits for `fired`. It then plays once; a refusal, 1 s without an answer, a new release or a new body drops it.
 - The next `BowShot` after the own `fired` whose path starts within 12 studs of root + 1.5 **at the release** takes the arrow over. The tolerance covers a sprint or dodge that the server sees late.
 - **Lead** = time since the release, at most the duration of the path. The path is sampled at the lead. An arrow ahead of it holds still until the path has caught up, then joins it within 0.15 s;
   it never moves backwards. The end of the path always removes it, also when it had flown past the server's impact or the path was over before the answer came.
@@ -939,11 +942,12 @@ The arrow on the string used to vanish at the release, and the flying one appear
 
 **Honest gaps**
 
-- **Phantom arrow.** The client does not check the quiver: a release without arrows shows one for a round trip, until `cancelled`. The same for every other refusal.
+- **Phantom arrow.** Until the first `SyncInventory` a release without arrows shows one, with its sound, for a round trip, until `cancelled`. The same for every other refusal, at any time. The arrow on the string during the draw does not depend on the quiver.
+- **Remote viewers** see the hit effects of another player's shot at the server's hit, before the arrow they see lands, and get no `arrowHit` for it (it hangs on the shooter's `CombatResult`). Known, not changed here.
 - The predicted flight is straight, the server's is an arc. On a lob (short draw, far target) the arrow swings up onto the arc when the answer comes.
 - There is no request id. An own shot that is not recognised (more than 12 studs off, or later than 1 s) is drawn like any other, and the predicted arrow may stay beside it until its 1 s is over.
 - `BowShot` does not name the shooter: of two archers side by side the arrow may leave the wrong bow, and a crossbow bolt may leave the string of a bow next to it.
 - A creature still loses its health at the server's hit, before or after the shown arrival.
 
-Tests: the `own arrow`, `bow shots` and `shot lead` cases in `tests/shared/BowClientCases.luau`, the launch speed in `tests/shared/BowShotCases.luau`, the timing of effects and sound in
+Tests: the `own arrow`, `empty quiver`, `bow shots` and `shot lead` cases in `tests/shared/BowClientCases.luau`, the launch speed in `tests/shared/BowShotCases.luau`, the timing of effects and sound in
 `tests/shared/CombatFeedbackCases.luau`. **Not verified**: everything in the engine, in particular real latency, the look of the hold and the join, raycasts against real obstacles, and other players.

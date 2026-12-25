@@ -224,6 +224,15 @@ local function newWorld(s: any): any
 		node.Parent = eldoria
 		eldoria[name] = node
 	end
+	local gameRemotes = instance("Folder", "Remotes")
+	local syncRemote = instance("RemoteEvent", "SyncInventory")
+	syncRemote.Parent = gameRemotes
+	gameRemotes.Parent = eldoria
+	world.gameRemotes = gameRemotes
+	-- The projection of the server: itemId -> count, items at 0 are absent.
+	function world.sync(inventory: any)
+		syncRemote.OnClientEvent:Fire(inventory)
+	end
 	eldoria.Parent = storage
 	storage.Eldoria = eldoria
 	function world.addRemotes(names: { string }): any
@@ -1866,6 +1875,189 @@ local cases: { Case } = {
 				world.frame(1)
 				world.button(false)
 			end
+		end,
+	},
+	{
+		name = "own arrow: the draw counts from the sent BowDraw, not from the answer; a tap taken over keeps its first one",
+		run = function(s)
+			-- Speed of the shown arrow against the server's formula (BowShotCases compares that one with Combat).
+			local function check(world: any, held: number, label: string)
+				world.hit = { Position = s.roblox.Vector3.new(0, 4.5, -100) }
+				world.button(false)
+				local part = inFlight(world)[1]
+				local from = part.CFrame.Position
+				world.frame(0.05)
+				local speed = (part.CFrame.Position - from).Magnitude / 0.05
+				local wanted = s.modules.ShotPath.launchSpeed(180, nil, held, 1)
+				assert(math.abs(speed - wanted) < 0.1, `{label}: {speed}, wanted {wanted}`)
+			end
+			local function archer(): any
+				local world, character, tool = equipped(s, "Shortbow")
+				stringed(s, world, character, tool)
+				return world
+			end
+			for _, roundTrip in ipairs({ 0, 0.15, 0.3 }) do
+				local world = archer()
+				world.button(true)
+				world.frame(roundTrip)
+				world.state("drawing")
+				world.frame(0.1)
+				check(world, roundTrip + 0.1, "round trip " .. roundTrip)
+			end
+			local world = archer()
+			world.button(true)
+			world.frame(0.05)
+			world.button(false)
+			world.frame(0.05)
+			world.button(true)
+			world.frame(0.1)
+			world.state("drawing")
+			world.frame(0.1)
+			eq(world.take(), "BowDraw", "one draw")
+			check(world, 0.3, "tap, then hold")
+			-- The next draw has its own start.
+			world.state("fired")
+			world.frame(2)
+			world.button(true)
+			world.state("drawing")
+			world.frame(0.2)
+			check(world, 0.2, "second draw")
+		end,
+	},
+	{
+		name = "empty quiver: absent after a sync = none, no sync = unknown; the release is sent, silent and without an arrow",
+		run = function(s)
+			for _, entry in
+				ipairs({
+					{ label = "no sync", arrows = 1 },
+					{ label = "no remote", noRemote = true, arrows = 1 },
+					{ label = "malformed", inventory = "x", arrows = 1 },
+					{ label = "arrows", inventory = { Arrow = 3 }, arrows = 1 },
+					{ label = "absent key", inventory = { Wood = 5, CrossbowBolt = 9 }, arrows = 0 },
+					{ label = "zero", inventory = { Arrow = 0 }, arrows = 0 },
+				} :: { any })
+			do
+				local label = entry.label
+				local world = newWorld(s)
+				if entry.noRemote then
+					world.gameRemotes.Parent = nil
+				end
+				world.run(BOW)
+				world.sync(entry.inventory) -- before the bow remotes exist
+				world.addRemotes(BOW_REMOTES)
+				local character = world.spawn(world.player)
+				local tool = world.newTool("Shortbow")
+				stringed(s, world, character, tool)
+				tool.Parent = character
+				world.button(true)
+				world.state("drawing")
+				world.frame(1)
+				world.button(false)
+				eq(world.take(), "BowDraw fire", label .. ": sent")
+				eq(#inFlight(world), entry.arrows, label .. ": arrow")
+				eq(#world.sounds, entry.arrows, label .. ": sound")
+				-- The refusal is remembered without a sync; the next sync counts again.
+				world.state("cancelled", "ammo")
+				world.state("rejected", "ammo")
+				world.state("fired") -- stale
+				eq(#world.sounds, entry.arrows, label .. ": no sound after the refusal")
+				for _, again in ipairs({ 0, 1 }) do
+					if again == 1 then
+						world.sync({ Arrow = 1 })
+					end
+					world.sounds = {}
+					world.frame(1)
+					world.button(true)
+					world.state("drawing")
+					world.frame(1)
+					world.button(false)
+					local shown = if entry.noRemote then 0 else again
+					eq(#inFlight(world), shown, label .. ": arrow, next " .. again)
+					eq(#world.sounds, shown, label .. ": sound, next " .. again)
+					world.state("cancelled", "unequipped")
+				end
+			end
+		end,
+	},
+	{
+		name = "empty quiver: a stale 0 that is fired gives one sound and a normal shot with lead 0; the crossbow asks for bolts",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local path = { V.new(0, 4.5, 0), V.new(0, 4.5, -100) }
+			for _, entry in
+				ipairs({
+					{ item = "Shortbow", inventory = {}, sounds = 0 },
+					{ item = "Shortbow", inventory = { CrossbowBolt = 1 }, sounds = 0 },
+					{ item = "HuntingCrossbow", inventory = { Arrow = 1 }, sounds = 0 },
+					{ item = "HuntingCrossbow", inventory = { CrossbowBolt = 1 }, sounds = 1 },
+				} :: { any })
+			do
+				local world, character, tool = equipped(s, entry.item)
+				stringed(s, world, character, tool)
+				world.sync(entry.inventory)
+				world.button(true)
+				world.state("drawing")
+				world.frame(2)
+				world.button(false)
+				eq(#world.sounds, entry.sounds, entry.item .. ": at the release")
+				eq(#inFlight(world), 0, entry.item .. ": nothing predicted")
+				world.frame(0.1)
+				world.state("fired")
+				eq(#world.sounds, 1, entry.item .. ": one sound")
+				eq(world.sounds[1].cue, "bowRelease", "its cue")
+				sendShot(world, path, 180)
+				eq(#inFlight(world), 1, entry.item .. ": the server's arrow")
+				close(inFlight(world)[1].CFrame.Position, path[1], entry.item .. ": lead 0")
+				local lead, own = world.shotLead.of(path, 180)
+				assert(own and lead == 0, entry.item .. ": the own shot")
+				world.state("fired")
+				eq(#world.sounds, 1, entry.item .. ": never twice")
+			end
+		end,
+	},
+	{
+		name = "empty quiver: the owed sound is dropped by a refusal, the timeout, a new body and the next release",
+		run = function(s)
+			local function silent(): any
+				local world = equipped(s, "Shortbow")
+				world.sync({})
+				world.button(true)
+				world.state("drawing")
+				world.frame(1)
+				world.button(false)
+				eq(#world.sounds, 0, "silent release")
+				return world
+			end
+			local ends: { [string]: (any) -> () } = {
+				cancelled = function(world)
+					world.state("cancelled", "unequipped")
+				end,
+				rejected = function(world)
+					world.state("rejected", "cooldown")
+				end,
+				timeout = function(world)
+					world.frame(1.01)
+				end,
+				respawn = function(world)
+					world.spawn(world.player)
+				end,
+			}
+			for name, act in pairs(ends) do
+				local world = silent()
+				act(world)
+				world.state("fired")
+				eq(#world.sounds, 0, name)
+			end
+			local world = silent()
+			world.frame(1.01)
+			world.sync({ Arrow = 1 })
+			world.button(true)
+			world.state("drawing")
+			world.frame(1)
+			world.button(false)
+			eq(#world.sounds, 1, "the next release has its own sound")
+			world.state("fired")
+			eq(#world.sounds, 1, "and no owed one")
 		end,
 	},
 	{
