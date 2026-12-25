@@ -114,7 +114,22 @@ local function buildSlot(character: any, item: any, defs: any): any
 			local ls = limb.Size
 			local sx, sy, sz = p.size.x * ls.X, p.size.y * ls.Y, p.size.z * ls.Z
 			local ox, oy, oz = p.offset.x * ls.X, p.offset.y * ls.Y, p.offset.z * ls.Z
-			if finite(sx) and finite(sy) and finite(sz) and finite(ox) and finite(oy) and finite(oz) then
+			local rot = p.rotation
+			local rx, ry, rz = 0, 0, 0
+			if rot ~= nil then
+				rx, ry, rz = math.rad(rot.x), math.rad(rot.y), math.rad(rot.z)
+			end
+			if
+				finite(sx)
+				and finite(sy)
+				and finite(sz)
+				and finite(ox)
+				and finite(oy)
+				and finite(oz)
+				and finite(rx)
+				and finite(ry)
+				and finite(rz)
+			then
 				local part = Instance.new("Part")
 				part.Name = "ArmorPart" .. i
 				part.Shape = (Enum.PartType :: any)[p.shape]
@@ -128,6 +143,9 @@ local function buildSlot(character: any, item: any, defs: any): any
 				part.CanTouch = false
 				part.CanQuery = false
 				local c0 = CFrame.new(ox, oy, oz)
+				if rot ~= nil then
+					c0 = c0 * CFrame.Angles(rx, ry, rz)
+				end
 				part.CFrame = limb.CFrame * c0
 				local weld = Instance.new("Weld")
 				weld.Name = "ArmorWeld"

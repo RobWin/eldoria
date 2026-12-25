@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-forge-ruin",
+  "summary": "Ruined forge: broken slate walls, tall chimney, hearth, anvil, bellows and quench trough (DWA-05).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "72824804128617",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 13,
+    "density": "1 per site"
+  }
+}

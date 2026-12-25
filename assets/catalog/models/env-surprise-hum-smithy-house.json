@@ -1,0 +1,31 @@
+{
+  "id": "env-surprise-hum-smithy-house",
+  "summary": "Stone smithy with wide double door, windows, big chimney and a front awning: room for the anvil/forge prop and loot.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "enterable",
+    "hum-interior",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "93399242108158",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat, door facing a road",
+    "maxSlopeDeg": 4,
+    "clearanceStuds": 12,
+    "density": "1 per village",
+    "goesWith": [
+      "env-surprise-hum-smithy-anvil",
+      "env-surprise-hum-barrel",
+      "env-surprise-hum-ornate-chest"
+    ]
+  }
+}

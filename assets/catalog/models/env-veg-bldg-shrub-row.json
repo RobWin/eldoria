@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-shrub-row",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "foundation"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "92475491262366",
+      "state": "current"
+    }
+  ]
+}

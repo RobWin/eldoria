@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-ore-outcrop",
+  "summary": "Rock cluster with brass, copper and glowing amber crystal veins (DWA-06).",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "95745513877450",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 15,
+    "density": "1 per site"
+  }
+}

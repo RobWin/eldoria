@@ -14,6 +14,7 @@
 --   rng           = () -> number    uniform [0, 1)
 --   schedule      = (seconds, fn) -> cancel     one-shot timer; cancel() is idempotent
 --   log           = (string) -> ()  optional;   seed = number? optional, logged at start
+--   sky           = { defs = SkyDefs, set, poolKey, rng }  optional rotating sky (own rng, never deps.rng)
 -- }
 export type Deps = {
 	weather: any,
@@ -26,6 +27,7 @@ export type Deps = {
 	log: ((string) -> ())?,
 	seed: number?,
 	dayLength: number?,
+	sky: { defs: any, set: any, poolKey: string, rng: () -> number }?,
 }
 
 export type Handle = {
@@ -76,10 +78,67 @@ function WeatherService.start(deps: Deps): Handle
 		log("[Eldoria] Weather changing to " .. newId)
 	end
 
+	-- Optional rotating sky (SkyDefs). Own RNG, so the weather sequence of a seed does not change. The sky id is
+	-- one more attribute on the same state instance. Every sky step runs under pcall: it must never stop weather.
+	local skyDep: any = deps.sky
+	local baseSky: string? = nil
+	local publishedSky: string? = nil
+	local lastBaseRoll = 0
+	local function isRainy(id: string): boolean
+		local state = weather.byId[id]
+		return state ~= nil and state.precipitationRate > 0
+	end
+	local function publishSky(id: string)
+		publishedSky = id
+		deps.stateInstance:SetAttribute(skyDep.defs.ATTR, id)
+	end
+	local function rollBase()
+		baseSky = skyDep.defs.pickBase(skyDep.set, skyDep.poolKey, skyDep.rng())
+		lastBaseRoll = deps.now()
+	end
+	local function skyStart()
+		rollBase()
+		publishSky(baseSky :: string)
+	end
+	local function skyRotation(wasRainy: boolean, nowRainy: boolean)
+		if deps.now() - lastBaseRoll >= skyDep.defs.REROLL_SECONDS and (wasRainy or nowRainy) then
+			rollBase()
+		end
+		local desired = (if nowRainy then skyDep.defs.rainSky(skyDep.set, skyDep.poolKey) else nil) or baseSky
+		if desired == nil or desired == publishedSky then
+			return
+		end
+		if wasRainy then
+			publishSky(desired)
+		elseif nowRainy then
+			-- Entering rain: swap only after the clouds have closed.
+			after(defs.TRANSITION_SECONDS, function()
+				local ok, err = pcall(publishSky, desired)
+				if not ok then
+					log("[Eldoria] Sky change failed: " .. tostring(err))
+				end
+			end)
+		end
+	end
+	local function guardedSky(step: () -> ())
+		if skyDep == nil then
+			return
+		end
+		local ok, err = pcall(step)
+		if not ok then
+			log("[Eldoria] Sky step failed: " .. tostring(err))
+		end
+	end
+
 	local function rotate()
+		local wasRainy = isRainy(currentId)
 		local nextState = defs.pick(weather, currentId, deps.rng())
 		publish(nextState.id, currentId)
+		-- Schedule the next rotation before the sky step, whatever the sky step does.
 		after(defs.nextDelay(deps.rng()), rotate)
+		guardedSky(function()
+			skyRotation(wasRainy, isRainy(nextState.id))
+		end)
 	end
 
 	local function tick()
@@ -97,6 +156,7 @@ function WeatherService.start(deps: Deps): Handle
 	publish(defs.DEFAULT_ID, defs.DEFAULT_ID)
 	after(WeatherService.TICK_SECONDS, tick)
 	after(defs.nextDelay(deps.rng()), rotate)
+	guardedSky(skyStart)
 
 	local handle = {} :: Handle
 	function handle.stop(_: Handle)

@@ -1,0 +1,555 @@
+--!strict
+-- The 13 catalogue spell visuals (client presentation only, VISUAL ONLY: no damage, targeting rule, cost, cooldown,
+-- remote or input binding). Data is in SpellCatalog (ids, phases, parameters, budget), the pure maths in
+-- SpellLayout, the budget rule in SpellBudget. This module owns no connection, no folder and creates no instance
+-- itself: everything goes through SpellFxCore (one registry, one folder, one Heartbeat). It never calls the public
+-- SpellFx.play* functions, so stop() ends everything of a spell and nested effects cannot fill the impact cap.
+-- Nothing runs on require.
+--
+--   SpellFxSpells.playSpell(id, context) -> { stop, isActive, hit?, finish? }
+--   SpellFxSpells.stopAll()              immediate cleanup of all spell effects
+--
+-- context (table, every field optional unless the spell needs it):
+--   owner     any   budget owner, e.g. a userId; default the local player
+--   duration  number  shorter run for spells with a flexible hold phase (never above the catalogue duration)
+--   seed      number  seed for the random layout (storm_thread, shard_rain); default time based
+-- per spell id (see docs/FX-KIT.md for the table):
+--   ember_lance, moon_crescent : from (Tool | CFrame | Vector3), to (Vector3 | CFrame), onArrive? () -> ()
+--                                ember_lance only: groundY? number (finite, at or below the target: ground rune rings, scorch, debris floor; without it muzzle sigils, no scorch)
+--   storm_thread               : from (Tool | CFrame | Vector3 | BasePart | Model), points { Vector3 | CFrame }
+--   shard_rain, thorn_grasp, rime_ring, leaf_wall, silver_pool : center (Vector3 | CFrame | BasePart | Model), radius?
+--                                shard_rain, thorn_grasp, rime_ring, leaf_wall, prism_ward, bark_mantle also: from? (Tool | CFrame | Vector3:
+--                                the caster tip, cast build-up only; unusable = no build-up, the spell still plays)
+--   prism_ward, bark_mantle    : target (BasePart | Model | Vector3 | CFrame), radius?   -> hit() (rate limited reaction)
+--   light_thread               : from, target (Tool | BasePart | Model | Vector3 | CFrame each)
+--   dew_blessing               : target (BasePart | Model | Vector3 | CFrame)
+--   grove_bloom                : targets { BasePart | Model | Vector3 | CFrame }, radius?
+--                                dew_blessing, silver_pool, grove_bloom also: from? (the caster tip, cast build-up only)
+-- Anything unusable (unknown id, NaN, a start beyond the camera distance clamp, a rejected budget request) returns an
+-- inert handle and creates nothing. A projectile spell beyond the distance clamp keeps only its timing (onArrive).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local Defs = require(Eldoria:WaitForChild("SpellFxDefs"))
+local Logic = require(Eldoria:WaitForChild("SpellFxLogic"))
+local Catalog = require(Eldoria:WaitForChild("SpellCatalog"))
+local Layout = require(Eldoria:WaitForChild("SpellLayout"))
+local Core = require(script.Parent:WaitForChild("SpellFxCore"))
+local Ember = require(script.Parent:WaitForChild("SpellFxEmber"))
+local Bolts = require(script.Parent:WaitForChild("SpellFxBolts"))
+local Ground = require(script.Parent:WaitForChild("SpellFxGround"))
+local Wards = require(script.Parent:WaitForChild("SpellFxWards"))
+local Heals = require(script.Parent:WaitForChild("SpellFxHeals"))
+local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
+
+export type Handle = {
+	stop: () -> (),
+	isActive: () -> boolean,
+	hit: (() -> ())?,
+	finish: (() -> ())?,
+}
+
+type Build = Kit.Build
+
+type Setup = {
+	position: Vector3,
+	lost: (() -> boolean)?,
+	flight: number?, -- projectile spells: seconds of the flexible flight phase
+	build: (b: Build) -> (),
+}
+
+local v3 = Kit.v3
+
+-- Projectile spells (ember_lance: SpellFxEmber, moon_crescent: SpellFxBolts) -------------------------------------------
+
+type Flight = {
+	start: Vector3,
+	current: (() -> Vector3?)?,
+	goal: Vector3,
+	windup: number,
+	flight: number,
+	groundY: number?, -- ember_lance only: the ground height of the caller's context (scorch, rune rings, debris floor)
+}
+
+local function prepareProjectile(
+	ctx: any,
+	spell: any,
+	rig: (b: Build, d: Flight) -> () -- the own rig of the spell (SpellFxEmber.rig, SpellFxBolts.moon)
+): Setup?
+	local start, current = Core.trackSource(ctx.from)
+	local aim = Core.cleanPosition(ctx.to)
+	if start == nil or aim == nil then
+		return nil
+	end
+	local p = spell.params
+	local target, distance = Logic.clampTarget(Core.toVec(start), Core.toVec(aim), p.maxRange)
+	if target == nil then
+		return nil
+	end
+	local flight = Layout.flightSeconds(distance, p.speed, p.minFlight, p.maxRange)
+	local d: Flight = {
+		start = start,
+		current = current,
+		goal = Core.fromVec(target),
+		windup = spell.phases[1].seconds,
+		flight = flight,
+		groundY = nil,
+	}
+	-- Optional ground context: a finite height at or below the goal (no raycast here; the caller knows its ground).
+	local ground = ctx.groundY
+	if type(ground) == "number" and ground == ground and math.abs(ground) < 1e5 then
+		if ground <= d.goal.Y + 2 then
+			d.groundY = ground
+		end
+	end
+	return {
+		position = start,
+		lost = nil, -- a bolt in flight does not depend on the tool (the wind-up just stops following it)
+		flight = flight,
+		build = function(b: Build)
+			rig(b, d)
+		end,
+	}
+end
+
+local function prepareEmber(ctx: any, spell: any): Setup?
+	return prepareProjectile(ctx, spell, Ember.rig)
+end
+
+local function prepareCrescent(ctx: any, spell: any): Setup?
+	return prepareProjectile(ctx, spell, Bolts.moon)
+end
+
+-- storm_thread --------------------------------------------------------------------------------------------------------
+
+local function prepareStorm(ctx: any, spell: any): Setup?
+	local anchor = Core.resolveAnchor(ctx.from, false)
+	if anchor == nil or type(ctx.points) ~= "table" then
+		return nil
+	end
+	local p, limits = spell.params, Catalog.limits
+	local raw: { Layout.Vec } = {}
+	for _, item in ipairs(ctx.points) do
+		local at = Core.cleanPosition(item)
+		if at ~= nil and (at - anchor.position).Magnitude <= p.reach then
+			table.insert(raw, Core.toVec(at))
+		end
+	end
+	local points = Layout.cleanPoints(raw, limits.maxPoints, 0.5)
+	if #points == 0 or (v3(points[1]) - anchor.position).Magnitude < limits.minLength * 0.25 then
+		return nil
+	end
+	local path: { Layout.Vec } = { Core.toVec(anchor.position) }
+	for _, point in ipairs(points) do
+		table.insert(path, point)
+	end
+	return {
+		position = anchor.position,
+		lost = anchor.lost,
+		build = function(b: Build)
+			Bolts.storm(
+				b,
+				{ path = path, current = anchor.current, segs = p.segmentsPerLeg, position = anchor.position }
+			)
+		end,
+	}
+end
+
+-- shard_rain and thorn_grasp: SpellFxGround ---------------------------------------------------------------------------------
+
+-- center + radius as before; an optional `from` (Tool | CFrame | Vector3) adds the cast build-up at the caster's tip.
+local function prepareGround(
+	ctx: any,
+	spell: any,
+	rig: (b: Build, d: any) -> () -- the own rig of the spell (SpellFxGround.shard, SpellFxGround.thorn)
+): Setup?
+	local anchor = Core.resolveAnchor(ctx.center, true)
+	if anchor == nil then
+		return nil
+	end
+	local p = spell.params
+	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
+	local tip: Vector3?, tipCurrent: (() -> Vector3?)? = nil, nil
+	if ctx.from ~= nil then
+		tip, tipCurrent = Core.trackSource(ctx.from) -- unusable = no build-up, the area spell itself still plays
+	end
+	return {
+		position = anchor.position,
+		lost = anchor.lost,
+		build = function(b: Build)
+			rig(b, { ground = anchor.position, radius = radius, tip = tip, tipCurrent = tipCurrent })
+		end,
+	}
+end
+
+local function prepareShardRain(ctx: any, spell: any): Setup?
+	return prepareGround(ctx, spell, Ground.shard)
+end
+
+local function prepareThornGrasp(ctx: any, spell: any): Setup?
+	return prepareGround(ctx, spell, Ground.thorn)
+end
+
+local function followPosition(anchor: Core.Anchor, entry: Core.Entry?): () -> Vector3
+	local last = anchor.position
+	return function(): Vector3
+		if anchor.current ~= nil then
+			local at = anchor.current()
+			if at ~= nil then
+				last = at
+			end
+		end
+		if entry ~= nil then
+			entry.position = last
+		end
+		return last
+	end
+end
+
+-- prism_ward, bark_mantle, rime_ring and leaf_wall: SpellFxWards -------------------------------------------------------------
+
+-- prism_ward and bark_mantle take a `target` (hosts, lights and motes follow it), the area wards a `center` on the ground
+-- (leaf_wall follows its anchor, rime_ring stays at the point where it was cast). Radius as before; an optional `from`
+-- (Tool | CFrame | Vector3: the caster tip) adds the cast build-up (an unusable `from` is ignored, the ward still plays).
+local function prepareWard(
+	ctx: any,
+	spell: any,
+	field: string, -- "target" (centre of the part) or "center" (ground under it)
+	follow: boolean,
+	rig: (b: Build, d: any) -> () -- the own rig of the spell (SpellFxWards.prism, bark, rime, leaf)
+): Setup?
+	local anchor = Core.resolveAnchor(ctx[field], field == "center")
+	if anchor == nil then
+		return nil
+	end
+	local p = spell.params
+	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
+	local tip: Vector3?, tipCurrent: (() -> Vector3?)? = nil, nil
+	if ctx.from ~= nil then
+		tip, tipCurrent = Core.trackSource(ctx.from)
+	end
+	return {
+		position = anchor.position,
+		lost = anchor.lost,
+		build = function(b: Build)
+			local where = if follow
+				then followPosition(anchor, b.entry)
+				else function(): Vector3
+					return anchor.position
+				end
+			rig(b, {
+				position = anchor.position,
+				where = where,
+				radius = radius,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
+		end,
+	}
+end
+
+-- light_thread, dew_blessing, silver_pool and grove_bloom: SpellFxHeals ----------------------------------------------------------
+
+-- An optional `from` (Tool | CFrame | Vector3: the caster tip) adds the cast build-up of dew_blessing, silver_pool and
+-- grove_bloom; unusable = no tip, the spell still plays. light_thread requires `from` (the beam starts at the tip).
+local function optionalTip(ctx: any): (Vector3?, (() -> Vector3?)?)
+	if ctx.from ~= nil then
+		local tip, tipCurrent = Core.trackSource(ctx.from)
+		return tip, tipCurrent
+	end
+	return nil, nil
+end
+
+local function prepareLightThread(ctx: any, spell: any): Setup?
+	local from = Core.resolveAnchor(ctx.from, false)
+	local to = Core.resolveAnchor(ctx.target, false)
+	if from == nil or to == nil then
+		return nil
+	end
+	local p, limits = spell.params, Catalog.limits
+	local distance = (to.position - from.position).Magnitude
+	if distance < limits.minLength or distance > p.maxRange then
+		return nil
+	end
+	return {
+		position = from.position,
+		lost = function()
+			return (from.lost ~= nil and from.lost()) or (to.lost ~= nil and to.lost())
+		end,
+		build = function(b: Build)
+			Heals.thread(b, {
+				position = from.position,
+				target = to.position,
+				a = followPosition(from, b.entry),
+				c = followPosition(to, nil),
+				maxRange = p.maxRange,
+			})
+		end,
+	}
+end
+
+local function prepareDewBlessing(ctx: any, spell: any): Setup?
+	local anchor = Core.resolveAnchor(ctx.target, true)
+	if anchor == nil then
+		return nil
+	end
+	local p = spell.params
+	local tip, tipCurrent = optionalTip(ctx)
+	return {
+		position = anchor.position,
+		lost = anchor.lost,
+		build = function(b: Build)
+			Heals.dew(b, {
+				position = anchor.position,
+				where = followPosition(anchor, b.entry),
+				radius = p.radius,
+				height = p.height,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
+		end,
+	}
+end
+
+local function prepareSilverPool(ctx: any, spell: any): Setup?
+	local anchor = Core.resolveAnchor(ctx.center, true)
+	if anchor == nil then
+		return nil
+	end
+	local p = spell.params
+	local radius = Logic.sanitize(ctx.radius, p.minRadius, p.maxRadius, p.radius)
+	local tip, tipCurrent = optionalTip(ctx)
+	return {
+		position = anchor.position,
+		lost = anchor.lost,
+		build = function(b: Build)
+			Heals.pool(b, {
+				position = anchor.position,
+				where = followPosition(anchor, b.entry),
+				radius = radius,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
+		end,
+	}
+end
+
+local function prepareGroveBloom(ctx: any, spell: any): Setup?
+	if type(ctx.targets) ~= "table" then
+		return nil
+	end
+	local p, limits = spell.params, Catalog.limits
+	local anchors: { Core.Anchor } = {}
+	for _, item in ipairs(ctx.targets) do
+		if #anchors >= limits.maxTargets then
+			break
+		end
+		local anchor = Core.resolveAnchor(item, true)
+		if anchor ~= nil then
+			table.insert(anchors, anchor)
+		end
+	end
+	if #anchors == 0 then
+		return nil
+	end
+	local radius = Logic.sanitize(ctx.radius, 1.2, 5, p.radius)
+	local tip, tipCurrent = optionalTip(ctx)
+	return {
+		position = anchors[1].position,
+		lost = function()
+			for _, anchor in ipairs(anchors) do
+				if anchor.lost == nil or not anchor.lost() then
+					return false
+				end
+			end
+			return true
+		end,
+		build = function(b: Build)
+			local allies: { any } = {}
+			for _, anchor in ipairs(anchors) do
+				table.insert(
+					allies,
+					{ position = anchor.position, where = followPosition(anchor, nil), lost = anchor.lost }
+				)
+			end
+			Heals.bloom(b, { allies = allies, radius = radius, tip = tip, tipCurrent = tipCurrent })
+		end,
+	}
+end
+
+-- Dispatch -------------------------------------------------------------------------------------------------------------
+
+local PREPARE: { [string]: (any, any) -> Setup? } = {
+	ember_lance = prepareEmber,
+	storm_thread = prepareStorm,
+	shard_rain = prepareShardRain,
+	moon_crescent = prepareCrescent,
+	thorn_grasp = prepareThornGrasp,
+	prism_ward = function(ctx: any, spell: any): Setup?
+		return prepareWard(ctx, spell, "target", true, Wards.prism)
+	end,
+	rime_ring = function(ctx: any, spell: any): Setup?
+		return prepareWard(ctx, spell, "center", false, Wards.rime)
+	end,
+	bark_mantle = function(ctx: any, spell: any): Setup?
+		return prepareWard(ctx, spell, "target", true, Wards.bark)
+	end,
+	leaf_wall = function(ctx: any, spell: any): Setup?
+		return prepareWard(ctx, spell, "center", true, Wards.leaf)
+	end,
+	light_thread = prepareLightThread,
+	dew_blessing = prepareDewBlessing,
+	silver_pool = prepareSilverPool,
+	grove_bloom = prepareGroveBloom,
+}
+
+local SpellFxSpells = {}
+
+-- Spells that offer hit() (the shield and pool visuals react to it).
+local HITTABLE: { [string]: boolean } = { prism_ward = true, bark_mantle = true, silver_pool = true }
+
+function SpellFxSpells.playSpell(id: any, context: any?): Handle
+	if type(id) ~= "string" then
+		return Core.INERT
+	end
+	local spell = Catalog.spells[id]
+	local prepare = PREPARE[id]
+	if spell == nil or prepare == nil then
+		return Core.INERT
+	end
+	local ctx: any = if type(context) == "table" then context else {}
+	local setup = prepare(ctx, spell)
+	if setup == nil then
+		return Core.INERT
+	end
+	local limits = Catalog.limits
+	local total: number
+	local arrivesOnTime = setup.flight ~= nil
+	if setup.flight ~= nil then
+		total = Layout.fixedSeconds(spell.phases) + setup.flight
+	else
+		total = Layout.resolveTotal(ctx.duration, spell.phases, spell.duration, 0.3)
+	end
+	local spans = Layout.timeline(spell.phases, total)
+	if spans == nil then
+		return Core.INERT
+	end
+	local owner = if ctx.owner ~= nil then ctx.owner else Core.localOwner()
+	local far = Core.culledBeyond(setup.position, limits.maxDistance)
+	if far and not arrivesOnTime then
+		return Core.INERT
+	end
+	local onArrive: (() -> ())? = if type(ctx.onArrive) == "function" then ctx.onArrive else nil
+	local options: Core.EntryOptions = {
+		group = "spell",
+		owner = owner,
+		cost = if far then 0 else spell.budget.cost,
+		duration = total + 0.3,
+		fade = limits.fade,
+		maxDistance = limits.maxDistance,
+		hysteresis = limits.hysteresis,
+	}
+	if not far and not Core.admitSpell(owner, spell.budget.cost) then
+		return Core.INERT
+	end
+	local entry = Core.newEntry("spell", setup.position, options)
+	entry.lost = setup.lost
+	entry.onArrive = onArrive
+	-- Runs the arrival once; every reference is cleared before the callback so it cannot run twice.
+	local function arrive()
+		local callback = entry.onArrive
+		entry.onArrive = nil
+		entry.arrive = nil
+		entry.virtualStep = nil
+		if callback ~= nil then
+			local ok, err = pcall(callback)
+			if not ok then
+				warn("[Eldoria] SpellFxSpells onArrive failed: " .. tostring(err))
+			end
+		end
+	end
+	if arrivesOnTime then
+		local flightEnd = spans[2].finish -- the flight phase ends where the burst starts
+		entry.arrive = arrive
+		entry.virtualStep = function(now: number): boolean
+			if now - entry.startedAt >= flightEnd then
+				arrive()
+				return true
+			end
+			return false
+		end
+	end
+	if far then
+		entry.virtual = true
+		entry.visible = false
+		entry.step = entry.virtualStep
+		Core.makeVirtualRoom()
+		return Core.register(entry, true)
+	end
+	local seed = if type(ctx.seed) == "number"
+			and ctx.seed == ctx.seed
+			and math.abs(ctx.seed) < 2 ^ 31
+		then math.floor(ctx.seed)
+		else math.floor(os.clock() * 1000) % 1000003
+	local random = Random.new(seed)
+	local rateScale, burstScale, pulseScale, trailScale = Core.scales()
+	local build: Build = {
+		spell = spell,
+		entry = entry,
+		el = Defs.effects[spell.element],
+		pal = Defs.elements[spell.element],
+		rate = rateScale,
+		burst = burstScale,
+		pulse = pulseScale,
+		trail = trailScale,
+		motion = if pulseScale <= 0 then 0.25 else 1,
+		calm = pulseScale <= 0,
+		spans = spans,
+		rng = function(): number
+			return random:NextNumber()
+		end,
+		hitAt = -1e9,
+		arrive = arrive,
+	}
+	local ok, err = pcall(setup.build, build)
+	if not ok then
+		Core.onFailure(entry, err)
+		return Core.INERT
+	end
+	local handle = Core.register(entry, true)
+	local result: Handle = { stop = handle.stop, isActive = handle.isActive }
+	if HITTABLE[id] then
+		result.hit = function()
+			if not entry.removed and entry.state == "active" then
+				build.hitAt = os.clock()
+			end
+		end
+	end
+	-- Ends the flexible hold early so the outro (break, fade, retreat) plays now. Not for projectiles.
+	local holdIndex = 0
+	for index, item in ipairs(spell.phases) do
+		if item.seconds == nil then
+			holdIndex = index
+		end
+	end
+	if not arrivesOnTime and holdIndex > 0 then
+		result.finish = function()
+			if entry.removed or entry.state ~= "active" then
+				return
+			end
+			local hold = spans[holdIndex].name
+			local elapsed = math.max(os.clock() - entry.startedAt, spans[holdIndex].start)
+			build.spans = Layout.shorten(build.spans, hold, elapsed)
+			entry.expiresAt = math.min(entry.expiresAt, entry.startedAt + Layout.totalTime(build.spans) + 0.3)
+		end
+	end
+	return result
+end
+
+-- Immediate cleanup of all spell effects (the legacy SpellFx effects are not touched).
+function SpellFxSpells.stopAll()
+	Core.stopAll("spell")
+end
+
+return SpellFxSpells

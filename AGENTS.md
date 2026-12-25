@@ -77,7 +77,7 @@ text (Recover reports are exempt).
 - Roblox asset ids are in an `assets/catalog/*.md` table and in the sidecar (superseded ones marked).
 - The validation documented for that kind has run (kits: `tools/gen/validate_kit.py`, not `assets prepare`); collision and front/pivot are stated.
 - Front, side, rear and three-quarter renders were reviewed; record who and when.
-- `node tools/model-catalog.mjs generate` was run (find existing models with `find`, see docs/MODEL-CATALOG.md).
+- `node --test tests/model-catalog.test.mjs` passes (find existing models with `node tools/model-catalog.mjs find`, see docs/MODEL-CATALOG.md). Do not commit docs/MODEL-CATALOG.md: a workflow regenerates it on main after the merge.
 - Studio status is stated honestly: not imported, uploaded, placed or walk-tested are different claims.
 
 

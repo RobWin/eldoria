@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-wall-weeds",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "foundation"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128596615897994",
+      "state": "current"
+    }
+  ]
+}
