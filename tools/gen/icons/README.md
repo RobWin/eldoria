@@ -1,7 +1,9 @@
 # UI item icons (Blender)
 
 Procedural, own-work 3D icons for inventory, shop and emblems. No external models, textures or
-downloads. Nothing here is uploaded or wired into the game; uploading needs explicit approval.
+downloads. Nothing here is uploaded; uploading needs explicit approval. The 256 px renders of every
+item in `ItemIcons.luau` are committed as `assets/ui/item-icons/<ItemId>.png` and are being wired
+into the game (#93); the code-drawn Frame icons stay the fallback until that lands.
 
 | File | Content |
 | --- | --- |
@@ -13,6 +15,7 @@ downloads. Nothing here is uploaded or wired into the game; uploading needs expl
 | `fam_gear.py`, `fam_gear2.py` | old/wooden/iron sword, stone axe and pickaxe, elder-staff, shortbow, arrow, wooden-shield, moon-salve, water-flask, wildberries, leather cap and gloves, padded-trousers, travel-boots, copper-ring, ward-amulet |
 | `fam_emblems.py`, `fam_emblems2.py` | emblem-human; emblem-elf, -dwarf, -orc, -neutral |
 | `fam_symbols.py` | shop-potion, shop-gate-key, the nine slot-empty-* silhouettes |
+| `fam_supplies.py` | hunting-crossbow, crossbow-bolt, war-arrow, fire-arrow, repair-kit, bandage |
 | `fam_weapons.py`, `run_weapons.py` | the weapon icons, see below |
 | `build_icons.py` | entry point over all families: render, `assets/specs/ui-icons.json`, contact sheets |
 | `run_batch_a.py`, `_b.py`, `_c.py` | render a subset with its own sheet, manifest untouched |
