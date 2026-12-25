@@ -57,8 +57,8 @@ API used (from the official Roblox skill rbx-configs-experimentation as quoted b
 | --- | --- | --- | --- | --- | --- |
 | `run_timeout_seconds` | number | 3600 | 60..14400 | per player | at the start of a run; the run keeps it (also the `ExpeditionEndsAt` attribute the HUD shows) |
 | `extract_channel_seconds` | number | 5 | 1..60 | per player | at the start of a run; the run keeps it (`ExpeditionChannelEndsAt` is sent by the server) |
-| `death_bag_ttl_seconds` | number | 300 | 30..1800 | global | when a death bag is created; stored per bag |
-| `death_bag_owner_only_seconds` | number | 120 | 0..900 | global | when a death bag is created; stored per bag. If it is not shorter than the TTL both keys fall back to their defaults |
+| `death_bag_ttl_seconds` | number | 600 (assumption of the orchestrator 2026-12-25, not an owner decision; was 300) | 30..1800 | global | when a death bag is created; stored per bag |
+| `death_bag_owner_only_seconds` | number | 300 (owner decision 2026-12-25; was 120) | 0..900 | global | when a death bag is created; stored per bag. If it is not shorter than the TTL both keys fall back to their defaults |
 | `stash_capacity` | integer | 20 | 1..24 | global | when a NEW settlement section is created; saved or imported sections keep their capacity; lowering uses the existing overflow rules, nothing is removed |
 
 Notes: the stash maximum is 24 because `WeaponInstances.MAX_SHIELD_RECORDS` (32) must cover the chest, 7 grid slots and one worn shield (a test checks this); the chest never exceeds 1000. The capacity is global, not per player, because the section is created on join before a per-player prefetch could finish; an experiment on it would need a join gate (open). The clients never read these values: the HUD gets the run end and channel end as server-set player attributes, and the bag lock text is built on the server from the remaining seconds. `ABORT_CHANNEL_SECONDS` and `ABORT_DAMAGE_LOCK_SECONDS` are still read by the client from `ExpeditionConfig` and are deliberately NOT tunable. No price key exists because no purchase exists.
