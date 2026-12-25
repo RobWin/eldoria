@@ -139,13 +139,16 @@ local cases: { Case } = {
 		run = function(subject)
 			local function helmet(kit: any): (any, string?)
 				local plan, reason = kit.plan(kit.preset("human-knight-dame"))
+				local found = nil
 				for _, layer in if plan then plan.layers else {} do
 					if layer.slot == "headgear" then
-						return layer, nil
+						found = layer
 					end
-					expect(layer.look == nil, layer.key .. " has no looks")
+					-- Every steel piece carries the look of the preset, and nothing else does.
+					local steel = string.find(layer.key, "People_Armour_", 1, true) == 1
+					expect(layer.look == if steel then "steel_new" else nil, layer.key .. ": look")
 				end
-				return nil, reason
+				return found, reason
 			end
 			expect(helmet(subject.kit).look == "steel_new", "default look")
 			local none, reason = helmet(damaged(subject, function(_hero, human)
