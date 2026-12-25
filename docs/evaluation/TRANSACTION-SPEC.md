@@ -528,7 +528,7 @@ Gaps (all open):
 - [open] Real port on the adopted store module and the uncached-read patch in it (no such read exists there today); until then `ownerMatches`, the load count and "uncached" are claims of the port.
 - [open] No save-completion trigger: nobody calls `confirm` again by itself after a save landed; kind (a) needs a caller or the T05 executor.
 - [open] ADR 0019 decision 4 and its write-guard tests must be changed before a real port can be wired (section 8.2).
-- [open] The journal still reads and swaps a stored `Value`. ADR 0027 settles the mapping: `Value` is derived from the item ledger, and the journal must swap the ledger record together with the section (section 3.6 (a) step 3). Not built. For kind (c), `reserve` takes units out of `Value.counts`; the same step must consume them from the ledger (ADR 0027, to be confirmed by #3).
+- [open] The journal still reads and swaps a stored `Value`. ADR 0027 settles the mapping: `Value` is derived from the item ledger, and the journal must swap the ledger record together with the section (section 3.6 (a) step 3). The envelope holds that record as `Items` and refuses a stored `Value` (section 7.4); the journal does not know `Items` yet. Not built. For kind (c), `reserve` takes units out of `Value.counts`; the same step must consume them from the ledger (ADR 0027, to be confirmed by #3).
 - [open] Request budget (INV-08, FM-02): one read per operation, one more per confirmation or replay, one save per acceptance and per `not-yet`; nothing is limited or coalesced here.
 - [open] Size check before a save (FM-18, section 5.2): exists as an unwired function (section 7.4); the journal does not call it.
 - [open] A stored profile without a `Tx` section is passed to the reconciler as a missing section, which it treats as undecided; before the first landed save only `confirm` re-saves.
@@ -540,8 +540,14 @@ Gaps (all open):
 
 [code] Date 2026-12-25. `src/server/ProfileEnvelope.luau` is the pure, versioned player profile that a session would hold. It is UNWIRED (guard test), makes no store call, and saves stay OFF. T04 stays open, BB-032 stays `target`. Evidence is Lune only (`tests/shared/ProfileEnvelopeCases.luau`).
 
-- [code] Shape: `SchemaVersion = 1`, the v1 fields unchanged at the top level (unknown ones too), `camp` (the camp record, the only durable stash) and `Tx` (section 5.2).
-- [code] `importLegacy` turns a stored v1 record into a profile: a `settlement` section is moved into `camp` with the existing lossless migration, an absent one gives an empty camp, `Tx` starts empty (section 5.5). `create` is for a new player only.
+- [code] Shape: `SchemaVersion = 1`, the v1 fields except `Inventory` and `EquippedTools` unchanged at the top level (unknown ones too), `Items` (the item ledger record of ADR 0027, the only item authority), `camp` (the camp record, without items) and `Tx` (section 5.2). The schema version stays 1, because no envelope was ever written.
+- [code] A second item authority is refused: a top-level `Inventory`, `EquippedTools` or `Value`, or an instance in `camp.stash`. `Value` is derived from `Items` (counts and revision) and never stored.
+- [code] A load checks only the structure of `Items`. An unknown item, a stack above the catalog size, a full container or a missing position does not refuse it.
+- [code] `importLegacy` turns a stored v1 record into a profile: a `settlement` section is moved into `camp` with the existing lossless migration, its stash instances go on into `Items`, an absent one gives an empty camp, `Tx` starts empty (section 5.5). `create` is for a new player only.
+- [code] Import of the items: `Inventory` counts become carried stacks of at most the catalog stack size, `secured = true`, without a position; zero counts are skipped; an unknown item keeps its count in one stack. Stash instances keep id, quantity and `secured`. The result is compared with the old totals before it is returned.
+- [code] Limits of the import: when the stacks do not fit the 1024 entries, the items with the most stacks keep their remainder in one oversized stack, which can be used up but not grow. The record is then full: a new entry needs a free one first. Refused are more than 1,000,000,000 units of an item, a count that is not an integer of at least 0, an id that is not 1 to 64 printable ASCII characters, a stash instance with an unknown field (for example wear), and more kinds of items plus stash instances than entries.
+- [code] `EquippedTools` adds no unit, not even for a tool that `Inventory` does not count, and no slot is guessed: a worn tool arrives as carried. The list itself is not kept in the profile. The starter-kit clamp of `InventorySchema` is not applied, so tool counts inflated by the old starter kit arrive in full.
+- [code] New ids come from an injected source and never equal a stash id. A failing id source or catalog refuses the import with `quarantine = false`.
 - [code] The purchased hideout is the optional `camp.hideout` (stage, revision, ledger), checked by the injected `Hideout` module. Absent means nothing was bought. A malformed state or a `stash.capacity` that does not fit the stage is `invalid-camp`. A v1 record has no hideout. Nothing copies the live session state into a profile yet.
 - [code] Refused and left unchanged, never reset or repaired: another or missing version, a malformed v1 field, a missing or invalid `camp` or `Tx`, and data JSON cannot hold unchanged. A `settlement` section next to `camp` is quarantined, never merged. "Quarantine" is only the returned flag here; no backup is written.
 - [code] `checkSave` repeats the check and measures the size with an injected encoder. An encoder failure refuses the save.
@@ -549,7 +555,8 @@ Gaps (all open):
 
 Not done (all open):
 
-- [open] The item ledger in the profile (ADR 0027 slice 2). It replaces the v1 `Inventory` and the stash instances in `camp`, which are imported into it, and `Value` is derived from it. Until then a profile with `Value` is refused (two item authorities), so the journal binds on a profile but its item and receipt operations are rejected.
+- [open] The journal on `Items` (ADR 0027 slice 3, section 7.3). Until then it binds on a profile, but its item and receipt operations are rejected, because there is no `Value`.
+- [open] A real id source that never repeats an id, and a player notice or cleanup for oversized stacks and inflated starter tools.
 - [open] The port on the adopted store module, including the uncached read, a call of `checkSave` before each save, a size check of the whole stored value, and the backup of a quarantined record (INV-05).
 - [open] The import run itself: separate store, import marker, legacy key never written (FM-16, INV-09).
 - [open] Fault matrix and fresh-process restart tests (T06), and tests in a disposable Studio place.
