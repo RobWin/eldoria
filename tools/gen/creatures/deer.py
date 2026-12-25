@@ -114,7 +114,7 @@ def build_head():
 
     def zones(p, a):
         s = mids[p]
-        if s >= 6.85:
+        if s >= 6.4:  # the last two ring pairs (mids 6.85 and 6.54) plus the cap
             return BLACK  # nose
         if 1.6 <= s <= 4.0 and wc.near(a, 270, 40):
             return DARK  # mane
@@ -229,6 +229,7 @@ SPECIES = wc.Species(
     withers_range=(4.2, 4.5), max_torso_top=4.75, ball_radius=0.07, root_pos=ROOT_POS,
     root_box={"sizeStuds": [1.3, 2.0, 4.4], "centreStuds": [0, 3.3, 0]}, hip_height=2.3,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=45.0, shoulder=SHOULDER, carpus=CARPUS,
+    tip_checks=[("Head", (0, 5.12, -4.14), 0.1, BLACK)],
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
     colour_zones={"back": "Deer_CoatDark along the back line and the upper neck (mane)", "belly": "Deer_Belly "
                   "under the chest and belly, a narrow throat patch, inner ears and the pasterns (the muzzle and "

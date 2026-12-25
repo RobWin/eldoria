@@ -195,6 +195,7 @@ SPECIES = wc.Species(
     withers_range=(1.35, 1.6), max_torso_top=1.65, ball_radius=0.05, root_pos=ROOT_POS,
     root_box={"sizeStuds": [1.0, 1.0, 2.0], "centreStuds": [0, 0.8, 0]}, hip_height=0.3,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=30.0, shoulder=SHOULDER, carpus=CARPUS,
+    tip_checks=[("Head", (0, 1.1, -1.58), 0.1, PINK)],
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
     colour_zones={"back": "Rabbit_FurDark along the back line (front two thirds) and the ear tips", "belly": "Rabbit_Belly "
                   "under the body, a narrow chin patch, front paws, hind-foot soles and toes",

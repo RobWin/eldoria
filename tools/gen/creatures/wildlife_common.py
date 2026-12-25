@@ -61,6 +61,7 @@ class Species:
     extra_pose_note: str = ""
     anatomy: dict = field(default_factory=dict)
     head_view_pad: float = 0.05
+    tip_checks: list = field(default_factory=list)  # (part, point studs, radius, material) colour QA
 
     @property
     def prefix(self):
@@ -464,6 +465,16 @@ def qa(sp, geos, root, objs):
                                          "samples": n})
             if outside:
                 err.append(f"joint {jn}: ball r={sp.ball_radius} not inside {part} ({outside}/{n} outside)")
+    # Colour QA: the faces around a tip point must really carry the claimed material (zone thresholds can miss).
+    for part, pt, radius, mat in sp.tip_checks:
+        g = geos[part]
+        near = [k for k, f in enumerate(g.faces)
+                if (sum((g.verts[i] for i in f), Vector()) / len(f) - Vector(pt)).length <= radius]
+        hit = sum(1 for k in near if g.mats[k] == mat)
+        report.setdefault("tipChecks", []).append({"part": part, "point": list(pt), "material": mat,
+                                                   "faces": len(near), "matching": hit})
+        if not near or hit < len(near) / 2:
+            err.append(f"tip check: {part} faces near {pt} are not {mat} ({hit}/{len(near)})")
     report["absolute_paths"] = cc.qa_paths()
     if report["absolute_paths"]:
         err.append("absolute paths stored")
