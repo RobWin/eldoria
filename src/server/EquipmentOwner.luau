@@ -27,6 +27,11 @@
 	  onChanged(p)   S5b display hook: called (pcall'd) once after every state write, from touch,
 	                 and once from forget. Never on a reject or a rollback. A raise is warned and
 	                 changes no result. Display only: never authoritative.
+	  observer       ADR 0027 slice 3a, evidence only (LedgerShadow): { worn(p, kind, deltas),
+	                 limbo(p, itemId) }. worn runs once per state write with the change of the worn
+	                 pieces, deltas = { [itemId] = change }, kind = equip | unequip | unequip-forward |
+	                 take-worn | death | detach | forget; limbo runs per parked entry. pcall'd, must not
+	                 yield, changes no result.
 
 	API (player is opaque; every function is synchronous and bounded):
 	  equip(p, instanceId, slot?) -> true | false, code
@@ -175,6 +180,14 @@ function EquipmentOwner.new(deps: any): Owner
 	local onChanged = deps.onChanged
 	assert(onChanged == nil or type(onChanged) == "function", "deps.onChanged must be a function or nil")
 
+	local observer = deps.observer
+	if observer ~= nil then
+		assert(type(observer) == "table", "deps.observer must be a table or nil")
+		for _, name in { "worn", "limbo" } do
+			assert(type(observer[name]) == "function", "deps.observer." .. name .. " required")
+		end
+	end
+
 	local states: { [any]: any } = {}
 	local limbos: { [any]: { any } } = {}
 
@@ -184,6 +197,27 @@ function EquipmentOwner.new(deps: any): Owner
 
 	local function stateOf(player: any): any
 		return states[player] or core.new()
+	end
+
+	-- The ONLY writer of `states`: every change of the worn pieces reaches the observer.
+	local function writeState(player: any, state: any, kind: string)
+		local before = states[player]
+		states[player] = state
+		if observer == nil then
+			return
+		end
+		pcall(function()
+			local deltas: { [string]: number } = {}
+			for sign, side in { [-1] = before, [1] = state } :: { [number]: any } do
+				for _, entry in side.slots do
+					local n = (deltas[entry.itemId] or 0) + sign
+					deltas[entry.itemId] = if n ~= 0 then n else nil
+				end
+			end
+			if next(deltas) ~= nil then
+				observer.worn(player, kind, deltas)
+			end
+		end)
 	end
 
 	-- S5b display hook (optional); a raise is warned, never propagated.
@@ -220,6 +254,9 @@ function EquipmentOwner.new(deps: any): Owner
 				why
 			)
 		)
+		if observer ~= nil then
+			pcall(observer.limbo, player, gridEntry.itemId)
+		end
 	end
 
 	local function inGrid(player: any, instanceId: string): boolean?
@@ -368,7 +405,7 @@ function EquipmentOwner.new(deps: any): Owner
 			end
 			tx.displacedIn = true
 		end
-		states[player] = plan.state
+		writeState(player, plan.state, "equip")
 		tx.committed = true
 		touch(player)
 		return true, nil
@@ -420,7 +457,7 @@ function EquipmentOwner.new(deps: any): Owner
 			return false, if inCode == "full" then "full" else "unavailable"
 		end
 		tx.inserted = true
-		states[player] = plan.state
+		writeState(player, plan.state, "unequip")
 		tx.committed = true
 		touch(player)
 		return true, nil
@@ -442,7 +479,7 @@ function EquipmentOwner.new(deps: any): Owner
 					-- Cannot take it back: drop it from the slot so it is not held twice.
 					local okPlan, plan = pcall(core.planUnequip, stateOf(player), tx.slot)
 					if okPlan and type(plan) == "table" then
-						states[player] = plan.state
+						writeState(player, plan.state, "unequip-forward")
 						touch(player)
 						if present == nil then
 							-- The grid could not be read (stackOf raised): the piece may be in
@@ -478,7 +515,7 @@ function EquipmentOwner.new(deps: any): Owner
 				if type(plan) ~= "table" then
 					return false, "unavailable", nil
 				end
-				states[player] = plan.state
+				writeState(player, plan.state, "take-worn")
 				touch(player)
 				return true, nil, basket
 			end
@@ -538,7 +575,7 @@ function EquipmentOwner.new(deps: any): Owner
 				)
 			end
 		end
-		states[player] = outcome.state
+		writeState(player, outcome.state, "death")
 		touch(player)
 		return basket
 	end
@@ -602,7 +639,7 @@ function EquipmentOwner.new(deps: any): Owner
 				})
 			end
 		end
-		states[player] = if next(kept) ~= nil then { slots = kept } else nil
+		writeState(player, if next(kept) ~= nil then { slots = kept } else nil, "detach")
 		if #out > 0 then
 			touch(player)
 		end
@@ -628,7 +665,7 @@ function EquipmentOwner.new(deps: any): Owner
 		if list ~= nil and #list > 0 then
 			report(string.format("UNKNOWN: forget drops %d limbo entr(ies)", #list))
 		end
-		states[player] = nil
+		writeState(player, nil, "forget")
 		limbos[player] = nil
 		notify(player)
 	end
