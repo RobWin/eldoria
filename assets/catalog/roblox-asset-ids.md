@@ -211,3 +211,22 @@ rights) before any public release. Switch: workspace attribute `EldoriaFxStoreFi
 | `torchFlame` | `rbxassetid://14202464705` | science6uru | FireAnchor_* store fire layer 5 |
 | `embers` | `rbxassetid://18856103258` | o_oYouSussy | FireAnchor_* store fire layer 6 |
 | `glow` | `rbxassetid://251657030` | SnipzTheAmazing | FireAnchor_* store fire layer 7 |
+
+## Human test knight v1 (2026-12-24)
+
+Uploaded through Open Cloud under user 12232298137 with the owner's approval; test place only. Export:
+`tools/gen/characters/export_human_glb.py` (GLB, 16 MeshParts, scale x1/0.28 in Studio).
+
+| Asset | Type | ID | Moderation |
+|---|---|---|---|
+| human_test_knight_v1.glb | Model | 79773720681166 | Approved |
+| steel_new.png (armour look) | Image | 107627654980814 | Approved |
+| steel_battered.png (armour look) | Image | 77651051374654 | Approved |
+
+Checked by eye in the local place `Eldoria-Figuren-Test`: weathered face renders, and swapping `TextureID` on the
+`Helmet` MeshPart changes the look. Not checked: rig joints, animation, mobile, game distance.
+
+Own work, generated from the project's own Blender sources. SHA-256 of the uploaded files:
+GLB `ca50933eb5b4e50604b72ca094241fe1e9e093b80719ba98e7ad934f3ffa3846`, steel_new
+`848ec74a2ddf052b1323072e8ca5b2f293f2e22aa701488cbc42cb9be256aa79`, steel_battered
+`d9968f779433b034cbacc305e4d929068aee8ec553bd7ad8bb6ea06e92e1e7ab`.
