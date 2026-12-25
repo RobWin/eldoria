@@ -48,7 +48,7 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 | Bandit | Disciplined: takes turns, comes from two sides, feints |
 | Orc raider | Loud brawler: walks rounds, comes straight on with heavy blows and charges, never runs |
 | Dwarf outlaw | Stubborn: mostly stands guard, waits for an opening, sweeping and heavy blows |
-| Elf rogue | Quiet skirmisher: never warns the camp, circles, feints, slips away when hurt |
+| Elf rogue | Quiet skirmisher: does not shout on sight; calls for help only after fleeing. Circles, feints, slips away when hurt |
 | Goblin | Brave in a crowd, runs when alone or hurt |
 | Kobold | Sly: waits behind you and stabs once |
 | Wolf | Pack hunter: surrounds, darts in and out |

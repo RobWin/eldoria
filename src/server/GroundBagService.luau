@@ -28,6 +28,9 @@
 	  isInventoryEmpty(player)
 	  tryAcquire(player, now) -> boolean (per-player cooldown), forgetCooldown(player)
 	  warn(text) (optional)
+	  deathBagWindows() -> ttlSeconds, ownerOnlySeconds (optional, live tuning, epic #1): read when a death bag is
+	    created and stored on that bag, so a later change never alters a bag that already exists. Anything
+	    unusable (throws, not finite numbers, lock >= ttl) keeps the core defaults for that bag.
 	  fits(player, itemId) -> number (optional): units of itemId that fit right now; only "> 0" is used
 	    by the interim prompt (`trigger`) to skip entries that cannot fit (access checks run first, at
 	    most MAX_FITS_PER_TRIGGER ids are probed, warnings are rate limited). Absent = the prompt takes
@@ -384,6 +387,14 @@ function GroundBagService:spawnBag(
 	local okPlan, evictIds, refusal =
 		pcall(deps.core.planEviction, live, { id = bagId, createdAt = createdAt, kind = kind })
 	local okTtl, ttl = pcall(deps.core.ttlFor, kind)
+	local ownerOnlySeconds: number? = nil
+	if kind == "death" and deps.deathBagWindows ~= nil then
+		local okWin, winTtl, winLock = pcall(deps.deathBagWindows)
+		if okWin and finite(winTtl) and finite(winLock) and winLock >= 0 and winLock < winTtl then
+			ttl = winTtl
+			ownerOnlySeconds = winLock
+		end
+	end
 	if not okPlan or not okTtl or type(evictIds) ~= "table" then
 		pcall(function()
 			visual:Destroy()
@@ -412,6 +423,7 @@ function GroundBagService:spawnBag(
 		busy = false,
 		gone = false,
 		ownerUserId = ownerUserId,
+		ownerOnlySeconds = ownerOnlySeconds,
 		viewers = {},
 		flying = kind == "thrown",
 		record = nil,
@@ -612,7 +624,7 @@ function GroundBagService:_ownerLockLeft(player: any, bag: any): number
 	if not okNow then
 		return 0
 	end
-	local okLeft, left = pcall(deps.core.ownerOnlyRemaining, bag.createdAt, now)
+	local okLeft, left = pcall(deps.core.ownerOnlyRemaining, bag.createdAt, now, bag.ownerOnlySeconds)
 	if okLeft and finite(left) and left > 0 then
 		return left
 	end

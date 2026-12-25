@@ -131,12 +131,16 @@ end
 -- Seconds (> 0) the bag is still owner-only at `now`; 0 once the window is over (at exactly
 -- OWNER_ONLY_SECONDS it is over). Invalid input fails open to 0 (no lock) so a bad clock cannot
 -- strand loot; createdAt in the future counts as a full window.
-function GroundBagCore.ownerOnlyRemaining(createdAt: any, now: any): number
+-- `window` (optional, seconds) is the window stored on the bag at creation; absent or invalid = the default.
+function GroundBagCore.ownerOnlyRemaining(createdAt: any, now: any, window: any?): number
 	if not finite(createdAt) or not finite(now) then
 		return 0
 	end
+	local seconds = if finite(window) and (window :: number) >= 0
+		then window :: number
+		else GroundBagCore.OWNER_ONLY_SECONDS
 	local elapsed = math.max(0, (now :: number) - (createdAt :: number))
-	local left = GroundBagCore.OWNER_ONLY_SECONDS - elapsed
+	local left = seconds - elapsed
 	if left > 0 then
 		return left
 	end

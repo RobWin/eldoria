@@ -122,7 +122,8 @@ EnemyPersonalities.byTemplate = {
 		voice = "dwarf",
 		duties = { "sentry", "sentry", "patrol", "wander" },
 	}),
-	-- Quiet skirmisher: sharp eyes, never raises the camp, circles, feints and slips away when hurt.
+	-- Quiet skirmisher: sharp eyes, does not shout on sight; calls for help only after fleeing. Circles, feints.
+	-- Slips away when hurt.
 	ElfRogue = personality({
 		senses = { fov = 190, near = 12, hearing = 34, memory = 14, reaction = 0.4 },
 		drives = { aggression = 0.5, patience = 0.7, caution = 0.75, courage = 0.4, teamwork = 0.6 },
