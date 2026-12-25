@@ -1,0 +1,22 @@
+{
+  "id": "hideout-cottage",
+  "summary": "Half-size variant of hideout-house: 34 x 28 stud timber-framed cottage with thatched roof and porch, same double door and wall height, stone hearth, few pieces of furniture and stash chest. Not uploaded, not wired into the runtime.",
+  "category": "structure",
+  "realms": [],
+  "tags": [
+    "hideout",
+    "hub",
+    "house",
+    "cottage",
+    "enterable",
+    "thatch",
+    "chest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat plot, pivot on the plot centre, door side towards the landing (+z)",
+    "maxSlopeDeg": 0,
+    "density": "1 per plot",
+    "goesWith": []
+  }
+}
