@@ -3447,6 +3447,41 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "spear flight: a blocked spear lands without the hit sound, each flight for itself; only true counts",
+		run = function(s)
+			local V = s.roblox.Vector3
+			local world = newWorld(s)
+			world.addRemotes(SPEAR_REMOTES)
+			world.run(THROW)
+			local remote = world.storage:FindFirstChild("SurvivorCoreRemotes"):FindFirstChild("SpearShot")
+			local function sent(x: number, blocked: any)
+				remote.OnClientEvent:Fire({
+					path = { V.new(x, 5, 0), V.new(x, 5, -45) },
+					speed = 90,
+					itemId = "SpearHuman",
+					blocked = blocked,
+				})
+			end
+			sent(1, true)
+			assert(world.workspace:FindFirstChild("EldoriaSpearShot"), "a blocked spear is shown")
+			world.frame(1)
+			eq(world.workspace:FindFirstChild("EldoriaSpearShot"), nil, "and lands")
+			eq(#world.sounds, 0, "without the hit sound")
+			for index, open in ipairs({ false, "true", 1 } :: { any }) do
+				sent(1, open)
+				world.frame(1)
+				eq(#world.sounds, index, "not blocked: " .. tostring(open))
+				eq(world.sounds[index].cue, "arrowHit", "the hit sound")
+			end
+			world.sounds = {}
+			sent(1, true)
+			sent(2, false)
+			world.frame(1)
+			eq(#world.sounds, 1, "two in the air: one sound")
+			eq(world.sounds[1].position, V.new(2, 5, -45), "of the open one")
+		end,
+	},
+	{
 		name = "spear flight: unusable payloads, unknown items, other weapons and far paths show nothing",
 		run = function(s)
 			local V = s.roblox.Vector3

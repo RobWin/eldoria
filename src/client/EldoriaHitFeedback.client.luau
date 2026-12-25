@@ -7,7 +7,9 @@
 	authoritative. Two server messages add what health drops cannot tell:
 	  CombatResult (to the attacker)  the outcome of the own attack: hits on players, blocks, and when an own arrow or
 	                                  spear arrives. Only these effects of the attacker wait for the arrival.
-	  IncomingHit (to the victim)     where the attacker stands (direction indicator) and that a hit was blocked.
+	  IncomingHit (to the victim)     where the attacker stands (direction indicator) and that a hit was blocked or broke
+	                                  the guard.
+	Both sides read a block and a guard break as text, each on a label of its own.
 	Shield feedback: a spark and a sound at the shield when the character attribute EldoriaBlockSeq (a blocked hit) or
 	EldoriaGuardBreakSeq (guard break) rises; the server raises exactly one of them per blocked hit. The attacker gets
 	that effect from the CombatResult instead, never both. Details: docs/COMBAT-FEEDBACK.md. Runtime behaviour is
@@ -15,6 +17,7 @@
 ]]
 
 local Debris = game:GetService("Debris")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -53,8 +56,25 @@ local CONFIG = {
 	INDICATOR_RADIUS = 150, -- pixels from the screen centre
 	INDICATOR_SIZE = UDim2.fromOffset(110, 12),
 	INDICATOR_COLOR = Color3.fromRGB(255, 45, 30),
+	BLOCK_TEXT_SIZE = UDim2.fromOffset(520, 60),
+	BLOCK_TEXT_OUTLINE = 3, -- pixels
+	BLOCK_TEXT_OUTLINE_COLOR = Color3.fromRGB(20, 14, 8),
+	BLOCKED_Y = 0.62, -- screen fraction: the own guard
+	ATTACK_BLOCKED_Y = 0.72, -- the guard of the target, below the own one
 	BLOCKED_COLOR = Color3.fromRGB(255, 225, 150),
-	BLOCKED_DURATION = 0.7,
+	BLOCKED_DURATION = 0.9,
+	ATTACK_BLOCKED_COLOR = Color3.fromRGB(190, 220, 255),
+	GUARD_BREAK_COLOR = Color3.fromRGB(255, 120, 50),
+	GUARD_BREAK_DURATION = 1.3,
+	GUARD_BREAK_LOOK = { -- ScreenFx.pulse: pale and bright, unlike the red vignette of damage
+		tint = Color3.fromRGB(255, 225, 180),
+		brightness = 0.12,
+		contrast = 0.15,
+		saturation = -0.45,
+	},
+	GUARD_BREAK_PULSE_PEAK = 0.9,
+	GUARD_BREAK_PULSE_ATTACK = 0.04,
+	GUARD_BREAK_PULSE_DURATION = 0.45,
 	BLOCK_KICK_PEAK = 0.15, -- studs, near the weakest damage shake
 	BLOCK_KICK_DURATION = 0.12,
 	SHAKE_DURATION = 0.22,
@@ -176,7 +196,8 @@ end
 -- ---------- own-damage vignette ----------
 local vignetteFrames = {}
 local indicators = {} -- { frame = turned square around the screen centre, bar, from = attacker position, startedAt }
-local blockedLabel
+local blockedLabel -- the own guard; { text, outline } like attackBlockedLabel
+local attackBlockedLabel -- the guard of the target of an own attack
 do
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "EldoriaHitVignette"
@@ -231,18 +252,26 @@ do
 		corner.Parent = bar
 		table.insert(indicators, { frame = frame, bar = bar, from = nil, startedAt = -math.huge })
 	end
-	blockedLabel = Instance.new("TextLabel")
-	blockedLabel.Name = "Blocked"
-	blockedLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-	blockedLabel.Position = UDim2.fromScale(0.5, 0.62)
-	blockedLabel.Size = UDim2.fromOffset(260, 34)
-	blockedLabel.BackgroundTransparency = 1
-	blockedLabel.Font = Enum.Font.GothamBlack
-	blockedLabel.TextScaled = true
-	blockedLabel.TextColor3 = CONFIG.BLOCKED_COLOR
-	blockedLabel.TextTransparency = 1
-	blockedLabel.TextStrokeTransparency = 1
-	blockedLabel.Parent = gui
+	local function newBlockLabel(name: string, y: number)
+		local text = Instance.new("TextLabel")
+		text.Name = name
+		text.AnchorPoint = Vector2.new(0.5, 0.5)
+		text.Position = UDim2.fromScale(0.5, y)
+		text.Size = CONFIG.BLOCK_TEXT_SIZE
+		text.BackgroundTransparency = 1
+		text.Font = Enum.Font.GothamBlack
+		text.TextScaled = true
+		text.TextTransparency = 1
+		local outline = Instance.new("UIStroke") -- on a TextLabel it outlines the letters
+		outline.Thickness = CONFIG.BLOCK_TEXT_OUTLINE
+		outline.Color = CONFIG.BLOCK_TEXT_OUTLINE_COLOR
+		outline.Transparency = 1
+		outline.Parent = text
+		text.Parent = gui
+		return { text = text, outline = outline }
+	end
+	blockedLabel = newBlockLabel("Blocked", CONFIG.BLOCKED_Y)
+	attackBlockedLabel = newBlockLabel("AttackBlocked", CONFIG.ATTACK_BLOCKED_Y)
 end
 
 -- ---------- render-step driven vignette + camera shake ----------
@@ -326,18 +355,59 @@ local function showHitDirection(from: Vector3)
 	bind()
 end
 
+-- Shows a text on one of the two block labels and fades it out.
+local function showBlockText(label, key: string, color: Color3, duration: number)
+	label.text.Text = Loc.format(key, nil, player.LocaleId) or ""
+	label.text.TextColor3 = color
+	label.text.TextTransparency = 0
+	label.outline.Transparency = 0
+	-- A newer tween of the same property replaces a running one.
+	local info = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(label.text, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(label.outline, info, { Transparency = 1 }):Play()
+end
+
 -- The own guard stopped a hit. The spark and the sound come from the shield feedback below.
 local function showBlocked()
 	ScreenFx.shake("EldoriaBlockKick", CONFIG.BLOCK_KICK_PEAK, CONFIG.BLOCK_KICK_DURATION, nil, 0, 0, true)
-	blockedLabel.Text = Loc.format("combat.blocked", nil, player.LocaleId) or "Blocked"
-	blockedLabel.TextTransparency = 0
-	blockedLabel.TextStrokeTransparency = 0.3
-	-- A newer tween of the same properties replaces a running one.
-	TweenService:Create(
+	showBlockText(blockedLabel, "combat.blocked", CONFIG.BLOCKED_COLOR, CONFIG.BLOCKED_DURATION)
+end
+
+-- The own guard broke. Spark and sound (shieldBreak) come from the shield feedback here too.
+local function showGuardBreak()
+	-- Read per event: the setting can change while playing. The text stays under reduced motion.
+	local readOk, reduced = pcall(function()
+		return GuiService.ReducedMotionEnabled
+	end)
+	if not (readOk and reduced == true) then
+		ScreenFx.pulse(
+			"EldoriaGuardBreak",
+			CONFIG.GUARD_BREAK_LOOK,
+			CONFIG.GUARD_BREAK_PULSE_PEAK,
+			CONFIG.GUARD_BREAK_PULSE_ATTACK,
+			CONFIG.GUARD_BREAK_PULSE_DURATION,
+			nil,
+			0,
+			0,
+			true
+		)
+	end
+	showBlockText(
 		blockedLabel,
-		TweenInfo.new(CONFIG.BLOCKED_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ TextTransparency = 1, TextStrokeTransparency = 1 }
-	):Play()
+		"combat.guard_broken_own",
+		CONFIG.GUARD_BREAK_COLOR,
+		CONFIG.GUARD_BREAK_DURATION
+	)
+end
+
+-- The target stopped the own attack, or its guard broke.
+local function showAttackBlocked(broke: boolean)
+	showBlockText(
+		attackBlockedLabel,
+		if broke then "combat.guard_broken_target" else "combat.blocked",
+		if broke then CONFIG.GUARD_BREAK_COLOR else CONFIG.ATTACK_BLOCKED_COLOR,
+		if broke then CONFIG.GUARD_BREAK_DURATION else CONFIG.BLOCKED_DURATION
+	)
 end
 
 local function selfHitScreenFx(intensity: number)
@@ -682,15 +752,20 @@ local function onCombatResult(payload)
 		elseif victim and wait > 0 then
 			HitFeedback.Arrivals.announce(arrivals, victim, now, now + wait)
 		end
-	elseif victim then
-		HitFeedback.BlockClaims.claim(blockClaims, victim, now)
+	else
+		if victim then
+			HitFeedback.BlockClaims.claim(blockClaims, victim, now)
+		end
 		local broke = view == "guardBreak"
 		after(wait, function()
-			shieldEffect(
-				victim,
-				if broke then SHIELD.BREAK else SHIELD.BLOCK,
-				if melee and not broke then "weaponClash" else nil
-			)
+			showAttackBlocked(broke) -- needs no character
+			if victim then
+				shieldEffect(
+					victim,
+					if broke then SHIELD.BREAK else SHIELD.BLOCK,
+					if melee and not broke then "weaponClash" else nil
+				)
+			end
 		end)
 	end
 end
@@ -699,6 +774,8 @@ local function onIncomingHit(payload)
 	local view = HitFeedback.victimView(payload)
 	if view == "blocked" then
 		showBlocked()
+	elseif view == "guardBreak" then
+		showGuardBreak()
 	elseif view == "hit" and payload.from then
 		showHitDirection(payload.from)
 	end

@@ -73,8 +73,11 @@ local function start(throwRemote, shotRemote, resultRemote)
 		return nil, nil
 	end
 
-	local flights = SpearFlightView.start(function(impact)
-		SoundHub.play("arrowHit", impact)
+	-- A blocked spear has the sound of the shield (EldoriaHitFeedback) instead.
+	local flights = SpearFlightView.start(function(impact, blocked)
+		if not blocked then
+			SoundHub.play("arrowHit", impact)
+		end
 	end)
 
 	-- The character named by the message, or nil: gone, not streamed in, or no usable id.

@@ -833,8 +833,10 @@ throw. Presentation only: the server has decided everything before the message i
   that it exists exactly when the switch is on.
 - `Combat.onSpearThrow` sends it once per accepted throw and recipient: after the commit (the spear left the player) and before
   `CombatResult` and the damage. A refusal and a failed commit send none.
-- Payload `{ path, speed, itemId, userId }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
+- Payload `{ path, speed, itemId, userId, blocked }`: the simulated waypoints (at most 48), the flight speed (90 studs/s) and the item that flies. The commit removes the Tool first,
   so the item id has to come with the message. `userId` names the thrower since T2b, for the throw pose and the start at the hand (section 15).
+  `blocked` (boolean, display only) is true when a shield stopped the spear, guard break included, and false for an open hit, a dodge and a miss. The hit is decided before the
+  message, so nothing about the throw changes. `BowShot` has no such field.
 - Point cap, finite check, recipients and radius are those of the arrows (`ShotBroadcast`, `Bow.ShotBroadcastRadius`). The rate is bounded by the swing time
   of the throw (1.5 s per player).
 
@@ -847,6 +849,7 @@ throw. Presentation only: the server has decided everything before the message i
   and all of them when the own character is removed (respawn, leaving).
 - `EldoriaSpearThrow.client.luau` starts when both remotes and `CombatResult` exist. The thrower sees the same flight from the same message; the flight is not predicted. Only the arm and the hiding of the held spear do not wait for the server (section 15).
 - Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs, 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
+  A flight with `blocked == true` ends without it: the shield has its own sound ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md)).
 
 **Honest gaps**
 
@@ -855,14 +858,14 @@ throw. Presentation only: the server has decided everything before the message i
 - **Spearless round trip.** The thrower sees the flying spear 0.2 s and one round trip after the key. The held one is hidden at the release, so for that round trip the own spear is neither in the hand nor in the air.
   It then starts where the hand was at the release and joins the server's path within 12 studs, or up to 28 when the thrower was moving (section 15). The middle of the spear follows the path, so its head is 2.4 studs
   ahead: it reaches into the target for the last frames.
-- A spear that ends in the air at the arc cap plays the hit sound there too.
+- A spear that ends in the air at the arc cap plays the hit sound there too, and so does a dodged one (a dodged arrow is silent).
 - The flight does not depend on the thrower: when that player leaves, it ends by itself (at most 1.5 s).
 - As with the arrows, a player who dies from this spear (only with FriendlyFire on) receives no `SpearShot`, and recipients are chosen once.
 
 **Open owner decision: a spear that stays stuck.** T2a has none. The advisor advises against it: the item already lies in the drop bag, and a stuck spear would look like
 something to pick up.
 
-Tests: two cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), six `spear flight` cases and the two spear client cases on the start and the source guards in
+Tests: three cases in `tests/shared/SpearThrowCases.luau` (plus the gate and wiring cases), seven `spear flight` cases and the two spear client cases on the start and the source guards in
 `tests/shared/BowClientCases.luau`. **Not verified**: everything in the engine, in particular the look, replication and latency, streaming, the sound and the frame cost.
 
 ## 15. Throw pose (T2b): wind-up, release, follow-through

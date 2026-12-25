@@ -34,7 +34,8 @@ connections are disconnected when the model leaves the DataModel (enemies are de
 
 All values are in the `CONFIG` table at the top of the client script: flash colours/duration, pool size,
 per-target throttle, number colours/lifetime/rise, particle count/lifetime, vignette duration/alpha/edge/colour,
-direction indicator (count, duration, radius, size, colour), block text and kick, shake duration and min/max peak
+direction indicator (count, duration, radius, size, colour), block and guard break texts (size, outline, height,
+colours, durations), block kick, guard break pulse, shake duration and min/max peak
 (studs), hitstop duration and minimum gap. The recoil length is `MeleePoseDriver.RECOIL_SECONDS`.
 
 ## Outcome of a hit (attacker and victim)
@@ -59,8 +60,11 @@ own `pcall`; a dead victim gets none.
 
 - Damage: vignette, number, flash, shake and `hitSelf` come from the health drop, as for every other damage.
   `IncomingHit` adds only the indicator, so nothing plays twice. It turns with the camera; at most four attackers.
-- Block: a light camera kick and the text "Geblockt" ("Blocked" for other languages, `Loc`). Spark and sound are the
-  shield feedback below. A guard break has no text, only its own effect; a dodge shows nothing.
+- Block: a light camera kick and the large outlined text "Geblockt" ("Blocked" for other languages, `Loc`). Spark and
+  sound are the shield feedback below.
+- Guard break: the text "Deine Deckung ist gebrochen!" ("Your guard is broken!") in orange and a short pale colour pulse
+  (`ScreenFx.pulse`, exempt from the limits for spells), not the red vignette of damage. Its one sound stays
+  `shieldBreak` of the shield feedback. A dodge shows nothing.
 
 **Attacker.**
 
@@ -68,6 +72,9 @@ own `pcall`; a dead victim gets none.
 - Block: sparks at the shield and `weaponClash` (melee), `shieldBlock` (arrow, spear) or `shieldBreak`, and no hit
   effect. The own procedural swing bounces back (`MeleeAnimator:recoil`), only after its `Hit` marker. Authored tracks,
   the default slash and the copy other players see have no recoil.
+- Block text: "Geblockt" ("Blocked"), for a guard break "Deckung durchbrochen!" ("Guard broken!"), on a label of its own
+  below the one for the own guard, so both can show at once. It also shows when the victim is not streamed in; sparks
+  and sound need the character.
 - Bow and spear: only these effects of the attacker wait until the visible shot arrives (`ShotPath.duration`: path and
   speed, at most 1.5 s), with the `arrowHit` of a bow shot. The next health drop of the announced mob within 0.5 s is
   taken for the own hit (`HitFeedback.Arrivals`), so another player's hit in that moment may be the one that waits.
@@ -77,10 +84,16 @@ own `pcall`; a dead victim gets none.
   player waits 0.1 s for a `CombatResult` that claims it (`HitFeedback.BlockClaims`). A claim that comes later than that
   leaves two effects.
 
-Known gap: a spear plays `arrowHit` where it lands for everybody (`EldoriaSpearThrow`), also when it was blocked.
+A spear plays `arrowHit` where it lands for everybody (`EldoriaSpearThrow`), except when it was blocked or broke the guard:
+`SpearShot` says so with `blocked` ([RANGED-ANIMATION](RANGED-ANIMATION.md) section 14).
+
+Known gap: a dodged spear still plays `arrowHit`, a dodged arrow does not. `blocked` means only a block or a guard break,
+and `SpearShot` does not tell a dodge.
 
 ## Limits and open items
 
+- Reduced motion (`GuiService.ReducedMotionEnabled`, read per event): the guard-break screen pulse is skipped and its
+  text stays. Known gap: the camera shakes (`EldoriaBlockKick`, the damage shake) still run under reduced motion.
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
   Heals and MaxHealth changes do not.
 - (a) Real R15 attack animations do not exist yet. Pose data for the seven sword/axe/hammer swings is in

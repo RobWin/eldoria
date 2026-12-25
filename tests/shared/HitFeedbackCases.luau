@@ -133,12 +133,12 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "hitfeedback victimView: direction only with damage, text only for a block without a break",
+		name = "hitfeedback victimView: direction only with damage, text for a block and for a guard break",
 		run = function(m)
 			assert(m.victimView({ outcome = "hit", damage = 4 }) == "hit", "hit")
 			assert(m.victimView({ outcome = "hit", damage = 0 }) == nil, "no damage")
 			assert(m.victimView({ outcome = "blocked", damage = 0 }) == "blocked", "blocked")
-			assert(m.victimView({ outcome = "guardBreak", damage = 0 }) == nil, "guard break")
+			assert(m.victimView({ outcome = "guardBreak", damage = 0 }) == "guardBreak", "guard break")
 			assert(m.victimView({ outcome = "dodged", damage = 0 }) == nil, "dodged")
 			assert(m.victimView(nil) == nil and m.victimView({}) == nil, "junk")
 		end,

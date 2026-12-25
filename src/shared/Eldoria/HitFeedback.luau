@@ -106,13 +106,14 @@ function HitFeedback.attackerView(payload: any): string?
 	return if outcome == "hit" and not harmless then "hit" else nil
 end
 
--- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator), "blocked" (text and kick) or
--- nil. A guard break has its own effect at the shield, a dodge needs none.
+-- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator), "blocked" (text and kick),
+-- "guardBreak" (its own text and a colour pulse) or nil. Spark and sound of both come from the shield feedback; a dodge
+-- shows nothing.
 function HitFeedback.victimView(payload: any): string?
 	if type(payload) ~= "table" then
 		return nil
-	elseif payload.outcome == "blocked" then
-		return "blocked"
+	elseif payload.outcome == "blocked" or payload.outcome == "guardBreak" then
+		return payload.outcome
 	end
 	local hurt = type(payload.damage) == "number" and payload.damage > 0
 	return if payload.outcome == "hit" and hurt then "hit" else nil

@@ -621,15 +621,24 @@ local function sendBowState(player: Player, state: string, reason: string?)
 end
 
 -- BowShot and SpearShot go to the shooter and everyone near the start or the end of the flight, so that they can show
--- it: { path, speed }, for a spear also itemId (what flies) and userId (who threw it, for the throw pose). Display only:
--- the hit is decided here and no client answers.
-local function broadcastShot(remote: any, shooter: Player, path: { Vector3 }, speed: number, itemId: string?)
+-- it: { path, speed }, for a spear also itemId (what flies), userId (who threw it, for the throw pose) and blocked (a
+-- shield stopped it, guard break included: no hit sound where it lands). Display only: the hit is decided before this and
+-- no client answers.
+local function broadcastShot(
+	remote: any,
+	shooter: Player,
+	path: { Vector3 },
+	speed: number,
+	itemId: string?,
+	blocked: boolean?
+)
 	local payload: any = ShotBroadcast.payload(path, speed)
 	if not payload or not remote then
 		return
 	end
 	if itemId then
 		payload.itemId, payload.userId = itemId, shooter.UserId
+		payload.blocked = blocked == true
 	end
 	local candidates = {}
 	for _, player in Players:GetPlayers() do
@@ -1033,7 +1042,8 @@ local function onSpearThrow(player: Player, targetPoint: any)
 		hit = decideHit(player, model, hum, damage, "throw")
 	end
 	-- The Tool left the hand in the commit, so clients build the flying spear from the item id of this message.
-	tryFeedback(broadcastShot, spearShotRemote, player, path, rules.SPEED, itemId :: string)
+	local blocked = hit ~= nil and (hit.outcome == "blocked" or hit.outcome == "guardBreak")
+	tryFeedback(broadcastShot, spearShotRemote, player, path, rules.SPEED, itemId :: string, blocked)
 	local result = attackResult("throw", hit)
 	result.path, result.speed = path, rules.SPEED
 	tryFeedback(fireResult, player, result)

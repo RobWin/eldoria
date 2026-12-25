@@ -74,8 +74,9 @@ local function feedback(s: any): any
 	local world = kit.newWorld(s.client)
 	local roblox = s.client.roblox
 	local env = world.environment
-	world.tweens, world.shakes, world.bound = {}, {}, {}
+	world.tweens, world.shakes, world.pulses, world.bound = {}, {}, {}, {}
 	world.services.Debris = { AddItem = function() end }
+	world.services.GuiService = { ReducedMotionEnabled = false }
 	world.services.TweenService = {
 		Create = function(_: any, target: any): any
 			table.insert(world.tweens, target)
@@ -126,6 +127,9 @@ local function feedback(s: any): any
 		shake = function(key: string)
 			table.insert(world.shakes, key)
 		end,
+		pulse = function(...: any)
+			table.insert(world.pulses, table.pack(...))
+		end,
 	}
 	screen.Parent = world.scripts
 
@@ -166,6 +170,16 @@ local function feedback(s: any): any
 		local humanoid = character:FindFirstChild("Humanoid")
 		humanoid.Health -= damage
 		humanoid.HealthChanged:Fire(humanoid.Health)
+	end
+	-- The text of a block label ("Blocked" = own guard, "AttackBlocked" = the target's) since the last call, "" for none.
+	function world.blockText(name: string): string
+		local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette")
+		local label = gui:FindFirstChild(name)
+		local outline = label:FindFirstChildOfClass("UIStroke")
+		eq(outline.Transparency, label.TextTransparency, name .. ": the outline goes with the text")
+		local text = if label.TextTransparency == 0 then label.Text else ""
+		label.TextTransparency, outline.Transparency = 1, 1 -- the fake tweens change nothing
+		return text
 	end
 	-- Everything shown since the last call: numbers, shield sparks (*) and sounds.
 	function world.shown(): string
@@ -603,17 +617,101 @@ local cases: { Case } = {
 			eq(direction(), nil, "gone")
 			eq(world.bound.EldoriaHitFeedback, nil, "no render step while idle")
 
-			local label = gui:FindFirstChild("Blocked")
-			eq(label.TextTransparency, 1, "no text before a block")
-			for _, outcome in ipairs({ "guardBreak", "dodged" }) do
+			local function incoming(outcome: string)
 				world.send("IncomingHit", { outcome = outcome, damage = 0, from = V3.new(9, 3, 0) })
 			end
-			eq(label.TextTransparency, 1, "none for a guard break or a dodge")
-			world.send("IncomingHit", { outcome = "blocked", damage = 0, from = V3.new(9, 3, 0) })
-			assert(label.TextTransparency == 0 and label.Text == "Geblockt", "text")
+			eq(world.blockText("Blocked"), "", "no text before a block")
+			incoming("dodged")
+			eq(world.blockText("Blocked"), "", "none for a dodge")
+			eq(#world.shakes + #world.pulses, 1, "and no effect")
+			incoming("blocked")
+			eq(world.blockText("Blocked"), "Geblockt", "text")
 			eq(world.shakes[2], "EldoriaBlockKick", "kick")
+			eq(#world.pulses, 0, "no pulse for a block")
+			incoming("guardBreak")
+			eq(world.blockText("Blocked"), "Deine Deckung ist gebrochen!", "a guard break has its own text")
+			eq(#world.pulses, 1, "one pulse")
+			local pulse = world.pulses[1]
+			assert(pulse[1] == "EldoriaGuardBreak" and pulse[3] > 0 and pulse[5] > 0, "key, peak, duration")
+			for _, field in ipairs({ "brightness", "contrast", "saturation" }) do
+				eq(type(pulse[2][field]), "number", field)
+			end
+			assert(pulse[2].tint ~= nil, "tint")
+			eq(pulse[6], nil, "no origin: full strength")
+			eq(pulse[9], true, "exempt: never dropped for a spell")
+			eq(#world.shakes, 2, "the kick belongs to the block")
+			eq(world.blockText("AttackBlocked"), "", "the label of the attacker stays empty")
 			eq(world.shown(), "", "no second spark or sound")
-			eq(world.bound.EldoriaHitFeedback, nil, "no direction for a block")
+			eq(world.bound.EldoriaHitFeedback, nil, "no direction and no red vignette")
+			world.me:SetAttribute("EldoriaGuardBreakSeq", 1)
+			eq(world.shown(), "* shieldBreak", "the one sound comes from the counter")
+			world.player.LocaleId = "en-us"
+			incoming("guardBreak")
+			eq(world.blockText("Blocked"), "Your guard is broken!", "English")
+		end,
+	},
+	{
+		name = "Combat feedback client: a guard break pulses the screen, but not under reduced motion; the text stays",
+		run = function(s)
+			local V3 = s.client.roblox.Vector3
+			for _, reduced in ipairs({ true, false }) do
+				local world = feedback(s)
+				world.services.GuiService.ReducedMotionEnabled = reduced
+				world.send("IncomingHit", { outcome = "guardBreak", damage = 0, from = V3.new(9, 3, 0) })
+				eq(#world.pulses, if reduced then 0 else 1, "pulses, reduced = " .. tostring(reduced))
+				eq(
+					world.blockText("Blocked"),
+					"Deine Deckung ist gebrochen!",
+					"text, reduced = " .. tostring(reduced)
+				)
+			end
+		end,
+	},
+	{
+		name = "Combat feedback client: the attacker reads block and guard break on an own label, at the arrival, also without a victim",
+		run = function(s)
+			local world = feedback(s)
+			local V3 = s.client.roblox.Vector3
+			local function result(source: string, outcome: string, victim: any?)
+				world.send("CombatResult", {
+					ok = true,
+					source = source,
+					hit = true,
+					victim = victim,
+					outcome = outcome,
+					damage = 0,
+					path = if source == "melee" then nil else { V3.new(0, 3, 0), V3.new(0, 3, -50) },
+					speed = 100,
+				})
+			end
+			for _, victim in ipairs({ world.other, false } :: { any }) do
+				local target = victim or nil
+				local label = if target then "victim: " else "no victim: "
+				local spark = if target then "* " else ""
+				result("melee", "blocked", target)
+				eq(world.blockText("AttackBlocked"), "Geblockt", label .. "melee, at once")
+				eq(world.shown(), if target then spark .. "weaponClash" else "", label .. "spark and clash")
+				result("melee", "guardBreak", target)
+				eq(world.blockText("AttackBlocked"), "Deckung durchbrochen!", label .. "guard break")
+				eq(world.shown(), if target then spark .. "shieldBreak" else "", label .. "break effect")
+				for _, source in ipairs({ "bow", "throw" }) do
+					result(source, "blocked", target)
+					world.frame(0.4)
+					eq(world.blockText("AttackBlocked"), "", label .. source .. ": still flying")
+					world.frame(0.2)
+					eq(world.blockText("AttackBlocked"), "Geblockt", label .. source .. ": at the arrival")
+					world.shown()
+				end
+				result("melee", "dodged", target)
+				eq(world.blockText("AttackBlocked"), "", label .. "none for a dodge")
+			end
+			eq(world.blockText("Blocked"), "", "the label of the own guard stays empty")
+			eq(#world.pulses + #world.shakes, 0, "no screen effect for the attacker")
+			world.player.LocaleId = "en-us"
+			result("melee", "blocked", world.other)
+			eq(world.blockText("AttackBlocked"), "Blocked", "English")
+			result("melee", "guardBreak", world.other)
+			eq(world.blockText("AttackBlocked"), "Guard broken!", "English guard break")
 		end,
 	},
 	{
