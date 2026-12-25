@@ -88,7 +88,11 @@ local plotFacade = {
 -- Slice C: the builder is fed by the direct `changed` callback of the session (below) and exists before the session
 -- and before the transit holder is set, so an arriving stage is built at once. openStash is filled in further down.
 local openStash = nil
+-- The uploaded hideout models (Blender); the builder keeps the Part recipe until they are loaded and verified, and for
+-- good when they are not. Started here, after the realm early return above, so a realm never loads them.
+local hideoutModels = require(script.Parent.HideoutModelLibrary).new()
 local builder = require(script.Parent.HideoutBuilder).new({
+	models = hideoutModels,
 	plotPosition = function(id)
 		return plotPositions[id]
 	end,
@@ -104,6 +108,8 @@ local builder = require(script.Parent.HideoutBuilder).new({
 		warn(text)
 	end,
 })
+
+hideoutModels.start()
 
 -- Others listen: (player, stage, plot id or nil). Fires for every stage or plot change, also silent imports, and
 -- announces a removal (stage, nil) before the plot is given on.

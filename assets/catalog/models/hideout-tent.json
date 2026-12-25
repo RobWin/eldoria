@@ -10,7 +10,13 @@
     "enterable",
     "chest"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "88964058392033",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat hideout plot, pivot on the plot centre, door side towards the landing (+z)",
     "maxSlopeDeg": 0,

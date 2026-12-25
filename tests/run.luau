@@ -3384,6 +3384,37 @@ for _, case in ipairs(require("./shared/FigureLibraryCases")) do
 	table.insert(suites, { case = case, subject = figureSubject })
 end
 
+-- Hideout models (uploaded Blender assets): generated data vs specs, rotation conversion, rules, server library on Lune.
+local hideoutModelRules = loadPure("src/shared/Eldoria/HideoutModelRules.luau", "HideoutModelRules")
+local hideoutModelData = loadPure("src/shared/Eldoria/HideoutModels.luau", "HideoutModels")
+for _, case in ipairs(require("./shared/HideoutModelsCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			data = hideoutModelData,
+			rules = hideoutModelRules,
+			roblox = roblox,
+			read = fs.readFile,
+			json = function(path: string): any
+				return serde.decode("json", fs.readFile(path))
+			end,
+			loadLibrary = function(): any
+				return luau.load(fs.readFile("src/server/HideoutModelLibrary.luau"), {
+					debugName = "HideoutModelLibrary",
+					environment = {
+						Instance = roblox.Instance,
+						Vector3 = roblox.Vector3,
+						CFrame = roblox.CFrame,
+						Color3 = roblox.Color3,
+						Enum = roblox.Enum,
+					},
+					injectGlobals = true,
+				})()
+			end,
+		},
+	})
+end
+
 -- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
 for _, case in ipairs(require("./shared/EnemyRankLootCases")) do
 	table.insert(suites, {

@@ -444,6 +444,9 @@ local function loadAsset(assetId: number, deps: any): any
 	return nil
 end
 
+-- Shared with HideoutModelLibrary: deps = { loadAsset, spawn, wait, warn }. Returns the loaded model or nil. Yields.
+FigureLibrary.loadAsset = loadAsset
+
 local function defaultDeps(): any
 	return {
 		loadAsset = function(assetId: number): any
