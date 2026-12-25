@@ -55,7 +55,7 @@ Everything else is **not journaled**: moving, wearing, splitting, merging, picki
 
 **Stash deposit and withdraw.** TRANSACTION-SPEC 3.2 listed them as kind (a), because carried items and stash were two records. In the ledger they are one `move` in one record with no delta. There is nothing to recover: either the snapshot holds the move or it does not. A request that is sent twice carries an old revision and is refused. So they leave the list of journaled operations.
 
-**Reservations.** `reserve` of the transaction core takes the reserved amount out of `Value.counts`, while the ledger counts every location. An extra location for escrow would therefore break the equality. Rule: the step that writes a reservation also consumes exactly these units from the ledger, and the run record in the same profile keeps the removed entries with id, `secured` and attributes, because the pending entry holds only counts. A release grants the same entries back. Owned is then ledger plus reserved. Nothing of this is built. #3 must confirm it, because EXPEDITION-DESIGN 2.2 speaks of references, not copies.
+**Reservations.** Owner decision 2026-12-25: a reserved item is marked, not removed. The entry stays in the ledger with id, `secured` and attributes and carries a mark that names the run; a marked entry cannot be moved, consumed, split, merged or traded. `reserve` of the transaction core takes the reserved amount out of `Value.counts`, so the counts derived from the ledger must then leave marked entries out, which keeps the equality. A release removes the mark; a loss removes the entry. Nothing of this is built: the mark and its effect on the counts come with slice 4.
 
 ## Later operations
 
