@@ -4,7 +4,7 @@ Status: **prepared, NOT yet run.** Nothing in this document is evidence. It tell
 
 ## Rules
 
-- Scratch place only. Never the persisted `Eldoria`, `Zentrum`, `Reich-*` places, never a production universe, never publish. No player data.
+- Scratch place only. Never the persisted `Eldoria` (now the hub place), `Zentrum`, `Reich-*` places, never a production universe, never publish. No player data.
 - The shipped flag stays `ENABLED = false` in git. The setup tool turns it on in the scratch copy only.
 - Watch the Rojo trap in [TEST-STRATEGY.md](TEST-STRATEGY.md): before measuring, compare the script sources in the scratch place with the commit under test. Another session's `rojo serve` can overwrite scripts with older code.
 
@@ -61,7 +61,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 
 ### Prerequisites
 
-- Hub place `88476492267325` and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
+- Hub place `139294693100935` (the old hub `88476492267325` also resolves to "hub") and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
 - Both saved to the cloud. A teleport loads the cloud version of the target place, not the open Studio file, so expect to need File > Publish to Roblox. Publishing is Robert's decision. Nothing in the repo publishes. [DEPLOYMENT.md](DEPLOYMENT.md) says never to publish unfinished changes to production, so decide first that these places are not live for players.
 - The hub has `RealmGate` parts with a prompt. The Humans realm has `LootContainer`, `ExtractionPoint` (`Kind = "Free"`) and `SpawnZone` markers.
 - Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only through the Frame fallback (up to 128 x 128 cells merged into runs, height in 8 shades, 64 x 64 when a noisy map needs more than 4096 Frames); it is coarser than the image.

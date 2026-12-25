@@ -220,7 +220,8 @@ local cases: { Case } = {
 			end
 			local humans = s.loadWorld(nil, 75514499572181).mapBounds()
 			expect(humans and humans.maxX == 8000, "Humans realm")
-			expect(s.loadWorld(nil, 88476492267325).mapBounds() == nil, "hub")
+			expect(s.loadWorld(nil, 139294693100935).mapBounds() == nil, "hub")
+			expect(s.loadWorld(nil, 88476492267325).mapBounds() == nil, "old hub")
 			expect(s.loadWorld(nil, 0).mapBounds() == nil, "sandbox or scratch file: no limit")
 		end,
 	},

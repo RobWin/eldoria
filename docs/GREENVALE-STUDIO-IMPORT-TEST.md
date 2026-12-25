@@ -20,7 +20,7 @@ Run by the main session in a local disposable copy of a place (nothing in the pu
 
 **Not checked (still open):** front direction against a recorded asymmetric feature (the yaw above is unexplained), collision fidelity with the `-collision.glb` proxies, pivot semantics, seams and cell bleed, vertex-colour behaviour (applied or not), tangents for normal maps, performance, a second realm. Anchoring and yaw must be set on import by hand until a post-import step exists.
 
-The sections below are the original procedure; where the result above answers them, the result wins. Never use the published place named "Eldoria" (placeId 139294693100935); use a fresh unsaved or local-file place (for example a copy of `eldoria-landscape-test.rbxl`). Do not run `execute_luau` or any plugin on the Eldoria place.
+The sections below are the original procedure; where the result above answers them, the result wins. Never use the published place named "Eldoria" (placeId 139294693100935, since 2026-12-25 the hub place per owner decision; do not edit it without approval); use a fresh unsaved or local-file place (for example a copy of `eldoria-landscape-test.rbxl`). Do not run `execute_luau` or any plugin on the Eldoria place.
 
 ## 0. Prepare (local only)
 

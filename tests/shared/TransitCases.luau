@@ -5,7 +5,7 @@
 -- After every scenario the number of usable copies of the stash is checked.
 type Case = { name: string, run: (any) -> () }
 
-local HUB = 88476492267325
+local HUB = 139294693100935 -- PlaceConfig.HUB_PLACE_ID; the old hub 88476492267325 also resolves to "hub"
 local ELVES = 125591122962083
 local USER = 7
 

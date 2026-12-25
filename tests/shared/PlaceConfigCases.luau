@@ -7,7 +7,8 @@ local function expect(condition: any, message: string?)
 end
 
 local UNIVERSE = 10791440766
-local HUB = 88476492267325
+local HUB = 139294693100935
+local OLD_HUB = 88476492267325
 local REALMS = {
 	Humans = 75514499572181,
 	Elves = 125591122962083,
@@ -20,7 +21,9 @@ local cases: { Case } = {
 	{
 		name = "placeconfig: hub, the four realms and the combined place are known by place and universe id",
 		run = function(p)
-			expect(p.role(HUB, UNIVERSE) == "hub")
+			expect(p.role(HUB, UNIVERSE) == "hub" and p.HUB_PLACE_ID == HUB, "new hub and return target")
+			expect(p.role(OLD_HUB, UNIVERSE) == "hub" and p.realmOf(OLD_HUB) == nil, "old hub still hub")
+			expect(p.boot(OLD_HUB, UNIVERSE).role == "hub" and p.boot(HUB, UNIVERSE).transit == true)
 			for name, id in pairs(REALMS) do
 				expect(p.role(id, UNIVERSE) == "realm", name)
 				expect(p.realmOf(id) == name and p.REALMS[name] == id, name)
@@ -31,7 +34,13 @@ local cases: { Case } = {
 	{
 		name = "placeconfig: unknown places, foreign universes and unsaved files are the sandbox",
 		run = function(p)
-			for _, ids in ipairs({ { 0, 0 }, { 1, UNIVERSE }, { HUB, 0 }, { REALMS.Elves, 42 } }) do
+			for _, ids in ipairs({
+				{ 0, 0 },
+				{ 1, UNIVERSE },
+				{ HUB, 0 },
+				{ OLD_HUB, 0 },
+				{ REALMS.Elves, 42 },
+			}) do
 				expect(p.role(ids[1], ids[2]) == "sandbox")
 			end
 			expect(p.role(nil, nil) == "sandbox")
