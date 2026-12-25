@@ -10,6 +10,8 @@ local function eq(got: any, want: any, message: string)
 end
 
 -- Fake world. hooks.remove / hooks.grant replace the default behaviour of one port call.
+local capacityAnswer: any = nil -- what the fake port.stashCapacity returns; nil = no such port
+
 local function world(ctx: any, inventory: { [string]: number }?, settlement: any?): any
 	local w: any = {
 		inv = inventory or {},
@@ -100,6 +102,15 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 			table.insert(w.warnings, text)
 		end,
 	}
+	if capacityAnswer ~= nil then
+		local answer = capacityAnswer
+		port.stashCapacity = function()
+			if answer == "raise" then
+				error("config down")
+			end
+			return answer
+		end
+	end
 	w.session = ctx.sessionModule.new(settlement or ctx.settlement, ctx.getItem, port)
 	w.session.join(PLAYER)
 	function w.raw(request: any): any
@@ -261,6 +272,28 @@ local cases: { Case } = {
 				return false
 			end
 			expect(w, w.send("deposit", "Wood", 10), true, "partial", 26, 4)
+		end,
+	},
+	{
+		name = "settlement session: a partial removal is credited without any capacity or cap check",
+		run = function(ctx)
+			-- A wrapper that refuses every deposit that is not a credit-back (a full stash after the plan).
+			local wrapped = table.clone(ctx.settlement)
+			local calls = 0
+			wrapped.deposit = function(inv: any, section: any, req: any, catalog: any, rules: any): any
+				calls += 1
+				if calls > 1 and not (rules and rules.credit == true) then
+					return { ok = false, reason = "stash-full" }
+				end
+				return ctx.settlement.deposit(inv, section, req, catalog, rules)
+			end
+			local w = world(ctx, { Wood = 30 }, wrapped)
+			w.hooks.remove = function(id)
+				w.add(id, -4)
+				return false
+			end
+			expect(w, w.send("deposit", "Wood", 10), true, "partial", 26, 4)
+			eq(#w.warnings, 0, "nothing lost, no warning")
 		end,
 	},
 	{
@@ -796,6 +829,28 @@ local cases: { Case } = {
 			assert(next(w.slots) == nil and next(w.inv) == nil, "refused")
 			eq(#w.session.view(PLAYER).stash, 3, "kept in the chest")
 			eq(w.grants, 3, "each item is tried once")
+		end,
+	},
+	{
+		name = "live tuning: a new section takes the tuned capacity; an invalid answer keeps 20",
+		run = function(ctx)
+			local answers: { { any } } = {
+				{ 24, 24 },
+				{ 1, 1 },
+				{ 0, 20 },
+				{ 1001, 20 },
+				{ 5.5, 20 },
+				{ "x", 20 },
+				{ "raise", 20 },
+			}
+			for _, case in ipairs(answers) do
+				capacityAnswer = case[1]
+				local w = world(ctx, { Wood = 30 })
+				capacityAnswer = nil
+				eq(w.session.view(PLAYER).capacity, case[2], "capacity for " .. tostring(case[1]))
+			end
+			capacityAnswer = nil
+			eq(world(ctx, {}).session.view(PLAYER).capacity, 20, "no port keeps the default")
 		end,
 	},
 }

@@ -252,6 +252,7 @@ function Transit.new(deps: any): any
 			loadout = trip.extras and trip.extras.loadout,
 			weapons = trip.extras and trip.extras.weapons,
 			equipped = trip.extras and trip.extras.equipped,
+			stage = trip.extras and trip.extras.stage,
 		}, deps.isKnownItem, deps.fitsSlot, deps.isShield)
 	end
 
@@ -285,7 +286,9 @@ function Transit.new(deps: any): any
 			deps.warn("the stash of a return trip was already claimed; continuing without it")
 			holder.release(player, true)
 			trip.stash = {}
-			trip.extras = nil
+			-- The stage belongs to the player, not to the lost stash: it stays.
+			local stage = if trip.extras then TransitRecord.stageOf(trip.extras.stage) else nil
+			trip.extras = if stage then { stage = stage } else nil
 			trip.nonce = deps.newId()
 		end
 		if status ~= "ok" then
@@ -505,6 +508,7 @@ function Transit.new(deps: any): any
 			loadout = loadout,
 			weapons = TransitRecord.weaponsOf(record.weapons, known, deps.isShield),
 			equipped = TransitRecord.equippedOf(record.equipped, loot or loadout, deps.fitsSlot),
+			stage = TransitRecord.stageOf(record.stage),
 		}
 		deliver(player, known, nonce, if next(extras) then extras else nil)
 		entry.status = status

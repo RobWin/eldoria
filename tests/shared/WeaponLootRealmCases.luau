@@ -5,7 +5,8 @@
 type Case = { name: string, run: (any) -> () }
 type Set = { [string]: boolean }
 
-local TEMPLATES = { "Goblin", "Bandit", "Skeleton", "Kobold" }
+local OLD = { "Goblin", "Bandit", "Skeleton", "Kobold" }
+local TEMPLATES = { "Goblin", "Bandit", "Skeleton", "Kobold", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
 local REALM_PEOPLES = { "human", "elf", "dwarf", "orc" }
 local N = 4000
 
@@ -57,8 +58,8 @@ local function peopleAt(s: any, template: string, realm: any, uPeople: any): str
 end
 
 -- Every id the enemies can drop with this realm people (nil = no realm).
-local function enemyReach(s: any, realm: any, into: Set)
-	for _, template in ipairs(TEMPLATES) do
+local function enemyReach(s: any, realm: any, into: Set, templates: { string })
+	for _, template in ipairs(templates) do
 		for _, uPeople in ipairs({ 0, 0.2, 0.5, 0.9 }) do -- one point in every band, with and without a realm
 			for i = 0, 499 do
 				local id = s.loot.rollEnemyDrop(template, s.defs.rows, 0, (i + 0.5) / 500, realm, uPeople)
@@ -150,6 +151,9 @@ local cases: { Case } = {
 			verify("Goblin", nil, nil, "goblin")
 			verify("Skeleton", nil, nil, "undead")
 			verify("Bandit", nil, nil, "bandit")
+			verify("OrcRaider", nil, nil, "orc")
+			verify("DwarfOutlaw", nil, nil, "dwarf")
+			verify("ElfRogue", nil, nil, "elf")
 			for _, realm in ipairs(REALM_PEOPLES) do
 				verify("Goblin", realm, 0, realm)
 			end
@@ -167,7 +171,15 @@ local cases: { Case } = {
 				eq(extra.share, 0.4, "extra share")
 			end
 			eq(extras, 1, "one extra")
-			local own = { Goblin = "goblin", Kobold = "goblin", Skeleton = "undead", Bandit = "bandit" }
+			local own = {
+				Goblin = "goblin",
+				Kobold = "goblin",
+				Skeleton = "undead",
+				Bandit = "bandit",
+				OrcRaider = "orc",
+				DwarfOutlaw = "dwarf",
+				ElfRogue = "elf",
+			}
 			for _, template in ipairs(TEMPLATES) do
 				local people = (own :: any)[template]
 				for _, realm in ipairs(REALM_PEOPLES) do
@@ -254,10 +266,10 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponloot enemy-only reach: all 52 rows over no realm and four realms, 24 of them only in a realm",
+		name = "weaponloot enemy-only reach of the old enemies: all 52 rows over no realm and four realms, 24 only in a realm",
 		run = function(s)
 			local plain: Set, all: Set = {}, {}
-			enemyReach(s, nil, plain)
+			enemyReach(s, nil, plain, OLD)
 			for id in pairs(plain) do
 				-- Enemies outside the realms never give these; chests without a realm still give every row.
 				local people = s.defs.byId[id].people
@@ -268,7 +280,7 @@ local cases: { Case } = {
 			local perRealm = { human = 28, elf = 35, dwarf = 37, orc = 36 }
 			for _, realm in ipairs(REALM_PEOPLES) do
 				local seen: Set = {}
-				enemyReach(s, realm, seen)
+				enemyReach(s, realm, seen, OLD)
 				eq(count(seen), (perRealm :: any)[realm], realm .. " realm enemies")
 				for id in pairs(seen) do
 					all[id] = true
@@ -296,6 +308,31 @@ local cases: { Case } = {
 				end
 			end
 			eq(named, 52 - count(plain), "every realm-only row is named")
+		end,
+	},
+	{
+		name = "weaponloot enemy-only reach with the figures: elf, dwarf and orc rows drop outside their realm",
+		run = function(s)
+			local plain: Set = {}
+			enemyReach(s, nil, plain, TEMPLATES)
+			eq(count(plain), 52, "every figure enemy, no realm")
+			-- The figures RealmEnemies mixes into the default camps of each realm.
+			local mixes = {
+				human = { "OrcRaider", "ElfRogue" },
+				elf = { "OrcRaider" },
+				dwarf = { "OrcRaider" },
+				orc = { "DwarfOutlaw", "ElfRogue" },
+			}
+			local expected = { human = 43, elf = 43, dwarf = 45, orc = 52 }
+			for _, realm in ipairs(REALM_PEOPLES) do
+				local templates = table.clone(OLD)
+				for _, template in ipairs((mixes :: any)[realm]) do
+					table.insert(templates, template)
+				end
+				local seen: Set = {}
+				enemyReach(s, realm, seen, templates)
+				eq(count(seen), (expected :: any)[realm], realm .. " default camps")
+			end
 		end,
 	},
 	{
@@ -337,7 +374,11 @@ local cases: { Case } = {
 				end
 				return rows
 			end
-			eq(#problems(without("elf")), 0, "realm pools are optional for fixtures")
+			local elfless = problems(without("elf"))
+			check(
+				#elfless == 1 and hasProblem(elfless, "empty weapon pool for ElfRogue (elf)"),
+				"realm pools are optional for fixtures, the pool of a figure is not"
+			)
 			check(
 				hasProblem(problems(without("elf"), { realmPools = true }), "for the realm people elf"),
 				"elf"

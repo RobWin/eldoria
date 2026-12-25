@@ -1,17 +1,24 @@
 --[[
-	Eldoria - visible crouch, dodge roll and shield block (client presentation only, every player's character).
+	Eldoria - visible crouch, dodge roll, shield block and sword guard (client presentation only, every player's
+	character).
 	Reads the server-published character attributes: EldoriaSneaking (crouch as long as it is set), EldoriaBlocking (left
-	arm with the shield raised as long as it is set) and EldoriaDodgeSeq (one
-	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). Nothing is sent
-	to the server and no gameplay value is changed. Joint Transforms do not replicate, so each client poses all
-	characters itself through the one CharacterJointWriter per character (forCharacter).
+	arm raised as long as it is set; with a worn shield, ShieldWatch, in the block of the race) and EldoriaDodgeSeq (one
+	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). EldoriaGuardDir (the sword
+	guard of the directional prototype, docs/DIRECTIONAL-MELEE.md) moves the SWORD arm into the guard of that direction
+	(DirectionalPoseData.guards) and leaves the left arm in the stance. Nothing is sent to the server and no gameplay
+	value is changed. Joint Transforms do not replicate, so each client poses all characters itself through the one CharacterJointWriter per character (forCharacter).
+
+	The combat stance: while a race guard shows (EldoriaRaceGuard, writer:stance()) and the character stands still on the
+	ground, its legs take the race's foot placement. Crouch and stance share ONE leg solve and one pair of layers: a
+	stance below the melee swing would lose its pelvis height to the swing's root key and the feet would float.
 
 	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it; solved once per
 	frame in the step of the upper layer, sneak walk from the replicated root velocity, shallower during a deep swing),
-	block arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured each time a layer starts.
+	block: shield arm or sword arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured
+	each time a layer starts.
 	The roll is VISUAL ONLY: it lasts 0.4 - 0.6 s, longer than the 0.35 s i-frames and the 0.25 s dash.
 	Death stops the layers without restoring the upright pose (writer rule); EldoriaDeathRagdoll takes over.
-	Non-R15 bodies (missing joints) are skipped. Studio-checked on one local avatar only; the deeper crouch is not Studio-checked. See docs/MELEE-ANIMATION.md.
+	Non-R15 bodies (missing joints) are skipped. Studio-checked on one local avatar only; the deeper crouch and the sword guard are not Studio-checked. See docs/MELEE-ANIMATION.md.
 ]]
 
 local Players = game:GetService("Players")
@@ -20,24 +27,55 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local DodgeDash = require(Eldoria:WaitForChild("DodgeDash"))
+local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
+local DirectionalPoseData = require(Eldoria:WaitForChild("DirectionalPoseData"))
+local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
 local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
-if not writerModule then
-	warn("[Eldoria] CharacterJointWriter not found; crouch and roll poses disabled")
+local shieldModule = script.Parent:WaitForChild("ShieldWatch", 10)
+if not (writerModule and shieldModule) then
+	warn("[Eldoria] CharacterJointWriter or ShieldWatch not found; crouch, block and roll poses disabled")
 	return
 end
 local CharacterJointWriter = require(writerModule)
+local ShieldWatch = require(shieldModule)
 
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local BLOCK_ATTRIBUTE = "EldoriaBlocking"
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
+local RACE_ATTRIBUTE = "RaceId"
 local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
+local ITEM_ATTRIBUTE = "_ItemId"
 local WEIGHT_TIME = 0.07 -- smoothing time constants, seconds
+local TURN_TIME = 0.12 -- whole way between two guard directions and between shield and sword arm, seconds (fixed durations)
+local DROP_TIME = 0.1 -- the same for the sword arm of a guard whose sword has left the hand
 local RETRY_DELAY = 0.25
+-- Humanoid states without standing legs. The state and FloorMaterial of other players' characters are not relied on for
+-- the ground: their jumps show in the vertical speed (MovementPose.stanceStill).
+local NO_STANCE = {
+	Climbing = true,
+	Swimming = true,
+	Seated = true,
+	PlatformStanding = true,
+	Physics = true,
+	Ragdoll = true,
+	FallingDown = true,
+}
+local AIRBORNE = { Jumping = true, Freefall = true } -- own character only
 
 local requests = {}
 for _, part in ipairs(MovementPose.PARTS) do
 	table.insert(requests, { key = part.key, part = part.key, joint = part.joint, optional = part.optional })
+end
+
+local GUARDS = {} -- [direction][part] = CFrame, the upper arm in root space
+for direction, poses in pairs(DirectionalPoseData.guards) do
+	GUARDS[direction] = {}
+	for key, pose in pairs(poses) do
+		GUARDS[direction][key] = MovementPose.limb(pose)
+	end
 end
 
 local sessions = {} -- [player] = session of the current character
@@ -80,11 +118,20 @@ local function resolveBody(character)
 	if not rig then
 		return nil
 	end
-	return { writer = writer, joints = joints, rig = rig }
+	-- rev: a new appearance (race, figure) changes sizes and joint offsets without replacing the joints.
+	return {
+		writer = writer,
+		joints = joints,
+		rig = rig,
+		rev = character:GetAttribute("EldoriaAppearanceRev"),
+	}
 end
 
--- False once a joint was replaced (ApplyDescriptionResetAsync) or streamed out.
+-- False once a joint was replaced (ApplyDescriptionResetAsync) or streamed out, or the appearance changed.
 local function intact(character, body)
+	if character:GetAttribute("EldoriaAppearanceRev") ~= body.rev then
+		return false
+	end
 	for _, joint in pairs(body.joints) do
 		if not joint:IsDescendantOf(character) then
 			return false
@@ -144,11 +191,35 @@ end
 local startCrouch
 local startBlock
 
--- Ends the wait for a complete body unless a crouch or a block still needs one.
+-- A crouch or a weapon guard needs the leg layers.
+local function legsWanted(character)
+	return character:GetAttribute(SNEAK_ATTRIBUTE) == true or (CharacterJointWriter.stanceOf(character))
+end
+
+-- The guard direction to show, or nil: only with a one-handed sword in the hand (the attribute can outlive the Tool shortly).
+local function guardOf(character)
+	local direction = character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE)
+	if direction == nil or not GUARDS[direction] then
+		return nil
+	end
+	local tool = character:FindFirstChildOfClass("Tool")
+	local itemId = tool and tool:GetAttribute(ITEM_ATTRIBUTE)
+	return if DirectionalMeleeRules.isOneHandedSword(itemId and ItemData.Get(itemId)) then direction else nil
+end
+
+local function isShielding(character)
+	return character:GetAttribute(BLOCK_ATTRIBUTE) == true
+end
+
+local function isBlocking(character)
+	return isShielding(character) or guardOf(character) ~= nil
+end
+
+-- Ends the wait for a complete body unless a crouch, a stance or a block still needs one.
 local function releaseRetry(session)
 	local character = session.character
-	local crouchWaits = not session.crouch and character:GetAttribute(SNEAK_ATTRIBUTE) == true
-	local blockWaits = not session.block and character:GetAttribute(BLOCK_ATTRIBUTE) == true
+	local crouchWaits = not session.crouch and legsWanted(character)
+	local blockWaits = not session.block and isBlocking(character)
 	if not (character.Parent and (crouchWaits or blockWaits)) then
 		stopRetry(session)
 	end
@@ -171,12 +242,52 @@ local function awaitBody(session)
 	end)
 end
 
+-- The combat stance may show: standing still on the ground, no roll, no swing that began while walking (its raise does
+-- not keep the weapon off the ground for a lower pelvis).
+local function standing(session, crouch, humanoid, velocity)
+	local swing = crouch.body.writer:swing()
+	if session.roll or humanoid.Sit or (swing and swing.moving) then
+		return false
+	end
+	local state = humanoid:GetState().Name
+	if NO_STANCE[state] then
+		return false
+	end
+	if
+		session.player == Players.LocalPlayer and (AIRBORNE[state] or humanoid.FloorMaterial.Name == "Air")
+	then
+		return false
+	end
+	return MovementPose.stanceStill(crouch.gait, velocity.X, velocity.Y, velocity.Z)
+end
+
+-- Weight and foot targets of the stance for this frame; false once neither guard nor stance is left.
+local function stanceFrame(session, crouch, humanoid, velocity, sneaking, dt)
+	local guarded, wanted = crouch.body.writer:stance()
+	if not guarded and crouch.stanceWeight <= 0 then
+		crouch.stance = nil
+		return false
+	end
+	local still = standing(session, crouch, humanoid, velocity)
+	local target = if wanted and still then 1 else 0
+	if wanted then
+		local former = if crouch.stanceWeight > 0 then crouch.stance else nil
+		crouch.stance = MovementPose.approachStance(former, wanted, dt, WEIGHT_TIME)
+	end
+	if crouch.weight >= 1 then
+		crouch.stanceWeight = target -- hidden under the full crouch: no fade, so standing up ends in the stance
+	elseif not (sneaking and still) then -- on the way down it stays, the crouch blends out of it
+		crouch.stanceWeight = MovementPose.approach(crouch.stanceWeight, target, dt, WEIGHT_TIME)
+	end
+	return true
+end
+
 local function crouchFrame(session, crouch, writing)
 	if session.crouch ~= crouch then
 		return
 	end
 	local character = session.character
-	local _, root = living(character)
+	local humanoid, root = living(character)
 	if not root then
 		stopCrouch(session)
 		stopRoll(session)
@@ -184,31 +295,33 @@ local function crouchFrame(session, crouch, writing)
 	end
 	if not intact(character, crouch.body) then
 		stopCrouch(session)
-		startCrouch(session, crouch.weight, crouch.gait)
+		startCrouch(session, crouch.weight, crouch)
 		return
 	end
 	local now = os.clock()
 	local dt = now - crouch.clock
 	crouch.clock = now
 	local sneaking = character:GetAttribute(SNEAK_ATTRIBUTE) == true
-	crouch.weight = MovementPose.approach(crouch.weight, if sneaking then 1 else 0, dt, WEIGHT_TIME)
-	if not sneaking and crouch.weight <= 0 then
-		stopCrouch(session)
-		return
-	end
 	local velocity, look = root.AssemblyLinearVelocity, root.CFrame.LookVector
 	local move = MovementPose.toRootSpace({ x = velocity.X, z = velocity.Z }, { x = look.X, z = look.Z })
 	local rig, gait = crouch.body.rig, crouch.gait
 	MovementPose.stepRaise(gait, crouch.body.writer:swing(), dt)
 	MovementPose.stepGait(rig, gait, move.x, velocity.Y, move.z, dt, session.roll ~= nil)
+	local stanceLeft = stanceFrame(session, crouch, humanoid, velocity, sneaking, dt) -- reads the former crouch weight
+	crouch.weight = MovementPose.approach(crouch.weight, if sneaking then 1 else 0, dt, WEIGHT_TIME)
+	if not sneaking and crouch.weight <= 0 and not stanceLeft then
+		stopCrouch(session)
+		return
+	end
 	if writing then
-		crouch.pose = MovementPose.solveCrouch(rig, crouch.weight, gait)
+		crouch.pose = MovementPose.solveCrouch(rig, crouch.weight, gait, crouch.stance, crouch.stanceWeight)
 	end
 end
 
-function startCrouch(session, weight, gait)
+-- former: the crouch this one continues on replaced joints.
+function startCrouch(session, weight, former)
 	local character = session.character
-	if session.crouch or not character.Parent or character:GetAttribute(SNEAK_ATTRIBUTE) ~= true then
+	if session.crouch or not character.Parent or not legsWanted(character) then
 		releaseRetry(session)
 		return
 	end
@@ -223,8 +336,15 @@ function startCrouch(session, weight, gait)
 		awaitBody(session)
 		return
 	end
-	local crouch = { body = body, weight = weight, gait = gait or MovementPose.newGait(), clock = os.clock() }
-	crouch.pose = MovementPose.solveCrouch(body.rig, weight, crouch.gait)
+	local crouch = {
+		body = body,
+		weight = weight,
+		gait = if former then former.gait else MovementPose.newGait(),
+		stance = if former then former.stance else nil,
+		stanceWeight = if former then former.stanceWeight else 0,
+		clock = os.clock(),
+	}
+	crouch.pose = MovementPose.solveCrouch(body.rig, weight, crouch.gait, crouch.stance, crouch.stanceWeight)
 	session.crouch = crouch
 	releaseRetry(session)
 	local function apply(key, below)
@@ -236,16 +356,85 @@ function startCrouch(session, weight, gait)
 		step = function(writing)
 			crouchFrame(session, crouch, writing)
 		end,
+		skip = function()
+			return crouch.pose.upper <= 0
+		end,
 		apply = apply,
 	})
 	crouch.lower = body.writer:addLayer({
 		order = MovementPose.LOWER_ORDER,
 		joints = subset(body.joints, true),
+		skip = function()
+			return crouch.pose.weight <= 0
+		end,
+		legs = function()
+			return crouch.pose.weight
+		end,
 		apply = apply,
 	})
 end
 
--- ========================= Shield block =========================
+-- ========================= Shield block and sword guard =========================
+
+local function shieldShare(session)
+	return if session.shield.equipped then 1 else 0
+end
+
+-- Orientation of the UpperTorso in root space as the writer composes it in this frame. Without the turn of a roll: the
+-- arm rolls with the body instead of turning against it.
+local function torsoOf(session, body)
+	local torso = body.writer:composed(body.joints.LowerTorso).Rotation
+	if session.roll then
+		torso = session.roll.frame.root.Rotation:Inverse() * torso
+	end
+	local waist = body.joints.UpperTorso
+	return if waist then torso * body.writer:composed(waist).Rotation else torso
+end
+
+-- Shown guard pose of the sword arm for a part, on its way from the former one.
+local function guardPose(block, key)
+	local target = GUARDS[block.direction][key]
+	return if block.former then block.former[key]:Lerp(target, MovementPose.ease(block.turn)) else target
+end
+
+-- Turns to another direction from the pose shown now. The last direction stays while the guard fades out.
+local function turnGuard(block, direction, dt)
+	if direction and block.direction ~= direction then
+		if block.direction then
+			local shown = {}
+			for key in pairs(GUARDS[direction]) do
+				shown[key] = guardPose(block, key)
+			end
+			block.former, block.turn = shown, 0
+		end
+		block.direction = direction
+	end
+	if block.former then
+		block.turn = MovementPose.slide(block.turn, 1, dt, TURN_TIME)
+		if block.turn >= 1 then
+			block.former = nil
+		end
+	end
+end
+
+-- A guard belongs to the Tool it was raised with. Another one in the hand takes the arm down first (block.hold), so it does
+-- not hold over a bow; if the guard is still up with a new sword it comes back.
+local function holdGuard(session, block, guard, dt)
+	local tool = session.character:FindFirstChildOfClass("Tool")
+	if guard and (block.tool == nil or block.hold <= 0) then
+		block.tool = tool
+	end
+	block.hold = MovementPose.slide(block.hold, if tool == block.tool then 1 else 0, dt, DROP_TIME)
+end
+
+-- How far the block layer takes a part: the arms share the weight, `side` moves it between them.
+local function blockWeight(block, key)
+	local side = MovementPose.ease(block.side)
+	if MovementPose.isSwordArm(key) then
+		return if block.direction then block.weight * side * MovementPose.ease(block.hold) else 0
+	end
+	return block.weight * (1 - side)
+end
 
 local function blockFrame(session, block)
 	if session.block ~= block then
@@ -258,22 +447,30 @@ local function blockFrame(session, block)
 	end
 	if not intact(character, block.body) then
 		stopBlock(session)
-		startBlock(session, block.weight)
+		startBlock(session, block.weight, block)
 		return
 	end
 	local now = os.clock()
-	local blocking = character:GetAttribute(BLOCK_ATTRIBUTE) == true
-	block.weight =
-		MovementPose.approach(block.weight, if blocking then 1 else 0, now - block.clock, WEIGHT_TIME)
+	local dt = now - block.clock
 	block.clock = now
+	local shielding, guard = isShielding(character), guardOf(character)
+	local blocking = shielding or guard ~= nil
+	block.weight = MovementPose.approach(block.weight, if blocking then 1 else 0, dt, WEIGHT_TIME)
+	block.share = MovementPose.approach(block.share, shieldShare(session), dt, WEIGHT_TIME)
+	if blocking then
+		block.side = MovementPose.slide(block.side, if shielding then 0 else 1, dt, TURN_TIME)
+	end
+	turnGuard(block, guard, dt)
+	holdGuard(session, block, guard, dt)
 	if not blocking and block.weight <= 0 then
 		stopBlock(session)
 	end
 end
 
-function startBlock(session, weight)
+-- former: the block this one continues on replaced joints.
+function startBlock(session, weight, former)
 	local character = session.character
-	if session.block or not character.Parent or character:GetAttribute(BLOCK_ATTRIBUTE) ~= true then
+	if session.block or not character.Parent or not isBlocking(character) then
 		releaseRetry(session)
 		return
 	end
@@ -283,7 +480,17 @@ function startBlock(session, weight)
 		return
 	end
 	local body = living(character) and resolveBody(character)
-	if not (body and body.joints.LeftUpperArm and body.joints.LeftLowerArm) then
+	local joined = body and body.joints
+	if
+		not (
+			joined
+			and joined.LeftUpperArm
+			and joined.LeftLowerArm
+			and joined.RightUpperArm
+			and joined.RightLowerArm
+			and joined.RightHand
+		)
+	then
 		awaitBody(session)
 		return
 	end
@@ -293,7 +500,22 @@ function startBlock(session, weight)
 			joints[key] = joint
 		end
 	end
-	local block = { body = body, weight = weight, clock = os.clock() }
+	local arm = {} -- the race is latched for one block
+	for key, pose in pairs(RaceGuard.block(character:GetAttribute(RACE_ATTRIBUTE))) do
+		arm[key] = MovementPose.limb(pose)
+	end
+	local block = {
+		body = body,
+		weight = weight,
+		share = shieldShare(session), -- shield pose (1) or plain raised arm (0) of the left arm
+		side = if former then former.side elseif isShielding(character) then 0 else 1, -- shield arm 0, sword arm 1
+		direction = if former then former.direction else guardOf(character), -- last guard direction
+		former = former and former.former, -- pose the sword arm turns from
+		turn = if former then former.turn else 1,
+		tool = if former then former.tool else character:FindFirstChildOfClass("Tool"),
+		hold = if former then former.hold else 1,
+		clock = os.clock(),
+	}
 	session.block = block
 	releaseRetry(session)
 	block.layer = body.writer:addLayer({
@@ -302,8 +524,24 @@ function startBlock(session, weight)
 		step = function()
 			blockFrame(session, block)
 		end,
+		skip = function(key)
+			return blockWeight(block, key) <= 0 -- the sword arm is free behind a shield, the left arm in a sword guard
+		end,
 		apply = function(key, below)
-			return MovementPose.applyBlock(block.weight, key, below)
+			local shown = blockWeight(block, key)
+			if MovementPose.isSwordArm(key) then
+				local target = guardPose(block, key)
+				if key == "RightUpperArm" then
+					target = MovementPose.fromRoot(torsoOf(session, body), target)
+				end
+				return below:Lerp(target, shown)
+			end
+			if block.share <= 0 then
+				return MovementPose.applyBlock(shown, key, below)
+			end
+			local torso = if key == "LeftUpperArm" then torsoOf(session, body) else CFrame.identity
+			local target = MovementPose.shieldBlock(arm, torso, key)
+			return MovementPose.applyBlock(shown, key, below, target, block.share)
 		end,
 	})
 end
@@ -320,7 +558,7 @@ local function rollFrame(session, roll)
 		return
 	end
 	-- The crouch layer steps first (lower order), so this is the pose it puts below the roll in this frame.
-	local below = if session.crouch then session.crouch.pose else nil
+	local below = if session.crouch then session.crouch.pose else nil -- the crouch or the combat stance
 	roll.frame = MovementPose.roll(roll.body.rig, t, roll.direction, below)
 end
 
@@ -368,6 +606,9 @@ local function startRoll(session)
 	roll.layer = body.writer:addLayer({
 		order = MovementPose.ROLL_ORDER,
 		joints = body.joints,
+		legs = function()
+			return 1
+		end,
 		step = function()
 			rollFrame(session, roll)
 		end,
@@ -396,6 +637,7 @@ local function endSession(player)
 		connection:Disconnect()
 	end
 	table.clear(session.connections)
+	session.shield.disconnect()
 	stopPoses(session)
 end
 
@@ -415,20 +657,31 @@ local function onCharacter(player, character)
 		character = character,
 		lastSeq = sequenceOf(character), -- first sight never plays
 		connections = {},
+		shield = ShieldWatch.watch(character, function() end), -- a running block reads it every frame
 	}
 	sessions[player] = session
 	table.insert(
 		session.connections,
 		character:GetAttributeChangedSignal(SNEAK_ATTRIBUTE):Connect(function()
-			startCrouch(session, 0) -- no-op when not sneaking; a running crouch fades by itself
+			startCrouch(session, 0) -- no-op when not wanted; a running crouch fades by itself
 		end)
 	)
 	table.insert(
 		session.connections,
-		character:GetAttributeChangedSignal(BLOCK_ATTRIBUTE):Connect(function()
-			startBlock(session, 0) -- no-op when not blocking; a raised arm lowers by itself
+		character.ChildAdded:Connect(function(child)
+			if child:IsA("Tool") then
+				startBlock(session, 0) -- the sword can arrive after its guard direction
+			end
 		end)
 	)
+	for _, attribute in ipairs({ BLOCK_ATTRIBUTE, GUARD_DIRECTION_ATTRIBUTE }) do
+		table.insert(
+			session.connections,
+			character:GetAttributeChangedSignal(attribute):Connect(function()
+				startBlock(session, 0) -- no-op when not blocking; a raised arm lowers by itself
+			end)
+		)
+	end
 	table.insert(
 		session.connections,
 		character:GetAttributeChangedSignal(SEQ_ATTRIBUTE):Connect(function()
@@ -476,6 +729,14 @@ local function onPlayer(player)
 	end
 end
 
+CharacterJointWriter.onStance(function(character)
+	for _, session in pairs(sessions) do
+		if session.character == character then
+			startCrouch(session, 0) -- a weapon guard started
+			return
+		end
+	end
+end)
 Players.PlayerAdded:Connect(onPlayer)
 Players.PlayerRemoving:Connect(function(player)
 	for _, connection in ipairs(playerConnections[player] or {}) do

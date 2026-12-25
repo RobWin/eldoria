@@ -202,6 +202,16 @@ local function world(subject: any, options: any?)
 			return w.revs[p] or 0
 		end
 	end
+	if opts.windows then
+		-- Live tuning: the windows are read when a death bag is created.
+		w.windows = opts.windows
+		deps.deathBagWindows = function()
+			if w.windows == "boom" then
+				error("windows boom")
+			end
+			return w.windows[1], w.windows[2]
+		end
+	end
 	w.service = subject.service.new(deps)
 	-- Messages sent to p (optionally only of type t).
 	function w.msgs(p: any, t: string?): { any }
@@ -1318,6 +1328,58 @@ local cases: { Case } = {
 			for _, needle in { "task.", "wait(", ":Wait(", "WaitForChild", "coroutine", "Async", "game:" } do
 				check(not string.find(text, needle, 1, true), "GroundBagService mentions " .. needle)
 			end
+		end,
+	},
+	{
+		name = "live tuning: death bag TTL and owner window come from the windows at creation and stay per bag",
+		run = function(s)
+			local w = world(s, { withLoot = true, windows = { 600, 200 } })
+			local owner = w.addPlayer({ Wood = 3 })
+			local owner2 = w.addPlayer({ Herb = 1 })
+			local other = w.addPlayer({})
+			w.service:onDeath(owner, { x = 0, y = 0, z = 0 })
+			-- the dashboard changes afterwards: the existing bag keeps 600 / 200, the next one gets 90 / 30
+			w.windows = { 90, 30 }
+			w.service:onDeath(owner2, { x = 0, y = 0, z = 0 })
+			check(w.service:count() == 2)
+			w.advance(31)
+			check(
+				w.service:openViewer(other, 1) == "not_allowed",
+				"bag 1 still locked at 31 s (200 s window)"
+			)
+			check(w.service:openViewer(other, 2) == "ok", "bag 2 open after its 30 s window")
+			w.advance(60) -- 91 s: bag 2 is gone, bag 1 lives on
+			check(w.service:contents(2) == nil, "bag 2 expired after 90 s")
+			check(w.service:contents(1) ~= nil, "bag 1 lives 600 s")
+			w.advance(110) -- 201 s
+			check(w.service:openViewer(other, 1) == "ok", "bag 1 open after 200 s")
+			w.advance(400) -- 601 s
+			check(w.service:contents(1) == nil, "bag 1 expired after 600 s")
+		end,
+	},
+	{
+		name = "live tuning: unusable windows keep the defaults (lock >= ttl, raise, non-numbers) and only death bags use them",
+		run = function(s)
+			for _, bad in { { 100, 100 }, { 100, 150 }, { "x", 10 }, { 100, -1 }, { 100, 0 / 0 }, "boom" } do
+				local w = world(s, { withLoot = true, windows = bad })
+				local owner = w.addPlayer({ Wood = 1 })
+				local other = w.addPlayer({})
+				w.service:onDeath(owner, { x = 0, y = 0, z = 0 })
+				w.advance(119)
+				check(w.service:openViewer(other, 1) == "not_allowed", "default 120 s lock")
+				w.advance(1)
+				check(w.service:openViewer(other, 1) == "ok", "open at 120 s")
+				w.advance(179)
+				check(w.service:contents(1) ~= nil, "alive at 299 s")
+				w.advance(1)
+				check(w.service:contents(1) == nil, "default 300 s TTL")
+			end
+			local w = world(s, { withLoot = true, windows = { 30, 10 } })
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", 1)
+			w.advance(100)
+			check(w.service:contents(1) ~= nil, "a drop bag keeps its 120 s TTL")
+			w.advance(20)
+			check(w.service:contents(1) == nil)
 		end,
 	},
 }

@@ -10,6 +10,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 if placeBoot.lootChests == "none" then
@@ -49,8 +50,9 @@ local LOOT_TABLE = {
 	{ "Moonpetal", 1, 2, 8 },
 	{ "Glowcap", 1, 2, 8 },
 	{ "MoonSalve", 1, 1, 4 },
-	{ WEAPON_GROUP, 1, 1, 4 }, -- placeholder weight (4 of 142)
-	{ ARMOR_GROUP, 1, 1, 8 }, -- placeholder weight (8 of 142)
+	{ "Bandage", 1, 2, 14 },
+	{ WEAPON_GROUP, 1, 1, 14 }, -- placeholder weight (14 of 166)
+	{ ARMOR_GROUP, 1, 1, 8 }, -- placeholder weight (8 of 166)
 }
 
 -- People whose weapons the chests of this realm favour; nil outside the four realms. Fixed for the server.
@@ -193,6 +195,15 @@ local chestFolder = Instance.new("Folder")
 chestFolder.Name = "LootChests"
 chestFolder.Parent = workspace
 
+-- Signal for WorldCamps (hideout models as scenery): every chest of this place is placed. The value covers a
+-- listener that arrives late (a BoolValue: read it, or wait for Changed); WorldCamps places no house without the signal.
+local chestsDone = Instance.new("BoolValue")
+chestsDone.Name = "EldoriaChestsDone"
+chestsDone.Parent = ServerStorage
+local function announceChestsDone()
+	chestsDone.Value = true
+end
+
 -- Realm: chests at every LootContainer marker a loot camp guards, plus a random sample of the others. A
 -- marker inside a building keeps its floor; a marker with an unusable height (below the terrain, floating)
 -- falls back to open terrain near its XZ.
@@ -259,6 +270,7 @@ local function placeRealmChests()
 			#containers
 		)
 	)
+	announceChestsDone()
 end
 
 -- One weapon or armor piece, evenly; the pools are the ones of the chests.
@@ -299,4 +311,5 @@ for _, loc in ipairs(LOCATIONS) do
 end
 
 print("[Eldoria] Loot chests placed.")
+announceChestsDone()
 placeHouseContainers()

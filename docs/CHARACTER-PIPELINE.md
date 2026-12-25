@@ -14,6 +14,21 @@ Worn armor (equipment S5b, docs/INVENTORY-DESIGN.md) is shown by `src/server/Equ
 
 `EldoriaRaceSystem.server.luau` applies a race by calling `Humanoid:ApplyDescriptionResetAsync` with an approved `HumanoidDescription` from `ServerStorage.EldoriaAssets.Bodies` (see `AssetLibrary.GetBody`). Gear and looks are `Accessory` instances attached by the Humanoid (`AssetLibrary.SetAccessory`, slots Hair/Face/Clothing/Armor/Accessory). This keeps the standard R15 rig, animations, emotes and Roblox avatar tooling.
 
+**When the look is applied.** Roblox adds the avatar's clothes after `CharacterAdded`, then fires `CharacterAppearanceLoaded`, resets the body colors and parents the character (measured in Studio, 3-6 ms in total). A look applied at `CharacterAdded` is overwritten by that, on every respawn. `applyRace` therefore sets health, speed and the race attributes at once, but waits with the look until `CharacterAppearanceLoaded` was seen for this character and it is in the workspace.
+- The wait has one budget of 5 s per character (`APPEARANCE_TIMEOUT`). After it the look is applied anyway; if the avatar arrives later, the look alone is applied once more (no health refill), and the body remembered before the avatar arrived is discarded.
+- Death, respawn, leaving and a newer race end the wait. `applyRace` runs once at a time per character; the latest race wins. While it runs, `SelectRace` answers "Please wait a moment."
+- First join, respawn and `EldoriaSetRace` use the same path. The record per player is dropped on respawn and leave.
+- Evidence: `tests/shared/RaceRespawnCases.luau` runs the real script on Lune against fakes with that event order. The fakes are not the engine: this code still needs a Studio respawn test.
+
+**Player figures (Studio UNVERIFIED).** Elf and Orc players wear a roster figure (`FigureLibrary`, `CharacterKitWear`) on their own R15 rig instead of the race look; Human is unchanged. The look panel then offers only the figure slot (Elf 16, Orc 8). Dwarf players wear the modular parts of asset 118775841628654 and choose skin, face, headgear or hair, hair colour, beard and outfit separately (session only, reset at realm gates, #12). Details: [CHARACTER-VARIANTS.md](CHARACTER-VARIANTS.md) "Player figures". `InsertService:LoadAsset` was verified in Studio only, not in a published place. The figure choice resets at realm gates, and worn armour is invisible on figures (the shield stays).
+
+**Chosen look (issue #338, slice 1; Studio UNVERIFIED).** Per race a player picks hair, face/beard and skin tone in the character sheet (K, then Look), at any time, also inside realms. Equipment, inventory, health, speed and tools are not touched.
+- `src/shared/Eldoria/LookData.luau` is the catalogue (pure, frozen). Only already uploaded kit pieces, named by folder and name, never by folder alone. The first option of a slot is the look without a choice; an unchosen slot is never touched (so a dwarf keeps the randomly rolled hair colour until one is chosen). Elves have only long hair (the other fits are unverified) and no face slot. No skin tone channel is brighter than the default.
+- `src/server/PlayerLooks.luau` holds the choices per player and race. The remote `Eldoria/LookRemotes/SelectLook` (created at runtime) refuses: faster than 0.3 s, strings over 32 characters, profile not `Ready`, another race than the selected one, dead, unknown option, missing kit piece.
+- `EldoriaRaceSystem` `refreshLook` swaps only this race's catalogue pieces and the slot's procedural parts (new pieces first; if one cannot be attached, nothing changes) and tints the skin. `applyRace` calls it after the outfit; the remote calls it directly and bumps `EldoriaAppearanceRev`, so worn armour is rebuilt and a helmet hides the new hair. `applyRace` is not run again for a look change.
+- The accepted choice is published as player attributes `EldoriaLookHair`, `EldoriaLookFace`, `EldoriaLookSkin`.
+- **Not persisted** (#12), and the choice is not in `TransitRecord`: it resets when the player passes a realm gate or leaves.
+
 So a race or class look consists of three parts:
 - body colours and scale on the standard R15 body, set through the HumanoidDescription;
 - rigid accessories: one MeshPart `Handle` per accessory, welded at a standard attachment;

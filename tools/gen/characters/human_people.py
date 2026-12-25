@@ -3,6 +3,9 @@
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
     --python tools/gen/characters/human_people.py -- [--out FILE.blend] [--render DIR] [--only SHEETS] [--threads N]
 
+SHEETS: lineup, hair, pose, armour (the knight set of human_armour.py), helmets (human_helmets.py in every look),
+faces (every head close up, smooth beside aged, and the aged heads under beard, mask, eyepatch and open helmets).
+
 Reuses human_body: hands and feet are its meshes under new body-type scales (registered at run time in this
 process only); arms and legs are its meshes with a per-body radial profile that stays 1 at the joints; torsos,
 heads, hair and beards are built here. Assembly is ONLY hb.assemble / hb.att. QA (joint balls, seam probe,
@@ -22,8 +25,10 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import chars_common as cc  # noqa: E402
+import human_armour as ha  # noqa: E402
 import human_bandit as hbn  # noqa: E402
 import human_body as hb  # noqa: E402
+import human_helmets as hh  # noqa: E402
 import human_outfits as ho  # noqa: E402
 import orc_body as orc  # noqa: E402
 
@@ -292,6 +297,15 @@ def build_head(kind):
                                     (0.285, 0.134, 0.018))]
             hb.sweep(g, pts, [0.004, 0.010, 0.010, 0.003], IRIS, segs=4)
     return g
+
+
+def weather_heads(items):
+    """Aged copies of every head, men strongly and women mildly; the lines follow head_shape."""
+    hb.weather_heads(items)
+    for kind in HEAD_KINDS:
+        female, heavy = "woman" in kind, kind.startswith("heavy")
+        items[head_item(kind)] = hb.weather(items[head_item(kind)], "mild" if female else "strong",
+                                            lambda p, f=female, h=heavy: head_shape(p, f, h))
 
 
 # --------------------------------------------------------------------------- hair
@@ -726,6 +740,8 @@ def make_items():
         add(f"{PREFIX}Beard_{style}_heavy", wide, "Head")
     items.update(hbn.make_pieces(items))  # male reference and _Belly, unchanged
     items.update(fitted_pieces(items))
+    items.update(ha.make_items(items, armour_ctx()))
+    items.update(hh.make_items(items, armour_ctx()))
     return items
 
 
@@ -1125,12 +1141,160 @@ def fits():
     for kind in HEAD_FITS:
         heads[kind] = {p: fit_name(p, head=kind) for p, v in table_.items() if v[1] == "Head"}
     heads["man"]["Headscarf"] = fit_name("Headscarf", head="man")
+    for family in out:
+        out[family].update(ha.body_fit(family))
+    for kind in heads:
+        heads[kind].update(ha.head_fit(kind))
     body_names, head_names = folk_fits()
     for family in FAMILIES:
         out[family].update({f"Folk_{p}": folk_name(p, family) for p in body_names})
     for kind in heads:
         heads[kind].update({f"Folk_{p}": folk_name(p, head=kind) for p in head_names})
     return out, heads
+
+
+UNDERLAYER = ("Shirt_Torn", "Sleeve_Upper_Left", "Sleeve_Upper_Right", "Sleeve_Lower_Left", "Trousers_Hips",
+              *hbn.LEGS, *hbn.SHINS)
+
+
+STYLE_SLOTS = ("headgear", "armour", "pelvis", "pauldrons", "bracers", "gloves", "kneeguards", "shins")
+DEFAULT_STYLE = "steel"
+
+
+def style_options(style):
+    """(slot, option definition) of one armour style: the armour slots default to steel; elsewhere (sabatons) only an
+    option that names the style has one."""
+    for slot in (*STYLE_SLOTS, "footwear"):
+        for option, d in PEOPLE[slot].items():
+            if option != "none" and isinstance(d, dict):
+                if d.get("style", DEFAULT_STYLE if slot in STYLE_SLOTS else None) == style:
+                    yield slot, d
+
+
+def style_pieces(style, headgear=False):
+    """The fit pieces of one style: its helmets, or everything else."""
+    return [p for slot, d in style_options(style) if (slot == "headgear") == headgear for p in d.get("pieces", [])]
+
+
+HELMETS = style_pieces(DEFAULT_STYLE, headgear=True)
+
+
+def style_meshes(style):
+    body_fit, head_fit = fits()
+    body, helms = style_pieces(style), style_pieces(style, headgear=True)
+    families = PEOPLE["armourStyles"][style]["families"]
+    return {*(body_fit[f][p] for f in families for p in body), *(head_fit[k][p] for k in HEAD_KINDS for p in helms)}
+
+
+def armour_ctx(style=DEFAULT_STYLE):
+    """What human_armour needs to know about this kit, for one armour style."""
+    return {"fits": fits()[0], "names": family_names, "head_item": head_item, "bodies": MESH_FAMILY,
+            "table": table, "beards": beard_meshes, "style": PEOPLE["armourStyles"][style],
+            "styleMeshes": style_meshes(style),
+            "allStyleMeshes": set().union(*(style_meshes(s) for s in PEOPLE["armourStyles"])),
+            "loadout": lambda body, helmets=None: armoured(
+                body, style_pieces(style, headgear=True) if helmets is None else helmets, style),
+            # styles the manifest rejects with this style's pieces
+            "rejectedBeards": {r.removeprefix("beard.") for _s, d in style_options(style) for r in d.get("rejects", [])
+                               if r.startswith("beard.")},
+            "poses": {"standing": None, "bent": orc.BENT_POSE, "raised": hb.RAISED_POSE, "stride": ho.STRIDE_POSE}}
+
+
+def armour_key(style):
+    """Key of one style's QA report under fitQa; the steel report keeps the plain one."""
+    return "armour" if style == DEFAULT_STYLE else f"armour_{style}"
+
+
+def qa_chest_only(items, objs):
+    """Counter-check of the per-style plumbing on an in-memory style of the steel cuirasses alone, without pairs (never
+    exported): it must pass, and an undeclared or wrong chest kind must be reported."""
+    base = armour_ctx()
+    meshes = {n for n in base["styleMeshes"] if ha.kind_of(n) == "Chest"}
+
+    def loadout(body, helmets=None):
+        swaps, under, armour = base["loadout"](body, helmets)
+        return swaps, under, [m for m in armour if m in meshes]
+
+    style = {**base["style"], "pairs": [], "chest": "Chest"}
+    ctx = {**base, "style": style, "styleMeshes": meshes, "loadout": loadout,
+           "rejectedBeards": {r.removeprefix("beard.") for r in PEOPLE["armour"]["steel_cuirass"]["rejects"]
+                              if r.startswith("beard.")}}
+    good = ha.qa(items, objs, ctx)
+    errors = [f"chest-only style: {e}" for e in good["errors"]]
+    if not good["beards"]:
+        errors.append("chest-only style: beards unchecked")
+    worst_poke(good)  # most kinds are missing: the summary must cope
+    found = {"errors": len(good["errors"])}
+    for label, changed, text in (
+            ("chest kind undeclared", {k: v for k, v in style.items() if k != "chest"},
+             "no chest kind declared for UpperTorso meshes of kind Chest"),
+            ("chest kind wrong", {**style, "chest": "Fauld"},
+             "declared chest kind Fauld, but the UpperTorso meshes are of kind Chest")):
+        found[label] = ha.qa(items, objs, {**ctx, "style": changed})["errors"].count(text)
+        if not found[label]:
+            errors.append(f"chest-only style: {label} not reported")
+    # a style whose every mesh is of a kind without limits must end in errors, not in a crash
+    unknown = ha.qa(items, objs, {**ctx, "style": {**style, "buried": {}}})["errors"]
+    found["unknown kind"] = sum("unknown piece kind Chest" in e for e in unknown)
+    if found["unknown kind"] != len(meshes) or "no armour mesh with a triangle count" not in unknown:
+        errors.append("chest-only style: unknown piece kind not reported")
+    return found, errors
+
+
+def worst_poke(armour):
+    """Most poking rays and its body per piece kind; kinds the style lacks are left out."""
+    rows = {k: [(n, b) for b, r in armour["poke"].items() for m, n in r.items() if ha.kind_of(m) == k]
+            for k in ha.BUDGET}
+    return {k: max(v) for k, v in rows.items() if v}
+
+
+def print_armour(tag, armour):
+    print(tag, "set", armour["set"])
+    worst = {}
+    for body, rows in armour["buried"].items():
+        for name, row in rows.items():
+            for label, v in row.items():
+                key = (ha.kind_of(name), label)
+                worst[key] = max(worst.get(key, (0, "")), (v, body))
+    print(tag, "buried worst", worst)
+    print(tag, "poke worst", worst_poke(armour))
+    print(tag, "nonvacuity", armour["nonVacuity"])
+    pairs = {}
+    for body, rows in armour["pairs"].items():
+        for key, row in rows.items():
+            for label, v in row.items():
+                k = (key.replace(" Left", "").replace(" Right", ""), label)
+                pairs[k] = max(pairs.get(k, (0, "")), (v, body))
+    print(tag, "pairs worst", pairs)
+    print(tag, "beards", armour["beards"])
+    print(tag, "beards rejected", armour["beardsRejected"])
+    if "strapGaps" in armour:
+        print(tag, "strap gaps (front, back per side)", armour["strapGaps"])
+
+
+def armoured(body, helmets=("Armour_Helm",), style=DEFAULT_STYLE):
+    """(swaps, clothes, armour) of the full knight loadout on one body type: shirt, trousers and sleeves under the
+    armour, in one style only. The gates pass every helmet at once: each is measured on its own against body, clothes
+    and gorget."""
+    family, kind = MESH_FAMILY[body], HEAD_KIND[body]
+    if family not in PEOPLE["armourStyles"][style]["families"]:
+        raise ValueError(f"armour style {style} has no {family} family")
+    foreign = sorted(set(helmets) - set(style_pieces(style, headgear=True)))
+    if foreign:
+        raise ValueError(f"helmets of another style than {style}: {foreign}")
+    pieces = set(style_pieces(style))
+    body_fit, head_fit = fits()
+    under = [*PEOPLE["familyAddons"].get(family, []), *(body_fit[family][p] for p in UNDERLAYER)]
+    armour = [*(m for p, m in body_fit[family].items() if p in pieces), *(head_fit[kind][p] for p in helmets)]
+    return bare_swaps(body), under, armour
+
+
+def beard_meshes(body):
+    """(mesh, style) of every beard the body type's head can wear."""
+    kind = HEAD_KIND[body]
+    if kind.endswith("woman"):
+        return []
+    return [(f"{PREFIX}Beard_{s}" + ("_heavy" if kind.startswith("heavy") else ""), s) for s in BEARDS]
 
 
 # Covering outfits: together they wear every body piece.
@@ -1241,7 +1405,7 @@ def qa_layers(items, report):
 def qa_fits(items, objs):
     errors, report = [], {"pieces": {}, "coverage": {}, "triangles": {}, "poke": {}, "layers": {}, "nonVacuity": {}}
     body_fit, head_fit = fits()
-    unworn = {p for p in body_fit["male"] if not p.startswith("Folk_")} - {p for names in OUTFITS.values() for p in names}
+    unworn = {p for p in body_fit["male"] if not p.startswith(("Folk_", "Armour_"))} - {p for names in OUTFITS.values() for p in names}
     errors += [f"covering set misses {p}" for p in sorted(unworn)]
     for name in items:
         if name.startswith(hbn.PREFIX):
@@ -1452,9 +1616,9 @@ def qa(items, objs):
     errors, report = [], {"meshes": {}, "bodies": {}, "nonVacuity": {}}
     bpy.context.view_layer.update()
     for name in items:
-        if not name.startswith(PREFIX) or "Folk_" in name:
+        if not name.startswith(PREFIX) or "Folk_" in name or name.startswith(ha.PREFIX):
             continue
-        budget = hb.MAX_HEAD_TRIS if items[name]["host"] == "Head" else hb.MAX_PART_TRIS
+        budget = hb.head_budget(items[name]) if items[name]["host"] == "Head" else hb.MAX_PART_TRIS
         r = cc.qa_mesh(objs[name], max_tris=budget)
         errors += [f"{name}: {e}" for e in r["errors"]]
         report["meshes"][name] = r["triangles"]
@@ -1559,11 +1723,13 @@ def used_meshes(body):
     return set(parts), set(worn)
 
 
-def qa_export(items):
-    """The exported data, resized by the scale rule, must give the pivots and sizes assemble() uses."""
+def qa_export(items, tamper=None):
+    """The exported data, resized by the scale rule, must give the pivots and sizes assemble() uses.
+    tamper: entries that replace exported ones, for the counter-check."""
     base = json.loads((REPO / "assets/specs" / f"{hb.KIT_ID}.json").read_text("utf-8"))["meshes"]
     data = {m["name"]: m for m in base}
     data.update({n: mesh_entry(items, n) for n in spec_names(items)})
+    data.update(tamper or {})
     types = body_types()
     errors, report = [], {"checked": {}, "maxPivotError": 0.0, "hipHeightStuds": {}}
     for body, types_row in types.items():
@@ -1616,7 +1782,7 @@ def specs(items, report, folder):
     mine = spec_names(items)
     meshes = [{**mesh_entry(items, n),
                "triangles": tris.get(n) or cc.triangle_count(bpy.data.objects[n]),
-               **({"materials": sorted(set(items[n]["geo"].mats))} if "Folk_" in n else {})} for n in mine]
+               **({"materials": sorted(set(items[n]["geo"].mats))} if "Folk_" in n or n.startswith(ha.PREFIX) else {})} for n in mine]
     body_fit, head_fit = fits()
     cc.write_json(folder / f"{KIT_ID}.json", {
         "id": KIT_ID, "category": "character-body", "race": "Human",
@@ -1625,6 +1791,7 @@ def specs(items, report, folder):
         "source": SOURCE_REL, "generator": "tools/gen/characters/human_people.py",
         "provenance": "procedural (generated by the script above; no external mesh or texture)",
         "budgets": {"maxTrianglesPerPart": hb.MAX_PART_TRIS, "maxTrianglesPerHeadPart": hb.MAX_HEAD_TRIS,
+                    "maxTrianglesWeatheredHead": hb.MAX_WEATHERED_HEAD_TRIS,
                     "maxTrianglesBody": hb.MAX_BODY_TRIS, "note": "project targets, not verified Roblox limits"},
         "requires": "characters-human-body-v1 (limbs, pivot offsets)",
         "bodyTypes": body_types(),
@@ -1640,8 +1807,11 @@ def specs(items, report, folder):
         "skinTonesSrgb": {k: list(v) for k, v in hb.SKIN_TONES.items()},
         "samples": dict(LINEUP), "qa": report["bodies"], "nonVacuity": report["nonVacuity"], "meshes": meshes,
         "fits": body_fit, "headFits": head_fit,
+        # every mesh not listed: one palette cell per material slot, in slot order; no looks
+        "defaultUvLayout": "material-slots", "meshLooks": {n: hh.mesh_looks([n], looks)[n] for n, looks in look_meshes().items()},
         "triangles": {n: (tris[n] if n in tris else cc.triangle_count(bpy.data.objects[n])) for n in items},
-        "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity", "folk")},
+        "fitQa": {k: fitted[k] for k in ("coverage", "triangles", "poke", "layers", "nonVacuity", "folk",
+                                           *map(armour_key, PEOPLE["armourStyles"]))},
         "unverified": ["Studio import", "body-type scaling in Studio", "animations", "clothing fit",
                        "hair and beard against clothes or shoulders in motion", "Roblox limits and moderation"],
     })
@@ -1653,18 +1823,138 @@ def fitted_names():
     return {m for m in own if m.endswith(("_male", "_fat", *("_" + f for f in BODY_FAMILIES))) or "_head-" in m}
 
 
+def helmet_meshes():
+    """The steel helm and the look helmets, on every head kind."""
+    return [ha.mesh_name("Helm", s, k) for s in (None, *ha.HELM_STYLES) for k in HEAD_KINDS]
+
+
+def look_meshes():
+    """mesh -> looks of its armour style, for every mesh of a style that has looks (these carry the look UV layout);
+    helmets first."""
+    looks = {m: d["looks"] for s, d in PEOPLE["armourStyles"].items() if d.get("looks") for m in style_meshes(s)}
+    first = [m for m in helmet_meshes() if m in looks]
+    return {m: looks[m] for m in (*first, *sorted(set(looks) - set(first)))}
+
+
+def level_faces(item):
+    """Face indices of the nearly level leather on the shoulders: straps and flaps."""
+    g = item["geo"]
+    ranges = [*getattr(g, "straps", ()), *([g.flaps] if hasattr(g, "flaps") else [])]
+    return {k for first, end in ranges for k in range(first, end)}
+
+
+def look_uvs(me, name, item):
+    """Look UVs of one armour mesh. Look helmets bring their own frame (before the head kind's scaling); everything
+    else is taken where the host part has it, the steel helm unrolled like the other helmets."""
+    frame = item.get("frame") or [v + item["centre"] for v in item["geo"].verts]
+    kind = ha.kind_of(name)
+    if kind == "Helm":
+        hh.look_uvs(me, frame)
+    else:
+        side = -1 if "_Left" in name else 1 if "_Right" in name else 0
+        primary = next(d["materials"]["primary"] for s, d in PEOPLE["armourStyles"].items() if name in style_meshes(s))
+        level, unroll_level = level_faces(item), None
+        if level:  # leather shoulder straps and flaps
+            inner = min(abs(frame[i].x) for k in level for i in item["geo"].faces[k])
+            unroll_level = hh.piece_unroll(kind, side, shoulder=inner)
+        hh.look_uvs(me, frame, hh.piece_unroll(kind, side), primary, level, unroll_level)
+
+
 # --------------------------------------------------------------------------- blend, renders
+# Leather look UVs, per group of faces: (share of the primary corners on the cell's border, share of the primary area
+# that the unroll smears: under SMEAR texels per stud in its worst direction). Limits from the measured layout.
+SMEAR = 8.0
+LEATHER_UV_LIMITS = {"torso": (0.06, 0.15), "level": (0.02, 0.06)}  # torso clamped: the faces on the back seam
+
+
+def uv_spread(me, frame, faces):
+    """(clamped share, smeared share) of the primary-material faces in `faces`."""
+    primary = PEOPLE["armourStyles"]["leather"]["materials"]["primary"]
+    u0, v0, u1, v1 = hh.cell_box(primary)
+    width, height = hh.LOOKS["image"]
+    corners = clamped = 0
+    area = smeared = 0.0
+    for k in faces:
+        poly = me.polygons[k]
+        if me.materials[poly.material_index].name != primary:
+            continue
+        uv = [Vector(me.uv_layers[0].data[li].uv) for li in poly.loop_indices]
+        corners += len(uv)
+        clamped += sum(min(p.x - u0, u1 - p.x, p.y - v0, v1 - p.y) < 1e-6 for p in uv)
+        uv = [Vector((p.x * width, p.y * height)) for p in uv]
+        at = [frame[i] for i in poly.vertices]
+        for j in range(1, len(at) - 1):
+            a, b = at[j] - at[0], at[j + 1] - at[0]
+            p, q = uv[j] - uv[0], uv[j + 1] - uv[0]
+            twice = a.cross(b).length
+            if twice < 1e-9:
+                continue
+            x = a.normalized()
+            y = a.cross(b).normalized().cross(x)
+            ax, bx, by = a.length, b.dot(x), b.dot(y)
+            du = p / ax  # uv per stud along x, then along y
+            dv = (q - du * bx) / by
+            s = du.length_squared + dv.length_squared
+            det = du.x * dv.y - du.y * dv.x
+            least = math.sqrt(max(0.0, (s - math.sqrt(max(0.0, s * s - 4 * det * det))) / 2))
+            area += twice / 2
+            smeared += twice / 2 if least < SMEAR else 0.0
+    return round(clamped / max(1, corners), 3), round(smeared / area, 3) if area else 1.0
+
+
+def qa_leather_uvs(items, objs):
+    """The leather unroll of every leather mesh, the level shoulder faces apart from the rest. Counter-cases: each face's
+    leather on one row of its cell, and the level faces unrolled like the torso, without the way outwards."""
+    errors, report = [], {"groups": {}, "nonVacuity": {}}
+    for name in sorted(style_meshes("leather")):
+        item, me = items[name], objs[name].data
+        frame = [v + item["centre"] for v in item["geo"].verts]
+        level = level_faces(item)
+        groups = {"torso": [k for k in range(len(me.polygons)) if k not in level], "level": sorted(level)}
+        probe = me.copy()
+        for poly in probe.polygons:
+            row = probe.uv_layers[0].data[poly.loop_indices[0]].uv.y
+            for li in poly.loop_indices:
+                probe.uv_layers[0].data[li].uv.y = row
+        for group, faces in groups.items():
+            if not faces:
+                continue
+            found = uv_spread(me, frame, faces)
+            report["groups"][f"{name} {group}"] = found
+            limit = LEATHER_UV_LIMITS[group]
+            if found[0] > limit[0] or found[1] > limit[1]:
+                errors.append(f"{name}: leather UVs of the {group} faces clamped/smeared {found}, limit {limit}")
+            flat = uv_spread(probe, frame, faces)[1]
+            report["nonVacuity"][f"{name} {group}, on one row"] = flat
+            if flat <= limit[1]:
+                errors.append(f"{name}: leather UV spread check vacuous on the {group} faces")
+        if level:
+            hh.look_uvs(probe, frame, hh.piece_unroll(ha.kind_of(name), 0),
+                        PEOPLE["armourStyles"]["leather"]["materials"]["primary"])
+            plain = uv_spread(probe, frame, groups["level"])[1]
+            report["nonVacuity"][f"{name} level, without the way outwards"] = plain
+            if plain <= LEATHER_UV_LIMITS["level"][1]:
+                errors.append(f"{name}: leather UV spread check vacuous on the unrolled level faces")
+        bpy.data.meshes.remove(probe)
+    return errors, report
+
+
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = "METRIC"
     scene.render.filepath = "//"
     items = make_items()
+    weather_heads(items)  # after the fits
     library = bpy.data.collections.new("Eldoria | Human People Modules")
     scene.collection.children.link(library)
-    objs = {}
+    objs, looks = {}, look_meshes()
     for name, item in items.items():
         obj = bpy.data.objects.new(name, hb.make_mesh(name, item))
+        if name.startswith(ha.PREFIX):  # forged plate: creases and lame edges stay crisp
+            obj.data.set_sharp_from_angle(angle=math.radians(38))
+        if name in looks:
+            look_uvs(obj.data, name, item)
         library.objects.link(obj)
         objs[name] = obj
     return items, objs
@@ -1705,8 +1995,240 @@ def add_orc(x):
     return col
 
 
+def armour_column(items, objs, label, i, body, tone, pose=None, turn=0, step=1.5, beard_=None, style=DEFAULT_STYLE,
+                  look=None):
+    """One posed body in the loadout of one style, in the armour's clothing colours, set into a row."""
+    colours = PEOPLE["armourColours"]
+    remap = {hbn.PREFIX + PEOPLE["dye"]["top"]["shirt"]["material"]: hbn.PREFIX + colours["top"],
+             hbn.PREFIX + PEOPLE["dye"]["legwear"]["material"]: hbn.PREFIX + colours["legwear"]}
+    swaps, under, armour = armoured(body, ("Armour_Helm",) if style == DEFAULT_STYLE else (), style)
+    beards = [beard_] if beard_ else []
+    placed = hb.assemble(items, table(body), swaps=swaps, addons=[*under, *armour, *beards], pose=pose)[0]
+    col = hb.add_character(objs, placed, f"{label}-{i}", tone=tone)
+    move = Matrix.Translation((i * step, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+    for o, (name, *_rest) in zip(col.objects, placed):
+        o.matrix_world = move @ o.matrix_world
+        worn = name.startswith(hbn.PREFIX) and any(k in name for k in ("Shirt", "Sleeve", "Trousers"))
+        for slot in o.material_slots:
+            if look and name in look_meshes():
+                slot.link, slot.material = "OBJECT", look_material(look)
+                continue
+            m = slot.material.name if slot.material else None
+            target = remap.get(m) if worn else f"Human_Hair_Brown" if m == hb.HAIR else None
+            if target:
+                slot.link = "OBJECT"
+                slot.material = cc.material(target)
+    return col
+
+
+def render_columns(cols, out, prefix, resolution, threads, crop=0.0):
+    orc.set_visible({c.name for c in cols})
+    bpy.context.view_layer.update()
+    boxes = [orc.world_bounds(c) for c in cols]
+    lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
+    hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+    lo.z += crop * (hi.z - lo.z)
+    cc.render_views(out, prefix, lo, hi, views=("front",), resolution=resolution, threads=threads,
+                    samples=24, margin=1.04)
+    for c in cols:
+        for o in list(c.objects):
+            bpy.data.objects.remove(o)
+
+
+LEATHER_BODIES = (("reference", "medium"), ("female", "fair"), ("heavy-man", "tan"))
+
+
+def render_leather(items, objs, out, threads):
+    """The leather armour on each family it is fitted to, per body: four standing views, stride, bent and raised arms,
+    in the flat materials and in every look of the style."""
+    for look in (None, *PEOPLE["armourStyles"]["leather"]["looks"]):
+        for body, tone in LEATHER_BODIES:
+            cols = [armour_column(items, objs, f"leather-{body}", i, body, tone, pose=pose, turn=turn, style="leather",
+                                  look=look)
+                    for i, (turn, pose) in enumerate(((0, None), (-90, None), (180, None), (35, None),
+                                                      (-60, ho.STRIDE_POSE), (-60, orc.BENT_POSE), (20, hb.RAISED_POSE)))]
+            prefix = f"leather-looks/{look}-{body}-" if look else f"leather/{body}-"
+            render_columns(cols, out, prefix, (4400, 1100), threads)
+
+
+def render_armour(items, objs, out, threads):
+    """The knight loadout in its own colours: standing front, side, back, three-quarter, the three test poses,
+    two bearded knights and a closer view of the breastplate emblem."""
+    people = (("man", "reference", "medium"), ("woman", "female", "fair"), ("heavy-man", "heavy-man", "tan"),
+              ("heavy-woman", "heavy-woman", "medium"), ("fat", "fat", "brown"))
+    shots = [(view, None, turn) for view, turn in (("front", 0), ("three-quarter", 35), ("side", -90), ("back", 180))]
+    shots += [("posed-bent", orc.BENT_POSE, 30), ("posed-raised", hb.RAISED_POSE, 20), ("posed-stride", ho.STRIDE_POSE, -70)]
+    sheets = [(label, [dict(i=i, body=body, tone=tone, pose=pose, turn=turn) for i, (_n, body, tone) in
+                       enumerate(people)], (2600, 1100)) for label, pose, turn in shots]
+    sheets.append(("bearded", [dict(i=0, body="reference", tone="medium", turn=0, beard_="People_Beard_full"),
+                               dict(i=1, body="reference", tone="medium", turn=-70, beard_="People_Beard_full"),
+                               dict(i=2, body="heavy-man", tone="tan", turn=0, beard_="People_Beard_full_heavy"),
+                               dict(i=3, body="heavy-man", tone="tan", turn=-70, beard_="People_Beard_boxed_heavy")],
+                   (2000, 1100)))
+    sheets.append(("emblem", [dict(i=0, body="reference", tone="medium", turn=0),
+                              dict(i=1, body="female", tone="fair", turn=25)], (1800, 1400)))
+    for label, columns, resolution in sheets:
+        cols = [armour_column(items, objs, label, **c) for c in columns]
+        render_columns(cols, out, f"{label}-", resolution, threads, crop=0.42 if label == "emblem" else 0.0)  # hip up
+    render_leather(items, objs, out, threads)
+
+
+def look_material(look):
+    """The look as a runtime would show it: one palette texture and one surface for the whole MeshPart."""
+    name = f"PREVIEW_Look_{look}"
+    mat = bpy.data.materials.get(name)
+    if mat is None:
+        mat = bpy.data.materials.new(name)
+        mat.use_nodes = True
+        tree = mat.node_tree
+        image = tree.nodes.new("ShaderNodeTexImage")
+        image.image = bpy.data.images.load(str(REPO / hh.LOOKS["looks"][look]["file"]))
+        image.interpolation = "Linear"  # as in the game
+        bsdf = tree.nodes.get("Principled BSDF")
+        tree.links.new(image.outputs["Color"], bsdf.inputs["Base Color"])
+        leather = look in PEOPLE["armourStyles"]["leather"]["looks"]
+        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = (
+            (0.0, 0.7) if leather else (0.35, 0.42))
+    return mat
+
+
+def render_helmets(items, objs, out, threads):
+    """Every look helmet on the knight set, the whole armour in the look: one look from four sides, every look, the four head kinds, three poses,
+    a beard. After the blend was saved: the preview textures are not part of it."""
+    def column(label, i, piece, look, body="reference", turn=0, pose=None, beard_=None):
+        swaps, under, armour = armoured(body, (piece,))
+        placed = hb.assemble(items, table(body), swaps=swaps, addons=[*under, *armour, *([beard_] if beard_ else [])],
+                             pose=pose)[0]
+        col = hb.add_character(objs, placed, f"{label}-{i}", tone="medium")
+        move = Matrix.Translation((i * (1.5 if pose else 0.95), 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+        for o, (name, *_rest) in zip(col.objects, placed):
+            o.matrix_world = move @ o.matrix_world
+            for slot in o.material_slots:
+                if name in look_meshes():
+                    slot.link, slot.material = "OBJECT", look_material(look)
+                elif slot.material and slot.material.name == hb.HAIR:
+                    slot.link, slot.material = "OBJECT", cc.material("Human_Hair_Brown")
+        return col
+
+    shots = []
+    for piece, label in ((f"Armour_Helm_{s}", s.lower()) for s in ha.HELM_STYLES):
+        shots.append((f"{label}-views", [dict(look="steel_battered", turn=t) for t in (0, 35, -90, 180)], piece))
+        shots.append((f"{label}-looks", [dict(look=k, turn=35) for k in PEOPLE["armourStyles"]["steel"]["looks"]], piece))
+        shots.append((f"{label}-heads", [dict(look="steel_new", turn=t, body=b) for b in
+                                         ("reference", "female", "heavy-man", "heavy-woman") for t in (15,)], piece))
+        shots.append((f"{label}-poses", [dict(look="steel_new", turn=t, pose=p) for p, t in
+                                         ((orc.BENT_POSE, 30), (hb.RAISED_POSE, 0), (hb.RAISED_POSE, 150),
+                                          (ho.STRIDE_POSE, -70))], piece))
+    for s in ("Winged", "Kettle", "Officer", "Barbute"):  # the helmets a beard is worn with
+        shots.append((f"{s.lower()}-beards", [dict(look="steel_used", turn=t, beard_=f"People_Beard_{b}") for b, t in
+                                              (("full", 0), ("full", -60), ("boxed", 0), ("boxed", -60))], f"Armour_Helm_{s}"))
+    for label, columns, piece in shots:
+        cols = [column(label, i, piece, **c) for i, c in enumerate(columns)]
+        orc.set_visible({c.name for c in cols})
+        bpy.context.view_layer.update()
+        boxes = [orc.world_bounds(c) for c in cols]
+        lo = Vector(tuple(min(b[0][i] for b in boxes) for i in range(3)))
+        hi = Vector(tuple(max(b[1][i] for b in boxes) for i in range(3)))
+        if not label.endswith("poses"):  # chest to crest only
+            lo.z += 0.62 * (hi.z - lo.z)
+        cc.render_views(out, f"{label}-", lo, hi, views=("front",), resolution=(2400, 900), threads=threads,
+                        samples=24, margin=1.03)
+        for c in cols:
+            for o in list(c.objects):
+                bpy.data.objects.remove(o)
+
+
+def render_faces(items, objs, out, threads):
+    """Close-ups of every head, front and three-quarter: per head in two skin tones, one overview with the smooth
+    head beside the aged one, and what is worn closest to the face. After the blend was saved."""
+    smooth = {n: bpy.data.objects.new(f"PREVIEW_{n}", orc.make_mesh(f"PREVIEW_{n}", i["smooth"]))
+              for n, i in items.items() if i.get("weathered")}
+    label_mat = bpy.data.materials.new("PREVIEW | label")
+    label_mat.use_nodes = True
+    nodes = label_mat.node_tree.nodes
+    glow = nodes.new("ShaderNodeEmission")
+    glow.inputs[0].default_value = (0.9, 0.9, 0.86, 1)
+    label_mat.node_tree.links.new(glow.outputs[0], nodes["Material Output"].inputs[0])
+
+    def cell(dx, dz, col, row, text, head, turn, tone="medium", aged=True, wear=()):
+        body = {"woman": "female", "heavy-man": "heavy-man", "heavy-woman": "heavy-woman"}.get(
+            head.removeprefix(f"{PREFIX}Head_"), "reference")
+        pieces, cf = hb.assemble(items, table(body), swaps=[head], addons=list(wear))
+        shift = orc.translation(-cf["Head"].translation)
+        pieces = [(n, shift @ m, v, s) for n, m, v, s in pieces if items[n]["host"] == "Head"]
+        c = hb.add_character(objs if aged else {**objs, **smooth}, pieces, f"face-{col}-{row}", tone=tone)
+        for o in c.objects:
+            o.matrix_world = (Matrix.Translation((col * dx, 0, -row * dz)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+                              @ o.matrix_world)
+        font = bpy.data.curves.new("label", "FONT")
+        font.body, font.size, font.align_x = text, 0.024, "CENTER"
+        font.materials.append(label_mat)
+        o = bpy.data.objects.new("label", font)
+        c.objects.link(o)
+        o.location, o.rotation_euler = (col * dx, -0.3, -row * dz - 0.215), (math.radians(90), 0, 0)
+        return c
+
+    def sheet(name, cells, width, dx=0.36, dz=0.42):
+        cols = [cell(dx, dz, *c[0], **c[1]) for c in cells]
+        orc.set_visible({c.name for c in cols})
+        bpy.context.view_layer.update()
+        nx, nz = max(c[0][0] for c in cells) + 1, max(c[0][1] for c in cells) + 1
+        lo = Vector((-dx / 2, -0.3, -(nz - 1) * dz - 0.265))
+        hi = Vector(((nx - 0.5) * dx, 0.3, dz - 0.18))
+        cc.render_views(out, f"{name}-", lo, hi, views=("front",), threads=threads, samples=32, margin=1.0,
+                        resolution=(width, round(width * (hi.z - lo.z) / (hi.x - lo.x))))
+        for c in cols:
+            for o in list(c.objects):
+                bpy.data.objects.remove(o)
+
+    heads = list(smooth)
+    title = {n: n.removeprefix(PREFIX).removeprefix(hb.PREFIX).removeprefix("Head").strip("_") or "Plain" for n in heads}
+    for n in heads:
+        sheet(f"head-{title[n].lower()}", [((i, 0, f"{title[n]}, {tone}", n, turn), dict(tone=tone)) for i, (tone, turn) in
+                                          enumerate((t, a) for t in ("fair", "brown") for a in (0, 38))], 2400)
+    sheet("overview", [((i + 4 * (k // 6), k % 6, f"{title[n]} {'after' if aged else 'before'}", n, turn),
+                        dict(aged=aged)) for k, n in enumerate(heads) for i, (aged, turn) in
+                       enumerate(((False, 0), (True, 0), (False, 38), (True, 38)))], 3000)
+    man, woman, heavy = (head_item(k) for k in ("man", "woman", "heavy-man"))
+    head_fit = fits()[1]
+    helm = lambda s, k: ha.mesh_name("Helm", s, k)  # noqa: E731
+    wear = [("full beard", man, [f"{PREFIX}Beard_full", f"{PREFIX}Hair_crop"]),
+            ("moustache", heavy, [f"{PREFIX}Beard_moustache_heavy"]),
+            ("eyepatch", man, [head_fit["man"]["Eyepatch_Left"]]),
+            ("eyepatch, scar", hb.head_name("scar"), [head_fit["man"]["Eyepatch_Left"]]),
+            ("eyepatch", woman, [head_fit["woman"]["Eyepatch_Left"]]),
+            ("mask", man, [head_fit["man"]["Face_Mask"]]), ("mask", woman, [head_fit["woman"]["Face_Mask"]]),
+            ("mask", heavy, [head_fit["heavy-man"]["Face_Mask"]]),
+            ("kettle hat", man, [helm("Kettle", "man")]), ("officer", woman, [helm("Officer", "woman")]),
+            ("winged, beard", man, [helm("Winged", "man"), f"{PREFIX}Beard_full"]),
+            ("steel helm", heavy, [ha.mesh_name("Helm", family="heavy-man")])]
+    for name, rows, pitch in (("worn", wear[:8], {}), ("worn-helmets", wear[8:], dict(dx=0.62, dz=0.62))):
+        sheet(name, [((i, r, f"{title[n]}: {text}", n, turn), dict(wear=w, tone="fair" if r % 2 else "tan"))
+                     for r, (text, n, w) in enumerate(rows) for i, turn in enumerate((0, 38, -38))], 1500, **pitch)
+
+
 def render(items, objs, out, threads, only):
     out = Path(out)
+    if "faces" in only:
+        bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
+        render_faces(items, objs, out, threads)
+        if only == ["faces"]:
+            return
+    if "helmets" in only:
+        bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
+        render_helmets(items, objs, out, threads)
+        if only == ["helmets"]:
+            return
+    if "leather" in only:
+        bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
+        render_leather(items, objs, out, threads)
+        if only == ["leather"]:
+            return
+    if "armour" in only:
+        bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
+        render_armour(items, objs, out, threads)
+        if only == ["armour"]:
+            return
     bpy.context.scene.collection.children["Eldoria | Human People Modules"].hide_render = True
 
     def shot(cols, prefix, views, res, margin=1.04):
@@ -1776,6 +2298,31 @@ def main():
     report["errors"] += report["fits"]["errors"]
     report["export"] = qa_export(items)
     report["errors"] += report["export"]["errors"]
+    styles = {s: ha.qa(items, objs, armour_ctx(s)) for s in PEOPLE["armourStyles"]}
+    for style, found in styles.items():
+        report["errors"] += [e if style == DEFAULT_STYLE else f"{style}: {e}" for e in found["errors"]]
+    armour = styles[DEFAULT_STYLE]
+    armour["nonVacuity"]["chest-only style"], found = qa_chest_only(items, objs)
+    report["errors"] += found
+    # counter-check of the pivot gate on armour: a helm exported 0.01 studs off must fail it
+    probe = ha.mesh_name("Helm", family="man")
+    entry = mesh_entry(items, probe)
+    entry["centreInReferencePartStuds"] = [v + 0.01 for v in entry["centreInReferencePartStuds"]]
+    caught = [e for e in qa_export(items, {probe: entry})["errors"] if "exported pivots differ" in e]
+    armour["nonVacuity"]["pivot gate, bodies failing on a shifted helm"] = len(caught)
+    if not caught:
+        report["errors"].append("armour pivot gate vacuous")
+    found, armour["lookUvs"] = hh.qa_uvs(objs, list(look_meshes()))
+    report["errors"] += found
+    print("ARMOUR look uvs", armour["lookUvs"])
+    found, styles["leather"]["lookSpread"] = qa_leather_uvs(items, objs)
+    report["errors"] += found
+    print("LEATHER look spread", styles["leather"]["lookSpread"])
+    for style, found in styles.items():
+        report["fits"][armour_key(style)] = {k: v for k, v in found.items() if k != "errors"}
+        print_armour("ARMOUR" if style == DEFAULT_STYLE else f"ARMOUR[{style}]", found)
+    report["errors"] += [f"armour style {s} has no QA run" for s in PEOPLE["armourStyles"]
+                         if armour_key(s) not in report["fits"]]
     folk = qa_folk(items, objs)
     report["errors"] += folk["errors"]
     report["fits"]["folk"] = {k: v for k, v in folk.items() if k != "errors"}

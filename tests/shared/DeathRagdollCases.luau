@@ -458,7 +458,14 @@ local cases: { Case } = {
 					end
 				end
 				local current = character
+				local player = {}
 				local applyRace = s.loadText(body .. "\nreturn applyRace", {
+					-- No figures here (RaceRespawnCases covers them).
+					FigureLibrary = { PLAYER_RACES = {}, KITS = {} },
+					wearFigure = function(): boolean
+						return false
+					end,
+					reseatGrip = function() end,
 					RaceData = {
 						Get = function(): any
 							return {
@@ -470,6 +477,11 @@ local cases: { Case } = {
 							}
 						end,
 					},
+					selectedRaces = { [player] = "Orc" },
+					lives = { [player] = { character = character } },
+					waitForAppearance = function(): boolean
+						return true -- RaceRespawnCases runs the real wait
+					end,
 					VisualAssets = {
 						GetBody = function(): any
 							return {}
@@ -478,7 +490,7 @@ local cases: { Case } = {
 					Enum = { HumanoidRigType = { R15 = "R15" } },
 					Players = {
 						GetPlayerFromCharacter = function(_: any, target: any): any
-							return if target == current then {} else nil
+							return if target == current then player else nil
 						end,
 					},
 					originalDescriptions = {},
@@ -496,6 +508,8 @@ local cases: { Case } = {
 					applyOutfit = function()
 						log.outfits += 1
 					end,
+					refreshLook = function() end, -- RaceRespawnCases runs the real look
+					bumpAppearance = function() end,
 				})
 				applyRace(character, "Orc")
 				return log, humanoid

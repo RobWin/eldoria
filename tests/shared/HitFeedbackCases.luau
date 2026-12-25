@@ -117,6 +117,170 @@ local cases: { Case } = {
 			end
 		end,
 	},
+	{
+		name = "hitfeedback attackerView: hit, blocked and guard break; nothing for a miss, a dodge, a refusal or no damage",
+		run = function(m)
+			local function view(outcome: any, damage: any?): string?
+				return m.attackerView({ ok = true, hit = true, outcome = outcome, damage = damage })
+			end
+			assert(view("hit") == "hit" and view("hit", 3) == "hit", "hit")
+			assert(view("hit", 0) == nil, "ForceField")
+			assert(view("blocked", 0) == "blocked" and view("guardBreak", 0) == "guardBreak", "blocks deal 0")
+			assert(view("dodged", 0) == nil and view(nil) == nil and view("x") == nil, "dodged and unknown")
+			assert(m.attackerView({ ok = true, hit = false }) == nil, "miss")
+			assert(m.attackerView({ ok = false, hit = true, outcome = "hit" }) == nil, "refused")
+			assert(m.attackerView(nil) == nil and m.attackerView("hit") == nil, "junk")
+		end,
+	},
+	{
+		name = "hitfeedback rangedMark: miss, dodge and block of an own shot; never for melee, spells or a landed hit",
+		run = function(m)
+			for _, source in ipairs({ "bow", "throw" }) do
+				local function mark(hit: any, outcome: any?, damage: any?): string?
+					return m.rangedMark({
+						ok = true,
+						source = source,
+						hit = hit,
+						outcome = outcome,
+						damage = damage,
+					})
+				end
+				assert(mark(false) == "combat.miss", source .. ": miss")
+				assert(mark(true, "dodged", 0) == "combat.dodged", source .. ": dodge")
+				assert(mark(true, "blocked", 0) == "combat.blocked", source .. ": block")
+				assert(mark(true, "guardBreak", 0) == "combat.blocked", source .. ": guard break")
+				assert(mark(true, "hit") == nil and mark(true, "hit", 5) == nil, source .. ": hit")
+				assert(mark(true, "hit", 0) == nil, source .. ": no damage is no miss")
+				assert(mark(true) == nil and mark(nil) == nil and mark(true, 5) == nil, source .. ": junk")
+				assert(
+					m.rangedMark({ ok = false, source = source, hit = false }) == nil,
+					source .. ": refused"
+				)
+			end
+			for _, source in ipairs({ "melee", "spell", 1 } :: { any }) do
+				assert(m.rangedMark({ ok = true, source = source, hit = false }) == nil, "other source")
+				assert(
+					m.rangedMark({ ok = true, source = source, hit = true, outcome = "dodged" }) == nil,
+					"x"
+				)
+			end
+			assert(m.rangedMark(nil) == nil and m.rangedMark("miss") == nil, "junk")
+		end,
+	},
+	{
+		name = "hitfeedback blockCue: a sword guard has its own sound",
+		run = function(m)
+			assert(m.blockCue("left") == "swordBlock" and m.blockCue("overhead") == "swordBlock", "sword")
+			assert(m.blockCue(nil) == "shieldBlock", "shield")
+		end,
+	},
+	{
+		name = "hitfeedback victimView: direction only with damage, text for a block and for a guard break",
+		run = function(m)
+			assert(m.victimView({ outcome = "hit", damage = 4 }) == "hit", "hit")
+			assert(m.victimView({ outcome = "hit", damage = 0 }) == nil, "no damage")
+			assert(m.victimView({ outcome = "blocked", damage = 0 }) == "blocked", "blocked")
+			assert(m.victimView({ outcome = "guardBreak", damage = 0 }) == "guardBreak", "guard break")
+			assert(m.victimView({ outcome = "dodged", damage = 0 }) == nil, "dodged")
+			assert(m.victimView(nil) == nil and m.victimView({}) == nil, "junk")
+		end,
+	},
+	{
+		name = "hitfeedback hitAngle: clockwise from the look direction, whatever the camera heading",
+		run = function(m)
+			local function near(a: number?, b: number): boolean
+				return a ~= nil and math.abs(a - b) < 1e-6
+			end
+			assert(near(m.hitAngle(0, -1, 0, -9), 0), "ahead")
+			assert(near(m.hitAngle(0, -1, 9, 0), 90), "right")
+			assert(near(m.hitAngle(0, -1, -9, 0), -90), "left")
+			assert(near(math.abs(m.hitAngle(0, -1, 0, 9)), 180), "behind")
+			assert(near(m.hitAngle(1, 0, 0, 9), 90), "looking along +X, +Z is right")
+			assert(near(m.hitAngle(0, -0.1, 1, -1), 45), "a steep camera keeps the angle")
+			assert(m.hitAngle(0, -1, 0, 0) == nil and m.hitAngle(0, 0, 1, 1) == nil, "no direction")
+			assert(m.hitAngle(0 / 0, 0, 1, 1) == nil, "NaN")
+		end,
+	},
+	{
+		name = "hitfeedback cueLayout: the longest cue fits the screen, at most 60 px, and the rows never overlap",
+		run = function(m)
+			local cue = m.CUE
+			local perPixel = 17 -- the longest cue is 17 times as wide as its text size
+			for _, view in ipairs({
+				{ w = 1280, h = 720, size = 60, attackY = 518.4 }, -- 72 %
+				{ w = 1920, h = 1080, size = 60, attackY = 777.6 },
+				{ w = 600, h = 900, size = 33, attackY = 648 }, -- (600 - 2 * 19) / 17
+				{ w = 1280, h = 600, size = 60, attackY = 440 }, -- pushed down: 372 + 60 + 8
+			}) do
+				local name = view.w .. "x" .. view.h
+				local layout = m.cueLayout(perPixel, view.w, view.h)
+				assert(layout.textSize == view.size, name .. ": text size " .. layout.textSize)
+				assert(layout.width == view.size * perPixel + 2 * cue.OUTLINE, name .. ": text plus outline")
+				assert(layout.width <= view.w - 2 * cue.SIDE_MARGIN, name .. ": inside the screen")
+				assert(math.abs(layout.ownY - 0.62 * view.h) < 1e-6, name .. ": first row")
+				assert(math.abs(layout.attackY - view.attackY) < 1e-6, name .. ": second row")
+				local gap = layout.attackY - layout.ownY - layout.textSize - 2 * cue.OUTLINE
+				assert(gap > 0, name .. ": the outlines do not touch")
+			end
+			assert(m.cueLayout(perPixel, 10, 10).textSize == 1, "tiny screen: never below 1")
+			assert(m.cueLayout(0, 1280, 720).textSize == 60, "nothing measured: the maximum")
+		end,
+	},
+	{
+		name = "hitfeedback markSize: full size near, shrinks with the distance, never below 28 px or above the layout",
+		run = function(m)
+			local layout = m.cueLayout(17, 1280, 720)
+			for _, entry in ipairs({ { 0, 60 }, { 40, 60 }, { 60, 40 }, { 86, 28 }, { 428, 28 } }) do
+				local size, width = m.markSize(layout, entry[1])
+				assert(size == entry[2], entry[1] .. " studs: " .. size)
+				assert(width == size * 17 + 2 * m.CUE.OUTLINE, entry[1] .. " studs: the box fits the text")
+			end
+			local small = m.cueLayout(17, 300, 700) -- 15 px on a narrow screen
+			assert(m.markSize(small, 0) == 15 and m.markSize(small, 400) == 15, "never larger than near")
+		end,
+	},
+	{
+		name = "hitfeedback arrivals: the next drop of the announced victim waits for the shot, once and not forever",
+		run = function(m)
+			local A, state = m.Arrivals, {}
+			assert(A.take(state, "a", 10) == 0, "unannounced")
+			A.announce(state, "a", 10, 10.8)
+			assert(A.take(state, "b", 10) == 0, "another victim")
+			assert(math.abs(A.take(state, "a", 10.1) - 0.7) < 1e-9, "the rest of the flight")
+			assert(A.take(state, "a", 10.1) == 0 and next(state) == nil, "used up, nothing kept")
+			A.announce(state, "a", 20, 20.1)
+			assert(A.take(state, "a", 20.3) == 0, "arrived before the drop was seen: no wait")
+			A.announce(state, "a", 30, 31.5)
+			assert(A.take(state, "a", 30.6) == 0, "expired: a later hit is not delayed")
+			A.announce(state, "a", 40, 41)
+			A.announce(state, "a", 40.2, 40.4)
+			assert(math.abs(A.take(state, "a", 40.2) - 0.8) < 1e-9, "two shots: in their order")
+			assert(math.abs(A.take(state, "a", 40.2) - 0.2) < 1e-9, "second")
+		end,
+	},
+	{
+		name = "hitfeedback block claims: the own block shows once in either order, a foreign one stays",
+		run = function(m)
+			local B, state = m.BlockClaims, {}
+			B.claim(state, "a", 10)
+			assert(B.raised(state, "a", 10.05) == false, "result first: the counter shows nothing")
+			assert(B.raised(state, "a", 10.06) == true and B.release(state, "a"), "somebody else's block")
+			assert(B.release(state, "a") == false, "released once")
+			assert(B.raised(state, "a", 20) == true, "counter first: wait")
+			B.claim(state, "a", 20.05)
+			assert(B.release(state, "a") == false, "claimed meanwhile")
+			assert(B.raised(state, "a", 20.06) == true, "the claim was used up")
+			assert(B.raised(state, "a", 20.07) == true, "two waiting")
+			B.claim(state, "a", 20.08)
+			assert(
+				B.release(state, "a") == true and B.release(state, "a") == false,
+				"one of the two is shown"
+			)
+			B.claim(state, "a", 30)
+			assert(B.raised(state, "a", 31) == true, "a claim expires")
+			assert(B.release(state, "b") == false, "unknown victim")
+		end,
+	},
 }
 
 return cases

@@ -9,11 +9,12 @@ function SoundHub.install(player: any?)
 	installed = player
 end
 
-function SoundHub.play(cueId: string, position: any?): boolean
+-- range: see SoundPlayer.play
+function SoundHub.play(cueId: string, position: any?, range: number?): boolean
 	if installed == nil then
 		return false
 	end
-	local ok, played = pcall(installed.play, installed, cueId, position)
+	local ok, played = pcall(installed.play, installed, cueId, position, range)
 	return ok and played == true
 end
 

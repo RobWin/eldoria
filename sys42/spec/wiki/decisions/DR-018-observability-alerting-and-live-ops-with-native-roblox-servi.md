@@ -4,7 +4,7 @@ type: "decision-record"
 title: "Observability, alerting and live-ops with native Roblox services"
 status: "draft"
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: "2026-12-25"
 sources: ["[[SRC-002-github-delivery-backlog-baseline]]"]
 related: ["[[FR-119-instrument-economy-and-progression-with-native-roblox-analyticsservice]]","[[BB-060-pure-telemetry-core]]","[[BB-065-telemetry-analyticsservice-adapter-and-lifecycle-root]]"]
 tags: ["decision-record","observability"]
@@ -57,13 +57,36 @@ The owner chose, in this session, to build the real `AnalyticsService` adapter n
 
 The owner asked, in this session, to build the telemetry and analytics data into the current code so playtests can be tested end to end ("Wenn ich bitte in den aktuellen Code einbauen, sodass das auch Ende zu Ende getestet werden kann") and answered "Ja, beides" to automatic tests plus wiring. Amendment 2 excluded gameplay event hooks and a `TelemetryHub`; this amendment widens decision 10 by exactly: a `TelemetryHub` holder (never yields, never throws, no-op while uninstalled), a pure `TelemetryGameplay` mapping from gameplay facts to telemetry calls, eight hook lines in `EldoriaServer.server.luau` placed after the authoritative commit, a Studio log line per event that reaches the adapter (`TelemetryStudioLog`), and the onboarding step 1 "Player Joined". Emitted: custom `PlayerDeath` (no cause field) and counters `EnemyKilled`, `ItemHarvested`, `ItemCrafted`, `ItemConsumed`, `LootGranted` (CustomField01 item/recipe/enemy id, CustomField02 source Grant, Enemy or StarterChest, value = amount really placed). Still out of scope: economy events, the Run funnel, `RunEnded`, `GearLost`, the death cause, ground bag pickups, the ConfigService kill switch, purchases and persistence.
 
+### AMENDMENT 2026-12-25 (4): live tuning and A/B experiments through ConfigService (epic #1)
+
+The owner asked (epic #1) that game values can be tuned without a release and that A/B experiments are possible. This amendment adds the server-side tuning layer; it widens decision 10 by exactly: a pure `Tuning` schema, a `LiveConfig` holder around `ConfigService` behind an injected port, a composition-root script `EldoriaLiveConfig.server.luau`, and five tuned keys wired into the run controller, the ground bags and the settlement chest.
+
+API used (from the official Roblox skill rbx-configs-experimentation as quoted by the lead; server only; NOT re-checked against the engine and NOT executed): `ConfigService:GetConfigAsync()` (global snapshot), `ConfigService:GetConfigForPlayerAsync(player)` (per-player snapshot, the one experiments use), `snapshot:GetValue(key)`, `snapshot:Refresh()`, `snapshot.UpdateAvailable`. Rules:
+
+- Every call is inside `pcall`. Missing, unavailable, wrongly typed, non-finite or out-of-range values are REJECTED and the code default (today's constant) is used; values are never clamped. No function reads all keys.
+- The per-player snapshot is prefetched on join in a spawned task (never yielding inside `RunController.start` or any gameplay call). `GetValue(key)` runs only at the moment the value is used; that first call is the experiment exposure and enrolls the player. Before the prefetch finishes the default is used without calling `GetValue` (no enrollment). Snapshots refresh on `UpdateAvailable` and are released on leave.
+- One holder (`LiveConfig`) is shared by the roots (`EldoriaServer` bags, `ExpeditionWorld` run, `EldoriaSettlement` stash), like `TelemetryHub`; it is a no-op returning defaults while uninstalled.
+- A value is frozen where it is used: the run values on the run record at start, the death-bag windows on each bag at creation, the capacity on a section at creation. A change never alters a running run or an existing bag.
+
+| Key | Type | Default | Range | Scope | Takes effect |
+| --- | --- | --- | --- | --- | --- |
+| `run_timeout_seconds` | number | 3600 | 60..14400 | per player | at the start of a run; the run keeps it (also the `ExpeditionEndsAt` attribute the HUD shows) |
+| `extract_channel_seconds` | number | 5 | 1..60 | per player | at the start of a run; the run keeps it (`ExpeditionChannelEndsAt` is sent by the server) |
+| `death_bag_ttl_seconds` | number | 300 | 30..1800 | global | when a death bag is created; stored per bag |
+| `death_bag_owner_only_seconds` | number | 120 | 0..900 | global | when a death bag is created; stored per bag. If it is not shorter than the TTL both keys fall back to their defaults |
+| `stash_capacity` | integer | 20 | 1..24 | global | when a NEW settlement section is created; saved or imported sections keep their capacity; lowering uses the existing overflow rules, nothing is removed |
+
+Notes: the stash maximum is 24 because `WeaponInstances.MAX_SHIELD_RECORDS` (32) must cover the chest, 7 grid slots and one worn shield (a test checks this); the chest never exceeds 1000. The capacity is global, not per player, because the section is created on join before a per-player prefetch could finish; an experiment on it would need a join gate (open). The clients never read these values: the HUD gets the run end and channel end as server-set player attributes, and the bag lock text is built on the server from the remaining seconds. `ABORT_CHANNEL_SECONDS` and `ABORT_DAMAGE_LOCK_SECONDS` are still read by the client from `ExpeditionConfig` and are deliberately NOT tunable. No price key exists because no purchase exists.
+
+Approval and limits: publishing configs and creating experiments in Creator Hub is an owner decision and needs his approval. The agent that implemented this did not touch Creator Hub; no key is published, so the shipped game runs on the code defaults. The ConfigService calls, experiment enrollment and the `UpdateAvailable` refresh have run only against a fake port in Lune (`tests/shared/LiveConfigCases.luau`), not in Studio or a published experience.
+
 ## Implementation status
 
 - `TelemetryEvents` and `Telemetry` exist ([BB-060](../building-blocks/BB-060-pure-telemetry-core.md)) with Lune tests (`tests/shared/TelemetryCases.luau`).
 - `TelemetryAdapter`, `TelemetryRoot` and the composition-root script `EldoriaTelemetry.server.luau` exist ([BB-065](../building-blocks/BB-065-telemetry-analyticsservice-adapter-and-lifecycle-root.md)). The adapter and the root are Lune-tested with fakes only (`tests/shared/TelemetryAdapterCases.luau`, `tests/shared/TelemetryRootCases.luau`).
 - `EldoriaTelemetry.server.luau` has NOT been executed in Lune or Studio, and no real `AnalyticsService` call has been verified anywhere.
 - `TelemetryHub`, the pure `TelemetryGameplay` mapping, `TelemetryStudioLog` and eight gameplay hooks in `EldoriaServer.server.luau` exist ([BB-070](../building-blocks/BB-070-telemetry-gameplay-hub-and-event-mapping.md), ADR 0023 amendment 3), Lune-tested against a fake `AnalyticsService`; a Studio engine test checks the adapter's enum items (`tests/engine/TelemetryEnumTests.luau`, not run here).
-- Still no ConfigService kill switch. Server scripts not executed in Studio or a published experience.
+- Live tuning (amendment 4, [BB-079](../building-blocks/BB-079-live-tuning-through-configservice.md)): `Tuning`, `LiveConfig` and `EldoriaLiveConfig.server.luau` exist and feed five keys; Lune-tested with a fake port only. Still no ConfigService kill switch. Server scripts have not been executed in Studio or a published experience.
 
 ## Alternatives considered
 
@@ -99,6 +122,6 @@ The owner asked, in this session, to build the telemetry and analytics data into
 
 ## Limitations
 
-Status of the code: the pure core (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`), the adapter (`src/server/TelemetryAdapter.luau`) and the lifecycle root (`src/server/TelemetryRoot.luau`) exist with Lune tests using fakes only. The composition-root script `src/server/EldoriaTelemetry.server.luau` is not executed in Lune or Studio, no real `AnalyticsService` call was verified, the gameplay hooks (BB-070, amendment 3) are Lune-tested with fakes only and not executed in Studio, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, BB-065, BB-070, DR-018) are draft projections.
+Status of the code: the pure core (`src/server/TelemetryEvents.luau`, `src/server/Telemetry.luau`), the adapter (`src/server/TelemetryAdapter.luau`) and the lifecycle root (`src/server/TelemetryRoot.luau`) exist with Lune tests using fakes only. The composition-root script `src/server/EldoriaTelemetry.server.luau` is not executed in Lune or Studio, no real `AnalyticsService` call was verified, the gameplay hooks (BB-070, amendment 3) are Lune-tested with fakes only and not executed in Studio, and no alert or webhook was configured. The PRD stays authoritative per ADR-0003; the sys42 pages (BB-060, BB-065, BB-070, BB-079, DR-018) are draft projections.
 
 [Canonical ADR](https://github.com/RobWin/eldoria/blob/main/docs/adr/0023-observability-and-live-ops.md)

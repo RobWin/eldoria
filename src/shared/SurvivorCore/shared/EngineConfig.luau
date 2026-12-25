@@ -182,7 +182,6 @@ EngineConfig.SECTIONS = {
 					num("DefaultAttackDamage", "Attack damage", 0),
 					num("DefaultAttackCooldown", "Attack cooldown (s)", 0),
 					num("DefaultWanderRadius", "Wander radius", 0),
-					boolean("RequireLineOfSight", "Require line of sight"),
 					num("RespawnSeconds", "Respawn after (s)", 0),
 					num("CorpseSeconds", "Corpse lingers (s)", 0),
 					num("DefaultCarcassSeconds", "Carcass lingers (s)", 0),

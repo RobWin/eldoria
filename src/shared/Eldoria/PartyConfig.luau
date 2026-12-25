@@ -23,6 +23,9 @@ export type Config = {
 	readyCountdownSeconds: number,
 	pingIntervalSeconds: number,
 	pingLifetimeSeconds: number,
+	markRangeStuds: number,
+	markIntervalSeconds: number,
+	markLifetimeSeconds: number,
 }
 
 local PartyConfig = {}
@@ -43,6 +46,9 @@ PartyConfig.DEFAULTS = {
 	readyCountdownSeconds = 5,
 	pingIntervalSeconds = 2,
 	pingLifetimeSeconds = 300, -- a shared waypoint stays until cleared or replaced, up to 5 minutes
+	markRangeStuds = 120, -- how far away an enemy can be marked
+	markIntervalSeconds = 0.5, -- own timer, not shared with the waypoint pings
+	markLifetimeSeconds = 600, -- safety cap only: a mark normally ends with the enemy
 } :: Config
 
 -- numeric keys: { min, max, integer }
@@ -56,6 +62,9 @@ local NUMBER_RULES: { [string]: { number } } = {
 	readyCountdownSeconds = { 0, 60, 0 },
 	pingIntervalSeconds = { 1, 60, 0 },
 	pingLifetimeSeconds = { 5, 3600, 0 },
+	markRangeStuds = { 10, 500, 0 },
+	markIntervalSeconds = { 0.1, 60, 0 },
+	markLifetimeSeconds = { 5, 3600, 0 },
 }
 
 -- Returns a fresh validated config and a list of problems (empty when all overrides were fine).

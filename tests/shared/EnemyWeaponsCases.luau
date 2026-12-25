@@ -35,15 +35,20 @@ local function rosterEnemies(s: any): { any }
 		table.insert(camps, { x = index * 137, z = index * -91, boss = index % 2 == 0, spawns = spawns })
 	end
 	local out = {}
-	for _, camp in ipairs(s.enemies.roster(camps)) do
-		for _, enemy in ipairs(camp.enemies) do
-			table.insert(out, enemy)
+	-- Without a realm, and with the two realms that between them mix in every figure people.
+	for _, roster in
+		{ s.enemies.roster(camps), s.enemies.roster(camps, "Humans"), s.enemies.roster(camps, "Orcs") }
+	do
+		for _, camp in ipairs(roster) do
+			for _, enemy in ipairs(camp.enemies) do
+				table.insert(out, enemy)
+			end
 		end
 	end
 	return out
 end
 
-local HUMANOIDS = { "Goblin", "Kobold", "Bandit", "Skeleton" }
+local HUMANOIDS = { "Goblin", "Kobold", "Bandit", "Skeleton", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
 
 local cases: { Case } = {
 	{
@@ -66,8 +71,9 @@ local cases: { Case } = {
 			for _, id in pairs(s.weapons.BY_BOSS) do
 				add(id)
 			end
-			-- 14 distinct template ids (DaggerGoblinShiv: Kobold and FireImp) + 3 boss ids, SpearGoblin is in both.
-			check(#ids == 16, "sixteen distinct weapons, got " .. #ids)
+			-- 14 distinct monster and bandit ids (DaggerGoblinShiv: Kobold and FireImp) + 3 boss ids, SpearGoblin is in
+			-- both, + 13 ids of the figure peoples (HammerDwarfGreathammer of the StoneCreature is not among them).
+			check(#ids == 29, "29 distinct weapons, got " .. #ids)
 			for _, id in ipairs(ids) do
 				local row = s.defs.byId[id]
 				check(row and s.items.Get(id), id .. " exists")
@@ -269,7 +275,7 @@ local cases: { Case } = {
 		name = "enemyweapons wiring: only factory models, before parenting, look only (source pins)",
 		run = function(s)
 			local server = s.read(SERVER)
-			local make = slice(server, "local function makeEnemy(config, position)", "\nend\n")
+			local make = slice(server, "local function makeEnemy(config, position, post)", "\nend\n")
 			local attachAt = at(
 				make,
 				"if not template then\n\t\tlocal swingStyle = attachEnemyWeapon(model, root, config, position)"

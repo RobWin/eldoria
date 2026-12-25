@@ -2,7 +2,7 @@
 -- Tests for the weapon records bound to inventory stacks (WeaponInstances stacksFor, releaseStack). The store runs on
 -- the real grid gate, grants and vendor Inventory through the real Port functions (cut out of the Port source); then
 -- the `stacks` part of the message, the client state and the view. Lune only, no Studio.
--- subject = { instances, rules, defs, items, gate, owner, grid, grants, newVendor, protocol, outbox, state, view, read, load }.
+-- subject = { instances, rules, defs, items, gate, owner, grid, grants, newVendor, service, core, protocol, outbox, state, view, read, load }.
 type Case = { name: string, run: (any) -> () }
 
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
@@ -97,7 +97,11 @@ return Port]],
 			started = true,
 			gate = gate,
 			grants = grants,
-			ledgers = { [w.player] = {} },
+			ledgers = setmetatable({}, {
+				__index = function(): any
+					return {}
+				end,
+			}),
 			LoadReadiness = { refusalCode = "unavailable" },
 			remove = function(player: any, itemId: string, n: number): boolean
 				return inv.remove(player, itemId, n)
@@ -126,6 +130,11 @@ return Port]],
 	})
 	w.port.setWeaponRecords(w.store)
 
+	function w.join(userId: number): any
+		local player = newPlayer(64)
+		player.UserId = userId
+		return player
+	end
 	function w.sync()
 		w.store.align(w.player)
 	end
@@ -211,7 +220,316 @@ local function message(stacks: any, rev: number?): any
 	return { t = "weaponCondition", rev = rev or 1, items = {}, stacks = stacks }
 end
 
+local SPEAR = "SpearHuman"
+local HERE = { x = 0, y = 0, z = 0 }
+
+--[[
+	Real ground bags on the world above. b.throw() throws the only worn spear of w.player and returns bag id and record;
+	b.take(player, bagId) = the loot window, b.records(player). b.raise makes a grant raise "before" or "after" the units
+	arrive.
+]]
+local function newBags(s: any, w: any): any
+	local b: any = { now = 0, timers = {}, raise = nil }
+	local noop = function() end
+	local function yes(): boolean
+		return true
+	end
+	local function granted(player: any, basket: any): (boolean, any)
+		if b.raise == "before" then
+			error("before the grant")
+		end
+		local ok, code = w.grants.addBasket(player, basket)
+		w.store.align(player) -- the sync inside the grant of EldoriaServer
+		if b.raise == "after" then
+			error("after the grant")
+		end
+		return ok, code
+	end
+	b.service = s.service.new({
+		core = s.core,
+		addUpTo = function(player: any, itemId: string, n: number): number
+			return if granted(player, { [itemId] = n }) then n else 0
+		end,
+		addBasket = granted,
+		adoptRecord = w.store.adopt,
+		drainForDeath = noop,
+		notify = noop,
+		resync = w.store.align,
+		send = noop,
+		now = function(): number
+			return b.now
+		end,
+		delay = function(seconds: number, run: any): any
+			local timer = { at = b.now + seconds, run = run }
+			table.insert(b.timers, timer)
+			return timer
+		end,
+		cancel = function(timer: any)
+			timer.run = noop
+		end,
+		makeVisual = function(): any
+			return { Destroy = noop, reveal = noop }
+		end,
+		isAlive = yes,
+		rootPosition = function(): any
+			return HERE
+		end,
+		itemKnown = yes,
+		isInventoryEmpty = function(): boolean
+			return false
+		end,
+		tryAcquire = yes,
+		forgetCooldown = noop,
+	})
+	function b.advance(seconds: number)
+		b.now += seconds
+		for _, timer in ipairs(b.timers) do
+			if timer.at <= b.now then
+				local run = timer.run
+				timer.run = noop
+				run()
+			end
+		end
+	end
+	function b.records(player: any): { any }
+		return w.store.recordsFor(player, SPEAR)
+	end
+	-- As the provider of EldoriaServer: swing, drop, bag, hand-over.
+	function b.throw(): (number, any)
+		local id = w.ids(SPEAR)[1]
+		w.worn = { { slot = "weapon1", itemId = SPEAR, instanceId = id } }
+		local record = w.store.swing(w.player, SPEAR, id)
+		check(w.drop(id), "it leaves")
+		w.worn = {}
+		local _, _, bagId = b.service:spawnBag(HERE, { [SPEAR] = 1 }, "thrown", 7)
+		b.service:attachRecord(bagId, function(): any
+			return w.store.takeThrown(w.player)
+		end)
+		w.sync()
+		return bagId, record
+	end
+	function b.take(player: any, bagId: number): string
+		b.service:openViewer(player, bagId)
+		return b.service:takeEntry(player, bagId, SPEAR)
+	end
+	return b
+end
+
+local function newThrow(s: any): (any, any, any)
+	local w = newWorld(s)
+	w.give(SPEAR, 1)
+	forge(s, w.store.recordsFor(w.player, SPEAR)[1], "Epic", 37)
+	return w, newBags(s, w), w.join(8)
+end
+
+-- Fills the grid so that no spear fits; returns the function that makes room again.
+local function fill(w: any, player: any): () -> ()
+	local n = 0
+	while w.grants.addBasket(player, { [SWORD] = 1 }) do
+		n += 1
+	end
+	while w.grants.addBasket(player, { [DAGGER] = 1 }) do
+		n += 1
+	end
+	check(n > 0, "filled")
+	return function()
+		for _, stack in ipairs(w.gate.view(player).stacks) do
+			w.grants.dropStack(player, stack.instanceId, nil)
+		end
+	end
+end
+
 local cases: { Case } = {
+	{
+		name = "thrown spear: whoever picks it up gets exactly its record, once, also after the thrower left",
+		run = function(s)
+			for _, way in ipairs({ "window", "prompt", "thrower left", "own" }) do
+				local w, b, other = newThrow(s)
+				local bagId, record = b.throw()
+				eq(#b.records(w.player), 0, way .. ": gone from the thrower")
+				if way == "thrower left" then
+					w.store.releasePlayer(w.player)
+				end
+				local taker = if way == "own" then w.player else other
+				if way == "prompt" then
+					b.service:pickupOne(taker, bagId, SPEAR)
+				else
+					eq(b.take(taker, bagId), "ok", way)
+				end
+				local got = b.records(taker)
+				check(#got == 1 and got[1] == record, way .. ": the same record")
+				eq(record.condition.durability .. record.rarity, "37Epic", way .. ": with its state")
+				eq(b.take(w.player, bagId), "not_found", way .. ": no second pickup")
+				eq(b.service:count(), 0, way .. ": the bag is gone")
+				-- Another spear for the thrower never finds the record again.
+				if way ~= "own" then
+					check(w.grants.addBasket(w.player, { [SPEAR] = 1 }), "another one")
+					w.sync()
+					check(b.records(w.player)[1] ~= record, way .. ": not a second time")
+				end
+			end
+		end,
+	},
+	{
+		name = "thrown spear: a full inventory leaves spear and record in the bag; an own loose record stays apart",
+		run = function(s)
+			for _, way in ipairs({ "window", "prompt" }) do
+				local w, b, other = newThrow(s)
+				local bagId, record = b.throw()
+				local function pick()
+					if way == "prompt" then
+						b.service:pickupOne(other, bagId, SPEAR)
+					else
+						b.take(other, bagId)
+					end
+				end
+				local room = fill(w, other)
+				pick()
+				pick()
+				check(b.service:contents(bagId)[SPEAR] == 1, way .. ": still there")
+				check(b.service.bags[bagId].record == record, way .. ": with its record")
+				eq(#b.records(other), 0, way .. ": nothing arrived")
+				room()
+				pick()
+				check(b.records(other)[1] == record, way .. ": arrives when there is room")
+			end
+		end,
+	},
+	{
+		name = "thrown spear: a unit without a record cannot steal the one of a refused pickup",
+		run = function(s)
+			local w, b, other = newThrow(s)
+			local bagId, record = b.throw()
+			-- 64 records are the cap, so the spear in the grid has none.
+			w.store.importStash(other, {
+				[DAGGER] = (function(): any
+					local list = {}
+					for i = 1, 64 do
+						local roll = s.items.Get(DAGGER).Damage
+						list[i] = { rarity = "Common", damageRoll = roll, durability = 1 }
+					end
+					return list
+				end)(),
+			})
+			check(w.grants.addBasket(other, { [SPEAR] = 1 }), "a spear beyond the cap")
+			w.store.align(other)
+			eq(#b.records(other), 0, "without a record")
+			fill(w, other)
+			eq(b.take(other, bagId), "full", "refused")
+			check(
+				b.service.bags[bagId].record == record and #b.records(other) == 0,
+				"the record stays in the bag"
+			)
+		end,
+	},
+	{
+		name = "thrown spear: a raising grant never doubles the record",
+		run = function(s)
+			for _, when in ipairs({ "before", "after" }) do
+				local w, b, other = newThrow(s)
+				local bagId, record = b.throw()
+				b.raise = when
+				eq(b.take(other, bagId), "unavailable", when)
+				b.raise = nil
+				eq(b.service:count(), 0, when .. ": the bag is gone (unknown grant)")
+				eq(#b.records(other), if when == "after" then 1 else 0, when .. ": record only with the unit")
+				for _, player in ipairs({ w.player, other }) do
+					check(w.grants.addBasket(player, { [SPEAR] = 1 }), "another one")
+					w.store.align(player)
+				end
+				local found = 0
+				for _, player in ipairs({ w.player, other }) do
+					for _, held in ipairs(b.records(player)) do
+						found += if held == record then 1 else 0
+					end
+				end
+				eq(found, if when == "after" then 1 else 0, when .. ": never twice")
+			end
+		end,
+	},
+	{
+		name = "thrown spear: a raising prompt pickup drops the record from the bag, so nobody can get it twice",
+		run = function(s)
+			local w, b, other = newThrow(s)
+			local bagId, record = b.throw()
+			b.raise = "after"
+			b.service:pickupOne(other, bagId, SPEAR)
+			b.raise = nil
+			eq(b.records(other)[1], record, "the unit had already taken it")
+			eq(b.service.bags[bagId].record, nil, "so the bag has none any more")
+			eq(#b.records(w.player), 0, "nor has the thrower")
+		end,
+	},
+	{
+		name = "thrown spear: it lies for 300 s; expiry and eviction end the record with the bag",
+		run = function(s)
+			for _, way in ipairs({ "expiry", "eviction" }) do
+				local w, b, other = newThrow(s)
+				local bagId, record = b.throw()
+				local bag = b.service.bags[bagId]
+				if way == "expiry" then
+					b.advance(299)
+					check(b.service:contents(bagId), "still there after 299 s")
+					b.advance(1)
+				else
+					for i = 1, s.core.MAX_BAGS do
+						b.service:spawnBag(HERE, { Wood = 1 }, "death", 100 + i)
+					end
+				end
+				eq(b.service:contents(bagId), nil, way)
+				eq(bag.record, nil, way .. ": no record left")
+				eq(b.take(other, bagId), "not_found", way .. ": nothing to take")
+				w.give(SPEAR, 1)
+				check(b.records(w.player)[1] ~= record, way .. ": not back at the thrower")
+			end
+		end,
+	},
+	{
+		name = "thrown spear: the thrower's hit wears it once; after another player took it never again",
+		run = function(s)
+			local w, b, other = newThrow(s)
+			local bagId, record = b.throw()
+			local ctx = { attacker = w.player, weapon = SPEAR, source = "throw", damage = 5 }
+			w.store.wearHit(ctx)
+			w.store.wearHit(ctx)
+			eq(record.condition.durability, 37 - s.rules.WEAR.hit, "one throw, one hit")
+			eq(b.take(other, bagId), "ok", "taken")
+			w, b, other = newThrow(s)
+			bagId, record = b.throw() -- a miss
+			eq(b.take(other, bagId), "ok", "taken")
+			for _, source in ipairs({ "throw", "melee" }) do
+				w.store.wearHit({ attacker = w.player, weapon = SPEAR, source = source, damage = 5 })
+			end
+			eq(record.condition.durability, 37, "a later hit of the thrower")
+			local id = w.port.stackIds(other)[SPEAR][1]
+			w.worn = { { slot = "weapon1", itemId = SPEAR, instanceId = id } }
+			check(w.store.swing(other, SPEAR, id) == record, "the new owner swings it")
+			w.store.wearHit({ attacker = other, weapon = SPEAR, source = "melee", damage = 5 })
+			eq(record.condition.durability, 37 - s.rules.WEAR.hit, "and wears it")
+		end,
+	},
+	{
+		name = "thrown spear: attachRecord takes the record only for a live thrown bag; an ordinary drop keeps the old rule",
+		run = function(s)
+			local w, b, other = newThrow(s)
+			local bagId, record = b.throw()
+			local asked = 0
+			local function take(): any
+				asked += 1
+				return record
+			end
+			local _, _, dropId = b.service:spawnBag(HERE, { [SPEAR] = 1 }, "drop", 7)
+			for _, id in ipairs({ bagId, dropId, 99, "x" } :: { any }) do
+				eq(b.service:attachRecord(id, take), false, "refused " .. tostring(id))
+			end
+			eq(asked, 0, "nothing was taken from the owner")
+			eq(b.take(other, dropId), "ok", "the ordinary bag")
+			check(b.records(other)[1] ~= record, "rolls a new record")
+			eq(w.store.takeThrown(w.player), nil, "handed over once")
+			eq(b.take(other, bagId), "ok", "the thrown one")
+			check(table.find(b.records(other), record), "comes with its own")
+		end,
+	},
 	{
 		name = "weapon binding: every rolled weapon has maxStack 1, so a cell is one unit",
 		run = function(s)
@@ -429,7 +747,6 @@ local cases: { Case } = {
 	{
 		name = "weapon throw: swing names the record of the held stack, best or not; it wears after it left and returns worn",
 		run = function(s)
-			local SPEAR = "SpearHuman"
 			for index, look in ipairs({ "Epic", "Common" }) do
 				local w = newWorld(s)
 				w.give(SPEAR, 2)
@@ -458,7 +775,6 @@ local cases: { Case } = {
 	{
 		name = "weapon throw: only a throw or a melee hit wears; a stack that is not worn gives no record and forgets the last",
 		run = function(s)
-			local SPEAR = "SpearHuman"
 			local w = newWorld(s)
 			w.give(SPEAR, 2)
 			local ids = w.ids(SPEAR)

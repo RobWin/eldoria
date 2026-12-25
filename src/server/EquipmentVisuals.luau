@@ -26,6 +26,8 @@
 	     attribute EldoriaOutfit (all their BaseParts).
 	Rebuild triggers: markDirty (owner state write), CharacterAdded (respawn with existing equipment)
 	and the character attribute EldoriaAppearanceRev (bumped last in EldoriaRaceSystem applyRace).
+	A character that wears a figure (attribute EldoriaFigure) shows only the offhand slot: the armor primitives do not fit
+	the figure, the shield stays because ShieldWatch reads Armor_offhand.
 	A character without a Parent stays dirty and retries ONCE through a single AncestryChanged handler.
 All connections are disconnected on CharacterRemoving / Destroying, PlayerRemoving and destroy().
 ]]
@@ -55,6 +57,8 @@ local SHAPES: { [string]: boolean } = { Block = true, Ball = true, Cylinder = tr
 
 local FOLDER_NAME = "EldoriaArmor"
 local MIN_SIZE = 0.05
+-- The default R15 forearm: a figure's thinner arm must not shrink the shield.
+local SHIELD_REFERENCE = { x = 1.001, y = 1.118, z = 1.002 }
 
 local function finite(x: any): boolean
 	return type(x) == "number" and x == x and x > -math.huge and x < math.huge
@@ -96,7 +100,8 @@ local function restoreHidden(character: any, defs: any)
 	end
 end
 
-local function buildSlot(character: any, item: any, defs: any): any
+-- sizeFrom: limb size for the part sizes instead of the real limb's; offsets always follow the real limb.
+local function buildSlot(character: any, item: any, defs: any, sizeFrom: any?): any
 	local model = Instance.new("Model")
 	model.Name = "Armor_" .. item.slot
 	model:SetAttribute("Slot", item.slot)
@@ -112,7 +117,8 @@ local function buildSlot(character: any, item: any, defs: any): any
 		local limb = character:FindFirstChild(p.attachTo)
 		if limb ~= nil and limb:IsA("BasePart") and SHAPES[p.shape] then
 			local ls = limb.Size
-			local sx, sy, sz = p.size.x * ls.X, p.size.y * ls.Y, p.size.z * ls.Z
+			local from = sizeFrom or ls
+			local sx, sy, sz = p.size.x * from.X, p.size.y * from.Y, p.size.z * from.Z
 			local ox, oy, oz = p.offset.x * ls.X, p.offset.y * ls.Y, p.offset.z * ls.Z
 			local rot = p.rotation
 			local rx, ry, rz = 0, 0, 0
@@ -179,11 +185,16 @@ function EquipmentVisuals.apply(character: any, list: any, defs: any, resolver: 
 
 	local folder = Instance.new("Folder")
 	folder.Name = FOLDER_NAME
+	local figure = character:GetAttribute("EldoriaFigure") ~= nil
+	local shieldSize = Vector3.new(SHIELD_REFERENCE.x, SHIELD_REFERENCE.y, SHIELD_REFERENCE.z)
 	for i, item in result.build do
 		if i > defs.MAX_SLOTS then
 			break
 		end
-		buildSlot(character, item, defs).Parent = folder
+		if figure and item.slot ~= "offhand" then
+			continue
+		end
+		buildSlot(character, item, defs, if figure then shieldSize else nil).Parent = folder
 	end
 
 	local hideBy: { [string]: string } = {}

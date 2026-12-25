@@ -6,7 +6,7 @@
 -- Lune only: fake clock, characters, Tools and a scene of planes and one box; nothing here ran in Studio.
 -- Subject: { spear, path = ShotPath, newCombat, newArcher, newVendor, Vector3, adapter, items = ItemData, gate, owner, grid, grants,
 -- equip = EquipmentOwner, equipCore = EquipmentCore, hands = HandTools, commands, service, core, protocol, instances,
--- rules, defs, read, listAll, load }.
+-- rules, defs, roblox, read, listAll, load }.
 type Case = { name: string, run: (any) -> () }
 
 local SPEAR = "SpearHuman"
@@ -211,7 +211,8 @@ end
 --[[
 	The joined world; `stock` lies in the grid at first. w.wear(slot) wears the first grid stack of an item, w.hold(slot)
 	takes its Tool into the hand, w.sync() = the inventory sync. w.throw() throws at w.aim after the swing time.
-	w.count() = units owned (grid and worn), w.grid() = in the grid only, w.bags() = the live drop bags, w.asked = the
+	w.advance(seconds) = clock and bag timers, w.take(bagId) = open the loot window and take the spear.
+	w.count() = units owned (grid and worn), w.grid() = in the grid only, w.bags() = the live thrown bags, w.asked = the
 	actions the attack gate was asked for. `overrides` replace InventoryCommands deps.
 ]]
 local function newWorld(s: any, stock: { [string]: number }, overrides: any?): any
@@ -315,6 +316,7 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 	local function no(): boolean
 		return false
 	end
+	local timers: { any } = {}
 	local service = s.service.new({
 		core = s.core,
 		addUpTo = function(): number
@@ -328,16 +330,50 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 		now = function(): number
 			return rec.now
 		end,
-		delay = function(): any
-			return {}
+		delay = function(seconds: number, run: any): any
+			local timer = { at = rec.now + seconds, run = run }
+			table.insert(timers, timer)
+			return timer
 		end,
-		cancel = noop,
-		makeVisual = function(position: any): any
-			table.insert(w.visuals, position)
-			return { Destroy = noop }
+		cancel = function(timer: any)
+			timer.run = nil
+		end,
+		makeVisual = function(
+			position: any,
+			kind: any,
+			_: any,
+			_: any,
+			_: any,
+			basket: any,
+			details: any
+		): any
+			local visual: any = {
+				x = position.x,
+				y = position.y,
+				z = position.z,
+				kind = kind,
+				itemId = next(basket),
+				details = details,
+				shown = false,
+				Destroy = noop,
+			}
+			function visual.reveal()
+				visual.shown = true
+			end
+			table.insert(w.visuals, visual)
+			return visual
 		end,
 		isAlive = yes,
-		rootPosition = noop,
+		rootPosition = function(): any
+			return w.at or w.visuals[#w.visuals]
+		end,
+		send = noop,
+		addBasket = function(p: any, basket: any): (boolean, any)
+			local ok, code = grants.addBasket(p, basket)
+			w.sync()
+			return ok, code
+		end,
+		adoptRecord = store.adopt,
 		itemKnown = function(id: string): boolean
 			return s.items.Get(id) ~= nil
 		end,
@@ -347,6 +383,20 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 		warn = noop,
 	})
 	w.service = service
+	function w.advance(seconds: number)
+		rec.now += seconds
+		for _, timer in ipairs(table.clone(timers)) do
+			if timer.run and timer.at <= rec.now then
+				local run = timer.run
+				timer.run = nil
+				run()
+			end
+		end
+	end
+	function w.take(bagId: number): string
+		service:openViewer(player, bagId)
+		return service:takeEntry(player, bagId, SPEAR)
+	end
 
 	-- spillPosition and the provider of the real server file.
 	local function plain(v: any): any
@@ -449,8 +499,8 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 		spawnDrop = s.commands.makeSpawnDrop(service, function(): any
 			return position
 		end),
-		countDropBags = function(userId: any): number
-			return service:countLive(userId, "drop")
+		countDropBags = function(userId: any, kind: any): number
+			return service:countLive(userId, kind)
 		end,
 		bagCount = function(): number
 			return service:count()
@@ -515,6 +565,7 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 			weaponRules = rules,
 			HandTools = s.hands,
 			inventoryCommands = s.commands.new(deps),
+			groundBags = service,
 			warn = function(text: string)
 				error(text)
 			end,
@@ -567,7 +618,7 @@ local function newWorld(s: any, stock: { [string]: number }, overrides: any?): a
 		return id
 	end
 	function w.bags(): number
-		return service:countLive(7, "drop")
+		return service:countLive(7, "thrown")
 	end
 	function w.records(): { any }
 		return store.recordsFor(player, SPEAR)
@@ -916,6 +967,22 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Spear throw: a raising SpearShot or CombatResult does not lose the damage of the spear",
+		run = function(s)
+			local V = s.Vector3
+			for _, name in ipairs({ "SpearShot", "CombatResult" }) do
+				local t = setup(s)
+				local mob = newVictim(V.new(0, 3, -20))
+				t.scene.victim, t.rec.mobs, t.aim = mob, { mob }, V.new(0, 3, -20)
+				t.rec.players = { t.player }
+				t.rec.raiseOn = name
+				t.throw(t.aim)
+				eq(#t.commits, 1, name .. ": thrown once")
+				eq(#t.rec.damaged, 1, name .. ": the spear still hurts, once")
+			end
+		end,
+	},
+	{
 		name = "Spear throw: players are hit only with FriendlyFire, then through the incoming-damage hook",
 		run = function(s)
 			local V = s.Vector3
@@ -949,7 +1016,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after commit and damage, before the result",
+		name = "Spear flight: an accepted throw sends one SpearShot per recipient, after the commit, before result and damage",
 		run = function(s)
 			local V = s.Vector3
 			local t = setup(s)
@@ -959,16 +1026,19 @@ local cases: { Case } = {
 				table.insert(t.rec.players, other.player)
 				return other
 			end
+			t.player.UserId = -1 -- a test player of Studio
 			t.rec.players = { t.player }
 			local close, far = join(V.new(50, 3, 0)), join(V.new(0, 3, 900))
 			local dead, edge = join(V.new(20, 3, 0)), join(V.new(0, 3, -265))
 			dead.die()
-			-- With friendly fire the damage runs through the victim here: nothing may be sent before it.
+			-- With friendly fire the damage runs through the victim here: every message goes out before it, so that the
+			-- thrower's client knows the arrival time before it sees the health drop.
 			local victim = newVictim(V.new(0, 3, -20))
 			local sentAtDamage = -1
 			local takeDamage = victim.hum.TakeDamage
 			function victim.hum.TakeDamage(self: any, damage: number)
 				sentAtDamage = #shots(t)
+				eq(t.rec.fired[#t.rec.fired].name, "CombatResult", "the result before the damage")
 				takeDamage(self, damage)
 			end
 			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
@@ -976,7 +1046,8 @@ local cases: { Case } = {
 			t.scene.victim, t.aim = victim, V.new(0, 3, -20)
 			t.throw(t.aim)
 			eq(t.last(), "hit", "hit")
-			eq(sentAtDamage, 0, "damage first")
+			eq(sentAtDamage, 3, "damage last")
+			eq(victim.hum.Health < 100, true, "and it lands")
 			eq(#shots(t), 3, "three recipients")
 			eq(#shots(t, t.player), 1, "the thrower, once")
 			eq(#shots(t, close.player), 1, "a near player, once")
@@ -990,7 +1061,12 @@ local cases: { Case } = {
 				table.insert(keys, key)
 			end
 			table.sort(keys)
-			eq(table.concat(keys, ","), "itemId,path,speed", "names nobody")
+			eq(table.concat(keys, ","), "blocked,itemId,path,speed,userId", "nothing else")
+			eq(payload.userId, -1, "names the thrower, for the throw pose")
+			eq(payload.blocked, false, "an open hit")
+			for _, shot in ipairs(shots(t)) do
+				eq(shot.payload.userId, -1, "to every recipient")
+			end
 			expect(payload.itemId == SPEAR and payload.speed == s.spear.SPEED, "item and flight speed")
 			eq(payload.path[1], result.path[1], "starts where the spear started")
 			eq(payload.path[#payload.path], t.commits[1].impact, "ends at the impact")
@@ -1018,6 +1094,39 @@ local cases: { Case } = {
 			local long = shots(t)[4]
 			expect(long.player == t.player and #long.payload.path == s.path.MAX_POINTS, "bounded points")
 			expect(s.path.validate(long.payload) ~= nil, "accepted too")
+		end,
+	},
+	{
+		name = "Spear flight: blocked is true for a block and a guard break only, the same for all, and changes no damage",
+		run = function(s)
+			local V = s.Vector3
+			local t = setup(s)
+			local other = s.newArcher()
+			other.player.Character.PrimaryPart.Position = V.new(20, 3, 0)
+			t.rec.players = { t.player, other.player }
+			t.rec.friendlyFire = true
+			local victim = newVictim(V.new(0, 3, -20))
+			t.rec.playerOf[victim] = { Name = "Other", Character = victim }
+			t.aim = V.new(0, 3, -20)
+			local function throw(label: string, outcome: string?, wanted: boolean, health: number)
+				t.rec.outcome = outcome
+				t.rec.now += 2
+				local before = #shots(t)
+				t.throw(t.aim)
+				local sent = shots(t)
+				eq(#sent, before + 2, label .. ": both players")
+				eq(sent[#sent].payload.blocked, wanted, label .. ": blocked")
+				eq(sent[#sent - 1].payload.blocked, wanted, label .. ": blocked for the other one")
+				eq(t.rec.fired[#t.rec.fired].payload.outcome, outcome, label .. ": the result as before")
+				eq(victim.hum.Health, health, label .. ": health")
+			end
+			t.scene.victim = victim
+			throw("hit", "hit", false, 88)
+			throw("blocked", "blocked", true, 88)
+			throw("guard break", "guardBreak", true, 88)
+			throw("dodged", "dodged", false, 88)
+			t.scene.victim = nil
+			throw("miss", nil, false, 88)
 		end,
 	},
 	{
@@ -1120,8 +1229,8 @@ local cases: { Case } = {
 			eq(w.throw(), "no_weapon", "the grid spear is not in the hand")
 			expect(w.bags() == 1 and #w.rec.damaged == 1, "nothing more happened")
 			-- Picked up again: the same worn weapon, in the grid.
-			expect(w.grants.addBasket(w.player, { [SPEAR] = 1 }), "pickup")
-			w.sync()
+			w.advance(1.5)
+			eq(w.take(1), "ok", "pickup")
 			expect(w.grid() == 2 and w.worn("weapon1") == nil, "into the grid, not into the hand")
 			expect(table.find(w.records(), common), "the thrown record is back")
 			eq(common.condition.durability, full - s.rules.WEAR.hit, "with its wear")
@@ -1205,12 +1314,13 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "Spear throw world: three own bags or 40 bags in all refuse the throw before the flight and before the gate",
+		name = "Spear throw world: three own thrown spears (ordinary drops do not count) or 40 bags in all refuse the throw before the flight and before the gate",
 		run = function(s)
 			local w = newWorld(s, { [SPEAR] = 4 })
 			for i = 1, 3 do
 				w.ready()
 				eq(w.throw(), "ok", "throw " .. i)
+				w.service:spawnBag({ x = i, y = 0, z = 0 }, { Wood = 1 }, "drop", 7)
 			end
 			w.ready()
 			local rays = w.rec.raycasts
@@ -1265,6 +1375,209 @@ local cases: { Case } = {
 			expect(w.provider.commit(w.player, w.ready(), V.new(0, 0, -0.5), V.new(0, 4.5, 0), nil), "landed")
 			at = w.visuals[2]
 			expect(at.y == 0.5 and math.abs(at.z) < 1, "at the feet, got y = " .. at.y)
+		end,
+	},
+	{
+		name = "Spear throw world: the spear shows and can be taken only after its flight; its record lies in the bag alone",
+		run = function(s)
+			local w = newWorld(s, { [SPEAR] = 2 })
+			local id = w.ready()
+			local thrown = w.store.activeFor(w.player, SPEAR, id)
+			thrown.condition.durability = 33
+			eq(w.throw(), "ok", "throw")
+			local visual, bag = w.visuals[1], w.service.bags[1]
+			expect(
+				visual.kind == "thrown" and visual.itemId == SPEAR and not visual.shown,
+				"hidden in flight"
+			)
+			expect(visual.details.direction.Z < 0, "the direction of the flight")
+			local flight = visual.details.flightTime
+			expect(flight > 0.2 and flight < 1.5, "flight time " .. tostring(flight))
+			local path = w.rec.fired[#w.rec.fired].payload.path
+			expect(
+				math.abs(flight - s.path.duration(path, s.spear.SPEED)) < 1e-6,
+				"as long as the shown flight"
+			)
+			expect(bag.record == thrown, "the record lies in the bag")
+			eq(w.take(1), "not_allowed", "no window, no pickup in flight")
+			w.service.viewerOf[w.player] = 1
+			eq(w.service:takeEntry(w.player, 1, SPEAR), "unavailable", "not even with a forged window")
+			w.advance(flight - 0.05)
+			expect(not visual.shown and w.service:openViewer(w.player, 1) == "unavailable", "still flying")
+			w.advance(0.1)
+			expect(visual.shown, "landed")
+			-- What comes back from loose is not this record.
+			expect(w.grants.addBasket(w.player, { [SPEAR] = 1 }), "another spear")
+			w.sync()
+			expect(not table.find(w.records(), thrown), "it is in the bag only")
+			eq(w.take(1), "ok", "taken")
+			expect(table.find(w.records(), thrown) and thrown.condition.durability == 33, "with its state")
+			expect(w.take(1) == "not_found" and w.bags() == 0, "once")
+			eq(w.count(), 3, "three spears")
+		end,
+	},
+	{
+		name = "Spear throw world: a spear without a record (cap) leaves a bag without one, and its hit wears nothing",
+		run = function(s)
+			local w = newWorld(s, { [SPEAR] = 1 })
+			w.ready()
+			local pool = w.records()
+			-- As beyond the cap: the unit has no record and gets none.
+			local held = pool[1]
+			local swing = w.store.swing
+			function w.store.swing(player: any, itemId: string): any
+				return swing(player, itemId, "no such piece")
+			end
+			local mob = newVictim(s.Vector3.new(0, 3, -20))
+			w.scene.victim, w.rec.mobs, w.aim = mob, { mob }, s.Vector3.new(0, 3, -20)
+			eq(w.throw(), "hit", "thrown")
+			eq(w.rec.damaged[1].damage, s.items.Get(SPEAR).Damage, "definition damage")
+			eq(w.service.bags[1].record, nil, "no record in the bag")
+			local full = held.condition.durability
+			w.store.wearHit(w.rec.hooks[1].ctx)
+			eq(held.condition.durability, full, "no wear")
+			w.advance(1.5)
+			eq(w.take(1), "ok", "it can be picked up all the same")
+			eq(w.count(), 1, "one spear")
+		end,
+	},
+	{
+		name = "Spear throw rules: the stuck spear points down along the flight, with its point in the ground",
+		run = function(s)
+			local pose = s.spear.stuckPose(0, -7, 4.8)
+			expect(math.abs(pose.x ^ 2 + pose.y ^ 2 + pose.z ^ 2 - 1) < 1e-9, "unit direction")
+			expect(pose.y < -0.8 and pose.z < 0 and pose.x == 0, "down and forward")
+			expect(pose.back > 0 and pose.back < 2.4, "the point is below the ground")
+			for _, bad in ipairs({ 0, 0 / 0, math.huge, "x" } :: { any }) do
+				local fallback = s.spear.stuckPose(bad, 0, 4.8)
+				expect(fallback.x == 0 and fallback.y < -0.8 and fallback.z < 0, "unusable direction")
+			end
+		end,
+	},
+	{
+		name = "Spear throw visual: the real bag visual sticks the spear into the ground, hidden until reveal; a bag as fallback",
+		run = function(s)
+			local V, C = s.Vector3, s.roblox.CFrame
+			local function newInstance(class: string): any
+				local children, listeners = {}, {}
+				local item: any = { class = class, CFrame = C.new() }
+				local methods: any = {
+					IsA = function(_: any, name: string): boolean
+						return name == class or (name == "BasePart" and class == "Part")
+					end,
+					GetDescendants = function(): any
+						return children
+					end,
+					SetAttribute = function() end,
+					Destroy = function(self: any)
+						for _, fn in ipairs(listeners) do
+							fn()
+						end
+						self.gone = true
+					end,
+					add = function(child: any)
+						table.insert(children, child)
+					end,
+				}
+				methods.Triggered = {
+					Connect = function() end,
+				}
+				methods.Destroying = {
+					Connect = function(_: any, fn: any)
+						table.insert(listeners, fn)
+					end,
+				}
+				return setmetatable(item, { __index = methods })
+			end
+			local enum: any = setmetatable({}, {
+				__index = function(): any
+					return setmetatable({}, {
+						__index = function(_: any, key: string): string
+							return key
+						end,
+					})
+				end,
+			})
+			local handle, fails, prompt, warned = nil :: any, false, nil :: any, 0
+			local make = s.load(
+				slice(
+					s.read(SERVER),
+					"local function makeBagVisual(",
+					"local groundBags = GroundBagService.new("
+				) .. "\nreturn makeBagVisual",
+				{
+					Instance = {
+						new = function(class: string): any
+							local item = newInstance(class)
+							prompt = if class == "ProximityPrompt" then item else prompt
+							return item
+						end,
+					},
+					Vector3 = V,
+					CFrame = C,
+					Color3 = s.roblox.Color3,
+					Enum = enum,
+					BAG_OPEN_VIA_PROMPT = true,
+					ItemData = s.items,
+					WeaponDefs = s.defs,
+					ReplicatedStorage = { Eldoria = { SpearThrow = "SpearThrow module" } },
+					require = function(): any
+						return s.spear
+					end,
+					bagFolder = "bag folder",
+					warn = function()
+						warned += 1
+					end,
+					buildEnemyWeapon = function(holder: any): any
+						if fails then
+							return nil
+						end
+						handle = newInstance("Part")
+						holder.add(handle)
+						return handle
+					end,
+				}
+			)
+			local gone = 0
+			local handlers = {
+				onTrigger = function() end,
+				onGone = function()
+					gone += 1
+				end,
+			}
+			-- The ground is at y = 0, so the bag position is 0.5 above it.
+			local function build(): any
+				return make({ x = 3, y = 0.5, z = -8 }, "thrown", handlers, 7, 1, { [SPEAR] = 1 }, {
+					flightTime = 1,
+					direction = V.new(0, -1, -5),
+				})
+			end
+			local visual = build()
+			local part = prompt.Parent
+			expect(part.Parent == nil, "not in the world during the flight")
+			eq(prompt.ObjectText, s.items.Get(SPEAR).Name, "the prompt names the spear")
+			visual:reveal()
+			eq(part.Parent, "bag folder", "shown")
+			eq(part.Transparency, 1, "no bag around it")
+			expect(handle.Anchored and not handle.CanCollide and not handle.CanQuery, "only a look")
+			local half = s.defs.byId[SPEAR].lengthStuds / 2
+			local tip = (handle.CFrame * C.new(0, 0, -half)).Position
+			local butt = (handle.CFrame * C.new(0, 0, half)).Position
+			expect(tip.Y < 0 and tip.Y > -1, "the point is in the ground: " .. tip.Y)
+			local headLength = s.defs.prototypeParts(s.defs.byId[SPEAR])[2].size.z
+			local headCentre = (handle.CFrame * C.new(0, 0, -(half - headLength / 2))).Position
+			expect(headCentre.Y > 0, "the head shows above the ground: " .. headCentre.Y)
+			expect(butt.Y > 3 and butt.Z > tip.Z, "the shaft stands, leaning back to the thrower")
+			expect(math.abs(tip.X - 3) < 0.01 and math.abs(tip.Z + 8) < 0.5, "at the impact")
+			visual:Destroy()
+			expect(part.gone and gone == 1, "destroyed")
+			fails = true
+			visual = build()
+			part = prompt.Parent
+			visual:reveal()
+			expect(part.Parent == "bag folder" and part.Transparency == nil and warned == 1, "the bag look")
+			local plain = make({ x = 0, y = 0.5, z = 0 }, "drop", handlers)
+			eq(plain.Parent, "bag folder", "an ordinary bag shows at once")
 		end,
 	},
 	{

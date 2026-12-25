@@ -1,5 +1,5 @@
 --!strict
--- Tests for src/server/CampDefs.luau (issue #130; pure, UNWIRED, no save write). Subject:
+-- Tests for src/server/CampDefs.luau (issue #130; pure, read only by the start-up check, no save write). Subject:
 -- { CD, DR, getItem, Settlement, read, listAll }. The golden set runs against the real ItemData; every
 -- cross-rule has one negative fixture asserting a nil set and the stable problem code.
 type Case = { name: string, run: (any) -> () }
@@ -39,7 +39,18 @@ end
 add("golden shipped content builds against the real ItemData", function(s)
 	local set, problems = s.CD.build(s.DR, s.getItem)
 	expect(set ~= nil, "build failed: " .. tostring(problems[1] and problems[1].message))
-	expect(#set.stashTiers == 5 and set.stashTiers[1].id == "stash.t1", "five ordered tiers")
+	expect(#set.stashTiers == 3 and set.stashTiers[1].id == "stash.t1", "three ordered tiers")
+	local sizes = { { 10, 15 }, { 10, 24 }, { 10, 36 } }
+	for index, size in ipairs(sizes) do
+		local tier = set.stashTiers[index]
+		expect(
+			tier.gridW == size[1] and tier.gridH == size[2] and tier.tabs == 1,
+			"tier " .. index .. " size"
+		)
+	end
+	expect(set.stashTiers[2].source == "earn" and set.stashTiers[3].source == "earn", "t2 and t3 are earned")
+	local plot = set.byId["plot.grid.hub.1"]
+	expect(plot.tier == 96 and plot.requirement == nil, "the plot is tier 96 and bought before the campfire")
 	expect(set.stashTiers[1].source == "free" and set.stashTiers[1].costGold == 0, "t1 is free")
 	expect(#set.upgrades == 7, "four camp levels and three workbenches")
 	expect(#set.furniture == 4 and #set.landPlots == 1, "furniture and one plot")
@@ -63,7 +74,7 @@ end)
 add("content() returns a fresh table each call", function(s)
 	local a = s.CD.content()
 	a.stashTiers[1].gridW = 1
-	expect(s.CD.content().stashTiers[1].gridW == 8, "fresh copy")
+	expect(s.CD.content().stashTiers[1].gridW == 10, "fresh copy")
 end)
 
 add("workbench costs equal Settlement.UPGRADE_COSTS", function(s)
@@ -134,7 +145,7 @@ end)
 
 add("rejects stash tier order and growth violations", function(s)
 	rejects(s, "gap", "tier-order-gap", function(c)
-		table.remove(c.stashTiers, 3)
+		table.remove(c.stashTiers, 2)
 	end)
 	rejects(s, "id mismatch", "id-mismatch", function(c)
 		c.stashTiers[2].id = "stash.t9"
@@ -144,8 +155,8 @@ add("rejects stash tier order and growth violations", function(s)
 		c.stashTiers[3].tabs = 4
 	end)
 	rejects(s, "area*tabs flat", "tier-not-growing", function(c)
-		c.stashTiers[2].gridW = 8
-		c.stashTiers[2].gridH = 5
+		c.stashTiers[2].gridW = 10
+		c.stashTiers[2].gridH = 15
 	end)
 	rejects(s, "t1 not free", "t1-not-free", function(c)
 		c.stashTiers[1].source = "earn"
@@ -155,7 +166,8 @@ add("rejects stash tier order and growth violations", function(s)
 		c.stashTiers[2].source = "free"
 	end)
 	rejects(s, "camp level without upgrade", "unknown-camp-level", function(c)
-		table.remove(c.campUpgrades, 4) -- camp.level.5, which tier t5 requires
+		c.stashTiers[3].requiresCampLevel = 5
+		table.remove(c.campUpgrades, 4) -- camp.level.5, which tier t3 now requires
 	end)
 	rejects(s, "grid out of range", "out-of-range", function(c)
 		c.stashTiers[2].gridW = 65
@@ -223,6 +235,9 @@ add("rejects bad land plots", function(s)
 	rejects(s, "unknown requirement", "unknown-requirement", function(c)
 		c.landPlots[1].requirement = "camp.level.9"
 	end)
+	local open = s.CD.content()
+	open.landPlots[1].requirement = nil
+	expect(s.CD.build(s.DR, s.getItem, open) ~= nil, "a plot without requirement is accepted")
 	rejects(s, "budget zero", "out-of-range", function(c)
 		c.landPlots[1].buildBudget = 0
 	end)
@@ -284,7 +299,25 @@ add("rejects structural problems without throwing", function(s)
 	)
 end)
 
-add("source guard: CampDefs is pure and referenced by no other file in src", function(s)
+add("describeProblems: negative gold yields readable lines, shipped content none", function(s)
+	local content = s.CD.content()
+	content.stashTiers[2].costGold = -5
+	local set, problems = s.CD.build(s.DR, s.getItem, content)
+	expect(set == nil and #problems > 0, "negative gold is rejected")
+	local lines = s.CD.describeProblems(problems)
+	expect(#lines == #problems, "one line per problem")
+	local p = problems[1]
+	local line = lines[1]
+	expect(string.sub(line, 1, 26) == "[Eldoria] camp definitions", "line prefix")
+	for _, part in ipairs({ p.registry, p.code, p.id, p.field, p.message }) do
+		expect(string.find(line, tostring(part), 1, true) ~= nil, "line contains " .. tostring(part))
+	end
+	expect(string.find(line, "costGold", 1, true) ~= nil, "names the field costGold")
+	local shipped, shippedProblems = s.CD.build(s.DR, s.getItem)
+	expect(shipped ~= nil and #s.CD.describeProblems(shippedProblems) == 0, "shipped content yields no lines")
+end)
+
+add("source guard: CampDefs is pure and read only by the start-up script", function(s)
 	local text = s.read("src/server/CampDefs.luau")
 	expect(string.find(text, "require(", 1, true) == nil, "no require")
 	expect(
@@ -293,9 +326,13 @@ add("source guard: CampDefs is pure and referenced by no other file in src", fun
 	)
 	expect(string.find(text, "DataStore", 1, true) == nil, "no persistence")
 	for _, path in ipairs(s.listAll("src")) do
-		if path ~= "src/server/CampDefs.luau" then
+		if path ~= "src/server/CampDefs.luau" and path ~= "src/server/EldoriaCampDefs.server.luau" then
 			expect(string.find(s.read(path), "CampDefs", 1, true) == nil, path .. " mentions CampDefs")
 		end
+	end
+	local reader = s.read("src/server/EldoriaCampDefs.server.luau")
+	for _, word in ipairs({ "DataStore", "Remote", "_G", "SetAttribute", "Bindable" }) do
+		expect(string.find(reader, word, 1, true) == nil, "start-up script has no " .. word)
 	end
 end)
 

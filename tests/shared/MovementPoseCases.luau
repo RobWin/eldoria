@@ -1,7 +1,7 @@
 --!strict
 -- Visible crouch and dodge roll: pure maths of src/shared/Eldoria/MovementPose.luau (checked with an own forward
 -- kinematics on an R15-sized box body), layer composition on the real CharacterJointWriter, and the client script
--- EldoriaMovementPose run against fakes. subject = { pose, visualDefs, dash, driver, melee, animations, trail, combo, pathReport,
+-- EldoriaMovementPose run against fakes. subject = { pose, visualDefs, dash, driver, directional, rules, items, melee, animations, trail, combo, pathReport,
 -- grips, defs, CFrame, load(path, env), read }
 type Case = { name: string, run: (any) -> () }
 
@@ -39,16 +39,19 @@ local function near(a: number, b: number, tolerance: number): boolean
 	return math.abs(a - b) <= tolerance
 end
 
-local function measured(CFrame: any, scale: number): { [string]: any }
+-- scale: one number or { width, height, depth }.
+local function measured(CFrame: any, scale: any): { [string]: any }
 	local out: { [string]: any } = {}
+	local axes: { number } = if type(scale) == "table" then scale else { scale, scale, scale }
+	local sx, sy, sz = axes[1], axes[2], axes[3]
 	for key, data in pairs(BODY) do
 		local c0, c1, size = data[1], data[2], data[3]
 		out[key] = {
-			c0 = CFrame.new(c0[1] * scale, c0[2] * scale, c0[3] * scale),
-			c1 = CFrame.new(c1[1] * scale, c1[2] * scale, c1[3] * scale),
-			width = size[1] * scale,
-			height = size[2] * scale,
-			depth = size[3] * scale,
+			c0 = CFrame.new(c0[1] * sx, c0[2] * sy, c0[3] * sz),
+			c1 = CFrame.new(c1[1] * sx, c1[2] * sy, c1[3] * sz),
+			width = size[1] * sx,
+			height = size[2] * sy,
+			depth = size[3] * sz,
 		}
 	end
 	return out
@@ -226,6 +229,7 @@ local function newCharacter(s: any, custom: any?): any
 	character.Parent = {}
 	character.AncestryChanged = newSignal()
 	character.DescendantAdded = newSignal()
+	character.ChildAdded, character.ChildRemoved = newSignal(), newSignal()
 	character.attributes = {}
 	character.signals = {}
 	character.joints = {}
@@ -256,7 +260,12 @@ local function newCharacter(s: any, custom: any?): any
 	humanoid.Health = 100
 	humanoid.MoveDirection = { X = 0, Y = 0, Z = 0 }
 	character.humanoid = humanoid
-	attach(newInstance("Animator", "Animator"), humanoid).EvaluationThrottled = false
+	local animator = attach(newInstance("Animator", "Animator"), humanoid)
+	animator.EvaluationThrottled = false
+	character.tracks = {} -- the playing AnimationTracks
+	function animator.GetPlayingAnimationTracks(): { any }
+		return table.clone(character.tracks)
+	end
 	return character
 end
 
@@ -282,12 +291,28 @@ local function newPlayer(character: any): any
 	return { CharacterAdded = newSignal(), CharacterRemoving = newSignal(), Character = character }
 end
 
--- Runs the real client script. The fake modules ARE their own require result.
-local function newClient(s: any, players: { any }): any
-	local client: any = { time = 100, signal = newSignal(), delayed = {} }
+-- Runs the real client script. The fake modules ARE their own require result. extra: { modules = { [name] = module },
+-- scripts = { client script paths loaded after it }, services = { [name] = any }, storage = { children of
+-- ReplicatedStorage }, client = { [name] = client module }, globals = { [name] = any } } for LegStanceCases and BowStanceCases.
+local function newClient(s: any, players: { any }, extra: any?): any
+	local client: any = {
+		time = 100,
+		signal = newSignal(), -- PreSimulation
+		preAnimation = newSignal(),
+		destroying = newSignal(), -- of the client scripts
+		delayed = {},
+	}
 	client.writers = loadWriter(s, client.signal)
 	local eldoria = newInstance("Folder", "Eldoria")
-	eldoria.children = { { Name = "MovementPose", module = s.pose }, { Name = "DodgeDash", module = s.dash } }
+	eldoria.children = {
+		{ Name = "MovementPose", module = s.pose },
+		{ Name = "DodgeDash", module = s.dash },
+		{ Name = "RaceGuard", module = s.guard },
+		{ Name = "ShieldDefs", module = s.shieldDefs },
+		{ Name = "DirectionalMeleeRules", module = s.rules },
+		{ Name = "DirectionalPoseData", module = s.directional },
+		{ Name = "ItemData", module = s.items },
+	}
 	local replicated = newInstance("ReplicatedStorage", "ReplicatedStorage")
 	attach(eldoria, replicated)
 	client.players = {
@@ -299,16 +324,33 @@ local function newClient(s: any, players: { any }): any
 		end,
 	}
 	local services: any = { Players = client.players, ReplicatedStorage = replicated }
-	s.load("src/client/EldoriaMovementPose.client.luau", {
+	for name, module in pairs(if extra then extra.modules else {}) do
+		table.insert(eldoria.children, { Name = name, module = module })
+	end
+	for name, service in pairs(if extra then extra.services else {}) do
+		services[name] = service
+	end
+	services.RunService = services.RunService or {}
+	services.RunService.PreAnimation = client.preAnimation
+	for _, child in ipairs(if extra and extra.storage then extra.storage else {}) do
+		attach(child, replicated)
+	end
+	local environment: any = {
+		CFrame = s.CFrame,
 		game = {
 			GetService = function(_: any, name: string): any
 				return services[name]
 			end,
 		},
 		script = {
+			Destroying = client.destroying,
 			Parent = {
-				WaitForChild = function(): any
-					return { module = client.writers }
+				WaitForChild = function(_: any, name: string): any
+					local module = if extra and extra.client then extra.client[name] else nil
+					if module then
+						return { module = module }
+					end
+					return { module = if name == "ShieldWatch" then client.shieldWatch else client.writers }
 				end,
 			},
 		},
@@ -334,10 +376,19 @@ local function newClient(s: any, players: { any }): any
 				client.delayed[fn] = nil
 			end,
 		},
-	})
+	}
+	for name, value in pairs(if extra and extra.globals then extra.globals else {}) do
+		environment[name] = value
+	end
+	client.shieldWatch = s.load("src/client/ShieldWatch.luau", environment)
+	s.load("src/client/EldoriaMovementPose.client.luau", environment)
+	for _, path in ipairs(if extra then extra.scripts else {}) do
+		s.load(path, environment)
+	end
 	function client.frames(count: number, dt: number?)
 		for _ = 1, count do
 			client.time += dt or 1 / 60
+			client.preAnimation:fire()
 			client.signal:fire()
 		end
 	end
@@ -359,8 +410,8 @@ end
 
 -- The body whose HumanoidRootPart is 2.57 above the floor, as measured in Studio (WeaponGripCases, GROUND_Y): shorter
 -- legs, so the arms and the weapon are nearer to the floor than on the block body.
-local function calibratedBody(s: any): any
-	local body = measured(s.CFrame, 1)
+local function calibratedBody(s: any, scale: any?): any
+	local body = measured(s.CFrame, scale or 1)
 	local factor = (0.822 + 0.926 - 0.43) / (0.822 + 0.926)
 	local function shorten(frame: any): any
 		return s.CFrame.new(0, frame.Y * factor, 0)
@@ -378,7 +429,8 @@ local function calibratedBody(s: any): any
 end
 
 -- Longest reach, butt and half width over every weapon row a pose set is played for, plus the 4.4 prototype sword.
-local function weaponEnvelope(s: any, weaponType: string): any
+local function weaponEnvelope(s: any, playedType: string): any
+	local weaponType = if playedType == "swordDirectional" then "sword" else playedType
 	local out = { tip = 0.5, butt = -0.3, half = 0.1 }
 	if string.find(weaponType, "sword", 1, true) then
 		out = { tip = 4.4, butt = -0.8, half = 0.15 }
@@ -416,7 +468,7 @@ local function crouchedSwing(
 	client.frames(90)
 
 	local envelope = weaponEnvelope(s, weaponType)
-	local base = string.gsub(weaponType, "2h", "")
+	local base = if weaponType == "swordDirectional" then "sword" else string.gsub(weaponType, "2h", "")
 	local grip = s.CFrame.new(0, -0.15, 0)
 		* s.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)
 		* s.CFrame.fromEulerAnglesYXZ(-math.rad(s.grips.get(base).gripPitchDeg), 0, 0)
@@ -451,6 +503,11 @@ local function crouchedSwing(
 			end,
 		},
 		CFrame = s.CFrame,
+		script = { Parent = {
+			WaitForChild = function(): any
+				return client.shieldWatch
+			end,
+		} },
 		require = function(target: any): any
 			return target
 		end,
@@ -473,7 +530,7 @@ local function crouchedSwing(
 	)
 	-- At weight 1 the root height is the crouch alone (the melee height is replaced), so it shows the course of the raise.
 	local rising, previous = true, height()
-	for _ = 1, math.floor(1.6 * fps) do
+	for _ = 1, math.floor((1.1 + s.driver.stepDuration(weaponType, step)) * fps) do
 		client.frames(1, 1 / fps)
 		local value = clearance()
 		if value < out.low then
@@ -1223,6 +1280,50 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "EldoriaMovementPose client: the sword guard moves the sword arm of own and remote players, one pose per direction, until it goes down",
+		run = function(s)
+			local own, other = newCharacter(s), newCharacter(s)
+			local client = newClient(s, { newPlayer(own), newPlayer(other) })
+			own.set("EldoriaGuardDir", "left")
+			client.frames(60)
+			expect(#client.signal.connections == 0, "no sword in the hand: no guard")
+			for _, character in ipairs({ own, other }) do
+				local tool = attach(newInstance("Tool", "Sword"), character)
+				function tool.GetAttribute(_: any, name: string): any
+					return if name == "_ItemId" then "IronSword" else nil
+				end
+				character.ChildAdded:fire(tool)
+			end
+			client.frames(1)
+			expect(
+				own.joints.RightHand.Transform ~= s.CFrame.identity,
+				"the sword arrived after the direction"
+			)
+			for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, character in ipairs({ own, other }) do
+					character.set("EldoriaGuardDir", direction)
+				end
+				client.frames(60)
+				for _, character in ipairs({ own, other }) do
+					for key, pose in pairs(s.directional.guards[direction]) do
+						local shown = character.joints[key].Transform
+						expect(sameFrame(shown, s.pose.limb(pose), 1e-4), direction .. " " .. key)
+					end
+					for _, key in ipairs({ "LeftUpperArm", "LeftLowerArm", "LeftHand", "UpperTorso" }) do
+						expect(character.joints[key].Transform == s.CFrame.identity, "left free: " .. key)
+					end
+				end
+			end
+			own.set("EldoriaGuardDir", "sideways")
+			other.set("EldoriaGuardDir", nil)
+			client.frames(60)
+			for _, character in ipairs({ own, other }) do
+				expect(character.joints.RightLowerArm.Transform == s.CFrame.identity, "lowered")
+			end
+			expect(#client.signal.connections == 0, "nothing left running")
+		end,
+	},
+	{
 		name = "EldoriaMovementPose client: a block waits for the arm, survives replaced joints and shares the wait with the crouch",
 		run = function(s)
 			local character = newCharacter(s)
@@ -1348,9 +1449,11 @@ local cases: { Case } = {
 		name = "EldoriaMovementPose client: held weapon and every swing stay above the floor while crouched, local rate and 30 fps",
 		run = function(s)
 			local swings = 0
+			local animations = table.clone(s.melee.animations)
+			animations.swordDirectional = s.directional.clips
 			for _, model in ipairs({ "calibrated", 0.9, 1, 1.1 } :: { any }) do
 				for _, fps in ipairs(if model == "calibrated" then { 60, 30 } else { 60 }) do
-					for weaponType, steps in pairs(s.melee.animations) do
+					for weaponType, steps in pairs(animations) do
 						for step in ipairs(steps) do
 							for _, moving in ipairs({ false, true }) do
 								local run = crouchedSwing(s, model, weaponType, step, moving, fps)
@@ -1370,7 +1473,9 @@ local cases: { Case } = {
 								-- One rise, one plateau, one descent; other weapons stay at full depth.
 								expect(run.turns <= 1, label .. ": oscillates, turns " .. run.turns)
 								expect(near(run.after, run.before, 1e-3), label .. ": full depth again")
-								local deep = weaponType == "sword" or weaponType == "axe"
+								local deep = weaponType == "sword"
+									or weaponType == "axe"
+									or weaponType == "swordDirectional"
 								expect(deep or near(run.highest, run.before, 1e-3), label .. ": not raised")
 								swings += 1
 							end
@@ -1447,6 +1552,7 @@ local cases: { Case } = {
 				"CharacterJointWriter.forCharacter(character)",
 				'"EldoriaSneaking"',
 				'"EldoriaBlocking"',
+				'"EldoriaGuardDir"',
 				'"EldoriaDodgeSeq"',
 				"DodgeDash.DEFAULTS.staleWindow",
 				"Players.PlayerRemoving:Connect",
@@ -1457,4 +1563,22 @@ local cases: { Case } = {
 	},
 }
 
-return cases
+-- The block body and the fakes for other case files (LegStanceCases); the runner only iterates the list part.
+local exported: any = cases
+exported.kit = {
+	measured = measured,
+	calibratedBody = calibratedBody,
+	kinematics = kinematics,
+	cornersLow = cornersLow,
+	newInstance = newInstance,
+	newSignal = newSignal,
+	attach = attach,
+	newCharacter = newCharacter,
+	newPlayer = newPlayer,
+	newClient = newClient,
+	transformsOf = transformsOf,
+	weaponEnvelope = weaponEnvelope,
+	dodge = dodge,
+}
+
+return exported
