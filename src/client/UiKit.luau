@@ -1,7 +1,8 @@
 --[[
-	UiKit: plain helper functions that build Eldoria's UI pieces (panel, item slot, code-drawn item
+	UiKit: plain helper functions that build Eldoria's UI pieces (panel, item slot, item
 	icons, tooltip, bar). No framework, no state owner, no per-frame work, no network access and no
-	asset ids: icons are composed from Frames sized with Scale so every slot size works.
+	asset ids in this file: item icons are the uploaded images from the shared ItemIconImages module, and
+	items without an image fall back to icons composed from Frames sized with Scale so every slot size works.
 
 	ModuleScript (not a LocalScript). It loads the shared data modules by waiting for them with a
 	timeout, like the MeleeAnimator load-order fix. Rarity is display-only.
@@ -30,6 +31,7 @@ end
 
 local UiTheme = loadShared("UiTheme")
 local ItemIcons = loadShared("ItemIcons")
+local ItemIconImages = loadShared("ItemIconImages")
 local UiLayout = loadShared("UiLayout")
 local ItemData = loadShared("ItemData")
 local HealingUse = loadShared("HealingUse")
@@ -891,12 +893,33 @@ function drawers.generic(ctx, tint, accent)
 	part(ctx, 0.38, 0.4, 0.1, 0.05, WHITE, { rot = -45, corner = 0.5, alpha = 0.6, name = "Glint" })
 end
 
--- Draws itemId's icon into a square container (replacing earlier content). Returns a clear function.
+-- Draws itemId's icon into a square container (replacing earlier content): the uploaded Blender image when
+-- ItemIconImages maps the id, else the code-drawn icon. Returns a clear function.
 function UiKit.drawIcon(container, itemId)
 	container.ClipsDescendants = true
 	for _, child in ipairs(container:GetChildren()) do
 		if child:IsA("GuiObject") then
 			child:Destroy()
+		end
+	end
+	local image = ItemIconImages.imageFor(itemId)
+	if image then
+		make("ImageLabel", {
+			Name = "IconImage",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			Image = image,
+			ScaleType = Enum.ScaleType.Fit,
+			Active = false,
+			ZIndex = 1,
+		}, container)
+		return function()
+			for _, child in ipairs(container:GetChildren()) do
+				if child:IsA("GuiObject") then
+					child:Destroy()
+				end
+			end
 		end
 	end
 	local spec = ItemIcons.get(itemId)

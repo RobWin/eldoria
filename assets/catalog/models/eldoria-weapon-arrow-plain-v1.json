@@ -4,5 +4,16 @@
   "category": "ammunition",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121833990677322",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "114388364841356",
+      "state": "current"
+    }
+  ]
 }

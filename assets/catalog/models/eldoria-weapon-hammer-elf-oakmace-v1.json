@@ -9,7 +9,18 @@
     "hammer",
     "elf"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "76649745560831",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "139268803817264",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "E11",
   "unmergedBranch": "claude/model-hammer-a63811"

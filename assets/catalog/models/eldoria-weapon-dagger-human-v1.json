@@ -9,7 +9,18 @@
     "dagger",
     "human"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "84931014572948",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "84728987873542",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "H16",
   "unmergedBranch": "claude/model-dagger-8f252a"
