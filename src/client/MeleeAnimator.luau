@@ -170,25 +170,26 @@ function MeleeAnimator:_prepareTrail(tool)
 		self.trail = existing
 		return
 	end
-	local half = part.Size.Magnitude * 0.35
 	-- Blade direction in part space: -Z, or +Y on a turned template Handle (attribute set by the server).
-	local blade = if part.Name == "Handle" and tool:GetAttribute("BladeAlongHandleY")
-		then Vector3.new(0, 1, 0)
-		else Vector3.new(0, 0, -1)
+	local alongY = part.Name == "Handle" and tool:GetAttribute("BladeAlongHandleY") == true
+	local blade = if alongY then Vector3.new(0, 1, 0) else Vector3.new(0, 0, -1)
+	local base, tip = TrailMarkers.bladeSpan(if alongY then part.Size.Y else part.Size.Z)
 	local a0 = Instance.new("Attachment")
 	a0.Name = "EldoriaTrailTip"
-	a0.Position = blade * half
+	a0.Position = blade * tip
 	a0.Parent = part
 	local a1 = Instance.new("Attachment")
 	a1.Name = "EldoriaTrailBase"
-	a1.Position = blade * (-half * 0.1)
+	a1.Position = blade * base
 	a1.Parent = part
 	local trail = Instance.new("Trail")
 	trail.Name = "EldoriaMeleeTrail"
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
-	trail.Lifetime = 0.2
-	trail.Transparency = NumberSequence.new(0.3, 1)
+	trail.Lifetime = 0.12
+	trail.Color = ColorSequence.new(Color3.fromRGB(150, 158, 168)) -- muted steel
+	trail.Transparency = NumberSequence.new(0.5, 1)
+	trail.WidthScale = NumberSequence.new(1, 0.15)
 	trail.Enabled = false
 	trail.Parent = part
 	self.trail = trail

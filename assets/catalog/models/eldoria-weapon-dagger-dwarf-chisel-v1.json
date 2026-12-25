@@ -9,7 +9,18 @@
     "dagger",
     "dwarf"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "120182859561274",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "140685607858176",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "D07",
   "unmergedBranch": "claude/model-dagger-8f252a"

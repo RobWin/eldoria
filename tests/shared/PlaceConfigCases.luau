@@ -95,6 +95,20 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "placeconfig: a gate label is its display name, else the realm name",
+		run = function(p)
+			expect(p.gateLabel("four", "Vier Reiche") == "Vier Reiche", "display name wins")
+			expect(
+				p.gateLabel("four", "") == "four" and p.gateLabel("four", nil) == "four",
+				"empty or missing"
+			)
+			expect(
+				p.gateLabel("Elves", 5) == "Elves" and p.gateLabel("Elves", true) == "Elves",
+				"not a string"
+			)
+		end,
+	},
+	{
 		name = "placeconfig: the run slice is on in a realm, off in the hub, and follows the flag elsewhere",
 		run = function(p)
 			expect(p.runSliceEnabled("realm", false) and p.runSliceEnabled("realm", nil))

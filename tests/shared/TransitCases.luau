@@ -110,6 +110,8 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 	s.races = {} -- [player] = race; the player has "Elf" unless s.noRace
 	s.pending = {} -- [player] = published attribute
 	s.events = {}
+	s.looks = {} -- [player] = chosen look
+	s.applied = {} -- every applyLook call
 	local ids = 0
 	s.transit = ctx.Transit.new({
 		store = { update = w.update },
@@ -167,6 +169,20 @@ local function newServer(ctx: any, w: any, placeId: number, serverId: string): a
 		end,
 		getRace = function(player: any)
 			return s.races[player] or (if s.noRace then nil else "Elf")
+		end,
+		getLook = function(player: any)
+			if s.lookFault then
+				error("no look")
+			end
+			return s.looks[player]
+		end,
+		applyLook = function(player: any, race: string, look: any)
+			s.looks[player] = look
+			table.insert(s.applied, { race = race, look = look })
+			table.insert(s.events, "look=" .. race)
+			if s.applyLookFault then
+				error("no bridge")
+			end
 		end,
 		setArrivalPending = function(player: any, pending: boolean)
 			s.pending[player] = pending
@@ -3044,6 +3060,134 @@ local cases: { Case } = {
 			realm.returns.leave(player)
 			local _, _, after = realm.returns.freeze(player)
 			eq(after.stage, nil, "leave cleared it")
+		end,
+	},
+	{
+		name = "transit look: the record carries a bounded copy; forged or oversized ones are dropped, not the stash",
+		run = function(ctx)
+			local look = { hair = "short", skin = "deep" }
+			local copy = ctx.Record.lookOf(look)
+			assert(copy ~= look and copy.hair == "short" and copy.skin == "deep", "a copy")
+			local many = {}
+			for index = 1, 11 do
+				many["slot" .. index] = "x"
+			end
+			local bad: { any } = {
+				"short",
+				3,
+				{},
+				many,
+				{ hair = string.rep("a", 33) },
+				{ [string.rep("a", 33)] = "x" },
+				{ hair = "short", skin = 1 },
+				{ [1] = "short" },
+				{ hair = { "short" } },
+			}
+			local function known()
+				return true
+			end
+			for index, value in ipairs(bad) do
+				local record = ctx.Record.build({
+					userId = USER,
+					nonce = "n1",
+					destinationPlaceId = 5,
+					issuedAt = 1,
+					stash = { Wood = 4 },
+					look = value,
+				}, known)
+				assert(record and record.look == nil and record.stash.Wood == 4, "dropped " .. index)
+			end
+			-- A record without the field (older server) or with a forged one still claims; no look is applied.
+			for _, forged in ipairs({ false, "junk", many } :: { any }) do
+				local w, hub, player = hubWithWood(ctx)
+				hub.looks[player] = { hair = "short" }
+				hub.depart(player)
+				w.store[tostring(USER)].look = forged or nil
+				local realm = newRealm(ctx, w)
+				local traveller = moveTo(hub, realm, player)
+				eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "claimed")
+				eq(#realm.applied, 0, "nothing applied")
+				eq(realm.returns.freeze(traveller).Wood, 30, "stash")
+			end
+		end,
+	},
+	{
+		name = "transit look: hub to realm and back carries it, before the stash and also when a return is retried",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.looks[player] = { hair = "short" }
+			hub.depart(player)
+			eq(w.store[tostring(USER)].look.hair, "short", "first record")
+			eq(w.store[tostring(USER)].v, 1, "version unchanged")
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			arrive(w, realm, traveller, hub.lastNonce())
+			eq(realm.applied[1].race, "Elf", "for the travelled race")
+			eq(realm.applied[1].look.hair, "short", "arrives")
+			eq(table.concat(realm.events, ","), "pending=true,look=Elf,pending=false", "order")
+
+			-- Changed in the realm; the return fails first. Every write reads the look again.
+			realm.looks[traveller] = { hair = "braid" }
+			realm.teleportMode = "throw"
+			realm.returns.runEnded(traveller)
+			w.advance(10)
+			eq(w.store[tostring(USER)].look.hair, "braid", "written")
+			realm.looks[traveller] = { hair = "none" }
+			realm.teleportMode = "ok"
+			w.advance(60)
+			eq(w.store[tostring(USER)].look.hair, "none", "retried with the current look")
+			local hub2 = newHub(ctx, w, "hub2")
+			hub2.transit.setHolder(hub2.holder)
+			local back = moveTo(realm, hub2, traveller)
+			eq(arrive(w, hub2, back, realm.lastNonce())().status, "claimed", "hub")
+			eq(hub2.looks[back].hair, "none", "home")
+			eq(hub2.usable(back), 30, "stash")
+		end,
+	},
+	{
+		name = "transit look: a failing read or apply never costs the stash",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.lookFault = true
+			local ok = hub.depart(player)
+			assert(ok and #hub.sent == 1, "departs without the look")
+			eq(w.store[tostring(USER)].look, nil, "no look")
+			assert(#hub.warnings > 0, "warned")
+
+			local w2, hub2, player2 = hubWithWood(ctx)
+			hub2.looks[player2] = { hair = "short" }
+			hub2.depart(player2)
+			local realm = newRealm(ctx, w2)
+			realm.applyLookFault = true
+			local traveller = moveTo(hub2, realm, player2)
+			local result = arrive(w2, realm, traveller, hub2.lastNonce())()
+			assert(result.status == "claimed" and result.race == "Elf", "claimed")
+			eq(realm.returns.freeze(traveller).Wood, 30, "stash")
+		end,
+	},
+	{
+		name = "transit look: a late arrival applies it with and without a chosen race, before the race",
+		run = function(ctx)
+			for _, chosen in ipairs({ false, "Orc", "Elf" } :: { any }) do
+				local w, hub, player = hubWithWood(ctx)
+				hub.looks[player] = { hair = "short" }
+				hub.depart(player)
+				local realm = newRealm(ctx, w)
+				realm.noRace = true
+				local traveller = moveTo(hub, realm, player)
+				w.faults = { "hang" }
+				arrive(w, realm, traveller, hub.lastNonce())
+				w.advance(5)
+				realm.races[traveller] = chosen or nil
+				w.unhang()
+				eq(
+					table.concat(realm.events, ","),
+					if chosen
+						then "pending=true,look=Elf,pending=false"
+						else "pending=true,look=Elf,race=Elf,pending=false",
+					"order"
+				)
+			end
 		end,
 	},
 }

@@ -1,7 +1,11 @@
 # UI item icons (Blender)
 
 Procedural, own-work 3D icons for inventory, shop and emblems. No external models, textures or
-downloads. Nothing here is uploaded or wired into the game; uploading needs explicit approval.
+downloads. The 256 px renders of every
+item in `ItemIcons.luau` are committed as `assets/ui/item-icons/<ItemId>.png` and were uploaded on
+2026-12-25 by the owner (ids in `ItemIconImages.luau` and `assets/catalog/roblox-asset-ids.md`, status
+"Loaded in Studio 98/98 on 2026-12-25; moderation checked: Arrow only"). `UiKit.drawIcon` shows the image; the code-drawn Frame icons stay the
+fallback for unmapped ids. Any new upload needs explicit approval.
 
 | File | Content |
 | --- | --- |
@@ -13,6 +17,7 @@ downloads. Nothing here is uploaded or wired into the game; uploading needs expl
 | `fam_gear.py`, `fam_gear2.py` | old/wooden/iron sword, stone axe and pickaxe, elder-staff, shortbow, arrow, wooden-shield, moon-salve, water-flask, wildberries, leather cap and gloves, padded-trousers, travel-boots, copper-ring, ward-amulet |
 | `fam_emblems.py`, `fam_emblems2.py` | emblem-human; emblem-elf, -dwarf, -orc, -neutral |
 | `fam_symbols.py` | shop-potion, shop-gate-key, the nine slot-empty-* silhouettes |
+| `fam_supplies.py` | hunting-crossbow, crossbow-bolt, war-arrow, fire-arrow, repair-kit, bandage |
 | `fam_weapons.py`, `run_weapons.py` | the weapon icons, see below |
 | `build_icons.py` | entry point over all families: render, `assets/specs/ui-icons.json`, contact sheets |
 | `run_batch_a.py`, `_b.py`, `_c.py` | render a subset with its own sheet, manifest untouched |

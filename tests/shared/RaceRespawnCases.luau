@@ -512,6 +512,12 @@ local function newWorld(s: any, options: any?): any
 	function world.setRace(player: any, raceId: string)
 		storage:FindFirstChild("EldoriaSetRace").Event:fire(player, raceId)
 	end
+	function world.setLook(player: any, raceId: string, look: any)
+		storage:FindFirstChild("EldoriaSetLook").Event:fire(player, raceId, look)
+	end
+	function world.getLook(player: any): any
+		return storage:FindFirstChild("EldoriaGetLook").OnInvoke(player)
+	end
 
 	-- One look request, after the cooldown of the one before.
 	function world.select(player: any, raceId: any, slot: any, optionId: any)
@@ -1367,6 +1373,73 @@ local cases: { Case } = {
 			expect(armor and armor:FindFirstChild("Armor_head"), "armour stays")
 			rebuild({})
 			expect(hair("Hair_Short") == 0, "visible without the helmet")
+		end,
+	},
+	{
+		name = "travelled look: stored before the race, drawn on the first dress and after a respawn",
+		run = function(s)
+			local world = newWorld(s, { outfit = true })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setLook(player, "Human", { hair = "short" })
+			expect(world.getLook(player) == nil, "no race yet")
+			world.setRace(player, "Human")
+			expect(world.getLook(player).hair == "short", "readable for the next departure")
+			expect(player:GetAttribute("EldoriaLookHair") == "short", "published")
+			world.finish(player, character)
+			expect(countNamed(character, "Hair_Short") == 1, names(character))
+			expect(countNamed(character, "Hair_Swept") == 0, "default replaced")
+			expect(character:GetAttribute("EldoriaAppearanceRev") == 1, "one dress")
+			local second = world.spawn(player)
+			world.finish(player, second)
+			expect(countNamed(second, "Hair_Short") == 1, "respawn")
+			checkIdle(world, second)
+		end,
+	},
+	{
+		name = "travelled look: a late one re-dresses an active race without healing; the player's choice wins",
+		run = function(s)
+			local world = newWorld(s, { outfit = true })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Human")
+			world.finish(player, character)
+			world.select(player, "Human", "hair", "braid")
+			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
+			world.setLook(player, "Human", { hair = "short", skin = "deep" })
+			world.advance(0)
+			expect(countNamed(character, "Hair_Braid") == 1, "own hair kept: " .. names(character))
+			expect(countNamed(character, "Hair_Short") == 0, "travelled hair ignored")
+			expect(player:GetAttribute("EldoriaLookSkin") == "deep", "unset slot filled")
+			expect(
+				character:FindFirstChild("Head").Color == s.roblox.Color3.fromRGB(104, 72, 52),
+				"re-dressed"
+			)
+			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "travelled look: another race is only stored; a departed player is ignored",
+		run = function(s)
+			local world = newWorld(s, { outfit = true })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Human")
+			world.finish(player, character)
+			local rev = character:GetAttribute("EldoriaAppearanceRev")
+			world.setLook(player, "Elf", { skin = "deep" })
+			world.advance(0)
+			expect(character:GetAttribute("EldoriaAppearanceRev") == rev, "not re-dressed")
+			expect(player:GetAttribute("EldoriaLookSkin") == nil, "not published")
+			world.setRace(player, "Elf")
+			world.advance(0)
+			expect(player:GetAttribute("EldoriaLookSkin") == "deep", "used with that race")
+			world.leave(player)
+			world.setLook(player, "Human", { hair = "short" })
+			local again = world.join()
+			world.setRace(again, "Human")
+			expect(world.getLook(again) == nil, "nothing kept")
 		end,
 	},
 }

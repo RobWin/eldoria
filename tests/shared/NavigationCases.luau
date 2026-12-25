@@ -804,19 +804,15 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "nav realm: the combined place has a full 256 x 256 generated grid",
+		name = "nav realm: the combined place keeps its landmarks and has an empty baked grid (surveyed at run time)",
 		run = function(s)
 			local four = s.data.forPlace("realm", "four")
 			assert(four ~= nil and four == s.data.realms.four and four.id == "four", "four realm")
 			local e = four.extents
 			assert(e.minX == -8000 and e.maxX == 8000 and e.minZ == -8000 and e.maxZ == 8000, "extents")
-			assert(four.gridWidth == 256 and four.gridHeight == 256, "grid size")
-			assert(#four.classes == 256 and #four.heights == 256, "row count")
-			for row = 1, 256 do
-				assert(#four.classes[row] == 256 and #four.heights[row] == 256, "row length " .. row)
-				assert(not string.find(four.classes[row], "[^gfsdrnalwo]"), "class chars " .. row)
-				assert(not string.find(four.heights[row], "[^%w%-_]"), "height chars " .. row)
-			end
+			assert(four.gridWidth == 0 and four.gridHeight == 0, "grid size")
+			assert(#four.classes == 0 and #four.heights == 0, "no baked rows")
+			assert(not s.realm.hasTerrainData(four), "no terrain data")
 			assert(s.realm.validate(four, s.math.validExtents), "valid")
 			assert(#four.pois > 0, "landmarks")
 			for _, poi in ipairs(four.pois) do

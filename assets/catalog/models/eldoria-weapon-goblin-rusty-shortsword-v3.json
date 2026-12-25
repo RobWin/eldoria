@@ -4,5 +4,16 @@
   "category": "weapon",
   "realms": [],
   "tags": [],
-  "ids": []
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133863352118414",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "120059692235832",
+      "state": "current"
+    }
+  ]
 }

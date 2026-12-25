@@ -114,6 +114,34 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "PlayerLooks.seed: only catalogue options, only unchosen slots, no cooldown or ready check",
+		run = function(s)
+			local looks, clock = newLooks(s)
+			local player = {}
+			assert(looks.select(player, "Human", "hair", "braid", context()), "own choice")
+			assert(looks.seed(player, "Human", { hair = "short", skin = "deep", face = "nope", legs = "x" }))
+			local stored = looks.get(player, "Human")
+			assert(stored.hair == "braid", "the player's own choice wins")
+			assert(stored.skin == "deep" and stored.face == nil and stored.legs == nil, "validated")
+			assert(not looks.seed(player, "Human", { hair = "short", skin = "tanned" }), "nothing new")
+			local bad: { any } = {
+				{ 1, { hair = "short" } } :: { any },
+				{ "Nope", { hair = "short" } } :: { any },
+				{ "Elf", "long" } :: { any },
+				{ "Elf", { hair = 5 } } :: { any },
+				{ "Elf", { hair = "short" } } :: { any },
+				{ "Elf", { hair = string.rep("a", 33) } } :: { any },
+			}
+			for index, entry in bad do
+				assert(not looks.seed(player, entry[1], entry[2]), "refused " .. index)
+			end
+			assert(looks.get(player, "Elf") == nil, "nothing stored")
+			assert(looks.seed(player, "Elf", { hair = "long" }), "a second race")
+			clock.now += 1
+			assert(looks.select(player, "Human", "hair", "short", context()), "the choice stays changeable")
+		end,
+	},
+	{
 		name = "PlayerLooks: every refusal leaves the choice unchanged; forget clears it",
 		run = function(s)
 			local looks, clock = newLooks(s)

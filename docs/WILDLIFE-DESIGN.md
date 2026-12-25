@@ -92,6 +92,25 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 5. Adapter/Port: passive faction path, leash clamp, carcass attributes (needs plan check and tests).
 6. Models, rigs, then Studio import and playtest.
 
+## Current slice: ambient animals (implemented, not yet verified in Studio)
+
+Deer, roe deer and rabbit live around players in sandbox and realm places (never the hub): folder
+`workspace.Wildlife`, states idle / graze / walk / alert / flee, no loot, no damage. The wolf stays the hostile enemy
+and only takes its new model (`Creatures.Wolf_Default`). Code: `Wildlife.server`, `WildlifeBrain`, `WildlifeRules`,
+`WildlifeLibrary`, `EldoriaWildlifeAnim`, shared `WildlifeClips` and the generated `WildlifeManifest`. A species with
+`assetId = 0` or a failed load is left out.
+
+Interim deviations from the plan above:
+
+- A standalone spawner instead of the passive faction of `Mobs.luau`, because Mobs is tied to damage and loot.
+- Movement by `Humanoid:MoveTo` (server-owned); not benchmarked.
+- Caps: 6 animals per player, 24 in total; ring 80-200 studs, despawn beyond 300 (placeholder numbers).
+- Animals are undamageable and block no arrows, blades or sight (`CanQuery` and `CanCollide` off).
+
+Migration with the hunting slice: move the species onto the shared creature path (`WildlifeDefs`, passive faction in
+the adapter, carcass attributes), make the models queryable, replace the health reset by real damage and server-owned
+drops, then delete `Wildlife.server`. `WildlifeBrain` stays or merges into the Mobs passive behaviour; decide then.
+
 ## Open questions
 
 - Should predators other than the hostile wolf exist as neutral (retaliating) animals? (Proposal: only Ash Hog.)

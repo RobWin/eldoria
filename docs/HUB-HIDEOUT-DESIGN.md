@@ -289,7 +289,7 @@ What can be built before #12: the scene, slot markers, definitions, pure rules (
 Workspace
   Hub (Folder)
     Plaza            -- lobby plaza, gates, party spot, spawns
-    RealmGates       -- Gate_Humans/Elves/Dwarves/Orcs (Model, attribute Realm)
+    RealmGates       -- one gate into the combined realm "Vier Reiche" (realm id four, place 76842038277632; owner decision 2026-12-25; the four single realm places have no hub gate for now), attributes Realm, RealmPlaceId, DisplayName. Earlier plan: Gate_Humans/Elves/Dwarves/Orcs
     PartySpot        -- meeting circle, tag PartyMeetingSpot
     Hideout          -- stash hall, trophy wall, workshop, armory, living corner
       Stash / Armory / Trophy / Workshop / Living (Folders)
@@ -609,7 +609,7 @@ With a 16000-stud Hub a single gate at the plaza is not enough. Every entry poin
 
 | Station | Where | Gates | Count |
 | --- | --- | --- | --- |
-| Start plaza | Origin | All four realms | 1 |
+| Start plaza | Origin | One gate, the combined realm "Vier Reiche" (owner decision 2026-12-25; the four single realm gates below are the earlier plan, not offered for now) | 1 |
 | District Departure Hall | Each market quarter, 190 studs outward of the stalls | The district's own realm (Humans N, Elves E, Orcs S, Dwarves W) | 4 |
 | Expedition Camp | NE (3000,-3000), NW (-3000,-3000), SE (3000,3000), SW (-1700,2900) | All four realms in an arc around a campfire, tents, queue boards | 4 |
 
@@ -643,7 +643,7 @@ Goal: the Hub loads fast at +-8000 studs with many players. State below is what 
 | StreamingEnabled | on; `StreamingMinRadius` 128, `StreamingTargetRadius` 1536 (PC first), `StreamingIntegrityMode` PauseOutsideLoadedArea |
 | Spatial chunking | vegetation in 1,536 region folders (`Scenery/Veg/<cx>_<cz>`, 256-stud cells); districts, stations, landmarks and outskirts are separate top-level folders, so each district streams as its own unit |
 | Atomic | 48 buildings/props (departure halls, camps, gates, market quarters, landmarks, outskirts sites, lodge parts): they appear whole or not at all |
-| Persistent | only the 4 plaza realm gates (critical, always loaded) |
+| Persistent | only the plaza realm gate(s) (4 in the earlier plan, 1 now) (critical, always loaded) |
 | LOD | `LevelOfDetail = SLIM` on 8,530 static models (all vegetation, stations, landmarks, outskirts). SLIM is BETA and needs a published place with Team Create; the property accepts the value in Edit, but its effect is NOT verified. `Workspace.EnableSLIMAvatars` is not exposed in this Studio build |
 | Decor parts | 8,766 non-collidable parts set `CanQuery=false`, `CanTouch=false`, `CastShadow=false`; neon parts no shadows |
 | Lights | 112 point lights, all `Shadows=false`; fire 8, smoke 2, particle emitter 1 |
@@ -667,6 +667,8 @@ Goal: the Hub loads fast at +-8000 studs with many players. State below is what 
 The Hub is +-8000 studs; walking to the centre for every run is too far. Two measures: more gate plazas, and server-authoritative fast travel inside the Hub.
 
 ### 20.1 Gate plazas (built in the draft place, version 16)
+
+Note (owner decision 2026-12-25): the hub offers one gate only, into the combined realm "Vier Reiche" (realm id `four`, place 76842038277632); the four single realm places get no hub gate for now. The gate counts in this section and in section 18 describe the earlier plan.
 
 | Station | Count | Gates | Queue boards | Party spot |
 | --- | --- | --- | --- | --- |

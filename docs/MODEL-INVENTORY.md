@@ -47,7 +47,7 @@ Source: [src/shared/Eldoria/CreatureFactory.luau](https://github.com/RobWin/eldo
 | IronSword | 22 | 0 | 3 IronOre + 1 Wood |
 | ElderStaff | 26 | 1 | 3 Elderwood + 1 Moonpetal |
 
-Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. Exception (INTERIM): IronSword can show the Blender longsword v3 built at runtime, see [Longsword v3](#longsword-v3-interim-code-mesh) below; the eight enemy weapon rows with a `meshId` in `WeaponDefs` use their uploaded meshes the same way (not seen in Studio). ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
+Generic fallback creates a primitive Handle and Blade; an approved Tool must provide MeshPart Handle and MeshId. A distinct textured mesh per weapon is not evidenced. Exception (INTERIM): IronSword can show the Blender longsword v3 built at runtime, see [Longsword v3](#longsword-v3-interim-code-mesh) below; the 52 `WeaponDefs` rows with a `meshId` use their uploaded meshes the same way (not seen in Studio). ItemData also defines 18 materials (Wood, Stone, IronOre, Herb, WolfPelt, GoblinTrinket, Elderwood, Moonpetal, Glowcap, BoarHide, BanditCoin, BoneShard, SpiderSilk, RatTail, SlimeGel, StoneShard, ImpAsh, WyvernScale) and 2 consumables (HealingSalve 50 HP, MoonSalve 100 HP), six recipes total. These are logical definitions, not 26 independently modeled meshes.
 
 ## World and props
 
@@ -107,7 +107,7 @@ First-party Blender renders (`tools/gen/nav_icons.py`), uploaded with the owner'
 
 ## Weapon items from WeaponDefs
 
-52 placeholder items (8 hammers, 8 spears, 22 daggers, 10 swords, 4 axes) are generated from `src/shared/Eldoria/WeaponDefs.luau`; 8 of them (the enemy weapons, see below) have an uploaded mesh id; the other 44 models exist only as local files, are not uploaded and use prototype builds. Asset ids go into the row's `meshId`, see [WEAPON-ITEMS.md](WEAPON-ITEMS.md); its SYNC table maps every model spec and arsenal id to its item id and upload status.
+52 placeholder items (8 hammers, 8 spears, 22 daggers, 10 swords, 4 axes) are generated from `src/shared/Eldoria/WeaponDefs.luau`; all 52 have an uploaded mesh id (8 enemy weapons 2026-12-23, the other 44 on 2026-12-25; prototype builds are only the fallback). Asset ids go into the row's `meshId`, see [WEAPON-ITEMS.md](WEAPON-ITEMS.md); its SYNC table maps every model spec and arsenal id to its item id and upload status.
 
 ### Uploaded enemy weapon meshes (2026-12-23)
 
