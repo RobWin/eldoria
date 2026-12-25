@@ -229,7 +229,8 @@ KIT_PAIR_OK = {
     ("elf_boots", "elf_boots", "cross"): (58, "the boot shaft ends inside the shoe of the same boot"),
 }
 HANDS_F = dict(hands.ELF, collar=tuple(round(v * 0.94, 4) for v in hands.ELF["collar"]),
-               finger_radii=[0.034, 0.036, 0.034, 0.029], finger_length=0.42, thumb_radius=0.038, wrist_end=(0.116, 0.130))
+               finger_radii=[0.034, 0.036, 0.034, 0.029], finger_length=0.42, thumb_radius=0.038, wrist_end=(0.116, 0.130),
+               clamp_fade=0.12)  # margin under heroes.WRIST_STEP
 ACCEPTED = [dict(a, maxOutside=cap) for a, cap in zip(E.ACCEPTED, (63, 60))]
 
 SHOULDER_Y = round(0.598 + ELF_F["pivots"]["UpperTorso", "LeftShoulderRigAttachment"][1], 4)  # 0.598: reference rig

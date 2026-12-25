@@ -127,7 +127,7 @@ ELF = dict(
     finger_radii=[0.037, 0.039, 0.037, 0.032], finger_gap=0.016, finger_length=0.43,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.42, 0.31, 0.27),
     joint_bulge=(0.08, 0.07, 0.05), taper=0.82, thumb_radius=0.042, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.0, heel_depth=0.6, heel_tau=20.0, saddle=0.0, flare=1.15, heel_end=0.95, heel_x=0.0, clamp_fade=0.1,
+    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.015, heel_round=0.045, heel_depth=0.6, heel_tau=20.0, saddle=0.0, flare=1.15, heel_end=0.75, heel_x=0.0, clamp_fade=0.1,
     clamp_c=0.5,
     # thumb root a little further inside the hand: deep enough in the narrower block without a flap beyond the wrist
     cmc=dict(ORC["cmc"], grip=(0.06, -0.02, 0.85)),
@@ -556,6 +556,7 @@ def clamp_to_wrist(P, pose, p, r):
 
 
 def carpal_block(P, pose):
+    # heel_round (narrow wrists): depth of a quarter-round underside, instead of the flat stump with a hard rim
     """Rounded carpal block centred on the wrist pivot: domed top inside the forearm, full wrist_end width at the arm end,
     smooth taper into the palm heel. Grip pose: the underside turns parallel to the handle and stops just above the
     channel, so the palm heel stays nearly as wide as the wrist down to the curled fingers (no neck, ledge or knob)."""
@@ -590,7 +591,12 @@ def carpal_block(P, pose):
         rings.append(ring(start.lerp(end, t), a + (end_a - a) * f, b + (end_b - b) * f, tilt + (end_tau - tilt) * f))
     down = Vector((0.0, -1.0, 0.0))
     cap = (0.006, 0.012, 0.016) if wrap else (0.012, 0.022, 0.028)    # closely spaced: no chord cuts into the channel
-    rings += [ring(end + down * d, end_a * k, end_b * k, end_tau) for d, k in zip(cap, (0.85, 0.6, 0.3))]
+    shrink = (0.85, 0.6, 0.3)
+    if wrap and P.get("heel_round"):   # quarter-round underside of depth heel_round instead of a flat, hard-edged stump
+        turns = [math.radians(a) for a in (18, 36, 52, 66, 78)]
+        cap = tuple(P["heel_round"] * math.sin(t) for t in turns)
+        shrink = tuple(math.cos(t) for t in turns)
+    rings += [ring(end + down * d, end_a * k, end_b * k, end_tau) for d, k in zip(cap, shrink)]
     top = h2g((0.0, WRIST[1] + dome, 0.0))
     verts, faces = loft_rings(rings, 64, top, end + down * (cap[-1] + 0.002))
     return [clear_of_handle(pose, v) for v in verts], faces

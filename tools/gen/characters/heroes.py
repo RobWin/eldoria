@@ -1625,7 +1625,8 @@ def wrist_fit_qa(lib, race_key, poses, wrist_end):
     for side, pose in zip(("Right", "Left"), poses):
         arm_mod = next(m for m in lib.modules.values() if m.kind == "body" and m.part == f"{side}LowerArm" and m.style == st)
         hand = lib.modules[f"body.{side}Hand.{hand_style(pose)}"].geo
-        scale = hbd.ball_scale(race_key, arm_mod.part) or Vector((1.0, 1.0, 1.0))
+        # always the final size: the hand is not scaled, the forearm is (bodyScale), also without ballsAtScale
+        scale = Vector(hbd.PROPORTIONS[race_key]["bodyScale"].get("LowerArm", (1.0, 1.0, 1.0)))
         att = f"{side}WristRigAttachment"
         pivot = ov.RIG.att(f"{side}Hand", att)
         shift = pivot - vc.vmul(scale, ov.RIG.att(arm_mod.part, att))
