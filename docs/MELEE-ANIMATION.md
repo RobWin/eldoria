@@ -615,8 +615,8 @@ cooldown, combo and the server are untouched, `MeleePoseData` too.
 
 | Race | One-handed | Two-handed |
 | --- | --- | --- |
-| Human | upright, weapon forward at waist height, off-hand (shield arm) in front of the chest | upright, weapon pointed forward from the hip |
-| Elf | side-on with the weapon shoulder ahead, blade light and extended, rear arm lifted behind; spear level at the chest, other shoulder ahead | side-on, blade or haft nearly upright; spear level at the chest |
+| Human | upright, weapon forward at waist height, off-hand (shield arm) in front of the chest; sword raised beside the head (fist at jaw height, elbow bent and low), blade up and forward, ready to strike | upright, weapon pointed forward from the hip |
+| Elf | side-on with the weapon shoulder ahead, blade light and extended, rear arm lifted behind; sword raised high, fist level with the top of the head, blade up and forward, overhead-ready; spear level at the chest, other shoulder ahead | side-on, blade or haft nearly upright; spear level at the chest |
 | Dwarf | bent 32 to 34 degrees, weapon across the chest, left fist low and close; spear low at the hip | bent, haft low across the belly |
 | Orc | hunched, left arm wide, weapon up over the right shoulder pointing back; spear and dagger raised | hunched, weapon raised in front (spear: held at the chest) |
 
@@ -636,6 +636,9 @@ cooldown, combo and the server are untouched, `MeleePoseData` too.
 - Race lean: `RaceMotion.swingOffset` turns the UpperTorso in the follow-through (30 % reversed in the wind-up): Human 0, Elf
   5 degrees back and 5 further round, Dwarf 7 forward and 4 less round, Orc 9 forward and 11 further round. Exactly 0 at the
   start, from TrailOn to TrailOff and at End, so the strike keeps its tuned path.
+
+The raised sword stances of Human and Elf must not look like one of the four directional guards or wind-ups
+([DIRECTIONAL-MELEE](DIRECTIONAL-MELEE.md), Swing from the raised stances). Their blades point forward, the Orc's lies back over the shoulder.
 
 ### Combat legs
 

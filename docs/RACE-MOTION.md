@@ -39,7 +39,7 @@ Values are multipliers relative to Human (1.0) unless noted. `lean` is degrees, 
 | Land | crouch 1.0, recover 0.2 s | crouch 0.3, recover 0.15 s | crouch 1.2, recover 0.3 s | crouch 1.5, recover 0.4 s |
 | Melee style (not consumed) | swing amplitude 1.0 | 0.9 (light, precise) | 0.85 (short, chopping) | 1.2 (wide, heavy) |
 | Follow-through lean / twist, degrees (`followLeanDeg`, `followTwistDeg`) | 0 / 0 | -5 / 5 | 7 / -4 | 9 / 11 |
-| Weapon guard | upright, weapon forward, off-hand forward | upright, side-on, blade light | bent low, weapon close | hunched, wide, weapon raised |
+| Weapon guard | upright, weapon forward, off-hand forward; sword beside the head | upright, side-on, blade light; sword raised high | bent low, weapon close | hunched, wide, weapon raised |
 | Combat legs (standing, weapon drawn) | one foot ahead | narrow, rear foot turned side-on | wide, square, low | wide, long, low, rear heel up |
 | Guard with shield (one-handed) | shield forward | light, beside the body | hunched behind it | shield to the side, weapon high |
 | Bow ready (held, not drawn) | bow low in front | upright, side-on, bow vertical | bent low, arms close | hunched, arms wide |
