@@ -343,7 +343,7 @@ local cases: { Case } = {
 			for _, id in pairs(places.REALMS) do
 				table.insert(ids, id)
 			end
-			eq(#ids, 5, "hub and four realms")
+			eq(#ids, 6, "hub, four realms and the combined place")
 			for _, id in ipairs(ids) do
 				local role = places.role(id, places.UNIVERSE_ID)
 				eq(s.kit.grantsFor(role, nil), true, id .. " fresh join")

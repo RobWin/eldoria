@@ -27,12 +27,13 @@ import fam_gear2  # noqa: E402
 import fam_materials  # noqa: E402
 import fam_materials2  # noqa: E402
 import fam_materials3  # noqa: E402
+import fam_supplies  # noqa: E402
 import fam_symbols  # noqa: E402
 import fam_weapons  # noqa: E402
 import icon_studio as s  # noqa: E402
 
 FAMILIES = (fam_consumables, fam_armor, fam_materials, fam_materials2, fam_materials3, fam_gear, fam_gear2,
-            fam_emblems, fam_emblems2, fam_symbols)
+            fam_emblems, fam_emblems2, fam_symbols, fam_supplies)
 SHEET_SIZE = 20
 LICENCE = ("Eldoria Source-Available License; AI-assisted own work, ownership not legally reviewed, "
            "no commercial release before review")

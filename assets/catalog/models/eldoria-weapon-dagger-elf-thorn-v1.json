@@ -9,7 +9,18 @@
     "dagger",
     "elf"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "81772038908886",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "109138116127092",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "E06",
   "unmergedBranch": "claude/model-dagger-8f252a"

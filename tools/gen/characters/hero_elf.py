@@ -539,11 +539,12 @@ KIT_PAIR_OK = {
 }
 _WRIST = ("elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check "
           "contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf "
-          "wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.")
+          "wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1. The rounded grip heel contains a "
+          "few samples less of that reference ball than the flat stump did.")
 ACCEPTED = [
     {"id": f"elf-hand-wrist-ball-{side.lower()}", "kind": "jointBall", "module": f"body.{side}Hand.{style}",
      "attachment": f"{side}WristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": cap,
-     "reason": _WRIST} for side, style, cap in (("Left", "hero_open", 67), ("Right", "hero_grip", 65))]
+     "reason": _WRIST} for side, style, cap in (("Left", "hero_open", 59), ("Right", "hero_grip", 57))]
 
 
 def finish_spec(spec, row):

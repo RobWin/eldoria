@@ -3,8 +3,15 @@
 Each cap is the triangle-pair count the QA measured; a higher count or a stale entry fails the build."""
 CROSS = {
     "m": {
+        ('human_m_way_wraps', 'human_m_way_skirt'):
+            (22,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
+        ('human_m_trap_bracers', 'human_m_trap_coat'):
+            (11,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_m_mil_bracers', 'human_m_mil_belt'):
-            (26, 'hanging forearm guards rest against the hip layers'),
+            (46,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_m_mil_bracers', 'human_m_mil_skirt'):
             (18, 'hanging forearm guards rest against the hip layers'),
         ('human_m_mil_gambeson', 'human_m_mil_belt'):
@@ -12,15 +19,18 @@ CROSS = {
         ('human_m_mil_gambeson', 'human_m_mil_skirt'):
             (109, 'layered garments of one outfit seat into each other'),
         ('human_m_trap_bracers', 'human_m_trap_belt'):
-            (26, 'hanging forearm guards rest against the hip layers'),
+            (28,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_m_way_wraps', 'human_m_way_belt'):
-            (30, 'hanging forearm guards rest against the hip layers'),
+            (34,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
     },
     "f": {
         ('human_f_mil_bracers', 'human_f_mil_belt'):
             (64, 'hanging forearm guards rest against the hip layers'),
         ('human_f_mil_bracers', 'human_f_mil_skirt'):
-            (103, 'hanging forearm guards rest against the hip layers'),
+            (114,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_f_mil_gambeson', 'human_f_mil_belt'):
             (74, 'layered garments of one outfit seat into each other'),
         ('human_f_mil_gambeson', 'human_f_mil_bracers'):
@@ -30,15 +40,18 @@ CROSS = {
         ('human_f_trap_bracers', 'human_f_trap_belt'):
             (69, 'hanging forearm guards rest against the hip layers'),
         ('human_f_trap_bracers', 'human_f_trap_coat'):
-            (67, 'layered garments of one outfit seat into each other'),
+            (80,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_f_trap_jerkin', 'human_f_trap_bracers'):
             (20, 'layered garments of one outfit seat into each other'),
         ('human_f_way_tunic', 'human_f_way_wraps'):
             (22, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_way_wraps', 'human_f_way_belt'):
-            (82, 'hanging forearm guards rest against the hip layers'),
+            (94,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_f_way_wraps', 'human_f_way_skirt'):
-            (99, 'hanging forearm guards rest against the hip layers'),
+            (116,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
     },
 }
 PAIRS = {
@@ -205,4 +218,4 @@ EXEMPT = {
         "peltPokes": {("human_f_trap_jerkin", "human_f_trap_mantle"): 1, ("human_f_wavy", "human_f_trap_mantle"): 7},
     },
 }
-WRIST = {'m': {'Left': 63, 'Right': 57}, 'f': {'Left': 65, 'Right': 63}}
+WRIST = {'m': {'Left': 53, 'Right': 55}, 'f': {'Left': 61, 'Right': 61}}

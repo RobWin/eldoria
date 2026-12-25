@@ -7,7 +7,18 @@
     "spear",
     "undead"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "110779450214295",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "131782269465217",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "U09",
   "unmergedBranch": "claude/model-spear-68757f"

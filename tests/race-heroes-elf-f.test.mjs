@@ -58,7 +58,7 @@ const tris = Object.fromEntries(elf.modules.map(m => [`${m.style}.${m.r15Part}`,
 
 test('female elf kit: hero_elf_f_v1 keeps its pieces and triangle counts', () => {
   assert.deepEqual(picks.hero_elf_f_v1, {head: 'circlet', torso: 'leaf', shins: 'elf_greaves', footwear: 'elf_boots'});
-  assert.equal(elf.recipes[0].triangles, 28660);
+  assert.equal(elf.recipes[0].triangles, 29020);
   assert.deepEqual(['elf_woman.Head', 'elf_hair_f.Head', 'elf_circlet.Head', 'elf_gorget.UpperTorso', 'elf_cuirass.UpperTorso', 'elf_pauldrons.LeftUpperArm',
     'elf_bracers.LeftLowerArm', 'elf_skirt.LowerTorso', 'elf_tassets.LowerTorso', 'elf_belt.LowerTorso'].map(k => tris[k]),
   [2996, 3968, 592, 936, 1456, 1088, 704, 1184, 312, 456]);

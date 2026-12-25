@@ -665,7 +665,15 @@ local cases: { Case } = {
 			)
 			check(s.stats.PRESET_STREAM > s.stats.RANK_STREAM, "apart from the other streams")
 			check(string.find(server, "FigureLibrary.start()", 1, true), "preload at boot")
-			check(string.find(server, "FigureLibrary.topple(root, humanoid)", 1, true), "death pose")
+			check(
+				string.find(
+					server,
+					'FigureLibrary.topple(root, humanoid, model:GetAttribute("RigKind"))',
+					1,
+					true
+				),
+				"death pose"
+			)
 			check(string.find(server, "attachFigureWeapon(model, config, position)", 1, true), "weapon")
 		end,
 	},
