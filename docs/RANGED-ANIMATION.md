@@ -406,8 +406,11 @@ Presentation only: no draw time, server rule or message changed. **The look is u
   Tool it changed and restores the transparency it found. In a frame in which the Animator is throttled the arm is not posed, so
   the static string is shown. A bow or hand without the needed parts keeps its static string.
 - **Arrow**: one anchored local part without collision, built by `BowArrowView.newPart` like the arrow in flight, placed at
-  `PreRender` with its tail on the string and pointing along the line to the middle of the grip, also when a short draw puts its own
-  middle past the grip (it used to turn round there). It is hidden on release.
+  `PreRender` with its tail on the string and pointing past the grip, also when a short draw puts its own middle past the grip (it
+  used to turn round there). It is hidden on release. It lies **over the bow hand**, half the depth of the hand plus 0.06 above the
+  middle of the grip; it used to run through hand and forearm. That height has one source, `BowIK.arrowHeight` (`Rig.arrow`):
+  `BowIK` puts the fingers there and `EldoriaBow` hands it to `BowStringView.show`. Without a fit to the body the height is 0, because the
+  keys hold the fingers at the middle of the grip.
 - **Other players** get both, from their posed draw. The crossbow is unchanged, and the limbs do not bend.
 - **Full draw of the keys** (block body, not fitted): the fingers are at (-0.48, 1.22, -0.94) in the root frame of the model, 0.11 studs from the cheek anchor (-0.4, 1.2,
   -0.87); the elbow is 0.27 above the shoulder. A key at 0.75 of the draw lifts the elbow early, so that the forearm
@@ -433,29 +436,52 @@ therefore solves both arms for the body at hand.
   turned joint frame, a bow model without a `String` part and the crossbow keep the keys.
 - **Targets**, by draw fraction: from `draw.solve` (0.25) to `draw.nock` (0.5) the weight of the solve rises from 0 to 1 with the
   fingers at the resting string (0.45 behind the Handle). Then they go to the cheek anchor, (-0.4, -0.4, -0.87) in a head of 1.2 studs, scaled with
-  the head. The bow is upright on the straight-ahead line through the fingers, as far out as 98.5 % of the arm
-  reaches; at the nock only as far as the left hand reaches too.
+  the head. The arrow lies on the line along the aim through the fingers; the bow stands square to it and lower by the height of the arrow
+  over the hand (0.25 studs on the avatar, 0.56 to 0.68 on block and tall bodies). It is as far out as 98.5 % of the arm
+  reaches along that line; at the nock only as far as the left hand reaches too.
+- **Aim pitch, own character only**: bow, arms and arrow follow the pitch of the camera, at most 30 degrees up or down, smoothed with a time constant
+  of 0.08 s (`BowIK.followPitch`) and starting level at each new pose. Torso and head stay as keyed. The pitch is not replicated, so other
+  players are still seen aiming level. Bodies without a fit and the crossbow do not follow it. When aiming down the bow elbow
+  turns outward, off the chest.
+- **Wide hands** (wider than 0.7 studs: block, block Orc and tall body) are drawn to a point up to 0.14 studs left of the cheek anchor, so less of the hand is
+  in the head. Real avatars go to the anchor itself. The way outward shortens the draw, so it is cut where less than 1.2 studs would
+  be left between fingers and bow, **measured along the aim**. That happens only on the block body at the upper limit (0.11 at +30).
 - **Torso and head stay as keyed.** Elbows are hinges with a fixed bend side: bow elbow down, string elbow out and a little down. The
-  string wrist turns up to 50 degrees, the bow wrist takes the rest: 53 to 76 degrees at full draw and up to 88 on the way (keys at full draw: 64 to 72).
+  string wrist turns up to 50 degrees, the bow wrist takes the rest: 49 to 78 degrees at full draw and up to 84 on the way, at +-30 degrees pitch 47 to 85
+  and up to 93 (keys at full draw: 64 to 72).
 - **Straight ahead** means the HumanoidRootPart. No race stance turns the LowerTorso, but the Animator may (walking): the arms undo that
   turn up to 30 degrees. At 20 degrees every body still aims; at 30 to the left the left arm gets too short on the way (7 degrees off).
 - **Blending**: the solved pose replaces the key sample inside a blend (`sample.target`), so a second draw and a draw seen late run
-  into it. The release is not solved: it recoils from the pose shown.
+  into it. The release is not solved: its keys are offsets on the pose shown, so it recoils from the pitched pose, which does not follow the
+  camera any more.
 
 | Check (5 measured bodies, 4 races) | Limit | Result |
 | --- | --- | --- |
-| Fingers to cheek anchor at full draw | 0.15 | 0.00 |
-| Arrow off straight ahead, nock to full draw | 3 degrees | below 0.1 |
-| Turn of a joint per 1/60 s frame, draws from 0.05 s, second and late draws | 60 degrees | 56 |
-| String hand in head or torso, avatar / block and tall bodies | frozen 0.05 / 0.26 | 0.04 / 0.25 |
-| String forearm (0.7 of its width), avatar / block and tall bodies | frozen 0.03 / 0.21 | 0.02 / 0.20 |
+| Fingers to cheek anchor at full draw, avatar / block and tall bodies | 0.15 | 0.00 / 0.14 |
+| Arrow off the aim, nock to full draw, pitch -30, 0 and +30 | 3 degrees | below 0.1 |
+| Full draw along the aim, pitch -30 to +30, shortest | 1.2 studs | avatar 1.51, Orc avatar 1.77, block 1.20, block Orc 1.25, tall 1.93 |
+| Turn of a joint per 1/60 s frame, draws from 0.05 s, second and late draws, camera jumps between -90 and 90 | 60 degrees | 57 (11 to 15 at a 1 s draw) |
+| String hand in head or torso, avatar / block and tall bodies | frozen 0.05 / 0.26 | 0.03 / 0.24 |
+| The same at +-30 | frozen 0.05 / 0.28 | 0.04 / 0.27 |
+| String forearm (0.7 of its width), avatar / block and tall bodies | frozen 0.03 / 0.21 | 0.02 / 0.18 |
+| The same at +-30 | frozen 0.06 / 0.21 | 0.05 / 0.19 |
+| Bow forearm (0.7 of its width) in the torso, level, then +-30 | frozen 0.14 / 0.23, then 0.17 / 0.3 | 0.13 / 0.22, then 0.16 / 0.30 |
+| Middle of the arrow (0.12 thick) to the bow hand / to the bow forearm (0.7 of its width) | at least 0.05 / -0.01 | 0.06 / 0.00 |
 
-**Known cost**: on the block and tall bodies the string hand sinks deeper into the head box than with the keys (0.25 against 0.07 studs). Their
-hands are 1 to 1.25 studs wide and the anchor lies 0.27 before the face; the keys stayed clear because they missed the anchor.
+The 1.2 studs hold for the pairs of race and body the game shows: the Orc keys on the Orc scales, the shared keys on the others. The Orc keys on the
+plain block body, a pair that does not occur, leave 1.09 studs at +30 even without any way outward.
 
-Tests: `tests/shared/BowIKCases.luau` (9) on the bodies of `tests/shared/BowRigs.luau`, two cases with the real client scripts in
-`BowStanceCases`, and the string cases of `BowClientCases`. **Not verified**: everything in the engine, in particular the look of wrists and
-elbows with real meshes and armour, and the frame cost with eight archers.
+**Known costs**:
+
+- On the block and tall bodies the string hand sinks deeper into the head box than with the keys (0.24 against 0.07 studs). Their
+  hands are 1 to 1.25 studs wide and the anchor lies 0.27 before the face; the keys stayed clear because they missed the anchor.
+- The forearm of real avatars is deeper than their hand, so the arrow still touches the forearm: 0.06 studs into its rounded box (0.7 of the width), its middle
+  up to 0.08 into the full one.
+- At +-30 degrees a limb of the bow touches the box of block bodies on the way (up to 0.13 studs); on the avatars it stays 0.24 off.
+
+Tests: `tests/shared/BowIKCases.luau` (16) on the bodies of `tests/shared/BowRigs.luau`, three cases with the real client scripts in
+`BowStanceCases`, and the string, pitch and reticle cases of `BowClientCases`. **Not verified**: everything in the engine, in particular the look of wrists and
+elbows with real meshes and armour, the arrow over a real hand, the feel of the pitch and its smoothing, and the frame cost with eight archers.
 
 ### Slice 3d status (bow client, Studio test runs only)
 
@@ -492,7 +518,8 @@ Implemented; evidence is Lune only. **Nothing was seen in Studio.** SC-03 stays 
   not sent (the draw then ends for free). `Humanoid.CameraOffset` is (2, 0.5, 0) while a ranged Tool is held and zero otherwise.
   `EldoriaMovement` stays the only writer of the character's rotation.
 - **Reticle**: a dot and four thin lines, visible while a ranged Tool is held, dim while a request or draw is open and during the
-  weapon cooldown. It changes on events only.
+  weapon cooldown. The lines close in with the draw, from 9 to 5 pixels off the dot, and open again when it ends. That part follows
+  the shown pose, so a body that cannot be posed keeps them open. The camera offset does not change with the draw. Not seen in Studio.
 - **Pose**: one layer of order 100 on `CharacterJointWriter.forCharacter`, the order of the melee swing: over the crouched upper body
   (50), under the crouch legs (110, which the bow does not key), the block arm (150) and the roll (200). A character holds
   one Tool, so bow and melee layers do not overlap. The writer's own frame drives the pose.
@@ -528,7 +555,8 @@ reticle point is where the arrow lands. Do **not** aim higher at a distance, exc
   studs. A real target at about 291 studs or more is treated the same way (horizon rule, section 11).
 - **Far ground or background under the reticle.** The arrow is aimed at that far point and starts high, so it flies over a creature that
   stands near the line of sight, also when the reticle is only just beside it (table in section 11).
-- The arms do not follow the camera pitch, and the arrow in flight is a plain placeholder part (section 12).
+- The own arms follow the camera pitch only up to 30 degrees, those of other players not at all, and with the crossbow nobody's. The arrow in flight is
+  a plain placeholder part (section 12).
 
 With `Bow.AimCompensation` off the server shoots straight at the point and gravity pulls the arrow below it. Calculated for the
 Shortbow at full draw: about 3 studs at 50 studs and about 12 studs at 100 studs.
@@ -556,7 +584,7 @@ the bow ([Drawn string](#drawn-string-and-nocked-arrow)), fitted to its body ([D
 - The muzzle of a ready crossbow points to the left across the body, about 53 (Elf) to 73 degrees (Dwarf), not asserted by a test: the arms cannot hold the fore-end of
   a low crossbow that points ahead. The draw turns it to the target.
 
-Tests: `tests/shared/BowStanceCases.luau` (12, the real bow, guard, movement and writer scripts), standing on the combat legs, block and
+Tests: `tests/shared/BowStanceCases.luau` (the real bow, guard, movement and writer scripts), standing on the combat legs, block and
 Studio-measured legs, the Orc also at its body scales. In the ready stance bow and crossbow stay 0.15 studs off torso, head, legs and
 floor; forearms and hands (0.8 of their block width) sink at most 0.15 into them; the left fist is within 0.1 of the fore-end (0.75
 for the Orc arms without the Orc body scales, a body the game does not show). From the ready stance to the full draw and back the weapon
