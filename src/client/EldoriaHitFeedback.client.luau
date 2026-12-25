@@ -21,6 +21,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
@@ -56,11 +57,9 @@ local CONFIG = {
 	INDICATOR_RADIUS = 150, -- pixels from the screen centre
 	INDICATOR_SIZE = UDim2.fromOffset(110, 12),
 	INDICATOR_COLOR = Color3.fromRGB(255, 45, 30),
-	BLOCK_TEXT_SIZE = UDim2.fromOffset(520, 60),
-	BLOCK_TEXT_OUTLINE = 3, -- pixels
+	-- Size, outline and rows of the block texts: HitFeedback.CUE.
+	BLOCK_TEXT_FONT = Enum.Font.GothamBlack,
 	BLOCK_TEXT_OUTLINE_COLOR = Color3.fromRGB(20, 14, 8),
-	BLOCKED_Y = 0.62, -- screen fraction: the own guard
-	ATTACK_BLOCKED_Y = 0.72, -- the guard of the target, below the own one
 	BLOCKED_COLOR = Color3.fromRGB(255, 225, 150),
 	BLOCKED_DURATION = 0.9,
 	ATTACK_BLOCKED_COLOR = Color3.fromRGB(190, 220, 255),
@@ -195,6 +194,7 @@ end
 
 -- ---------- own-damage vignette ----------
 local vignetteFrames = {}
+local hitGui -- the ScreenGui of everything below; covers the whole screen
 local indicators = {} -- { frame = turned square around the screen centre, bar, from = attacker position, startedAt }
 local blockedLabel -- the own guard; { text, outline } like attackBlockedLabel
 local attackBlockedLabel -- the guard of the target of an own attack
@@ -205,6 +205,7 @@ do
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 50
 	gui.Parent = player:WaitForChild("PlayerGui")
+	hitGui = gui
 	local edge = CONFIG.VIGNETTE_EDGE
 	-- Each edge is a frame with a gradient that is opaque at the screen edge and clear inward.
 	local layout = {
@@ -252,26 +253,23 @@ do
 		corner.Parent = bar
 		table.insert(indicators, { frame = frame, bar = bar, from = nil, startedAt = -math.huge })
 	end
-	local function newBlockLabel(name: string, y: number)
+	local function newBlockLabel(name: string) -- placed and sized by layoutBlockTexts
 		local text = Instance.new("TextLabel")
 		text.Name = name
 		text.AnchorPoint = Vector2.new(0.5, 0.5)
-		text.Position = UDim2.fromScale(0.5, y)
-		text.Size = CONFIG.BLOCK_TEXT_SIZE
 		text.BackgroundTransparency = 1
-		text.Font = Enum.Font.GothamBlack
-		text.TextScaled = true
+		text.Font = CONFIG.BLOCK_TEXT_FONT
 		text.TextTransparency = 1
 		local outline = Instance.new("UIStroke") -- on a TextLabel it outlines the letters
-		outline.Thickness = CONFIG.BLOCK_TEXT_OUTLINE
+		outline.Thickness = HitFeedback.CUE.OUTLINE
 		outline.Color = CONFIG.BLOCK_TEXT_OUTLINE_COLOR
 		outline.Transparency = 1
 		outline.Parent = text
 		text.Parent = gui
 		return { text = text, outline = outline }
 	end
-	blockedLabel = newBlockLabel("Blocked", CONFIG.BLOCKED_Y)
-	attackBlockedLabel = newBlockLabel("AttackBlocked", CONFIG.ATTACK_BLOCKED_Y)
+	blockedLabel = newBlockLabel("Blocked")
+	attackBlockedLabel = newBlockLabel("AttackBlocked")
 end
 
 -- ---------- render-step driven vignette + camera shake ----------
@@ -355,8 +353,30 @@ local function showHitDirection(from: Vector3)
 	bind()
 end
 
+local MEASURE_SIZE = 100 -- text size of the measurement
+local MEASURE_FRAME = Vector2.new(10000, 10000) -- wide enough for one line
+
+-- Fits both block labels to the longest cue of the current language and to the screen. Runs per event: window and
+-- language can change. GetTextSize answers at once; GetTextBoundsAsync would yield and delay the text.
+local function layoutBlockTexts()
+	local longest = 0
+	for _, key in ipairs(HitFeedback.CUE.KEYS) do
+		local text = Loc.format(key, nil, player.LocaleId) or ""
+		local size = TextService:GetTextSize(text, MEASURE_SIZE, CONFIG.BLOCK_TEXT_FONT, MEASURE_FRAME)
+		longest = math.max(longest, size.X)
+	end
+	local screen = hitGui.AbsoluteSize
+	local layout = HitFeedback.cueLayout(longest / MEASURE_SIZE, screen.X, screen.Y)
+	for label, y in pairs({ [blockedLabel] = layout.ownY, [attackBlockedLabel] = layout.attackY }) do
+		label.text.TextSize = layout.textSize
+		label.text.Size = UDim2.fromOffset(layout.width, layout.textSize)
+		label.text.Position = UDim2.new(0.5, 0, 0, y)
+	end
+end
+
 -- Shows a text on one of the two block labels and fades it out.
 local function showBlockText(label, key: string, color: Color3, duration: number)
+	layoutBlockTexts()
 	label.text.Text = Loc.format(key, nil, player.LocaleId) or ""
 	label.text.TextColor3 = color
 	label.text.TextTransparency = 0
@@ -404,7 +424,7 @@ end
 local function showAttackBlocked(broke: boolean)
 	showBlockText(
 		attackBlockedLabel,
-		if broke then "combat.guard_broken_target" else "combat.blocked",
+		if broke then "combat.guard_broken_target" else "combat.attack_blocked",
 		if broke then CONFIG.GUARD_BREAK_COLOR else CONFIG.ATTACK_BLOCKED_COLOR,
 		if broke then CONFIG.GUARD_BREAK_DURATION else CONFIG.BLOCKED_DURATION
 	)

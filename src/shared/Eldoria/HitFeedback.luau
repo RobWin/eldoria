@@ -130,6 +130,42 @@ function HitFeedback.hitAngle(lookX: number, lookZ: number, x: number, z: number
 	return math.deg(math.atan2(right, ahead))
 end
 
+-- Block and guard break texts: two rows, the own guard above the guard of the target.
+HitFeedback.CUE = {
+	KEYS = { -- every Loc key shown there; the longest one sets the text size of all
+		"combat.blocked",
+		"combat.guard_broken_own",
+		"combat.attack_blocked",
+		"combat.guard_broken_target",
+	},
+	MAX_TEXT_SIZE = 60, -- pixels
+	OUTLINE = 3, -- pixels around the letters
+	SIDE_MARGIN = 16, -- pixels kept free at the left and right screen edge
+	OWN_Y = 0.62, -- screen fraction of the row centre
+	ATTACK_Y = 0.72,
+	ROW_PADDING = 8, -- pixels between the rows; more than both outlines
+}
+
+export type CueLayout = { textSize: number, width: number, ownY: number, attackY: number }
+
+-- One text size for all cues, so none is smaller than another. widthPerPixel = width of the longest cue divided by the
+-- text size it was measured at. All results in pixels; ownY and attackY are the row centres.
+function HitFeedback.cueLayout(widthPerPixel: number, screenWidth: number, screenHeight: number): CueLayout
+	local cue = HitFeedback.CUE
+	local usable = screenWidth - 2 * (cue.SIDE_MARGIN + cue.OUTLINE)
+	local textSize = cue.MAX_TEXT_SIZE
+	if widthPerPixel > 0 then
+		textSize = math.clamp(math.floor(usable / widthPerPixel), 1, cue.MAX_TEXT_SIZE)
+	end
+	local ownY = cue.OWN_Y * screenHeight
+	return {
+		textSize = textSize,
+		width = math.ceil(textSize * widthPerPixel) + 2 * cue.OUTLINE,
+		ownY = ownY,
+		attackY = math.max(cue.ATTACK_Y * screenHeight, ownY + textSize + cue.ROW_PADDING),
+	}
+end
+
 -- Own arrows and spears: the server applies the damage at the release, the attacker's effects wait for the visible impact.
 -- The CombatResult comes before the health drop, so it announces the drop of `key` (the victim); the next drop within
 -- CLAIM_SECONDS takes the announcement and gets the seconds left to wait. An unannounced drop waits 0.
