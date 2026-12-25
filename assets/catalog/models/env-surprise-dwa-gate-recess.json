@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-gate-recess",
+  "summary": "Funnel of carved cliff walls narrowing to a gate, stepped forecourt and rune kerbs (landmark, LOD1).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "73748708290480",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 29,
+    "density": "1 per site"
+  }
+}

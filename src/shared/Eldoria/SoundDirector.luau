@@ -3,8 +3,6 @@
 -- Presentation only: the inputs are values the server already publishes.
 export type Scene = {
 	role: string, -- PlaceConfig.Role
-	now: number,
-	lastThreat: number?, -- time of the last nearby enemy attack or own damage
 	weather: string?,
 	clock: number, -- Lighting.ClockTime, 0..24
 }
@@ -12,24 +10,146 @@ export type RunView = { running: boolean, channelling: boolean, alive: boolean }
 
 local SoundDirector = {}
 
-SoundDirector.COMBAT_HOLD = 12 -- seconds the fight music stays after the last threat
 SoundDirector.DAWN = 6
 SoundDirector.DUSK = 19
 
-function SoundDirector.music(scene: Scene): string
-	local threat = scene.lastThreat
-	if threat ~= nil and scene.now - threat < SoundDirector.COMBAT_HOLD then
-		return "musicCombat"
-	end
-	return if scene.role == "hub" then "musicHub" else "musicRealm"
+local function isDay(scene: Scene): boolean
+	return scene.clock >= SoundDirector.DAWN and scene.clock < SoundDirector.DUSK
+end
+
+-- Music plays in the hub only. A run lives from nature, weather and enemies (owner decision, 2026-12-23).
+function SoundDirector.music(scene: Scene): string?
+	return if scene.role == "hub" then "musicHub" else nil
 end
 
 function SoundDirector.ambience(scene: Scene): string
-	if scene.weather == "Rain" or scene.weather == "Storm" then
+	if scene.weather == "Storm" then
+		return "ambienceStorm"
+	elseif scene.weather == "Rain" then
 		return "ambienceRain"
+	elseif not isDay(scene) then
+		return "ambienceNight"
 	end
-	local day = scene.clock >= SoundDirector.DAWN and scene.clock < SoundDirector.DUSK
-	return if day then "ambienceDay" else "ambienceNight"
+	return if scene.role == "hub" then "ambienceDay" else "ambienceForest"
+end
+
+function SoundDirector.wind(scene: Scene): string
+	return if scene.weather == "Storm" then "windStrong" else "windLight"
+end
+
+-- Single sounds around the player. gap = seconds between two of them, distance = studs from the player.
+-- "enemyIdle" is no cue: the caller lets a living enemy nearby speak instead.
+export type Spot = {
+	id: string,
+	gap: { number },
+	distance: { number },
+	height: number,
+	active: (Scene) -> boolean,
+}
+
+local function dry(scene: Scene): boolean
+	return scene.weather ~= "Rain" and scene.weather ~= "Storm"
+end
+local function outside(scene: Scene): boolean
+	return scene.role ~= "hub"
+end
+
+local function spot(
+	id: string,
+	gap: { number },
+	distance: { number },
+	height: number,
+	active: (Scene) -> boolean
+): Spot
+	return { id = id, gap = gap, distance = distance, height = height, active = active }
+end
+
+SoundDirector.SPOTS = {
+	spot("raven", { 25, 60 }, { 40, 100 }, 25, function(scene)
+		return outside(scene) and dry(scene) and isDay(scene)
+	end),
+	spot("hawk", { 70, 150 }, { 60, 120 }, 60, function(scene)
+		return outside(scene) and isDay(scene) and scene.weather == "Clear"
+	end),
+	spot("wings", { 40, 100 }, { 15, 40 }, 12, function(scene)
+		return outside(scene) and dry(scene)
+	end),
+	spot("owl", { 25, 60 }, { 40, 100 }, 20, function(scene)
+		return outside(scene) and dry(scene) and not isDay(scene)
+	end),
+	-- Far away on purpose: a wolf that can attack growls, it never howls.
+	spot("wolfHowl", { 80, 180 }, { 180, 260 }, 0, function(scene)
+		return outside(scene) and dry(scene) and not isDay(scene)
+	end),
+	spot("rustle", { 20, 50 }, { 15, 40 }, 0, outside),
+	spot("thunderFar", { 12, 30 }, { 0, 0 }, 0, function(scene)
+		return scene.weather == "Storm"
+	end),
+	spot("thunderNear", { 35, 80 }, { 0, 0 }, 0, function(scene)
+		return scene.weather == "Storm"
+	end),
+	spot("enemyIdle", { 5, 12 }, { 0, 0 }, 0, outside),
+} :: { Spot }
+
+-- Returns due(now, scene) -> the spots to play now. A spot that becomes active waits one gap first, so entering
+-- the night or a storm does not start everything at once.
+function SoundDirector.newSpots(random: () -> number): (number, Scene) -> { Spot }
+	local nextAt: { [string]: number } = {}
+	return function(now: number, scene: Scene): { Spot }
+		local result = {}
+		for _, entry in ipairs(SoundDirector.SPOTS) do
+			local at = nextAt[entry.id]
+			if not entry.active(scene) then
+				nextAt[entry.id] = nil
+			elseif at == nil or now >= at then
+				nextAt[entry.id] = now + entry.gap[1] + (entry.gap[2] - entry.gap[1]) * random()
+				if at ~= nil then
+					table.insert(result, entry)
+				end
+			end
+		end
+		return result
+	end
+end
+
+-- ---------- voice of the own character ----------
+SoundDirector.BUMP_FROM = 12 -- studs per second before the collision
+SoundDirector.BUMP_TO = 3
+SoundDirector.HARD_FALL = 60 -- studs per second at touchdown, about 9 studs of height at default gravity
+SoundDirector.CALM_SECONDS = 4
+SoundDirector.CLASH_SECONDS = 0.8
+SoundDirector.TAUNT_GAP = 25 -- seconds between two taunts, spoken or laughed
+SoundDirector.LAUGH_SHARE = 0.25
+
+-- Ran into something: still pushing forward, but the speed of the last sample is gone.
+function SoundDirector.bumped(lastSpeed: number, speed: number, pushing: boolean, grounded: boolean): boolean
+	return pushing and grounded and lastSpeed >= SoundDirector.BUMP_FROM and speed <= SoundDirector.BUMP_TO
+end
+
+-- Mocks only an own kill that ended the fight: with another enemy near, it must be quiet for a while.
+function SoundDirector.mayTaunt(
+	ownKill: boolean,
+	now: number,
+	lastThreat: number?,
+	enemiesNear: number,
+	lastTaunt: number?
+): boolean
+	return ownKill
+		and (lastTaunt == nil or now - lastTaunt >= SoundDirector.TAUNT_GAP)
+		and (enemiesNear == 0 or lastThreat == nil or now - lastThreat >= SoundDirector.CALM_SECONDS)
+end
+
+-- The taunt cue for Player.LocaleId and a roll in [0, 1): spoken in the player's language (German or English), at
+-- times a laugh. `spoken(cueId)` tells whether the cue has recordings; without them it is always a laugh.
+function SoundDirector.tauntCue(localeId: string, roll: number, spoken: (string) -> boolean): string
+	local german = string.sub(string.lower(localeId), 1, 2) == "de"
+	local line = if german then "heroTauntGerman" else "heroTauntEnglish"
+	return if roll >= SoundDirector.LAUGH_SHARE and spoken(line) then line else "heroTaunt"
+end
+
+-- Steel on steel: the own blow lands while an armed enemy is swinging. There is no parry; this is sound only.
+function SoundDirector.clashes(armed: boolean, now: number, attackedAt: number?): boolean
+	return armed and attackedAt ~= nil and now - attackedAt <= SoundDirector.CLASH_SECONDS
 end
 
 -- Cue for a change of the published run state, or nil. The run ends together with the channel only on a

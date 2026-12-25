@@ -281,6 +281,19 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "healing server slice: raising the sword guard cancels and keeps the item, lowering it does not",
+		run = function(s)
+			local w = serverSlices(s)
+			expect(w.healing.use(w.player, "Bandage") == true)
+			w.character:SetAttribute("EldoriaGuardDir", nil)
+			expect(w.healing.isUsing(w.player), "a lowered guard changes nothing")
+			w.character:SetAttribute("EldoriaGuardDir", "left")
+			expect(not w.healing.isUsing(w.player), "cancelled")
+			w.finish()
+			expect(#w.removals == 0 and w.ledger.Bandage == 3 and w.humanoid.Health == 40)
+		end,
+	},
+	{
 		name = "healing: item data - a quarter in 2 s for one herb, half in 3 s, full in 5 s",
 		run = function(s)
 			for itemId, want in pairs({

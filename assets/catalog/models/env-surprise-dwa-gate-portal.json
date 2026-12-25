@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-gate-portal",
+  "summary": "Monumental dwarven gate: two pylons, stepped lintel, ajar stone doors, rune bands, braziers and forecourt steps (landmark, LOD1).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "84181229310577",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 26,
+    "density": "1 per site"
+  }
+}

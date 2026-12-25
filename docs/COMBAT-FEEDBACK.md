@@ -1,8 +1,10 @@
 # Combat hit feedback (BB-041)
 
 Client-only presentation in `src/client/EldoriaHitFeedback.client.luau` with pure maths in
-`src/shared/Eldoria/HitFeedback.luau` (tests: `tests/shared/HitFeedbackCases.luau`). It adds no remotes
-and makes no damage decision; damage stays server-authoritative (SurvivorCore Combat).
+`src/shared/Eldoria/HitFeedback.luau` (tests: `tests/shared/HitFeedbackCases.luau`,
+`tests/shared/CombatFeedbackCases.luau`). It sends nothing and makes no damage decision; damage stays
+server-authoritative (SurvivorCore Combat). Two server messages add the outcome of a hit, see
+[Outcome of a hit](#outcome-of-a-hit-attacker-and-victim).
 
 ## How it works
 
@@ -20,20 +22,78 @@ connections are disconnected when the model leaves the DataModel (enemies are de
   `Workspace.EldoriaHitFX` (outside enemy models) and use `Adornee`; the pool is capped (Roblox limit is 31).
 - Floating damage number (BillboardGui, rises and fades, Debris), rounded integer, minimum 1.
 - Small ParticleEmitter burst created in code (no external asset ids).
-- Own damage: red edge vignette (ScreenGui, fades) and a short camera shake via
-  `BindToRenderStep` after the Camera priority; bound only while active, no persistent offsets.
-- Hitstop: when `CombatResult` reports `source == "melee"` and `hit == true`, the local player's playing
+- Own damage: red edge vignette (ScreenGui, fades), a direction indicator toward the attacker and a short camera
+  shake (`ScreenFx`); the render step is bound only while active, no persistent offsets.
+- Hitstop: when `CombatResult` reports a melee hit that was neither blocked nor dodged, the local player's playing
   tracks with `AnimationPriority.Action` are set to speed 0 for about 0.06 s and then restored.
-- Sounds: cues `hitEnemy` and `hitSelf` through `SoundHub` ([AUDIO](AUDIO.md)), silent while they have no ids.
+- Sounds: cues `hitEnemy`, `hitSelf`, `shieldBlock`, `shieldBreak` and `weaponClash` through `SoundHub`
+  ([AUDIO](AUDIO.md)). All five have ids in `SoundDefs`; how they sound is not judged here. `heroHurt` (the voice) comes
+  from `EldoriaAudio` on the same health drop.
 
 ## Tuning
 
 All values are in the `CONFIG` table at the top of the client script: flash colours/duration, pool size,
 per-target throttle, number colours/lifetime/rise, particle count/lifetime, vignette duration/alpha/edge/colour,
-shake duration and min/max peak (studs), hitstop duration and minimum gap.
+direction indicator (count, duration, radius, size, colour), block and guard break texts (size, outline, height,
+colours, durations), block kick, guard break pulse, shake duration and min/max peak
+(studs), hitstop duration and minimum gap. The recoil length is `MeleePoseDriver.RECOIL_SECONDS`.
+
+## Outcome of a hit (attacker and victim)
+
+Applies to every melee, bow and spear hit, not only to the directional prototype. Lune evidence only; the look, the
+sound mix and the timing over a real network are UNVERIFIED in Studio.
+
+**Server.** `IncomingDamage.apply` answers the damage and an outcome: `hit`, `blocked`, `guardBreak` (blocked, and the
+guard broke) or `dodged`. Combat keeps one order per accepted attack, without a yield: decide (`decideHit`), shot
+broadcast, `CombatResult`, then the damage (`landHit`). Health and death are therefore never delayed by feedback.
+
+| Message | To | Content |
+|---|---|---|
+| `CombatResult` (extended) | attacker | as before, plus `victim`, `outcome` and, for a player victim, `damage`; bow and spear also `speed` |
+| `IncomingHit` (new, server to client only) | victim of a player's or mob's hit | `outcome`, `damage`, `from` (attacker position) |
+
+`hit` stays true for a blocked or dodged hit. A mob victim has no `damage`: the client reads its health. A `ForceField`
+makes both damages 0. `IncomingHit` is sent by `Combat.tellVictim`, called from the Port's `IncomingDamage` hook in its
+own `pcall`; a dead victim gets none.
+
+**Victim, never delayed.**
+
+- Damage: vignette, number, flash, shake and `hitSelf` come from the health drop, as for every other damage.
+  `IncomingHit` adds only the indicator, so nothing plays twice. It turns with the camera; at most four attackers.
+- Block: a light camera kick and the large outlined text "Geblockt" ("Blocked" for other languages, `Loc`). Spark and
+  sound are the shield feedback below.
+- Guard break: the text "Deine Deckung ist gebrochen!" ("Your guard is broken!") in orange and a short pale colour pulse
+  (`ScreenFx.pulse`, exempt from the limits for spells), not the red vignette of damage. Its one sound stays
+  `shieldBreak` of the shield feedback. A dodge shows nothing.
+
+**Attacker.**
+
+- Hit on a player: flash, number, particles and `hitEnemy` from `CombatResult`. Hit on a mob: from the health drop.
+- Block: sparks at the shield and `weaponClash` (melee), `shieldBlock` (arrow, spear) or `shieldBreak`, and no hit
+  effect. The own procedural swing bounces back (`MeleeAnimator:recoil`), only after its `Hit` marker. Authored tracks,
+  the default slash and the copy other players see have no recoil.
+- Block text: "Geblockt" ("Blocked"), for a guard break "Deckung durchbrochen!" ("Guard broken!"), on a label of its own
+  below the one for the own guard, so both can show at once. It also shows when the victim is not streamed in; sparks
+  and sound need the character.
+- Bow and spear: only these effects of the attacker wait until the visible shot arrives (`ShotPath.duration`: path and
+  speed, at most 1.5 s), with the `arrowHit` of a bow shot. The next health drop of the announced mob within 0.5 s is
+  taken for the own hit (`HitFeedback.Arrivals`), so another player's hit in that moment may be the one that waits.
+  The own bow arrow is shown from the release on, before this message; the wait is shorter by that lead
+  (`ShotLead.wait`, [RANGED-ANIMATION](RANGED-ANIMATION.md) section 16), for the hit effects and `arrowHit` alike.
+- `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` play the block effect for everybody. To show it once, a block of another
+  player waits 0.1 s for a `CombatResult` that claims it (`HitFeedback.BlockClaims`). A claim that comes later than that
+  leaves two effects.
+
+A spear plays `arrowHit` where it lands for everybody (`EldoriaSpearThrow`), except when it was blocked or broke the guard:
+`SpearShot` says so with `blocked` ([RANGED-ANIMATION](RANGED-ANIMATION.md) section 14).
+
+Known gap: a dodged spear still plays `arrowHit`, a dodged arrow does not. `blocked` means only a block or a guard break,
+and `SpearShot` does not tell a dodge.
 
 ## Limits and open items
 
+- Reduced motion (`GuiService.ReducedMotionEnabled`, read per event): the guard-break screen pulse is skipped and its
+  text stays. Known gap: the camera shakes (`EldoriaBlockKick`, the damage shake) still run under reduced motion.
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.
   Heals and MaxHealth changes do not.
 - (a) Real R15 attack animations do not exist yet. Pose data for the seven sword/axe/hammer swings is in
@@ -41,7 +101,7 @@ shake duration and min/max peak (studs), hitstop duration and minimum gap.
   `MeleePoseDriver` (ran in Studio, see `docs/MELEE-ANIMATION.md`), and the user may build and publish it in Studio (`docs/MELEE-ANIMATION.md`).
   The weapon trail is on from `TrailOn` (or `Hit`, fallback) to `TrailOff`/`End`/track stop; `Hit` sits at
   `hitDelay`. Nothing here replaces the animations; their look is unverified.
-- (b) Hit sounds need licensed asset ids; see [AUDIO](AUDIO.md#adding-a-sound).
+- (b) The hit sounds have catalogued Creator Store ids; whether they fit has not been judged ([AUDIO](AUDIO.md)).
 - (c) The enemy attack animation cue (FR-032 / QR-016, `docs/PRD.md` lines 48 and 92) is now partly covered
   (not yet verified in a Studio playtest): attacks have a server wind-up (`mob:windup`, `mob:whiff`), factory
   enemies get a `Body` part on a `Root` Motor6D with a client-side body cue, and the Goblin has a client-side
@@ -62,7 +122,7 @@ slightly after the click, near the animation's strike frame, so feedback lines u
 Hitstop pauses `Action` tracks, which includes an authored melee track. With no animation ids configured, sword
 and axe steps run the procedural driver (client-written joint Transforms, `docs/MELEE-ANIMATION.md`): the send is
 still delayed by `hitDelay`, but hitstop is a no-op for that swing (no Action track; left as is), and other
-players do not see the procedural swing (not replicated). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
+players see a locally re-simulated copy (Replication in that document). Weapons without any configuration keep the immediate send. Observed in the integration scenario at commit 405e866 (placeholder animations; the re-run on the committed content did not fail these checks, but its P3 lines were not logged separately):
 damage-number anchors equalled the accepted hits. The look of the alignment was not judged.
 
 ## Integration scenario (manual Studio tools)
@@ -90,12 +150,13 @@ Server: `Movement.tryBlock` raises exactly one character attribute per blocked h
 absorbed: `EldoriaBlockSeq` (+1, normal block) or `EldoriaGuardBreakSeq` (+1, the hit that breaks the guard;
 the break raises only this one). Rear and side hits, hits during the 0.15 s raise time and dodged hits (i-frames)
 are not blocked and raise neither. The counters live in the per-player movement state like `dodgeSeq`, so they
-continue across respawns. The Port IncomingDamage hook, `resolveHit` and `Mobs.damage` are unchanged.
+continue across respawns.
 
 Client (`EldoriaHitFeedback.client.luau`, decision in `HitFeedback.sequenceStep`): per character and per
 attribute a baseline is kept (missing = 0, first read never plays, a lower value resets without effect). A
-rise plays one effect at the shield (left forearm): a short spark plus `rbxasset://sounds/action_jump_land.mp3`.
-A guard break uses another colour, a bigger burst and a lower `PlaybackSpeed`. Anchor, emitter and sound are
-removed by `Debris`; connections are dropped when the character leaves. No remote, no client input, no upload.
+rise plays one effect at the shield (left forearm): a short spark plus the cue `shieldBlock` or `shieldBreak`.
+A guard break uses another colour, a bigger burst and its own sound. Anchor and emitter are
+removed by `Debris`; connections are dropped when the character leaves. No client input, no upload. The attacker sees
+the block of his own hit from the `CombatResult` instead (see above).
 The look and sound are UNVERIFIED in Studio. The Studio-only test kit now also grants one `WoodenShield`
 (see `docs/RANGED-ANIMATION.md`, slice 3b).

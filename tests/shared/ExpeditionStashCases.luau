@@ -251,6 +251,23 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "a later entry with other slots or none keeps the hint of an earlier extraction",
+		run = function(subject)
+			local w = setup(subject, {})
+			local key = "worn:" .. RUN_B
+			w.slots = { head = "IronHelm" }
+			expect(w.stash.grantor(RUN_A, payload(RUN_A, { { lotId = "IronHelm", qty = 1 } })) == "committed")
+			w.slots = { feet = "TravelBoots" }
+			local lots = { { lotId = "TravelBoots", qty = 1 } }
+			expect(w.stash.grantor(key, payload(key, lots)) == "committed", "a key that is no run id")
+			expect(w.stash.grantor(key, payload(key, lots)) == "duplicate", "once")
+			expect(w.stash.grantor(RUN_B, payload(RUN_B, {})) == "committed", "beside the run id itself")
+			local hint = w.stash:equipped(7)
+			expect(hint.head == "IronHelm" and hint.feet == "TravelBoots")
+			expect(w.stash:totals(7).IronHelm == 1 and w.stash:totals(7).TravelBoots == 1)
+		end,
+	},
+	{
 		name = "a failing grid unit leaves the worn pieces on; a stuck, partial or raising detach rolls back",
 		run = function(subject)
 			local lots = { { lotId = "IronHelm", qty = 1 }, { lotId = "Wood", qty = 5 } }

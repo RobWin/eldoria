@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-cliff-facade",
+  "summary": "Three-tier carved fortress facade with parapets, slit windows lit by forge glow, rune bands, rock crown and snow cap (landmark, LOD1).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107053448201364",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 29,
+    "density": "1 per site"
+  }
+}

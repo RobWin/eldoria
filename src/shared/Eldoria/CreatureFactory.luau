@@ -1046,7 +1046,7 @@ ENEMY_TEMPLATES.FireImp = {
 	HipHeight = 1.1,
 	Build = function(model, root, variant)
 		local skin = variant == "Ember" and Color3.fromRGB(150, 78, 52) or Color3.fromRGB(105, 62, 55)
-		buildSmallHumanoid(model, root, {
+		local _, weaponRig = buildSmallHumanoid(model, root, {
 			Skin = skin,
 			Cloth = Color3.fromRGB(70, 50, 45),
 			LegLength = 1.1,
@@ -1054,6 +1054,7 @@ ENEMY_TEMPLATES.FireImp = {
 			PointyEars = true,
 			EyeColor = Color3.fromRGB(255, 170, 60),
 			Mouth = true,
+			Weapon = "Dagger",
 		})
 		-- Horns
 		for _, side in ipairs({ -1, 1 }) do
@@ -1083,6 +1084,7 @@ ENEMY_TEMPLATES.FireImp = {
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		emitter.Parent = root
+		return weaponRig
 	end,
 }
 

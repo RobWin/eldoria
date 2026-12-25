@@ -1,0 +1,727 @@
+{
+"Dwarves abandoned forge | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves abandoned forge | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves arched hall wall | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves arched hall wall | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves arched hall wall | MOD mesh | glow2": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves barracks bunk | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves barrel (loot container) | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves broken chasm bridge | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves broken chasm bridge | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves carved cliff facade | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves carved cliff facade | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves carved cliff facade | MOD mesh | glow2": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves chain lift platform | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves cliff hut | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves collapsed shaft rubble | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves frozen longship wreck | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves gate recess funnel | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves gate recess funnel | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves grand gate portal | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves grand gate portal | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves grand gate portal | MOD mesh | glow2": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves great hall throne | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves great hall throne | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves great hall throne | MOD mesh | glow2": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves hall column | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves hall column | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves hall corner | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves hall corner | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves hall corner | MOD mesh | glow2": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves hall table | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves ice cave mouth | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves kitchen hearth | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves kitchen hearth | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves kitchen hearth | MOD mesh | glow2": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves mine cart on rails | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves mine shaft entrance | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves mine shaft entrance | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves mountain vent | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves mountain vent | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves mountain vent | MOD mesh | glow2": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves ore crates | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves ore outcrop | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves ore outcrop | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves rock-cut staircase | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves rock-cut staircase | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves rune chest | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves rune chest | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves rune stone | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves rune stone | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves seated king statue | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves seated king statue | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves stone chasm bridge | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves stone chasm bridge | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves switchback landing | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves switchback landing | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves switchback landing | MOD mesh | glow2": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves terrace ledge | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves terrace ledge | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves terrace ledge | MOD mesh | glow2": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Dwarves tool locker (loot container) | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves tool locker (loot container) | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves vault door | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves vault door | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves vault hoard | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves vault hoard | MOD mesh | glow1": {
+"glow": [
+0.4125,
+0.9142,
+1.0
+]
+},
+"Dwarves weapon rack | MOD mesh": {
+"sheet": "Ironpeak | interior trim sheet"
+},
+"Dwarves working forge | MOD mesh": {
+"sheet": "Ironpeak | trim sheet"
+},
+"Dwarves working forge | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.651,
+0.1686
+]
+},
+"Elves canopy platform | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves carved chest (loot container) | MOD mesh": {
+"sheet": "Silverwood | interior trim sheet"
+},
+"Elves carved chest (loot container) | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves crystal vault door | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves crystal vault door | MOD mesh | glow1": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves crystal vault door | MOD mesh | glow2": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves fairy ring | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves fairy ring | MOD mesh | glow1": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves glowing cave mouth | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves glowing cave mouth | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves glowing cave mouth | MOD mesh | glow2": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves hollow tree with glowing door | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves hollow tree with glowing door | MOD mesh | glow1": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves leaf shelf (loot container) | MOD mesh": {
+"sheet": "Silverwood | interior trim sheet"
+},
+"Elves leaf shelf (loot container) | MOD mesh | glow1": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves leaf shelf (loot container) | MOD mesh | glow2": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves moon shrine | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves moon shrine | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves moon shrine | MOD mesh | glow2": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves root portal | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves root portal | MOD mesh | glow1": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves root-hall table | MOD mesh": {
+"sheet": "Silverwood | interior trim sheet"
+},
+"Elves root-hall table | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves rope bridge section | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves ruined moon arch | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves ruined moon arch | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves ruined moon arch | MOD mesh | glow2": {
+"glow": [
+0.2952,
+1.0,
+0.9318
+]
+},
+"Elves spirit stag totem | MOD mesh": {
+"sheet": "Silverwood | trim sheet"
+},
+"Elves spirit stag totem | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Elves talan bed | MOD mesh": {
+"sheet": "Silverwood | interior trim sheet"
+},
+"Elves talan bed | MOD mesh | glow1": {
+"glow": [
+0.749,
+0.8902,
+1.0
+]
+},
+"Humans bandit watch platform | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans barrel (loot container) | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans barrow crypt entrance | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans beached shipwreck | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans cellar hatch | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans cottage bed | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans cottage hearth | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans cottage hearth | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.7843,
+0.3922
+]
+},
+"Humans crate stack (loot container) | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans giant ribcage | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans hermit hut | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans inn bar | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans inn bar | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.7843,
+0.3922
+]
+},
+"Humans old well | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans ornate chest | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans reliquary | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans reliquary | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.7843,
+0.3922
+]
+},
+"Humans ruin chapel shell | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans rune dais | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans rune dais | MOD mesh | glow1": {
+"glow": [
+0.8118,
+0.9176,
+1.0
+]
+},
+"Humans smithy anvil and forge | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans smithy anvil and forge | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.7843,
+0.3922
+]
+},
+"Humans standing stone ring | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans wardrobe | MOD mesh": {
+"sheet": "Crownguard | interior trim sheet"
+},
+"Humans wayshrine | MOD mesh": {
+"sheet": "Greenvale | trim sheet"
+},
+"Humans wayshrine | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.7843,
+0.3922
+]
+},
+"Orcs armoury rack (loot container) | MOD mesh": {
+"sheet": "Blacktusk | interior trim sheet"
+},
+"Orcs ash cave mouth | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs ash cave mouth | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs bone pit | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs burnt wagon | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs catapult | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs fire altar | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs fire altar | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs forge pit | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs forge pit | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs giant skull gate | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs giant skull gate | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs gibbet cage | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs hide-bound chest (loot container) | MOD mesh": {
+"sheet": "Blacktusk | interior trim sheet"
+},
+"Orcs iron gate | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs obsidian shard ring | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs obsidian shard ring | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs pitch barrel (loot container) | MOD mesh": {
+"sheet": "Blacktusk | interior trim sheet"
+},
+"Orcs prison cage | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs raider tent stash | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs raider tent stash | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs scaffold lift | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs siege ram | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs skull totem | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs spiked tower | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs spiked tower | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs war brazier | MOD mesh": {
+"sheet": "Blacktusk | trim sheet"
+},
+"Orcs war brazier | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+},
+"Orcs war table | MOD mesh": {
+"sheet": "Blacktusk | interior trim sheet"
+},
+"Orcs war table | MOD mesh | glow1": {
+"glow": [
+1.0,
+0.4157,
+0.102
+]
+}
+}

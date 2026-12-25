@@ -1,0 +1,17 @@
+{
+  "id": "env-veg-bldg-vine-curtain",
+  "summary": null,
+  "category": "vegetation",
+  "realms": [],
+  "tags": [
+    "building-growth",
+    "wall-mounted"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "133324617106095",
+      "state": "current"
+    }
+  ]
+}

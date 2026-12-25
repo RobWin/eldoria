@@ -46,7 +46,7 @@ test('every current Roblox id appears in an assets/catalog table', () => {
 test('each spec model is in exactly one of sidecar or backlog, and backlog ids exist', () => {
   const have = new Set(sidecars.map(s => s.id)), backlog = loadBacklog();
   assert.deepEqual(Object.keys(specs).filter(id => have.has(id) === backlog.includes(id)), [],
-    'run node tools/model-catalog.mjs seed, then node tools/model-catalog.mjs generate (or fix models-backlog.json)');
+    'run node tools/model-catalog.mjs seed (or fix models-backlog.json)');
   assert.deepEqual(backlog.filter(id => !specs[id]), []);
 });
 
@@ -205,8 +205,10 @@ test('find filters combine', () => {
   assert.throws(() => find(frozenCatalog, {colour: 'red'}), /unknown filter/);
 });
 
-test('docs/MODEL-CATALOG.md is current (line endings ignored)', () => {
-  assert.ok(isCurrent(), 'run node tools/model-catalog.mjs generate');
+// The committed file is not compared: it is regenerated on main after a merge (.github/workflows/model-catalog.yml).
+test('the live catalogue renders every model once, and --check ignores line endings', () => {
+  const listed = [...renderMarkdown(catalog).matchAll(/^- `([^`]+)` \| /gm)].map(m => m[1]).sort();
+  assert.deepEqual(listed, catalog.map(r => r.id).sort());
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-catalog-'));
   try {
     for (const dir of ['assets/specs', 'assets/catalog', 'docs']) fs.cpSync(path.join(ROOT, dir), path.join(tmp, dir), {recursive: true});
