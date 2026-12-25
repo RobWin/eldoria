@@ -1,0 +1,428 @@
+{
+  "id": "hideout-campfire",
+  "category": "environment",
+  "description": "Hideout stage 1: campfire in a dressed stone ring with log tipi, tripod and cauldron, two log seats, firewood, skull stake and stash chest.",
+  "maxTriangles": 21000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 7 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    15.218,
+    12.909,
+    8.146
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "plot centre at ground level (0,0,0); door/entrance side -Y (game +z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "fire-ring",
+      "role": "structure",
+      "triangles": 1196,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "ring stones, ash bed; one stone carved with a dwarf rune",
+      "extentStuds": [
+        8.84,
+        8.56,
+        1.77
+      ]
+    },
+    {
+      "name": "logs",
+      "role": "structure",
+      "triangles": 690,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.72,
+        8.36,
+        2.4
+      ]
+    },
+    {
+      "name": "seats",
+      "role": "structure",
+      "triangles": 528,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.81,
+        6.24,
+        2.06
+      ]
+    },
+    {
+      "name": "camp-gear",
+      "role": "prop",
+      "triangles": 1806,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "tripod and cauldron, hide-covered seat, orc skull stake; elf leaves on the cauldron",
+      "extentStuds": [
+        12.32,
+        9.09,
+        8.14
+      ]
+    },
+    {
+      "name": "chest",
+      "role": "stash",
+      "triangles": 1580,
+      "cell_origin_m": [
+        -1.568,
+        1.232,
+        0.0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crownguard | interior trim sheet"
+      ],
+      "note": "stash chest; own mesh so the runtime can tag and prompt it",
+      "extentStuds": [
+        4.08,
+        2.53,
+        2.49
+      ]
+    },
+    {
+      "name": "flame",
+      "role": "flame",
+      "triangles": 638,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.126
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | flame_Neon"
+      ],
+      "note": "outer flame; Neon; may be scaled or replaced by particles",
+      "extentStuds": [
+        3.08,
+        3.54,
+        3.09
+      ]
+    },
+    {
+      "name": "flame-core",
+      "role": "flame",
+      "triangles": 464,
+      "cell_origin_m": [
+        0.0,
+        0.0,
+        0.126
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Hideout | flame core_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.38,
+        1.91,
+        2.2
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/hideout-campfire-collision.glb",
+    "proxies": [
+      {
+        "name": "COL chest",
+        "module": "chest",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ring",
+        "module": "fire-ring",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL seat 1",
+        "module": "seats",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL seat 2",
+        "module": "seats",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL firewood",
+        "module": "logs",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet",
+    "Crownguard | interior trim sheet",
+    "Hideout | flame_Neon",
+    "Hideout | flame core_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim + crownguard-interior-trim (reused; one sheet per module; nothing new generated)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png",
+      "assets/textures/crownguard/crownguard-interior-trim-albedo.png",
+      "assets/textures/crownguard/crownguard-interior-trim-normal.png",
+      "assets/textures/crownguard/crownguard-interior-trim-roughness.png"
+    ],
+    "sheetPerModule": {
+      "fire-ring": "greenvale-trim",
+      "logs": "greenvale-trim",
+      "seats": "greenvale-trim",
+      "camp-gear": "crownguard-interior-trim",
+      "chest": "crownguard-interior-trim",
+      "flame": null,
+      "flame-core": null
+    },
+    "cells": {
+      "greenvale-trim": [
+        "iron",
+        "oak",
+        "oak dark",
+        "rock",
+        "stone dark"
+      ],
+      "crownguard-interior-trim": [
+        "beam dark",
+        "beam light",
+        "fabric c",
+        "leather",
+        "metal ware",
+        "plaster wall",
+        "soot iron"
+      ]
+    },
+    "uvPeriodStuds": {
+      "greenvale-trim": 16.0,
+      "crownguard-interior-trim": 8.0
+    },
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "faces": {
+      "lod0": {
+        "faces": 3722,
+        "glow_faces": 0,
+        "moss_switched": 0,
+        "stone_sheet_faces": 0,
+        "flat_modules": 2
+      }
+    },
+    "normalStrength": "0.35 in the Blender material; a Roblox SurfaceAppearance has no such slider, so Studio needs a softened normal map or none",
+    "flatModules": "glow (_Neon) and window glass have no sheet cell and stay flat on purpose",
+    "provenance": "procedural, reused: sheets generated by tools/gen/gv_trim.py and realm_trim.py from fixed seeds",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/hideout-campfire.blend",
+  "generator": "tools/gen/hideout.py (helpers tools/gen/hideout_lib.py)",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "docs/HIDEOUT-MODELS.md (gv_lib, surprises_trim.Sheet/process_objects, both trim sheets reused; no new texture or dependency)",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Replaces the plain-Part recipe of src/shared/Eldoria/HideoutBuild.luau later; runtime unchanged in this slice.",
+  "runtimeContract": {
+    "axes": "studs, game axes x, y up, z = -Blender y; door side +z",
+    "footprintHalf": [
+      9,
+      8
+    ],
+    "reachHalf": [
+      7.64,
+      6.71
+    ],
+    "stage": "campfire",
+    "stash": {
+      "module": "chest",
+      "bottomCentre": [
+        -5.6,
+        0,
+        -4.4
+      ],
+      "size": [
+        4,
+        2.5,
+        2.5
+      ]
+    },
+    "lights": [
+      {
+        "module": "flame",
+        "position": [
+          0,
+          1.3,
+          0
+        ],
+        "color": [
+          255,
+          170,
+          80
+        ],
+        "brightness": 2,
+        "range": 28
+      }
+    ]
+  },
+  "collisionSpec": {
+    "rule": "CanCollide only on the COL proxies (Blender axes, z up); every visual mesh CanCollide=false",
+    "proxies": [
+      {
+        "name": "COL chest",
+        "fidelity": "Box",
+        "module": "chest",
+        "centerStuds": [
+          -5.6,
+          4.4,
+          1.25
+        ],
+        "sizeStuds": [
+          4.0,
+          2.5,
+          2.5
+        ]
+      },
+      {
+        "name": "COL ring",
+        "fidelity": "Box",
+        "module": "fire-ring",
+        "centerStuds": [
+          0.0,
+          0.0,
+          0.65
+        ],
+        "sizeStuds": [
+          7.6,
+          7.6,
+          1.3
+        ]
+      },
+      {
+        "name": "COL seat 1",
+        "fidelity": "Box",
+        "module": "seats",
+        "centerStuds": [
+          5.7,
+          -2.6,
+          0.75
+        ],
+        "sizeStuds": [
+          2.8,
+          4.23,
+          1.5
+        ]
+      },
+      {
+        "name": "COL seat 2",
+        "fidelity": "Box",
+        "module": "seats",
+        "centerStuds": [
+          -3.6,
+          -5.45,
+          0.8
+        ],
+        "sizeStuds": [
+          4.23,
+          2.51,
+          1.6
+        ]
+      },
+      {
+        "name": "COL firewood",
+        "fidelity": "Box",
+        "module": "logs",
+        "centerStuds": [
+          5.05,
+          5.05,
+          0.65
+        ],
+        "sizeStuds": [
+          3.38,
+          2.61,
+          1.3
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "flame",
+      "tripod, cauldron and stake",
+      "small stones"
+    ]
+  }
+}

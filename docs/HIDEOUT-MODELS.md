@@ -1,0 +1,104 @@
+# Hideout models (campfire, tent, house)
+
+Blender models meant to replace the plain-Part Hub hideout of `src/shared/Eldoria/HideoutBuild.luau`.
+Status: **built and rendered in Blender only.** Not uploaded, not in Studio, the runtime still builds the Parts.
+
+Style: lively wooden medieval, neutral for all players, with one quiet mark per race: human timber framing,
+elf leaf carving, dwarf dressed stone with a rune frieze, orc hide and horned skull.
+
+## 1. House floor plan (made before the model)
+
+1 character = 1 stud across, 1 line = 2 studs. Top = back (game z -20), bottom = door side (game z +20).
+
+```
+      x -24       -14          0          +10  +15    +24
+z -20  P=========[chimney]===================WWWWWW===P
+       |        HHHHHHHHHH                   [CHST]   |   CHST stash (15, -15.5)
+       |        H  fire  H                            |   fire (-14, -14.5)
+z -12  W        hearthstone            rrrrrrrrr      W
+       W          pelt                 r  rug  r      W   window z -11..-5
+       W                    (chandelier)       r      W
+z  -4  | BB                            rrrrrrrrr     S|   BB barrels, S wall shelf
+       | BB                            -bench-       S|
+z   0  |                    :     :    [TABLE]       S|   table (11, 1)
+       |                    :     :    -bench-       S|
+z  +4  W [bed foot]         :     :                   W
+       W [   BED  ]         : free:                   W   window z 5..11
+       W [        ]         :     :                   W
+z +12  | [ pillow ]         :     :                   |   bed (-17.5, 9), head at z 14
+       |                   D       D                  |   D open door leaves
+z +20  P====WWWWWW=========/       \=======WWWWWW=====P   door x -4..4, windows x -17..-11 and 11..17
+             [flowers]   o [ steps ] o L  [flowers]       o porch posts, L lantern (7, 21.1)
+            [log bench]                   [hay][barrel]
+z +34                       landing
+```
+
+Walls 2 studs thick, floor at y 1.4, wall top at y 15.2, ridge at about y 32, windows y 5.2..11.2. Woodpile outside the west wall.
+Open roof frame: no ceiling, the tie beams are at y 15.
+
+Campfire: fire in the centre, seats at (5.7, 2.6) and (-3.6, 5.45), stash (-5.6, -4.4), firewood (5, -5), skull stake (6.2, -0.9).
+Tent: ridge along z, entrance at z +7, bedroll left at the back, stool and pack right, lantern post (-3.6, 10), stash (3.4, 10).
+
+## 2. Runtime contract
+
+Read from `HideoutBuild.luau` and `tests/shared/HideoutBuildCases.luau`. Studs, game axes (x, y up, z towards the door).
+Blender axes: `x = game x`, `-Y = game +z` (door side), `Z = game y`. Pivot of the whole model: plot centre on the ground.
+
+| | campfire | tent | house |
+| --- | --- | --- | --- |
+| `footprint` half x, z (model must stay inside) | 9, 8 | 8, 13 | 28, 25 (outer walls 48 x 40) |
+| stash chest, bottom centre, size | (-5.6, 0, -4.4), 4 x 2.5 x 2.5 | (3.4, 0, 10), quarter turn | (15, 1.4, -15.5) |
+| light points (at most 2 / 2 / 3) | flame (0, 1.3, 0) | lantern (-3.6, 5.15, 10) | ember (-14, 2.45, -14.5), lantern (7, 9, 21.1) |
+| must stay free | landing (0, 0, 34) | entrance | corridor x +-3, y 2.2..7.5, z -8..34; door gap 8 x 10 |
+
+- Own meshes, so that the runtime can tag, light or animate them: `chest`, `flame`, `flame-core`, `ember`, `lantern-glow`,
+  `candles`, `glass`, `door-left`, `door-right`.
+- The door leaves are baked **open**; each has its pivot on the hinge. The turn that closes it is in the module note of the spec.
+- Every visual mesh is `CanCollide = false`; players collide with the `COL ...` boxes of `<id>-collision.glb` only.
+- The generator stops when a mesh or a collision box enters a free volume, or when the model leaves the footprint. Numbers
+  for the runtime are in `runtimeContract` and `collisionSpec` of `assets/specs/hideout-*.json`.
+- Differs from the Parts: two steps lead to the plinth, there is a porch (posts at x +-5.9), tent bedroll and stool stand aside.
+
+## 3. Reuse decision
+
+| Existing | Decision |
+| --- | --- |
+| `gv_lib` Build/module/col_box/finalize, `common` shapes | reused unchanged |
+| `surprises_trim.Sheet`, `process_objects` | reused through a wrapper (`hideout_lib.finalize`); `sheet_for`/`finalize` parse surprise ids and are not called. `split_glow` is not needed: glow is modelled as its own modules |
+| `greenvale-trim`, `crownguard-interior-trim` textures | reused, nothing new generated |
+| `env-surprise-hum-inn-house` | mesh not reused: about 29 x 21 studs, one mesh, no door leaf, slab roof. Its wall-with-openings function `surprises_hum3.run` is reused |
+| `env-surprise-hum-bandit-tent` | not reused: other size and stash/lantern places, stiff canvas |
+| `cottage-bed`, `cottage-table`, `cottage-hearth` | not reused: single meshes with other sizes than the contract places; the bed, table and hearth here carry the race marks. They remain usable as extra furniture |
+
+## 4. Modules
+
+At most 3000 triangles each; one sheet per module (`ext` = greenvale-trim, `int` = crownguard-interior-trim, `flat` = no sheet).
+
+- **hideout-campfire**: ext `fire-ring`, `logs`, `seats`; int `camp-gear`, `chest`; flat `flame`, `flame-core`.
+- **hideout-tent**: int `canvas`, `flaps`, `frame`, `stones`, `interior`, `lantern-post`, `chest`; flat `lantern-glow`.
+- **hideout-house**: ext `foundation`, `steps`, `wall-*`, `windows-*`, `corner-posts`, `gable-*`, `roof-frame`, `roof-front`,
+  `roof-back`, `roof-ridge`, `porch`, `chimney`, `yard-front`, `yard-store`, `woodpile`, `creeper`; int `floor`, `door-left`,
+  `door-right`, `hearth`, `table`, `bed`, `shelf`, `fittings`, `chest`; flat `glass`, `ember`, `lantern-glow`, `candles`.
+
+Thatch exists only on the exterior sheet and cloth only on the interior sheet, which decides the sheet of those modules.
+
+## 5. Build and look
+
+```
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/hideout.py -- --only hideout-house --replace
+mise run assets prepare hideout-house
+blender --background --factory-startup --disable-autoexec assets/source/hideout-house.blend --python tools/gen/hideout.py -- --beauty
+```
+
+`--beauty` writes perspective and interior views to `assets/previews/<id>/` (ignored by Git) and does not save the file.
+
+Render review: front, side, rear, three-quarter, perspective and interior views looked at by the building agent (Claude) on
+2026-12-25. The owner's review is still open.
+
+## 6. Open points before Studio
+
+- Normal map strength is 0.35 in Blender, because at full strength the shared sheets make beams and floor boards look like bark.
+  A Roblox `SurfaceAppearance` has no strength setting: Studio needs a softened normal map, or none. Not decided.
+- Vertex-colour shading (`Col`) in Studio is unverified, as for the other trim-sheet models.
+- No LODs. The house has 36 modules; draw cost next to other plots is unmeasured.
+- Upload needs the owner's approval; the runtime switch from Parts to models and its tests are a later slice.
