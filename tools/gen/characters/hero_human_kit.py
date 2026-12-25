@@ -11,6 +11,7 @@ human_people.py. Hands: hands.py with a human preset defined here. Proportion ro
 Draft generator output, not production art; unverified in Studio.
 """
 import math
+import os
 import sys
 from functools import partial
 from pathlib import Path
@@ -23,6 +24,7 @@ import fur
 import grooves
 import hands
 import hero_body as hbd
+import human_base as hbase
 import human_body as hb
 import human_people as hp
 import orc_body as ob
@@ -36,6 +38,8 @@ H = None  # heroes.py helpers, handed over by register()
 HAIR, BROW, IRIS, LIP, EYE = "HumanH_Hair", "HumanH_Brow", "HumanH_Iris", "HumanH_Lip", "HumanH_EyeWhite"
 # "OrcV_Cloth_" prefix: the kit skin check reads it as cloth, not skin
 SHIRT, TROUSERS = "OrcV_Cloth_HumanShirt", "OrcV_Cloth_HumanTrousers"
+# the underwear base (a torso none / legs none body): undershirt or top, underpants or briefs; colours of human_base.py
+UNDERSHIRT, UNDERPANTS = "OrcV_Cloth_HumanUndershirt", "OrcV_Cloth_HumanUnderpants"
 MAX_HEAD_TRIS = hb.MAX_WEATHERED_HEAD_TRIS  # the grooves are the folds of an aged face: the project's limit for such a head
 GROOVE_QA = {}
 
@@ -43,6 +47,7 @@ PALETTE = {
     HAIR: ((76, 50, 32), 0.0, 0.8), BROW: ((58, 40, 28), 0.0, 0.8), IRIS: ((62, 48, 36), 0.0, 0.35),
     LIP: ((160, 98, 86), 0.0, 0.55), EYE: ((214, 206, 194), 0.0, 0.35),
     SHIRT: ((150, 136, 108), 0.0, 0.9), TROUSERS: ((76, 62, 48), 0.0, 0.9),
+    UNDERSHIRT: ((188, 182, 168), 0.0, 0.9), UNDERPANTS: ((98, 100, 104), 0.0, 0.9),
 }
 # muted medieval wood, leather and wool: earth, rust, slate and ochre, no leaf greens (those belong to the elves)
 COLOURS = {
@@ -99,8 +104,7 @@ def _scale_table(sex):
             ("Head", "UpperTorso", "LowerTorso", "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Foot")}
 
 
-def body_geo(sex, gen):
-    """LEFT or centre mesh of the base body, in the reference part frame, with the clothing colour painted on."""
+def _raw_body(sex, gen):
     if gen == "Foot":
         g = hb.build_foot()
     elif sex == "m":
@@ -109,16 +113,103 @@ def body_geo(sex, gen):
         g = hp.build_torso("female", gen)
     else:
         g = hp.build_limb("female", gen, False)
-    g = vc.Geo.adopt(g)
-    paint = {"UpperTorso": SHIRT, "UpperArm": SHIRT, "LowerTorso": TROUSERS, "UpperLeg": TROUSERS, "LowerLeg": TROUSERS}.get(gen)
-    for k, (f, mat) in enumerate(zip(g.faces, g.mats)):
-        if mat in (hb.SKIN, hb.LINEN):
-            y = sum(g.verts[i].y for i in f) / len(f)
-            neck = gen == "UpperTorso" and y > 0.70
-            g.mats[k] = paint if paint and not neck else ob.SKIN
-        elif mat == hb.NAIL:
+    return vc.Geo.adopt(g)
+
+
+BODY_KIND = {"m": "male", "f": "female"}
+_CUT = {}
+
+
+def _cut_body(sex, gen):
+    """The base mesh cut ONCE along the underwear lines of human_base.paint() (waist, neckline and armholes of the torso,
+    the leg hems), with a zone per face: 'skin' (outside every line), 'tank' (the undershirt, upper torso only) or
+    'pants' (below the waist line / above the leg hem). Every paint variant of a part is this one mesh with other
+    materials, so all variants share the same vertices, faces and triangles. Returns (geo, zones), a fresh copy each time."""
+    if (sex, gen) not in _CUT:
+        g = _raw_body(sex, gen)
+        zones = ["skin"] * len(g.faces)
+        kind = BODY_KIND[sex]
+        if gen.endswith("Torso"):
+            waist, tank = hbase.torso_fields(kind, {"host": gen, "centre": Vector()})
+            fields = [(waist, "pants")] + ([(tank, "tank")] if gen == "UpperTorso" else [])
+        elif gen == "UpperLeg":
+            hem = hbase.CUT[kind]["leg_hem"]
+            fields = [(lambda v, hem=hem: v.y - hem, "pants")]
+        else:
+            fields = []
+        mats = [f"{m}|skin" for m in g.mats]
+        for field, name in fields:
+            g.verts, g.faces, mats, g.islands, inside = hbase.cut_faces(g.verts, g.faces, mats, g.islands, field)
+            if name == "pants":  # above the waist line / hem is what the line leaves free; below it, or above the hem, is pants
+                mats = [m if up == (gen != "UpperLeg") else m.rsplit("|", 1)[0] + "|pants" for m, up in zip(mats, inside)]
+            else:
+                mats = [m.rsplit("|", 1)[0] + "|tank" if up and m.endswith("|skin") else m for m, up in zip(mats, inside)]
+        g.mats, zones = [m.rsplit("|", 1)[0] for m in mats], [m.rsplit("|", 1)[1] for m in mats]
+        _CUT[(sex, gen)] = (g, zones)
+    g, zones = _CUT[(sex, gen)]
+    out = vc.Geo()
+    out.verts, out.faces, out.mats, out.islands = [Vector(v) for v in g.verts], [list(f) for f in g.faces], list(g.mats), list(g.islands)
+    return out, list(zones)
+
+
+def body_geo(sex, gen, shirt=False, trousers=False):
+    """LEFT or centre mesh of the base body, in the reference part frame, with paint only: the default is skin plus
+    underwear (undershirt and underpants: men undershirt and shorts, women top and briefs). shirt = a torso set is worn, so
+    the shirt colour covers upper torso and upper arms; trousers = a legs pick is worn, so the trouser colour covers
+    the lower torso and legs. Nothing but materials changes between the variants."""
+    g, zones = _cut_body(sex, gen)
+    for k, (f, mat, zone) in enumerate(zip(g.faces, g.mats, zones)):
+        if mat == hb.NAIL:
             g.mats[k] = ob.NAIL
+        elif mat not in (hb.SKIN, hb.LINEN):
+            continue
+        elif gen == "UpperTorso":
+            y = sum(g.verts[i].y for i in f) / len(f)
+            neck = y > 0.70
+            if zone == "pants":
+                g.mats[k] = SHIRT if shirt else TROUSERS if trousers else UNDERPANTS
+            elif shirt:
+                g.mats[k] = ob.SKIN if neck else SHIRT
+            else:
+                g.mats[k] = UNDERSHIRT if zone == "tank" else ob.SKIN
+        elif gen == "LowerTorso":
+            if zone == "pants":
+                g.mats[k] = TROUSERS if trousers else UNDERPANTS
+            else:  # the band above the waist line, under the hem of the shirt
+                g.mats[k] = TROUSERS if trousers and shirt else SHIRT if shirt else UNDERSHIRT
+        elif gen == "UpperArm":
+            g.mats[k] = SHIRT if shirt else ob.SKIN
+        elif gen in ("UpperLeg", "LowerLeg"):
+            g.mats[k] = TROUSERS if trousers else UNDERPANTS if zone == "pants" else ob.SKIN
+        else:
+            g.mats[k] = ob.SKIN
     return g
+
+
+# paint variants of a part: (style suffix, shirt, trousers); "" is the underwear base. All share one mesh topology
+BODY_VARIANTS = {
+    "UpperTorso": [("", 0, 0), ("+shirt", 1, 0), ("+trousers", 0, 1), ("+shirt+trousers", 1, 1)],
+    "LowerTorso": [("", 0, 0), ("+shirt", 1, 0), ("+trousers", 0, 1), ("+shirt+trousers", 1, 1)],
+    "UpperArm": [("", 0, 0), ("+shirt", 1, 0)],
+    "UpperLeg": [("", 0, 0), ("+trousers", 0, 1)],
+    "LowerLeg": [("", 0, 0), ("+trousers", 0, 1)],
+}
+
+
+def body_styles(key):
+    """{part: {style: (shirt, trousers)}} of one race key; the first style of every part is the underwear base."""
+    base = hbd.style_name(key)
+    return {gen: {f"{base}{suffix}": (s, t) for suffix, s, t in rows} for gen, rows in BODY_VARIANTS.items()}
+
+
+def body_for_picks(key, picks):
+    """{part: style} of the paint variants a pick set selects: a torso set puts on the shirt, any legs pick the trousers."""
+    shirt, trousers = picks.get("torso") is not None, picks.get("legs") is not None
+    out = {}
+    for gen, styles in body_styles(key).items():
+        out[gen] = next(st for st, (s, t) in styles.items()
+                        if (s == shirt or gen in ("UpperLeg", "LowerLeg")) and (t == trousers or gen == "UpperArm"))
+    return out
 
 
 def register_proportions(key, sex):
@@ -619,6 +710,41 @@ def smith_roll(c, sex):
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
 
 
+# -- plate: cuirass with pauldrons and bracers (torso "plate"), thigh plates (legs "plate"), greaves (shins "greaves")
+def plate_cuirass(c, sex):
+    H.hero_plate(c)
+
+
+# three lames sized for the human arm (heroes.PAULDRON_LAMES are the reference body's: too wide by 0.14 studs here)
+HUMAN_LAMES = ((0.12, 0.46, 0.05, 0.15, 0.06), (-0.08, 0.22, 0.05, 0.19, 0.07), (-0.28, 0.02, 0.09, 0.23, 0.08))
+
+
+def plate_pauldron(c, sex):
+    H.hero_pauldron(c, horn=False, specs=HUMAN_LAMES)
+
+
+def plate_bracer(c, sex):
+    H.hero_bracer(c)
+
+
+def plate_cuisse(c, sex):
+    """Iron thigh plate on the front of the thigh with a leather lining and a small knee wing."""
+    H.tapered_plate(c, M("Iron"), -0.34, 0.40, lambda v: 62 - 18 * v, rows=4, cols=6, t=0.05, emb=0.045,
+                    bot=lambda u: -0.05 * u * u, lining=M("LeatherDark"))
+
+
+def plate_greaves(c, sex):
+    """heroes.hero_greaves with a plate that is 14 degrees wider at the lower edge: the corner of the boot cuff pokes through the orc proportion."""
+    I, D = M("Iron"), M("IronDark")
+    H.tapered_plate(c, I, -0.40, 0.38, lambda v: 54 + 16 * vc.smoothstep(0.0, 0.9, v), rows=9, cols=9, t=0.05, emb=H.SHIN_EMB,
+                    shape=lambda y, a, r: -0.004 + 0.027 * vc.smoothstep(-0.38, -0.16, y),
+                    bot=lambda u: -0.07 * u * u, lining=M("LeatherDark"))
+    h = ov.front_hit(c, 0.0, 0.413)
+    if h:
+        ov.pad(c.geo, h[0], h[1], 0.30, 0.25, 0.05, 0.07, D)
+        ov.pad(c.geo, h[0] + h[1] * 0.03, h[1], 0.25, 0.20, 0.11, 0.05, I)
+
+
 OUTFITS = {
     "wayfarer": ("wool tunic with laced neck, short sleeves, wrist wraps, belt and pouch", [
         ("way_tunic", "UpperTorso", "armour", way_tunic), ("way_sleeves", "UpperArm", "armour", way_sleeve),
@@ -635,6 +761,9 @@ OUTFITS = {
     "craftsman": ("leather apron, rolled sleeves and bare forearms, tool belt with hammer", [
         ("smith_bib", "UpperTorso", "armour", smith_bib), ("smith_sleeves", "UpperArm", "armour", smith_roll),
         ("smith_apron", "LowerTorso", "cloth", smith_apron), ("smith_belt", "LowerTorso", "belt", smith_belt)]),
+    "plate": ("iron cuirass with riveted pauldrons and bracers, over a shirt",
+              [("plate_cuirass", "UpperTorso", "armour", plate_cuirass), ("plate_pauldrons", "UpperArm", "armour", plate_pauldron),
+               ("plate_bracers", "LowerArm", "armour", plate_bracer)]),
 }
 _ATTACH = {"cape": "NeckAttachment"}
 
@@ -683,6 +812,10 @@ ROWS = {
         ("gatewarden", "Gate Warden", "dark", "woad", "Ash", "veteran", "swept", "boxed", "kettle", "militia", "guards", "hero_boots"),
         ("elder", "Old Hunter", "fair", "undyed", "Grey", "weathered", "shoulder", "long", None, "trapper", "wraps", "foot_wraps"),
         ("cooper", "Cooper", "tan", "plum", "Red", "scarred", "side-part", "goatee", "cap", "craftsman", "wraps", "boots"),
+        # torso, shins, footwear None = nothing worn (the underwear base); the last entry is the legs pick (default trousers)
+        ("underwear", "Bather", "medium", "undyed", "Chestnut", "plain", "swept", "boxed", None, None, None, None, None),
+        ("leather", "Leather Scout", "brown", "earth", "Brown", "weathered", "side-part", None, "cap", "trapper", "guards", "boots"),
+        ("plate", "Man-at-arms", "fair", "slate", "Ash", "veteran", "crop", "full", "kettle", "plate", "greaves", "hero_boots", "plate"),
     ],
     "f": [
         ("wayfarer", "Wayfarer", "medium", "earth", "Brown", "weathered", "braids", None, None, "wayfarer", "wraps", "hero_boots"),
@@ -693,6 +826,9 @@ ROWS = {
         ("gatewarden", "Gate Warden", "dark", "woad", "Ash", "browcut", "braids", None, "kettle", "militia", "guards", "boots"),
         ("huntress", "Old Huntress", "fair", "undyed", "Grey", "weathered", "wavy", None, None, "trapper", "wraps", "foot_wraps"),
         ("cooper", "Cooper", "tan", "plum", "Red", "scarred", "ponytail", None, "cap", "craftsman", "wraps", "boots"),
+        ("underwear", "Bather", "medium", "undyed", "Chestnut", "plain", "wavy", None, None, None, None, None, None),
+        ("leather", "Leather Scout", "brown", "earth", "Brown", "weathered", "ponytail", None, "cap", "trapper", "guards", "boots"),
+        ("plate", "Woman-at-arms", "fair", "slate", "Ash", "browcut", "braids", None, "kettle", "plate", "greaves", "hero_boots", "plate"),
     ],
 }
 WEAPONS = (("sword", "SwordHumanArming", False), ("spear", "SpearHuman", True), ("axe", "AxeHumanHatchet", False),
@@ -709,10 +845,10 @@ def _colours(pal, hair, sex):
     return fur.with_shades(out)
 
 
-def _preset(sex, pid, name, skin, pal, hair_colour, face, hair, beard, headgear, torso, shins, footwear, weapon):
+def _preset(sex, pid, name, skin, pal, hair_colour, face, hair, beard, headgear, torso, shins, footwear, weapon, legs="trousers"):
     s = partial(style_id, sex)
     picks = {"face": face_style(sex, face), "hair": s(hair), "headgear": s(headgear) if headgear else None, "torso": torso,
-             "shins": s(shins) if shins else None, "footwear": footwear}
+             "legs": legs, "shins": s(shins) if shins else None, "footwear": footwear}
     if sex == "m":
         picks["beard"] = s(f"beard_{beard}") if beard else None
     return {"id": pid, "name": name, "role": "hero", "weaponClass": weapon[0], "weaponId": weapon[1], "twoHanded": weapon[2],
@@ -721,11 +857,13 @@ def _preset(sex, pid, name, skin, pal, hair_colour, face, hair, beard, headgear,
 
 
 def presets(sex):
-    """The default hero (first: the kit checks build on its picks) and eight named presets."""
+    """The default hero (first: the kit checks build on its picks) and the named presets. A row's last entry is the legs pick
+    (trousers unless given); the underwear row wears nothing."""
     hero = ROWS[sex][0]
-    out = [_preset(sex, f"human_{sex}_hero_v1", "Human hero", *hero[2:], WEAPONS[0])]
-    out += [_preset(sex, f"human_{sex}_{key}_v1", name, *rest, WEAPONS[k % len(WEAPONS)])
-            for k, (key, name, *rest) in enumerate(ROWS[sex])]
+    out = [_preset(sex, f"human_{sex}_hero_v1", "Human hero", *hero[2:12], WEAPONS[0])]
+    for k, (key, name, *rest) in enumerate(ROWS[sex]):
+        legs = rest[10] if len(rest) > 10 else "trousers"
+        out.append(_preset(sex, f"human_{sex}_{key}_v1", name, *rest[:10], WEAPONS[k % len(WEAPONS)], legs))
     return out
 
 
@@ -740,6 +878,10 @@ def register(helpers, sex):
         cc.PALETTE[f"OrcV_SkinDark_{tone}"] = (dark, 0.0, 0.65)
     fur.register_shades()
     vc.MAX_BODY_PART_TRIS = MAX_HEAD_TRIS
+    for gen, styles in body_styles(f"human_{sex}").items():  # paint variants of the body; the base style is registered by heroes.py
+        for st, (shirt, trousers) in list(styles.items())[1:]:
+            ov.BODY_STYLES[gen][st] = partial(body_geo, sex, gen, bool(shirt), bool(trousers))
+            ov.PREFITTED.add((gen, st))
     for key in FACES[sex]:
         ov.BODY_STYLES["Head"][face_style(sex, key)] = partial(build_face, sex, key)
         ov.PREFITTED.add(("Head", face_style(sex, key)))
@@ -768,6 +910,12 @@ def register(helpers, sex):
     ov.FIT_SKIP.update(style_id(sex, n) for n in ("mil_collar", "trap_mantle"))  # own smooth shapes
     S("wraps", "clothes", "shell", "wool leg wraps with leather cords", "LowerLeg", "armour", leg_wraps)
     S("guards", "armour", "shell", "leather shin guards with an iron spine", "LowerLeg", "armour", shin_guards)
+    S("greaves", "armour", "shell", "tapered iron shin plates with a knee plate", "LowerLeg", "armour", plate_greaves)
+    # thigh plates: a slot of their own below the cloth rank and no lower layer of anything, so skirts, coats and aprons are
+    # sculpted over the bare thigh (one mesh whatever else is worn) and only meet the plates under overlap caps
+    ov.SLOT_RANK["cuisses"] = 1.6
+    ov.NOT_LOWER.add("cuisses")
+    S("cuisses", "armour", "shell", "iron thigh plates", "UpperLeg", "cuisses", plate_cuisse)
     list_exemptions(sex)
     BELT_HI_RES[0] = sex == "f"
     ov.NOT_LOWER.add("beard")  # it hangs over the collar: nothing is fitted around it
@@ -841,8 +989,9 @@ def exemption_record(sex):
 
 def slots(sex):
     s = partial(style_id, sex)
-    sets = {k: [s(p[0]) for p in pieces] for k, (_d, pieces) in OUTFITS.items()}
-    shoulders = [s("way_sleeves"), s("mil_shoulders"), s("trap_shoulders"), s("smith_sleeves")]
+    sets = {None: [], **{k: [s(p[0]) for p in pieces] for k, (_d, pieces) in OUTFITS.items()}}
+    shoulders = [s("way_sleeves"), s("mil_shoulders"), s("trap_shoulders"), s("smith_sleeves"), s("plate_pauldrons")]
+    legs = {None: [], "trousers": [], "plate": [s("cuisses")]}
     out = [
         {"slot": "face", "body": "Head", "group": "face", "options": [face_style(sex, k) for k in FACES[sex]],
          "descriptions": {face_style(sex, k): v[0] for k, v in FACES[sex].items()}},
@@ -855,9 +1004,13 @@ def slots(sex):
                     "bulkCap": {"Head": 0.75}, "pieces": {}})
     out += [
         {"slot": "torso", "group": "torso", "sets": sets, "options": list(sets), "kitStyles": shoulders,
-         "descriptions": {k: d for k, (d, _p) in OUTFITS.items()}, "bulkCap": {"UpperArm": 0.45}, "seatGap": 0.02},
-        {"slot": "shins", "options": [s("wraps"), s("guards"), None], "bulkCap": {"LowerLeg": 0.20}},
-        {"slot": "footwear", "options": ["hero_boots", "boots", "foot_wraps"], "bulkCap": {"LowerLeg": 0.16, "Foot": 0.20}},
+         "descriptions": {None: "nothing: the undershirt of the base body", **{k: d for k, (d, _p) in OUTFITS.items()}},
+         "bulkCap": {"UpperArm": 0.45}, "seatGap": 0.02},
+        {"slot": "legs", "sets": legs, "options": list(legs), "bulkCap": {"UpperLeg": 0.20},
+         "descriptions": {None: "nothing: the underpants of the base body", "trousers": "trousers painted on the lower torso "
+                          "and legs (no triangles of their own)", "plate": "trouser paint plus iron thigh plates"}},
+        {"slot": "shins", "options": [None, s("wraps"), s("guards"), s("greaves")], "bulkCap": {"LowerLeg": 0.20}},
+        {"slot": "footwear", "options": [None, "hero_boots", "boots", "foot_wraps"], "bulkCap": {"LowerLeg": 0.16, "Foot": 0.20}},
     ]
     return out, shoulders
 
@@ -906,9 +1059,23 @@ VIEWS = (("front", (0, -1, 0.08)), ("side", (1, 0, 0.08)), ("rear", (0, 1, 0.08)
 
 
 def render_sheets(insts, out_dir, threads, sex):
-    """The eight presets in four views and bent, their heads, and every head option (face, hair, headgear, beard) and torso
+    """The eleven presets in four views and bent, their heads, and every head option (face, hair, headgear, beard) and torso
     outfit side by side."""
     prefix, out = f"human-{sex}", []
+    by_preset = {i.id: i for i in insts}
+    for key in ("underwear", "leather", "plate", "smith"):  # one character per image: the modular cases of this slice
+        for view, d in VIEWS:
+            out.append(_sheet(out_dir, f"{prefix}-modular-{key}-{view}", [[by_preset[f"human_{sex}_{key}_v1"]]], d, threads, 1.0,
+                              0, None, (1600, 1600), margin=1.12))
+    thighs = {i.recipe["picks"]["torso"]: i for i in CAPTURED  # thigh plates under every skirt, coat and apron, standing and bent
+              if i.recipe["picks"].get("legs") == "plate" and i.recipe["picks"].get("torso") not in (None, "plate")}
+    rows = [[thighs[k] for k in sorted(thighs, key=str)]]
+    out.append(_sheet(out_dir, f"{prefix}-cuisses-skirts-front", rows, (0, -1, 0.08), threads, 1.0, 0, None, (2400, 1000)))
+    out.append(_sheet(out_dir, f"{prefix}-cuisses-skirts-side", rows, (1, 0, 0.08), threads, 1.0, 0, None, (2400, 1000)))
+    out.append(_sheet(out_dir, f"{prefix}-cuisses-skirts-bent", rows, (0.6, -1, 0.2), threads, 1.0, 0, None, (2400, 1000),
+                      pose=vc.BENT_POSE))
+    if os.environ.get("HEROES_MODULAR_ONLY"):  # review switch: only the single characters and the thigh plates
+        return out
     for view, d in VIEWS:
         out.append(_sheet(out_dir, f"{prefix}-sheet-{view}", [insts], d, threads, 0.86, 0, None, (3200, 900)))
     out.append(_sheet(out_dir, f"{prefix}-sheet-bent", [insts], (0.6, -1, 0.2), threads, 1.0, 0, None, (3200, 800), pose=vc.BENT_POSE))
@@ -987,6 +1154,12 @@ def finish_spec(spec, sex):
                                "byPart": {g: {n: r for n, r, _m in rows} for g, rows in _BALLS.items()}}
 
 
+def covered_arms(inst):
+    """The arms are painted cloth (no skin face to test) only while a shoulder piece is worn; a character without one has bare
+    arms under the undershirt, and heroes.hero_skin_qa then runs bare_shoulder_rows, which needs arm skin and a closed shoulder."""
+    return any(m.kind != "body" and m.part.endswith("UpperArm") for m in inst.mods)
+
+
 TORSO_BALL = {"m": {"Left": 44, "Right": 42}, "f": {"Left": 44, "Right": 42}}
 
 
@@ -1024,7 +1197,10 @@ def race_row(helpers, sex):
         "kitId": f"characters-hero-human-{sex}-v1", "source": f"assets/source/eldoria-hero-human-{sex}-v1.blend",
         "renderPrefix": f"{key}_", "meshPrefix": f"HumanH{sex.upper()}_",
         "hands": HANDS[sex], "handPose": {"Right": "grip", "Left": "open"},
-        "register": lambda: register(helpers, sex), "slots": rows, "skinZoneStyle": tuple(shoulders), "coveredArms": True,
+        "bodyFor": lambda picks: body_for_picks(key, picks),
+        "bodyBase": {st: hbd.style_name(key) for styles in body_styles(key).values() for st in list(styles)[1:]},
+        "register": lambda: register(helpers, sex), "slots": rows, "skinZoneStyle": tuple(shoulders), "coveredArms": covered_arms,
+        "bareLegs": lambda picks: picks.get("legs") is None or picks.get("footwear") is None,
         "renderSheets": lambda insts, out, threads: render_sheets(insts, out, threads, sex),
         "bodyType": f"hero_{key}", "proportions": key, "bodyTable": _scale_table(sex),
         "crossOk": cross, "kitPairOk": pairs, "acceptedFindings": accepted, "unresolvedFailures": [],

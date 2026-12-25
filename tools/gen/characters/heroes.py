@@ -790,13 +790,14 @@ def cross_picks(slots):
 class HeroLibrary(ov.Library):
     """ov.Library whose open-slot options do not depend on what a recipe wears: one mesh per option and body part."""
 
-    def __init__(self, fits, slots):
+    def __init__(self, fits, slots, body_base=None):
         super().__init__(fits)
         self.slots, self.open = slots, open_styles(slots)
         self.options = {}  # (style, part) -> Module
         # styles of the head and shoulder groups touch no other open slot below them: they keep the plain fit (ov.Library)
         self.solo = {n for n, s in self.open.items() if group_of(s) != "legs"}
         self.base_of = {o: s["options"][0] for s in slots if "body" in s for o in s["options"][1:]}
+        self.base_of.update(body_base or {})  # paint variants of a body (same mesh, other materials): garments fit the base
         self.fixed, self.seen_env = {}, {}
 
     def uncut(self, items):
@@ -1291,7 +1292,7 @@ def kit_qa(lib, race, preset, report=False):
     skin = kit_skin_qa([i for i in alone + subs if i.group == "legs"])
     errors += pair_errs + vis_errs
     for i in insts:
-        shod = i.recipe["picks"].get("footwear") != "foot_wraps"
+        shod = i.recipe["picks"].get("footwear") != "foot_wraps" and not race.get("bareLegs", lambda picks: False)(i.recipe["picks"])
         n = sum(r["visibleFaces"] for r in skin[i.id].values())
         if shod and n:
             errors.append(f"{i.id}: {n} skin faces visible on lower legs/feet although boots are worn: {skin[i.id]}")
@@ -1347,7 +1348,7 @@ def kit_spec(lib, race):
                 for st, _, side in (e.partition(":") for e in option_mods(s, o)):
                     mods.update({m.slot: m.id for m in sorted(lib.modules.values(), key=lambda m: m.id) if m.style == st
                                  and m.kind != "body" and (not side or vc.split_part(m.part)[1] == side)})
-                opts.append({"option": o, "description": s["descriptions"][o], "styles": option_mods(s, o),
+                opts.append({"option": o or "none", "description": s["descriptions"][o], "styles": option_mods(s, o),
                              "excludesSlots": [], "modules": mods})
         for o in s["options"] if not opts else ():
             if o is None:
@@ -1495,6 +1496,8 @@ def build_recipe(race, preset, bare=False):
     body = {gen: hbd.style_name(race["proportions"]) for gen in hbd.BUILDERS}
     body.update(preset["body"])
     body.update(body_for(race["slots"], preset["picks"]))
+    if "bodyFor" in race:  # paint variants of the body that follow other picks (the human underwear base)
+        body.update(race["bodyFor"](preset["picks"]))
     rc = {"id": preset["id"] + ("_bare" if bare else ""), "name": preset["name"], "bodyType": race["bodyType"],
           "skin": preset["skin"], "recolor": preset["recolor"], "body": body, "mods": [] if bare else mods_for(race["slots"], preset["picks"])}
     return rc
@@ -1678,7 +1681,8 @@ def hero_skin_qa(insts, zone_style, covered_arms=False, bare_torso=None):
     ray from the face centre along any of 160 lattice directions on its outer side that are not steeper than 12 degrees
     below the horizon (every camera the previews use sits level or above) may leave the assembled character. Looking up
     from below under the flared lower rim is NOT judged. covered_arms: the race's arms are cloth (body row "sleeves"), so
-    having no skin face to test is the expected result.
+    having no skin face to test is the expected result (a function of the instance for a race whose arms are bare under
+    some picks: a character with no shoulder piece goes through bare_shoulder_rows, which demands arm skin).
     bare_torso {style: reason}: RULE FOR A BARE CHEST. A character wearing one of these styles shows torso skin by design, so
     (1) the torso faces are not required to be hidden, (2) the arm faces under each worn shoulder piece still are, exactly as
     above, and (3) what stays bare must be closed and really bare: every shoulder without a piece passes bare_shoulder_rows and
@@ -1736,7 +1740,8 @@ def hero_skin_qa(insts, zone_style, covered_arms=False, bare_torso=None):
                 if row["visibleFaces"]:
                     errors.append(f"{inst.id}: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} are "
                                   f"visible in the {zone.key} zone (e.g. {row['visibleAt'][:3]})")
-        if not (zones or bare) or not (rows or covered_arms):
+        covered = covered_arms(inst) if callable(covered_arms) else covered_arms
+        if not (zones or bare) or not (rows or covered):
             errors.append(f"{inst.id}: skin visibility check had no pauldron zone or no skin face to test")
         rep[inst.id] = rows
     return rep, errors
@@ -1906,7 +1911,7 @@ def main():
     if errs:
         raise SystemExit("recipe validation failed:\n" + "\n".join(errs))
     fits = ov.build_fits()
-    lib = HeroLibrary(fits, race["slots"])
+    lib = HeroLibrary(fits, race["slots"], race.get("bodyBase"))
     kit_rcs = [] if args.bare_body else kit_recipes(race, race["presets"][0])
     kit_errs = ov.validate_recipes(kit_rcs)
     if kit_errs:
@@ -2026,7 +2031,8 @@ def hero_body_spec(spec, lib, insts, race, rc):
     reference part box: patches the module rows and the body-type table, adds spec['heroBody']."""
     parts = {}
     for part in vc.PARTS:
-        m = next(m for m in lib.modules.values() if m.kind == "body" and m.part == part)
+        mods = [m for m in lib.modules.values() if m.kind == "body" and m.part == part]
+        m = next((m for m in mods if m.style == hbd.style_name(race["proportions"])), mods[0]) if race.get("bodyBase") else mods[0]
         lo, hi = m.geo.bbox()
         centre, size = (lo + hi) / 2, hi - lo
         atts = {k: Vector(v[:3]) for k, v in ov.RIG.attachments(part).items()}
