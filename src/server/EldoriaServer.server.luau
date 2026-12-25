@@ -23,7 +23,7 @@ local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
-FigureLibrary.start(nil, placeBoot.role)
+FigureLibrary.start()
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)

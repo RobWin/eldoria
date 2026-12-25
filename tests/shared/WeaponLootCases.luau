@@ -1,6 +1,7 @@
 --!strict
 -- Tests for src/server/WeaponLoot.luau (server-only weapon drops) and source pins of its two call sites.
--- subject = { loot, ranged (RangedWeapon), defs (WeaponDefs), items (ItemData), read }. Chances and weights are placeholders.
+-- subject = { loot, ranged (RangedWeapon), defs (WeaponDefs), items (ItemData), visual (CodeWeaponVisual),
+-- meshes (CodeWeaponMeshes), read }. Chances and weights are placeholders.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -331,7 +332,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "weaponloot wiring: one chest weapon group of weight 4 on 156, resolved before the bridge; no bow in loot",
+		name = "weaponloot wiring: one chest weapon group of weight 14 on 166 (placeholder), resolved before the bridge; no bow in loot",
 		run = function(s)
 			local chests = s.read(CHESTS)
 			local first = string.find(chests, "local LOOT_TABLE = {", 1, true)
@@ -343,8 +344,8 @@ local cases: { Case } = {
 				entries += 1
 			end
 			eq(entries, 13, "table entries")
-			eq(total, 156, "total weight")
-			eq(select(2, string.gsub(block, "{ WEAPON_GROUP, 1, 1, 4 }", "")), 1, "one weapon entry")
+			eq(total, 166, "total weight")
+			eq(select(2, string.gsub(block, "{ WEAPON_GROUP, 1, 1, 14 }", "")), 1, "one weapon entry")
 			ordered(chests, {
 				"if entry[1] == WEAPON_GROUP then",
 				"WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random(), realmPeople)",
@@ -368,6 +369,82 @@ local cases: { Case } = {
 			for _, needle in ipairs({ "require(", "game:", "Instance.new", "math.random", "Shortbow" }) do
 				check(not string.find(module, needle, 1, true), "WeaponLoot must not contain " .. needle)
 			end
+		end,
+	},
+	{
+		name = "weaponloot every row with a meshId is dropped by an enemy and by chests",
+		run = function(s)
+			local N = 4000
+			local enemy: { [string]: boolean }, chest: { [string]: boolean } = {}, {}
+			for i = 0, N - 1 do
+				local u = (i + 0.5) / N
+				for template in pairs(s.loot.TEMPLATE_PEOPLE) do
+					enemy[s.loot.rollEnemyDrop(template, s.defs.rows, 0, u)] = true
+				end
+				chest[s.loot.rollChestWeapon(s.defs.rows, u)] = true
+			end
+			local meshed = 0
+			for _, row in ipairs(s.defs.rows) do
+				if row.meshId then
+					meshed += 1
+					check(enemy[row.id], "no enemy drops " .. row.id)
+					check(chest[row.id], "no chest gives " .. row.id)
+					check(s.items.Get(row.id) ~= nil, "no item " .. row.id)
+				end
+			end
+			eq(meshed, 8, "rows with an uploaded mesh")
+		end,
+	},
+	{
+		name = "weaponloot every row with a meshId gets its code mesh after preload",
+		run = function(s)
+			-- The merge of EldoriaServer: CodeWeaponMeshes plus one entry per meshed row.
+			local data = table.clone(s.meshes)
+			local sizes: { [string]: any } = {}
+			for _, entry in pairs(s.meshes) do
+				sizes[entry.meshId] = entry.expectedMeshSize
+			end
+			for _, row in ipairs(s.defs.rows) do
+				local entry = s.defs.codeMeshEntry(row)
+				if entry and data[row.id] == nil then
+					data[row.id] = entry
+					sizes[entry.meshId] = entry.expectedMeshSize
+				end
+			end
+			local visual = s.visual.new({
+				data = data,
+				createMeshPart = function(meshId: string)
+					local size = sizes[meshId]
+					local part: any = { MeshSize = { X = size.x, Y = size.y, Z = size.z } }
+					function part:Destroy() end
+					function part:Clone()
+						return { meshId = meshId }
+					end
+					return part
+				end,
+				spawn = function(fn: () -> ())
+					fn()
+				end,
+				delay = function() end,
+				timeoutSeconds = 15,
+			})
+			visual.preload()
+			for _, row in ipairs(s.defs.rows) do
+				local mesh, entry = visual.get(row.id)
+				if row.meshId then
+					check(mesh ~= nil, "no code mesh for " .. row.id)
+					eq(mesh.meshId, row.meshId, row.id)
+					eq(entry.weaponType, row.weaponType, row.id)
+				else
+					eq(mesh, nil, row.id .. " has no uploaded mesh")
+				end
+			end
+			ordered(s.read(SERVER), {
+				"for _, row in ipairs(WeaponDefs.rows) do\n\tlocal meshEntry = WeaponDefs.codeMeshEntry(row)",
+				"codeWeaponData[row.id] = meshEntry",
+				"CodeWeapons.preload()",
+				"CodeWeapons.get(itemId)",
+			})
 		end,
 	},
 }

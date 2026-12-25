@@ -460,6 +460,12 @@ local cases: { Case } = {
 				local current = character
 				local player = {}
 				local applyRace = s.loadText(body .. "\nreturn applyRace", {
+					-- No figures here (RaceRespawnCases covers them).
+					FigureLibrary = { PLAYER_RACES = {} },
+					wearFigure = function(): boolean
+						return false
+					end,
+					reseatGrip = function() end,
 					RaceData = {
 						Get = function(): any
 							return {

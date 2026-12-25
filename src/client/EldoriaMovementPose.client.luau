@@ -118,11 +118,20 @@ local function resolveBody(character)
 	if not rig then
 		return nil
 	end
-	return { writer = writer, joints = joints, rig = rig }
+	-- rev: a new appearance (race, figure) changes sizes and joint offsets without replacing the joints.
+	return {
+		writer = writer,
+		joints = joints,
+		rig = rig,
+		rev = character:GetAttribute("EldoriaAppearanceRev"),
+	}
 end
 
--- False once a joint was replaced (ApplyDescriptionResetAsync) or streamed out.
+-- False once a joint was replaced (ApplyDescriptionResetAsync) or streamed out, or the appearance changed.
 local function intact(character, body)
+	if character:GetAttribute("EldoriaAppearanceRev") ~= body.rev then
+		return false
+	end
 	for _, joint in pairs(body.joints) do
 		if not joint:IsDescendantOf(character) then
 			return false

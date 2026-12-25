@@ -261,8 +261,28 @@ proposed visual mapping. Every slot draws from its own random substream (`recipe
 
 ### Runtime kit
 
-Game-side code so R15 characters can wear composed people and orcs. **Nothing calls it yet**: race system, equipment
-visuals, spawner and race preview are unchanged, and no mesh library exists.
+Game-side code so R15 characters can wear composed people and orcs. **The kit plans (`CharacterKit`, `dressNpc`) are
+still not called**: spawner and race preview are unchanged, and no kit mesh library exists.
+
+`CharacterKitWear.wear` is wired for one other plan: the player figures of Elf, Dwarf and Orc (below, "Player figures").
+
+#### Player figures (Studio UNVERIFIED)
+
+- The player keeps the own R15 character (Humanoid, joints, Animate, scripts, HumanoidRootPart). The 15 body parts turn
+  invisible and take the figure's part sizes and full attachment CFrames (rotation included, also in the joints'
+  C0/C1); the root joint takes the figure's rotation at the avatar's position. The figure's 15 `Skin_*` meshes are
+  welded on.
+  `player.Character` is not replaced and `ReplaceBodyPartR15` is not used.
+- `FigureLibrary.wearPlan(id)` gives the plan (`hideBody = true`, `layer.frame` = the template's `SkinWeld.C0`) and the
+  template, which is passed to `wear` as the library (`ReviewStatus = "Approved"`).
+- `EldoriaRaceSystem` wears the chosen preset when built. Else it waits until the race's figures are settled (Elf: both
+  assets) and wears the first built one (male elf presets, then female). If that fails
+  or nothing is built, the look is today's. If the figure assets are still loading, the look is applied once more when
+  they are there, without touching health or speed. Accessories, Shirt, Pants, ShirtGraphic and CharacterMesh are
+  destroyed; the character attribute `EldoriaFigure` holds the preset id.
+- On a figure, worn armour is invisible except the offhand shield, and hair, face and skin choices are stored but not
+  drawn. The figure choice is a session choice and resets at realm gates.
+- `InsertService:LoadAsset` for the four roster assets was verified in Studio only, not in a published place.
 
 | File | Role |
 |---|---|
@@ -270,7 +290,7 @@ visuals, spawner and race preview are unchanged, and no mesh library exists.
 | `tools/kit-bake.mjs` | resolves every mesh, computes sizes, attachment positions, layer offsets and hip height, writes the data file |
 | `src/shared/Eldoria/CharacterKitData.luau` | generated, do not edit |
 | `src/shared/Eldoria/CharacterKit.luau` | pure: `recipe(race, seed, role?)`, `enemy(race, seed, {role?, weaponClass?, faction?})`, `preset(id)`, `hero(race)`, `plan(recipe, {playerSafe?})` |
-| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, {role?, weaponClass?, faction?}, seed)` |
+| `src/server/CharacterKitWear.luau` | `wear(model, plan, libraryFolder)`, `restore(model)`, `release(model)`, `dressNpc(model, race, {role?, weaponClass?, faction?}, seed)`; optional `plan.hideBody`, `layer.frame` |
 
 Bake: edit a preset list, run `node tools/kit-bake.mjs` (`--check` fails when the file is stale;
 `tests/kit-bake.test.mjs` checks that too). At most 280 mesh variants for humans (raised for the ten

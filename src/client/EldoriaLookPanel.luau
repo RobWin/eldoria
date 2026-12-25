@@ -4,6 +4,7 @@
 	ModuleScript. It creates no ScreenGui and owns no remote: EldoriaClient passes its gui, the UiKit and an
 	onSelect(raceId, slot, optionId) callback. Presentation only: the marked option comes from the player
 	attributes the server publishes, never from a click here. Closes together with the sheet.
+	A character that wears a figure (attribute EldoriaFigure) shows only the figure slot, else only the other slots.
 
 	Studio rendering is UNVERIFIED.
 ]]
@@ -19,10 +20,11 @@ local LookData = require(Eldoria:WaitForChild("LookData", 10))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme", 10))
 
 local palette = UiTheme.palette
-local BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = 92, 28, 6, 10
-local COLUMNS = 4
+local BUTTON_WIDTH, BUTTON_HEIGHT, GAP, MARGIN = 140, 28, 6, 10 -- wide enough for the longest figure name on one line
+local COLUMNS = 3
 local WIDTH = COLUMNS * BUTTON_WIDTH + (COLUMNS - 1) * GAP + 2 * MARGIN + 12
 local ROW_HEIGHT = 20 + BUTTON_HEIGHT + 10
+local WRAP_HEIGHT = BUTTON_HEIGHT + GAP
 local TITLE_HEIGHT = 44
 
 local LookPanel = {}
@@ -85,6 +87,9 @@ function LookPanel.init(options)
 
 	-- Unchosen means the first option, except a hair colour the game rolled at random.
 	local function isCurrent(entry, slot, option)
+		if slot == "figure" then
+			return player.Character:GetAttribute("EldoriaFigure") == option.id
+		end
 		local chosen = player:GetAttribute(LookData.ATTRIBUTES[slot])
 		if chosen then
 			return chosen == option.id
@@ -100,14 +105,15 @@ function LookPanel.init(options)
 		if not raceId then
 			return 0
 		end
-		local count = 0
+		local figure = player.Character:GetAttribute("EldoriaFigure") ~= nil
+		local height = 0
 		for _, slot in LookData.SLOTS do
 			local entry = LookData.RACES[raceId][slot]
-			if not entry then
+			if not entry or (slot == "figure") ~= figure then
 				continue
 			end
-			local y = 6 + count * ROW_HEIGHT
-			count += 1
+			local y = 6 + height
+			height += ROW_HEIGHT + (math.ceil(#entry.options / COLUMNS) - 1) * WRAP_HEIGHT
 			local label = Instance.new("TextLabel")
 			label.Name = slot
 			label.BackgroundTransparency = 1
@@ -124,7 +130,9 @@ function LookPanel.init(options)
 				local current = isCurrent(entry, slot, option)
 				local button = Instance.new("TextButton")
 				button.Name = slot .. "_" .. option.id
-				button.Position = UDim2.fromOffset(MARGIN + (index - 1) * (BUTTON_WIDTH + GAP), y + 20)
+				local column, row = (index - 1) % COLUMNS, (index - 1) // COLUMNS
+				button.Position =
+					UDim2.fromOffset(MARGIN + column * (BUTTON_WIDTH + GAP), y + 20 + row * WRAP_HEIGHT)
 				button.Size = UDim2.fromOffset(BUTTON_WIDTH, BUTTON_HEIGHT)
 				button.BackgroundColor3 = if current
 					then Color3.fromRGB(90, 130, 80)
@@ -142,7 +150,7 @@ function LookPanel.init(options)
 				end)
 			end
 		end
-		return count
+		return height
 	end
 
 	local function hide()
@@ -174,12 +182,12 @@ function LookPanel.init(options)
 	end
 
 	local function show(sheet)
-		local count = render()
-		if count == 0 then
+		local rowsHeight = render()
+		if rowsHeight == 0 then
 			return
 		end
 		watched = sheet
-		place(sheet, TITLE_HEIGHT + count * ROW_HEIGHT)
+		place(sheet, TITLE_HEIGHT + rowsHeight)
 		panel.Visible = true
 		table.insert(
 			connections,
@@ -192,18 +200,20 @@ function LookPanel.init(options)
 		for _, attribute in LookData.ATTRIBUTES do
 			table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(render))
 		end
-		-- A change of race redraws the rows; a new character closes the sheet, and with it this panel.
+		-- A change of race or figure redraws the rows; a new character closes the sheet, and with it this panel.
 		local character = player.Character
 		if character then
-			table.insert(
-				connections,
-				character:GetAttributeChangedSignal("RaceId"):Connect(function()
-					local height = TITLE_HEIGHT + render() * ROW_HEIGHT
-					if watched then
-						place(watched, height)
-					end
-				end)
-			)
+			for _, attribute in { "RaceId", "EldoriaFigure" } do
+				table.insert(
+					connections,
+					character:GetAttributeChangedSignal(attribute):Connect(function()
+						local height = TITLE_HEIGHT + render()
+						if watched then
+							place(watched, height)
+						end
+					end)
+				)
+			end
 		end
 	end
 

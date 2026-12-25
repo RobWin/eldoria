@@ -25,11 +25,13 @@ SelectRace and character respawn handling apply race stats, prefer approved Huma
 
 It also owns the chosen look per player and race (issue #338, slice 1): hair, face/beard and skin tone from the catalogue in src/shared/Eldoria/LookData.luau, kept by src/server/PlayerLooks.luau. SelectLook is accepted in every place; applyRace draws the stored choice after the outfit, and a change redraws only the look and bumps EldoriaAppearanceRev. Equipment and inventory are not touched. The choice is not persisted (#12) and is not part of TransitRecord, so it resets at realm gates.
 
+Elf, Dwarf and Orc players wear a roster figure on their own R15 character: src/server/FigureLibrary.luau gives the plan of the chosen preset (else the first loaded one), src/server/CharacterKitWear.luau hides the body parts, gives them the figure's sizes and attachment positions and welds the figure meshes on. The character attribute EldoriaFigure holds the preset id. Without a loaded figure, or if wearing fails, the race look above applies; a figure that loads later replaces it once without touching health or speed. On a figure only the offhand armour is shown, and hair, face and skin choices are stored but not drawn. The figure choice resets at realm gates. Human is unchanged.
+
 ## Interfaces
 
 Static dependencies are listed in the native white-box projection.
 
-Runtime remote ReplicatedStorage.Eldoria.LookRemotes.SelectLook (raceId, slot, optionId); player attributes EldoriaLookHair, EldoriaLookFace, EldoriaLookSkin. The client panel src/client/EldoriaLookPanel.luau is presentation only.
+Runtime remote ReplicatedStorage.Eldoria.LookRemotes.SelectLook (raceId, slot, optionId); player attributes EldoriaLookFigure, EldoriaLookHair, EldoriaLookFace, EldoriaLookSkin; character attribute EldoriaFigure. The client panel src/client/EldoriaLookPanel.luau is presentation only.
 
 ## Evidence and location
 
@@ -39,4 +41,4 @@ Runtime remote ReplicatedStorage.Eldoria.LookRemotes.SelectLook (raceId, slot, o
 
 ## Quality / Performance
 
-See linked drivers. No new gameplay or art verification is claimed by this documentation change. The chosen look has Lune tests (tests/shared/LookCases.luau, RaceRespawnCases.luau) against fakes; it is UNVERIFIED in Studio.
+See linked drivers. No new gameplay or art verification is claimed by this documentation change. The chosen look has Lune tests (tests/shared/LookCases.luau, RaceRespawnCases.luau) against fakes; it is UNVERIFIED in Studio. The player figures have Lune tests (RaceRespawnCases, FigureLibraryCases, CharacterKitWearCases, LookCases, EquipmentVisualsCases) against fakes and are UNVERIFIED in Studio; InsertService:LoadAsset of the figure assets was verified in Studio only, not in a published place.

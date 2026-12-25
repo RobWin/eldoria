@@ -701,6 +701,7 @@ for _, case in ipairs(require("./shared/LookCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
+			manifest = loadPure("src/server/RosterManifest.luau", "RosterManifest"),
 			data = lookData,
 			looks = playerLooks,
 			gate = cooldownGate,
@@ -2725,6 +2726,8 @@ local profileEnvelopeSubject = {
 	CR = campRecordSubject.CR,
 	Hideout = campRecordSubject.Hideout,
 	Settlement = settlement,
+	IL = loadPure("src/shared/Eldoria/ItemLedger.luau", "ItemLedger"),
+	items = catalog.Items,
 	core = transactionCore,
 	journal = transactionJournal,
 	validateLegacy = playerLoadGate.validateProfileShape,
@@ -2758,7 +2761,7 @@ end
 
 -- #12 (ADR 0027): the pure, unwired item ledger on the real grid, equipment, condition and transaction rules.
 local itemLedgerSubject = {
-	IL = loadPure("src/shared/Eldoria/ItemLedger.luau", "ItemLedger"),
+	IL = profileEnvelopeSubject.IL,
 	GridInventory = loadPure("src/shared/Eldoria/GridInventory.luau", "GridInventory"),
 	EquipmentCore = loadPure("src/shared/Eldoria/EquipmentCore.luau", "EquipmentCore"),
 	ItemRules = itemRules,
@@ -3031,6 +3034,8 @@ local weaponLootSubject = {
 	defs = weaponDefs,
 	items = catalog,
 	places = placeConfig,
+	visual = codeWeaponVisual,
+	meshes = codeWeaponMeshes,
 	read = fs.readFile,
 }
 for _, case in ipairs(require("./shared/WeaponLootCases")) do
@@ -3371,6 +3376,11 @@ local figureSubject = {
 	end,
 	manifest = rosterManifest,
 	roblox = roblox,
+	wear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {
+		debugName = "CharacterKitWear",
+		environment = { Instance = roblox.Instance, Vector3 = roblox.Vector3, CFrame = roblox.CFrame },
+		injectGlobals = true,
+	})(),
 	factory = armSwingSubject.factory,
 	stats = enemyStats,
 	weapons = armSwingSubject.weapons,
