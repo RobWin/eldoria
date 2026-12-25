@@ -16,6 +16,9 @@
 --   order(basket) -> ids (optional)             delivery order; without it alphabetical
 --   equipped(player) -> { [slot] = itemId }     optional, which of the extracted units were worn
 --   worn(player) -> { [slot] = itemId } or nil, equipArrived(player, slot, itemId)   optional, worn equipment
+--   mode() -> "normal" | "hardcore"             the GameMode of the death drain; only "normal" keeps worn pieces
+--   packWorn(key, payload) -> answer            optional, the grantor of the ExpeditionStash: takes the pieces of
+--                                               `worn` off into the stash, or changes nothing
 --   dropExtracted(player) -> ()
 --   canTravel(player) -> boolean                false in a Studio realm that was opened directly
 --   isLoaded(player) -> boolean                 load state Ready; no departure before that
@@ -29,6 +32,8 @@ local RealmReturn = {}
 
 RealmReturn.RESULT_SECONDS = 4 -- time to read the result of the run
 RealmReturn.RETRY_SECONDS = 3
+-- Grant key of the gear a fallen player wore: this and the run id. No run id (a GUID) starts like that.
+RealmReturn.WORN_KEY_PREFIX = "worn:"
 
 function RealmReturn.new(ports: any): any
 	local self: any = {}
@@ -191,7 +196,46 @@ function RealmReturn.new(ports: any): any
 		return returning[player] ~= nil
 	end
 
-	function self.runEnded(player: any)
+	-- Normal death: what is still worn goes into the stash, once per run. Never raises.
+	local function packWorn(player: any, runId: string)
+		if ports.packWorn == nil then
+			return
+		end
+		local ok, packed = pcall(function(): boolean
+			if ports.mode() ~= "normal" then
+				return true
+			end
+			local worn = ports.worn(player)
+			if worn == nil then
+				return false
+			end
+			local counts: Stash = {}
+			for _, itemId in pairs(worn) do
+				counts[itemId] = (counts[itemId] or 0) + 1
+			end
+			if next(counts) == nil then
+				return true
+			end
+			local lots = {}
+			for itemId, count in pairs(counts) do
+				table.insert(lots, { lotId = itemId, qty = count })
+			end
+			local key = RealmReturn.WORN_KEY_PREFIX .. runId
+			local answer = ports.packWorn(key, { runId = key, ownerId = player, lots = lots })
+			return answer == "committed" or answer == "duplicate"
+		end)
+		if not (ok and packed) then
+			pcall(
+				ports.tell,
+				player,
+				"The gear you wear could not be packed. It does not come with you to the hub.",
+				"red"
+			)
+		end
+	end
+
+	-- deadRunId: only when the run ended by death or timeout.
+	function self.runEnded(player: any, deadRunId: string?)
 		if returning[player] ~= nil then
 			return
 		end
@@ -202,6 +246,10 @@ function RealmReturn.new(ports: any): any
 				"yellow"
 			)
 			return
+		end
+		-- Only on a way home that exists, and before `returning` closes the grant gate a rollback needs.
+		if deadRunId ~= nil then
+			packWorn(player, deadRunId)
 		end
 		local entry: { cancel: (() -> ())?, told: boolean? } = { cancel = nil }
 		returning[player] = entry

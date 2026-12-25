@@ -73,7 +73,10 @@ for name, data in PARTS do
 	local src = source:FindFirstChild(name, true)
 	assert(src and src:IsA("MeshPart"), "missing imported part " .. name)
 	local size = data[2]
-	assert((src.Size - size).Magnitude <= TOLERANCE * 3, ("size mismatch %s: %s vs %s"):format(name, tostring(src.Size), tostring(size)))
+	assert(
+		(src.Size - size).Magnitude <= TOLERANCE * 3,
+		("size mismatch %s: %s vs %s"):format(name, tostring(src.Size), tostring(size))
+	)
 	local part = src:Clone()
 	part.Anchored = false
 	part.CanCollide = false
@@ -135,4 +138,9 @@ for _, d in model:GetChildren() do
 		maxY = math.max(maxY, d.Position.Y + d.Size.Y / 2)
 	end
 end
-return ("built %s: %d parts, %d joints, height %.2f"):format(model.Name, #model:GetChildren() - 2, #JOINTS, maxY - minY)
+return ("built %s: %d parts, %d joints, height %.2f"):format(
+	model.Name,
+	#model:GetChildren() - 2,
+	#JOINTS,
+	maxY - minY
+)

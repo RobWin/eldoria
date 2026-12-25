@@ -8,6 +8,10 @@
 	The hold ends without a key release when the window loses focus, a text box is focused, a cursor panel
 	(tag EldoriaCursorPanel, see EldoriaMovement) opens, or the character dies or respawns; the button has to
 	be pressed again then. Runtime behaviour is UNVERIFIED in Studio.
+
+	Directional melee prototype (docs/DIRECTIONAL-MELEE.md): only when the server created the MeleeIntent remote, true also
+	carries the mouse direction and is repeated while held when the direction changed, at most every 0.1 s. The held frame
+	loop compares with the last sent direction, so the last change always goes out and a release leaves nothing pending.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -19,6 +23,7 @@ local UserInputService = game:GetService("UserInputService")
 local MouseAim = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("MouseAim"))
 
 local CURSOR_TAG = "EldoriaCursorPanel"
+local DIRECTION_INTERVAL = 0.1 -- DirectionalMeleeRules.MIN_GUARD_CHANGE_INTERVAL: the server applies no faster change
 local player = Players.LocalPlayer
 
 local remotes = ReplicatedStorage:WaitForChild("SurvivorCoreRemotes", 30)
@@ -30,6 +35,8 @@ end
 
 local held = {} -- [UserInputType | KeyCode] = true while pressed
 local sent = false -- the last value sent
+local sentDirection = nil -- prototype only: the direction of the last BlockIntent(true)
+local sentAt = 0
 local panelWatch = nil -- connected only while a button is held
 
 local function panelOpen()
@@ -51,6 +58,34 @@ local function buttonOf(input)
 	return nil
 end
 
+-- The running DirectionInput module, or nil: the prototype is off.
+local function directionInput()
+	local module = remotes:FindFirstChild("MeleeIntent") and script.Parent:FindFirstChild("DirectionInput")
+	if not module then
+		return nil
+	end
+	local input = require(module)
+	input.start()
+	return input
+end
+
+local function sendHeld(direction)
+	sentDirection, sentAt = direction, os.clock()
+	if direction then
+		blockRemote:FireServer(true, direction)
+	else
+		blockRemote:FireServer(true)
+	end
+end
+
+local function followDirection()
+	local input = directionInput()
+	local direction = input and input.direction()
+	if direction and direction ~= sentDirection and os.clock() - sentAt >= DIRECTION_INTERVAL then
+		sendHeld(direction)
+	end
+end
+
 local releaseAll
 
 local function update()
@@ -59,6 +94,8 @@ local function update()
 		panelWatch = RunService.Heartbeat:Connect(function()
 			if panelOpen() then
 				releaseAll()
+			else
+				followDirection()
 			end
 		end)
 	elseif not wants and panelWatch then
@@ -67,7 +104,15 @@ local function update()
 	end
 	if wants ~= sent then
 		sent = wants
-		blockRemote:FireServer(wants)
+		local input = directionInput()
+		if input then
+			input.setGuarding(wants)
+		end
+		if wants then
+			sendHeld(input and input.direction())
+		else
+			blockRemote:FireServer(false)
+		end
 	end
 end
 

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-iron-gate",
+  "summary": "Isengard-style gate: two basalt towers with spikes, lintel with skull, spiked iron bar gate (landmark).",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123812989033120",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 31,
+    "density": "1 per site"
+  }
+}

@@ -1,0 +1,2904 @@
+{
+ "realm": "elves",
+ "schema": 1,
+ "generator": "tools/gen/surprise_manifest.py (deterministic; do not hand-edit, regenerate)",
+ "source": "docs/maps/elves.json (discovery POIs, positions unchanged)",
+ "coordinates": "studs, same frame as docs/maps/<realm>.json; yawDeg is a suggestion (0-359), snap = terrain hint, see SURPRISES-CONCEPT.md section 4",
+ "core": {
+  "name": "HEART-TREE SANCTUARY",
+  "x": 0,
+  "z": 0
+ },
+ "tierCounts": {
+  "1": 45,
+  "2": 30,
+  "3": 15
+ },
+ "archetypes": [
+  {
+   "id": "ELF-01",
+   "name": "Hollow Tree Hideout",
+   "baseKinds": [
+    "Hollow tree"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "forest",
+   "pieces": [
+    "elf-hollow-tree-door"
+   ],
+   "variants": [
+    "A trunk door",
+    "B spiral stair to crown",
+    "C sap trap (Trap)"
+   ],
+   "mechanics": [
+    "LootContainer",
+    "Trap"
+   ],
+   "reward": "T1-2 hoard",
+   "risk": 1,
+   "sites": {
+    "count": 10,
+    "tiers": {
+     "1": 6,
+     "2": 2,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "ELF-02",
+   "name": "Canopy Platform Cache",
+   "baseKinds": [
+    "Hollow tree",
+    "Hunter blind"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "forest",
+   "pieces": [
+    "elf-canopy-platform",
+    "elf-rope-bridge"
+   ],
+   "variants": [
+    "A single deck",
+    "B two decks + rope bridge",
+    "C sniper nest"
+   ],
+   "mechanics": [
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "reward": "T2 cache, vantage",
+   "risk": 2,
+   "sites": {
+    "count": 12,
+    "tiers": {
+     "1": 6,
+     "2": 5,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "ELF-03",
+   "name": "Glowing Grotto",
+   "baseKinds": [
+    "Glowing cave"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 4,
+   "snap": "cliff",
+   "pieces": [
+    "elf-glow-cave-mouth"
+   ],
+   "variants": [
+    "A crystal hollow",
+    "B resonance puzzle",
+    "C spore vent (Trap)"
+   ],
+   "mechanics": [
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "reward": "T1 crystals; T2 relic",
+   "risk": 1,
+   "sites": {
+    "count": 14,
+    "tiers": {
+     "1": 6,
+     "2": 5,
+     "3": 3
+    }
+   }
+  },
+  {
+   "id": "ELF-04",
+   "name": "Crystal Vault",
+   "baseKinds": [
+    "Glowing cave"
+   ],
+   "tiers": [
+    2,
+    3
+   ],
+   "weight": 1,
+   "snap": "cliff",
+   "pieces": [
+    "elf-crystal-vault-door"
+   ],
+   "variants": [
+    "A three-crystal door",
+    "B silverleaf key door"
+   ],
+   "mechanics": [
+    "KeyRequired",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "reward": "T3 vault chest",
+   "risk": 2,
+   "sites": {
+    "count": 2,
+    "tiers": {
+     "1": 0,
+     "2": 1,
+     "3": 1
+    }
+   }
+  },
+  {
+   "id": "ELF-05",
+   "name": "Moon Shrine",
+   "baseKinds": [
+    "Moon shrine"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "elf-moon-shrine"
+   ],
+   "variants": [
+    "A night-only reveal",
+    "B moon-pool offering",
+    "C ruined"
+   ],
+   "mechanics": [
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "reward": "T2 blessing; night bonus",
+   "risk": 1,
+   "sites": {
+    "count": 13,
+    "tiers": {
+     "1": 5,
+     "2": 6,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "ELF-06",
+   "name": "Fairy Ring",
+   "baseKinds": [
+    "Fairy ring"
+   ],
+   "tiers": [
+    1,
+    2
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "elf-fairy-ring"
+   ],
+   "variants": [
+    "A mushroom ring",
+    "B stone ring",
+    "C bloom ring"
+   ],
+   "mechanics": [
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "reward": "gamble: stash or sprite ambush",
+   "risk": 1,
+   "sites": {
+    "count": 12,
+    "tiers": {
+     "1": 5,
+     "2": 3,
+     "3": 4
+    }
+   }
+  },
+  {
+   "id": "ELF-07",
+   "name": "Spirit Grove Warden",
+   "baseKinds": [
+    "Spirit grove"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "forest",
+   "pieces": [
+    "elf-spirit-totem",
+    "elf-root-portal"
+   ],
+   "variants": [
+    "A blessing stag",
+    "B root portal link",
+    "C grove warden (MiniBossSpawn)"
+   ],
+   "mechanics": [
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "reward": "T1 blessing; T3 warden hoard",
+   "risk": 2,
+   "sites": {
+    "count": 16,
+    "tiers": {
+     "1": 9,
+     "2": 5,
+     "3": 2
+    }
+   }
+  },
+  {
+   "id": "ELF-08",
+   "name": "Moon Arch Ruin",
+   "baseKinds": [
+    "Ruined arch"
+   ],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 3,
+   "snap": "flat",
+   "pieces": [
+    "elf-ruined-moon-arch"
+   ],
+   "variants": [
+    "A light beam puzzle",
+    "B hidden niche",
+    "C broken arch"
+   ],
+   "mechanics": [
+    "Puzzle",
+    "LootContainer"
+   ],
+   "reward": "T2 niche cache",
+   "risk": 0,
+   "sites": {
+    "count": 8,
+    "tiers": {
+     "1": 6,
+     "2": 2,
+     "3": 0
+    }
+   }
+  },
+  {
+   "id": "ELF-09",
+   "name": "Waterfall Grotto",
+   "baseKinds": [],
+   "tiers": [
+    1,
+    2,
+    3
+   ],
+   "weight": 0,
+   "snap": "waterfall",
+   "pieces": [
+    "elf-glow-cave-mouth",
+    "elf-moon-shrine"
+   ],
+   "variants": [
+    "A behind the falls"
+   ],
+   "mechanics": [
+    "Hidden",
+    "LootContainer"
+   ],
+   "reward": "T2 secret grotto",
+   "risk": 0,
+   "sites": {
+    "count": 3,
+    "tiers": {
+     "1": 2,
+     "2": 1,
+     "3": 0
+    }
+   }
+  }
+ ],
+ "events": [
+  {
+   "id": "EVT-ELF-WISPS",
+   "name": "Will-o'-wisp trail",
+   "note": "follow the lights to a temporary cache; wrong turn = ambush"
+  },
+  {
+   "id": "EVT-ELF-STAG",
+   "name": "White stag",
+   "note": "rare passive animal; fleeing it reveals a grove; killing it curses the player"
+  },
+  {
+   "id": "EVT-ELF-MIST",
+   "name": "Mist tide",
+   "note": "ground mist, sound cues only"
+  }
+ ],
+ "interiorProps": [
+  {
+   "id": "env-surprise-elf-carved-chest",
+   "lootContainer": {
+    "container": "chest",
+    "tier": 3,
+    "defaultTable": "fine goods"
+   },
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-elf-leaf-shelf",
+   "lootContainer": {
+    "container": "rack",
+    "tier": 2,
+    "defaultTable": "alchemy and lore"
+   },
+   "snapPoints": [
+    {
+     "name": "wall",
+     "kind": "wall"
+    },
+    {
+     "name": "loot",
+     "kind": "loot-spawn"
+    },
+    {
+     "name": "glow",
+     "kind": "light"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-elf-root-table",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "lantern",
+     "kind": "light"
+    },
+    {
+     "name": "seat A",
+     "kind": "prop-slot"
+    },
+    {
+     "name": "seat B",
+     "kind": "prop-slot"
+    }
+   ]
+  },
+  {
+   "id": "env-surprise-elf-talan-bed",
+   "lootContainer": null,
+   "snapPoints": [
+    {
+     "name": "floor",
+     "kind": "floor"
+    },
+    {
+     "name": "lamp",
+     "kind": "light"
+    }
+   ]
+  }
+ ],
+ "sites": [
+  {
+   "index": 1,
+   "baseName": "Hollow tree",
+   "x": -7243.9,
+   "z": -6916.0,
+   "dCore": 10015,
+   "dSpawn": 771,
+   "nearestSite": 2614,
+   "tier": 1,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 341,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS01",
+   "spacingWarning": false
+  },
+  {
+   "index": 2,
+   "baseName": "Hollow tree",
+   "x": 989.1,
+   "z": 1552.1,
+   "dCore": 1840,
+   "dSpawn": 7491,
+   "nearestSite": 764,
+   "tier": 3,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 348,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS02",
+   "spacingWarning": false
+  },
+  {
+   "index": 3,
+   "baseName": "Hunter blind",
+   "x": -6469.5,
+   "z": 2937.8,
+   "dCore": 7105,
+   "dSpawn": 3623,
+   "nearestSite": 687,
+   "tier": 1,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 224,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS03",
+   "spacingWarning": false
+  },
+  {
+   "index": 4,
+   "baseName": "Glowing cave",
+   "x": 5332.9,
+   "z": -1782.4,
+   "dCore": 5623,
+   "dSpawn": 4933,
+   "nearestSite": 767,
+   "tier": 2,
+   "archetype": "ELF-04",
+   "variantCount": 2,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-crystal-vault-door"
+   ],
+   "yawDeg": 314,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "KeyRequired",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS04",
+   "spacingWarning": false
+  },
+  {
+   "index": 5,
+   "baseName": "Glowing cave",
+   "x": 4378.2,
+   "z": -4830.1,
+   "dCore": 6519,
+   "dSpawn": 2784,
+   "nearestSite": 846,
+   "tier": 1,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 94,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS05",
+   "spacingWarning": false
+  },
+  {
+   "index": 6,
+   "baseName": "Hollow tree",
+   "x": 838.2,
+   "z": 3830.3,
+   "dCore": 3921,
+   "dSpawn": 6340,
+   "nearestSite": 882,
+   "tier": 2,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 151,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS06",
+   "spacingWarning": false
+  },
+  {
+   "index": 7,
+   "baseName": "Hollow tree",
+   "x": -638.8,
+   "z": -4055.7,
+   "dCore": 4106,
+   "dSpawn": 6429,
+   "nearestSite": 574,
+   "tier": 2,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 188,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS07",
+   "spacingWarning": false
+  },
+  {
+   "index": 8,
+   "baseName": "Hunter blind",
+   "x": 1914.9,
+   "z": -3709.2,
+   "dCore": 4174,
+   "dSpawn": 5450,
+   "nearestSite": 562,
+   "tier": 2,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 349,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS08",
+   "spacingWarning": false
+  },
+  {
+   "index": 9,
+   "baseName": "Moon shrine",
+   "x": 2647.9,
+   "z": 3696.0,
+   "dCore": 4547,
+   "dSpawn": 4848,
+   "nearestSite": 674,
+   "tier": 2,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 243,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS09",
+   "spacingWarning": false
+  },
+  {
+   "index": 10,
+   "baseName": "Fairy ring",
+   "x": 4412.3,
+   "z": 158.3,
+   "dCore": 4415,
+   "dSpawn": 6752,
+   "nearestSite": 1310,
+   "tier": 2,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 265,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS10",
+   "spacingWarning": false
+  },
+  {
+   "index": 11,
+   "baseName": "Fairy ring",
+   "x": 2156.7,
+   "z": 1356.3,
+   "dCore": 2548,
+   "dSpawn": 6817,
+   "nearestSite": 580,
+   "tier": 3,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 107,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS11",
+   "spacingWarning": false
+  },
+  {
+   "index": 12,
+   "baseName": "Spirit grove",
+   "x": 5708.3,
+   "z": 3966.4,
+   "dCore": 6951,
+   "dSpawn": 2730,
+   "nearestSite": 878,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 74,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS12",
+   "spacingWarning": false
+  },
+  {
+   "index": 13,
+   "baseName": "Spirit grove",
+   "x": -7208.5,
+   "z": -1522.0,
+   "dCore": 7367,
+   "dSpawn": 5080,
+   "nearestSite": 1109,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 318,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS13",
+   "spacingWarning": false
+  },
+  {
+   "index": 14,
+   "baseName": "Glowing cave",
+   "x": -29.2,
+   "z": 4192.6,
+   "dCore": 4193,
+   "dSpawn": 6947,
+   "nearestSite": 940,
+   "tier": 2,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 187,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS14",
+   "spacingWarning": false
+  },
+  {
+   "index": 15,
+   "baseName": "Hollow tree",
+   "x": -855.2,
+   "z": -2844.1,
+   "dCore": 2970,
+   "dSpawn": 6808,
+   "nearestSite": 688,
+   "tier": 3,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 34,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS15",
+   "spacingWarning": false
+  },
+  {
+   "index": 16,
+   "baseName": "Moon shrine",
+   "x": 68.2,
+   "z": -4741.7,
+   "dCore": 4742,
+   "dSpawn": 6742,
+   "nearestSite": 985,
+   "tier": 2,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 113,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS16",
+   "spacingWarning": false
+  },
+  {
+   "index": 17,
+   "baseName": "Hunter blind",
+   "x": -5980.0,
+   "z": 5084.2,
+   "dCore": 7849,
+   "dSpawn": 1586,
+   "nearestSite": 915,
+   "tier": 1,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 332,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS17",
+   "spacingWarning": false
+  },
+  {
+   "index": 18,
+   "baseName": "Hollow tree",
+   "x": 2411.1,
+   "z": 4326.7,
+   "dCore": 4953,
+   "dSpawn": 4712,
+   "nearestSite": 674,
+   "tier": 2,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 341,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS18",
+   "spacingWarning": false
+  },
+  {
+   "index": 19,
+   "baseName": "Spirit grove",
+   "x": 5195.2,
+   "z": 5222.4,
+   "dCore": 7366,
+   "dSpawn": 1911,
+   "nearestSite": 952,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 97,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS19",
+   "spacingWarning": false
+  },
+  {
+   "index": 20,
+   "baseName": "Hunter blind",
+   "x": -6214.8,
+   "z": 5968.7,
+   "dCore": 8617,
+   "dSpawn": 685,
+   "nearestSite": 915,
+   "tier": 1,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 121,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS20",
+   "spacingWarning": false
+  },
+  {
+   "index": 21,
+   "baseName": "Moon shrine",
+   "x": -1418.1,
+   "z": 5653.8,
+   "dCore": 5829,
+   "dSpawn": 5221,
+   "nearestSite": 1255,
+   "tier": 1,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 275,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS21",
+   "spacingWarning": false
+  },
+  {
+   "index": 22,
+   "baseName": "Spirit grove",
+   "x": 6216.6,
+   "z": 216.0,
+   "dCore": 6220,
+   "dSpawn": 6353,
+   "nearestSite": 1177,
+   "tier": 2,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 261,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS22",
+   "spacingWarning": false
+  },
+  {
+   "index": 23,
+   "baseName": "Spirit grove",
+   "x": -7278.8,
+   "z": 7657.2,
+   "dCore": 10565,
+   "dSpawn": 1312,
+   "nearestSite": 849,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 250,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS23",
+   "spacingWarning": false
+  },
+  {
+   "index": 24,
+   "baseName": "Glowing cave",
+   "x": -210.9,
+   "z": 5995.6,
+   "dCore": 5999,
+   "dSpawn": 6374,
+   "nearestSite": 1255,
+   "tier": 1,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 334,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS24",
+   "spacingWarning": false
+  },
+  {
+   "index": 25,
+   "baseName": "Moon shrine",
+   "x": -3997.5,
+   "z": -640.8,
+   "dCore": 4049,
+   "dSpawn": 6450,
+   "nearestSite": 1338,
+   "tier": 2,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 342,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS25",
+   "spacingWarning": false
+  },
+  {
+   "index": 26,
+   "baseName": "Ruined arch",
+   "x": -6930.8,
+   "z": -4320.8,
+   "dCore": 8167,
+   "dSpawn": 2270,
+   "nearestSite": 2614,
+   "tier": 1,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 96,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS26",
+   "spacingWarning": false
+  },
+  {
+   "index": 27,
+   "baseName": "Moon shrine",
+   "x": -3278.2,
+   "z": 7583.4,
+   "dCore": 8262,
+   "dSpawn": 3438,
+   "nearestSite": 1307,
+   "tier": 1,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 12,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS27",
+   "spacingWarning": false
+  },
+  {
+   "index": 28,
+   "baseName": "Glowing cave",
+   "x": 4685.4,
+   "z": 6544.1,
+   "dCore": 8049,
+   "dSpawn": 1875,
+   "nearestSite": 1417,
+   "tier": 1,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 100,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS28",
+   "spacingWarning": false
+  },
+  {
+   "index": 29,
+   "baseName": "Fairy ring",
+   "x": 3901.9,
+   "z": 1777.2,
+   "dCore": 4288,
+   "dSpawn": 5472,
+   "nearestSite": 758,
+   "tier": 2,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 234,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS29",
+   "spacingWarning": false
+  },
+  {
+   "index": 30,
+   "baseName": "Fairy ring",
+   "x": 573.4,
+   "z": -2568.7,
+   "dCore": 2632,
+   "dSpawn": 7195,
+   "nearestSite": 1455,
+   "tier": 3,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 340,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS30",
+   "spacingWarning": false
+  },
+  {
+   "index": 31,
+   "baseName": "Spirit grove",
+   "x": 3317.6,
+   "z": 7150.3,
+   "dCore": 7882,
+   "dSpawn": 3296,
+   "nearestSite": 1232,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 44,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS31",
+   "spacingWarning": false
+  },
+  {
+   "index": 32,
+   "baseName": "Spirit grove",
+   "x": 2458.5,
+   "z": -3568.3,
+   "dCore": 4333,
+   "dSpawn": 5077,
+   "nearestSite": 562,
+   "tier": 2,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 199,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS32",
+   "spacingWarning": false
+  },
+  {
+   "index": 33,
+   "baseName": "Glowing cave",
+   "x": 4984.8,
+   "z": -1099.5,
+   "dCore": 5105,
+   "dSpawn": 5683,
+   "nearestSite": 767,
+   "tier": 2,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 294,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS33",
+   "spacingWarning": false
+  },
+  {
+   "index": 34,
+   "baseName": "Ruined arch",
+   "x": -7314.2,
+   "z": 6809.3,
+   "dCore": 9993,
+   "dSpawn": 794,
+   "nearestSite": 849,
+   "tier": 1,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 251,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS34",
+   "spacingWarning": false
+  },
+  {
+   "index": 35,
+   "baseName": "Spirit grove",
+   "x": -5146.4,
+   "z": -1915.0,
+   "dCore": 5491,
+   "dSpawn": 4855,
+   "nearestSite": 1716,
+   "tier": 2,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 99,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS35",
+   "spacingWarning": false
+  },
+  {
+   "index": 36,
+   "baseName": "Moon shrine",
+   "x": 6049.1,
+   "z": -5677.6,
+   "dCore": 8296,
+   "dSpawn": 1020,
+   "nearestSite": 976,
+   "tier": 1,
+   "conversion": {
+    "fall": "Silvercascade",
+    "fallX": 5600,
+    "fallZ": -5000,
+    "distToFall": 813,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "ELF-09",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth",
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 40,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS36",
+   "spacingWarning": false
+  },
+  {
+   "index": 37,
+   "baseName": "Spirit grove",
+   "x": 6038.3,
+   "z": 4779.6,
+   "dCore": 7701,
+   "dSpawn": 1855,
+   "nearestSite": 878,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 235,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS37",
+   "spacingWarning": false
+  },
+  {
+   "index": 38,
+   "baseName": "Glowing cave",
+   "x": 3247.8,
+   "z": 5920.3,
+   "dCore": 6753,
+   "dSpawn": 3373,
+   "nearestSite": 679,
+   "tier": 1,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 59,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS38",
+   "spacingWarning": false
+  },
+  {
+   "index": 39,
+   "baseName": "Fairy ring",
+   "x": -6187.2,
+   "z": 811.6,
+   "dCore": 6240,
+   "dSpawn": 5761,
+   "nearestSite": 909,
+   "tier": 1,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 110,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS39",
+   "spacingWarning": false
+  },
+  {
+   "index": 40,
+   "baseName": "Moon shrine",
+   "x": -4794.7,
+   "z": 3466.2,
+   "dCore": 5916,
+   "dSpawn": 3562,
+   "nearestSite": 1756,
+   "tier": 2,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 239,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS40",
+   "spacingWarning": false
+  },
+  {
+   "index": 41,
+   "baseName": "Hunter blind",
+   "x": 3534.4,
+   "z": -4773.9,
+   "dCore": 5940,
+   "dSpawn": 3513,
+   "nearestSite": 846,
+   "tier": 2,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 8,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS41",
+   "spacingWarning": false
+  },
+  {
+   "index": 42,
+   "baseName": "Fairy ring",
+   "x": -3337.0,
+   "z": -7354.4,
+   "dCore": 8076,
+   "dSpawn": 3319,
+   "nearestSite": 848,
+   "tier": 1,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 72,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS42",
+   "spacingWarning": false
+  },
+  {
+   "index": 43,
+   "baseName": "Fairy ring",
+   "x": -2097.9,
+   "z": 3779.2,
+   "dCore": 4322,
+   "dSpawn": 5258,
+   "nearestSite": 703,
+   "tier": 2,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 76,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS43",
+   "spacingWarning": false
+  },
+  {
+   "index": 44,
+   "baseName": "Ruined arch",
+   "x": 2559.1,
+   "z": -7647.1,
+   "dCore": 8064,
+   "dSpawn": 4146,
+   "nearestSite": 1475,
+   "tier": 1,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 80,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS44",
+   "spacingWarning": false
+  },
+  {
+   "index": 45,
+   "baseName": "Moon shrine",
+   "x": -1739.1,
+   "z": 3174.9,
+   "dCore": 3620,
+   "dSpawn": 5891,
+   "nearestSite": 703,
+   "tier": 2,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 241,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS45",
+   "spacingWarning": false
+  },
+  {
+   "index": 46,
+   "baseName": "Glowing cave",
+   "x": -1192.5,
+   "z": 3958.2,
+   "dCore": 4134,
+   "dSpawn": 5965,
+   "nearestSite": 923,
+   "tier": 2,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 143,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS46",
+   "spacingWarning": false
+  },
+  {
+   "index": 47,
+   "baseName": "Moon shrine",
+   "x": 2248.0,
+   "z": 6525.5,
+   "dCore": 6902,
+   "dSpawn": 4312,
+   "nearestSite": 1169,
+   "tier": 1,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 275,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS47",
+   "spacingWarning": false
+  },
+  {
+   "index": 48,
+   "baseName": "Fairy ring",
+   "x": 7656.2,
+   "z": 1849.2,
+   "dCore": 7876,
+   "dSpawn": 4837,
+   "nearestSite": 2177,
+   "tier": 1,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 21,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS48",
+   "spacingWarning": false
+  },
+  {
+   "index": 49,
+   "baseName": "Hollow tree",
+   "x": -5841.8,
+   "z": 7434.1,
+   "dCore": 9455,
+   "dSpawn": 1131,
+   "nearestSite": 1269,
+   "tier": 1,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 322,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS49",
+   "spacingWarning": false
+  },
+  {
+   "index": 50,
+   "baseName": "Hunter blind",
+   "x": 2926.1,
+   "z": 5321.8,
+   "dCore": 6073,
+   "dSpawn": 3839,
+   "nearestSite": 679,
+   "tier": 2,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 28,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS50",
+   "spacingWarning": false
+  },
+  {
+   "index": 51,
+   "baseName": "Fairy ring",
+   "x": -1947.2,
+   "z": -7657.4,
+   "dCore": 7901,
+   "dSpawn": 4742,
+   "nearestSite": 1422,
+   "tier": 1,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 358,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS51",
+   "spacingWarning": false
+  },
+  {
+   "index": 52,
+   "baseName": "Hunter blind",
+   "x": -7349.1,
+   "z": 1591.0,
+   "dCore": 7519,
+   "dSpawn": 5031,
+   "nearestSite": 781,
+   "tier": 1,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 311,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS52",
+   "spacingWarning": false
+  },
+  {
+   "index": 53,
+   "baseName": "Glowing cave",
+   "x": -2169.8,
+   "z": 4537.6,
+   "dCore": 5030,
+   "dSpawn": 4834,
+   "nearestSite": 762,
+   "tier": 2,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 148,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS53",
+   "spacingWarning": false
+  },
+  {
+   "index": 54,
+   "baseName": "Hollow tree",
+   "x": -4184.0,
+   "z": -7323.3,
+   "dCore": 8434,
+   "dSpawn": 2496,
+   "nearestSite": 848,
+   "tier": 1,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 234,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS54",
+   "spacingWarning": false
+  },
+  {
+   "index": 55,
+   "baseName": "Moon shrine",
+   "x": -2223.5,
+   "z": -1368.5,
+   "dCore": 2611,
+   "dSpawn": 6764,
+   "nearestSite": 920,
+   "tier": 3,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 161,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS55",
+   "spacingWarning": false
+  },
+  {
+   "index": 56,
+   "baseName": "Ruined arch",
+   "x": -2911.3,
+   "z": 5312.8,
+   "dCore": 6058,
+   "dSpawn": 3856,
+   "nearestSite": 1073,
+   "tier": 2,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 200,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS56",
+   "spacingWarning": false
+  },
+  {
+   "index": 57,
+   "baseName": "Ruined arch",
+   "x": -7404.7,
+   "z": 2479.0,
+   "dCore": 7809,
+   "dSpawn": 4167,
+   "nearestSite": 890,
+   "tier": 1,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 294,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS57",
+   "spacingWarning": false
+  },
+  {
+   "index": 58,
+   "baseName": "Glowing cave",
+   "x": 4762.7,
+   "z": 3975.2,
+   "dCore": 6204,
+   "dSpawn": 3148,
+   "nearestSite": 946,
+   "tier": 2,
+   "conversion": {
+    "fall": "Veil Falls",
+    "fallX": 4640,
+    "fallZ": 4000,
+    "distToFall": 125,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "ELF-09",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth",
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 99,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS58",
+   "spacingWarning": false
+  },
+  {
+   "index": 59,
+   "baseName": "Glowing cave",
+   "x": 3523.3,
+   "z": 1120.3,
+   "dCore": 3697,
+   "dSpawn": 6230,
+   "nearestSite": 758,
+   "tier": 3,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 277,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS59",
+   "spacingWarning": false
+  },
+  {
+   "index": 60,
+   "baseName": "Fairy ring",
+   "x": -2439.9,
+   "z": -2731.8,
+   "dCore": 3663,
+   "dSpawn": 5624,
+   "nearestSite": 1224,
+   "tier": 3,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 288,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS60",
+   "spacingWarning": false
+  },
+  {
+   "index": 61,
+   "baseName": "Spirit grove",
+   "x": 5384.1,
+   "z": -6391.6,
+   "dCore": 8357,
+   "dSpawn": 1188,
+   "nearestSite": 976,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 142,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS61",
+   "spacingWarning": false
+  },
+  {
+   "index": 62,
+   "baseName": "Glowing cave",
+   "x": -4061.9,
+   "z": -6402.8,
+   "dCore": 7583,
+   "dSpawn": 2503,
+   "nearestSite": 929,
+   "tier": 1,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 333,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS62",
+   "spacingWarning": false
+  },
+  {
+   "index": 63,
+   "baseName": "Glowing cave",
+   "x": -2661.6,
+   "z": -559.2,
+   "dCore": 2720,
+   "dSpawn": 7156,
+   "nearestSite": 920,
+   "tier": 3,
+   "archetype": "ELF-04",
+   "variantCount": 2,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-crystal-vault-door"
+   ],
+   "yawDeg": 249,
+   "snap": "cliff",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "KeyRequired",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS63",
+   "spacingWarning": false
+  },
+  {
+   "index": 64,
+   "baseName": "Spirit grove",
+   "x": 1737.8,
+   "z": 3769.3,
+   "dCore": 4151,
+   "dSpawn": 5572,
+   "nearestSite": 874,
+   "tier": 2,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 90,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS64",
+   "spacingWarning": false
+  },
+  {
+   "index": 65,
+   "baseName": "Spirit grove",
+   "x": -7095.5,
+   "z": 852.0,
+   "dCore": 7146,
+   "dSpawn": 5733,
+   "nearestSite": 781,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 283,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS65",
+   "spacingWarning": false
+  },
+  {
+   "index": 66,
+   "baseName": "Spirit grove",
+   "x": -677.2,
+   "z": -1344.7,
+   "dCore": 1506,
+   "dSpawn": 7862,
+   "nearestSite": 1330,
+   "tier": 3,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 108,
+   "snap": "forest",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS66",
+   "spacingWarning": false
+  },
+  {
+   "index": 67,
+   "baseName": "Hollow tree",
+   "x": 58.0,
+   "z": -6643.8,
+   "dCore": 6644,
+   "dSpawn": 6503,
+   "nearestSite": 569,
+   "tier": 1,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 258,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS67",
+   "spacingWarning": false
+  },
+  {
+   "index": 68,
+   "baseName": "Spirit grove",
+   "x": 3952.7,
+   "z": -5698.6,
+   "dCore": 6935,
+   "dSpawn": 2746,
+   "nearestSite": 967,
+   "tier": 1,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 339,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS68",
+   "spacingWarning": false
+  },
+  {
+   "index": 69,
+   "baseName": "Glowing cave",
+   "x": 1847.5,
+   "z": -1440.0,
+   "dCore": 2342,
+   "dSpawn": 6959,
+   "nearestSite": 1504,
+   "tier": 3,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 8,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS69",
+   "spacingWarning": false
+  },
+  {
+   "index": 70,
+   "baseName": "Spirit grove",
+   "x": 2722.3,
+   "z": 1483.3,
+   "dCore": 3100,
+   "dSpawn": 6364,
+   "nearestSite": 580,
+   "tier": 2,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 171,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS70",
+   "spacingWarning": false
+  },
+  {
+   "index": 71,
+   "baseName": "Ruined arch",
+   "x": -4573.1,
+   "z": 7402.7,
+   "dCore": 8701,
+   "dSpawn": 2158,
+   "nearestSite": 1269,
+   "tier": 1,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 153,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS71",
+   "spacingWarning": false
+  },
+  {
+   "index": 72,
+   "baseName": "Glowing cave",
+   "x": -6949.4,
+   "z": 3429.7,
+   "dCore": 7750,
+   "dSpawn": 3154,
+   "nearestSite": 687,
+   "tier": 1,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 41,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS72",
+   "spacingWarning": false
+  },
+  {
+   "index": 73,
+   "baseName": "Moon shrine",
+   "x": 807.0,
+   "z": 810.6,
+   "dCore": 1144,
+   "dSpawn": 8133,
+   "nearestSite": 764,
+   "tier": 3,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 231,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS73",
+   "spacingWarning": false
+  },
+  {
+   "index": 74,
+   "baseName": "Fairy ring",
+   "x": 4033.5,
+   "z": -7592.2,
+   "dCore": 8597,
+   "dSpawn": 2729,
+   "nearestSite": 1475,
+   "tier": 1,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 170,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS74",
+   "spacingWarning": false
+  },
+  {
+   "index": 75,
+   "baseName": "Fairy ring",
+   "x": -3630.4,
+   "z": -5327.1,
+   "dCore": 6447,
+   "dSpawn": 3178,
+   "nearestSite": 1159,
+   "tier": 1,
+   "conversion": {
+    "fall": "Moonbrook Falls",
+    "fallX": -3440,
+    "fallZ": -4480,
+    "distToFall": 868,
+    "note": "move site to the waterfall base (realm session) or keep and add a path"
+   },
+   "archetype": "ELF-09",
+   "variantCount": 1,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth",
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 302,
+   "snap": "waterfall",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Hidden",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS75",
+   "spacingWarning": false
+  },
+  {
+   "index": 76,
+   "baseName": "Ruined arch",
+   "x": 2795.3,
+   "z": -5189.4,
+   "dCore": 5894,
+   "dSpawn": 4006,
+   "nearestSite": 848,
+   "tier": 1,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 80,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS76",
+   "spacingWarning": false
+  },
+  {
+   "index": 77,
+   "baseName": "Hollow tree",
+   "x": 1578.0,
+   "z": 5509.2,
+   "dCore": 5731,
+   "dSpawn": 5092,
+   "nearestSite": 1217,
+   "tier": 2,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 147,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS77",
+   "spacingWarning": false
+  },
+  {
+   "index": 78,
+   "baseName": "Ruined arch",
+   "x": -1779.1,
+   "z": -4933.5,
+   "dCore": 5245,
+   "dSpawn": 5050,
+   "nearestSite": 1439,
+   "tier": 2,
+   "archetype": "ELF-08",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-ruined-moon-arch"
+   ],
+   "yawDeg": 107,
+   "snap": "flat",
+   "risk": 0,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS78",
+   "spacingWarning": false
+  },
+  {
+   "index": 79,
+   "baseName": "Hollow tree",
+   "x": -511.2,
+   "z": -6634.2,
+   "dCore": 6654,
+   "dSpawn": 6049,
+   "nearestSite": 569,
+   "tier": 1,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 172,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS79",
+   "spacingWarning": false
+  },
+  {
+   "index": 80,
+   "baseName": "Glowing cave",
+   "x": 983.6,
+   "z": 2960.4,
+   "dCore": 3120,
+   "dSpawn": 6637,
+   "nearestSite": 882,
+   "tier": 3,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 273,
+   "snap": "cliff",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS80",
+   "spacingWarning": false
+  },
+  {
+   "index": 81,
+   "baseName": "Moon shrine",
+   "x": 7380.9,
+   "z": -6356.0,
+   "dCore": 9740,
+   "dSpawn": 846,
+   "nearestSite": 1495,
+   "tier": 1,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 32,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS81",
+   "spacingWarning": false
+  },
+  {
+   "index": 82,
+   "baseName": "Moon shrine",
+   "x": -7392.5,
+   "z": 5093.7,
+   "dCore": 8977,
+   "dSpawn": 1686,
+   "nearestSite": 1413,
+   "tier": 1,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 308,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS82",
+   "spacingWarning": false
+  },
+  {
+   "index": 83,
+   "baseName": "Hunter blind",
+   "x": 7052.6,
+   "z": -2029.2,
+   "dCore": 7339,
+   "dSpawn": 4558,
+   "nearestSite": 1328,
+   "tier": 1,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 52,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS83",
+   "spacingWarning": false
+  },
+  {
+   "index": 84,
+   "baseName": "Hunter blind",
+   "x": -1770.9,
+   "z": 724.9,
+   "dCore": 1914,
+   "dSpawn": 7549,
+   "nearestSite": 1384,
+   "tier": 3,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 211,
+   "snap": "forest",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS84",
+   "spacingWarning": false
+  },
+  {
+   "index": 85,
+   "baseName": "Hunter blind",
+   "x": -7553.8,
+   "z": -468.6,
+   "dCore": 7568,
+   "dSpawn": 6172,
+   "nearestSite": 1109,
+   "tier": 1,
+   "archetype": "ELF-02",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-canopy-platform",
+    "env-surprise-elf-rope-bridge"
+   ],
+   "yawDeg": 345,
+   "snap": "forest",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "SkyPlatform",
+    "LootContainer",
+    "Ambush"
+   ],
+   "siteId": "ELV-DS85",
+   "spacingWarning": false
+  },
+  {
+   "index": 86,
+   "baseName": "Hollow tree",
+   "x": 6948.0,
+   "z": -705.6,
+   "dCore": 6984,
+   "dSpawn": 5867,
+   "nearestSite": 1177,
+   "tier": 1,
+   "archetype": "ELF-01",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-hollow-tree-door"
+   ],
+   "yawDeg": 83,
+   "snap": "forest",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS86",
+   "spacingWarning": false
+  },
+  {
+   "index": 87,
+   "baseName": "Spirit grove",
+   "x": -603.0,
+   "z": -16.9,
+   "dCore": 603,
+   "dSpawn": 8849,
+   "nearestSite": 1330,
+   "tier": 3,
+   "archetype": "ELF-07",
+   "variantCount": 3,
+   "variant": "B",
+   "pieces": [
+    "env-surprise-elf-spirit-totem",
+    "env-surprise-elf-root-portal"
+   ],
+   "yawDeg": 284,
+   "snap": "forest",
+   "risk": 3,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "MiniBossSpawn",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS87",
+   "spacingWarning": false
+  },
+  {
+   "index": 88,
+   "baseName": "Fairy ring",
+   "x": 2168.5,
+   "z": 29.3,
+   "dCore": 2169,
+   "dSpawn": 7870,
+   "nearestSite": 1327,
+   "tier": 3,
+   "archetype": "ELF-06",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-fairy-ring"
+   ],
+   "yawDeg": 29,
+   "snap": "flat",
+   "risk": 2,
+   "tags": [
+    "DiscoverySite",
+    "Choice",
+    "Ambush",
+    "Teleport"
+   ],
+   "siteId": "ELV-DS88",
+   "spacingWarning": false
+  },
+  {
+   "index": 89,
+   "baseName": "Moon shrine",
+   "x": -3376.5,
+   "z": -1943.1,
+   "dCore": 3896,
+   "dSpawn": 5608,
+   "nearestSite": 1224,
+   "tier": 2,
+   "archetype": "ELF-05",
+   "variantCount": 3,
+   "variant": "A",
+   "pieces": [
+    "env-surprise-elf-moon-shrine"
+   ],
+   "yawDeg": 319,
+   "snap": "flat",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "TimedWindow",
+    "Choice",
+    "LootContainer"
+   ],
+   "siteId": "ELV-DS89",
+   "spacingWarning": false
+  },
+  {
+   "index": 90,
+   "baseName": "Glowing cave",
+   "x": -873.6,
+   "z": -3531.8,
+   "dCore": 3638,
+   "dSpawn": 6442,
+   "nearestSite": 574,
+   "tier": 2,
+   "archetype": "ELF-03",
+   "variantCount": 3,
+   "variant": "C",
+   "pieces": [
+    "env-surprise-elf-glow-cave-mouth"
+   ],
+   "yawDeg": 215,
+   "snap": "cliff",
+   "risk": 1,
+   "tags": [
+    "DiscoverySite",
+    "Puzzle",
+    "LootContainer",
+    "Trap"
+   ],
+   "siteId": "ELV-DS90",
+   "spacingWarning": false
+  }
+ ]
+}

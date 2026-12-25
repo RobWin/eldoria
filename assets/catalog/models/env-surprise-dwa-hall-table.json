@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-hall-table",
+  "summary": "Eight-metre stone feast table with benches, tankards, platter and runner cloth.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "80010649199052",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 14,
+    "density": "1 per site"
+  }
+}

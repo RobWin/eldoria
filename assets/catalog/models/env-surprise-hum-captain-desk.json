@@ -1,0 +1,29 @@
+{
+  "id": "env-surprise-hum-captain-desk",
+  "summary": "Desk with chart, quill, spyglass and lamp, chair and sea chest (wreck captain's cabin, HUM-05).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "99238107036218",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor, back against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room",
+    "goesWith": [
+      "env-surprise-hum-shipwreck"
+    ]
+  }
+}

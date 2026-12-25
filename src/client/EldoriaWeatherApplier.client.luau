@@ -88,3 +88,67 @@ script.Destroying:Once(function()
 	disconnectOverlay()
 	applier:stop()
 end)
+
+-- Rotating sky: the only writer of the Skybox properties. Invalid sky content only skips the sky.
+local skyApplier = nil
+do
+	local ok, result = pcall(function()
+		local SkyDefs = require(Eldoria:WaitForChild("SkyDefs"))
+		local SkyApplier = require(script.Parent:WaitForChild("SkyApplier"))
+		local ContentProvider = game:GetService("ContentProvider")
+		local skies, skyProblems = SkyDefs.build(DefinitionRegistry)
+		if skies == nil then
+			warn("[Eldoria] Sky content invalid, sky applier not started", skyProblems[1])
+			return nil
+		end
+		return SkyApplier.start({
+			defs = SkyDefs,
+			skies = skies,
+			readSkyId = function()
+				if stateInstance == nil then
+					return nil
+				end
+				return stateInstance:GetAttribute(SkyDefs.ATTR)
+			end,
+			find = function()
+				return Lighting:FindFirstChildOfClass("Sky")
+			end,
+			create = function()
+				local sky = Instance.new("Sky")
+				sky.Parent = Lighting
+				return sky
+			end,
+			destroy = function(sky)
+				sky:Destroy()
+			end,
+			preload = function(ids, done)
+				task.spawn(function()
+					local loaded, err = pcall(function()
+						ContentProvider:PreloadAsync(ids)
+					end)
+					done(if loaded then nil else err)
+				end)
+			end,
+			connectStep = function(step)
+				local connection = RunService.Heartbeat:Connect(step)
+				return function()
+					connection:Disconnect()
+				end
+			end,
+			warn = function(message)
+				warn(message)
+			end,
+		})
+	end)
+	if ok then
+		skyApplier = result
+	else
+		warn("[Eldoria] Sky applier not started", result)
+	end
+end
+
+script.Destroying:Once(function()
+	if skyApplier ~= nil then
+		skyApplier:stop()
+	end
+end)
