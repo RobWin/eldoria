@@ -167,25 +167,39 @@ function Rules.markerRadius(tag: string, radius: any, guard: any): number
 	return if type(radius) == "number" then math.max(radius, smallest) else smallest
 end
 
--- The server does not know the client's trunks, so none may stand where an enemy can walk: the "exclusion" of
--- vr_landscape = spawn radius + leash (factor x highest aggro range) + 8. A guard camp with SpawnPoint parts gets one
--- zone per point instead (guardReach); its LeashRange attribute reaches the enemies (RealmPlan.mobOverrides ->
--- adoptEnemy -> Mobs, which stops a chase farther than leashRange from the spawn, measured in 3D).
-Rules.ENEMY = table.freeze({ camp = 32, guard = 80, aggro = 50, leashFactor = 2, margin = 8 })
-function Rules.enemyReach(spawnRadius: number): number
-	return spawnRadius + Rules.ENEMY.aggro * Rules.ENEMY.leashFactor + Rules.ENEMY.margin
+-- The server does not know the client's trunks, so none may stand where an enemy can walk. An enemy
+-- stays in the "area" of its camp, a horizontal (2D) circle around the camp MARKER (EnemyBrain: post.radius, EnemyGeometry.distance).
+-- The vendor Mobs keeps leashRange but the hostile brain never reads it (ADR 0026), so LeashRange only matters through
+-- RealmPlan.areaRadius: GuardRadius as given (25..250), else LeashRange (10..250), else 90; the last two grow to the
+-- farthest enemy place + 5. An enemy may fight up to PROVOKED_FACTOR x area for a while after a hit, and a player
+-- standing close keeps it fighting up to EDGE_FACTOR x that: reach = area x 1.5 x 1.3 + margin, from the marker.
+Rules.ENEMY = table.freeze({
+	camp = 32,
+	guard = 80,
+	area = 90,
+	areaMin = 10,
+	areaMax = 250,
+	guardMin = 25,
+	provoked = 1.5,
+	edge = 1.3,
+	margin = 8,
+})
+
+-- RealmPlan.areaRadius. `farthest` = horizontal distance from the marker to its farthest enemy place (32 for a normal
+-- camp, 80 for a guard camp without SpawnPoint parts, the real distance with them).
+function Rules.areaOf(guardRadius: any, leash: any, farthest: number): number
+	local E = Rules.ENEMY
+	if type(guardRadius) == "number" and guardRadius == guardRadius then
+		return math.clamp(guardRadius, E.guardMin, E.areaMax)
+	end
+	local valid = type(leash) == "number" and leash >= 1 and leash <= 500 and leash % 1 == 0 -- RealmPlan.mobOverrides
+	local radius = if valid then math.clamp(leash, E.areaMin, E.areaMax) else E.area
+	return if farthest > radius then farthest + 5 else radius
 end
 
--- The leash of a camp marker: its LeashRange as RealmPlan.mobOverrides accepts it (whole number from 1 to 500).
-function Rules.leashOf(value: any): number
-	local valid = type(value) == "number" and value >= 1 and value <= 500 and value % 1 == 0
-	return if valid then value else Rules.ENEMY.aggro * Rules.ENEMY.leashFactor
-end
-
--- How far a guard whose spawn is `above` studs over the ground gets on the ground; 0 = never down there.
-function Rules.guardReach(leash: number, above: number): number
-	local h = math.max(above, 0)
-	return if h >= leash then 0 else math.sqrt(leash * leash - h * h) + Rules.ENEMY.margin
+-- How far from the marker a trunk would stand in an enemy's way, for an area as areaOf gives it.
+function Rules.enemyReach(area: number): number
+	return math.ceil(area * Rules.ENEMY.provoked * Rules.ENEMY.edge) + Rules.ENEMY.margin
 end
 
 -- Elf settlements lie in the wood: only their middle stays open (houses, doors and paths come from the mask), and the
@@ -441,7 +455,7 @@ local function discIndex(places: { { any } }, zones: { Zone }, sites: { Zone }):
 	for _, row in places do
 		local kind, realm, x, z, r = row[2], row[3], row[4], row[5], row[6]
 		if kind == "camp" then
-			local tree = math.max(r, Rules.enemyReach(Rules.ENEMY.camp))
+			local tree = math.max(r, Rules.enemyReach(Rules.areaOf(nil, nil, Rules.ENEMY.camp)))
 			add(discs, x, z, tree, r, tree)
 		elseif realm == "elves" and (kind == "village" or kind == "castle") then
 			add(discs, x, z, r * Rules.ELF_CORE, r * Rules.ELF_CORE, r * Rules.ELF_CORE)

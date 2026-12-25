@@ -221,8 +221,9 @@ check(
 	"a realm without saved trees borrows the family it needs",
 	plan.realms.elves.templates == 1 and plan.realms.elves.trees > 300 and plan.realms.elves.plants > 5000
 )
-check("giants only in the elf forest", plan.realms.elves.giants > 50 and plan.realms.humans.giants == 0)
-check("guard camps by spawn point and the camp at the unguarded chest", plan.zones == 4)
+-- The enemy zones of the two tree-house guards (106 and 125 studs) take part of the elf forest: 32 giants remain.
+check("giants only in the elf forest", plan.realms.elves.giants > 20 and plan.realms.humans.giants == 0)
+check("guard camps by marker and the camp at the unguarded chest", plan.zones == 4)
 check("one elf site", plan.sites == 1)
 
 local all = tool.plan("all")
@@ -318,12 +319,14 @@ local function zoneAt(x: number, z: number): any
 	end
 	return nil
 end
+-- Area x 1.5 x 1.3 + 8 around the marker: 90 by default (both camps), else the LeashRange (50 and 60; the spawn points
+-- lie within it, so it does not grow). A guard on a deck counts like one on the ground: enemies walk down.
 check(
 	"enemy reach without spawn points",
-	zoneAt(cx - 100, cz - 440) == 188 and zoneAt(cx + 440, cz - 440) == 140
+	zoneAt(cx - 100, cz - 440) == 184 and zoneAt(cx + 440, cz - 440) == 184
 )
-check("enemy reach from the spawn points", zoneAt(-7200, -1200) == 68 and zoneAt(-7150, -1200) == 68)
-check("a guard out of reach of the ground has no zone", #zones == 4 and zoneAt(-7000, -1200) == nil)
+check("enemy reach of the leash as area", zoneAt(-7000, -1200) == 106 and zoneAt(-7200, -1200) == 125)
+check("one zone per marker", #zones == 4 and zoneAt(-7150, -1200) == nil)
 local sites = rules.decodeZones(folder.Haine.Value)
 check(
 	"site of the tree house",

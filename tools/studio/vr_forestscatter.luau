@@ -37,9 +37,9 @@
 	footpaths, camps or saved trees changed. wide = parts that block more than a tenth of a tile; look at them when
 	blocked is surprisingly high.
 
-	ZONES  Enemies do not know client trunks. A guard camp with SpawnPoint parts gets one zone per point: its LeashRange (the
-	runtime stops a chase there, measured in 3D from the spawn) + 8 on the ground; guards on a deck higher than their leash
-	get none. All other camp markers (as vr_landscape finds them): spawn radius + leash + 8.
+	ZONES  Enemies do not know client trunks. Every camp marker (as vr_landscape finds them) gets one zone around the
+	marker: ForestScatterRules.enemyReach(areaOf(GuardRadius, LeashRange, farthest enemy place)) = area x 1.5 x 1.3 + 8.
+	The runtime holds an enemy to that horizontal area (EnemyBrain), not to a LeashRange in 3D; a deck guard counts too.
 
 	SITES  "Haine": the elf city (its extent) and the Site_* attributes of the tree houses. The wood is closed in and around
 	them, up to the trunks and decks.
@@ -407,29 +407,24 @@ end
 -- containers that belong to no guarded site.
 local function readZones(rules)
 	local zones, sites, normal = {}, {}, 0
-	local function add(inst, spawnRadius)
-		local at, radius = inst:GetPivot().Position, inst:GetAttribute("Radius")
-		local leash = rules.leashOf(inst:GetAttribute("LeashRange"))
-		local spawn = math.max(if type(radius) == "number" then radius else 0, spawnRadius)
-		table.insert(zones, { x = at.X, z = at.Z, r = spawn + leash + rules.ENEMY.margin })
+	-- One zone around the marker (the anchor of its enemies): the area RealmPlan gives the camp, as far as it fights.
+	local function add(inst, farthest)
+		local at = inst:GetPivot().Position
+		local area = rules.areaOf(inst:GetAttribute("GuardRadius"), inst:GetAttribute("LeashRange"), farthest)
+		table.insert(zones, { x = at.X, z = at.Z, r = rules.enemyReach(area) })
 	end
-	-- The runtime puts the guards exactly on the SpawnPoint parts below the marker (RealmLayout.spawnPoints).
+	-- The runtime puts the guards exactly on the SpawnPoint parts below the marker (RealmLayout.spawnPoints); the area
+	-- grows to the farthest of them. All parts count, although the plan keeps only the first MAX_SPAWNS.
 	local function addGuard(inst)
-		local leash = rules.leashOf(inst:GetAttribute("LeashRange"))
-		local points = 0
+		local at, farthest, points = inst:GetPivot().Position, 0, 0
 		for _, point in inst:GetChildren() do
 			if point.Name == "SpawnPoint" and point:IsA("BasePart") then
 				points += 1
-				local at = point.CFrame.Position
-				local reach = rules.guardReach(leash, at.Y - (groundY(at.X, at.Z) or at.Y))
-				if reach > 0 then
-					table.insert(zones, { x = at.X, z = at.Z, r = reach })
-				end
+				local p = point.CFrame.Position
+				farthest = math.max(farthest, math.sqrt((p.X - at.X) ^ 2 + (p.Z - at.Z) ^ 2))
 			end
 		end
-		if points == 0 then
-			add(inst, rules.ENEMY.guard)
-		end
+		add(inst, if points == 0 then rules.ENEMY.guard else farthest)
 	end
 	for _, inst in placed("EnemyCamp") do
 		local guard = inst:GetAttribute("GuardSite")

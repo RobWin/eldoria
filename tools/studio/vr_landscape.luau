@@ -25,13 +25,15 @@
 
 	OUTPUT  workspace.VierReiche_Natur.<region> / <region>_Truemmer / <region>_Pfade. workspace.VierReiche is only read.
 
-	ENEMY SAFETY  Enemies walk straight at the player (no pathfinding). An EnemyCamp marker carries neither a radius nor
-	the enemy types: RealmPlan puts the enemies on rings around it, up to 32 studs away for a normal camp and up to 80 for
-	a guard camp (attribute GuardSite), and RealmEnemies picks the pack by camp index. So per camp:
+	ENEMY SAFETY  An EnemyCamp marker carries no enemy types: RealmPlan puts the enemies on rings around it, up to 32
+	studs away for a normal camp and up to 80 for a guard camp (attribute GuardSite), and RealmEnemies picks the pack by
+	camp index. The enemy brain (EnemyBrain, ADR 0026) holds every enemy to a horizontal "area" around the marker; the
+	vendor leashRange is not read. ForestScatterRules.areaOf/enemyReach say how far that reaches. So per camp:
 	  spawn radius  = attribute Radius if present, never below 32 / 80
-	  exclusion     = spawn radius + leash (ENEMY_LEASH_FACTOR x highest aggro range of any camp pack) + 8
+	  exclusion     = enemyReach(areaOf(GuardRadius, LeashRange, spawn radius)) = area x 1.5 x 1.3 + 8, from the marker
 	                  no rock and no solid debris; tree trunks at least 14 studs apart
 	  trunk free    = spawn radius + wander radius (20)       no tree at all, only bushes
+	A start (SpawnZone, RunStart) keeps its radius + 8 free of rock and solid debris.
 	Without normal EnemyCamp markers the game computes camps at unguarded loot containers, so each of those counts as one.
 
 	Terrain grass blades are not scripted here: Terrain.Decoration can only be switched in the Properties window.
@@ -289,7 +291,6 @@ local HARD_STOP_MB = 93
 local BYTES_PER_INSTANCE = 55 -- measured: 25,269 scattered instances serialize to 1.33 MB
 local MAX_SECONDS = 150
 
-local MAX_CAMP_AGGRO = 50 -- Wolf; the other kinds in RealmEnemies.PACKS have 30 to 45 (EldoriaServer archetypes)
 local WANDER = 20 -- Adapter.ENEMY_WANDER_RADIUS
 local TRUNK_GAP = 14
 local MAX_SLOPE_Y = math.cos(math.rad(30))
@@ -582,10 +583,24 @@ local function markersOf(tag)
 	return out
 end
 
-local function leashRange()
-	local ok, adapter = pcall(eldoria, "SurvivorCoreAdapter")
-	local factor = if ok and type(adapter) == "table" then adapter.ENEMY_LEASH_FACTOR else nil
-	return MAX_CAMP_AGGRO * (if type(factor) == "number" then factor else 2)
+local START_MARGIN = 8 -- a start keeps this much free beyond its radius (no enemy anchors there)
+
+-- The area an enemy camp holds its enemies to, as the game computes it (ForestScatterRules.areaOf / RealmPlan).
+local function campReach(marker, spawnRadius)
+	local rules = eldoria("ForestScatterRules")
+	local farthest = spawnRadius
+	if marker.instance ~= nil then
+		for _, child in marker.instance:GetChildren() do
+			if child.Name == "SpawnPoint" and child:IsA("BasePart") then
+				local p = child.CFrame.Position
+				farthest = math.max(farthest, math.sqrt((p.X - marker.x) ^ 2 + (p.Z - marker.z) ^ 2))
+			end
+		end
+	end
+	local inst = marker.instance
+	local own = if inst ~= nil then inst:GetAttribute("GuardRadius") else nil
+	local leash = if inst ~= nil then inst:GetAttribute("LeashRange") else nil
+	return rules.enemyReach(rules.areaOf(own, leash, farthest))
 end
 
 -- An unguarded loot container is where RealmPlan would compute a camp (guard link as in RealmLayout.guardOf).
@@ -611,7 +626,7 @@ local function readCamps(loot)
 			x = marker.x,
 			z = marker.z,
 			trunkFree = radius + WANDER,
-			exclusion = radius + leashRange() + 8,
+			exclusion = campReach(marker, spawnRadius),
 		})
 	end
 	for _, marker in markersOf("EnemyCamp") do
@@ -705,7 +720,7 @@ local function newContext(region)
 		for _, m in markersOf(tag) do
 			local r = math.max(m.radius, START_RADIUS)
 			table.insert(ctx.points, { x = m.x, z = m.z, r = r })
-			table.insert(ctx.spawns, { x = m.x, z = m.z, trunkFree = r, exclusion = r + leashRange() + 8 })
+			table.insert(ctx.spawns, { x = m.x, z = m.z, trunkFree = r, exclusion = r + START_MARGIN })
 		end
 	end
 	for _, m in markersOf("ExtractionPoint") do

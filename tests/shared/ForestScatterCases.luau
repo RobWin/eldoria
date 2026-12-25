@@ -188,40 +188,72 @@ add("every place of the map is in the data and in its realm", function(s)
 	end
 end)
 
-add("the enemy reach is that of vr_landscape and the adapter", function(s)
-	local source, enemy = s.read("tools/studio/vr_landscape.luau"), s.rules.ENEMY
-	local adapter = s.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
-	expect(string.find(source, "add(marker, " .. enemy.camp .. ")", 1, true), "camp")
-	expect(string.find(source, "add(marker, " .. enemy.guard .. ")", 1, true), "guard")
-	expect(string.find(source, "MAX_CAMP_AGGRO = " .. enemy.aggro .. " ", 1, true), "aggro")
-	expect(string.find(source, "radius + leashRange() + " .. enemy.margin .. ",", 1, true), "margin")
-	expect(string.find(adapter, "ENEMY_LEASH_FACTOR = " .. enemy.leashFactor .. "\n", 1, true), "leash")
-	expect(s.rules.enemyReach(32) == 140 and s.rules.enemyReach(80) == 188, "reach")
-	-- What the zones of the guards rely on: the marker's leash reaches the mob and is a 3D distance from its spawn.
-	local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+add("the enemy reach is the area of the enemy brain, as vr_landscape reads it", function(s)
+	local source, E = s.read("tools/studio/vr_landscape.luau"), s.rules.ENEMY
+	expect(string.find(source, "add(marker, " .. E.camp .. ")", 1, true), "camp")
+	expect(string.find(source, "add(marker, " .. E.guard .. ")", 1, true), "guard")
+	expect(string.find(source, "exclusion = campReach(marker, spawnRadius)", 1, true), "exclusion")
+	expect(string.find(source, "rules.enemyReach(rules.areaOf(own, leash, farthest))", 1, true), "rules")
+	-- The numbers of the rules are those of the runtime.
+	local plan, brain = s.read("src/server/RealmPlan.luau"), s.read("src/server/EnemyBrain.luau")
+	expect(string.find(plan, "RealmPlan.GUARD_RADIUS = " .. E.area .. "\n", 1, true), "default area")
+	expect(string.find(plan, "RealmPlan.GUARD_RADIUS_MIN = " .. E.guardMin .. "\n", 1, true), "guard min")
+	expect(string.find(plan, "RealmPlan.GUARD_RADIUS_MAX = " .. E.areaMax .. "\n", 1, true), "area max")
+	expect(string.find(plan, "RealmPlan.LEASH_RADIUS_MIN = " .. E.areaMin .. " ", 1, true), "leash min")
 	expect(
 		string.find(
-			port,
-			"in pairs(config.MobOverrides or {}) do\n\t\tmodel:SetAttribute(name, value)",
+			plan,
+			"then math.clamp(leash, RealmPlan.LEASH_RADIUS_MIN, RealmPlan.GUARD_RADIUS_MAX)",
 			1,
 			true
 		),
-		"port"
+		"leash"
 	)
-	local mobs = s.read("src/shared/SurvivorCore/systems/Mobs.luau")
-	expect(string.find(mobs, 'num("LeashRange", "leashRange"', 1, true), "attribute")
-	expect(string.find(mobs, "(pos - s.spawnPos).Magnitude <= s.leashRange", 1, true), "leash check")
-	expect(string.find(s.read("src/server/RealmPlan.luau"), "LeashRange = 500", 1, true), "limit")
-	expect(s.rules.leashOf(60) == 60 and s.rules.leashOf(nil) == 100, "leash")
+	expect(string.find(plan, "return if farthest > radius then farthest + 5 else radius", 1, true), "grows")
+	expect(string.find(plan, "LeashRange = 500", 1, true), "limit")
+	expect(string.find(brain, "EnemyBrain.PROVOKED_FACTOR = " .. E.provoked .. "\n", 1, true), "provoked")
+	expect(string.find(brain, "EnemyBrain.EDGE_FACTOR = " .. E.edge .. " ", 1, true), "edge")
+	-- Where it is enforced: the distance from the post (the camp marker) in the plane, with and without the factors.
 	expect(
-		s.rules.leashOf(60.5) == 100 and s.rules.leashOf(501) == 100 and s.rules.leashOf(0) == 100,
-		"refused"
+		string.find(
+			brain,
+			"local centre = agent.anchor\n\t\tlocal away = distance(centre, agent.position)",
+			1,
+			true
+		),
+		"anchor"
+	)
+	expect(string.find(brain, "and away < limit * EnemyBrain.EDGE_FACTOR", 1, true), "edge check")
+	expect(
+		string.find(s.read("src/server/EnemyGeometry.luau"), "(a.x - b.x) ^ 2 + (a.z - b.z) ^ 2", 1, true),
+		"2D"
 	)
 	expect(
-		s.rules.guardReach(60, 0) == 68 and s.rules.guardReach(50, 30) == 48,
-		"guard on the ground, low deck"
+		string.find(s.read("src/server/RealmEnemies.luau"), "radius = camp.radius,", 1, true),
+		"post"
 	)
-	expect(s.rules.guardReach(50, 76) == 0, "a guard high up")
+	-- Nothing else holds an enemy: the vendor leashRange is only copied, never read, by Mobs and the enemy mind.
+	for _, path in
+		{
+			"src/shared/SurvivorCore/systems/Mobs.luau",
+			"src/server/EnemyBrain.luau",
+			"src/server/EnemyHost.luau",
+			"src/server/EnemyTactics.luau",
+		}
+	do
+		local code = string.gsub(s.read(path), "\n[^\n]*[lL]eashRange = [^\n]*", "") -- the two lines that resolve and copy it
+		expect(string.find(code, "eashRange") == nil, path .. " reads leashRange")
+	end
+	-- areaOf mirrors RealmPlan.areaRadius: GuardRadius, else a valid LeashRange, else 90; the last two grow to the spawn.
+	local area = s.rules.areaOf
+	expect(area(nil, nil, 32) == 90 and area(nil, nil, 80) == 90 and area(nil, nil, 100) == 105, "default")
+	expect(area(60, 30, 80) == 60 and area(10, nil, 0) == 25 and area(999, nil, 0) == 250, "GuardRadius")
+	expect(area(0 / 0, nil, 32) == 90, "no number")
+	expect(area(nil, 60, 32) == 60 and area(nil, 60, 80) == 85 and area(nil, 5, 0) == 10, "LeashRange")
+	expect(area(nil, 400, 0) == 250 and area(nil, 60.5, 0) == 90 and area(nil, 501, 0) == 90, "limits")
+	expect(area(nil, 0, 0) == 90 and area(nil, "60", 0) == 90, "refused")
+	expect(s.rules.enemyReach(90) == 184 and s.rules.enemyReach(25) == 57, "reach")
+	expect(s.rules.enemyReach(250) == 496 and s.rules.enemyReach(105) == 213, "reach")
 	expect(
 		s.rules.markerRadius("EnemyCamp", nil, "x") == 20 and s.rules.markerRadius("EnemyCamp", 70, nil) == 70,
 		"camps"
