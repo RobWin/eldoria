@@ -8,11 +8,11 @@
  "material": "Pig_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-pig-v1.blend",
-  "sha256": "6367fb1a4d51b3a232b57781709cb092bc20b01949e356ad6e3029ff8ad01540"
+  "sha256": "c6ec718449bfe4822baa0316777f81539b83bd325c46e613123b14ce64e3e2f7"
  },
  "furBlend": {
   "path": "assets/source/creatures-pig-v1-fur.blend",
-  "sha256": "d845c0029143d0fbdfded0e9cf8f94dbd024dfea1f00209f3f3cf8ed4b8dda31"
+  "sha256": "693296c35b51a3c35abb569b0bd2d30674e617a931e9add9736ee1ab65179db4"
  },
  "maps": {
   "color": {

@@ -1,6 +1,6 @@
 """Shire draught horse (Eldoria villages): 12 rigid mesh parts, RigKind "Quad", DRAFT.
 
-Tall massive bay horse with an arched neck, long black mane and tail, black lower legs turning into white
+Tall massive bay horse with an arched neck, flowing black mane and tail, black lower legs turning into white
 feathered hair over the hooves and a white blaze. Same conventions and command line as deer.py; asset
 creatures-horse-v1. Own design. Deterministic (fc.jitter is a fixed hash); refuses to overwrite.
 """
@@ -41,11 +41,11 @@ BODY = wc.Body([(-2.6, 5.45, 3.9, 0.55), (-2.15, 6.02, 3.25, 1.15), (-1.4, 6.08,
 FRONT = wc.Limb(
     [(0.68, 4.5, -1.6), SHOULDER, (0.7, 2.85, -1.55), CARPUS, (0.7, 1.0, -1.66), (0.7, 0.55, -1.73),
      (0.7, 0.04, -1.78)],
-    [(0.45, 0.66), (0.48, 0.66), (0.3, 0.38), (0.23, 0.27), (0.17, 0.19), (0.24, 0.27), (0.34, 0.38)])
+    [(0.45, 0.66), (0.47, 0.64), (0.33, 0.43), (0.25, 0.3), (0.19, 0.22), (0.21, 0.24), (0.3, 0.34)])
 BACK = wc.Limb(
     [(0.72, 4.75, 1.8), HIP, (0.8, 3.35, 1.72), STIFLE, (0.8, 2.0, 2.0), (0.8, 1.55, 2.2), (0.8, 0.75, 2.02),
      (0.8, 0.04, 1.94)],
-    [(0.52, 0.82), (0.58, 0.95), (0.47, 0.72), (0.32, 0.46), (0.21, 0.3), (0.2, 0.26), (0.19, 0.22), (0.33, 0.37)])
+    [(0.52, 0.82), (0.57, 0.92), (0.42, 0.64), (0.3, 0.42), (0.22, 0.3), (0.2, 0.26), (0.19, 0.23), (0.3, 0.35)])
 NECKL = wc.Limb(
     [(0, 4.7, -1.65), NECK, (0, 6.3, -2.48), (0, 7.14, -2.85), (0, 7.45, -3.38)],
     [(0.95, 1.15), (0.84, 1.06), (0.6, 0.86), (0.43, 0.62), (0.31, 0.4)])
@@ -56,8 +56,11 @@ TAIL = wc.Limb([(0, 5.5, 2.2), TAIL1, (0, 5.25, 3.08), TAIL2, (0, 3.8, 3.34), TA
                [(0.26, 0.26), (0.29, 0.29), (0.34, 0.32), (0.38, 0.33), (0.34, 0.29), (0.22, 0.2)])
 
 
-def hair(g, pts, width, thick, mat):
-    fc.lock(g, pts, width, thick, mat, segs=6, n=6)
+def hair(g, pts, width, thick, mat, axis=(1, 0, 0)):
+    """A broad soft hair clump: flat blade with a blunt rounded end (no spike)."""
+    m = len(pts)
+    ws = [width * f for f in ([1.0, 0.95, 0.55] if m == 3 else [1.0, 1.05, 0.95, 0.55][:m])]
+    fc.blade(g, pts, ws, thick, mat, side_axis=axis, segs=6)
 
 
 def build_torso():
@@ -78,23 +81,29 @@ def build_head():
         a, b = V(s, (0.22, 7.8, -3.3)), V(s, (0.4, 8.52, -3.25))
         wc.leaf(g, a, b, 0.2, 0.08, BAY, segs=12)
         wc.ear_inner(g, a, b, 0.11, 0.045, MANE, 0.08)
-    # Mane: two layers of long locks falling from the crest down both sides; a forelock between the ears.
-    for i in range(13):
-        u = 0.5 + i * 0.28
-        c, (rx, rz) = NECKL.pos(u), NECKL.rad(u)
-        t = NECKL.tangent(u)
-        up = t.cross(V(1, (1, 0, 0)))
-        if up.z < 0:
-            up = -up
-        crest = c + up * (rz * 0.97)
-        ln = 1.4 + 0.3 * fc.jitter(i)
-        for s in (1, -1):
-            hair(g, [(s * 0.04, crest.y, crest.z), (s * (rx * 0.85 + 0.1), crest.y - ln * 0.35, crest.z + 0.14),
-                     (s * (rx + 0.12), crest.y - ln, crest.z + 0.3 + 0.1 * fc.jitter(i, 1))], 0.28, 0.09, MANE)
+    # Mane: two shingled rows of broad clumps lying against the neck side (right side, mirrored), crest to side.
+    # Clumps follow the neck cross-section, so no tip can end inside the torso (checked: u >= 1.0, short drop).
+    for row, (th0, th1, u0, du, n) in enumerate(((5, 52, 1.0, 0.2, 14), (40, 84, 1.7, 0.2, 10))):
+        for i in range(n):
+            u = u0 + i * du + 0.1 * row
+            c, (rx, rz) = NECKL.pos(u), NECKL.rad(u)
+            t = NECKL.tangent(u)
+            up = t.cross(V(1, (1, 0, 0)))
+            if up.z < 0:
+                up = -up
+            up = up.normalized()
+            e0, e1 = math.radians(th0 + 4 * fc.jitter(i, row)), math.radians(th1 + 6 * fc.jitter(i, row + 2))
+            for s in (1, -1):
+                pts = []
+                for f, off in ((0.0, 0.05), (0.35, 0.08), (0.7, 0.12), (1.0, 0.15 + 0.04 * row)):
+                    th = e0 + (e1 - e0) * f
+                    q = c + up * (rz * math.cos(th) + off * math.cos(th)) + t * (0.12 * f)
+                    pts.append((s * (rx * math.sin(th) + off * math.sin(th) + 0.02), q.y, q.z))
+                hair(g, pts, 0.2, 0.06, MANE, axis=(t.x, t.y, t.z))
     for x in (0.0, 0.15):
         for s in ((1,) if x == 0 else (1, -1)):
             hair(g, [V(s, (x * 0.5, 7.87, -3.25)), V(s, (x, 7.85 - x, -3.82)), V(s, (x * 1.4, 7.3 - x, -4.02))],
-                 0.14, 0.06, MANE)
+                 0.15, 0.06, MANE)
     return g
 
 
@@ -108,7 +117,7 @@ def build_tail(s0, s1, k0):
                 y_end = max(c.y - 1.35 - 0.2 * fc.jitter(k0 + i + j), 2.0)
                 z = c.z + rz * (0.8 if x < 0.9 else 0.1)
                 hair(g, [(s * x * rx * 0.6, c.y + 0.15, z - 0.2), (s * x * rx * 1.1, (c.y + y_end) / 2, z + 0.15),
-                         (s * x * rx * 0.8, y_end, z + 0.06)], 0.17, 0.08, MANE)
+                         (s * x * rx * 0.8, y_end, z + 0.06)], 0.19, 0.08, MANE)
     return g
 
 
@@ -126,14 +135,15 @@ def feather(g, limb, side, u):
     """White feathering: two rings of locks flaring out over the hoof."""
     lm = fc.mirrored(limb, side)
     c, (rx, rz) = lm.pos(u), lm.rad(u)
-    for ring, (dy, flare, count) in enumerate(((0.35, 0.14, 9), (0.0, 0.2, 10))):
+    for ring, (dy, flare, count) in enumerate(((0.35, 0.07, 9), (0.0, 0.1, 10))):
         for i in range(count):
             a = 2 * math.pi * (i + 0.5 * ring) / count
             dx, dz = math.sin(a), math.cos(a)
             top = c.y + 0.3 + dy
-            hair(g, [(c.x + dx * rx * 0.6, top, c.z + dz * rz * 0.6),
-                     (c.x + dx * (rx + flare * 0.7), top - 0.35, c.z + dz * (rz + flare * 0.7)),
-                     (c.x + dx * (rx + flare), max(top - 0.72, 0.1), c.z + dz * (rz + flare))], 0.13, 0.05, WHITE)
+            hair(g, [(c.x + dx * rx * 0.8, top, c.z + dz * rz * 0.8),
+                     (c.x + dx * (rx + flare * 0.6), top - 0.3, c.z + dz * (rz + flare * 0.6)),
+                     (c.x + dx * (rx + flare), max(top - 0.62, 0.1), c.z + dz * (rz + flare))], 0.16, 0.05, WHITE,
+                 axis=(dz, 0, -dx))
 
 
 def build_all():
@@ -154,7 +164,7 @@ JOINTS = fc.quad_joints(ROOT_POS, NECK, TAIL1, TAIL2, SHOULDER, HIP, CARPUS, STI
 SPECIES = wc.Species(
     name="Horse", asset_id="creatures-horse-v1",
     description="Shire draught horse for the villages: tall and massive bay with an arched neck, long black mane "
-                "and tail, white feathered lower legs and a white blaze; peaceful, flat vertex colours",
+                "and tail, white feathered lower legs (soft clumps) and a white blaze; peaceful, flat vertex colours",
     generator_rel="tools/gen/creatures/horse.py",
     min_tris=100, max_tris=9000, max_total=24000, max_materials=6,
     withers_range=(5.9, 6.2), max_torso_top=6.3, ball_radius=0.1, root_pos=ROOT_POS,

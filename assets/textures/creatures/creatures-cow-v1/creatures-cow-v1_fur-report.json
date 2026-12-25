@@ -8,11 +8,11 @@
  "material": "Cow_Fur",
  "sourceBlend": {
   "path": "assets/source/creatures-cow-v1.blend",
-  "sha256": "b07683b995ee81fe101636dba4a078374777779dd8ce90e5280a24fa01f08e99"
+  "sha256": "ece19c3aaaa71f03bb10e7a1b8cc7bc3c2984630f70de19d183116545d1532e2"
  },
  "furBlend": {
   "path": "assets/source/creatures-cow-v1-fur.blend",
-  "sha256": "d43012bb0ad8e945028e9d5d1dcbc81877f96e44a1bb2c808d4a3adaa701c302"
+  "sha256": "d8bc90332e5ea6d0f97dd2b5590fd914d3f03f8a0a373e8397ffd1254767913d"
  },
  "maps": {
   "color": {
