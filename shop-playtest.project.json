@@ -17,6 +17,7 @@
         "$className": "Folder",
         "UiTheme": { "$path": "src/shared/Eldoria/UiTheme.luau" },
         "ItemIcons": { "$path": "src/shared/Eldoria/ItemIcons.luau" },
+        "ItemIconImages": { "$path": "src/shared/Eldoria/ItemIconImages.luau" },
         "UiLayout": { "$path": "src/shared/Eldoria/UiLayout.luau" },
         "ItemData": { "$path": "src/shared/Eldoria/ItemData.luau" },
         "WeaponDefs": { "$path": "src/shared/Eldoria/WeaponDefs.luau" }

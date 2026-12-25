@@ -90,7 +90,10 @@ local function newInstanceApi(): any
 		end
 		function methods.IsA(_: any, class: string): boolean
 			return class == className
-				or (class == "GuiObject" and (className == "Frame" or className == "TextLabel"))
+				or (
+					class == "GuiObject"
+					and (className == "Frame" or className == "TextLabel" or className == "ImageLabel")
+				)
 		end
 		function methods.GetPropertyChangedSignal(): any
 			return newSignal()
@@ -139,6 +142,11 @@ local function loadKit(s: any): (any, any, any)
 		UiTheme = s.theme,
 		UiLayout = s.layout,
 		ShieldDefs = s.shieldDefs,
+		ItemIconImages = {
+			imageFor = function(id: any): any
+				return if id == "MappedItem" then "rbxassetid://1" else nil
+			end,
+		},
 		ItemIcons = {
 			get = function(): any
 				return { archetype = "generic", tint = { 1, 1, 1 }, accent = { 2, 2, 2 } }
@@ -733,6 +741,28 @@ local cases: { Case } = {
 			kit.styleCell(frame, "Rare", "normal")
 			check(not frame.MixedCue.Visible and frame.Pip1.Visible, "the cue is reset")
 			eq(frame.RarityBorder.Stroke.Color, rgb(s.theme.rarityColors.Rare), "the rarity colour is back")
+		end,
+	},
+	{
+		name = "weapon condition kit: drawIcon shows the uploaded image for a mapped id and the drawn icon otherwise",
+		run = function(s)
+			local kit, instances = loadKit(s)
+			local container = instances.new("Frame")
+			local clear = kit.drawIcon(container, "MappedItem")
+			local children = container:GetChildren()
+			eq(#children, 1, "one child for a mapped id")
+			eq(children[1].ClassName, "ImageLabel", "an ImageLabel")
+			eq(children[1].Image, "rbxassetid://1", "the mapped image")
+			eq(children[1].BackgroundTransparency, 1, "transparent background")
+			eq(children[1].ScaleType, "ScaleType.Fit", "fit")
+			eq(children[1].Active, false, "no input")
+			clear()
+			eq(#container:GetChildren(), 0, "cleared")
+			kit.drawIcon(container, "UnmappedItem")
+			check(#container:GetChildren() > 0, "the drawn fallback has parts")
+			for _, child in ipairs(container:GetChildren()) do
+				check(child.ClassName ~= "ImageLabel", "no image for an unmapped id")
+			end
 		end,
 	},
 	{

@@ -2088,12 +2088,27 @@ local cases: { Case } = {
 			local seen = {}
 			-- Sound ids live only in SoundDefs; SoundCases checks source, author and licence of each catalog row.
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
+			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
+			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
+				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
-					local catalogued = isSoundDefs
+					local catalogued = (
+						isSoundDefs
 						and string.find(audioCatalog, "`rbxassetid://" .. id .. "`", 1, true) ~= nil
+					)
+						or (
+							isItemIconImages
+							and string.find(
+									assetCatalog,
+									"| `rbxassetid://" .. id .. "` | `assets/ui/item-icons/",
+									1,
+									true
+								)
+								~= nil
+						)
 					assert(
 						allowed[id] or catalogued,
 						path
