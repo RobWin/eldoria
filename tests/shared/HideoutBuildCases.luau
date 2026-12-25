@@ -55,7 +55,10 @@ add("parts are well formed and inside the budget", function(ctx)
 			assert(not names[part.name], stage .. " duplicate name " .. part.name)
 			names[part.name] = true
 			assert(
-				part.shape == "Block" or part.shape == "Cylinder" or part.shape == "Ball",
+				part.shape == "Block"
+					or part.shape == "Cylinder"
+					or part.shape == "Ball"
+					or part.shape == "Wedge",
 				part.name .. " shape"
 			)
 			assert(build.MATERIALS[part.material], part.name .. " material " .. tostring(part.material))
@@ -150,6 +153,39 @@ add("the house is about 48 x 40 studs with a walkable door", function(ctx)
 	end
 	assert(floor, "interior floor")
 	assert(glass >= 4, "windows")
+end)
+
+add("the house gable wedges follow the roof slope and stay inside the roof slab", function(ctx)
+	local recipe = ctx.build.recipe("house")
+	local roof = nil
+	for _, part in ipairs(recipe.parts) do
+		if part.name == "RoofFront" then
+			roof = part
+		end
+	end
+	assert(roof ~= nil, "front roof slab")
+	local wedges = 0
+	for _, part in ipairs(recipe.parts) do
+		if string.find(part.name, "^Gable") then
+			wedges += 1
+			eq(part.shape, "Wedge", part.name .. " shape")
+			-- The tall face is local +Z; turned by pi it faces -z. It must stand at z = 0 (the ridge).
+			local tallZ = part.offset[3] + (if math.abs(part.rotY) > 1 then -1 else 1) * part.size[3] / 2
+			assert(math.abs(tallZ) < 0.01, part.name .. " tall face at the ridge: " .. tallZ)
+			local baseY = part.offset[2] - part.size[2] / 2
+			-- The slab centre line falls with |z| at tan(|tilt|); its vertical half thickness is t / 2 / cos.
+			local fall = math.tan(math.abs(roof.tilt))
+			local halfV = roof.size[2] / 2 / math.cos(roof.tilt)
+			for step = 0, 9 do
+				local d = step * 2 -- distance from the ridge, 0..18
+				local height = baseY + part.size[2] * (1 - d / part.size[3])
+				local centre = roof.offset[2] - fall * (d - roof.offset[3])
+				assert(height <= centre + halfV + 0.01, part.name .. " pokes out of the roof at " .. d)
+				assert(height >= centre - halfV - 0.5, part.name .. " leaves a gap under the roof at " .. d)
+			end
+		end
+	end
+	eq(wedges, 4, "two wedges per gable end")
 end)
 
 add("the landing point is outside every footprint, inside the plot, and away from the stash", function(ctx)

@@ -332,28 +332,62 @@ local function fillGrid(grid)
 			child:Destroy()
 		end
 	end
-	local function cellButton(entry, position, size)
+	-- Cell lines (at most 11 + 37 thin frames), drawn first so the items lie above them.
+	local gridWidth, gridHeight = math.clamp(grid.width or 0, 0, 10), math.clamp(grid.height or 0, 0, 36)
+	local function line(name, position, size)
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.Position = position
+		f.Size = size
+		f.BackgroundColor3 = color(palette.textDim)
+		f.BackgroundTransparency = 0.7
+		f.BorderSizePixel = 0
+		f.ZIndex = 3
+		f.Parent = stashGridFrame
+	end
+	for i = 0, gridWidth do
+		line("LineV" .. i, UDim2.fromOffset(i * CELL, 0), UDim2.fromOffset(1, gridHeight * CELL + 1))
+	end
+	for i = 0, gridHeight do
+		line("LineH" .. i, UDim2.fromOffset(0, i * CELL), UDim2.fromOffset(gridWidth * CELL + 1, 1))
+	end
+	-- A placed cell shows the item icon and the quantity; an unplaced row keeps the item name.
+	local function cellButton(entry, position, size, named)
 		local def = ItemData.Get(entry.itemId)
-		local b = button(
-			stashGridFrame,
-			entry.itemId,
-			position,
-			size,
-			(def and def.Name or entry.itemId) .. "\nx" .. entry.quantity,
-			function()
-				send("withdraw", entry.itemId, math.min(entry.quantity, MAX_PER_REQUEST))
-			end
-		)
-		b.TextSize = 10
-		b.TextWrapped = true
+		local label = if named then (def and def.Name or entry.itemId) .. "  x" .. entry.quantity else ""
+		local b = button(stashGridFrame, entry.itemId, position, size, label, function()
+			send("withdraw", entry.itemId, math.min(entry.quantity, MAX_PER_REQUEST))
+		end)
 		b.ZIndex = 4
+		b.TextSize = 12
 		table.insert(actionButtons, b)
+		if named then
+			return
+		end
+		-- The icon goes into its own square child: drawIcon deletes the GuiObject children of its container.
+		local edge = math.max(math.min(size.X.Offset, size.Y.Offset) - 6, 8)
+		local iconBox = Instance.new("Frame")
+		iconBox.Name = "Icon"
+		iconBox.BackgroundTransparency = 1
+		iconBox.Size = UDim2.fromOffset(edge, edge)
+		iconBox.Position = UDim2.fromOffset(3, 3)
+		iconBox.ZIndex = 4
+		iconBox.Parent = b
+		if not pcall(UiKit.drawIcon, iconBox, entry.itemId) then
+			iconBox:Destroy()
+		end
+		local quantity =
+			text(b, "Quantity", UDim2.new(0, 0, 1, -13), UDim2.new(1, -3, 0, 12), "x" .. entry.quantity, 10)
+		quantity.TextXAlignment = Enum.TextXAlignment.Right
+		quantity.TextWrapped = false
+		quantity.ZIndex = 6
 	end
 	for _, cell in ipairs(grid.cells) do
 		cellButton(
 			cell,
-			UDim2.fromOffset((cell.x - 1) * CELL, (cell.y - 1) * CELL),
-			UDim2.fromOffset(cell.w * CELL - 2, cell.h * CELL - 2)
+			UDim2.fromOffset((cell.x - 1) * CELL + 1, (cell.y - 1) * CELL + 1),
+			UDim2.fromOffset(cell.w * CELL - 1, cell.h * CELL - 1),
+			false
 		)
 	end
 	local y = grid.height * CELL + 4
@@ -370,7 +404,7 @@ local function fillGrid(grid)
 		label.ZIndex = 4
 		y += 20
 		for _, entry in ipairs(grid.unplaced) do
-			cellButton(entry, UDim2.fromOffset(0, y), UDim2.fromOffset(250, 24))
+			cellButton(entry, UDim2.fromOffset(0, y), UDim2.fromOffset(250, 24), true)
 			y += 26
 		end
 	end
@@ -569,7 +603,10 @@ updateRemote.OnClientEvent:Connect(function(update)
 		end
 		render()
 		showMessage(
-			if update.code == "purchases-unavailable" then L("hideout.unavailable") else update.message,
+			if update.code == "purchases-unavailable"
+				then L("hideout.unavailable")
+				elseif update.code == "purchased" then L("hideout.purchased")
+				else update.message,
 			update.ok == true and update.code ~= "partial"
 		)
 	end

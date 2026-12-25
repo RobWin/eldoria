@@ -12,7 +12,7 @@
 	  HideoutBuild.extent(part)           -> hx, hy, hz (half size of the world-aligned box around a rotated part)
 
 	Offsets are relative to the plot centre at ground level (x right, y up, z towards the landing/door). A part:
-	{ name, shape = "Block" | "Cylinder" | "Ball", size = {x,y,z}, offset = {x,y,z} (its CENTRE), color = {r,g,b},
+	{ name, shape = "Block" | "Cylinder" | "Ball" | "Wedge", size = {x,y,z}, offset = {x,y,z} (its CENTRE), color = {r,g,b},
 	  material = Enum.Material name, rotY, tilt (radians; CFrame.Angles(0,rotY,0) * CFrame.Angles(tilt,0,0)),
 	  collide = false for decoration, transparency, stash = true (the stash chest), fire = true (flame) }.
 	A Cylinder lies along its X axis (Roblox). A light: { part, color, brightness, range }.
@@ -542,21 +542,23 @@ local function house(): Builder
 		)
 	end
 	box(b, "RidgeBeam", 0, eaveY + rise - 0.1, 0, halfW * 2 + 4.4, 1, 1.8, WOOD_DARK, "Wood")
+	-- Gable ends: two wedges per end meeting at the ridge line (z = 0). A wedge's tall face is local +Z, so the
+	-- +z half is turned by pi to put it at z = 0.
 	for _, side in ipairs({ 1, -1 }) do
-		for i = 0, 2 do
-			local topH = (i + 1) * 2.5
-			local half = reach * (1 - (topH + 0.6) / rise) - 0.6
-			box(
+		for _, half in ipairs({ 1, -1 }) do
+			add(
 				b,
-				(if side == 1 then "GableE" else "GableW") .. (i + 1),
+				(if side == 1 then "GableE" else "GableW") .. (if half == 1 then "F" else "B"),
+				"Wedge",
 				side * (halfW - 1),
-				wallTop + i * 2.5,
-				0,
+				wallTop,
+				half * 10,
 				1.8,
-				2.5,
-				half * 2,
+				8.7,
+				20,
 				WOOD_MID,
-				"WoodPlanks"
+				"WoodPlanks",
+				{ rotY = if half == 1 then math.pi else 0 }
 			)
 		end
 	end
