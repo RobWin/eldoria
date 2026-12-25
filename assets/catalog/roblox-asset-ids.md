@@ -243,3 +243,16 @@ Own work, generated from the project's own Blender sources. SHA-256 of the uploa
 GLB `ca50933eb5b4e50604b72ca094241fe1e9e093b80719ba98e7ad934f3ffa3846`, steel_new
 `848ec74a2ddf052b1323072e8ca5b2f293f2e22aa701488cbc42cb9be256aa79`, steel_battered
 `d9968f779433b034cbacc305e4d929068aee8ec553bd7ad8bb6ea06e92e1e7ab`.
+
+## Wildlife models v1 (2026-12-25)
+
+Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
+the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
+`src/shared/Eldoria/WildlifeManifest.luau`. Not yet verified in Studio.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Deer | `creatures-deer-v1.glb` | 102685037446303 | Approved | `c65ed1d21ea94e9791c108830d4cd0dfc844ec9e597706ab59dd509e2e2b078d` |
+| RoeDeer | `creatures-roedeer-v1.glb` | 111552405147288 | Approved | `77d6f624ad9b7751b28c1a3f0feb61dfe9ccd7c06c18f40d8e03343a9fcd34c3` |
+| Rabbit | `creatures-rabbit-v1.glb` | 103674516194980 | Approved | `2a67511d0c31215e7841ed0c151aebea48ffcc73d5ebd322b86bbfbae40669b0` |
+| Wolf | `creatures-wolf-v1.glb` | 81354793632023 | Approved | `739d3ee76d9adc247c6f4384a47f71d0aa34ee36e5bd0b7085a34c54a03da550` |

@@ -423,10 +423,12 @@ local cases: { Case } = {
 			local expected = { Humans = "human", Elves = "elf", Dwarves = "dwarf", Orcs = "orc" }
 			local n = 0
 			for realm, placeId in pairs(places.REALMS) do
-				n += 1
 				local people = places.weaponPeopleOf(placeId)
 				eq(people, (expected :: any)[realm], realm)
-				check(s.loot.REALM_PEOPLE[people], realm .. " is a realm people of WeaponLoot")
+				if realm ~= "four" then -- the combined place has no single people
+					n += 1
+					check(s.loot.REALM_PEOPLE[people], realm .. " is a realm people of WeaponLoot")
+				end
 				eq(places.weaponPeopleOf(tostring(placeId)), nil, "a string is not a place id")
 			end
 			eq(n, 4, "realms")
