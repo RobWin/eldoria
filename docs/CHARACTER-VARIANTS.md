@@ -39,6 +39,7 @@ Enemy mapping the owner described (design intent, not implemented):
 | Ragged clothes (bandit look) | built |
 | At least 12 assembled bandits with line-up render | built |
 | Other human enemies (guards, soldiers, mercenaries; armour from the kits) | planned |
+| Playable hero kits male and female (`hero_human_kit.py`; face, hair, beard, headgear, outfit, skin picked separately; 8 presets each) | built (not uploaded, not in Studio) |
 
 Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
 `assets/previews/characters-human-bandits-v1/`. "built" means draft art, Blender renders looked at by the
