@@ -353,7 +353,8 @@ Source: `tools/gen/icons` (Blender), output `assets/ui/item-icons/<Item>.png` (2
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
 the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
-`src/shared/Eldoria/WildlifeManifest.luau`. Not yet verified in Studio.
+`src/shared/Eldoria/WildlifeManifest.luau`. Not yet verified in Studio. These uploads carry vertex colours; the script now
+writes fur-textured GLBs under the same names, whose upload will replace these ids.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
