@@ -1,0 +1,41 @@
+{
+ "assetId": "creatures-deer-v1",
+ "generator": "tools/gen/creatures/fur_texture.py",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Deer_Fur",
+ "uvOverlapTexels": 0,
+ "coverage": 0.6989,
+ "tipChecks": [
+  {
+   "part": "Head",
+   "point": [
+    0,
+    5.14,
+    -4.06
+   ],
+   "material": "Deer_Black",
+   "faces": 50,
+   "matching": 50,
+   "ok": true
+  }
+ ],
+ "maps": {
+  "color": {
+   "file": "creatures-deer-v1_color.png",
+   "bytes": 1863286,
+   "sha256": "2305b032c3fbec91374da9f586ca583f71f103f085e17a32dfc25e3976faafa8"
+  },
+  "normal": {
+   "file": "creatures-deer-v1_normal.png",
+   "bytes": 2029105,
+   "sha256": "e4d4069171e6d939c2a3ebde0e464c3f1c4c9c527914b2fa225970abd6f6a18b"
+  },
+  "roughness": {
+   "file": "creatures-deer-v1_roughness.png",
+   "bytes": 556766,
+   "sha256": "8a5d7086e37230d466e1d216c9925b03d784d2e4d94ffdd4fd179fb2361f55ae"
+  }
+ },
+ "errors": []
+}
