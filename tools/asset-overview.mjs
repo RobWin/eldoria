@@ -4,16 +4,27 @@
 // worktrees, id lists (assets/catalog/*ids*.md) and the snapshot files, and writes katalog.json + katalog.html.
 //
 //   node tools/asset-overview.mjs [--out DIR] [--snapshot FILE] [--models FILE] [--projects DIR]
+//   node tools/asset-overview.mjs --from katalog.json [--out DIR] [--pict-projects DIR] [--no-network]
+//
+// --from skips all collection and renders the page from an existing katalog.json (same entries as seen before). --out must then
+// differ from the folder of that file. Both modes add pictures per entry: a Blender render (assets/previews of all eldoria*
+// folders and worktrees, exact name match only) and Roblox's public thumbnail of the uploaded Model (tools/asset-pictures.mjs).
 //
 // The three columns are independent: Blender = a .blend file really exists on disk; Roblox = a Model/Mesh/other asset id is
-// recorded; Karte = found in the snapshot only. The catalogue "status" text is never used. No dependencies, no network.
+// recorded; Karte = found in the snapshot only. The catalogue "status" text is never used. No dependencies; the only network use is
+// the public Roblox thumbnail API (asset ids only) for the pictures.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {buildCatalog, ROOT} from './model-catalog.mjs';
+import {buildPictures} from './asset-pictures.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const OUT = arg('--out', path.join(os.homedir(), 'Documents', 'EldoriaBackup', 'katalog'));
+const FROM = arg('--from', null);
+const NO_NETWORK = process.argv.includes('--no-network');
+const OUT = path.resolve(arg('--out', path.join(os.homedir(), 'Documents', 'EldoriaBackup', FROM ? 'katalog-bilder' : 'katalog')));
+if (FROM && OUT === path.dirname(path.resolve(FROM))) { console.error('--out darf nicht der Ordner der --from-Datei sein'); process.exit(1); }
+const PICT_PROJECTS = arg('--pict-projects', path.join(os.homedir(), 'projects'));
 const SNAP = arg('--snapshot', path.join(OUT, 'snapshot-v75.txt'));
 const MODELS = arg('--models', path.join(OUT, 'snapshot-v75-modelle.json'));
 const PROJECTS = arg('--projects', path.dirname(ROOT));
@@ -49,6 +60,7 @@ function categoryOf(entry) {
   return 'Requisiten';
 }
 
+function collect() {
 // ---------------------------------------------------------------- worktrees
 const worktrees = ls(PROJECTS).filter(n => /^eldoria/.test(n) && !/backup|node_modules/i.test(n) && exists(path.join(PROJECTS, n, '.git'))).sort();
 const MAIN = path.basename(ROOT);
@@ -377,13 +389,25 @@ const result = {
   nichtZugeordnet: {blenderOhneKatalog, robloxOhneKatalog, schnappschussOhneKatalog: unmatchedSnap},
   eintraege: out,
 };
-fs.mkdirSync(OUT, {recursive: true});
-fs.writeFileSync(path.join(OUT, 'katalog.json'), JSON.stringify(result, null, 1));
+  fs.mkdirSync(OUT, {recursive: true});
+  fs.writeFileSync(path.join(OUT, 'katalog.json'), JSON.stringify(result, null, 1));
+  console.log(`Eintraege: ${out.length} | Schnappschuss v${snap.version} ${snap.date} | Ordner: ${worktrees.length}`);
+  for (const c of CATS) { const s = summary[c]; console.log(`${c.padEnd(18)} gesamt ${String(s.gesamt).padStart(4)} | Blender ja ${s.blender.ja} kit ${s.blender.imKit} anderer ${s.blender.nurAndererOrdner} nein ${s.blender.nein} | Roblox ja ${s.roblox.ja} ersetzt ${s.roblox.nurErsetzt} unbekannt ${s.roblox.unbekannt} nein ${s.roblox.nein} | Karte welt ${s.karte.welt} vorlage ${s.karte.vorlage} laufzeit ${s.karte.laufzeit} nicht ${s.karte.nicht} n/a ${s.karte.nichtZutreffend} | hochgel.&ungenutzt ${s.hochgeladenNichtGenutzt} nurBlender ${s.nurBlender}`); }
+  console.log(`Platzhalter: ${phOut.length} Arten, ${phTotal} Objekte; mit Ersatz: ${phOut.filter(p => p.moeglicheErsetzung.length).length}`);
+  console.log(`Nicht zugeordnet: Blender ${blenderOhneKatalog.length}, Roblox ${robloxOhneKatalog.length}, Schnappschuss ${unmatchedSnap.length}`);
+  return result;
+}
 
 // ---------------------------------------------------------------- html
-const slim = out.map(e => ({i: e.id, c: e.kategorie, k: e.katalogKategorie, s: e.zusammenfassung, v: e.voelker, l: e.lizenz, x: e.ersetztDurch, b: e.blender.state, bf: e.blender.files, bn: e.blender.note, r: e.roblox.state, ri: e.roblox.ids.map(i => [i.type, i.id, i.state, i.nameMatch ? 1 : 0, i.name]), w: e.karte.state, wc: e.karte.count, wm: e.karte.match, wt: e.karte.templates, br: e.nurBranch, nk: e.imKatalog ? 0 : 1}));
-const data = {meta: {version: snap.version, datum: snap.date, place: snap.place, erzeugt: result.erzeugt}, cats: CATS, summary, ph: result.platzhalter, nz: result.nichtZugeordnet, e: slim};
-const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eldoria Asset-Übersicht</title>
+function renderHtml(result, pics) {
+  const slim = result.eintraege.map(e => {
+    const p = pics.picks.get(e.id) ?? {};
+    return {i: e.id, c: e.kategorie, k: e.katalogKategorie, s: e.zusammenfassung, v: e.voelker, l: e.lizenz, x: e.ersetztDurch, b: e.blender.state, bf: e.blender.files, bn: e.blender.note, r: e.roblox.state, ri: e.roblox.ids.map(i => [i.type, i.id, i.state, i.nameMatch ? 1 : 0, i.name]), w: e.karte.state, wc: e.karte.count, wm: e.karte.match, wt: e.karte.templates, br: e.nurBranch, nk: e.imKatalog ? 0 : 1,
+      bp: p.bi ?? -1, bd: p.b?.date ?? null, bw: p.b?.workbench ? 1 : 0, rp: p.ri ?? -1, rl: p.r?.labels ?? [], rr: p.r?.reason ?? null, rid: p.r?.id ?? null, ks: null};
+  });
+  const sn = result.schnappschuss;
+  const data = {meta: {version: sn.version, datum: sn.datum, place: sn.place, erzeugt: result.erzeugt}, cats: CATS, summary: result.zusammenfassung, ph: result.platzhalter, nz: result.nichtZugeordnet, e: slim};
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Eldoria Asset-Übersicht</title>
 <style>
 :root{--bg:#14161a;--fg:#e8e6df;--mu:#9aa0a6;--card:#1e2127;--ok:#4caf50;--mid:#e0a030;--no:#d9534f;--ln:#2f343c}
 *{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
@@ -391,46 +415,87 @@ header{padding:14px 12px;background:#0e1013;border-bottom:1px solid var(--ln)}h1
 .sub{color:var(--mu);font-size:13px}.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:12px}
 .tile{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:10px;cursor:pointer}.tile.sel{outline:2px solid #6ea8fe}.tile b{font-size:16px}
 .tile .n{font-size:26px;font-weight:700}.tile div{font-size:13px;color:var(--mu)}.tile span{color:var(--fg)}
+.cov{padding:8px 12px;font-size:14px;color:var(--fg);background:#10131a;border-bottom:1px solid var(--ln)}.cov b{color:#9ecbff}
 .bar{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px;position:sticky;top:0;background:var(--bg);z-index:3;padding-top:8px}
 .bar input,.bar select{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-radius:6px;padding:8px;font-size:15px}.bar input{flex:1;min-width:160px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:top;font-size:13px}th{position:sticky;top:52px;background:#0e1013;font-size:12px}
 .p{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;border:1px solid}.ok{color:var(--ok);border-color:var(--ok)}.mid{color:var(--mid);border-color:var(--mid)}.no{color:var(--no);border-color:var(--no)}.na{color:var(--mu);border-color:var(--ln)}
 code{font-size:12px;color:#b9c4d0;word-break:break-all}s{color:var(--mu)}details{margin:0 12px 8px;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px}summary{cursor:pointer;font-weight:600}
-.small{font-size:12px;color:var(--mu)}.sc{overflow-x:auto}
-@media(max-width:700px){thead{display:none}tr{display:block;margin:8px 12px;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px}td{display:block;border:0;padding:3px 6px}td::before{content:attr(data-l) ": ";color:var(--mu)}}
+.small{font-size:12px;color:var(--mu)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;padding:0 12px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:8px;min-width:0}.card h3{margin:0 0 2px;font-size:15px;word-break:break-all}
+.pics{display:flex;gap:6px;margin:6px 0}.pics figure{flex:1;margin:0;min-width:0}.pics .im{aspect-ratio:1;background:#2a2d33;border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;color:var(--mu);font-size:13px;padding:4px}
+.pics img{width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block}.pics figcaption{font-size:11px;color:var(--mu);margin-top:2px}.lab{color:var(--mid)}
+.more{display:block;margin:12px auto;padding:10px 22px;font-size:15px;background:var(--card);color:var(--fg);border:1px solid #6ea8fe;border-radius:8px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;padding:10px}#zoom img{max-width:100%;max-height:82vh;border-radius:8px;background:#2a2d33}#zoom div{color:#ddd;margin-top:8px;font-size:14px;text-align:center}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:top;font-size:13px}th{background:#0e1013;font-size:12px}.sc{overflow-x:auto}
+@media(max-width:700px){thead{display:none}tr{display:block;margin:8px 0;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px}td{display:block;border:0;padding:3px 6px}td::before{content:attr(data-l) ": ";color:var(--mu)}.cards{grid-template-columns:1fr}}
 </style></head><body>
-<header><h1>Eldoria – Asset-Übersicht</h1><div class="sub" id="meta"></div><div class="sub">Drei getrennte Spalten: <b>Blender-Quelle</b> (.blend-Datei liegt wirklich auf der Platte), <b>In Roblox hochgeladen</b> (Model-/Mesh-Id bekannt), <b>In der Karte</b> (nur aus dem Schnappschuss). <b>Roblox „unbekannt“</b>: Kit-Stück ohne eigene Id – die Kit-Stücke wurden als Bündel hochgeladen, welches Stück in welchem Bündel steckt, ist nirgends erfasst; „nicht hochgeladen“ ist daher nicht belegt.</div></header>
+<header><h1>Eldoria – Asset-Übersicht</h1><div class="sub" id="meta"></div><div class="sub">Drei getrennte Spalten: <b>Blender-Quelle</b> (.blend-Datei liegt wirklich auf der Platte), <b>In Roblox hochgeladen</b> (Model-/Mesh-Id bekannt), <b>In der Karte</b> (nur aus dem Schnappschuss). <b>Roblox „unbekannt“</b>: Kit-Stück ohne eigene Id – die Kit-Stücke wurden als Bündel hochgeladen, welches Stück in welchem Bündel steckt, ist nirgends erfasst; „nicht hochgeladen“ ist daher nicht belegt. <b>Bilder</b>: links der Blender-Render (nur bei exakt gleichem Namen), rechts das öffentliche Roblox-Vorschaubild der hochgeladenen Model-Id – <b>kein Screenshot aus der Karte</b>; Farben und Texturen können dort anders aussehen.</div></header>
+<div class="cov" id="cov"></div>
 <div class="tiles" id="tiles"></div>
-<div class="bar"><input id="q" type="search" placeholder="Suchen (Name, Id, Volk, Lizenz)"><select id="fb"><option value="">Blender: alle</option><option value="ja">Blender: Datei vorhanden</option><option value="kit">Blender: nur in Kit-Datei</option><option value="nur-anderer-ordner">Blender: nur anderer Ordner</option><option value="nein">Blender: keine Datei</option></select><select id="fr"><option value="">Roblox: alle</option><option value="ja">Roblox: hochgeladen</option><option value="nur-ersetzt">Roblox: nur ersetzte Ids</option><option value="unbekannt">Roblox: unbekannt (Kit-Stück ohne Id)</option><option value="nein">Roblox: nicht hochgeladen</option></select><select id="fw"><option value="">Karte: alle</option><option value="welt">Karte: in der Welt</option><option value="vorlage">Karte: nur Vorlage</option><option value="laufzeit">Karte: nur Laufzeit</option><option value="nicht">Karte: nicht gefunden</option></select><select id="fx"><option value="">Zusatz: alle</option><option value="unused">hochgeladen, aber nicht in der Welt</option><option value="bonly">nur in Blender, nicht hochgeladen</option><option value="nocat">ohne Katalogeintrag</option><option value="match">Namens-Treffer</option></select></div>
-<div class="sc"><table><thead><tr><th>Name</th><th>Kategorie</th><th>Blender-Quelle</th><th>In Roblox hochgeladen</th><th>In der Karte</th><th>Lizenz</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="bar"><input id="q" type="search" placeholder="Suchen (Name, Id, Volk, Lizenz)"><select id="fp"><option value="">Bilder: alle</option><option value="both">Bilder: beide vorhanden</option><option value="nob">Bilder: Blender fehlt</option><option value="nor">Bilder: Roblox fehlt</option><option value="none">Bilder: beide fehlen</option></select><select id="fb"><option value="">Blender: alle</option><option value="ja">Blender: Datei vorhanden</option><option value="kit">Blender: nur in Kit-Datei</option><option value="nur-anderer-ordner">Blender: nur anderer Ordner</option><option value="nein">Blender: keine Datei</option></select><select id="fr"><option value="">Roblox: alle</option><option value="ja">Roblox: hochgeladen</option><option value="nur-ersetzt">Roblox: nur ersetzte Ids</option><option value="unbekannt">Roblox: unbekannt (Kit-Stück ohne Id)</option><option value="nein">Roblox: nicht hochgeladen</option></select><select id="fw"><option value="">Karte: alle</option><option value="welt">Karte: in der Welt</option><option value="vorlage">Karte: nur Vorlage</option><option value="laufzeit">Karte: nur Laufzeit</option><option value="nicht">Karte: nicht gefunden</option></select><select id="fx"><option value="">Zusatz: alle</option><option value="unused">hochgeladen, aber nicht in der Welt</option><option value="bonly">nur in Blender, nicht hochgeladen</option><option value="nocat">ohne Katalogeintrag</option><option value="match">Namens-Treffer</option></select></div>
 <div class="small" id="cnt" style="padding:6px 12px"></div>
+<div class="cards" id="rows"></div><button class="more" id="more" style="display:none"></button>
+<div id="zoom"><img alt=""><div></div></div>
 <h2>Platzhalter in der Welt</h2><div id="ph"></div>
 <h2>Nicht zugeordnet</h2><div id="nz"></div>
 <script id="d" type="application/json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+<script id="p" type="application/json">${JSON.stringify(pics.b64)}</script>
 <script>
-const D=JSON.parse(document.getElementById('d').textContent);const $=id=>document.getElementById(id);let cat='';
+const D=JSON.parse(document.getElementById('d').textContent);const P=JSON.parse(document.getElementById('p').textContent);const $=id=>document.getElementById(id);let cat='',shown=40,list=[];const STEP=40;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('meta').textContent='Schnappschuss Version '+D.meta.version+' vom '+D.meta.datum+' (Place '+D.meta.place+'), Auswertung '+D.meta.erzeugt.slice(0,10);
 const pill=(t,c)=>'<span class="p '+c+'">'+esc(t)+'</span>';
 const BL={ja:['Datei vorhanden','ok'],kit:['nur Kit-Datei','mid'],'nur-anderer-ordner':['nur anderer Ordner','mid'],'kit-anderer-ordner':['Kit, anderer Ordner','mid'],nein:['keine Datei','no'],'nicht-zutreffend':['–','na']};
 const RB={ja:['hochgeladen','ok'],'nur-ersetzt':['nur ersetzte Ids','mid'],unbekannt:['unbekannt (keine Id erfasst)','mid'],nein:['nicht hochgeladen','no']};
 const WL={welt:['in der Welt','ok'],vorlage:['nur Vorlage','mid'],laufzeit:['nur Laufzeit','mid'],nicht:['nicht im Schnappschuss','no'],'nicht-zutreffend':['–','na']};
-function tiles(){$('tiles').innerHTML='<div class="tile'+(cat?'':' sel')+'" data-c=""><b>Alle</b><div class="n">'+D.e.length+'</div></div>'+D.cats.map(c=>{const s=D.summary[c];return '<div class="tile'+(cat===c?' sel':'')+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+s.gesamt+'</div><div>Blender: <span>'+s.blender.ja+'</span> (+'+s.blender.imKit+' im Kit, '+s.blender.nurAndererOrdner+' anderer Ordner)</div><div>Roblox: <span>'+s.roblox.ja+'</span> hochgeladen, '+s.roblox.nurErsetzt+' nur ersetzt, '+s.roblox.unbekannt+' unbekannt, '+s.roblox.nein+' nicht</div><div>Karte: <span>'+s.karte.welt+'</span> Welt, '+s.karte.vorlage+' Vorlage, '+s.karte.laufzeit+' Laufzeit</div><div>hochgeladen, nicht genutzt: <span>'+s.hochgeladenNichtGenutzt+'</span></div></div>'}).join('');
+(function(){const n=D.e.length;let both=0,b=0,r=0;D.e.forEach(e=>{if(e.bp>=0&&e.rp>=0)both++;else if(e.bp>=0)b++;else if(e.rp>=0)r++});$('cov').innerHTML='Bilder bei <b>'+n+'</b> Einträgen: <b>'+both+'</b> beide, <b>'+b+'</b> nur Blender, <b>'+r+'</b> nur Roblox, <b>'+(n-both-b-r)+'</b> keins. Blender-Render: <b>'+(both+b)+'</b>, Roblox-Vorschaubild: <b>'+(both+r)+'</b>.'})();
+function tiles(){$('tiles').innerHTML='<div class="tile'+(cat?'':' sel')+'" data-c=""><b>Alle</b><div class="n">'+D.e.length+'</div></div>'+D.cats.map(c=>{const s=D.summary[c];const l=D.e.filter(e=>e.c===c);const bi=l.filter(e=>e.bp>=0).length,ri=l.filter(e=>e.rp>=0).length;return '<div class="tile'+(cat===c?' sel':'')+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+s.gesamt+'</div><div>Bilder: <span>'+bi+'</span> Blender, <span>'+ri+'</span> Roblox</div><div>Blender: <span>'+s.blender.ja+'</span> (+'+s.blender.imKit+' im Kit, '+s.blender.nurAndererOrdner+' anderer Ordner)</div><div>Roblox: <span>'+s.roblox.ja+'</span> hochgeladen, '+s.roblox.nurErsetzt+' nur ersetzt, '+s.roblox.unbekannt+' unbekannt, '+s.roblox.nein+' nicht</div><div>Karte: <span>'+s.karte.welt+'</span> Welt, '+s.karte.vorlage+' Vorlage, '+s.karte.laufzeit+' Laufzeit</div><div>hochgeladen, nicht genutzt: <span>'+s.hochgeladenNichtGenutzt+'</span></div></div>'}).join('');
 document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{cat=t.dataset.c;tiles();draw()})}
-function draw(){const q=$('q').value.toLowerCase().trim(),fb=$('fb').value,fr=$('fr').value,fw=$('fw').value,fx=$('fx').value;
-const l=D.e.filter(e=>(!cat||e.c===cat)&&(!fb||e.b===fb)&&(!fr||e.r===fr)&&(!fw||e.w===fw)&&(!fx||(fx==='unused'&&e.r==='ja'&&e.w==='nicht')||(fx==='bonly'&&(e.b==='ja'||e.b==='kit')&&e.r==='nein')||(fx==='nocat'&&e.nk)||(fx==='match'&&(e.wm||'').startsWith('Namens')))&&(!q||(e.i+' '+(e.s||'')+' '+(e.v||[]).join(' ')+' '+e.l+' '+e.ri.map(i=>i[1]).join(' ')).toLowerCase().includes(q)));
-$('cnt').textContent=l.length+' von '+D.e.length+' Einträgen'+(l.length>400?' (die ersten 400 werden angezeigt)':'');
-$('rows').innerHTML=l.slice(0,400).map(e=>{const b=BL[e.b]||['?','na'],r=RB[e.r]||['?','na'],w=WL[e.w]||['?','na'];
-const ids=e.ri.map(i=>'<div>'+(i[2]==='superseded'?'<s>':'')+esc(i[0])+' <code>'+esc(i[1])+'</code>'+(i[2]==='superseded'?'</s> ersetzt':'')+(i[3]?' <span class="small">(Namens-Treffer)</span>':'')+'</div>').join('');
-return '<tr><td data-l="Name"><b>'+esc(e.i)+'</b>'+(e.nk?' <span class="small">(kein Katalogeintrag)</span>':'')+(e.br?' <span class="small">(nur Branch: '+esc(e.br.join(', '))+')</span>':'')+(e.s?'<div class="small">'+esc(e.s.slice(0,140))+'</div>':'')+(e.x?'<div class="small">ersetzt durch '+esc(e.x)+'</div>':'')+'</td><td data-l="Kategorie">'+esc(e.c)+'</td><td data-l="Blender">'+pill(b[0],b[1])+(e.bf.length?'<div class="small">'+esc(e.bf[0])+'</div>':'')+(e.bn?'<div class="small">'+esc(e.bn)+'</div>':'')+'</td><td data-l="Roblox">'+pill(r[0],r[1])+ids+'</td><td data-l="Karte">'+pill(w[0]+(e.wc?' ('+e.wc+')':''),w[1])+(e.wm?'<div class="small">'+esc(e.wm)+'</div>':'')+(e.wt&&Object.keys(e.wt).length?'<div class="small">Vorlage: '+esc(Object.keys(e.wt).join(', '))+'</div>':'')+'</td><td data-l="Lizenz" class="small">'+esc((e.l||'unbekannt').slice(0,110))+'</td></tr>'}).join('')}
-['q','fb','fr','fw','fx'].forEach(i=>$(i).oninput=draw);tiles();draw();
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){const i=x.target;io.unobserve(i);i.decoding='async';i.src='data:image/jpeg;base64,'+P[+i.dataset.p]}}),{rootMargin:'400px'}):null;
+function slot(idx,cap,labels,none,alt){let inner;if(idx>=0)inner='<img data-p="'+idx+'" alt="'+esc(alt)+'" data-cap="'+esc(cap)+'">';else inner=esc(none);return '<figure><div class="im">'+inner+'</div><figcaption>'+esc(cap)+(labels.length?' <span class="lab">'+labels.map(esc).join(' · ')+'</span>':'')+'</figcaption></figure>'}
+function card(e){const b=BL[e.b]||['?','na'],r=RB[e.r]||['?','na'],w=WL[e.w]||['?','na'];
+const bl=[];if(e.bp>=0){if(e.bw)bl.push('Workbench-Vorschau');if(e.bd)bl.push('Render vom '+e.bd)}
+const rl=e.rl.slice();
+const ids=e.ri.map(i=>'<div>'+(i[2]==='superseded'?'<s>':'')+esc(i[0])+' <code>'+esc(i[1])+'</code>'+(i[2]==='superseded'?'</s> ersetzt':'')+(i[3]?' <span class="small">(Namens-Treffer)</span>':'')+(i[4]?' <span class="small">'+esc(i[4])+'</span>':'')+'</div>').join('');
+return '<div class="card"><h3>'+esc(e.i)+(e.nk?' <span class="small">(kein Katalogeintrag)</span>':'')+(e.br?' <span class="small">(nur Branch: '+esc(e.br.join(', '))+')</span>':'')+'</h3><div class="small">'+esc(e.c)+(e.s?' – '+esc(e.s.slice(0,120)):'')+(e.x?' – ersetzt durch '+esc(e.x):'')+'</div>'
++'<div class="pics">'+slot(e.bp,'Blender-Render',bl,'kein Bild',e.i+' Blender')+slot(e.rp,'Roblox-Vorschaubild (kein Screenshot aus der Karte)',rl,e.rr||'kein Bild',e.i+' Roblox')+'</div>'
++'<div class="small">In der Karte: '+(e.ks?'':'Screenshot folgt')+'</div>'
++'<div style="margin-top:4px">'+pill(b[0],b[1])+' '+pill(r[0],r[1])+' '+pill(w[0]+(e.wc?' ('+e.wc+')':''),w[1])+'</div>'
++(e.bf.length?'<div class="small">'+esc(e.bf[0])+'</div>':'')+(e.bn?'<div class="small">'+esc(e.bn)+'</div>':'')+ids+(e.wm?'<div class="small">Karte: '+esc(e.wm)+(e.wt&&Object.keys(e.wt).length?', Vorlage: '+esc(Object.keys(e.wt).join(', ')):'')+'</div>':'')+'<div class="small">'+esc((e.l||'unbekannt').slice(0,110))+'</div></div>'}
+function show(){$('cnt').textContent=list.length+' von '+D.e.length+' Einträgen, '+Math.min(shown,list.length)+' angezeigt';
+$('rows').innerHTML=list.slice(0,shown).map(card).join('');document.querySelectorAll('#rows img[data-p]').forEach(i=>io?io.observe(i):(i.src='data:image/jpeg;base64,'+P[+i.dataset.p]));
+const m=$('more');if(list.length>shown){m.style.display='block';m.textContent='mehr anzeigen (noch '+(list.length-shown)+')'}else m.style.display='none'}
+function draw(){const q=$('q').value.toLowerCase().trim(),fb=$('fb').value,fr=$('fr').value,fw=$('fw').value,fx=$('fx').value,fp=$('fp').value;
+list=D.e.filter(e=>(!cat||e.c===cat)&&(!fp||(fp==='both'&&e.bp>=0&&e.rp>=0)||(fp==='nob'&&e.bp<0)||(fp==='nor'&&e.rp<0)||(fp==='none'&&e.bp<0&&e.rp<0))&&(!fb||e.b===fb)&&(!fr||e.r===fr)&&(!fw||e.w===fw)&&(!fx||(fx==='unused'&&e.r==='ja'&&e.w==='nicht')||(fx==='bonly'&&(e.b==='ja'||e.b==='kit')&&e.r==='nein')||(fx==='nocat'&&e.nk)||(fx==='match'&&(e.wm||'').startsWith('Namens')))&&(!q||(e.i+' '+(e.s||'')+' '+(e.v||[]).join(' ')+' '+e.l+' '+e.ri.map(i=>i[1]).join(' ')).toLowerCase().includes(q)));
+shown=STEP;show()}
+$('more').onclick=()=>{shown+=STEP;show()};
+$('rows').onclick=ev=>{const i=ev.target.closest('img');if(!i||!i.src)return;const z=$('zoom');z.querySelector('img').src=i.src;z.querySelector('div').textContent=i.closest('.card').querySelector('h3').textContent+' – '+i.dataset.cap;z.style.display='flex'};
+$('zoom').onclick=()=>{$('zoom').style.display='none'};
+['q','fp','fb','fr','fw','fx'].forEach(i=>$(i).oninput=draw);tiles();draw();
 $('ph').innerHTML='<details open><summary>'+D.ph.arten+' Arten, '+D.ph.instanzenInDerWelt+' Platzhalter-Objekte in der Welt</summary><table><thead><tr><th>Platzhalter</th><th>Anzahl</th><th>Möglicher Ersatz (nur bei klar passendem Namen)</th></tr></thead><tbody>'+D.ph.liste.map(p=>'<tr><td data-l="Platzhalter">'+esc(p.name)+'</td><td data-l="Anzahl">'+p.anzahl+'</td><td data-l="Ersatz">'+(p.moeglicheErsetzung.length?p.moeglicheErsetzung.map(c=>esc(c.id)+' <code>'+esc(c.robloxIds.join(', '))+'</code>').join('<br>'):'<span class="small">kein klar passender hochgeladener Treffer</span>')+'</td></tr>').join('')+'</tbody></table></details>';
 const nz=D.nz;const li=(a,f)=>a.length?'<ul>'+a.slice(0,300).map(f).map(x=>'<li>'+x+'</li>').join('')+'</ul>'+(a.length>300?'<div class="small">… '+(a.length-300)+' weitere nur in katalog.json</div>':''):'<div class="small">keine</div>';
 $('nz').innerHTML='<details><summary>Blender-Dateien ohne Katalogeintrag ('+nz.blenderOhneKatalog.length+')</summary>'+li(nz.blenderOhneKatalog,x=>esc(x.datei)+' <span class="small">'+esc(x.orte.join(', '))+'</span>')+'</details><details><summary>Roblox-Ids ohne Katalogeintrag ('+nz.robloxOhneKatalog.length+')</summary>'+li(nz.robloxOhneKatalog,x=>esc(x.name)+' <code>'+esc(x.ids.join(', '))+'</code> <span class="small">'+esc(x.kategorie)+'</span>')+'</details><details><summary>Im Schnappschuss, aber keinem Katalogeintrag zugeordnet ('+nz.schnappschussOhneKatalog.length+')</summary>'+li(nz.schnappschussOhneKatalog,x=>esc(x.name)+' – '+x.anzahl+'× <span class="small">'+esc(x.scope)+'</span>')+'</details>';
 </script></body></html>`;
-fs.writeFileSync(path.join(OUT, 'katalog.html'), html);
+}
 
-console.log(`Eintraege: ${out.length} | Schnappschuss v${snap.version} ${snap.date} | Ordner: ${worktrees.length}`);
-for (const c of CATS) { const s = summary[c]; console.log(`${c.padEnd(18)} gesamt ${String(s.gesamt).padStart(4)} | Blender ja ${s.blender.ja} kit ${s.blender.imKit} anderer ${s.blender.nurAndererOrdner} nein ${s.blender.nein} | Roblox ja ${s.roblox.ja} ersetzt ${s.roblox.nurErsetzt} unbekannt ${s.roblox.unbekannt} nein ${s.roblox.nein} | Karte welt ${s.karte.welt} vorlage ${s.karte.vorlage} laufzeit ${s.karte.laufzeit} nicht ${s.karte.nicht} n/a ${s.karte.nichtZutreffend} | hochgel.&ungenutzt ${s.hochgeladenNichtGenutzt} nurBlender ${s.nurBlender}`); }
-console.log(`Platzhalter: ${phOut.length} Arten, ${phTotal} Objekte; mit Ersatz: ${phOut.filter(p => p.moeglicheErsetzung.length).length}`);
-console.log(`Nicht zugeordnet: Blender ${blenderOhneKatalog.length}, Roblox ${robloxOhneKatalog.length}, Schnappschuss ${unmatchedSnap.length}`);
+// ---------------------------------------------------------------- main
+const result = FROM ? readJson(FROM) : collect();
+if (!Array.isArray(result.eintraege)) { console.error('--from: keine eintraege in der Datei'); process.exit(1); }
+fs.mkdirSync(OUT, {recursive: true});
+const cacheDir = path.join(OUT, 'cache');
+const pics = await buildPictures(result.eintraege, {projects: PICT_PROJECTS, cacheDir, network: !NO_NETWORK});
+const html = renderHtml(result, pics);
+fs.writeFileSync(path.join(OUT, 'katalog.html'), html);
+// match table (relative paths only), for review
+const mapping = {};
+for (const [id, p] of pics.picks) mapping[id] = {blender: p.b ? {wt: p.b.wt, datei: p.b.src.split(/[\\/]assets[\\/]previews[\\/]/)[1]?.replaceAll('\\', '/'), datum: p.b.date, workbench: p.b.workbench} : null, roblox: {id: p.r.id, hinweise: p.r.labels, grund: p.r.reason, bild: p.ri >= 0}};
+fs.writeFileSync(path.join(cacheDir, 'zuordnung.json'), JSON.stringify(mapping, null, 1));
+const n = result.eintraege.length;
+const has = e => ({b: (pics.picks.get(e.id)?.bi ?? -1) >= 0, r: (pics.picks.get(e.id)?.ri ?? -1) >= 0});
+const cnt = list => { let both = 0, b = 0, r = 0, none = 0; for (const e of list) { const h = has(e); if (h.b && h.r) both++; else if (h.b) b++; else if (h.r) r++; else none++; } return {both, nurBlender: b, nurRoblox: r, keins: none}; };
+console.log(`Bilder gesamt (${n}):`, JSON.stringify(cnt(result.eintraege)));
+for (const c of CATS) console.log(`  ${c.padEnd(18)}`, JSON.stringify(cnt(result.eintraege.filter(e => e.kategorie === c))));
+console.log('Roblox ohne Bild nach Grund:', JSON.stringify(pics.stats.noImageReasons));
+console.log('Platzhalter-Gruppen (gleicher Hash):', JSON.stringify(pics.stats.placeholderGroups));
+console.log(`HTML: ${(html.length / 1048576).toFixed(2)} MB, eingebettete Bilder: ${pics.b64.length}`);
