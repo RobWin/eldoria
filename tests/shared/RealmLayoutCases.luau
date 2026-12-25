@@ -16,6 +16,15 @@ local function marker(x: number, z: number, extra: any?): any
 	return out
 end
 
+-- An instance with a parent and attributes; enough for the guard lookup.
+local function node(name: string, parent: any?, attributes: { [string]: any }?): any
+	local out: any = { Name = name, Parent = parent }
+	function out.GetAttribute(_self: any, key: string): any
+		return if attributes then attributes[key] else nil
+	end
+	return out
+end
+
 local function world(options: any?): any
 	local o = options or {}
 	local w: any = { reads = 0 }
@@ -27,6 +36,9 @@ local function world(options: any?): any
 		return o.containers or {}
 	end
 	function w.runStarts()
+		if o.brokenStarts then
+			error("no starts")
+		end
 		return o.starts or {}
 	end
 	function w.enemyCamps()
@@ -48,7 +60,7 @@ local cases: { Case } = {
 	{
 		name = "realm layout: markers become one plan, read once, with the marker instances kept",
 		run = function(s)
-			local house, pier = {}, {}
+			local house, pier = node("House"), {}
 			local boss = {
 				instance = {
 					GetAttribute = function(_self: any, name: string): any
@@ -79,6 +91,54 @@ local cases: { Case } = {
 			)
 			expect(has(log.printed[1], "1 starts, 1 camps (1 boss)") and #log.printed == 1, "one summary")
 			expect(#log.warned == #plan.problems, "each problem warned")
+		end,
+	},
+	{
+		name = "realm layout: containers belong to a guarded site by attribute, else by the nearest ancestor",
+		run = function(s)
+			local sites = node("Sites", node("_Landscape"))
+			local wreck = node("Shipwreck_1", sites)
+			local bandits = node("Bandit camp_1", sites)
+			local inner = node("Shipwreck_1", bandits)
+			local deep = node("Loot", node("Hull", wreck))
+			local own = node("Loot", wreck, { GuardSite = "Bandit camp_1" })
+			local empty = node("Loot", wreck, { GuardSite = "" })
+			local typo = node("Loot", nil, { GuardSite = "Nowhere" })
+			local nested = node("Loot", inner)
+			local well = node("Loot", node("Well_1", sites))
+			local bandit = node("Loot", bandits)
+			local containers = {}
+			for index, instance in ipairs({ deep, own, empty, typo, nested, well, bandit }) do
+				table.insert(containers, marker(index * 5, 0, instance))
+			end
+			local layout, log = s.load(world({
+				containers = containers,
+				starts = { marker(-900, 0) },
+				camps = {
+					marker(0, 0, node("G1", nil, { GuardSite = "Shipwreck_1", GuardKind = "shipwreck" })),
+					marker(
+						500,
+						0,
+						node("G2", nil, { GuardSite = "Bandit camp_1", GuardKind = "bandit", Boss = true })
+					),
+					marker(2000, 0, node("Plain", nil, { GuardSite = "" })),
+				},
+			}))
+			local plan = layout.get()
+			expect(plan.guards[deep] == "Shipwreck_1", "ancestor, any depth")
+			expect(plan.guards[own] == "Bandit camp_1", "the own attribute wins")
+			expect(plan.guards[empty] == "Shipwreck_1", "an empty attribute is none")
+			expect(plan.guards[typo] == "Nowhere", "explicit link without a camp stays locked")
+			expect(plan.guards[nested] == "Shipwreck_1", "the first ancestor")
+			expect(plan.guards[well] == nil, "a site without a guard camp is open")
+			expect(plan.guards[bandit] == "Bandit camp_1")
+			expect(#plan.camps == 3 and plan.camps[1].guard == nil, "plain camp first")
+			local camp = plan.camps[3]
+			expect(camp.guardKind == "bandit" and camp.boss and #camp.containers == 2, "bandit camp")
+			local enemies = s.enemies.roster(plan.camps)[3]
+			expect(enemies.guard == "Bandit camp_1" and enemies.enemies[1].boss.Name == "Bandit Captain")
+			expect(#log.printed == 2 and has(log.printed[2], "2 guard camps with 5 linked containers"))
+			expect(has(log.printed[2], "Shipwreck_1 (3)") and has(log.printed[2], "Bandit camp_1 (2)"))
 		end,
 	},
 	{
@@ -118,6 +178,29 @@ local cases: { Case } = {
 			expect(#plan.problems == 0)
 			expect(layout.get() == plan and w.reads == 1, "memoised, not retried")
 			expect(#log.warned == 1 and has(log.warned[1], "no tags"), "warned once")
+			expect(plan.unknownGuards == true, "guard links unknown")
+			local anywhere = node("Loot", nil)
+			expect(layout.guardOf(plan, anywhere) ~= nil, "every container counts as guarded")
+		end,
+	},
+	{
+		name = "realm layout: a failing plan build keeps guarded loot locked and unguarded loot open",
+		run = function(s)
+			local sites = node("Sites")
+			local wreck = node("Shipwreck_1", sites)
+			local guarded = node("Loot", wreck)
+			local well = node("Loot", node("Well_1", sites))
+			local layout, log = s.load(world({
+				brokenStarts = true,
+				containers = { marker(5, 0, guarded), marker(10, 0, well) },
+				camps = { marker(0, 0, node("G1", nil, { GuardSite = "Shipwreck_1" })) },
+			}))
+			local plan = layout.get()
+			expect(#plan.camps == 0 and #plan.starts == 0, "empty plan")
+			expect(plan.unknownGuards ~= true, "the links were read")
+			expect(layout.guardOf(plan, guarded) == "Shipwreck_1", "guarded stays guarded")
+			expect(layout.guardOf(plan, well) == nil, "unguarded stays open")
+			expect(#log.warned == 1 and has(log.warned[1], "no starts"), "warned once")
 		end,
 	},
 	{
@@ -158,10 +241,16 @@ local cases: { Case } = {
 			local runningAt = string.find(tool, "if RunService:IsRunning() then", 1, true)
 			local roleAt =
 				string.find(tool, 'PlaceConfig.role(game.PlaceId, game.GameId) ~= "realm"', 1, true)
-			local folderAt = string.find(tool, 'if workspace:FindFirstChild("RunLayout") then', 1, true)
+			local folderAt =
+				string.find(tool, 'local existing = workspace:FindFirstChild("RunLayout")', 1, true)
+			local refuseAt = string.find(tool, "workspace.RunLayout already holds", 1, true)
 			local firstNew = string.find(tool, "Instance.new", 1, true)
-			expect(runningAt and roleAt and folderAt and firstNew, "guards present")
+			expect(runningAt and roleAt and folderAt and refuseAt and firstNew, "guards present")
 			expect(runningAt < firstNew and roleAt < firstNew and folderAt < firstNew, "guards first")
+			expect(folderAt < refuseAt and refuseAt < firstNew, "refuses before it writes")
+			expect(has(tool, 'child:GetAttribute("GuardSite")'), "guard markers alone do not block it")
+			expect(has(tool, 'existing or Instance.new("Folder")'), "their folder is reused")
+			expect(has(tool, "if camp.guard == nil then"), "guard camps are not written twice")
 			expect(has(tool, "game.PlaceId ~= 0 and"), "an unsaved scratch file is allowed")
 			for _, needle in ipairs({
 				"CanCollide = false",

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-vault-hoard",
+  "summary": "Sunken vault floor with coin heaps, gilded pillars, chests and rune gems (gold only here).",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126919108270661",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 14,
+    "density": "1 per site"
+  }
+}

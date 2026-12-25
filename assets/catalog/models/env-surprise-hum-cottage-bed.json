@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-hum-cottage-bed",
+  "summary": "Plain timber bed with straw tick, blanket, pillow and chest at the foot (cottage story prop).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "interior",
+    "prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126913576010819",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

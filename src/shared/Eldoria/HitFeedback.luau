@@ -92,4 +92,109 @@ function HitFeedback.sequenceStep(baseline: number?, value: any): (boolean, numb
 	return current > baseline, current
 end
 
+-- What the attacker sees of a CombatResult: "hit", "blocked", "guardBreak" or nil (missed, refused, dodged, or a player
+-- victim that took no damage, e.g. a ForceField).
+function HitFeedback.attackerView(payload: any): string?
+	if type(payload) ~= "table" or payload.ok ~= true or payload.hit ~= true then
+		return nil
+	end
+	local outcome = payload.outcome
+	if outcome == "blocked" or outcome == "guardBreak" then
+		return outcome
+	end
+	local harmless = type(payload.damage) == "number" and payload.damage <= 0
+	return if outcome == "hit" and not harmless then "hit" else nil
+end
+
+-- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator), "blocked" (text and kick),
+-- "guardBreak" (its own text and a colour pulse) or nil. Spark and sound of both come from the shield feedback; a dodge
+-- shows nothing.
+function HitFeedback.victimView(payload: any): string?
+	if type(payload) ~= "table" then
+		return nil
+	elseif payload.outcome == "blocked" or payload.outcome == "guardBreak" then
+		return payload.outcome
+	end
+	local hurt = type(payload.damage) == "number" and payload.damage > 0
+	return if payload.outcome == "hit" and hurt then "hit" else nil
+end
+
+-- Screen angle of an attacker in degrees, clockwise: 0 = straight ahead (top), 90 = right, 180 = behind. (lookX, lookZ) is
+-- the camera's look, (x, z) the way from the player to the attacker. nil without a horizontal direction.
+function HitFeedback.hitAngle(lookX: number, lookZ: number, x: number, z: number): number?
+	local ahead = lookX * x + lookZ * z
+	local right = lookX * z - lookZ * x
+	if not (math.abs(ahead) + math.abs(right) > 1e-6) then
+		return nil -- also NaN
+	end
+	return math.deg(math.atan2(right, ahead))
+end
+
+-- Own arrows and spears: the server applies the damage at the release, the attacker's effects wait for the visible impact.
+-- The CombatResult comes before the health drop, so it announces the drop of `key` (the victim); the next drop within
+-- CLAIM_SECONDS takes the announcement and gets the seconds left to wait. An unannounced drop waits 0.
+HitFeedback.CLAIM_SECONDS = 0.5
+HitFeedback.Arrivals = {}
+
+export type Arrivals = { [any]: { { expires: number, arrivesAt: number } } }
+
+function HitFeedback.Arrivals.announce(state: Arrivals, key: any, now: number, arrivesAt: number)
+	state[key] = state[key] or {}
+	table.insert(state[key], { expires = now + HitFeedback.CLAIM_SECONDS, arrivesAt = arrivesAt })
+end
+
+function HitFeedback.Arrivals.take(state: Arrivals, key: any, now: number): number
+	local list = state[key]
+	while list and #list > 0 do
+		local entry = table.remove(list, 1) :: any
+		if now <= entry.expires then
+			return math.max(0, entry.arrivesAt - now)
+		end
+	end
+	state[key] = nil
+	return 0
+end
+
+-- One blocked hit reaches the attacker twice, in either order: as CombatResult (`claim`) and as a raised counter of the
+-- victim (`raised`). The attacker shows it once, from the CombatResult. raised() == false: claimed already, show nothing;
+-- true: wait GRACE_SECONDS, then show it only if release() is true, i.e. no claim came meanwhile (somebody else's hit).
+HitFeedback.GRACE_SECONDS = 0.1
+HitFeedback.BlockClaims = {}
+
+export type BlockClaims = { [any]: { waiting: number, claims: { number } } }
+
+local function claimsOf(state: BlockClaims, key: any): any
+	state[key] = state[key] or { waiting = 0, claims = {} }
+	return state[key]
+end
+
+function HitFeedback.BlockClaims.claim(state: BlockClaims, key: any, now: number)
+	local entry = claimsOf(state, key)
+	if entry.waiting > 0 then
+		entry.waiting -= 1
+	else
+		table.insert(entry.claims, now + HitFeedback.CLAIM_SECONDS)
+	end
+end
+
+function HitFeedback.BlockClaims.raised(state: BlockClaims, key: any, now: number): boolean
+	local entry = claimsOf(state, key)
+	while #entry.claims > 0 do
+		if now <= table.remove(entry.claims, 1) then
+			return false
+		end
+	end
+	entry.waiting += 1
+	return true
+end
+
+function HitFeedback.BlockClaims.release(state: BlockClaims, key: any): boolean
+	local entry = state[key]
+	if entry == nil or entry.waiting == 0 then
+		return false
+	end
+	entry.waiting -= 1
+	return true
+end
+
 return HitFeedback

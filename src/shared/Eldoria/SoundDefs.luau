@@ -13,6 +13,7 @@ export type Cue = {
 	minGap: number,
 	maxVoices: number,
 	range: number?,
+	chance: number?,
 	loop: boolean,
 	ids: { string },
 }
@@ -23,6 +24,17 @@ SoundDefs.REGISTRY_NAME = "soundCues"
 SoundDefs.SCHEMA_VERSION = 1
 -- Bus gain; the audible volume is cue volume x bus gain.
 SoundDefs.BUSES = table.freeze({ music = 0.35, ambience = 0.4, effects = 0.8 })
+-- EnemyType attribute -> voice: the cues <voice>Idle, <voice>Attack and <voice>Death, each optional.
+SoundDefs.ENEMY_VOICES = table.freeze({
+	Goblin = "goblin",
+	Kobold = "goblin",
+	Wolf = "wolf",
+	WildBoar = "boar",
+	GiantRat = "rat",
+	Bandit = "bandit",
+	Skeleton = "skeleton",
+	CaveSpider = "spider",
+})
 SoundDefs.CATALOG = "assets/catalog/roblox-audio-asset-ids.md"
 
 function SoundDefs.spec(): any
@@ -34,11 +46,12 @@ function SoundDefs.spec(): any
 			volume = { type = "number", min = 0, max = 2, required = true },
 			-- Playback speed varies by +/- this share, so repeated hits do not sound identical.
 			pitchSpread = { type = "number", min = 0, max = 0.3, required = true },
-			minGap = { type = "number", min = 0, max = 10, required = true }, -- seconds between two starts
+			minGap = { type = "number", min = 0, max = 60, required = true }, -- seconds between two starts
 			maxVoices = { type = "integer", min = 1, max = 8, required = true },
 			range = { type = "number", min = 10, max = 400 }, -- studs until silence; absent = not positional
+			chance = { type = "number", min = 0.05, max = 1 }, -- share of the requests that sound; absent = all
 			loop = { type = "boolean", required = true },
-			ids = { type = "list", element = { type = "string" }, maxItems = 6, required = true },
+			ids = { type = "list", element = { type = "string" }, maxItems = 8, required = true },
 		},
 	}
 end
@@ -55,6 +68,22 @@ local function effect(id: string, volume: number, minGap: number, ids: { string 
 		loop = false,
 		ids = ids,
 	}
+end
+
+-- Single nature sound at a spot around the player (SoundDirector.SPOTS decides when and where).
+local function nature(id: string, volume: number, ids: { string }, range: number?): any
+	local cue = effect(id, volume, 2, ids, range)
+	cue.bus = "ambience"
+	cue.maxVoices = 2
+	return cue
+end
+
+-- Voice of the own character. Rare on purpose: a repeated line gets annoying faster than a missing one.
+local function hero(id: string, volume: number, minGap: number, chance: number, ids: { string }): any
+	local cue = effect(id, volume, minGap, ids)
+	cue.maxVoices = 1
+	cue.chance = chance
+	return cue
 end
 
 local function loop(id: string, bus: string, volume: number, ids: { string }): any
@@ -90,16 +119,188 @@ function SoundDefs.content(): any
 			),
 			effect("bowRelease", 0.6, 0.1, { "rbxassetid://9113166993" }),
 			effect("enemyAttack", 0.8, 0.1, { "rbxassetid://9119691969" }, 80),
+			effect(
+				"arrowHit",
+				0.7,
+				0.1,
+				{ "rbxassetid://9113161143", "rbxassetid://9113161146", "rbxassetid://9113161406" },
+				120
+			),
+			effect("weaponClash", 0.8, 0.15, {
+				"rbxassetid://9119747138",
+				"rbxassetid://9119747120",
+				"rbxassetid://9119747163",
+				"rbxassetid://9119072660",
+			}, 90),
+			effect("shieldBlock", 0.8, 0.1, {
+				"rbxassetid://9119746592",
+				"rbxassetid://9119746751",
+				"rbxassetid://9119746598",
+				"rbxassetid://9119746759",
+			}, 90),
+			effect("shieldBreak", 1, 0.3, { "rbxassetid://9120801590", "rbxassetid://9120965080" }, 90),
 			effect("chestOpen", 0.8, 0.2, { "rbxassetid://9120833127" }, 60),
 			effect("extractStart", 0.8, 1, { "rbxassetid://9113804189" }),
 			effect("extractSuccess", 1, 1, { "rbxassetid://83315768373322" }),
 			effect("extractCancel", 0.8, 1, { "rbxassetid://9114352428" }),
+			effect("goblinIdle", 0.5, 2, {
+				"rbxassetid://9114625189",
+				"rbxassetid://9114625192",
+				"rbxassetid://9114623727",
+				"rbxassetid://9114624129",
+			}, 70),
+			effect("goblinAttack", 0.8, 0.3, {
+				"rbxassetid://9114624345",
+				"rbxassetid://9114624510",
+				"rbxassetid://9114624507",
+				"rbxassetid://9114625030",
+			}, 90),
+			effect("goblinDeath", 0.8, 0.3, { "rbxassetid://9114624768" }, 90),
+			effect(
+				"wolfIdle",
+				0.5,
+				2,
+				{ "rbxassetid://9120791804", "rbxassetid://9120788992", "rbxassetid://9120789029" },
+				70
+			),
+			effect(
+				"wolfAttack",
+				0.8,
+				0.3,
+				{ "rbxassetid://9120790555", "rbxassetid://9120790847", "rbxassetid://9120788137" },
+				90
+			),
+			effect(
+				"boarIdle",
+				0.5,
+				2,
+				{ "rbxassetid://9117358017", "rbxassetid://9117358258", "rbxassetid://9117357588" },
+				70
+			),
+			effect(
+				"boarAttack",
+				0.8,
+				0.3,
+				{ "rbxassetid://9117360782", "rbxassetid://9117361061", "rbxassetid://9117360780" },
+				90
+			),
+			effect("boarDeath", 0.8, 0.3, { "rbxassetid://9117361076" }, 90),
+			effect(
+				"ratIdle",
+				0.5,
+				2,
+				{ "rbxassetid://9118058248", "rbxassetid://9118056709", "rbxassetid://9118059660" },
+				50
+			),
+			effect("ratAttack", 0.7, 0.3, { "rbxassetid://9118055004" }, 70),
+			effect(
+				"banditAttack",
+				0.7,
+				0.3,
+				{ "rbxassetid://9120415730", "rbxassetid://9120415788", "rbxassetid://9120416077" },
+				90
+			),
+			effect(
+				"banditDeath",
+				0.8,
+				0.3,
+				{ "rbxassetid://9125652949", "rbxassetid://9125652443", "rbxassetid://9125652427" },
+				90
+			),
+			effect(
+				"skeletonIdle",
+				0.5,
+				2,
+				{ "rbxassetid://9113542363", "rbxassetid://9113542386", "rbxassetid://9113542208" },
+				60
+			),
+			effect("skeletonAttack", 0.7, 0.3, { "rbxassetid://9113538757", "rbxassetid://9113540587" }, 80),
+			effect("skeletonDeath", 0.8, 0.3, { "rbxassetid://9113546532" }, 80),
+			effect("spiderIdle", 0.5, 2, { "rbxassetid://9113991080" }, 60),
+			effect("spiderAttack", 0.7, 0.3, { "rbxassetid://9113983657", "rbxassetid://9125475724" }, 80),
+			effect("spiderDeath", 0.7, 0.3, { "rbxassetid://9125475729" }, 80),
+			hero(
+				"heroJump",
+				0.3,
+				2,
+				0.5,
+				{ "rbxassetid://9120415873", "rbxassetid://9120415958", "rbxassetid://9120417141" }
+			),
+			hero("heroRoll", 0.5, 0.3, 1, { "rbxassetid://9113820124", "rbxassetid://9113819689" }),
+			hero(
+				"heroBump",
+				0.4,
+				6,
+				0.8,
+				{ "rbxassetid://9125651836", "rbxassetid://9125651372", "rbxassetid://9125651373" }
+			),
+			hero(
+				"heroHurt",
+				0.45,
+				3,
+				0.6,
+				{ "rbxassetid://9125652466", "rbxassetid://9125652956", "rbxassetid://9125652133" }
+			),
+			hero("heroTaunt", 0.6, 25, 0.35, {
+				"rbxassetid://9116452494",
+				"rbxassetid://9116452672",
+				"rbxassetid://9116452512",
+				"rbxassetid://9116452733",
+				"rbxassetid://9116452741",
+				"rbxassetid://9116452853",
+			}),
+			-- Spoken taunts, silent until the owner uploaded the recordings (docs/AUDIO.md); a laugh plays instead.
+			hero("heroTauntEnglish", 0.7, 25, 0.35, {}),
+			hero("heroTauntGerman", 0.7, 25, 0.35, {}),
+			nature("raven", 1.2, {
+				"rbxassetid://9118065645",
+				"rbxassetid://9118067222",
+				"rbxassetid://9118066001",
+				"rbxassetid://9118066302",
+			}, 200),
+			nature("hawk", 0.9, { "rbxassetid://9125598512", "rbxassetid://9125598590" }, 300),
+			nature(
+				"wings",
+				1,
+				{ "rbxassetid://9113444792", "rbxassetid://9113444907", "rbxassetid://9120769674" },
+				80
+			),
+			nature("owl", 1.2, {
+				"rbxassetid://9117181540",
+				"rbxassetid://9117181886",
+				"rbxassetid://9117181875",
+				"rbxassetid://9117181539",
+			}, 200),
+			nature("wolfHowl", 1.4, {
+				"rbxassetid://9120789596",
+				"rbxassetid://9120789309",
+				"rbxassetid://9120790308",
+				"rbxassetid://9120789619",
+			}, 400),
+			nature("rustle", 1, {
+				"rbxassetid://9114518560",
+				"rbxassetid://9114519078",
+				"rbxassetid://9113581598",
+				"rbxassetid://9114518245",
+			}, 70),
+			nature(
+				"thunderFar",
+				1.2,
+				{ "rbxassetid://9120018172", "rbxassetid://9120018216", "rbxassetid://9120016488" }
+			),
+			nature(
+				"thunderNear",
+				1.8,
+				{ "rbxassetid://9116282791", "rbxassetid://9116282544", "rbxassetid://9120016256" }
+			),
 			loop("ambienceDay", "ambience", 1, { "rbxassetid://9112749254" }),
+			loop("ambienceForest", "ambience", 1, { "rbxassetid://9112781689" }),
 			loop("ambienceNight", "ambience", 1, { "rbxassetid://9112826701" }),
 			loop("ambienceRain", "ambience", 1, { "rbxassetid://9112794265" }),
+			loop("ambienceStorm", "ambience", 1.2, { "rbxassetid://9112853422" }),
+			loop("windLight", "ambience", 0.6, { "rbxassetid://9116258282" }),
+			loop("windStrong", "ambience", 1, { "rbxassetid://9114057128" }),
 			loop("musicHub", "music", 1, { "rbxassetid://1843396925" }),
-			loop("musicRealm", "music", 0.8, { "rbxassetid://1843397025" }),
-			loop("musicCombat", "music", 1, { "rbxassetid://1843361046" }),
 		},
 	}
 end

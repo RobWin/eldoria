@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-gibbet-cage",
+  "summary": "Gibbet post with hanging cage, skull and bone scatter (ORC-06/05).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "140163674856610",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 10,
+    "density": "1 per site"
+  }
+}

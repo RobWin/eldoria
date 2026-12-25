@@ -47,7 +47,157 @@ local function input(options: any?): any
 	return base
 end
 
+local function hasProblem(plan: any, text: string): boolean
+	for _, problem in ipairs(plan.problems) do
+		if string.find(problem, text, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 local cases: { Case } = {
+	{
+		name = "realmplan guard camps: added to the computed camps, all linked containers, none for others",
+		run = function(p)
+			local before = p.build(input(), probes())
+			-- A site far away from every village.
+			local containers: { any } = villages()
+			for index = 1, 4 do
+				table.insert(containers, {
+					x = 12000 + index * 70,
+					y = 10,
+					z = 12000,
+					guard = "Wreck",
+					instance = "wreck" .. index,
+				})
+			end
+			table.insert(containers, { x = 12010, y = 10, z = 12010, instance = "well" })
+			local plan = p.build(
+				input({
+					containers = containers,
+					camps = { { x = 12000, y = 10, z = 12000, guard = "Wreck", guardKind = "shipwreck" } },
+				}),
+				probes()
+			)
+			expect(#plan.camps == #before.camps + 1, "additive")
+			for index, camp in ipairs(before.camps) do
+				local same = plan.camps[index]
+				expect(same.x == camp.x and same.z == camp.z and same.boss == camp.boss, "others unchanged")
+				expect(same.guard == nil, "others guard no site")
+			end
+			local guard = plan.camps[#plan.camps]
+			expect(guard.guard == "Wreck" and guard.guardKind == "shipwreck" and not guard.boss)
+			expect(#guard.containers == 4, "no radius and no cap: " .. #guard.containers)
+			expect(#guard.spawns == p.MAX_SPAWNS)
+			for index = 1, 4 do
+				expect(plan.guards["wreck" .. index] == "Wreck", "linked")
+			end
+			expect(plan.guards.well == nil, "a well beside the wreck stays open")
+			expect(not hasProblem(plan, "guard"), table.concat(plan.problems, "; "))
+		end,
+	},
+	{
+		name = "realmplan guard camps: no computed camp or start near them, no other camp claims their loot",
+		run = function(p)
+			local base = p.build(input(), probes())
+			local near = base.camps[1]
+			local guard = { x = near.x + 100, y = 10, z = near.z, guard = "Mound" }
+			local plan = p.build(input({ camps = { guard } }), probes())
+			for _, camp in ipairs(plan.camps) do
+				expect(camp.guard ~= nil or dist(camp, guard) >= p.SITE_SPACING, "computed camp too near")
+			end
+			expect(#plan.starts > 0, "starts")
+			for _, start in ipairs(plan.starts) do
+				expect(dist(start, guard) >= p.SAFE_RADIUS, "start next to the guards")
+			end
+			local containers: { any } = {
+				{ x = 0, y = 10, z = 0, guard = "Mound", instance = "a" },
+				{ x = 30, y = 10, z = 0, instance = "b" },
+			}
+			local authoredCamps: { any } =
+				{ { x = 10, y = 10, z = 0 }, { x = 0, y = 10, z = 0, guard = "Mound" } }
+			local authored = p.build(
+				input({
+					containers = containers,
+					camps = authoredCamps,
+				}),
+				probes()
+			)
+			expect(#authored.camps == 2 and authored.camps[1].guard == nil, "plain camps first")
+			expect(#authored.camps[1].containers == 1 and authored.camps[1].containers[1].instance == "b")
+			expect(#authored.camps[2].containers == 1 and authored.camps[2].containers[1].instance == "a")
+			expect(hasProblem(authored, "camp (10, 0): only 10 studs from guard camp Mound"), "reported only")
+		end,
+	},
+	{
+		name = "realmplan guard camps: kept near fallback starts; explicit links without a camp are locked",
+		run = function(p)
+			local plan = p.build(
+				input({
+					containers = {
+						{ x = 0, y = 10, z = 0, guard = "Mound", instance = "a" },
+						{ x = 1000, y = 10, z = 0, guard = "Typo", instance = "b" },
+						{ x = 1010, y = 10, z = 0, guard = "Typo", instance = "c" },
+					},
+					camps = { { x = 0, y = 10, z = 0, guard = "Mound" } },
+					fallbackStarts = { { x = 100, y = 0, z = 0 } },
+				}),
+				probes()
+			)
+			expect(#plan.starts == 1 and #plan.camps == 1, "the guard camp stays, no camp for the typo")
+			expect(plan.guards.b == "Typo" and plan.guards.c == "Typo", "stays locked")
+			local lines = 0
+			for _, problem in ipairs(plan.problems) do
+				lines += if string.find(problem, "Typo has no camp", 1, true) then 1 else 0
+			end
+			expect(lines == 1, "one line per site: " .. lines)
+		end,
+	},
+	{
+		name = "realmplan guard camps: wider rings, and what is wrong is reported by name",
+		run = function(p)
+			local camps: { any } = {
+				{ x = 0, y = 10, z = 0, guard = "Wreck" },
+				{ x = 3000, y = 10, z = 0, guard = "Twin" },
+				{ x = 6000, y = 10, z = 0, guard = "Twin" },
+				{ x = 0, y = 10, z = 3000 },
+			}
+			local function build(radius: number): any
+				return p.build(
+					input({
+						containers = { { x = 0, y = 10, z = 0, guard = "Wreck", instance = "a" } },
+						camps = camps,
+					}),
+					probes({
+						covered = function(x: number, z: number): boolean
+							return dist({ x = x, z = z }, { x = 0, z = 0 }) < radius
+								or dist({ x = x, z = z }, { x = 0, z = 3000 }) < 40
+						end,
+					})
+				)
+			end
+			local function wreck(plan: any): any
+				for _, camp in ipairs(plan.camps) do
+					if camp.guard == "Wreck" then
+						return camp
+					end
+				end
+				return nil
+			end
+			local wide = build(60)
+			expect(#wreck(wide).spawns == p.MAX_SPAWNS, "around the wreck")
+			for _, spot in ipairs(wreck(wide).spawns) do
+				local d = dist(spot, wreck(wide))
+				expect(d >= 60 and d <= 81, "on the outer rings: " .. d)
+			end
+			expect(#wide.camps[1].spawns == 0 and hasProblem(wide, "camp (0, 3000): no enemy place"), "plain")
+			expect(hasProblem(wide, "guard site Twin: several camps"), "duplicate")
+			expect(hasProblem(wide, "guard camp Twin: no linked loot container"), "no loot")
+			local none = build(200)
+			expect(#wreck(none).spawns == 0 and hasProblem(none, "guard camp Wreck: no enemy place"))
+		end,
+	},
 	{
 		name = "realmplan starts: twenty fixed points, apart from each other and away from every camp",
 		run = function(p)

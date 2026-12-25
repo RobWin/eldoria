@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-orc-war-table",
+  "summary": "Rough table with a hide map, daggers, a skull cup and a candle stub, flanked by benches (longhouse focal prop).",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126926193344325",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

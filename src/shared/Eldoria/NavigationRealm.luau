@@ -115,24 +115,8 @@ local function shade(base: { number }, height: number): (number, number, number)
 	return math.clamp(base[1] * k, 0, 255), math.clamp(base[2] * k, 0, 255), math.clamp(base[3] * k, 0, 255)
 end
 
--- Colour of an image pixel (0-based px, py within width x height) as r, g, b. style "terrain" or "paper".
--- An empty grid gives plain parchment.
-function NavigationRealm.pixelColor(
-	realm: any,
-	style: string,
-	px: number,
-	py: number,
-	width: number,
-	height: number
-): (number, number, number)
-	local gw, gh = realm.gridWidth, realm.gridHeight
-	if gw == 0 or gh == 0 then
-		return PAPER[1], PAPER[2], PAPER[3]
-	end
-	local col = math.min(gw, math.floor(px / width * gw) + 1)
-	local row = math.min(gh, math.floor(py / height * gh) + 1)
-	local cls = string.sub(realm.classes[row], col, col)
-	local hv = NavigationRealm.heightValue(string.sub(realm.heights[row], col, col))
+-- Colour of a class char at a height value (0-1) as r, g, b. style "terrain" or "paper".
+local function colorOf(style: string, cls: string, hv: number): (number, number, number)
 	local base = NavigationRealm.CLASS_COLORS[cls] or NavigationRealm.CLASS_COLORS.o
 	local r, g, b = shade(base, hv)
 	if style == "paper" then
@@ -148,18 +132,245 @@ function NavigationRealm.pixelColor(
 	return r, g, b
 end
 
+-- False for an empty grid and for a grid that is water ("w") at the lowest height everywhere, which is
+-- what survey() publishes without any terrain. A flat all-water survey therefore also reads "no data".
+function NavigationRealm.hasTerrainData(realm: any): boolean
+	if realm.gridWidth == 0 or realm.gridHeight == 0 then
+		return false
+	end
+	local lowest = string.sub(NavigationRealm.HEIGHT_ALPHABET, 1, 1)
+	for row = 1, realm.gridHeight do
+		if
+			string.find(realm.classes[row], "[^w]") or string.find(realm.heights[row], "[^" .. lowest .. "]")
+		then
+			return true
+		end
+	end
+	return false
+end
+
+-- Colour of one grid cell in the given style (shading by height included) as r, g, b.
+local function cellColor(
+	realm: any,
+	style: string,
+	col: number,
+	row: number
+): (number, number, number, number)
+	local cls = string.sub(realm.classes[row], col, col)
+	local hv = NavigationRealm.heightValue(string.sub(realm.heights[row], col, col))
+	local r, g, b = colorOf(style, cls, hv)
+	return r, g, b, hv
+end
+
+-- ===== fallback raster (no EditableImage): merged horizontal runs of equal colour =====
+NavigationRealm.FALLBACK_SIZE = 128
+NavigationRealm.FALLBACK_SMALL_SIZE = 64
+NavigationRealm.FALLBACK_MAX_RUNS = 4096
+NavigationRealm.FALLBACK_HEIGHT_LEVELS = 8
+
+-- Removes isolated single-cell noise from a flat size x size array (index y * size + x + 1): a cell whose
+-- eight neighbours ALL differ from it takes the most frequent neighbour value (first seen wins a tie).
+-- One pass over the original, never a majority filter: lines one cell wide keep their cells, because
+-- two neighbours along the line equal them. Border cells have no full neighbourhood and stay.
+function NavigationRealm.despeckle(values: { any }, size: number): { any }
+	local out = table.clone(values)
+	for y = 1, size - 2 do
+		for x = 1, size - 2 do
+			local here = values[y * size + x + 1]
+			local counts: { [any]: number } = {}
+			local best, bestCount, same = nil, 0, false
+			for dy = -1, 1 do
+				for dx = -1, 1 do
+					if dx ~= 0 or dy ~= 0 then
+						local v = values[(y + dy) * size + x + dx + 1]
+						if v == here then
+							same = true
+						else
+							local n = (counts[v] or 0) + 1
+							counts[v] = n
+							if n > bestCount then
+								best, bestCount = v, n
+							end
+						end
+					end
+				end
+			end
+			if not same and best ~= nil then
+				out[y * size + x + 1] = best
+			end
+		end
+	end
+	return out
+end
+
+-- Merges horizontal runs of equal values of a flat size x size array into { x, y, len, value } (0-based).
+function NavigationRealm.mergeRuns(values: { any }, size: number): { any }
+	local runs = {}
+	for y = 0, size - 1 do
+		local start = 0
+		local current = values[y * size + 1]
+		for x = 1, size do
+			local v = if x < size then values[y * size + x + 1] else nil
+			if v ~= current then
+				table.insert(runs, { x = start, y = y, len = x - start, value = current })
+				start, current = x, v
+			end
+		end
+	end
+	return runs
+end
+
+-- Colour keys (r * 65536 + g * 256 + b) of a size x size sampling of the realm, height banded to
+-- `levels` shades and class noise despeckled once. Empty grid: plain parchment.
+local function fallbackColors(realm: any, style: string, size: number, levels: number): { number }
+	local gw, gh = realm.gridWidth, realm.gridHeight
+	local keys: { number } = {}
+	if gw == 0 or gh == 0 then
+		local key = PAPER[1] * 65536 + PAPER[2] * 256 + PAPER[3]
+		for i = 1, size * size do
+			keys[i] = key
+		end
+		return keys
+	end
+	local classes: { any } = {}
+	local bands: { number } = {}
+	for py = 0, size - 1 do
+		local row = math.min(gh, math.floor(py / size * gh) + 1)
+		for px = 0, size - 1 do
+			local col = math.min(gw, math.floor(px / size * gw) + 1)
+			local i = py * size + px + 1
+			classes[i] = string.sub(realm.classes[row], col, col)
+			local index = HEIGHT_INDEX[string.sub(realm.heights[row], col, col)] or 0
+			bands[i] = math.min(levels - 1, math.floor(index / 64 * levels))
+		end
+	end
+	classes = NavigationRealm.despeckle(classes, size)
+	local cache: { [string]: number } = {}
+	for i = 1, size * size do
+		local cacheKey = classes[i] .. bands[i]
+		local key = cache[cacheKey]
+		if key == nil then
+			local hv = if levels > 1 then bands[i] / (levels - 1) else 0.5
+			local r, g, b = colorOf(style, classes[i], hv)
+			key = math.floor(r + 0.5) * 65536 + math.floor(g + 0.5) * 256 + math.floor(b + 0.5)
+			cache[cacheKey] = key
+		end
+		keys[i] = key
+	end
+	return keys
+end
+
+-- The fallback map as merged runs { x, y, len, r, g, b } over a size x size raster (0-based x, y).
+-- Starts at FALLBACK_SIZE; when that needs more than maxRuns frames the 64 x 64 raster is used.
+function NavigationRealm.fallbackRuns(realm: any, style: string, maxRuns: number?): ({ any }, number)
+	local limit = maxRuns or NavigationRealm.FALLBACK_MAX_RUNS
+	local size = NavigationRealm.FALLBACK_SIZE
+	local runs = NavigationRealm.mergeRuns(
+		fallbackColors(realm, style, size, NavigationRealm.FALLBACK_HEIGHT_LEVELS),
+		size
+	)
+	if #runs > limit then
+		size = NavigationRealm.FALLBACK_SMALL_SIZE
+		runs = NavigationRealm.mergeRuns(
+			fallbackColors(realm, style, size, NavigationRealm.FALLBACK_HEIGHT_LEVELS),
+			size
+		)
+	end
+	for _, run in runs do
+		local key = run.value
+		run.r, run.g, run.b = key // 65536, (key // 256) % 256, key % 256
+		run.value = nil
+	end
+	return runs, size
+end
+
+-- Per-cell colours and heights, built once per grid and style (the grid tables are replaced, never edited,
+-- so their identity tells when the cache is stale).
+local cellCache: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+
+local function cellsFor(realm: any, style: string): any
+	local entry = cellCache[realm]
+	if
+		entry ~= nil
+		and entry.style == style
+		and entry.classes == realm.classes
+		and entry.heights == realm.heights
+	then
+		return entry
+	end
+	local gw, gh = realm.gridWidth, realm.gridHeight
+	local cr, cg, cb, ch = {}, {}, {}, {}
+	for row = 1, gh do
+		for col = 1, gw do
+			local i = (row - 1) * gw + col
+			cr[i], cg[i], cb[i], ch[i] = cellColor(realm, style, col, row)
+		end
+	end
+	entry =
+		{ style = style, classes = realm.classes, heights = realm.heights, r = cr, g = cg, b = cb, h = ch }
+	cellCache[realm] = entry
+	return entry
+end
+
+-- Bilinear sample between cell centres (u, v in 0..1 over the whole map), lit from the north-west by the
+-- slope of the heights so hills read as relief instead of flat blocks.
+local HILL_GAIN = 5
+local function sampleCells(entry: any, gw: number, gh: number, u: number, v: number): (number, number, number)
+	local fx = math.clamp(u * gw - 0.5, 0, gw - 1)
+	local fy = math.clamp(v * gh - 0.5, 0, gh - 1)
+	local x0, y0 = math.floor(fx), math.floor(fy)
+	local x1, y1 = math.min(x0 + 1, gw - 1), math.min(y0 + 1, gh - 1)
+	local tx, ty = fx - x0, fy - y0
+	local i00 = y0 * gw + x0 + 1
+	local i10 = y0 * gw + x1 + 1
+	local i01 = y1 * gw + x0 + 1
+	local i11 = y1 * gw + x1 + 1
+	local w00, w10, w01, w11 = (1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty
+	local cr, cg, cb, ch = entry.r, entry.g, entry.b, entry.h
+	local r = cr[i00] * w00 + cr[i10] * w10 + cr[i01] * w01 + cr[i11] * w11
+	local g = cg[i00] * w00 + cg[i10] * w10 + cg[i01] * w01 + cg[i11] * w11
+	local b = cb[i00] * w00 + cb[i10] * w10 + cb[i01] * w01 + cb[i11] * w11
+	-- Slope across the four cells (east minus west, south minus north); light from the north-west.
+	local dx = (ch[i10] + ch[i11] - ch[i00] - ch[i01]) * 0.5
+	local dz = (ch[i01] + ch[i11] - ch[i00] - ch[i10]) * 0.5
+	local k = math.clamp(1 - (dx + dz) * HILL_GAIN, 0.7, 1.3)
+	return math.clamp(r * k, 0, 255), math.clamp(g * k, 0, 255), math.clamp(b * k, 0, 255)
+end
+
+-- Colour of an image pixel (0-based px, py within width x height) as r, g, b. style "terrain" or "paper".
+-- Smooth between cells (bilinear) with relief shading. An empty grid gives plain parchment.
+function NavigationRealm.pixelColor(
+	realm: any,
+	style: string,
+	px: number,
+	py: number,
+	width: number,
+	height: number
+): (number, number, number)
+	local gw, gh = realm.gridWidth, realm.gridHeight
+	if gw == 0 or gh == 0 then
+		return PAPER[1], PAPER[2], PAPER[3]
+	end
+	return sampleCells(cellsFor(realm, style), gw, gh, (px + 0.5) / width, (py + 0.5) / height)
+end
+
 -- Fills `buf` (>= width*height*4 bytes) with RGBA pixels. `buffer` library functions are injected so the
--- module stays free of globals; writeu8 is the Luau buffer.writeu8.
+-- module stays free of globals; writeu8 is the Luau buffer.writeu8. rowFrom/rowTo (0-based, inclusive)
+-- limit the work to a band of rows so a caller can spread a large image over several frames.
 function NavigationRealm.fillPixels(
 	realm: any,
 	style: string,
 	buf: any,
 	width: number,
 	height: number,
-	writeu8: (any, number, number) -> ()
+	writeu8: (any, number, number) -> (),
+	rowFrom: number?,
+	rowTo: number?
 )
-	local i = 0
-	for py = 0, height - 1 do
+	local first = math.max(rowFrom or 0, 0)
+	local last = math.min(rowTo or (height - 1), height - 1)
+	local i = first * width * 4
+	for py = first, last do
 		for px = 0, width - 1 do
 			local r, g, b = NavigationRealm.pixelColor(realm, style, px, py, width, height)
 			writeu8(buf, i, math.floor(r + 0.5))

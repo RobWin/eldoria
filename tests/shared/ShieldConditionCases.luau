@@ -61,8 +61,9 @@ local function newWorld(s: any, salt: number?): any
 		userId = function(): number
 			return 7
 		end,
-		wornId = function(): string?
-			return if w.pin then w.pin else w.worn
+		worn = function(): any
+			local id = if w.pin then w.pin else w.worn
+			return if id then { { itemId = SHIELD, instanceId = id } } else {}
 		end,
 		shieldWorn = function(_player: any, notice: string?)
 			w.wears += 1
@@ -338,12 +339,14 @@ local cases: { Case } = {
 			w.equip(a)
 			w.forge(a, "Epic", 210)
 			w.forge(b, "Common", 3)
-			local function detach()
-				w.worn = nil
-			end
-			w.store.stashRemoval(w.player, SHIELD, function() end, a)
+			w.store.releaseWorn(w.player, true, function()
+				return {}
+			end)
 			eq(w.stash(), "", "a detach that changed nothing moves nothing")
-			w.store.stashRemoval(w.player, SHIELD, detach, a)
+			w.store.releaseWorn(w.player, true, function()
+				w.worn = nil
+				return { a }
+			end)
 			eq(w.stash(), "Epic 210", "the worn one, not the worst")
 			eq(w.look(b), "Common 3/100", "the carried one stays")
 
@@ -356,9 +359,10 @@ local cases: { Case } = {
 			full.equip(worn)
 			local before = full.look(carried)
 			check(before ~= "-" and full.look(worn) == "-", "only the carried one has a record")
-			full.store.stashRemoval(full.player, SHIELD, function()
+			full.store.releaseWorn(full.player, true, function()
 				full.worn = nil
-			end, worn)
+				return { worn }
+			end)
 			eq(full.stash(), "", "no record of another shield goes along")
 			eq(full.look(carried), before, "and the carried one keeps its own")
 		end,
@@ -377,9 +381,10 @@ local cases: { Case } = {
 			end)
 			eq(w.look("g900"), "Rare 33/170", "chest and back")
 			w.equip("g900")
-			w.store.stashRemoval(w.player, SHIELD, function()
+			w.store.releaseWorn(w.player, true, function()
 				w.worn = nil
-			end, "g900")
+				return { "g900" }
+			end)
 
 			local record, reason = s.transit.build({
 				userId = 7,
@@ -421,8 +426,11 @@ local cases: { Case } = {
 				check(not string.find(body, "worn", 1, true), name .. " has no worn piece")
 			end
 			local block =
-				slice(port, "if movement.tryBlock(player, raw, attackerPosition) then", "armorMitigation(")
-			check(string.find(block, 'if type(raw) == "number" and raw > 0 then', 1, true), "damage only")
+				slice(port, "movement.tryBlock(player, raw, attackerPosition, direction)", "armorMitigation(")
+			check(
+				string.find(block, 'if guard == "shield" and type(raw) == "number" and raw > 0 then', 1, true),
+				"a shield block with damage only"
+			)
 			check(string.find(block, "pcall(wearShield, player)", 1, true), "cannot raise")
 			local told: any = {}
 			local env: any = {
