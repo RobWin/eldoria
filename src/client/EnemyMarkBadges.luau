@@ -142,7 +142,7 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 		badge.Parent = parent
 	end
 
-	local function draw(root: BasePart, marks): BillboardGui
+	local function draw(root: BasePart, marks): (BillboardGui, number, any)
 		local layout = NavigationParty.badgeLayout(#marks)
 		local healthBar = root:FindFirstChild("HealthBar")
 		local barY = if healthBar and healthBar:IsA("BillboardGui") then healthBar.StudsOffset.Y else nil
@@ -163,7 +163,60 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 		end
 		gui.Adornee = root
 		gui.Parent = playerGui
-		return gui
+		return gui, height, layout
+	end
+
+	-- ~10 Hz while marks exist: a row that would cover the enemy's HealthBar moves to the right of it.
+	local function updatePlacement(entry)
+		local gui, root = entry.gui, entry.gui.Adornee
+		local camera = workspace.CurrentCamera
+		if camera == nil or root == nil or not root:IsA("BasePart") then
+			return
+		end
+		local healthBar = root:FindFirstChild("HealthBar")
+		local bar = nil
+		if healthBar ~= nil and healthBar:IsA("BillboardGui") then
+			local distance = (camera.CFrame.Position - root.Position).Magnitude
+			if NavigationParty.barVisible(healthBar.Enabled, distance, healthBar.MaxDistance) then
+				bar =
+					{ y = healthBar.StudsOffset.Y, w = healthBar.Size.X.Offset, h = healthBar.Size.Y.Offset }
+			end
+		end
+		local depth = camera:WorldToViewportPoint(root.Position).Z
+		entry.beside = NavigationParty.badgeBeside(
+			entry.beside,
+			depth,
+			camera.FieldOfView,
+			camera.ViewportSize.Y,
+			entry.lowY,
+			entry.rowHeight,
+			bar
+		)
+		if entry.beside and bar ~= nil then
+			local y, x, sy = NavigationParty.badgeBesideSpot(bar.y, bar.w, entry.rowWidth)
+			gui.StudsOffset = Vector3.new(0, y, 0)
+			gui.SizeOffset = Vector2.new(x, sy)
+		else
+			gui.StudsOffset = Vector3.new(0, entry.lowY, 0)
+			gui.SizeOffset = Vector2.new(0, entry.sizeOffsetY)
+		end
+	end
+
+	local loopRunning = false
+	local function startLoop()
+		if loopRunning then
+			return
+		end
+		loopRunning = true
+		task.spawn(function()
+			while loopRunning and next(shown) ~= nil do
+				for _, entry in pairs(shown) do
+					updatePlacement(entry)
+				end
+				task.wait(0.1)
+			end
+			loopRunning = false
+		end)
 	end
 
 	function self.render(marks: any)
@@ -200,12 +253,25 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 				entry = nil
 			end
 			if entry == nil and root ~= nil then
-				shown[enemy] = { gui = draw(root, group), signature = signature }
+				local gui, lowY, layout = draw(root, group)
+				shown[enemy] = {
+					gui = gui,
+					signature = signature,
+					beside = false,
+					lowY = lowY,
+					rowHeight = layout.height,
+					rowWidth = layout.width,
+					sizeOffsetY = layout.sizeOffsetY,
+				}
 			end
+		end
+		if next(shown) ~= nil then
+			startLoop()
 		end
 	end
 
 	function self.destroy()
+		loopRunning = false
 		self.render(nil)
 	end
 
