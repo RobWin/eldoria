@@ -18,7 +18,7 @@
 	they and CombatResult are there this script only listens for new children and loads nothing.
 
 	Nothing is started while a text box has the focus, with a free cursor (the rule of EldoriaMovement: Alt, a tagged panel,
-	no mouse) and while EldoriaBlocking or EldoriaActionLockUntil refuse attacks, nor during a melee swing.
+	no mouse) and while EldoriaBlocking, EldoriaGuardDir (sword guard) or EldoriaActionLockUntil refuse attacks, nor during a melee swing.
 	Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
@@ -28,6 +28,7 @@ local REMOTES_FOLDER = "SurvivorCoreRemotes"
 local THROW_KEY = Enum.KeyCode.X
 local ACTION_LOCK_ATTRIBUTE = "EldoriaActionLockUntil"
 local BLOCKING_ATTRIBUTE = "EldoriaBlocking"
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
 local THROWING_ATTRIBUTE = "EldoriaThrowing"
 local CURSOR_TAG = "EldoriaCursorPanel"
 local ANSWER_TIMEOUT = 0.6 -- seconds from the send
@@ -124,6 +125,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 	local function locked(character)
 		local lockUntil = character:GetAttribute(ACTION_LOCK_ATTRIBUTE)
 		return character:GetAttribute(BLOCKING_ATTRIBUTE) == true
+			or character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE) ~= nil
 			or (type(lockUntil) == "number" and Workspace:GetServerTimeNow() < lockUntil)
 	end
 
@@ -179,7 +181,11 @@ local function start(throwRemote, shotRemote, resultRemote)
 			end
 			table.insert(characterConnections, character.ChildAdded:Connect(changed))
 			table.insert(characterConnections, character.ChildRemoved:Connect(changed))
-			for _, attribute in ipairs({ ACTION_LOCK_ATTRIBUTE, BLOCKING_ATTRIBUTE }) do
+			for _, attribute in ipairs({
+				ACTION_LOCK_ATTRIBUTE,
+				BLOCKING_ATTRIBUTE,
+				GUARD_DIRECTION_ATTRIBUTE,
+			}) do
 				table.insert(
 					characterConnections,
 					character:GetAttributeChangedSignal(attribute):Connect(function()

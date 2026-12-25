@@ -511,6 +511,8 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			dash = dodgeDash,
 			driver = meleePoseDriver,
 			directional = directionalPoseData,
+			rules = directionalMeleeRules,
+			items = catalog,
 			melee = meleePoseSubject.poses,
 			animations = meleePoseSubject.animations,
 			trail = meleePoseSubject.trail,
@@ -832,6 +834,9 @@ local fighterSubject: any = {
 	shieldDefs = shieldDefs,
 	dash = dodgeDash,
 	driver = meleePoseDriver,
+	directional = directionalPoseData,
+	rules = directionalMeleeRules,
+	items = catalog,
 	melee = meleePoseSubject.poses,
 	animations = meleePoseSubject.animations,
 	trail = meleePoseSubject.trail,
@@ -877,6 +882,10 @@ strafeSubject.strafe =
 strafeSubject.bowModules = table.clone(bowSubject.bowModules)
 strafeSubject.bowModules.StrafeYaw = strafeSubject.strafe
 for _, case in ipairs(require("./shared/StrafeYawCases")) do
+	table.insert(suites, { case = case, subject = strafeSubject })
+end
+-- The four sword guards of the directional melee prototype through all the scripts above.
+for _, case in ipairs(require("./shared/SwordGuardCases")) do
 	table.insert(suites, { case = case, subject = strafeSubject })
 end
 
