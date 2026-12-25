@@ -95,6 +95,8 @@ local expected = {
 	"src/server/WeaponLoot.luau",
 	"src/server/ArmorLoot.luau",
 	"tests/shared/ArmorLootCases.luau",
+	"src/server/SupplyLoot.luau",
+	"tests/shared/SupplyLootCases.luau",
 	"src/server/EnemyStats.luau",
 	"tests/shared/EnemyStatsCases.luau",
 	"src/server/EnemyRankLoot.luau",
