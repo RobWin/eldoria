@@ -24,6 +24,7 @@ local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.Place
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
@@ -1540,7 +1541,7 @@ local function makeEnemy(config, position, post)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		if figure then
-			FigureLibrary.topple(root, humanoid)
+			FigureLibrary.topple(root, humanoid, model:GetAttribute("RigKind"))
 		end
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
