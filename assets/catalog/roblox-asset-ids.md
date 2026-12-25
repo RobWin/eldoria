@@ -353,7 +353,7 @@ Source: `tools/gen/icons` (Blender), output `assets/ui/item-icons/<Item>.png` (2
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
 the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
-`src/shared/Eldoria/WildlifeManifest.luau`. Not yet verified in Studio. These uploads carry vertex colours; the script now
+`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours; the script now
 writes fur-textured GLBs under the same names, whose upload will replace these ids.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
@@ -367,7 +367,7 @@ writes fur-textured GLBs under the same names, whose upload will replace these i
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work (project Blender
 sources with fur and feather maps), exported by `tools/gen/creatures/export_wildlife.py`. These replace the vertex-colour
-uploads above in `WildlifeManifest.luau`.
+uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026-12-26): all twelve spawn with SurfaceAppearance and animate.
 
 | Species | File | Asset ID | Moderation | SHA-256 |
 |---|---|---|---|---|
