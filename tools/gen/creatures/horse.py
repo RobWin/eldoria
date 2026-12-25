@@ -75,9 +75,10 @@ def build_head():
     zs = fc.swept(g, FACE, 0, 4, 18, BAY, segs=18, cap0=0.18, cap1=0.14,
                   fn=lambda s, a: MUZZLE if s >= 3.3 else (WHITE if s >= 0.8 and wc.near(a, 270, 30) else None))
     assert zs
+    cr.ellipsoid(g, (0, 5.78, -4.82), (0.34, 0.32, 0.2), MUZZLE, u=14, v=8)  # soft rounded muzzle pad
     for s in (1, -1):
         cr.ellipsoid(g, V(s, (0.5, 7.5, -3.8)), (0.085, 0.11, 0.13), BLACK, u=10, v=6)  # eye
-        cr.ellipsoid(g, V(s, (0.22, 5.85, -4.8)), (0.07, 0.11, 0.07), BLACK, u=8, v=6)  # nostril
+        cr.ellipsoid(g, V(s, (0.17, 5.7, -4.99)), (0.085, 0.11, 0.06), BLACK, u=10, v=6)  # nostril, proud of the pad
         a, b = V(s, (0.3, 8.0, -3.25)), V(s, (0.5, 8.75, -3.2))
         wc.leaf(g, a, b, 0.2, 0.08, BAY, segs=12)
         wc.ear_inner(g, a, b, 0.11, 0.045, MANE, 0.08)
@@ -100,10 +101,6 @@ def build_head():
                     q = c + up * (rz * math.cos(th) + off * math.cos(th)) + t * (0.3 * f)
                     pts.append((s * (rx * math.sin(th) + off * math.sin(th) + 0.02), q.y, q.z))
                 hair(g, pts, 0.27, 0.05, MANE, axis=(t.x, t.y, t.z))
-    for x in (0.0, 0.15):
-        for s in ((1,) if x == 0 else (1, -1)):
-            hair(g, [V(s, (x * 0.5, 8.1, -3.3)), V(s, (x, 8.12 - x, -3.95)), V(s, (x * 1.4, 7.6 - x, -4.25))],
-                 0.15, 0.06, MANE)
     return g
 
 
