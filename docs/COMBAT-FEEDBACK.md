@@ -71,6 +71,8 @@ own `pcall`; a dead victim gets none.
 - Bow and spear: only these effects of the attacker wait until the visible shot arrives (`ShotPath.duration`: path and
   speed, at most 1.5 s), with the `arrowHit` of a bow shot. The next health drop of the announced mob within 0.5 s is
   taken for the own hit (`HitFeedback.Arrivals`), so another player's hit in that moment may be the one that waits.
+  The own bow arrow is shown from the release on, before this message; the wait is shorter by that lead
+  (`ShotLead.wait`, [RANGED-ANIMATION](RANGED-ANIMATION.md) section 16), for the hit effects and `arrowHit` alike.
 - `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` play the block effect for everybody. To show it once, a block of another
   player waits 0.1 s for a `CombatResult` that claims it (`HitFeedback.BlockClaims`). A claim that comes later than that
   leaves two effects.

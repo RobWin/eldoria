@@ -1,6 +1,6 @@
 --!strict
--- Pure maths of a visible shot (no requires, no services): checks what the server sent (remote BowShot) and says where
--- the shot is on its path. Presentation only, the hit was decided on the server before the message was sent. The Vector3
+-- Pure maths of a visible shot (no requires, no services): checks what the server sent (remote BowShot), says where
+-- the shot is on its path and how fast a shot leaves the bow. Presentation only, the hit was decided on the server before the message was sent. The Vector3
 -- values come from the caller; this module only uses their operators.
 
 local ShotPath = {}
@@ -8,6 +8,8 @@ local ShotPath = {}
 ShotPath.MAX_POINTS = 48 -- the cap of the vendor ShotBroadcast
 ShotPath.MAX_COORDINATE = 1e6 -- vendor Combat MAX_AIM_MAGNITUDE
 ShotPath.FLIGHT_CAP = 1.5 -- seconds; a longer flight is shown faster, so it still ends at the impact
+
+ShotPath.MIN_DRAW_SCALE = 0.3 -- vendor CombatConfig Bow.MinDrawDamageMult, also the share of the speed at no draw
 
 local function isFinite(value: any): boolean
 	return type(value) == "number" and value == value and math.abs(value) < math.huge
@@ -44,6 +46,17 @@ function ShotPath.validate(payload: any): { path: { any }, speed: number }?
 		path[index] = point
 	end
 	return { path = path, speed = speed }
+end
+
+-- Launch speed after `held` seconds of the draw: the formula of the vendor Combat.onBowRelease, mirrored for the predicted
+-- arrow (BowShotCases compares the two). ammoSpeed: multiplier, absent or 0 = none. 0 for a bow without a speed.
+function ShotPath.launchSpeed(bowSpeed: any, ammoSpeed: any, held: number, drawTime: any): number
+	if not isFinite(bowSpeed) or bowSpeed <= 0 then
+		return 0
+	end
+	local alpha = math.clamp(held / math.max(0.01, if isFinite(drawTime) then drawTime else 1), 0, 1)
+	local scale = ShotPath.MIN_DRAW_SCALE + (1 - ShotPath.MIN_DRAW_SCALE) * alpha
+	return (if isFinite(ammoSpeed) and ammoSpeed > 0 then bowSpeed * ammoSpeed else bowSpeed) * scale
 end
 
 -- Studs from `point` to the nearest waypoint; math.huge without one.

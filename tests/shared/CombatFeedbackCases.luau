@@ -190,6 +190,84 @@ local function feedback(s: any): any
 	return world
 end
 
+-- Adds the real EldoriaAudio (its content and player are stubs that record cues) and the real bow client to feedback().
+local function withBow(s: any): any
+	local world = feedback(s)
+	local env = world.environment
+	env.task.spawn = function(run: (...any) -> (), ...: any)
+		coroutine.wrap(run)(...)
+	end
+	env.task.wait = coroutine.yield -- the loops of the script stop at their first wait
+	env.Random = {
+		new = function(): any
+			return {
+				NextNumber = function(): number
+					return 0
+				end,
+			}
+		end,
+	}
+	env.script.Destroying = { Once = function() end }
+	world.services.Lighting = { ClockTime = 12 }
+	world.instance("Folder", "LootChests").Parent = world.workspace
+	local function nothing() end
+	local function stub(parent: any, name: string, module: any)
+		local node = world.instance("ModuleScript", name)
+		world.moduleOf[node] = module
+		node.Parent = parent
+	end
+	local eldoria = world.storage.Eldoria
+	stub(eldoria, "DefinitionRegistry", {})
+	stub(eldoria, "PlaceConfig", { role = nothing })
+	stub(eldoria, "SoundDefs", {
+		build = function(): any
+			return {}
+		end,
+		ENEMY_VOICES = {},
+	})
+	stub(eldoria, "SoundDirector", {
+		music = nothing,
+		ambience = nothing,
+		wind = nothing,
+		bumped = nothing,
+		HARD_FALL = 1,
+		newSpots = function(): any
+			return function(): any
+				return {}
+			end
+		end,
+	})
+	stub(eldoria, "WeatherDefs", { STATE_INSTANCE = "EldoriaWeather", ATTR = {} })
+	stub(world.scripts, "SoundBackend", {
+		start = function(): any
+			return {}
+		end,
+	})
+	stub(world.scripts, "SoundPlayer", {
+		new = function(): any
+			return {
+				play = function(_: any, cue: string, position: any): boolean
+					table.insert(world.sounds, { cue = cue, position = position })
+					return true
+				end,
+				loop = nothing,
+			}
+		end,
+	})
+	local humanoid = world.me:FindFirstChild("Humanoid")
+	humanoid.StateChanged, humanoid.FloorMaterial = s.client.fakes.newSignal(), "Grass"
+	world.me:FindFirstChild("HumanoidRootPart").AssemblyLinearVelocity = s.client.roblox.Vector3.zero
+	world.run("src/client/EldoriaAudio.client.luau")
+	world.addRemotes({ "BowDraw", "BowRelease", "BowState", "BowShot" })
+	world.run("src/client/EldoriaBow.client.luau")
+	local bow = world.newTool("Shortbow")
+	local handle = world.instance("Part", "Handle")
+	handle.CFrame = s.client.roblox.CFrame.new(0, 4, -3)
+	handle.Parent = bow
+	bow.Parent = world.me
+	return world
+end
+
 local cases: { Case } = {
 	{
 		name = "Combat feedback server: the CombatResult names victim, outcome and damage and goes out before the damage",
@@ -437,6 +515,64 @@ local cases: { Case } = {
 			world.hurt(world.mob, 5)
 			world.frame()
 			eq(world.shown(), "5 hitEnemy", "the next hit is not delayed")
+		end,
+	},
+	{
+		name = "Combat feedback client: number and arrowHit of an own arrow come when the shown arrow arrives, in every message order",
+		run = function(s)
+			local V3 = s.client.roblox.Vector3
+			local origin, impact = V3.new(0, 4.5, 0), V3.new(0, 4.5, -50)
+			local world = withBow(s)
+			local send: { [string]: () -> () } = {
+				fired = function()
+					world.send("BowState", { state = "fired" })
+				end,
+				shot = function()
+					world.send("BowShot", { path = { origin, impact }, speed = 100 })
+				end,
+				result = function()
+					world.send("CombatResult", {
+						ok = true,
+						source = "bow",
+						hit = true,
+						victim = world.mob,
+						outcome = "hit",
+						path = { origin, V3.new(0, 4.5, -20), impact }, -- not thinned out
+						speed = 100,
+					})
+					world.hurt(world.mob, 9)
+				end,
+			}
+			-- lead: what the effects gain; a shot before "fired" is not the own one, and then nothing gains.
+			for _, entry in
+				ipairs({
+					{ lead = 0.2, "fired", "shot", "result" },
+					{ lead = 0.2, "fired", "result", "shot" },
+					{ lead = 0.2, "result", "fired", "shot" },
+					{ lead = 0, "shot", "fired", "result" },
+				} :: { any })
+			do
+				local label = table.concat(entry, " ")
+				world.button(true)
+				world.send("BowState", { state = "drawing" })
+				world.frame(1)
+				world.button(false)
+				world.shown()
+				world.frame(0.2)
+				for _, name in ipairs(entry) do
+					send[name]()
+				end
+				world.frame(0.001) -- the health drop is sampled in the next frame
+				world.frame(0.5 - entry.lead - 0.02)
+				eq(world.shown(), "", label .. ": in flight")
+				world.frame(0.03)
+				local shown = string.split(world.shown(), " ")
+				table.sort(shown)
+				eq(table.concat(shown, " "), "9 arrowHit hitEnemy", label .. ": at the arrival")
+				world.frame(1.5)
+				eq(world.workspace:FindFirstChild("EldoriaBowShot"), nil, label .. ": no arrow left")
+				eq(world.shown(), "", label .. ": once")
+			end
 		end,
 	},
 	{

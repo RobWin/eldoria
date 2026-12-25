@@ -23,9 +23,9 @@ local TweenService = game:GetService("TweenService")
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
 local Loc = require(ReplicatedStorage.Eldoria.Loc)
-local ShotPath = require(ReplicatedStorage.Eldoria.ShotPath)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
+local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
 
 -- ========================= TUNING =========================
 local CONFIG = {
@@ -670,7 +670,7 @@ local function onCombatResult(payload)
 	local melee = payload.source == "melee"
 	local victim = payload.victim -- nil when it is not streamed in
 	local now = os.clock()
-	local wait = if melee then 0 else ShotPath.duration(payload.path, payload.speed)
+	local wait = if melee then 0 else ShotLead.wait(payload) -- the visible arrow may be ahead
 	if view == "hit" then
 		if melee then
 			hitstop()

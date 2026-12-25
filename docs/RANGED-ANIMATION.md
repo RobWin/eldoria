@@ -4,7 +4,7 @@ Status: **proposal for owner review. Only slice 1 (the SC-03 boot-option gate,
 section 6), slice 2 (bow and arrow data; placeholder values), slice 3a
 (Studio-only server path), slice 3b (crossbow and ammunition data,
 Studio-only test kit), slice 3c (pose data and visible prototypes), slice 3d (bow client; all section 9),
-B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12), T1 (thrown spears, section 13), T2a (visible spears, section 14) and T2b (throw pose, section 15) are implemented;
+B1 (arc simulation with drag, section 10), B2 (aim compensation, section 11), B3 (visible arrows, section 12), T1 (thrown spears, section 13), T2a (visible spears, section 14), T2b (throw pose, section 15) and the predicted own arrow (section 16) are implemented;
 everything else is proposal.** It maps FR-031 (docs/PRD.md:47, owned by
 issue #9), QR-016 and the architecture decisions ADR-0005, ADR-0008, ADR-0009,
 ADR-0011 and ADR-0017 to a bow slice plan. BB-034 is the target building block; BB-045 (line 24) states that bow
@@ -146,7 +146,7 @@ It goes through the shared joint writer of #68, not a second writer.
     visual, never damage) and short recoil keys, then fade-out,
   - `Cancel` = fade out from the current pose within a bounded time.
   Melee data and tests are unchanged.
-- Arrow visual: a local arrow on the string during draw, hidden on release; the
+- Arrow visual: a local arrow on the string during draw, which leaves it on release (section 16); the
   server arrow is a separate server simulation and its visual is a replicated
   presentation of server state.
 - Grip: `WeaponGrips.byType.bow` with the bow limb orientation; offline FK
@@ -407,7 +407,7 @@ Presentation only: no draw time, server rule or message changed. **The look is u
   the static string is shown. A bow or hand without the needed parts keeps its static string.
 - **Arrow**: one anchored local part without collision, built by `BowArrowView.newPart` like the arrow in flight, placed at
   `PreRender` with its tail on the string and pointing past the grip, also when a short draw puts its own middle past the grip (it
-  used to turn round there). It is hidden on release. It lies **over the bow hand**, half the depth of the hand plus 0.06 above the
+  used to turn round there). On release it leaves the string ([section 16](#16-the-arrow-leaves-the-string-own-prediction)). It lies **over the bow hand**, half the depth of the hand plus 0.06 above the
   middle of the grip; it used to run through hand and forearm. That height has one source, `BowIK.arrowHeight` (`Rig.arrow`):
   `BowIK` puts the fingers there and `EldoriaBow` hands it to `BowStringView.show`. Without a fit to the body the height is 0, because the
   keys hold the fingers at the middle of the grip.
@@ -733,7 +733,7 @@ Presentation only: the server has decided the hit before the message is sent, an
   current segment. At most 16 at once; one more takes over the part of the oldest. A part is destroyed at the end of its path and by `stop()`.
   The frame listener exists only while something flies. A shot is ignored when the camera is more than 300 studs from every waypoint
   (checked once, at the start).
-- `EldoriaBow.client.luau` only connects the remote to the view and starts when all four remotes exist. Nothing calls `stop()` today: the
+- `EldoriaBow.client.luau` connects the remote to the view (since section 16 with the own prediction) and starts when all four remotes exist. Nothing calls `stop()` today: the
   script lives as long as the client.
 
 **Honest gaps**
@@ -744,10 +744,11 @@ Presentation only: the server has decided the hit before the message is sent, an
   hit effects and `arrowHit` wait for the arrival ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
 - **1.5 s cap.** A longer flight is shown faster than it is, so that it still ends at the impact. Gravity and drag do not change the
   shown speed.
-- The shooter sees the arrow one round trip after the release. It starts above the root (the server's origin), not at the bow.
+- The server's path starts above the root, not at the bow. Section 16 hides that for the bow; the shooter of a crossbow still sees the bolt one round trip after
+  the release, above the root.
 - Recipients are chosen once: whoever walks into range later does not see that shot.
 
-Tests: `tests/shared/BowShotCases.luau` (12) and four cases in `tests/shared/BowClientCases.luau` (the real view on fake Instances, plus source
+Tests: `tests/shared/BowShotCases.luau` (13) and four cases in `tests/shared/BowClientCases.luau` (the real view on fake Instances, plus source
 guards). **Not verified**: everything in the engine, in particular the look and size, replication and latency, streaming, and the frame cost.
 
 ## 13. Thrown spears (T1): throwing a one-handed spear
@@ -914,3 +915,35 @@ min(0.62, that stance), tolerance 0.01. Always: ground 0.72, head 0.42, handle r
 
 Tests: `tests/shared/ThrowPoseCases.luau` (8), the `spear throw` cases, one `spear flight` case and the source guards in `tests/shared/BowClientCases.luau`, and the payload case in
 `tests/shared/SpearThrowCases.luau`. **Not verified**: everything in the engine, in particular the look on real avatars and with race bodies, the order of Tool removal, `SpearShot` and `CombatResult`, latency, streaming, other players and the frame cost.
+
+## 16. The arrow leaves the string (own prediction)
+
+Implemented; evidence is Lune only, **not seen in Studio**. Presentation only: no server rule, remote, intent or hit changed. Bow only; crossbow and spear are as before.
+
+The arrow on the string used to vanish at the release, and the flying one appeared a round trip later above the root, behind an archer who walked on.
+
+**Own shot** (`EldoriaBow.client.luau`, `BowArrowView`, `src/client/ShotLead.luau`)
+
+- At the release one arrow leaves the place where it lay on the string, straight toward the aim point. A draw too short for an arrow on the string starts it over the grip of the bow.
+  It stops at the aim point or at the first obstacle of a client raycast and waits there. None is shown for an abort, without an aim point, during the local cooldown or without a bow model.
+- Speed: `ShotPath.launchSpeed`, the server's formula (0.3 to 1.0 of the bow's speed with the draw). It is a mirror; a test compares it with the real `Combat`. The client's draw time is shorter than the server's
+  by about one round trip, so an unfinished draw flies a little slower until the answer.
+- The next `BowShot` after the own `fired` whose path starts within 12 studs of root + 1.5 **at the release** takes the arrow over. The tolerance covers a sprint or dodge that the server sees late.
+- **Lead** = time since the release, at most the duration of the path. The path is sampled at the lead. An arrow ahead of it holds still until the path has caught up, then joins it within 0.15 s;
+  it never moves backwards. The end of the path always removes it, also when it had flown past the server's impact or the path was over before the answer came.
+- **One lead per shot** for the arrow, the hit effects and `arrowHit`: `ShotLead` keeps the first answer, whichever script asks first. A shot is known by first point, last point and speed, because the path in `BowShot` is
+  thinned out and the one in `CombatResult` is not.
+- `cancelled`, `rejected`, 1 s without an answer and a new or removed body take the arrow away without an effect. Unequipping or a cancel after the release does not: the shot is under way.
+
+**Other players' shots** start at the nearest arrow on a string, or one that left it at most 0.5 s ago, within 10 studs of the start of the path (never the own one), and join the path in the same way. The timing is that of the path (lead 0).
+
+**Honest gaps**
+
+- **Phantom arrow.** The client does not check the quiver: a release without arrows shows one for a round trip, until `cancelled`. The same for every other refusal.
+- The predicted flight is straight, the server's is an arc. On a lob (short draw, far target) the arrow swings up onto the arc when the answer comes.
+- There is no request id. An own shot that is not recognised (more than 12 studs off, or later than 1 s) is drawn like any other, and the predicted arrow may stay beside it until its 1 s is over.
+- `BowShot` does not name the shooter: of two archers side by side the arrow may leave the wrong bow, and a crossbow bolt may leave the string of a bow next to it.
+- A creature still loses its health at the server's hit, before or after the shown arrival.
+
+Tests: the `own arrow`, `bow shots` and `shot lead` cases in `tests/shared/BowClientCases.luau`, the launch speed in `tests/shared/BowShotCases.luau`, the timing of effects and sound in
+`tests/shared/CombatFeedbackCases.luau`. **Not verified**: everything in the engine, in particular real latency, the look of the hold and the join, raycasts against real obstacles, and other players.
