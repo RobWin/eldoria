@@ -1,4 +1,4 @@
-"""Fur maps for the roe deer, rabbit and wolf (creatures-roedeer-v1, creatures-rabbit-v1, creatures-wolf-v1).
+"""Fur maps for the roe deer, rabbit, wolf and (fur_farm.py) pig, sheep, goat, cow, horse (creatures-roedeer-v1, creatures-rabbit-v1, creatures-wolf-v1).
 
 Blender's bundled Python, own-work procedural maps, DRAFT. Shares the unwrap, rasteriser, noise, PNG writer and
 material builder of fur_texture.py (the accepted stag pilot, untouched); every species has its own surface module
@@ -6,7 +6,7 @@ material builder of fur_texture.py (the accepted stag pilot, untouched); every s
 rabbit.py or wolf.py (they run on import): constants are derived from the source mesh.
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
-    --python tools/gen/creatures/fur_species.py -- --species roedeer|rabbit|wolf [--render DIR] [--force]
+    --python tools/gen/creatures/fur_species.py -- --species roedeer|rabbit|wolf|pig|sheep|goat|cow|horse [--render DIR] [--force]
 
 Differences to the stag: the geometry is NOT changed (no thickening; only triangulation, same vertices and
 positions), colour is a smooth field of world position (fur zones of the flat materials are spatially smoothed across
@@ -142,6 +142,8 @@ def surface(tb, mod, tri_id, bary, valid):
     sel = other & head
     away = np.sign(((cen[sel] - centre) * ax[sel]).sum(1) + 1e-6)[:, None]
     g[sel] = ax[sel] * away
+    if hasattr(mod, "growth"):  # species override (e.g. hanging locks, mane): may return a new (n, 3) growth array
+        g = mod.growth(dict(P=P, N=N, W=W, g=g, pn=pn, other=other, L=tb.L, ch=mod.CHANNELS, DOWN=DOWN, BACK=BACK))
     g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
     capw = sstep(np.abs((N * g).sum(1)), 0.35, 0.8) * ((pn == "Torso") | np.char.startswith(pn, "Tail"))
     g = g * (1 - capw)[:, None] + DOWN * capw[:, None]
@@ -250,7 +252,7 @@ def repair_unwrap(objs, tb, size):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs.values():
         o.select_set(True)
-    bpy.context.view_layer.objects.active = objs["Torso"]
+    bpy.context.view_layer.objects.active = objs[FT.ROOT_PART]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="DESELECT")
     for pname, o in objs.items():
@@ -319,7 +321,7 @@ def sha(p):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(prog="fur_species.py")
-    ap.add_argument("--species", required=True, choices=("roedeer", "rabbit", "wolf"))
+    ap.add_argument("--species", required=True, choices=("roedeer", "rabbit", "wolf", "pig", "sheep", "goat", "cow", "horse"))
     ap.add_argument("--size", type=int, default=1024)
     ap.add_argument("--render", default=None, help="folder for the four-view preview renders")
     ap.add_argument("--src", default=None)
@@ -336,10 +338,16 @@ def main():
     tex = rp(args.tex or f"assets/textures/creatures/{mod.ASSET_ID}")
     if out_blend.exists() and not args.force:
         raise SystemExit(f"{out_blend} exists; use --force")
+    for what, pth in (("--out-blend", out_blend), ("--tex", tex)):
+        if not pth.resolve().is_relative_to(REPO.resolve()):
+            raise SystemExit(f"{what} must be inside the repository")
+    if "assets" not in tex.resolve().relative_to(REPO.resolve()).parts:
+        raise SystemExit("--tex must contain assets/")
     FT.ASSET_ID, FT.MATERIAL = mod.ASSET_ID, mod.MATERIAL
+    FT.ROOT_PART = getattr(mod, "ROOT_PART", "Torso")
     FT.PART_DENSITY, FT.LEG_DENSITY = mod.PART_DENSITY, mod.LEG_DENSITY
     bpy.ops.wm.open_mainfile(filepath=str(src))
-    objs = {p: bpy.data.objects[mod.PREFIX + p] for p in PARTS}
+    objs = {p: bpy.data.objects[mod.PREFIX + p] for p in getattr(mod, "PARTS", PARTS)}
     before = {p: [tuple(v.co) for v in o.data.vertices] for p, o in objs.items()}
     triangulate_all(objs)
     FT.unwrap(objs)

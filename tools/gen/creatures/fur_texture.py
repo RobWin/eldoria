@@ -49,6 +49,7 @@ UV_LAYER = "FurUV"
 ZONES = [D.COAT, D.DARK, D.BELLY, D.WHITE, D.ANTLER, D.BROWN, D.BLACK]
 Z_COAT, Z_DARK, Z_BELLY, Z_WHITE, Z_ANTLER, Z_BROWN, Z_BLACK = range(7)
 # UV density per part relative to the unified texel density (head and neck are seen closest, legs and tail least).
+ROOT_PART = "Torso"  # active object of the unwrap; a species module may name another part
 PART_DENSITY = {"Head": 1.45, "Torso": 1.0, "Tail1": 0.6, "Tail2": 0.6}
 LEG_DENSITY = 0.85
 PAD = 5  # texels of edge padding for the maps
@@ -224,7 +225,7 @@ def unwrap(objs):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs.values():
         o.select_set(True)
-    bpy.context.view_layer.objects.active = objs["Torso"]
+    bpy.context.view_layer.objects.active = objs[ROOT_PART]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.004, correct_aspect=True)
