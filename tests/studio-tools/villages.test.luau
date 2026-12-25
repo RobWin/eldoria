@@ -126,6 +126,7 @@ function tags.GetTagged(_, tag: string): { any }
 	return out
 end
 
+local mounted: { [string]: any } = {} -- what require(ModuleScript) returns, by name
 local suspendWaits = false -- task.wait really suspends the running coroutine
 local function load(path: string, patch: ((string) -> string)?): any
 	local source = fs.readFile(path)
@@ -138,7 +139,11 @@ local function load(path: string, patch: ((string) -> string)?): any
 			Instance = Instance,
 			CFrame = CFrame,
 			Vector3 = Vector3,
+			Color3 = roblox.Color3,
 			Enum = Enum,
+			require = function(module)
+				return mounted[module.Name]
+			end,
 			RaycastParams = {
 				new = function()
 					return {}
@@ -377,7 +382,7 @@ local function difference(a: any, b: any): string?
 	end
 	return nil
 end
-local opts = { data = data }
+local opts = { data = data, wood = false } -- the wooden houses have their own section at the end
 
 -- ---------------------------------------------------------------------------------------------- transform and doors
 
@@ -923,5 +928,298 @@ check(
 	"a start next to a new camp is refused",
 	not near.ok and string.find(near.error, "start") ~= nil,
 	(near.error or "ok") .. " " .. near.rulesBefore.startsTooClose .. "/" .. near.rulesAfter.startsTooClose
+)
+start:Destroy()
+
+-- ---------------------------------------------------------------------------------------------- wooden houses
+
+buildPlace()
+local woodOpts = { data = data }
+local unmounted = villages.plan(NAME, woodOpts)
+check(
+	"wooden houses must be mounted or switched off",
+	not unmounted.ok and string.find(unmounted.error, "WoodHouses", 1, true) ~= nil,
+	unmounted.error
+)
+local toolFolder = folder("_VR_Tools", storage)
+for name, file in
+	{
+		WoodHouses = "vr_woodhouses",
+		KitManifestWood = "vr_kit_manifest_wood",
+		WoodHouseData = "vr_woodhouse_data",
+	}
+do
+	local module = Instance.new("ModuleScript")
+	module.Name = name
+	module.Parent = toolFolder
+	mounted[name] = load("tools/studio/" .. file .. ".luau")
+end
+local noKit = villages.build(NAME, woodOpts)
+check(
+	"no build without the bundle",
+	not noKit.ok and string.find(noKit.error, "KitWoodhouse1", 1, true) ~= nil
+)
+do
+	local kit = Instance.new("Model")
+	kit.Name = "KitWoodhouse1"
+	for _, list in { mounted.KitManifestWood.bundles[1].markers, mounted.KitManifestWood.bundles[1].meshes } do
+		for _, mesh in list do
+			local copy = Instance.new("MeshPart")
+			copy.Name = mesh.name
+			copy.Size = Vector3.new(table.unpack(mesh.size))
+			copy.CFrame = CFrame.new(-40, 60, 12)
+				* CFrame.Angles(0, 0.7, 0)
+				* CFrame.new(Vector3.new(table.unpack(mesh.center)))
+			copy.Parent = kit
+		end
+	end
+	kit.Parent = storage
+end
+-- A tag on an original, to see that clear brings it back with the stored house.
+for _, model in village.Buildings:GetChildren() do
+	model:AddTag("EldoriaFx")
+end
+local woodBefore = snapshot()
+local function storageNames(): string
+	local names = {}
+	for _, child in storage:GetChildren() do
+		table.insert(names, child.Name)
+	end
+	table.sort(names)
+	return table.concat(names, ",")
+end
+local storageBefore = storageNames()
+local woodPlan = villages.plan(NAME, woodOpts)
+check("wood plan", woodPlan.ok, woodPlan.error)
+check(
+	"wood plan writes nothing",
+	difference(woodBefore, snapshot()) == nil and storageNames() == storageBefore
+)
+
+local function shape(root2: any): string
+	local lines = {}
+	for _, inst in root2:GetDescendants() do
+		local list = inst:GetTags()
+		local at = if inst:IsA("BasePart") then tostring(inst.CFrame) else ""
+		table.insert(lines, inst:GetFullName() .. at .. table.concat(list, " "))
+	end
+	return table.concat(lines, "\n") -- in tree order: the build order counts
+end
+local woodBuilt = villages.build(NAME, woodOpts)
+check("wood build", woodBuilt.ok, woodBuilt.error)
+local yard = village:FindFirstChild("Kirchdorf")
+local firstShape = shape(yard)
+check(
+	"the estimate counts every new instance",
+	woodBuilt.newInstances >= #yard:GetDescendants(),
+	woodBuilt.newInstances
+)
+check("the library is there while the village stands", storage:FindFirstChild("VR_WoodLib") ~= nil)
+
+local woodHouses, stoneHouses, fishers, wrongSlot = 0, 0, 0, nil
+local keyOf = {}
+for _, row in data[NAME].buildings do
+	local f = string.split(row, "|")
+	keyOf[f[1]] = f[2]
+end
+for _, row in woodBuilt.buildings do
+	if row.wood then
+		woodHouses += 1
+		if row.wood == "house-f" then
+			fishers += 1
+			wrongSlot = if keyOf[row.id] ~= "h_log" then row.id else wrongSlot
+		end
+	elseif row.kit == "env-hum-stone-cottage" then
+		stoneHouses += 1
+	end
+end
+check("mostly wooden houses", woodHouses >= 30, woodHouses)
+check("a few stone houses stay", stoneHouses >= 3 and stoneHouses < woodHouses / 3, stoneHouses)
+check("the fisher hut stands in log slots only", fishers >= 1 and wrongSlot == nil, wrongSlot or fishers)
+check("all six kinds are used", next(woodBuilt.wood.kinds) ~= nil and (function()
+	for id in mounted.WoodHouseData.houses do
+		if not woodBuilt.wood.kinds[id] then
+			return false
+		end
+	end
+	return true
+end)())
+check("still 90 % of the plan", woodBuilt.share >= 0.9, woodBuilt.share)
+check("hay of the wooden kit", woodBuilt.wood.hay > 3, woodBuilt.wood.hay)
+
+-- Tags survive on the openables and nowhere else.
+local openables, badOpenable, strayTag = 0, nil, nil
+for _, inst in yard:GetDescendants() do
+	if inst:HasTag("EldoriaOpenable") then
+		openables += 1
+		local leaf = inst:FindFirstChild("Leaf1")
+		if not (leaf and leaf:FindFirstChild("Hinge") and inst:FindFirstChild("Collider")) then
+			badOpenable = inst:GetFullName()
+		end
+	elseif #inst:GetTags() > 0 or inst.Name == "SpawnPoint" then
+		strayTag = inst:GetFullName()
+	end
+end
+local expected = 0
+for _, row in woodBuilt.buildings do
+	expected += if row.wood then #mounted.WoodHouseData.houses[row.wood].openables else 0
+end
+check(
+	"every door and shutter keeps its tag",
+	openables == expected and openables > 60,
+	openables .. "/" .. expected
+)
+check("openables are complete", badOpenable == nil, badOpenable)
+check("no other tags or markers in the output", strayTag == nil, strayTag)
+
+-- Houses: door side to the street, on the ground, no overlaps.
+local woodRects, badHouse = {}, nil
+for _, row in woodBuilt.buildings do
+	local parent = if row.original then village.Buildings else yard.Buildings
+	local model = parent:FindFirstChild(if row.original then row.source else row.id .. "_" .. row.kit)
+	local foundation = model:FindFirstChild("Foundation")
+	table.insert(woodRects, { id = row.id, model = model, frame = foundation.CFrame, size = foundation.Size })
+	if row.wood then
+		local slot, out2 = slots[row.id], foundation.CFrame.ZVector
+		if out2.X * (slot.x - slot.cx) + out2.Z * (slot.z - slot.cz) <= 0 then
+			badHouse = row.id .. " looks away"
+		end
+		if math.abs(foundation.CFrame.Position.Y + foundation.Size.Y / 2 - 8) > 0.01 then
+			badHouse = row.id .. " is not on the ground"
+		end
+		local door = foundation.CFrame * model:GetAttribute("DoorPoint")
+		local miss = math.sqrt((door.X - slot.x) ^ 2 + (door.Z - slot.z) ^ 2)
+		if math.abs(miss - row.doorError) > 0.05 or miss > 8 then
+			badHouse = string.format("%s: door %.2f off, reported %.2f", row.id, miss, row.doorError)
+		end
+	end
+end
+for i, a in woodRects do
+	for k, b in woodRects do
+		if i < k then
+			for x = -0.5, 0.5, 0.1 do
+				for z = -0.5, 0.5, 0.1 do
+					local p = b.frame:Inverse() * (a.frame * Vector3.new(x * a.size.X, 0, z * a.size.Z))
+					if math.abs(p.X) < b.size.X / 2 and math.abs(p.Z) < b.size.Z / 2 then
+						badHouse = a.id .. " in " .. b.id
+					end
+				end
+			end
+		end
+	end
+end
+check("wooden houses stand right", badHouse == nil, badHouse)
+
+-- Replaced originals are stored; loot is inside a house on its floor, camps are outside.
+check("originals were replaced", #woodBuilt.wood.replaced > 0, #woodBuilt.wood.replaced)
+local stillThere = nil
+for _, row in woodBuilt.wood.replaced do
+	stillThere = if village.Buildings:FindFirstChild(row.model) then row.model else stillThere
+end
+check("replaced originals are stored", stillThere == nil, stillThere)
+check("all markers are still there with wood", #village.Markers:GetChildren() == 6)
+local inWood = 0
+for _, marker in village.Markers:GetChildren() do
+	local host = nil
+	for _, rect in woodRects do
+		local p = rect.frame:Inverse() * marker.CFrame.Position
+		if math.abs(p.X) < rect.size.X / 2 and math.abs(p.Z) < rect.size.Z / 2 then
+			host = rect
+		end
+	end
+	if marker:HasTag("LootContainer") then
+		check("loot is in a house " .. marker.Name, host ~= nil)
+		local id = host and host.model:GetAttribute("House")
+		if id then
+			inWood += 1
+			local p = host.frame:PointToObjectSpace(marker.CFrame.Position)
+			local spot = host.model:GetAttribute("ChestSpot")
+			local away = math.sqrt((p.X - spot.X) ^ 2 + (p.Z - spot.Z) ^ 2)
+			check("loot is at the chest spot " .. marker.Name, away < 6.5, away)
+			local top = host.frame.Position.Y + host.size.Y / 2 + spot.Y
+			check(
+				"loot is above the floor " .. marker.Name,
+				math.abs(marker.CFrame.Position.Y - top - 1) < 0.05
+			)
+		end
+	else
+		check("camp is outside " .. marker.Name, host == nil, host and host.id)
+		-- It still guards the house of its loot.
+		local loot = nil
+		for _, other in village.Markers:GetChildren() do
+			if
+				other:HasTag("LootContainer")
+				and other:GetAttribute("GuardSite") == marker:GetAttribute("GuardSite")
+			then
+				loot = other
+			end
+		end
+		local away = (loot.CFrame.Position - marker.CFrame.Position).Magnitude
+		check("camp is near its loot " .. marker.Name, away < 70, away)
+	end
+end
+check("loot moved into wooden houses", inWood > 0, inWood)
+check(
+	"rules did not get worse with wood",
+	woodBuilt.rulesAfter.sitesTooClose <= woodBuilt.rulesBefore.sitesTooClose
+)
+
+local woodCleared = villages.clear(NAME)
+check("wood clear", woodCleared.ok and woodCleared.lost == 0, woodCleared.error)
+check(
+	"wood clear restores everything exactly",
+	difference(woodBefore, snapshot()) == nil,
+	difference(woodBefore, snapshot())
+)
+check("wood clear removes the library and the record", storageNames() == storageBefore, storageNames())
+
+local secondBuild = villages.build(NAME, woodOpts)
+check(
+	"the second build is the same",
+	secondBuild.ok and shape(village.Kirchdorf) == firstShape,
+	secondBuild.error
+)
+villages.clear(NAME)
+
+-- An error in the middle is rolled back, the library too.
+swapsLeft = 100
+check("a failing wood build reports it", villages.build(NAME, woodOpts).ok == false)
+swapsLeft = math.huge
+villages.clear(NAME) -- the rollback itself was stopped too
+check(
+	"nothing is left of it with wood",
+	difference(woodBefore, snapshot()) == nil and storageNames() == storageBefore
+)
+
+-- The size limit with the measured size of the new things: 97 MB of terrain and 3 MB of village.
+local measured = {}
+roblox.implementMethod("SerializationService", "SerializeInstancesAsync", function(_, list)
+	table.insert(measured, list[1].Name)
+	local size = if list[1]:IsA("Terrain") then 97 elseif list[1].Name == "Kirchdorf" then 3 else 0
+	return buffer.create(size * 1000000)
+end)
+local tooBig = villages.build(NAME, woodOpts)
+check(
+	"99 MB are refused with the measured size",
+	not tooBig.ok and string.find(tooBig.error, "refused: the map would measure 100", 1, true) ~= nil,
+	tooBig.error
+)
+check(
+	"bundle and library are measured",
+	table.find(measured, "KitWoodhouse1") and table.find(measured, "VR_WoodLib")
+)
+check(
+	"the refusal leaves nothing",
+	difference(woodBefore, snapshot()) == nil and storageNames() == storageBefore
+)
+print(
+	string.format(
+		"wood: %d houses, %d stone, %d hay, %d replaced, %d new instances",
+		woodHouses,
+		stoneHouses,
+		woodBuilt.wood.hay,
+		#woodBuilt.wood.replaced,
+		woodBuilt.newInstances
+	)
 )
 finish()

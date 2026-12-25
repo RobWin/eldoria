@@ -19,7 +19,14 @@
 	building stays centred and gets a footpath to its real door. Originals without a slot are stored until clear().
 	Loot markers, props and effects within reach move with their building; camps too, then to the next free spot.
 
-	OUTPUT  workspace.VierReiche.<name>.Kirchdorf (clones, fences, churchyard wall): no tags, no markers. Everything needed for
+	WOOD    ServerStorage._VR_Tools.WoodHouses = tools/studio/vr_woodhouses.luau (its header lists what else to mount), or
+	opts.wood = false for a village without wooden houses. Log, cottage and hut slots and most stone slots get wooden houses
+	where they fit; every third stone slot stays stone; house-f stands in log slots only. An original whose slot went to a
+	wooden house is stored; its loot markers go to the chest spot inside that house, its camps in front of it. The hay of
+	the plan comes from the same kit. The library ServerStorage.VR_WoodLib is made by build() and removed by clear().
+
+	OUTPUT  workspace.VierReiche.<name>.Kirchdorf (clones, fences, churchyard wall): no markers and no tags but EldoriaOpenable on
+	the doors and shutters of the wooden houses, which are assembled and never go through stripClone. Everything needed for
 	clear() is in ServerStorage.VR_Villages.<name> and is complete before the first change. The terrain keeps its shape:
 	only materials of recorded voxels change.
 ]]
@@ -33,6 +40,7 @@ local ROOT, STORE, OUT = "VierReiche", "VR_Villages", "Kirchdorf"
 local AMBIENCE = "Ambiente_VierReiche"
 local SURROUND = "Umgebung_"
 local LOCK = "VR_VillagesLock"
+local WOOD_LIB, WOOD_SOURCE = "VR_WoodLib", "KitWoodhouse1" -- names of vr_woodhouses.luau
 
 -- road: the last pieces of the real road in vr_landscape.ROADS, from the village outwards.
 local PLACES = {
@@ -80,6 +88,12 @@ local PROP_KITS = {
 	crate = "env-mod-hum-crate-stack",
 	rock = "env-greenvale-rock-a",
 }
+
+-- Slots for wooden houses; the plan has its own kits for the rest (long house, farm, landmarks).
+local WOOD_SLOTS = { h_log = true, h_cottage = true, h_stone = true, h_hut = true }
+local KEEP_STONE = 3 -- every third stone slot keeps its stone house
+local FISHER_HUT, MAX_FISHER_HUTS = "house-f", 3 -- on stilts and deep: log slots only
+local MARKER_HEIGHT = 1 -- of a loot marker above its floor
 
 local MARKER_TAGS = { "LootContainer", "EnemyCamp", "RunStart", "SpawnZone", "ExtractionPoint" }
 
@@ -663,8 +677,24 @@ local function makeLayout(name, opts)
 	if plan == nil then
 		return nil, reason
 	end
+	local wood = opts and opts.wood
+	if wood == nil then
+		local mounted = tools and tools:FindFirstChild("WoodHouses")
+		if mounted == nil then
+			return nil,
+				"mount vr_woodhouses.luau as ServerStorage._VR_Tools.WoodHouses or pass opts.wood = false"
+		end
+		wood = (require :: any)(mounted)
+	end
+	if wood then
+		local checked = wood.check()
+		if not checked.ok then
+			return nil, "wooden houses: " .. checked.error
+		end
+	end
 	local L: any = { name = name, site = site, plan = plan, village = village, problems = {}, unplaced = {} }
-	L.placed, L.extraLanes, L.moved = {}, {}, {}
+	L.placed, L.extraLanes, L.moved, L.replaced = {}, {}, {}, {}
+	L.wood = wood or nil
 	local donors = readDonors(root, village)
 	L.donors = donors
 	local foreign = readForeign(site, name, plan.radius + 10)
@@ -784,7 +814,8 @@ local function makeLayout(name, opts)
 		if rect == nil then
 			return false
 		end
-		local doorX, doorZ = toWorld(rect, building.door, building.side * rect.d / 2)
+		local front = building.front or rect.d / 2
+		local doorX, doorZ = toWorld(rect, building.door, building.side * front)
 		L.placed[slot.id] = {
 			slot = slot,
 			building = building,
@@ -827,6 +858,71 @@ local function makeLayout(name, opts)
 		return best
 	end
 
+	-- Wooden houses: the least used kind that fits, among equals the one that is farthest from its own kind.
+	local woodKinds, woodSlot, stones = {}, {}, 0
+	for _, house in if L.wood then L.wood.houses() else {} do
+		table.insert(woodKinds, {
+			kit = house.asset,
+			wood = house.id,
+			rect = newRect(0, 0, 0, house.w, house.d),
+			door = house.doorX,
+			front = house.doorZ,
+			side = 1,
+			doorFrom = "data",
+			used = {},
+		})
+	end
+	for _, slot in slots do
+		local keep = false
+		if slot.key == "h_stone" then
+			keep = stones % KEEP_STONE == 0
+			stones += 1
+		end
+		woodSlot[slot] = #woodKinds > 0 and WOOD_SLOTS[slot.key] == true and not keep
+	end
+	local function woodFor(slot)
+		local best, far = nil, 0
+		for _, kind in woodKinds do
+			local allowed = kind.wood ~= FISHER_HUT or (slot.key == "h_log" and #kind.used < MAX_FISHER_HUTS)
+			local rect = if allowed then tryPlace(kind, slot) else nil
+			local low, high = nil, nil
+			if rect then
+				low, high = groundRange(rect)
+			end
+			if low and high - low <= MAX_SPREAD then
+				local distance = math.huge
+				for _, other in kind.used do
+					distance = math.min(distance, (other.x - rect.x) ^ 2 + (other.z - rect.z) ^ 2)
+				end
+				if
+					best == nil
+					or #kind.used < #best.used
+					or (#kind.used == #best.used and distance > far)
+				then
+					best, far = kind, distance
+				end
+			end
+		end
+		return best
+	end
+	local function commitWood(slot)
+		local kind = woodFor(slot)
+		if kind and commit(slot, kind, false) then
+			table.insert(kind.used, L.placed[slot.id].rect)
+			return true
+		end
+		return false
+	end
+	-- The original gives its place in the village (markers) to a wooden house.
+	local function replace(building, slot)
+		building.heir = slot
+		L.placed[slot.id].replaces = building
+		table.insert(
+			L.replaced,
+			{ model = building.model.Name, slot = slot.id, kit = L.placed[slot.id].building.kit }
+		)
+	end
+
 	-- 1. The inn, then the other buildings with loot: as far from each other as the plan allows.
 	local lootOf, siteOf = {}, {}
 	for _, point in pointsOf("LootContainer") do
@@ -855,12 +951,13 @@ local function makeLayout(name, opts)
 					and not special[slot.role]
 					and slot.key ~= "k_pfarr"
 					and (slot.key ~= "k_tithe" or kitFor(slot) == building.kit)
-					and tryPlace(building, slot)
+					and (if woodSlot[slot] then woodFor(slot) else tryPlace(building, slot))
 				then
 					local distance = SITE_SPACING
 					for other in lootOf do
-						if other.slot then
-							local rect = L.placed[other.slot.id].rect
+						local home = other.slot or other.heir
+						if home then
+							local rect = L.placed[home.id].rect
 							distance = math.min(
 								distance,
 								math.sqrt((rect.x - slot.rect.x) ^ 2 + (rect.z - slot.rect.z) ^ 2) - 40 -- camps stand outside
@@ -873,7 +970,10 @@ local function makeLayout(name, opts)
 					end
 				end
 			end
-			if best then
+			if best and woodSlot[best] then
+				commitWood(best)
+				replace(building, best)
+			elseif best then
 				commit(best, building, true)
 			else
 				table.insert(L.problems, building.model.Name .. " holds loot and found no slot")
@@ -882,14 +982,22 @@ local function makeLayout(name, opts)
 	end
 	-- 2. The landmarks, then every slot whose kit is still there as an original.
 	for pass = 1, 2 do
+		for _, slot in if pass == 2 then slots else {} do
+			if L.placed[slot.id] == nil and woodSlot[slot] then
+				commitWood(slot)
+				breathe()
+			end
+		end
 		for _, slot in slots do
 			local landmark = special[slot.role] or string.sub(slot.key, 1, 2) == "k_"
+			-- Between wooden houses the other slots get their planned kit; originals without one are stored.
+			local own = landmark or (#woodKinds > 0 and not woodSlot[slot])
 			if L.placed[slot.id] == nil and (landmark or pass == 2) then
 				local kit = kitFor(slot)
 				local list = kit and pool[kit]
 				if list and list[1] then
 					commit(slot, list[1], true)
-				elseif landmark and kit then
+				elseif own and kit then
 					commit(slot, donors.buildings[kit], false)
 				end
 			end
@@ -898,7 +1006,7 @@ local function makeLayout(name, opts)
 	end
 	-- 3. Originals that are left take any house slot with enough room around it.
 	for _, building in originals do
-		if building.slot == nil then
+		if building.slot == nil and building.heir == nil then
 			for _, slot in slots do
 				if L.placed[slot.id] == nil and commit(slot, building, true) then
 					break
@@ -945,7 +1053,13 @@ local function makeLayout(name, opts)
 	for _, slot in plan.slots do
 		local entry = L.placed[slot.id]
 		if entry then
-			entry.shift = transform(entry.building.rect, entry.rect)
+			if entry.building.wood then
+				local _, high = groundRange(entry.rect)
+				entry.frame = CFrame.new(entry.rect.x, high, entry.rect.z)
+					* CFrame.Angles(0, math.rad(entry.rect.yaw), 0)
+			else
+				entry.shift = transform(entry.building.rect, entry.rect)
+			end
 			table.insert(L.rects, entry.rect)
 			if entry.original then
 				entry.building.shift = entry.shift
@@ -1053,9 +1167,39 @@ local function makeLayout(name, opts)
 		end
 		breathe()
 	end
+	-- Hay of the wooden kit with its own footprint, or nil when there is no room for it.
+	local hayCarts = 0
+	local function hayFor(prop)
+		local names, turn = nil, 0
+		if prop.key == "haystack" then
+			names = { "haystack" }
+		elseif prop.key == "haybale" then
+			names = { "hay-bales", "hay-bale" }
+		elseif prop.key == "cart" then
+			hayCarts += 1
+			names, turn = if hayCarts % 2 == 1 then { "hay-cart" } else {}, 90 -- the plan has carts lying along x
+		end
+		for _, id in names or {} do
+			local w, d = L.wood.propSize(id)
+			local rect = newRect(prop.rect.x, prop.rect.z, (prop.rect.yaw + turn) % 360, w, d)
+			local _, high = groundRange(rect)
+			if high and freeSpot(rect, busy) and not overlapsLane(rect, lanes, 0, nil) then
+				local frame = CFrame.new(rect.x, high, rect.z) * CFrame.Angles(0, math.rad(rect.yaw), 0)
+				return { wood = id, frame = frame, rect = rect }
+			end
+		end
+		return nil
+	end
 	L.propClones = {}
 	for _, prop in plan.props do
 		local kit = PROP_KITS[prop.key]
+		local hay = if L.wood and not (spare[kit] and spare[kit][1]) then hayFor(prop) else nil
+		if hay then
+			table.insert(L.propClones, hay)
+			table.insert(busy, hay.rect)
+			L.props.cloned += 1
+			continue
+		end
 		local donor = kit and donors.props[kit]
 		if
 			donor == nil
@@ -1124,6 +1268,25 @@ local function makeLayout(name, opts)
 
 	-- Markers: loot stays in its room, everything else ends on free ground.
 	L.markers = { moved = 0, nudged = {}, lost = {} }
+	-- The wooden house that takes over the markers of a stored original: chosen in step 1 or now the nearest one.
+	local function heirOf(building)
+		if building.heir == nil then
+			local best, distance = nil, math.huge
+			for _, slot in plan.slots do
+				local entry = L.placed[slot.id]
+				if entry and entry.building.wood and entry.replaces == nil then
+					local away = (entry.rect.x - building.rect.x) ^ 2 + (entry.rect.z - building.rect.z) ^ 2
+					if away < distance then
+						best, distance = slot, away
+					end
+				end
+			end
+			if best then
+				replace(building, best)
+			end
+		end
+		return building.heir and L.placed[building.heir.id]
+	end
 	local function openGround(x, z)
 		if (x - site.x) ^ 2 + (z - site.z) ^ 2 > plan.radius ^ 2 or groundY(x, z) == nil then
 			return false
@@ -1146,8 +1309,26 @@ local function makeLayout(name, opts)
 				building = nearestOriginal(p.X, p.Z, 0.5) or building
 			end
 			local shift = if building then building.shift else CFrame.identity
+			local heir = if building and building.slot == nil then heirOf(building) else nil
+			if heir and loot then
+				heir.chests = heir.chests or {}
+				local point = L.wood.chestPoint(heir.building.wood, heir.rect.yaw, heir.chests)
+				if point then
+					table.insert(heir.chests, point)
+					shift = heir.frame
+						* CFrame.new(point + Vector3.new(0, MARKER_HEIGHT, 0))
+						* inst.CFrame:Inverse()
+				end
+			elseif heir then
+				local old = building.rect
+				local facing = old.yaw + (if building.side < 0 then 180 else 0) -- front to front
+				shift = transform(newRect(old.x, old.z, facing, old.w, old.d), heir.rect)
+			end
 			if shift == nil then
-				table.insert(L.markers.lost, inst.Name .. ": its building has no slot")
+				table.insert(
+					L.markers.lost,
+					inst.Name .. ": its building has no slot and no wooden house takes it"
+				)
 			else
 				local to = shift * p
 				if not loot and not openGround(to.X, to.Z) then
@@ -1575,6 +1756,21 @@ local function hasFolder(village, folderName)
 	return false
 end
 
+-- The library of the wooden houses goes with the last village that is built.
+local function dropWoodLibrary(name)
+	local records = ServerStorage:FindFirstChild(STORE)
+	for _, record in if records then records:GetChildren() else {} do
+		if record.Name ~= name then
+			return false
+		end
+	end
+	local lib = ServerStorage:FindFirstChild(WOOD_LIB)
+	if lib then
+		lib:Destroy()
+	end
+	return lib ~= nil
+end
+
 local function restore(name)
 	local result = { ok = true, removed = 0, restored = 0, returned = 0, lost = 0, voxels = 0 }
 	local root = workspace:FindFirstChild(ROOT)
@@ -1607,6 +1803,7 @@ local function restore(name)
 		result.removed = 1 + #out:GetDescendants()
 		out:Destroy()
 	end
+	result.libraryRemoved = dropWoodLibrary(name)
 	if record == nil then
 		return result
 	end
@@ -1726,7 +1923,12 @@ local function construct(L)
 	local block = nil
 	for _, slot in L.plan.slots do
 		local entry = L.placed[slot.id]
-		if entry and not entry.original then
+		if entry and entry.building.wood then
+			local house = L.wood.assemble(entry.building.wood, entry.frame)
+			house.Name = slot.id .. "_" .. entry.building.kit
+			house:SetAttribute("Role", slot.role)
+			house.Parent = buildings
+		elseif entry and not entry.original then
 			local clone = place(entry.building.model, entry.shift, buildings)
 			clone.Name = slot.id .. "_" .. entry.building.kit
 			clone:SetAttribute("Role", slot.role)
@@ -1734,6 +1936,12 @@ local function construct(L)
 		block = block or (entry and entry.building.block)
 	end
 	for index, prop in L.propClones do
+		if prop.wood then
+			local hay = L.wood.prop(prop.wood, prop.frame)
+			hay.Name = string.format("k%03d_%s", index, hay.Name)
+			hay.Parent = props
+			continue
+		end
 		place(prop.model, prop.shift, props).Name =
 			string.format("k%03d_%s", index, kitOf(prop.model) or "prop")
 	end
@@ -1801,10 +2009,16 @@ end
 
 -- ---------------------------------------------------------------------------------------------- report
 
--- MB of everything that is saved with the map, the undo data included.
+local function megabytes(inst)
+	return pcall(function()
+		local service = game:GetService("SerializationService")
+		return buffer.len(service:SerializeInstancesAsync({ inst })) / 1000000
+	end)
+end
+
+-- MB of everything that is saved with the map, the undo data and the wooden kit (bundle and library) included.
 function M.size()
-	local service = game:GetService("SerializationService")
-	local out = { ok = true, total = 0, parts = 0, terrain = 0, undo = 0 }
+	local out = { ok = true, total = 0, parts = 0, terrain = 0, undo = 0, wood = 0 }
 	local list = { { "terrain", workspace.Terrain } }
 	for _, root in workspace:GetChildren() do
 		if string.sub(root.Name, 1, 10) == ROOT or root.Name == AMBIENCE then
@@ -1815,10 +2029,14 @@ function M.size()
 	if records then
 		table.insert(list, { "undo", records })
 	end
+	for _, name in { WOOD_SOURCE, WOOD_LIB } do
+		local found = ServerStorage:FindFirstChild(name)
+		if found then
+			table.insert(list, { "wood", found })
+		end
+	end
 	for _, entry in list do
-		local ok, result = pcall(function()
-			return buffer.len(service:SerializeInstancesAsync({ entry[2] })) / 1000000
-		end)
+		local ok, result = megabytes(entry[2])
 		if not ok then
 			return fail(
 				string.format("size of %s could not be measured: %s", entry[2].Name, tostring(result))
@@ -1840,6 +2058,7 @@ local function prepare(name, opts)
 	rasterise(L)
 	local report: any = { ok = true, turn = L.plan.turn, entry = L.plan.entry, standins = {}, buildings = {} }
 	local total, placed, reused, cloned, worst, roles = #L.plan.slots, 0, 0, 0, 0, {}
+	report.wood = { used = L.wood ~= nil, houses = 0, kinds = {}, hay = 0, replaced = L.replaced }
 	for _, slot in L.plan.slots do
 		local entry = L.placed[slot.id]
 		if entry then
@@ -1852,7 +2071,8 @@ local function prepare(name, opts)
 				id = slot.id,
 				planned = slot.kit,
 				kit = entry.building.kit,
-				source = entry.building.model.Name,
+				source = if entry.building.wood then WOOD_LIB else entry.building.model.Name,
+				wood = entry.building.wood,
 				original = entry.original,
 				doorError = entry.doorError,
 				doorFrom = entry.building.doorFrom,
@@ -1861,7 +2081,11 @@ local function prepare(name, opts)
 				yaw = entry.rect.yaw,
 			}
 			table.insert(report.buildings, row)
-			if entry.standin then
+			if entry.building.wood then
+				local kinds = report.wood.kinds
+				report.wood.houses += 1
+				kinds[row.wood] = (kinds[row.wood] or 0) + 1
+			elseif entry.standin then
 				table.insert(report.standins, row)
 			end
 		end
@@ -1876,17 +2100,27 @@ local function prepare(name, opts)
 	local parts = 0
 	for _, slot in L.plan.slots do
 		local entry = L.placed[slot.id]
-		parts += if entry and not entry.original then 1 + #entry.building.model:GetDescendants() else 0
+		if entry and entry.building.wood then
+			parts += L.wood.count(entry.building.wood)
+		elseif entry and not entry.original then
+			parts += 1 + #entry.building.model:GetDescendants()
+		end
 	end
 	for _, prop in L.propClones do
-		parts += 1 + #prop.model:GetDescendants()
+		if prop.wood then
+			parts += L.wood.count(prop.wood)
+			report.wood.hay += 1
+		else
+			parts += 1 + #prop.model:GetDescendants()
+		end
 	end
 	for _, fence in L.fences do
 		parts += 1 + #fence.shifts * #fence.parts
 	end
 	report.newInstances = parts + #L.churchyard + 4
 	report.instancesBefore = #L.village:GetDescendants()
-	report.estimatedMB = (report.newInstances + #L.movers * 5) * BYTES_PER_INSTANCE / 1000000 + #L.runs * 4e-5
+	report.undoMB = #L.movers * 5 * BYTES_PER_INSTANCE / 1000000 + #L.runs * 4e-5
+	report.estimatedMB = report.newInstances * BYTES_PER_INSTANCE / 1000000 + report.undoMB
 	local before, after = report.rulesBefore, report.rulesAfter
 	local why = nil
 	if placed < total * MIN_SHARE then
@@ -1946,19 +2180,57 @@ local function buildLocked(name, opts)
 			)
 		)
 	end
+	if not before.ok then
+		table.insert(report.problems, "the size limit was not checked: " .. before.error)
+	end
+	-- Every refusal from here on takes the library along, unless it was there before.
+	local hadLibrary = ServerStorage:FindFirstChild(WOOD_LIB) ~= nil
+	local function refuse(message)
+		if not hadLibrary then
+			dropWoodLibrary(name)
+		end
+		return fail(message)
+	end
+	if L.wood then
+		local prepared = L.wood.prepare()
+		if not prepared.ok then
+			return refuse("wooden houses: " .. prepared.error)
+		end
+	end
 	-- Clones are made from the untouched place, outside the workspace.
 	local made, out = pcall(construct, L)
 	if not made then
-		return fail(tostring(out))
+		return refuse(tostring(out))
+	end
+	-- The estimate is rough: now the real size of the new things is known, still before the first change.
+	local measured, newMB = megabytes(out)
+	if measured and before.ok then
+		local library = ServerStorage:FindFirstChild(WOOD_LIB)
+		local libraryOk, libraryMB = true, 0
+		if library and not hadLibrary then
+			libraryOk, libraryMB = megabytes(library)
+		end
+		report.newMB, report.libraryMB = newMB, if libraryOk then libraryMB else nil
+		local total = before.total + newMB + report.undoMB + (if libraryOk then libraryMB else 0)
+		if total >= HARD_STOP_MB then
+			out:Destroy()
+			return refuse(
+				string.format(
+					"refused: the map would measure %.1f MB, the hard stop is %d MB",
+					total,
+					HARD_STOP_MB
+				)
+			)
+		end
 	end
 	if recordOf(name) then -- construct and the size check yielded
 		out:Destroy()
-		return fail(name .. ' is built or half built: clear("' .. name .. '") first')
+		return refuse(name .. ' is built or half built: clear("' .. name .. '") first')
 	end
 	local record = writeRecord(L, L.runs)
 	if record == nil then
 		out:Destroy()
-		return fail(
+		return refuse(
 			name .. ' got a record while this build was writing its own: clear("' .. name .. '") first'
 		)
 	end
