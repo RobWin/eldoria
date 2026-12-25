@@ -19,6 +19,8 @@
 	  walk(body, point, speed, jump)  halt(body)  look(body, point?)  nil = look where it walks
 	  strike(body, id, move) -> boolean   striking(body) -> boolean   feint(body, id, move)   say(body, bark)
 	  warp(body, point)   puts a stuck enemy back to its post; only used when no player is near
+	  hides(body, point, target) -> boolean   a body of this kind standing at point (a standing height, as from ground) cannot
+	                                  be seen from the place of the target belief
 ]]
 
 local BehaviorTree = require(script.Parent.BehaviorTree)
@@ -43,8 +45,19 @@ EnemyBrain.MAX_SPEED = 22
 EnemyBrain.LOST_SECONDS = 20 -- without a way to its post for this long it is put back
 EnemyBrain.UNSEEN = 150 -- only with no player this near
 EnemyBrain.DEFAULT_WANDER = 12
+EnemyBrain.EDGE_FACTOR = 1.3 -- it fights, and takes cover, up to this far beyond the border of its area
+EnemyBrain.NO_WAY_SECONDS = 5 -- after finding no way to the target it does not try to attack for this long
+EnemyBrain.PERCH_SECONDS = 25 -- a place nobody can reach is remembered for this long (and PERCH_SPREAD more, by agent)
+EnemyBrain.PERCH_SPREAD = 6 -- seconds; each enemy has its own, so a group does not leave cover in the same moment
+EnemyBrain.PERCH_HEIGHT = 4 -- studs above the enemy from which on a player stands out of reach
+EnemyBrain.PERCH_RADIUS = 6 -- studs; on the same level the player must still be at the place where there was no way
+EnemyBrain.COVER_SECONDS = 6 -- a shot makes the group take cover for this long
+EnemyBrain.CLOSE_RANGE = 7 -- somebody this near, in sight and on its level, is fought, not hidden from
+EnemyBrain.SAME_LEVEL = 4
 
 local distance = EnemyGeometry.distance
+local BAD_COVER_KEPT = 4 -- places where hiding failed that the group remembers
+local COVER_APART = 4 -- studs between the places of two hiding enemies
 
 function EnemyBrain.new(ports: any): any
 	local brain: any = {}
@@ -58,7 +71,8 @@ function EnemyBrain.new(ports: any): any
 	end
 
 	local function newGroup(id: any): any
-		local group = groups[id] or { id = id, members = {}, fallen = 0, rallyUntil = 0 }
+		local group = groups[id]
+			or { id = id, members = {}, fallen = 0, rallyUntil = 0, perches = {}, shotAt = {}, badCover = {} }
 		groups[id] = group
 		return group
 	end
@@ -114,18 +128,29 @@ function EnemyBrain.new(ports: any): any
 		-- It neither turns its back on somebody next to it nor stands there idle: as long as the player stays within
 		-- the distance at which it circles, it fights, a little beyond the border too.
 		local close = agent.personality.keep * 1.2 + 4
-		if distance(agent.position, target) < close and target.visible and away < limit * 1.3 then
+		if
+			distance(agent.position, target) < close
+			and target.visible
+			and away < limit * EnemyBrain.EDGE_FACTOR
+		then
 			return false
 		end
 		return agent.tethered or distance(centre, target) > limit
 	end
 
-	-- Its place in the formation: an angle around the target, counted from the side of the group.
-	local function takeSlots(group: any, now: number)
+	-- Its place in the formation: an angle around the target, counted from the side of the group. `alive` = the ids of
+	-- the living players; the group forgets what it knows about the others.
+	local function takeSlots(group: any, now: number, alive: { [any]: any })
 		if now < (group.slotsAt or 0) then
 			return
 		end
 		group.slotsAt = now + 1
+		for id in pairs(group.perches) do
+			group.perches[id] = if alive[id] then group.perches[id] else nil
+		end
+		for id in pairs(group.shotAt) do
+			group.shotAt[id] = if alive[id] then group.shotAt[id] else nil
+		end
 		local fighting: { [any]: { any } } = {}
 		for _, agent in ipairs(living(group)) do
 			agent.slot = 0
@@ -162,6 +187,25 @@ function EnemyBrain.new(ports: any): any
 		return EnemyGeometry.angle(seen.lookX, seen.lookZ, dx, dz) > 80
 	end
 
+	-- Where the target would stand if it had its feet on the ground (a jump changes nothing).
+	local function levelOf(agent: any, belief: any): number
+		return ports.ground(agent.body, belief) or belief.y
+	end
+
+	-- Does the target stand where the group found no way: above the enemy, or still where it stood then?
+	local function onPerch(agent: any): boolean
+		local target = agent.target
+		local perch = if target and target.known then agent.group.perches[agent.targetId] else nil
+		if not perch or agent.now >= perch.untilAt + agent.perchSpread then
+			return false
+		end
+		-- Up there the shooter may walk about; on the level it is the same place.
+		if perch.raised then
+			return levelOf(agent, target) > agent.position.y + EnemyBrain.PERCH_HEIGHT
+		end
+		return distance(target, perch) <= EnemyBrain.PERCH_RADIUS
+	end
+
 	local function facts(agent: any, seen: any): any
 		local target = agent.target
 		local known = target ~= nil and target.known
@@ -169,9 +213,17 @@ function EnemyBrain.new(ports: any): any
 		local count = #living(agent.group)
 		local outside = isOutside(agent)
 		agent.outsideSince = if outside then agent.outsideSince or agent.now else nil
+		local perched = onPerch(agent)
+		agent.wasPerched, agent.wasOutside = perched, outside -- what brain.struck goes by
+		local noWay = agent.now < agent.noWayUntil and perched
+		-- Hit from where it cannot fight back. Somebody right in front of it is fought instead.
+		local close = visible
+			and distance(agent.position, target) < EnemyBrain.CLOSE_RANGE
+			and math.abs(agent.position.y - target.y) <= EnemyBrain.SAME_LEVEL
+		local shot = agent.now - (agent.group.shotAt[agent.targetId] or -math.huge) < EnemyBrain.COVER_SECONDS
+		local underFire = known and (perched or outside) and not close and (shot or agent.goal == "cover")
 		local token = false
-		local noWay = agent.now < agent.noWayUntil
-		if visible and not outside and not noWay then
+		if visible and not outside and not noWay and not underFire then
 			local limit = if agent.now < agent.group.rallyUntil
 				then EnemySquad.RALLY_TURNS
 				else EnemySquad.TURNS
@@ -190,6 +242,7 @@ function EnemyBrain.new(ports: any): any
 			morale = count / math.max(1, count + agent.group.fallen),
 			token = token,
 			noWay = noWay,
+			underFire = underFire,
 			flankRole = EnemySquad.isFlank(agent.slot),
 			behind = visible and isBehind(agent, seen),
 			blocking = visible and seen ~= nil and seen.blocking == true,
@@ -311,7 +364,75 @@ function EnemyBrain.new(ports: any): any
 			return if move then math.min(move.to, 5.5) else 5.5
 		end
 		function agent.strike(move: any): boolean
-			return agent.targetId ~= nil and ports.strike(body, agent.targetId, move) == true
+			local begun = agent.targetId ~= nil and ports.strike(body, agent.targetId, move) == true
+			if begun then
+				agent.group.perches[agent.targetId] = nil -- somebody reaches it after all
+			end
+			return begun
+		end
+		-- No way to the target: it is not attacked for a while, and the group remembers where it stands.
+		function agent.noWay()
+			local group, target = agent.group, agent.target
+			agent.noWayUntil = agent.now + EnemyBrain.NO_WAY_SECONDS
+			if not target then
+				return
+			end
+			local old = group.perches[agent.targetId]
+			if not old or agent.now >= old.untilAt then
+				table.clear(group.badCover) -- another place, other hiding places
+			end
+			group.perches[agent.targetId] = {
+				x = target.x,
+				z = target.z,
+				raised = levelOf(agent, target) > agent.position.y + EnemyBrain.PERCH_HEIGHT,
+				untilAt = agent.now + EnemyBrain.PERCH_SECONDS,
+			}
+			if agent.hurtBy == agent.targetId and agent.now - agent.hurtAt < EnemyBrain.COVER_SECONDS then
+				group.shotAt[agent.targetId] = agent.now
+			end
+		end
+		-- Hiding: where may it stand, can the target see that place, and where did it not work.
+		function agent.inArea(point: any): boolean
+			return distance(agent.anchor, point) <= agent.post.radius * EnemyBrain.EDGE_FACTOR
+		end
+		function agent.intoArea(point: any): any
+			if agent.inArea(point) then
+				return point
+			end
+			return EnemyGeometry.toward(
+				{ x = agent.anchor.x, y = point.y, z = agent.anchor.z },
+				point,
+				agent.post.radius * EnemyBrain.EDGE_FACTOR
+			)
+		end
+		function agent.groundAt(point: any): number?
+			return ports.ground(body, point)
+		end
+		function agent.hides(point: any): boolean
+			return agent.target ~= nil and ports.hides(body, point, agent.target) == true
+		end
+		function agent.coverTaken(point: any): boolean
+			for _, comrade in ipairs(living(agent.group)) do
+				if
+					comrade ~= agent
+					and comrade.coverAt
+					and distance(comrade.coverAt, point) < COVER_APART
+				then
+					return true
+				end
+			end
+			for _, bad in ipairs(agent.group.badCover) do
+				if distance(bad, point) < COVER_APART then
+					return true
+				end
+			end
+			return false
+		end
+		function agent.badCover(point: any)
+			table.insert(agent.group.badCover, { x = point.x, y = point.y, z = point.z })
+			if #agent.group.badCover > BAD_COVER_KEPT then
+				table.remove(agent.group.badCover, 1)
+			end
 		end
 		function agent.striking(): boolean
 			return ports.striking(body)
@@ -479,6 +600,7 @@ function EnemyBrain.new(ports: any): any
 			roundStep = 1,
 			lastStrike = -math.huge,
 			noWayUntil = -math.huge,
+			perchSpread = born * 1.7 % EnemyBrain.PERCH_SPREAD, -- its own, see PERCH_SPREAD
 			hurtAt = -math.huge,
 			provokedUntil = -math.huge,
 			spokenAt = {},
@@ -525,7 +647,8 @@ function EnemyBrain.new(ports: any): any
 			sightings,
 			now,
 			dt,
-			knewSomebody
+			knewSomebody,
+			if agent.goal == "cover" then agent.targetId else nil -- hiding from somebody is not forgetting about it
 		)
 		chooseTarget(agent)
 		local knows = agent.target ~= nil and agent.target.known
@@ -567,7 +690,7 @@ function EnemyBrain.new(ports: any): any
 			end
 			return
 		end
-		takeSlots(agent.group, now)
+		takeSlots(agent.group, now, byId)
 
 		-- Decide, unless it is in the middle of a blow.
 		if not agent.committed and (now >= agent.thinkAt or not agent.plan or knows ~= knewSomebody) then
@@ -596,13 +719,17 @@ function EnemyBrain.new(ports: any): any
 			return
 		end
 		local now = ports.now()
-		agent.hurtAt = now
+		agent.hurtAt, agent.hurtBy = now, id
 		agent.provokedUntil = now + EnemyBrain.PROVOKED_SECONDS
 		agent.thinkAt = now
 		for _, player in ipairs(ports.players()) do
 			if player.id == id then
 				EnemySenses.hit(agent.beliefs, id, ports.position(body), player, now)
 			end
+		end
+		-- The target hits it from where it cannot fight back (as the last decision found it): the group takes cover.
+		if id ~= nil and id == agent.targetId and (agent.wasPerched or agent.wasOutside) then
+			agent.group.shotAt[id] = now
 		end
 	end
 

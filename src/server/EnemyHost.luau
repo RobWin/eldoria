@@ -114,14 +114,8 @@ function EnemyHost.new(mobs: any): any
 		return playersNow
 	end
 
-	local function sees(model: Model, id: number): boolean
-		local player = Players:GetPlayerByUserId(id)
-		local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not root or not root:IsA("BasePart") then
-			return false
-		end
-		local from = rootOf(model).Position + Vector3.new(0, 1, 0)
-		local target = root.Position
+	-- Nothing solid between the two points.
+	local function open(from: Vector3, target: Vector3): boolean
 		for _ = 1, 4 do
 			local hit = workspace:Raycast(from, target - from, sightParams)
 			if not hit then
@@ -135,6 +129,35 @@ function EnemyHost.new(mobs: any): any
 			from = hit.Position + (target - from).Unit * 0.1
 		end
 		return false
+	end
+
+	local function sees(model: Model, id: number): boolean
+		local player = Players:GetPlayerByUserId(id)
+		local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root or not root:IsA("BasePart") then
+			return false
+		end
+		return open(rootOf(model).Position + Vector3.new(0, 1, 0), root.Position)
+	end
+
+	-- Cannot a body like this one be seen from the target when it stands at `point` (a standing height of its root)?
+	-- Head and both sides must be covered: one open ray and it is not hidden.
+	local extents: { [Model]: Vector3 } = setmetatable({}, { __mode = "k" }) :: any
+	local function hides(model: Model, point: any, target: any): boolean
+		local size = extents[model]
+		if not size then
+			size = model:GetExtentsSize()
+			extents[model] = size
+		end
+		local eye = Vector3.new(target.x, target.y + 1.5, target.z)
+		local spot = vector(point)
+		local across = Vector3.new(eye.Z - spot.Z, 0, spot.X - eye.X)
+		if across.Magnitude < 0.1 then
+			return false
+		end
+		local side = across.Unit * math.max(1, size.X / 2)
+		local head = Vector3.new(spot.X, spot.Y - rootHeight(model) + size.Y - 0.5, spot.Z)
+		return not (open(eye, head) or open(eye, spot + side) or open(eye, spot - side))
 	end
 
 	-- A dry and even straight way without a wall, as far as LOOK_AHEAD.
@@ -276,6 +299,7 @@ function EnemyHost.new(mobs: any): any
 			return humanoid.Health / math.max(humanoid.MaxHealth, 1)
 		end,
 		sees = sees,
+		hides = hides,
 		clear = clear,
 		ground = ground,
 		path = path,
