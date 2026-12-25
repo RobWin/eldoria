@@ -383,3 +383,17 @@ uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026
 | Hen | `creatures-hen-v1-fur.glb` | 87614297042913 | Approved | `5336560c4b9d6501b08e91c574cb277d67cf2e87b9ba03b94b48fbe170283ad5` |
 | Rooster | `creatures-rooster-v1-fur.glb` | 71255485119926 | Approved | `9306c35d933fccf9502392c0f385bfdb44872bd1009c370410eeb5404a43e631` |
 | Goose | `creatures-goose-v1-fur.glb` | 123707382048571 | Approved | `38186d4bce4c7152d53ef66ef68ec55b953d7442fc7e8fdc4134ac7964a5c524` |
+
+## Wildlife models v1, reshaped (2026-12-26)
+
+Same pipeline and approval, new shapes for seven species. These replace their textured ids above.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Deer | `creatures-deer-v1-fur2.glb` | 131860023049659 | Approved | `892f176057a855a477b78517dd1a33d1167e410bc8c857725937ff6888c549fd` |
+| RoeDeer | `creatures-roedeer-v1-fur2.glb` | 80060817170620 | Approved | `88afb95c0d1acb8250db5139bb9b30598ac7143e770e6c7ef0ce1c712010b460` |
+| Rabbit | `creatures-rabbit-v1-fur2.glb` | 118744979473358 | Approved | `52ccdf8d745399613daffeefb67fe327904f81e7663fb64585548e9b93f3f6d2` |
+| Wolf | `creatures-wolf-v1-fur2.glb` | 133244102577103 | Approved | `0e09d88e911a054b5329e102f11bcdc4ff43b63e7e9b5f98c55ed2a674c93450` |
+| Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
+| Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
+| Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
