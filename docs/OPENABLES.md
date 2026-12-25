@@ -43,7 +43,7 @@ free. Places without loot chests (hub) get none.
 - Layout: `src/shared/Eldoria/HouseLayout.luau` (pure, seeded): back to a wall, way in free, front reachable from the
   door. At most 3 containers per house and 150 per server; small rooms (houses e and f) mostly hold one. Shapes:
   `src/shared/Eldoria/HousePieces.luau`, at most 8 parts each, placeholders until there are meshes.
-- Use: E opens and closes (this system), G searches while it is open (`src/server/LootContainerService.luau`, the same
+- Use: E opens and closes (this system), N searches while it is open (`src/server/LootContainerService.luau`, the same
   authority as the treasure chests: guards, grant bridge, refill after 180 s).
 - Loot (`src/server/HouseLootRules.luau`, placeholder numbers): 35 % empty, 55 % one common item, 9 % two, 1 % one weapon
   or armor piece. An empty one stays empty until the refill. What does not fit stays inside.

@@ -2937,6 +2937,39 @@ for _, case in ipairs(require("./shared/HouseLayoutCases")) do
 	table.insert(suites, { case = case, subject = houseLayoutSubject })
 end
 
+-- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.
+local uiKeybinds = {}
+do
+	local source = fs.readFile("src/shared/SurvivorCore/shared/UiConfig.luau")
+	local block = string.match(source, "Keybinds = {(.-)\n\t},")
+	assert(block, "UiConfig Keybinds block")
+	for action, name in string.gmatch(block, '(%w+) = "(%w+)"') do
+		uiKeybinds[action] = name
+	end
+	assert(next(uiKeybinds), "UiConfig keybinds found")
+end
+-- Container Search key must not collide with another bound key (client sources are scanned by whole KeyCode name).
+local keyFiles = {}
+for _, dir in ipairs({ "src/client", "src/shared/SurvivorCore/client" }) do
+	for _, path in ipairs(listAll(dir)) do
+		if string.match(path, "%.luau$") then
+			keyFiles[path] = fs.readFile(path)
+		end
+	end
+end
+for _, case in ipairs(require("./shared/HouseContainerKeyCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pieces = housePieces,
+			healing = loadPure("src/shared/Eldoria/HealingUse.luau", "HealingUse"),
+			spell = spellCastRules,
+			uiConfig = { DEFAULTS = { Keybinds = uiKeybinds } },
+			files = keyFiles,
+		},
+	})
+end
+
 -- The loot container service with fake services; every load is a fresh server.
 local lootContainerSubject = {
 	loot = loadPure("src/server/HouseLootRules.luau", "HouseLootRules"),

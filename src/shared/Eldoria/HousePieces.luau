@@ -30,6 +30,9 @@ export type Piece = {
 
 local HousePieces = {}
 
+-- Enum.KeyCode name of the container Search prompt; E opens and closes, G is quick heal (HealingUse.KEY_NAME).
+HousePieces.SEARCH_KEY_NAME = "N"
+
 HousePieces.MAX_PARTS = 8
 
 -- Colour and Enum.Material name.

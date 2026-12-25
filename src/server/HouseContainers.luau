@@ -208,7 +208,7 @@ local function makeUsable(model: Model, piece: HousePieces.Piece, guard: string?
 	prompt.Name = "SearchPrompt"
 	prompt.ActionText = "Search"
 	prompt.ObjectText = piece.label
-	prompt.KeyboardKeyCode = Enum.KeyCode.G -- E opens and closes
+	prompt.KeyboardKeyCode = (Enum.KeyCode :: any)[HousePieces.SEARCH_KEY_NAME] -- E opens and closes, G heals
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
 	prompt.HoldDuration = 0.8
 	prompt.RequiresLineOfSight = false
