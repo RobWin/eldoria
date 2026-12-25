@@ -421,6 +421,42 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "realm enemies: shipwreck, burial, bandit and GuardSite-only camps get no people mixed in",
+		run = function(s)
+			local camps = {}
+			local marks: { { kind: string?, guard: string? } } = {
+				{ kind = "shipwreck", guard = "Shipwreck_1" },
+				{ kind = "burial", guard = "Burial_1" },
+				{ guard = "Chapel_1" },
+				{ kind = "shipwreck" },
+				{ kind = "bandit", guard = "Camp_1" },
+			}
+			for index = 1, 20 do
+				local mark = marks[(index - 1) % #marks + 1]
+				local spawns = {}
+				for n = 1, 5 do
+					table.insert(spawns, { x = n, y = 0, z = 0 })
+				end
+				camps[index] = {
+					x = index,
+					z = 0,
+					boss = index % 4 == 0,
+					guardKind = mark.kind,
+					guard = mark.guard,
+					spawns = spawns,
+				}
+			end
+			local plain = s.enemies.roster(camps)
+			for _, realm in ipairs({ "Humans", "Elves", "Dwarves", "Orcs", "four" }) do
+				for index, camp in ipairs(s.enemies.roster(camps, realm)) do
+					for n, enemy in ipairs(camp.enemies) do
+						expect(enemy.kind == plain[index].enemies[n].kind, realm .. " camp " .. index)
+					end
+				end
+			end
+		end,
+	},
+	{
 		name = "realm enemies: 2 to 4 per camp, deterministic, a boss first in a boss camp",
 		run = function(s)
 			local camps = {}

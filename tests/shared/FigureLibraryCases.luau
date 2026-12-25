@@ -241,6 +241,9 @@ local cases: { Case } = {
 					error("no access")
 				end)
 				check(creatures and #creatures:GetChildren() == 0, mode .. ": folder exists, no templates")
+				for _, kind in TYPES do
+					check(library.settled(kind), mode .. ": settled " .. kind)
+				end
 				check(#warnings == 4, mode .. ": one warning per asset, got " .. #warnings)
 				for _, entry in library.RACES do
 					check(asked[entry.assetId] == 2, mode .. ": two attempts")
@@ -255,6 +258,105 @@ local cases: { Case } = {
 					check(model, kind .. ": without a variant")
 				end
 			end
+		end,
+	},
+	{
+		name = "figures: a type is pending until all its assets are done; Greenvale and the camps wait for that",
+		run = function(s)
+			local library = s.load()
+			check(not library.settled("OrcRaider") and not library.settled("ElfRogue"), "before start")
+			check(library.settled("Bandit") and library.settled(nil), "no figures, nothing to wait for")
+			local threads: { () -> () } = {}
+			local assets = s.roblox.Instance.new("Folder")
+			library.start({
+				assets = assets,
+				loadAsset = function(id: number): any
+					return fakeAsset(s, library, raceOf(library, id))
+				end,
+				spawn = function(fn: () -> ())
+					table.insert(threads, fn)
+				end,
+				wait = function()
+					coroutine.yield()
+				end,
+				warn = function() end,
+			})
+			local polled = 0
+			check(not library.awaitSettled(function(seconds: number)
+				polled += seconds
+			end), "gives up")
+			check(polled > library.LOAD_ATTEMPTS * library.LOAD_TIMEOUT, "longer than all load attempts")
+			-- One asset after the other; the inner load thread runs synchronously.
+			local queued = threads
+			threads = {}
+			local function finishAsset(index: number)
+				local co = coroutine.create(queued[index])
+				assert(coroutine.resume(co))
+				for _, load in threads do
+					coroutine.wrap(load)()
+				end
+				threads = {}
+				while coroutine.status(co) == "suspended" do
+					assert(coroutine.resume(co))
+				end
+			end
+			finishAsset(1)
+			check(library.settled("OrcRaider") and not library.settled("DwarfOutlaw"), "orc only")
+			finishAsset(2)
+			finishAsset(3)
+			check(library.settled("DwarfOutlaw") and not library.settled("ElfRogue"), "one of two elf assets")
+			finishAsset(4)
+			check(library.settled("ElfRogue"), "both elf assets")
+			check(
+				library.awaitSettled(function()
+					error("nothing to wait for")
+				end),
+				"all settled"
+			)
+		end,
+	},
+	{
+		name = "figures: no assets folder and the hub settle at once; the hub loads nothing",
+		run = function(s)
+			local library = s.load()
+			library.start({ warn = function() end })
+			for _, kind in TYPES do
+				check(library.settled(kind), "missing folder: " .. kind)
+			end
+			local hub = s.load()
+			local assets = s.roblox.Instance.new("Folder")
+			hub.start({
+				assets = assets,
+				spawn = function()
+					error("the hub must not load")
+				end,
+			}, "hub")
+			for _, kind in TYPES do
+				check(hub.settled(kind), "hub: " .. kind)
+			end
+			check(#assets:GetChildren() == 0, "no folder in the hub")
+			check(
+				hub.awaitSettled(function()
+					error("nothing to wait for")
+				end),
+				"hub"
+			)
+		end,
+	},
+	{
+		name = "figures: spawners wait without a yield in makeEnemy (source pins)",
+		run = function(s)
+			local server = s.read(SERVER)
+			check(
+				string.find(server, "local ready = FigureLibrary.settled(def[1].Template)", 1, true),
+				"Greenvale skips pending figures"
+			)
+			local wait = string.find(server, "FigureLibrary.awaitSettled()", 1, true)
+			local step = string.find(server, "pcall(director.step)", 1, true)
+			check(wait and step and wait < step, "the camp loop waits")
+			local from = string.find(server, "local function makeEnemy(config, position)", 1, true) :: number
+			local make = string.sub(server, from, string.find(server, "\nend\n", from, true) :: number)
+			check(not string.find(make, "Settled", 1, true), "makeEnemy does not wait")
 		end,
 	},
 	{
@@ -302,7 +404,7 @@ local cases: { Case } = {
 					Template = kind,
 					Name = kind,
 					Health = tonumber(string.match(block, "Health = (%d+)")),
-					Damage = tonumber(string.match(block, "Damage = (%d+)")),
+					Damage = tonumber(string.match(block, "Damage = ([%d%.]+)")),
 					WalkSpeed = tonumber(string.match(block, "WalkSpeed = (%d+)")),
 				}
 				local applied, ok, code = s.stats.applyTo(config, 7)
@@ -319,7 +421,7 @@ local cases: { Case } = {
 				"own stream"
 			)
 			check(s.stats.PRESET_STREAM > s.stats.RANK_STREAM, "apart from the other streams")
-			check(string.find(server, "FigureLibrary.start()", 1, true), "preload at boot")
+			check(string.find(server, "FigureLibrary.start(nil, placeBoot.role)", 1, true), "preload at boot")
 			check(string.find(server, "FigureLibrary.topple(root, humanoid)", 1, true), "death pose")
 			check(string.find(server, "attachFigureWeapon(model, config, position)", 1, true), "weapon")
 		end,

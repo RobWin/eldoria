@@ -44,15 +44,25 @@ local ROWS = {
 	{ id = "DB", people = "bandit", weaponType = "dagger" },
 	{ id = "HU", people = "undead", weaponType = "hammer" },
 	{ id = "SH", people = "human", weaponType = "spear" },
+	{ id = "OD", people = "orc", weaponType = "dagger" },
+	{ id = "WD", people = "dwarf", weaponType = "dagger" },
+	{ id = "ED", people = "elf", weaponType = "dagger" },
 	{ id = "Bow", people = "goblin", weaponType = "bow" },
 }
 
 local cases: { Case } = {
 	{
-		name = "weaponloot template map: exactly goblin, bandit, skeleton and kobold, every pool non-empty",
+		name = "weaponloot template map: exactly goblin, bandit, skeleton, kobold and the figures, every pool non-empty",
 		run = function(s)
-			local expected: { [string]: string } =
-				{ Goblin = "goblin", Bandit = "bandit", Skeleton = "undead", Kobold = "goblin" }
+			local expected: { [string]: string } = {
+				Goblin = "goblin",
+				Bandit = "bandit",
+				Skeleton = "undead",
+				Kobold = "goblin",
+				OrcRaider = "orc",
+				DwarfOutlaw = "dwarf",
+				ElfRogue = "elf",
+			}
 			local n = 0
 			for template, people in pairs(s.loot.TEMPLATE_PEOPLE) do
 				n += 1
@@ -60,7 +70,7 @@ local cases: { Case } = {
 				eq(s.loot.DROP_CHANCE[people], 0.06, "drop chance " .. people)
 				check(s.loot.rollEnemyDrop(template, s.defs.rows, 0, 0) ~= nil, "empty pool " .. template)
 			end
-			eq(n, 4, "mapped templates")
+			eq(n, 7, "mapped templates")
 			local server = s.read(SERVER)
 			for template in pairs(expected) do
 				check(
@@ -127,8 +137,8 @@ local cases: { Case } = {
 					seen[id] = true
 				end
 				for _, row in ipairs(s.defs.rows) do
-					if row.weaponType == "axe" then
-						-- The peoples of the four templates have no axe; WeaponLootRealmCases covers the others.
+					if row.weaponType == "axe" and people ~= "dwarf" and people ~= "orc" then
+						-- The other peoples of these templates have no axe.
 						check(not seen[row.id], "axe from the own people of " .. template .. ": " .. row.id)
 					end
 					eq(seen[row.id] == true, row.people == people, template .. " reach " .. row.id)

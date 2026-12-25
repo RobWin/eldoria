@@ -160,6 +160,31 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "hitfeedback cueLayout: the longest cue fits the screen, at most 60 px, and the rows never overlap",
+		run = function(m)
+			local cue = m.CUE
+			local perPixel = 17 -- the longest cue is 17 times as wide as its text size
+			for _, view in ipairs({
+				{ w = 1280, h = 720, size = 60, attackY = 518.4 }, -- 72 %
+				{ w = 1920, h = 1080, size = 60, attackY = 777.6 },
+				{ w = 600, h = 900, size = 33, attackY = 648 }, -- (600 - 2 * 19) / 17
+				{ w = 1280, h = 600, size = 60, attackY = 440 }, -- pushed down: 372 + 60 + 8
+			}) do
+				local name = view.w .. "x" .. view.h
+				local layout = m.cueLayout(perPixel, view.w, view.h)
+				assert(layout.textSize == view.size, name .. ": text size " .. layout.textSize)
+				assert(layout.width == view.size * perPixel + 2 * cue.OUTLINE, name .. ": text plus outline")
+				assert(layout.width <= view.w - 2 * cue.SIDE_MARGIN, name .. ": inside the screen")
+				assert(math.abs(layout.ownY - 0.62 * view.h) < 1e-6, name .. ": first row")
+				assert(math.abs(layout.attackY - view.attackY) < 1e-6, name .. ": second row")
+				local gap = layout.attackY - layout.ownY - layout.textSize - 2 * cue.OUTLINE
+				assert(gap > 0, name .. ": the outlines do not touch")
+			end
+			assert(m.cueLayout(perPixel, 10, 10).textSize == 1, "tiny screen: never below 1")
+			assert(m.cueLayout(0, 1280, 720).textSize == 60, "nothing measured: the maximum")
+		end,
+	},
+	{
 		name = "hitfeedback arrivals: the next drop of the announced victim waits for the shot, once and not forever",
 		run = function(m)
 			local A, state = m.Arrivals, {}

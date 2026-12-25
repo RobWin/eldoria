@@ -77,6 +77,13 @@ local function feedback(s: any): any
 	world.tweens, world.shakes, world.pulses, world.bound = {}, {}, {}, {}
 	world.services.Debris = { AddItem = function() end }
 	world.services.GuiService = { ReducedMotionEnabled = false }
+	-- 0.6 of the text size per character. Only the call that does not yield exists here.
+	world.services.TextService = {
+		GetTextSize = function(_: any, text: string, size: number, font: any, _frame: any): any
+			eq(font, roblox.Enum.Font.GothamBlack, "measured in the font of the label")
+			return roblox.Vector2.new(math.ceil((utf8.len(text) :: number) * 0.6 * size), size)
+		end,
+	}
 	world.services.TweenService = {
 		Create = function(_: any, target: any): any
 			table.insert(world.tweens, target)
@@ -160,6 +167,8 @@ local function feedback(s: any): any
 	world.mob = living(world.newCharacter(roblox.Vector3.new(0, 3, -30)))
 	world.mob.Parent = enemies
 	world.run("src/client/EldoriaHitFeedback.client.luau")
+	world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette").AbsoluteSize =
+		roblox.Vector2.new(1280, 720)
 	local _, other = world.join("Other", roblox.Vector3.new(0, 3, -6))
 	world.other = living(other)
 
@@ -668,6 +677,43 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Combat feedback client: all block texts have one size, fit the screen and never overlap, in both languages",
+		run = function(s)
+			local world = feedback(s)
+			local gui = world.player:FindFirstChild("PlayerGui"):FindFirstChild("EldoriaHitVignette")
+			local own, attack = gui:FindFirstChild("Blocked"), gui:FindFirstChild("AttackBlocked")
+			local longest =
+				{ ["de-de"] = "Deine Deckung ist gebrochen!", ["en-us"] = "Your guard is broken!" }
+			for locale, text in pairs(longest) do
+				world.player.LocaleId = locale
+				for _, view in ipairs({ { 1280, 720 }, { 1920, 1080 }, { 600, 900 } }) do
+					local width, height = view[1], view[2]
+					gui.AbsoluteSize = s.client.roblox.Vector2.new(width, height)
+					local name = string.format("%s %dx%d", locale, width, height)
+					local perPixel = 0.6 * #text
+					local expected = math.min(60, math.floor((width - 38) / perPixel))
+					for _, outcome in ipairs({ "blocked", "guardBreak" }) do
+						world.send("IncomingHit", { outcome = outcome, damage = 0 })
+						world.send(
+							"CombatResult",
+							{ ok = true, source = "melee", hit = true, outcome = outcome, damage = 0 }
+						)
+						for _, label in ipairs({ own, attack }) do
+							eq(label.TextSize, expected, name .. ": text size")
+							assert(not label.TextScaled, name .. ": never shrunk by the engine")
+							local box = label.Size.X.Offset
+							assert(box >= expected * 0.6 * #label.Text + 6, name .. ": text and outline fit")
+							assert(box <= width, name .. ": inside the screen")
+						end
+						eq(own.Size, attack.Size, name .. ": same box")
+						local rows = attack.Position.Y.Offset - own.Position.Y.Offset
+						assert(rows >= expected + 6, name .. ": rows apart")
+					end
+				end
+			end
+		end,
+	},
+	{
 		name = "Combat feedback client: the attacker reads block and guard break on an own label, at the arrival, also without a victim",
 		run = function(s)
 			local world = feedback(s)
@@ -689,7 +735,7 @@ local cases: { Case } = {
 				local label = if target then "victim: " else "no victim: "
 				local spark = if target then "* " else ""
 				result("melee", "blocked", target)
-				eq(world.blockText("AttackBlocked"), "Geblockt", label .. "melee, at once")
+				eq(world.blockText("AttackBlocked"), "Gegner blockt", label .. "melee, at once")
 				eq(world.shown(), if target then spark .. "weaponClash" else "", label .. "spark and clash")
 				result("melee", "guardBreak", target)
 				eq(world.blockText("AttackBlocked"), "Deckung durchbrochen!", label .. "guard break")
@@ -699,7 +745,11 @@ local cases: { Case } = {
 					world.frame(0.4)
 					eq(world.blockText("AttackBlocked"), "", label .. source .. ": still flying")
 					world.frame(0.2)
-					eq(world.blockText("AttackBlocked"), "Geblockt", label .. source .. ": at the arrival")
+					eq(
+						world.blockText("AttackBlocked"),
+						"Gegner blockt",
+						label .. source .. ": at the arrival"
+					)
 					world.shown()
 				end
 				result("melee", "dodged", target)
@@ -709,7 +759,7 @@ local cases: { Case } = {
 			eq(#world.pulses + #world.shakes, 0, "no screen effect for the attacker")
 			world.player.LocaleId = "en-us"
 			result("melee", "blocked", world.other)
-			eq(world.blockText("AttackBlocked"), "Blocked", "English")
+			eq(world.blockText("AttackBlocked"), "Enemy blocked", "English")
 			result("melee", "guardBreak", world.other)
 			eq(world.blockText("AttackBlocked"), "Guard broken!", "English guard break")
 		end,

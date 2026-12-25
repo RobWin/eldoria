@@ -272,7 +272,7 @@ An item is either worn or in the grid, never both, and only a worn weapon or too
 - **Tuning open**: with `maxReduction` 0.8, `halfPoint` 100 and the example armor values (3, 8, 10) a full set of 21 armor blocks only about 14 percent. Studio UNVERIFIED.
 
 ## Findable armor and underclothes (Lune tests only; Studio UNVERIFIED)
-- **Loot**: `src/server/ArmorLoot.luau` (server only, placeholder weights) gives all nine armor pieces; helmet (IronHelm), ring and amulet are rarer. Chests: armor group 8 of 142. Goblin, Bandit, Skeleton and Kobold: 5 % when no weapon dropped (Normal rank; higher ranks scale it, see ENEMY-RANKS-DESIGN.md); bosses keep their guaranteed weapon.
+- **Loot**: `src/server/ArmorLoot.luau` (server only, placeholder weights) gives all nine armor pieces; helmet (IronHelm), ring and amulet are rarer. Chests: armor group 8 of 142. Goblin, Bandit, Skeleton, Kobold, OrcRaider, DwarfOutlaw and ElfRogue: 5 % when no weapon dropped (Normal rank; higher ranks scale it, see ENEMY-RANKS-DESIGN.md); bosses keep their guaranteed weapon.
 - **Base look**: with nothing equipped the race kit's clothing is hidden (except the Orc's `Orc_WarKilt`, its underclothes); `CreatureFactory` paints shirt and shorts in cloth colour and lower legs and feet in skin colour. A helmet piece no longer removes the hair (`EldoriaRaceSystem`); the race preview uses the same filter. An approved body (`HumanoidDescription`) or a custom body mesh keeps its own colours.
 
 ## Settlement stash and first upgrade (issue #2; wired session-only, provisional)

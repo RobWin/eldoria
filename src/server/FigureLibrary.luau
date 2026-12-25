@@ -5,7 +5,9 @@
 	ServerStorage.EldoriaAssets.Creatures."<Type>_<presetId>", which AssetLibrary.GetCreature hands to the enemy
 	spawner. The rig logic comes from tools/roblox/test-roster/BuildRoster.luau and RosterRules.luau.
 
-	  FigureLibrary.start()                          -- once, from the composition root; returns at once
+	  FigureLibrary.start(nil, role)                 -- once, from the composition root; returns at once
+	  FigureLibrary.settled(template)                -- false while an asset of that enemy type is still loading
+	  FigureLibrary.awaitSettled()                   -- yields until all are settled, bounded
 	  FigureLibrary.variantFor(template, u)          -- preset id of one enemy spawn
 	  FigureLibrary.spawnModel(race, presetIdOrSeed) -- unparented clone, nil while not loaded
 	  FigureLibrary.topple(model, root, humanoid)    -- corpse of a figure enemy
@@ -18,6 +20,8 @@ local FigureLibrary = {}
 FigureLibrary.SOURCE = "FigureLibrary" -- attribute "Source" of a published template
 FigureLibrary.LOAD_TIMEOUT = 20 -- seconds per attempt
 FigureLibrary.LOAD_ATTEMPTS = 2
+-- Upper bound of awaitSettled: longer than all attempts of one asset.
+FigureLibrary.SETTLE_TIMEOUT = FigureLibrary.LOAD_ATTEMPTS * FigureLibrary.LOAD_TIMEOUT + 10
 FigureLibrary.TOPPLE_SECONDS = 0.4
 local TOPPLE_LIFT = 0.5 -- studs, so the body does not lie half in the ground
 local POLL = 0.1
@@ -76,6 +80,10 @@ local JOINTS = {
 local manifest: any = nil
 local built: { [string]: any } = {} -- [presetId] = published template
 local started = false
+local pending: { [string]: number } = {} -- [template] = assets that have neither loaded nor failed
+for _, entry in FigureLibrary.RACES do
+	pending[entry.template] = (pending[entry.template] or 0) + 1
+end
 
 local function getManifest(): any
 	if manifest == nil then
@@ -198,6 +206,27 @@ function FigureLibrary.spawnModel(race: string, presetIdOrSeed: any): any
 	end
 	local template = if id then built[id] else nil
 	return if template then template:Clone() else nil
+end
+
+-- True when nothing more will be loaded for this enemy type, whether it worked or not. Also for other types.
+function FigureLibrary.settled(template: any): boolean
+	return (pending[template] or 0) == 0
+end
+
+-- Waits until every figure type is settled, at most SETTLE_TIMEOUT. false after the timeout. Yields.
+function FigureLibrary.awaitSettled(wait: ((number) -> ())?): boolean
+	local pause: (number) -> () = wait or task.wait
+	local waited = 0
+	while next(pending) ~= nil and waited < FigureLibrary.SETTLE_TIMEOUT do
+		pause(POLL)
+		waited += POLL
+	end
+	return next(pending) == nil
+end
+
+local function settle(template: string)
+	local left = (pending[template] or 0) - 1
+	pending[template] = if left > 0 then left else nil
 end
 
 local function vec(t: { number }): Vector3
@@ -428,15 +457,20 @@ local function defaultDeps(): any
 end
 
 -- Creates the Creatures folder at once, then loads the four assets in the background. `overrides` replaces the
--- engine calls in tests.
-function FigureLibrary.start(overrides: any?)
+-- engine calls in tests. The hub (PlaceConfig role "hub") loads nothing.
+function FigureLibrary.start(overrides: any?, role: string?)
 	if started then
 		return
 	end
 	started = true
+	if role == "hub" then
+		table.clear(pending)
+		return
+	end
 	local deps: any = overrides or defaultDeps()
 	if not deps.assets then
 		deps.warn("[Eldoria] ServerStorage.EldoriaAssets is missing; no figures")
+		table.clear(pending)
 		return
 	end
 	local creatures = deps.assets:FindFirstChild("Creatures")
@@ -463,6 +497,7 @@ function FigureLibrary.start(overrides: any?)
 			if not ok then
 				deps.warn(`[Eldoria] figures of {entry.race} failed: {err}`)
 			end
+			settle(entry.template)
 		end)
 	end
 end

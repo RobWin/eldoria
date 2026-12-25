@@ -23,7 +23,7 @@ local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
-FigureLibrary.start()
+FigureLibrary.start(nil, placeBoot.role)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
@@ -1833,8 +1833,8 @@ local YOUNGWYVERN = {
 local ORCRAIDER = {
 	Template = "OrcRaider",
 	Name = "Orc Raider",
-	Health = 70,
-	Damage = 12,
+	Health = 50,
+	Damage = 10.4,
 	WalkSpeed = 13,
 	AggroRange = 45,
 	HipHeight = 2.0,
@@ -1847,7 +1847,7 @@ local ORCRAIDER = {
 local DWARFOUTLAW = {
 	Template = "DwarfOutlaw",
 	Name = "Dwarf Outlaw",
-	Health = 65,
+	Health = 48,
 	Damage = 11,
 	WalkSpeed = 12,
 	AggroRange = 40,
@@ -1960,7 +1960,9 @@ task.spawn(function()
 	while true do
 		for i, def in ipairs(spawnDefs) do
 			local existing = spawned[i]
-			if not disabledSpawns[i] and not isAliveEnemy(existing) then
+			-- A figure that is still loading waits for a later round.
+			local ready = FigureLibrary.settled(def[1].Template) and not disabledSpawns[i]
+			if ready and not isAliveEnemy(existing) then
 				-- A parented, not-Dead enemy that failed the check is a husk (parts gone, e.g. fallen
 				-- below FallenPartsDestroyHeight). Destroy it so it neither accumulates nor stays in
 				-- vendor Mobs activeMobs (pruned once unparented, Mobs.luau:424-425). Dead enemies keep
@@ -2049,6 +2051,8 @@ if placeBoot.role == "realm" then
 		director.shutdown()
 	end)
 	task.spawn(function()
+		-- No camp before the figures have loaded or failed, else its enemies keep the factory models.
+		FigureLibrary.awaitSettled()
 		while running do
 			local ok, err = pcall(director.step)
 			if not ok then

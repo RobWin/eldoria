@@ -25,7 +25,7 @@ local PEOPLE_PACKS: { [string]: { string } } = {
 	raiders = { "OrcRaider", "DwarfOutlaw", "ElfRogue" },
 }
 
--- The people that mix into the other camps (not the bandit camps) of a realm, by PlaceConfig realm name.
+-- The people that mix into the default camps of a realm (no GuardKind, no GuardSite), by PlaceConfig realm name.
 local REALM_PEOPLE: { [string]: { string } } = {
 	Humans = { "OrcRaider", "ElfRogue" },
 	Elves = { "OrcRaider" },
@@ -45,7 +45,7 @@ local BOSSES = {
 -- camp has places; the first enemy of a boss camp is the boss. A bandit camp (guardKind) has bandits and the
 -- Bandit Captain only, and does not take a turn in the boss rotation. guard is passed through for the loot lock.
 -- A camp of a PEOPLE_PACKS kind holds that people (a boss camp keeps the boss of the rotation first). With a realm,
--- the second and fourth enemy of every other camp is one of its REALM_PEOPLE.
+-- the second and fourth enemy of every camp without guardKind and guard is one of its REALM_PEOPLE; a boss never.
 function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 	local out = {}
 	local bosses = 0
@@ -53,7 +53,8 @@ function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 		local bandits = camp.guardKind == BANDIT_KIND
 		local pack = if bandits then BANDIT_PACK else PACKS[(index - 1) % #PACKS + 1]
 		local people = PEOPLE_PACKS[camp.guardKind or ""]
-		local mix = if bandits or realm == nil then nil else REALM_PEOPLE[realm]
+		local plain = camp.guardKind == nil and camp.guard == nil
+		local mix = if plain and realm ~= nil then REALM_PEOPLE[realm] else nil
 		local enemies = {}
 		for n = 1, math.min(#camp.spawns, 2 + index % 3) do
 			local spot = camp.spawns[n]
