@@ -693,8 +693,35 @@ for _, case in ipairs(require("./shared/DeathRagdollCases")) do
 	})
 end
 -- The real EldoriaRaceSystem script against fake players that reproduce Roblox's avatar loading order.
+-- The look catalogue and the per-player choice (#338), both real inside the race script too.
+local lookData = loadPure("src/shared/Eldoria/LookData.luau", "LookData")
+local playerLooks = loadPure("src/server/PlayerLooks.luau", "PlayerLooks")
+local lookLoc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
+for _, case in ipairs(require("./shared/LookCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			data = lookData,
+			looks = playerLooks,
+			gate = cooldownGate,
+			loc = lookLoc,
+			read = fs.readFile,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/RaceRespawnCases")) do
-	table.insert(suites, { case = case, subject = { load = jointWriterSubject.load, roblox = roblox } })
+	table.insert(suites, {
+		case = case,
+		subject = {
+			load = jointWriterSubject.load,
+			roblox = roblox,
+			lookData = lookData,
+			playerLooks = playerLooks,
+			gate = cooldownGate,
+			visualDefs = movementPoseShieldDefs,
+			resolver = loadPure("src/shared/Eldoria/EquipmentVisualResolver.luau", "EquipmentVisualResolver"),
+		},
+	})
 end
 -- Movement 2a vendor SpeedModifier slot (fail open), loaded fresh per case.
 local speedModifierSource = fs.readFile("src/shared/SurvivorCore/systems/SpeedModifier.luau")

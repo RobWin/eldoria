@@ -1,0 +1,19 @@
+{
+  "id": "hideout-campfire",
+  "summary": "Hideout stage 1: campfire in a dressed stone ring with tripod and cauldron, log seats, firewood, skull stake and stash chest.",
+  "category": "structure",
+  "realms": [],
+  "tags": [
+    "hideout",
+    "hub",
+    "campfire",
+    "chest"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat hideout plot, pivot on the plot centre, door side towards the landing (+z)",
+    "maxSlopeDeg": 0,
+    "density": "1 per hideout plot",
+    "goesWith": []
+  }
+}
