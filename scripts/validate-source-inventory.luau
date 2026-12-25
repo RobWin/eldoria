@@ -381,6 +381,8 @@ local expected = {
 	"tests/shared/ProfileEnvelopeCases.luau",
 	"src/server/CampOps.luau",
 	"tests/shared/CampOpsCases.luau",
+	"src/shared/Eldoria/ItemLedger.luau",
+	"tests/shared/ItemLedgerCases.luau",
 	"src/server/TelemetryAdapter.luau",
 	"src/server/TelemetryRoot.luau",
 	"src/server/EldoriaTelemetry.server.luau",

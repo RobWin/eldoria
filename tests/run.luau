@@ -2756,6 +2756,24 @@ for _, case in ipairs(require("./shared/CampOpsCases")) do
 	table.insert(suites, { case = case, subject = campOpsSubject })
 end
 
+-- #12 (ADR 0027): the pure, unwired item ledger on the real grid, equipment, condition and transaction rules.
+local itemLedgerSubject = {
+	IL = loadPure("src/shared/Eldoria/ItemLedger.luau", "ItemLedger"),
+	GridInventory = loadPure("src/shared/Eldoria/GridInventory.luau", "GridInventory"),
+	EquipmentCore = loadPure("src/shared/Eldoria/EquipmentCore.luau", "EquipmentCore"),
+	ItemRules = itemRules,
+	getItem = catalog.Get,
+	items = catalog.Items,
+	core = transactionCore,
+	envelope = profileEnvelopeSubject.PE,
+	encode = profileEnvelopeSubject.encode,
+	read = fs.readFile,
+	listAll = listAll,
+}
+for _, case in ipairs(require("./shared/ItemLedgerCases")) do
+	table.insert(suites, { case = case, subject = itemLedgerSubject })
+end
+
 -- Telemetry adapter (fake AnalyticsService and Enum) and lifecycle root (fake telemetry/players/scheduler).
 local telemetryAdapter = luau.load(fs.readFile("src/server/TelemetryAdapter.luau"), {
 	debugName = "TelemetryAdapter",

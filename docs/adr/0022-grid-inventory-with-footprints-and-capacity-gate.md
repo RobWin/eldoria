@@ -1,6 +1,6 @@
 # ADR 0022: Grid inventory with footprints and an injected capacity gate
 
-**Status:** Accepted (owner decisions recorded during G1-G2b-2b, 2026-12-21). Implemented on branch `feat/ui-wow-style` (G2b-1 to G2b-2b-3); Lune tests and text guards only, not run in Studio. **Number provisional:** 0022 was free across the refs and worktrees checked when this ADR was written; renumber on merge if another branch takes it first.
+**Status:** Accepted (owner decisions recorded during G1-G2b-2b, 2026-12-21). Implemented on branch `feat/ui-wow-style` (G2b-1 to G2b-2b-3); Lune tests and text guards only, not run in Studio. **Number provisional:** 0022 was free across the refs and worktrees checked when this ADR was written; renumber on merge if another branch takes it first. [ADR 0027](0027-keep-every-owned-item-in-one-ledger.md) (Proposed) amends the count ledger decision from its slice 3 on.
 
 ## Context
 The adopted SurvivorCore inventory (ADR 0017) counts items per definition and has no spatial capacity: one slot per definition with an effectively unbounded stack (`STACK_LIMIT` 2^31-1, weight 0). The owner wants a Diablo-style grid where items occupy footprints, a full inventory refuses instead of hiding value in an overflow ledger, and one inventory authority (no second persistent inventory). Before G2b-2b-1 the Port's grant path wrote anything that did not fit into a hidden overflow ledger (ADR 0021 interim breach).
