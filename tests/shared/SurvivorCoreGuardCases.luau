@@ -2052,6 +2052,11 @@ local cases: { Case } = {
 				["123326976255521"] = true, -- roster_dwarf_v2
 				["112943993004804"] = true, -- roster_elf_m
 				["136130870064193"] = true, -- roster_elf_f
+				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
+				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
+				["135629253292812"] = true, -- hideout-campfire
+				["88964058392033"] = true, -- hideout-tent
+				["102928420577088"] = true, -- hideout-house
 			}
 			local exceptions = io.decodeJson(io.read("assets/catalog/license-exceptions.json"))
 			for _, id in ipairs({

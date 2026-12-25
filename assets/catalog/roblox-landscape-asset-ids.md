@@ -191,3 +191,16 @@ Nothing was placed; crypt walkability and roof seating are not tested. The earli
 
 Check scale (1 unit = 1 stud, confirmed once), colour (flat palette colours arrive grey),
 anchoring, yaw and collision for each model before use.
+
+## Hub hideout (campfire, tent, house)
+
+Uploaded on 2026-12-25 to the owner's account (userId 12232298137) after the owner's approval; moderation `Approved`.
+One Model per stage, main model only (no collision file; the runtime builds the collision boxes from
+`assets/specs/hideout-*.json`, see `docs/HIDEOUT-MODELS.md`). Meshes are named `Hideout <stage> | MOD <module>`.
+Source: `tools/gen/hideout.py` at the commit of this entry. Not walk-tested in Studio.
+
+| Model | Asset ID | sha256 of the uploaded GLB (`assets/export/`) |
+|---|---|---|
+| hideout-campfire | `135629253292812` | `3c3f4ce59cbe04335073e376a533e46cb2f451d8762f8917ec3b4d4f564a14a0` |
+| hideout-tent | `88964058392033` | `7f0282899704c60610dd26911b4b4cf73db410363d28a449367353c67628a51f` |
+| hideout-house | `102928420577088` | `40b117c488df34d0a1ca8e8e5db3e073ba317415dffdd7ca1f0cd2a5e9be1509` |
