@@ -69,7 +69,7 @@ Transitions (proposal): Preparing to Deployed; Deployed to Extracting, Dead, Sus
 - One active run per player at a time (Q3).
 
 ### 2.5 Exit, extraction and checkpoints
-- Exit is only via a valid extraction point: server checks run is Deployed, player is in range, and no conflicting state. The channel timer, interruption and result display belong to #3 ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md)).
+- Exit is only via a valid extraction point: server checks run is Deployed, player is in range, and no conflicting state. The channel timer, interruption and result display belong to #3 ([FR-103](../sys42/spec/wiki/functional-requirements/FR-103-expedition-loot-state-and-extraction-resolution.md)). A run that only gathers resources is a full extraction; no artifact, relic or kill is required (owner, 2026-12-25).
 - Checkpoints are server-recorded lifecycle facts (state, timestamp, last confirmed position/region) written at deploy, at Extracting start and at every terminal transition, so recovery after a crash can resolve each run to one state (QR-002). Whether checkpoints are also written periodically while Deployed is open (Q7). Storage is #12's single persistence authority, not a new store from #1.
 
 ### 2.6 Published death, disconnect and loss rules (draft wording)
