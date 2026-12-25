@@ -5,7 +5,7 @@
   "description": "Selectable female human heroes (human_f_hero_v1 plus eight kit presets) on the 15-part R15 rig: face, hair, skin tone, headgear, torso outfit, shins and footwear (men also the beard) are separate picks; a preset adds role, weaponClass and weaponId; the weapon is not part of the model. DRAFT generator output, not production art; unverified in Studio.",
   "source": "assets/source/eldoria-hero-human-f-v1.blend",
   "generator": "tools/gen/characters/heroes.py --race human_f (+ hero_human_kit.py, hero_human_overlaps.py, human_body.py, human_people.py, grooves.py, fur.py, orc_variants.py, variant_common.py, hands.py)",
-  "provenance": "procedural (no external mesh or texture); body meshes of the base bodies (human_body.py; women: human_people.py), head, hair and beards from human_people.py, hands from hands.py (human preset)",
+  "provenance": "procedural (no external mesh or texture); body meshes of the base bodies (human_body.py; women: human_people.py; hero kit copy of the forearm widened towards the wrist), head, hair and beards from human_people.py, hands from hands.py (human preset)",
   "referenceRig": "assets/specs/r15-reference-rig.json (measured in Studio 2026-12-20)",
   "units": {
     "blender": "metre",
@@ -134,8 +134,8 @@
           0.3388
         ],
         "LeftHand": [
-          0.3916,
-          0.8674,
+          0.4285,
+          0.9293,
           0.5985
         ],
         "RightUpperArm": [
@@ -149,8 +149,8 @@
           0.3388
         ],
         "RightHand": [
-          0.4541,
-          0.5881,
+          0.454,
+          0.6496,
           0.5187
         ],
         "LeftUpperLeg": [
@@ -556,8 +556,8 @@
           -0.0012
         ],
         "LeftHand": [
-          0.1111,
-          -0.242,
+          0.0926,
+          -0.2111,
           -0.076
         ],
         "RightUpperArm": [
@@ -571,9 +571,9 @@
           -0.0012
         ],
         "RightHand": [
-          0.0119,
-          -0.1024,
-          -0.0676
+          0.0118,
+          -0.0716,
+          -0.068
         ],
         "LeftUpperLeg": [
           0.0,
@@ -1320,23 +1320,23 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.3916,
-        0.8674,
+        0.4285,
+        0.9293,
         0.5985
       ],
       "bboxCentreOffsetStuds": [
-        0.1111,
-        -0.242,
+        0.0926,
+        -0.2111,
         -0.076
       ],
       "bboxCentreInPartStuds": [
-        0.1111,
-        -0.242,
+        0.0926,
+        -0.2111,
         -0.076
       ],
       "partSizeStuds": [
-        0.3916,
-        0.8674,
+        0.4285,
+        0.9293,
         0.5985
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
@@ -1594,23 +1594,23 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.4541,
-        0.5881,
+        0.454,
+        0.6496,
         0.5187
       ],
       "bboxCentreOffsetStuds": [
-        0.0119,
-        -0.1024,
-        -0.0676
+        0.0118,
+        -0.0716,
+        -0.068
       ],
       "bboxCentreInPartStuds": [
-        0.0119,
-        -0.1024,
-        -0.0676
+        0.0118,
+        -0.0716,
+        -0.068
       ],
       "partSizeStuds": [
-        0.4541,
-        0.5881,
+        0.454,
+        0.6496,
         0.5187
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
@@ -3934,9 +3934,9 @@
         }
       ],
       "bboxSizeStuds": [
-        0.5236,
+        0.5244,
         0.54,
-        0.5718
+        0.5727
       ],
       "bboxCentreOffsetStuds": [
         -0.0246,
@@ -3997,17 +3997,17 @@
         }
       ],
       "bboxSizeStuds": [
-        0.5236,
+        0.5244,
         0.54,
-        0.5717
+        0.5726
       ],
       "bboxCentreOffsetStuds": [
-        0.0246,
+        0.0247,
         -0.505,
         -0.001
       ],
       "bboxCentreInPartStuds": [
-        0.0246,
+        0.0247,
         -0.23,
         -0.001
       ],
@@ -4807,17 +4807,17 @@
         }
       ],
       "bboxSizeStuds": [
-        0.4884,
+        0.5083,
         0.38,
-        0.5376
+        0.5595
       ],
       "bboxCentreOffsetStuds": [
-        -0.0223,
+        -0.0232,
         -0.585,
         -0.0002
       ],
       "bboxCentreInPartStuds": [
-        -0.0223,
+        -0.0232,
         -0.31,
         -0.0002
       ],
@@ -4869,17 +4869,17 @@
         }
       ],
       "bboxSizeStuds": [
-        0.4883,
+        0.5083,
         0.38,
-        0.5376
+        0.5595
       ],
       "bboxCentreOffsetStuds": [
-        0.0223,
+        0.0233,
         -0.585,
         -0.0001
       ],
       "bboxCentreInPartStuds": [
-        0.0223,
+        0.0233,
         -0.31,
         -0.0001
       ],
@@ -5181,7 +5181,7 @@
       "sizes": {
         "heightStuds": 5.158,
         "bboxSizeStuds": [
-          2.2874,
+          2.2962,
           1.4317,
           5.1579
         ],
@@ -5589,7 +5589,7 @@
       "sizes": {
         "heightStuds": 5.158,
         "bboxSizeStuds": [
-          2.2874,
+          2.2962,
           1.4317,
           5.1579
         ],
@@ -6409,7 +6409,7 @@
       "sizes": {
         "heightStuds": 5.189,
         "bboxSizeStuds": [
-          2.3038,
+          2.304,
           1.5922,
           5.1887
         ],
@@ -6814,7 +6814,7 @@
       "sizes": {
         "heightStuds": 5.162,
         "bboxSizeStuds": [
-          2.2659,
+          2.2657,
           1.4436,
           5.1618
         ],
@@ -7213,7 +7213,7 @@
       "sizes": {
         "heightStuds": 5.261,
         "bboxSizeStuds": [
-          2.2874,
+          2.2962,
           1.4317,
           5.2614
         ],
@@ -8031,7 +8031,7 @@
       "sizes": {
         "heightStuds": 5.188,
         "bboxSizeStuds": [
-          2.3038,
+          2.304,
           1.5922,
           5.1877
         ],
@@ -8436,7 +8436,7 @@
       "sizes": {
         "heightStuds": 5.261,
         "bboxSizeStuds": [
-          2.2659,
+          2.2657,
           1.4436,
           5.2614
         ],
@@ -8759,9 +8759,9 @@
         "radius": 0.2,
         "mode": "half-Y",
         "samples": 76,
-        "maxOutside": 65,
+        "maxOutside": 61,
         "reason": "human-specific: the hand is built around the wrist ball of its hands.py preset (contained by that check, handQa.ownWristBall); the shared 0.2 half ball is wider than the human wrist. Hands stay at scale 1.",
-        "outside": 65
+        "outside": 61
       },
       {
         "id": "human_f-hand-wrist-ball-right",
@@ -8771,9 +8771,9 @@
         "radius": 0.2,
         "mode": "half-Y",
         "samples": 76,
-        "maxOutside": 63,
+        "maxOutside": 61,
         "reason": "human-specific: the hand is built around the wrist ball of its hands.py preset (contained by that check, handQa.ownWristBall); the shared 0.2 half ball is wider than the human wrist. Hands stay at scale 1.",
-        "outside": 63
+        "outside": 61
       },
       {
         "id": "human_f-torso-shoulder-ball-left",
@@ -9613,23 +9613,23 @@
             "required": 0.2
           },
           "human_f_way_wraps.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.495,
-            "area": 0.822,
+            "fraction": 0.453,
+            "area": 1.02,
             "required": 0.2
           },
           "human_f_way_wraps.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.405,
-            "area": 0.797,
+            "fraction": 0.371,
+            "area": 0.971,
             "required": 0.2
           },
           "human_f_way_skirt.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.522,
-            "area": 12.289,
+            "fraction": 0.523,
+            "area": 12.277,
             "required": 0.2
           },
           "human_f_way_belt.LowerTorso.hero_human_f@hero_human_f~3c3555": {
-            "fraction": 0.771,
-            "area": 2.714,
+            "fraction": 0.763,
+            "area": 2.662,
             "required": 0.5
           },
           "human_f_wraps.LeftLowerLeg.hero_human_f@hero_human_f~3141fe": {
@@ -9756,23 +9756,23 @@
             "required": 0.2
           },
           "human_f_way_wraps.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.495,
-            "area": 0.822,
+            "fraction": 0.453,
+            "area": 1.02,
             "required": 0.2
           },
           "human_f_way_wraps.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.405,
-            "area": 0.797,
+            "fraction": 0.371,
+            "area": 0.971,
             "required": 0.2
           },
           "human_f_way_skirt.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.522,
-            "area": 12.289,
+            "fraction": 0.523,
+            "area": 12.277,
             "required": 0.2
           },
           "human_f_way_belt.LowerTorso.hero_human_f@hero_human_f~3c3555": {
-            "fraction": 0.771,
-            "area": 2.714,
+            "fraction": 0.763,
+            "area": 2.662,
             "required": 0.5
           },
           "human_f_wraps.LeftLowerLeg.hero_human_f@hero_human_f~3141fe": {
@@ -9908,23 +9908,23 @@
             "required": 0.2
           },
           "human_f_mil_bracers.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.563,
-            "area": 1.626,
+            "fraction": 0.543,
+            "area": 1.761,
             "required": 0.2
           },
           "human_f_mil_bracers.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.514,
-            "area": 1.614,
+            "fraction": 0.495,
+            "area": 1.715,
             "required": 0.2
           },
           "human_f_mil_skirt.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.585,
-            "area": 9.911,
+            "fraction": 0.569,
+            "area": 9.887,
             "required": 0.2
           },
           "human_f_mil_belt.LowerTorso.hero_human_f@hero_human_f~2abe13": {
-            "fraction": 0.649,
-            "area": 2.852,
+            "fraction": 0.666,
+            "area": 2.78,
             "required": 0.5
           },
           "human_f_guards.LeftLowerLeg.hero_human_f@hero_human_f~3141fe": {
@@ -10060,23 +10060,23 @@
             "required": 0.2
           },
           "human_f_trap_bracers.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.52,
-            "area": 1.338,
+            "fraction": 0.546,
+            "area": 1.438,
             "required": 0.2
           },
           "human_f_trap_bracers.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.47,
-            "area": 1.327,
+            "fraction": 0.499,
+            "area": 1.389,
             "required": 0.2
           },
           "human_f_trap_coat.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.562,
-            "area": 9.145,
+            "fraction": 0.554,
+            "area": 8.958,
             "required": 0.2
           },
           "human_f_trap_belt.LowerTorso.hero_human_f@hero_human_f~104e8c": {
-            "fraction": 0.624,
-            "area": 3.114,
+            "fraction": 0.628,
+            "area": 3.016,
             "required": 0.5
           },
           "human_f_wraps.LeftLowerLeg.hero_human_f@hero_human_f~3141fe": {
@@ -10187,8 +10187,8 @@
             "required": 0.2
           },
           "human_f_smith_apron.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.623,
-            "area": 5.748,
+            "fraction": 0.614,
+            "area": 5.611,
             "required": 0.2
           },
           "human_f_smith_belt.LowerTorso.hero_human_f@hero_human_f~c7abd9": {
@@ -10294,23 +10294,23 @@
             "required": 0.2
           },
           "human_f_way_wraps.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.495,
-            "area": 0.822,
+            "fraction": 0.453,
+            "area": 1.02,
             "required": 0.2
           },
           "human_f_way_wraps.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.405,
-            "area": 0.797,
+            "fraction": 0.371,
+            "area": 0.971,
             "required": 0.2
           },
           "human_f_way_skirt.LowerTorso.hero_human_f@hero_human_f~b0d115": {
             "fraction": 0.519,
-            "area": 12.289,
+            "area": 12.277,
             "required": 0.2
           },
           "human_f_way_belt.LowerTorso.hero_human_f@hero_human_f~3c3555": {
-            "fraction": 0.753,
-            "area": 2.714,
+            "fraction": 0.745,
+            "area": 2.662,
             "required": 0.5
           },
           "foot_wraps.LeftFoot.hero_human_f@hero_human_f~000000": {
@@ -10426,23 +10426,23 @@
             "required": 0.2
           },
           "human_f_mil_bracers.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.563,
-            "area": 1.626,
+            "fraction": 0.543,
+            "area": 1.761,
             "required": 0.2
           },
           "human_f_mil_bracers.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.514,
-            "area": 1.614,
+            "fraction": 0.495,
+            "area": 1.715,
             "required": 0.2
           },
           "human_f_mil_skirt.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.581,
-            "area": 9.911,
+            "fraction": 0.565,
+            "area": 9.887,
             "required": 0.2
           },
           "human_f_mil_belt.LowerTorso.hero_human_f@hero_human_f~2abe13": {
-            "fraction": 0.649,
-            "area": 2.852,
+            "fraction": 0.666,
+            "area": 2.78,
             "required": 0.5
           },
           "human_f_guards.LeftLowerLeg.hero_human_f@hero_human_f~3141fe": {
@@ -10570,23 +10570,23 @@
             "required": 0.2
           },
           "human_f_trap_bracers.LeftLowerArm.hero_human_f@hero_human_f~a9b0c3": {
-            "fraction": 0.52,
-            "area": 1.338,
+            "fraction": 0.546,
+            "area": 1.438,
             "required": 0.2
           },
           "human_f_trap_bracers.RightLowerArm.hero_human_f@hero_human_f~ecc5aa": {
-            "fraction": 0.47,
-            "area": 1.327,
+            "fraction": 0.499,
+            "area": 1.389,
             "required": 0.2
           },
           "human_f_trap_coat.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.562,
-            "area": 9.145,
+            "fraction": 0.554,
+            "area": 8.958,
             "required": 0.2
           },
           "human_f_trap_belt.LowerTorso.hero_human_f@hero_human_f~104e8c": {
-            "fraction": 0.619,
-            "area": 3.114,
+            "fraction": 0.623,
+            "area": 3.016,
             "required": 0.5
           },
           "human_f_wraps.LeftLowerLeg.hero_human_f@hero_human_f~3141fe": {
@@ -10695,8 +10695,8 @@
             "required": 0.2
           },
           "human_f_smith_apron.LowerTorso.hero_human_f@hero_human_f~b0d115": {
-            "fraction": 0.613,
-            "area": 5.748,
+            "fraction": 0.604,
+            "area": 5.611,
             "required": 0.2
           },
           "human_f_smith_belt.LowerTorso.hero_human_f@hero_human_f~c7abd9": {
@@ -10789,8 +10789,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 99,
-          "cap": 99
+          "triangles": 116,
+          "cap": 116
         },
         {
           "pose": "standing",
@@ -10802,8 +10802,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 82,
-          "cap": 82
+          "triangles": 94,
+          "cap": 94
         },
         {
           "pose": "standing",
@@ -10815,8 +10815,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 99,
-          "cap": 99
+          "triangles": 116,
+          "cap": 116
         },
         {
           "pose": "standing",
@@ -10828,8 +10828,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 82,
-          "cap": 82
+          "triangles": 94,
+          "cap": 94
         },
         {
           "pose": "standing",
@@ -10867,8 +10867,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 99,
-          "cap": 99
+          "triangles": 116,
+          "cap": 116
         },
         {
           "pose": "standing",
@@ -10880,8 +10880,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 82,
-          "cap": 82
+          "triangles": 94,
+          "cap": 94
         },
         {
           "pose": "standing",
@@ -10893,8 +10893,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 99,
-          "cap": 99
+          "triangles": 116,
+          "cap": 116
         },
         {
           "pose": "standing",
@@ -10906,8 +10906,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 82,
-          "cap": 82
+          "triangles": 94,
+          "cap": 94
         },
         {
           "pose": "standing",
@@ -10971,8 +10971,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 103,
-          "cap": 103
+          "triangles": 114,
+          "cap": 114
         },
         {
           "pose": "standing",
@@ -10984,7 +10984,7 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 64,
+          "triangles": 62,
           "cap": 64
         },
         {
@@ -10997,8 +10997,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 103,
-          "cap": 103
+          "triangles": 114,
+          "cap": 114
         },
         {
           "pose": "standing",
@@ -11010,7 +11010,7 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 63,
+          "triangles": 60,
           "cap": 64
         },
         {
@@ -11075,8 +11075,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 67,
-          "cap": 67
+          "triangles": 80,
+          "cap": 80
         },
         {
           "pose": "standing",
@@ -11088,7 +11088,7 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 67,
+          "triangles": 66,
           "cap": 69
         },
         {
@@ -11101,8 +11101,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 67,
-          "cap": 67
+          "triangles": 80,
+          "cap": 80
         },
         {
           "pose": "standing",
@@ -11114,7 +11114,7 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 67,
+          "triangles": 64,
           "cap": 69
         },
         {
@@ -11153,8 +11153,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 99,
-          "cap": 99
+          "triangles": 116,
+          "cap": 116
         },
         {
           "pose": "standing",
@@ -11166,8 +11166,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 82,
-          "cap": 82
+          "triangles": 94,
+          "cap": 94
         },
         {
           "pose": "standing",
@@ -11179,8 +11179,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 99,
-          "cap": 99
+          "triangles": 116,
+          "cap": 116
         },
         {
           "pose": "standing",
@@ -11192,8 +11192,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 82,
-          "cap": 82
+          "triangles": 94,
+          "cap": 94
         },
         {
           "pose": "standing",
@@ -11257,8 +11257,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 103,
-          "cap": 103
+          "triangles": 114,
+          "cap": 114
         },
         {
           "pose": "standing",
@@ -11270,7 +11270,7 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 64,
+          "triangles": 62,
           "cap": 64
         },
         {
@@ -11283,8 +11283,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 103,
-          "cap": 103
+          "triangles": 114,
+          "cap": 114
         },
         {
           "pose": "standing",
@@ -11296,7 +11296,7 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 63,
+          "triangles": 60,
           "cap": 64
         },
         {
@@ -11361,8 +11361,8 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 67,
-          "cap": 67
+          "triangles": 80,
+          "cap": 80
         },
         {
           "pose": "standing",
@@ -11374,7 +11374,7 @@
             "LeftLowerArm",
             "LowerTorso"
           ],
-          "triangles": 67,
+          "triangles": 66,
           "cap": 69
         },
         {
@@ -11387,8 +11387,8 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 67,
-          "cap": 67
+          "triangles": 80,
+          "cap": 80
         },
         {
           "pose": "standing",
@@ -11400,7 +11400,7 @@
             "LowerTorso",
             "RightLowerArm"
           ],
-          "triangles": 67,
+          "triangles": 64,
           "cap": 69
         }
       ],
@@ -11436,8 +11436,8 @@
             "human_f_mil_bracers",
             "human_f_mil_skirt"
           ],
-          "capPerModulePair": 103,
-          "reason": "hanging forearm guards rest against the hip layers"
+          "capPerModulePair": 114,
+          "reason": "hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist"
         },
         {
           "styles": [
@@ -11460,8 +11460,8 @@
             "human_f_trap_bracers",
             "human_f_trap_coat"
           ],
-          "capPerModulePair": 67,
-          "reason": "layered garments of one outfit seat into each other"
+          "capPerModulePair": 80,
+          "reason": "hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist"
         },
         {
           "styles": [
@@ -11476,16 +11476,16 @@
             "human_f_way_belt",
             "human_f_way_wraps"
           ],
-          "capPerModulePair": 82,
-          "reason": "hanging forearm guards rest against the hip layers"
+          "capPerModulePair": 94,
+          "reason": "hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist"
         },
         {
           "styles": [
             "human_f_way_skirt",
             "human_f_way_wraps"
           ],
-          "capPerModulePair": 99,
-          "reason": "hanging forearm guards rest against the hip layers"
+          "capPerModulePair": 116,
+          "reason": "hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist"
         },
         {
           "styles": [
@@ -13766,7 +13766,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 65,
+        "outside": 61,
         "module": "body.LeftHand.hero_open"
       },
       {
@@ -13866,7 +13866,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 63,
+        "outside": 61,
         "module": "body.RightHand.hero_grip"
       },
       {
@@ -14117,6 +14117,55 @@
       }
     ],
     "jointBallsAddedByHero": [],
+    "wristFit": {
+      "minCover": 0.9,
+      "bendsDeg": [
+        -76,
+        -35,
+        35,
+        76
+      ],
+      "sides": [
+        {
+          "part": "RightHand",
+          "pose": "grip",
+          "armEndY": 0.132,
+          "forearmEndStuds": [
+            0.2571,
+            0.2904
+          ],
+          "cover": [
+            0.938,
+            0.939
+          ],
+          "outsideStuds": 0.0,
+          "necks": 0,
+          "bentOutsideStuds": 0.0,
+          "bentNotchRatio": 0.909,
+          "rearLipStuds": 0.0005,
+          "plusXStepStuds": 0.0151
+        },
+        {
+          "part": "LeftHand",
+          "pose": "open",
+          "armEndY": 0.132,
+          "forearmEndStuds": [
+            0.2571,
+            0.2904
+          ],
+          "cover": [
+            0.941,
+            0.937
+          ],
+          "outsideStuds": 0.0,
+          "necks": 0,
+          "bentOutsideStuds": 0.0,
+          "bentNotchRatio": 0.909,
+          "rearLipStuds": -0.0001,
+          "plusXStepStuds": 0.0006
+        }
+      ]
+    },
     "handQa": {
       "race": "human",
       "pose": {
@@ -14174,8 +14223,8 @@
           0.0
         ],
         "got": [
-          0.204,
-          0.242
+          0.318,
+          0.36
         ]
       },
       {
@@ -14340,7 +14389,7 @@
   "heroBody": {
     "generator": "tools/gen/characters/hero_human_kit.py (base-body meshes)",
     "proportions": "human_f",
-    "note": "the adult base body (female), meshes and rig pivots unchanged, body-type table 'female'; only the face materials are replaced by clothing colour on torso, upper arms and legs; sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale; hands: hands.py human preset at scale 1",
+    "note": "the adult base body (female), rig pivots unchanged and meshes unchanged except the forearm widened towards the wrist, body-type table 'female'; only the face materials are replaced by clothing colour on torso, upper arms and legs; sizeStuds, centres and attachments in heroBody.parts are BEFORE bodyScale; hands: hands.py human preset at scale 1",
     "pivotOffsetsLeftStuds": {
       "UpperTorso.LeftShoulderRigAttachment": [
         0.092,
@@ -14712,13 +14761,13 @@
       "LeftHand": {
         "module": "body.LeftHand.hero_open",
         "sizeStuds": [
-          0.3916,
-          0.8674,
+          0.4285,
+          0.9293,
           0.5985
         ],
         "centreInReferencePartStuds": [
-          0.1111,
-          -0.242,
+          0.0926,
+          -0.2111,
           -0.076
         ],
         "rigAttachmentsInReferenceFrame": {
@@ -14735,13 +14784,13 @@
         },
         "attachmentsRelativeToCentre": {
           "LeftWristRigAttachment": [
-            -0.1111,
-            0.374,
+            -0.0926,
+            0.3431,
             0.076
           ],
           "LeftGripAttachment": [
-            -0.1111,
-            0.084,
+            -0.0926,
+            0.0531,
             0.076
           ]
         }
@@ -14833,14 +14882,14 @@
       "RightHand": {
         "module": "body.RightHand.hero_grip",
         "sizeStuds": [
-          0.4541,
-          0.5881,
+          0.454,
+          0.6496,
           0.5187
         ],
         "centreInReferencePartStuds": [
-          0.0119,
-          -0.1024,
-          -0.0676
+          0.0118,
+          -0.0716,
+          -0.068
         ],
         "rigAttachmentsInReferenceFrame": {
           "RightWristRigAttachment": [
@@ -14856,14 +14905,14 @@
         },
         "attachmentsRelativeToCentre": {
           "RightWristRigAttachment": [
-            -0.0119,
-            0.2344,
-            0.0676
+            -0.0118,
+            0.2036,
+            0.068
           ],
           "RightGripAttachment": [
-            -0.0119,
-            -0.0556,
-            0.0676
+            -0.0118,
+            -0.0864,
+            0.068
           ]
         }
       },
@@ -15102,8 +15151,8 @@
           0.0
         ],
         "got": [
-          0.204,
-          0.242
+          0.318,
+          0.36
         ]
       },
       {
