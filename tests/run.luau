@@ -1937,6 +1937,14 @@ for _, case in ipairs(require("./shared/WorldGrantRulesCases")) do
 	})
 end
 
+-- Hub gate departure confirmation (pure rule with a fake clock, plus the wiring guard).
+for _, case in ipairs(require("./shared/HubGateConfirmCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = loadPure("src/server/TravelRules.luau", "TravelRules"), read = fs.readFile },
+	})
+end
+
 -- G2b-2b-3a: pure spill rules (fake RNG, fake spawn) plus source guards for the spill wiring.
 local spillRules = luau.load(fs.readFile("src/shared/Eldoria/SpillRules.luau"), {
 	debugName = "SpillRules",
