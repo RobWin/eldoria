@@ -5,7 +5,7 @@
   "maxTriangles": 24000,
   "kit": "human-casters",
   "race": "human",
-  "recipeVersion": 1,
+  "recipeVersion": 2,
   "baseSpec": "assets/specs/characters-human-mage-v1.json",
   "partsFile": "assets/characters/human-casters.parts.json",
   "names": {
@@ -89,21 +89,16 @@
   },
   "belt": {"sash": ["Belt_Sash"], "none": []},
   "pouch": {"none": []},
-  "dye": {
-    "top": {
-      "robe-long": {"material": "Charcoal", "colours": ["Charcoal", "Soot", "Slate", "Plum", "Moss", "Umber", "Navy"]},
-      "simple-long": {"material": "Charcoal", "colours": ["Charcoal", "Soot", "Slate", "Mist", "Linen", "Pale"]}
-    },
-    "legwear": {"material": "Soot", "colours": ["Soot", "Charcoal", "Slate", "Navy"]},
-    "outer": {
-      "over-sleeves": {"material": "Ash", "colours": ["Ash", "Mist", "Slate", "Moss", "Umber", "Linen"]},
-      "cloak-ragged": {"material": "Ash", "colours": ["Ash", "Mist", "Slate", "Moss", "Umber", "Linen"]}
-    },
-    "hat": {
-      "cowl": {"material": "Charcoal", "colours": ["Charcoal", "Soot", "Slate", "Plum", "Moss", "Umber", "Navy"]},
-      "wizard-pointed": {"material": "Ash", "colours": ["Ash", "Mist", "Slate", "Charcoal", "Soot", "Navy", "Plum"]}
-    },
-    "mask": {}
+  "dye": {"top": {}, "outer": {}, "hat": {}, "mask": {}},
+  "colourways": {
+    "map": {"Charcoal": "base", "Ash": "base", "Soot": "shade", "Wine": "shade", "Bone": "trim", "Glow": "trim", "Rune": "trim"},
+    "unmapped": ["Iron", "HairWhite", "HairSilver"],
+    "skipMeshes": "^Mage_(Hair|Beard|Brows|Moustache)",
+    "ways": {
+      "grey": {"base": "Mist", "shade": "Ash", "trim": "Pale"},
+      "dark": {"base": "Charcoal", "shade": "Soot", "trim": "Ash"},
+      "off-white": {"base": "Pale", "shade": "Fog", "trim": "Pale"}
+    }
   },
   "roles": {
     "apprentice": {

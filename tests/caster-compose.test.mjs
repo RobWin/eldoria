@@ -12,7 +12,7 @@ const text = file => fs.readFileSync(new URL(`../${file}`, import.meta.url), 'ut
 const hash = seed => createHash('sha256').update(JSON.stringify({...composeCaster(seed, data), recipeVersion: undefined})).digest('hex').slice(0, 16);
 
 test('same seed gives the same caster, golden seeds', () => {
-  assert.deepEqual([1, 7, 42].map(hash), ['932bc4efd42e38f1', 'c7f1c0e753044638', 'e3f44125cd3b5550']);
+  assert.deepEqual([1, 7, 42].map(hash), ['a0906f5732cd9931', '4ab7b7418a5da113', '80738cefaa62f899']);
   assert.equal(hash(7), hash(7));
 });
 
@@ -135,7 +135,7 @@ test('select rebuilds every composed caster from its picks, and rejects what is 
   assert.throws(() => selectCaster(swap('hat', 'hat.crown'), data), /not allowed/);
   // the cloak and the over-sleeves belong to the long robe: on the simple robe they are not offered
   const simple = picksOf(composeCaster(3, data), data);
-  const onSimple = pick => ({picks: [...simple.picks.filter(p => !/^(top|sleeves|outer)\./.test(p)), 'top.simple-long', 'sleeves.simple-long-bell', pick]});  // no colours: the old ones are not on the new robe
+  const onSimple = pick => ({picks: [...simple.picks.filter(p => !/^(top|sleeves|outer)\./.test(p)), 'top.simple-long', 'sleeves.simple-long-bell', pick], colourway: simple.colourway});  // the colourway stays
   assert.throws(() => selectCaster(onSimple('outer.cloak-ragged'), data), /not allowed/);
   assert.equal(selectCaster(onSimple('outer.none'), data).slots.sleeves, 'bell');
   assert.throws(() => selectCaster({...base, picks: [...base.picks, 'body.thin']}, data), /two picks/);
@@ -195,4 +195,63 @@ test('wizard hat (2f): fold, roll, shading and brim gates are in the spec, brim 
     assert.ok(spec.qa[body].faceVisibleMin.front >= 0.8 && spec.qa[body].faceVisibleMin.left30 >= 0.75);
     assert.ok(spec.qa[body].faceVisibleHatOnlyMin.front >= 0.9);
   }
+});
+
+const rgbOf = name => {  // the colour values of tools/gen/characters/human_mage.py (_COLOURS and DYE_COLOURS)
+  const src = fs.readFileSync(new URL('../tools/gen/characters/human_mage.py', import.meta.url), 'utf8');
+  const m = new RegExp(`"${name}": \\((\\d+), (\\d+), (\\d+)\\)`).exec(src);
+  assert.ok(m, `no colour value for ${name} in human_mage.py`);
+  return m.slice(1).map(Number);
+};
+
+test('every composed caster has exactly one colourway, applied to every worn cloth mesh', () => {
+  const ways = manifest.colourways.ways, seen = new Set();
+  for (let seed = 1; seed <= 400; seed++) {
+    const p = composeCaster(seed, data);
+    assert.ok(Object.hasOwn(ways, p.colourway), `seed ${seed}: ${p.colourway}`);
+    seen.add(p.colourway);
+    const way = ways[p.colourway];
+    const cloth = p.addons.filter(n => n.startsWith('Mage_') && !/^Mage_(Hair|Beard|Brows|Moustache)/.test(n));
+    assert.deepEqual(Object.keys(p.dye).sort(), cloth.sort(), `seed ${seed}: every worn cloth mesh is remapped, nothing else`);
+    const targets = new Set(Object.values(p.dye).flatMap(map => Object.values(map)));
+    for (const t of targets) assert.ok([way.base, way.shade, way.trim].map(n => `Mage_${n}`).includes(t), `seed ${seed}: ${t} is not of the colourway`);
+    for (const map of Object.values(p.dye)) assert.deepEqual(map, p.dye[cloth[0]], `seed ${seed}: one map for all meshes`);
+    for (const material of ['Wine', 'Glow', 'Bone', 'Rune']) {
+      assert.equal(Object.values(p.dye)[0][`Mage_${material}`], `Mage_${way[manifest.colourways.map[material]]}`, `seed ${seed}: ${material}`);
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(ways).sort(), 'all colourways occur');
+});
+
+test('the colours of every colourway are neutral and muted (RGB max - min <= 16)', () => {
+  for (const [name, way] of Object.entries(manifest.colourways.ways)) {
+    for (const colour of Object.values(way)) {
+      const rgb = rgbOf(colour);
+      assert.ok(Math.max(...rgb) - Math.min(...rgb) <= 16, `${name}: ${colour} ${rgb}`);
+    }
+  }
+  assert.deepEqual(Object.keys(manifest.dye).sort(), ['hat', 'mask', 'outer', 'top']);
+  for (const slot of Object.values(manifest.dye)) assert.deepEqual(slot, {});  // no per-slot (chromatic) recolours any more
+});
+
+test('the colourway is a separate stream: every other pick of a seed is the one the stock composer made (fixture from HEAD)', () => {
+  const fixture = JSON.parse(text('tests/fixtures/caster-compose/slots-1-1000.json'));
+  for (const [seed, want] of Object.entries(fixture)) {
+    const p = composeCaster(Number(seed), data);
+    const core = {role: p.role, body: p.body, tone: p.tone, hairColour: p.hairColour, slots: p.slots, swaps: p.swaps, addons: p.addons, triangles: p.triangles};
+    assert.equal(createHash('sha256').update(JSON.stringify(core)).digest('hex').slice(0, 12), want, `seed ${seed}`);
+  }
+});
+
+test('select needs a known colourway; the parts file lists the colourways', () => {
+  const base = picksOf(composeCaster(3, data), data);
+  const {colourway, ...withoutWay} = base;
+  assert.ok(colourway);
+  assert.throws(() => selectCaster(withoutWay, data), /pick required for colourway/);
+  assert.throws(() => selectCaster({...base, colourway: 'crimson'}, data), /unknown colourway/);
+  assert.deepEqual(selectCaster({...base, colourway: 'dark'}, data).colourway, 'dark');
+  assert.deepEqual(base.colours, {});
+  const parts = JSON.parse(text(manifest.partsFile));
+  assert.deepEqual(Object.keys(parts.colourways.ways), Object.keys(manifest.colourways.ways));
+  assert.ok(parts.parts.every(p => !p.recolour), 'no slot recolours in the parts file');
 });

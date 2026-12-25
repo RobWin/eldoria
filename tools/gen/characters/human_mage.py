@@ -80,11 +80,10 @@ cc.PALETTE["Human_Skin_Aged"] = (AGED_SKIN, 0.0, 0.62)
 for _n, _rgb in _COLOURS.items():
     cc.PALETTE[PREFIX + _n] = (_rgb, 0.5 if _n == "Iron" else 0.0, 0.5 if _n == "Iron" else 0.85)
 (CHARCOAL, SOOT, ASH, WINE, BONE, IRON, GLOW, RUNE, HWHITE, HSILVER) = (PREFIX + n for n in _COLOURS)
-# Recolours of the caster manifest (tools/caster-compose.mjs): extra cloth colours that no piece carries, only the
-# palette so a recipe's dye map can name them (they are not in the mesh hash, which uses the materials pieces use).
+# Colourway colours of the caster manifest (tools/caster-compose.mjs, `colourways`): the neutral muted cloth colours a recipe's dye map can
+# name besides the mesh materials (they are not in the mesh hash, which uses the materials pieces use). All neutral: RGB max - min <= 16.
 DYE_COLOURS = {
-    "Slate": (58, 66, 80), "Plum": (72, 36, 60), "Moss": (50, 62, 44), "Umber": (84, 58, 40), "Navy": (34, 42, 72),
-    "Mist": (140, 142, 146), "Linen": (176, 166, 146), "Pale": (214, 210, 198),
+    "Mist": (140, 142, 146), "Fog": (184, 182, 176), "Pale": (214, 210, 198),
 }
 for _n, _rgb in DYE_COLOURS.items():
     cc.PALETTE[PREFIX + _n] = (_rgb, 0.0, 0.85)
