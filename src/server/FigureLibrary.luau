@@ -1,16 +1,20 @@
 --!strict
 --[[
-	Eldoria - figure enemies and people (ModuleScript, server only). Loads the four uploaded roster assets
+	Eldoria - figure enemies, people and player figures (ModuleScript, server only). Loads the four uploaded roster assets
 	(assets/catalog/roblox-asset-ids.md), builds one rigid R15 rig per preset of RosterManifest and publishes it as
 	ServerStorage.EldoriaAssets.Creatures."<Type>_<presetId>", which AssetLibrary.GetCreature hands to the enemy
 	spawner. The rig logic comes from tools/roblox/test-roster/BuildRoster.luau and RosterRules.luau.
 
-	  FigureLibrary.start(nil, role)                 -- once, from the composition root; returns at once
+	  FigureLibrary.start()                          -- once, from the composition root; returns at once
 	  FigureLibrary.settled(template)                -- false while an asset of that enemy type is still loading
 	  FigureLibrary.awaitSettled()                   -- yields until all are settled, bounded
 	  FigureLibrary.variantFor(template, u)          -- preset id of one enemy spawn
 	  FigureLibrary.spawnModel(race, presetIdOrSeed) -- unparented clone, nil while not loaded
 	  FigureLibrary.topple(model, root, humanoid)    -- corpse of a figure enemy
+	  FigureLibrary.librarySettled()                 -- false while any asset is still loading
+	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none
+	  FigureLibrary.isBuilt(id)
+	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
 
 	A preset that is not loaded leaves the enemy with its CreatureFactory model. Studio behaviour is UNVERIFIED.
 ]]
@@ -33,6 +37,9 @@ FigureLibrary.RACES = {
 	{ race = "elf_m", template = "ElfRogue", assetId = 112943993004804 },
 	{ race = "elf_f", template = "ElfRogue", assetId = 136130870064193 },
 }
+-- Player races (RaceData ids) and their manifest races; Human has no figures.
+FigureLibrary.PLAYER_RACES =
+	{ Elf = { "elf_m", "elf_f" }, Dwarf = { "dwarf" }, Orc = { "orc" } } :: { [string]: { string } }
 -- spawnModel also takes these.
 local RACE_GROUPS: { [string]: { string } } = { elf = { "elf_m", "elf_f" } }
 
@@ -222,6 +229,57 @@ function FigureLibrary.awaitSettled(wait: ((number) -> ())?): boolean
 		waited += POLL
 	end
 	return next(pending) == nil
+end
+
+function FigureLibrary.librarySettled(): boolean
+	return next(pending) == nil
+end
+
+function FigureLibrary.isBuilt(id: any): boolean
+	return built[id] ~= nil
+end
+
+-- The chosen preset when it is built and of that race, else the first built one in manifest order, else nil.
+function FigureLibrary.playerPreset(raceId: any, chosenId: any?): string?
+	local raceIds = FigureLibrary.PLAYER_RACES[raceId]
+	if not raceIds then
+		return nil
+	end
+	local pool = builtOnly(presetIds(raceIds))
+	if table.find(pool, chosenId) then
+		return chosenId :: any
+	end
+	return pool[1]
+end
+
+-- A CharacterKitWear plan of one built preset and the template it takes its meshes from. The character keeps its own
+-- R15 parts (hidden, in the figure's sizes and joints) and wears the figure's Skin_* meshes as welded layers.
+function FigureLibrary.wearPlan(id: any): (any, any)
+	local template = built[id]
+	if not template then
+		return nil, nil
+	end
+	for _, race in getManifest().races do
+		for _, preset in race.presets do
+			if preset.id ~= id then
+				continue
+			end
+			local plan = { hipHeight = preset.hipHeight, hideBody = true, parts = {}, layers = {} }
+			for _, partName in FigureLibrary.PARTS do
+				local body = race.body[partName]
+				plan.parts[partName] = { size = body.size, attachments = body.attachments }
+				local key = "Skin_" .. partName
+				table.insert(plan.layers, {
+					part = partName,
+					key = key,
+					size = preset.mesh[partName][2],
+					frame = template:FindFirstChild(key):FindFirstChild("SkinWeld").C0,
+				})
+			end
+			return plan, template
+		end
+	end
+	return nil, nil
 end
 
 local function settle(template: string)
@@ -457,16 +515,12 @@ local function defaultDeps(): any
 end
 
 -- Creates the Creatures folder at once, then loads the four assets in the background. `overrides` replaces the
--- engine calls in tests. The hub (PlaceConfig role "hub") loads nothing.
-function FigureLibrary.start(overrides: any?, role: string?)
+-- engine calls in tests. Every place loads them, also the hub: players wear the figures there.
+function FigureLibrary.start(overrides: any?)
 	if started then
 		return
 	end
 	started = true
-	if role == "hub" then
-		table.clear(pending)
-		return
-	end
 	local deps: any = overrides or defaultDeps()
 	if not deps.assets then
 		deps.warn("[Eldoria] ServerStorage.EldoriaAssets is missing; no figures")

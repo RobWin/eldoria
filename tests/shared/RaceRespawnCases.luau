@@ -131,6 +131,92 @@ local function countNamed(character: any, name: string): number
 	return n
 end
 
+-- FigureLibrary and CharacterKitWear as the race script sees them. Without options.figures no figure exists and
+-- everything is settled. world.settle(ids) builds these presets and ends the loading.
+local function figureFakes(s: any, world: any, config: any): (any, any)
+	local built: any, settled, waiting = {}, not config.figures, {}
+	local library: any = {
+		PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Dwarf = { "dwarf" }, Orc = { "orc" } },
+	}
+	function library.librarySettled(): boolean
+		return settled
+	end
+	function library.awaitSettled()
+		while not settled do
+			table.insert(waiting, coroutine.running())
+			coroutine.yield()
+		end
+	end
+	function library.isBuilt(id: any): boolean
+		return built[id] == true
+	end
+	function library.playerPreset(raceId: string, chosen: any): string?
+		local slots = s.lookData.RACES[raceId]
+		if not (slots and slots.figure) then
+			return nil
+		end
+		if built[chosen] then
+			return chosen
+		end
+		for _, option in slots.figure.options do
+			if built[option.id] then
+				return option.id
+			end
+		end
+		return nil
+	end
+	function library.wearPlan(id: string): (any, any)
+		return { id = id }, "template"
+	end
+	function world.settle(ids: { string })
+		for _, id in ids do
+			built[id] = true
+		end
+		settled = true
+		for _, thread in table.clone(waiting) do
+			table.remove(waiting, 1)
+			local ok, err = coroutine.resume(thread)
+			assert(ok, tostring(err))
+		end
+		world.advance(0)
+	end
+
+	world.worn, world.wears, world.released = {}, {}, {}
+	local wear: any = {}
+	-- Hides the head, moves the grip and adds the layer folder, as the real one does.
+	function wear.wear(character: any, plan: any): (boolean, string?)
+		if world.wearFails then
+			return false, "refused"
+		end
+		table.insert(world.wears, plan.id)
+		world.worn[character] = plan.id
+		character:FindFirstChild("Head").Transparency = 1
+		newInstance("Folder", "CharacterKitLayers", character)
+		local hand = character:FindFirstChild("RightHand")
+		if hand then
+			hand:FindFirstChild("RightGripAttachment").CFrame = "figure grip"
+		end
+		return true, nil
+	end
+	function wear.restore(character: any): (boolean, string?)
+		if not world.worn[character] then
+			return false, "no kit worn"
+		end
+		world.worn[character] = nil
+		character:FindFirstChild("Head").Transparency = 0
+		character:FindFirstChild("CharacterKitLayers"):Destroy()
+		local hand = character:FindFirstChild("RightHand")
+		if hand then
+			hand:FindFirstChild("RightGripAttachment").CFrame = "avatar grip"
+		end
+		return true, nil
+	end
+	function wear.release(character: any)
+		table.insert(world.released, character)
+	end
+	return library, wear
+end
+
 -- options.present: a player who joined before the script ran; options.approved: races have a body description.
 -- What the outfit of each race brings along, as far as the look cases need it.
 local OUTFITS: any = {
@@ -404,6 +490,7 @@ local function newWorld(s: any, options: any?): any
 			:fire(player, raceId, slot, optionId)
 	end
 
+	local library, wear = figureFakes(s, world, config)
 	function world.start()
 		s.load(RACE, {
 			game = {
@@ -414,7 +501,9 @@ local function newWorld(s: any, options: any?): any
 				end,
 			},
 			workspace = world.workspace,
-			script = { Parent = { PlayerLooks = s.playerLooks } },
+			script = {
+				Parent = { PlayerLooks = s.playerLooks, FigureLibrary = library, CharacterKitWear = wear },
+			},
 			require = function(module: any): any
 				return module
 			end,
@@ -884,6 +973,187 @@ local cases: { Case } = {
 					== s.roblox.Color3.new(140 / 238, 108 / 219, 86 / 198),
 				"ears tinted"
 			)
+		end,
+	},
+	{
+		name = "figure: the first built one is worn on first spawn and respawn instead of the race look",
+		run = function(s)
+			local world = newWorld(s, { figures = true, outfit = true })
+			world.settle({ "elf_m_dawnblade_v1", "elf_f_moonblade_v1" })
+			local player = world.join()
+			for life = 1, 2 do
+				local character = world.spawn(player)
+				if life == 1 then
+					world.setRace(player, "Elf")
+				end
+				world.finish(player, character)
+				expect(character:GetAttribute("EldoriaFigure") == "elf_m_dawnblade_v1", "default figure")
+				expect(character:GetAttribute("EldoriaVisualStatus") == "Approved", "approved")
+				expect(character:GetAttribute("EldoriaCustomBody") == false, "no custom body")
+				expect(names(character) == "CharacterKitLayers,Head,Humanoid", names(character))
+				expect(character:FindFirstChild("Head"):FindFirstChild("RaceTitle"), "race title")
+				expect(character:GetAttribute("EldoriaAppearanceRev") == 1, "one revision")
+				expect(character.humanoid.MaxHealth == 90, "race stats")
+				expect(#world.looks == 0 and #world.wears == life, "no procedural look")
+				checkIdle(world, character)
+			end
+			expect(#world.released == 1, "the first character was released")
+		end,
+	},
+	{
+		name = "figure: a chosen one is worn at once without healing and survives respawn",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "orc_ironjaw_v1", "orc_scout_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Orc")
+			world.finish(player, character)
+			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
+			world.select(player, "Orc", "figure", "orc_scout_v1")
+			world.advance(0)
+			expect(character:GetAttribute("EldoriaFigure") == "orc_scout_v1", "chosen")
+			expect(player:GetAttribute("EldoriaLookFigure") == "orc_scout_v1", "published")
+			expect(character:GetAttribute("EldoriaAppearanceRev") == 2, "revision")
+			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
+			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
+			local second = world.spawn(player)
+			world.finish(player, second)
+			expect(second:GetAttribute("EldoriaFigure") == "orc_scout_v1", "survives respawn")
+			checkIdle(world, second)
+		end,
+	},
+	{
+		name = "figure: a choice during the wait for the avatar is worn after the running apply",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "orc_ironjaw_v1", "orc_scout_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Orc")
+			eldoriaSelect(world, player, "Orc", "figure", "orc_scout_v1")
+			world.finish(player, character)
+			expect(character:GetAttribute("EldoriaFigure") == "orc_scout_v1", "chosen")
+			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "figure: assets that load late replace the look once, without healing",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Dwarf")
+			world.finish(player, character)
+			checkLook(character, "Dwarf")
+			character.humanoid.Health, character.humanoid.WalkSpeed = 40, 5
+			world.settle({ "dwarf_elder_v1" })
+			expect(character:GetAttribute("EldoriaFigure") == "dwarf_elder_v1", "swapped")
+			expect(#world.wears == 1 and #world.looks == 1, "once, no second race look")
+			expect(character:GetAttribute("EldoriaAppearanceRev") == 2, "revision")
+			expect(character.humanoid.Health == 40 and character.humanoid.WalkSpeed == 5, "stats untouched")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "figure: a failed load or wear leaves today's look",
+		run = function(s)
+			for _, mode in ipairs({ "load", "wear" }) do
+				local world = newWorld(s, { figures = true })
+				world.wearFails = mode == "wear"
+				local player = world.join()
+				local character = world.spawn(player)
+				world.setRace(player, "Elf")
+				world.finish(player, character)
+				checkLook(character, "Elf")
+				world.settle(if mode == "wear" then { "elf_m_dawnblade_v1" } else {})
+				checkLook(character, "Elf")
+				expect(character:GetAttribute("EldoriaFigure") == nil, mode .. ": no figure")
+				expect(character:GetAttribute("EldoriaVisualStatus") == "Prototype", mode .. ": status")
+				expect(#world.wears == 0 and #world.timers == 0, mode .. ": done")
+				expect((#world.warnings > 0) == (mode == "wear"), mode .. ": warnings")
+			end
+		end,
+	},
+	{
+		name = "figure: a change to Human takes it off and draws the human look",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "elf_m_dawnblade_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Elf")
+			world.finish(player, character)
+			world.setRace(player, "Human")
+			world.advance(0)
+			checkLook(character, "Human")
+			expect(character:GetAttribute("EldoriaFigure") == nil, "attribute cleared")
+			expect(character:FindFirstChild("Head").Transparency == 0, "body visible")
+			expect(countNamed(character, "CharacterKitLayers") == 0, "kit gone")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "figure: leaving or dying while the assets load does nothing",
+		run = function(s)
+			for _, mode in ipairs({ "leave", "death" }) do
+				local world = newWorld(s, { figures = true })
+				local player = world.join()
+				local character = world.spawn(player)
+				world.setRace(player, "Elf")
+				world.finish(player, character)
+				if mode == "leave" then
+					world.leave(player)
+				else
+					character.humanoid.Health = 0
+				end
+				world.settle({ "elf_m_dawnblade_v1" })
+				expect(#world.wears == 0 and #world.looks == 1, mode .. ": nothing applied")
+				expect(character:GetAttribute("EldoriaAppearanceRev") == 1, mode .. ": revision")
+				checkIdle(world, character)
+			end
+		end,
+	},
+	{
+		name = "figure: another race's figure is refused; hair is only stored while a figure is worn",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "orc_ironjaw_v1", "elf_m_dawnblade_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Elf")
+			world.finish(player, character)
+			local before = names(character)
+			world.select(player, "Elf", "figure", "orc_ironjaw_v1")
+			world.select(player, "Orc", "figure", "orc_ironjaw_v1")
+			world.select(player, "Elf", "figure", "elf_f_moonblade_v1") -- not built
+			expect(player:GetAttribute("EldoriaLookFigure") == nil and #world.wears == 1, "refused")
+			world.select(player, "Elf", "skin", "deep")
+			expect(player:GetAttribute("EldoriaLookSkin") == "deep", "stored")
+			expect(names(character) == before, "not drawn: " .. names(character))
+			expect(character:FindFirstChild("Head").Color == "avatar", "skin not painted")
+			expect(character:GetAttribute("EldoriaAppearanceRev") == 1, "no redraw")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "figure: a held tool's grip weld is reseated after putting it on and taking it off",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "orc_ironjaw_v1" })
+			local player = world.join()
+			local character = world.spawn(player)
+			local hand = newInstance("MeshPart", "RightHand", character)
+			newInstance("Attachment", "RightGripAttachment", hand).CFrame = "avatar grip"
+			local grip = newInstance("Weld", "RightGrip", hand)
+			grip.C0 = "avatar grip"
+			world.setRace(player, "Orc")
+			world.finish(player, character)
+			expect(grip.C0 == "figure grip", "on the figure grip: " .. tostring(grip.C0))
+			world.setRace(player, "Human")
+			world.advance(0)
+			expect(grip.C0 == "avatar grip", "back: " .. tostring(grip.C0))
 		end,
 	},
 	{

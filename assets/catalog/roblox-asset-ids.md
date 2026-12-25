@@ -183,6 +183,8 @@ Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roste
 In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf_v2, roster_elf_m and
 roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
 only; a published place and the runtime rigs are not verified.
+The same assets are the player figures of Elf, Dwarf and Orc (`CharacterKitWear`, loaded in every place, also the hub);
+Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|

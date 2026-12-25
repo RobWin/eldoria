@@ -141,10 +141,15 @@ local function fingerprint(model: any): string
 	for _, d in model:GetDescendants() do
 		local line = d.ClassName .. " " .. d.Name .. " in " .. d.Parent.Name
 		if d:IsA("MeshPart") then
-			line ..= table.concat(
-				{ "", d.MeshId, d.TextureID, tostring(d.Size), tostring(d.Color), tostring(d.Material) },
-				" | "
-			)
+			line ..= table.concat({
+				"",
+				d.MeshId,
+				d.TextureID,
+				tostring(d.Size),
+				tostring(d.Color),
+				tostring(d.Material),
+				tostring(d.Transparency),
+			}, " | ")
 		elseif d:IsA("Attachment") then
 			line ..= " " .. frame(d.CFrame)
 		elseif d:IsA("Motor6D") then
@@ -168,7 +173,103 @@ local function close(a: any, b: any): boolean
 	return math.abs(a.X - b[1]) < 1e-4 and math.abs(a.Y - b[2]) < 1e-4 and math.abs(a.Z - b[3]) < 1e-4
 end
 
+local function same(a: any, b: any): boolean
+	local x, y = { a:GetComponents() }, { b:GetComponents() }
+	for i, v in x do
+		if math.abs(v - y[i]) > 1e-4 then
+			return false
+		end
+	end
+	return true
+end
+
+-- A figure plan (hidden body, one Skin_* layer per part with its own frame) and its template, whose skins carry
+-- a weld to the template's own part, as FigureLibrary builds them.
+local function figure(rb: any, kitPlan: any): (any, any)
+	local Instance, Vector3, CFrame = rb.Instance, rb.Vector3, rb.CFrame
+	local plan = { hipHeight = kitPlan.hipHeight, hideBody = true, parts = {}, layers = {} }
+	local template = Instance.new("Model")
+	template:SetAttribute("ReviewStatus", "Approved")
+	for name, planned in kitPlan.parts do
+		plan.parts[name] = { size = planned.size, attachments = planned.attachments }
+		local body = Instance.new("Part")
+		body.Name = name
+		body.Parent = template
+		local skin = Instance.new("MeshPart")
+		skin.Name = "Skin_" .. name
+		skin.MeshId = "mesh:Skin_" .. name
+		skin.Size = Vector3.new(1, 1, 1)
+		skin.Parent = template
+		local weld = Instance.new("Weld")
+		weld.Name = "SkinWeld"
+		weld.Part0 = body
+		weld.Part1 = skin
+		weld.Parent = skin
+		table.insert(plan.layers, {
+			part = name,
+			key = skin.Name,
+			size = { 0.5, 0.6, 0.7 },
+			frame = CFrame.new(0.1, 0.2, 0.3) * CFrame.Angles(0, math.pi, 0),
+		})
+	end
+	return plan, template
+end
+
 local cases: { Case } = {
+	{
+		name = "CharacterKitWear: a hidden-body plan leaves meshes and looks alone, welds frames, and restores",
+		run = function(subject)
+			local plan, template = figure(subject.roblox, planOf(subject, "human-hero"))
+			local model, deps = character(subject.roblox, planOf(subject, "human-hero")), fakeDeps()
+			local before = fingerprint(model)
+			local ok, reason = subject.wear.wear(model, plan, template, deps)
+			expect(ok, tostring(reason))
+			expect(deps.calls == 0, "no ApplyMesh")
+			for name, planned in plan.parts do
+				local part = model:FindFirstChild(name)
+				expect(part.Transparency == 1 and close(part.Size, planned.size), name .. " hidden and sized")
+				expect(
+					part.MeshId == "rbxassetid://1" and part.TextureID == "rbxassetid://2",
+					name .. " mesh"
+				)
+				expect(part:FindFirstChild("OriginalSurface"), name .. " surface kept")
+			end
+			local layers = model:FindFirstChild("CharacterKitLayers"):GetChildren()
+			expect(#layers == #plan.layers, "layer count")
+			for i, layer in plan.layers do
+				local part = layers[i]
+				local host = model:FindFirstChild(layer.part)
+				expect(part:FindFirstChild("SkinWeld") == nil, "the template weld is gone")
+				local welds = 0
+				for _, child in part:GetChildren() do
+					if child:IsA("JointInstance") then
+						welds += 1
+						expect(child.Part0 == host and child.Part1 == part, "weld on the character")
+						expect(same(child.C0, layer.frame), "frame is the weld offset")
+					end
+				end
+				expect(welds == 1, "one weld")
+				expect(same(part.CFrame, host.CFrame * layer.frame), "placed by the frame")
+			end
+			local restored, err = subject.wear.restore(model, deps)
+			expect(restored, tostring(err))
+			expect(deps.calls == 0, "restore does not apply meshes")
+			expect(fingerprint(model) == before, "original, transparency included")
+		end,
+	},
+	{
+		name = "CharacterKitWear: a hidden-body wear that fails half way rolls back",
+		run = function(subject)
+			local plan, template = figure(subject.roblox, planOf(subject, "human-hero"))
+			plan.layers[#plan.layers].size = { "bad" }
+			local model, deps = character(subject.roblox, planOf(subject, "human-hero")), fakeDeps()
+			local before = fingerprint(model)
+			local ok, reason = subject.wear.wear(model, plan, template, deps)
+			expect(not ok and not string.find(reason, "rollback incomplete", 1, true), tostring(reason))
+			expect(fingerprint(model) == before, "rolled back")
+			expect(not subject.wear.restore(model, deps), "nothing recorded")
+		end,
+	},
 	{
 		name = "CharacterKitWear: wear sets meshes, sizes, joints, layers and hip height; restore undoes all",
 		run = function(subject)

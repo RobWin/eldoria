@@ -17,6 +17,8 @@ local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
 local PlayerLooks = require(script.Parent.PlayerLooks)
+local FigureLibrary = require(script.Parent.FigureLibrary)
+local CharacterKitWear = require(script.Parent.CharacterKitWear)
 
 local selectedRaces = {} -- [player] = raceId
 local looks = PlayerLooks.new({ data = LookData, gate = CooldownGate, clock = os.clock })
@@ -225,6 +227,9 @@ local SKIN_PIECES = { Elf_Ears = true, Orc_BrowRidge = true }
 local BASE_COLOR_ATTRIBUTE = "EldoriaLookBaseColor"
 
 local function hasTemplates(option)
+	if option.figure then
+		return FigureLibrary.isBuilt(option.id)
+	end
 	for _, piece in option.pieces do
 		if not VisualAssets.GetPiece(piece.folder, piece.name) then
 			return false
@@ -282,6 +287,9 @@ local function refreshLook(character, raceId)
 	local slots = LookData.RACES[raceId]
 	local options = {}
 	for slot, optionId in chosen do
+		if slot == "figure" then
+			continue -- drawn by applyRace (wearFigure)
+		end
 		options[slot] = LookData.option(raceId, slot, optionId)
 		if not hasTemplates(options[slot]) then
 			warn("[Eldoria] Look pieces missing for " .. raceId .. " " .. slot .. " " .. optionId)
@@ -432,8 +440,65 @@ local function restoreBody(character)
 	end
 end
 
+-- What the avatar brings along and a figure does not show.
+local AVATAR_WEAR = { "Accessory", "Shirt", "Pants", "ShirtGraphic", "CharacterMesh" }
+
+-- Wears the player's figure of this race (FigureLibrary) on the own R15 character. false: none, or it could not be
+-- worn (CharacterKitWear has then put the character back).
+local function wearFigure(character, player, raceId)
+	local ok, worn, reason = pcall(function()
+		local chosen = looks.get(player, raceId)
+		local id = FigureLibrary.playerPreset(raceId, chosen and chosen.figure)
+		if not id then
+			return false, nil
+		end
+		local plan, template = FigureLibrary.wearPlan(id)
+		local done, problem = CharacterKitWear.wear(character, plan, template)
+		if not done then
+			return false, problem
+		end
+		for _, child in character:GetChildren() do
+			for _, class in AVATAR_WEAR do
+				if child:IsA(class) then
+					child:Destroy()
+					break
+				end
+			end
+		end
+		character:SetAttribute("EldoriaFigure", id)
+		character:SetAttribute("EldoriaCustomBody", false)
+		character:SetAttribute("EldoriaVisualStatus", "Approved")
+		return true, nil
+	end)
+	if not ok then
+		reason = worn
+		worn = false
+	end
+	if reason then
+		warn("[Eldoria] Could not wear the " .. raceId .. " figure: " .. tostring(reason))
+	end
+	return worn
+end
+
+-- The engine's grip weld keeps the C0 of the hand it was made on; a figure has another grip position.
+local function reseatGrip(character)
+	local hand = character:FindFirstChild("RightHand")
+	local weld = hand and hand:FindFirstChild("RightGrip")
+	local attachment = hand and hand:FindFirstChild("RightGripAttachment")
+	if weld and attachment and weld:IsA("Weld") then
+		weld.C0 = attachment.CFrame
+	end
+end
+
 -- The procedural parts and custom body of an earlier race; CreatureFactory and the outfit add only.
 local function stripPreviousRace(character)
+	if character:GetAttribute("EldoriaFigure") ~= nil then
+		local restored, reason = CharacterKitWear.restore(character)
+		if not restored then
+			warn("[Eldoria] Could not take off the figure: " .. tostring(reason))
+		end
+		character:SetAttribute("EldoriaFigure", nil)
+	end
 	for _, child in character:GetChildren() do
 		if child:IsA("BasePart") and REMOVABLE_PARTS[child.Name] then
 			child:Destroy()
@@ -546,6 +611,7 @@ local function endLife(life)
 	originalDescriptions[life.character] = nil
 	life.ancestry:Disconnect()
 	endWait(life, false)
+	CharacterKitWear.release(life.character)
 end
 
 -- The record of the player's current character. It ends on respawn and leave.
@@ -565,6 +631,8 @@ local function lifeOf(player, character)
 		timedOut = false, -- a look was applied without waiting any longer
 		wanted = false, -- a full applyRace is due
 		redo = false, -- an appearance-only applyRace is due
+		again = false, -- an appearance-only applyRace for the figure (late assets or a new choice)
+		figureWait = false, -- the one thread that waits for the figure assets
 	}
 	lives[player] = life
 	life.ancestry = character.AncestryChanged:Connect(function()
@@ -605,7 +673,22 @@ local function waitForAppearance(life, humanoid)
 	return goOn
 end
 
--- lookOnly: the look again after a late avatar, without touching health or speed.
+-- The figures load in the background: apply the look once more when they are there. One waiter per character.
+local function awaitFigures(life)
+	if life.figureWait or FigureLibrary.librarySettled() then
+		return
+	end
+	life.figureWait = true
+	task.spawn(function()
+		FigureLibrary.awaitSettled()
+		if lives[life.player] == life then
+			life.again = true
+			runQueue(life)
+		end
+	end)
+end
+
+-- lookOnly: the look again after a late avatar or for the figure, without touching health or speed.
 local function applyRace(character, raceId, lookOnly)
 	local race = RaceData.Get(raceId)
 	if not race then
@@ -648,40 +731,46 @@ local function applyRace(character, raceId, lookOnly)
 		return
 	end
 
-	-- Appearance: stylized modular race outfit from the CreatureFactory
-	-- (matches the Art Direction doc; visuals stay separate from stats)
-	local description = VisualAssets.GetBody(raceId)
-	local approved = false
-	if description and humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
-		originalDescriptions[character] = humanoid:GetAppliedDescription()
-		local ok, err = pcall(humanoid.ApplyDescriptionResetAsync, humanoid, description)
-		approved = ok
-		if not ok then
-			warn("[Eldoria] Could not apply " .. raceId .. " body: " .. tostring(err))
+	-- A figure of the player's race replaces the whole look below.
+	if not wearFigure(character, life.player, raceId) then
+		if FigureLibrary.PLAYER_RACES[raceId] then
+			awaitFigures(life)
 		end
-		if not isCurrent() then
-			return
+		-- Appearance: stylized modular race outfit from the CreatureFactory
+		-- (matches the Art Direction doc; visuals stay separate from stats)
+		local description = VisualAssets.GetBody(raceId)
+		local approved = false
+		if description and humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
+			originalDescriptions[character] = humanoid:GetAppliedDescription()
+			local ok, err = pcall(humanoid.ApplyDescriptionResetAsync, humanoid, description)
+			approved = ok
+			if not ok then
+				warn("[Eldoria] Could not apply " .. raceId .. " body: " .. tostring(err))
+			end
+			if not isCurrent() then
+				return
+			end
 		end
-	end
-	if not approved then
+		if not approved then
+			-- pcall: a failure here must not skip the final appearance revision bump below.
+			local okAppearance, appearanceErr = pcall(CreatureFactory.ApplyRaceAppearance, character, raceId)
+			if not okAppearance then
+				warn("[Eldoria] Could not apply " .. raceId .. " appearance: " .. tostring(appearanceErr))
+			end
+			if not isCurrent() then
+				return
+			end
+		end
+		character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
+		if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
+			character:SetAttribute("EldoriaCustomBody", applyBodyMeshes(character, raceId))
+		end
+		applyOutfit(character, raceId)
 		-- pcall: a failure here must not skip the final appearance revision bump below.
-		local okAppearance, appearanceErr = pcall(CreatureFactory.ApplyRaceAppearance, character, raceId)
-		if not okAppearance then
-			warn("[Eldoria] Could not apply " .. raceId .. " appearance: " .. tostring(appearanceErr))
+		local okLook, lookErr = pcall(refreshLook, character, raceId)
+		if not okLook then
+			warn("[Eldoria] Could not apply the chosen look: " .. tostring(lookErr))
 		end
-		if not isCurrent() then
-			return
-		end
-	end
-	character:SetAttribute("EldoriaVisualStatus", approved and "Approved" or "Prototype")
-	if humanoid and humanoid.RigType == Enum.HumanoidRigType.R15 then
-		character:SetAttribute("EldoriaCustomBody", applyBodyMeshes(character, raceId))
-	end
-	applyOutfit(character, raceId)
-	-- pcall: a failure here must not skip the final appearance revision bump below.
-	local okLook, lookErr = pcall(refreshLook, character, raceId)
-	if not okLook then
-		warn("[Eldoria] Could not apply the chosen look: " .. tostring(lookErr))
 	end
 
 	-- Floating race title above the head
@@ -707,6 +796,8 @@ local function applyRace(character, raceId, lookOnly)
 		label.TextStrokeTransparency = 0.4
 		label.Parent = billboard
 	end
+
+	reseatGrip(character)
 
 	-- S5b: appearance revision, bumped LAST (after the outfit and every yield above) so the
 	-- equipment visuals applier rebuilds the worn armor on the final body and outfit.
@@ -736,7 +827,7 @@ function runQueue(life)
 	local player, character = life.player, life.character
 	-- applyRace yields; the count keeps a change of race out until it is done.
 	applying[player] = (applying[player] or 0) + 1
-	while lives[player] == life and (life.wanted or life.redo) do
+	while lives[player] == life and (life.wanted or life.redo or life.again) do
 		local raceId = selectedRaces[player]
 		local lookOnly = not life.wanted
 		if life.redo then
@@ -744,7 +835,7 @@ function runQueue(life)
 			originalBodies[character] = nil
 			originalDescriptions[character] = nil
 		end
-		life.wanted, life.redo = false, false
+		life.wanted, life.redo, life.again = false, false, false
 		if raceId then
 			life.applyingRace = raceId
 			local ok, err = pcall(applyRace, character, raceId, lookOnly)
@@ -841,13 +932,22 @@ lookRemote.OnServerEvent:Connect(function(player, raceId, slot, optionId)
 		return
 	end
 	publishLook(player)
-	-- A running applyRace reads the latest choice itself; a character without the race yet gets it there.
 	local life = lives[player]
+	if slot == "figure" then
+		if life and life.character == character then
+			life.again = true
+			runQueue(life)
+		end
+		return
+	end
+	-- A running applyRace reads the latest choice itself; a character without the race yet gets it there.
+	-- On a figure the choice is only stored.
 	if
 		life
 		and life.character == character
 		and not life.running
 		and character:GetAttribute("RaceId") == raceId
+		and character:GetAttribute("EldoriaFigure") == nil
 	then
 		local ok, err = pcall(refreshLook, character, raceId)
 		if not ok then

@@ -1,7 +1,8 @@
 --!strict
 --[[
 	Puts a CharacterKit plan on an R15 character and takes it off again (docs/CHARACTER-VARIANTS.md "Runtime kit").
-	NOT WIRED: nothing calls this yet. Server only, display only. Studio UNVERIFIED (ApplyMesh, joints, welds, HipHeight).
+	EldoriaRaceSystem wears the figure plans of FigureLibrary.wearPlan on player characters; CharacterKit plans (dressNpc)
+	are still not wired. Server only, display only. Studio UNVERIFIED (ApplyMesh, joints, welds, HipHeight).
 
 	wear(model, plan, libraryFolder, deps?)      -> ok, reason, warnings (list, when ok)
 	restore(model, deps?)                        -> ok, reason
@@ -19,6 +20,8 @@
 	The Humanoid's automatic scaling is off while a kit is worn; body scale values are not touched. Joints: attachments
 	are moved directly, a Motor6D that uses them gets the same C0/C1 (rotation kept), the rig is never rebuilt.
 	Accessories, Shirt and Pants are the caller's business, and tools must be equipped after dressing (grip welds).
+	Optional plan fields: plan.hideBody = true makes the body parts invisible instead of replacing them (parts[name].key
+	is not needed, no ApplyMesh, look or SurfaceAppearance change); layer.frame (CFrame) replaces CFrame.new(offset).
 	deps replaces engine calls in tests: applyMesh, onDestroying, kit, libraryFor.
 ]]
 
@@ -107,12 +110,16 @@ local function snapshot(model: any, humanoid: any, targets: { [string]: any }): 
 		decals = {},
 		surfaces = {}, -- the clones below lose their children
 		folders = layerFolders(model),
+		hideBody = false, -- set by wear(): the meshes and looks were never touched
 	}
 	for name, part in targets do
 		local clone = part:Clone()
 		assert(clone ~= nil, "cannot clone " .. name)
 		clone:ClearAllChildren()
-		table.insert(state.parts, { part = part, original = clone, size = part.Size })
+		table.insert(
+			state.parts,
+			{ part = part, original = clone, size = part.Size, transparency = part.Transparency }
+		)
 		for _, surface in surfacesOf(part) do
 			table.insert(state.surfaces, { surface = surface, parent = part })
 		end
@@ -151,30 +158,37 @@ local function revert(model: any, state: any, deps: Deps?): string?
 			end)
 		end
 	end
-	local own = {}
-	for _, saved in state.surfaces do
-		own[saved.surface] = true
-	end
-	for _, saved in state.parts do
-		for _, surface in surfacesOf(saved.part) do
-			if not own[surface] then
-				try(function()
-					surface:Destroy()
-				end)
+	if not state.hideBody then
+		local own = {}
+		for _, saved in state.surfaces do
+			own[saved.surface] = true
+		end
+		for _, saved in state.parts do
+			for _, surface in surfacesOf(saved.part) do
+				if not own[surface] then
+					try(function()
+						surface:Destroy()
+					end)
+				end
 			end
 		end
-	end
-	for _, saved in state.surfaces do
-		try(function()
-			saved.surface.Parent = saved.parent
-		end)
+		for _, saved in state.surfaces do
+			try(function()
+				saved.surface.Parent = saved.parent
+			end)
+		end
 	end
 	for _, saved in state.parts do
-		try(function()
-			copyLook(deps, saved.part, saved.original)
-		end)
+		if not state.hideBody then
+			try(function()
+				copyLook(deps, saved.part, saved.original)
+			end)
+		end
 		try(function()
 			saved.part.Size = saved.size
+		end)
+		try(function()
+			saved.part.Transparency = saved.transparency
 		end)
 	end
 	for _, saved in state.attachments do
@@ -208,7 +222,13 @@ end
 local function buildLayer(host: any, source: any, layer: any, textures: { [string]: string }): any
 	local part = source:Clone()
 	assert(part ~= nil, "cannot clone " .. layer.key)
-	local offset = CFrame.new(toVector(layer.offset))
+	-- A cloned weld of the source would still point at the part it was welded to in the library.
+	for _, child in part:GetChildren() do
+		if child:IsA("JointInstance") then
+			child:Destroy()
+		end
+	end
+	local offset = layer.frame or CFrame.new(toVector(layer.offset))
 	if layer.look ~= nil then
 		for _, surface in surfacesOf(part) do
 			surface:Destroy() -- it would hide the TextureID
@@ -243,14 +263,20 @@ local function dress(
 	deps: Deps?
 )
 	humanoid.AutomaticScalingEnabled = false -- otherwise the engine rescales the sizes set below
-	for _, saved in state.surfaces do
-		saved.surface.Parent = nil -- never destroyed: a rollback or restore needs it
+	if not plan.hideBody then
+		for _, saved in state.surfaces do
+			saved.surface.Parent = nil -- never destroyed: a rollback or restore needs it
+		end
 	end
 	for name, part in plan.parts do
 		local target = targets[name]
-		copyLook(deps, target, sources[part.key])
-		for _, surface in surfacesOf(sources[part.key]) do
-			surface:Clone().Parent = target
+		if plan.hideBody then
+			target.Transparency = 1
+		else
+			copyLook(deps, target, sources[part.key])
+			for _, surface in surfacesOf(sources[part.key]) do
+				surface:Clone().Parent = target
+			end
 		end
 		target.Size = toVector(part.size)
 		for attachmentName, at in part.attachments do
@@ -335,9 +361,11 @@ function CharacterKitWear.wear(
 				return false, name .. " has no " .. attachmentName
 			end
 		end
-		local missing = resolve(part.key)
-		if missing then
-			return false, missing
+		if not plan.hideBody then
+			local missing = resolve(part.key)
+			if missing then
+				return false, missing
+			end
 		end
 	end
 	if targets.Head == nil then
@@ -370,6 +398,7 @@ function CharacterKitWear.wear(
 	if not saved then
 		return false, "snapshot failed: " .. tostring(state)
 	end
+	state.hideBody = plan.hideBody == true
 	local entry = worn[model] or { state = state, connection = nil :: any }
 	local function connect()
 		if entry.connection == nil then
@@ -387,12 +416,15 @@ function CharacterKitWear.wear(
 		local revertError = revert(model, state, deps)
 		if revertError ~= nil then
 			reason ..= " (rollback incomplete: " .. revertError .. ")"
+			entry.state.hideBody = entry.state.hideBody and state.hideBody
 			worn[model] = entry -- the only way back to the original
 			pcall(connect)
 		end
 		return false, reason
 	end
 	worn[model] = entry
+	-- A plan that replaced meshes over a hidden body: the restore has to put the original meshes back too.
+	entry.state.hideBody = entry.state.hideBody and state.hideBody
 	-- Older layer folders are gone from here on, so the snapshot must not list them.
 	for _, folders in { state.folders, entry.state.folders } do
 		for _, old in folders do
