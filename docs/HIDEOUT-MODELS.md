@@ -55,8 +55,16 @@ Blender axes: `x = game x`, `-Y = game +z` (door side), `Z = game y`. Pivot of t
   `candles`, `glass`, `door-left`, `door-right`.
 - The door leaves are baked **open**; each has its pivot on the hinge. The turn that closes it is in the module note of the spec.
 - Every visual mesh is `CanCollide = false`; players collide with the `COL ...` boxes of `<id>-collision.glb` only.
-- The generator stops when a mesh or a collision box enters a free volume, or when the model leaves the footprint. Numbers
-  for the runtime are in `runtimeContract` and `collisionSpec` of `assets/specs/hideout-*.json`.
+- Collision shapes: an axis-aligned proxy is a `Box`; a rotated one is a `Hull` of its 8 rotated corners (tent canvas, roofs,
+  campfire seats and firewood), never its world AABB. `collisionSpec.proxies` stores `sizeStuds` = the **unrotated** size,
+  `centerStuds`, `rotationDeg` (Blender x, y, z in degrees, applied as Rz * Ry * Rx; Blender axes, z up, door side -Y) and
+  `fidelity`. A rotated Hull is therefore the oriented box of that size.
+- The generator stops when a mesh or a collision proxy (effective shape: Box = AABB, Hull = convex hull, tested with SAT, so a
+  volume wholly inside a proxy counts) enters a free volume, or when the model leaves the footprint. The tent entrance is a
+  stepped volume: body x +-1.2, y 0.4..3.2, and head x +-0.6, y 3.2..5.0 (only the non-colliding `flaps` module is exempt
+  in the head). Numbers for the runtime are in `runtimeContract` and `collisionSpec` of `assets/specs/hideout-*.json`.
+- `tests/hideout-collision.test.mjs` recomputes the shapes from those specs (it does not read `blockedBy`) and also detects
+  the old tent canvas stored as a world AABB. Walkability is **not tested in Studio**; the checks are geometric only.
 - Differs from the Parts: two steps lead to the plinth, there is a porch (posts at x +-5.9), tent bedroll and stool stand aside.
 
 ## 3. Reuse decision

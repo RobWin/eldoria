@@ -226,13 +226,13 @@
       {
         "name": "COL canvas -1",
         "module": "canvas",
-        "fidelity": "Box",
+        "fidelity": "Hull",
         "triangles": 12
       },
       {
         "name": "COL canvas 1",
         "module": "canvas",
-        "fidelity": "Box",
+        "fidelity": "Hull",
         "triangles": 12
       },
       {
@@ -377,6 +377,7 @@
   },
   "collisionSpec": {
     "rule": "CanCollide only on the COL proxies (Blender axes, z up); every visual mesh CanCollide=false",
+    "shape": "sizeStuds is the UNROTATED size, centerStuds the centre, rotationDeg = Blender x,y,z degrees applied as Rz*Ry*Rx; fidelity Hull = rotated, Box = axis-aligned",
     "proxies": [
       {
         "name": "COL chest",
@@ -384,43 +385,58 @@
         "module": "chest",
         "centerStuds": [
           3.4,
-          -10.0,
+          -10,
           1.25
         ],
         "sizeStuds": [
           2.5,
           4.0,
           2.5
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
         ]
       },
       {
         "name": "COL canvas -1",
-        "fidelity": "Box",
+        "fidelity": "Hull",
         "module": "canvas",
         "centerStuds": [
           -2.75,
-          0.0,
+          0,
           3.2
         ],
         "sizeStuds": [
-          5.68,
-          14.0,
-          6.71
+          8.4,
+          14,
+          0.4
+        ],
+        "rotationDeg": [
+          0,
+          -50.194,
+          0
         ]
       },
       {
         "name": "COL canvas 1",
-        "fidelity": "Box",
+        "fidelity": "Hull",
         "module": "canvas",
         "centerStuds": [
           2.75,
-          0.0,
+          0,
           3.2
         ],
         "sizeStuds": [
-          5.68,
-          14.0,
-          6.71
+          8.4,
+          14,
+          0.4
+        ],
+        "rotationDeg": [
+          0,
+          50.194,
+          0
         ]
       },
       {
@@ -428,7 +444,7 @@
         "fidelity": "Box",
         "module": "canvas",
         "centerStuds": [
-          0.0,
+          0,
           6.85,
           0.83
         ],
@@ -436,6 +452,11 @@
           9.62,
           0.4,
           1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
         ]
       },
       {
@@ -443,14 +464,19 @@
         "fidelity": "Box",
         "module": "canvas",
         "centerStuds": [
-          0.0,
+          0,
           6.85,
           2.48
         ],
         "sizeStuds": [
-          6.87,
+          6.88,
           0.4,
           1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
         ]
       },
       {
@@ -458,7 +484,7 @@
         "fidelity": "Box",
         "module": "canvas",
         "centerStuds": [
-          0.0,
+          0,
           6.85,
           4.13
         ],
@@ -466,6 +492,11 @@
           4.12,
           0.4,
           1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
         ]
       },
       {
@@ -473,14 +504,19 @@
         "fidelity": "Box",
         "module": "canvas",
         "centerStuds": [
-          0.0,
+          0,
           6.85,
           5.78
         ],
         "sizeStuds": [
-          1.37,
+          1.38,
           0.4,
           1.65
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
         ]
       },
       {
@@ -489,19 +525,24 @@
         "module": "lantern-post",
         "centerStuds": [
           -3.6,
-          -10.0,
+          -10,
           2.9
         ],
         "sizeStuds": [
           0.6,
           0.6,
           5.8
+        ],
+        "rotationDeg": [
+          0,
+          0,
+          0
         ]
       }
     ],
     "passable": [
       {
-        "name": "tent entrance",
+        "name": "tent entrance body (x +-1.2, y 0.4..3.2)",
         "minStuds": [
           -1.2,
           -7.6,
@@ -511,6 +552,20 @@
           1.2,
           -5.0,
           3.2
+        ],
+        "blockedBy": []
+      },
+      {
+        "name": "tent entrance head (x +-0.6, y 3.2..5.0)",
+        "minStuds": [
+          -0.6,
+          -7.6,
+          3.2
+        ],
+        "maxStuds": [
+          0.6,
+          -5.0,
+          5.0
         ],
         "blockedBy": []
       }

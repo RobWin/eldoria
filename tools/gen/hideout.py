@@ -303,7 +303,8 @@ def tent():
     for i in range(4):
         k.col(f"back {i}", (11 * (1 - (i + .5) / 4), 0.4, 1.65), (0, 6.85, 0.83 + 1.65 * i), "canvas")
     k.col("lantern post", (0.6, 0.6, 5.8), (-3.6, -10, 2.9), "lantern-post")
-    k.free.append(("tent entrance", (-1.2, -7.6, 0.4), (1.2, -5.0, 3.2), ()))
+    k.free += [("tent entrance body (x +-1.2, y 0.4..3.2)", (-1.2, -7.6, 0.4), (1.2, -5.0, 3.2), ()),
+               ("tent entrance head (x +-0.6, y 3.2..5.0)", (-0.6, -7.6, 3.2), (0.6, -5.0, 5.0), ("flaps",))]
     contract = {"stage": "tent", "stash": {"module": "chest", "bottomCentre": [3.4, 0, 10], "size": [2.5, 2.5, 4], "rotY": "quarter turn"},
                 "lights": [{"module": "lantern-glow", "position": [-3.6, 5.15, 10], "color": [255, 190, 110], "brightness": 1.6, "range": 24}]}
     return b, k, contract, (8, 13), {"description": "Hideout stage 2: ridge tent of sagging canvas with tied-back flaps, crossed carved poles, ropes, furnished inside, lantern post and stash chest.",

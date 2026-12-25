@@ -60,6 +60,7 @@ class Kit:
         self.b, self.a, self.rng = b, b.a, random.Random(seed)
         self.sheet_of, self.mark = {}, b.new_parts()
         self.free = []                       # clearance volumes (name, lo, hi, exempt modules)
+        self.colinfo = {}                    # "COL name" -> unrotated size, centre, rotation, fidelity (studs, degrees)
 
     # ---------------------------------------------------------------- modules
     def module(self, name, sheet, pivot=(0, 0, 0), role="structure", note=""):
@@ -78,7 +79,17 @@ class Kit:
             o.data.transform(m)
 
     def col(self, name, size, loc, module, rot=(0, 0, 0)):
-        self.b.col_box(name, V(size), V(loc), module, rot)
+        """Box proxy. Fidelity is set once: axis-aligned = Box, rotated = Hull of the 8 rotated corners, so the
+        proxy that is stored, exported and tested is the rotated shape and never its world AABB."""
+        rotated = any(abs(r) > 1e-9 for r in rot)
+        if rotated:
+            m = C.xform(V(loc), rot)                     # Rz * Ry * Rx, degrees, Blender axes
+            h = Vector(V(size)) / 2
+            pts = [tuple(m @ Vector((sx * h.x, sy * h.y, sz * h.z))) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+            o = self.b.col_hull(name, pts, module)
+        else:
+            o = self.b.col_box(name, V(size), V(loc), module)
+        self.colinfo[o.name] = {"size": list(size), "center": list(loc), "rot": list(rot), "fidelity": "Hull" if rotated else "Box"}
 
     # ---------------------------------------------------------------- shapes
     def box(self, size, cell, loc, rot=(0, 0, 0), bev=0.08, jit=0.0):
@@ -331,8 +342,30 @@ class _Json:
         return json.dumps(obj, **kw)
 
 
+def _sat_overlap(box_lo, box_hi, obj):
+    """True when the convex mesh `obj` (world) and the axis-aligned box overlap or one contains the other (SAT)."""
+    pts = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    me = obj.data
+    axes = [Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))]
+    axes += [(obj.matrix_world.to_3x3() @ p.normal).normalized() for p in me.polygons]
+    edges = {tuple(sorted(e.vertices)) for e in me.edges}
+    dirs = [(pts[j] - pts[i]) for i, j in edges]
+    for d in dirs:
+        for u in axes[:3]:
+            c = u.cross(d)
+            if c.length > 1e-9:
+                axes.append(c.normalized())
+    corners = [Vector((x, y, z)) for x in (box_lo[0], box_hi[0]) for y in (box_lo[1], box_hi[1]) for z in (box_lo[2], box_hi[2])]
+    for ax in axes:
+        pa, pb = [ax.dot(c) for c in corners], [ax.dot(p) for p in pts]
+        if max(pa) <= min(pb) + 1e-6 or max(pb) <= min(pa) + 1e-6:
+            return False
+    return True
+
+
 def _clearance(b, kit):
-    """Stops the build when a proxy or a visible mesh enters a volume that must stay free (studs)."""
+    """Stops the build when a proxy (its effective shape: Box = AABB, Hull = convex hull; SAT, so a volume wholly
+    inside a proxy counts) or a visible mesh enters a volume that must stay free (studs)."""
     bpy.context.view_layer.update()
     out = []
     for name, lo, hi, exempt in kit.free:
@@ -342,12 +375,15 @@ def _clearance(b, kit):
         tree = BVHTree.FromBMesh(bm)
         bm.free()
         bad = []
-        for o, label in [(m["obj"], m["name"]) for m in b.modules] + [(c["obj"], c["name"]) for c in b.collision]:
+        for o, label in [(m["obj"], m["name"]) for m in b.modules]:
             if label in exempt:
                 continue
             inside = any(all(lo_m[i] < p[i] < hi_m[i] for i in range(3)) for p in (o.matrix_world @ v.co for v in o.data.vertices))
             if inside or _bvh([o]).overlap(tree):
                 bad.append(label)
+        for c in b.collision:
+            if c["name"] not in exempt and c["module"] not in exempt and _sat_overlap(lo_m, hi_m, c["obj"]):
+                bad.append(c["name"])
         if bad:
             raise SystemExit(f"{b.id}: {name} blocked by {sorted(set(bad))}")
         out.append({"name": name, "minStuds": list(lo), "maxStuds": list(hi), "blockedBy": []})
@@ -364,11 +400,14 @@ def finalize(b, kit, extra, contract, footprint, replace):
                 "reachHalf": [round(r, 2) for r in reach], **contract}
     boxes = []
     for c in b.collision:
-        clo, chi = ST._aabb(c["obj"])
+        i = kit.colinfo[c["name"]]
+        assert i["fidelity"] == c["fidelity"] == c["obj"]["eldoria_collision_fidelity"], c["name"]
         boxes.append({"name": c["name"], "fidelity": c["fidelity"], "module": c["module"],
-                      "centerStuds": [round((p + q) / 2 / S, 2) for p, q in zip(clo, chi)],
-                      "sizeStuds": [round((q - p) / S, 2) for p, q in zip(clo, chi)]})
+                      "centerStuds": [round(v, 2) for v in i["center"]],
+                      "sizeStuds": [round(v, 2) for v in i["size"]],
+                      "rotationDeg": [round(v, 3) for v in i["rot"]]})
     col = {"rule": "CanCollide only on the COL proxies (Blender axes, z up); every visual mesh CanCollide=false",
+           "shape": "sizeStuds is the UNROTATED size, centerStuds the centre, rotationDeg = Blender x,y,z degrees applied as Rz*Ry*Rx; fidelity Hull = rotated, Box = axis-aligned",
            "proxies": boxes, "passable": free, "nonCollidable": extra.pop("nocol")}
     sheets = {EXT: _sheet(EXT), INT: _sheet(INT)}
     real = (gv_lib.apply_trim_sheet, gv_lib.split_trim_sheet, gv_lib.json)
