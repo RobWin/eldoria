@@ -242,6 +242,8 @@ local expected = {
 	"src/shared/Eldoria/SpellCastConfig.luau",
 	"src/shared/Eldoria/SpellCastRules.luau",
 	"src/shared/Eldoria/SpellCastContexts.luau",
+	"src/shared/Eldoria/SpellPoseData.luau",
+	"tests/shared/SpellPoseCases.luau",
 	"src/server/EldoriaSpellCast.server.luau",
 	"src/client/EldoriaSpellCast.client.luau",
 	"tests/shared/SpellCastCases.luau",

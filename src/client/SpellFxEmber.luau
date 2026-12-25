@@ -30,6 +30,8 @@ local CYLINDER = Enum.PartType.Cylinder
 local PI = math.pi
 
 type Ribbon = { a: Attachment, c: Attachment }
+-- A flat textured Beam (two attachments, FaceCamera off): the rune and ring discs. No Decal, no scene light.
+type Disc = { beam: Beam, a: Attachment, c: Attachment }
 type Piece =
 	{ part: Part, pos: Vector3, vel: Vector3, axis: Vector3, spin: number, life: number, size: number }
 
@@ -43,6 +45,57 @@ local function unit(v: Vector3, fallback: Vector3): Vector3
 end
 
 local color3 = Kit.color3
+
+local function addDisc(entry: Core.Entry, parent: BasePart, name: string, textureId: string, spec: any): Disc
+	local a = Instance.new("Attachment")
+	a.Name = name .. "A"
+	a.Parent = parent
+	local c = Instance.new("Attachment")
+	c.Name = name .. "B"
+	c.Parent = parent
+	local beam = Instance.new("Beam")
+	beam.Name = name
+	beam.Attachment0 = a
+	beam.Attachment1 = c
+	beam.FaceCamera = false
+	beam.Segments = 1
+	beam.Texture = textureId
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.LightEmission = 1
+	beam.LightInfluence = 0
+	beam.Width0 = 0.1
+	beam.Width1 = 0.1
+	beam.Color = ColorSequence.new(color3(spec.color0), color3(spec.color1))
+	beam.Transparency = NumberSequence.new(1)
+	beam.Parent = parent
+	table.insert(entry.toggles, beam)
+	return { beam = beam, a = a, c = c }
+end
+
+-- Beam geometry (measured in Studio): with FaceCamera off the ribbon LENGTH runs from attachment to attachment and its
+-- WIDTH runs along the attachments' Y axis (UpVector). So a flat disc needs both the line between the attachments and
+-- their Y axis inside the plane. Here: the parent's XZ plane (normal = local Y), diameter along the direction `angle`.
+local function poseFlat(disc: Disc, half: number, angle: number, lift: number)
+	local d = V3(math.cos(angle), 0, math.sin(angle))
+	local widthAxis = V3(-math.sin(angle), 0, math.cos(angle))
+	disc.a.CFrame = CFrame.fromMatrix(d * -half + V3(0, lift, 0), d, widthAxis)
+	disc.c.CFrame = CFrame.fromMatrix(d * half + V3(0, lift, 0), d, widthAxis)
+	disc.beam.Width0, disc.beam.Width1 = half * 2, half * 2
+end
+
+-- Lays the disc in the parent's XY plane (normal = local Z, the facing axis), `offset` studs ahead along -Z.
+local function poseFacing(disc: Disc, half: number, angle: number, offset: number)
+	local d = V3(math.cos(angle), math.sin(angle), 0)
+	local widthAxis = V3(-math.sin(angle), math.cos(angle), 0)
+	local at = V3(0, 0, -offset)
+	disc.a.CFrame = CFrame.fromMatrix(at - d * half, d, widthAxis)
+	disc.c.CFrame = CFrame.fromMatrix(at + d * half, d, widthAxis)
+	disc.beam.Width0, disc.beam.Width1 = half * 2, half * 2
+end
+
+local function discAlpha(disc: Disc, transparency: number)
+	disc.beam.Transparency = NumberSequence.new(math.clamp(transparency, 0, 1))
+end
 
 -- d = { start, current?, goal, windup, flight, groundY? }; b = the Build of SpellFxSpells (entry, spell, pal, el, rate,
 -- burst, pulse, trail, motion, calm, spans, rng, arrive).
@@ -66,12 +119,17 @@ function SpellFxEmber.rig(b: any, d: any)
 	local gatherPart = Core.addPart(entry, "Gather", CFrame.new(d.start), V3(5.5, 5.5, 5.5))
 	local anchor = Core.addPart(entry, "EmberImpact", CFrame.new(goal), V3(2.5, 2.5, 2.5))
 	local hosts: { [string]: Part } = { body = body, gather = gatherPart, impact = anchor }
-	local groups = Kit.buildEmitters(b, spec.emitters, hosts, EmberDefs.textures, { "cast", "flight" })
+	-- The built-in sprite map plus the own textures (a copy: the shared map the other spells use stays untouched).
+	local sprites: { [string]: string } = table.clone(EmberDefs.textures)
+	for textureKey, id in pairs(EmberDefs.ownTextures) do
+		sprites[textureKey] = id
+	end
+	local groups = Kit.buildEmitters(b, spec.emitters, hosts, sprites, { "cast", "flight" })
 	local cast: { Kit.RateEmitter } = groups.rate.cast or {}
 	local flameOn: { Kit.RateEmitter } = groups.rate.flight or {}
 	local released: { Kit.LateEmitter } = groups.late.release or {}
 	local impacts: { Kit.LateEmitter } = groups.late.impact or {}
-	local FLASHES = { "HotFlash", "FlashSprites", "RecoilFlash" }
+	local FLASHES = { "HotFlash", "FlashSprites", "RecoilFlash", "ImpactGlow" }
 	local function emitAll(list: { Kit.LateEmitter })
 		Kit.emitLate(b, list, 1, FLASHES)
 	end
@@ -119,7 +177,7 @@ function SpellFxEmber.rig(b: any, d: any)
 	local trails: { Trail } = {}
 	for index, name in ipairs({ "trailOuter", "trailInner" }) do
 		local trailSpec: any = table.clone(b.el.projectile[name])
-		trailSpec.width *= if index == 1 then 2.4 else 1.5
+		trailSpec.width *= if index == 1 then 3.4 else 1.8
 		table.insert(trails, Core.newTrail(body, name, trailSpec, 0, b.trail, entry))
 	end
 	local rs = spec.ribbon
@@ -163,6 +221,13 @@ function SpellFxEmber.rig(b: any, d: any)
 	local runeInner = Core.addRing(entry, "RuneInner", d.start, rr.inner.radius, rr.inner.width, rr.inner)
 	Core.setRingTransparency(runeOuter, 1)
 	Core.setRingTransparency(runeInner, 1)
+	local rd = spec.runeDiscs
+	local feetDisc =
+		addDisc(entry, runeOuter.part, "RuneFeetDisc", EmberDefs.ownTextures[rd.feet.texture], rd.feet)
+	local tipDisc: Disc? = nil
+	if groundY ~= nil then
+		tipDisc = addDisc(entry, body, "RuneTipDisc", EmberDefs.ownTextures[rd.tip.texture], rd.tip)
+	end
 	local function runeFrame(from: Vector3, facing: Vector3, spin: number): CFrame
 		if groundY ~= nil then
 			return CFrame.new(from.X, groundY + Core.RING_LIFT.Y, from.Z) * CFrame.Angles(0, spin, 0)
@@ -177,6 +242,31 @@ function SpellFxEmber.rig(b: any, d: any)
 		Core.setRingRadius(runeInner, math.max(0.2, rr.inner.radius * grow))
 		Core.setRingTransparency(runeOuter, transparency)
 		Core.setRingTransparency(runeInner, transparency)
+		-- feet (or muzzle sigil): the rune turns slowly against the ring; tip: small rune at the staff tip
+		local scale = if groundY ~= nil then 1 else 0.7
+		poseFlat(
+			feetDisc,
+			rd.feet.diameter * 0.5 * scale * math.max(0.05, grow),
+			age * rd.feet.spin * b.motion,
+			0.02
+		)
+		discAlpha(feetDisc, math.clamp(transparency * 0.6 + 0.04, 0, 1))
+		local tip = tipDisc
+		if tip ~= nil then
+			poseFacing(
+				tip,
+				rd.tip.diameter * 0.5 * math.max(0.05, grow),
+				age * rd.tip.spin * b.motion,
+				rd.tip.offset
+			)
+			discAlpha(tip, transparency)
+		end
+	end
+	local function hideDiscs()
+		discAlpha(feetDisc, 1)
+		if tipDisc ~= nil then
+			discAlpha(tipDisc :: Disc, 1)
+		end
 	end
 
 	-- Impact solids ------------------------------------------------------------------------------------------------------------
@@ -191,6 +281,13 @@ function SpellFxEmber.rig(b: any, d: any)
 		else goal + Core.RING_LIFT
 	local shock = Core.addRing(entry, "EmberShock", shockAt, sr.radius0, sr.width, sr)
 	Core.setRingTransparency(shock, 1)
+	-- flat fiery ring disc on the shock ring part, and the rune scorch on the impact host (only with a ground)
+	local shockDisc =
+		addDisc(entry, shock.part, "ShockDisc", EmberDefs.ownTextures[rd.shock.texture], rd.shock)
+	local scorchDisc: Disc? = nil
+	if groundY ~= nil then
+		scorchDisc = addDisc(entry, anchor, "ScorchRune", EmberDefs.ownTextures[rd.scorch.texture], rd.scorch)
+	end
 	local debris = spec.debris
 	local pieces: { Piece } = {}
 	for index = 1, (if calm then 4 else debris.count) do
@@ -319,8 +416,32 @@ function SpellFxEmber.rig(b: any, d: any)
 				local w = sr.width * (1 - 0.6 * u3)
 				beam.Width0, beam.Width1 = w, w
 			end
+			local reach = Core.lerp(sr.radius0, sr.radius1, Layout.easeOutCubic(u3)) * rd.shock.reach
+			poseFlat(shockDisc, reach, since * 3 * b.motion, 0)
+			discAlpha(shockDisc, Core.lerp(rd.shock.transparency, 1, u3 ^ 0.6))
 		else
 			Core.setRingTransparency(shock, 1)
+			discAlpha(shockDisc, 1)
+		end
+		local rune = scorchDisc
+		if rune ~= nil then
+			if since < tl.scorchEnd then
+				local fadeIn = math.clamp(since / 0.1, 0, 1)
+				local transparency = if since < tl.scorchHold
+					then Core.lerp(1, rd.scorch.transparency, fadeIn)
+					else Core.lerp(
+						rd.scorch.transparency,
+						1,
+						math.clamp((since - tl.scorchHold) / (tl.scorchEnd - tl.scorchHold), 0, 1)
+					)
+				local half = rd.scorch.diameter
+					* 0.5
+					* (0.7 + 0.3 * Layout.easeOutCubic(math.min(1, since / 0.35)))
+				poseFlat(rune, half, since * 0.4 * b.motion, (groundY :: number) - goal.Y + rd.scorch.lift)
+				discAlpha(rune, transparency)
+			else
+				discAlpha(rune, 1)
+			end
 		end
 		updateDebris(since, dt)
 		local disc = scorch
@@ -355,6 +476,7 @@ function SpellFxEmber.rig(b: any, d: any)
 	-- Timeline ---------------------------------------------------------------------------------------------------------------------
 	local from: Vector3 = d.start
 	local facing = unit(goal - from, V3(0, 0, -1))
+	local discsHidden = false
 	local flightAt: number? = nil
 	local arrivedAt: number? = nil
 	entry.step = function(now: number, dt: number): boolean
@@ -396,6 +518,9 @@ function SpellFxEmber.rig(b: any, d: any)
 			local fade = math.clamp((now - (flightAt :: number)) / 0.2, 0, 1)
 			if fade < 1 then
 				placeRunes(from, facing, age, 1 + 0.4 * fade, Core.lerp(0.05, 1, fade))
+			elseif not discsHidden then
+				discsHidden = true
+				hideDiscs()
 			end
 			bodyState.base = spec.lights.body.brightness
 		else
@@ -410,6 +535,7 @@ function SpellFxEmber.rig(b: any, d: any)
 				setRate(cast, 0)
 				Core.setRingTransparency(runeOuter, 1)
 				Core.setRingTransparency(runeInner, 1)
+				hideDiscs()
 				bodyState.base = 0
 				entry.position = goal
 				launchDebris()

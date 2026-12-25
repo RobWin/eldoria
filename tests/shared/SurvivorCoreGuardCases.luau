@@ -2037,6 +2037,15 @@ local cases: { Case } = {
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
 				["124667894175275"] = true, -- lava_flow
+				-- ember_lance spell textures (own procedural work, tools/gen/fx_spell_textures.py), only in
+				-- SpellEmberDefs.luau; recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
+				["90638186830010"] = true, -- ember_flame_flipbook
+				["97887309341318"] = true, -- ember_fireball_flipbook
+				["128878440204294"] = true, -- ember_smoke_flipbook
+				["108504562238966"] = true, -- ember_glow
+				["103036689939279"] = true, -- ember_spark
+				["81489707657787"] = true, -- ember_ring
+				["104382067859695"] = true, -- ember_rune
 				-- Store fire textures (Creator Store model 12136850996), only in FxDefs.luau. Origin unverifiable;
 				-- release-blocking exceptions in assets/catalog/license-exceptions.json (checked below).
 				["11414939890"] = true,

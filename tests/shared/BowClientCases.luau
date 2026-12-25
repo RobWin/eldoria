@@ -3906,13 +3906,37 @@ local cases: { Case } = {
 			eq(theirs.owner, 2, "other owner")
 			eq(theirs.from, staff, "other staff")
 			eq(#theirs.targets, 2, "the caster and the near own player")
-			world.frames(60)
+			world.frames(80) -- the ember_lance clip is 1.2 s plus its fade-out
 			assert(not world.casts(character) and not world.casts(body), "both released")
 			eq(#world.sent, 0, "a pose sends nothing")
 			eq(#world.sounds, 0, "and makes no sound")
 			world.shown.OnClientEvent:Fire(nil)
 			world.show(1, "nope")
 			eq(#world.effects, 2, "malformed")
+		end,
+	},
+	{
+		name = "spell cast client: ember_lance plays its own clip (spellCast), every other spell keeps the generic staff cast",
+		run = function(s)
+			local world, character = casting(s)
+			local writer =
+				world.moduleOf[world.scripts:FindFirstChild("CharacterJointWriter")].forCharacter(character)
+			world.show(1)
+			local run = writer:swing()
+			assert(run ~= nil, "posed")
+			eq(run.weaponType, "spellCast", "ember_lance clip")
+			eq(run.stepIndex, 1, "its step")
+			world.frames(40) -- 0.67 s: past the release at 0.55 s, the clip still runs (the generic cast is over at 0.5 s)
+			assert(world.casts(character), "still casting")
+			world.frames(60)
+			assert(not world.casts(character), "over")
+			eq(writer:swing(), nil, "no layer left")
+			world.show(1, "storm_thread")
+			run = writer:swing()
+			assert(run ~= nil, "posed")
+			eq(run.weaponType, "staff", "generic cast for the others")
+			eq(run.stepIndex, 1, "generic step")
+			eq(run.duration, 0.5, "generic duration")
 		end,
 	},
 	{
