@@ -344,6 +344,83 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "realm enemies: GuardKind values of the figure peoples yield their packs in every realm",
+		run = function(s)
+			local function camps(kind: string?): { any }
+				local out = {}
+				for index = 1, 6 do
+					local spawns = {}
+					for n = 1, 5 do
+						table.insert(spawns, { x = n, y = 0, z = 0 })
+					end
+					out[index] = { x = index, z = 0, guardKind = kind, spawns = spawns }
+				end
+				return out
+			end
+			for _, realm in ipairs({ "none", "Humans", "Elves", "Dwarves", "Orcs", "four" }) do
+				local packs: { [string]: string } =
+					{ orc_raiders = "OrcRaider", dwarf_outlaws = "DwarfOutlaw", elf_rogues = "ElfRogue" }
+				for kind, expected in packs do
+					for _, camp in ipairs(s.enemies.roster(camps(kind), realm)) do
+						for _, enemy in ipairs(camp.enemies) do
+							expect(enemy.kind == expected, kind .. " in " .. realm)
+						end
+					end
+				end
+				local mixed: { [string]: boolean } = {}
+				for _, camp in ipairs(s.enemies.roster(camps("raiders"), realm)) do
+					for _, enemy in ipairs(camp.enemies) do
+						mixed[enemy.kind] = true
+					end
+				end
+				expect(mixed.OrcRaider and mixed.DwarfOutlaw and mixed.ElfRogue, "raiders in " .. realm)
+				for _, camp in ipairs(s.enemies.roster(camps("bandit"), realm)) do
+					for n, enemy in ipairs(camp.enemies) do
+						expect(enemy.kind == ({ "Bandit", "Bandit", "Wolf", "Bandit" })[n], "bandit camp")
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "realm enemies: each realm mixes its people into the default camps without reshuffling them",
+		run = function(s)
+			local camps = {}
+			for index = 1, 30 do
+				local spawns = {}
+				for n = 1, 5 do
+					table.insert(spawns, { x = n, y = 0, z = 0 })
+				end
+				camps[index] = { x = index, z = 0, boss = index % 5 == 0, spawns = spawns }
+			end
+			local plain = s.enemies.roster(camps)
+			local realms: { [string]: string } = {
+				Humans = "ElfRogue OrcRaider",
+				Elves = "OrcRaider",
+				Dwarves = "OrcRaider",
+				Orcs = "DwarfOutlaw ElfRogue",
+				four = "DwarfOutlaw ElfRogue OrcRaider",
+			}
+			for realm, expected in realms do
+				local seen, names = {}, {}
+				for index, camp in ipairs(s.enemies.roster(camps, realm)) do
+					expect(#camp.enemies == #plain[index].enemies, "same count")
+					for n, enemy in ipairs(camp.enemies) do
+						expect(enemy.boss == plain[index].enemies[n].boss, "same boss")
+						if n % 2 == 1 then
+							expect(enemy.kind == plain[index].enemies[n].kind, "the pack keeps its place")
+						elseif not seen[enemy.kind] then
+							seen[enemy.kind] = true
+							table.insert(names, enemy.kind)
+						end
+					end
+				end
+				table.sort(names)
+				expect(table.concat(names, " ") == expected, realm .. ": " .. table.concat(names, " "))
+			end
+		end,
+	},
+	{
 		name = "realm enemies: 2 to 4 per camp, deterministic, a boss first in a boss camp",
 		run = function(s)
 			local camps = {}
@@ -360,7 +437,18 @@ local cases: { Case } = {
 			local roster = s.enemies.roster(camps)
 			local again = s.enemies.roster(camps)
 			local archetypes = {}
-			for _, kind in ipairs({ "Goblin", "Kobold", "Bandit", "Wolf", "WildBoar", "Skeleton", "GiantRat" }) do
+			for _, kind in ipairs({
+				"Goblin",
+				"Kobold",
+				"Bandit",
+				"Wolf",
+				"WildBoar",
+				"Skeleton",
+				"GiantRat",
+				"OrcRaider",
+				"DwarfOutlaw",
+				"ElfRogue",
+			}) do
 				archetypes[kind] = { Template = kind, Name = kind, Health = 40, Damage = 8, AggroRange = 45 }
 			end
 			local bosses = {}
@@ -453,7 +541,12 @@ local cases: { Case } = {
 			local directorAt = string.find(server, "CampDirector.new(", 1, true)
 			expect(at and directorAt and at < directorAt, "realm only")
 			local block = string.sub(server, at :: number, string.find(server, "\nend\n", at, true) :: number)
-			expect(has(block, "RealmEnemies.roster(require(script.Parent.RealmLayout).get().camps)"))
+			expect(has(block, "RealmEnemies.roster(camps, realm)"))
+			expect(has(block, "require(script.Parent.RealmLayout).get().camps"))
+			expect(has(block, "PlaceConfig).realmOf(game.PlaceId)"))
+			for _, kind in ipairs({ "OrcRaider", "DwarfOutlaw", "ElfRogue" }) do
+				expect(has(block, kind .. " = " .. string.upper(kind) .. ","), kind .. " archetype")
+			end
 			expect(has(block, "makeEnemy(") and has(block, "isAlive = isAliveEnemy"))
 			expect(has(block, "RealmEnemies.livingPositions(Players:GetPlayers())"))
 			expect(has(block, "if RealmEnemies.mayDestroy(model) then"))

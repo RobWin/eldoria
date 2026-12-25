@@ -17,6 +17,23 @@ local PACKS = {
 	{ "Kobold", "GiantRat", "Kobold", "GiantRat" },
 }
 
+-- Camps marked with one of these GuardKind values hold figure peoples, in every realm.
+local PEOPLE_PACKS: { [string]: { string } } = {
+	orc_raiders = { "OrcRaider" },
+	dwarf_outlaws = { "DwarfOutlaw" },
+	elf_rogues = { "ElfRogue" },
+	raiders = { "OrcRaider", "DwarfOutlaw", "ElfRogue" },
+}
+
+-- The people that mix into the other camps (not the bandit camps) of a realm, by PlaceConfig realm name.
+local REALM_PEOPLE: { [string]: { string } } = {
+	Humans = { "OrcRaider", "ElfRogue" },
+	Elves = { "OrcRaider" },
+	Dwarves = { "OrcRaider" },
+	Orcs = { "DwarfOutlaw", "ElfRogue" },
+	four = { "OrcRaider", "DwarfOutlaw", "ElfRogue" }, -- the combined place
+}
+
 local BANDIT_BOSS = { kind = "Bandit", Name = "Bandit Captain", Health = 270, Damage = 18 }
 local BOSSES = {
 	BANDIT_BOSS,
@@ -27,16 +44,26 @@ local BOSSES = {
 -- One entry per camp of the layout, in the shape CampDirector takes: 2 to 4 enemies, never more than the
 -- camp has places; the first enemy of a boss camp is the boss. A bandit camp (guardKind) has bandits and the
 -- Bandit Captain only, and does not take a turn in the boss rotation. guard is passed through for the loot lock.
-function RealmEnemies.roster(camps: { any }): { any }
+-- A camp of a PEOPLE_PACKS kind holds that people (a boss camp keeps the boss of the rotation first). With a realm,
+-- the second and fourth enemy of every other camp is one of its REALM_PEOPLE.
+function RealmEnemies.roster(camps: { any }, realm: string?): { any }
 	local out = {}
 	local bosses = 0
 	for index, camp in ipairs(camps) do
 		local bandits = camp.guardKind == BANDIT_KIND
 		local pack = if bandits then BANDIT_PACK else PACKS[(index - 1) % #PACKS + 1]
+		local people = PEOPLE_PACKS[camp.guardKind or ""]
+		local mix = if bandits or realm == nil then nil else REALM_PEOPLE[realm]
 		local enemies = {}
 		for n = 1, math.min(#camp.spawns, 2 + index % 3) do
 			local spot = camp.spawns[n]
-			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = pack[n] }
+			local kind = pack[n]
+			if people then
+				kind = people[(index + n - 2) % #people + 1]
+			elseif mix and n % 2 == 0 then
+				kind = mix[(index + n // 2 - 2) % #mix + 1]
+			end
+			local enemy: any = { x = spot.x, y = spot.y, z = spot.z, kind = kind }
 			if camp.boss and n == 1 then
 				if bandits then
 					enemy.boss = BANDIT_BOSS

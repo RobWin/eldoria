@@ -4,6 +4,14 @@ Creature roles should be recognizable at a distance and reinforce biome, threat,
 
 Each production creature needs a documented role, silhouette, biome, behavior, health/damage range, loot table, rig type, animation set, asset provenance, and performance budget. Keep AI, stats, and loot independent from the visual model. Verify all rigs and animations in a Studio playtest before marking a model approved.
 
+## Figure enemies (orc, dwarf, elf)
+
+`OrcRaider`, `DwarfOutlaw` and `ElfRogue` wear the uploaded roster figures (8 presets per race; `ElfRogue` uses the male and female elves). `src/server/FigureLibrary.luau` loads them at server start and publishes one rigid R15 template per preset as `ServerStorage.EldoriaAssets.Creatures.<Type>_<presetId>` with `RigStyle = "Parts"`, `RigKind = "Biped"` and `Source = "FigureLibrary"`; templates without that `Source` are never overwritten. The Motor6Ds carry the `CreaturePose.Joints` names (`Forearm_L` does not exist on R15). The preset of a spawn comes from the spawn seed, among the loaded ones. The held weapon is welded at `RightGripAttachment`. At death the server turns the anchored root over, because clients reset `Parts` rigs to the rest pose. While a figure is not loaded, the enemy shows a `CreatureFactory` model. `FigureLibrary.spawnModel(race, presetIdOrSeed)` gives an unanimated copy for other uses.
+
+Realm camps: the second and fourth enemy of a camp that is not a bandit camp is a figure (Humans: orc, elf; Elves and Dwarves: orc; Orcs: dwarf, elf; combined place: all three). An `EnemyCamp` marker with `GuardKind` `orc_raiders`, `dwarf_outlaws`, `elf_rogues` or `raiders` holds only those; a boss camp of these kinds keeps the boss of the rotation as its first enemy. Health, damage and loot values are placeholders.
+
+Status: unit tests only; the rigs, their animation, the weapon grip, the death pose and loading in a published place are not verified.
+
 ## Client-side part-rig animation
 
 Part-rigged creatures (model attribute `RigStyle = "Parts"`, e.g. the Goblin) are animated on each client by `src/client/EldoriaCreatureAnim.client.luau` using the pure sampler `src/shared/Eldoria/CreaturePose.luau`. The script writes `Motor6D.Transform` locally, because Transform does not replicate; the server only replicates positions, health and attributes.
