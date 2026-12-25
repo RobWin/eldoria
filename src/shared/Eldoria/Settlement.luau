@@ -62,6 +62,19 @@
 	    of other systems are shared by reference, not copied), the SAME profile reference when the
 	    existing section is valid, and the original profile plus an issue when it is malformed.
 
+	  * GRID MODE (optional, hideout stash; injected, this module requires nothing). deposit takes
+	    policy.grid = { inventory = GridInventory, width, height, defs = (itemId) -> Def?,
+	    classify = (itemId) -> "weapon" | "shield" | nil, caps = { weapon, shield } }. stash.capacity is then
+	    W*H cells (the caller stores it; Settlement.gridCapacity). Positions are NOT stored: Settlement.layout
+	    re-derives them by first-fit over the instance list each time. A deposit that needs a NEW stack must
+	    pack together with all existing stacks, else 'stash-full'; top-ups of existing stacks need no room (the
+	    early count refusal is skipped). Weapon/shield stacks above caps are refused ('stash-weapon-cap' /
+	    'stash-shield-cap') before anything leaves the inventory. validate, withdraw and import never drop,
+	    reject or repack: an over-full stash keeps everything, blocks new stacks only, and
+	    Settlement.unplaced lists what does not fit (the UI shows it as unplaced). policy.credit = true
+	    (credit-back after a partial removal) skips every capacity, cap and grid check; the section then
+	    carries stash.overflow = true when above the stack capacity. Without grid mode nothing changes.
+
 	Not here: session lock / fencing / durable commit (belongs to #12, persistence store decision
 	pending), authority over who may call, and any transport.
 ]]
@@ -92,6 +105,20 @@ Settlement.LEDGER_LIMIT = 32
 Settlement.MAX_LEVEL = 3
 Settlement.MAX_OP_ID_LENGTH = 64
 Settlement.IMPORT_STACKS = 500
+
+-- Grid-mode record caps for the stash (derived from the per-player record budgets of WeaponInstances; the values are
+-- mirrored here because this module requires nothing; a test pins them against the server source).
+Settlement.PROFILE_WEAPON_RECORDS = 64 -- WeaponInstances.MAX_RECORDS_PER_PLAYER (held plus stashed)
+Settlement.PROFILE_SHIELD_RECORDS = 32 -- WeaponInstances.MAX_SHIELD_RECORDS
+Settlement.CARRIED_WEAPONS = 30 -- the larger of backpack and raid loot (provisional, verify with the grid size)
+Settlement.CARRIED_SHIELDS = 7
+Settlement.WORN_PIECES = 1
+Settlement.STASH_WEAPON_CAP = Settlement.PROFILE_WEAPON_RECORDS
+	- Settlement.CARRIED_WEAPONS
+	- Settlement.WORN_PIECES -- 33
+Settlement.STASH_SHIELD_CAP = Settlement.PROFILE_SHIELD_RECORDS
+	- Settlement.CARRIED_SHIELDS
+	- Settlement.WORN_PIECES -- 24
 
 -- Upgrade cost by current level (provisional balance values).
 Settlement.UPGRADE_COSTS = {
@@ -172,6 +199,54 @@ end
 
 local function fail(reason: string): any
 	return { ok = false, reason = reason }
+end
+
+function Settlement.gridCapacity(width: number, height: number): number
+	return width * height
+end
+
+-- Grid mode: first-fit packs the instances in list order. Returns (placed, unplaced); placed[instanceId] =
+-- { x, y, rotated }, unplaced = the instances (copies) that found no spot. Pure; never changes the instances.
+function Settlement.layout(instances: { any }, grid: any): ({ [string]: any }, { any })
+	local gi = grid.inventory
+	local ctx = { defs = grid.defs }
+	local board = gi.new(grid.width, grid.height)
+	local unplaced: { any } = {}
+	for _, inst in ipairs(instances) do
+		local entry = {
+			instanceId = inst.instanceId,
+			itemId = inst.itemId,
+			quantity = inst.quantity,
+			secured = true,
+		}
+		local nextBoard, ok = gi.autoPlace(board, entry, ctx)
+		if ok then
+			board = nextBoard
+		else
+			table.insert(unplaced, deepCopy(inst))
+		end
+	end
+	local placed: { [string]: any } = {}
+	for id, p in pairs(board.items) do
+		placed[id] = { x = p.x, y = p.y, rotated = p.rotated }
+	end
+	return placed, unplaced
+end
+
+-- The instances of a section that do not fit the grid (display only; nothing is dropped).
+function Settlement.unplaced(section: any, grid: any): { any }
+	local _, unplaced = Settlement.layout(section.stash.instances, grid)
+	return unplaced
+end
+
+local function countClass(instances: { any }, grid: any, class: string): number
+	local n = 0
+	for _, inst in ipairs(instances) do
+		if grid.classify(inst.itemId) == class then
+			n += 1
+		end
+	end
+	return n
 end
 
 local function defaultSection(): any
@@ -464,7 +539,9 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			return fail("insufficient-inventory")
 		end
 
-		if #section.stash.instances > section.stash.capacity then
+		local grid = if policy.credit == true then nil else policy.grid
+		local credit = policy.credit == true
+		if grid == nil and not credit and #section.stash.instances > section.stash.capacity then
 			return fail("stash-full") -- after an import: nothing more until it fits again
 		end
 
@@ -489,11 +566,13 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			end
 		end
 		local n = 0
+		local newStacks = 0
 		while remaining > 0 do
-			if #instances >= section.stash.capacity then
+			if grid == nil and not credit and #instances >= section.stash.capacity then
 				return fail("stash-full")
 			end
 			n += 1
+			newStacks += 1
 			local instanceId = "stash-" .. req.opId .. "-" .. n
 			if ids[instanceId] then
 				return fail("instance-id-collision")
@@ -506,6 +585,19 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 			)
 			remaining -= take
 		end
+		if grid ~= nil and newStacks > 0 then
+			local class = grid.classify(req.itemId)
+			if class ~= nil then
+				local cap = if class == "weapon" then grid.caps.weapon else grid.caps.shield
+				if countClass(instances, grid, class) > cap then
+					return fail(if class == "weapon" then "stash-weapon-cap" else "stash-shield-cap")
+				end
+			end
+			local _, unplaced = Settlement.layout(instances, grid)
+			if #unplaced > 0 then
+				return fail("stash-full")
+			end
+		end
 
 		local newInv = deepCopy(inv)
 		newInv[req.itemId] -= req.quantity
@@ -514,6 +606,9 @@ function Settlement.deposit(inv: any, section: any, req: any, catalog: any, poli
 		end
 		local newSection = commit(section, req, "deposit", function(out)
 			out.stash.instances = instances
+			if credit and #instances > out.stash.capacity then
+				out.stash.overflow = true
+			end
 		end)
 		return { ok = true, inventory = newInv, section = newSection, replayed = false }
 	end)

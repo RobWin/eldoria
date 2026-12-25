@@ -336,6 +336,27 @@ for _, case in ipairs(require("./shared/SettlementSessionCases")) do
 	})
 end
 
+-- Hub hideout stages (slice A) and the grid mode of Settlement (pure).
+local hideoutGridInventory = luau.load(fs.readFile("src/shared/Eldoria/GridInventory.luau"), {
+	debugName = "GridInventory",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/HideoutCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			CD = luau.load(
+				fs.readFile("src/server/CampDefs.luau"),
+				{ debugName = "CampDefs", injectGlobals = true }
+			)(),
+			settlement = settlement,
+			gridInventory = hideoutGridInventory,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")

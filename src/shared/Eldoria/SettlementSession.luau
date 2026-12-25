@@ -19,6 +19,8 @@
 	  stackIds(player) -> { [itemId] = { stackId } } (optional)
 	                                                inventory cells of the items whose units each have an own rarity;
 	                                                display only, for the inventory list of the panel
+	  grid() -> { inventory, width, height, defs, classify, caps } (optional)
+	                                                grid mode of the stash (Settlement header); deposits only
 	  worn(player) -> { [slot] = itemId } or nil when unknown, detachWorn(player), equipArrived(player, slot, itemId)
 	                                                (optional, all three or none) worn equipment, which the
 	                                                projection does not show
@@ -227,7 +229,14 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 
 	local function policy(itemId: string): any
 		if depositAllowed(itemId) then
-			return { securedItems = { [itemId] = true } }
+			local rules: any = { securedItems = { [itemId] = true } }
+			if port.grid ~= nil then
+				local ok, grid = pcall(port.grid)
+				if ok and type(grid) == "table" then
+					rules.grid = grid -- optional grid mode (Settlement header)
+				end
+			end
+			return rules
 		end
 		return nil -- Settlement answers 'deposit-not-enabled'
 	end
@@ -273,7 +282,11 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 			record.section = plan.section
 			return true, "deposited"
 		end
-		local partial = settlement.deposit(inventory, base, withQuantity(request, moved), getItem, rules)
+		-- Credit-back: what really left the inventory is stored without any capacity, cap or grid check.
+		local creditRules = table.clone(rules)
+		creditRules.credit = true
+		local partial =
+			settlement.deposit(inventory, base, withQuantity(request, moved), getItem, creditRules)
 		if not partial.ok then
 			warnText("partial deposit could not be stored: " .. moved .. "x " .. request.itemId)
 			return false, "unverified"

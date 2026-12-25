@@ -46,7 +46,7 @@ Source quality is weak: primary wikis blocked fetches, so most facts come from t
 ## 4. Data model (definitions, versioned, stable IDs) **[Y]**
 
 Definitions (data-driven, validated at boot, server-private costs):
-- `StashTierDef { id="stash.t1".."stash.t5", gridW, gridH, tabs, source = "free"|"earn"|"robux", cost = {gold, materials{itemId=n}}, requires = {campLevel} }`
+- `StashTierDef { id="stash.t1".."stash.t3", gridW, gridH, tabs, source = "free"|"earn"|"robux", cost = {gold, materials{itemId=n}}, requires = {campLevel} }`
 - `CampUpgradeDef { id="camp.workbench.1", kind, requires{campLevel, materials}, cost, grants{stationId|furnitureId|slotIds} }`
 - `FurnitureDef { id, slotType, assetRef (prefab with provenance, ADR 0012), cosmeticOnly=true }`
 - `LandPlotDef { id="plot.grid.<district>.<n>", district, tier (64|96|112), price{gold|robuxProductId}, buildBudget }`
@@ -152,3 +152,10 @@ The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `
 > Core loop completes without a purchase; zero paid advantages in combat or extraction power (damage, armour, loot odds, drop tables); paid convenience limited to stash capacity, land and cosmetics, each with an earnable path.
 
 **FR-007** stays unchanged (no essential progression gate requiring Robux), which is why the earnable path is mandatory. **ADR 0018** needs a short addendum when approved: paid stash capacity and land are allowed product classes; random paid items and paid power remain forbidden. #80 ("optional Robux shortcuts for stash room and gear") should be reworded accordingly (gear that is power remains excluded).
+
+## Update: hideout start slice (pure, unwired, session-only)
+
+- **Three stash tiers** replace the five: `stash.t1` 10x15 free (campfire), `stash.t2` 10x24 earned (tent), `stash.t3` 10x36 earned (house), one tab each. Stages: none -> campfire (the plot is bought) -> tent -> house; pure planner `src/shared/Eldoria/Hideout.luau` (idempotent by opId, bounded ledger, skip/duplicate/stale rejected). A test pins its grid sizes to the tiers in `CampDefs`.
+- **Land plot** `plot.grid.hub.1` is tier 96 and has no `requirement` any more (land is bought before the campfire; the field is optional).
+- **Grid mode** in `Settlement` (optional, injected `GridInventory`, classifier and caps): capacity is W*H cells, positions are re-derived by first-fit, an over-full stash keeps everything and only blocks new stacks, `Settlement.unplaced` lists what does not fit. Record caps in the stash: weapons 64 - 30 - 1 = 33, shields 32 - 7 - 1 = 24; import and the credit-back after a partial removal bypass every cap. The carried count 30 is provisional.
+- **Status:** Lune tests only. No server or client wiring, no remotes, no Studio run, no saves.

@@ -264,6 +264,28 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "settlement session: a partial removal is credited without any capacity or cap check",
+		run = function(ctx)
+			-- A wrapper that refuses every deposit that is not a credit-back (a full stash after the plan).
+			local wrapped = table.clone(ctx.settlement)
+			local calls = 0
+			wrapped.deposit = function(inv: any, section: any, req: any, catalog: any, rules: any): any
+				calls += 1
+				if calls > 1 and not (rules and rules.credit == true) then
+					return { ok = false, reason = "stash-full" }
+				end
+				return ctx.settlement.deposit(inv, section, req, catalog, rules)
+			end
+			local w = world(ctx, { Wood = 30 }, wrapped)
+			w.hooks.remove = function(id)
+				w.add(id, -4)
+				return false
+			end
+			expect(w, w.send("deposit", "Wood", 10), true, "partial", 26, 4)
+			eq(#w.warnings, 0, "nothing lost, no warning")
+		end,
+	},
+	{
 		name = "settlement session: a removal that applies and then raises is still stored",
 		run = function(ctx)
 			local w = world(ctx, { Wood = 30 })
