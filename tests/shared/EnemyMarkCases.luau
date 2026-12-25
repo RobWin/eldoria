@@ -442,6 +442,55 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "enemy mark: row goes beside the health bar when it would cover it, with hysteresis",
+		run = function(s)
+			local P = s.party
+			-- fov 70, viewport 1000, depth 10: pxPerStud = 1000 / (2 * 10 * tan(35 deg)) = 71.4
+			local bar = { y = 4, w = 90, h = 12 }
+			-- limit = 28 + 6 + 2 = 36 px = 0.504 studs; release at 42 px = 0.588 studs
+			assert(P.badgeBeside(false, 10, 70, 1000, 2.5, 28, bar) == false, "far under the bar: low")
+			assert(P.badgeBeside(false, 10, 70, 1000, 3.6, 28, bar) == true, "0.4 stud gap: beside")
+			assert(
+				P.badgeBeside(true, 10, 70, 1000, 3.5, 28, bar) == true,
+				"0.5 stud, inside the band: stays"
+			)
+			assert(P.badgeBeside(false, 10, 70, 1000, 3.5, 28, bar) == true, "0.5 stud: beside")
+			assert(P.badgeBeside(false, 10, 70, 1000, 3.46, 28, bar) == false, "0.54 stud: not yet beside")
+			assert(P.badgeBeside(true, 10, 70, 1000, 3.46, 28, bar) == true, "0.54 stud: held by hysteresis")
+			assert(P.badgeBeside(true, 10, 70, 1000, 3.3, 28, bar) == false, "0.7 stud: back low")
+			-- near the enemy the same studs are many pixels: low; far away they are few: beside
+			assert(P.badgeBeside(false, 2, 70, 1000, 2.5, 28, bar) == false, "near: low")
+			assert(P.badgeBeside(false, 60, 70, 1000, 2.5, 28, bar) == true, "far: beside")
+			local boss = { y = 6, w = 140, h = 14 }
+			assert(P.badgeBeside(false, 10, 70, 1000, 5.5, 28, boss) == true, "boss: limit 37 px")
+			assert(P.badgeBeside(false, 10, 70, 1000, 5.45, 28, boss) == false, "boss: 39 px, still low")
+		end,
+	},
+	{
+		name = "enemy mark: no bar, hidden bar and depth <= 0 keep or restore the low spot",
+		run = function(s)
+			local P = s.party
+			local bar = { y = 4, w = 90, h = 12 }
+			assert(P.badgeBeside(true, 10, 70, 1000, 3.6, 28, nil) == false, "no visible bar: low")
+			assert(P.badgeBeside(true, 0, 70, 1000, 2.5, 28, bar) == true, "depth 0 keeps beside")
+			assert(P.badgeBeside(false, -5, 70, 1000, 3.6, 28, bar) == false, "negative depth keeps low")
+			assert(P.barVisible(true, 50, 60) == true, "within MaxDistance")
+			assert(P.barVisible(true, 60, 60) == true, "exactly MaxDistance")
+			assert(P.barVisible(true, 61, 60) == false, "beyond MaxDistance")
+			assert(P.barVisible(false, 10, 60) == false, "disabled bar")
+			local x, y, sy = P.badgeBesideSpot(4, 90, 100)
+			assert(x == 4 and sy == 0 and math.abs(y - 1.01) < 1e-9, "player bar: 0.5 + 51/100")
+			local _, bossX = P.badgeBesideSpot(6, 140, 100)
+			assert(math.abs(bossX - 1.26) < 1e-9, "boss bar: 0.5 + 76/100")
+			local badges = s.read("src/client/EnemyMarkBadges.luau")
+			assert(has(badges, "NavigationParty.badgeBeside("), "client uses the rule")
+			assert(has(badges, "NavigationParty.barVisible("), "client checks bar visibility")
+			assert(has(badges, "task.wait(0.1)"), "10 Hz")
+			assert(has(badges, "next(shown) ~= nil"), "loop only while marks exist")
+			assert(has(badges, "loopRunning = false\n\t\tself.render(nil)"), "destroy stops the loop")
+		end,
+	},
+	{
 		name = "enemy mark guards: middle mouse intent, server rules, snapshots in the loop, badges outside build",
 		run = function(s)
 			local client = s.read("src/client/EldoriaNavigation.client.luau")

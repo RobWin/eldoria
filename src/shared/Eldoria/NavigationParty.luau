@@ -469,6 +469,51 @@ function NavigationParty.badgeLayout(count: number): BadgeLayout
 	}
 end
 
+-- Client: is the enemy HealthBar shown? enabled flag and camera distance within the bar's MaxDistance.
+function NavigationParty.barVisible(enabled: boolean, distance: number, maxDistance: number): boolean
+	return enabled == true and distance <= maxDistance
+end
+
+local BESIDE_MARGIN_PX, BESIDE_HYSTERESIS_PX, BESIDE_SIDE_GAP_PX = 2, 6, 6
+
+-- Client: should the row sit beside the bar (true) or at its low spot (false)? depth: camera-space depth of
+-- the enemy root (WorldToViewportPoint Z); <= 0 keeps wasBeside. rowY/bar.y: StudsOffset.Y of row and bar;
+-- bar = { y, w, h } in studs/pixels, nil when no visible bar (low spot). Moves beside when the pixel gap
+-- between the row's bottom and the bar's centre is under rowH + barH/2 + 2, back only at 6 px more.
+function NavigationParty.badgeBeside(
+	wasBeside: boolean,
+	depth: number,
+	fovDegrees: number,
+	viewportHeight: number,
+	rowY: number,
+	rowHeight: number,
+	bar: { y: number, w: number, h: number }?
+): boolean
+	if bar == nil then
+		return false
+	end
+	if depth ~= depth or depth <= 0 or fovDegrees <= 0 or fovDegrees >= 180 or viewportHeight <= 0 then
+		return wasBeside
+	end
+	local pxPerStud = viewportHeight / (2 * depth * math.tan(math.rad(fovDegrees) / 2))
+	local gapPx = (bar.y - rowY) * pxPerStud
+	local limit = rowHeight + bar.h / 2 + BESIDE_MARGIN_PX
+	if wasBeside then
+		return gapPx < limit + BESIDE_HYSTERESIS_PX
+	end
+	return gapPx < limit
+end
+
+-- Beside spot: StudsOffset.Y and SizeOffset (x, y) of the row; vertically centred on the bar, its left edge
+-- 6 px right of the bar's right edge.
+function NavigationParty.badgeBesideSpot(
+	barY: number,
+	barWidth: number,
+	rowWidth: number
+): (number, number, number)
+	return barY, 0.5 + (barWidth / 2 + BESIDE_SIDE_GAP_PX) / rowWidth, 0
+end
+
 -- True while any party has members (the server runs its 1 Hz loop only then).
 function NavigationParty.hasMembers(state: State): boolean
 	return next(state.members) ~= nil
