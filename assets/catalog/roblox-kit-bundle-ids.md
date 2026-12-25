@@ -17,3 +17,11 @@ Source: own Blender kits (tools/gen/bundle_kit.py), manifest tools/studio/vr_kit
 | eldoria-kit-town-1 | 105223193449473 |
 | eldoria-kit-fort-1 | 119211914576119 |
 | eldoria-kit-mark-1 | 76783637632513 |
+
+## Wave 3 (dwarf houses, 2026-12-25)
+
+Manifest: `tools/studio/vr_kit_manifest_house.luau`. Import as `ServerStorage.KitDwarfhouse1`; do not run `KitPlace.prepare` on it.
+
+| Bundle | Asset id |
+| --- | --- |
+| eldoria-kit-dwarfhouse-1 | 98732688455702 |

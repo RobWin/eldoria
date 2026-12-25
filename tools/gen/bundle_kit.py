@@ -6,6 +6,8 @@
 Source: assets/export/<id>.glb of env-sharedkit-*, env-elfkit-*, env-dwarfkit-* and env-peak-* (visual meshes only).
 Output: eldoria-kit-<kit>-<n>.glb and eldoria-kit-test.glb in DIR (default ~/Documents/EldoriaUpload), plus the
 manifest tools/studio/vr_kit_manifest.luau. Existing bundles are never overwritten: the script stops instead.
+Mode --house (wave 3): the 16 env-dwarfhouse-* ids -> eldoria-kit-dwarfhouse-1.glb and tools/studio/vr_kit_manifest_house.luau;
+needs a fresh --out, refuses the old folder and old manifests, cannot be combined with --select.
 --verify only re-imports the bundles named in the manifest and compares them with the manifest and the sources.
 
 Every mesh is laid out on its own grid cell (also the parts of one module), with identity node transforms. To
@@ -57,8 +59,31 @@ SELECT = {
         "env-markkit-warden-spear-robe", "env-markkit-warden-spear-spear",
     ),
 }
+# Wave 3 house mode (--house): the 16 dwarf house modules, explicit ids, one bundle. Not part of KITS or SELECT.
+HOUSE = {
+    "dwarfhouse": (
+        "env-dwarfhouse-craft-portal",
+        "env-dwarfhouse-door-leaf",
+        "env-dwarfhouse-gallery-ledge",
+        "env-dwarfhouse-house-facade-court",
+        "env-dwarfhouse-house-facade-nave",
+        "env-dwarfhouse-house-tier2-court",
+        "env-dwarfhouse-house-tier2-nave",
+        "env-dwarfhouse-house-tier3",
+        "env-dwarfhouse-rock-outcrop",
+        "env-dwarfhouse-rockwall-a",
+        "env-dwarfhouse-rockwall-b",
+        "env-dwarfhouse-rockwall-c",
+        "env-dwarfhouse-rockwall-calm",
+        "env-dwarfhouse-rockwall-door-frame",
+        "env-dwarfhouse-stair-run",
+        "env-dwarfhouse-terrace-parapet",
+    ),
+}
 SELECT_MODE = False
 OLD_MANIFEST = ROOT / "tools/studio/vr_kit_manifest.luau"
+OLD_MANIFEST2 = ROOT / "tools/studio/vr_kit_manifest2.luau"
+HOUSE_MANIFEST = ROOT / "tools/studio/vr_kit_manifest_house.luau"
 MAX_BYTES, SPLIT_BYTES = 20_000_000, 17_000_000
 MAX_MESHES, MARKERS, MAX_STUDS = 250, 4, 2048
 LEAF = re.compile(r"^(leaves|strands|foliage)")
@@ -509,9 +534,9 @@ def build(manifest, out_dir):
     write_manifest(manifest, records)
 
 
-def build_select(manifest, out_dir):
+def build_select(manifest, out_dir, groups=None):
     if manifest.resolve() == OLD_MANIFEST.resolve():
-        fail("refusing to write the old manifest path")
+        fail("refusing to write an old manifest path")
     if out_dir.resolve() == (Path.home() / "Documents/EldoriaUpload").resolve():
         fail("refusing the old bundle folder as --out")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -519,7 +544,7 @@ def build_select(manifest, out_dir):
     if existing:
         fail(f"{out_dir} already holds {existing}; nothing written (choose another --out)")
     reset()
-    kits = {kit: load_kit(None, ids) for kit, ids in SELECT.items()}
+    kits = {kit: load_kit(None, ids) for kit, ids in (groups or SELECT).items()}
     names = [p["name"] for parts in kits.values() for p in parts]
     if len(set(names)) != len(names):
         fail(f"mesh names are not unique across kits: {sorted({n for n in names if names.count(n) > 1})}")
@@ -549,10 +574,23 @@ if __name__ == "__main__":
     parser.add_argument("--manifest", type=Path, default=ROOT / "tools/studio/vr_kit_manifest.luau")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("--select", action="store_true", help="wave 2: town, fort and mark bundles from explicit ids")
+    parser.add_argument("--house", action="store_true", help="wave 3: one dwarfhouse bundle from 16 explicit ids")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-    SELECT_MODE = args.select
+    if args.house and args.select:
+        fail("--house cannot be combined with --select")
+    SELECT_MODE = args.select or args.house
+    if args.house:
+        if args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
+            args.manifest = HOUSE_MANIFEST
+        if args.manifest.resolve() in (OLD_MANIFEST.resolve(), OLD_MANIFEST2.resolve()):
+            fail("refusing an old manifest path")
+        if args.out.resolve() == (Path.home() / "Documents/EldoriaUpload").resolve():
+            fail("refusing the old bundle folder as --out")
     if args.select and args.manifest == ROOT / "tools/studio/vr_kit_manifest.luau":
         args.manifest = ROOT / "tools/studio/vr_kit_manifest2.luau"
     if not args.verify:
-        (build_select if args.select else build)(args.manifest, args.out)
+        if args.house:
+            build_select(args.manifest, args.out, HOUSE)
+        else:
+            (build_select if args.select else build)(args.manifest, args.out)
     verify(args.manifest, args.out)
