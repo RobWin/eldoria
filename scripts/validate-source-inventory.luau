@@ -367,6 +367,8 @@ local expected = {
 	"tests/shared/CampDefsCases.luau",
 	"src/server/CampRecord.luau",
 	"tests/shared/CampRecordCases.luau",
+	"src/server/ProfileEnvelope.luau",
+	"tests/shared/ProfileEnvelopeCases.luau",
 	"src/server/CampOps.luau",
 	"tests/shared/CampOpsCases.luau",
 	"src/server/TelemetryAdapter.luau",
