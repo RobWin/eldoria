@@ -7,7 +7,18 @@
     "dagger",
     "goblin"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "119940210730314",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "79085659622661",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "G04",
   "unmergedBranch": "claude/model-dagger-8f252a"

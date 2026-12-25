@@ -1,6 +1,6 @@
-# Human archmage boss staff (local only)
+# Human archmage boss staff
 
-Status: candidate model built locally. Nothing is uploaded, imported in Studio or wired into `src/`. Generator:
+Status: candidate model, uploaded on 2026-12-25 (asset ids in `assets/catalog/roblox-landscape-asset-ids.md`). Not wired into `src/`, look in Studio unverified. Generator:
 `tools/gen/build_staff_archmage.py` (one parameter table `PARAMS` per asset id; structure copied from
 `tools/gen/build_staff_elf.py`). Spec: `assets/specs/eldoria-weapon-staff-human-archmage-v1.json`. No arsenal id: this is
 the staff of the end boss of the human map, not a player arsenal row.
@@ -57,7 +57,7 @@ the staff in the hold and bent poses; the staff reads as intended next to the bo
 - Orientation, scale, pivot, attachments and `Tool.Grip` in Studio (nothing was imported).
 - Vertex colours in Roblox and how the orb glow reads (Workbench previews only).
 - Head facing and the working end on -Z (PREDICTED).
-- Grip fit in the hand; collision geometry; texture/UV; icon; upload.
+- Grip fit in the hand; collision geometry; texture/UV; icon.
 
 ## Weaknesses (honest)
 

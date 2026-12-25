@@ -5,6 +5,10 @@ Status (labels used below: MEASURED = observed in this session, in Studio or by 
 REPORTED = stated by another session or the catalog, not checked by this session; UNKNOWN =
 not tested):
 
+**Superseding note (2026-12-25):** the melee models of all 52 `WeaponDefs` items are uploaded (asset and mesh ids in
+`assets/catalog/roblox-landscape-asset-ids.md`). "not uploaded" statements below for these models describe the state when
+they were written. Their look in Studio remains unverified.
+
 - v1 Human longsword: imported in a disposable Studio place and uploaded to the owner's
   account (asset 127547414040683, **superseded**, wrong orientation). REPORTED (owner's Studio
   session, catalog `assets/catalog/roblox-landscape-asset-ids.md`).

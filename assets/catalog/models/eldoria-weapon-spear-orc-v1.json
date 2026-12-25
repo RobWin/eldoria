@@ -9,7 +9,18 @@
     "spear",
     "orc"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "122481039746837",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "103411409927536",
+      "state": "current"
+    }
+  ],
   "specMissing": true,
   "arsenalId": "O13",
   "unmergedBranch": "claude/model-spear-68757f"
