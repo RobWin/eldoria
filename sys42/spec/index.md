@@ -182,6 +182,7 @@
 - [[DR-013-use-deterministic-gameplay-tests-and-isolated-engine-verification]]
 
 - [[DR-016-roblox-native-monetization-policy-and-safe-defaults]]
+- [[DR-019-recoverable-item-and-currency-transactions-draft]]
 
 - [[DR-014-survivorcore-evaluation]]
 - [[DR-015-survivorcore-adopted-as-eldoria-code]]
@@ -300,3 +301,6 @@
 - [[BB-068-client-weather-and-mood-applier]]
 - [[BB-069-mouse-aim-movement-and-cursor-panels]]
 - [[BB-073-client-fx-kit-fire-water-lava-underwater]]
+- [[BB-075-camp-definitions]]
+- [[BB-076-camp-record-and-settlement-migration]]
+- [[BB-077-camp-operations]]

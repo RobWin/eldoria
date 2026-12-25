@@ -8,6 +8,8 @@
 export type Rgb = { r: number, g: number, b: number }
 export type Range = { min: number, max: number }
 export type Vec = { x: number, y: number, z: number }
+export type Key = { time: number, value: number }
+export type Flipbook = { layout: string, mode: string, framerate: Range }
 export type EmitterSpec = {
 	texture: string, -- key into FxDefs.textures
 	rate: number,
@@ -24,12 +26,26 @@ export type EmitterSpec = {
 	lightInfluence: number,
 	accel: Vec,
 	rotSpeed: Range?,
+	-- Optional store-fire fields. Unset = the plain emitter (FxCommon.newEmitter default behaviour).
+	name: string?,
+	sizeKeys: { Key }?, -- replaces size0/size1
+	transparencyKeys: { Key }?, -- replaces transparency0/1 and the short fade-in
+	brightness: number?,
+	timeScale: number?,
+	squash: number?,
+	flipbook: Flipbook?,
+	orientation: string?, -- Enum.ParticleOrientation name
+	shapeStyle: string?, -- Enum.ParticleEmitterShapeStyle name
+	rotation: Range?,
+	lockedToPart: boolean?,
+	velocityInheritance: number?,
+	volume: Vec?, -- size of the emitter part in studs
+	offsetY: number?, -- emitter part offset above the marker in studs
 }
 export type LightSpec = { range: number, brightness: number, color: Rgb, flicker: number }
 export type FireSpec = {
-	flames: EmitterSpec,
-	embers: EmitterSpec,
-	smoke: EmitterSpec,
+	layers: { EmitterSpec }, -- store fire, 1..7 emitters
+	fallback: { flames: EmitterSpec, embers: EmitterSpec, smoke: EmitterSpec }, -- built-in sprites
 	light: LightSpec,
 	maxDistance: number,
 }
@@ -40,7 +56,19 @@ local FxDefs = {}
 FxDefs.TAG = "EldoriaFx" -- CollectionService tag that makes a marker visible to the client kit
 FxDefs.ATTR_SIZE = "FxSize" -- marker attribute: Small | Medium | Large (or S | M | L)
 FxDefs.ATTR_UNDERWATER = "EldoriaFxUnderwater" -- workspace attribute, the underwater switch (default off)
+FxDefs.ATTR_STORE_FIRE = "EldoriaFxStoreFire" -- workspace attribute, the store fire switch (unset = on)
 FxDefs.FOLDER_NAME = "EldoriaFxLocal" -- the one client-local folder that holds every effect instance
+FxDefs.ENUM_NAMES = {
+	flipbookLayout = table.freeze({ "Grid2x2", "Grid4x4", "Grid8x8" }),
+	flipbookMode = table.freeze({ "Loop", "OneShot", "PingPong", "Random" }),
+	orientation = table.freeze({
+		"FacingCamera",
+		"FacingCameraWorldUp",
+		"VelocityParallel",
+		"VelocityPerpendicular",
+	}),
+	shapeStyle = table.freeze({ "Volume", "Surface" }),
+}
 FxDefs.SIZES = table.freeze({ "Small", "Medium", "Large" })
 FxDefs.DEFAULT_SIZE = "Medium"
 FxDefs.CATEGORIES = table.freeze({ "Fire", "Smoke", "Waterfall", "River", "LavaSurface", "LavaFall" })
@@ -66,7 +94,25 @@ FxDefs.textures = {
 	bubble = "rbxasset://textures/particles/sparkles_main.dds",
 	waterStreak = "rbxassetid://130784236609312",
 	lavaFlow = "rbxassetid://124667894175275",
+	-- Store fire (Creator Store model 12136850996); origin unverifiable, release-blocking
+	-- (assets/catalog/license-exceptions.json, THIRD-PARTY-NOTICES.md).
+	storeSmokeThick = "rbxassetid://11414939890",
+	storeSmokeFaint = "rbxassetid://11414936089",
+	storeFlameBall = "rbxassetid://11489199156",
+	storeGroundFire = "rbxassetid://11490546802",
+	storeTorchFlame = "rbxassetid://14202464705",
+	storeEmbers = "rbxassetid://18856103258",
+	storeGlow = "rbxassetid://251657030",
 } :: { [string]: string }
+FxDefs.storeTextureKeys = table.freeze({
+	"storeSmokeThick",
+	"storeSmokeFaint",
+	"storeFlameBall",
+	"storeGroundFire",
+	"storeTorchFlame",
+	"storeEmbers",
+	"storeGlow",
+})
 -- Sound hook: empty ids mean no sound is created.
 FxDefs.sounds = { fire = "", waterfall = "", river = "", lava = "", underwater = "" } :: { [string]: string }
 
@@ -161,26 +207,223 @@ local function smoke(scale: number, rate: number): EmitterSpec
 	}
 end
 
+-- Store fire layers (Medium values; `f` is the size factor 0.5 / 1 / 2 on sizes, speeds, accel, offsetY and
+-- volume; rates and lifetimes stay). `o.size` and `o.transp` are flat { time, value, ... } lists.
+local function keyList(flat: { number }, scale: number): { Key }
+	local list: { Key } = {}
+	for index = 1, #flat, 2 do
+		table.insert(list, { time = flat[index], value = flat[index + 1] * scale })
+	end
+	return list
+end
+
+local function storeLayer(name: string, texture: string, f: number, o: any): EmitterSpec
+	local sizeKeys = keyList(o.size, f)
+	local transparencyKeys = keyList(o.transp, 1)
+	local color: Rgb = o.color or rgb(0, 0, 0)
+	local volume: Vec = o.volume or vec(0.001, 0.001, 0.001)
+	return {
+		name = name,
+		texture = texture,
+		rate = o.rate,
+		lifetime = range(o.life, o.life),
+		speed = range(o.speed * f, o.speed * f),
+		spread = o.spread,
+		size0 = sizeKeys[1].value,
+		size1 = sizeKeys[#sizeKeys].value,
+		transparency0 = transparencyKeys[1].value,
+		transparency1 = transparencyKeys[#transparencyKeys].value,
+		color0 = color,
+		color1 = color,
+		lightEmission = o.le,
+		lightInfluence = o.li,
+		accel = vec(0, (o.accelY or 0) * f, 0),
+		rotSpeed = range(o.rotSpeed[1], o.rotSpeed[2]),
+		sizeKeys = sizeKeys,
+		transparencyKeys = transparencyKeys,
+		brightness = o.brightness,
+		timeScale = o.timeScale,
+		squash = o.squash,
+		flipbook = o.flipbook,
+		orientation = o.orientation,
+		shapeStyle = o.shapeStyle,
+		rotation = range(0, o.rotation),
+		lockedToPart = true,
+		velocityInheritance = o.velocityInheritance,
+		volume = vec(volume.x * f, volume.y * f, volume.z * f),
+		offsetY = (o.offsetY or 0) * f,
+	}
+end
+
+local function flipbook(mode: string, low: number, high: number): Flipbook
+	return { layout = "Grid8x8", mode = mode, framerate = range(low, high) }
+end
+
+local function storeLayers(f: number): { EmitterSpec }
+	local orange = rgb(1, 0.333, 0)
+	local smokeTransp = { 0, 1, 0.501, 0.825, 1, 1 }
+	local smokeBase = {
+		rate = 11,
+		life = 0.5,
+		speed = 60,
+		spread = 0,
+		size = { 0, 0.546, 1, 10 },
+		transp = smokeTransp,
+		le = 0,
+		li = 0,
+		brightness = 10,
+		timeScale = 0.1,
+		rotation = 360,
+		rotSpeed = { 10, 10 },
+		flipbook = flipbook("Loop", 30, 30),
+		orientation = "FacingCamera",
+		shapeStyle = "Volume",
+	}
+	local function smokeLayer(name: string, texture: string, change: any): EmitterSpec
+		local o: any = table.clone(smokeBase)
+		for key, value in pairs(change) do
+			o[key] = value
+		end
+		return storeLayer(name, texture, f, o)
+	end
+	local fireTransp = { 0, 1, 0.501, 0, 1, 1 }
+	local groundBase = {
+		rate = 5,
+		life = 1,
+		speed = 3,
+		spread = 0,
+		size = { 0, 0, 1, 4.59 },
+		transp = fireTransp,
+		color = orange,
+		le = 1,
+		li = 0.9,
+		brightness = 30,
+		timeScale = 0.3,
+		rotation = 0,
+		rotSpeed = { 0, 0 },
+		flipbook = flipbook("OneShot", 14, 23),
+		orientation = "FacingCameraWorldUp",
+		shapeStyle = "Surface",
+		squash = 0.3,
+	}
+	local function groundLayer(name: string, texture: string, change: any): EmitterSpec
+		local o: any = table.clone(groundBase)
+		for key, value in pairs(change) do
+			o[key] = value
+		end
+		return storeLayer(name, texture, f, o)
+	end
+	local emberVolume = vec(1.6, 3.32, 1.42)
+	return {
+		smokeLayer("SmokeThick", "storeSmokeThick", {}),
+		smokeLayer("SmokeFaint", "storeSmokeFaint", {
+			speed = 41,
+			size = { 0, 0, 1, 10 },
+			brightness = 0,
+			timeScale = 0.05,
+			rotation = 0,
+			rotSpeed = { 0, 0 },
+		}),
+		storeLayer("FlameBall", "storeFlameBall", f, {
+			rate = 2,
+			life = 1,
+			speed = 2,
+			spread = 0,
+			size = { 0, 0, 1, 5.082 },
+			transp = { 0, 1, 0.5, 0.257, 1, 1 },
+			color = orange,
+			le = 1,
+			li = 0.9,
+			brightness = 20,
+			timeScale = 0.6,
+			rotation = 360,
+			rotSpeed = { -50, -50 },
+			flipbook = flipbook("OneShot", 14, 23),
+			orientation = "FacingCamera",
+			shapeStyle = "Surface",
+			squash = 0.1,
+		}),
+		groundLayer("GroundFire", "storeGroundFire", {}),
+		groundLayer("TorchFlame", "storeTorchFlame", { speed = 6, size = { 0, 0, 1, 7.541 }, squash = 0.1 }),
+		storeLayer("Embers", "storeEmbers", f, {
+			rate = 10,
+			life = 1.75,
+			speed = 4,
+			spread = 50,
+			size = { 0, 0, 1, 0.055 },
+			transp = {
+				0,
+				1,
+				0.014,
+				0.678,
+				0.085,
+				0.25,
+				0.272,
+				0.089,
+				0.514,
+				0.1,
+				0.617,
+				0.172,
+				0.731,
+				0.361,
+				0.893,
+				0.639,
+				1,
+				1,
+			},
+			color = rgb(1, 0.337, 0.004),
+			accelY = 3,
+			le = 1,
+			li = 0.9,
+			brightness = 20,
+			timeScale = 0.35,
+			rotation = 360,
+			rotSpeed = { 360, 360 },
+			orientation = "FacingCamera",
+			shapeStyle = "Volume",
+			velocityInheritance = 1,
+			volume = emberVolume,
+			offsetY = 1.7,
+		}),
+		storeLayer("Glow", "storeGlow", f, {
+			rate = 50,
+			life = 1,
+			speed = 3,
+			spread = 45,
+			size = { 0, 4, 1, 0 },
+			transp = { 0, 1, 0.499, 0.989, 1, 1 },
+			color = rgb(1, 0.369, 0),
+			le = 1,
+			li = 0,
+			brightness = 10,
+			timeScale = 0.25,
+			rotation = 0,
+			rotSpeed = { -200, 200 },
+			orientation = "FacingCamera",
+			shapeStyle = "Volume",
+			volume = emberVolume,
+			offsetY = 1.7,
+		}),
+	}
+end
+
 FxDefs.fire = (
 	{
 		Small = {
-			flames = flames(1),
-			embers = embers(1),
-			smoke = smoke(1, 4),
+			layers = storeLayers(0.5),
+			fallback = { flames = flames(1), embers = embers(1), smoke = smoke(1, 4) },
 			light = { range = 10, brightness = 1.2, color = rgb(1.0, 0.62, 0.28), flicker = 0.25 },
 			maxDistance = 90,
 		},
 		Medium = {
-			flames = flames(2),
-			embers = embers(2),
-			smoke = smoke(2, 6),
+			layers = storeLayers(1),
+			fallback = { flames = flames(2), embers = embers(2), smoke = smoke(2, 6) },
 			light = { range = 18, brightness = 1.8, color = rgb(1.0, 0.6, 0.25), flicker = 0.3 },
 			maxDistance = 140,
 		},
 		Large = {
-			flames = flames(4),
-			embers = embers(4),
-			smoke = smoke(4, 9),
+			layers = storeLayers(2),
+			fallback = { flames = flames(4), embers = embers(4), smoke = smoke(4, 9) },
 			light = { range = 32, brightness = 2.6, color = rgb(1.0, 0.56, 0.22), flicker = 0.35 },
 			maxDistance = 200,
 		},
@@ -473,6 +716,110 @@ local function checkRange(problems: { string }, where: string, value: any)
 	end
 end
 
+local function checkKeys(problems: { string }, where: string, list: any, low: number, high: number)
+	if type(list) ~= "table" or #list < 2 or #list > 20 then
+		table.insert(problems, where .. ": needs 2..20 keys")
+		return
+	end
+	local last = -1
+	for index, key in ipairs(list) do
+		if
+			type(key) ~= "table"
+			or not finite(key.time)
+			or key.time < 0
+			or key.time > 1
+			or not finite(key.value)
+			or key.value < low
+			or key.value > high
+		then
+			table.insert(problems, where .. "[" .. index .. "] must be { time 0..1, finite value in range }")
+			return
+		end
+		if key.time <= last then
+			table.insert(problems, where .. ": key times must ascend")
+			return
+		end
+		last = key.time
+	end
+	if list[1].time ~= 0 or list[#list].time ~= 1 then
+		table.insert(problems, where .. ": first key time must be 0 and last 1")
+	end
+end
+
+local function hasName(list: { string }, value: any): boolean
+	return table.find(list, value) ~= nil
+end
+
+local function checkOptional(problems: { string }, where: string, spec: any)
+	if spec.name ~= nil and (type(spec.name) ~= "string" or spec.name == "") then
+		table.insert(problems, where .. ".name must be a non-empty string")
+	end
+	if spec.sizeKeys ~= nil then
+		checkKeys(problems, where .. ".sizeKeys", spec.sizeKeys, 0, math.huge)
+	end
+	if spec.transparencyKeys ~= nil then
+		checkKeys(problems, where .. ".transparencyKeys", spec.transparencyKeys, 0, 1)
+	end
+	for _, field in ipairs({ "brightness", "timeScale" }) do
+		if spec[field] ~= nil and (not finite(spec[field]) or spec[field] < 0) then
+			table.insert(problems, where .. "." .. field .. " must be a finite number >= 0")
+		end
+	end
+	if spec.squash ~= nil and (not finite(spec.squash) or spec.squash < -1 or spec.squash > 1) then
+		table.insert(problems, where .. ".squash must be in -1..1")
+	end
+	if
+		spec.velocityInheritance ~= nil
+		and (not finite(spec.velocityInheritance) or spec.velocityInheritance < 0)
+	then
+		table.insert(problems, where .. ".velocityInheritance must be a finite number >= 0")
+	end
+	if spec.offsetY ~= nil and not finite(spec.offsetY) then
+		table.insert(problems, where .. ".offsetY must be finite")
+	end
+	if spec.lockedToPart ~= nil and type(spec.lockedToPart) ~= "boolean" then
+		table.insert(problems, where .. ".lockedToPart must be a boolean")
+	end
+	if spec.rotation ~= nil then
+		checkRange(problems, where .. ".rotation", spec.rotation)
+	end
+	if spec.orientation ~= nil and not hasName(FxDefs.ENUM_NAMES.orientation, spec.orientation) then
+		table.insert(problems, where .. ".orientation is not a known enum name")
+	end
+	if spec.shapeStyle ~= nil and not hasName(FxDefs.ENUM_NAMES.shapeStyle, spec.shapeStyle) then
+		table.insert(problems, where .. ".shapeStyle is not a known enum name")
+	end
+	if spec.flipbook ~= nil then
+		local book = spec.flipbook
+		if
+			type(book) ~= "table"
+			or not hasName(FxDefs.ENUM_NAMES.flipbookLayout, book.layout)
+			or not hasName(FxDefs.ENUM_NAMES.flipbookMode, book.mode)
+		then
+			table.insert(problems, where .. ".flipbook needs a known layout and mode")
+		else
+			checkRange(problems, where .. ".flipbook.framerate", book.framerate)
+			if type(book.framerate) == "table" and finite(book.framerate.min) and book.framerate.min < 0 then
+				table.insert(problems, where .. ".flipbook.framerate must be >= 0")
+			end
+		end
+	end
+	if spec.volume ~= nil then
+		local volume = spec.volume
+		if
+			type(volume) ~= "table"
+			or not finite(volume.x)
+			or not finite(volume.y)
+			or not finite(volume.z)
+			or volume.x <= 0
+			or volume.y <= 0
+			or volume.z <= 0
+		then
+			table.insert(problems, where .. ".volume must be { x, y, z } > 0")
+		end
+	end
+end
+
 local function checkEmitter(problems: { string }, where: string, spec: any)
 	if type(spec) ~= "table" then
 		table.insert(problems, where .. ": emitter missing")
@@ -503,6 +850,7 @@ local function checkEmitter(problems: { string }, where: string, spec: any)
 	then
 		table.insert(problems, where .. ".accel must be { x, y, z }")
 	end
+	checkOptional(problems, where, spec)
 end
 
 local function checkLight(problems: { string }, where: string, light: any)
@@ -556,9 +904,20 @@ function FxDefs.validate(defs: any?): { string }
 		if fire == nil then
 			table.insert(problems, "fire." .. size .. " missing")
 		else
-			checkEmitter(problems, "fire." .. size .. ".flames", fire.flames)
-			checkEmitter(problems, "fire." .. size .. ".embers", fire.embers)
-			checkEmitter(problems, "fire." .. size .. ".smoke", fire.smoke)
+			if type(fire.layers) ~= "table" or #fire.layers < 1 or #fire.layers > 7 then
+				table.insert(problems, "fire." .. size .. ".layers needs 1..7 emitters")
+			else
+				for index, layerSpec in ipairs(fire.layers) do
+					checkEmitter(problems, "fire." .. size .. ".layers[" .. index .. "]", layerSpec)
+				end
+			end
+			if type(fire.fallback) ~= "table" then
+				table.insert(problems, "fire." .. size .. ".fallback missing")
+			else
+				checkEmitter(problems, "fire." .. size .. ".fallback.flames", fire.fallback.flames)
+				checkEmitter(problems, "fire." .. size .. ".fallback.embers", fire.fallback.embers)
+				checkEmitter(problems, "fire." .. size .. ".fallback.smoke", fire.fallback.smoke)
+			end
 			checkLight(problems, "fire." .. size .. ".light", fire.light)
 			if not finite(fire.maxDistance) or fire.maxDistance <= 0 then
 				table.insert(problems, "fire." .. size .. ".maxDistance must be > 0")

@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-elf-leaf-shelf",
+  "summary": "Three-level shelf with jars, scrolls, books and a moon glow: loot container 'rack' (alchemy and lore).",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "interior-prop",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109308143416417",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "interior floor",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "density": "1-4 per room"
+  }
+}

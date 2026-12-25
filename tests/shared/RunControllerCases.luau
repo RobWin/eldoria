@@ -512,6 +512,7 @@ local cases: { Case } = {
 			w.alive[P1] = false
 			expect(w.controller:markDead(P1).ok)
 			expect(w.count("dead") == 1 and w.controller:runCount() == 0 and w.pendingTimers() == 0)
+			expect(w.notes[#w.notes].data.runId ~= nil, "names the run")
 			expect(w.inv[P1].Wood == 3, "the death hook, not the run, drains the inventory")
 			expect(w.realStash:count() == 0)
 			expect(w.controller:requestExtract(P1).code == "no_run")

@@ -266,7 +266,7 @@ local cases: { Case } = {
 		name = "rangedparts server: ranged branch needs no template, comes after the code mesh, melee branches kept",
 		run = function(s)
 			local server = s.read(SERVER)
-			local tool = string.match(server, "local function makeToolInstance%(player, itemId%).-\nend\n")
+			local tool = string.match(server, "local function makeToolInstance%(player, piece%).-\nend\n")
 			assert(tool, "makeToolInstance")
 			local function at(needle: string): number
 				local position = string.find(tool, needle, 1, true)
@@ -288,8 +288,8 @@ local cases: { Case } = {
 				"template > code mesh > prototypes, ranged before the generic block"
 			)
 			-- Every Grip write of the server script, whatever the variable is called: code mesh, sword,
-			-- spear/hammer/dagger, generic (pinned in MeleeDriverCases) and the ranged builder.
-			assert(select(2, string.gsub(server, "%.Grip%s*=[^=]", "")) == 5, "exactly five Grip writes")
+			-- spear/hammer/dagger, generic, the sword template turn (pinned in MeleeDriverCases) and the ranged builder.
+			assert(select(2, string.gsub(server, "%.Grip%s*=[^=]", "")) == 6, "exactly six Grip writes")
 			assert(select(2, string.gsub(server, "buildRangedParts%(", "")) == 2, "builder called only once")
 		end,
 	},

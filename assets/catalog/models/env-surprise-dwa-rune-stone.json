@@ -1,0 +1,26 @@
+{
+  "id": "env-surprise-dwa-rune-stone",
+  "summary": "Tall monolith with three glowing rune panels, base ring and plinths (DWA-03).",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "126298852875373",
+      "state": "current"
+    }
+  ],
+  "notes": "placement is an unreviewed size-based default (not hand-checked in Studio)",
+  "placement": {
+    "ground": "flat or gentle slope",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 10,
+    "density": "1 per site"
+  }
+}

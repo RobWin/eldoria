@@ -1,0 +1,31 @@
+{
+  "id": "env-surprise-hum-cellar-hatch",
+  "summary": "Bulkhead cellar doors on a brick plinth, barrels and haystack as cover (HUM-08).",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hum-08",
+    "site",
+    "surprise"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "79165147123331",
+      "state": "current"
+    }
+  ],
+  "placement": {
+    "ground": "flat farm yard, beside barrels",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 8,
+    "density": "1 per site",
+    "goesWith": [
+      "env-surprise-hum-barrel",
+      "env-surprise-hum-crate-stack",
+      "env-surprise-hum-ornate-chest"
+    ]
+  }
+}

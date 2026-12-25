@@ -58,16 +58,13 @@ local function world(subject: any, options: any?)
 			p.inv[id] = (p.inv[id] or 0) + placed
 			return placed
 		end,
-		drainForDeath = function(p: any, starters: any, equipped: any)
+		drainForDeath = function(p: any, starters: any)
 			if w.failDrain then
 				error("drain boom")
 			end
 			check(starters == nil, "nil starters expected")
 			local keep = {}
 			for id in STARTERS do
-				keep[id] = true
-			end
-			for _, id in ipairs(equipped or {}) do
 				keep[id] = true
 			end
 			local out = {}
@@ -274,7 +271,7 @@ local cases: { Case } = {
 		run = function(s)
 			local w = world(s)
 			local p = w.addPlayer({ OldSword = 1, Wood = 5, Herb = 2, StoneAxe = 3 })
-			w.service:onDeath(p, { "Bow" }, { x = 1, y = 2, z = 3 })
+			w.service:onDeath(p, { x = 1, y = 2, z = 3 })
 			check(w.service:count() == 1)
 			local c = w.service:contents(1)
 			check(c.Wood == 5 and c.Herb == 2 and c.StoneAxe == 2 and c.OldSword == nil, "drop counts")
@@ -288,7 +285,7 @@ local cases: { Case } = {
 		run = function(s)
 			local w = world(s)
 			local p = w.addPlayer({ OldSword = 1 })
-			w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+			w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 			check(w.service:count() == 0 and w.resyncs == 1)
 		end,
 	},
@@ -298,14 +295,14 @@ local cases: { Case } = {
 			local w = world(s)
 			local p = w.addPlayer({ Wood = 5, Herb = 2 })
 			w.failVisual = true
-			w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+			w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 			check(w.service:count() == 0 and p.inv.Wood == 5 and p.inv.Herb == 2, "rolled back")
 			check(w.resyncs == 1 and #w.warns == 0)
 			-- invalid position also rolls back
 			w.failVisual = false
-			w.service:onDeath(p, {}, { x = 0 / 0, y = 0, z = 0 })
+			w.service:onDeath(p, { x = 0 / 0, y = 0, z = 0 })
 			check(w.service:count() == 0 and p.inv.Wood == 5, "invalid position rolled back")
-			w.service:onDeath(p, {}, nil)
+			w.service:onDeath(p, nil)
 			check(w.service:count() == 0 and p.inv.Wood == 5, "nil position rolled back")
 		end,
 	},
@@ -320,7 +317,7 @@ local cases: { Case } = {
 				end
 				w.service.deps.core = core
 				local p = w.addPlayer({ Wood = 5 })
-				w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+				w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 				check(w.service:count() == 0 and p.inv.Wood == 5, which .. ": rolled back, no record")
 				check(#w.visuals == 1 and w.visuals[1].destroyed, which .. ": visual destroyed")
 			end
@@ -334,7 +331,7 @@ local cases: { Case } = {
 			w.failVisual = true
 			w.capacity = 1
 			-- drain removed 4, only 1 fits back
-			w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+			w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 			check(p.inv.Wood == 1 and #w.warns == 1, "remainder reported")
 		end,
 	},
@@ -344,7 +341,7 @@ local cases: { Case } = {
 			local w = world(s)
 			local p = w.addPlayer({ Wood = 1 })
 			w.failDrain = true
-			w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+			w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 			check(w.service:count() == 0 and p.inv.Wood == 1 and w.resyncs == 1)
 		end,
 	},
@@ -543,7 +540,7 @@ local cases: { Case } = {
 					local action = rnd(1, 3)
 					local bagId = rnd(1, math.max(1, w.service.nextId - 1))
 					if action == 1 then
-						w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+						w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 					elseif action == 2 then
 						w.service:trigger(p, bagId)
 					else
@@ -703,7 +700,7 @@ local cases: { Case } = {
 					local p = players[rng:NextInteger(1, 3)]
 					local action = rng:NextInteger(1, 4)
 					if action == 1 then
-						w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+						w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 					elseif action == 2 then
 						local bagId = rng:NextInteger(1, math.max(1, w.service.nextId - 1))
 						w.service:pickupOne(p, bagId, ids[rng:NextInteger(1, 5)])
@@ -1221,7 +1218,7 @@ local cases: { Case } = {
 					local bagId = rnd(1, math.max(1, w.service.nextId - 1))
 					local action = rnd(1, 5)
 					if action == 1 then
-						w.service:onDeath(p, {}, { x = 0, y = 0, z = 0 })
+						w.service:onDeath(p, { x = 0, y = 0, z = 0 })
 					elseif action == 2 then
 						w.service:openViewer(p, bagId)
 					elseif action == 3 then
@@ -1235,6 +1232,81 @@ local cases: { Case } = {
 					for _, id in ipairs(ids) do
 						check(now[id] == before[id], string.format("seed %d step %d %s", seed, step, id))
 					end
+				end
+			end
+		end,
+	},
+	{
+		name = "owner window: onDeath bag is owner-only for 120 s on every path, refusals change nothing",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local owner = w.addPlayer({ Wood = 3, Herb = 2 })
+			local other = w.addPlayer({})
+			w.clock = 50
+			w.service:onDeath(owner, { x = 0, y = 0, z = 0 })
+			check(w.service:count() == 1)
+			-- other player: every route refused as not_allowed
+			check(w.service:openViewer(other, 1) == "not_allowed", "open refused")
+			check(w.service.viewerOf[other] == nil and #w.msgs(other, "loot") == 0)
+			check(w.service:takeEntry(other, 1, "Wood") == "not_allowed", "take refused")
+			check(w.service:takeAll(other, 1) == "not_allowed", "take-all refused")
+			w.service:pickupOne(other, 1, "Wood")
+			w.service:pickupAll(other, 1)
+			check(w.service:contents(1).Wood == 3 and w.service:contents(1).Herb == 2, "bag untouched")
+			check(other.inv.Wood == nil and w.basketCalls == 0 and w.total(other) == 0)
+			-- the owner is allowed inside the window
+			check(w.service:openViewer(owner, 1) == "ok")
+			check(w.service:takeEntry(owner, 1, "Wood", 1) == "ok" and owner.inv.Wood == 1)
+			-- 119 s after creation: still locked; exactly 120 s: open to anyone
+			w.clock = 50 + 119
+			check(w.service:openViewer(other, 1) == "not_allowed")
+			w.clock = 50 + 120
+			check(w.service:openViewer(other, 1) == "ok", "open at 120 s")
+			check(w.service:takeEntry(other, 1, "Herb") == "ok" and other.inv.Herb == 2)
+		end,
+	},
+	{
+		name = "owner window: manual drops and plain spawned bags are never locked",
+		run = function(s)
+			local w = world(s, { withLoot = true })
+			local owner = w.addPlayer({})
+			local other = w.addPlayer({})
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "drop", owner.UserId)
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "spill", owner.UserId)
+			w.service:spawnBag({ x = 0, y = 0, z = 0 }, { Wood = 1 }, "death", owner.UserId)
+			for id = 1, 3 do
+				check(w.service:openViewer(other, id) == "ok", "bag " .. id .. " open to others")
+			end
+		end,
+	},
+	{
+		name = "owner window: prompt path tells the refused player the remaining seconds",
+		run = function(s)
+			for _, viaPrompt in { false, true } do
+				local w = world(s, { withLoot = true, openViaPrompt = viaPrompt })
+				local owner = w.addPlayer({ Wood = 3 })
+				local other = w.addPlayer({ Bread = 1 })
+				w.service:onDeath(owner, { x = 0, y = 0, z = 0 })
+				w.clock += 30
+				w.service:trigger(other, 1)
+				check(
+					#w.notes == 1 and string.find(w.notes[1], "90", 1, true) ~= nil,
+					"notice with 90 s left"
+				)
+				check(w.service:contents(1).Wood == 3 and w.total(other) == 1, "nothing taken")
+				-- the owner gets no notice
+				if viaPrompt then
+					w.service:trigger(owner, 1)
+					check(#w.notes == 1, "owner not notified")
+				end
+				-- after the window the prompt works for the other player
+				w.clock += 90
+				w.service:trigger(other, 1)
+				check(#w.notes == 1, "no notice after the window")
+				if viaPrompt then
+					check(w.service.viewerOf[other] == 1)
+				else
+					check(other.inv.Wood == 3)
 				end
 			end
 		end,

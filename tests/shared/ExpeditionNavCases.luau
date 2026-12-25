@@ -64,14 +64,52 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "expedition HUD: nearest point with arrow and distance, a local beam and a disc of the zone's size",
+		name = "expedition nav: ringLayout puts every station on the zone radius, tangent and closed",
+		run = function(s)
+			local ring = s.nav.ringLayout(12, 32)
+			assert(#ring == 32, "32 stations")
+			for i, e in ipairs(ring) do
+				assert(math.abs(math.sqrt(e.dx * e.dx + e.dz * e.dz) - 12) < 1e-9, "on radius 12")
+				-- the part's X axis after CFrame.Angles(0, yaw, 0) is (cos yaw, -sin yaw) in (x, z)
+				local tx, tz = math.cos(e.yaw), -math.sin(e.yaw)
+				assert(math.abs(tx * e.dx + tz * e.dz) < 1e-9, "perpendicular to the radius: tangent")
+				assert(
+					math.abs(tx * -math.sin(e.angle) + tz * math.cos(e.angle) - 1) < 1e-9,
+					"counter-clockwise"
+				)
+				local nextE = ring[i % #ring + 1]
+				local gap = math.sqrt((nextE.dx - e.dx) ^ 2 + (nextE.dz - e.dz) ^ 2)
+				assert(math.abs(gap - e.length) < 1e-9, "chord to the next station")
+				assert(math.abs(math.sqrt(e.ex * e.ex + e.ez * e.ez) - 12) < 1e-9, "segment end on radius 12")
+				assert(e.ex == nextE.dx and e.ez == nextE.dz, "segment ends where the next one starts")
+			end
+			assert(#s.nav.ringLayout(12, 4) == 4, "four posts")
+			assert(
+				#s.nav.ringLayout(0, 32) == 0
+					and #s.nav.ringLayout(-3, 32) == 0
+					and #s.nav.ringLayout(12, 2) == 0,
+				"bad input: no stations"
+			)
+			assert(#s.nav.ringLayout(0 / 0, 8) == 0 and #s.nav.ringLayout(12, 7.5) == 0, "nan, fraction")
+		end,
+	},
+	{
+		name = "expedition HUD: nearest point with arrow and distance, a local ring marker of the zone's size",
 		run = function(s)
 			local hud = s.read(HUD)
 			assert(has(hud, '"ExpeditionExtractPoints"'), "reads the published points")
 			for _, call in ipairs({ "ExpeditionNav.parse(", "ExpeditionNav.target(", "ExpeditionNav.arrow(" }) do
 				assert(has(hud, call), call)
 			end
-			assert(has(hud, "Config.EXTRACT_RADIUS_STUDS * 2"), "disc diameter = extraction zone")
+			assert(
+				has(hud, "ExpeditionNav.ringLayout(Config.EXTRACT_RADIUS_STUDS, RING_SEGMENTS)"),
+				"ring radius = extraction zone"
+			)
+			assert(not has(hud, "ExtractionDisc"), "the flat disc is gone")
+			assert(has(hud, "CFrame.lookAt((a + b) / 2, b)"), "segments follow the slope")
+			assert(has(hud, "billboard.AlwaysOnTop = false"), "label hidden behind scenery")
+			assert(has(hud, "FilterDescendantsInstances = { workspace.Terrain }"), "ground = terrain only")
+			assert(has(hud, "gui.Destroying:Connect("), "parts go with the GUI")
 			assert(
 				has(s.read("src/shared/Eldoria/ExpeditionConfig.luau"), "EXTRACT_RADIUS_STUDS = 12,"),
 				"24"
