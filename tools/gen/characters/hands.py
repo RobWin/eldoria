@@ -76,6 +76,9 @@ TILT = math.radians(-90.0 - PITCH_DEG) * -1.0               # 20 deg: Handle rot
 E_Y = Vector((0.0, math.cos(TILT), -math.sin(TILT)))        # grip frame y' in hand coords
 E_Z = Vector((0.0, math.sin(TILT), math.cos(TILT)))         # grip frame z' = handle axis in hand coords
 ARM_END_RADII = (0.36, 0.32)                                # lower arm ring just above the wrist (orc_body R(-0.50, ..))
+# Lowest point of the hero forearm (bottom pole 0.053 below the wrist pivot before the length scale): hand y 0.084 (orc)
+# to 0.11. At and above it a hand with "wrist_end" stays inside wrist_end.
+ARM_END_Y = WRIST[1] - 0.048
 
 # Human forearm end ring (human_body.py build_lower_arm, last tube ring: half axes X 0.098, Z 0.115). Elf and dwarf
 # bodies do not exist: ASSUMPTION = their forearm end is the human ring scaled per race (elf 0.95 slender,
@@ -102,6 +105,12 @@ ORC = {
     "skin_mat": ob.SKIN, "nail_mat": ob.NAIL,        # claws are made when claw_length is not None
     "gates": {"lengthOverWidth": (0.60, 1.00), "indexOverPalm": (0.90, 1.35)},
     "wrist_ball_r": 0.12, "min_gap_voxels": 2.0,
+    # half X, half Z of the carpal block at the arm end, about 0.008 inside the hero forearm end ring (hero_body.py
+    # "lowerArm", last row). A preset without it keeps the old collar and wrist ball.
+    "wrist_end": (0.248, 0.294),
+    # grip underside of the carpal block: gap above the handle channel, depth along the handle (share of the knuckle row),
+    # tilt against the handle (deg); values that keep one handle tunnel and the thumb joint seated
+    "heel_gap": 0.045,
     # thumb CMC joint per pose in the hand frame H: (x, y, factor of the index slot z); must lie inside the palm solids
     "cmc": {"grip": (0.06, -0.02, 1.0), "fist": (-0.02, -0.02, 0.75), "open": (0.0, -0.06, 0.9)},
 }
@@ -113,7 +122,7 @@ ELF = dict(
     finger_radii=[0.037, 0.039, 0.037, 0.032], finger_gap=0.016, finger_length=0.43,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.42, 0.31, 0.27),
     joint_bulge=(0.08, 0.07, 0.05), taper=0.82, thumb_radius=0.042, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075,
+    voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.022, heel_depth=0.58, heel_tau=10.0,
     gates={"lengthOverWidth": (1.00, 1.45), "indexOverPalm": (0.90, 1.30)},
 )
 DWARF = dict(
@@ -124,7 +133,7 @@ DWARF = dict(
     finger_radii=[0.052, 0.055, 0.052, 0.046], finger_gap=0.024, finger_length=0.47,
     finger_length_mult=[0.95, 1.0, 0.96, 0.86], segment_split=(0.40, 0.32, 0.28),
     joint_bulge=(0.12, 0.10, 0.08), taper=0.92, thumb_radius=0.060, thumb_segments=(0.17, 0.13, 0.11),
-    voxel=0.009, skin_tris=1700, wrist_ball_r=0.09,
+    voxel=0.009, skin_tris=1700, wrist_ball_r=0.09, wrist_end=(0.223, 0.251), heel_gap=0.022,
     cmc={"grip": (0.05, -0.02, 1.0), "fist": (-0.02, -0.02, 0.75), "open": (0.0, -0.06, 0.9)},
     gates={"lengthOverWidth": (0.70, 1.10), "indexOverPalm": (0.90, 1.30)},
 )
@@ -502,11 +511,89 @@ def metacarpal_ray(P, pose, f, i, count):
     else:
         knuckle = f["_knuckle"]
         vias = [root.lerp(knuckle, 0.55)]
-    return catmull([root] + vias + [knuckle], [P["palm_root"] * (1.0 - 0.35 * u)] + [rm * fat] * len(vias) + [rm], n=5)
+    pts, radii = catmull([root] + vias + [knuckle],
+                         [P["palm_root"] * (1.0 - 0.35 * u)] + [rm * fat] * len(vias) + [rm], n=5)
+    if "wrist_end" in P:
+        for k in range(len(pts)):
+            pts[k], radii[k] = clamp_to_wrist(P, pose, pts[k], radii[k])
+    return pts, radii
+
+
+def clear_of_handle(pose, p, radius=0.0):
+    """Grip pose: move the point (grip frame) radially away from the handle axis until its distance is >= rc + radius."""
+    if pose["mode"] != "wrap":
+        return p
+    rho, lim = math.hypot(p.x, p.y), pose["rc"] + radius + 0.004
+    if rho >= lim:
+        return p
+    ux, uy = (p.x / rho, p.y / rho) if rho > 1e-6 else (0.0, 1.0)
+    return Vector((ux * lim, uy * lim, p.z))
+
+
+def clamp_to_wrist(P, pose, p, r):
+    """Metacarpal root point: where the tube reaches the arm end, centre + radius stays inside the wrist_end ellipse."""
+    a, b = P["wrist_end"]
+    h = g2h(p)
+    if h.y + r < ARM_END_Y:
+        return p, r
+    r = min(r, 0.85 * min(a, b))
+    k = math.hypot(h.x / (a - r), h.z / (b - r))
+    if k <= 1.0:
+        return p, r
+    q = h2g((h.x / k, h.y, h.z / k))
+    return clear_of_handle(pose, q, r), r
+
+
+def carpal_block(P, pose):
+    """Rounded carpal block centred on the wrist pivot: domed top inside the forearm, full wrist_end width at the arm end,
+    smooth taper into the palm heel. Grip pose: the underside turns parallel to the handle and stops just above the
+    channel, so the palm heel stays nearly as wide as the wrist down to the curled fingers (no neck, ledge or knob)."""
+    a, b = P["wrist_end"]
+    _, total = finger_slot(P, 0)
+    tilt = math.degrees(TILT)
+    wrap = pose["mode"] == "wrap"
+    dome = a      # near spherical: bent up to 76 deg the rounded top still closes the outer side of the joint
+
+    def ring(centre, ra, rb, tau=tilt, e=2.0):
+        return {"c": centre, "tau": tau, "a": ra, "b": rb, "e": e}
+
+    rings = []
+    for t in (0.96, 0.82, 0.6, 0.3):
+        k = math.cos(math.asin(t))
+        rings.append(ring(h2g((0.0, WRIST[1] + dome * t, 0.0)), a * k, b * k))
+    rings += [ring(h2g((0.0, y, 0.0)), a * k, b * k) for y, k in ((WRIST[1], 1.0), (ARM_END_Y + 0.025, 1.0),
+                                                                 (ARM_END_Y, 0.995))]
+    start = h2g((0.0, ARM_END_Y, 0.0))
+    if wrap:
+        y1 = pose["rc"] + P.get("heel_gap", 0.022)      # just above the channel; z so that the underside stays centred in the hand (H z = 0)
+        end, end_a, end_tau = Vector((0.0, y1, y1 * math.tan(TILT))), a * P.get("heel_end", 0.93), P.get("heel_tau", 0.0)
+    else:
+        opened = pose["mode"] == "open"
+        end = h2g((pose["root_x"], -0.15 if opened else -0.02, 0.0))
+        end_a, end_tau = P["palm_root"] * (1.20 if opened else 1.05), tilt
+    end_b = total * P.get("heel_depth", 0.46)
+    steps = 16
+    for k in range(1, steps + 1):
+        t = k / steps
+        f = t * t * (3.0 - 2.0 * t)
+        rings.append(ring(start.lerp(end, t), a + (end_a - a) * f, b + (end_b - b) * f, tilt + (end_tau - tilt) * f))
+    down = Vector((0.0, -1.0, 0.0))
+    cap = (0.006, 0.012, 0.016) if wrap else (0.012, 0.022, 0.028)    # closely spaced: no chord cuts into the channel
+    rings += [ring(end + down * d, end_a * k, end_b * k, end_tau) for d, k in zip(cap, (0.85, 0.6, 0.3))]
+    top = h2g((0.0, WRIST[1] + dome, 0.0))
+    verts, faces = loft_rings(rings, 64, top, end + down * (cap[-1] + 0.002))
+    return [clear_of_handle(pose, v) for v in verts], faces
 
 
 def palm_geometry(P, pose, fingers):
-    """Wrist collar plus one metacarpal ray per finger; their fused envelope is the palm."""
+    """Carpal block (or, without "wrist_end", the old wrist collar and ball) plus one metacarpal ray per finger; their
+    fused envelope is the palm."""
+    if "wrist_end" in P:
+        solids = [carpal_block(P, pose)] 
+        for i, f in enumerate(fingers):
+            pts, radii = metacarpal_ray(P, pose, f, i, len(fingers))
+            solids.append(sweep(pts, radii, P["sides"]))
+        return solids
     ca, cb = P["collar"]
     tilt = math.degrees(TILT)
     _, total = finger_slot(P, 0)
@@ -723,7 +810,8 @@ def hand_geo(P, pose_name):
     """Returns (ob.Geo in the rig hand frame H, info). Skin is ONE island, claws are separate islands."""
     pose = POSES[pose_name]
     solids, claws, info = build_hand_g(P, pose)
-    sv, sf, rinfo = remesh_fuse(solids, P["voxel"], P["skin_tris"])
+    # tris_scale (elf, grip): the carpal block adds skin area; a larger budget keeps the thin fingers out of the channel
+    sv, sf, rinfo = remesh_fuse(solids, P["voxel"], int(P["skin_tris"] * (P.get("tris_scale", 1.0) if pose["mode"] == "wrap" else 1.0)))
     info["remesh"] = rinfo
     g = ob.Geo()
     g.add([g2h(v) for v in sv], sf, P["skin_mat"])

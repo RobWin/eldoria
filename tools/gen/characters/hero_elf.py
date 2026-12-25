@@ -543,7 +543,7 @@ _WRIST = ("elf-specific: the elf hand is built around a wrist ball of r 0.075 (h
 ACCEPTED = [
     {"id": f"elf-hand-wrist-ball-{side.lower()}", "kind": "jointBall", "module": f"body.{side}Hand.{style}",
      "attachment": f"{side}WristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": cap,
-     "reason": _WRIST} for side, style, cap in (("Left", "hero_open", 67), ("Right", "hero_grip", 65))]
+     "reason": _WRIST} for side, style, cap in (("Left", "hero_open", 59), ("Right", "hero_grip", 63))]
 
 
 def finish_spec(spec, row):
