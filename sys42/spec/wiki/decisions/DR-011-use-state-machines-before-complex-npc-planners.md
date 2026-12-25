@@ -4,7 +4,7 @@ type: "decision-record"
 title: "Use state machines before complex NPC planners"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-25"
 sources: ["[[SRC-007-game-architecture-patterns-and-eldoria-implementation-guidance]]"]
 related: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-028-guide-players-through-their-first-expedition]]","[[FR-029-discover-optional-landmarks-and-rewards]]","[[FR-032-communicate-hostile-attacks-and-combat-outcomes]]","[[FR-034-resolve-defeat-and-extraction-without-conflicting-outcomes]]","[[QR-014-verify-gameplay-changes-with-reproducible-tests]]","[[QR-017-playable-client-frame-rate]]","[[QR-022-release-gameplay-resources-deterministically]]","[[QR-024-bound-simulation-work-under-load]]"]
 tags: ["decision-record","ai"]
@@ -15,7 +15,7 @@ drivers: ["[[FR-002-explore-connected-fantasy-regions]]","[[FR-028-guide-players
 
 # ADR 0013: Use state machines before complex NPC planners
 
-**Status:** Proposed target decision for review in this PR. Apply the architecture guardrails to new work; existing code is not claimed compliant. Optional framework adoption requires separate evidence.
+**Status:** Proposed target decision for review in this PR. Apply the architecture guardrails to new work; existing code is not claimed compliant. Optional framework adoption requires separate evidence. For hostile enemies the question of behaviour trees is answered by [ADR 0026](https://github.com/RobWin/eldoria/blob/main/docs/adr/0026-give-enemies-a-personality-with-utility-decisions-and-small-behaviour-trees.md).
 
 ## Context
 
