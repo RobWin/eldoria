@@ -1712,8 +1712,27 @@ def fitted_names():
     return {m for m in own if m.endswith(("_male", "_fat", *("_" + f for f in BODY_FAMILIES))) or "_head-" in m}
 
 
+def helmet_meshes():
+    """The steel helm and the look helmets, on every head kind."""
+    return [ha.mesh_name("Helm", s, k) for s in (None, *ha.HELM_STYLES) for k in HEAD_KINDS]
+
+
 def look_meshes():
-    return [ha.mesh_name("Helm", s, k) for s in ha.HELM_STYLES for k in HEAD_KINDS]
+    """Every armour mesh: all carry the look UV layout."""
+    body = {m for f in ha.TORSO_FAMILIES for m in ha.body_fit(f).values()}
+    return [*helmet_meshes(), *sorted(body)]
+
+
+def look_uvs(me, name, item):
+    """Look UVs of one armour mesh. Look helmets bring their own frame (before the head kind's scaling); everything
+    else is taken where the host part has it, the steel helm unrolled like the other helmets."""
+    frame = item.get("frame") or [v + item["centre"] for v in item["geo"].verts]
+    kind = ha.kind_of(name)
+    if kind == "Helm":
+        hh.look_uvs(me, frame)
+    else:
+        side = -1 if "_Left" in name else 1 if "_Right" in name else 0
+        hh.look_uvs(me, frame, hh.piece_unroll(kind, side))
 
 
 # --------------------------------------------------------------------------- blend, renders
@@ -1732,7 +1751,7 @@ def build():
         if name.startswith(ha.PREFIX):  # forged plate: creases and lame edges stay crisp
             obj.data.set_sharp_from_angle(angle=math.radians(38))
         if name in looks:
-            hh.look_uvs(obj.data, item["frame"])
+            look_uvs(obj.data, name, item)
         library.objects.link(obj)
         objs[name] = obj
     return items, objs
@@ -1844,7 +1863,7 @@ def look_material(look):
 
 
 def render_helmets(items, objs, out, threads):
-    """Every look helmet on the knight set: one look from four sides, every look, the four head kinds, three poses,
+    """Every look helmet on the knight set, the whole armour in the look: one look from four sides, every look, the four head kinds, three poses,
     a beard. After the blend was saved: the preview textures are not part of it."""
     def column(label, i, piece, look, body="reference", turn=0, pose=None, beard_=None):
         swaps, under, armour = armoured(body, (piece,))

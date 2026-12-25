@@ -31724,6 +31724,46 @@
   },
   "defaultUvLayout": "material-slots",
   "meshLooks": {
+    "People_Armour_Helm_head-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_head-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_head-heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Helm_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
     "People_Armour_Helm_Winged_head-man": {
       "uvLayout": "armour-look-v1",
       "looks": {
@@ -32115,6 +32155,466 @@
       }
     },
     "People_Armour_Helm_Warlord_head-heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Left_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Left_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Left_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Left_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Right_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Right_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Right_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Bracer_Right_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Chest_fat": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Chest_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Chest_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Chest_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Chest_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Left_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Left_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Left_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Left_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Right_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Right_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Right_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Cuisse_Right_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Fauld_fat": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Fauld_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Fauld_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Fauld_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Fauld_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Gauntlet_Left": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Gauntlet_Right": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Left_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Left_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Left_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Left_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Right_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Right_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Right_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Greave_Right_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Left_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Left_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Left_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Left_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Right_female": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Right_heavy-man": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Right_heavy-woman": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Pauldron_Right_male": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Sabaton_Left": {
+      "uvLayout": "armour-look-v1",
+      "looks": {
+        "steel_new": "assets/characters/human-armour-looks/steel_new.png",
+        "steel_used": "assets/characters/human-armour-looks/steel_used.png",
+        "steel_battered": "assets/characters/human-armour-looks/steel_battered.png",
+        "black_iron": "assets/characters/human-armour-looks/black_iron.png",
+        "bronze": "assets/characters/human-armour-looks/bronze.png"
+      }
+    },
+    "People_Armour_Sabaton_Right": {
       "uvLayout": "armour-look-v1",
       "looks": {
         "steel_new": "assets/characters/human-armour-looks/steel_new.png",
@@ -43246,6 +43746,10 @@
       },
       "lookUvs": {
         "stray": {
+          "People_Armour_Helm_head-man": 0,
+          "People_Armour_Helm_head-woman": 0,
+          "People_Armour_Helm_head-heavy-man": 0,
+          "People_Armour_Helm_head-heavy-woman": 0,
           "People_Armour_Helm_Winged_head-man": 0,
           "People_Armour_Helm_Winged_head-woman": 0,
           "People_Armour_Helm_Winged_head-heavy-man": 0,
@@ -43285,11 +43789,57 @@
           "People_Armour_Helm_Warlord_head-man": 0,
           "People_Armour_Helm_Warlord_head-woman": 0,
           "People_Armour_Helm_Warlord_head-heavy-man": 0,
-          "People_Armour_Helm_Warlord_head-heavy-woman": 0
+          "People_Armour_Helm_Warlord_head-heavy-woman": 0,
+          "People_Armour_Bracer_Left_female": 0,
+          "People_Armour_Bracer_Left_heavy-man": 0,
+          "People_Armour_Bracer_Left_heavy-woman": 0,
+          "People_Armour_Bracer_Left_male": 0,
+          "People_Armour_Bracer_Right_female": 0,
+          "People_Armour_Bracer_Right_heavy-man": 0,
+          "People_Armour_Bracer_Right_heavy-woman": 0,
+          "People_Armour_Bracer_Right_male": 0,
+          "People_Armour_Chest_fat": 0,
+          "People_Armour_Chest_female": 0,
+          "People_Armour_Chest_heavy-man": 0,
+          "People_Armour_Chest_heavy-woman": 0,
+          "People_Armour_Chest_male": 0,
+          "People_Armour_Cuisse_Left_female": 0,
+          "People_Armour_Cuisse_Left_heavy-man": 0,
+          "People_Armour_Cuisse_Left_heavy-woman": 0,
+          "People_Armour_Cuisse_Left_male": 0,
+          "People_Armour_Cuisse_Right_female": 0,
+          "People_Armour_Cuisse_Right_heavy-man": 0,
+          "People_Armour_Cuisse_Right_heavy-woman": 0,
+          "People_Armour_Cuisse_Right_male": 0,
+          "People_Armour_Fauld_fat": 0,
+          "People_Armour_Fauld_female": 0,
+          "People_Armour_Fauld_heavy-man": 0,
+          "People_Armour_Fauld_heavy-woman": 0,
+          "People_Armour_Fauld_male": 0,
+          "People_Armour_Gauntlet_Left": 0,
+          "People_Armour_Gauntlet_Right": 0,
+          "People_Armour_Greave_Left_female": 0,
+          "People_Armour_Greave_Left_heavy-man": 0,
+          "People_Armour_Greave_Left_heavy-woman": 0,
+          "People_Armour_Greave_Left_male": 0,
+          "People_Armour_Greave_Right_female": 0,
+          "People_Armour_Greave_Right_heavy-man": 0,
+          "People_Armour_Greave_Right_heavy-woman": 0,
+          "People_Armour_Greave_Right_male": 0,
+          "People_Armour_Pauldron_Left_female": 0,
+          "People_Armour_Pauldron_Left_heavy-man": 0,
+          "People_Armour_Pauldron_Left_heavy-woman": 0,
+          "People_Armour_Pauldron_Left_male": 0,
+          "People_Armour_Pauldron_Right_female": 0,
+          "People_Armour_Pauldron_Right_heavy-man": 0,
+          "People_Armour_Pauldron_Right_heavy-woman": 0,
+          "People_Armour_Pauldron_Right_male": 0,
+          "People_Armour_Sabaton_Left": 0,
+          "People_Armour_Sabaton_Right": 0
         },
         "nonVacuity": {
           "one corner in the inset": 1,
-          "default layout": 252
+          "default layout": 972
         }
       }
     }

@@ -452,8 +452,8 @@ Cultures other than lowfolk cannot pick it. The eyepatch stays allowed: its stra
 (plume, cloth, gem) and `Armour_Bone` (horn tips, and the pale tufts and feather of the officer helm and the sallet);
 at most 6 per mesh. `Armour_Metal` covers at least 50 % of the outward-facing area of every
 mesh, `Armour_Accent` and `Armour_Bone` left out of that area (`fitQa.armour.metalShare`). In `materialSlots` dark
-steel and brass count as `metal`, the accent as `cloth`, bone as `trim`. The first set and the steel helm have
-flat colours and no textures; the ten `pickOnly` helmets carry looks (next section).
+steel and brass count as `metal`, the accent as `cloth`, bone as `trim`. All armour meshes, the first set, the
+steel helm and the ten `pickOnly` helmets, carry palette UVs for the looks (next section).
 
 **Wear and rarity rule.** A mesh never differs by wear or rarity. A runtime can show wear by changing `Color` and
 `Enum.Material` of a MeshPart (player wear from `wearFromDurability`, NPC wear from the recipe). There is one MeshPart
@@ -533,13 +533,19 @@ leaves accent and bone out. New: all helmets are gated, and the helm/gorget pair
 own counter-check. The ceilings for burial, poke, pairs and beards are unchanged. Wings against pauldrons and arms in
 armour are not gated, only looked at in the renders. How a kept beard sits under the cheek plates is not gated either.
 
-### Looks (the ten `pickOnly` helmets; Blender only, not verified in Studio)
+### Looks (the whole knight armour; Blender only, not verified in Studio)
 
 A look is a palette texture on an unchanged mesh. `tools/gen/characters/human_helmets.py` puts every face in the fixed
-cell of its material (UV layout `armour-look-v1`: 8 x 4 cells of 128 px in a 1024 x 512 PNG); older meshes keep one cell
-per material slot in slot order (`material-slots`) and have no looks.
+cell of its material (UV layout `armour-look-v1`: 8 x 4 cells of 128 px in a 1024 x 512 PNG), for the helmets (steel helm
+and the ten `pickOnly` ones) and for every body armour mesh; all other meshes keep one cell per material slot in slot
+order (`material-slots`) and have no looks.
 
-Steel is unrolled round the head over its whole cell: u is the angle (seam at the back), v the height in the fixed hull
+Body plates (`piece_unroll`) are unrolled round each piece's own axis with one fixed range per kind over all body
+families, about half the circumference high; u = 0.5 is the front on breast plate and fauld and the outer side on limbs
+(mirrored pieces mirror the rust), the sabaton goes round its long axis (toe at v = 0, seam under the sole), and the
+pauldron's v also runs outwards over its domed cap. Faces across the seam are clamped to the cell's side edge.
+
+Helmet steel is unrolled round the head over its whole cell: u is the angle (seam at the back), v the height in the fixed hull
 frame (-0.95 to 0.90 stud round the reference head, the same on every head kind). What rises above that, such as the
 wing tips, is clamped to the top edge of the cell. On the kettle hat, the officer helm, the sallet, the bascinet and the warlord mask v also runs on
 with the way outwards past the skull (`folded_down`), so brim, nape guard, tail and beak do not smear one row of rust. All other materials sit on their cell's centre. UVs keep 8 px away
@@ -559,13 +565,15 @@ for that pattern; no mesh uses it.
 - Source: `assets/characters/human-armour-looks.json` (cells, inset, colours and amount of rust, read by both generators). Palettes:
   `assets/characters/human-armour-looks/<id>.png`, written by `node tools/armour-looks.mjs generate` (`--check` compares
   the pixels). Test: `tests/armour-looks.test.mjs`.
-- Blender gate: every UV of the look helmets lies in its material's cell inside the inset (`fitQa.armour.lookUvs`);
+- Blender gate: every UV of the armour meshes lies in its material's cell inside the inset (`fitQa.armour.lookUvs`);
   counter-checks with one corner moved into the inset and with the default layout.
 - `meshLooks` in the people spec names the UV layout and the allowed looks (stable id -> palette file) per mesh, apart
   from the geometry in `meshes`. The parts file does not show looks.
 - Contract of the runtime kit (built, see "Runtime kit"; not verified in Studio): one MeshPart per mesh has one `Enum.Material`, so plume, brass and steel
   share one surface; the look is its `TextureID`, chosen outside the mesh variant key, so five looks cost no further
   mesh library entries. The look id belongs to the preset or the item instance, never to the mesh name.
+- The test export (`export_human_glb.py`) carries UVs on "Helmet" only: the body looks do not reach the exported GLB
+  yet, the body parts go out with vertex colours.
 - Unverified in Roblox: that `TextureID` shows the cells unblurred at a distance, how it mixes with `Color` and
   `Material`, and that the import keeps these UVs. This needs a Studio test. Each PNG would be its own upload; nothing
   has been uploaded.
@@ -574,8 +582,7 @@ for that pattern; no mesh uses it.
 Weak: one rust pixel is about 0.03 stud wide, so rust is soft close up; on the feathers and the comb it is stretched
 or changes from one blade to the next, because they stand off the cylinder it is unrolled on; all ten helmets have the same
 rust in the same places; the plume is made of flat tufts and looks
-like folded paper close up; in a look the cloth shines like the metal; the other armour pieces have no looks yet, so a
-bronze or black helmet sits on bright steel; ten knight presets use the new helmets, all in `steel_new`. The brim of the kettle hat
+like folded paper close up; in a look the cloth shines like the metal; ten knight presets use the new helmets, all in `steel_new`. The brim of the kettle hat
 hides the eyes from the front, as in the concept; the eyes show through the sights of the great helm, the sallet and the bascinet;
 the glowing eyes of the dread helm and the warlord mask are dark bands (a glow needs its own part or material);
 horns share the leather colour; horns, fan and crown are not gated against pauldrons and arms in armour;

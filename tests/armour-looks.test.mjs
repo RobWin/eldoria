@@ -84,9 +84,14 @@ test('looks: rust runs round the head without a seam, also in the inset, and gat
   assert.ok(coverage.steel_battered > coverage.steel_used && coverage.steel_battered < 0.75, JSON.stringify(coverage));
 });
 
-test('looks: the spec names layout and looks of exactly the new helmets, apart from the geometry', () => {
+test('looks: the spec names layout and looks of every armour mesh, apart from the geometry', () => {
   assert.deepEqual(specFlaws(spec), []);
-  const expected = ['Winged', 'Hoplite', 'Great', 'Kettle', 'Officer', 'Sallet', 'Bascinet', 'Barbute', 'Dread', 'Warlord'].flatMap(s => ['man', 'woman', 'heavy-man', 'heavy-woman'].map(k => `People_Armour_Helm_${s}_head-${k}`));
+  const expected = spec.meshes.map(m => m.name).filter(n => n.startsWith('People_Armour_'));
+  // 44 helmets (steel and ten looks on four head kinds), breast plate and fauld on five families, four limb pieces left
+  // and right on four families each, gauntlet and sabaton left and right once for everybody.
+  assert.equal(expected.length, 90);
+  const helmets = ['Winged', 'Hoplite', 'Great', 'Kettle', 'Officer', 'Sallet', 'Bascinet', 'Barbute', 'Dread', 'Warlord'].flatMap(s => ['man', 'woman', 'heavy-man', 'heavy-woman'].map(k => `People_Armour_Helm_${s}_head-${k}`));
+  for (const name of [...helmets, 'People_Armour_Helm_head-man', 'People_Armour_Sabaton_Left']) assert.ok(expected.includes(name), name);
   assert.deepEqual(Object.keys(spec.meshLooks).sort(), expected.sort());
   for (const {looks} of Object.values(spec.meshLooks)) assert.deepEqual(Object.keys(looks), LOOKS);
   assert.ok(spec.meshes.every(m => !('looks' in m) && !('uvLayout' in m)));

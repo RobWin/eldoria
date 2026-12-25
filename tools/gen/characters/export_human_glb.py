@@ -1,10 +1,11 @@
 """One human knight (male reference body, full armour, weathered man head, winged helmet) as a GLB for a Roblox
 test upload: 15 R15-named meshes with sRGB vertex colours plus "Helmet" with its palette UVs. Never saves a .blend.
 
-  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [export|verify]
+  blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python <this> -- [export|verify] [--out DIR]
 
 export writes GLB, sidecar JSON and the two helmet textures to OUT; verify re-imports the GLB into an empty scene
-and renders it to assets/previews/test-export/."""
+and renders it to assets/previews/test-export/.
+--out DIR writes and reads there instead (renders in DIR/previews), leaving an earlier export alone."""
 import hashlib
 import json
 import math
@@ -79,7 +80,7 @@ def export():
     colours = hp.PEOPLE["armourColours"]
     remap = {hbn.PREFIX + hp.PEOPLE["dye"]["top"]["shirt"]["material"]: hbn.PREFIX + colours["top"],
              hbn.PREFIX + hp.PEOPLE["dye"]["legwear"]["material"]: hbn.PREFIX + colours["legwear"]}
-    helmets = set(hp.look_meshes())
+    helmets = set(hp.helmet_meshes())  # the body armour has look UVs too, but goes out with vertex colours
     warn, groups, helmet_names = set(), {p: [] for p in [*PARTS, "Helmet"]}, []
     for name, *_rest in placed:
         o = col.objects[f"knight | {name}"]
@@ -315,4 +316,8 @@ def verify():
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--out" in args:
+        OUT = Path(args.pop(args.index("--out") + 1)).resolve()
+        args.remove("--out")
+        PREVIEW = OUT / "previews"
     {"export": export, "verify": verify}[args[0] if args else "export"]()

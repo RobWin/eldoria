@@ -202,10 +202,13 @@ test('enemy fields are baked', () => {
 test('looks: default, explicit, outside the key, refused where a mesh does not allow them', () => {
   const knight = data.list.presets.find(p => p.id === 'human-knight-footman'), {meshLooks} = spec;
   const looksOf = c => c.layers.filter(l => l.look).map(l => [l.slot, l.look]);
-  assert.deepEqual(looksOf(character('human', 'human-knight-footman')), [['headgear', DEFAULT_LOOK]]);
-  assert.deepEqual(looksOf(character('human', 'human-hero-knight')), []);
+  assert.deepEqual(looksOf(character('human', 'human-knight-footman')), ['headgear', 'armour', 'pelvis'].map(slot => [slot, DEFAULT_LOOK]));
+  // Every steel piece of the hero carries the look, and nothing else does.
+  const hero = character('human', 'human-hero-knight').layers;
+  assert.deepEqual(hero.filter(l => l.look), hero.filter(l => l.key.startsWith('People_Armour_')));
+  assert.ok(hero.some(l => l.look) && hero.every(l => !l.look || l.look === DEFAULT_LOOK));
   const bronze = bakeOne({...knight, look: 'bronze'});
-  assert.deepEqual(looksOf(bronze), [['headgear', 'bronze']]);
+  assert.deepEqual(looksOf(bronze), ['headgear', 'armour', 'pelvis'].map(slot => [slot, 'bronze']));
   assert.deepEqual(bronze.layers.map(l => l.key), character('human', 'human-knight-footman').layers.map(l => l.key));
   const helm = 'People_Armour_Helm_Great_head-man';
   assert.deepEqual(file.races.human.looks, meshLooks[helm].looks);
@@ -217,12 +220,12 @@ test('looks: default, explicit, outside the key, refused where a mesh does not a
   const fails = (preset, message, over) => assert.throws(() => bake(withPresets([preset], over)), message);
   fails({...knight, look: 'gold'}, /unknown look gold/);
   fails({...knight, look: 'toString'}, /unknown look toString/);
-  fails({...data.list.presets[0], look: 'bronze'}, /no layer has looks/);
+  fails(dressed('reference', {look: 'bronze'}), /no layer has looks/);
   fails({id: 'o', race: 'orc', role: 'x', recipe: 'runt_scrapper', look: 'bronze'}, /no layer has looks/);
   // The meshes decide, not the slot.
   const people = change => ({human: {...data.human, spec: {...spec, meshLooks: change}}});
   const {[helm]: own, ...others} = meshLooks;
-  fails({...knight, look: 'bronze'}, /no layer has looks/, people(others));
+  fails({...knight, look: 'bronze'}, /no layer has looks/, people({}));
   fails(knight, /unknown look steel_new/, people({...others, [helm]: {...own, looks: {bronze: own.looks.bronze}}}));
 });
 
