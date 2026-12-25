@@ -26,16 +26,17 @@ connections are disconnected when the model leaves the DataModel (enemies are de
   shake (`ScreenFx`); the render step is bound only while active, no persistent offsets.
 - Hitstop: when `CombatResult` reports a melee hit that was neither blocked nor dodged, the local player's playing
   tracks with `AnimationPriority.Action` are set to speed 0 for about 0.06 s and then restored.
-- Sounds: cues `hitEnemy`, `hitSelf`, `shieldBlock`, `shieldBreak` and `weaponClash` through `SoundHub`
-  ([AUDIO](AUDIO.md)). All five have ids in `SoundDefs`; how they sound is not judged here. `heroHurt` (the voice) comes
-  from `EldoriaAudio` on the same health drop.
+- Sounds: cues `hitEnemy`, `hitSelf`, `shieldBlock`, `swordBlock`, `shieldBreak`, the grunt of the damaged character
+  (`SoundDefs.hurtCue`) and the own cry `heroHurt` through `SoundHub` ([AUDIO](AUDIO.md#cries-and-grunts)). All have ids
+  in `SoundDefs`; how they sound is not judged here.
 
 ## Tuning
 
 All values are in the `CONFIG` table at the top of the client script: flash colours/duration, pool size,
 per-target throttle, number colours/lifetime/rise, particle count/lifetime, vignette duration/alpha/edge/colour,
 direction indicator (count, duration, radius, size, colour), block and guard break texts (font, colours,
-durations; their size, outline and rows are in `HitFeedback.CUE`), block kick, guard break pulse, shake duration and min/max peak
+durations; their size, outline and rows are in `HitFeedback.CUE`), marks at the target of a shot (colours, duration,
+distance), block kick, guard break pulse, shake duration and min/max peak
 (studs), hitstop duration and minimum gap. The recoil length is `MeleePoseDriver.RECOIL_SECONDS`.
 
 ## Outcome of a hit (attacker and victim)
@@ -59,7 +60,8 @@ own `pcall`; a dead victim gets none.
 **Victim, never delayed.**
 
 - Damage: vignette, number, flash, shake and `hitSelf` come from the health drop, as for every other damage.
-  `IncomingHit` adds only the indicator, so nothing plays twice. It turns with the camera; at most four attackers.
+  `IncomingHit` adds the indicator and the cry `heroHurt`, so nothing plays twice, and hunger or a lower maximum health
+  has no cry. The indicator turns with the camera; at most four attackers.
 - Block: a light camera kick and the large outlined text "Geblockt" ("Blocked" for other languages, `Loc`). Spark and
   sound are the shield feedback below.
 - Guard break: the text "Deine Deckung ist gebrochen!" ("Your guard is broken!") in orange and a short pale colour pulse
@@ -69,12 +71,18 @@ own `pcall`; a dead victim gets none.
 **Attacker.**
 
 - Hit on a player: flash, number, particles and `hitEnemy` from `CombatResult`. Hit on a mob: from the health drop.
-- Block: sparks at the shield and `weaponClash` (melee), `shieldBlock` (arrow, spear) or `shieldBreak`, and no hit
-  effect. The own procedural swing bounces back (`MeleeAnimator:recoil`), only after its `Hit` marker. Authored tracks,
+- Block: sparks at the shield and `shieldBlock`, `swordBlock` or `shieldBreak`, and no hit effect. Both sides hear the
+  same cue. `EldoriaGuardDir` of the victim, read when the message or counter arrives, tells the sword (set) from the
+  shield: until the arrow lands the guard may be down again. The own procedural swing bounces back (`MeleeAnimator:recoil`), only after its `Hit` marker. Authored tracks,
   the default slash and the copy other players see have no recoil.
-- Block text: "Gegner blockt" ("Enemy blocked"), for a guard break "Deckung durchbrochen!" ("Guard broken!"), on a label of its own
+- Block text for melee: "Gegner blockt" ("Enemy blocked"), for a guard break "Deckung durchbrochen!" ("Guard broken!"), on a label of its own
   below the one for the own guard, so both can show at once. It also shows when the victim is not streamed in; sparks
   and sound need the character.
+- Marks of an own arrow or spear (`HitFeedback.rangedMark`), a text in the world above the victim or, without one, where
+  the path ends: "Daneben" ("Miss"), "Ausgewichen" ("Dodged") and "Geblockt" ("Blocked", also for a guard break). They
+  replace "Gegner blockt" on the screen; "Deckung durchbrochen!" stays there, because it says something else. As large as
+  the block texts, shown for 0.9 s when the shot arrives, up to 450 studs from the camera (longest shot 300 plus the
+  farthest zoom 128). A hit without damage (ForceField) has no mark. Melee and spells never have one.
 - Bow and spear: only these effects of the attacker wait until the visible shot arrives (`ShotPath.duration`: path and
   speed, at most 1.5 s), with the `arrowHit` of a bow shot. The next health drop of the announced mob within 0.5 s is
   taken for the own hit (`HitFeedback.Arrivals`), so another player's hit in that moment may be the one that waits.
@@ -86,7 +94,7 @@ own `pcall`; a dead victim gets none.
 
 **Block text size and rows** (`HitFeedback.cueLayout`, numbers in `HitFeedback.CUE`).
 
-- All four texts share one size: 60 px, or less when the longest text of the current language would not fit the screen
+- The four texts and the marks of a shot share one size: 60 px, or less when the longest text of the current language would not fit the screen
   width minus 16 px margin and 3 px outline per side. Both labels are as wide as that longest text plus its outline;
   `TextScaled` is off, so no text is shrunk on its own.
 - The width is measured per event with `TextService:GetTextSize` at text size 100. It does not yield;
@@ -107,6 +115,8 @@ and `SpearShot` does not tell a dodge.
 
 ## Limits and open items
 
+- A shot that stops at a player while friendly fire is off is a "Miss": the server reports no hit.
+- Damage numbers are hidden beyond 150 studs and `hitEnemy` beyond 90, so a hit from farther away shows only the flash.
 - Reduced motion (`GuiService.ReducedMotionEnabled`, read per event): the guard-break screen pulse is skipped and its
   text stays. Known gap: the camera shakes (`EldoriaBlockKick`, the damage shake) still run under reduced motion.
 - Presentation is derived from health drops, so damage over time and non-melee damage also trigger it.

@@ -7,9 +7,10 @@
 	authoritative. Two server messages add what health drops cannot tell:
 	  CombatResult (to the attacker)  the outcome of the own attack: hits on players, blocks, and when an own arrow or
 	                                  spear arrives. Only these effects of the attacker wait for the arrival.
-	  IncomingHit (to the victim)     where the attacker stands (direction indicator) and that a hit was blocked or broke
-	                                  the guard.
-	Both sides read a block and a guard break as text, each on a label of its own.
+	  IncomingHit (to the victim)     where the attacker stands (direction indicator), the cry of the own character, and
+	                                  that a hit was blocked or broke the guard.
+	Both sides read a block and a guard break as text, each on a label of its own. An own arrow or spear that was blocked,
+	dodged or missed is marked at its target instead (HitFeedback.rangedMark).
 	Shield feedback: a spark and a sound at the shield when the character attribute EldoriaBlockSeq (a blocked hit) or
 	EldoriaGuardBreakSeq (guard break) rises; the server raises exactly one of them per blocked hit. The attacker gets
 	that effect from the CombatResult instead, never both. Details: docs/COMBAT-FEEDBACK.md. Runtime behaviour is
@@ -27,6 +28,7 @@ local TweenService = game:GetService("TweenService")
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local HitFeedback = require(ReplicatedStorage.Eldoria.HitFeedback)
 local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local SoundDefs = require(ReplicatedStorage.Eldoria.SoundDefs)
 local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 local ShotLead = require(script.Parent:WaitForChild("ShotLead"))
@@ -63,6 +65,14 @@ local CONFIG = {
 	BLOCKED_COLOR = Color3.fromRGB(255, 225, 150),
 	BLOCKED_DURATION = 0.9,
 	ATTACK_BLOCKED_COLOR = Color3.fromRGB(190, 220, 255),
+	MARK_COLORS = { -- by HitFeedback.rangedMark
+		["combat.blocked"] = Color3.fromRGB(190, 220, 255),
+		["combat.dodged"] = Color3.fromRGB(190, 220, 255),
+		["combat.miss"] = Color3.fromRGB(225, 225, 225),
+	},
+	MARK_DURATION = 0.9,
+	-- Studs from the camera: the longest shot (300, SurvivorCoreAdapter.BOW_MAX_RANGE) plus the farthest zoom (128).
+	MARK_MAX_DISTANCE = 450,
 	GUARD_BREAK_COLOR = Color3.fromRGB(255, 120, 50),
 	GUARD_BREAK_DURATION = 1.3,
 	GUARD_BREAK_LOOK = { -- ScreenFx.pulse: pale and bright, unlike the red vignette of damage
@@ -135,10 +145,10 @@ local function flash(adornee: Instance, color: Color3)
 	-- All slots busy: skip (cap on concurrency).
 end
 
--- ---------- damage number + particle burst ----------
-local function spawnNumberAndBurst(position: Vector3, damage: number, color: Color3)
+-- Invisible part that carries an effect at a point of the world.
+local function newAnchor(name: string, position: Vector3): Part
 	local anchor = Instance.new("Part")
-	anchor.Name = "HitFXAnchor"
+	anchor.Name = name
 	anchor.Anchored = true
 	anchor.CanCollide = false
 	anchor.CanQuery = false
@@ -148,6 +158,12 @@ local function spawnNumberAndBurst(position: Vector3, damage: number, color: Col
 	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
 	anchor.CFrame = CFrame.new(position)
 	anchor.Parent = fxFolder
+	return anchor
+end
+
+-- ---------- damage number + particle burst ----------
+local function spawnNumberAndBurst(position: Vector3, damage: number, color: Color3)
+	local anchor = newAnchor("HitFXAnchor", position)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Size = CONFIG.NUMBER_SIZE
@@ -356,9 +372,9 @@ end
 local MEASURE_SIZE = 100 -- text size of the measurement
 local MEASURE_FRAME = Vector2.new(10000, 10000) -- wide enough for one line
 
--- Fits both block labels to the longest cue of the current language and to the screen. Runs per event: window and
--- language can change. GetTextSize answers at once; GetTextBoundsAsync would yield and delay the text.
-local function layoutBlockTexts()
+-- Layout for the longest cue of the current language and the screen. Runs per event: window and language can change.
+-- GetTextSize answers at once; GetTextBoundsAsync would yield and delay the text.
+local function currentCueLayout()
 	local longest = 0
 	for _, key in ipairs(HitFeedback.CUE.KEYS) do
 		local text = Loc.format(key, nil, player.LocaleId) or ""
@@ -366,7 +382,11 @@ local function layoutBlockTexts()
 		longest = math.max(longest, size.X)
 	end
 	local screen = hitGui.AbsoluteSize
-	local layout = HitFeedback.cueLayout(longest / MEASURE_SIZE, screen.X, screen.Y)
+	return HitFeedback.cueLayout(longest / MEASURE_SIZE, screen.X, screen.Y)
+end
+
+local function layoutBlockTexts()
+	local layout = currentCueLayout()
 	for label, y in pairs({ [blockedLabel] = layout.ownY, [attackBlockedLabel] = layout.attackY }) do
 		label.text.TextSize = layout.textSize
 		label.text.Size = UDim2.fromOffset(layout.width, layout.textSize)
@@ -385,6 +405,45 @@ local function showBlockText(label, key: string, color: Color3, duration: number
 	local info = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	TweenService:Create(label.text, info, { TextTransparency = 1 }):Play()
 	TweenService:Create(label.outline, info, { Transparency = 1 }):Play()
+end
+
+-- The mark of an own arrow or spear, above its victim or, without one, at the end of its path. As large as the block texts.
+local function showMark(payload, key: string)
+	local victim, path = payload.victim, payload.path
+	local root = victim and (victim:FindFirstChild("HumanoidRootPart") or victim.PrimaryPart)
+	local position = if root
+		then root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0)
+		elseif type(path) == "table" then path[#path]
+		else nil
+	if position == nil then
+		return
+	end
+	local layout = currentCueLayout()
+	local anchor = newAnchor("ShotMarkAnchor", position)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(layout.width, layout.textSize + 2 * HitFeedback.CUE.OUTLINE)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = CONFIG.MARK_MAX_DISTANCE
+	gui.Adornee = anchor
+	gui.Parent = anchor
+
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = CONFIG.BLOCK_TEXT_FONT
+	text.TextSize = layout.textSize
+	text.TextColor3 = CONFIG.MARK_COLORS[key]
+	text.Text = Loc.format(key, nil, player.LocaleId) or ""
+	text.Parent = gui
+	local outline = Instance.new("UIStroke")
+	outline.Thickness = HitFeedback.CUE.OUTLINE
+	outline.Color = CONFIG.BLOCK_TEXT_OUTLINE_COLOR
+	outline.Parent = text
+
+	local info = TweenInfo.new(CONFIG.MARK_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	TweenService:Create(text, info, { TextTransparency = 1 }):Play()
+	TweenService:Create(outline, info, { Transparency = 1 }):Play()
+	Debris:AddItem(anchor, CONFIG.MARK_DURATION + 0.2)
 end
 
 -- The own guard stopped a hit. The spark and the sound come from the shield feedback below.
@@ -485,7 +544,7 @@ local function after(seconds: number, run: () -> ())
 	end
 end
 
--- Flash, number, particles and sound on a damaged character.
+-- Flash, number, particles, hit sound and grunt on a damaged character. The own cry comes with IncomingHit.
 local function showHit(model: Model, damage: number, isSelf: boolean)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart
 	if not root then
@@ -495,6 +554,14 @@ local function showHit(model: Model, damage: number, isSelf: boolean)
 	flash(model, isSelf and CONFIG.SELF_FLASH_COLOR or CONFIG.ENEMY_FLASH_COLOR)
 	spawnNumberAndBurst(root.Position + Vector3.new(0, CONFIG.NUMBER_HEIGHT, 0), damage, color)
 	SoundHub.play(if isSelf then "hitSelf" else "hitEnemy", root.Position)
+	if not isSelf then
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local dead = humanoid ~= nil and humanoid.Health <= 0
+		local grunt = SoundDefs.hurtCue(model:GetAttribute("EnemyType"), dead)
+		if grunt then
+			SoundHub.play(grunt, root.Position)
+		end
+	end
 end
 
 local function onDamage(entry, damage: number)
@@ -615,14 +682,14 @@ task.spawn(function()
 end)
 
 -- ---------- shield feedback (EldoriaBlockSeq / EldoriaGuardBreakSeq, any player's character) ----------
+local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir" -- direction of a raised sword guard, else nil
 local SHIELD = {
-	BLOCK = {
+	BLOCK = { -- its cue depends on the guard: blockCueOf
 		attribute = "EldoriaBlockSeq",
 		color = Color3.fromRGB(255, 220, 140),
 		count = 8,
 		speed = NumberRange.new(5, 10),
 		size = 0.3,
-		cue = "shieldBlock",
 	},
 	BREAK = {
 		attribute = "EldoriaGuardBreakSeq",
@@ -636,24 +703,20 @@ local SHIELD = {
 	FORWARD = 1.2, -- studs in front of the shield part
 }
 
-local function shieldEffect(character: Model, style, cue: string?)
+-- The sound of a block or guard break. Ask as soon as the message or counter arrives, not after a wait: lowering the guard
+-- clears its direction.
+local function blockCueOf(character: Model, style): string
+	return style.cue or HitFeedback.blockCue(character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE))
+end
+
+local function shieldEffect(character: Model, style, cue: string)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if not (root and root:IsA("BasePart")) then
 		return
 	end
 	local arm = character:FindFirstChild("LeftLowerArm") -- EquipmentVisualDefs.WoodenShield is worn here
 	local base = if arm and arm:IsA("BasePart") then arm.Position else root.Position
-	local anchor = Instance.new("Part")
-	anchor.Name = "ShieldFXAnchor"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanQuery = false
-	anchor.CanTouch = false
-	anchor.CastShadow = false
-	anchor.Transparency = 1
-	anchor.Size = Vector3.new(0.2, 0.2, 0.2)
-	anchor.CFrame = CFrame.new(base + root.CFrame.LookVector * SHIELD.FORWARD)
-	anchor.Parent = fxFolder
+	local anchor = newAnchor("ShieldFXAnchor", base + root.CFrame.LookVector * SHIELD.FORWARD)
 
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Enabled = false
@@ -673,7 +736,7 @@ local function shieldEffect(character: Model, style, cue: string?)
 	emitter.Parent = anchor
 	emitter:Emit(style.count)
 
-	SoundHub.play(cue or style.cue, anchor.Position)
+	SoundHub.play(cue, anchor.Position)
 	Debris:AddItem(anchor, SHIELD.LIFETIME + 1) -- removes the anchor with its emitter
 end
 
@@ -681,12 +744,13 @@ local blockClaims = setmetatable({}, { __mode = "k" }) -- HitFeedback.BlockClaim
 
 -- A raised counter. The own block shows at once; a block of somebody else may be the own attack, whose CombatResult shows it.
 local function onShieldCounter(character: Model, style)
+	local cue = blockCueOf(character, style)
 	if character == player.Character then
-		shieldEffect(character, style)
+		shieldEffect(character, style, cue)
 	elseif HitFeedback.BlockClaims.raised(blockClaims, character, os.clock()) then
 		task.delay(HitFeedback.GRACE_SECONDS, function()
 			if HitFeedback.BlockClaims.release(blockClaims, character) then
-				shieldEffect(character, style)
+				shieldEffect(character, style, cue)
 			end
 		end)
 	end
@@ -753,14 +817,19 @@ end
 
 -- The own attack. Mob damage is shown from the health drop, damage to a player from the message.
 local function onCombatResult(payload)
-	local view = HitFeedback.attackerView(payload)
-	if view == nil then
+	local view, mark = HitFeedback.attackerView(payload), HitFeedback.rangedMark(payload)
+	if view == nil and mark == nil then
 		return
 	end
 	local melee = payload.source == "melee"
 	local victim = payload.victim -- nil when it is not streamed in
 	local now = os.clock()
 	local wait = if melee then 0 else ShotLead.wait(payload) -- the visible arrow may be ahead
+	if mark then
+		after(wait, function()
+			showMark(payload, mark)
+		end)
+	end
 	if view == "hit" then
 		if melee then
 			hitstop()
@@ -772,19 +841,21 @@ local function onCombatResult(payload)
 		elseif victim and wait > 0 then
 			HitFeedback.Arrivals.announce(arrivals, victim, now, now + wait)
 		end
-	else
+	elseif view then
+		local broke = view == "guardBreak"
+		local style = if broke then SHIELD.BREAK else SHIELD.BLOCK
+		local cue = nil
 		if victim then
 			HitFeedback.BlockClaims.claim(blockClaims, victim, now)
+			cue = blockCueOf(victim, style)
 		end
-		local broke = view == "guardBreak"
 		after(wait, function()
-			showAttackBlocked(broke) -- needs no character
+			-- A blocked shot has its mark at the target; only the broken guard is said on the screen too.
+			if melee or broke then
+				showAttackBlocked(broke) -- needs no character
+			end
 			if victim then
-				shieldEffect(
-					victim,
-					if broke then SHIELD.BREAK else SHIELD.BLOCK,
-					if melee and not broke then "weaponClash" else nil
-				)
+				shieldEffect(victim, style, cue)
 			end
 		end)
 	end
@@ -796,8 +867,11 @@ local function onIncomingHit(payload)
 		showBlocked()
 	elseif view == "guardBreak" then
 		showGuardBreak()
-	elseif view == "hit" and payload.from then
-		showHitDirection(payload.from)
+	elseif view == "hit" then
+		SoundHub.play("heroHurt")
+		if payload.from then
+			showHitDirection(payload.from)
+		end
 	end
 end
 

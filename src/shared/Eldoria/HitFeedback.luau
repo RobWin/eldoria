@@ -106,7 +106,28 @@ function HitFeedback.attackerView(payload: any): string?
 	return if outcome == "hit" and not harmless then "hit" else nil
 end
 
--- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator), "blocked" (text and kick),
+-- The mark at the target of an own arrow or thrown spear, as Loc key: missed, dodged or stopped by a guard. nil for melee,
+-- spells, a refused shot and every other hit, also one without damage (ForceField).
+local MARKS: { [string]: string } =
+	{ blocked = "combat.blocked", guardBreak = "combat.blocked", dodged = "combat.dodged" }
+
+function HitFeedback.rangedMark(payload: any): string?
+	if type(payload) ~= "table" or payload.ok ~= true then
+		return nil
+	elseif payload.source ~= "bow" and payload.source ~= "throw" then
+		return nil
+	elseif payload.hit == false then
+		return "combat.miss"
+	end
+	return if payload.hit == true and type(payload.outcome) == "string" then MARKS[payload.outcome] else nil
+end
+
+-- Sound of a block. guardDirection = EldoriaGuardDir of the blocking character: set only while a sword guard is up.
+function HitFeedback.blockCue(guardDirection: any): string
+	return if guardDirection ~= nil then "swordBlock" else "shieldBlock"
+end
+
+-- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator and cry), "blocked" (text and kick),
 -- "guardBreak" (its own text and a colour pulse) or nil. Spark and sound of both come from the shield feedback; a dodge
 -- shows nothing.
 function HitFeedback.victimView(payload: any): string?
@@ -130,13 +151,16 @@ function HitFeedback.hitAngle(lookX: number, lookZ: number, x: number, z: number
 	return math.deg(math.atan2(right, ahead))
 end
 
--- Block and guard break texts: two rows, the own guard above the guard of the target.
+-- Block and guard break texts: two rows, the own guard above the guard of the target. The marks at the target of a shot
+-- (rangedMark) have the same text size.
 HitFeedback.CUE = {
 	KEYS = { -- every Loc key shown there; the longest one sets the text size of all
 		"combat.blocked",
 		"combat.guard_broken_own",
 		"combat.attack_blocked",
 		"combat.guard_broken_target",
+		"combat.miss",
+		"combat.dodged",
 	},
 	MAX_TEXT_SIZE = 60, -- pixels
 	OUTLINE = 3, -- pixels around the letters

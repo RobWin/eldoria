@@ -599,6 +599,7 @@ local clientWorldSubject = {
 		RangedWeaponParts = rangedParts,
 		ShieldDefs = shieldDefs,
 		ShotPath = shotPath,
+		SoundDefs = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
 		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
 		SpellCastContexts = spellCastContexts,
 		SpellCastRules = spellCastRules,
@@ -3320,6 +3321,7 @@ local soundSubject = {
 	DR = loadPure("src/shared/Eldoria/DefinitionRegistry.luau", "DefinitionRegistry"),
 	SD = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
 	Director = loadPure("src/shared/Eldoria/SoundDirector.luau", "SoundDirector"),
+	Feedback = hitFeedback,
 	Player = loadPure("src/client/SoundPlayer.luau", "SoundPlayer"),
 	newHub = function()
 		return loadPure("src/client/SoundHub.luau", "SoundHub")

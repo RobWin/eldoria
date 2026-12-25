@@ -25,8 +25,9 @@ Native Roblox audio objects (`AudioPlayer`, `Wire`, `AudioEmitter`, `AudioListen
 | Cue | Trigger |
 |---|---|
 | `hitEnemy`, `hitSelf` | observed health drop (`EldoriaHitFeedback`); `hitEnemy` also for an own hit on a player, and for an own arrow or spear at its arrival |
-| `shieldBlock`, `shieldBreak` | a blocked hit or guard break of any player (`EldoriaHitFeedback`) |
-| `weaponClash` | own melee hit blocked by a player (`EldoriaHitFeedback`, instead of `shieldBlock`); own melee hit on an armed enemy within 0.8 s of its attack start, there is no parry, this is sound only |
+| `<voice>Hurt` | every hit on an enemy or on another player that `EldoriaHitFeedback` shows, with `hitEnemy`; see [Cries and grunts](#cries-and-grunts) |
+| `shieldBlock`, `swordBlock`, `shieldBreak` | a hit blocked with a shield, blocked with a sword, or a guard break of any player (`EldoriaHitFeedback`), for attacker and victim alike. Both block cues have volume 1.7 (limit 2), about twice `enemyAttack` and `weaponClash` |
+| `weaponClash` | own melee hit, not blocked, on an armed enemy within 0.8 s of its attack start, there is no parry, this is sound only |
 | `swing` | melee request sent (`EldoriaCombat`) |
 | `bowRelease`, `arrowHit` | shot sent (`EldoriaBow`), with an empty quiver or in the local cooldown only when the server answers `fired`; end of the arrow path in `CombatResult` when the visible arrow arrives (`ShotLead`), not for a blocked or dodged one; for a thrown spear the end of its shown flight (`EldoriaSpearThrow`), not for a blocked one, heard like every `arrowHit` (silent beyond 120 studs, 0.1 s gap, 4 voices), so not by everyone who sees the flight |
 | `enemyAttack` | enemy `AttackStamp` changes (wind-up start), heard from its direction |
@@ -54,17 +55,34 @@ What other games do, and what is used here:
 |---|---|
 | Valve's [response system](https://developer.valvesoftware.com/wiki/Response_System) has odds of silence, a delay before a line repeats, and plays all variants before one repeats | `chance` and `minGap` per cue; never the same variant twice in a row |
 | Darktide picks lines [by context](https://forums.fatsharkgames.com/t/darktide-101-voice-over-recording-rules-dev-blog/97582), such as intense combat and the time since the last line | taunt only after an own kill, and only when the fight is over or calm for 4 s |
-| [Suggested pauses](https://pulsegeek.com/articles/dialogue-barks-timing-and-cooldown-best-practices/): 4 to 8 s for combat status, 12 to 20 s for flavour lines | hurt 3 s, bump 6 s, taunt 25 s |
+| [Suggested pauses](https://pulsegeek.com/articles/dialogue-barks-timing-and-cooldown-best-practices/): 4 to 8 s for combat status, 12 to 20 s for flavour lines | bump 6 s, taunt 25 s; the cry of a hit is feedback, not flavour, and comes every time |
 
 | Cue | When | Chance |
 |---|---|---|
 | `heroJump` | jump | 50 % |
 | `heroRoll` | the server accepted a dodge | always |
 | `heroBump` | runs into something, or lands from about 9 studs or more | 80 % |
-| `heroHurt` | loses health and lives | 60 % |
+| `heroHurt` | the server reports a landed hit with damage (`IncomingHit`); silent for a block, a dodge, starvation and a lower maximum health | always |
 | `heroTaunt`, `heroTauntEnglish`, `heroTauntGerman` | own kill, 0.7 s later: a spoken line in the player's language, one time in four a laugh | 35 %, at most every 25 s |
 
 Only the player hears the own character. All voices are male, whatever the avatar.
+
+### Cries and grunts
+
+A hit is heard every time (issue #344). `heroHurt` has three voices and a gap of 0.05 s, the grunts eight voices and the same
+gap. A voice is free again when its clip has ended, or after 20 s when the clip never loads. The clips last 1 to 2 s
+(whole seconds as the Creator Store lists them), so 20 hits in a row all sound: the cry down to 0.4 s between hits, the
+grunt down to 0.35 s, the fastest weapon. More attackers at once can exceed that; then a cry is left out.
+
+`SoundDefs.hurtCue` picks the grunt by `EnemyType`:
+
+| Character | Grunt |
+|---|---|
+| Goblin, Kobold, Wolf, WildBoar, GiantRat, Skeleton, CaveSpider | clips of the idle and death voice of that creature |
+| Bandit, every player | `banditHurt`, the human clips of `banditDeath` |
+| Slime, Mushroom, StoneCreature, FireImp, YoungWyvern, ForestGuardian | none: no catalogued sound fits |
+
+A killing hit has no grunt when the enemy has a death voice; wolf and rat have none and grunt instead.
 
 ### Spoken taunts
 
@@ -126,5 +144,8 @@ OpenAI-compatible endpoint (`/v1/audio/speech`). English test lines exist on tha
 - A storm has thunder but no visible lightning yet.
 - The forest animals play in every realm; the dwarf and orc realms need their own set.
 - No cue for item pickup, interface clicks, drawing a bow or an enemy noticing the player; no volume settings.
-- Slime, mushroom, stone creature, forest guardian, fire imp and wyvern have no voice; none stands in a realm camp.
+- Slime, mushroom, stone creature, forest guardian, fire imp and wyvern have no voice, also no grunt; none stands in a
+  realm camp.
+- `shieldBlock` has a single clip, varied only in pitch. Block, cry and grunt reuse clips of other cues; the loudness is
+  set by number, not by ear.
 - Only the attacker hears a swing or bow shot; other players' weapons are silent.

@@ -1,6 +1,6 @@
 --!strict
 -- Tests for the audio modules: SoundDefs, SoundDirector, SoundPlayer and SoundHub.
--- Subject: { DR, SD, Director, Player, newHub, read } built by tests/run.luau.
+-- Subject: { DR, SD, Director, Feedback = HitFeedback, Player, newHub, read } built by tests/run.luau.
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -85,7 +85,47 @@ add("every cue a client script plays exists and has the matching kind", function
 	for _, id in ipairs({ "hitSelf", "hitEnemy", "extractStart", "extractSuccess", "extractCancel" }) do
 		assert(cues[id] ~= nil and not cues[id].loop, id)
 	end
+	-- Names that EldoriaHitFeedback gets from a function.
+	for _, id in ipairs({ s.Feedback.blockCue("left"), s.Feedback.blockCue(nil) }) do
+		assert(cues[id] ~= nil and #cues[id].ids > 0 and cues[id].range ~= nil, id)
+	end
+	assert(s.Feedback.blockCue("left") ~= s.Feedback.blockCue(nil), "sword and shield differ")
 end)
+
+add("a block is louder than an enemy attack, a cry is never skipped by chance", function(s)
+	local cues = s.SD.build(s.DR)
+	for _, id in ipairs({ "swordBlock", "shieldBlock" }) do
+		assert(cues[id].volume >= 2 * cues.enemyAttack.volume, id .. " against the attack")
+		assert(cues[id].volume > cues.weaponClash.volume, id .. " against the clash")
+	end
+	assert(cues.heroHurt.chance == 1, "every hit")
+end)
+
+add(
+	"every voiced enemy and a player grunt, a killed one only without a death voice, the rest is silent",
+	function(s)
+		local cues, hurtCue = s.SD.build(s.DR), s.SD.hurtCue
+		for enemyType, voice in pairs(s.SD.ENEMY_VOICES) do
+			local id = hurtCue(enemyType, false)
+			assert(id == voice .. "Hurt" and cues[id] ~= nil, enemyType)
+			assert(cues[id].range ~= nil and #cues[id].ids > 0 and cues[id].chance == nil, id)
+			local death = cues[voice .. "Death"]
+			assert(hurtCue(enemyType, true) == (if death then nil else id), enemyType .. " killed")
+		end
+		assert(hurtCue("Goblin", true) == nil and hurtCue("Wolf", true) == "wolfHurt", "both kinds exist")
+		assert(hurtCue(nil, false) == "banditHurt" and hurtCue(nil, true) == "banditHurt", "a player")
+		for _, enemyType in ipairs({
+			"Slime",
+			"Mushroom",
+			"StoneCreature",
+			"FireImp",
+			"YoungWyvern",
+			"ForestGuardian",
+		}) do
+			assert(hurtCue(enemyType, false) == nil and hurtCue(enemyType, true) == nil, enemyType)
+		end
+	end
+)
 
 local function scene(changes: { [string]: any }): any
 	local result: { [string]: any } = { role = "realm", now = 100, clock = 12, weather = "Clear" }
@@ -352,6 +392,101 @@ add("player limits rate and voices and frees a voice when it ends", function(s)
 	assert(not r.player:play("hit"), "voice cap")
 	r.requests[1].onDone()
 	assert(r.player:play("hit"), "freed voice")
+end)
+
+-- Length of the clips in whole seconds, as the Creator Store lists them (looked up 2026-12-25).
+local CLIP_SECONDS: { [string]: number } = {
+	["9125652466"] = 1, -- heroHurt
+	["9125652956"] = 1,
+	["9125652133"] = 1,
+	["9114625192"] = 1, -- goblinHurt
+	["9114623727"] = 1,
+	["9120791804"] = 2, -- wolfHurt
+	["9117358258"] = 1, -- boarHurt
+	["9117357588"] = 1,
+	["9118058248"] = 1, -- ratHurt
+	["9118056709"] = 2,
+	["9118059660"] = 2,
+	["9125652949"] = 1, -- banditHurt
+	["9125652443"] = 1,
+	["9125652427"] = 1,
+	["9113542363"] = 1, -- skeletonHurt
+	["9113542386"] = 1,
+	["9113542208"] = 1,
+	["9125475729"] = 1, -- spiderHurt
+	["9113991080"] = 2,
+}
+local ONE_SHOT_LIMIT = 20 -- SoundBackend frees a voice after this time at the latest
+
+-- How many of 20 hits, `spacing` seconds apart, sound with the shipped cue. A voice is free only when its clip has ended.
+-- ends = false: no clip ever loads, so only the limit frees a voice.
+local function heard(s: any, entry: any, spacing: number, ends: boolean): number
+	local now, playing = 0, {}
+	local roll = 0
+	local player = s.Player.new({
+		cues = { [entry.id] = entry },
+		buses = s.SD.BUSES,
+		pick = s.Director.pick,
+		now = function()
+			return now
+		end,
+		random = function() -- 0, 0.37, 0.74, 0.11, ...: every variant and pitch, always the same
+			roll = (roll + 0.37) % 1
+			return roll
+		end,
+		spawn = function(request: any)
+			local id = string.match(request.assetId, "%d+") :: string
+			local seconds = assert(CLIP_SECONDS[id], "length of " .. id .. " unknown") / request.speed
+			table.insert(playing, {
+				endsAt = now + (if ends then math.min(seconds, ONE_SHOT_LIMIT) else ONE_SHOT_LIMIT),
+				onDone = request.onDone,
+			})
+			return { fadeOut = function() end }
+		end,
+	})
+	local count = 0
+	for hit = 1, 20 do
+		now = 100 + hit * spacing
+		for index = #playing, 1, -1 do
+			if playing[index].endsAt <= now then
+				local voice: any = table.remove(playing, index)
+				voice.onDone()
+			end
+		end
+		count += if player:play(entry.id, "here") then 1 else 0
+	end
+	return count
+end
+
+add("20 hits in a row give 20 cries and 20 grunts with clips of their real length", function(s)
+	local cues = s.SD.build(s.DR)
+	-- Own cry: one enemy (1.2 s, SurvivorCoreAdapter.ENEMY_ATTACK_COOLDOWN), three at once, a quick dagger.
+	for _, spacing in ipairs({ 1.2, 0.4, 0.45 }) do
+		local count = heard(s, cues.heroHurt, spacing, true)
+		assert(count == 20, string.format("heroHurt every %.2f s: %d of 20", spacing, count))
+	end
+	-- Grunt: the fastest weapon allowed (0.35 s, WeaponStats.MIN_COOLDOWN) and two attackers with a dagger.
+	local grunts: { [string]: boolean } = { banditHurt = true }
+	for enemyType in pairs(s.SD.ENEMY_VOICES) do
+		grunts[s.SD.hurtCue(enemyType, false)] = true
+	end
+	for id in pairs(grunts) do
+		for _, spacing in ipairs({ 0.35, 0.45 / 2 }) do
+			local longest = 0
+			for _, asset in ipairs(cues[id].ids) do
+				longest = math.max(longest, CLIP_SECONDS[string.match(asset, "%d+") :: string])
+			end
+			if spacing == 0.35 or longest <= 1 then
+				local count = heard(s, cues[id], spacing, true)
+				assert(count == 20, string.format("%s every %.3f s: %d of 20", id, spacing, count))
+			end
+		end
+	end
+	-- The rig does notice missing voices: with one voice, and with clips that never load.
+	local single = table.clone(cues.heroHurt)
+	single.maxVoices = 1
+	assert(heard(s, single, 0.4, true) < 20, "one voice is too few")
+	assert(heard(s, cues.heroHurt, 0.4, false) == 3, "clips that never load block their voices")
 end)
 
 add("loops crossfade once per change, silence fades out, stop ends everything", function(s)

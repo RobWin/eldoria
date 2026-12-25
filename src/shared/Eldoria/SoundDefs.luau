@@ -24,7 +24,9 @@ SoundDefs.REGISTRY_NAME = "soundCues"
 SoundDefs.SCHEMA_VERSION = 1
 -- Bus gain; the audible volume is cue volume x bus gain.
 SoundDefs.BUSES = table.freeze({ music = 0.35, ambience = 0.4, effects = 0.8 })
--- EnemyType attribute -> voice: the cues <voice>Idle, <voice>Attack and <voice>Death, each optional.
+-- EnemyType attribute -> voice: the cues <voice>Idle, <voice>Attack, <voice>Hurt and <voice>Death; Idle and Death are
+-- optional. Silent on purpose, no fitting sound is catalogued: Slime, Mushroom, StoneCreature, FireImp, YoungWyvern and
+-- ForestGuardian.
 SoundDefs.ENEMY_VOICES = table.freeze({
 	Goblin = "goblin",
 	Kobold = "goblin",
@@ -78,10 +80,25 @@ local function nature(id: string, volume: number, ids: { string }, range: number
 	return cue
 end
 
--- Voice of the own character. Rare on purpose: a repeated line gets annoying faster than a missing one.
-local function hero(id: string, volume: number, minGap: number, chance: number, ids: { string }): any
+-- Grunt of a damaged enemy or player, on every hit: the limits leave room for the fastest weapon (0.35 s between hits)
+-- with clips of up to 2 s.
+local function hurt(id: string, ids: { string }, range: number): any
+	local cue = effect(id, 0.9, 0.05, ids, range)
+	cue.maxVoices = 8
+	return cue
+end
+
+-- Voice of the own character. Rare on purpose, except heroHurt: a repeated line gets annoying faster than a missing one.
+local function hero(
+	id: string,
+	volume: number,
+	minGap: number,
+	chance: number,
+	ids: { string },
+	maxVoices: number?
+): any
 	local cue = effect(id, volume, minGap, ids)
-	cue.maxVoices = 1
+	cue.maxVoices = maxVoices or 1
 	cue.chance = chance
 	return cue
 end
@@ -132,7 +149,8 @@ function SoundDefs.content(): any
 				"rbxassetid://9119747163",
 				"rbxassetid://9119072660",
 			}, 90),
-			effect("shieldBlock", 0.8, 0.1, {
+			effect("shieldBlock", 1.7, 0.1, { "rbxassetid://9119072660" }, 90),
+			effect("swordBlock", 1.7, 0.1, {
 				"rbxassetid://9119746592",
 				"rbxassetid://9119746751",
 				"rbxassetid://9119746598",
@@ -156,6 +174,7 @@ function SoundDefs.content(): any
 				"rbxassetid://9114625030",
 			}, 90),
 			effect("goblinDeath", 0.8, 0.3, { "rbxassetid://9114624768" }, 90),
+			hurt("goblinHurt", { "rbxassetid://9114625192", "rbxassetid://9114623727" }, 90),
 			effect(
 				"wolfIdle",
 				0.5,
@@ -170,6 +189,7 @@ function SoundDefs.content(): any
 				{ "rbxassetid://9120790555", "rbxassetid://9120790847", "rbxassetid://9120788137" },
 				90
 			),
+			hurt("wolfHurt", { "rbxassetid://9120791804" }, 90),
 			effect(
 				"boarIdle",
 				0.5,
@@ -185,6 +205,7 @@ function SoundDefs.content(): any
 				90
 			),
 			effect("boarDeath", 0.8, 0.3, { "rbxassetid://9117361076" }, 90),
+			hurt("boarHurt", { "rbxassetid://9117358258", "rbxassetid://9117357588" }, 90),
 			effect(
 				"ratIdle",
 				0.5,
@@ -193,6 +214,11 @@ function SoundDefs.content(): any
 				50
 			),
 			effect("ratAttack", 0.7, 0.3, { "rbxassetid://9118055004" }, 70),
+			hurt(
+				"ratHurt",
+				{ "rbxassetid://9118058248", "rbxassetid://9118056709", "rbxassetid://9118059660" },
+				70
+			),
 			effect(
 				"banditAttack",
 				0.7,
@@ -207,6 +233,12 @@ function SoundDefs.content(): any
 				{ "rbxassetid://9125652949", "rbxassetid://9125652443", "rbxassetid://9125652427" },
 				90
 			),
+			-- Also every damaged player (SoundDefs.hurtCue).
+			hurt(
+				"banditHurt",
+				{ "rbxassetid://9125652949", "rbxassetid://9125652443", "rbxassetid://9125652427" },
+				90
+			),
 			effect(
 				"skeletonIdle",
 				0.5,
@@ -216,9 +248,15 @@ function SoundDefs.content(): any
 			),
 			effect("skeletonAttack", 0.7, 0.3, { "rbxassetid://9113538757", "rbxassetid://9113540587" }, 80),
 			effect("skeletonDeath", 0.8, 0.3, { "rbxassetid://9113546532" }, 80),
+			hurt(
+				"skeletonHurt",
+				{ "rbxassetid://9113542363", "rbxassetid://9113542386", "rbxassetid://9113542208" },
+				80
+			),
 			effect("spiderIdle", 0.5, 2, { "rbxassetid://9113991080" }, 60),
 			effect("spiderAttack", 0.7, 0.3, { "rbxassetid://9113983657", "rbxassetid://9125475724" }, 80),
 			effect("spiderDeath", 0.7, 0.3, { "rbxassetid://9125475729" }, 80),
+			hurt("spiderHurt", { "rbxassetid://9125475729", "rbxassetid://9113991080" }, 80),
 			hero(
 				"heroJump",
 				0.3,
@@ -236,10 +274,11 @@ function SoundDefs.content(): any
 			),
 			hero(
 				"heroHurt",
-				0.45,
-				3,
-				0.6,
-				{ "rbxassetid://9125652466", "rbxassetid://9125652956", "rbxassetid://9125652133" }
+				1,
+				0.05,
+				1,
+				{ "rbxassetid://9125652466", "rbxassetid://9125652956", "rbxassetid://9125652133" },
+				3
 			),
 			hero("heroTaunt", 0.6, 25, 0.35, {
 				"rbxassetid://9116452494",
@@ -303,6 +342,27 @@ function SoundDefs.content(): any
 			loop("musicHub", "music", 1, { "rbxassetid://1843396925" }),
 		},
 	}
+end
+
+local hasDeathVoice: { [string]: boolean } = {}
+for _, cue in ipairs(SoundDefs.content().definitions) do
+	local voice = string.match(cue.id, "^(%a+)Death$")
+	if voice ~= nil and #cue.ids > 0 then
+		hasDeathVoice[voice] = true
+	end
+end
+
+-- Grunt of a damaged character, or nil for none. enemyType = its EnemyType attribute; nil = a player, who sounds human.
+-- dead: the hit killed it; then only its death voice sounds, if it has one (EldoriaAudio plays it).
+function SoundDefs.hurtCue(enemyType: string?, dead: boolean): string?
+	if enemyType == nil then
+		return "banditHurt"
+	end
+	local voice = SoundDefs.ENEMY_VOICES[enemyType]
+	if voice == nil or (dead and hasDeathVoice[voice]) then
+		return nil
+	end
+	return voice .. "Hurt"
 end
 
 function SoundDefs.build(DR: any, envelope: any?): ({ [string]: Cue }?, { any })

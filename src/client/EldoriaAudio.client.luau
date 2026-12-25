@@ -1,7 +1,8 @@
 --[[
 	Eldoria – audio composition root (client presentation only). Owns all audio instances through SoundPlayer and
 	SoundBackend, and turns state the server already publishes into sound: run attributes, enemy attack and
-	death, chest lids, weather, time of day, combat results and the movement of the own character. Hits, swings and bow shots arrive through SoundHub from their own scripts.
+	death, chest lids, weather, time of day, combat results and the movement of the own character. Hits, blocks, the
+	cries and grunts of a hit, swings and bow shots arrive through SoundHub from their own scripts.
 	Fires no remote. Runtime behaviour is UNVERIFIED in Studio.
 ]]
 
@@ -193,7 +194,7 @@ task.spawn(function()
 		if type(payload) ~= "table" or payload.ok ~= true then
 			return
 		end
-		-- Blocked or dodged: no hit sound (EldoriaHitFeedback plays the clash of a block).
+		-- Blocked or dodged: no hit sound (EldoriaHitFeedback plays the sound of a block).
 		local landed = HitFeedback.attackerView(payload) == "hit"
 		if payload.source == "bow" and type(payload.path) == "table" then
 			if landed or payload.hit ~= true then
@@ -224,13 +225,6 @@ local function onCharacter(character)
 		return
 	end
 	-- These connections end with the character.
-	local health = humanoid.Health
-	humanoid.HealthChanged:Connect(function(now)
-		if now < health and now > 0 then
-			sounds:play("heroHurt")
-		end
-		health = now
-	end)
 	humanoid.StateChanged:Connect(function(_, state)
 		if state == Enum.HumanoidStateType.Jumping then
 			sounds:play("heroJump")
