@@ -92,7 +92,11 @@ local chestPlacement = load("src/shared/Eldoria/ChestPlacement.luau")
 local realm = load("tools/studio/vr_realmplace.luau", function(source)
 	source = string.gsub(source, 'game:GetService%("CollectionService"%)', "tags")
 	return (
-		string.gsub(source, "return M%s*$", "M.sites, M.frames = SITES, { siteFrame, fortFrame }\nreturn M")
+		string.gsub(
+			source,
+			"return M%s*$",
+			"M.sites, M.frames, M.townRect = SITES, { siteFrame, fortFrame }, TOWN_RECT\nreturn M"
+		)
 	)
 end)
 
@@ -338,11 +342,121 @@ local function walk(name: string, frame: any, x0: number, y0: number, x1: number
 end
 local siteFrame, fortFrame = table.unpack(realm.frames)
 local T, W = siteFrame(result.sites.town), fortFrame(result.sites.fortress)
-for _, house in { { -1, 22, -28, -7.5 }, { -1, 20, 2, -4 }, { -1, 18, 26, 0 } } do
-	walk("west house", T, -64, house[3] + house[4], -75, house[3] + house[4], 0.6)
+-- { folder, width, depth, middle y, door offset, side, x of the door wall } of the built houses.
+local houses = {
+	{ "Haus_West_l", 28, 22, -29.2, -7.5, -1, 72 },
+	{ "Haus_West_m", 22, 20, 11.4, -4, -1, 72 },
+	{ "Haus_West_s", 16, 18, 43.9, 0, -1, 90 },
+	{ "Haus_Ost_m", 22, 20, -33.2, -4, 1, 72 },
+	{ "Haus_Ost_l", 28, 22, 7.4, -7.5, 1, 72 },
+	{ "Haus_Ost_s", 16, 18, 43.9, 0, 1, 90 },
+}
+local town = out:FindFirstChild("Marktstadt")
+-- Box of a part in the layout axes of the town (x east, y north, z up).
+local function layoutBox(part: any): any
+	local cf = T:Inverse() * part.CFrame
+	local r, u, l, size = cf.RightVector, cf.UpVector, cf.LookVector, part.Size
+	local function half(axis: string): number
+		return (math.abs(r[axis]) * size.X + math.abs(u[axis]) * size.Y + math.abs(l[axis]) * size.Z) / 2
+	end
+	local p = cf.Position
+	return {
+		name = part.Name,
+		low = { p.X - half("X"), -p.Z - half("Z"), p.Y - half("Y") },
+		high = { p.X + half("X"), -p.Z + half("Z"), p.Y + half("Y") },
+	}
 end
-for _, house in { { 20, -26, -4 }, { 22, 2, -7.5 }, { 18, 28, 0 } } do
-	walk("east house", T, 64, house[2] - house[3], 75, house[2] - house[3], 0.6)
+local function boxesMeet(a: any, b: any): boolean
+	for axis = 1, 3 do
+		if a.high[axis] <= b.low[axis] + 0.02 or b.high[axis] <= a.low[axis] + 0.02 then
+			return false
+		end
+	end
+	return true
+end
+local function meshBoxes(name: string): { any }
+	local list = {}
+	for _, part in town:FindFirstChild(name):GetChildren() do
+		if part:IsA("MeshPart") then
+			table.insert(list, layoutBox(part))
+		end
+	end
+	return list
+end
+local others = {}
+for _, name in { "Tor", "Platz" } do
+	for _, part in town:FindFirstChild(name):GetChildren() do
+		if part.Transparency < 1 and not part.Name:find("paving") then
+			table.insert(others, layoutBox(part))
+		end
+	end
+end
+local rect = realm.townRect
+for index, house in houses do
+	local name, width, depth, y, door, side, front =
+		house[1], house[2] * 1.35, house[3] * 1.35, house[4], house[5] * 1.35, house[6], house[7]
+	local doorY = y + side * -door
+	walk(name .. " door", T, side * 62, doorY, side * (front + 5), doorY, 0.6)
+	for _, edge in { -4.4, 4.4 } do -- the opening is 12.15 wide and ends at 14.4
+		walk(name .. " door edge", T, side * (front - 3), doorY + edge, side * (front + 5), doorY + edge, 5)
+	end
+	local mine = meshBoxes(name)
+	check(name .. " has its meshes", #mine >= 7, #mine)
+	local clash = nil
+	for _, box in mine do
+		if box.low[1] < rect[1] or box.high[1] > rect[2] or box.low[2] < rect[3] or box.high[2] > rect[4] then
+			clash = box.name .. " leaves the foundation"
+		end
+		for _, other in others do
+			clash = if boxesMeet(box, other) then box.name .. " in " .. other.name else clash
+		end
+		for next = index + 1, #houses do
+			for _, other in meshBoxes(houses[next][1]) do
+				clash = if boxesMeet(box, other) then box.name .. " in " .. other.name else clash
+			end
+		end
+		for _, camp in inOut("EnemyCamp") do -- the guards on the square stand in front of the houses
+			for _, point in
+				if camp:GetAttribute("GuardSite") == "Marktstadt_Platz" then camp:GetChildren() else {}
+			do
+				clash = if boxesMeet(box, layoutBox(point)) then box.name .. " over a guard" else clash
+			end
+		end
+	end
+	check(name .. " overlaps nothing", clash == nil, clash)
+	-- Free room between the walls, from the collision parts: the scaled kit walls, no piece forgotten.
+	local walls = near((T * CFrame.new(side * (front + depth / 2), 7, -y)).Position, 40)
+	local function free(dx: number, dy: number, dz: number, z: number): number
+		for go = 0, 60, 0.1 do
+			local at = T * Vector3.new(side * (front + depth / 2) + dx * go, z + dz * go, -(y + dy * go))
+			local found = hit(walls, at)
+			if found and found:find("house%-") then
+				return go
+			end
+		end
+		return 60
+	end
+	local wide = free(0, 1, 0, 12) + free(0, -1, 0, 12)
+	local deep = free(1, 0, 0, 14.6) + free(-1, 0, 0, 14.6)
+	local high = 12 + free(0, 0, 1, 12) - 0.5 * 1.15
+	check(
+		name .. " room is scaled",
+		math.abs(wide - (width - 2.7)) < 0.3
+			and math.abs(deep - (depth - 2.7)) < 0.3
+			and math.abs(high - 12.5 * 1.15) < 0.3,
+		string.format("%.1f x %.1f x %.1f", wide, deep, high)
+	)
+end
+for _, camp in inOut("EnemyCamp") do
+	local site = camp:GetAttribute("GuardSite")
+	if site == "Marktstadt_West" or site == "Marktstadt_Ost" then
+		local free = 0
+		for _, point in camp:GetChildren() do
+			local box = layoutBox(point)
+			free += if math.abs(math.abs(box.low[1] + box.high[1]) / 2 - 62) < 0.1 then 1 else 0
+		end
+		check("two guards in front of the houses of " .. site, free == 2, free)
+	end
 end
 walk("clock tower", T, 0, 44, 0, 73, 0.6)
 walk("south entrance", T, 0, -20, 0, -52.5, 0.6)
@@ -351,6 +465,11 @@ walk("stair to the wall walk", W, 82, 50, 82, 27, 0)
 
 -- Pier only with water at the right height.
 check("no pier without water", result.sites.town.pier == false)
+-- A module with a crooked piece must not be scaled.
+local library = storage:FindFirstChild("VR_KitLib2")
+local crooked = library:FindFirstChild("env-townkit-house-roof-s"):FindFirstChildWhichIsA("MeshPart")
+local straight = crooked.CFrame
+
 local cleared = realm.clear()
 check("clear", cleared.ok and cleared.plantsReturned == 2 and cleared.plantsLost == 0, cleared.plantsReturned)
 check("clear leaves nothing", workspace:FindFirstChild("VierReiche_Reiche") == nil)
@@ -358,6 +477,15 @@ check("clear empties the plant store", storage:FindFirstChild("VR_RealmMoved") =
 for _, plant in standing do
 	check("plant is back", plant.Parent == sector)
 end
+crooked.CFrame = straight * CFrame.Angles(0, 0, 0.2)
+local skewed = realm.build("town")
+check(
+	"a crooked piece is refused",
+	not skewed.ok and string.find(skewed.error, "turned piece") ~= nil,
+	skewed.error
+)
+check("the refused build leaves nothing", workspace:FindFirstChild("VierReiche_Reiche") == nil)
+crooked.CFrame = straight
 local home = { town = { x = t.x, z = t.z, yaw = 0 } }
 lake = { z = t.z + 54, y = 21 }
 local shore = realm.build("town", home)

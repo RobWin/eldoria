@@ -281,21 +281,21 @@ for _, house in plan.houses do
 		badDoor = house.site
 	end
 	if not house.root then
-		-- Through the door, 7.6 wide and 11 high, from the walkway into the room.
-		for z = 13, 2, -1 do
-			for _, x in { -3.2, 0, 3.2 } do
+		-- Through the door, 12 wide and 14 high, from the walkway into the room.
+		for z = 20, 4, -1 do
+			for _, x in { -5.4, 0, 5.4 } do
 				local why = blockedAt(
 					(house.frame * CFrame.new(x, 0, z)).Position,
-					if z < 5 then 10 else 11,
+					if z < 9 then 12 else 14,
 					0.6,
 					true
 				)
-				badDoor = if why and not (z < 4 and x > 0) then house.site .. ": " .. why else badDoor
+				badDoor = if why then house.site .. ": " .. why else badDoor
 			end
 		end
 		-- Nothing foreign inside the walls or the roof.
 		for _, solid in plan.solids do
-			if (solid.cf.Position - house.frame.Position).Magnitude < 60 then
+			if (solid.cf.Position - house.frame.Position).Magnitude < 80 then
 				for _, share in { -1, -0.5, 0, 0.5, 1 } do
 					local s = solid.size
 					local axis = if s.X >= s.Y and s.X >= s.Z
@@ -303,8 +303,8 @@ for _, house in plan.houses do
 						elseif s.Y >= s.Z then Vector3.yAxis * s.Y
 						else Vector3.zAxis * s.Z
 					local p = house.frame:Inverse() * (solid.cf * (axis * share / 2))
-					local inBase = p.Y > 0.3 and p.Y < 13 and math.abs(p.X) < 6.9 and math.abs(p.Z) < 6.3
-					local inRoof = p.Y > 13.6 and p.Y < 38 and math.abs(p.X) < 11 and math.abs(p.Z) < 11
+					local inBase = p.Y > 0.3 and p.Y < 15.6 and math.abs(p.X) < 10.4 and math.abs(p.Z) < 9.5
+					local inRoof = p.Y > 16.3 and p.Y < 44 and math.abs(p.X) < 16.5 and math.abs(p.Z) < 16.5
 					local own = solid.what:find("^Haus")
 						or solid.what == "Bett"
 						or solid.what == "Schrank"
@@ -325,8 +325,83 @@ check("every house has loot", noLoot == nil, noLoot)
 check("every house has an open door of 8 x 11", badDoor == nil, badDoor)
 check("nothing passes through a house", crossing == nil, crossing)
 
+local short, small, hollow = nil, nil, nil
+local placed = 0
+for _, tree in plan.trees do
+	for _, deck in tree.decks do
+		short = if #deck.houses == deck.want then short else deck.id
+	end
+end
+for _, house in plan.houses do
+	if not house.root then
+		placed += 1
+		-- The free room, measured from the middle to the first wall or ceiling.
+		local function free(axis: any, from: any): number
+			for t = 0, 30, 0.1 do
+				local solid = solidAt((house.frame * CFrame.new(from + axis * t)).Position, 0)
+				if solid and solid.what:find("^Haus") then
+					return t
+				end
+			end
+			return 30
+		end
+		local middle = Vector3.new(0, 3, 0)
+		local width = free(Vector3.xAxis, middle) + free(-Vector3.xAxis, middle)
+		local side = Vector3.new(8, 3, 0) -- beside the door
+		local depth = free(Vector3.zAxis, side) + free(-Vector3.zAxis, side)
+		local height = 3 + free(Vector3.yAxis, middle)
+		if width < 18.4 or depth < 16.6 or height < 15.4 then
+			small = string.format("%s: %.1f x %.1f x %.1f", house.site, width, depth, height)
+		end
+		-- The whole frame of the kit house, posts included, stands on a floor.
+		for x = -14, 14, 2 do
+			for z = -10.5, 12.5, 1 do
+				local at = (house.frame * CFrame.new(x, -0.5, z)).Position
+				hollow = if solidAt(at, 0)
+					then hollow
+					else string.format("%s at %.0f, %.1f", house.site, x, z)
+			end
+		end
+	end
+end
+check("all 72 houses are placed", placed == 72 and short == nil, short or placed)
+check("rooms are at least 18.4 x 16.6 x 15.4", small == nil, small)
+check("a floor below every house", hollow == nil, hollow)
+
+-- Struts have no collision, but they must not be seen inside a room, a roof, a doorway or above a bridge.
+local pierced = nil
+for _, strut in plan.struts do
+	for step = 0, 40 do
+		local at = strut.a + (strut.b - strut.a) * (step / 40)
+		for _, house in plan.houses do
+			if not house.root and (at - house.frame.Position).Magnitude < 60 then
+				local p = house.frame:Inverse() * at
+				local wide, deep = math.abs(p.X), math.abs(p.Z)
+				local slope = 13.1 + 31.2 * (1 - math.max(wide, 0) / 18.3) -- a gable roof, ridge along the depth
+				if
+					(p.Y > -0.5 and p.Y < 16.2 and wide < 14.1 and deep < 12.6)
+					or (p.Y > 0 and p.Y < 14.5 and wide < 6.3 and p.Z > 0 and p.Z < 20)
+					or (p.Y > 13 and p.Y < slope and deep < 18.1)
+				then
+					pierced = strut.owner .. " level " .. strut.level .. " in " .. house.site
+				end
+			end
+		end
+		for _, bridge in plan.bridges do
+			local along = direction(bridge.direction)
+			local way = at - Vector3.new(bridge.x, base + bridge.y, bridge.z)
+			local t, off = way:Dot(along), math.abs(way.X * along.Z - way.Z * along.X)
+			if t > 0 and t < bridge.length and off < 5.5 and way.Y > -2.5 and way.Y < 10 then
+				pierced = strut.owner .. " level " .. strut.level .. " in " .. bridge.id
+			end
+		end
+	end
+end
+check("struts cross no house, door or bridge", pierced == nil, pierced)
+
 -- Flood fill per deck: bridge heads, ramps, houses, guards and chests are one connected walkway.
 wrong = nil
+local leak = nil
 local STEP = 2
 for _, tree in plan.trees do
 	for level, deck in tree.decks do
@@ -340,6 +415,19 @@ for _, tree in plan.trees do
 					and solidAt(p + Vector3.new(0, 5, 0), 1.2) == nil
 			end
 			return state[key]
+		end
+		-- Cells beyond the edge count only at the houses that reach over it.
+		local function atHouse(x: number, z: number, wide: number, back: number): boolean
+			for _, house in plan.houses do
+				if house.site == deck.id then
+					local p = house.frame:Inverse()
+						* Vector3.new(tree.x + x * STEP, house.frame.Position.Y, tree.z + z * STEP)
+					if math.abs(p.X) < wide and p.Z > -back and p.Z < 13 then
+						return true
+					end
+				end
+			end
+			return false
 		end
 		local goals = {}
 		local function goal(name: string, p: any)
@@ -377,7 +465,10 @@ for _, tree in plan.trees do
 			for _, by in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 				local x, z = at[1] + by[1], at[2] + by[2]
 				local inside = x * x + z * z <= (tree.outer / STEP) ^ 2
-				if inside and not seen[x * 1000 + z] and free(x, z) then
+				if (inside or atHouse(x, z, 15, 12)) and not seen[x * 1000 + z] and free(x, z) then
+					if not inside and not atHouse(x, z, 10.5, 9.6) then
+						leak = deck.id
+					end
 					seen[x * 1000 + z] = true
 					table.insert(open, { x, z })
 				end
@@ -397,6 +488,7 @@ for _, tree in plan.trees do
 	end
 end
 check("each deck is one connected walkway", wrong == nil, wrong)
+check("nobody gets past the railing beside a house", leak == nil, leak)
 
 -- Loot chests need a free box; the game tests 4.7 x 3.3 x 3.2 in world axes.
 wrong = nil
@@ -558,7 +650,7 @@ if result.ok then
 		if part:IsA("MeshPart") and part.Name:find("leaves") then
 			local inverse, half = part.CFrame:Inverse(), part.Size * 0.4
 			for _, house in plan.houses do
-				for _, y in { 5, 20, 34 } do
+				for _, y in { 6, 24, 41 } do
 					local p = inverse * (house.frame * CFrame.new(0, y, 0)).Position
 					if
 						not house.root

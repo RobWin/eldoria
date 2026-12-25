@@ -636,8 +636,23 @@ local function newSink(container)
 		part.CFrame = frame
 		part.Parent = solid
 	end
-	-- One kit module with its collision; the statues of the mark kit bring their own boxes.
-	function sink.put(id, frame)
+	-- One kit module with its collision; the statues of the mark kit bring their own boxes. scale: a Vector3 in the axes
+	-- of the module or nil. A piece that is turned by anything but quarter turns would be skewed, so that is an error.
+	function sink.put(id, frame, scale)
+		local by = scale or Vector3.one
+		local function scaled(size, turn)
+			if scale == nil then
+				return size
+			end
+			local own = abs(turn:VectorToObjectSpace(by))
+			for _, axis in { turn.XVector, turn.YVector, turn.ZVector } do
+				local straight = math.max(math.abs(axis.X), math.abs(axis.Y), math.abs(axis.Z)) > 0.9999
+				if not straight then
+					error("module " .. id .. " has a turned piece and cannot be scaled", 0)
+				end
+			end
+			return size * own
+		end
 		sink.modules[id] = (sink.modules[id] or 0) + 1
 		breathe()
 		local model = lib and lib:FindFirstChild(id)
@@ -647,7 +662,10 @@ local function newSink(container)
 		elseif container then
 			for _, source in model:GetChildren() do
 				local part = source:Clone()
-				part.CFrame = frame * source.CFrame
+				local cf = source.CFrame
+				local turn = cf - cf.Position
+				part.Size = scaled(source.Size, turn)
+				part.CFrame = frame * CFrame.new(cf.Position * by) * turn
 				part.Parent = folder
 			end
 		end
@@ -657,8 +675,8 @@ local function newSink(container)
 				sink.solid(
 					id .. " " .. row[1],
 					if row[2] == "wedge" then "WedgePart" else "Part",
-					Vector3.new(row[6], row[7], row[8]),
-					frame * CFrame.new(row[3], row[4], row[5]) * turnY(row[9])
+					scaled(Vector3.new(row[6], row[7], row[8]), turnY(row[9])),
+					frame * CFrame.new(Vector3.new(row[3], row[4], row[5]) * by) * turnY(row[9])
 				)
 			end
 		elseif not collisionTable.cosmetic[id] and string.sub(id, 1, #MK) ~= MK then
@@ -1065,7 +1083,7 @@ local function buildRamp(sink, F, ramp, width, look)
 	)
 end
 
-local TOWN_RECT = { -99, 99, -53, 74 }
+local TOWN_RECT = { -117, 117, -53, 74 }
 local PIER_WATER = { { 0, -62 }, { 0, -74 }, { 0, -88 }, { -44, -72 }, { -44, -86 } }
 
 local function judgeTown(blocked, x, z, yaw)
@@ -1213,7 +1231,7 @@ local function footprint(which, site)
 		table.insert(rects, { F:Inverse(), x0, x1, y0, y1 })
 	end
 	if which == "town" then
-		rect(siteFrame(site), -103, 103, if site.water then -92 else -60, 78)
+		rect(siteFrame(site), -121, 121, if site.water then -92 else -60, 78)
 		rect(siteFrame(site), -18, 18, -126, 146)
 	elseif which == "fortress" then
 		rect(fortFrame(site), -7, 359, -9, 167)
@@ -1238,7 +1256,10 @@ end
 -- ---------------------------------------------------------------------------------------------- market town
 
 -- Interior plan of tools/gen/town_kit_layout.py: { module, x, y, yaw, scale } in the house frame, door wall at -y.
--- chest and guard are free spots of the same plan. depth = D.
+-- chest and guard are free spots of the same plan. depth = D. All of it in the unscaled house: the built one is HOUSE_WIDE
+-- times as wide and deep and HOUSE_TALL times as high, because the camera needs the room. The positions of the furniture
+-- grow with it, its size does not.
+local HOUSE_WIDE, HOUSE_TALL = 1.35, 1.15
 local HOUSES = {
 	s = {
 		depth = 18,
@@ -1407,8 +1428,8 @@ end
 
 local function buildTown(sink, site)
 	local F = siteFrame(site)
-	local function put(name, x, y, z, yaw)
-		sink.put(name, F * at(x, y, z, yaw))
+	local function put(name, x, y, z, yaw, scale)
+		sink.put(name, F * at(x, y, z, yaw), scale)
 	end
 	local function floor(x, y)
 		return (F * at(x, y, 0.6)).Position
@@ -1444,6 +1465,7 @@ local function buildTown(sink, site)
 	end
 	put(TK .. "fountain", 0, 0)
 	for _, side in { -1, 1 } do
+		put(TK .. "paving-tile", side * 81, 40, 0, 0, Vector3.new(1.125, 1, 1)) -- up to the house beside the tower
 		for _, y in { -30, 14, 34 } do
 			put(TK .. "lamp-post", side * 30, y)
 			sink.light(F * at(side * 30, y, 11.2), 34, 1, FIRE_LIGHT)
@@ -1478,27 +1500,33 @@ local function buildTown(sink, site)
 		end
 	end
 
+	-- { size, y of the middle, x of the door wall }. The gables are 44.5, 36.4 and 28.3 wide and reach 9.1 in front of the
+	-- door wall, so the row is longer than the square: its last house stands back behind the corner tower.
 	local rows = {
-		{ "West", 90, -1, { { "l", -28 }, { "m", 2 }, { "s", 26 } } },
-		{ "Ost", -90, 1, { { "m", -26 }, { "l", 2 }, { "s", 28 } } },
+		{ "West", 90, -1, { { "l", -29.2, 72 }, { "m", 11.4, 72 }, { "s", 43.9, 90 } } },
+		{ "Ost", -90, 1, { { "m", -33.2, 72 }, { "l", 7.4, 72 }, { "s", 43.9, 90 } } },
 	}
+	local scale = Vector3.new(HOUSE_WIDE, HOUSE_TALL, HOUSE_WIDE)
 	for _, row in rows do
 		local id = "Marktstadt_" .. row[1]
 		local guards = { floor(row[3] * 62, -14), floor(row[3] * 62, 14) }
 		for _, house in row[4] do
 			local key, y = house[1], house[2]
 			local plan = HOUSES[key]
-			local H = F * at(row[3] * (72 + plan.depth / 2), y, 0, row[2])
-			sink.group("Haus_" .. row[1] .. "_" .. key)
-			sink.put(TK .. "house-ground-" .. key, H)
-			sink.put(TK .. "house-upper-" .. key, H)
-			sink.put(TK .. "house-roof-" .. key, H)
-			for _, item in plan.furniture do
-				furnish(sink, found, item[1], H * at(item[2], item[3], 0.5, item[4]), item[5])
+			local H = F * at(row[3] * (house[3] + plan.depth * HOUSE_WIDE / 2), y, 0, row[2])
+			local function inHouse(px, py, yaw)
+				return H * at(px * HOUSE_WIDE, py * HOUSE_WIDE, 0.5 * HOUSE_TALL, yaw)
 			end
-			sink.chest(id, (H * at(plan.chest[1], plan.chest[2], 0.5)).Position, true)
+			sink.group("Haus_" .. row[1] .. "_" .. key)
+			sink.put(TK .. "house-ground-" .. key, H, scale)
+			sink.put(TK .. "house-upper-" .. key, H, scale)
+			sink.put(TK .. "house-roof-" .. key, H, scale)
+			for _, item in plan.furniture do
+				furnish(sink, found, item[1], inHouse(item[2], item[3], item[4]), item[5])
+			end
+			sink.chest(id, inHouse(plan.chest[1], plan.chest[2]).Position, true)
 			if plan.guard then
-				table.insert(guards, (H * at(plan.guard[1], plan.guard[2], 0.5)).Position)
+				table.insert(guards, inHouse(plan.guard[1], plan.guard[2]).Position)
 			end
 		end
 		sink.group("Wache_" .. row[1])

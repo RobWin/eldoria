@@ -287,8 +287,14 @@ end
 
 -- ---------------------------------------------------------------------------------------------- plan
 
--- A house in its own frame: walls 14 x 12, the frame of the kit a little wider, the roof 24.4 x 24.2 from 10.9 studs up.
-local BASE_HALF, BASE_IN, BASE_OUT, ROOF_HALF, ROOF_DEEP = 9.4, 8.4, 7.3, 12.2, 12.1
+-- Houses are the kit house times WIDE (across and deep) and TALL: the room of the plain kit is too small for the camera.
+-- Unscaled, in its own frame: walls 14 x 12, the frame of the kit a little wider, the roof 24.4 x 24.2 from 10.9 studs up.
+local WIDE, TALL = 1.5, 1.2
+local BASE_HALF, BASE_IN, BASE_OUT = 9.4 * WIDE, 8.4 * WIDE, 7.3 * WIDE
+local ROOF_HALF, ROOF_DEEP = 12.2 * WIDE, 12.1 * WIDE
+local WALL_HALF, WALL_BACK, DOOR_HALF = 7 * WIDE, 6.4 * WIDE, 4.2 * WIDE
+local EAVES = 10.93 -- unscaled height at which the roof parts of the kit begin
+local ROOF_TOP = 44.3 -- the highest tip stays below the floor of the deck above (46 studs up, 1.5 thick)
 local LANE = 5 -- half width that is kept free in front of a bridge
 
 -- Radii that make every bridge a whole number of spans. The decks overlap a bridge by one stud at both ends.
@@ -399,7 +405,7 @@ local function houseRects(tree, angle)
 	local h = tree.house
 	return rect(angle, BASE_HALF, h - BASE_IN, h + BASE_OUT),
 		rect(angle, ROOF_HALF, h - ROOF_DEEP, h + ROOF_DEEP),
-		rect(angle, 4.2, h - BASE_IN - 8, h - BASE_IN)
+		rect(angle, DOOR_HALF, h - BASE_IN - 8, h - BASE_IN)
 end
 
 -- Angles where a house fits: free of bridges, its door not in front of the trunk, the stair opening or a low stair.
@@ -508,9 +514,9 @@ end
 
 local function makePlan()
 	local great, inner, middle, outer = solveRings()
-	local KIT_L = { outer = 54, inner = 33, R = 20, house = 80, grow = 84 }
-	local KIT_S = { outer = 48, inner = 29, R = 16, house = 41.5 }
-	local KIT_M = { outer = 48, inner = 29, R = 16, house = 29.2 }
+	local KIT_L = { outer = 54, inner = 33, R = 20, house = 86, grow = 84 }
+	local KIT_S = { outer = 48, inner = 29, R = 16, house = 47.5 }
+	local KIT_M = { outer = 48, inner = 29, R = 16, house = 35.2 }
 	local KIT_SLIM = { outer = 23, inner = 9, R = 9, house = 0 }
 	local trees, bridges = {}, {}
 	local function add(tree)
@@ -690,6 +696,7 @@ local function newSink(root)
 		camps = {},
 		chests = {},
 		houses = {},
+		struts = {}, -- { owner, level, a, b }: they have no collision, the test checks what they cross
 		folder = nil,
 		owner = "",
 	}
@@ -861,31 +868,129 @@ local function buildHouse(sink, tree, deck, frame, kind, full)
 	local function piece(x, y, out, sx, sy, sz, look, what)
 		return sink.add(nil, Vector3.new(sx, sy, sz), frame * CFrame.new(x, y, -out), look, what)
 	end
-	-- Same walls as in vr_strongholds, visible inside the kit shell: they stop the camera. Door 8.4 x 12.1.
-	piece(0, 6.75, 6, 14, 13.5, 0.8, S.pale, "Hauswand")
-	for _, side in { -1, 1 } do
-		piece(side * 6.6, 6.75, 0, 0.8, 13.5, 11.2, S.pale, "Hauswand")
-		piece(side * 5.6, 6.75, -6, 2.8, 13.5, 0.8, S.pale, "Hauswand")
+	-- Scaled like the kit mesh, for the shell.
+	local function shell(x, y, out, sx, sy, sz, what)
+		piece(x * WIDE, y * TALL, out * WIDE, sx * WIDE, sy * TALL, sz * WIDE, S.pale, what)
 	end
-	piece(0, 12.8, -6, 8.4, 1.4, 0.8, S.pale, "Hauswand")
-	piece(0, 13.25, 0, 12.4, 0.5, 11.2, S.pale, "Hausdecke")
-	piece(4.2, 1.2, 3.6, 3.4, 2.4, 3, S.plank, "Schrank")
-	piece(4.7, 0.7, -0.2, 2.6, 1.4, 4.4, S.furniture, "Bett")
-	piece(4.7, 1.6, -0.2, 2.4, 0.4, 4, S.cloth, "Bett")
-	piece(-5.6, 7, 1, 1.1, 0.4, 6, S.furniture, "Regal")
-	sink.light((frame * CFrame.new(0, 11, 0)).Position, 22, 1)
+	-- Same walls as in vr_strongholds, visible inside the kit shell: they stop the camera. Door 12.6 x 14.5.
+	shell(0, 6.75, 6, 14, 13.5, 0.8, "Hauswand")
+	for _, side in { -1, 1 } do
+		shell(side * 6.6, 6.75, 0, 0.8, 13.5, 11.2, "Hauswand")
+		shell(side * 5.6, 6.75, -6, 2.8, 13.5, 0.8, "Hauswand")
+	end
+	shell(0, 12.8, -6, 8.4, 1.4, 0.8, "Hauswand")
+	shell(0, 13.25, 0, 12.4, 0.5, 11.2, "Hausdecke")
+	-- Furniture keeps its size and moves outwards with the walls (inner faces at 9.3 and 8.4).
+	piece(7.3, 1.2, 6.4, 3.4, 2.4, 3, S.plank, "Schrank")
+	piece(7.8, 0.7, 0.6, 2.6, 1.4, 4.4, S.furniture, "Bett")
+	piece(7.8, 1.6, 0.6, 2.4, 0.4, 4, S.cloth, "Bett")
+	piece(-8.7, 7, 1.5, 1.1, 0.4, 6, S.furniture, "Regal")
+	sink.light((frame * CFrame.new(0, 11 * TALL, 0)).Position, 30, 1)
+	local scale = Vector3.new(WIDE, TALL, WIDE)
 	sink.put(kind, frame, nil, function(name)
 		return full
 			or (name ~= "lattice" and name ~= "roof_trim" and (name ~= "windows" or tree.kind ~= "middle"))
+	end, function(name)
+		-- The spire is lower above the eaves, as a whole; of the gable house only the trim, by less than two percent.
+		local spire = kind == "house-spire"
+		if name == "roof_trim" or (spire and (name == "roof" or name == "gablets")) then
+			local tip = EAVES + (if spire then 27.37 else 26.38)
+			local rise = (ROOF_TOP - EAVES * TALL) / (tip - EAVES)
+			return Vector3.new(WIDE, rise, WIDE), EAVES * (TALL - rise)
+		end
+		return scale, 0
 	end)
-	sink.chest(deck.id, (frame * CFrame.new(-2.6, 0, -2.2)).Position, true, deck.level)
+	sink.chest(deck.id, (frame * CFrame.new(-2.6 * WIDE, 0, -2.2 * WIDE)).Position, true, deck.level)
 	table.insert(sink.houses, {
 		tree = tree.id,
 		site = deck.id,
 		level = deck.level,
 		frame = frame,
-		door = { width = 8.4, height = 12.1 },
+		door = { width = 2 * DOOR_HALF, height = 12.1 * TALL },
 	})
+end
+
+-- Is the way from p to q below a deck free of the houses, doors and bridges one level lower and of the stair between?
+-- p and q are { angle offset across, radius, height above the deck } on the ray of `angle`.
+local function strutFree(tree, deck, angle, p, q)
+	local below = tree.decks[deck.level - 1]
+	local drop = deck.y - (if below then below.y else 0)
+	local stair = stairAt(tree, deck.level, "to")
+	local ux, uz = polar(angle, 1)
+	for step = 0, 24 do
+		local t = step / 24
+		local across, radius, y = p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t, p[3] + (q[3] - p[3]) * t
+		local x, z = ux * radius - uz * across, uz * radius + ux * across
+		local spot = { x = x, z = z, ux = ux, uz = uz, along = 1, across = 1 }
+		if below then
+			for _, house in below.houses do
+				local base, roof, door = houseRects(tree, house)
+				local high = y + drop - 1.5
+				if
+					(high < ROOF_TOP and overlap(spot, roof))
+					or (high < 15 * TALL and (overlap(spot, base) or overlap(spot, door)))
+				then
+					return false
+				end
+			end
+			for _, bridge in below.bridges do
+				if y + drop < 12 and overlap(spot, rect(bridge, LANE, tree.R, tree.outer + SPAN)) then
+					return false
+				end
+			end
+		end
+		local reach = math.sqrt(x * x + z * z)
+		if stair and reach > tree.R + 1 and reach < tree.inner + 1 then
+			local turn = (math.deg(math.atan2(z, x)) - tree.yaw - FIRST) % 360
+			if turn < SWEEP + 5 then
+				local rise = deck.y - (if stair.from == 0 then 0 else LEVELS[stair.from])
+				local above = y + rise - rise * math.min(turn / SWEEP, 1)
+				if above > -3 and above < 12 then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
+-- Floor and supports below a house that reaches over the edge of its deck. The walls close the edge, so the strip
+-- outside of them cannot be entered and needs no railing.
+local function buildPorch(sink, tree, deck, angle, outward)
+	local reach = tree.house + BASE_OUT
+	if reach <= tree.outer then
+		return
+	end
+	local from = math.sqrt(tree.outer ^ 2 - BASE_HALF ^ 2) - 1.5
+	sink.add(
+		nil,
+		Vector3.new(2 * BASE_HALF, 1.4, reach - from),
+		outward(angle, (from + reach) / 2, deck.y - 0.8),
+		S.plank,
+		"Deck"
+	)
+	-- Long struts from the trunk where the space below is free, otherwise joists right under the floor.
+	local function strut(p, q, thick)
+		local frame = outward(angle, 0, deck.y)
+		local a, b = frame * Vector3.new(p[1], p[3], -p[2]), frame * Vector3.new(q[1], q[3], -q[2])
+		table.insert(sink.struts, { owner = tree.id, level = deck.level, a = a, b = b })
+		sink.add(
+			nil,
+			Vector3.new(thick, thick, (b - a).Magnitude),
+			CFrame.lookAt((a + b) / 2, b),
+			S.root,
+			"Strebe"
+		)
+	end
+	for _, side in { -1, 1 } do
+		local p = { side * tree.R * 0.4, tree.R * 0.85, -16 }
+		local q = { side * WALL_HALF, reach - 2, -2.3 }
+		if strutFree(tree, deck, angle, p, q) then
+			strut(p, q, 1.6)
+		else
+			strut({ side * WALL_HALF, tree.inner + 2, -2 }, { side * WALL_HALF, reach - 0.5, -2 }, 1)
+		end
+	end
 end
 
 local function buildTree(sink, plan, tree)
@@ -934,7 +1039,7 @@ local function buildTree(sink, plan, tree)
 			local n = string.split(text, ",")
 			local spot = at(tonumber(n[1]) :: number, tonumber(n[3]) :: number, -(tonumber(n[2]) :: number))
 			local size = (tonumber(n[4]) :: number) * grow
-			if spot.Y - 9.6 * size > top + 39 then
+			if spot.Y - 9.6 * size > top + 39 * TALL then
 				table.insert(usable, { spot = spot, size = size, gold = n[5] == "g" })
 			end
 		end
@@ -1152,9 +1257,9 @@ local function buildTree(sink, plan, tree)
 		for _, bridge in deck.bridges do
 			table.insert(gaps, { bridge % 360, math.deg(math.asin(5 / (outer - 1))) })
 		end
-		if tree.house + 6.4 > outer - 1.5 then -- the back wall closes the edge
+		if tree.house + WALL_BACK > outer - 1.5 then -- the back wall closes the edge
 			for _, house in deck.houses do
-				table.insert(gaps, { house % 360, math.deg(math.asin(7.3 / (outer - 1))) })
+				table.insert(gaps, { house % 360, math.deg(math.asin((WALL_HALF + 0.45) / (outer - 1))) })
 			end
 		end
 		table.sort(gaps, function(p, q)
@@ -1184,7 +1289,11 @@ local function buildTree(sink, plan, tree)
 		for _, angle in { -20, 10, 45, 72 } do
 			local p, q = put(tree.yaw + angle, R - 1, y - 16), put(tree.yaw + angle, outer - 5, y - 2.5)
 			if tree.kind ~= "outer" or angle > 0 then
-				sink.add(nil, Vector3.new(2, 2, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), S.root)
+				local a, b = { 0, R - 1, -16 }, { 0, outer - 5, -2.5 }
+				if strutFree(tree, deck, tree.yaw + angle, a, b) then
+					table.insert(sink.struts, { owner = tree.id, level = level, a = p, b = q })
+					sink.add(nil, Vector3.new(2, 2, (q - p).Magnitude), CFrame.lookAt((p + q) / 2, q), S.root)
+				end
 			end
 		end
 
@@ -1193,6 +1302,7 @@ local function buildTree(sink, plan, tree)
 			local rich = tree.kind == "great" or (tree.kind == "inner" and level > 1 and index == 1)
 			local kind = if rich and index == 1 then "house-spire" else "house-gable"
 			buildHouse(sink, tree, deck, outward(angle, tree.house, y), kind, rich)
+			buildPorch(sink, tree, deck, angle, outward)
 		end
 		local guards = {}
 		for index, angle in deck.spots do
@@ -1433,7 +1543,8 @@ end
 local function footprint(plan)
 	local discs = { { x = plan.gate.x, z = plan.gate.z, r = 62, name = "Tor" } }
 	for _, tree in plan.trees do
-		table.insert(discs, { x = tree.x, z = tree.z, r = tree.outer + 6, name = tree.id })
+		local reach = math.max(tree.outer + 6, if tree.house > 0 then tree.house + ROOF_DEEP else 0)
+		table.insert(discs, { x = tree.x, z = tree.z, r = reach, name = tree.id })
 	end
 	for _, bridge in plan.bridges do
 		local dx, dz = polar(bridge.direction, 1)
@@ -1726,7 +1837,8 @@ function M.plan()
 	plan.counts = construct(sink, plan, function()
 		return plan.centre.y
 	end)
-	plan.houses, plan.camps, plan.chests, plan.solids = sink.houses, sink.camps, sink.chests, sink.solids
+	plan.houses, plan.camps, plan.chests = sink.houses, sink.camps, sink.chests
+	plan.solids, plan.struts = sink.solids, sink.struts
 	plan.budget = TRIANGLE_BUDGET
 	plan.ok = plan.counts.triangles <= TRIANGLE_BUDGET
 	if not plan.ok then

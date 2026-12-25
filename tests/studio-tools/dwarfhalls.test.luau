@@ -181,6 +181,37 @@ for _, house in layout.houses do
 	if house.x0 < -75 or house.x1 > 75 or house.d0 < 178 or house.d1 > 328 then
 		clash = house.id .. " leaves the hall"
 	end
+	-- The room as the solid parts leave it: from the middle to the first wall, and up to the roof.
+	local mx, md = (house.x0 + house.x1) / 2, (house.d0 + house.d1) / 2
+	local function free(dx: number, dd: number, dy: number, d: number, y: number): number
+		for t = 0, 40, 0.1 do
+			local x, dHere, yHere = mx + dx * t, d + dd * t, y + dy * t
+			for _, solid in solids do
+				local b = solid.box
+				if
+					solid.group == house.id
+					and x > b.x0
+					and x < b.x1
+					and dHere > b.d0
+					and dHere < b.d1
+					and yHere > b.y0
+					and yHere < b.y1
+				then
+					return t
+				end
+			end
+		end
+		return 40
+	end
+	local width = free(1, 0, 0, md, 12) + free(-1, 0, 0, md, 12)
+	local depth = free(0, 1, 0, md, 12) + free(0, -1, 0, md, 12)
+	local height = 12 + free(0, 0, 1, md, 12)
+	-- The chimney takes 1.4 of the depth above the hearth.
+	check(
+		house.id .. " has room for the camera",
+		width >= 15.4 and depth >= 20 and height >= 15.9,
+		string.format("%.1f x %.1f x %.1f", width, depth, height)
+	)
 	check(house.id .. " has a wide door", house.doorWidth >= 8 and house.doorHeight >= 11)
 end
 check("house footprints keep every clearance", #layout.houses == 4 and clash == nil, clash)

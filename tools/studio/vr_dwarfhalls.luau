@@ -154,13 +154,14 @@ local FLOORS = {
 -- Houses in the side strips of the great hall. Only the four corners fit: between the side doors and the lava cleft the
 -- guards at d 226 / 280 and the ramp exit need the floor. The pillars stand too close for a door towards the nave, so
 -- every door faces the court in front of a side door. House frame: u from the door inwards, v from the nave to the wall.
+-- The depth fills the strip from the end of the hall to the lamps, which stand at the edge of the free court (d 205 / 301).
 local HOUSE =
-	{ near = 57, width = 18, depth = 20.5, wall = 14, doorFrom = 4.5, doorTo = 13.5, doorHeight = 11.5 }
+	{ near = 57, width = 18, depth = 24, wall = 16, doorFrom = 4.5, doorTo = 13.5, doorHeight = 11.5 }
 local HOUSES = {
-	{ id = "Haus_Sued_links", side = -1, door = 198.5, into = -1, loot = "Haeuser_Sued" },
-	{ id = "Haus_Sued_rechts", side = 1, door = 198.5, into = -1 },
-	{ id = "Haus_Nord_links", side = -1, door = 307.5, into = 1 },
-	{ id = "Haus_Nord_rechts", side = 1, door = 307.5, into = 1, loot = "Haeuser_Nord" },
+	{ id = "Haus_Sued_links", side = -1, door = 202, into = -1, loot = "Haeuser_Sued" },
+	{ id = "Haus_Sued_rechts", side = 1, door = 202, into = -1 },
+	{ id = "Haus_Nord_links", side = -1, door = 304, into = 1 },
+	{ id = "Haus_Nord_rechts", side = 1, door = 304, into = 1, loot = "Haeuser_Nord" },
 }
 local HOUSE_CHEST = { u = 8.5, v = 4 }
 
@@ -612,6 +613,7 @@ end
 local function buildHouse(stage, house)
 	stage.group(house.id)
 	local U, V, H = HOUSE.depth, HOUSE.width, HOUSE.wall
+	local far = U - 1.5 -- inner face of the end wall: bed and hearth stand against it
 	local v0, v1, doorTop = HOUSE.doorFrom, HOUSE.doorTo, HOUSE.doorHeight
 	local out = if house.into > 0 then 0 else 180 -- yaw that looks out of the door
 	local nave = house.side * -90
@@ -630,7 +632,7 @@ local function buildHouse(stage, house)
 	box(0, 1, v1, V, 0, H, S.wall)
 	box(0, 1, v0, v1, doorTop, H, S.wall)
 	box(1, U, 0, 1, 0, H, S.wall)
-	box(19, U, 1, 16.5, 0, H, S.wall)
+	box(far, U, 1, 16.5, 0, H, S.wall)
 	box(1, U, 16.5, V, 0, H, S.wall)
 	box(0, U, 0, V, H, H + 1, S.roof)
 
@@ -642,8 +644,9 @@ local function buildHouse(stage, house)
 		kit("wall-panel", (index + 0.5) * U / 4, 0, 0, nave, U / 4 / 22, H / 57, 0.25)
 	end
 	kit("crown-gable", 0.6, H - 0.4, V / 2, out, V / 52, 0.25, 0.25)
+	local merlon = (U - 2.2) / 3
 	for index = 0, 2 do
-		kit("parapet", 2.2 + (index + 0.5) * 6.1, H + 1, 0.7, nave, 6.1 / 10.35, 0.5, 0.6)
+		kit("parapet", 2.2 + (index + 0.5) * merlon, H + 1, 0.7, nave, merlon / 10.35, 0.5, 0.6)
 	end
 	for _, v in { v0 - 0.1, v1 + 0.1 } do
 		local x, d = houseSpot(house, 1, v)
@@ -656,25 +659,25 @@ local function buildHouse(stage, house)
 	stage.light(box(-2.2, -1.8, 15.8, 16.2, 6, 6.4, S.flame), 24, 1.4, TORCH)
 
 	-- Bed.
-	box(12, 19, 1.2, 6.2, 0, 1.4, S.wood)
-	box(12.3, 18.6, 1.5, 5.9, 1.4, 2.1, S.linen)
-	box(12.3, 16.4, 1.4, 6, 2.1, 2.35, S.blanket)
-	box(17, 18.5, 2.2, 5.2, 2.1, 2.7, S.linen)
-	box(18.6, 19, 1.2, 6.2, 1.4, 4, S.woodDark)
+	box(far - 7, far, 1.2, 6.2, 0, 1.4, S.wood)
+	box(far - 6.7, far - 0.4, 1.5, 5.9, 1.4, 2.1, S.linen)
+	box(far - 6.7, far - 2.6, 1.4, 6, 2.1, 2.35, S.blanket)
+	box(far - 2, far - 0.5, 2.2, 5.2, 2.1, 2.7, S.linen)
+	box(far - 0.4, far, 1.2, 6.2, 1.4, 4, S.woodDark)
 	-- Hearth with chimney.
-	box(17, 19, 8.5, 9.8, 0, 4.5, S.trim)
-	box(17, 19, 12.7, 14, 0, 4.5, S.trim)
-	box(16.8, 19, 8.3, 14.2, 4.5, 5.4, S.trim)
-	box(17.6, 19, 9.3, 13.2, 5.4, H, S.wall)
-	box(17.4, 18.8, 10, 12.5, 0, 0.6, S.woodDark)
-	stage.light(box(17.7, 18.7, 10.4, 12.1, 0.6, 2.2, S.flame), 22, 1.7, HEARTH)
+	box(far - 2, far, 8.5, 9.8, 0, 4.5, S.trim)
+	box(far - 2, far, 12.7, 14, 0, 4.5, S.trim)
+	box(far - 2.2, far, 8.3, 14.2, 4.5, 5.4, S.trim)
+	box(far - 1.4, far, 9.3, 13.2, 5.4, H, S.wall)
+	box(far - 1.6, far - 0.2, 10, 12.5, 0, 0.6, S.woodDark)
+	stage.light(box(far - 1.3, far - 0.3, 10.4, 12.1, 0.6, 2.2, S.flame), 22, 1.7, HEARTH)
 	-- Table with a stool and two cups.
-	box(8.5, 12, 11, 15, 2.4, 2.8, S.wood)
-	box(9.6, 10.9, 11.6, 12.2, 0, 2.4, S.woodDark)
-	box(9.6, 10.9, 13.8, 14.4, 0, 2.4, S.woodDark)
-	box(9.4, 11, 9, 10.4, 0, 1.6, S.wood)
-	box(9.4, 9.9, 12, 12.5, 2.8, 3.5, S.gold)
-	box(10.6, 11.1, 13.4, 13.9, 2.8, 3.5, S.gold)
+	box(10.5, 14, 11, 15, 2.4, 2.8, S.wood)
+	box(11.6, 12.9, 11.6, 12.2, 0, 2.4, S.woodDark)
+	box(11.6, 12.9, 13.8, 14.4, 0, 2.4, S.woodDark)
+	box(11.4, 13, 9, 10.4, 0, 1.6, S.wood)
+	box(11.4, 11.9, 12, 12.5, 2.8, 3.5, S.gold)
+	box(12.6, 13.1, 13.4, 13.9, 2.8, 3.5, S.gold)
 	-- Shelf on the wall side.
 	box(6, 7.5, 15.3, 16.5, 0, 7, S.woodDark)
 	for _, y in { 0.4, 2.6, 4.8 } do
@@ -682,7 +685,7 @@ local function buildHouse(stage, house)
 		box(2.6, 5, 15.6, 16.4, y + 0.3, y + 1.5, if y == 2.6 then S.linen else S.iron)
 	end
 	box(1.6, 2, 15.3, 16.5, 0, 7, S.woodDark)
-	box(8, 16, 6.8, 9, 0.14, 0.24, S.rug)
+	box(8, 18, 6.8, 9, 0.14, 0.24, S.rug)
 	-- A loot chest appears at the marker when the game runs; the other houses get a chest as furniture.
 	if house.loot then
 		local x, d = houseSpot(house, HOUSE_CHEST.u, HOUSE_CHEST.v)
