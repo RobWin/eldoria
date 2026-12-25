@@ -43,6 +43,8 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["combat.attack_blocked"] = { en = "Enemy blocked", de = "Gegner blockt" },
 	["combat.guard_broken_own"] = { en = "Your guard is broken!", de = "Deine Deckung ist gebrochen!" },
 	["combat.guard_broken_target"] = { en = "Guard broken!", de = "Deckung durchbrochen!" },
+	["combat.miss"] = { en = "Miss", de = "Daneben" },
+	["combat.dodged"] = { en = "Dodged", de = "Ausgewichen" },
 	["combat.no_arrows"] = { en = "No arrows", de = "Keine Pfeile" },
 	["combat.no_bolts"] = { en = "No bolts", de = "Keine Bolzen" },
 

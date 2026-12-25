@@ -106,7 +106,28 @@ function HitFeedback.attackerView(payload: any): string?
 	return if outcome == "hit" and not harmless then "hit" else nil
 end
 
--- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator), "blocked" (text and kick),
+-- The mark at the target of an own arrow or thrown spear, as Loc key: missed, dodged or stopped by a guard. nil for melee,
+-- spells, a refused shot and every other hit, also one without damage (ForceField).
+local MARKS: { [string]: string } =
+	{ blocked = "combat.blocked", guardBreak = "combat.blocked", dodged = "combat.dodged" }
+
+function HitFeedback.rangedMark(payload: any): string?
+	if type(payload) ~= "table" or payload.ok ~= true then
+		return nil
+	elseif payload.source ~= "bow" and payload.source ~= "throw" then
+		return nil
+	elseif payload.hit == false then
+		return "combat.miss"
+	end
+	return if payload.hit == true and type(payload.outcome) == "string" then MARKS[payload.outcome] else nil
+end
+
+-- Sound of a block. guardDirection = EldoriaGuardDir of the blocking character: set only while a sword guard is up.
+function HitFeedback.blockCue(guardDirection: any): string
+	return if guardDirection ~= nil then "swordBlock" else "shieldBlock"
+end
+
+-- What the victim sees of an IncomingHit beyond the health drop: "hit" (direction indicator and cry), "blocked" (text and kick),
 -- "guardBreak" (its own text and a colour pulse) or nil. Spark and sound of both come from the shield feedback; a dodge
 -- shows nothing.
 function HitFeedback.victimView(payload: any): string?
@@ -130,13 +151,16 @@ function HitFeedback.hitAngle(lookX: number, lookZ: number, x: number, z: number
 	return math.deg(math.atan2(right, ahead))
 end
 
--- Block and guard break texts: two rows, the own guard above the guard of the target.
+-- Block and guard break texts: two rows, the own guard above the guard of the target. The marks at the target of a shot
+-- (rangedMark) have the same text size near the camera.
 HitFeedback.CUE = {
 	KEYS = { -- every Loc key shown there; the longest one sets the text size of all
 		"combat.blocked",
 		"combat.guard_broken_own",
 		"combat.attack_blocked",
 		"combat.guard_broken_target",
+		"combat.miss",
+		"combat.dodged",
 	},
 	MAX_TEXT_SIZE = 60, -- pixels
 	OUTLINE = 3, -- pixels around the letters
@@ -144,6 +168,8 @@ HitFeedback.CUE = {
 	OWN_Y = 0.62, -- screen fraction of the row centre
 	ATTACK_Y = 0.72,
 	ROW_PADDING = 8, -- pixels between the rows; more than both outlines
+	MARK_NEAR = 40, -- studs from the camera up to which a mark has the full size; beyond it shrinks like its target
+	MARK_MIN_TEXT_SIZE = 28, -- pixels, still readable; reached at about 86 studs
 }
 
 export type CueLayout = { textSize: number, width: number, ownY: number, attackY: number }
@@ -164,6 +190,18 @@ function HitFeedback.cueLayout(widthPerPixel: number, screenWidth: number, scree
 		ownY = ownY,
 		attackY = math.max(cue.ATTACK_Y * screenHeight, ownY + textSize + cue.ROW_PADDING),
 	}
+end
+
+-- Text size and box width in pixels of a mark `distance` studs from the camera. layout = cueLayout.
+function HitFeedback.markSize(layout: CueLayout, distance: number): (number, number)
+	local cue = HitFeedback.CUE
+	local textSize = layout.textSize
+	if distance > cue.MARK_NEAR then
+		local smallest = math.min(cue.MARK_MIN_TEXT_SIZE, textSize)
+		textSize = math.max(smallest, math.floor(textSize * cue.MARK_NEAR / distance))
+	end
+	local textWidth = (layout.width - 2 * cue.OUTLINE) * textSize / layout.textSize
+	return textSize, math.ceil(textWidth) + 2 * cue.OUTLINE
 end
 
 -- Own arrows and spears: the server applies the damage at the release, the attacker's effects wait for the visible impact.

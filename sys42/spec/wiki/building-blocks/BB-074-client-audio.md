@@ -25,7 +25,7 @@ The only owner of audio instances. Turns published state (run attributes, enemy 
 
 ## Interfaces
 
-SoundHub.play(cueId, position?) for client scripts. Cues and asset ids are data in SoundDefs; every id needs a row in assets/catalog/roblox-audio-asset-ids.md.
+SoundHub.play(cueId, position?, range?) for client scripts. Cues and asset ids are data in SoundDefs; every id needs a row in assets/catalog/roblox-audio-asset-ids.md.
 
 ## Quality / Performance
 

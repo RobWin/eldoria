@@ -47,6 +47,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 	local BowAim = require(Eldoria:WaitForChild("BowAim"))
 	local ItemData = require(Eldoria:WaitForChild("ItemData"))
 	local MouseAim = require(Eldoria:WaitForChild("MouseAim"))
+	local SoundDefs = require(Eldoria:WaitForChild("SoundDefs"))
 	local SpearThrow = require(Eldoria:WaitForChild("SpearThrow"))
 	local ThrowPoseData = require(Eldoria:WaitForChild("ThrowPoseData"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
@@ -73,10 +74,10 @@ local function start(throwRemote, shotRemote, resultRemote)
 		return nil, nil
 	end
 
-	-- A blocked spear has the sound of the shield (EldoriaHitFeedback) instead.
-	local flights = SpearFlightView.start(function(impact, blocked)
+	-- A blocked spear has the sound of the shield (EldoriaHitFeedback) instead. The thrower hears his own from afar.
+	local flights = SpearFlightView.start(function(impact, blocked, userId)
 		if not blocked then
-			SoundHub.play("arrowHit", impact)
+			SoundHub.play("arrowHit", impact, if userId == player.UserId then SoundDefs.OWN_RANGE else nil)
 		end
 	end)
 

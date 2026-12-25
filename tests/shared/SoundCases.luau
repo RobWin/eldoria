@@ -1,6 +1,6 @@
 --!strict
--- Tests for the audio modules: SoundDefs, SoundDirector, SoundPlayer and SoundHub.
--- Subject: { DR, SD, Director, Player, newHub, read } built by tests/run.luau.
+-- Tests for the audio modules: SoundDefs, SoundDirector, SoundPlayer, SoundHub and SoundBackend on fake Instances.
+-- Subject: { DR, SD, Director, Feedback = HitFeedback, Player, newHub, loadBackend, read } built by tests/run.luau.
 type Case = { name: string, run: (any) -> () }
 
 local cases: { Case } = {}
@@ -85,7 +85,48 @@ add("every cue a client script plays exists and has the matching kind", function
 	for _, id in ipairs({ "hitSelf", "hitEnemy", "extractStart", "extractSuccess", "extractCancel" }) do
 		assert(cues[id] ~= nil and not cues[id].loop, id)
 	end
+	-- Names that EldoriaHitFeedback gets from a function.
+	for _, id in ipairs({ s.Feedback.blockCue("left"), s.Feedback.blockCue(nil) }) do
+		assert(cues[id] ~= nil and #cues[id].ids > 0 and cues[id].range ~= nil, id)
+	end
+	assert(s.Feedback.blockCue("left") ~= s.Feedback.blockCue(nil), "sword and shield differ")
 end)
+
+add("a block is louder than an enemy attack, a cry is never skipped by chance", function(s)
+	local cues = s.SD.build(s.DR)
+	for _, id in ipairs({ "swordBlock", "shieldBlock" }) do
+		assert(cues[id].volume >= 1.5 * cues.enemyAttack.volume, id .. " against the attack")
+		assert(cues[id].volume > cues.weaponClash.volume, id .. " against the clash")
+	end
+	assert(cues.heroHurt.chance == 1, "every hit")
+	assert(cues.ratHurt.volume >= 1.5 * cues.goblinHurt.volume, "the quiet clips of the rat")
+end)
+
+add(
+	"every voiced enemy and a player grunt, a killed one only without a death voice, the rest is silent",
+	function(s)
+		local cues, hurtCue = s.SD.build(s.DR), s.SD.hurtCue
+		for enemyType, voice in pairs(s.SD.ENEMY_VOICES) do
+			local id = hurtCue(enemyType, false)
+			assert(id == voice .. "Hurt" and cues[id] ~= nil, enemyType)
+			assert(cues[id].range ~= nil and #cues[id].ids > 0 and cues[id].chance == nil, id)
+			local death = cues[voice .. "Death"]
+			assert(hurtCue(enemyType, true) == (if death then nil else id), enemyType .. " killed")
+		end
+		assert(hurtCue("Goblin", true) == nil and hurtCue("Wolf", true) == "wolfHurt", "both kinds exist")
+		assert(hurtCue(nil, false) == "banditHurt" and hurtCue(nil, true) == "banditHurt", "a player")
+		for _, enemyType in ipairs({
+			"Slime",
+			"Mushroom",
+			"StoneCreature",
+			"FireImp",
+			"YoungWyvern",
+			"ForestGuardian",
+		}) do
+			assert(hurtCue(enemyType, false) == nil and hurtCue(enemyType, true) == nil, enemyType)
+		end
+	end
+)
 
 local function scene(changes: { [string]: any }): any
 	local result: { [string]: any } = { role = "realm", now = 100, clock = 12, weather = "Clear" }
@@ -340,6 +381,8 @@ add("player applies bus gain and refuses unknown, silent, loop and misplaced cue
 	assert(not r.player:play("song") and not r.player:play("far"), "loop, range without position")
 	assert(r.player:play("far", "here"), "positional")
 	assert(r.requests[2].position == "here" and r.requests[2].range == 50, "position reaches the backend")
+	assert(r.player:play("far", "here", 450) and r.requests[3].range == 450, "range of this play")
+	assert(r.player:play("hit", "here", 450) and r.requests[4].range == nil, "a 2D cue stays 2D")
 end)
 
 add("player skips a cue by its chance without starting the cooldown", function(s)
@@ -365,6 +408,101 @@ add("player limits rate and voices and frees a voice when it ends", function(s)
 	assert(r.player:play("hit"), "freed voice")
 end)
 
+-- Length of the clips in whole seconds, as the Creator Store lists them (looked up 2026-12-25).
+local CLIP_SECONDS: { [string]: number } = {
+	["9125652466"] = 1, -- heroHurt
+	["9125652956"] = 1,
+	["9125652133"] = 1,
+	["9114625192"] = 1, -- goblinHurt
+	["9114623727"] = 1,
+	["9120791804"] = 2, -- wolfHurt
+	["9117358258"] = 1, -- boarHurt
+	["9117357588"] = 1,
+	["9118058248"] = 1, -- ratHurt
+	["9118056709"] = 2,
+	["9118059660"] = 2,
+	["9125652949"] = 1, -- banditHurt
+	["9125652443"] = 1,
+	["9125652427"] = 1,
+	["9113542363"] = 1, -- skeletonHurt
+	["9113542386"] = 1,
+	["9113542208"] = 1,
+	["9125475729"] = 1, -- spiderHurt
+	["9113991080"] = 2,
+}
+local ONE_SHOT_LIMIT = 20 -- SoundBackend frees a voice after this time at the latest
+
+-- How many of 20 hits, `spacing` seconds apart, sound with the shipped cue. A voice is free only when its clip has ended.
+-- ends = false: no clip ever loads, so only the limit frees a voice.
+local function heard(s: any, entry: any, spacing: number, ends: boolean): number
+	local now, playing = 0, {}
+	local roll = 0
+	local player = s.Player.new({
+		cues = { [entry.id] = entry },
+		buses = s.SD.BUSES,
+		pick = s.Director.pick,
+		now = function()
+			return now
+		end,
+		random = function() -- 0, 0.37, 0.74, 0.11, ...: every variant and pitch, always the same
+			roll = (roll + 0.37) % 1
+			return roll
+		end,
+		spawn = function(request: any)
+			local id = string.match(request.assetId, "%d+") :: string
+			local seconds = assert(CLIP_SECONDS[id], "length of " .. id .. " unknown") / request.speed
+			table.insert(playing, {
+				endsAt = now + (if ends then math.min(seconds, ONE_SHOT_LIMIT) else ONE_SHOT_LIMIT),
+				onDone = request.onDone,
+			})
+			return { fadeOut = function() end }
+		end,
+	})
+	local count = 0
+	for hit = 1, 20 do
+		now = 100 + hit * spacing
+		for index = #playing, 1, -1 do
+			if playing[index].endsAt <= now then
+				local voice: any = table.remove(playing, index)
+				voice.onDone()
+			end
+		end
+		count += if player:play(entry.id, "here") then 1 else 0
+	end
+	return count
+end
+
+add("20 hits in a row give 20 cries and 20 grunts with clips of their real length", function(s)
+	local cues = s.SD.build(s.DR)
+	-- Own cry: one enemy (1.2 s, SurvivorCoreAdapter.ENEMY_ATTACK_COOLDOWN), three at once, a quick dagger.
+	for _, spacing in ipairs({ 1.2, 0.4, 0.45 }) do
+		local count = heard(s, cues.heroHurt, spacing, true)
+		assert(count == 20, string.format("heroHurt every %.2f s: %d of 20", spacing, count))
+	end
+	-- Grunt: the fastest weapon allowed (0.35 s, WeaponStats.MIN_COOLDOWN) and two attackers with a dagger.
+	local grunts: { [string]: boolean } = { banditHurt = true }
+	for enemyType in pairs(s.SD.ENEMY_VOICES) do
+		grunts[s.SD.hurtCue(enemyType, false)] = true
+	end
+	for id in pairs(grunts) do
+		for _, spacing in ipairs({ 0.35, 0.45 / 2 }) do
+			local longest = 0
+			for _, asset in ipairs(cues[id].ids) do
+				longest = math.max(longest, CLIP_SECONDS[string.match(asset, "%d+") :: string])
+			end
+			if spacing == 0.35 or longest <= 1 then
+				local count = heard(s, cues[id], spacing, true)
+				assert(count == 20, string.format("%s every %.3f s: %d of 20", id, spacing, count))
+			end
+		end
+	end
+	-- The rig does notice missing voices: with one voice, and with clips that never load.
+	local single = table.clone(cues.heroHurt)
+	single.maxVoices = 1
+	assert(heard(s, single, 0.4, true) < 20, "one voice is too few")
+	assert(heard(s, cues.heroHurt, 0.4, false) == 3, "clips that never load block their voices")
+end)
+
 add("loops crossfade once per change, silence fades out, stop ends everything", function(s)
 	local calm = cue("calm", { bus = "music", loop = true, ids = { "calm" } })
 	local fight = cue("fight", { bus = "music", loop = true, ids = { "fight" } })
@@ -388,20 +526,248 @@ end)
 add("hub is a no-op until a player is installed and swallows its errors", function(s)
 	local hub = s.newHub()
 	assert(hub.play("swing") == false, "nothing installed")
-	local got
+	local got: any
 	hub.install({
-		play = function(_: any, id: string, position: any)
-			got = { id, position }
+		play = function(_: any, id: string, position: any, range: number?)
+			got = { id, position, range } :: { any }
 			return true
 		end,
 	})
-	assert(hub.play("hit", "here") == true and got[1] == "hit" and got[2] == "here", "forwards")
+	assert(hub.play("hit", "here", 450) == true, "played")
+	assert(got[1] == "hit" and got[2] == "here" and got[3] == 450, "forwards")
 	hub.install({
 		play = function()
 			error("boom")
 		end,
 	})
 	assert(hub.play("hit") == false, "an audio error never reaches combat code")
+end)
+
+-- SoundBackend with the cues on fake Instances. b.made = all Instances; an Instance is gone when it or a parent is
+-- destroyed. b.timers = task.delay calls, run by hand.
+local function newBackend(s: any, cues: any): any
+	local b: any = { made = {}, timers = {}, tweens = {}, preloaded = {} }
+	local function instance(className: string): any
+		local inst: any = { ClassName = className, handlers = {}, plays = 0, playing = false }
+		function inst.Destroy(self: any)
+			self.destroyed, self.playing = true, false
+		end
+		function inst.SetDistanceAttenuation(self: any, curve: any)
+			self.curve = curve
+		end
+		function inst.Play(self: any)
+			self.playing = true
+			self.plays += 1
+		end
+		function inst.Stop(self: any)
+			self.playing = false
+		end
+		inst.Ended = {
+			Once = function(_: any, run: () -> ()): any
+				inst.handlers[run] = true
+				return {
+					Disconnect = function()
+						inst.handlers[run] = nil
+					end,
+				}
+			end,
+		}
+		table.insert(b.made, inst)
+		return inst
+	end
+	local services: { [string]: any } = {
+		SoundService = instance("SoundService"),
+		ContentProvider = {
+			PreloadAsync = function(_: any, list: { any })
+				b.preloaded = list
+			end,
+		},
+		TweenService = {
+			Create = function(_: any, target: any, _info: any, goal: any): any
+				local tween: any = { target = target, goal = goal, cancelled = false, Play = function() end }
+				function tween.Cancel(self: any)
+					self.cancelled = true
+				end
+				table.insert(b.tweens, tween)
+				return tween
+			end,
+		},
+	}
+	local module = s.loadBackend({
+		game = {
+			GetService = function(_: any, name: string): any
+				return assert(services[name], name)
+			end,
+		},
+		workspace = {
+			Terrain = instance("Terrain"),
+			CurrentCamera = instance("Camera"),
+			GetPropertyChangedSignal = function(): any
+				return {
+					Connect = function(): any
+						return { Disconnect = function() end }
+					end,
+				}
+			end,
+		},
+		Instance = { new = instance },
+		TweenInfo = { new = function() end },
+		task = {
+			spawn = function(run: () -> ())
+				run()
+			end,
+			delay = function(_: number, run: () -> ())
+				table.insert(b.timers, run)
+			end,
+		},
+	})
+	-- The Instances of a class that are still there.
+	function b.alive(className: string): { any }
+		local out = {}
+		for _, inst in ipairs(b.made) do
+			local at = inst
+			while at ~= nil and not at.destroyed do
+				at = at.Parent
+			end
+			if at == nil and inst.ClassName == className then
+				table.insert(out, inst)
+			end
+		end
+		return out
+	end
+	-- The playing AudioPlayers, in the order of their creation.
+	function b.playing(): { any }
+		local out = {}
+		for _, source in ipairs(b.alive("AudioPlayer")) do
+			if source.playing then
+				table.insert(out, source)
+			end
+		end
+		return out
+	end
+	-- The clip of a player has reached its end.
+	function b.finish(source: any)
+		source.playing, source.TimePosition = false, 1.5
+		for run in pairs(table.clone(source.handlers)) do
+			source.handlers[run] = nil
+			run()
+		end
+	end
+	b.ended = 0
+	function b.voice(changes: { [string]: any }?): any
+		local request: { [string]: any } = {
+			assetId = "a",
+			volume = 0.5,
+			speed = 1,
+			loop = false,
+			fadeIn = 0,
+			onDone = function()
+				b.ended += 1
+			end,
+		}
+		for key, value in pairs(changes or {}) do
+			request[key] = value
+		end
+		return b.backend.spawn(request)
+	end
+	b.backend = module.start(cues)
+	return b
+end
+
+add("backend loads one player per effect clip at the start and grows to the voices that overlap", function(s)
+	local cues = s.SD.build(s.DR)
+	local clips, count = {}, 0
+	for _, entry in pairs(cues) do
+		if entry.bus == "effects" then
+			for _, id in ipairs(entry.ids) do
+				count += if clips[id] then 0 else 1
+				clips[id] = true
+			end
+		end
+	end
+	local shipped = newBackend(s, cues)
+	local sources = shipped.alive("AudioPlayer")
+	assert(
+		#sources == count and #shipped.preloaded == count and count > 0,
+		"one per clip, also of shared ones"
+	)
+	for _, source in ipairs(sources) do
+		assert(clips[source.Asset] and not source.playing, "silent, effects only")
+	end
+
+	local b = newBackend(s, { hit = cue("hit", { ids = { "a" } }) })
+	local first = b.alive("AudioPlayer")[1]
+	b.voice({ position = "here", range = 50 })
+	assert(#b.alive("AudioPlayer") == 1 and first.playing, "the loaded player")
+	b.voice({ position = "there", range = 450 })
+	b.voice()
+	assert(#b.alive("AudioPlayer") == 3 and #b.playing() == 3, "overlapping voices have own players")
+	local emitters = b.alive("AudioEmitter")
+	assert(#emitters == 2 and emitters[1].curve[50] == 0 and emitters[2].curve[450] == 0, "own ranges")
+	assert(#b.alive("Wire") == 4, "listener and three voices")
+	b.finish(first)
+	assert(b.ended == 1 and #b.playing() == 2 and #b.alive("AudioEmitter") == 1, "one end ends one voice")
+	for _, source in ipairs(b.playing()) do
+		b.finish(source)
+	end
+	assert(b.ended == 3 and #b.alive("Wire") == 1 and #b.alive("Attachment") == 0, "nothing of a use stays")
+	for _ = 1, 3 do
+		b.voice()
+	end
+	assert(#b.alive("AudioPlayer") == 3 and #b.playing() == 3, "all three are used again")
+end)
+
+add("backend resets a reused player, and the old timer, end and fade cannot reach the new use", function(s)
+	local b = newBackend(s, { hit = cue("hit", { ids = { "a" } }) })
+	local source = b.alive("AudioPlayer")[1]
+	local old = b.voice({ volume = 0.2, speed = 0.9 })
+	old.fadeOut(5)
+	local oldEnd: any = next(source.handlers)
+	b.finish(source)
+	assert(b.tweens[1].cancelled, "the fade ends with its voice")
+	b.voice({ volume = 1.4, speed = 1.05 })
+	assert(source.plays == 2 and source.playing and #b.alive("AudioPlayer") == 1, "used again")
+	assert(
+		source.TimePosition == 0 and source.Volume == 1.4 and source.PlaybackSpeed == 1.05,
+		"from the start"
+	)
+	b.timers[1]() -- the limit of the first use
+	b.timers[2]() -- the end of its fade
+	oldEnd()
+	old.fadeOut(0)
+	assert(source.playing and b.ended == 1 and #b.alive("Wire") == 2, "the new use goes on")
+	b.timers[3]()
+	assert(not source.playing and b.ended == 2, "its own limit frees a voice that never ends")
+	b.timers[3]()
+	b.voice()
+	b.voice()
+	assert(#b.alive("AudioPlayer") == 2 and #b.playing() == 2, "it was given back once")
+end)
+
+add("backend gives a loop its own player, and stop leaves nothing", function(s)
+	local b = newBackend(s, { hit = cue("hit", { ids = { "a" } }) })
+	local song = b.voice({ assetId = "song", loop = true, fadeIn = 3 })
+	local source = b.playing()[1]
+	assert(source.Looping and source.Volume == 0 and b.tweens[1].goal.Volume == 0.5, "fades in")
+	assert(#b.timers == 0, "no limit for a loop")
+	song.fadeOut(3)
+	assert(b.tweens[1].cancelled and b.tweens[2].goal.Volume == 0, "fades out")
+	b.timers[1]()
+	assert(source.destroyed and b.ended == 1, "gone")
+	b.voice({ position = "here", range = 50 })
+	b.voice({ assetId = "song", loop = true })
+	b.backend.stop()
+	assert(b.ended == 3, "every voice is done")
+	for _, className in ipairs({
+		"AudioPlayer",
+		"Wire",
+		"Attachment",
+		"AudioEmitter",
+		"AudioListener",
+		"Folder",
+	}) do
+		assert(#b.alive(className) == 0, className .. " stays")
+	end
 end)
 
 return cases

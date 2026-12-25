@@ -1,6 +1,6 @@
 # Roblox audio catalog
 
-Every sound id in `src/shared/Eldoria/SoundDefs.luau` needs exactly one row here; `tests/shared/SoundCases.luau`
+Every sound id in `src/shared/Eldoria/SoundDefs.luau` needs exactly one row here, with every cue that uses it; `tests/shared/SoundCases.luau`
 fails without source, author and licence. Write ids as `` `rbxassetid://<id>` ``.
 
 Accepted licences: `Creator Store` (audio Roblox offers for use in any experience), `CC0`, `CC BY 4.0`, `OGA-BY`,
@@ -32,55 +32,55 @@ in-game credits before a public release. For generated audio use `Own` and name 
 | weaponClash | `rbxassetid://9119747138` | Sword Impact 202 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119747138 |
 | weaponClash | `rbxassetid://9119747120` | Sword Impact 102 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119747120 |
 | weaponClash | `rbxassetid://9119747163` | Sword Impact 302 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119747163 |
-| weaponClash | `rbxassetid://9119072660` | Shield Clang As Hit Metal Sword Hubcap 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119072660 |
-| shieldBlock | `rbxassetid://9119746592` | Sword Hit 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746592 |
-| shieldBlock | `rbxassetid://9119746751` | Sword Hit 4 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746751 |
-| shieldBlock | `rbxassetid://9119746598` | Sword Hit 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746598 |
-| shieldBlock | `rbxassetid://9119746759` | Sword Hit 3 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746759 |
+| weaponClash, shieldBlock | `rbxassetid://9119072660` | Shield Clang As Hit Metal Sword Hubcap 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119072660 |
+| swordBlock | `rbxassetid://9119746592` | Sword Hit 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746592 |
+| swordBlock | `rbxassetid://9119746751` | Sword Hit 4 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746751 |
+| swordBlock | `rbxassetid://9119746598` | Sword Hit 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746598 |
+| swordBlock | `rbxassetid://9119746759` | Sword Hit 3 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9119746759 |
 | shieldBreak | `rbxassetid://9120801590` | Wood Break 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120801590 |
 | shieldBreak | `rbxassetid://9120965080` | Wood Splinter 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120965080 |
 | goblinIdle | `rbxassetid://9114625189` | Goblin Stutter 3 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114625189 |
-| goblinIdle | `rbxassetid://9114625192` | Goblin Stutter 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114625192 |
-| goblinIdle | `rbxassetid://9114623727` | Goblin Croak 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114623727 |
+| goblinIdle, goblinHurt | `rbxassetid://9114625192` | Goblin Stutter 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114625192 |
+| goblinIdle, goblinHurt | `rbxassetid://9114623727` | Goblin Croak 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114623727 |
 | goblinIdle | `rbxassetid://9114624129` | Goblin Croak 5 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114624129 |
 | goblinAttack | `rbxassetid://9114624345` | Goblin Growl 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114624345 |
 | goblinAttack | `rbxassetid://9114624510` | Goblin Growl 4 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114624510 |
 | goblinAttack | `rbxassetid://9114624507` | Goblin Growl 5 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114624507 |
 | goblinAttack | `rbxassetid://9114625030` | Goblin Growl 9 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114625030 |
 | goblinDeath | `rbxassetid://9114624768` | Goblin Growl 7 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9114624768 |
-| wolfIdle | `rbxassetid://9120791804` | Wolf Snorts 5 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120791804 |
+| wolfIdle, wolfHurt | `rbxassetid://9120791804` | Wolf Snorts 5 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120791804 |
 | wolfIdle | `rbxassetid://9120788992` | Wolf Growls 3 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120788992 |
 | wolfIdle | `rbxassetid://9120789029` | Wolf Growls 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120789029 |
 | wolfAttack | `rbxassetid://9120790555` | Wolf Snarl 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120790555 |
 | wolfAttack | `rbxassetid://9120790847` | Wolf Snarl 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120790847 |
 | wolfAttack | `rbxassetid://9120788137` | Wolf Growl 3 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120788137 |
 | boarIdle | `rbxassetid://9117358017` | Pig Grunts 8 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117358017 |
-| boarIdle | `rbxassetid://9117358258` | Pig Grunts 11 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117358258 |
-| boarIdle | `rbxassetid://9117357588` | Pig Grunts 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117357588 |
+| boarIdle, boarHurt | `rbxassetid://9117358258` | Pig Grunts 11 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117358258 |
+| boarIdle, boarHurt | `rbxassetid://9117357588` | Pig Grunts 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117357588 |
 | boarAttack | `rbxassetid://9117360782` | Pigs Beast- Like Screams 3 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117360782 |
 | boarAttack | `rbxassetid://9117361061` | Pigs Beast- Like Screams 5 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117361061 |
 | boarAttack | `rbxassetid://9117360780` | Pigs Beast- Like Screams 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117360780 |
 | boarDeath | `rbxassetid://9117361076` | Pigs Beast- Like Screams 6 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9117361076 |
-| ratIdle | `rbxassetid://9118058248` | Rat Squeaks 18 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118058248 |
-| ratIdle | `rbxassetid://9118056709` | Rat Squeaks 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118056709 |
-| ratIdle | `rbxassetid://9118059660` | Rat Squeaks 29 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118059660 |
+| ratIdle, ratHurt | `rbxassetid://9118058248` | Rat Squeaks 18 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118058248 |
+| ratIdle, ratHurt | `rbxassetid://9118056709` | Rat Squeaks 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118056709 |
+| ratIdle, ratHurt | `rbxassetid://9118059660` | Rat Squeaks 29 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118059660 |
 | ratAttack | `rbxassetid://9118055004` | Rat Squeaks 10 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9118055004 |
 | banditAttack | `rbxassetid://9120415730` | Video Game Effects 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120415730 |
 | banditAttack | `rbxassetid://9120415788` | Video Game Effects 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120415788 |
 | banditAttack | `rbxassetid://9120416077` | Video Game Effects 6 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120416077 |
-| banditDeath | `rbxassetid://9125652949` | Male Scream Short Yelling Bursts Death Cries | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125652949 |
-| banditDeath | `rbxassetid://9125652443` | Male Scream Short Yelling Bursts Death Cries | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125652443 |
-| banditDeath | `rbxassetid://9125652427` | Male Scream Short Yelling Bursts Death Cries | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125652427 |
-| skeletonIdle | `rbxassetid://9113542363` | Bone Cracks 10 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113542363 |
-| skeletonIdle | `rbxassetid://9113542386` | Bone Cracks 9 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113542386 |
-| skeletonIdle | `rbxassetid://9113542208` | Bone Cracks 8 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113542208 |
+| banditDeath, banditHurt | `rbxassetid://9125652949` | Male Scream Short Yelling Bursts Death Cries | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125652949 |
+| banditDeath, banditHurt | `rbxassetid://9125652443` | Male Scream Short Yelling Bursts Death Cries | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125652443 |
+| banditDeath, banditHurt | `rbxassetid://9125652427` | Male Scream Short Yelling Bursts Death Cries | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125652427 |
+| skeletonIdle, skeletonHurt | `rbxassetid://9113542363` | Bone Cracks 10 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113542363 |
+| skeletonIdle, skeletonHurt | `rbxassetid://9113542386` | Bone Cracks 9 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113542386 |
+| skeletonIdle, skeletonHurt | `rbxassetid://9113542208` | Bone Cracks 8 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113542208 |
 | skeletonAttack | `rbxassetid://9113538757` | Bone Cracks 4 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113538757 |
 | skeletonAttack | `rbxassetid://9113540587` | Bone Cracks 2 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113540587 |
 | skeletonDeath | `rbxassetid://9113546532` | Bone Cracks 29 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113546532 |
-| spiderIdle | `rbxassetid://9113991080` | Creature Vocal Spider Hiss Squawk 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113991080 |
+| spiderIdle, spiderHurt | `rbxassetid://9113991080` | Creature Vocal Spider Hiss Squawk 1 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113991080 |
 | spiderAttack | `rbxassetid://9113983657` | Creature Mix Spiders Hiss Snarl Movement 12 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9113983657 |
 | spiderAttack | `rbxassetid://9125475724` | Creature Vocal Spider Growl Belch Hiss Snarl | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125475724 |
-| spiderDeath | `rbxassetid://9125475729` | Creature Vocal Spider Growl Belch Hiss Snarl | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125475729 |
+| spiderDeath, spiderHurt | `rbxassetid://9125475729` | Creature Vocal Spider Growl Belch Hiss Snarl | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9125475729 |
 | heroJump | `rbxassetid://9120415873` | Video Game Effects 4 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120415873 |
 | heroJump | `rbxassetid://9120415958` | Video Game Effects 5 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120415958 |
 | heroJump | `rbxassetid://9120417141` | Video Game Effects 21 | Pro Sound Effects | Creator Store | https://create.roblox.com/store/asset/9120417141 |

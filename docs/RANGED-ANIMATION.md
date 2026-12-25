@@ -854,7 +854,7 @@ throw. Presentation only: the server has decided everything before the message i
 - At most **8** at once; one more removes the oldest. A flight is ignored when the camera is more than 300 studs from every waypoint. A spear is destroyed at the end of its path,
   and all of them when the own character is removed (respawn, leaving).
 - `EldoriaSpearThrow.client.luau` starts when both remotes and `CombatResult` exist. The thrower sees the same flight from the same message; the flight is not predicted. Only the arm and the hiding of the held spear do not wait for the server (section 15).
-- Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs, 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
+- Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs (for the thrower beyond 450), 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
   A flight with `blocked == true` ends without it: the shield has its own sound ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md)).
 
 **Honest gaps**

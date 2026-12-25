@@ -343,8 +343,8 @@ local function newWorld(s: any): any
 	soundNode.Parent = scripts
 	world.sounds = {}
 	moduleOf[soundNode].install({
-		play = function(_: any, cueId: string, position: any): boolean
-			table.insert(world.sounds, { cue = cueId, position = position })
+		play = function(_: any, cueId: string, position: any, range: number?): boolean
+			table.insert(world.sounds, { cue = cueId, position = position, range = range })
 			return true
 		end,
 	})
@@ -3479,6 +3479,23 @@ local cases: { Case } = {
 			world.frame(1)
 			eq(#world.sounds, 1, "two in the air: one sound")
 			eq(world.sounds[1].position, V.new(2, 5, -45), "of the open one")
+			world.player.UserId = 1
+			for userId, range in pairs({ [1] = s.modules.SoundDefs.OWN_RANGE, [2] = false } :: { any }) do
+				world.sounds = {}
+				world.players.GetPlayerByUserId = function() end
+				remote.OnClientEvent:Fire({
+					path = { V.new(1, 5, 0), V.new(1, 5, -45) },
+					speed = 90,
+					itemId = "SpearHuman",
+					userId = userId,
+				})
+				world.frame(1)
+				eq(
+					world.sounds[1].range,
+					range or nil,
+					"only the own spear is heard from afar, thrower " .. userId
+				)
+			end
 		end,
 	},
 	{
