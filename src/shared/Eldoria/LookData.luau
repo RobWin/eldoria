@@ -8,6 +8,9 @@
 -- FigureLibrary draws it. While a figure is worn, hair, face and skin are stored but not drawn.
 -- A kit option (Dwarf, slots kit*) has no pieces either: its id is a manifest id of the modular kit and `kit` names
 -- the race whose kit draws it (kitChoice). The legacy Dwarf hair, face and skin stay while the kit is not loaded.
+-- The cosmetic kitHeadgear options are only none and the topknot: helmets and caps appear only through worn items
+-- (KitHeadgear, EquipmentVisuals). A stored old value that is no option any more (dwarf_helm, miner_cap) is ignored:
+-- kitChoice then takes the first option.
 -- `owns` = the procedural CreatureFactory parts the slot replaces; choosing any option of the slot removes them.
 
 export type Piece = { folder: string, name: string }
@@ -256,8 +259,6 @@ races.Dwarf.kitFace = kitSlot({
 races.Dwarf.kitHeadgear = kitSlot({
 	{ "none", "head_none" },
 	{ "dwarf_topknot", "head_dwarf_topknot" },
-	{ "dwarf_helm", "head_dwarf_helm" },
-	{ "miner_cap", "head_miner_cap" },
 })
 races.Dwarf.kitHairColor = kitSlot({
 	{ "black", "haircolor_black" },

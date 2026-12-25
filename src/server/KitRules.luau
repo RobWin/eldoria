@@ -4,7 +4,7 @@
 	the meshes; this decides which of them a choice wears and in which colour (KitManifest shape).
 
 	  KitRules.problems(manifest)     -> { string }, empty when the manifest is usable
-	  KitRules.plan(manifest, choice) -> { hipHeight, hideBody, parts, layers = { {part,key,offset,size,rgb} } }
+	  KitRules.plan(manifest, choice) -> { hipHeight, hideBody, parts, layers = { {part,key,offset,size,rgb,slot?} } }
 
 	choice = { skinTone, face, beard, headgear, outfit, hair = rgb, hairSide = rgb }, the shape of a manifest preset.
 	plan() expects a manifest without problems and a choice of its ids (LookData.kitChoice).
@@ -96,7 +96,7 @@ function KitRules.plan(manifest: any, choice: any): any
 	for name, body in manifest.body do
 		plan.parts[name] = { size = body.size, attachments = body.attachments }
 	end
-	local function add(keys: { string })
+	local function add(keys: { string }, slot: string?)
 		for _, key in keys do
 			local mesh = manifest.meshes[key]
 			table.insert(plan.layers, {
@@ -105,6 +105,7 @@ function KitRules.plan(manifest: any, choice: any): any
 				offset = mesh.offset,
 				size = mesh.size,
 				rgb = if mesh.tint then colours[mesh.tint] else { 255, 255, 255 },
+				slot = slot,
 			})
 		end
 	end
@@ -116,8 +117,8 @@ function KitRules.plan(manifest: any, choice: any): any
 	add(slots.face.options[choice.face].meshes)
 	for _, name in { "beard", "headgear" } do
 		local option = slots[name].options[choice[name]]
-		add(option.meshes)
-		add(colourway(option, choice.outfit))
+		add(option.meshes, name)
+		add(colourway(option, choice.outfit), name)
 	end
 	add(outfit.meshes)
 	return plan

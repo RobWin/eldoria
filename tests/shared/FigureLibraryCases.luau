@@ -517,7 +517,8 @@ local cases: { Case } = {
 			check(#warnings == 0, table.concat(warnings, "\n"))
 			check(#creatures:GetChildren() == 32, "enemy templates unchanged")
 			check(library.kitReady("Dwarf") and not library.kitReady("Orc"), "dwarf only")
-			local choice = s.lookData.kitChoice("Dwarf", { kitHeadgear = "dwarf_helm", kitHairColor = "red" })
+			local choice = s.lookData.kitChoice("Dwarf", { kitHairColor = "red" })
+			choice.headgear = "dwarf_helm" -- as a worn IronHelm sets it
 			local plan, folder = library.kitPlan("Dwarf", choice)
 			check(folder.Parent == nil and folder:GetAttribute("ReviewStatus") == "Approved", "private")
 			check(#folder:GetChildren() == 16 + 138, "parts and meshes, got " .. #folder:GetChildren())
