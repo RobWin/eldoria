@@ -149,9 +149,9 @@
           0.3937
         ],
         "RightHand": [
-          0.4235,
+          0.4244,
           0.6231,
-          0.461
+          0.4595
         ],
         "LeftUpperLeg": [
           0.5548,
@@ -571,9 +571,9 @@
           -0.0017
         ],
         "RightHand": [
-          0.0117,
+          0.0121,
           -0.064,
-          -0.062
+          -0.0613
         ],
         "LeftUpperLeg": [
           0.0,
@@ -2330,24 +2330,24 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.4235,
+        0.4244,
         0.6231,
-        0.461
+        0.4595
       ],
       "bboxCentreOffsetStuds": [
-        0.0117,
+        0.0121,
         -0.064,
-        -0.062
+        -0.0613
       ],
       "bboxCentreInPartStuds": [
-        0.0117,
+        0.0121,
         -0.064,
-        -0.062
+        -0.0613
       ],
       "partSizeStuds": [
-        0.4235,
+        0.4244,
         0.6231,
-        0.461
+        0.4595
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
@@ -9661,7 +9661,7 @@
         "mode": "half-Y",
         "samples": 76,
         "maxOutside": 63,
-        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
+        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1. The rounded grip heel contains a few samples less of that reference ball than the flat stump did.",
         "outside": 63
       },
       {
@@ -9672,9 +9672,9 @@
         "radius": 0.2,
         "mode": "half-Y",
         "samples": 76,
-        "maxOutside": 60,
-        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
-        "outside": 60
+        "maxOutside": 64,
+        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1. The rounded grip heel contains a few samples less of that reference ball than the flat stump did.",
+        "outside": 64
       }
     ],
     "acceptedFindingsNote": "only the named, capped elf findings in qa.acceptedFindings; every other finding is an error",
@@ -10643,8 +10643,8 @@
             "required": 0.2
           },
           "elf_bracers.RightLowerArm.hero_elf_f@hero_elf_f~e2e774": {
-            "fraction": 0.545,
-            "area": 1.421,
+            "fraction": 0.544,
+            "area": 1.425,
             "required": 0.2
           },
           "elf_skirt.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
@@ -11153,8 +11153,8 @@
             "required": 0.2
           },
           "strider_tails.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
-            "fraction": 0.499,
-            "area": 7.278,
+            "fraction": 0.498,
+            "area": 7.283,
             "required": 0.2
           },
           "strider_belt.LowerTorso.hero_elf_f@hero_elf_f~0d1de0": {
@@ -11330,8 +11330,8 @@
             "required": 0.2
           },
           "strider_tails.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
-            "fraction": 0.499,
-            "area": 7.278,
+            "fraction": 0.498,
+            "area": 7.283,
             "required": 0.2
           },
           "strider_belt.LowerTorso.hero_elf_f@hero_elf_f~0d1de0": {
@@ -11414,7 +11414,7 @@
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_f@hero_elf_f~e2e774": {
             "verified": 159,
-            "tested": 207
+            "tested": 205
           },
           "moonweave_tails.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
             "verified": 175,
@@ -11580,7 +11580,7 @@
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_f@hero_elf_f~e2e774": {
             "verified": 159,
-            "tested": 207
+            "tested": 205
           },
           "moonweave_tails.LowerTorso.hero_elf_f@hero_elf_f~82171f": {
             "verified": 175,
@@ -15536,7 +15536,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 60,
+        "outside": 64,
         "module": "body.RightHand.hero_grip"
       },
       {
@@ -16024,15 +16024,15 @@
             0.2747
           ],
           "cover": [
-            0.943,
-            0.941
+            0.939,
+            0.945
           ],
           "outsideStuds": 0.0,
           "necks": 0,
           "bentOutsideStuds": 0.0,
           "bentNotchRatio": 0.906,
-          "rearLipStuds": 0.0004,
-          "plusXStepStuds": 0.0164
+          "rearLipStuds": 0.0003,
+          "plusXStepStuds": 0.0143
         },
         {
           "part": "LeftHand",
@@ -16908,14 +16908,14 @@
       "RightHand": {
         "module": "body.RightHand.hero_grip",
         "sizeStuds": [
-          0.4235,
+          0.4244,
           0.6231,
-          0.461
+          0.4595
         ],
         "centreInReferencePartStuds": [
-          0.0117,
+          0.0121,
           -0.064,
-          -0.062
+          -0.0613
         ],
         "rigAttachmentsInReferenceFrame": {
           "RightWristRigAttachment": [
@@ -16931,14 +16931,14 @@
         },
         "attachmentsRelativeToCentre": {
           "RightWristRigAttachment": [
-            -0.0117,
+            -0.0121,
             0.196,
-            0.062
+            0.0613
           ],
           "RightGripAttachment": [
-            -0.0117,
+            -0.0121,
             -0.094,
-            0.062
+            0.0613
           ]
         }
       },

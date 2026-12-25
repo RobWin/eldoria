@@ -130,7 +130,7 @@ ELF = dict(
     voxel=0.007, skin_tris=1700, wrist_ball_r=0.075, wrist_end=(0.133, 0.149), tris_scale=1.3, heel_gap=0.015, heel_round=0.045, heel_depth=0.6, heel_tau=20.0, saddle=0.0, flare=1.15, heel_end=0.75, heel_x=0.0, clamp_fade=0.1,
     clamp_c=0.5,
     # thumb root a little further inside the hand: deep enough in the narrower block without a flap beyond the wrist
-    cmc=dict(ORC["cmc"], grip=(0.06, -0.02, 0.85)),
+    cmc=dict(ORC["cmc"], grip=(0.045, -0.02, 0.8)),
     gates={"lengthOverWidth": (1.00, 1.45), "indexOverPalm": (0.90, 1.30)},
 )
 DWARF = dict(

@@ -539,7 +539,7 @@ test('female elf hero: own hair touches no garment standing or bent, own head, c
 });
 
 test('forearm to hand transition: every race hero passes the wrist fit gate on both sides', () => {
-  for (const id of ['race-heroes', 'hero-dwarf', 'hero-elf-m', 'hero-elf-f']) {
+  for (const id of ['race-heroes', 'hero-dwarf', 'hero-elf-m', 'hero-elf-f', 'hero-human-m', 'hero-human-f']) {
     const qa = JSON.parse(text(`assets/specs/characters-${id}-v1.json`)).qa;
     assert.deepEqual(qa.wristFit.sides.map(r => r.part), ['RightHand', 'LeftHand'], id);
     assert.ok(qa.moduleErrors.every(e => !e.startsWith('wrist fit')), id);
@@ -547,6 +547,9 @@ test('forearm to hand transition: every race hero passes the wrist fit gate on b
       assert.ok(Math.min(...r.cover) >= 0.9, `${id} ${r.part}: width and depth at the arm end`);
       assert.ok(r.outsideStuds <= 0.004 && r.necks === 0, `${id} ${r.part}: no step, no neck`);
       assert.ok(r.bentOutsideStuds <= 0.02 && r.bentNotchRatio >= 0.8, `${id} ${r.part}: bent wrist`);
+      assert.ok(r.rearLipStuds <= 0.015, `${id} ${r.part}: no ledge at the rear`);
+      assert.ok(r.plusXStepStuds <= 0.0165, `${id} ${r.part}: no step in the back-of-hand outline`);
+      assert.ok(r.flankRatio === undefined || r.flankRatio >= 0.6, `${id} ${r.part}: no hollow beside the handle`);
     }
   }
 });

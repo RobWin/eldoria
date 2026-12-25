@@ -73,12 +73,14 @@ HUMAN_HANDS = dict(
     taper=0.88, thumb_radius=0.052, voxel=0.008, wrist_ball_r=0.08, gates={"lengthOverWidth": (0.80, 1.30), "indexOverPalm": (0.90, 1.30)},
     # carpal end about 0.008 inside the widened forearm end (FOREARM_END times bodyScale), heel and saddle for it
     wrist_end=(0.142, 0.157), heel_gap=0.02, heel_round=0.04, heel_depth=0.6, heel_tau=20.0, saddle=0.0, flare=1.15, heel_end=0.8, heel_x=0.0,
-    clamp_fade=0.1, clamp_c=0.3)
+    clamp_fade=0.1, clamp_c=0.3,
+    cmc=dict(hands.DWARF["cmc"], grip=(0.04, -0.02, 0.9)))
 HANDS = {
     "m": HUMAN_HANDS,
     "f": dict(HUMAN_HANDS, collar=(0.086, 0.100), palm_root=0.064, finger_radii=[0.039, 0.042, 0.039, 0.034],
               finger_gap=0.017, finger_length=0.445, thumb_radius=0.045, thumb_segments=(0.16, 0.125, 0.105), wrist_ball_r=0.07,
-              wrist_end=(0.122, 0.137), clamp_fade=0.12),
+              wrist_end=(0.122, 0.137), clamp_fade=0.12,
+              cmc=dict(hands.DWARF["cmc"], grip=(0.04, 0.0, 0.9))),
 }
 
 
@@ -985,7 +987,7 @@ def finish_spec(spec, sex):
     spec["generator"] = (f"tools/gen/characters/heroes.py --race human_{sex} (+ hero_human_kit.py, hero_human_overlaps.py, "
                          "human_body.py, human_people.py, grooves.py, fur.py, orc_variants.py, variant_common.py, hands.py)")
     spec["provenance"] = ("procedural (no external mesh or texture); body meshes of the base bodies (human_body.py; women: "
-                          "human_people.py), head, hair and beards from human_people.py, hands from hands.py (human preset)")
+                          "human_people.py; hero kit copy of the forearm widened towards the wrist), head, hair and beards from human_people.py, hands from hands.py (human preset)")
     spec["fitTransform"]["note"] = "not used by this kit: body, head and hands are authored in the reference part frames"
     spec["fitTransform"]["parts"] = {}
     spec["bodyTypeNote"] = ("Per-part scale table of the base body (mesh, garments and rig attachments of a part scale together). "
