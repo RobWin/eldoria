@@ -17,10 +17,10 @@ local VALID_ARCHETYPES = { biped = true, quad = true, crawler = true, blob = tru
 
 local cases: { Case } = {
 	{
-		name = "every spawnable enemy type has an attack profile (14 in total)",
+		name = "every spawnable enemy type has an attack profile (17 in total)",
 		run = function(s)
 			local templates = s.adapter.ENEMY_TEMPLATES
-			assert(#templates == 14, "14 enemy templates")
+			assert(#templates == 17, "17 enemy templates")
 			for _, name in ipairs(templates) do
 				assert(s.profiles.Profiles[name] ~= nil, "no attack profile for " .. name)
 			end
@@ -28,7 +28,7 @@ local cases: { Case } = {
 			for _ in pairs(s.profiles.Profiles) do
 				count += 1
 			end
-			assert(count == 14, "profile count must be 14, got " .. count)
+			assert(count == 17, "profile count must be 17, got " .. count)
 		end,
 	},
 	{

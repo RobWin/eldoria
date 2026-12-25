@@ -162,6 +162,9 @@ local cases: { Case } = {
 				"WildBoar",
 				"Skeleton",
 				"GiantRat",
+				"OrcRaider",
+				"DwarfOutlaw",
+				"ElfRogue",
 			}) do
 				local d = P.get(template).drives
 				local key = string.format(
@@ -685,7 +688,7 @@ local cases: { Case } = {
 			local mobs = s.read("src/shared/SurvivorCore/systems/Mobs.luau")
 			expect(has(mobs, "pcall(brain[what], ...)"), "a mistake of the mind stops no hit and no death")
 			-- Every bark the mind can say has words for at least one voice, and every voice has an alarm.
-			for _, voice in ipairs({ "human", "goblin", "undead" }) do
+			for _, voice in ipairs({ "human", "goblin", "undead", "orc", "dwarf", "elf" }) do
 				expect(s.loc.CATALOG["enemy." .. voice .. ".alarm1"], voice)
 			end
 			local sources = s.read("src/server/EnemyBrain.luau") .. s.read("src/server/EnemyTactics.luau")

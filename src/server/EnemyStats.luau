@@ -14,6 +14,8 @@ EnemyStats.SPREAD = 0.1
 EnemyStats.ROLL_COUNT = 6
 -- PRNG stream for the spawn rank, apart from the stat rolls.
 EnemyStats.RANK_STREAM = 100
+-- PRNG stream for the figure preset of a spawn (FigureLibrary).
+EnemyStats.PRESET_STREAM = 200
 
 -- health/damage/speed are factors; defence is added to the base armor points.
 EnemyStats.Races = {
@@ -52,12 +54,15 @@ local TRAIT_ORDER = { "tough", "fierce", "swift", "armored" }
 EnemyStats.Templates = {
 	Bandit = { race = "Human", role = "brawler" },
 	CaveSpider = { race = "Neutral", role = "skirmisher" },
+	DwarfOutlaw = { race = "Dwarf", role = "guard" },
+	ElfRogue = { race = "Elf", role = "skirmisher" },
 	FireImp = { race = "Neutral", role = "skirmisher" },
 	ForestGuardian = { race = "Neutral", role = "guard" },
 	GiantRat = { race = "Neutral", role = "skirmisher" },
 	Goblin = { race = "Neutral", role = "skirmisher" },
 	Kobold = { race = "Neutral", role = "skirmisher" },
 	Mushroom = { race = "Neutral", role = "guard" },
+	OrcRaider = { race = "Orc", role = "brawler" },
 	Skeleton = { race = "Neutral", role = "guard" },
 	Slime = { race = "Neutral", role = "brawler" },
 	StoneCreature = { race = "Neutral", role = "guard" },

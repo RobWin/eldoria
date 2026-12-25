@@ -10,12 +10,12 @@
 	                      root, so it may be farther from the path (MAX_OWN_OFFSET)
 	  view.clear()        removes every flying spear and the frame listener; later ones are shown again
 	  view.stop()         clear(), and the view stays off
-	onImpact(position, blocked) is called when a spear reaches the end of its path, not when it is removed earlier.
-	blocked = true when the server said that a shield stopped it (exactly `true` in the payload).
+	onImpact(position, blocked, userId) is called when a spear reaches the end of its path, not when it is removed earlier.
+	blocked = true when the server said that a shield stopped it (exactly `true` in the payload); userId = its thrower.
 
 	The spear is built from WeaponDefs.prototypeParts, also for items with a mesh. At most MAX_ACTIVE at once: one more
-	removes the oldest. A spear is destroyed at the end of its path; nothing stays stuck and nothing can be picked
-	up here (the server's drop bag holds the item). The frame listener exists only while something flies. Not run in Studio.
+	removes the oldest. A spear is destroyed at the end of its path and nothing can be picked up
+	here: the stuck spear is the server's ground bag, which appears when the flight is over. The frame listener exists only while something flies. Not run in Studio.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -108,7 +108,7 @@ local function joinOf(offset, path, speed)
 end
 
 function SpearFlightView.start(onImpact)
-	local active = {} -- oldest first: { model, parts, path, speed, startedAt, offset, joinTime, blocked }
+	local active = {} -- oldest first: { model, parts, path, speed, startedAt, offset, joinTime, blocked, userId }
 	local connection = nil
 	local stopped = false
 
@@ -150,7 +150,7 @@ function SpearFlightView.start(onImpact)
 		end
 		if onImpact then
 			for _, flight in ipairs(landed) do
-				onImpact(flight.path[#flight.path], flight.blocked)
+				onImpact(flight.path[#flight.path], flight.blocked, flight.userId)
 			end
 		end
 	end
@@ -194,6 +194,7 @@ function SpearFlightView.start(onImpact)
 			offset = offset,
 			joinTime = joinTime,
 			blocked = payload.blocked == true,
+			userId = payload.userId,
 		}
 		place(flight, now)
 		model.Parent = Workspace

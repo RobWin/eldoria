@@ -2,7 +2,10 @@
 -- Engine side of SoundPlayer: AudioPlayer -> Wire -> AudioDeviceOutput for 2D sounds and AudioPlayer -> Wire ->
 -- AudioEmitter -> AudioListener for sounds in the world (https://create.roblox.com/docs/audio/objects).
 -- Emitters and the listener share an own interaction group, so a default listener of the place cannot play them twice.
--- Runtime behaviour is UNVERIFIED in Studio.
+-- A new AudioPlayer loads its clip first and starts late (0.15 - 0.45 s in Studio). So the players of one-shot sounds are
+-- kept per clip and used again: one per clip of the effects bus from the start, more when voices overlap. Attachment,
+-- emitter and wire belong to one use; a loop has a player of its own.
+local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
@@ -12,14 +15,16 @@ local ONE_SHOT_LIMIT = 20 -- seconds; frees a voice whose asset never loads and 
 
 local SoundBackend = {}
 
-local function wire(source: Instance, target: Instance, parent: Instance)
+local function wire(source: Instance, target: Instance, parent: Instance): Instance
 	local link = Instance.new("Wire")
 	link.SourceInstance = source
 	link.TargetInstance = target
 	link.Parent = parent
+	return link
 end
 
-function SoundBackend.start(): any
+-- cues = result of SoundDefs.build
+function SoundBackend.start(cues: any): any
 	local folder = Instance.new("Folder")
 	folder.Name = "EldoriaAudio"
 	local output = Instance.new("AudioDeviceOutput")
@@ -35,14 +40,51 @@ function SoundBackend.start(): any
 	followCamera()
 	local cameraChanged = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(followCamera)
 
-	local function spawnVoice(request: any): any
+	local idle: { [string]: { any } } = {} -- [assetId] = its players that are not in use
+	local running: { [() -> ()]: boolean } = {} -- finish of every voice
+
+	local function newPlayer(assetId: string): any
 		local source = Instance.new("AudioPlayer")
-		source.Asset = request.assetId
+		source.Asset = assetId
+		source.Parent = folder
+		return source
+	end
+
+	local loading = {}
+	for _, cue in pairs(cues) do
+		if cue.bus == "effects" and not cue.loop then
+			for _, assetId in ipairs(cue.ids) do
+				if idle[assetId] == nil then -- cues share clips
+					local source = newPlayer(assetId)
+					idle[assetId] = { source }
+					table.insert(loading, source)
+				end
+			end
+		end
+	end
+	task.spawn(function()
+		pcall(ContentProvider.PreloadAsync, ContentProvider, loading) -- yields; without it the players still load
+	end)
+
+	local function acquire(assetId: string): any
+		local free = idle[assetId]
+		return if free ~= nil and #free > 0 then table.remove(free) else newPlayer(assetId)
+	end
+
+	local function release(source: any, assetId: string)
+		source:Stop()
+		idle[assetId] = idle[assetId] or {}
+		table.insert(idle[assetId], source)
+	end
+
+	local function spawnVoice(request: any): any
+		local source = if request.loop then newPlayer(request.assetId) else acquire(request.assetId)
 		source.Looping = request.loop
 		source.PlaybackSpeed = request.speed
 		source.Volume = if request.fadeIn > 0 then 0 else request.volume
+		source.TimePosition = 0
 
-		local root: Instance = source
+		local link: Instance -- everything that belongs to this use only
 		if request.position ~= nil then
 			local attachment = Instance.new("Attachment")
 			attachment.Name = "EldoriaSound"
@@ -57,29 +99,52 @@ function SoundBackend.start(): any
 				[request.range] = 0,
 			})
 			emitter.Parent = attachment
-			source.Parent = attachment
-			wire(source, emitter, source)
-			root = attachment
+			wire(source, emitter, attachment)
+			link = attachment
 		else
-			source.Parent = folder
-			wire(source, output, source)
+			link = wire(source, output, folder)
 		end
 
-		local done = false
-		local function finish()
-			if not done then
-				done = true
-				root:Destroy()
-				request.onDone()
+		local fade: any = nil
+		local function fadeTo(volume: number, seconds: number)
+			if fade ~= nil then
+				fade:Cancel()
 			end
+			fade = TweenService:Create(source, TweenInfo.new(seconds), { Volume = volume })
+			fade:Play()
 		end
+
+		-- Ends this use only: once done, its timer and its Ended cannot reach the next use of the player.
+		local done = false
+		local ended: any = nil
+		local function finish()
+			if done then
+				return
+			end
+			done = true
+			running[finish] = nil
+			if ended ~= nil then
+				ended:Disconnect()
+			end
+			if fade ~= nil then
+				fade:Cancel()
+			end
+			link:Destroy()
+			if request.loop then
+				source:Destroy()
+			else
+				release(source, request.assetId)
+			end
+			request.onDone()
+		end
+		running[finish] = true
 		if not request.loop then
-			source.Ended:Once(finish)
+			ended = source.Ended:Once(finish)
 			task.delay(ONE_SHOT_LIMIT, finish)
 		end
 		source:Play()
 		if request.fadeIn > 0 then
-			TweenService:Create(source, TweenInfo.new(request.fadeIn), { Volume = request.volume }):Play()
+			fadeTo(request.volume, request.fadeIn)
 		end
 		return {
 			fadeOut = function(seconds: number)
@@ -90,7 +155,7 @@ function SoundBackend.start(): any
 					finish()
 					return
 				end
-				TweenService:Create(source, TweenInfo.new(seconds), { Volume = 0 }):Play()
+				fadeTo(0, seconds)
 				task.delay(seconds, finish)
 			end,
 		}
@@ -99,6 +164,9 @@ function SoundBackend.start(): any
 	return {
 		spawn = spawnVoice,
 		stop = function()
+			for finish in pairs(table.clone(running)) do
+				finish()
+			end
 			cameraChanged:Disconnect()
 			listener:Destroy()
 			folder:Destroy()

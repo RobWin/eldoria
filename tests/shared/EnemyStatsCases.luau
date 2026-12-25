@@ -44,7 +44,7 @@ local function archetypes(s: any): { [string]: any }
 	local out = {}
 	local server = s.read("src/server/EldoriaServer.server.luau")
 	local pattern =
-		'Template = "(%w+)",\n\tName = "([^"]+)",\n\tHealth = (%d+),\n\tDamage = (%d+),\n\tWalkSpeed = (%d+),'
+		'Template = "(%w+)",\n\tName = "([^"]+)",\n\tHealth = (%d+),\n\tDamage = ([%d%.]+),\n\tWalkSpeed = (%d+),'
 	for template, name, health, damage, speed in string.gmatch(server, pattern) do
 		out[template] = {
 			Template = template,

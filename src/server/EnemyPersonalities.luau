@@ -94,6 +94,47 @@ EnemyPersonalities.byTemplate = {
 		voice = "human",
 		duties = { "sentry", "patrol", "patrol", "wander", "sentry" },
 	}),
+	-- Brawler: walks loud rounds, roars the camp awake and comes straight on with heavy blows. Never runs.
+	OrcRaider = personality({
+		senses = { fov = 140, hearing = 24, memory = 10, reaction = 0.65 },
+		drives = { aggression = 0.85, patience = 0.2, caution = 0.15, courage = 0.85, teamwork = 0.5 },
+		bravado = 0.05,
+		keep = 9,
+		pace = { chase = 1.3 },
+		moves = { strike = 3, heavy = 3, charge = 2 },
+		combo = 0.2,
+		formation = "swarm",
+		calls = true,
+		voice = "orc",
+		duties = { "patrol", "wander", "patrol", "sentry" },
+	}),
+	-- Stubborn: holds the post, waits for an opening and answers with a heavy or sweeping blow.
+	DwarfOutlaw = personality({
+		senses = { fov = 130, hearing = 30, memory = 18, reaction = 0.75 },
+		drives = { aggression = 0.4, patience = 0.8, caution = 0.35, courage = 0.8, teamwork = 0.75 },
+		flees = 0.1,
+		keep = 9,
+		pace = { patrol = 0.45, chase = 1.1 },
+		moves = { strike = 3, heavy = 2, sweep = 2 },
+		combo = 0.1,
+		formation = "line",
+		calls = true,
+		voice = "dwarf",
+		duties = { "sentry", "sentry", "patrol", "wander" },
+	}),
+	-- Quiet skirmisher: sharp eyes, never raises the camp, circles, feints and slips away when hurt.
+	ElfRogue = personality({
+		senses = { fov = 190, near = 12, hearing = 34, memory = 14, reaction = 0.4 },
+		drives = { aggression = 0.5, patience = 0.7, caution = 0.75, courage = 0.4, teamwork = 0.6 },
+		flees = 0.3,
+		keep = 14,
+		pace = { patrol = 0.55, chase = 1.35 },
+		moves = { quick = 4, feint = 3, strike = 1 },
+		combo = 0.35,
+		formation = "encircle",
+		voice = "elf",
+		duties = { "patrol", "sentry", "patrol", "wander" },
+	}),
 	-- Cowardly: brave in a crowd, runs when alone or hurt.
 	Goblin = personality({
 		senses = { fov = 170, memory = 6, reaction = 0.7 },

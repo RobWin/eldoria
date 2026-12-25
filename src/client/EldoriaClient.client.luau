@@ -440,8 +440,16 @@ QuickHeal.install({
 		Remotes.UseItemRequest:FireServer(itemId)
 	end,
 	notify = pushNotification,
+	-- Cooldown display only (server time, like EldoriaHealing); the server enforces the cooldown.
+	readyAt = function()
+		return player:GetAttribute(HealingUse.READY_ATTRIBUTE)
+	end,
+	now = function()
+		return workspace:GetServerTimeNow()
+	end,
 })
 QuickHeal.setInventory(inventory)
+player:GetAttributeChangedSignal(HealingUse.READY_ATTRIBUTE):Connect(QuickHeal.refreshCooldown)
 
 local function quickHeal()
 	QuickHeal.use()

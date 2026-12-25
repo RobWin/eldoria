@@ -132,8 +132,9 @@ end
 	  rules    COOLDOWN, SPEED, GRAVITY, AIM_RANGE, MAX_ARC, ATTEMPT_INTERVAL
 	  prepare(player, itemId, tool) -> { stackId, damage } or nil, reason     picks the unit the held Tool stands for;
 	           changes no inventory. Asked before the attack gate: a refusal costs nothing at all.
-	  commit(player, stackId, impact, from, victim?) -> boolean         takes exactly that unit from the player and
-	           lays it down near `impact`. `from` = the waypoint before it. Anything but true = no damage.
+	  commit(player, stackId, impact, from, victim?, flightTime) -> boolean   takes exactly that unit from the player and
+	           lays it down near `impact`. `from` = the waypoint before it, flightTime = the seconds until the
+	           shown spear arrives there. Anything but true = no damage.
 ]]
 local throwProvider: any = nil
 
@@ -1029,9 +1030,20 @@ local function onSpearThrow(player: Player, targetPoint: any)
 		{ player.Character :: any }
 	)
 
+	local length = 0
+	for index = 2, #path do
+		length += (path[index] - path[index - 1]).Magnitude
+	end
 	-- The path always has the origin before the impact.
-	local okCommit, committed =
-		pcall(provider.commit, player, plan.stackId, impact, path[#path - 1], if hum then model else nil)
+	local okCommit, committed = pcall(
+		provider.commit,
+		player,
+		plan.stackId,
+		impact,
+		path[#path - 1],
+		if hum then model else nil,
+		length / rules.SPEED
+	)
 	if not okCommit or committed ~= true then
 		refuse("not_thrown")
 		return

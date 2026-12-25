@@ -599,6 +599,7 @@ local clientWorldSubject = {
 		RangedWeaponParts = rangedParts,
 		ShieldDefs = shieldDefs,
 		ShotPath = shotPath,
+		SoundDefs = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
 		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
 		SpellCastContexts = spellCastContexts,
 		SpellCastRules = spellCastRules,
@@ -695,6 +696,8 @@ for _, case in ipairs(require("./shared/PortBehaviourCases")) do
 		},
 	})
 end
+-- The real vendor Combat for the projectile guard case; filled in below, where newCombat exists.
+local lateCombat = {} :: any
 -- Port BEHAVIOUR slice 2: startMovement, the single IncomingDamage hook (i-frames + armor) and hit-slow Hooks
 -- against the real Port start chain with start-only fakes for Mobs/Combat/Harvesting/Progression/Achievements/Quests.
 for _, case in ipairs(require("./shared/PortMovementCases")) do
@@ -708,6 +711,7 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 			shieldDefs = shieldDefs,
 			items = catalog,
 			read = fs.readFile,
+			lateCombat = lateCombat,
 			load = function(path: string, environment: any?): any
 				return luau.load(fs.readFile(path), {
 					debugName = path,
@@ -1446,6 +1450,7 @@ local function newCombat(defs: { [string]: any })
 		damaged = {} :: { { model: any, damage: number, player: any } },
 		hooks = {} :: { { name: string, ctx: any } }, -- Hooks.run calls
 		incoming = {} :: { { victim: any, damage: number, source: any, from: any, direction: any } }, -- IncomingDamage.apply calls
+		onIncoming = nil :: ((...any) -> (number, string?))?, -- answers IncomingDamage.apply instead of the fake
 		outcome = nil :: string?, -- second answer of IncomingDamage.apply; anything but "hit" deals 0
 		playerOf = {} :: { [any]: any }, -- character -> player, for Players:GetPlayerFromCharacter
 		friendlyFire = false,
@@ -1498,6 +1503,9 @@ local function newCombat(defs: { [string]: any })
 					rec.incoming,
 					{ victim = victim, damage = damage, source = source, from = from, direction = direction }
 				)
+				if rec.onIncoming then
+					return rec.onIncoming(victim, damage, source, from, direction)
+				end
 				if rec.outcome then
 					return if rec.outcome == "hit" then damage else 0, rec.outcome
 				end
@@ -1646,6 +1654,7 @@ local function newCombat(defs: { [string]: any })
 	})()
 	return rec
 end
+lateCombat.newCombat, lateCombat.newArcher = newCombat, newArcher
 for _, case in ipairs(require("./shared/CombatBowGateCases")) do
 	table.insert(suites, {
 		case = case,
@@ -2964,6 +2973,7 @@ for _, case in ipairs(require("./shared/SpearThrowCases")) do
 			instances = weaponInstances,
 			rules = itemRules,
 			defs = weaponDefs,
+			roblox = roblox,
 			equip = equipmentOwner,
 			equipCore = equipmentCore,
 			hands = loadPure("src/server/HandTools.luau", "HandTools"),
@@ -3076,6 +3086,8 @@ for _, case in ipairs(require("./shared/WeaponBindingCases")) do
 			grid = gridInventoryForOwner,
 			grants = inventoryGrants,
 			newVendor = newVendor,
+			service = groundBagService,
+			core = groundBagCore,
 			protocol = weaponConditionProtocol,
 			outbox = weaponConditionSubject.outbox,
 			state = weaponConditionSubject.state,
@@ -3147,6 +3159,18 @@ for _, case in ipairs(require("./shared/ArmorLootCases")) do
 	})
 end
 
+-- Supply (bandage) drops: pure server-only rules; a fresh module per case because a case breaks the table.
+for _, case in ipairs(require("./shared/SupplyLootCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			loot = loadPure("src/server/SupplyLoot.luau", "SupplyLoot"),
+			items = catalog.Items,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- Enemy stat rules (#224): pure server-only module against the real adapter's template list.
 local enemyStats = loadPure("src/server/EnemyStats.luau", "EnemyStats")
 for _, case in ipairs(require("./shared/EnemyStatsCases")) do
@@ -3160,6 +3184,42 @@ for _, case in ipairs(require("./shared/EnemyStatsCases")) do
 			read = fs.readFile,
 		},
 	})
+end
+
+-- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
+local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
+local figureSubject = {
+	load = function(): any
+		return luau.load(fs.readFile("src/server/FigureLibrary.luau"), {
+			debugName = "FigureLibrary",
+			environment = {
+				Instance = roblox.Instance,
+				Vector3 = roblox.Vector3,
+				CFrame = roblox.CFrame,
+				Color3 = roblox.Color3,
+				Enum = roblox.Enum,
+				script = { Parent = { RosterManifest = rosterManifest } },
+				require = function(module: any): any
+					assert(module == rosterManifest, "FigureLibrary may only require RosterManifest")
+					return module
+				end,
+			},
+			injectGlobals = true,
+		})()
+	end,
+	manifest = rosterManifest,
+	roblox = roblox,
+	factory = armSwingSubject.factory,
+	stats = enemyStats,
+	weapons = armSwingSubject.weapons,
+	profiles = enemyAttackProfiles,
+	poseJoints = creaturePose.Joints,
+	voices = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs").ENEMY_VOICES,
+	items = catalog,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/FigureLibraryCases")) do
+	table.insert(suites, { case = case, subject = figureSubject })
 end
 
 -- Loot by rank (#224 slice 4): pure server-only module against the real rank list and the unchanged drop gates.
@@ -3357,9 +3417,16 @@ local soundSubject = {
 	DR = loadPure("src/shared/Eldoria/DefinitionRegistry.luau", "DefinitionRegistry"),
 	SD = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
 	Director = loadPure("src/shared/Eldoria/SoundDirector.luau", "SoundDirector"),
+	Feedback = hitFeedback,
 	Player = loadPure("src/client/SoundPlayer.luau", "SoundPlayer"),
 	newHub = function()
 		return loadPure("src/client/SoundHub.luau", "SoundHub")
+	end,
+	loadBackend = function(env: any)
+		return luau.load(
+			fs.readFile("src/client/SoundBackend.luau"),
+			{ debugName = "SoundBackend", environment = env, injectGlobals = true }
+		)()
 	end,
 	read = fs.readFile,
 }
