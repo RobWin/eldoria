@@ -2734,7 +2734,7 @@
         0.59,
         0.0
       ],
-      "triangles": 792,
+      "triangles": 1104,
       "materials": [
         "OrcV_LeatherDark",
         "OrcV_Leather",
@@ -3051,7 +3051,7 @@
         0.59,
         0.0
       ],
-      "triangles": 1026,
+      "triangles": 1338,
       "materials": [
         "OrcV_IronDark",
         "OrcV_Iron",
@@ -3078,17 +3078,17 @@
       ],
       "bboxSizeStuds": [
         1.6233,
-        0.9885,
+        0.9835,
         1.76
       ],
       "bboxCentreOffsetStuds": [
         0.0,
-        -0.2957,
+        -0.2982,
         0.02
       ],
       "bboxCentreInPartStuds": [
         0.0,
-        0.2943,
+        0.2918,
         0.02
       ],
       "partSizeStuds": [
@@ -6197,9 +6197,9 @@
         "hero_boots.LeftFoot.hero_human_m@hero_human_m~000000",
         "hero_boots.RightFoot.hero_human_m@hero_human_m~000000"
       ],
-      "triangles": 24664,
+      "triangles": 24976,
       "trianglesByPart": {
-        "Head": 5156,
+        "Head": 5468,
         "UpperTorso": 3076,
         "LowerTorso": 2372,
         "LeftUpperArm": 1056,
@@ -6215,7 +6215,7 @@
         "RightLowerLeg": 1692,
         "RightFoot": 1290
       },
-      "heightStuds": 5.529,
+      "heightStuds": 5.525,
       "layoutIndex": 2,
       "skinOverrides": {},
       "role": "hero",
@@ -6273,11 +6273,11 @@
         }
       },
       "sizes": {
-        "heightStuds": 5.529,
+        "heightStuds": 5.525,
         "bboxSizeStuds": [
           2.6704,
           1.584,
-          5.5291
+          5.5246
         ],
         "bodyTypeScalesByPart": {
           "Head": [
@@ -7421,9 +7421,9 @@
         "foot_wraps.LeftFoot.hero_human_m@hero_human_m~000000",
         "foot_wraps.RightFoot.hero_human_m@hero_human_m~000000"
       ],
-      "triangles": 20344,
+      "triangles": 20656,
       "trianglesByPart": {
-        "Head": 3488,
+        "Head": 3800,
         "UpperTorso": 2500,
         "LowerTorso": 2672,
         "LeftUpperArm": 1004,
@@ -7827,9 +7827,9 @@
         "hero_boots.LeftFoot.hero_human_m@hero_human_m~000000",
         "hero_boots.RightFoot.hero_human_m@hero_human_m~000000"
       ],
-      "triangles": 24676,
+      "triangles": 24988,
       "trianglesByPart": {
-        "Head": 5168,
+        "Head": 5480,
         "UpperTorso": 3076,
         "LowerTorso": 2372,
         "LeftUpperArm": 1056,
@@ -7845,7 +7845,7 @@
         "RightLowerLeg": 1692,
         "RightFoot": 1290
       },
-      "heightStuds": 5.529,
+      "heightStuds": 5.525,
       "layoutIndex": 6,
       "skinOverrides": {},
       "role": "hero",
@@ -7903,11 +7903,11 @@
         }
       },
       "sizes": {
-        "heightStuds": 5.529,
+        "heightStuds": 5.525,
         "bboxSizeStuds": [
           2.6704,
           1.584,
-          5.5291
+          5.5246
         ],
         "bodyTypeScalesByPart": {
           "Head": [
@@ -8646,9 +8646,9 @@
         "boots.LeftFoot.hero_human_m@hero_human_m~000000",
         "boots.RightFoot.hero_human_m@hero_human_m~000000"
       ],
-      "triangles": 22614,
+      "triangles": 22926,
       "trianglesByPart": {
-        "Head": 4922,
+        "Head": 5234,
         "UpperTorso": 2116,
         "LowerTorso": 2044,
         "LeftUpperArm": 1172,
@@ -9037,7 +9037,7 @@
         "outside": 42
       }
     ],
-    "acceptedFindingsNote": "only the named, capped human findings in qa.acceptedFindings; every other finding is an error",
+    "acceptedFindingsNote": "accepted: the named joint balls in qa.acceptedFindings, the named and capped entries of qa.acceptedExemptions (sliver islands of the reused heads, needle-thin hair locks, pelt tufts poked by hair or jerkin; measured = vertices, islands or faces, per pair the worst instance) and the capped overlaps in qa.crossQa and qa.kitQa.pairs; every other finding is an error",
     "unresolvedFailures": [],
     "pokeCheck": {
       "human_m_hero_v1": [
@@ -10190,8 +10190,8 @@
         },
         "visible": {
           "human_m_kettle.Head.human_m_plain@hero_human_m~f3f761": {
-            "fraction": 0.586,
-            "area": 7.614,
+            "fraction": 0.588,
+            "area": 7.735,
             "required": 0.2
           },
           "human_m_beard_goatee.Head.human_m_plain@hero_human_m~ea908b": {
@@ -10297,8 +10297,8 @@
             "tested": 492
           },
           "human_m_trap_mantle.UpperTorso.hero_human_m@hero_human_m~ebbfa2": {
-            "verified": 8,
-            "tested": 8
+            "verified": 12,
+            "tested": 12
           },
           "human_m_trap_shoulders.LeftUpperArm.hero_human_m@hero_human_m~5eb822": {
             "verified": 56,
@@ -10604,8 +10604,8 @@
         },
         "visible": {
           "human_m_cap.Head.human_m_plain@hero_human_m~255256": {
-            "fraction": 0.664,
-            "area": 5.909,
+            "fraction": 0.662,
+            "area": 5.989,
             "required": 0.2
           },
           "human_m_way_tunic.UpperTorso.hero_human_m@hero_human_m~18ca28": {
@@ -10735,8 +10735,8 @@
         },
         "visible": {
           "human_m_kettle.Head.human_m_plain@hero_human_m~f3f761": {
-            "fraction": 0.586,
-            "area": 7.614,
+            "fraction": 0.588,
+            "area": 7.735,
             "required": 0.2
           },
           "human_m_beard_boxed.Head.human_m_plain@hero_human_m~ea908b": {
@@ -10842,8 +10842,8 @@
             "tested": 492
           },
           "human_m_trap_mantle.UpperTorso.hero_human_m@hero_human_m~ebbfa2": {
-            "verified": 8,
-            "tested": 8
+            "verified": 12,
+            "tested": 12
           },
           "human_m_trap_shoulders.LeftUpperArm.hero_human_m@hero_human_m~5eb822": {
             "verified": 56,
@@ -11027,8 +11027,8 @@
         },
         "visible": {
           "human_m_cap.Head.human_m_plain@hero_human_m~255256": {
-            "fraction": 0.664,
-            "area": 5.909,
+            "fraction": 0.662,
+            "area": 5.989,
             "required": 0.2
           },
           "human_m_beard_goatee.Head.human_m_plain@hero_human_m~ea908b": {
@@ -11625,7 +11625,7 @@
             "hair": "human_m_crop",
             "headgear": "human_m_cap"
           },
-          "triangles": 24296,
+          "triangles": 24608,
           "group": "head"
         },
         {
@@ -11633,7 +11633,7 @@
             "hair": "human_m_crop",
             "headgear": "human_m_kettle"
           },
-          "triangles": 24530,
+          "triangles": 24842,
           "group": "head"
         },
         {
@@ -11657,7 +11657,7 @@
             "hair": "human_m_side-part",
             "headgear": "human_m_cap"
           },
-          "triangles": 24296,
+          "triangles": 24608,
           "group": "head"
         },
         {
@@ -11665,7 +11665,7 @@
             "hair": "human_m_side-part",
             "headgear": "human_m_kettle"
           },
-          "triangles": 24530,
+          "triangles": 24842,
           "group": "head"
         },
         {
@@ -11689,7 +11689,7 @@
             "hair": "human_m_swept",
             "headgear": "human_m_cap"
           },
-          "triangles": 24296,
+          "triangles": 24608,
           "group": "head"
         },
         {
@@ -11697,7 +11697,7 @@
             "hair": "human_m_swept",
             "headgear": "human_m_kettle"
           },
-          "triangles": 24530,
+          "triangles": 24842,
           "group": "head"
         },
         {
@@ -11721,7 +11721,7 @@
             "hair": "human_m_shoulder",
             "headgear": "human_m_cap"
           },
-          "triangles": 24296,
+          "triangles": 24608,
           "group": "head"
         },
         {
@@ -11729,7 +11729,7 @@
             "hair": "human_m_shoulder",
             "headgear": "human_m_kettle"
           },
-          "triangles": 24530,
+          "triangles": 24842,
           "group": "head"
         },
         {
@@ -11831,7 +11831,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 23054,
+          "triangles": 23366,
           "group": "cross"
         },
         {
@@ -11870,7 +11870,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 22700,
+          "triangles": 23012,
           "group": "cross"
         },
         {
@@ -11883,7 +11883,7 @@
             "shins": null,
             "footwear": "foot_wraps"
           },
-          "triangles": 22632,
+          "triangles": 22944,
           "group": "cross"
         },
         {
@@ -11896,7 +11896,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 22716,
+          "triangles": 23028,
           "group": "cross"
         },
         {
@@ -11935,7 +11935,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 24822,
+          "triangles": 25134,
           "group": "cross"
         },
         {
@@ -11948,7 +11948,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 22370,
+          "triangles": 22682,
           "group": "cross"
         },
         {
@@ -11961,7 +11961,7 @@
             "shins": "human_m_guards",
             "footwear": "boots"
           },
-          "triangles": 22234,
+          "triangles": 22546,
           "group": "cross"
         },
         {
@@ -11987,7 +11987,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 24544,
+          "triangles": 24856,
           "group": "cross"
         },
         {
@@ -12013,7 +12013,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 24436,
+          "triangles": 24748,
           "group": "cross"
         },
         {
@@ -12052,7 +12052,7 @@
             "shins": "human_m_wraps",
             "footwear": "hero_boots"
           },
-          "triangles": 24202,
+          "triangles": 24514,
           "group": "cross"
         },
         {
@@ -12223,11 +12223,11 @@
         },
         {
           "module": "human_m_cap.Head.human_m_plain@hero_human_m~255256",
-          "triangles": 792,
+          "triangles": 1104,
           "bulkStuds": 0.221,
           "bulkCapStuds": 0.62,
           "withOrnamentsStuds": 0.221,
-          "deepestVertexOffBodyStuds": -0.2589
+          "deepestVertexOffBodyStuds": -0.2497
         },
         {
           "module": "human_m_crop.Head.human_m_plain@hero_human_m~ea908b",
@@ -12263,11 +12263,11 @@
         },
         {
           "module": "human_m_kettle.Head.human_m_plain@hero_human_m~f3f761",
-          "triangles": 1026,
+          "triangles": 1338,
           "bulkStuds": 0.357,
           "bulkCapStuds": 0.62,
           "withOrnamentsStuds": 0.357,
-          "deepestVertexOffBodyStuds": -0.2589
+          "deepestVertexOffBodyStuds": -0.2596
         },
         {
           "module": "human_m_mil_shoulders.LeftUpperArm.hero_human_m@hero_human_m~5eb822",
@@ -13750,8 +13750,8 @@
           "headgear": {
             "none": 0,
             "human_m_hood": 1148,
-            "human_m_cap": 792,
-            "human_m_kettle": 1026
+            "human_m_cap": 1104,
+            "human_m_kettle": 1338
           },
           "beard": {
             "human_m_beard_boxed": 1348,
@@ -13777,7 +13777,7 @@
             "foot_wraps": 936
           }
         },
-        "maximum": 29078
+        "maximum": 29268
       },
       "shoulderSkin": {
         "kit-torso-wayfarer": [],
@@ -14473,13 +14473,13 @@
     "triangleTotals": {
       "human_m_hero_v1": 26124,
       "human_m_wayfarer_v1": 26124,
-      "human_m_militiaman_v1": 24664,
+      "human_m_militiaman_v1": 24976,
       "human_m_trapper_v1": 26076,
       "human_m_smith_v1": 23348,
-      "human_m_carter_v1": 20344,
-      "human_m_gatewarden_v1": 24676,
+      "human_m_carter_v1": 20656,
+      "human_m_gatewarden_v1": 24988,
       "human_m_elder_v1": 26406,
-      "human_m_cooper_v1": 22614
+      "human_m_cooper_v1": 22926
     },
     "heroBodyTargets": [
       {
@@ -14582,7 +14582,63 @@
       "minRecessStuds": 0.01,
       "note": "folds and scars are cut into the skull skin (grooves.py), before bodyScale"
     },
+    "acceptedExemptions": {
+      "headSlivers": [
+        {
+          "module": "body.Head.human_m_plain",
+          "measured": 5,
+          "cap": 5,
+          "reason": "iris, lash and mouth discs of the reviewed human_people.py head are thinner than the kit's sliver limit; thickening them would change the face"
+        },
+        {
+          "module": "body.Head.human_m_scarred",
+          "measured": 5,
+          "cap": 5,
+          "reason": "iris, lash and mouth discs of the reviewed human_people.py head are thinner than the kit's sliver limit; thickening them would change the face"
+        },
+        {
+          "module": "body.Head.human_m_veteran",
+          "measured": 5,
+          "cap": 5,
+          "reason": "iris, lash and mouth discs of the reviewed human_people.py head are thinner than the kit's sliver limit; thickening them would change the face"
+        },
+        {
+          "module": "body.Head.human_m_weathered",
+          "measured": 5,
+          "cap": 5,
+          "reason": "iris, lash and mouth discs of the reviewed human_people.py head are thinner than the kit's sliver limit; thickening them would change the face"
+        }
+      ],
+      "hairNeedles": [
+        {
+          "style": "human_m_crop",
+          "measured": 30,
+          "cap": 30,
+          "reason": "the locks of human_people.py taper to a point by design"
+        },
+        {
+          "style": "human_m_shoulder",
+          "measured": 127,
+          "cap": 127,
+          "reason": "the locks of human_people.py taper to a point by design"
+        },
+        {
+          "style": "human_m_side-part",
+          "measured": 25,
+          "cap": 25,
+          "reason": "the locks of human_people.py taper to a point by design"
+        },
+        {
+          "style": "human_m_swept",
+          "measured": 52,
+          "cap": 52,
+          "reason": "the locks of human_people.py taper to a point by design"
+        }
+      ],
+      "peltPokes": []
+    },
     "notChecked": [
+      "beards: the slot is not treated as a lower layer (NOT_LOWER), so nothing is fitted or poke-checked over a beard",
       "bent hip: the thighs (painted body, no trouser garment) pass through skirts, coats and aprons; body against garment is only checked in the standing pose",
       "hair, plaits and long beards against a turned or tilted head: the bent pose does not move the neck",
       "across part groups only every pair of options is built together, not every full combination"

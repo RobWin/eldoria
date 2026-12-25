@@ -41,3 +41,36 @@ for (const sex of ['m', 'f']) {
     }
   });
 }
+
+// accepted exemptions of the generator QA: exact module/style pairs and measured counts, nothing else
+const heads = (sex, faces, n) => faces.map(f => [`body.Head.human_${sex}_${f}`, n]);
+const EXEMPT = {
+  m: {
+    headSlivers: heads('m', ['plain', 'scarred', 'veteran', 'weathered'], 5),
+    hairNeedles: [['human_m_crop', 30], ['human_m_shoulder', 127], ['human_m_side-part', 25], ['human_m_swept', 52]],
+    peltPokes: [],
+  },
+  f: {
+    headSlivers: heads('f', ['browcut', 'plain', 'scarred', 'weathered'], 9),
+    hairNeedles: [['human_f_braids', 27], ['human_f_bun', 44], ['human_f_ponytail', 61], ['human_f_wavy', 214]],
+    peltPokes: [['human_f_trap_jerkin+human_f_trap_mantle', 1], ['human_f_wavy+human_f_trap_mantle', 7]],
+  },
+};
+
+for (const sex of ['m', 'f']) {
+  test(`human ${sex} QA: every exemption is listed with its measured count, cap and reason`, () => {
+    const { qa } = json(`assets/specs/characters-hero-human-${sex}-v1.json`);
+    assert.deepEqual(Object.keys(qa.acceptedExemptions).sort(), Object.keys(EXEMPT[sex]).sort());
+    for (const [name, rows] of Object.entries(qa.acceptedExemptions)) {
+      const got = rows.map(r => [r.module ?? r.style ?? `${r.lower}+${r.garment}`, r.measured]);
+      assert.deepEqual(got, EXEMPT[sex][name], name);
+      for (const r of rows) {
+        assert.equal(r.cap, r.measured);
+        assert.ok(r.reason.length > 20);
+      }
+    }
+    assert.match(qa.acceptedFindingsNote, /acceptedExemptions/);
+    assert.ok(qa.notChecked.some(n => n.includes('NOT_LOWER')));
+    assert.deepEqual(qa.moduleErrors, []);
+  });
+}

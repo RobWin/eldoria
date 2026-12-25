@@ -93,10 +93,6 @@ PAIRS = {
             (95, 'layered garments of one outfit seat into each other'),
         ('human_f_braids', 'human_f_smith_bib', 'cross'):
             (238, 'layered garments of one outfit seat into each other'),
-        ('human_f_cap', 'human_f_mil_collar', 'cross'):
-            (8, 'layered garments of one outfit seat into each other'),
-        ('human_f_cap', 'human_f_trap_mantle', 'cross'):
-            (28, 'layered garments of one outfit seat into each other'),
         ('human_f_guards', 'human_f_mil_skirt', 'cross'):
             (18, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_guards', 'human_f_smith_apron', 'cross'):
@@ -105,10 +101,6 @@ PAIRS = {
             (66, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_guards', 'human_f_way_skirt', 'cross'):
             (84, 'the hem of the lower garment hangs over the top of the shin wrapping'),
-        ('human_f_kettle', 'human_f_mil_collar', 'cross'):
-            (8, 'layered garments of one outfit seat into each other'),
-        ('human_f_kettle', 'human_f_trap_mantle', 'cross'):
-            (28, 'layered garments of one outfit seat into each other'),
         ('human_f_mil_collar', 'human_f_mil_shoulders', 'cross'):
             (58, 'layered garments of one outfit seat into each other'),
         ('human_f_mil_gambeson', 'human_f_mil_shoulders', 'cross'):
@@ -127,6 +119,24 @@ PAIRS = {
             (238, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_way_sleeves', 'human_f_way_tunic', 'cross'):
             (98, 'layered garments of one outfit seat into each other'),
+    },
+}
+# named exemptions: key -> cap = measured count (islands, needle faces, poking vertices of the worst instance); a higher
+# count or a stale entry fails the build
+def _heads(sex, faces, islands):
+    return {f"body.Head.human_{sex}_{face}": islands for face in faces}
+
+
+EXEMPT = {
+    "m": {
+        "headSlivers": _heads("m", ("plain", "weathered", "scarred", "veteran"), 5),
+        "hairNeedles": {"human_m_crop": 30, "human_m_shoulder": 127, "human_m_side-part": 25, "human_m_swept": 52},
+        "peltPokes": {},
+    },
+    "f": {
+        "headSlivers": _heads("f", ("plain", "weathered", "scarred", "browcut"), 9),
+        "hairNeedles": {"human_f_braids": 27, "human_f_bun": 44, "human_f_ponytail": 61, "human_f_wavy": 214},
+        "peltPokes": {("human_f_trap_jerkin", "human_f_trap_mantle"): 1, ("human_f_wavy", "human_f_trap_mantle"): 7},
     },
 }
 WRIST = {'m': {'Left': 63, 'Right': 57}, 'f': {'Left': 65, 'Right': 63}}

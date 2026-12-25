@@ -234,30 +234,49 @@ HAIR_PIECES = {"m": {}, "f": {"braids": 5, "bun": 4, "ponytail": 4}}  # tail tie
 BEARDS = {"boxed": "short boxed beard", "full": "full beard", "long": "long beard", "goatee": "goatee"}
 
 
-def _under_hair(c, sex):
+def _under_hair(c):
     """What shows below a hat: a light band round the neck (the under-hat idea of human_people.py with fewer columns,
-    to keep the hat inside the shell budget); women keep the tied tail."""
-    n, rows, outer, inner = 17, 4, [], []
+    to keep the hat inside the shell budget). No tail for women: a loose one floated below the band."""
+    n, rows, outer, inner = 17, 5, [], []
     for i in range(n):
         phi = 78 + 204 * i / (n - 1)
         a = phi if phi <= 180 else 360 - phi
         y0, y1 = hp.interp(hp.NAPE, a), hp.interp([(70, 0.24), (80, 0.31), (180, 0.31)], a)
         ys = [y0 + (y1 - y0) * j / (rows - 1) for j in range(rows)]
-        outer.append([hp.skull_pt(y, phi, 0.008 if j in (0, rows - 1) else 0.030) for j, y in enumerate(ys)])
+        outer.append([hp.skull_pt(y, phi, 0.014 if j in (0, rows - 1) else 0.046) for j, y in enumerate(ys)])
         inner.append([hp.skull_pt(y, phi, 0.003) for y in ys])
     g = ob.Geo()
     hp.shell(g, outer, inner, HAIR, closed=False)
-    if sex == "f":
-        hb.sweep(g, [(0, -0.20, 0.33), (0, -0.36, 0.49), (0.02, -0.56, 0.57), (0.03, -0.80, 0.54)],
-                 [0.07, 0.11, 0.085, 0.008], HAIR, segs=8)
     c.geo.merge(vc.Geo.adopt(g))
 
 
-def _dome(c, mat, y, radii, segs=14, z=0.02):
-    centre = Vector((0.0, y, z))
-    rings = [vc.R(y + radii[1] * math.sin(math.radians(a)), radii[0] * math.cos(math.radians(a)),
-                  radii[2] * math.cos(math.radians(a)), cz=z, e=2.0) for a in (0, 20, 40, 58, 74)]
-    vc.loft(c.geo, rings, mat, segs=segs, bottom=tuple(centre), top=(0, y + radii[1], z))
+def _dome(c, mat, band_top, top, segs=32):
+    """Crown of a hat that starts INSIDE the band built before it: per azimuth its lower rings are pulled in from the
+    measured band surface, so no dome triangle can pass through the band. Returns the profile point (azimuth, angle)."""
+    band = vc.Surface(c.geo)
+    y0 = band_top - 0.01
+    radius = [band.radius(band_top - 0.02, 360 * k / segs) - 0.02 for k in range(segs)]
+    low = [band.radius(band_top - 0.06, 360 * k / segs) - 0.035 for k in range(segs)]
+
+    def point(a, t, r=None):
+        r = radius[round(a * segs / 360) % segs] if r is None else r
+        t = math.radians(t)
+        return vc.pol(y0 + (top - y0) * math.sin(t), a, r * math.cos(t))
+
+    rings = [[vc.pol(band_top - 0.06, 360 * k / segs, low[k]) for k in range(segs)]]
+    rings += [[point(360 * k / segs, t) for k in range(segs)] for t in (0, 20, 40, 58, 74)]
+    verts = [v for ring in rings for v in ring] + [Vector((0, band_top - 0.06, 0)), Vector((0, top, 0))]
+    a, b = len(verts) - 2, len(verts) - 1
+    faces = []
+    for k in range(segs):
+        n = (k + 1) % segs
+        faces.append([a, n, k])
+        faces += [[j * segs + k, j * segs + n, (j + 1) * segs + n, (j + 1) * segs + k] for j in range(len(rings) - 1)]
+        faces.append([(len(rings) - 1) * segs + k, (len(rings) - 1) * segs + n, b])
+    if vc.signed_volume(verts, faces) < 0:
+        faces = [f[::-1] for f in faces]
+    c.geo.add(verts, faces, mat)
+    return point
 
 
 def _brim(c, mat, y, inner, outer, drop, segs=18):
@@ -309,26 +328,26 @@ def hat_cap(c, sex):
     """Felt-and-leather cap with a narrow turned-up brim."""
     L, D = M("Leather"), M("LeatherDark")
     c.wrap_noear(D, 0.255, 0.40, rows=3, cols=16, t=0.095, emb=0.05)
-    _dome(c, L, 0.33, (0.575, 0.36, 0.625))
+    _dome(c, L, 0.40, 0.69)
     _brim(c, D, 0.30, (0.54, 0.58), (0.66, 0.73), -0.05)
     ellipsoid(c.geo, (0, 0.69, 0.02), (0.07, 0.05, 0.07), D, u=8, v=4)
-    _under_hair(c, sex)
+    _under_hair(c)
 
 
 def hat_kettle(c, sex):
     """Plain iron kettle helmet with a riveted band and a wide sloping brim."""
     I, D = M("Iron"), M("IronDark")
     c.wrap_noear(D, 0.255, 0.39, rows=3, cols=16, t=0.10, emb=0.05)
-    _dome(c, I, 0.33, (0.575, 0.42, 0.625))
+    point = _dome(c, I, 0.39, 0.75)
     _brim(c, I, 0.31, (0.54, 0.58), (0.82, 0.88), 0.11, segs=22)
     for k in range(6):
         a = 2 * math.pi * (k + 0.5) / 6
         h = vc.Surface(c.geo).ray((3 * math.sin(a), 0.36, 0.02 - 3 * math.cos(a)), (-math.sin(a), 0, math.cos(a)))
         if h:
             ellipsoid(c.geo, tuple(h[0]), (0.030, 0.030, 0.030), D, u=5, v=3)
-    comb = vc.spline([(0, 0.42, -0.60), (0, 0.66, -0.40), (0, 0.76, 0.02), (0, 0.66, 0.44), (0, 0.42, 0.64)], per=3)
+    comb = vc.spline([tuple(v) for v in (point(0, 4), point(0, 48), Vector((0, 0.755, 0)), point(180, 48), point(180, 4))], per=3)
     vc.tube(c.geo, comb, [0.030] * len(comb), D, segs=5, up=(1, 0, 0))
-    _under_hair(c, sex)
+    _under_hair(c)
 
 
 # --------------------------------------------------------------------------- outfits
@@ -749,24 +768,75 @@ def register(helpers, sex):
     ov.FIT_SKIP.update(style_id(sex, n) for n in ("mil_collar", "trap_mantle"))  # own smooth shapes
     S("wraps", "clothes", "shell", "wool leg wraps with leather cords", "LowerLeg", "armour", leg_wraps)
     S("guards", "armour", "shell", "leather shin guards with an iron spine", "LowerLeg", "armour", shin_guards)
-    ov.NEEDLE_OK = {*ov.NEEDLE_OK, "hair"}  # the locks of human_people.py taper to a point by design
-    shape_qa = ov.module_shape_qa
-
-    def head_features(lib):
-        """Iris, lash and mouth discs of the reviewed human_people heads are thinner than the kit's sliver limit; they are
-        kept as sculpted (thickening them changes the face), so that one finding is dropped for these heads only."""
-        errs, rows = shape_qa(lib)
-        keep = lambda mid: not mid.startswith("body.Head.human_")
-        return ([e for e in errs if keep(e.split(":")[0]) or "sliver" not in e],
-                [r for r in rows if keep(r["module"]) or "thickness" not in r])
-
-    ov.module_shape_qa = head_features
+    list_exemptions(sex)
     BELT_HI_RES[0] = sex == "f"
-    exempt = ov.ear_exempt
-    tufted = {(f"human_{sex}_wavy", f"human_{sex}_trap_mantle"), (f"human_{sex}_trap_jerkin", f"human_{sex}_trap_mantle")}
-    # loose pelt tufts: waist-length hair falls over them and one jerkin vertex shows between them, as on a real pelt
-    ov.ear_exempt = lambda low, vi, g: exempt(low, vi, g) or (getattr(low, "style", ""), getattr(g, "style", "")) in tufted
     ov.NOT_LOWER.add("beard")  # it hangs over the collar: nothing is fitted around it
+
+
+# --------------------------------------------------------------------------- accepted exemptions (named, counted, capped)
+EXEMPT_REASONS = {
+    "headSlivers": "iris, lash and mouth discs of the reviewed human_people.py head are thinner than the kit's sliver limit; "
+                   "thickening them would change the face",
+    "hairNeedles": "the locks of human_people.py taper to a point by design",
+    "peltPokes": "loose pelt tufts: long hair falls over them and the jerkin shows between them, as on a real pelt",
+}
+FOUND = {}  # (list name, key) -> count measured where the finding is filtered
+
+
+def list_exemptions(sex):
+    """Filters exactly the listed findings (hero_human_overlaps.EXEMPT) up to their cap; over the cap the finding stays an
+    error, and finish_spec fails on a listed entry that no longer occurs."""
+    import hero_human_overlaps as hho
+    caps = hho.EXEMPT[sex]
+    shape_qa, assembled = ov.module_shape_qa, vc_qa.assembled_qa
+
+    def accepted(name, key, count):
+        FOUND[(name, key)] = max(FOUND.get((name, key), 0), count)
+        return count <= caps[name].get(key, 0)
+
+    def shape_listed(lib):
+        errs, rows = shape_qa(lib)
+        drop = []
+        for mid, m in lib.modules.items():
+            mine = [r for r in rows if r["module"] == mid]
+            slivers = sum("thickness" in r for r in mine)
+            needles = sum(r.get("needleFaces", 0) for r in mine)
+            if slivers and mid.startswith("body.Head.human_") and accepted("headSlivers", mid, slivers):
+                drop.append((mid, "thickness", "is a sliver"))
+            if needles and m.kind != "body" and ov.slot_name(m) == "hair" and accepted("hairNeedles", m.style, needles):
+                drop.append((mid, "needleFaces", "needle-thin faces"))
+        errs = [e for e in errs if not any(e.startswith(mid + ":") and text in e for mid, _k, text in drop)]
+        rows = [r for r in rows if not any(r["module"] == mid and key in r for mid, key, _t in drop)]
+        return errs, rows
+
+    def assembled_listed(inst, *args, **kw):
+        rep, errs = assembled(inst, *args, **kw)
+        style = {m.id: m.style for m in inst.mods}
+        for row in list(rep["pokes"]):
+            pair = (style[row["lower"]], style[row["garment"]])
+            if pair in caps["peltPokes"] and accepted("peltPokes", pair, row["vertices"]):
+                rep["pokes"].remove(row)
+                text = f"{inst.id}: {row['vertices']} vertices of {row['lower']} poke through {row['garment']} "
+                errs = [e for e in errs if not e.startswith(text)]
+        return rep, errs
+
+    ov.module_shape_qa, vc_qa.assembled_qa = shape_listed, assembled_listed
+
+
+def exemption_record(sex):
+    import hero_human_overlaps as hho
+    caps = hho.EXEMPT[sex]
+    for name, key in FOUND:
+        print("EXEMPT", name, key, "measured", FOUND[(name, key)], "cap", caps[name].get(key))
+    stale = [f"{name}: {key}" for name, rows in caps.items() for key in rows if (name, key) not in FOUND]
+    if stale:
+        raise SystemExit(f"stale accepted exemptions (remove them): {stale}")
+    out = {}
+    for name, rows in caps.items():
+        out[name] = [{**({"lower": key[0], "garment": key[1]} if name == "peltPokes" else {"style" if name == "hairNeedles" else "module": key}),
+                      "measured": FOUND[(name, key)], "cap": cap, "reason": EXEMPT_REASONS[name]}
+                     for key, cap in sorted(rows.items())]
+    return out
 
 
 def slots(sex):
@@ -896,7 +966,14 @@ def finish_spec(spec, sex):
     spec["qa"]["faceGrooves"] = {"byFace": GROOVE_QA, "vertexToleranceStuds": grooves.TOL, "skinFaceToleranceStuds": grooves.FACE_TOL,
                                  "minRecessStuds": grooves.MIN_RECESS,
                                  "note": "folds and scars are cut into the skull skin (grooves.py), before bodyScale"}
+    spec["qa"]["acceptedExemptions"] = exemption_record(sex)
+    spec["qa"]["acceptedFindingsNote"] = (
+        "accepted: the named joint balls in qa.acceptedFindings, the named and capped entries of qa.acceptedExemptions "
+        "(sliver islands of the reused heads, needle-thin hair locks, pelt tufts poked by hair or jerkin; measured = vertices, "
+        "islands or faces, per pair the worst instance) and the capped overlaps in qa.crossQa and qa.kitQa.pairs; every "
+        "other finding is an error")
     spec["qa"]["notChecked"] = [
+        "beards: the slot is not treated as a lower layer (NOT_LOWER), so nothing is fitted or poke-checked over a beard",
         "bent hip: the thighs (painted body, no trouser garment) pass through skirts, coats and aprons; body against garment is "
         "only checked in the standing pose",
         "hair, plaits and long beards against a turned or tilted head: the bent pose does not move the neck",
@@ -951,7 +1028,8 @@ def race_row(helpers, sex):
         "renderSheets": lambda insts, out, threads: render_sheets(insts, out, threads, sex),
         "bodyType": f"hero_{key}", "proportions": key, "bodyTable": _scale_table(sex),
         "crossOk": cross, "kitPairOk": pairs, "acceptedFindings": accepted, "unresolvedFailures": [],
-        "acceptedNote": "only the named, capped human findings in qa.acceptedFindings; every other finding is an error",
+        "acceptedNote": "only the named, capped human findings in qa.acceptedFindings and qa.acceptedExemptions and the capped overlaps; every "
+                        "other finding is an error",
         "finishSpec": lambda spec: finish_spec(spec, sex),
         "presets": presets(sex),
     }
