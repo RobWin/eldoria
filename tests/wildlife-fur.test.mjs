@@ -24,6 +24,16 @@ test('spec records the three fur maps with matching size and hash', () => {
   }
 });
 
+test('deer fur report is current: its three map hashes equal the committed maps', () => {
+  const rep = JSON.parse(read('assets/textures/creatures/creatures-deer-v1/creatures-deer-v1_fur-report.json').toString('utf8'));
+  assert.equal(rep.assetId, 'creatures-deer-v1');
+  assert.deepEqual(Object.keys(rep.maps).sort(), ['color', 'normal', 'roughness']);
+  for (const m of Object.values(rep.maps)) {
+    const p = `assets/textures/creatures/creatures-deer-v1/${m.file}`;
+    assert.equal(crypto.createHash('sha256').update(read(p)).digest('hex'), m.sha256, `${p}: report is stale, re-run fur_texture.py --force --report`);
+  }
+});
+
 test('spec and catalog describe the fur blend and its provenance', () => {
   assert.ok(fs.existsSync(path.join(root, spec.textured.blend)));
   assert.equal(spec.textured.material, 'Deer_Fur');
