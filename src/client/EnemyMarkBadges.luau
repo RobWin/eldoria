@@ -6,7 +6,8 @@
 	render(marks) draws one snapshot { { slot, enemy, race? } }: per enemy one BillboardGui with a race icon
 	              ringed in the slot colour per marking player. An enemy that streams in again gets its badge
 	              back with the next snapshot (1 Hz).
-	Runtime behaviour is UNVERIFIED in Studio.
+	The row hangs 0.5 stud over the enemy's top (NavigationParty.badgeOffsetY). The new height and the see-through
+	rule are not run in Studio.
 ]]
 
 local Players = game:GetService("Players")
@@ -144,13 +145,18 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 	local function draw(root: BasePart, marks): BillboardGui
 		local layout = NavigationParty.badgeLayout(#marks)
 		local healthBar = root:FindFirstChild("HealthBar")
-		local height = if healthBar and healthBar:IsA("BillboardGui") then healthBar.StudsOffset.Y else 4
+		local barY = if healthBar and healthBar:IsA("BillboardGui") then healthBar.StudsOffset.Y else nil
+		local head = if root.Parent ~= nil then root.Parent:FindFirstChild("Head") else nil
+		local headPart = if head ~= nil and head:IsA("BasePart") then head else nil
+		local headCentreY = if headPart ~= nil then headPart.Position.Y - root.Position.Y else nil
+		local height =
+			NavigationParty.badgeOffsetY(root.Size.Y, headCentreY, headPart and headPart.Size.Y, barY)
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "EldoriaEnemyMarks"
 		gui.ResetOnSpawn = false
 		gui.AlwaysOnTop = true
 		gui.Size = UDim2.fromOffset(layout.width, layout.height)
-		gui.StudsOffset = Vector3.new(0, height + 0.7, 0) -- the point of EldoriaEnemyNameplate
+		gui.StudsOffset = Vector3.new(0, height, 0) -- 0.5 stud over the enemy's top
 		gui.SizeOffset = Vector2.new(0, layout.sizeOffsetY)
 		for index, mark in ipairs(marks) do
 			drawBadge(gui, mark, layout.centers[index])
@@ -183,6 +189,8 @@ function EnemyMarkBadges.create(playerGui: Instance, deps)
 			for _, mark in ipairs(group) do
 				table.insert(parts, mark.slot .. ":" .. tostring(mark.race))
 			end
+			-- A Head that streams in later changes the signature and so redraws the row.
+			table.insert(parts, if enemy:FindFirstChild("Head") ~= nil then "head" else "nohead")
 			local signature = table.concat(parts, ",")
 			local root = livingRoot(enemy)
 			local entry = shown[enemy]

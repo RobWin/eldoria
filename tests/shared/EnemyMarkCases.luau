@@ -399,7 +399,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "enemy mark: badges sit side by side above the nameplate without overlap",
+		name = "enemy mark: badges sit side by side without overlap, bottom edge on the anchor",
 		run = function(s)
 			local P = s.party
 			for count = 1, 4 do
@@ -410,16 +410,35 @@ local cases: { Case } = {
 					assert(step >= P.BADGE_SIZE + 6, "rings of 3 pixels do not overlap")
 				end
 				assert(layout.centers[count] + P.BADGE_SIZE / 2 + 3 <= layout.width, "inside the row")
-				local bottom = (layout.sizeOffsetY - 0.5) * layout.height
-				assert(bottom >= P.NAMEPLATE_HEIGHT, "above the nameplate")
+				assert(layout.sizeOffsetY == 0.5, "bottom edge on the point")
 			end
-			local plate = s.read("src/client/EldoriaEnemyNameplate.client.luau")
-			assert(has(plate, "UDim2.fromOffset(220, " .. P.NAMEPLATE_HEIGHT .. ")"), "nameplate height")
-			local offset = "Vector3.new(0, height + 0.7, 0)"
+		end,
+	},
+	{
+		name = "enemy mark: badge anchor sits 0.5 stud over humanoid, troll and quadruped tops",
+		run = function(s)
+			local P = s.party
+			assert(P.NAMEPLATE_HEIGHT == nil, "nameplate lift removed")
+			assert(math.abs(P.badgeOffsetY(2, 1.5, 1, 4) - 2.5) < 1e-9, "humanoid: head top 2")
+			assert(math.abs(P.badgeOffsetY(4, 3.5, 2, 7) - 5) < 1e-9, "troll: head top 4.5")
+			assert(math.abs(P.badgeOffsetY(2, 0.5, 1, 3) - 1.5) < 1e-9, "quadruped: root top wins")
+		end,
+	},
+	{
+		name = "enemy mark: badge anchor without Head, without bar and clamped under the bar",
+		run = function(s)
+			local P = s.party
+			assert(math.abs(P.badgeOffsetY(2, nil, nil, nil) - 1.5) < 1e-9, "headless, no bar: default 4")
 			assert(
-				has(plate, offset) and has(s.read("src/client/EnemyMarkBadges.luau"), offset),
-				"same anchor point"
+				math.abs(P.badgeOffsetY(3, nil, nil, 6) - 3) < 1e-9,
+				"headless: bar minus 2 minus half root"
 			)
+			assert(math.abs(P.badgeOffsetY(2, 5, 2, 5) - 3.6) < 1e-9, "clamped to bar - 1.4")
+			assert(math.abs(P.badgeOffsetY(2, 5, 2, nil) - 6.5) < 1e-9, "no bar: no clamp")
+			local badges = s.read("src/client/EnemyMarkBadges.luau")
+			assert(has(badges, "NavigationParty.badgeOffsetY("), "client uses the function")
+			assert(has(badges, "Vector3.new(0, height, 0)"), "one fixed anchor")
+			assert(has(badges, '"head" else "nohead"'), "a streamed-in Head redraws")
 		end,
 	},
 	{

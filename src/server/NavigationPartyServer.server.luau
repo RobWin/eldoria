@@ -14,7 +14,7 @@
 	Teammate positions are sent (1 Hz) only when the player's mode rules allow it (never in Hardcore). Pings
 	are a deliberate act of a teammate and are sent in every mode. Honest limit: characters replicate anyway,
 	so hiding teammate positions in Hardcore is information design, not anti-cheat.
-	Runtime behaviour is UNVERIFIED in Studio.
+	Runtime behaviour is only partly verified in Studio (see docs/NAVIGATION-DESIGN.md for what has not run).
 ]]
 
 local Players = game:GetService("Players")

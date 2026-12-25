@@ -425,11 +425,31 @@ function NavigationParty.nearAim(
 	return out
 end
 
--- Badge row in pixels. It hangs on the same point as the enemy nameplate (bottom edge there, NAMEPLATE_HEIGHT
--- tall) and is lifted over it in pixels, so the two never overlap at any distance.
-NavigationParty.NAMEPLATE_HEIGHT = 30
+-- Badge row in pixels, hung 0.5 stud over the top of the enemy (its bottom edge on the anchor point).
 NavigationParty.BADGE_SIZE = 22
-local BADGE_GAP, BADGE_PAD, NAMEPLATE_GAP = 6, 3, 4
+local BADGE_GAP, BADGE_PAD = 6, 3
+
+-- Anchor height in studs relative to the root part centre. rootSizeY: root part height. headCentreY/headSizeY:
+-- Head centre relative to the root centre and its height (nil without a Head). barY: StudsOffset.Y of the
+-- enemy HealthBar BillboardGui (nil without one); the row never goes higher than 1.4 studs under it.
+function NavigationParty.badgeOffsetY(
+	rootSizeY: number,
+	headCentreY: number?,
+	headSizeY: number?,
+	barY: number?
+): number
+	local top
+	if headCentreY ~= nil and headSizeY ~= nil then
+		top = math.max(rootSizeY / 2, headCentreY + headSizeY / 2)
+	else
+		top = math.max(rootSizeY / 2, (barY or 4) - 2 - rootSizeY / 2)
+	end
+	local offset = top + 0.5
+	if barY ~= nil then
+		offset = math.min(offset, barY - 1.4)
+	end
+	return offset
+end
 
 export type BadgeLayout = { width: number, height: number, sizeOffsetY: number, centers: { number } }
 
@@ -444,7 +464,7 @@ function NavigationParty.badgeLayout(count: number): BadgeLayout
 		width = count * size + math.max(count - 1, 0) * BADGE_GAP + 2 * BADGE_PAD,
 		height = height,
 		-- BillboardGui.SizeOffset counts in own sizes: 0.5 puts the bottom edge on the point.
-		sizeOffsetY = 0.5 + (NavigationParty.NAMEPLATE_HEIGHT + NAMEPLATE_GAP) / height,
+		sizeOffsetY = 0.5,
 		centers = centers,
 	}
 end
