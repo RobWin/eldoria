@@ -118,9 +118,9 @@ Paid flows never grant from the client: `MarketplaceService.ProcessReceipt` -> `
 7. **Paid paths** (`PlotGrant`, convenience stash tiers) via `ReceiptLedger`/`ProcessReceipt`; only after #12, #16, #17 and PolicyGate approval.
 8. **Recovery drills**: crash/replay tests, snapshot restore, audit queries.
 
-### Slice B1 status (session logic; wired session-only on the hub since the hideout slices B2/C, Studio purchases only)
+### Slice B1 status (session logic; wired session-only on the hub since the hideout slices B2/C)
 - `Settlement.layout` packs on a flat occupancy board (same first-fit rules as `GridInventory.autoPlace`; a full 10x36 house no longer stalls). `stash.capacity` is set to W*H together with the stage. `port.grid(player, stage)` is per player.
-- `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> commit. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
+- `SettlementSession.handle` takes the intent `{ kind = "purchase", opId, expectedRevision (hideout revision), toStage }`: plan (`Hideout.plan`) -> price check -> reserve a plot (`HideoutPlots`, first purchase only, one plot >= 96 per userId) -> remove the price -> commit. Grant permission is the injected `port.canPurchase`; without it nothing changes ("purchases not available").
 - The stage travels as an optional field through freeze/import, the transit record, `RealmReturn` and `ExpeditionWorld` (ADR 0024). Wired later: remotes, client, plots and buildings (`EldoriaSettlement.server.luau`, `HideoutBuilder`, decisions in `HideoutRules`). Not done: Studio run evidence, saves (#12).
 
 ## 10. Proposed issue structure
@@ -166,9 +166,34 @@ The Systems42 rule applies: no edit of the PRD or `sys42/spec` (and nothing in `
 
 **FR-007** stays unchanged (no essential progression gate requiring Robux), which is why the earnable path is mandatory. **ADR 0018** needs a short addendum when approved: paid stash capacity and land are allowed product classes; random paid items and paid power remain forbidden. #80 ("optional Robux shortcuts for stash room and gear") should be reworded accordingly (gear that is power remains excluded).
 
-## Update: hideout start slice (wired session-only on the hub, Studio purchases only)
+## Update: hideout start slice (wired session-only on the hub)
 
 - **Three stash tiers** replace the five: `stash.t1` 10x15 free (campfire), `stash.t2` 10x24 earned (tent), `stash.t3` 10x36 earned (house), one tab each. Stages: none -> campfire (the plot is bought) -> tent -> house; pure planner `src/shared/Eldoria/Hideout.luau` (idempotent by opId, bounded ledger, skip/duplicate/stale rejected). A test pins its grid sizes to the tiers in `CampDefs`.
 - **Land plot** `plot.grid.hub.1` is tier 96 and has no `requirement` any more (land is bought before the campfire; the field is optional).
 - **Grid mode** in `Settlement` (optional, injected `GridInventory`, classifier and caps): capacity is W*H cells, positions are re-derived by first-fit, an over-full stash keeps everything and only blocks new stacks, `Settlement.unplaced` lists what does not fit. Record caps in the stash: weapons 64 - 30 - 1 = 33, shields 32 - 7 - 1 = 24; import and the credit-back after a partial removal bypass every cap. The carried count 30 is provisional.
-- **Status:** Lune tests plus server/client wiring on the hub (session-only, purchases only in Studio via `HideoutRules.canPurchase`). No Studio run evidence yet, no saves. The persisted shape exists but is unwired (section 4).
+- **Status:** Lune tests plus server/client wiring on the hub (session-only; `HideoutRules.canPurchase` allows the hub and the sandbox, live and in Studio, see the next section). No Studio run evidence yet, no saves. The persisted shape exists but is unwired (section 4).
+
+## Update: session-only progression loop (2026-12-25)
+
+Issue #2, so that the owner can test a real loop in the published Hub and in "Vier Reiche". Nothing is saved, no DataStore is written, nothing costs Robux. All numbers are cheap test values, to be raised later (#20).
+
+- **Owner decision 2026-12-25:** hideout stages are paid with session-only materials and gold, not with Robux. "Do not enable purchases" in AGENTS.md means real (Robux) purchases; those stay off.
+- **Gold (reuse decision):** gold is the existing item `BanditCoin`, shown as "Gold". The id stays and there is no second coin and no wallet. This differs from decision 2 in section 11 (a separate Gold currency item instead of a loot coin); it applies to this session-only test, and the durable currency (#10, #12) is still open.
+- **Sources:** Bandit 1-3; OrcRaider, ElfRogue and DwarfOutlaw 1-2 (DwarfOutlaw no longer drops IronOre); quest `goblin_trouble` 5. Quests restart on every server, so this reward repeats per server, also per realm server. That is accepted for the test.
+- **Workbench:** level 2 costs 10 Wood, 5 Stone, 3 gold; level 3 costs 15 Stone, 5 Herb, 6 gold. `Settlement.UPGRADE_COSTS` and the workbench rows of `CampDefs` are equal (pinned by a test).
+- **Hideout stages** (`Hideout.COSTS`): campfire 6 Wood, 3 Stone; tent 10 Wood, 1 WolfPelt, 4 gold; house 15 Wood, 10 Stone, 8 gold. The costs of `stash.t1` to `stash.t3` and `plot.grid.hub.1` in `CampDefs` are different on purpose: they are provisional camp values that nothing charges.
+- **Payment:** replay check, price check, plot reservation, observed removal, then the stage. If a removal falls short or the stage cannot be applied, the materials go back and a newly reserved plot is freed. What cannot be given back is named to the player.
+- **Recipes that need the workbench:**
+
+| Level | Recipe | Cost |
+| --- | --- | --- |
+| 2 | LeatherCap | 1 WolfPelt, 1 gold |
+| 2 | LeatherJerkin | 2 WolfPelt, 2 gold |
+| 2 | IronHelm | 3 IronOre, 2 gold |
+| 3 | CopperRing | 2 IronOre, 3 gold |
+| 3 | WardAmulet | 1 IronOre, 3 Herb, 4 gold |
+
+  All older recipes stay open everywhere. The server checks the level; a realm has no settlement, so there these recipes are refused and shown as hub-only.
+- **Materials in "Vier Reiche":** Wood, Stone, Herb and IronOre come from loot chests, WolfPelt from the wolves in the default camp packs. Whether the published map has such a camp was not checked.
+- **Plots:** a live hub without any part tagged `HomePlot` makes its own four plots, 110 studs apart on the +Z side of the settlement chest. As soon as one such part exists, only the tagged plots count. A live sandbox still has no fallback plots, so without a tagged plot the campfire is refused there and nothing is charged.
+- **Status:** Lune tests only. Not run in Studio or on a live server.

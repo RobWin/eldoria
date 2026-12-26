@@ -36,7 +36,7 @@ Wer im Run stirbt, verliert die ungesicherte Beute. Verlorene Ausrüstung sorgt 
 
 Bezahlter Lagerplatz bekommt eine Obergrenze und ist immer auch erspielbar (Camp-Plan §13).
 
-Heute im Code stehen nur Material-Kosten (Stufe 2: 20 Holz + 10 Stein, Stufe 3: 30 Stein + 10 Kraut). Vorschlag neu: Stufe 1 Grundausrüstung; Stufe 2 bessere Waffen und Rüstung (10x Erz, 1 Relikt, 500 Gold); Stufe 3 starke Ausrüstung (30x Erz, 1 Boss-Relikt, 2000 Gold). Die einfachen Rezepte bleiben auch ohne Werkbank im Run möglich.
+Heute im Code stehen günstige Testkosten (Stufe 2: 10 Holz + 5 Stein + 3 Gold, Stufe 3: 15 Stein + 5 Kraut + 6 Gold). Vorschlag neu: Stufe 1 Grundausrüstung; Stufe 2 bessere Waffen und Rüstung (10x Erz, 1 Relikt, 500 Gold); Stufe 3 starke Ausrüstung (30x Erz, 1 Boss-Relikt, 2000 Gold). Die einfachen Rezepte bleiben auch ohne Werkbank im Run möglich.
 
 Regeln: feste, sichtbare Kosten und Ergebnisse. Keine Fehlschlag-Chance beim Ausbauen oder Herstellen, keine Lootboxen, keine gekauften Glücks-Boni.
 

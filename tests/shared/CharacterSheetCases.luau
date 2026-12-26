@@ -221,6 +221,33 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "charsheet recipeLock: hub-only without a settlement, else the needed level until it is reached",
+		run = function(s)
+			local lock = s.layout.recipeLock
+			local open, gated = { Ingredients = {} }, { workbenchLevel = 2, Ingredients = {} }
+			assert(lock(open, nil, false) == nil and lock(open, nil, true) == nil, "ungated")
+			local key, level = lock(gated, 3, false)
+			assert(key == "craft.hub_only" and level == 2, "realm")
+			for _, unknown in ipairs({ 1, "2", 0 / 0 } :: { any }) do
+				local needsKey, needsLevel = lock(gated, unknown, true)
+				assert(needsKey == "craft.needs_level" and needsLevel == 2, "too low or unreadable")
+			end
+			assert(lock(gated, nil, true) == "craft.needs_level", "not known yet")
+			assert(lock(gated, 2, true) == nil and lock(gated, 3, true) == nil, "reached")
+			assert(lock(nil, 1, true) == nil, "no recipe")
+			local sheet = s.read("src/client/EldoriaCharacterSheet.luau")
+			assert(
+				string.find(
+					sheet,
+					"lock == nil and UiLayout.canCraft(recipe, inventory) and onCraft",
+					1,
+					true
+				),
+				"a locked recipe sends nothing"
+			)
+		end,
+	},
+	{
 		name = "charsheet canCraft: needs every ingredient, nil/NaN/empty safe",
 		run = function(s)
 			local l = s.layout

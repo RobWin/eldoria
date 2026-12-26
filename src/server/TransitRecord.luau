@@ -22,6 +22,7 @@ export type Record = {
 	weapons: Weapons?, -- per item the records of the stashed units, oldest first; loot or loadout are the last
 	equipped: Equipped?, -- [slot] = item id: units of the loot or loadout that were worn (a hint, never extra units)
 	stage: string?, -- hideout stage (campfire, tent, house); absent = none
+	workbench: number?, -- settlement workbench level above 1; absent = 1
 	look: Look?, -- chosen character look; absent = none
 	claimedBy: string?, -- set = tombstone, never claimable again
 }
@@ -40,6 +41,7 @@ TransitRecord.MAX_EQUIPPED = 16
 TransitRecord.MAX_LOOK_ENTRIES = 10 -- one per LookData slot
 TransitRecord.MAX_LOOK_LENGTH = 32
 TransitRecord.STAGES = table.freeze({ "campfire", "tent", "house" }) -- pinned to Hideout.STAGES by a test
+TransitRecord.MAX_WORKBENCH = 3 -- pinned to Settlement.MAX_LEVEL by a test
 local MAX_RARITY_LENGTH = 16
 local MAX_ITEM_ID_LENGTH = 64
 local MAX_SLOT_LENGTH = 16
@@ -201,6 +203,11 @@ function TransitRecord.stageOf(stage: any): string?
 	return nil
 end
 
+-- The workbench level when it is a known one above 1, else nil. The field is optional and never refuses the stash.
+function TransitRecord.workbenchOf(level: any): number?
+	return if isInteger(level, 2, TransitRecord.MAX_WORKBENCH) then level else nil
+end
+
 -- A bounded copy of the chosen look, else nil. The field is optional and never refuses the stash: anything out of
 -- bounds drops it whole. Which slots and options exist is checked where it is applied (PlayerLooks.seed).
 function TransitRecord.lookOf(look: any): Look?
@@ -256,6 +263,7 @@ function TransitRecord.build(
 		weapons = TransitRecord.weaponsOf(fields.weapons, fields.stash, isShield),
 		equipped = TransitRecord.equippedOf(fields.equipped, loot or loadout, fitsSlot),
 		stage = TransitRecord.stageOf(fields.stage),
+		workbench = TransitRecord.workbenchOf(fields.workbench),
 		look = TransitRecord.lookOf(fields.look),
 		claimedBy = nil,
 	}

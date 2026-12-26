@@ -709,7 +709,8 @@ function Port.startCrafting()
 	return true
 end
 
--- Crafts recipeId for the player. Returns true, or false plus a reason: "unknown", "ingredients",
+-- Crafts recipeId for the player. Returns true, or false plus a reason: "workbench" (plus the needed level;
+-- checked before the ingredients, nothing is consumed), "unknown", "ingredients",
 -- "station" (from canCraft), "full" (G2b-2b-1: the output would not fit the grid even after the
 -- ingredients are taken out; checked BEFORE the vendor craft, so nothing is consumed) or "failed"
 -- (craft refused after both checks passed). InventoryGrants.craft runs the pre-flight
@@ -731,6 +732,22 @@ function Port.grantsClosed(player)
 	return not (ok and open == true)
 end
 
+-- Workbench gate (#2): fn(player) -> the settlement workbench level of this player. EldoriaSettlement sets it; a place
+-- without a settlement never does. Unknown (no source, a raise, no number) refuses every recipe with a workbenchLevel.
+local workbenchLevelOf = nil
+
+function Port.setWorkbenchLevel(fn)
+	workbenchLevelOf = fn
+end
+
+local function workbenchLevel(player)
+	if workbenchLevelOf == nil then
+		return nil
+	end
+	local ok, level = pcall(workbenchLevelOf, player)
+	return if ok then level else nil
+end
+
 function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
@@ -740,6 +757,10 @@ function Port.craft(player, recipeId)
 	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
+	end
+	local recipe = ItemData.Recipes[recipeId]
+	if recipe ~= nil and not Adapter.workbenchAllows(recipe, workbenchLevel(player)) then
+		return false, "workbench", recipe.workbenchLevel
 	end
 	local can, reason = Crafting.canCraft(player, recipeId)
 	if not can then
@@ -2224,6 +2245,43 @@ function Port.startEquipment(worldDeps)
 		equipmentVisuals = EquipmentVisuals.start({
 			view = owned.view,
 			warn = worldDeps.warn,
+			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header).
+			kitFor = function(player)
+				local KitHeadgear = require(Eldoria:WaitForChild("KitHeadgear"))
+				local LookData = require(Eldoria:WaitForChild("LookData"))
+				local FigureLibrary = require(script.Parent.FigureLibrary)
+				local CharacterKitWear = require(script.Parent.CharacterKitWear)
+				return {
+					buildLayer = CharacterKitWear.buildLayer,
+					lookTexture = CharacterKitWear.lookTexture,
+					headgear = function(itemId)
+						local headgear = KitHeadgear.forItem(itemId)
+						if headgear == nil then
+							return nil
+						end
+						local chosen = {}
+						for slot, attribute in LookData.ATTRIBUTES do
+							chosen[slot] = player:GetAttribute(attribute)
+						end
+						local choice = LookData.kitChoice("Dwarf", chosen)
+						if choice == nil then
+							return nil
+						end
+						choice.headgear = headgear -- the item, not the cosmetic choice; the outfit gives the colourway
+						local plan, library = FigureLibrary.kitPlan("Dwarf", choice)
+						if plan == nil then
+							return nil
+						end
+						local layers = {}
+						for _, layer in plan.layers do
+							if layer.slot == "headgear" then
+								table.insert(layers, layer)
+							end
+						end
+						return layers, library
+					end,
+				}
+			end,
 		})
 	end)
 	if not okVis then

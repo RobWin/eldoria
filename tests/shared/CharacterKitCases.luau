@@ -358,7 +358,9 @@ local cases: { Case } = {
 				{ "EldoriaRaceSystem.server.luau", "EquipmentVisuals.luau", "EldoriaServer.server.luau" }
 			do
 				-- CharacterKitWear is wired for the player figures; the kit and its data are not.
+				-- EquipmentVisuals names the layer folder of CharacterKitWear for worn dwarf helmets.
 				local text = string.gsub(subject.read("src/server/" .. file), "CharacterKitWear", "")
+				text = string.gsub(text, "CharacterKitLayers", "")
 				expect(string.find(text, "CharacterKit", 1, true) == nil, file .. " uses the kit")
 			end
 		end,

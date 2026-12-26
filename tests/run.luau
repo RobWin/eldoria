@@ -3382,7 +3382,13 @@ local kitRules = loadPure("src/server/KitRules.luau", "KitRules")
 for _, case in ipairs(require("./shared/KitRulesCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { rules = kitRules, manifest = kitManifest, data = lookData, loc = lookLoc },
+		subject = {
+			rules = kitRules,
+			manifest = kitManifest,
+			data = lookData,
+			loc = lookLoc,
+			headgear = loadPure("src/shared/Eldoria/KitHeadgear.luau", "KitHeadgear"),
+		},
 	})
 end
 

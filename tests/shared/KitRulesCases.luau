@@ -1,6 +1,6 @@
 --!strict
 -- src/server/KitRules.luau over the generated KitManifest, and the kit slots of LookData against it.
--- Subject: { rules, manifest, data, loc }.
+-- Subject: { rules, manifest, data, loc, headgear }.
 type Case = { name: string, run: (any) -> () }
 
 local WHITE = { 255, 255, 255 }
@@ -159,21 +159,26 @@ local cases: { Case } = {
 				end
 				return out
 			end
+			-- Cosmetic headgear plus the helmets that appear through items.
+			local allHeadgear = ids("kitHeadgear")
+			for _, id in s.headgear.ids() do
+				table.insert(allHeadgear, id)
+			end
 			local total = 0
 			for _, skin in ids("kitSkin") do
 				for _, colour in ids("kitHairColor") do
 					for _, face in ids("kitFace") do
-						for _, headgear in ids("kitHeadgear") do
+						for _, headgear in allHeadgear do
 							for _, beard in ids("kitBeard") do
 								for _, outfit in ids("kitOutfit") do
 									local choice = data.kitChoice("Dwarf", {
 										kitSkin = skin,
 										kitHairColor = colour,
 										kitFace = face,
-										kitHeadgear = headgear,
 										kitBeard = beard,
 										kitOutfit = outfit,
 									})
+									choice.headgear = headgear
 									local plan = s.rules.plan(manifest, choice)
 									local found = layersByKey(plan)
 									local covered, parts = {}, 0
@@ -201,7 +206,11 @@ local cases: { Case } = {
 			local data = s.data
 			local function keys(chosen: any): string
 				local out = {}
-				for _, layer in s.rules.plan(s.manifest, data.kitChoice("Dwarf", chosen)).layers do
+				local choice = data.kitChoice("Dwarf", chosen)
+				if chosen and chosen.headgear then
+					choice.headgear = chosen.headgear -- as a worn item sets it
+				end
+				for _, layer in s.rules.plan(s.manifest, choice).layers do
 					table.insert(out, layer.key)
 				end
 				return table.concat(out, " ")
@@ -209,16 +218,59 @@ local cases: { Case } = {
 			local function has(text: string, needle: string): boolean
 				return string.find(text, needle, 1, true) ~= nil
 			end
-			local helm = keys({ kitHeadgear = "dwarf_helm", kitOutfit = "forgemaster" })
+			local helm = keys({ headgear = "dwarf_helm", kitOutfit = "forgemaster" })
 			assert(has(helm, "headgear__dwarf_helm.hearthguard__"), "default colourway")
 			assert(not has(helm, "topknot"), "no topknot under the helm")
-			local iron = keys({ kitHeadgear = "dwarf_helm", kitOutfit = "ironwatch" })
+			local iron = keys({ headgear = "dwarf_helm", kitOutfit = "ironwatch" })
 			assert(has(iron, "dwarf_helm.ironwatch") and not has(iron, "dwarf_helm.hearthguard"), "own")
-			local cap = keys({ kitHeadgear = "miner_cap", kitOutfit = "elder" })
+			local cap = keys({ headgear = "miner_cap", kitOutfit = "elder" })
 			assert(has(cap, "headgear__miner_cap__Head__fixed") and not has(cap, "topknot"), "cap")
 			assert(not has(keys(nil), "headgear__"), "bare head by default")
 			local beard = keys({ kitBeard = "dwarf_beard", kitOutfit = "forgemaster" })
 			assert(has(beard, "dwarf_beard.hearthguard"), "beard default colourway")
+		end,
+	},
+	{
+		name = "kit headgear: items map to manifest ids, an old stored cosmetic helmet degrades to the default",
+		run = function(s)
+			local head, data = s.headgear, s.data
+			assert(
+				head.forItem("IronHelm") == "dwarf_helm" and head.forItem("LeatherCap") == "miner_cap",
+				"map"
+			)
+			assert(
+				head.forItem("TravelBoots") == nil and head.forItem(nil) == nil and head.forItem(5) == nil,
+				"unmapped"
+			)
+			assert(table.isfrozen(head) and table.isfrozen(head.BY_ITEM), "frozen")
+			for item, id in head.BY_ITEM do
+				assert(s.manifest.slots.headgear.options[id] ~= nil, item .. " -> unknown " .. id)
+			end
+			for _, old in { "dwarf_helm", "miner_cap", "bogus" } do
+				assert(data.option("Dwarf", "kitHeadgear", old) == nil, old .. " is no cosmetic option")
+				assert(data.kitChoice("Dwarf", { kitHeadgear = old }).headgear == "none", old .. " degrades")
+			end
+			assert(
+				data.kitChoice("Dwarf", { kitHeadgear = "dwarf_topknot" }).headgear == "dwarf_topknot",
+				"topknot"
+			)
+		end,
+	},
+	{
+		name = "kit rules: layers carry their slot, so the headgear layers can be told apart",
+		run = function(s)
+			local choice = s.data.kitChoice("Dwarf", { kitOutfit = "ironwatch" })
+			choice.headgear = "dwarf_helm"
+			local heads, other = 0, 0
+			for _, layer in s.rules.plan(s.manifest, choice).layers do
+				if layer.slot == "headgear" then
+					heads += 1
+					assert(string.find(layer.key, "headgear__", 1, true) == 1, layer.key)
+				elseif string.find(layer.key, "headgear__", 1, true) then
+					other += 1
+				end
+			end
+			assert(heads >= 1 and other == 0, `headgear layers {heads}, unmarked {other}`)
 		end,
 	},
 	{
@@ -250,7 +302,28 @@ local cases: { Case } = {
 			check("kitSkin", manifest.skinTones)
 			check("kitFace", manifest.slots.face.options)
 			check("kitBeard", manifest.slots.beard.options)
-			check("kitHeadgear", manifest.slots.headgear.options, "none")
+			-- Cosmetic headgear is none and the topknot; helmets come only through items (KitHeadgear).
+			local cosmetic = {}
+			for id in manifest.slots.headgear.options do
+				if table.find(s.headgear.ids(), id) == nil then
+					cosmetic[id] = true
+				end
+			end
+			check("kitHeadgear", cosmetic, "none")
+			assert(cosmetic.dwarf_topknot and #slots.kitHeadgear.options == 2, "none and topknot only")
+			local together = 0
+			for _, id in s.headgear.ids() do
+				assert(manifest.slots.headgear.options[id] ~= nil and cosmetic[id] == nil, "equipment " .. id)
+				together += 1
+			end
+			for _ in cosmetic do
+				together += 1
+			end
+			local manifestCount = 0
+			for _ in manifest.slots.headgear.options do
+				manifestCount += 1
+			end
+			assert(together == manifestCount, "cosmetic plus equipment ids equal the manifest options")
 			check("kitOutfit", manifest.slots.outfit.options)
 			for i, name in manifest.slots.outfit.order do
 				assert(slots.kitOutfit.options[i].id == name, "outfit order " .. name)
