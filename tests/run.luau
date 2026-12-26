@@ -395,6 +395,21 @@ for _, case in ipairs(require("./shared/HideoutSessionCases")) do
 	})
 end
 
+-- Studio-only test save of the hub (ADR 0028): fake store and clock around the real settlement session.
+for _, case in ipairs(require("./shared/StudioTestSaveCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			testSave = loadPure("src/server/StudioTestSave.luau", "StudioTestSave"),
+			sessionModule = settlementSession,
+			settlement = settlement,
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			getItem = catalog.Get,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")
@@ -1947,6 +1962,14 @@ for _, case in ipairs(require("./shared/WorldGrantRulesCases")) do
 	})
 end
 
+-- Hub gate departure confirmation (pure rule with a fake clock, plus the wiring guard).
+for _, case in ipairs(require("./shared/HubGateConfirmCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = loadPure("src/server/TravelRules.luau", "TravelRules"), read = fs.readFile },
+	})
+end
+
 -- G2b-2b-3a: pure spill rules (fake RNG, fake spawn) plus source guards for the spill wiring.
 local spillRules = luau.load(fs.readFile("src/shared/Eldoria/SpillRules.luau"), {
 	debugName = "SpillRules",
@@ -2206,6 +2229,13 @@ moodSubject.RR = loadPure("src/shared/Eldoria/RealmRegions.luau", "RealmRegions"
 moodSubject.RG = loadPure("src/client/RegionGrade.luau", "RegionGrade")
 moodSubject.NavRealmData = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData")
 for _, case in ipairs(require("./shared/RegionMoodCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
+-- Region atmosphere of the combined place "four": particle layers, leaves, wind and post effects (data, blend, controller).
+moodSubject.AD = loadPure("src/shared/Eldoria/AtmosphereDefs.luau", "AtmosphereDefs")
+moodSubject.RA = loadPure("src/client/RegionAtmosphere.luau", "RegionAtmosphere")
+for _, case in ipairs(require("./shared/AtmosphereCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 

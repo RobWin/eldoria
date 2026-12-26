@@ -777,3 +777,16 @@ in full although cuisses and greaves leave only small parts of it visible.
 Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ by scale only; several knights differ
 mainly by the other armour pieces, trouser colour, hair and beard; the knights with the new helmets have not been rendered as a lineup; weapons are not rendered; the
 earlier lineup is Blender only, not verified in Studio.
+
+## Human kit format (rules only; no human manifest exported yet)
+
+`src/server/KitRules.luau` can also describe a human kit. Every addition is optional, so the dwarf manifest plans exactly as before (golden plans in `tests/shared/KitRulesGolden.luau`, captured before the change).
+
+- `option.colourway`: canonical colourway of an option (mesh keys), used when it has no `byOutfit`; humans need no `byOutfit`.
+- `manifest.bodyVariants = { base, shirt, trousers, shirt_trousers }`: body mesh lists that replace `slots.body`. `choice.outfit` and `choice.legs` select the key (nil or `"none"` counts as no shirt or no trousers); an outfit's `replacesBody` filters the list too.
+- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. Only layers of the optional slots, beard and headgear carry `slot`; body, face and outfit layers do not. With `bodyVariants` the `outfit` slot needs a `none` option. The human generator's `torso` and `hair` slots are named `outfit` and `hairstyle` in the manifest. An unknown id in an optional slot wears nothing.
+- `hairstyle` meshes are dropped while `choice.headgear` is not `"none"`. It is independent of `slots.hair` (the headgear extra) and `choice.hair` (the rgb colour).
+- A `footwear` option may carry `hipHeight`, which overrides the outfit's.
+- `KitRules.problems()` checks all new mesh keys, the four variant keys and the `hipHeight` range (0 to 20 exclusive).
+
+Not done: the human export (`kit_split.py` is unchanged), `LookData` and `FigureLibrary` wiring, Studio checks.

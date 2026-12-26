@@ -21,6 +21,9 @@ local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+-- Studio-only test save of the hub (ADR 0028). False everywhere else: then nothing waits and nothing is handed out.
+local StudioTestSave = require(script.Parent.StudioTestSave)
+local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsStudio(), placeBoot.role)
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
@@ -2144,8 +2147,14 @@ local function whenLoadAllows(player, decide, apply)
 	return LoadReadiness.drive(
 		function(handler)
 			local conn = player:GetAttributeChangedSignal("EldoriaLoadState"):Connect(handler)
+			local restoreConn = if testSaveActive
+				then player:GetAttributeChangedSignal(StudioTestSave.ATTRIBUTE):Connect(handler)
+				else nil
 			return function()
 				conn:Disconnect()
+				if restoreConn then
+					restoreConn:Disconnect()
+				end
 			end
 		end,
 		function()
@@ -2226,7 +2235,11 @@ task.spawn(function()
 			return
 		end
 		starterKitPending[player] = whenLoadAllows(player, function(state)
-			return LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+			return StudioTestSave.starterKitAction(
+				testSaveActive,
+				player:GetAttribute(StudioTestSave.ATTRIBUTE),
+				LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+			)
 		end, function()
 			grantStarterKit(player)
 		end)
@@ -2348,6 +2361,20 @@ setInvEvent.Event:Connect(function(player, inv)
 		replaceInventory(player, inv or {})
 	end
 end)
+
+-- The test restore uses the same path, but called directly: it needs the result, and no replace may follow it.
+if testSaveActive then
+	StudioTestSave.provide({
+		replace = function(player, counts)
+			loadedInventory[player] = true
+			replaceInventory(player, counts)
+			return SurvivorCorePort.projection(player)
+		end,
+		hasInventory = function(player)
+			return inventories[player] ~= nil
+		end,
+	})
+end
 
 -- Asks for the Tools of the worn pieces again (hotbar). An item id is ignored: the EquippedTools of a saved profile, which
 -- EldoriaPersistence still sends, stay in the grid until the player wears them.
