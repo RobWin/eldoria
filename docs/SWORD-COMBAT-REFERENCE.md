@@ -54,6 +54,14 @@ Start with MediaPipe Pose Landmarker as an experiment, not a production dependen
 
 Manually label shoulders, elbows, wrists, hips, knees, ankles and occlusion on a stratified holdout spanning races, silhouettes, attack/defense, front/side and obstructed views. Keep hilt and tip labels separate. Compare median and p90 visible-joint error normalized by character height, missed-joint rate, left/right swaps and per-action phase disagreement with a human reviewer. Report per-view and per-rig results, not just averages. Use manual labels if failures hide critical poses; never let the estimator author animation curves or combat rules.
 
+### Pilot on the original Human R15-style proof (not reference footage)
+
+MediaPipe 0.10.32, Pose Landmarker Lite (model SHA-256 `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a`), IMAGE mode with defaults. Used one static three-quarter camera on the Blender original from `author_sword_proof.py`; frames 1, 4, 7, 10, 11, 15, 19, 24, 29 and 33. Projected the Blender rig's 12 named shoulder/elbow/wrist/hip/knee/ankle pivots into the same image, using the projected body bounds (excluding the sword) for normalization. Compared same-side keypoints at visibility ≥0.5.
+
+- Detections: **10/10 frames**; **119/120** joint outputs met the visibility cutoff.
+- Euclidean screen-space offset as a percentage of rendered body height: **16.4% median**, **50.1% p90**.
+- Verdict: detection is not tracking accuracy. Keep automated points out of timing and trajectory measurements. This small, non-independent sample has one rig and one view; rig pivots are not identical to anatomical ground truth, so the numbers describe agreement, not isolated model accuracy. The genuine gameplay holdout and manual blade evaluation remain unrun.
+
 ## What to borrow at the design level
 
 Use contrast: a compact light start, a deliberately legible heavy start, and different recoil silhouettes for blocks, parries and an unguarded hit. An authored blend should let the sword return to a readable idle without making the next stage look like a restart. Support slower, more deliberate extraction combat independently of this PvP reference. Time each original clip against Eldoria's server rule window with a fake clock and record actual playback separately in Studio.
