@@ -2232,6 +2232,13 @@ for _, case in ipairs(require("./shared/RegionMoodCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
+-- Region atmosphere of the combined place "four": particle layers, leaves, wind and post effects (data, blend, controller).
+moodSubject.AD = loadPure("src/shared/Eldoria/AtmosphereDefs.luau", "AtmosphereDefs")
+moodSubject.RA = loadPure("src/client/RegionAtmosphere.luau", "RegionAtmosphere")
+for _, case in ipairs(require("./shared/AtmosphereCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
 -- Client-only forest of the combined place "four": pure rules on the generated map data and the controller with a fake
 -- world. The rules require their two pure siblings, served from the environment.
 local forestScatterMap = loadPure("src/shared/Eldoria/ForestScatterMap.luau", "ForestScatterMap")
@@ -3997,6 +4004,24 @@ local wildlifeSubject = {
 	clips = loadPure("src/shared/Eldoria/WildlifeClips.luau", "WildlifeClips"),
 	brain = loadPure("src/server/WildlifeBrain.luau", "WildlifeBrain"),
 	rules = loadPure("src/server/WildlifeRules.luau", "WildlifeRules"),
+	tame = loadPure("src/server/WildlifeTame.luau", "WildlifeTame"),
+	navData = navRealmData,
+	loadFloor = function(workspace: any): any
+		return luau.load(fs.readFile("src/server/FloorProbe.luau"), {
+			debugName = "FloorProbe",
+			environment = {
+				workspace = workspace,
+				Vector3 = roblox.Vector3,
+				Enum = roblox.Enum,
+				RaycastParams = {
+					new = function(): any
+						return {}
+					end,
+				},
+			},
+			injectGlobals = true,
+		})()
+	end,
 	manifest = luau.load(fs.readFile("src/shared/Eldoria/WildlifeManifest.luau"), {
 		debugName = "WildlifeManifest",
 		environment = wildlifeEnv,

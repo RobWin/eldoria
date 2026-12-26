@@ -92,19 +92,40 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 5. Adapter/Port: passive faction path, leash clamp, carcass attributes (needs plan check and tests).
 6. Models, rigs, then Studio import and playtest.
 
-## Current slice: ambient animals (implemented, not yet verified in Studio)
+## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
 
-Deer, roe deer and rabbit live around players in sandbox and realm places (never the hub): folder
-`workspace.Wildlife`, states idle / graze / walk / alert / flee, no loot, no damage. The wolf stays the hostile enemy
-and only takes its new model (`Creatures.Wolf_Default`). Code: `Wildlife.server`, `WildlifeBrain`, `WildlifeRules`,
-`WildlifeLibrary`, `EldoriaWildlifeAnim`, shared `WildlifeClips` and the generated `WildlifeManifest`. A species with
-`assetId = 0` or a failed load is left out.
+Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12
+parts) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
+damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
+
+| Role | Animals |
+|---|---|
+| hub | Showcase only: one tame animal of each species on a ring (about 44-68 studs) around the first SpawnLocation |
+| sandbox | The same showcase plus the ambient deer, roe deer and rabbits around players |
+| realm | Ambient deer, roe deer and rabbits; tame farm animals near the villages of the realm's map data |
+
+- Ambient animals: states idle / graze / walk / alert / flee.
+- Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
+  and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).
+- Showcase animals stand on any solid floor (`FloorProbe`: roofs, walls, steps and water are respected).
+- Farm groups are read at run time from the `village_*` points of `NavRealmData` (today only the entry `four` has any),
+  stand on natural open ground, appear while a player is within 300 studs, leave beyond 340 and have their own cap of 24.
+  A group without a suitable place is left out.
+- Showcase and farm animals count neither for the ambient caps nor for the ambient despawn.
+
+Code: `Wildlife.server`, `WildlifeBrain`, `WildlifeRules`, `WildlifeTame`, `FloorProbe`, `WildlifeLibrary`,
+`EldoriaWildlifeAnim`, shared `WildlifeClips` (sources `wildlife_motion.py`, `sample_quad`, `bird_motion.py`) and the
+generated `WildlifeManifest`. A species with `assetId = 0` (not uploaded yet) is left out silently, a failed load with a
+warning.
+
+`export_wildlife.py` writes the upload GLBs from the `*-fur.blend` files with the colour, normal and roughness map
+embedded. The manifest holds the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
 
 Interim deviations from the plan above:
 
 - A standalone spawner instead of the passive faction of `Mobs.luau`, because Mobs is tied to damage and loot.
 - Movement by `Humanoid:MoveTo` (server-owned); not benchmarked.
-- Caps: 6 animals per player, 24 in total; ring 80-200 studs, despawn beyond 300 (placeholder numbers).
+- Ambient caps: 6 animals per player, 24 in total; ring 80-200 studs, despawn beyond 300 (placeholder numbers).
 - Animals are undamageable and block no arrows, blades or sight (`CanQuery` and `CanCollide` off).
 
 Migration with the hunting slice: move the species onto the shared creature path (`WildlifeDefs`, passive faction in

@@ -7,6 +7,12 @@
     "wildlife",
     "farm"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "136164507191009",
+      "state": "current"
+    }
+  ],
   "notes": "Own work (procedural, tools/gen/creatures/cow.py). Highland cow, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }
