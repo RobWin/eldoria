@@ -5,7 +5,8 @@
 	onSelect(raceId, slot, optionId) callback. Presentation only: the marked option comes from the player
 	attributes the server publishes, never from a click here. Closes together with the sheet.
 	A character that wears a figure or kit (attribute EldoriaFigure) shows only the slots of LookData.ON_FIGURE, else
-	only the other slots. The rows scroll when they are taller than the screen.
+	only the other slots. A slot shows the options of the chosen body only and disappears when it has none (LookData
+	optionsFor: a woman has no beard). The rows scroll when they are taller than the screen.
 
 	Studio rendering is UNVERIFIED.
 ]]
@@ -89,16 +90,24 @@ function LookPanel.init(options)
 		return if type(raceId) == "string" and LookData.RACES[raceId] then raceId else nil
 	end
 
-	-- Unchosen means the first option, except a hair colour the game rolled at random.
-	local function isCurrent(entry, slot, option)
+	-- What the server holds for every slot.
+	local function published()
+		local chosen = {}
+		for _, slot in LookData.SLOTS do
+			chosen[slot] = player:GetAttribute(LookData.ATTRIBUTES[slot])
+		end
+		return chosen
+	end
+
+	-- Unchosen, or chosen for the other body, means the first option, except a hair colour the game rolled at random.
+	local function isCurrent(raceId, slot, option, chosen)
 		if slot == "figure" then
 			return player.Character:GetAttribute("EldoriaFigure") == option.id
 		end
-		local chosen = player:GetAttribute(LookData.ATTRIBUTES[slot])
-		if chosen then
-			return chosen == option.id
+		if chosen[slot] == nil and option.procedural then
+			return false
 		end
-		return option == entry.options[1] and not option.procedural
+		return option == LookData.current(raceId, slot, chosen)
 	end
 
 	local function render()
@@ -110,14 +119,16 @@ function LookPanel.init(options)
 			return 0
 		end
 		local figure = player.Character:GetAttribute("EldoriaFigure") ~= nil
+		local chosen = published()
+		local body = LookData.body(raceId, chosen)
 		local height = 0
 		for _, slot in LookData.SLOTS do
-			local entry = LookData.RACES[raceId][slot]
-			if not entry or (LookData.ON_FIGURE[slot] == true) ~= figure then
+			local entries = LookData.optionsFor(raceId, slot, body)
+			if #entries == 0 or (LookData.ON_FIGURE[slot] == true) ~= figure then
 				continue
 			end
 			local y = 6 + height
-			height += ROW_HEIGHT + (math.ceil(#entry.options / COLUMNS) - 1) * WRAP_HEIGHT
+			height += ROW_HEIGHT + (math.ceil(#entries / COLUMNS) - 1) * WRAP_HEIGHT
 			local label = Instance.new("TextLabel")
 			label.Name = slot
 			label.BackgroundTransparency = 1
@@ -130,8 +141,8 @@ function LookPanel.init(options)
 			label.Text = Loc.format("look.slot." .. slot, nil, locale)
 			label.ZIndex = 17
 			label.Parent = rows
-			for index, option in entry.options do
-				local current = isCurrent(entry, slot, option)
+			for index, option in entries do
+				local current = isCurrent(raceId, slot, option, chosen)
 				local button = Instance.new("TextButton")
 				button.Name = slot .. "_" .. option.id
 				local column, row = (index - 1) % COLUMNS, (index - 1) // COLUMNS
@@ -203,22 +214,21 @@ function LookPanel.init(options)
 				end
 			end)
 		)
+		-- Another body has other rows, so the panel is placed again too.
+		local function redraw()
+			local height = TITLE_HEIGHT + render()
+			if watched then
+				place(watched, height)
+			end
+		end
 		for _, attribute in LookData.ATTRIBUTES do
-			table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(render))
+			table.insert(connections, player:GetAttributeChangedSignal(attribute):Connect(redraw))
 		end
 		-- A change of race or figure redraws the rows; a new character closes the sheet, and with it this panel.
 		local character = player.Character
 		if character then
 			for _, attribute in { "RaceId", "EldoriaFigure" } do
-				table.insert(
-					connections,
-					character:GetAttributeChangedSignal(attribute):Connect(function()
-						local height = TITLE_HEIGHT + render()
-						if watched then
-							place(watched, height)
-						end
-					end)
-				)
+				table.insert(connections, character:GetAttributeChangedSignal(attribute):Connect(redraw))
 			end
 		end
 	end

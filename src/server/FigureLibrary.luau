@@ -16,9 +16,11 @@
 	  FigureLibrary.playerPreset(raceId, chosenId?)  -- preset id of a player of that race, nil: none (yet)
 	  FigureLibrary.isBuilt(id)
 	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
-	  FigureLibrary.kitReady(raceId)                 -- the modular kit of that race is built
+	  FigureLibrary.kitId(raceId, body?)             -- KITS id of that race and body (LookData.kitChoice().body), or nil
+	  FigureLibrary.kitReady(raceId, body?)          -- that modular kit is built; without a body: any kit of the race
 	  FigureLibrary.kitPlan(raceId, choice)          -- plan, library for CharacterKitWear.wear; nil while not built.
-	                                                 -- choice: LookData.kitChoice
+	                                                 -- choice: LookData.kitChoice,
+	                                                 -- its body picks the kit
 	  FigureLibrary.mix(kitManifest, unit)           -- random allowed kit choice; unit(n) in [0, 1) per slot (pure)
 	  FigureLibrary.enemyModel(template, unit)       -- new unparented mixed figure of ENEMY_KITS; nil: use the
 	                                                 -- CreatureFactory model
@@ -44,14 +46,21 @@ FigureLibrary.RACES = {
 	{ race = "elf_m", template = "ElfRogue", assetId = 118658669717351 },
 	{ race = "elf_f", template = "ElfRogue", assetId = 100093920669602 },
 }
--- Player races (RaceData ids) and their manifest races; Human has no figures.
+-- Player races (RaceData ids) and their manifest races; Human and Dwarf wear a modular kit instead (RACE_KITS).
 FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: { [string]: { string } }
 -- Modular kits, one entry per figure id; manifest: name of the sibling module with the KitManifest shape.
 export type Kit = { manifest: string, assetId: number }
 -- Player races dressed from separately chosen parts.
 FigureLibrary.KITS = {
 	Dwarf = { manifest = "KitManifest", assetId = 74918127671778 },
+	Human_m = { manifest = "KitManifestHumanM", assetId = 92413348831447 },
+	Human_f = { manifest = "KitManifestHumanF", assetId = 71970169358468 },
 } :: { [string]: Kit }
+-- Player race (RaceData id) -> body (LookData kitBody) -> KITS id; "default" for a race with a single body.
+FigureLibrary.RACE_KITS = {
+	Dwarf = { default = "Dwarf" },
+	Human = { m = "Human_m", f = "Human_f" },
+} :: { [string]: { [string]: string } }
 -- Enemy types (config.Template) that get a randomly mixed figure. Apart from KITS, which lists player races.
 FigureLibrary.ENEMY_KITS = {
 	Bandit = { manifest = "KitManifestBandit", assetId = 121604607545293 },
@@ -102,15 +111,15 @@ local JOINTS = {
 
 local manifest: any = nil
 local built: { [string]: any } = {} -- [presetId] = published template
-local kits: { [string]: any } = {} -- [raceId] = { manifest, library, turn }, only complete ones
+local kits: { [string]: any } = {} -- [KITS id] = { manifest, library, turn }, only complete ones
 local enemyKits: { [string]: any } = {} -- [template], same shape
 local started = false
 local pending: { [string]: number } = {} -- [template] = assets that have neither loaded nor failed
 for _, entry in FigureLibrary.RACES do
 	pending[entry.template] = (pending[entry.template] or 0) + 1
 end
-for raceId in FigureLibrary.KITS do
-	pending["kit_" .. raceId] = 1 -- so that librarySettled and awaitSettled include the kit
+for id in FigureLibrary.KITS do
+	pending["kit_" .. id] = 1 -- so that librarySettled and awaitSettled include the kit
 end
 for template in FigureLibrary.ENEMY_KITS do
 	pending[template] = (pending[template] or 0) + 1 -- spawners ask settled(template)
@@ -527,12 +536,13 @@ end
 
 -- The mesh library of one modular kit: hidden R15 parts with their attachments and every mesh under its own name.
 -- All or nothing: any missing, double or misshapen mesh raises.
-local function buildKit(raceId: string, kitData: any, asset: any): any
+local function buildKit(id: string, kitData: any, asset: any): any
 	local meshes = meshesOf(asset)
 	for name in kitData.meshes do
 		assert(meshes[name], `{name}: mesh not found (or twice) in the asset`)
 	end
-	local body = `body__{kitData.race}__`
+	-- A kit with bodyVariants names its bare body "base", the others name it after their race.
+	local body = `body__{if kitData.bodyVariants then "base" else kitData.race}__`
 	local turn = meshTurn(`kit {kitData.race}`, {
 		LeftUpperArm = meshes[body .. "LeftUpperArm__skin"],
 		RightUpperArm = meshes[body .. "RightUpperArm__skin"],
@@ -540,7 +550,7 @@ local function buildKit(raceId: string, kitData: any, asset: any): any
 		Head = meshes[`face__{kitData.slots.face.default}__Head__skin`],
 	})
 	local library = Instance.new("Folder")
-	library.Name = "Kit" .. raceId
+	library.Name = "Kit" .. id
 	library:SetAttribute("ReviewStatus", "Approved")
 	local root = newPart("HumanoidRootPart", Vector3.new(2, 2, 1), false)
 	addAttachment(root, "RootAttachment", Vector3.new(0, 0, 0))
@@ -567,12 +577,27 @@ local function kitRules(): any
 	return require((script :: any).Parent.KitRules) :: any
 end
 
-function FigureLibrary.kitReady(raceId: any): boolean
-	return kits[raceId] ~= nil
+function FigureLibrary.kitId(raceId: any, body: any?): string?
+	local bodies = FigureLibrary.RACE_KITS[raceId]
+	return bodies and bodies[if body == nil then "default" else body]
+end
+
+function FigureLibrary.kitReady(raceId: any, body: any?): boolean
+	if body ~= nil then
+		local id = FigureLibrary.kitId(raceId, body)
+		return id ~= nil and kits[id] ~= nil
+	end
+	for _, id in FigureLibrary.RACE_KITS[raceId] or {} do
+		if kits[id] then
+			return true
+		end
+	end
+	return false
 end
 
 function FigureLibrary.kitPlan(raceId: any, choice: any): (any, any)
-	local kit = kits[raceId]
+	local id = FigureLibrary.kitId(raceId, choice.body)
+	local kit = id and kits[id]
 	if not kit then
 		return nil, nil
 	end
@@ -779,8 +804,8 @@ function FigureLibrary.start(overrides: any?)
 			settle(pendingKey)
 		end)
 	end
-	for raceId, entry in FigureLibrary.KITS do
-		startKit(raceId, entry, kits, "kit_" .. raceId)
+	for id, entry in FigureLibrary.KITS do
+		startKit(id, entry, kits, "kit_" .. id)
 	end
 	for template, entry in FigureLibrary.ENEMY_KITS do
 		startKit(template, entry, enemyKits, template)

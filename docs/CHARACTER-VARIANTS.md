@@ -39,7 +39,7 @@ Enemy mapping the owner described (design intent, not implemented):
 | Ragged clothes (bandit look) | built |
 | At least 12 assembled bandits with line-up render | built |
 | Other human enemies (guards, soldiers, mercenaries; armour from the kits) | planned |
-| Playable hero kits male and female (`hero_human_kit.py`; face, hair, beard, headgear, outfit, skin picked separately; 8 presets each) | built (not uploaded, not in Studio) |
+| Playable hero kits male and female (`hero_human_kit.py`; face, hair, beard, headgear, outfit, skin picked separately; 8 presets each) | uploaded, look choice of Human players; Studio: `LoadAsset` only, not walk-tested |
 
 Bandits: 14 recipes in `tools/gen/characters/human_bandit.py`, renders in
 `assets/previews/characters-human-bandits-v1/`. "built" means draft art, Blender renders looked at by the
@@ -778,7 +778,7 @@ Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ
 mainly by the other armour pieces, trouser colour, hair and beard; the knights with the new helmets have not been rendered as a lineup; weapons are not rendered; the
 earlier lineup is Blender only, not verified in Studio.
 
-## Human kit format, export and bandit kit (no human player kit wired yet)
+## Human kit format, export and player look and bandit kit
 
 `src/server/KitRules.luau` can also describe a human kit. Every addition is optional, so the dwarf manifest plans exactly as before (golden plans in `tests/shared/KitRulesGolden.luau`, captured before the change).
 
@@ -795,7 +795,19 @@ Export: `blender --background --factory-startup --disable-autoexec --python-exit
 - `face` and `outfit` list all their meshes under `meshes`: `plan()` reads no `colourway` for these two. `hairSide` tints the brows.
 - The export stops unless every preset, rebuilt from the parts, equals its baked meshes (all triangles; colours of tinted meshes, and of fixed ones for the preset that defines the colourway). `tests/shared/KitRulesCases.luau` checks `problems()` and compares the plan of every preset with the triangles per part of its spec recipe.
 
-Not done: upload, `LookData` and `FigureLibrary` wiring, Studio checks.
+### Human player look (Studio UNVERIFIED)
+
+A Human player wears the kit (assets 92413348831447 man, 71970169358468 woman) and picks body, skin tone, face, hairstyle, hair colour and, as
+a man, beard: character sheet (K), then Look.
+
+- `FigureLibrary.RACE_KITS` maps race and body to a `KITS` entry (`Human_m`, `Human_f`; `Dwarf` has one body). The worn figure is named in the
+  attribute `EldoriaFigure` (`kit_human_m`, `kit_human_f`).
+- `LookData` options with `body` exist for that body only. A stored choice of the other body stays stored and counts as unchosen, so
+  `kitChoice` always returns ids of the worn body's manifest and changing the body back restores the look. A woman has no beard slot.
+- `outfit`, `legs`, `shins`, `footwear` and `headgear` are always `none`: the player stands in underwear. Clothes and armour will come from worn
+  items; that mapping is not built, so until then worn armour is invisible on a human (the shield stays).
+- If the asset of the chosen body does not load, the previous human look and its hair, face and skin slots are used.
+- Session only (#12); the choice for the selected race crosses realm gates.
 
 ### Bandit kit (enemies; spawn and attack seen in a local Studio play test)
 
