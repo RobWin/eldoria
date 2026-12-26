@@ -1308,7 +1308,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "persistence is read-only: no write calls anywhere in src except the unwired ProfileStore copy",
+		name = "persistence is read-only: no write calls in src except the unwired ProfileStore copy and the Studio test save",
 		run = function(io)
 			for _, path in ipairs(io.listAll("src")) do
 				local source = io.read(path)
@@ -1319,6 +1319,27 @@ local cases: { Case } = {
 					source, calls = string.gsub(source, "map:UpdateAsync%(", "")
 					assert(calls == 1, "exactly one MemoryStore write call")
 					assert(string.find(source, "MemoryStoreService:GetHashMap(MAP_NAME)", 1, true), "map")
+				end
+				-- ADR 0028: the Studio-only test save of the hub writes ONE call into its own store, behind the Studio return.
+				if path == "src/server/EldoriaStudioTestSave.server.luau" then
+					local guard = "if not RunService:IsStudio() then\n\treturn\nend\n"
+					local guardAt = string.find(source, guard, 1, true)
+					local roleAt = string.find(
+						source,
+						"if not StudioTestSave.isActive(RunService:IsStudio(), role) then\n\treturn\nend\n",
+						1,
+						true
+					)
+					local storeAt = string.find(source, 'GetService("DataStoreService")', 1, true)
+					assert(guardAt and roleAt and storeAt, "both guards and the store")
+					assert(guardAt < roleAt and roleAt < storeAt, "Studio return, hub return, then the store")
+					assert(not string.find(source, "EldoriaPlayerData", 1, true), "never the profile store")
+					local _, stores = string.gsub(source, "GetDataStore%(", "")
+					local _, named = string.gsub(source, "GetDataStore%(StudioTestSave%.STORE_NAME%)", "")
+					assert(stores == named, "only the test store")
+					local calls
+					source, calls = string.gsub(source, ":SetAsync%(key, record%)", "")
+					assert(calls == 1, "exactly one test store write call")
 				end
 				local found = findForbiddenWrite(path, source)
 				assert(not found, path .. " contains " .. tostring(found))

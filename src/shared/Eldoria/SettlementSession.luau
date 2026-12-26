@@ -78,6 +78,9 @@
 	The stage and the workbench level travel in the extras of freeze/import; on arrival they are applied BEFORE the
 	stash import (also when that import is refused) and the higher one wins. Without a stage the capacity stays 20.
 
+	testSnapshot(player, importedId) is a pure read for the Studio-only test save of the hub (ADR 0028); live servers
+	never call it.
+
 	Lifetime: a section exists from join(player) to leave(player). It must not outlive the player: the
 	inventory reloads from the stored record on rejoin, so a kept stash would duplicate items.
 ]]
@@ -1250,6 +1253,39 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 		})
 		settle(player, record)
 		return true
+	end
+
+	-- One synchronous read of everything the test save keeps, or nil while the state is moving (operation, freeze,
+	-- waiting import), unreadable, or while the import `importedId` (optional) has not arrived. Changes nothing.
+	function session.testSnapshot(player: any, importedId: string?): any?
+		local record = records[player]
+		if record == nil or record.busy or record.frozen or #record.pending > 0 then
+			return nil
+		elseif importedId ~= nil and not record.imported[importedId] then
+			return nil
+		end
+		local carried, worn = readInventory(player), readWorn(player)
+		if carried == nil or worn == nil then
+			return nil
+		end
+		worn = table.clone(worn)
+		local chest = stashTotals(record.section)
+		-- Pieces still waiting in the chest for the starter kit count as worn, or a save before it would undress them.
+		local waiting = table.clone(record.loot or {})
+		for slot, itemId in pairs(record.equipped or {}) do
+			if worn[slot] == nil and (waiting[itemId] or 0) >= 1 and (chest[itemId] or 0) >= 1 then
+				waiting[itemId] -= 1
+				chest[itemId] = if chest[itemId] > 1 then chest[itemId] - 1 else nil
+				worn[slot] = itemId
+			end
+		end
+		return {
+			carried = carried,
+			worn = worn,
+			chest = chest,
+			stage = stageOf(record),
+			workbench = record.section.workbenchLevel,
+		}
 	end
 
 	-- Call when the inventory was loaded or the starter kit applied.
