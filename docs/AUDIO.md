@@ -116,11 +116,10 @@ else English, the same rule as the localization slice (#202). Eight lines per la
 | 7 | Another one for the crows. | Noch einer für die Krähen. |
 | 8 | Pathetic. | Erbärmlich. |
 
-- English: Kokoro-82M v1.0 (Apache-2.0), voice `bm_lewis`, speed 1.35.
-  ffmpeg lowers the pitch to 0.8 at the same length, adds a quieter copy at 0.6 below, more bass and a short echo.
-- German: Supertonic 3 (sherpa-onnx release `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`), speaker id 9, speed 1.05 to 1.3.
-  The owner chose this voice on 2026-12-26. It is deep by itself: no pitch effect, only the loudness is matched. An earlier
-  Piper version, pitched down like the English one, was rejected as distorted and too slow.
+- Both languages: Supertonic 3 (sherpa-onnx release `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`), speaker id 9, speed 1.05
+  to 1.3. The owner chose this voice on 2026-12-26. It is deep by itself: no pitch effect, only the loudness is matched.
+  Earlier versions (Piper in German, Kokoro in English) were pitched down; the owner rejected the German one as distorted
+  and too slow.
 - Licence of Supertonic 3: [OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE). It claims no rights in
   the output, but asks for a notice that the content is machine generated: add it to the game description before a release.
 
