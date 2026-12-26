@@ -263,7 +263,7 @@ Humanoid enemies and the two giants (ForestGuardian, StoneCreature) built by `Cr
 | `eldoria-weapon-arming-sword-v3` (`feat/weapon-export`) | H02 | SwordHumanArming | uploaded: code mesh `rbxassetid://107001409419394` (`WeaponDefs.luau`) |
 | `eldoria-weapon-bastard-sword-v3` (`feat/weapon-export`) | H03 | SwordHumanBastard | uploaded: code mesh `rbxassetid://111340888728017` (`WeaponDefs.luau`) |
 | `eldoria-weapon-longsword-v3` (`feat/weapon-export`) | H01 | IronSword | uploaded: code mesh `rbxassetid://140629651417842` (`CodeWeaponMeshes.luau`, no WeaponDefs row) |
-| `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; code-mesh path unbuilt, see below |
+| `eldoria-weapon-staff-elder-v1` (`claude/model-staff-ad0a66`) | none in the spec | ElderStaff | not uploaded; shows the StaffElfMoonwood mesh for now, see below |
 | `eldoria-weapon-orc-slab-sword-v3` (`feat/weapon-export`) | O01 | SwordOrcSlab (two-handed) | uploaded: code mesh `rbxassetid://93098504223213` (`WeaponDefs.luau`) |
 | `eldoria-weapon-goblin-scrap-sword-v3` (`feat/weapon-export`) | G01 | SwordGoblinScrap | uploaded: code mesh `rbxassetid://73966172129741` (`WeaponDefs.luau`) |
 | `eldoria-weapon-goblin-rusty-shortsword-v3` (`feat/weapon-export`) | G02 | SwordGoblinRusty | uploaded: code mesh `rbxassetid://120059692235832` (`WeaponDefs.luau`) |
@@ -274,7 +274,7 @@ Humanoid enemies and the two giants (ForestGuardian, StoneCreature) built by `Cr
 | no arsenal model | - | WoodenSword | prototype only |
 | no arsenal model | - | StoneAxe | prototype only |
 
-ElderStaff has `weaponType = "staff"` (presentation only: generic cast pose, grip and 0.15 s send delay, tuned offline, not Studio-verified; see CASTING-ANIMATION.md). TODO: the model still has no code-mesh path (an entry needs a mesh id and stays unbuilt).
+ElderStaff has `weaponType = "staff"` (presentation only: generic cast pose, grip and 0.15 s send delay, tuned offline, not Studio-verified; see CASTING-ANIMATION.md). Its `CodeWeaponMeshes.luau` entry borrows the StaffElfMoonwood mesh `rbxassetid://130355314152836` with the same size and grip (not Studio-verified); the prototype parts remain the fallback while the mesh is not loaded. TODO: the elder staff model is not uploaded.
 
 ## Coverage and gaps (checked 2026-12-22)
 

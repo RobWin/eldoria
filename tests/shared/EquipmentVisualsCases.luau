@@ -365,6 +365,7 @@ local cases: { Case } = {
 		name = "S5b apply: a loaded shield mesh replaces the primitives, in studs; without mesh or fit they stay",
 		run = function(s)
 			local char = character(s.roblox)
+			char:SetAttribute("RaceId", "Human")
 			local arm = s.roblox.Instance.new("Part")
 			arm.Name = "LeftLowerArm"
 			arm.Size = s.roblox.Vector3.new(0.6, 0.9, 0.5)
@@ -400,6 +401,40 @@ local cases: { Case } = {
 				expect((weld.C0.Position - wanted.Position).Magnitude < 1e-4, "C0 position")
 				expect((weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4, "C0 roll")
 			end
+			-- The roll is the wearer's, the offset stays the shield's.
+			local offsets: { [string]: { number } } = {
+				ShieldHumanHeater = { 0, -0.1565, -0.1276 },
+				ShieldElfLeaf = { 0, 0, -0.1965 },
+				ShieldDwarfIronbound = { 0, 0, -0.2125 },
+				ShieldOrcScrapwood = { -0.005, -0.0175, -0.225 },
+			}
+			local rolls: { [string]: number } =
+				{ Human = -148.7, Elf = -121.5, Dwarf = -62.3, Orc = -127.7, None = -148.7 }
+			for itemId, at in offsets do
+				for race, roll in rolls do
+					char:SetAttribute("RaceId", if race == "None" then nil else race)
+					local folder =
+						s.visuals.apply(char, { worn("offhand", itemId) }, s.defs, s.resolver, nil, meshOf)
+					local weld = folder
+						:FindFirstChild("Armor_offhand")
+						:FindFirstChild("ArmorPart1")
+						:FindFirstChildOfClass("Weld")
+					local CF = s.roblox.CFrame
+					local wanted = CF.Angles(0, 0, math.rad(roll)) * CF.new(at[1], at[2], at[3])
+					expect(
+						(weld.C0.Position - wanted.Position).Magnitude < 1e-4,
+						itemId .. " " .. race .. " position"
+					)
+					expect(
+						(weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4,
+						itemId .. " " .. race .. " roll"
+					)
+				end
+			end
+			char:SetAttribute("RaceId", nil)
+			table.clear(asked)
+			offhand()
+			offhand()
 			expect(
 				table.concat(asked, " ") == "ShieldHumanHeater ShieldHumanHeater",
 				"asked for fitted items only"

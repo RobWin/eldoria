@@ -8,8 +8,9 @@ function RangedWeapon.isRanged(weaponType: any): boolean
 	return weaponType == "bow" or weaponType == "crossbow"
 end
 
--- Attribute on the Player: the ammunition last taken from the Studio-only weapon picker. Only the server writes it.
-RangedWeapon.AMMO_ATTRIBUTE = "EldoriaTestAmmo"
+-- Attributes on the Player, one per ranged weaponType: the arrow and the bolt last taken from the Studio-only weapon
+-- picker. Only the server writes them.
+RangedWeapon.AMMO_ATTRIBUTES = table.freeze({ bow = "EldoriaTestArrow", crossbow = "EldoriaTestBolt" })
 
 -- Folder in ReplicatedStorage with one mesh part per ammo id, filled by the server as the meshes load.
 RangedWeapon.AMMO_MESHES = "EldoriaAmmoMeshes"

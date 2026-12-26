@@ -17,8 +17,8 @@ export type Vec3 = { x: number, y: number, z: number }
 -- `rotation` (optional) is Euler degrees (x, y, z, applied in X, Y, Z order) of the part about its own centre, after
 -- the offset; nil = unrotated. Cylinders have their axis on the part's X axis.
 export type Part = { attachTo: string, shape: string, size: Vec3, offset: Vec3, rotation: Vec3? }
--- Fit of an uploaded mesh, in STUDS and degrees: Weld C0 = Angles(0, 0, rollDeg) * CFrame.new(offset) on the limb.
-export type Mesh = { attachTo: string, rollDeg: number, offset: Vec3 }
+-- Fit of an uploaded mesh, in STUDS: Weld C0 = Angles(0, 0, shieldRoll(wearer's RaceId)) * CFrame.new(offset) on the limb.
+export type Mesh = { attachTo: string, offset: Vec3 }
 export type Spec = {
 	slot: string,
 	colorKey: string,
@@ -64,8 +64,17 @@ local function part(attachTo: string, shape: string, size: Vec3, offset: Vec3, r
 	return { attachTo = attachTo, shape = shape, size = size, offset = offset, rotation = rotation }
 end
 
-local function mesh(rollDeg: number, offset: Vec3): Mesh
-	return { attachTo = "LeftLowerArm", rollDeg = rollDeg, offset = offset }
+-- Every mesh is a shield, and its roll belongs to the wearer's forearm pose, not to the shield.
+local SHIELD_ROLL: { [string]: number } =
+	table.freeze({ Human = -148.7, Elf = -121.5, Dwarf = -62.3, Orc = -127.7 })
+
+-- Degrees; no or an unknown race = Human.
+function EquipmentVisualDefs.shieldRoll(raceId: any): number
+	return SHIELD_ROLL[raceId] or SHIELD_ROLL.Human
+end
+
+local function mesh(offset: Vec3): Mesh
+	return { attachTo = "LeftLowerArm", offset = offset }
 end
 
 local function spec(slot: string, colorKey: string, parts: { Part }, fit: Mesh?): Spec
@@ -120,18 +129,18 @@ local SPECS: { [string]: Spec } = {
 	ShieldHumanHeater = spec("offhand", "iron", {
 		part("LeftLowerArm", "Block", v(0.15, 1.2, 1.7), v(0, 0.2, -0.7), v(0, 90, 0)),
 		part("LeftLowerArm", "Block", v(0.15, 0.6, 1.0), v(0, -0.7, -0.7), v(0, 90, 0)),
-	}, mesh(-148.7, v(0, -0.1565, -0.1276))),
+	}, mesh(v(0, -0.1565, -0.1276))),
 	ShieldElfLeaf = spec("offhand", "leaf", {
 		part("LeftLowerArm", "Ball", v(0.25, 2.2, 1.3), v(0, 0, -0.7), v(0, 90, 0)),
-	}, mesh(-121.5, v(0, 0, -0.1965))),
+	}, mesh(v(0, 0, -0.1965))),
 	ShieldDwarfIronbound = spec("offhand", "iron", {
 		part("LeftLowerArm", "Cylinder", v(0.18, 1.7, 1.7), v(0, 0, -0.7), v(0, 90, 0)),
 		part("LeftLowerArm", "Ball", v(0.4, 0.5, 0.5), v(0, 0, -0.8), v(0, 90, 0)),
-	}, mesh(-62.3, v(0, 0, -0.2125))),
+	}, mesh(v(0, 0, -0.2125))),
 	ShieldOrcScrapwood = spec("offhand", "wood", {
 		part("LeftLowerArm", "Block", v(0.15, 1.7, 0.6), v(-0.45, 0, -0.7), v(0, 90, 0)),
 		part("LeftLowerArm", "Block", v(0.15, 1.5, 0.6), v(0.4, 0.1, -0.7), v(0, 90, 0)),
-	}, mesh(-127.7, v(-0.005, -0.0175, -0.225))),
+	}, mesh(v(-0.005, -0.0175, -0.225))),
 }
 
 local function deepFreeze(t: any)

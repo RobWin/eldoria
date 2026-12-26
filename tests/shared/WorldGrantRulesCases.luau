@@ -261,8 +261,9 @@ local cases: { Case } = {
 			check(lastBoot > 0 and created and created > lastBoot, "bridge after the boot checks")
 			-- EldoriaGetInventory, EldoriaGrantItem and EldoriaGetWeaponTooltip.
 			check(
-				count(server, 'Instance.new("BindableFunction")') == 3,
-				"server creates three BindableFunctions"
+				-- The fourth is the Studio-only test enemy spawn of the weapon picker (it answers "limit").
+				count(server, 'Instance.new("BindableFunction")') == 4,
+				"server creates four BindableFunctions"
 			)
 			check(not string.find(server, "CooldownGate", 1, true), "CooldownGate stays out of EldoriaServer")
 		end,
