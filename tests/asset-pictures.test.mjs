@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pickFromFiles, pickBlender, pickRoblox, sharedIds, duplicateHashes, rejectReason, isPng, NO_MESH, NO_AUDIO, NO_SUPERSEDED, NO_COLLISION, BUNDLE_LABEL} from '../tools/asset-pictures.mjs';
+import {pickFromFiles, pickBlender, pickRoblox, sharedIds, duplicateHashes, rejectReason, isPng, matchIngame, ingameSource, ingameKey, scanIngame, NO_MESH, NO_AUDIO, NO_SUPERSEDED, NO_COLLISION, BUNDLE_LABEL} from '../tools/asset-pictures.mjs';
 
 const f = (name, mtime = 1) => ({name, mtime});
 const dir = (base, files, workbench = [], root = '/r') => ({kind: 'dir', base, abs: `/r/assets/previews/${base}`, files, workbench, root});
@@ -99,4 +99,44 @@ test('identical hash across different asset ids is a placeholder and rejected', 
   assert.deepEqual([...rejected.keys()].sort(), ['1', '3']);
   assert.equal(groups.length, 1);
   assert.deepEqual(groups[0].ids, ['1', '3']);
+});
+
+const F = (name, mtime = 1, size = 10) => ({name, abs: '/x/' + name, mtime, size});
+
+test('ingame: exact id match only, json files are not pictures, strangers are listed', () => {
+  const r = matchIngame([F('oak-a.png'), F('Oak-B.png'), F('oak-c.jpg'), F('oak-d.jpeg'), F('quellen.json'), F('ingame-liste.json'), F('oak-a-2.png'), F('oak-e.txt')], ['oak-a', 'oak-b', 'oak-c', 'oak-d', 'oak-e']);
+  assert.deepEqual([...r.picks.keys()].sort(), ['oak-a', 'oak-c', 'oak-d']);
+  assert.deepEqual(r.unmatched, ['Oak-B.png', 'oak-a-2.png']);
+});
+
+test('ingame: png and jpg for one id, newest wins', () => {
+  const r = matchIngame([F('a.png', 5), F('a.jpg', 9)], ['a']);
+  assert.equal(r.picks.get('a').name, 'a.jpg');
+});
+
+test('ingame: source label welt/studio, anything else is unbekannt', () => {
+  const q = {a: 'welt', b: 'studio', c: 'foto', d: 3};
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(i => ingameSource(q, i)), ['welt', 'studio', 'unbekannt', 'unbekannt', 'unbekannt']);
+  assert.equal(ingameSource(null, 'a'), 'unbekannt');
+  assert.equal(ingameSource({toString: 'welt'}, 'toString'), 'welt');
+  assert.equal(ingameSource({}, 'constructor'), 'unbekannt');
+});
+
+test('ingame: cache key changes with mtime and size', () => {
+  const k = ingameKey(F('a.png', 1, 10));
+  assert.equal(k, ingameKey(F('a.png', 1, 10)));
+  assert.notEqual(k, ingameKey(F('a.png', 2, 10)));
+  assert.notEqual(k, ingameKey(F('a.png', 1, 11)));
+});
+
+test('ingame: scan tolerates a missing folder and a broken quellen.json', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), pth = await import('node:path');
+  assert.deepEqual(scanIngame('/does/not/exist'), {files: [], sources: {}});
+  const d = fs.mkdtempSync(pth.join(os.tmpdir(), 'ig-'));
+  fs.writeFileSync(pth.join(d, 'quellen.json'), '{kaputt');
+  fs.writeFileSync(pth.join(d, 'a.png'), 'x');
+  const r = scanIngame(d);
+  assert.deepEqual(r.files.map(f => f.name).sort(), ['a.png', 'quellen.json']);
+  assert.deepEqual(r.sources, {});
+  fs.rmSync(d, {recursive: true});
 });
