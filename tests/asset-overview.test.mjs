@@ -85,3 +85,26 @@ test('o15 is aliased for file and picture', () => {
   assert.deepEqual(BLEND_ALIASES['planned-weapon-o15'], ['eldoria-weapon-staff-orc-druid-v1']);
   assert.ok(BLENDER_ALIASES['planned-weapon-o15']);
 });
+
+import {renderHtml} from '../tools/asset-overview.mjs';
+
+function renderedData(entries, picks) {
+  const e = entries.map(x => ({id: x.id, kategorie: 'Vegetation', katalogKategorie: null, zusammenfassung: null, voelker: [], lizenz: 'x', blender: {state: 'ja', files: []}, roblox: {state: 'nein', ids: []}, karte: {state: 'nicht', count: 0}, geplant: x.geplant, spielcode: {}, imKatalog: true}));
+  const result = {erzeugt: '2026-01-01T00:00:00Z', schnappschuss: {version: 1, datum: 'd', place: 'p'}, zusammenfassung: Object.fromEntries(CATS.map(c => [c, {gesamt: 0, blender: {}, roblox: {}, karte: {}}])), platzhalter: {arten: 0, instanzenInDerWelt: 0, liste: []}, nichtZugeordnet: {blenderOhneKatalog: [], robloxOhneKatalog: [], schnappschussOhneKatalog: []}, eintraege: e};
+  const html = renderHtml(result, {picks: new Map(picks), b64: ['AAAA']});
+  return JSON.parse(/<script id="d" type="application\/json">([\s\S]*?)<\/script>/.exec(html)[1]);
+}
+
+test('page data: planned flag and in-game index are separate keys', () => {
+  const d = renderedData([{id: 'a', geplant: true}, {id: 'b'}, {id: 'c'}], [['a', {}], ['b', {gi: 0, g: {quelle: 'unbekannt', date: '2026-01-01'}}], ['c', {gi: 0, g: {quelle: 'welt'}}]]);
+  const by = Object.fromEntries(d.e.map(x => [x.i, x]));
+  assert.equal(by.a.gp, 1); assert.equal(by.a.ig, -1);
+  assert.equal(by.b.gp, 0); assert.equal(by.b.ig, 0);
+  assert.equal(by.c.gp, 0);
+});
+
+test('page data: every in-game source has a label, so no caption says undefined', () => {
+  const d = renderedData([{id: 'b'}, {id: 'c'}], [['b', {gi: 0, g: {quelle: 'unbekannt'}}], ['c', {gi: 0, g: {quelle: 'studio'}}]]);
+  for (const e of d.e) assert.ok(typeof d.gl[e.gq] === 'string' && d.gl[e.gq].length, `label for ${e.gq}`);
+  assert.equal(d.gl.unbekannt, 'Spielbild (Herkunft nicht angegeben)');
+});

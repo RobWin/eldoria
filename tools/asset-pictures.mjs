@@ -174,6 +174,50 @@ export function scanPreviews(roots) {
   return cands;
 }
 
+// ---------------------------------------------------------------- in-game pictures (<out>/ingame)
+// Another session drops <entry-id>.png|jpg|jpeg there, plus an optional quellen.json {"<entry-id>": "welt"|"studio"}.
+// Exact id match only (case-sensitive); anything else is reported, never guessed.
+export const INGAME_SOURCES = {welt: 'in der Welt', studio: 'Studio-Ansicht', unbekannt: 'Spielbild (Herkunft nicht angegeben)'};
+const IMG_EXT = /\.(png|jpe?g)$/i;
+
+// files: [{name, abs, mtime, size}]; ids: entry ids. Returns {picks: Map(id -> file), unmatched: [file names]}.
+// Two files for one id (png + jpg): the newest wins.
+export function matchIngame(files, ids) {
+  const want = new Set(ids);
+  const picks = new Map();
+  const unmatched = [];
+  for (const f of files) {
+    if (!IMG_EXT.test(f.name)) continue; // ingame-liste.json, quellen.json, notes: not pictures
+    const stem = f.name.replace(IMG_EXT, '');
+    if (!want.has(stem)) { unmatched.push(f.name); continue; }
+    const cur = picks.get(stem);
+    if (!cur || f.mtime > cur.mtime) picks.set(stem, f);
+  }
+  return {picks, unmatched: unmatched.sort()};
+}
+
+// raw: parsed quellen.json (or anything). Returns 'welt' | 'studio' | 'unbekannt'
+export function ingameSource(raw, id) {
+  const v = raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, id) ? raw[id] : null;
+  return v === 'welt' || v === 'studio' ? v : 'unbekannt';
+}
+
+export function scanIngame(dir) {
+  let ents = [];
+  try { ents = fs.readdirSync(dir, {withFileTypes: true}); } catch { return {files: [], sources: {}}; }
+  const files = [];
+  for (const e of ents) {
+    if (!e.isFile()) continue;
+    try { const st = fs.statSync(path.join(dir, e.name)); files.push({name: e.name, abs: path.join(dir, e.name), mtime: st.mtimeMs, size: st.size}); } catch { /* ignore */ }
+  }
+  let sources = {};
+  try { sources = JSON.parse(fs.readFileSync(path.join(dir, 'quellen.json'), 'utf8')); } catch { /* none or unreadable: all "unbekannt" */ }
+  return {files, sources};
+}
+
+// cache key: path, mtime and size, so a retaken shot (new time or size) is resized again
+export const ingameKey = f => sha1(`${f.abs}|${f.mtime}|${f.size}`).slice(0, 16);
+
 // ---------------------------------------------------------------- Roblox fetch
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const sha1 = b => crypto.createHash('sha1').update(b).digest('hex');
@@ -260,6 +304,7 @@ export function resizeAll(pairs, {max = 240, quality = 68} = {}) {
 }
 
 // ---------------------------------------------------------------- build (used by asset-overview.mjs)
+export const INGAME_MAX = 320, INGAME_QUALITY = 64;
 const fmtDate = ms => new Date(ms).toISOString().slice(0, 10);
 
 // entries: katalog.json eintraege; opts: {projects, cacheDir, network}
@@ -271,6 +316,7 @@ export async function buildPictures(entries, opts) {
   log(`Render-Suche: ${roots.length} Ordner, ${cands.length} Kandidaten`);
   fs.mkdirSync(path.join(opts.cacheDir, 'blender'), {recursive: true});
   fs.mkdirSync(path.join(opts.cacheDir, 'thumbs'), {recursive: true});
+  fs.mkdirSync(path.join(opts.cacheDir, 'ingame'), {recursive: true});
   const shared = sharedIds(entries);
   const picks = new Map();
   for (const e of entries) {
@@ -287,6 +333,12 @@ export async function buildPictures(entries, opts) {
     const r = EXCLUDE_ROBLOX[e.id] ? {id: null, labels: [], reason: 'kein Bild (ausgeschlossen: ' + EXCLUDE_ROBLOX[e.id] + ')'} : pickRoblox(e, shared);
     picks.set(e.id, {b, r});
   }
+  // in-game pictures
+  const ig = scanIngame(opts.ingameDir ?? path.join(opts.cacheDir, '..', 'ingame'));
+  const igm = matchIngame(ig.files, entries.map(e => e.id));
+  for (const [id, f] of igm.picks) picks.get(id).g = {src: f.abs, key: ingameKey(f), quelle: ingameSource(ig.sources, id), date: fmtDate(f.mtime)};
+  for (const n of igm.unmatched) log(`Spielbild ohne passenden Eintrag (ignoriert): ${n}`);
+  log(`Spielbilder zugeordnet: ${igm.picks.size}, ohne Eintrag: ${igm.unmatched.length}`);
   const blenderMatched = [...picks.values()].filter(p => p.b).length;
   log(`Blender-Renders zugeordnet: ${blenderMatched} von ${entries.length}${blenderMatched < 400 ? '  <-- AUFFAELLIG WENIG, Suchordner pruefen' : ''}`);
 
@@ -303,6 +355,10 @@ export async function buildPictures(entries, opts) {
     if (p.r.id && status.get(p.r.id) === 'ok') pairs.push([path.join(opts.cacheDir, 'raw', p.r.id + '.png'), path.join(opts.cacheDir, 'thumbs', p.r.id + '.jpg')]);
   }
   const rz = resizeAll(pairs);
+  const gpairs = [];
+  for (const p of picks.values()) if (p.g) { p.g.thumb = path.join(opts.cacheDir, 'ingame', p.g.key + '.jpg'); gpairs.push([p.g.src, p.g.thumb]); }
+  const rg = resizeAll(gpairs, {max: INGAME_MAX, quality: INGAME_QUALITY});
+  log(`Spielbilder verkleinert: ${rg.done}, fehlgeschlagen: ${rg.failed}${rg.note ? ' (' + rg.note + ')' : ''}`);
   log(`Verkleinert: ${rz.done}, fehlgeschlagen: ${rz.failed}${rz.note ? ' (' + rz.note + ')' : ''}`);
 
   // embed (deduplicated by content)
@@ -315,6 +371,8 @@ export async function buildPictures(entries, opts) {
   };
   const reasons = {};
   for (const [id, p] of picks) {
+    p.gi = p.g ? embed(p.g.thumb) : -1;
+    if (p.gi < 0) p.g = null;
     p.bi = p.b ? embed(p.b.thumb) : -1;
     if (p.bi < 0) p.b = null;
     p.ri = -1;
@@ -325,5 +383,5 @@ export async function buildPictures(entries, opts) {
     }
     if (p.ri < 0) { reasons[p.r.reason] = (reasons[p.r.reason] ?? 0) + 1; }
   }
-  return {picks, b64, stats: {blenderMatched, roots: roots.length, candidates: cands.length, noImageReasons: reasons, placeholderGroups: groups, wantIds: wantIds.length, resize: rz}};
+  return {picks, b64, stats: {ingame: igm.picks.size, ingameUnmatched: igm.unmatched, blenderMatched, roots: roots.length, candidates: cands.length, noImageReasons: reasons, placeholderGroups: groups, wantIds: wantIds.length, resize: rz}};
 }
