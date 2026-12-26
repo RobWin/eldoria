@@ -1172,8 +1172,18 @@ function HealDefs.timelineEnd(kind: string): number
 end
 
 -- Returns a list of problems (empty when valid). `ember` = SpellEmberDefs; `allies` = the number of allies counted for.
-function HealDefs.validate(kind: string, spec: any, ember: any, allies: number): { string }
+function HealDefs.validate(
+	kind: string,
+	spec: any,
+	ember: any,
+	allies: number,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local limits = HealDefs.limits[kind]
 	if limits == nil then
 		return { "unknown kind" }
@@ -1204,7 +1214,16 @@ function HealDefs.validate(kind: string, spec: any, ember: any, allies: number):
 		end
 	end
 	for _, item in ipairs(spec.emitters) do
-		ember.emitterProblems(item, HealDefs.PHASES[kind], HealDefs.HOSTS[kind], limits, problems)
+		ember.emitterProblems(
+			item,
+			HealDefs.PHASES[kind],
+			HealDefs.HOSTS[kind],
+			limits,
+			problems,
+			nil,
+			shared,
+			sharedFlipbooks
+		)
 		if item.phase == "hit" and hit == nil then
 			table.insert(problems, "emitters." .. item.name .. ": only silver_pool has hit emitters")
 		end
@@ -1213,6 +1232,7 @@ function HealDefs.validate(kind: string, spec: any, ember: any, allies: number):
 		end
 		if
 			item.spec.texture ~= nil
+			and not (shared ~= nil and shared[item.spec.texture] ~= nil)
 			and not table.find(ember.ENGINE_TEXTURES, ember.textures[item.spec.texture])
 			and ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE
 		then

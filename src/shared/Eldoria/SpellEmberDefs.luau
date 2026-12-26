@@ -53,7 +53,7 @@ EmberDefs.ownTextures = {
 	glowTex = "rbxassetid://108504562238966", -- ember_glow.png
 	sparkTex = "rbxassetid://103036689939279", -- ember_spark.png, vertical streak, head up
 	ringTex = "rbxassetid://81489707657787", -- ember_ring.png
-	runeTex = "rbxassetid://104382067859695", -- ember_rune.png (Beam discs, not particles)
+	runeTex = "rbxassetid://89916287911667", -- ember_rune_v2.png (Beam discs, not particles)
 } :: { [string]: string }
 -- The sheets: Grid4x4 flipbooks, every other own texture is a single image.
 EmberDefs.FLIPBOOK_KEYS =
@@ -1039,7 +1039,9 @@ function EmberDefs.emitterProblems(
 	hosts: { string },
 	limits: any,
 	problems: { string },
-	own: { [string]: string }? -- the own-texture map; only the ember_lance passes it
+	own: { [string]: string }?, -- the own-texture map; only the ember_lance passes it
+	shared: { [string]: string }?, -- SpellTextureDefs.textures (the shared own textures of the other spells)
+	sharedFlipbooks: { [string]: boolean }? -- SpellTextureDefs.FLIPBOOK_KEYS
 )
 	local where = "emitters." .. tostring(item.name)
 	local s = item.spec
@@ -1049,7 +1051,8 @@ function EmberDefs.emitterProblems(
 	if not table.find(hosts, item.host) then
 		table.insert(problems, where .. ": unknown host")
 	end
-	local isOwn = type(s.texture) == "string" and own ~= nil and own[s.texture] ~= nil
+	local isShared = type(s.texture) == "string" and shared ~= nil and shared[s.texture] ~= nil
+	local isOwn = isShared or (type(s.texture) == "string" and own ~= nil and own[s.texture] ~= nil)
 	if type(s.texture) ~= "string" or (EmberDefs.textures[s.texture] == nil and not isOwn) then
 		table.insert(problems, where .. ": unknown texture key")
 	end
@@ -1062,7 +1065,7 @@ function EmberDefs.emitterProblems(
 			table.insert(problems, where .. ".rotation must be set explicitly on an own texture")
 		end
 		local book = s.flipbook
-		if EmberDefs.FLIPBOOK_KEYS[s.texture] then
+		if EmberDefs.FLIPBOOK_KEYS[s.texture] or (sharedFlipbooks ~= nil and sharedFlipbooks[s.texture]) then
 			if
 				type(book) ~= "table"
 				or book.layout ~= "Grid4x4"
@@ -1117,6 +1120,31 @@ function EmberDefs.emitterProblems(
 	end
 	if s.colorKeys ~= nil and sequenceProblem(s.colorKeys, "color") then
 		table.insert(problems, where .. ".colorKeys is invalid")
+	end
+end
+
+-- Problems of the shared texture map of SpellTextureDefs: every value an rbxassetid, no key shared with the built-in
+-- sprites or with the ember_lance's own textures, and every flipbook key present in the map. Appended to `problems`.
+function EmberDefs.sharedProblems(
+	shared: { [string]: string },
+	sharedFlipbooks: { [string]: boolean },
+	problems: { string }
+)
+	for key, value in pairs(shared) do
+		if type(value) ~= "string" or string.match(value, "^rbxassetid://%d+$") == nil then
+			table.insert(problems, "shared textures." .. tostring(key) .. " must be an rbxassetid")
+		end
+		if EmberDefs.textures[key] ~= nil then
+			table.insert(problems, "shared textures." .. tostring(key) .. " clashes with a built-in key")
+		end
+		if EmberDefs.ownTextures[key] ~= nil then
+			table.insert(problems, "shared textures." .. tostring(key) .. " clashes with an ember own key")
+		end
+	end
+	for key in pairs(sharedFlipbooks) do
+		if shared[key] == nil then
+			table.insert(problems, "shared flipbook " .. tostring(key) .. " is not a shared texture")
+		end
 	end
 end
 

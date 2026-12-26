@@ -15,7 +15,9 @@
 --   seed      number  seed for the random layout (storm_thread, shard_rain); default time based
 -- per spell id (see docs/FX-KIT.md for the table):
 --   ember_lance, moon_crescent : from (Tool | CFrame | Vector3), to (Vector3 | CFrame), onArrive? () -> ()
---                                ember_lance only: groundY? number (finite, at or below the target: ground rune rings, scorch, debris floor; without it muzzle sigils, no scorch)
+--   EVERY spell: groundY? number (the caller's ground height, finite; kept only when SpellFxLogic.groundHeight accepts it: at
+--                                most 2 studs over the spell's own target point). Handed to the rig as d.groundY (nil without it).
+--                                ember_lance: ground rune rings, scorch, debris floor; without it muzzle sigils, no scorch.
 --   storm_thread               : from (Tool | CFrame | Vector3 | BasePart | Model), points { Vector3 | CFrame }
 --   shard_rain, thorn_grasp, rime_ring, leaf_wall, silver_pool : center (Vector3 | CFrame | BasePart | Model), radius?
 --                                shard_rain, thorn_grasp, rime_ring, leaf_wall, prism_ward, bark_mantle also: from? (Tool | CFrame | Vector3:
@@ -61,6 +63,11 @@ type Setup = {
 
 local v3 = Kit.v3
 
+-- The optional ground height of a context for the spell's target point (one rule: SpellFxLogic.groundHeight).
+local function groundAt(ctx: any, at: Vector3): number?
+	return Logic.groundHeight(ctx.groundY, at.Y)
+end
+
 -- Projectile spells (ember_lance: SpellFxEmber, moon_crescent: SpellFxBolts) -------------------------------------------
 
 type Flight = {
@@ -69,7 +76,7 @@ type Flight = {
 	goal: Vector3,
 	windup: number,
 	flight: number,
-	groundY: number?, -- ember_lance only: the ground height of the caller's context (scorch, rune rings, debris floor)
+	groundY: number?, -- the ground height of the caller's context (ember_lance: scorch, rune rings, debris floor)
 }
 
 local function prepareProjectile(
@@ -97,12 +104,7 @@ local function prepareProjectile(
 		groundY = nil,
 	}
 	-- Optional ground context: a finite height at or below the goal (no raycast here; the caller knows its ground).
-	local ground = ctx.groundY
-	if type(ground) == "number" and ground == ground and math.abs(ground) < 1e5 then
-		if ground <= d.goal.Y + 2 then
-			d.groundY = ground
-		end
-	end
+	d.groundY = groundAt(ctx, d.goal)
 	return {
 		position = start,
 		lost = nil, -- a bolt in flight does not depend on the tool (the wind-up just stops following it)
@@ -148,10 +150,13 @@ local function prepareStorm(ctx: any, spell: any): Setup?
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			Bolts.storm(
-				b,
-				{ path = path, current = anchor.current, segs = p.segmentsPerLeg, position = anchor.position }
-			)
+			Bolts.storm(b, {
+				path = path,
+				current = anchor.current,
+				segs = p.segmentsPerLeg,
+				position = anchor.position,
+				groundY = groundAt(ctx, v3(path[#path])),
+			})
 		end,
 	}
 end
@@ -178,7 +183,13 @@ local function prepareGround(
 		position = anchor.position,
 		lost = anchor.lost,
 		build = function(b: Build)
-			rig(b, { ground = anchor.position, radius = radius, tip = tip, tipCurrent = tipCurrent })
+			rig(b, {
+				ground = anchor.position,
+				groundY = groundAt(ctx, anchor.position),
+				radius = radius,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
 		end,
 	}
 end
@@ -240,6 +251,7 @@ local function prepareWard(
 				end
 			rig(b, {
 				position = anchor.position,
+				groundY = groundAt(ctx, anchor.position),
 				where = where,
 				radius = radius,
 				tip = tip,
@@ -281,6 +293,7 @@ local function prepareLightThread(ctx: any, spell: any): Setup?
 			Heals.thread(b, {
 				position = from.position,
 				target = to.position,
+				groundY = groundAt(ctx, to.position),
 				a = followPosition(from, b.entry),
 				c = followPosition(to, nil),
 				maxRange = p.maxRange,
@@ -302,6 +315,7 @@ local function prepareDewBlessing(ctx: any, spell: any): Setup?
 		build = function(b: Build)
 			Heals.dew(b, {
 				position = anchor.position,
+				groundY = groundAt(ctx, anchor.position),
 				where = followPosition(anchor, b.entry),
 				radius = p.radius,
 				height = p.height,
@@ -326,6 +340,7 @@ local function prepareSilverPool(ctx: any, spell: any): Setup?
 		build = function(b: Build)
 			Heals.pool(b, {
 				position = anchor.position,
+				groundY = groundAt(ctx, anchor.position),
 				where = followPosition(anchor, b.entry),
 				radius = radius,
 				tip = tip,
@@ -373,7 +388,13 @@ local function prepareGroveBloom(ctx: any, spell: any): Setup?
 					{ position = anchor.position, where = followPosition(anchor, nil), lost = anchor.lost }
 				)
 			end
-			Heals.bloom(b, { allies = allies, radius = radius, tip = tip, tipCurrent = tipCurrent })
+			Heals.bloom(b, {
+				allies = allies,
+				groundY = groundAt(ctx, anchors[1].position),
+				radius = radius,
+				tip = tip,
+				tipCurrent = tipCurrent,
+			})
 		end,
 	}
 end

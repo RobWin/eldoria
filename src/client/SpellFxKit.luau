@@ -2,15 +2,17 @@
 -- Shared helpers of the spell visuals (client presentation only): the Build record every spell fills, the late burst
 -- emitters, the driven light, the timeline runner and a few pure maths helpers. It requires neither SpellFxSpells,
 -- SpellFxEmber nor SpellFx (no require cycle), owns no connection, no folder and creates no instance itself: parts,
--- emitters and lights go through SpellFxCore. Nothing runs on require.
+-- emitters, lights, flat discs and tapered beams go through SpellFxCore. Nothing runs on require.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Defs = require(Eldoria:WaitForChild("SpellFxDefs"))
 local Layout = require(Eldoria:WaitForChild("SpellLayout"))
+local TextureDefs = require(Eldoria:WaitForChild("SpellTextureDefs"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
+local Textures = require(script.Parent:WaitForChild("SpellFxTextures"))
 
 type Rgb = Defs.Rgb
 local V3 = Vector3.new
@@ -298,7 +300,133 @@ local function ramp(u: number, from: number, to: number): number
 	return math.clamp((u - from) / math.max(1e-6, to - from), 0, 1)
 end
 
+-- Shared textures, flat ground discs and tapered beams (any rig) ---------------------------------------------------------
+-- The own textures of the non-ember spells are SpellTextureDefs.textures. spriteMap merges them into a rig's sprite map for
+-- buildEmitters (a COPY: the maps of SpellEmberDefs stay untouched); preloadShared starts the preload of every shared id
+-- (non-blocking, once per id; a no-op when EldoriaSpellCast already did).
+local function spriteMap(base: { [string]: string }?): { [string]: string }
+	local map: { [string]: string } = if base ~= nil then table.clone(base) else {}
+	for key, id in pairs(TextureDefs.textures) do
+		map[key] = id
+	end
+	return map
+end
+
+local function preloadShared()
+	Textures.preload(TextureDefs.ids())
+end
+
+-- Transparency of something textured: a texture still loading would show as a solid square, so it stays invisible (1)
+-- until SpellFxTextures.isReady(id). An empty id is untextured and never gated.
+local function gate(textureId: string, transparency: number): number
+	if textureId ~= "" and not Textures.isReady(textureId) then
+		return 1
+	end
+	return math.clamp(transparency, 0, 1)
+end
+
+-- A flat textured Beam disc (TextureSpeed 0, FaceCamera off) on a part: created by Core.addDisc, laid out by poseFlat /
+-- poseFacing, shown through discAlpha (preload gated). spec = { color0, color1 } (Rgb).
+export type Disc = Core.Disc
+
+-- Beam geometry (measured in Studio): with FaceCamera off the ribbon LENGTH runs from attachment to attachment and its
+-- WIDTH runs along the attachments' Y axis (UpVector). So a flat disc needs both the line between the attachments and
+-- their Y axis inside the plane. poseFlat: the parent's XZ plane (normal = local Y), diameter along the direction `angle`,
+-- `lift` studs along local Y.
+local function poseFlat(disc: Disc, half: number, angle: number, lift: number)
+	local d = V3(math.cos(angle), 0, math.sin(angle))
+	local widthAxis = V3(-math.sin(angle), 0, math.cos(angle))
+	disc.a.CFrame = CFrame.fromMatrix(d * -half + V3(0, lift, 0), d, widthAxis)
+	disc.c.CFrame = CFrame.fromMatrix(d * half + V3(0, lift, 0), d, widthAxis)
+	disc.beam.Width0, disc.beam.Width1 = half * 2, half * 2
+end
+
+-- Lays the disc in the parent's XY plane (normal = local Z, the facing axis), `offset` studs ahead along -Z.
+local function poseFacing(disc: Disc, half: number, angle: number, offset: number)
+	local d = V3(math.cos(angle), math.sin(angle), 0)
+	local widthAxis = V3(-math.sin(angle), math.cos(angle), 0)
+	local at = V3(0, 0, -offset)
+	disc.a.CFrame = CFrame.fromMatrix(at - d * half, d, widthAxis)
+	disc.c.CFrame = CFrame.fromMatrix(at + d * half, d, widthAxis)
+	disc.beam.Width0, disc.beam.Width1 = half * 2, half * 2
+end
+
+local function discAlpha(disc: Disc, transparency: number)
+	disc.beam.Transparency = NumberSequence.new(gate(disc.texture, transparency))
+end
+
+-- A ground circle stays where the cast began: latch(l, from) remembers the FIRST position it is given (the first windup
+-- step) and returns it from then on. groundFrame is the part frame of a flat disc on that spot at `groundY` (lifted by
+-- Core.RING_LIFT against z-fighting), turned by `spin` radians.
+export type Latch = { at: Vector3? }
+
+local function newLatch(): Latch
+	return { at = nil }
+end
+
+local function latch(l: Latch, from: Vector3): Vector3
+	local at = l.at or from
+	l.at = at
+	return at
+end
+
+local function groundFrame(at: Vector3, groundY: number, spin: number): CFrame
+	return CFrame.new(at.X, groundY + Core.RING_LIFT.Y, at.Z) * CFrame.Angles(0, spin, 0)
+end
+
+-- Tapered, flickering beam body (the ember lance, any bolt or thread): Core.addTaper builds the layers, placeTaper widens
+-- and flickers them every frame. shape = { midFrac, tipExtend, flickerWidth, flickerAlpha } (the tip is at the part's
+-- origin, the tail runs back along +Z for `length` studs); width = base width, grow = overall size (may overshoot).
+-- A textured layer stays invisible until its texture is ready; untextured layers are never gated.
+export type Taper = Core.Taper
+
+local function placeTaper(
+	taper: Taper,
+	shape: any,
+	width: number,
+	grow: number,
+	length: number,
+	now: number,
+	calm: boolean
+)
+	local g = math.max(0.05, grow)
+	taper.tail.Position = V3(0, 0, length)
+	taper.mid.Position = V3(0, 0, length * shape.midFrac)
+	taper.tip.Position = V3(0, 0, -shape.tipExtend * g)
+	for index, item in ipairs(taper.beams) do
+		local w = width * item.mult * g
+		local alpha = item.alpha
+		if not calm then
+			w *= 1 + shape.flickerWidth * math.sin(now * 41 + index * 1.7)
+			alpha = math.clamp(alpha + shape.flickerAlpha * math.sin(now * 29 + index * 2.3), 0, 1)
+		end
+		item.beam.Width0 = if item.fromTail then 0 else w
+		item.beam.Width1 = if item.fromTail then w else 0
+		item.beam.Transparency = NumberSequence.new(gate(item.texture, alpha))
+	end
+end
+
+-- Transparency, not Enabled: Core.setToggles would switch Enabled back on.
+local function hideTaper(taper: Taper)
+	for _, item in ipairs(taper.beams) do
+		item.beam.Transparency = NumberSequence.new(1)
+	end
+end
+
 local Kit = {
+	spriteMap = spriteMap,
+	preloadShared = preloadShared,
+	gate = gate,
+	addDisc = Core.addDisc,
+	poseFlat = poseFlat,
+	poseFacing = poseFacing,
+	discAlpha = discAlpha,
+	newLatch = newLatch,
+	latch = latch,
+	groundFrame = groundFrame,
+	addTaper = Core.addTaper,
+	placeTaper = placeTaper,
+	hideTaper = hideTaper,
 	color3 = color3,
 	buildEmitters = buildEmitters,
 	setRate = setRate,

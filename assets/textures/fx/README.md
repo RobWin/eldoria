@@ -23,7 +23,14 @@ channels of transparent pixels carry the edge colour, not black. Uploaded with t
 | `ember_glow.png` | 256 | soft radial glow with a hot core | glow sprite |
 | `ember_spark.png` | 256 | thin tapered streak, vertical, head up | spark particles |
 | `ember_ring.png` | 512 | turbulent fiery shockwave ring | ground or impact ring |
-| `ember_rune.png` | 512 | magic circle: rings, ticks, 16 invented glyphs, hexagram | charge-up circle |
+| `ember_rune.png` | 512 | magic circle: rings, ticks, 16 invented glyphs, hexagram (first version, superseded) | none |
+| `ember_rune_v2.png` | 512 | cleaner version of the same circle (`--only ember_rune_v2`; SHA-256 `9d90218a...`) | charge-up circle, `EmberDefs.ownTextures.runeTex` |
+
+### Shared spell textures (the other spells)
+
+`spell_*.png` (same generator, `--group spell`): tintable white sprites used by `src/shared/Eldoria/SpellTextureDefs.luau` (ids and SHA-256 in
+`assets/catalog/roblox-asset-ids.md`). Singles: glow, spark, ring, shard, leaf, petal, droplet, crescent, star, vine, bark and the runes
+frost, nature, moon, arcane. Flipbooks (1024x1024, Grid4x4): arc, frost, wisp, splash.
 
 Every flipbook frame keeps at least 10 px fully transparent padding (the script prints the measured minimum).
 Own work, no third-party image or reference; the circle layout is generic (rings, ticks, a star polygon), the glyphs are

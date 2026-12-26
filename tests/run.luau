@@ -660,7 +660,12 @@ local shotPath = loadPure("src/shared/Eldoria/ShotPath.luau", "ShotPath")
 local spellCatalog = loadPure("src/shared/Eldoria/SpellCatalog.luau", "SpellCatalog")
 local function loadSpellCast(name: string): any
 	return jointWriterSubject.load("src/shared/Eldoria/" .. name .. ".luau", {
-		script = { Parent = { SpellCatalog = spellCatalog } },
+		script = {
+			Parent = {
+				SpellCatalog = spellCatalog,
+				SpellFxLogic = loadPure("src/shared/Eldoria/SpellFxLogic.luau", "SpellFxLogic"),
+			},
+		},
 		require = function(module: any): any
 			return module
 		end,
@@ -729,6 +734,7 @@ local clientWorldSubject = {
 		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
 		SpellCastContexts = spellCastContexts,
 		SpellEmberDefs = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
+		SpellTextureDefs = loadPure("src/shared/Eldoria/SpellTextureDefs.luau", "SpellTextureDefs"),
 		SpellCastRules = spellCastRules,
 		SpellCatalog = spellCatalog,
 		SpellPoseData = spellPoseData,
@@ -2440,6 +2446,10 @@ local emberSubject = {
 	wards = loadPure("src/shared/Eldoria/SpellWardDefs.luau", "SpellWardDefs"),
 	heals = loadPure("src/shared/Eldoria/SpellHealDefs.luau", "SpellHealDefs"),
 	staff = loadPure("src/shared/Eldoria/SpellStaffDefs.luau", "SpellStaffDefs"),
+	textures = loadPure("src/shared/Eldoria/SpellTextureDefs.luau", "SpellTextureDefs"),
+	logic = spellFxSubject.logic,
+	contexts = spellCastContexts,
+	roblox = roblox,
 
 	screen = loadPure("src/shared/Eldoria/ScreenFxLogic.luau", "ScreenFxLogic"),
 	hitFeedback = hitFeedback,
@@ -2464,6 +2474,9 @@ for _, case in ipairs(require("./shared/SpellStaffCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 for _, case in ipairs(require("./shared/SpellBoltCases")) do
+	table.insert(suites, { case = case, subject = emberSubject })
+end
+for _, case in ipairs(require("./shared/SpellTextureCases")) do
 	table.insert(suites, { case = case, subject = emberSubject })
 end
 

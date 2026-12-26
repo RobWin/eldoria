@@ -292,6 +292,8 @@ local expected = {
 	"src/client/SpellFxStaff.luau",
 	"src/client/ScreenFx.luau",
 	"src/shared/Eldoria/SpellEmberDefs.luau",
+	"src/shared/Eldoria/SpellTextureDefs.luau",
+	"tests/shared/SpellTextureCases.luau",
 	"src/shared/Eldoria/SpellBoltDefs.luau",
 	"src/shared/Eldoria/SpellGroundDefs.luau",
 	"src/shared/Eldoria/SpellWardDefs.luau",

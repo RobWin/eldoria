@@ -4017,7 +4017,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "spell cast client: start preloads exactly the ember_lance own texture ids",
+		name = "spell cast client: start preloads exactly the ember_lance own texture ids and the shared spell texture ids",
 		run = function(s)
 			local world = casting(s)
 			local wanted = {}
@@ -4025,6 +4025,10 @@ local cases: { Case } = {
 				table.insert(wanted, id)
 			end
 			assert(#wanted > 0, "own textures exist")
+			for _, id in pairs(s.modules.SpellTextureDefs.textures) do
+				table.insert(wanted, id)
+			end
+			assert(#wanted == 7 + 19, "7 ember ids and 19 shared ids")
 			local got = table.clone(world.preloaded)
 			table.sort(wanted)
 			table.sort(got)

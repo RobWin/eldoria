@@ -715,8 +715,18 @@ function BoltDefs.timelineEnd(kind: string): number
 end
 
 -- Returns a list of problems (empty when valid). `ember` = SpellEmberDefs; `hopNodes` = nodes of the longest storm path.
-function BoltDefs.validate(kind: string, spec: any, ember: any, hopNodes: number): { string }
+function BoltDefs.validate(
+	kind: string,
+	spec: any,
+	ember: any,
+	hopNodes: number,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local limits = BoltDefs.limits[kind]
 	if limits == nil then
 		return { "unknown kind" }
@@ -739,9 +749,19 @@ function BoltDefs.validate(kind: string, spec: any, ember: any, hopNodes: number
 		table.insert(problems, "more lights than the cap")
 	end
 	for _, item in ipairs(spec.emitters) do
-		ember.emitterProblems(item, BoltDefs.PHASES[kind], BoltDefs.HOSTS[kind], limits, problems)
+		ember.emitterProblems(
+			item,
+			BoltDefs.PHASES[kind],
+			BoltDefs.HOSTS[kind],
+			limits,
+			problems,
+			nil,
+			shared,
+			sharedFlipbooks
+		)
 		if
 			item.spec.texture ~= nil
+			and not (shared ~= nil and shared[item.spec.texture] ~= nil)
 			and not table.find(ember.ENGINE_TEXTURES, ember.textures[item.spec.texture])
 		then
 			if ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE then

@@ -1372,8 +1372,19 @@ function WardDefs.timelineEnd(kind: string): number
 end
 
 -- Returns a list of problems (empty when valid). `ember` = SpellEmberDefs; `count`/`window` as in worstBudget.
-function WardDefs.validate(kind: string, spec: any, ember: any, count: number, window: number): { string }
+function WardDefs.validate(
+	kind: string,
+	spec: any,
+	ember: any,
+	count: number,
+	window: number,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local limits = WardDefs.limits[kind]
 	if limits == nil then
 		return { "unknown kind" }
@@ -1404,12 +1415,22 @@ function WardDefs.validate(kind: string, spec: any, ember: any, count: number, w
 		end
 	end
 	for _, item in ipairs(spec.emitters) do
-		ember.emitterProblems(item, WardDefs.PHASES[kind], WardDefs.HOSTS[kind], limits, problems)
+		ember.emitterProblems(
+			item,
+			WardDefs.PHASES[kind],
+			WardDefs.HOSTS[kind],
+			limits,
+			problems,
+			nil,
+			shared,
+			sharedFlipbooks
+		)
 		if item.phase == "hit" and hit == nil then
 			table.insert(problems, "emitters." .. item.name .. ": only a ward with hit() has hit emitters")
 		end
 		if
 			item.spec.texture ~= nil
+			and not (shared ~= nil and shared[item.spec.texture] ~= nil)
 			and not table.find(ember.ENGINE_TEXTURES, ember.textures[item.spec.texture])
 		then
 			if ember.textures[item.spec.texture] ~= ember.LEGACY_TEXTURE then

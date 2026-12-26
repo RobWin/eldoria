@@ -711,8 +711,16 @@ function StaffDefs.tint(pal: { [string]: Rgb }): Rgb
 end
 
 -- Returns a list of problems (empty when valid). `elements` = { [name] = palette }.
-function StaffDefs.validate(elements: { [string]: { [string]: Rgb } }, ember: any): { string }
+function StaffDefs.validate(
+	elements: { [string]: { [string]: Rgb } },
+	ember: any,
+	shared: { [string]: string }?,
+	sharedFlipbooks: { [string]: boolean }?
+): { string }
 	local problems: { string } = {}
+	if shared ~= nil then
+		ember.sharedProblems(shared, sharedFlipbooks or {}, problems)
+	end
 	local finite = ember.helpers.finite
 	for name, pal in pairs(elements) do
 		for _, kind in ipairs(StaffDefs.KINDS) do
@@ -721,7 +729,16 @@ function StaffDefs.validate(elements: { [string]: { [string]: Rgb } }, ember: an
 			local where = name .. "." .. kind
 			for _, item in ipairs(spec.emitters) do
 				local before = #problems
-				ember.emitterProblems(item, StaffDefs.PHASES[kind], StaffDefs.HOSTS[kind], limits, problems)
+				ember.emitterProblems(
+					item,
+					StaffDefs.PHASES[kind],
+					StaffDefs.HOSTS[kind],
+					limits,
+					problems,
+					nil,
+					shared,
+					sharedFlipbooks
+				)
 				for index = before + 1, #problems do
 					problems[index] = where .. ": " .. problems[index]
 				end

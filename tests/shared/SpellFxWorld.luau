@@ -305,6 +305,7 @@ function SpellFxWorld.new(s: any): any
 		"SpellLayout",
 		"SpellBudget",
 		"SpellEmberDefs",
+		"SpellTextureDefs",
 		"SpellBoltDefs",
 		"SpellGroundDefs",
 		"SpellWardDefs",
@@ -318,8 +319,8 @@ function SpellFxWorld.new(s: any): any
 	load("src/client/SpellFxCore.luau", "SpellFxCore")
 	load("src/client/UnderwaterState.luau", "UnderwaterState")
 	load("src/client/ScreenFx.luau", "ScreenFx")
+	load("src/client/SpellFxTextures.luau", "SpellFxTextures") -- before the Kit: it requires the textures module
 	load("src/client/SpellFxKit.luau", "SpellFxKit")
-	load("src/client/SpellFxTextures.luau", "SpellFxTextures")
 	load("src/client/SpellFxStaff.luau", "SpellFxStaff")
 	load("src/client/SpellFx.luau", "SpellFx")
 	load("src/client/SpellFxEmber.luau", "SpellFxEmber")
@@ -337,6 +338,8 @@ function SpellFxWorld.new(s: any): any
 	world.ScreenFx = world.modules.ScreenFx
 	world.Textures = world.modules.SpellFxTextures
 	world.Ember = world.modules["Eldoria/SpellEmberDefs"]
+	world.TextureDefs = world.modules["Eldoria/SpellTextureDefs"]
+	world.Kit = world.modules.SpellFxKit
 	world.Bolts = world.modules["Eldoria/SpellBoltDefs"]
 	world.Ground = world.modules["Eldoria/SpellGroundDefs"]
 	world.Wards = world.modules["Eldoria/SpellWardDefs"]

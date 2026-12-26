@@ -31,8 +31,8 @@ local CYLINDER = Enum.PartType.Cylinder
 local PI = math.pi
 
 type Ribbon = { a: Attachment, c: Attachment }
--- A flat textured Beam (two attachments, FaceCamera off): the rune and ring discs. No Decal, no scene light.
-type Disc = { beam: Beam, a: Attachment, c: Attachment, texture: string }
+-- A flat textured Beam (two attachments, FaceCamera off): the rune and ring discs (SpellFxKit.addDisc). No Decal, no scene light.
+type Disc = Kit.Disc
 type Piece =
 	{ part: Part, pos: Vector3, vel: Vector3, axis: Vector3, spin: number, life: number, size: number }
 
@@ -47,61 +47,7 @@ end
 
 local color3 = Kit.color3
 
-local function addDisc(entry: Core.Entry, parent: BasePart, name: string, textureId: string, spec: any): Disc
-	local a = Instance.new("Attachment")
-	a.Name = name .. "A"
-	a.Parent = parent
-	local c = Instance.new("Attachment")
-	c.Name = name .. "B"
-	c.Parent = parent
-	local beam = Instance.new("Beam")
-	beam.Name = name
-	beam.Attachment0 = a
-	beam.Attachment1 = c
-	beam.FaceCamera = false
-	beam.Segments = 1
-	beam.Texture = textureId
-	beam.TextureMode = Enum.TextureMode.Stretch
-	beam.TextureSpeed = 0 -- default 1 scrolls the texture and cuts the circle
-	beam.LightEmission = 1
-	beam.LightInfluence = 0
-	beam.Width0 = 0.1
-	beam.Width1 = 0.1
-	beam.Color = ColorSequence.new(color3(spec.color0), color3(spec.color1))
-	beam.Transparency = NumberSequence.new(1)
-	beam.Parent = parent
-	table.insert(entry.toggles, beam)
-	return { beam = beam, a = a, c = c, texture = textureId }
-end
-
--- Beam geometry (measured in Studio): with FaceCamera off the ribbon LENGTH runs from attachment to attachment and its
--- WIDTH runs along the attachments' Y axis (UpVector). So a flat disc needs both the line between the attachments and
--- their Y axis inside the plane. Here: the parent's XZ plane (normal = local Y), diameter along the direction `angle`.
-local function poseFlat(disc: Disc, half: number, angle: number, lift: number)
-	local d = V3(math.cos(angle), 0, math.sin(angle))
-	local widthAxis = V3(-math.sin(angle), 0, math.cos(angle))
-	disc.a.CFrame = CFrame.fromMatrix(d * -half + V3(0, lift, 0), d, widthAxis)
-	disc.c.CFrame = CFrame.fromMatrix(d * half + V3(0, lift, 0), d, widthAxis)
-	disc.beam.Width0, disc.beam.Width1 = half * 2, half * 2
-end
-
--- Lays the disc in the parent's XY plane (normal = local Z, the facing axis), `offset` studs ahead along -Z.
-local function poseFacing(disc: Disc, half: number, angle: number, offset: number)
-	local d = V3(math.cos(angle), math.sin(angle), 0)
-	local widthAxis = V3(-math.sin(angle), math.cos(angle), 0)
-	local at = V3(0, 0, -offset)
-	disc.a.CFrame = CFrame.fromMatrix(at - d * half, d, widthAxis)
-	disc.c.CFrame = CFrame.fromMatrix(at + d * half, d, widthAxis)
-	disc.beam.Width0, disc.beam.Width1 = half * 2, half * 2
-end
-
-local function discAlpha(disc: Disc, transparency: number)
-	-- A texture still loading would show as a solid square: stay invisible until it is ready.
-	if not Textures.isReady(disc.texture) then
-		transparency = 1
-	end
-	disc.beam.Transparency = NumberSequence.new(math.clamp(transparency, 0, 1))
-end
+local addDisc, poseFlat, poseFacing, discAlpha = Kit.addDisc, Kit.poseFlat, Kit.poseFacing, Kit.discAlpha
 
 -- d = { start, current?, goal, windup, flight, groundY? }; b = the Build of SpellFxSpells (entry, spell, pal, el, rate,
 -- burst, pulse, trail, motion, calm, spans, rng, arrive).
@@ -160,22 +106,10 @@ function SpellFxEmber.rig(b: any, d: any)
 	local head = Core.addSolid(entry, "LanceHead", BALL, NEON, b.pal.core, CFrame.new(), tiny)
 	local halo = Core.addSolid(entry, "LanceHalo", BALL, NEON, b.pal.glow, CFrame.new(), tiny)
 	-- The body of the lance: tapered, camera-facing Beams on three attachments of the body part (tail, widest point,
-	-- point). Beam width is linear Width0 -> Width1, so every layer is two beams meeting at the widest point. The
-	-- untextured layers carry the look alone; the glow-textured layer only adds softness (a texture that fails to
-	-- load is invisible, nothing breaks).
+	-- point), built and flickered by SpellFxKit.addTaper / placeTaper. The untextured layers carry the look alone; the
+	-- glow-textured layer only adds softness (a texture that fails to load is invisible, nothing breaks).
 	local lz = EmberDefs.lance
-	local function lanceAttachment(name: string): Attachment
-		local at = Instance.new("Attachment")
-		at.Name = name
-		at.Parent = body
-		return at
-	end
-	local tailAt = lanceAttachment("LanceTail")
-	local midAt = lanceAttachment("LanceMid")
-	local tipAt = lanceAttachment("LanceTip")
-	type LanceBeam = { beam: Beam, mult: number, fromTail: boolean, alpha: number, texture: string }
-	local lanceBeams: { LanceBeam } = {}
-	local layers = {
+	local taper = Kit.addTaper(entry, body, "Lance", {
 		{ name = "LanceShell", mult = lz.shellWidth, texture = "", color = b.pal.glow, alpha = 0.55 },
 		{ name = "LanceCore", mult = lz.coreWidth, texture = "", color = b.pal.core, alpha = 0.05 },
 		{
@@ -185,34 +119,7 @@ function SpellFxEmber.rig(b: any, d: any)
 			color = b.pal.glow,
 			alpha = 0.5,
 		},
-	}
-	for _, layer in ipairs(layers) do
-		for half = 1, 2 do
-			local beam = Instance.new("Beam")
-			beam.Name = layer.name .. (if half == 1 then "Back" else "Front")
-			beam.Attachment0 = if half == 1 then tailAt else midAt
-			beam.Attachment1 = if half == 1 then midAt else tipAt
-			beam.FaceCamera = true
-			beam.Segments = 1
-			beam.Texture = layer.texture
-			beam.TextureMode = Enum.TextureMode.Stretch
-			beam.TextureSpeed = 0
-			beam.LightEmission = 1
-			beam.LightInfluence = 0
-			beam.Color = ColorSequence.new(color3(layer.color), color3(layer.color))
-			beam.Width0, beam.Width1 = 0, 0
-			beam.Transparency = NumberSequence.new(1)
-			beam.Parent = body
-			table.insert(entry.toggles, beam)
-			table.insert(lanceBeams, {
-				beam = beam,
-				mult = layer.mult,
-				fromTail = half == 1,
-				alpha = layer.alpha,
-				texture = layer.texture,
-			})
-		end
-	end
+	})
 	-- cf = the body frame (tip at its origin, the lance runs back along +Z); grow = overall size (may overshoot);
 	-- l = tail length behind the tip in studs.
 	local function placeLance(cf: CFrame, grow: number, l: number, now: number)
@@ -222,32 +129,14 @@ function SpellFxEmber.rig(b: any, d: any)
 		Core.placeSolid(entry, head, cf, V3(ball, ball, ball), 0.05)
 		local big = width * 1.7 * g
 		Core.placeSolid(entry, halo, cf, V3(big, big, big), 0.8)
-		tailAt.Position = V3(0, 0, l)
-		midAt.Position = V3(0, 0, l * lz.midFrac)
-		tipAt.Position = V3(0, 0, -lz.tipExtend * g)
-		for index, item in ipairs(lanceBeams) do
-			local w = width * item.mult * g
-			local alpha = item.alpha
-			if not calm then
-				w *= 1 + lz.flickerWidth * math.sin(now * 41 + index * 1.7)
-				alpha = math.clamp(alpha + lz.flickerAlpha * math.sin(now * 29 + index * 2.3), 0, 1)
-			end
-			item.beam.Width0 = if item.fromTail then 0 else w
-			item.beam.Width1 = if item.fromTail then w else 0
-			if item.texture ~= "" and not Textures.isReady(item.texture) then
-				alpha = 1 -- the untextured shell and core are never gated
-			end
-			item.beam.Transparency = NumberSequence.new(alpha)
-		end
+		Kit.placeTaper(taper, lz, width, g, l, now, calm)
 	end
 	-- Transparency, not Enabled: Core.setToggles would switch Enabled back on.
 	local function hideLance()
 		for _, part in ipairs({ head, halo }) do
 			part.Transparency = 1
 		end
-		for _, item in ipairs(lanceBeams) do
-			item.beam.Transparency = NumberSequence.new(1)
-		end
+		Kit.hideTaper(taper)
 	end
 
 	-- Trails: the straight pair of the fire element plus two ribbons that spiral around the axis -----------------------
@@ -324,12 +213,11 @@ function SpellFxEmber.rig(b: any, d: any)
 	end
 	-- With a ground the rune circle stays where the cast began (latched in the first windup step); only the muzzle sigil
 	-- follows the staff tip.
-	local groundAt: Vector3? = nil
+	local groundLatch = Kit.newLatch()
 	local tipHidden = false
 	local function runeFrame(from: Vector3, facing: Vector3, spin: number): CFrame
 		if groundY ~= nil then
-			local latched = groundAt or from
-			return CFrame.new(latched.X, groundY + Core.RING_LIFT.Y, latched.Z) * CFrame.Angles(0, spin, 0)
+			return Kit.groundFrame(Kit.latch(groundLatch, from), groundY, spin)
 		end
 		local at = from + facing * 1.4
 		return CFrame.lookAt(at, at + facing) * CFrame.Angles(-PI / 2, 0, 0) * CFrame.Angles(0, spin, 0)
@@ -590,8 +478,8 @@ function SpellFxEmber.rig(b: any, d: any)
 				from = tip
 			end
 			facing = unit(goal - from, facing)
-			if groundY ~= nil and groundAt == nil then
-				groundAt = from
+			if groundY ~= nil then
+				Kit.latch(groundLatch, from)
 			end
 			entry.position = from
 			gatherPart.CFrame = CFrame.new(from)

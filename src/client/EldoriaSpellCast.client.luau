@@ -46,10 +46,14 @@ local function start(folder, Eldoria, SpellCastRules)
 	local SpellFxSpells = require(script.Parent:WaitForChild("SpellFxSpells"))
 	local SpellFxTextures = require(script.Parent:WaitForChild("SpellFxTextures"))
 	local SpellEmberDefs = require(Eldoria:WaitForChild("SpellEmberDefs"))
+	local SpellTextureDefs = require(Eldoria:WaitForChild("SpellTextureDefs"))
 
-	-- Start loading the ember_lance images now, so the first cast does not show solid squares.
+	-- Start loading the ember_lance images and the shared spell images now, so the first cast does not show solid squares.
 	local ownIds = {}
 	for _, id in pairs(SpellEmberDefs.ownTextures) do
+		table.insert(ownIds, id)
+	end
+	for _, id in ipairs(SpellTextureDefs.ids()) do
 		table.insert(ownIds, id)
 	end
 	SpellFxTextures.preload(ownIds)
