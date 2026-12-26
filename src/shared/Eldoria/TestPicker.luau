@@ -92,7 +92,7 @@ function TestPicker.catalog(items: { [string]: any }, starters: { string }): { E
 				kind = kind,
 				group = group,
 				twoHanded = item.twoHanded == true,
-				unused = kind == "ammo" and not usedAmmo[id], -- no weapon shoots it yet
+				unused = kind == "ammo" and not usedAmmo[id] and item.ammoFor == nil, -- no weapon shoots it yet
 			})
 		end
 	end

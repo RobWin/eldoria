@@ -193,6 +193,9 @@ local function newServer(s: any, isStudio: boolean): any
 		["Eldoria/SurvivorCoreAdapter"] = { STARTER_TOOLS = s.starters },
 		["Eldoria/CooldownGate"] = s.gate,
 		["Eldoria/ItemData"] = { Items = s.items },
+		["Eldoria/RangedWeapon"] = {
+			AMMO_ATTRIBUTE = "EldoriaTestAmmo",
+		},
 		HandTools = {},
 		EldoriaSurvivorCorePort = world.port,
 	}, "test picker server")
@@ -247,7 +250,7 @@ local cases: { Case } = {
 					table.insert(unused, entry.id)
 				end
 			end
-			eq(table.concat(unused, " "), "FireArrow WarArrow", "no weapon shoots them")
+			eq(#unused, 0, "a weapon type is named by every ammunition")
 			for _, id in ipairs({ "BowElfYew", "BowOrcHorn", "CrossbowDwarfHeavy", "StaffElfMoonwood" }) do
 				eq(entries[id].kind, "weapon", id)
 				eq(entries[id].twoHanded, true, id .. " two-handed")
@@ -402,6 +405,12 @@ local cases: { Case } = {
 			world.player.Character.humanoid.Health = 0
 			eq(later("IronSword"), "dead", "dead")
 			eq(table.concat(world.given, " "), "IronSword", "one grant in all")
+			eq(world.player:GetAttribute("EldoriaTestAmmo"), nil, "no ammunition chosen")
+			world.player.Character.humanoid.Health = 100
+			eq(later("WarArrow"), "held", "ammunition")
+			eq(world.player:GetAttribute("EldoriaTestAmmo"), "WarArrow", "chosen")
+			later("IronSword")
+			eq(world.player:GetAttribute("EldoriaTestAmmo"), "WarArrow", "a weapon keeps the choice")
 		end,
 	},
 	{

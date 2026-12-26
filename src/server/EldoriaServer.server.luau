@@ -573,7 +573,22 @@ for _, row in ipairs(WeaponDefs.rows) do
 		codeWeaponData[row.id] = meshEntry
 	end
 end
-local CodeWeapons = CodeWeaponVisual.new({
+-- One inert part per ammunition for the clients (BowArrowView); without it they show the plain wooden arrow.
+local ammoMeshes = Instance.new("Folder")
+ammoMeshes.Name = RangedWeapon.AMMO_MESHES
+ammoMeshes.Parent = ReplicatedStorage
+local function publishAmmoMesh(itemId, part, entry)
+	part.Name = itemId
+	part.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Parent = ammoMeshes
+end
+local CodeWeapons
+CodeWeapons = CodeWeaponVisual.new({
 	data = codeWeaponData,
 	createMeshPart = function(meshId)
 		local part = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
@@ -584,6 +599,14 @@ local CodeWeapons = CodeWeaponVisual.new({
 	delay = task.delay,
 	timeoutSeconds = 15,
 	warn = warn,
+	onReady = function(itemId)
+		if codeWeaponData[itemId].weaponType == "ammo" then
+			publishAmmoMesh(itemId, CodeWeapons.get(itemId))
+		end
+		if codeWeaponData[itemId].weaponType == "shield" then
+			SurvivorCorePort.refreshWornLook() -- shields put on before their mesh was there
+		end
+	end,
 })
 CodeWeapons.preload()
 
@@ -690,6 +713,34 @@ local function buildRangedParts(target, parts, grip)
 	target.Grip = grip
 end
 
+-- Bow with an uploaded mesh: Handle (invisible) and String are the prototype parts, the mesh hangs on the Handle.
+local function buildMeshBow(target, mesh, entry, grip)
+	local bow = entry.bow
+	buildRangedParts(target, RangedWeaponParts.forMeshBow(bow.stringZ, bow.stringLength), grip)
+	local handle = target:FindFirstChild("Handle")
+	handle.Transparency = 1
+	mesh.Name = "BowMesh"
+	mesh.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	mesh.Anchored = false
+	mesh.Massless = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+	-- The mesh lies along its Z with the belly to -Y: -Z goes up, -Y forward.
+	mesh.CFrame = handle.CFrame
+		* CFrame.fromMatrix(
+			Vector3.new(bow.position.x, bow.position.y, bow.position.z),
+			Vector3.new(-1, 0, 0),
+			Vector3.new(0, 0, -1),
+			Vector3.new(0, -1, 0)
+		)
+	mesh.Parent = target
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = mesh
+	weld.Parent = mesh
+end
+
 -- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 -- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
 -- lengthStuds nil = the fixed 5.1 build (player); the enemy weapon passes its row length (WeaponDefs.swordPrototype).
@@ -769,7 +820,9 @@ local function makeToolInstance(player, piece)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if codeMesh and codeEntry then
+	if codeMesh and codeEntry and codeEntry.bow then
+		buildMeshBow(tool, codeMesh, codeEntry, prototypeGrip("bow", itemId))
+	elseif codeMesh and codeEntry then
 		-- Code mesh (exclusive branch): the mesh is the Handle, no Blade/Guard children. Pitch from WeaponGrips.
 		codeMesh.Name = "Handle"
 		codeMesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -1241,6 +1294,9 @@ local function buildEnemyWeapon(holder, itemId)
 		return handle, grip
 	end
 	local mesh, codeEntry = CodeWeapons.get(itemId)
+	if codeEntry and codeEntry.bow then
+		return nil -- its mesh is not a Handle, and enemies carry no bows
+	end
 	if mesh and codeEntry then
 		mesh.Name = "Handle"
 		mesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -2885,6 +2941,7 @@ if
 		warn = function(text)
 			warn(text)
 		end,
+		visualMesh = CodeWeapons.get,
 	})
 then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")

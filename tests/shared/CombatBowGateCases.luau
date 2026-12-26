@@ -348,6 +348,8 @@ local cases: { Case } = {
 					and not string.find(normal, "Eldoria/ItemData.luau", 1, true)
 					and not string.find(normal, "Eldoria/ItemIcons.luau", 1, true)
 					and not string.find(normal, "Eldoria/ItemIconImages.luau", 1, true)
+					-- Mesh data keyed by item id: looks, no source of items.
+					and not string.find(normal, "EldoriaAssets/CodeWeaponMeshes.luau", 1, true)
 					-- The Studio-only kit list; its guard and its only reader are pinned in BowTestKitCases.
 					and not string.find(normal, "Eldoria/BowTestKit.luau", 1, true)
 				then

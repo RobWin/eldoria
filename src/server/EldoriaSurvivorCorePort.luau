@@ -40,6 +40,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 local BowConfig = require(Eldoria:WaitForChild("BowConfig"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
@@ -478,6 +479,13 @@ function Port.startCombat()
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
 			directional = directionalDeps,
 		})
+		if bowEnabled and RunService:IsStudio() then
+			-- The ammunition last taken from the Studio-only weapon picker, the only writer of the attribute.
+			combat.setAmmoResolver(function(player, itemId)
+				local chosen = player:GetAttribute(RangedWeapon.AMMO_ATTRIBUTE)
+				return RangedWeapon.ammoOf(ItemData.Items, ItemData.Items[itemId], chosen)
+			end)
+		end
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
 			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
@@ -2140,7 +2148,8 @@ end
 	S2b-2b equipment wiring. Port.startEquipment(worldDeps) runs after Port.start(): it builds the
 	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's grants and gate with the default
 	EquipmentCore config and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
-	isStarter, warn } (EldoriaServer). isLoaded is the single load seam (PR #76): ready(player) and the
+	isStarter, warn, visualMesh? } (EldoriaServer). visualMesh(itemId) -> (mesh clone, entry) goes to EquipmentVisuals.
+	isLoaded is the single load seam (PR #76): ready(player) and the
 	player attribute EldoriaLoadState exactly "Ready" (#12 slice 1b: nil now waits; same rule as
 	Port.isLoaded, LoadReadiness.isReady). Returns true when ready.
 	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code, limboBasket): limbo
@@ -2224,6 +2233,7 @@ function Port.startEquipment(worldDeps)
 		equipmentVisuals = EquipmentVisuals.start({
 			view = owned.view,
 			warn = worldDeps.warn,
+			mesh = worldDeps.visualMesh,
 		})
 	end)
 	if not okVis then
@@ -2233,6 +2243,13 @@ function Port.startEquipment(worldDeps)
 		)
 	end
 	return true
+end
+
+-- Display only: shows the worn pieces of everyone again (a mesh became ready). Nothing before startEquipment.
+function Port.refreshWornLook()
+	if equipmentVisuals ~= nil then
+		equipmentVisuals.refresh()
+	end
 end
 
 -- Limbo entries -> { [itemId] = count } (extras are stripped with a warning: bags hold counts only).

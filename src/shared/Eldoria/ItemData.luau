@@ -15,7 +15,8 @@ local ItemData = {}
 --   (studs, <= 300), weaponCooldown (s), weaponAmmo (ONE id of a Type "Ammo" item).
 --   Melee Tools from WeaponDefs carry weaponRange (studs) and weaponCooldown (s); a hand-made melee Tool has neither
 --   and keeps the SurvivorCoreAdapter defaults (9 studs, 0.6 s).
--- Ammo fields: ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
+-- Ammo fields: ammoFor (the weaponType that can shoot it, required),
+--   ammoDamage and ammoDrop (multipliers, > 0, required), ammoSpeed (multiplier) and ammoRange (studs,
 --   <= 300); the last two are optional, absent or 0 = use the bow's own value. ammoDrag (quadratic drag in 1/stud,
 --   0 to 0.01) is optional, absent or 0 = no drag.
 -- Healing Consumables carry healFraction (share of MaxHealth) and healSeconds (channel) instead of HealAmount
@@ -304,13 +305,14 @@ ItemData.Items = {
 		Description = "The tall staff of a human archmage.",
 	},
 
-	-- Ammunition: ALL values are placeholders pending owner decisions, granted only like the bow. WarArrow and
-	-- FireArrow cannot be fired yet: a bow names ONE ammo id and none names them (ammo selection is a later
-	-- slice). FireArrow has no burn effect.
+	-- Ammunition: ALL values are placeholders pending owner decisions, granted only like the bow. A bow names ONE
+	-- ammo id; WarArrow and FireArrow are shot only after a choice in the Studio-only weapon picker
+	-- (RangedWeapon.ammoOf). FireArrow has no burn effect.
 	Arrow = {
 		Name = "Arrow",
 		Type = "Ammo",
 		Color = Color3.fromRGB(190, 160, 110),
+		ammoFor = "bow",
 		ammoDamage = 1,
 		ammoDrop = 1,
 		ammoDrag = 0, -- placeholder
@@ -320,6 +322,7 @@ ItemData.Items = {
 		Name = "War Arrow",
 		Type = "Ammo",
 		Color = Color3.fromRGB(150, 150, 160),
+		ammoFor = "bow",
 		ammoDamage = 1.5, -- placeholder
 		ammoDrop = 1, -- placeholder
 		ammoDrag = 0, -- placeholder
@@ -329,6 +332,7 @@ ItemData.Items = {
 		Name = "Fire Arrow",
 		Type = "Ammo",
 		Color = Color3.fromRGB(230, 120, 50),
+		ammoFor = "bow",
 		ammoDamage = 1.25, -- placeholder
 		ammoDrop = 1, -- placeholder
 		ammoDrag = 0, -- placeholder
@@ -338,6 +342,7 @@ ItemData.Items = {
 		Name = "Crossbow Bolt",
 		Type = "Ammo",
 		Color = Color3.fromRGB(170, 140, 95),
+		ammoFor = "crossbow",
 		ammoDamage = 1, -- placeholder
 		ammoDrop = 1, -- placeholder
 		ammoDrag = 0, -- placeholder

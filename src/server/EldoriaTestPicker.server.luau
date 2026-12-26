@@ -17,6 +17,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
 local CooldownGate = require(Eldoria:WaitForChild("CooldownGate"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
+local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 local HandTools = require(script.Parent.HandTools)
 local Port = require(script.Parent.EldoriaSurvivorCorePort)
 
@@ -88,7 +89,11 @@ local function answer(player, id)
 	if Port.grantsClosed(player) then
 		return false, "closed"
 	end
-	return TestPicker.give(deps, entries, player, entry)
+	local ok, code = TestPicker.give(deps, entries, player, entry)
+	if ok and entry.kind == "ammo" then
+		player:SetAttribute(RangedWeapon.AMMO_ATTRIBUTE, id) -- shot from now on by weapons it fits
+	end
+	return ok, code
 end
 
 local remote = Instance.new("RemoteEvent")
