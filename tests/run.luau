@@ -3472,12 +3472,21 @@ end
 -- Modular character kit: pure rules over the generated manifest and the kit slots of LookData.
 local kitManifest = loadPure("src/server/KitManifest.luau", "KitManifest")
 local kitRules = loadPure("src/server/KitRules.luau", "KitRules")
+-- The generated human kits, each with the spec of the presets it was exported from.
+local humanKits = {}
+for sex, name in { m = "KitManifestHumanM", f = "KitManifestHumanF" } do
+	humanKits["human_" .. sex] = {
+		manifest = loadPure(`src/server/{name}.luau`, name),
+		spec = serde.decode("json", fs.readFile(`assets/specs/characters-hero-human-{sex}-v1.json`)),
+	}
+end
 for _, case in ipairs(require("./shared/KitRulesCases")) do
 	table.insert(suites, {
 		case = case,
 		subject = {
 			rules = kitRules,
 			manifest = kitManifest,
+			humans = humanKits,
 			data = lookData,
 			loc = lookLoc,
 			headgear = loadPure("src/shared/Eldoria/KitHeadgear.luau", "KitHeadgear"),

@@ -134,6 +134,8 @@ local expected = {
 	"src/server/FigureLibrary.luau",
 	"src/server/RosterManifest.luau",
 	"src/server/KitManifest.luau",
+	"src/server/KitManifestHumanM.luau",
+	"src/server/KitManifestHumanF.luau",
 	"src/server/KitRules.luau",
 	"tests/shared/KitRulesCases.luau",
 	"tests/shared/FigureLibraryCases.luau",
