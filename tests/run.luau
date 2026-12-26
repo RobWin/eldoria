@@ -148,6 +148,17 @@ local directionalPoseData = luau.load(fs.readFile("src/shared/Eldoria/Directiona
 local poseDataMarker = {}
 local poseSampleMarker = {}
 local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
+local orcSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/OrcSwordPoses.luau"), {
+	debugName = "OrcSwordPoses",
+	environment = {
+		script = { Parent = { PoseSample = poseSample } },
+		require = function(module: any): any
+			assert(module == poseSample, "OrcSwordPoses may only require PoseSample")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
@@ -155,18 +166,19 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 			Parent = {
 				DirectionalPoseData = directionalPoseData,
 				MeleePoseData = poseDataMarker,
+				OrcSwordPoses = orcSwordPoses,
 				PoseSample = poseSampleMarker,
 			},
 		},
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
-			elseif target == directionalPoseData then
-				return directionalPoseData
+			elseif target == directionalPoseData or target == orcSwordPoses then
+				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData and PoseSample"
+				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, OrcSwordPoses and PoseSample"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -945,6 +957,7 @@ local fighterSubject: any = {
 	dash = dodgeDash,
 	driver = meleePoseDriver,
 	directional = directionalPoseData,
+	orc = orcSwordPoses,
 	rules = directionalMeleeRules,
 	items = catalog,
 	melee = meleePoseSubject.poses,
@@ -968,6 +981,10 @@ for _, case in ipairs(require("./shared/ShieldPoseCases")) do
 end
 -- The overhead strike of a sword from behind a worn shield: both variant clips on the same bodies and scripts.
 for _, case in ipairs(require("./shared/ShieldStrikeCases")) do
+	table.insert(suites, { case = case, subject = fighterSubject })
+end
+-- The Orc's own sword and shield clips, his sword grip, and what both leave alone for the other races.
+for _, case in ipairs(require("./shared/OrcSwordPoseCases")) do
 	table.insert(suites, { case = case, subject = fighterSubject })
 end
 -- Ready stances with bow and crossbow: the real bow, guard, movement and swing scripts on one joint writer.

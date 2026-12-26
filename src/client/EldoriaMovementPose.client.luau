@@ -48,6 +48,7 @@ local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
 local DURATION_ATTRIBUTE = "EldoriaDodgeDuration"
 local ITEM_ATTRIBUTE = "_ItemId"
+local GRIP_TURN_ATTRIBUTE = "EldoriaGripTurn" -- of the Tool: extra grip pitch of the race, degrees (RaceToolGrip)
 local WEIGHT_TIME = 0.07 -- smoothing time constants, seconds
 local TURN_TIME = 0.12 -- whole way between two guard directions and between shield and sword arm, seconds (fixed durations)
 local DROP_TIME = 0.1 -- the same for the sword arm of a guard whose sword has left the hand
@@ -370,7 +371,14 @@ function startCrouch(session, weight, former)
 		legs = function()
 			return crouch.pose.weight
 		end,
-		apply = apply,
+		apply = function(key, below)
+			local shown = apply(key, below)
+			local swing = body.writer:swing()
+			if swing and swing.ownsBody and swing.ownLegs > 0 and swing.targets[key] then
+				return shown:Lerp(swing.targets[key], swing.ownLegs) -- a clip with legs of its own over the stance
+			end
+			return shown
+		end,
 	})
 end
 
@@ -394,6 +402,9 @@ end
 -- Shown guard pose of the sword arm for a part, on its way from the former one.
 local function guardPose(block, key)
 	local target = GUARDS[block.direction][key]
+	if key == "RightHand" and block.gripTurn then
+		target *= CFrame.Angles(math.rad(block.gripTurn), 0, 0) -- the blade stays where the guard was made for
+	end
 	return if block.former then block.former[key]:Lerp(target, MovementPose.ease(block.turn)) else target
 end
 
@@ -423,6 +434,9 @@ local function holdGuard(session, block, guard, dt)
 	local tool = session.character:FindFirstChildOfClass("Tool")
 	if guard and (block.tool == nil or block.hold <= 0) then
 		block.tool = tool
+	end
+	if tool and tool == block.tool then
+		block.gripTurn = tool:GetAttribute(GRIP_TURN_ATTRIBUTE)
 	end
 	block.hold = MovementPose.slide(block.hold, if tool == block.tool then 1 else 0, dt, DROP_TIME)
 end
@@ -460,8 +474,8 @@ local function blockFrame(session, block)
 	if blocking then
 		block.side = MovementPose.slide(block.side, if shielding then 0 else 1, dt, TURN_TIME)
 	end
-	turnGuard(block, guard, dt)
 	holdGuard(session, block, guard, dt)
+	turnGuard(block, guard, dt)
 	if not blocking and block.weight <= 0 then
 		stopBlock(session)
 	end

@@ -156,7 +156,7 @@ local function leftOf(s: any, body: any, frames: any, transforms: any, scene: an
 end
 
 -- Everything a shield can touch, for one frame of joint Transforms, in root space.
-local function sceneOf(s: any, body: any, transforms: any, weaponType: string?): any
+local function sceneOf(s: any, body: any, transforms: any, weaponType: string?, gripOverride: any?): any
 	local frames = kit.kinematics(s, body, transforms)
 	local function box(key: string): Box
 		local entry = body[key]
@@ -175,7 +175,7 @@ local function sceneOf(s: any, body: any, transforms: any, weaponType: string?):
 	end
 	leftOf(s, body, frames, transforms, out)
 	if weaponType then
-		local grip = s.grips.get(TWO_BASE[weaponType] or weaponType)
+		local grip = gripOverride or s.grips.get(TWO_BASE[weaponType] or weaponType)
 		local handle = frames.RightHand
 			* s.CFrame.new(0, -0.15 * body.RightHand.height / 0.3, 0)
 			* s.CFrame.fromEulerAnglesYXZ(math.rad(-90), 0, 0)

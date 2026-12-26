@@ -100,6 +100,25 @@ down behind the shoulder, hand first, blade second. Times, markers and the rules
 keeps the same distances to the wind-ups of the other three directions. Not verified in Studio. Key poses, choice of the clip
 and measurements: [MELEE-ANIMATION](MELEE-ANIMATION.md#overhead-strike-with-a-shield).
 
+**Orc with sword and shield** (`OrcSwordPoses`, variant `orcShield` of `MeleePoseDriver`). An Orc who wears a shield and does
+not sneak plays four clips of his own. They run from 0 to `End` 0.95 s with the same `TrailOn`, `Hit` and `TrailOff`; the
+server's hit time does not change. Like every directional clip they need the ServerStorage attribute
+`EldoriaDirectionalMelee = true` in Studio.
+
+- The clips own the whole body. `run.ownArm` takes the left arm from the shield layer between 0.15 and 0.3 s and gives it back
+  between `TrailOff` and `End`; `run.ownLegs` does the same for legs and pelvis over the combat stance. Walking eases the legs
+  back to the walk cycle, sneaking all of it, a cancelled or blocked swing fades both. The race lean is skipped.
+- Every neutral end is the pose below the swing, so a clip starts and ends in whatever stance the Orc has.
+- `OrcSwordPoses.blocks` holds the four approved block poses as data. No script shows them yet: a raised shield still has
+  one pose for every direction.
+- Orcs hold one-handed swords 20 degrees farther forward (`WeaponGrips.raceOverride`, `RaceToolGrip` on the server; the Tool
+  attribute `EldoriaGripTurn` publishes the turn). Every other sword clip, the guard and the four sword blocks turn the wrist
+  back by it, so their blade directions stay. Other authored template grips and enemies keep their grip.
+- Known (the owner approved the poses from pictures and video, not these measured contacts): standing, the follow-through of the overhead cut lets the blade touch the ground (down to
+  -0.76 studs on the offline model; walking at least 1.05). The left cut and the thrust pass the head of the unscaled
+  bodies by -0.04 studs at worst. `OrcSwordPoseCases` fails when either gets worse.
+- Not verified in Studio. `POSE_REV` and checksum: `OrcSwordPoseCases`.
+
 **Swing from the raised stances.** Human and Elf hold a sword raised at rest ([MELEE-ANIMATION](MELEE-ANIMATION.md), Race guard).
 In the offline model, on the block bodies and the measured ones, standing, running and strafing, that rest is at least 2.5
 studs (tip) and 35 degrees (blade) from each of the four guards, and 2.5 studs or 35 degrees from each wind-up at 0.48 s.
@@ -158,9 +177,9 @@ swing that was already running when a character is first seen is not shown.
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
-(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
+(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
-`DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
+`OrcSwordPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.

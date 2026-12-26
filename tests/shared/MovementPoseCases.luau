@@ -181,6 +181,11 @@ local function newInstance(className: string, name: string): any
 	function inst.WaitForChild(_: any, childName: string): any
 		return inst:FindFirstChild(childName)
 	end
+	local changed: any = {}
+	function inst.GetAttributeChangedSignal(_: any, attribute: string): any
+		changed[attribute] = changed[attribute] or newSignal()
+		return changed[attribute]
+	end
 	function inst.FindFirstChildOfClass(_: any, class: string): any
 		for _, child in ipairs(inst.children) do
 			if child.ClassName == class then
