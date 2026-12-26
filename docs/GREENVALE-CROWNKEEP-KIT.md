@@ -57,6 +57,43 @@ Limits:
 - The end cuts of the connectors have no edge bevel and their coping stands 2 cm proud of the wall, so small steps show at the joints. `rampart-stair` has no parapet proxy, so parapet collision starts at the transition. The inner curb has none, as on `wall-straight`.
 - `stair-transition` fits only a stair climbing toward +X, and `wall-corner` is an outer corner only; there is no mirrored or inner version.
 
+## Enterable keep and corner tower (candidate, not uploaded, not tested in Studio)
+
+Five further ids from `tools/gen/greenvale_crownkeep_interior.py` (own driver: `--only`, `--replace`; it refuses all other ids). `keep-hollow` and `corner-tower-hollow` take the place of `keep` and `corner-tower` in the same cells; the uploaded ids are unchanged. Plan, floor plans and every deviation: [CROWNKEEP-INTERIOR-PLAN.md](CROWNKEEP-INTERIOR-PLAN.md). Numbers are from `assets/reports/<id>.build.json`.
+
+| Id (`env-greenvale-crownkeep-`) | Module | LOD0 tris | Extent (studs) | Collision proxies |
+| --- | --- | ---: | --- | ---: |
+| `keep-hollow` (3x3 cells) | total, cap 4 x 3000 | 6350 | 47.1 x 49.3 x 62.9 | 102 (73 Box, 29 Hull), 1220 tris |
+| | `storey-0` store, floor 0.5 | 1736 | 47.1 x 49.3 x 21.8 | 31 |
+| | `storey-1` great hall, floor 14 | 1276 | 39.3 x 39.3 x 15.0 | 23 |
+| | `storey-2` lord's chamber, floor 28 | 1564 | 40.4 x 40.4 x 15.0 | 27 |
+| | `roof`, deck 42 | 1774 | 43.1 x 43.1 x 21.9 | 21 |
+| `corner-tower-hollow` (2x2 cells) | total, cap 5 x 3000 | 4426 | 32.5 x 32.5 x 63.3 | 99 (99 Hull), 1276 tris |
+| | `storey-0` supplies, floor 0.5 | 1232 | 30.5 x 31.0 x 12.5 | 30 |
+| | `storey-1` guard room, floor 12.5 | 1112 | 28.9 x 28.9 x 14.2 | 35 |
+| | `storey-2` watch post, floor 25 | 1372 | 30.3 x 30.1 x 10.3 | 27 |
+| | `stubs` | 468 | 30.5 x 31.0 x 31.3 | 6 |
+| | `roof` | 242 | 32.5 x 31.9 x 29.7 | 1 |
+| `door-keep` | leaf 9.1 x 12.05 | 312 | 9.1 x 0.7 x 12.1 | 1 Box |
+| `door-tower` | leaf 6.3 x 9.05 | 288 | 6.3 x 0.6 x 9.1 | 1 Box |
+| `door-tower-upper` (both wall-walk doors and the keep stair-head) | leaf 6.3 x 8.05 | 288 | 6.3 x 0.6 x 8.1 | 1 Box |
+
+One material each. All modules of a building have the same pivot (cell corner): place them all at ROOT. `interior.storeys` in both specs holds the data for the game: floor rectangle (tower also the polygon), wall segments, floor holes, stairs, doors (leaf id, hinge, closed and open yaw), prop slots and loot spots with facing. Coordinates are Blender axes; Roblox z = -y.
+
+Walk check: `blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crownkeep_walk_check.py` moves a capsule (2 wide, 5.5 tall, step up at most 1.0) from outside through the keep door over all storeys to the roof and back, and through the tower to both wall-walk doors onto a chained `wall-straight` and back, against the proxies and against the visual meshes. All 41 checks pass, including the counter-check with closed doors, a flood fill to the front of every loot spot, and slot overlaps. Largest step 1.0, smallest headroom 7.65 (tower flight 2), smallest free radius at the wall-walk doors 1.07 for a capsule radius of 1.0.
+
+Limits:
+
+- Geometry check only: no Roblox character, no door script, no camera test. Steps of exactly 1.0 stud and the narrow wall-walk exit need a Studio test. Beside the wall-walk door the outer parapet stands in front of about a quarter of the opening.
+- The tower is wider than the uploaded one (radius 14.0 instead of about 12.3), so the two differ visibly side by side; the keep parapet is 1.8 studs lower.
+- Loopholes and windows are real holes but closed for collision. Merlons, curb, coping, window stones and door frames have no proxy.
+- Rooms are empty: furniture and light come from the game. `HouseLayout` reads one floor per house and rectangular rooms only, so the round tower rooms need the explicit loot spots.
+- The ground floors use the earth cell of the sheet and the upper floors planks, because the trim sheet turns stone floors mossy.
+- Repeated plaster and ashlar texture at 15 px/stud looks soft and tiled at eye level; rooms have no ornament besides beams, a pillar and rails.
+- Existing `distant`, `corner-tower-b` and the gatehouse have no interior.
+
+Renders: `assets/previews/crownkeep-interior/` (`keep-open-*` and `tower-open-*` per storey with everything above hidden, `*-section-*`, `*-eye-*`; blue boxes are prop slots, gold boxes loot spots) from `tools/gen/crownkeep_interior_preview.py`, plus the per-id folders.
+
 ## Decisions
 
 - **Reuse gate / divergence from ENV-009, ENV-106, ENV-007.** The older Greenvale pieces use a wall walk at 4.48 m and a 1.12 m wall (`tools/gen/greenvale.py`). The Crownkeep modules use their own scale: walk at 7.0 m (25 studs), 2.0 m wall, crenellations up to 8.0 m, towers to 17.6 m. They do **not** join ENV-009/106/007 and were built fresh because the heroic ridge castle needs the larger scale. The old pieces remain valid for village-scale walls. Owner decision needed if the old walls should be reconciled.
@@ -94,7 +131,7 @@ This is **blockout-plus, not production art**; triangle counts say nothing about
 - Crenellation, windows and arches are boxes; no real depth (no machicolation openings, no loopholes through the wall, the gate has no door leaves).
 - **Textures:** the trim sheet makes the castle read as stone masonry with red tile roofs and mossy bases (a large step up from flat grey), but the density is 15 px/stud and soft close up, courses on thin strips (coping, merlons) are squeezed, the same ashlar pattern repeats on every face and piece, moss is blotchy, and nothing but the cell grid carries the texture (no trim strips, no unique detail). Moss on the batter bases reads as grass-like bands in the assembled view.
 - **Distant version:** 1630 triangles with the trim sheet (flat not re-measured; the first version was 924 flat), far above "a few hundred": it keeps the silhouette (roofs, turrets, notched walls) and now shows stone/tile cells, but 6-sided tower drums are visibly faceted and the texture is a tiling ashlar at wall scale. 6-sided tower drums are visibly faceted at close range. It has no collision and no LODs; whether SLIM could replace it is untested.
-- Not done: texel-density review in Studio, Studio import by this session and scale next to the real R15 avatar, collision verification, stair/wall joint (visual check only, see `join-*` renders; widths differ: stair body +-1.2 m vs wall top +-1.0 m over a +-1.55 m base, parapet lines 0.2 m apart, so a real join needs a small transition piece: now `stair-transition`, see "Fortress parts"), per-piece LODs, ridge-conforming foundations (towers and walls stand on z = 0; 16-stud skirts now exist, but they have not been placed on the ridge), interior, performance measurement.
+- Not done: texel-density review in Studio, Studio import by this session and scale next to the real R15 avatar, collision verification, stair/wall joint (visual check only, see `join-*` renders; widths differ: stair body +-1.2 m vs wall top +-1.0 m over a +-1.55 m base, parapet lines 0.2 m apart, so a real join needs a small transition piece: now `stair-transition`, see "Fortress parts"), per-piece LODs, ridge-conforming foundations (towers and walls stand on z = 0; 16-stud skirts now exist, but they have not been placed on the ridge), interiors other than the keep and the corner tower, performance measurement.
 
 ## Owner decisions needed
 

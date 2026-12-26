@@ -1,0 +1,1419 @@
+{
+  "id": "env-greenvale-crownkeep-keep-hollow",
+  "category": "environment",
+  "description": "Crownkeep keep, enterable: store, great hall and lord's chamber on three storeys, three flights and a walkable roof.",
+  "maxTriangles": 12000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "module cap 3000 (hero budget, enforced at generation) x 4 module(s), declared in tools/gen/greenvale_crownkeep_interior.py before measuring",
+  "dimensions": [
+    47.14,
+    49.27,
+    62.857
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). 1 unit = 1 stud confirmed once for default GLB import (one test, one asset family; see docs/GREENVALE-STUDIO-IMPORT-TEST.md); not tested for this kit's own GLBs.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ROOT = 3x3 cell block corner; every MOD pivot = cell min corner (place all four at ROOT); front (door) faces -Y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "storey-0",
+      "role": "structure",
+      "triangles": 1736,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        3,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "store: battered plinth, forebuilding with the door passage, floor at 0.5, flight 1",
+      "extentStuds": [
+        47.14,
+        49.27,
+        21.78
+      ]
+    },
+    {
+      "name": "storey-1",
+      "role": "structure",
+      "triangles": 1276,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        3,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "great hall: floor at 14, plastered, stair hole of flight 1, flight 2",
+      "extentStuds": [
+        39.27,
+        39.27,
+        15.0
+      ]
+    },
+    {
+      "name": "storey-2",
+      "role": "structure",
+      "triangles": 1564,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        3,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "lord's chamber: floor at 28, great window (iron grille), stair hole of flight 2, flight 3",
+      "extentStuds": [
+        40.36,
+        40.36,
+        15.0
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "structure",
+      "triangles": 1774,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        3,
+        2
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "walkable deck at 42 with parapet, four turrets, hollow stair-head with a door to the north",
+      "extentStuds": [
+        43.06,
+        43.06,
+        21.86
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-greenvale-crownkeep-keep-hollow-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall 0 0 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 0 z7.14",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 1 z12.9",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 2 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 2 z7.14",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 3 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 3 z7.14",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 4 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 4 z7.14",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 5 z0",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 0 5 z7.14",
+        "module": "storey-0",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor threshold",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall fore jamb w",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall fore jamb e",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall fore front",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 01",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 02",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 03",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 04",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 05",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 06",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 07",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 08",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 09",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 10",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 11",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 12",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 13",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 1 step 14",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL pillar",
+        "module": "storey-0",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 0 z14",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 1 z14",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 2 z14",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 1 3 z14",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 1 a",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 1 b",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 1 c",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 1 a",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 1 b",
+        "module": "storey-1",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 01",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 02",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 03",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 04",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 05",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 06",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 07",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 08",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 09",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 10",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 11",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 12",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 13",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 2 step 14",
+        "module": "storey-1",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 0 z28",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 0 z39.29",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 1 z28",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 1 z39.29",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 2 z28",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 2 z39.29",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 3 z28",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall 2 3 z39.29",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 2 a",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 2 b",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor 2 c",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 2 a",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail 2 b",
+        "module": "storey-2",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 01",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 02",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 03",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 04",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 05",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 06",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 07",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 08",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 09",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 10",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 11",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 12",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 13",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL flight 3 step 14",
+        "module": "storey-2",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor deck w",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor deck e",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor deck s",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor deck n",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet s",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet n",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet w",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL parapet e",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret -1-1",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret 1-1",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret -11",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL turret 11",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall stairhead w",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall stairhead e",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall stairhead s",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall stairhead n1",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall stairhead n2",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall stairhead n3",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL stairhead roof",
+        "module": "roof",
+        "fidelity": "Hull",
+        "triangles": 8
+      },
+      {
+        "name": "COL rail 3",
+        "module": "roof",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL chimney",
+        "module": "roof",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (1024x1024, 4x4 cells of 256 px, 240 px periodic core + 8 px wrapped gutter)",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "stoneSheetFaces": {
+      "lod0": 0
+    },
+    "splitObjects": {
+      "lod0": 0
+    },
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "mossSwitchedFaces": {
+      "lod0": 97
+    },
+    "provenance": "procedural: generated by tools/gen/gv_trim.py from fixed seeds (numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, concept board or Eldoria Design Pack content was read or derived",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "not uploaded; SurfaceAppearance not created; vertex-colour use in Studio unverified"
+  },
+  "source": "assets/source/env-greenvale-crownkeep-keep-hollow.blend",
+  "generator": "tools/gen/greenvale_crownkeep_interior.py (build_keep_hollow)",
+  "provenance": "procedural (generated from code in tools/gen/greenvale_crownkeep_interior.py with helpers from tools/gen/greenvale_crownkeep.py, on tools/gen/common.py and gv_lib.py); no external assets, images or dependencies (textures only from the generated Greenvale trim sheet, tools/gen/gv_trim.py); nothing derived from .local/concept boards or the Eldoria Design Pack",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - textured with the Greenvale trim sheet; not uploaded, not checked in Roblox Studio",
+  "notes": "Same footprint, plinth, turrets and forebuilding as env-greenvale-crownkeep-keep. Loopholes and windows are real holes but closed for collision. Door leaves are separate ids (see interior.storeys[].doors). Furniture is not modelled (see propSlots, lootSpots).",
+  "interior": {
+    "frame": "studs, asset-local Blender axes: +X right, +Y back (front -Y), +Z up. In Roblox (glTF axes) x = x, height = z, z = -y.",
+    "yaw": "degrees counter-clockwise about +Z seen from above; 0 = front toward -Y (doors: the leaf as authored, outside toward -Y). x, y = centre of the piece; size = width, depth, height.",
+    "walkCheck": "tools/gen/crownkeep_walk_check.py",
+    "storeys": [
+      {
+        "name": "store",
+        "module": "storey-0",
+        "floorZ": 0.5,
+        "clearHeight": 12.5,
+        "floorRect": {
+          "x0": 9,
+          "y0": 9,
+          "x1": 39,
+          "y1": 39
+        },
+        "walls": [
+          {
+            "name": "wall s1",
+            "p0": [
+              9,
+              9
+            ],
+            "p1": [
+              14.559999999999999,
+              9
+            ],
+            "thickness": 4,
+            "z0": 0.5,
+            "z1": 13
+          },
+          {
+            "name": "wall s2",
+            "p0": [
+              24.16,
+              9
+            ],
+            "p1": [
+              39,
+              9
+            ],
+            "thickness": 4,
+            "z0": 0.5,
+            "z1": 13
+          },
+          {
+            "name": "wall e",
+            "p0": [
+              39,
+              9
+            ],
+            "p1": [
+              39,
+              39
+            ],
+            "thickness": 4,
+            "z0": 0.5,
+            "z1": 13
+          },
+          {
+            "name": "wall n",
+            "p0": [
+              39,
+              39
+            ],
+            "p1": [
+              9,
+              39
+            ],
+            "thickness": 4,
+            "z0": 0.5,
+            "z1": 13
+          },
+          {
+            "name": "wall w",
+            "p0": [
+              9,
+              39
+            ],
+            "p1": [
+              9,
+              9
+            ],
+            "thickness": 4,
+            "z0": 0.5,
+            "z1": 13
+          }
+        ],
+        "floorHoles": [],
+        "stairsUp": {
+          "name": "flight 1",
+          "x0": 9.0,
+          "x1": 16.0,
+          "yStart": 13.0,
+          "yEnd": 34.0,
+          "z0": 0.5,
+          "z1": 14.0,
+          "steps": 14,
+          "rise": 0.964,
+          "tread": 1.5
+        },
+        "doors": [
+          {
+            "name": "keep door",
+            "asset": "env-greenvale-crownkeep-door-keep",
+            "hinge": [
+              23.91,
+              1.75,
+              0.55
+            ],
+            "yawClosed": 0,
+            "yawOpen": 270,
+            "center": [
+              19.36,
+              1.5
+            ],
+            "clearWidth": 9,
+            "clearHeight": 12
+          }
+        ],
+        "propSlots": [
+          {
+            "kind": "barrel",
+            "x": 36.8,
+            "y": 36.8,
+            "yaw": 0,
+            "size": [
+              3,
+              3,
+              3.6
+            ]
+          },
+          {
+            "kind": "barrel",
+            "x": 33.0,
+            "y": 37.2,
+            "yaw": 0,
+            "size": [
+              3,
+              3,
+              3.6
+            ]
+          },
+          {
+            "kind": "barrel",
+            "x": 37.2,
+            "y": 33.0,
+            "yaw": 0,
+            "size": [
+              3,
+              3,
+              3.6
+            ]
+          },
+          {
+            "kind": "crate",
+            "x": 36.5,
+            "y": 11.5,
+            "yaw": 0,
+            "size": [
+              3.5,
+              3.5,
+              3.5
+            ]
+          },
+          {
+            "kind": "crate",
+            "x": 37.0,
+            "y": 16.0,
+            "yaw": 0,
+            "size": [
+              3,
+              3,
+              3
+            ]
+          },
+          {
+            "kind": "rack",
+            "x": 10.4,
+            "y": 29.5,
+            "yaw": 90,
+            "size": [
+              6,
+              2,
+              5
+            ],
+            "note": "under flight 1"
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "chest",
+            "x": 21.0,
+            "y": 37.6,
+            "yaw": 0,
+            "size": [
+              3.6,
+              2.2,
+              2.2
+            ],
+            "z": 0.5,
+            "tier": "common"
+          },
+          {
+            "kind": "chest",
+            "x": 27.5,
+            "y": 37.6,
+            "yaw": 0,
+            "size": [
+              3.6,
+              2.2,
+              2.2
+            ],
+            "z": 0.5,
+            "tier": "common"
+          },
+          {
+            "kind": "crate",
+            "x": 32.0,
+            "y": 11.0,
+            "yaw": 180,
+            "size": [
+              3,
+              3,
+              3
+            ],
+            "z": 0.5,
+            "tier": "common"
+          }
+        ]
+      },
+      {
+        "name": "great hall",
+        "module": "storey-1",
+        "floorZ": 14,
+        "clearHeight": 13,
+        "floorRect": {
+          "x0": 9,
+          "y0": 9,
+          "x1": 39,
+          "y1": 39
+        },
+        "walls": [
+          {
+            "name": "wall s",
+            "p0": [
+              9,
+              9
+            ],
+            "p1": [
+              39,
+              9
+            ],
+            "thickness": 4,
+            "z0": 14,
+            "z1": 27
+          },
+          {
+            "name": "wall e",
+            "p0": [
+              39,
+              9
+            ],
+            "p1": [
+              39,
+              39
+            ],
+            "thickness": 4,
+            "z0": 14,
+            "z1": 27
+          },
+          {
+            "name": "wall n",
+            "p0": [
+              39,
+              39
+            ],
+            "p1": [
+              9,
+              39
+            ],
+            "thickness": 4,
+            "z0": 14,
+            "z1": 27
+          },
+          {
+            "name": "wall w",
+            "p0": [
+              9,
+              39
+            ],
+            "p1": [
+              9,
+              9
+            ],
+            "thickness": 4,
+            "z0": 14,
+            "z1": 27
+          }
+        ],
+        "floorHoles": [
+          {
+            "x0": 9,
+            "x1": 16,
+            "y0": 17.5,
+            "y1": 34
+          }
+        ],
+        "stairsUp": {
+          "name": "flight 2",
+          "x0": 32.0,
+          "x1": 39.0,
+          "yStart": 35.0,
+          "yEnd": 14.0,
+          "z0": 14.0,
+          "z1": 28.0,
+          "steps": 14,
+          "rise": 1.0,
+          "tread": 1.5
+        },
+        "doors": [],
+        "propSlots": [
+          {
+            "kind": "table",
+            "x": 24.0,
+            "y": 20.0,
+            "yaw": 90,
+            "size": [
+              9,
+              4,
+              3
+            ]
+          },
+          {
+            "kind": "table",
+            "x": 24.0,
+            "y": 29.0,
+            "yaw": 90,
+            "size": [
+              7,
+              4,
+              3
+            ]
+          },
+          {
+            "kind": "hearth",
+            "x": 27.5,
+            "y": 37.5,
+            "yaw": 0,
+            "size": [
+              6,
+              3,
+              7
+            ],
+            "note": "below the chimney (x 29.3) with a slight offset"
+          },
+          {
+            "kind": "shelf",
+            "x": 22.0,
+            "y": 10.0,
+            "yaw": 180,
+            "size": [
+              6,
+              2,
+              7
+            ]
+          },
+          {
+            "kind": "bench",
+            "x": 20.2,
+            "y": 20.0,
+            "yaw": 90,
+            "size": [
+              8,
+              1.6,
+              1.8
+            ]
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "chest",
+            "x": 36.8,
+            "y": 11.0,
+            "yaw": 270,
+            "size": [
+              3.6,
+              2.2,
+              2.2
+            ],
+            "z": 14,
+            "tier": "uncommon",
+            "note": "below the head of flight 2"
+          },
+          {
+            "kind": "cupboard",
+            "x": 29.0,
+            "y": 10.2,
+            "yaw": 180,
+            "size": [
+              4,
+              2,
+              6
+            ],
+            "z": 14,
+            "tier": "uncommon"
+          }
+        ]
+      },
+      {
+        "name": "lord's chamber",
+        "module": "storey-2",
+        "floorZ": 28,
+        "clearHeight": 13,
+        "floorRect": {
+          "x0": 9,
+          "y0": 9,
+          "x1": 39,
+          "y1": 39
+        },
+        "walls": [
+          {
+            "name": "wall s",
+            "p0": [
+              9,
+              9
+            ],
+            "p1": [
+              39,
+              9
+            ],
+            "thickness": 4,
+            "z0": 28,
+            "z1": 41
+          },
+          {
+            "name": "wall e",
+            "p0": [
+              39,
+              9
+            ],
+            "p1": [
+              39,
+              39
+            ],
+            "thickness": 4,
+            "z0": 28,
+            "z1": 41
+          },
+          {
+            "name": "wall n",
+            "p0": [
+              39,
+              39
+            ],
+            "p1": [
+              9,
+              39
+            ],
+            "thickness": 4,
+            "z0": 28,
+            "z1": 41
+          },
+          {
+            "name": "wall w",
+            "p0": [
+              9,
+              39
+            ],
+            "p1": [
+              9,
+              9
+            ],
+            "thickness": 4,
+            "z0": 28,
+            "z1": 41
+          }
+        ],
+        "floorHoles": [
+          {
+            "x0": 32,
+            "x1": 39,
+            "y0": 14,
+            "y1": 29
+          }
+        ],
+        "stairsUp": {
+          "name": "flight 3",
+          "x0": 14.0,
+          "x1": 21.0,
+          "yStart": 13.0,
+          "yEnd": 34.0,
+          "z0": 28.0,
+          "z1": 42.0,
+          "steps": 14,
+          "rise": 1.0,
+          "tread": 1.5
+        },
+        "doors": [],
+        "propSlots": [
+          {
+            "kind": "bed",
+            "x": 26.0,
+            "y": 34.8,
+            "yaw": 0,
+            "size": [
+              6,
+              8,
+              4
+            ]
+          },
+          {
+            "kind": "wardrobe",
+            "x": 33.0,
+            "y": 37.6,
+            "yaw": 0,
+            "size": [
+              5,
+              2.4,
+              8
+            ]
+          },
+          {
+            "kind": "table",
+            "x": 26.5,
+            "y": 22.0,
+            "yaw": 90,
+            "size": [
+              6,
+              4,
+              3
+            ]
+          },
+          {
+            "kind": "shelf",
+            "x": 26.0,
+            "y": 10.0,
+            "yaw": 180,
+            "size": [
+              6,
+              2,
+              7
+            ]
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "chest",
+            "x": 37.4,
+            "y": 32.0,
+            "yaw": 270,
+            "size": [
+              4,
+              2.4,
+              2.4
+            ],
+            "z": 28,
+            "tier": "best"
+          },
+          {
+            "kind": "drawers",
+            "x": 10.2,
+            "y": 24.0,
+            "yaw": 90,
+            "size": [
+              4,
+              2,
+              4
+            ],
+            "z": 28,
+            "tier": "uncommon"
+          }
+        ]
+      },
+      {
+        "name": "roof",
+        "module": "roof",
+        "floorZ": 42,
+        "clearHeight": null,
+        "floorRect": {
+          "x0": 5.7,
+          "y0": 5.7,
+          "x1": 42.3,
+          "y1": 42.3
+        },
+        "walls": [],
+        "floorHoles": [
+          {
+            "x0": 14,
+            "x1": 21,
+            "y0": 19,
+            "y1": 34
+          }
+        ],
+        "note": "Stair-head room x 14..27, y 19..37, 8.95 high; four solid turrets (9.6 x 9.6) at the corners.",
+        "doors": [
+          {
+            "name": "stair-head door",
+            "asset": "env-greenvale-crownkeep-door-tower-upper",
+            "hinge": [
+              26.65,
+              37.35,
+              42.05
+            ],
+            "yawClosed": 180,
+            "yawOpen": 270,
+            "center": [
+              23.5,
+              37.55
+            ],
+            "clearWidth": 6,
+            "clearHeight": 8
+          }
+        ],
+        "propSlots": [
+          {
+            "kind": "crate",
+            "x": 25.3,
+            "y": 30.0,
+            "yaw": 270,
+            "size": [
+              3,
+              3,
+              3
+            ]
+          }
+        ],
+        "lootSpots": [
+          {
+            "kind": "chest",
+            "x": 24.8,
+            "y": 20.3,
+            "yaw": 180,
+            "size": [
+              3.6,
+              2.2,
+              2.2
+            ],
+            "z": 42,
+            "tier": "uncommon",
+            "note": "inside the stair-head"
+          }
+        ]
+      }
+    ]
+  }
+}
