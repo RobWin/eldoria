@@ -784,7 +784,7 @@ earlier lineup is Blender only, not verified in Studio.
 
 - `option.colourway`: canonical colourway of an option (mesh keys), used when it has no `byOutfit`; humans need no `byOutfit`.
 - `manifest.bodyVariants = { base, shirt, trousers, shirt_trousers }`: body mesh lists that replace `slots.body`. `choice.outfit` and `choice.legs` select the key (nil or `"none"` counts as no shirt or no trousers); an outfit's `replacesBody` filters the list too.
-- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. All layers carry their `slot`.
+- Optional slots `beard`, `legs`, `shins`, `footwear` and `hairstyle`: a missing slot, nil choice key or `"none"` wears nothing. Layer order: body, face, hairstyle, beard, headgear, outfit, legs, shins, footwear. Only layers of the optional slots, beard and headgear carry `slot`; body, face and outfit layers do not. With `bodyVariants` the `outfit` slot needs a `none` option. The human generator's `torso` and `hair` slots are named `outfit` and `hairstyle` in the manifest. An unknown id in an optional slot wears nothing.
 - `hairstyle` meshes are dropped while `choice.headgear` is not `"none"`. It is independent of `slots.hair` (the headgear extra) and `choice.hair` (the rgb colour).
 - A `footwear` option may carry `hipHeight`, which overrides the outfit's.
 - `KitRules.problems()` checks all new mesh keys, the four variant keys and the `hipHeight` range (0 to 20 exclusive).

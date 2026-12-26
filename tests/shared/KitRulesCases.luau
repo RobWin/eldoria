@@ -318,11 +318,14 @@ local cases: { Case } = {
 			m = humanManifest()
 			m.slots.footwear.options.boots.meshes = { "ghost_boot" }
 			hasProblem(rules, m, "mesh ghost_boot is missing")
-			for _, bad in { 0, 25, "tall" } do
+			for _, bad: any in { 0, 25, "tall" } :: { any } do
 				m = humanManifest()
 				m.slots.footwear.options.boots.hipHeight = bad
 				hasProblem(rules, m, "boots: bad hipHeight")
 			end
+			m = humanManifest()
+			m.slots.outfit.options.none = nil
+			hasProblem(rules, m, "bodyVariants needs an outfit option none")
 			m = humanManifest()
 			m.slots.legs = {}
 			hasProblem(rules, m, "slot legs has no options")

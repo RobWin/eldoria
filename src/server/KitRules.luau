@@ -16,6 +16,7 @@
 	  - slots beard, legs, shins, footwear, hairstyle: nil choice key or "none" wears nothing. hairstyle is dropped while
 	    choice.headgear is not "none"; slots.hair (headgear extra) and choice.hair (rgb) are unrelated to it.
 	  - footwear option.hipHeight overrides the outfit's.
+	Human choices add hairstyle, legs, shins and footwear; with bodyVariants the outfit slot needs a "none" option.
 ]]
 
 local KitRules = {}
@@ -105,6 +106,9 @@ function KitRules.problems(manifest: any): { string }
 				table.insert(problems, `{id}: defaultOutfit {fallback} does not resolve`)
 			end
 		end
+	end
+	if manifest.bodyVariants and not outfits.none then
+		table.insert(problems, "bodyVariants needs an outfit option none")
 	end
 	for id, outfit in outfits do
 		listed(outfit.replacesBody, id)
