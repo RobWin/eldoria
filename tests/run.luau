@@ -395,6 +395,21 @@ for _, case in ipairs(require("./shared/HideoutSessionCases")) do
 	})
 end
 
+-- Studio-only test save of the hub (ADR 0028): fake store and clock around the real settlement session.
+for _, case in ipairs(require("./shared/StudioTestSaveCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			testSave = loadPure("src/server/StudioTestSave.luau", "StudioTestSave"),
+			sessionModule = settlementSession,
+			settlement = settlement,
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			getItem = catalog.Get,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")

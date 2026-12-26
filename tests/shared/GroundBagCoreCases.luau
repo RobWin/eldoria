@@ -551,7 +551,9 @@ local cases: { Case } = {
 				-- ProfileStore.luau is the vendored, unwired library (ADR-0019); its own write calls are
 				-- exempt, but nothing else in src may name them. TransitWorld.luau writes a temporary
 				-- MemoryStore map (ADR 0024); SurvivorCoreGuardCases pins that single call.
-				if name ~= "ProfileStore.luau" and name ~= "TransitWorld.luau" then
+				-- The Studio-only test save (ADR 0028) is exempt by its exact path and pinned there too.
+				local testSave = path == "src/server/EldoriaStudioTestSave.server.luau"
+				if name ~= "ProfileStore.luau" and name ~= "TransitWorld.luau" and not testSave then
 					for _, banned in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
 						check(not string.find(text, banned, 1, true), name .. " mentions " .. banned)
 					end

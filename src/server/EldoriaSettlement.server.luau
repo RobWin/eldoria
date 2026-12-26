@@ -263,6 +263,12 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 -- Recipes with a workbenchLevel. Without this (a realm, or an early stop of this script) they stay refused.
 Port.setWorkbenchLevel(session.workbenchLevel)
 
+-- Studio-only test save of the hub (ADR 0028); no other place hands the session out.
+local StudioTestSave = require(script.Parent.StudioTestSave)
+if StudioTestSave.isActive(RunService:IsStudio(), placeBoot.role) then
+	StudioTestSave.provide({ session = session })
+end
+
 -- [player] = { view = last state sent, queued }; created only by the prompt.
 local watched = {}
 
