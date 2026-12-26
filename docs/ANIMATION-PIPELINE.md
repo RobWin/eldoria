@@ -73,10 +73,30 @@ profile is shared.
 | movement.land | Jump_Land | no | - |
 
 The speeds are the authored root travel of the source (walk 0.975, jog 5.36, sprint 8.25 m/s) times 2.108 studs per metre; they
-are not tuned to Roblox WalkSpeed and nothing reads them yet. The registry entries use the movement layer (priority 50, the
-`MovementPose` layer); no client code plays them yet, the procedural `MovementPose` is still what runs.
+are not tuned to Roblox WalkSpeed; `MovementClips` turns them into playback rates. The registry entries use the lowest joint layer
+(priority 35, under the race guard 40). They play only with the switch below, see Library movement.
 
-## Switch it on
+## Library movement
+
+Off by default. To switch it on, set the attribute `EldoriaLibraryMovement` (boolean) of ServerStorage to true, in Studio before
+Play or on the server while it runs; false or removing it switches it off at once. `EldoriaLibraryMovement.server.luau` mirrors it
+to a Workspace attribute of the same name, because ServerStorage does not replicate. Set only the ServerStorage one. Off, no layer
+exists and the stock Animate pose shows as before.
+
+`EldoriaLibraryMovement.client.luau` poses every player's character (no enemies) on every client, others only within 150 studs of
+the camera, through one `CharacterJointWriter` layer (35). The rules are in `src/shared/Eldoria/MovementClips.luau`:
+
+- idle below 0.5 studs/s, walk below 6 (rate speed / 2.055, 0.5-2), jog (speed / 11.293, 0.7-1.8), sprint (speed / 17.392, 0.7-1.6)
+  above 1.2 times the own base speed (16 x `RaceData` WalkSpeedMult) until below 1.1 times. Cross-fade 0.2 s on one shared phase.
+- `MovementPose.stepAir` decides the air: jumpStart when rising faster than 10 studs/s, then fall, then land. jumpStart and land
+  run at twice the source speed, land ends after 0.12 s while moving. These three numbers are guesses, not seen in Studio.
+- Backward: the clip runs backward while Animate's walk cycle does (`src/client/WalkCycle.luau`, shared with `EldoriaStrafe`).
+- It fades out (0.15 s) while a track plays whose asset id is not in Animate's idle, walk, run, jump, fall or toolnone set, while
+  sneaking, blocking or in a sword guard, during a melee swing, with a bow, crossbow, staff or throwable (one-handed) spear in the
+  hand, and while seated, climbing, swimming or ragdolled. With any Tool the right arm is left to Animate and the weapon guard.
+- Tracks and Tool are looked at every 0.1 s and after `AnimationPlayed` or a Tool change, not in every frame.
+
+## Switch it on (harvest)
 
 The server only announces harvest hits when the ServerStorage switch `EldoriaHarvestAnims` exists and is true (default off).
 The client `EldoriaHarvest.client.luau` then plays the clip on every client: a cue with another harvest id restarts at once,
@@ -104,8 +124,9 @@ cache-free tests ran.
 - Wrist twist was judged on box renders only; a twist of a few degrees is not visible there.
 - The Quaternius expected upload name `Universal Animation Library 2[Standard].zip` is a guess (the verified bytes came from a
   local archive); the size and sha256 are verified, a download by upload name was not tried.
-- The movement clips are converted and registered but nothing plays them in the game; the speeds are the source's, not checked against
-  real WalkSpeed. The UAL1 upload name `Universal Animation Library[Standard].zip` is taken from the itch page; a download by that
+- Library movement was tested in Lune with fake characters only (`tests/shared/MovementClipsCases.luau`): look, foot slide, the
+  take-off and landing speeds, the cost with many players and the hand-over to guard, swing and strafe hips were not seen in Studio.
+  The UAL1 upload name `Universal Animation Library[Standard].zip` is taken from the itch page; a download by that
   name was not tried (verified bytes came from a local archive).
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
 - A native AnimationTrack would replicate; these procedural clips are played per client from the counter attribute.
@@ -117,7 +138,7 @@ cache-free tests ran.
 | Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
 | Melee | procedural poses in `MeleePoseData` (not from this pipeline) | converted sword/axe/heavy attacks, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
-| Movement | procedural `MovementPose` (still the one that runs); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, registry only, not played yet) | crouch, swim, climb, roll, strafe/backward variants |
+| Movement | procedural `MovementPose` (crouch, stance, block, roll); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, played with the switch `EldoriaLibraryMovement`, default off) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | none | hit reactions, stagger, death, knockdown |
 | Interaction | none | open door/chest, loot, pick up item, use lever, craft at bench |
 | Social | none | emotes, wave, sit, greet |

@@ -31,7 +31,7 @@ AnimationRegistry.HARVEST_TYPE_ATTRIBUTE = "EldoriaHarvestType"
 AnimationRegistry.HARVEST_SEQ_ATTRIBUTE = "EldoriaHarvestSeq"
 AnimationRegistry.HARVEST_FALLBACK = "harvest.gather"
 AnimationRegistry.HARVEST_PRIORITY = 80 -- over the movement poses (50), under melee, bow and throw (100)
-AnimationRegistry.MOVEMENT_PRIORITY = 50 -- same layer as the procedural MovementPose
+AnimationRegistry.MOVEMENT_PRIORITY = 35 -- lowest layer (MovementClips.ORDER), under the race guard (40)
 -- Server hits come every ~0.45 s but clips are longer. A cue with a DIFFERENT harvest id restarts at once; a cue with
 -- the SAME id is ignored until the running clip reached this fraction of its duration (then it restarts).
 AnimationRegistry.RESTART_FRACTION = 0.9

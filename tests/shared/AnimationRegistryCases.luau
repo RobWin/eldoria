@@ -76,7 +76,7 @@ local cases: { Case } = {
 				eq(entry.loop, want.loop, id .. " loop")
 				eq(entry.category, "movement", id .. " category")
 				eq(entry.priority, r.MOVEMENT_PRIORITY, id .. " priority")
-				eq(r.MOVEMENT_PRIORITY, 50, "movement layer is the MovementPose layer")
+				eq(r.MOVEMENT_PRIORITY, 35, "movement layer is the lowest one, under the race guard (40)")
 				eq(entry.robloxAssetId, nil, id .. " asset id")
 				eq(entry.markers[1], "End", id .. " end marker")
 				eq(#entry.markers, 1, id .. " only the end marker")

@@ -370,6 +370,9 @@ local function newClient(s: any, players: { any }, extra: any?): any
 					if module then
 						return { module = module }
 					end
+					if name == "WalkCycle" then
+						return { module = client.walkCycle }
+					end
 					return { module = if name == "ShieldWatch" then client.shieldWatch else client.writers }
 				end,
 			},
@@ -401,6 +404,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		environment[name] = value
 	end
 	client.shieldWatch = s.load("src/client/ShieldWatch.luau", environment)
+	client.walkCycle = s.load("src/client/WalkCycle.luau", environment)
 	s.load("src/client/EldoriaMovementPose.client.luau", environment)
 	for _, path in ipairs(if extra then extra.scripts else {}) do
 		s.load(path, environment)
