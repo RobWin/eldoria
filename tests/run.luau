@@ -3439,6 +3439,12 @@ for _, case in ipairs(require("./shared/KitRulesCases")) do
 	})
 end
 
+-- Bandit kit: generated manifest, every slot of it.
+local banditManifest = loadPure("src/server/KitManifestBandit.luau", "KitManifestBandit")
+for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
+	table.insert(suites, { case = case, subject = { rules = kitRules, manifest = banditManifest } })
+end
+
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
 local figureSubject = {

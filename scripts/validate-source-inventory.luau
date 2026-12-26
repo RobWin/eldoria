@@ -133,6 +133,8 @@ local expected = {
 	"src/server/KitManifest.luau",
 	"src/server/KitRules.luau",
 	"tests/shared/KitRulesCases.luau",
+	"src/server/KitManifestBandit.luau",
+	"tests/shared/KitManifestBanditCases.luau",
 	"tests/shared/FigureLibraryCases.luau",
 	"tests/shared/EnemyArmSwingCases.luau",
 	"src/server/WeaponInstances.luau",
