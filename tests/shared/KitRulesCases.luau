@@ -1,6 +1,6 @@
 --!strict
 -- src/server/KitRules.luau over the generated KitManifest, and the kit slots of LookData against it.
--- Subject: { rules, manifest, data, loc, headgear }.
+-- Subject: { rules, manifest, humans = { [race] = { manifest, spec } }, data, loc, headgear }.
 type Case = { name: string, run: (any) -> () }
 
 local WHITE = { 255, 255, 255 }
@@ -683,6 +683,98 @@ local cases: { Case } = {
 			end
 			assert(same(default.hair, forge.hair) and same(default.hairSide, forge.hairSide), "hair")
 			assert(data.kitChoice("Orc", nil) == nil, "no orc kit")
+		end,
+	},
+	{
+		name = "kit rules: the generated human manifests are usable",
+		run = function(s)
+			for race, human in s.humans do
+				local manifest = human.manifest
+				assert(manifest.race == race, "race of " .. race)
+				local problems = s.rules.problems(manifest)
+				assert(#problems == 0, `{race}: {table.concat(problems, "; ")}`)
+				assert(
+					(manifest.slots.beard ~= nil) == (race == "human_m"),
+					race .. ": only men have a beard slot"
+				)
+				-- plan() reads only meshes of face and outfit: a colourway there would never be worn
+				for _, slot in { "face", "outfit" } do
+					for id, option in manifest.slots[slot].options do
+						assert(option.colourway == nil, `{race}: {slot} {id} has a colourway`)
+					end
+				end
+				for name, slot in manifest.slots do
+					assert(slot.options[slot.default] ~= nil, `{race}: default of {name}`)
+					for _, id in slot.order do
+						assert(slot.options[id] ~= nil, `{race}: {name} lists {id}`)
+					end
+				end
+			end
+		end,
+	},
+	{
+		name = "kit rules: every human preset plans to the figure of its spec recipe",
+		run = function(s)
+			for race, human in s.humans do
+				local manifest = human.manifest
+				local recipes = {}
+				for _, recipe in human.spec.recipes do
+					recipes[recipe.id] = recipe
+				end
+				assert(#manifest.presets == #human.spec.recipes, race .. ": all presets")
+				local used: { [string]: boolean } = {}
+				for _, preset in manifest.presets do
+					for name in manifest.slots do
+						assert(
+							manifest.slots[name].options[preset[name]],
+							`{preset.id}: {name} {preset[name]}`
+						)
+					end
+					local plan = s.rules.plan(manifest, preset)
+					local tone = manifest.skinTones[preset.skinTone]
+					local tints = {
+						skin = tone.skin,
+						skinShade = tone.skinShade,
+						hair = preset.hair,
+						hairSide = preset.hairSide,
+					}
+					local triangles: { [string]: number } = {}
+					local seen: { [string]: boolean } = {}
+					for _, layer in plan.layers do
+						assert(not seen[layer.key], `{preset.id}: {layer.key} twice`)
+						seen[layer.key], used[layer.key] = true, true
+						local mesh = manifest.meshes[layer.key]
+						triangles[layer.part] = (triangles[layer.part] or 0) + mesh.triangles
+						local want = if mesh.tint then tints[mesh.tint] else WHITE
+						assert(table.concat(layer.rgb, ",") == table.concat(want, ","), `{layer.key}: colour`)
+					end
+					-- the exporter compared the same parts with the baked preset, triangle by triangle
+					for part, count in recipes[preset.id].trianglesByPart do
+						assert(triangles[part] == count, `{preset.id} {part}: {triangles[part]} of {count}`)
+					end
+					assert(
+						plan.hipHeight == manifest.slots.footwear.options[preset.footwear].hipHeight,
+						preset.id .. ": hip height"
+					)
+				end
+				-- what no preset shows still has to be reachable: shirt or trousers alone, hair under no hat
+				local bare = table.clone(manifest.presets[1])
+				for _, pair in { { "wayfarer", "none" }, { "none", "trousers" } } do
+					bare.outfit, bare.legs = pair[1], pair[2]
+					for _, layer in s.rules.plan(manifest, bare).layers do
+						used[layer.key] = true
+					end
+				end
+				for id in manifest.slots.hairstyle.options do
+					bare.hairstyle, bare.headgear = id, "none"
+					for _, layer in s.rules.plan(manifest, bare).layers do
+						used[layer.key] = true
+					end
+				end
+				for key in manifest.meshes do
+					assert(used[key], `{race}: {key} is never worn`)
+				end
+			end
 		end,
 	},
 }
