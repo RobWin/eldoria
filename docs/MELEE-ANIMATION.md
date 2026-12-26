@@ -1242,3 +1242,33 @@ Roblox's default slash and names why. Code: `shared/Eldoria/MeleePathReport.luau
 Status: unit-tested with fakes only. NOT verified in Studio.
 
 Known limit of the remote swing: after a character streams in again, a counter that changed while it was away may play one stale swing. Not verified in Studio.
+
+### R15 export cues (#440)
+
+The Studio pose builder exports the existing marker names and the new interoperable cues:
+`TrailStart` at `TrailOn`, `HitStart` at `Hit`, `HitEnd` / `TrailEnd` /
+`ComboWindowOpen` at `TrailOff`, and `ComboWindowClose` / `RecoveryEnd` at `End`.
+These reuse existing keys and do not change interpolation. In this compatibility slice the
+combo-window labels are presentation metadata, not new input-buffer rules or authority.
+The existing animator accepts either trail vocabulary; overlapping legacy/new cues are idempotent.
+Damage and cooldown remain on the existing server path, with no Roblox upload or production Studio edit.
+
+### Local Blender authoring proof (#440)
+
+Run from repository root with pinned Blender:
+
+```sh
+mise exec -- blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/anim/author_sword_proof.py -- builds/sword-proof --render
+ffmpeg -framerate 30 -i builds/sword-proof/frames/%04d.png -an -c:v libx264 \
+  -pix_fmt yuv420p builds/sword-proof/human-one-handed-proof.mp4
+```
+
+The Human source `.blend` contains modular rigid meshes, not an armature.
+The proof assembles those 15 meshes on the measured R15 attachment hierarchy and uses the
+existing arming sword as a display prop. The output is an editable local Blender scene
+(joint objects with keyed rotations), joint-local Roblox YXZ pose JSON, and optional PNGs
+for a silent half-speed review. There is one newly authored 1H swing. It is not a
+platform animation asset, and its cue times and posing are not loaded by production combat.
+Visible shoulder seams in the preview and grip alignment need another fitting pass; no
+claims about clipping, natural footwork, Studio import, or other races and configurations.
