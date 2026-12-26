@@ -159,6 +159,30 @@ local orcSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/OrcSwordPoses.lu
 	},
 	injectGlobals = true,
 })()
+local raceSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/RaceSwordPoses.luau"), {
+	debugName = "RaceSwordPoses",
+	environment = {
+		script = { Parent = { OrcSwordPoses = orcSwordPoses } },
+		require = function(module: any): any
+			assert(module == orcSwordPoses, "RaceSwordPoses may only require OrcSwordPoses")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+local function loadWeaponGrips(): any
+	return luau.load(fs.readFile("src/shared/Eldoria/WeaponGrips.luau"), {
+		debugName = "WeaponGrips",
+		environment = {
+			script = { Parent = { RaceSwordPoses = raceSwordPoses } },
+			require = function(module: any): any
+				assert(module == raceSwordPoses, "WeaponGrips may only require RaceSwordPoses")
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})()
+end
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
@@ -166,19 +190,19 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 			Parent = {
 				DirectionalPoseData = directionalPoseData,
 				MeleePoseData = poseDataMarker,
-				OrcSwordPoses = orcSwordPoses,
+				RaceSwordPoses = raceSwordPoses,
 				PoseSample = poseSampleMarker,
 			},
 		},
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
-			elseif target == directionalPoseData or target == orcSwordPoses then
+			elseif target == directionalPoseData or target == raceSwordPoses then
 				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, OrcSwordPoses and PoseSample"
+				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, RaceSwordPoses and PoseSample"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -199,7 +223,7 @@ end
 -- Prototype held-weapon grip data (pure, numbers only) and the FK blade-direction, edge-axis and offline R15
 -- model checks against MeleePoseData. MeleePoseDriver must not require it (see the require guard above).
 -- `read` pins the prototype tool geometry constants in the server source.
-local weaponGrips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips")
+local weaponGrips = loadWeaponGrips()
 -- Ranged pose data and state machine with the real shared modules (exact require lists: a missing name errors).
 local function loadWith(
 	path: string,
@@ -598,6 +622,7 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			driver = meleePoseDriver,
 			directional = directionalPoseData,
 			orc = orcSwordPoses,
+			raceSword = raceSwordPoses,
 			rules = directionalMeleeRules,
 			items = catalog,
 			melee = meleePoseSubject.poses,
@@ -970,6 +995,7 @@ local fighterSubject: any = {
 	driver = meleePoseDriver,
 	directional = directionalPoseData,
 	orc = orcSwordPoses,
+	raceSword = raceSwordPoses,
 	rules = directionalMeleeRules,
 	items = catalog,
 	melee = meleePoseSubject.poses,
@@ -997,6 +1023,9 @@ for _, case in ipairs(require("./shared/ShieldStrikeCases")) do
 end
 -- The Orc's own sword and shield clips, his sword grip, and what both leave alone for the other races.
 for _, case in ipairs(require("./shared/OrcSwordPoseCases")) do
+	table.insert(suites, { case = case, subject = fighterSubject })
+end
+for _, case in ipairs(require("./shared/RaceSwordPoseCases")) do
 	table.insert(suites, { case = case, subject = fighterSubject })
 end
 -- Ready stances with bow and crossbow: the real bow, guard, movement and swing scripts on one joint writer.
@@ -3244,7 +3273,7 @@ local armSwingSubject = {
 	})(),
 	weapons = loadPure("src/server/EnemyWeapons.luau", "EnemyWeapons"),
 	defs = weaponDefs,
-	grips = loadPure("src/shared/Eldoria/WeaponGrips.luau", "WeaponGrips"),
+	grips = loadWeaponGrips(),
 	roblox = roblox,
 	read = fs.readFile,
 	load = function(source: string, environment: any): any
