@@ -64,8 +64,8 @@ WildlifeBrain.TAME = {
 	Pig = { walk = 2.4, graze = { 6, 10 }, rest = { 16, 28 } },
 	Sheep = { walk = 2.2, graze = { 6, 10 }, rest = { 16, 28 } },
 	Goat = { walk = 2.6, graze = { 6, 10 }, rest = { 16, 28 } },
-	Cow = { walk = 2.6, graze = { 6, 10 }, rest = { 18, 30 } },
-	Horse = { walk = 3.8, graze = { 6, 10 }, rest = { 16, 28 } },
+	Cow = { walk = 2.6, graze = { 8, 12 }, rest = { 18, 30 } },
+	Horse = { walk = 3.8, graze = { 7, 11 }, rest = { 16, 28 } },
 	Hen = { walk = 1.3, flap = true },
 	Rooster = { walk = 1.5, flap = true },
 	Goose = { walk = 1.7, flap = true },
@@ -213,11 +213,12 @@ function WildlifeBrain.step(self: any, position: Point, threat: Point?): (string
 		local roll = self.deps.random()
 		if self.state == "idle" and roll < 0.35 then
 			self:enter("graze", stats.graze or GRAZE)
-		elseif self.state == "idle" and roll < 0.5 and stats.rest then
-			self:enter("rest", stats.rest)
 		elseif self.state == "graze" and stats.flap and roll < 0.25 then
 			self:enter("flap", FLAP)
-		elseif self.state == "graze" and stats.rest and roll < 0.3 then
+		elseif
+			stats.rest
+			and ((self.state == "idle" and roll < 0.5) or (self.state == "graze" and roll < 0.3))
+		then
 			self:enter("rest", stats.rest)
 		elseif self.state == "rest" then
 			self:enter("idle", IDLE) -- gets up and stands a moment before it does anything else

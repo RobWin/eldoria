@@ -682,9 +682,445 @@ local function sampleQuad(p: number, moving: boolean, t: number): (Pose, Root)
 	return pose, { pitch = 0, yaw = 0, roll = 0, lift = 0.05 * math.sin(2 * p) * mb + 0.02 * breathe * idle }
 end
 
+-- The six farm and hub quadrupeds (wolf, pig, sheep, goat, cow, horse): ported from tools/gen/creatures/quad_motion.py,
+-- which also documents the real behaviour each motion is modelled on (general knowledge, no footage analysed). Their
+-- "idle" and "walk" stay the SampleQuad ones below; "stroll" is the new walk (feet planted, no sliding).
+local STROLL = {
+	Wolf = {
+		leg = 2.62,
+		amp = 24,
+		fold = { 52, 56 },
+		per = 1.0,
+		cycles = 3,
+		head = -8,
+		tail = 8,
+		roll = 1.6,
+		yaw = 3,
+		nod = 2,
+	},
+	Pig = {
+		leg = 1.75,
+		amp = 21,
+		fold = { 48, 52 },
+		per = 0.8,
+		cycles = 4,
+		head = -14,
+		tail = -6,
+		roll = 2.2,
+		yaw = 4,
+		nod = 5,
+	},
+	Sheep = {
+		leg = 1.6,
+		amp = 22,
+		fold = { 50, 54 },
+		per = 0.9,
+		cycles = 3,
+		head = -6,
+		tail = 0,
+		roll = 1.2,
+		yaw = 3,
+		nod = 3,
+	},
+	Goat = {
+		leg = 1.8,
+		amp = 25,
+		fold = { 52, 56 },
+		per = 0.8,
+		cycles = 4,
+		head = 4,
+		tail = -12,
+		roll = 1.6,
+		yaw = 4,
+		nod = 3,
+	},
+	Cow = {
+		leg = 2.6,
+		amp = 20,
+		fold = { 46, 50 },
+		per = 1.4,
+		cycles = 2,
+		head = -10,
+		tail = -4,
+		roll = 1.0,
+		yaw = 7,
+		nod = 3,
+	},
+	Horse = {
+		leg = 3.9,
+		amp = 26,
+		fold = { 56, 60 },
+		per = 1.3,
+		cycles = 2,
+		head = -4,
+		tail = -6,
+		roll = 1.0,
+		yaw = 3,
+		nod = 7,
+	},
+}
+
+local function quadStroll(species: string): Clip
+	local d = STROLL[species]
+	local cyc, per, amp = d.cycles, d.per, d.amp
+	local dur = per * cyc
+	local offsets = { BL = 0.0, FL = 0.25, BR = 0.5, FR = 0.75 }
+	local kmax = { F = d.fold[1], B = d.fold[2] }
+	local function leg(ph: number, fold: number): (number, number)
+		if ph < 0.75 then
+			return amp * (1 - 2 * ph / 0.75), -2 * math.sin(math.pi * ph / 0.75)
+		end
+		local s = (ph - 0.75) / 0.25
+		local e = 0.5 - 0.5 * math.cos(math.pi * s)
+		return -amp + 2 * amp * e, -fold * math.sin(math.pi * (1 - (1 - s) ^ 1.5))
+	end
+	local function sample(t: number): (Pose, Root)
+		local c = ((t / dur) % 1 * cyc) % 1
+		local pose: Pose = {}
+		for _, joint in JOINTS do
+			pose[joint] = { 0, 0, 0 }
+		end
+		for _, side in { "L", "R" } do
+			for _, end_ in { "F", "B" } do
+				local ph = (c - (offsets :: any)[end_ .. side]) % 1
+				local hip, knee = leg(ph, (kmax :: any)[end_])
+				pose[`{if end_ == "F" then "Shoulder" else "Hip"}_{end_}{side}`] = { hip, 0, 0 }
+				pose[`Knee_{end_}{side}`] = { math.min(knee, 0), 0, 0 }
+			end
+		end
+		local p = TWO_PI * c
+		pose.Neck = { d.head + d.nod * math.sin(2 * p + 0.5), d.yaw * math.sin(p + 0.2), 0 }
+		pose.Tail1 = { d.tail, 8 * math.sin(p), 0 }
+		pose.Tail2 = { 0, 7 * math.sin(p - 0.9), 0 }
+		return pose,
+			{
+				pitch = 0.8 * math.sin(2 * p + 0.3),
+				yaw = 1.2 * math.sin(p),
+				roll = d.roll * math.sin(p + 0.8),
+				lift = 0.03 * math.sin(2 * p + 1),
+			}
+	end
+	return clip(dur, sample, dur / per * 2 * d.leg * math.sin(math.rad(amp)))
+end
+
+-- Head down with sweeps = { { seconds, neck } }, then lifts to look around and goes down again.
+local function quadGraze(
+	dur: number,
+	sweeps: { any },
+	base: any,
+	pitch: number,
+	ends: { any },
+	breath: { number },
+	tail: { number }
+): Clip
+	local k: { any } = { { 0.0, with(base, { Neck = { 0, 0, 0 } }), { pitch = pitch } } }
+	for _, sweep in sweeps do
+		table.insert(k, { sweep[1], with(base, { Neck = sweep[2] }), { pitch = pitch } })
+	end
+	for _, key in ends do
+		table.insert(k, key)
+	end
+	return clip(
+		dur,
+		keyed(dur, k, { breathing(breath[1], breath[2], breath[3]), tailFlick(tail[1], tail[2], tail[3]) })
+	)
+end
+
+-- Kneel (front first), lie, rest and look, rise (hind legs first): one lying spell per clip.
+local function quadLie(
+	dur: number,
+	foldF: { number },
+	foldB: { number },
+	neckA: { number },
+	neckB: { number },
+	neckC: { number },
+	tail: { number },
+	tailPose: any
+): Clip
+	local ff = { Shoulder_F = foldF[1], Knee_F = foldF[2] }
+	local down = with(with(ff, { Hip_B = foldB[1], Knee_B = foldB[2] }), tailPose)
+	local k = fractions({
+		{ 0.00, {}, {} },
+		{ 0.07, { Neck = { -6, 0, 0 }, Shoulder_F = 14, Knee_F = -40 }, { pitch = -3 } },
+		{ 0.16, with(ff, { Neck = { -4, 0, 0 } }), { pitch = -9 } },
+		{ 0.28, with(down, { Neck = neckA }), { pitch = 0 } },
+		{ 0.40, with(down, { Neck = neckB }), {} },
+		{ 0.56, with(down, { Neck = neckC }), { roll = 1 } },
+		{ 0.72, with(down, { Neck = neckC }), { roll = 1 } },
+		{ 0.80, with(down, { Neck = neckA }), {} },
+		{
+			0.86,
+			with(
+				with(ff, { Hip_B = foldB[1] * 0.4, Knee_B = foldB[2] * 0.47, Neck = { 8, 0, 0 } }),
+				tailPose
+			),
+			{ pitch = -9 },
+		},
+		{ 0.93, { Shoulder_F = 20, Knee_F = -60, Neck = { 6, 0, 0 } }, { pitch = -3 } },
+	}, dur)
+	return clip(dur, keyed(dur, k, { breathing(0.8, 0.015, 5), tailFlick(tail[1], tail[2], tail[3]) }))
+end
+
+local function quadLook(dur: number, a: number, b: number): Clip
+	local k = {
+		{ 0.0, {}, {} },
+		{ dur * 0.30, { Neck = { 3, a, 3 } }, { yaw = 3 } },
+		{ dur * 0.62, { Neck = { 2, -b, -3 } }, { yaw = -3 } },
+		{ dur * 0.88, { Neck = { 0, 0, 0 } }, {} },
+	}
+	return clip(dur, keyed(dur, k, { breathing(1.0, 0.012, 2), tailFlick(8, 6, 1) }))
+end
+
+local function blank(): Pose
+	local pose: Pose = {}
+	for _, joint in JOINTS do
+		pose[joint] = { 0, 0, 0 }
+	end
+	return pose
+end
+
+local function quadSwish(dur: number, a1: number, a2: number, cycles: number, lift: number): Clip
+	return clip(dur, function(t: number): (Pose, Root)
+		local u = (t / dur) % 1
+		local w = window(u, 0.1, 0.9, 0.15)
+		local pose = blank()
+		pose.Tail1 = { lift * w, a1 * w * osc(u, cycles), 0 }
+		pose.Tail2 = { 0, a2 * w * osc(u, cycles, -0.15), 0 }
+		pose.Neck = { 0, 4 * w * osc(u, 1), 0 }
+		return pose, { pitch = 0, yaw = 1.5 * w * osc(u, cycles, 0.25), roll = 0, lift = 0 }
+	end)
+end
+
+local function quadHeadShake(dur: number, x: number, y: number, z: number, cycles: number, body: number): Clip
+	return clip(dur, function(t: number): (Pose, Root)
+		local u = (t / dur) % 1
+		local w = window(u, 0.12, 0.88, 0.14)
+		local pose = blank()
+		pose.Neck = { x * w * osc(u, cycles, 0.25), y * w * osc(u, cycles), z * w * osc(u, cycles, 0.25) }
+		pose.Tail1 = { 0, 6 * w * osc(u, cycles, 0.3), 0 }
+		return pose, { pitch = 0, yaw = body * w * osc(u, cycles, 0.5), roll = 0, lift = 0 }
+	end)
+end
+
+local function quadBodyShake(dur: number, cycles: number): Clip
+	return clip(dur, function(t: number): (Pose, Root)
+		local u = (t / dur) % 1
+		local w = window(u, 0.12, 0.88, 0.14)
+		local pose = blank()
+		pose.Neck = { -4 * w, 20 * w * osc(u, cycles), 4 * w * osc(u, cycles, 0.25) }
+		pose.Tail1 = { -8 * w, 22 * w * osc(u, cycles, 0.5), 0 }
+		pose.Tail2 = { 0, 16 * w * osc(u, cycles, 0.4), 0 }
+		pose.Shoulder_FL = { 3 * w * osc(u, cycles, 0.5), 0, 0 }
+		pose.Shoulder_FR = { -3 * w * osc(u, cycles, 0.5), 0, 0 }
+		return pose,
+			{ pitch = 0, yaw = 5 * w * osc(u, cycles, 0.5), roll = 3.5 * w * osc(u, cycles, 0.25), lift = 0 }
+	end)
+end
+
+-- Standing doze (horse): the head droops and nods slowly, one hind leg rests on its toe.
+local function quadDoze(dur: number): Clip
+	local function rest(neck: { number }, hip: number, knee: number, pitch: number, roll: number?): any
+		return { { Neck = neck, Hip_BR = hip, Knee_BR = knee }, { pitch = pitch, roll = roll or 0 } }
+	end
+	local keys = {
+		{ 0.0, {}, {} },
+		{ dur * 0.18, rest({ -26, 6, 0 }, 7, -26, -2, 1.2)[1], rest({ -26, 6, 0 }, 7, -26, -2, 1.2)[2] },
+		{ dur * 0.40, rest({ -34, 8, 0 }, 8, -30, -3, 1.5)[1], rest({ -34, 8, 0 }, 8, -30, -3, 1.5)[2] },
+		{ dur * 0.58, rest({ -28, 4, 0 }, 8, -30, -2, 1.5)[1], rest({ -28, 4, 0 }, 8, -30, -2, 1.5)[2] },
+		{ dur * 0.74, rest({ -36, 8, 0 }, 8, -30, -3, 1.5)[1], rest({ -36, 8, 0 }, 8, -30, -3, 1.5)[2] },
+		{ dur * 0.88, rest({ -14, 0, 0 }, 3, -10, -1)[1], rest({ -14, 0, 0 }, 3, -10, -1)[2] },
+	}
+	return clip(dur, keyed(dur, keys, { breathing(0.8, 0.012, 3), tailFlick(10, 8, 2) }))
+end
+
+local function quadClips(species: string): { [string]: Clip }
+	local out: { [string]: Clip } = {}
+	if species == "Wolf" then
+		out.graze = quadGraze(
+			6,
+			{
+				{ 1.5, { -52, 14, 0 } },
+				{ 2.3, { -48, -16, 0 } },
+				{ 3.2, { -54, 10, 0 } },
+				{ 3.8, { -46, -8, 0 } },
+				{ 4.4, { -52, 0, 0 } },
+			},
+			{ Tail1 = { 10, 0, 0 } },
+			-3,
+			{
+				{ 5.1, { Neck = { 6, 20, 2 }, Tail1 = { 6, 0, 0 } }, { yaw = 2 } },
+				{ 5.6, { Neck = { -24, 0, 0 } }, { pitch = -1 } },
+			},
+			{ 1.0, 0.012, 3 },
+			{ 8, 6, 3 }
+		)
+		out.rest = quadLie(
+			12,
+			{ 62, -150 },
+			{ 58, -150 },
+			{ -10, 0, 0 },
+			{ -4, 40, 4 },
+			{ -8, 62, 6 },
+			{ 6, 5, 3 },
+			{ Tail1 = { 0, 40, 0 } }
+		)
+		out.lookaround = quadLook(2.5, 40, 38)
+		out.shake = quadBodyShake(2, 10)
+	elseif species == "Pig" then
+		out.graze = quadGraze(
+			6,
+			{
+				{ 1.2, { -44, 18, 0 } },
+				{ 1.8, { -38, -14, 0 } },
+				{ 2.4, { -46, 12, 0 } },
+				{ 3.0, { -40, -16, 0 } },
+				{ 3.6, { -46, 6, 0 } },
+				{ 4.2, { -38, -6, 0 } },
+			},
+			{},
+			-3,
+			{
+				{ 5.0, { Neck = { 8, 24, 2 } }, { yaw = 2 } },
+				{ 5.6, { Neck = { -20, 0, 0 } }, { pitch = -1 } },
+			},
+			{ 1.0, 0.012, 3 },
+			{ 14, 10, 4 }
+		)
+		out.rest = quadLie(
+			12,
+			{ 60, -150 },
+			{ 56, -150 },
+			{ -10, 0, 0 },
+			{ -14, 20, 2 },
+			{ -8, 36, 3 },
+			{ 14, 10, 3 },
+			{}
+		)
+		out.tailswish = quadSwish(2, 30, 22, 6, -10)
+		out.headshake = quadHeadShake(1.5, 4, 22, 5, 8, 3)
+	elseif species == "Sheep" then
+		out.graze = quadGraze(
+			6,
+			{
+				{ 1.3, { -58, 8, 0 } },
+				{ 1.9, { -52, -6, 0 } },
+				{ 2.6, { -60, 6, 0 } },
+				{ 3.2, { -50, 0, 0 } },
+				{ 3.9, { -60, -4, 0 } },
+			},
+			{ Shoulder_FL = 6 },
+			-5,
+			{
+				{ 4.7, { Neck = { 6, 26, 2 } }, { yaw = 2 } },
+				{ 5.4, { Neck = { -26, 0, 0 } }, { pitch = -2 } },
+			},
+			{ 1.0, 0.012, 3 },
+			{ 6, 4, 3 }
+		)
+		out.rest = quadLie(
+			12,
+			{ 62, -150 },
+			{ 58, -150 },
+			{ 6, 0, 0 },
+			{ 4, 22, 2 },
+			{ 2, -26, -2 },
+			{ 4, 3, 2 },
+			{}
+		)
+		out.headshake = quadHeadShake(1.5, 3, 20, 6, 7, 2)
+		out.lookaround = quadLook(2.5, 38, 34)
+	elseif species == "Goat" then
+		out.graze = quadGraze(
+			6,
+			{
+				{ 1.0, { -56, 10, 0 } },
+				{ 1.5, { -24, 6, 0 } },
+				{ 2.0, { -56, -10, 0 } },
+				{ 2.6, { -50, 0, 0 } },
+				{ 3.2, { -30, 14, 0 } },
+				{ 3.8, { -56, 0, 0 } },
+			},
+			{},
+			-4,
+			{
+				{ 4.7, { Neck = { 10, 28, 2 } }, { yaw = 2 } },
+				{ 5.4, { Neck = { -26, 0, 0 } }, { pitch = -2 } },
+			},
+			{ 1.0, 0.012, 3 },
+			{ 14, 10, 5 }
+		)
+		out.rest = quadLie(
+			12,
+			{ 62, -150 },
+			{ 58, -150 },
+			{ 6, 0, 0 },
+			{ 4, 30, 3 },
+			{ 4, -34, -3 },
+			{ 6, 5, 3 },
+			{}
+		)
+		out.headshake = quadHeadShake(1.5, 4, 24, 6, 9, 2)
+		out.tailswish = quadSwish(1.5, 26, 18, 5, -14)
+	elseif species == "Cow" then
+		out.graze = quadGraze(
+			8,
+			{
+				{ 1.8, { -60, 10, 0 } },
+				{ 3.0, { -56, -12, 0 } },
+				{ 4.2, { -62, 8, 0 } },
+				{ 5.2, { -56, -6, 0 } },
+				{ 6.2, { -60, 4, 0 } },
+			},
+			{},
+			-5,
+			{
+				{ 6.6, { Neck = { 8, 22, 2 } }, { yaw = 2 } },
+				{ 7.3, { Neck = { -26, 0, 0 } }, { pitch = -2 } },
+			},
+			{ 0.8, 0.012, 3 },
+			{ 8, 6, 4 }
+		)
+		out.rest = quadLie(
+			14,
+			{ 60, -150 },
+			{ 56, -150 },
+			{ 8, 0, 0 },
+			{ 6, 24, 2 },
+			{ 4, -28, -2 },
+			{ 5, 4, 2 },
+			{ Tail1 = { -30, 0, 0 } }
+		)
+		out.tailswish = quadSwish(2.5, 34, 26, 4, -6)
+		out.headshake = quadHeadShake(1.8, 3, 18, 5, 6, 1.5)
+	else -- Horse
+		out.graze = quadGraze(
+			7,
+			{
+				{ 1.6, { -60, 8, 0 } },
+				{ 2.8, { -56, -8, 0 } },
+				{ 4.0, { -62, 6, 0 } },
+				{ 5.0, { -56, 0, 0 } },
+			},
+			{ Shoulder_FL = 10, Shoulder_FR = -4 },
+			-5,
+			{
+				{ 5.6, { Neck = { 8, 24, 2 } }, { yaw = 2 } },
+				{ 6.3, { Neck = { -26, 0, 0 } }, { pitch = -2 } },
+			},
+			{ 0.8, 0.012, 3 },
+			{ 12, 9, 4 }
+		)
+		out.rest = quadDoze(10)
+		out.tailswish = quadSwish(2.5, 36, 28, 4, -6)
+		out.headshake = quadHeadShake(1.8, 10, 12, 4, 5, 1)
+	end
+	out.stroll = quadStroll(species)
+	return out
+end
+
 -- `leg`: shoulder height in studs; the feet cover the swing of the leg twice per cycle.
-local function quadSet(leg: number): { [string]: Clip }
-	return {
+local function quadSet(leg: number, species: string): { [string]: Clip }
+	return with(quadClips(species), {
 		-- the common period of the idle sines 2t, 1.3t and 1.6t; the manifest's ground entry only spans one breath
 		idle = clip(20 * math.pi, function(t: number): (Pose, Root)
 			return sampleQuad(0, false, t)
@@ -692,7 +1128,7 @@ local function quadSet(leg: number): { [string]: Clip }
 		walk = clip(1.2, function(t: number): (Pose, Root)
 			return sampleQuad(TWO_PI * t / 1.2, true, 0)
 		end, 4 * leg * math.sin(math.rad(28))),
-	}
+	})
 end
 
 local function birdPose(): (Pose, Root)
@@ -792,12 +1228,12 @@ WildlifeClips.CLIPS = {
 	Deer = DEER,
 	RoeDeer = DEER,
 	Rabbit = RABBIT,
-	Wolf = quadSet(2.62),
-	Pig = quadSet(1.75),
-	Sheep = quadSet(1.6),
-	Goat = quadSet(1.8),
-	Cow = quadSet(2.6),
-	Horse = quadSet(3.9),
+	Wolf = quadSet(2.62, "Wolf"),
+	Pig = quadSet(1.75, "Pig"),
+	Sheep = quadSet(1.6, "Sheep"),
+	Goat = quadSet(1.8, "Goat"),
+	Cow = quadSet(2.6, "Cow"),
+	Horse = quadSet(3.9, "Horse"),
 	Hen = birdSet(0.55),
 	Rooster = birdSet(0.6875),
 	Goose = birdSet(0.92),
@@ -810,7 +1246,7 @@ local DEER_STATES =
 local RABBIT_STATES =
 	{ idle = "idle", graze = "nibble", rest = "loaf", walk = "hop", alert = "startle", flee = "dash" }
 local QUAD_STATES =
-	{ idle = "idle", graze = "idle", rest = "idle", walk = "walk", alert = "idle", flee = "walk" }
+	{ idle = "idle", graze = "graze", rest = "rest", walk = "stroll", alert = "idle", flee = "stroll" }
 local BIRD_STATES = {
 	idle = "idle",
 	graze = "peck",
@@ -864,6 +1300,24 @@ local PLANS: { [string]: Plan } = {
 	},
 }
 PLANS.RoeDeer = PLANS.Deer
+-- Quadrupeds with their own clips: the SampleQuad idle plus short variations; a lying rest (the horse dozes standing).
+local function quadPlan(variations: { string }, lying: boolean): Plan
+	local standing = { "idle" }
+	table.move(variations, 1, #variations, 2, standing)
+	return {
+		idle = { "idle" },
+		idleExtra = variations,
+		graze = { "graze" },
+		lying = if lying then { "rest" } else {},
+		rest = if lying then standing else { "rest", "idle" },
+	}
+end
+PLANS.Wolf = quadPlan({ "lookaround", "shake" }, true)
+PLANS.Pig = quadPlan({ "tailswish", "headshake" }, true)
+PLANS.Sheep = quadPlan({ "headshake", "lookaround" }, true)
+PLANS.Goat = quadPlan({ "headshake", "tailswish" }, true)
+PLANS.Cow = quadPlan({ "tailswish", "headshake" }, true)
+PLANS.Horse = quadPlan({ "tailswish", "headshake" }, false)
 for _, species in { "Hen", "Rooster", "Goose" } do
 	PLANS[species] = { idle = { "idle" }, idleExtra = {}, graze = { "peck" }, lying = {}, rest = {} }
 end
@@ -883,7 +1337,11 @@ WildlifeClips.REST_SECONDS = {} :: { [string]: number }
 for species, plan in PLANS do
 	WildlifeClips.GRAZE_SECONDS[species] = longest(species, plan.graze)
 	local rest = table.clone(plan.lying)
-	table.move(plan.rest, 1, #plan.rest, #rest + 1, rest)
+	for _, name in plan.rest do
+		if not table.find(plan.idle, name) then -- the base idle clip is not a rest clip, it only fills the time
+			table.insert(rest, name)
+		end
+	end
 	WildlifeClips.REST_SECONDS[species] = longest(species, rest)
 end
 

@@ -182,7 +182,7 @@ local cases: { Case } = {
 				end
 				seen += 1
 			end
-			check(seen == 136, "17 clips x 8 samples")
+			check(seen == 376, "47 clips x 8 samples")
 		end,
 	},
 	{
@@ -236,7 +236,7 @@ local cases: { Case } = {
 				end
 				for name, clip in clips do
 					local ground = entry.ground[name]
-					check(ground and #ground.offsets == 16, `{species}/{name}: ground`)
+					check(ground and #ground.offsets == 48, `{species}/{name}: ground`)
 					local loops = clip.duration / ground.duration
 					check(math.abs(loops - math.round(loops)) < 1e-3, `{species}/{name}: whole ground loops`)
 					local first, last = clip.sample(0), clip.sample(clip.duration)
@@ -255,7 +255,9 @@ local cases: { Case } = {
 			end
 			check(s.clips.ClipFor("Hen", "graze", false) == "peck", "pecks")
 			check(s.clips.ClipFor("Hen", "flap", false) == "flap", "flaps")
-			check(s.clips.ClipFor("Cow", "graze", false) == "idle", "a quad without a graze clip stands")
+			check(s.clips.ClipFor("Cow", "graze", false) == "graze", "cows graze")
+			check(s.clips.ClipFor("Cow", "rest", false) == "rest", "cows rest")
+			check(s.clips.ClipFor("Cow", "walk", true) == "stroll", "cows stroll")
 		end,
 	},
 	{
