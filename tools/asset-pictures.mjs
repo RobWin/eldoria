@@ -22,6 +22,7 @@ export const BLENDER_ALIASES = {
   'planned-weapon-h04': 'eldoria-weapon-rapier-v3/icon-512.png',
   'planned-weapon-t05': 'eldoria-weapon-spear-ogre-v1/icon-512.png',
   'planned-weapon-l04': 'eldoria-weapon-spear-stormcaller-v1/icon-512.png',
+  'planned-weapon-o15': 'eldoria-weapon-staff-orc-druid-v1/three-quarter.png',
   'planned-weapon-o14': 'eldoria-weapon-bow-orc-hornbow-v1/front.png',
   'planned-weapon-d14': 'eldoria-weapon-crossbow-dwarf-heavy-v1/three-quarter.png',
 };

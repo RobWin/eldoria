@@ -72,3 +72,16 @@ import {MERGE_IDS} from '../tools/asset-overview.mjs';
 test('MERGE_IDS targets are the merged catalogue entries', () => {
   for (const to of Object.values(MERGE_IDS)) assert.ok(Object.values(MERGE_ENTRIES).includes(to));
 });
+
+import {extraWeaponEntries} from '../tools/asset-overview.mjs';
+test('extraWeaponEntries: unclaimed built weapon files only, ignores empty files and non-weapons', () => {
+  const b = new Map([
+    ['eldoria-weapon-a-v1', [{bytes: 5}]], ['eldoria-weapon-b-v1', [{bytes: 5}]], ['eldoria-weapon-c-v1', [{bytes: 0}]],
+    ['env-hum-int-weapon-stand', [{bytes: 5}]], ['eldoria-ashlands-kit', [{bytes: 5}]],
+  ]);
+  assert.deepEqual(extraWeaponEntries(b, new Set(['eldoria-weapon-a-v1'])), ['eldoria-weapon-b-v1']);
+});
+test('o15 is aliased for file and picture', () => {
+  assert.deepEqual(BLEND_ALIASES['planned-weapon-o15'], ['eldoria-weapon-staff-orc-druid-v1']);
+  assert.ok(BLENDER_ALIASES['planned-weapon-o15']);
+});
