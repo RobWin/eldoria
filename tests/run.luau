@@ -3981,6 +3981,24 @@ local wildlifeSubject = {
 	clips = loadPure("src/shared/Eldoria/WildlifeClips.luau", "WildlifeClips"),
 	brain = loadPure("src/server/WildlifeBrain.luau", "WildlifeBrain"),
 	rules = loadPure("src/server/WildlifeRules.luau", "WildlifeRules"),
+	tame = loadPure("src/server/WildlifeTame.luau", "WildlifeTame"),
+	navData = navRealmData,
+	loadFloor = function(workspace: any): any
+		return luau.load(fs.readFile("src/server/FloorProbe.luau"), {
+			debugName = "FloorProbe",
+			environment = {
+				workspace = workspace,
+				Vector3 = roblox.Vector3,
+				Enum = roblox.Enum,
+				RaycastParams = {
+					new = function(): any
+						return {}
+					end,
+				},
+			},
+			injectGlobals = true,
+		})()
+	end,
 	manifest = luau.load(fs.readFile("src/shared/Eldoria/WildlifeManifest.luau"), {
 		debugName = "WildlifeManifest",
 		environment = wildlifeEnv,

@@ -1,8 +1,9 @@
 --!strict
--- Pure wildlife animation clips, ported from tools/gen/creatures/wildlife_motion.py (only the clips the game plays).
+-- Pure wildlife animation clips, ported from tools/gen/creatures/wildlife_motion.py (deer and rabbit, only the clips
+-- the game plays), wildlife_common.sample_quad (wolf and farm quadrupeds) and bird_motion.py (hen, rooster, goose).
 -- No Instances and no clock. Angles are Motor6D.Transform degrees in Roblox axes, root motion is pitch/yaw/roll
 -- degrees plus lift in studs. The preview composes a rotation as Rz * Ry * Rx (Blender "XYZ"), so does the client.
--- Parity with the Python module is tested (tests/shared/WildlifeClipsCases.luau). Presentation only.
+-- Parity with the Python module is tested (tests/shared/WildlifeCases.luau). Presentation only.
 
 export type Pose = { [string]: { number } }
 export type Root = { pitch: number, yaw: number, roll: number, lift: number }
@@ -24,6 +25,8 @@ local JOINTS = {
 	"Knee_BR",
 }
 WildlifeClips.JOINTS = JOINTS
+WildlifeClips.BIRD_JOINTS =
+	{ "Neck", "Head", "Tail", "Wing_L", "Wing_R", "Hip_L", "Hip_R", "Ankle_L", "Ankle_R" }
 local GROUPS: { [string]: { string } } = {
 	Shoulder_F = { "Shoulder_FL", "Shoulder_FR" },
 	Hip_B = { "Hip_BL", "Hip_BR" },
@@ -144,8 +147,8 @@ local function tailFlick(amp1: number, amp2: number, cycles: number)
 end
 
 -- Smooth 0..1 envelope: rises over `ramp` from a, falls over `ramp` to b.
-local function window(u: number, a: number, b: number): number
-	local ramp = 0.04
+local function window(u: number, a: number, b: number, rampWidth: number?): number
+	local ramp = rampWidth or 0.04
 	local function s(x: number): number
 		x = math.clamp(x, 0, 1)
 		return x * x * (3 - 2 * x)
@@ -530,6 +533,113 @@ local function rabbitDash(): Clip
 	end, 12)
 end
 
+-- CreaturePose.SampleQuad without the attack, as in wildlife_common.sample_quad.
+local function sampleQuad(p: number, moving: boolean, t: number): (Pose, Root)
+	local mb = if moving then 1 else 0
+	local idle = 1 - mb
+	local breathe = math.sin(t * 2)
+	local shoulder, hip = 28 * math.sin(p) * mb, 30 * math.sin(p) * mb
+	local kneeA, kneeB = -38 * math.max(0, math.cos(p)) * mb, -38 * math.max(0, -math.cos(p)) * mb
+	local pose: Pose = {
+		Neck = { 5 * math.sin(2 * p + 0.6) * mb + math.sin(t * 1.3 + 1) * idle, 0, 0 },
+		Tail1 = { 0, 14 * (math.sin(p) * mb + math.sin(t * 1.6) * idle), 0 },
+		Tail2 = { 0, 10 * (math.sin(p - 0.9) * mb + math.sin(t * 1.6 - 0.9) * idle), 0 },
+		Shoulder_FL = { shoulder + 1.2 * breathe * idle, 0, 0 },
+		Shoulder_FR = { -shoulder + 1.2 * breathe * idle, 0, 0 },
+		Hip_BL = { -hip, 0, 0 },
+		Hip_BR = { hip, 0, 0 },
+		Knee_FL = { kneeA, 0, 0 },
+		Knee_FR = { kneeB, 0, 0 },
+		Knee_BL = { kneeB, 0, 0 },
+		Knee_BR = { kneeA, 0, 0 },
+	}
+	return pose, { pitch = 0, yaw = 0, roll = 0, lift = 0.05 * math.sin(2 * p) * mb + 0.02 * breathe * idle }
+end
+
+-- `leg`: shoulder height in studs; the feet cover the swing of the leg twice per cycle.
+local function quadSet(leg: number): { [string]: Clip }
+	return {
+		-- the common period of the idle sines 2t, 1.3t and 1.6t; the manifest's ground entry only spans one breath
+		idle = clip(20 * math.pi, function(t: number): (Pose, Root)
+			return sampleQuad(0, false, t)
+		end),
+		walk = clip(1.2, function(t: number): (Pose, Root)
+			return sampleQuad(TWO_PI * t / 1.2, true, 0)
+		end, 4 * leg * math.sin(math.rad(28))),
+	}
+end
+
+local function birdPose(): (Pose, Root)
+	local pose: Pose = {}
+	for _, joint in WildlifeClips.BIRD_JOINTS do
+		pose[joint] = { 0, 0, 0 }
+	end
+	return pose, { pitch = 0, yaw = 0, roll = 0, lift = 0 }
+end
+
+-- Pitches the body and keeps the legs upright.
+local function birdPitch(pose: Pose, root: Root, pitch: number)
+	root.pitch = pitch
+	pose.Hip_L[1], pose.Hip_R[1] = -pitch, -pitch
+end
+
+-- `leg`: hip height in studs.
+local function birdSet(leg: number): { [string]: Clip }
+	local function idle(t: number): (Pose, Root)
+		local u = t / 4 % 1
+		local pose, root = birdPose()
+		local look = window(u, 0.08, 0.42) - window(u, 0.55, 0.9)
+		local breath = osc(u, 2)
+		add(pose, "Neck", 2 * breath, 10 * look)
+		add(pose, "Head", -2 * breath, 28 * look)
+		add(pose, "Tail", 2 * breath)
+		return pose, root
+	end
+	local function walk(t: number): (Pose, Root)
+		local p = TWO_PI * t / 0.8
+		local pose, root = birdPose()
+		local bob, swing = 6 * math.sin(2 * p + 0.5), 24 * math.sin(p)
+		add(pose, "Neck", bob)
+		add(pose, "Head", -bob)
+		add(pose, "Tail", 0, 4 * math.sin(p))
+		add(pose, "Hip_L", swing)
+		add(pose, "Hip_R", -swing)
+		add(pose, "Ankle_L", -40 * math.max(0, math.cos(p)))
+		add(pose, "Ankle_R", -40 * math.max(0, -math.cos(p)))
+		root.roll = 2 * math.sin(p)
+		return pose, root
+	end
+	local function peck(t: number): (Pose, Root)
+		local u = t / 3 % 1
+		local pose, root = birdPose()
+		local bow = window(u, 0.08, 0.8, 0.12)
+		local tap = window(u, 0.2, 0.7) * osc(u, 6)
+		add(pose, "Neck", -72 * bow - 7 * tap)
+		add(pose, "Head", -24 * bow - 5 * tap)
+		add(pose, "Tail", 6 * bow)
+		birdPitch(pose, root, -27 * bow)
+		return pose, root
+	end
+	local function flap(t: number): (Pose, Root)
+		local u = t / 2 % 1
+		local pose, root = birdPose()
+		local opened = window(u, 0.05, 0.9, 0.12)
+		local raise = opened * (50 + 28 * osc(u, 7))
+		add(pose, "Neck", 10 * opened)
+		add(pose, "Tail", -6 * opened)
+		add(pose, "Wing_L", 0, -30 * opened, -raise)
+		add(pose, "Wing_R", 0, 30 * opened, raise)
+		birdPitch(pose, root, 10 * opened)
+		return pose, root
+	end
+	return {
+		idle = clip(4, idle),
+		walk = clip(0.8, walk, 4 * leg * math.sin(math.rad(24))),
+		peck = clip(3, peck),
+		flap = clip(2, flap),
+	}
+end
+
 local DEER: { [string]: Clip } = {
 	idle = deerIdle(),
 	alert = deerAlert(),
@@ -544,16 +654,41 @@ local RABBIT: { [string]: Clip } = {
 	hop = rabbitHop(),
 	dash = rabbitDash(),
 }
-WildlifeClips.CLIPS = { Deer = DEER, RoeDeer = DEER, Rabbit = RABBIT }
--- Stride and lift relative to the clip set (wildlife_video.py SPECIES_SCALE).
-WildlifeClips.SCALE = { Deer = 1, RoeDeer = 0.62, Rabbit = 1 }
+-- Leg lengths: Shoulder_FL and Hip_L heights of assets/specs/creatures-<id>-v1.json.
+WildlifeClips.CLIPS = {
+	Deer = DEER,
+	RoeDeer = DEER,
+	Rabbit = RABBIT,
+	Wolf = quadSet(2.62),
+	Pig = quadSet(1.75),
+	Sheep = quadSet(1.6),
+	Goat = quadSet(1.8),
+	Cow = quadSet(2.6),
+	Horse = quadSet(3.9),
+	Hen = birdSet(0.55),
+	Rooster = birdSet(0.6875),
+	Goose = birdSet(0.92),
+}
+-- Stride and lift relative to the clip set where it is not 1 (wildlife_video.py SPECIES_SCALE).
+WildlifeClips.SCALE = { RoeDeer = 0.62 } :: { [string]: number }
 
 local DEER_STATES = { idle = "idle", graze = "graze", walk = "walk4", alert = "alert", flee = "flee" }
 local RABBIT_STATES = { idle = "idle", graze = "nibble", walk = "hop", alert = "startle", flee = "dash" }
+local QUAD_STATES = { idle = "idle", graze = "idle", walk = "walk", alert = "idle", flee = "walk" }
+local BIRD_STATES =
+	{ idle = "idle", graze = "peck", flap = "flap", walk = "walk", alert = "idle", flee = "walk" }
+local STATES: { [string]: any } = {
+	Deer = DEER_STATES,
+	RoeDeer = DEER_STATES,
+	Rabbit = RABBIT_STATES,
+	Hen = BIRD_STATES,
+	Rooster = BIRD_STATES,
+	Goose = BIRD_STATES,
+}
 
 -- Clip name for a replicated state. A standing animal never runs on the spot, a moving one never stands.
 function WildlifeClips.ClipFor(species: string, state: any, moving: boolean): string
-	local names: any = if species == "Rabbit" then RABBIT_STATES else DEER_STATES
+	local names: any = STATES[species] or QUAD_STATES
 	if moving then
 		return if state == "flee" then names.flee else names.walk
 	end

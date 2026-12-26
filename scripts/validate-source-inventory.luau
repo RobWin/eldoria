@@ -371,6 +371,8 @@ local expected = {
 	"src/server/RealmEntry.luau",
 	"src/server/RealmWorld.luau",
 	"src/server/GroundProbe.luau",
+	"src/server/FloorProbe.luau",
+	"src/server/WildlifeTame.luau",
 	"tests/shared/PlaceConfigCases.luau",
 	"tests/shared/RealmRulesCases.luau",
 	"tests/shared/RealmEntryCases.luau",

@@ -7,7 +7,12 @@ import { join } from 'node:path';
 
 // Re-runs tools/gen/creatures/export_wildlife.py into a temporary folder and re-reads its GLBs and manifest.
 const STUD_M = 0.28;
-const SPECIES = { Deer: 'deer', RoeDeer: 'roedeer', Rabbit: 'rabbit', Wolf: 'wolf' };
+const SPECIES = {
+  Deer: 'deer', RoeDeer: 'roedeer', Rabbit: 'rabbit', Wolf: 'wolf', Pig: 'pig', Sheep: 'sheep', Goat: 'goat', Cow: 'cow',
+  Horse: 'horse', Hen: 'hen', Rooster: 'rooster', Goose: 'goose',
+};
+const CLIPS = { Quad: ['idle', 'walk'], Bird: ['idle', 'walk', 'peck', 'flap'] };
+const MAX_BYTES = 20e6; // Roblox upload limit
 const read = (p) => readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 const blender = [process.env.BLENDER, process.env.BLENDER_EXE, 'blender']
   .filter(Boolean)
@@ -21,19 +26,23 @@ function readGlb(path) {
   const rows = (index) => {
     const a = gltf.accessors[index];
     const view = gltf.bufferViews[a.bufferView];
-    const n = { VEC3: 3, VEC4: 4 }[a.type];
+    const n = { VEC2: 2, VEC3: 3 }[a.type];
     const [size, get] = { 5126: [4, (o) => bin.readFloatLE(o)], 5123: [2, (o) => bin.readUInt16LE(o) / 65535] }[a.componentType];
     const start = (view.byteOffset ?? 0) + (a.byteOffset ?? 0);
     const stride = view.byteStride ?? n * size;
     return Array.from({ length: a.count }, (_, i) => Array.from({ length: n }, (_, k) => get(start + i * stride + k * size)));
   };
-  return { gltf, rows };
+  const image = (index) => {
+    const view = gltf.bufferViews[gltf.images[index].bufferView];
+    return bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
+  };
+  return { gltf, rows, image, bytes: b.length };
 }
 
 const vectors = (text, key) => [...text.matchAll(new RegExp(`${key} = Vector3\\.new\\(([^)]*)\\)`, 'g'))].map((m) => m[1].split(',').map(Number));
 const near = (a, b, tolerance, what) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) <= tolerance, `${what}: ${a} != ${b}`));
 
-test('wildlife export writes coloured, named GLBs and the committed manifest', (t) => {
+test('wildlife export writes fur-textured, named GLBs and the committed manifest', (t) => {
   if (!blender) return t.skip('no Blender on PATH (run through mise)');
   const dir = mkdtempSync(join(tmpdir(), 'eldoria-wildlife-'));
   try {
@@ -55,26 +64,41 @@ test('wildlife export writes coloured, named GLBs and the committed manifest', (
       const id = `creatures-${SPECIES[key]}-v1`;
       const spec = JSON.parse(read(`assets/specs/${id}.json`));
       const names = spec.parts.map((p) => `${id}__${p.name.slice(spec.creature.length + 1)}`);
-      const { gltf, rows } = readGlb(join(dir, `${id}.glb`));
+      const { gltf, rows, image, bytes } = readGlb(join(dir, `${id}.glb`));
       assert.deepEqual(gltf.nodes.map((n) => n.name).sort(), [...names].sort());
-      assert.equal(gltf.materials, undefined);
+      assert.ok(bytes < MAX_BYTES, `${id}: ${bytes} bytes`);
+      assert.equal(gltf.materials.length, 1);
+      const pbr = gltf.materials[0].pbrMetallicRoughness;
+      const maps = [pbr.baseColorTexture, gltf.materials[0].normalTexture, pbr.metallicRoughnessTexture];
+      const images = maps.map((m, i) => {
+        assert.ok(m, `${id}: map ${i} missing`);
+        return gltf.textures[m.index].source;
+      });
+      assert.equal(new Set(images).size, 3, `${id}: three separate maps`);
+      for (const i of images) {
+        const png = image(i);
+        assert.equal(gltf.images[i].mimeType, 'image/png');
+        assert.equal(png.toString('latin1', 1, 4), 'PNG');
+        assert.ok(png.readUInt32BE(16) <= 1024 && png.readUInt32BE(20) <= 1024, `${id}: map size`);
+      }
 
       const partNames = [...block.matchAll(/name = "(\w+)"/g)].map((m) => m[1]);
       const centres = vectors(block, 'center');
       const pivots = vectors(block, 'pivot');
-      assert.equal(partNames.length, 12);
+      assert.equal(partNames.length, spec.rigKind === 'Bird' ? 10 : 12);
+      assert.match(block, new RegExp(`rigKind = "${spec.rigKind}"`));
       const lo = [Infinity, Infinity, Infinity];
       const hi = [-Infinity, -Infinity, -Infinity];
       for (const node of gltf.nodes) {
         assert.ok(!node.translation && !node.rotation && !node.scale && !node.matrix, `${node.name} has a transform`);
         const part = spec.parts.find((p) => node.name.endsWith(`__${p.name.slice(spec.creature.length + 1)}`));
-        const palette = spec.materials.filter((m) => part.materials.includes(m.name)).map((m) => m.srgb255);
         const [primitive, ...rest] = gltf.meshes[node.mesh].primitives;
         assert.equal(rest.length, 0);
         assert.equal(gltf.accessors[primitive.indices].count / 3, part.tris, `${node.name} triangles`);
-        const colours = rows(primitive.attributes.COLOR_0);
-        for (const c of colours) {
-          assert.ok(palette.some((p) => p.every((v, i) => Math.abs(v - c[i] * 255) <= 1.5)), `${node.name}: colour ${c} is not a spec colour`);
+        assert.equal(primitive.material, 0);
+        assert.equal(primitive.attributes.COLOR_0, undefined);
+        for (const uv of rows(primitive.attributes.TEXCOORD_0)) {
+          assert.ok(uv.every((v) => v >= -1e-5 && v <= 1 + 1e-5), `${node.name}: UV ${uv}`);
         }
         // glTF metres -> Roblox studs: a half turn about Y
         const studs = rows(primitive.attributes.POSITION).map(([x, y, z]) => [-x / STUD_M, y / STUD_M, -z / STUD_M]);
@@ -90,7 +114,7 @@ test('wildlife export writes coloured, named GLBs and the committed manifest', (
         near(pivots[i], joint.positionStuds, 0.0001, `${key} ${name} pivot`);
         assert.match(block, new RegExp(`name = "${name}",\\n\\t+parent = "${joint.parentPart.replace(`${spec.creature}_`, '')}",\\n\\t+motor = "${joint.name}"`));
       });
-      for (const clip of ['idle', 'walk']) assert.match(block, new RegExp(`\\t${clip} = \\{`), `${key} ${clip}`);
+      for (const clip of CLIPS[spec.rigKind]) assert.match(block, new RegExp(`\\t${clip} = \\{`), `${key} ${clip}`);
       for (const m of block.matchAll(/offsets = \{([^}]*)\}/g)) {
         const offsets = m[1].split(',').map((s) => s.trim()).filter(Boolean).map(Number);
         assert.equal(offsets.length, 16);

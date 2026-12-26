@@ -1,38 +1,45 @@
 --!strict
 --[[
-	Eldoria - wildlife models (ModuleScript, server only). Loads the uploaded quadruped assets of WildlifeManifest,
-	assembles one rigid Quad rig per species (MeshParts "<meshPrefix>__<Part>" jointed by Motor6Ds with the
-	CreaturePose.QuadJoints names) and publishes it as ServerStorage.EldoriaAssets.Creatures."<Species>_Default".
+	Eldoria - animal models (ModuleScript, server only). Loads the uploaded assets of WildlifeManifest, assembles one
+	rigid rig per species (rigKind "Quad" or "Bird"; MeshParts "<meshPrefix>__<Part>" with their SurfaceAppearance,
+	jointed by Motor6Ds named like the manifest's motors, for Quad the CreaturePose.QuadJoints names) and publishes it
+	as ServerStorage.EldoriaAssets.Creatures."<Species>_Default".
 
 	  WildlifeLibrary.start()             -- once, right after FigureLibrary.start(); returns at once
 	  WildlifeLibrary.isBuilt(species)
-	  WildlifeLibrary.spawnModel(species) -- unparented clone, nil while not built
+	  WildlifeLibrary.spawnModel(species) -- unparented peaceful clone (blocks and catches nothing), nil while not built
 
 	The wolf stays the hostile enemy: its template is found by AssetLibrary.GetCreature("Wolf") and it is
-	registered in FigureLibrary.settled("Wolf") until it has loaded or failed. assetId 0 or a failed load leaves the
-	species out. Studio behaviour is UNVERIFIED.
+	registered in FigureLibrary.settled("Wolf") until it has loaded or failed. assetId 0 (not uploaded yet, silent) or
+	a failed load leaves the species out. Studio behaviour is UNVERIFIED.
 ]]
 
 local WildlifeLibrary = {}
 
 WildlifeLibrary.SOURCE = "WildlifeLibrary"
-WildlifeLibrary.SPECIES = { "Deer", "RoeDeer", "Rabbit", "Wolf" }
+WildlifeLibrary.SPECIES = {
+	"Deer",
+	"RoeDeer",
+	"Rabbit",
+	"Wolf",
+	"Pig",
+	"Sheep",
+	"Goat",
+	"Cow",
+	"Horse",
+	"Hen",
+	"Rooster",
+	"Goose",
+}
 local FIT_TOLERANCE = 0.03 -- allowed rms error of the imported part layout, relative to the largest offset
 
 local built: { [string]: any } = {}
 local started = false
 
 -- How the imported parts map onto the manifest: a quarter turn and a uniform scale, from the part centres
--- relative to the torso (the importer decides scale and facing).
-local function fit(entry: any, found: { [string]: any }): (CFrame, number)
-	local torso = found.Torso
-	local origin: any = nil
-	for _, part in entry.parts do
-		if part.name == "Torso" then
-			origin = part.center
-		end
-	end
-	assert(torso and origin, "no Torso part")
+-- relative to the root part (the importer decides scale and facing).
+local function fit(entry: any, found: { [string]: any }, rootPart: any): (CFrame, number)
+	local torso, origin = found[rootPart.name], rootPart.center
 	local bestError, bestTurn, bestScale = math.huge, CFrame.new(), 0
 	local largest = 0
 	for quarter = 0, 3 do
@@ -62,6 +69,16 @@ local function fit(entry: any, found: { [string]: any }): (CFrame, number)
 	return bestTurn, bestScale
 end
 
+-- The part that hangs on the HumanoidRootPart: Torso of a Quad, Body of a Bird.
+local function rootPartOf(entry: any): any
+	for _, part in entry.parts do
+		if part.parent == "HumanoidRootPart" then
+			return part
+		end
+	end
+	error("no part is joined to the HumanoidRootPart")
+end
+
 -- `hostile`: the parts must be hit by arrows and blades. Ambient animals block nothing.
 local function assemble(species: string, entry: any, meshes: { [string]: any }): any
 	local hostile = species == "Wolf"
@@ -71,8 +88,9 @@ local function assemble(species: string, entry: any, meshes: { [string]: any }):
 		assert(meshes[name], `{name}: mesh not found (or twice) in the asset`)
 		found[part.name] = meshes[name]
 	end
-	local turn, scale = fit(entry, found)
-	local torsoFrame = found.Torso.CFrame.Rotation
+	local rootPart = rootPartOf(entry)
+	local turn, scale = fit(entry, found, rootPart)
+	local torsoFrame = found[rootPart.name].CFrame.Rotation
 
 	local model = Instance.new("Model")
 	model.Name = species .. "_Default"
@@ -90,7 +108,11 @@ local function assemble(species: string, entry: any, meshes: { [string]: any }):
 	for _, part in entry.parts do
 		local source = found[part.name]
 		local mesh = source:Clone()
-		mesh:ClearAllChildren()
+		for _, child in mesh:GetChildren() do
+			if not child:IsA("SurfaceAppearance") then -- the imported fur maps
+				child:Destroy()
+			end
+		end
 		-- not the bare part name: the animators look the motors up by name ("Tail1")
 		mesh.Name = "Mesh_" .. part.name
 		mesh.Size = source.Size * scale
@@ -100,7 +122,7 @@ local function assemble(species: string, entry: any, meshes: { [string]: any }):
 		mesh.Transparency = 0
 		mesh.Anchored = false
 		mesh.Massless = true
-		mesh.CanCollide = hostile and part.name == "Torso"
+		mesh.CanCollide = hostile and part == rootPart
 		mesh.CanTouch = false
 		mesh.CanQuery = hostile
 		mesh.Parent = model
@@ -133,7 +155,7 @@ local function assemble(species: string, entry: any, meshes: { [string]: any }):
 	humanoid.Parent = model
 
 	model:SetAttribute("RigStyle", "Parts")
-	model:SetAttribute("RigKind", "Quad")
+	model:SetAttribute("RigKind", entry.rigKind)
 	model:SetAttribute("ReviewStatus", "Approved")
 	return model
 end
@@ -193,7 +215,18 @@ end
 
 function WildlifeLibrary.spawnModel(species: any): any
 	local template = built[species]
-	return if template then template:Clone() else nil
+	if not template then
+		return nil
+	end
+	local model = template:Clone()
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") then -- the wolf template can be hit, a tame wolf cannot
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+		end
+	end
+	return model
 end
 
 -- `overrides` replaces the engine calls in tests: { manifest, figures, loadAsset, assets, spawn, wait, warn }.
@@ -219,7 +252,9 @@ function WildlifeLibrary.start(overrides: any?)
 	for _, species in WildlifeLibrary.SPECIES do
 		local entry = deps.manifest[species]
 		if not entry or type(entry.assetId) ~= "number" or entry.assetId <= 0 then
-			deps.warn(`[Eldoria] wildlife {species}: no uploaded asset yet`)
+			if not entry or entry.assetId ~= 0 then
+				deps.warn(`[Eldoria] wildlife {species}: no valid manifest entry`)
+			end
 			if species == "Wolf" then
 				figures.release("Wolf")
 			end

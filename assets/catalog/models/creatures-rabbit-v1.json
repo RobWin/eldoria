@@ -3,7 +3,15 @@
   "summary": null,
   "category": "creature",
   "realms": [],
-  "tags": ["wildlife"],
-  "ids": [{ "type": "Model", "id": "103674516194980", "state": "current" }],
-  "notes": "Own work (procedural, tools/gen/creatures/rabbit.py). Renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending. Not verified in Studio. Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-rabbit-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau. Uploaded 2026-12-25 (vertex colours, no fur textures), see assets/catalog/roblox-asset-ids.md."
+  "tags": [
+    "wildlife"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "118744979473358",
+      "state": "current"
+    }
+  ],
+  "notes": "Own work (procedural, tools/gen/creatures/rabbit.py). Renders reviewed by the implementing agent and the coordinating agent on 2026-12-25; owner review pending. Not verified in Studio. Upload-ready GLB: tools/gen/creatures/export_wildlife.py writes assets/export/creatures-rabbit-v1.glb (git-ignored) and src/shared/Eldoria/WildlifeManifest.luau. Fur-textured upload 2026-12-26, seen in a local Studio play test, see assets/catalog/roblox-asset-ids.md."
 }

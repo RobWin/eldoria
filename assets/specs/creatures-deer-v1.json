@@ -74,12 +74,12 @@
       ],
       "bboxCentreStuds": [
         0.0,
-        3.4762,
+        3.477,
         0.225
       ],
       "bboxSizeStuds": [
-        1.3136,
-        1.8569,
+        1.4819,
+        1.8553,
         4.45
       ]
     },
@@ -148,13 +148,13 @@
       ],
       "bboxCentreStuds": [
         -0.429,
-        2.5246,
-        -1.2383
+        2.5469,
+        -1.2411
       ],
       "bboxSizeStuds": [
-        0.477,
-        2.7908,
-        0.6243
+        0.6153,
+        2.8442,
+        0.7394
       ]
     },
     {
@@ -165,13 +165,13 @@
       ],
       "bboxCentreStuds": [
         0.429,
-        2.5246,
-        -1.2383
+        2.5469,
+        -1.2411
       ],
       "bboxSizeStuds": [
-        0.477,
-        2.7908,
-        0.6243
+        0.6153,
+        2.8442,
+        0.7394
       ]
     },
     {
@@ -181,14 +181,14 @@
         "Deer_Coat"
       ],
       "bboxCentreStuds": [
-        -0.4425,
-        3.0153,
-        1.3154
+        -0.4418,
+        3.0316,
+        1.3373
       ],
       "bboxSizeStuds": [
-        0.659,
-        1.8934,
-        1.1395
+        0.8377,
+        1.9726,
+        1.3073
       ]
     },
     {
@@ -198,14 +198,14 @@
         "Deer_Coat"
       ],
       "bboxCentreStuds": [
-        0.4425,
-        3.0153,
-        1.3154
+        0.4418,
+        3.0316,
+        1.3373
       ],
       "bboxSizeStuds": [
-        0.659,
-        1.8934,
-        1.1395
+        0.8377,
+        1.9726,
+        1.3073
       ]
     },
     {
@@ -218,13 +218,13 @@
       ],
       "bboxCentreStuds": [
         -0.4307,
-        1.0615,
-        -1.2745
+        1.0671,
+        -1.267
       ],
       "bboxSizeStuds": [
-        0.2329,
-        2.1229,
-        0.4467
+        0.2651,
+        2.1342,
+        0.4616
       ]
     },
     {
@@ -237,13 +237,13 @@
       ],
       "bboxCentreStuds": [
         0.4307,
-        1.0615,
-        -1.2745
+        1.0671,
+        -1.267
       ],
       "bboxSizeStuds": [
-        0.2329,
-        2.1229,
-        0.4467
+        0.2651,
+        2.1342,
+        0.4616
       ]
     },
     {
@@ -256,13 +256,13 @@
       ],
       "bboxCentreStuds": [
         -0.4751,
-        1.5622,
-        1.4547
+        1.5867,
+        1.4313
       ],
       "bboxSizeStuds": [
-        0.4989,
-        3.1243,
-        1.3699
+        0.6218,
+        3.1733,
+        1.4333
       ]
     },
     {
@@ -275,13 +275,13 @@
       ],
       "bboxCentreStuds": [
         0.4751,
-        1.5622,
-        1.4547
+        1.5867,
+        1.4313
       ],
       "bboxSizeStuds": [
-        0.4989,
-        3.1243,
-        1.3699
+        0.6218,
+        3.1733,
+        1.4333
       ]
     }
   ],
@@ -728,7 +728,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "sRGB",
-      "sha256": "5774afe210efeb940bda622eb3d0b041d5483b1fb89c93afade53bb493512ed1",
+      "sha256": "ea9e42838970cf2d78d1ab0bb50bf84a34a09bde15c46a9ad23ab6c22f9f8b44",
       "tracked": true
     },
     {
@@ -743,7 +743,7 @@
       "channels": 3,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "92434bae4c58f0c399bfccb752ac10255846b8769d4463afd8f5a281e5e46ca9",
+      "sha256": "b49b33dd348d58723acc2260c6d34cce1e2606117a56ac0ad4ee6482dec519cb",
       "tracked": true
     },
     {
@@ -758,7 +758,7 @@
       "channels": 1,
       "alpha": false,
       "colourSpace": "Non-Color",
-      "sha256": "50f615c95b46f58fafa5c2f9c088e2f52d00914b38494e214b37c623dc7c0ba3",
+      "sha256": "e464e300925bb76da2a4813333ca72523a4abadcb2491a2084c667b15205a756",
       "tracked": true
     }
   ],
@@ -768,7 +768,7 @@
     "uvLayer": "FurUV",
     "generator": "tools/gen/creatures/fur_texture.py",
     "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
-    "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated (same counts); the flat variant and the measurements above are the unchanged source .blend",
+    "geometryNote": "fur variant only: back legs widened by up to 12 % near the body, front legs by up to 8 % mid-height (tapering out at the shoulder), triangles triangulated (same counts); the flat variant and the measurements above are the unchanged source .blend",
     "lightingCompensation": "colour lift of up to 20 % on the front and underside of the neck tube (head part, arc parameter s < 4.2, fading with s and with surface facing) to cancel a lighting step at the neck/chest crease; measured step 27 -> about 10 of 255 on a front render (uniform-grey render: 29.5). Sides, top, ears and face are not lifted",
     "handoff": "blender --background --factory-startup --disable-autoexec assets/source/creatures-deer-v1-fur.blend --python tools/gen/export_vertex_colors.py -- --textured --maps assets/textures/creatures/creatures-deer-v1 assets/export/handoff/deer-fur Deer (no vertex-colour layer; tangents opt-in via --tangents; maps are copied next to the FBX). Not verified in Roblox"
   }
