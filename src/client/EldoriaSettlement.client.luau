@@ -33,7 +33,7 @@ local requestRemote = remotes:WaitForChild("SettlementRequest")
 local updateRemote = remotes:WaitForChild("SettlementUpdate")
 local gotoRemote = remotes:WaitForChild("HideoutGoto")
 
-local WIDTH, HEIGHT = 600, 540
+local WIDTH, HEIGHT = 600, 580
 local CELL = 26 -- pixels per grid cell of the hideout stash
 local ROW_HEIGHT = 48
 local MAX_PER_REQUEST = 99
@@ -165,6 +165,8 @@ local messageLabel = text(content, "Message", UDim2.fromOffset(12, 374), UDim2.f
 
 local hideoutLabel =
 	text(content, "HideoutStage", UDim2.fromOffset(12, 430), UDim2.fromOffset(330, 40), "", 14)
+local hideoutCostLabel =
+	text(content, "HideoutCost", UDim2.fromOffset(12, 472), UDim2.fromOffset(576, 36), "", 13)
 local stashGridFrame = list("StashGrid", 12)
 stashGridFrame.Visible = false
 stashGridFrame.AutomaticCanvasSize = Enum.AutomaticSize.None
@@ -187,7 +189,11 @@ local function applyEnabled()
 		b.TextTransparency = if free then 0 else 0.5
 	end
 	if hideoutButton then
-		local usable = free and hideoutButton:GetAttribute("Next") ~= nil
+		local usable = free
+			and hideoutButton:GetAttribute("Next") ~= nil
+			and state ~= nil
+			and state.hideout ~= nil
+			and SettlementSession.canAfford(state.hideout.cost)
 		hideoutButton.Active = usable
 		hideoutButton.AutoButtonColor = usable
 		hideoutButton.TextTransparency = if usable then 0 else 0.5
@@ -412,9 +418,28 @@ local function fillGrid(grid)
 	stashGridFrame.CanvasSize = UDim2.fromOffset(0, y)
 end
 
+-- "Kosten: Wood 3/6, Stone 3/3" (have/needed) and, when something is short, "Es fehlt: Wood 3".
+local function costText(cost)
+	local parts, missing = {}, {}
+	for _, entry in ipairs(cost) do
+		local def = ItemData.Get(entry.itemId)
+		local name = def and def.Name or entry.itemId
+		table.insert(parts, string.format("%s %d/%d", name, entry.have, entry.count))
+		if entry.have < entry.count then
+			table.insert(missing, string.format("%s %d", name, entry.count - entry.have))
+		end
+	end
+	local line = L("hideout.cost", { items = table.concat(parts, ", ") })
+	if #missing > 0 then
+		line ..= "\n" .. L("hideout.missing", { items = table.concat(missing, ", ") })
+	end
+	return line
+end
+
 local function renderHideout()
 	local hideout = state and state.hideout
 	hideoutButton:SetAttribute("Next", nil)
+	hideoutCostLabel.Text = ""
 	if hideout == nil then
 		hideoutLabel.Text = L("hideout.no_stage")
 		hideoutButton.Text = L("hideout.unavailable")
@@ -435,6 +460,11 @@ local function renderHideout()
 	elseif nextStage then
 		hideoutButton.Text = L("hideout.buy", { stage = L("hideout.stage." .. nextStage) })
 		hideoutButton:SetAttribute("Next", nextStage)
+		if hideout.cost then
+			hideoutCostLabel.Text = costText(hideout.cost)
+			hideoutCostLabel.TextColor3 =
+				color(if SettlementSession.canAfford(hideout.cost) then palette.textDim else palette.danger)
+		end
 	else
 		hideoutButton.Text = L("hideout.maxed")
 	end

@@ -464,6 +464,7 @@ local expected = {
 	"tests/shared/CharacterKitCases.luau",
 	"tests/shared/CharacterKitWearCases.luau",
 	"src/shared/Eldoria/LookData.luau",
+	"src/shared/Eldoria/KitHeadgear.luau",
 	"src/server/PlayerLooks.luau",
 	"src/client/EldoriaLookPanel.luau",
 	"tests/shared/LookCases.luau",

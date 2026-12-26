@@ -352,6 +352,21 @@ function UiLayout.recipeOrder(recipes: any, nameOf: any): { string }
 	return order
 end
 
+-- Loc key and level of a recipe that the workbench does not allow yet, or nil when it is open. `level` is the player's
+-- replicated workbench level, `hasSettlement` whether this place has a settlement (a realm has none). Display only; the
+-- server refuses such a craft by itself.
+function UiLayout.recipeLock(recipe: any, level: any, hasSettlement: boolean): (string?, number?)
+	local needed = if type(recipe) == "table" then recipe.workbenchLevel else nil
+	if type(needed) ~= "number" then
+		return nil, nil
+	elseif not hasSettlement then
+		return "craft.hub_only", needed
+	elseif not finite(level) or level < needed then
+		return "craft.needs_level", needed
+	end
+	return nil, nil
+end
+
 -- True only when the recipe has at least one valid ingredient and counts[id] covers each need.
 -- Missing, NaN or non-number owned counts count as 0; a NaN/non-positive need makes it uncraftable.
 function UiLayout.canCraft(recipe: any, counts: any): boolean

@@ -77,14 +77,14 @@ add("content() returns a fresh table each call", function(s)
 	expect(s.CD.content().stashTiers[1].gridW == 10, "fresh copy")
 end)
 
-add("workbench costs equal Settlement.UPGRADE_COSTS", function(s)
+add("workbench costs equal Settlement.UPGRADE_COSTS, gold as costGold", function(s)
 	local set = s.CD.build(s.DR, s.getItem)
 	expect(set ~= nil, "build")
 	for level = 1, 2 do
 		local def = set.byId["camp.workbench." .. (level + 1)]
 		local expected = s.Settlement.UPGRADE_COSTS[level]
-		expect(def.costGold == 0, "no gold")
-		local count = 0
+		expect(def.costGold > 0 and def.costGold == expected.BanditCoin, "gold of level " .. level)
+		local count = 1 -- the gold
 		for _, entry in ipairs(def.costMaterials) do
 			expect(expected[entry.itemId] == entry.count, "amount of " .. entry.itemId)
 			count += 1

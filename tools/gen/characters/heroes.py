@@ -37,7 +37,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parent
@@ -1453,14 +1453,14 @@ RACES = {
 # else is an error. The hand wrist ball is the kit's 0.2 half ball (orc_body.JOINT_BALLS-style), which the orc hand does
 # not contain: hands.py (scale 1, authored for the orc wrist) checks its own wrist_ball_r 0.12 half ball and passes it.
 _WRIST_REASON = ("orc-specific: the orc hand is built around a wrist ball of r 0.12 (hands.py wrist_ball_r), which "
-                 "hands.py's own check contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider "
-                 "than the orc wrist, so the hand does not contain it. Hands stay at scale 1, so it is not changed.")
+                 "hands.py's own check contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball reaches below "
+                 "the taper from the wrist into the palm, so the hand does not contain all of it. Hands stay at scale 1, so it is not changed.")
 ACCEPTED_FINDINGS = [
     {"id": "orc-hand-wrist-ball-left", "kind": "jointBall", "module": "body.LeftHand.hero_grip",
-     "attachment": "LeftWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 41,
+     "attachment": "LeftWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 20,
      "reason": _WRIST_REASON},
     {"id": "orc-hand-wrist-ball-right", "kind": "jointBall", "module": "body.RightHand.hero_grip",
-     "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 37,
+     "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 20,
      "reason": _WRIST_REASON},
 ]
 # Failures that could not be fixed: named, capped, listed in the spec as unresolved (never dropped). None for the orc.
@@ -1591,6 +1591,108 @@ def hero_joint_ball_qa(lib, race_key):
         if not any(x["id"] == e["id"] for x in accepted + unresolved):
             errors.append(f"named finding {e['id']} no longer occurs: remove it")
     return results, errors, accepted, unresolved
+
+
+# --------------------------------------------------------------------------- forearm to hand transition
+WRIST_MIN_COVER = 0.90      # hand width and depth at the arm end, as a share of the forearm end
+WRIST_NECK_DROP = 0.90      # a section below this share of BOTH sides' maxima is a neck
+WRIST_NECK_REACH = 0.14     # studs below the arm end that are searched for a neck
+WRIST_BENDS = (-76, -35, 35, 76)
+WRIST_TOL = 0.004           # studs a resting hand vertex may stand off the forearm
+WRIST_BENT_TOL = 0.02       # the same for the joint region of a bent wrist
+WRIST_NOTCH = 0.80          # reach on the outer side of the bend, as a share of the smaller of its two ends
+# outline in 0.02 slices below the arm end (hands.wrist_profile); the bounding-box checks cannot see these
+WRIST_FLANK = 0.60          # grip, wide wrists: rear depth beside the handle channel, share of the depth at the arm end
+WRIST_FLANK_MIN_A = 0.20    # below this wrist half X (elves) the channel leaves no flank to measure
+WRIST_LIP = 0.015           # the rear-most point recedes at most this much per slice (ledge, chopped stump)
+WRIST_STEP = 0.0165         # the +X outline grows at most this much per slice (slab, knob)
+
+
+def _reach(solids, origin, d, step=0.004, limit=0.6):
+    r = 0.0
+    while r < limit and any(s.inside(origin + d * (r + step)) for s in solids):
+        r += step
+    return r
+
+
+def wrist_fit_qa(lib, race_key, poses, wrist_end):
+    """Per side at final size, in the hand part frame: at the arm end (last full ring of the forearm) the hand covers the
+    forearm and does not stand outside it, its sections have no neck below, and with the wrist bent (about X and Z) the
+    carpal end neither leaves the forearm nor opens a notch on the outer side. Returns (rows, errors)."""
+    rows, errors = [], []
+    row = hbd.PROPORTIONS[race_key]["lowerArm"]
+    st = hbd.style_name(race_key)
+    for side, pose in zip(("Right", "Left"), poses):
+        arm_mod = next(m for m in lib.modules.values() if m.kind == "body" and m.part == f"{side}LowerArm" and m.style == st)
+        hand = lib.modules[f"body.{side}Hand.{hand_style(pose)}"].geo
+        # always the final size: the hand is not scaled, the forearm is (bodyScale), also without ballsAtScale
+        scale = Vector(hbd.PROPORTIONS[race_key]["bodyScale"].get("LowerArm", (1.0, 1.0, 1.0)))
+        att = f"{side}WristRigAttachment"
+        pivot = ov.RIG.att(f"{side}Hand", att)
+        shift = pivot - vc.vmul(scale, ov.RIG.att(arm_mod.part, att))
+        arm = arm_mod.geo.mapped(lambda v: vc.vmul(scale, v) + shift)
+        end = row["rows"][-1][0] * scale.y + shift.y
+        bottom = row["bottom"] * scale.y + shift.y
+        label = f"wrist fit {side}Hand.{pose}"
+        a_w, a_d = hbd.size_at(arm, end)
+        cover = []
+        for y in (end, bottom):
+            size = hbd.size_at(hand, y) or (0.0, 0.0)
+            cover.append((size[0] / a_w, size[1] / a_d))
+        cover_w, cover_d = min(c[0] for c in cover), min(c[1] for c in cover)
+        if min(cover_w, cover_d) < WRIST_MIN_COVER:
+            errors.append(f"{label}: covers only {cover_w:.3f} x {cover_d:.3f} of the forearm end (< {WRIST_MIN_COVER})")
+        arm_solid = ob.Solid(arm)
+        arm_tree = BVHTree.FromPolygons([tuple(v) for v in arm.verts], [tuple(f) for f in arm.faces])
+        off = lambda v: 0.0 if arm_solid.inside(v) else arm_tree.find_nearest(v)[3]  # noqa: E731
+        outside = max((off(v) for v in hand.verts if v.y >= end), default=0.0)
+        if outside > WRIST_TOL:
+            errors.append(f"{label}: hand stands {outside:.4f} studs outside the forearm above the arm end")
+        secs = []
+        for k in range(int(WRIST_NECK_REACH / 0.01) + 1):
+            secs.append(hbd.size_at(hand, end - 0.01 * k) or (0.0, 0.0))
+        necks = []
+        for axis, name in ((0, "width"), (1, "depth")):
+            vals = [q[axis] for q in secs]
+            for k in range(1, len(vals) - 1):
+                if vals[k] < WRIST_NECK_DROP * min(max(vals[:k]), max(vals[k + 1:])):
+                    necks.append((name, round(end - 0.01 * k, 3), round(vals[k], 3)))
+        if necks:
+            errors.append(f"{label}: neck below the arm end {necks[:4]}")
+        joint = [v for v in hand.verts if (v - pivot).length <= min(wrist_end) + 0.01]  # the carpal end
+        worst_out, worst_notch = 0.0, 9.0
+        for axis in ("X", "Z"):
+            for deg in WRIST_BENDS:
+                rot = Matrix.Rotation(math.radians(deg), 3, axis)
+                bent = hand.mapped(lambda v: pivot + rot @ (v - pivot))
+                for v in joint:
+                    q = pivot + rot @ (v - pivot)
+                    if q.y > end:
+                        worst_out = max(worst_out, off(q))
+                swing = rot @ Vector((0.0, -1.0, 0.0))
+                outer = -Vector((swing.x, 0.0, swing.z)).normalized()
+                solids = (arm_solid, ob.Solid(bent))
+                reach = [_reach(solids, pivot, Matrix.Rotation(math.radians(deg * k / 8), 3, axis) @ outer)
+                         for k in range(9)]
+                worst_notch = min(worst_notch, min(reach) / max(min(reach[0], reach[-1]), 1e-6))
+        if worst_out > WRIST_BENT_TOL:
+            errors.append(f"{label}: bent wrist pokes {worst_out:.4f} studs through the forearm")
+        if worst_notch < WRIST_NOTCH:
+            errors.append(f"{label}: bent wrist opens a notch (reach {worst_notch:.3f} of the sides)")
+        profile = hands.wrist_profile(hand, end, wrist_end[0])
+        if pose == "grip" and wrist_end[0] >= WRIST_FLANK_MIN_A and profile["flank"] < WRIST_FLANK:
+            errors.append(f"{label}: hollow beside the handle channel (flank {profile['flank']:.3f} < {WRIST_FLANK})")
+        if profile["lip"] > WRIST_LIP:
+            errors.append(f"{label}: ledge or lip at the rear (recedes {profile['lip']:.4f} per slice)")
+        if profile["step"] > WRIST_STEP:
+            errors.append(f"{label}: step in the back-of-hand outline (+X grows {profile['step']:.4f} per slice)")
+        rows.append({"part": f"{side}Hand", "pose": pose, "armEndY": round(end, 4), "forearmEndStuds": vc.r4((a_w, a_d)),
+                     "cover": vc.r4((cover_w, cover_d), 3), "outsideStuds": round(outside, 4), "necks": len(necks),
+                     "bentOutsideStuds": round(worst_out, 4), "bentNotchRatio": round(worst_notch, 3),
+                     "rearLipStuds": round(profile["lip"], 4), "plusXStepStuds": round(profile["step"], 4),
+                     **({"flankRatio": round(profile["flank"], 3)}
+                        if pose == "grip" and wrist_end[0] >= WRIST_FLANK_MIN_A else {})})
+    return rows, errors
 
 
 def kit_relaxation_report(lib, race_key):
@@ -1923,6 +2025,10 @@ def main():
         if w["outside"]:
             errors.append(f"hands.py own wrist ball {w['radius']} ({pose}) not contained ({w['outside']}): the "
                           "accepted wrist findings would lose their reason")
+    wrist_fit, wrist_errors = wrist_fit_qa(lib, race["proportions"], poses, race["hands"]["wrist_end"])
+    errors += wrist_errors
+    for r in wrist_fit:
+        print("WRIST-FIT", r)
     relaxed, added = kit_relaxation_report(lib, race["proportions"])
     body_errs, body_rows = hero_body_qa(lib, race["proportions"])
     errors += body_errs
@@ -1977,6 +2083,7 @@ def main():
                                         "perInstance": skin_rep},
           "pokeToleranceStuds": vc.POKE_TOL, "jointBalls": balls,
           "jointBallRelaxationsVsKit": relaxed, "jointBallsAddedByHero": added,
+          "wristFit": {"minCover": WRIST_MIN_COVER, "bendsDeg": list(WRIST_BENDS), "sides": wrist_fit},
           "handQa": {"race": race["hands"]["race"], "pose": race["handPose"], "errors": hand_report["errors"],
                      "warnings": hand_report["warnings"],
                      "ownWristBall": own_wrists[poses[0]] if poses[0] == poses[1] else own_wrists,

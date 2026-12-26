@@ -298,4 +298,15 @@ local cases: { Case } = {
 	},
 }
 
+table.insert(cases, {
+	name = "enemy loot: bandits and all three raider peoples drop the gold item",
+	run = function(s)
+		local server = s.read(SERVER)
+		for _, template in ipairs({ "Bandit", "OrcRaider", "ElfRogue", "DwarfOutlaw" }) do
+			local body = slice(server, '\tTemplate = "' .. template .. '",', "LootMax = ")
+			check(string.find(body, '\tLoot = "BanditCoin",', 1, true), template .. " drops gold")
+		end
+	end,
+})
+
 return cases

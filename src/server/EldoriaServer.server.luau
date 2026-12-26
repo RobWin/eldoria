@@ -911,10 +911,13 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 	if type(recipeId) ~= "string" or not inventories[player] then
 		return
 	end
-	local ok, reason = SurvivorCorePort.craft(player, recipeId)
+	local ok, reason, level = SurvivorCorePort.craft(player, recipeId)
 	if not ok then
 		if reason == "ingredients" then
 			notify(player, "You lack the materials for that.", "red")
+		elseif reason == "workbench" then
+			local key = if placeBoot.settlementChest then "craft.needs_level" else "craft.hub_only"
+			notify(player, { key = key, args = { level = level } }, "red")
 		end
 		return
 	end
@@ -1909,7 +1912,7 @@ local DWARFOUTLAW = {
 	HipHeight = 1.4,
 	RootSize = Vector3.new(2.2, 2.0, 1.4),
 	HeadSize = Vector3.new(1.4, 1.4, 1.3),
-	Loot = "IronOre",
+	Loot = "BanditCoin",
 	LootMin = 1,
 	LootMax = 2,
 }
