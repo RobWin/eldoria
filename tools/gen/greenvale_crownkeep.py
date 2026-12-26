@@ -583,4 +583,5 @@ def main():
         patch_spec(cid, ex["max_triangles"])
 
 
-main()
+if __name__ == "__main__":
+    main()
