@@ -1,7 +1,7 @@
 --!strict
 -- Pure sampler for the procedural melee swing (no Roblox services). Client presentation only.
 -- Source data: MeleePoseData (R15 part poses, degrees/studs, Euler order YXZ); for the weapon type swordDirectional
--- DirectionalPoseData, in the same format. MeleeAnimator writes the
+-- DirectionalPoseData, for the weapon type spellCast SpellPoseData (one clip per spell), in the same format. MeleeAnimator writes the
 -- result into the joint Transforms every PreSimulation; see docs/MELEE-ANIMATION.md.
 --
 -- INTERPOLATION (the client applies exactly this):
@@ -23,6 +23,7 @@ local DirectionalPoseData = require(script.Parent.DirectionalPoseData)
 local MeleePoseData = require(script.Parent.MeleePoseData)
 local OrcSwordPoses = require(script.Parent.OrcSwordPoses)
 local PoseSample = require(script.Parent.PoseSample)
+local SpellPoseData = require(script.Parent.SpellPoseData)
 
 export type Pose = PoseSample.Pose
 export type Sample = PoseSample.Sample
@@ -69,6 +70,8 @@ local function animation(weaponType: string?, stepIndex: number?, variant: strin
 	end
 	if weaponType == DirectionalPoseData.WEAPON_TYPE then
 		return DirectionalPoseData.get(stepIndex)
+	elseif weaponType == SpellPoseData.WEAPON_TYPE then
+		return SpellPoseData.get(stepIndex)
 	end
 	return MeleePoseData.get(weaponType, stepIndex)
 end
@@ -118,6 +121,9 @@ function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
 	end
 	if variant == MeleePoseDriver.SHIELD then
 		return if directional then DirectionalPoseData.SHIELD_REV else MeleePoseData.SHIELD_REV
+	end
+	if weaponType == SpellPoseData.WEAPON_TYPE then
+		return SpellPoseData.POSE_REV
 	end
 	return if directional then DirectionalPoseData.POSE_REV else MeleePoseDriver.POSE_REV
 end

@@ -142,9 +142,22 @@ local directionalPoseData = luau.load(fs.readFile("src/shared/Eldoria/Directiona
 	injectGlobals = true,
 })()
 
--- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData and DirectionalPoseData (its requires are
--- served from the environment), plus MeleeAnimations rules and source guards. The require allow-list of the driver is
--- exact.
+-- Per-spell cast clips (procedural, played as the weapon type spellCast): pure data on MeleePoseData.
+local spellPoseData = luau.load(fs.readFile("src/shared/Eldoria/SpellPoseData.luau"), {
+	debugName = "SpellPoseData",
+	environment = {
+		script = { Parent = { MeleePoseData = meleePoseSubject.poses } },
+		require = function(module: any): any
+			assert(module == meleePoseSubject.poses, "SpellPoseData may only require MeleePoseData")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
+
+-- Procedural melee driver: MeleePoseDriver samples the real MeleePoseData, DirectionalPoseData and SpellPoseData (its
+-- requires are served from the environment), plus MeleeAnimations rules and source guards. The require allow-list of the
+-- driver is exact.
 local poseDataMarker = {}
 local poseSampleMarker = {}
 local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
@@ -168,17 +181,18 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 				MeleePoseData = poseDataMarker,
 				OrcSwordPoses = orcSwordPoses,
 				PoseSample = poseSampleMarker,
+				SpellPoseData = spellPoseData,
 			},
 		},
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
-			elseif target == directionalPoseData or target == orcSwordPoses then
+			elseif target == directionalPoseData or target == orcSwordPoses or target == spellPoseData then
 				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, OrcSwordPoses and PoseSample"
+				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, OrcSwordPoses, PoseSample and SpellPoseData"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -691,6 +705,7 @@ local clientWorldSubject = {
 		SpellCastContexts = spellCastContexts,
 		SpellCastRules = spellCastRules,
 		SpellCatalog = spellCatalog,
+		SpellPoseData = spellPoseData,
 		SwingObserver = { -- only the counter name and the distance rule are used
 			SEQ_ATTRIBUTE = "EldoriaSwingSeq",
 			inRange = function(distance: number): boolean
@@ -925,6 +940,20 @@ directionalPoseSubject.rules = directionalMeleeRules
 directionalPoseSubject.swing = directionalSwing
 for _, case in ipairs(require("./shared/DirectionalPoseCases")) do
 	table.insert(suites, { case = case, subject = directionalPoseSubject })
+end
+-- The per-spell cast clips (ember_lance) through the real driver, on the same offline model.
+for _, case in ipairs(require("./shared/SpellPoseCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			spell = spellPoseData,
+			driver = meleePoseDriver,
+			poses = meleePoseSubject.poses,
+			grips = weaponGrips,
+			catalog = spellCatalog,
+			read = fs.readFile,
+		},
+	})
 end
 -- The bow draw fitted to five measured bodies.
 for _, case in ipairs(require("./shared/BowIKCases")) do

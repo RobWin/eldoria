@@ -7,7 +7,8 @@
 	INERT without the remote folder EldoriaSpellCast: the server creates it only in Studio. Until then this script only
 	listens for the folder and creates nothing.
 
-	Pose: one MeleeAnimator per caster character plays the generic staff cast through the shared CharacterJointWriter.
+	Pose: one MeleeAnimator per caster character plays the generic staff cast through the shared CharacterJointWriter;
+	a spell with a clip of its own (SpellPoseData, now ember_lance) plays that one instead.
 	A melee swing always wins: a cast shown during a swing gets no pose (the effect still plays), and a swing that starts
 	during a cast pose ends the pose. The cast pose does not use the weapon trail, so ending it cannot cut the swing's.
 	Runtime behaviour is UNVERIFIED in Studio.
@@ -37,6 +38,7 @@ local function start(folder, Eldoria, SpellCastRules)
 	local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 	local SpellCastContexts = require(Eldoria:WaitForChild("SpellCastContexts"))
 	local SpellCatalog = require(Eldoria:WaitForChild("SpellCatalog"))
+	local SpellPoseData = require(Eldoria:WaitForChild("SpellPoseData"))
 	local SwingObserver = require(Eldoria:WaitForChild("SwingObserver"))
 	local CharacterJointWriter = require(script.Parent:WaitForChild("CharacterJointWriter"))
 	local MeleeAnimator = require(script.Parent:WaitForChild("MeleeAnimator"))
@@ -158,7 +160,7 @@ local function start(folder, Eldoria, SpellCastRules)
 	end
 
 	-- Death is checked every frame by MeleeAnimator.
-	local function playPose(caster, character, root, tool)
+	local function playPose(caster, character, root, tool, spellId)
 		local camera = Workspace.CurrentCamera
 		if
 			locked(character)
@@ -173,7 +175,13 @@ local function start(folder, Eldoria, SpellCastRules)
 		if writer:swing() ~= nil then
 			return
 		end
-		animator:playRemote(tool, POSE_TYPE, POSE_STEP, writer)
+		-- A spell with a clip of its own (SpellPoseData) plays it; every other spell keeps the generic staff cast.
+		local spellStep = SpellPoseData.stepFor(spellId)
+		if spellStep then
+			animator:playRemote(tool, SpellPoseData.WEAPON_TYPE, spellStep, writer)
+		else
+			animator:playRemote(tool, POSE_TYPE, POSE_STEP, writer)
+		end
 		animator.trail = nil -- the trail belongs to melee swings
 	end
 
@@ -221,7 +229,7 @@ local function start(folder, Eldoria, SpellCastRules)
 				table.insert(facts.allies, feetOf(near.character, near.root))
 			end
 			if tool then
-				playPose(caster, character, root, tool)
+				playPose(caster, character, root, tool, message.spellId)
 			end
 		end
 		local context = SpellCastContexts.build(message.spellId, facts)

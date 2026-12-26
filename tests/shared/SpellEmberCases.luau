@@ -238,6 +238,134 @@ add("screen logic: shake decays like HitFeedback, scales with distance, stronges
 	expect(L.pulseAlpha(-1, 0.05, 0.6) == 0 and L.pulseAlpha(0 / 0, 0.05, 0.6) == 0, "bad times are 0")
 end)
 
+add("data: own textures - a separate catalogued map, flipbook and brightness on every own layer", function(s)
+	local own = s.ember.ownTextures
+	local catalog = s.read("assets/catalog/roblox-asset-ids.md")
+	local notices = s.read("THIRD-PARTY-NOTICES.md")
+	local count = 0
+	for key, value in pairs(own) do
+		count += 1
+		local id = string.match(value, "^rbxassetid://(%d+)$")
+		expect(id ~= nil, key .. " is an rbxassetid")
+		expect(string.find(catalog, id :: string, 1, true) ~= nil, key .. " id is in the asset catalog")
+		expect(string.find(notices, id :: string, 1, true) ~= nil, key .. " id is in THIRD-PARTY-NOTICES.md")
+		expect(s.ember.textures[key] == nil, key .. " is not in the built-in map the other spells use")
+	end
+	expect(count == 7, "seven own textures")
+	for _, value in pairs(s.ember.textures) do
+		expect(string.find(value, "rbxassetid", 1, true) == nil, "the built-in map has no asset id")
+	end
+	local spec = s.ember.build(firePalette(s))
+	expect(#s.ember.validate(spec) == 0, "valid: " .. tostring(s.ember.validate(spec)[1]))
+	local usedOwn, engineFallback = {}, {}
+	for _, item in ipairs(spec.emitters) do
+		local sp = item.spec
+		if own[sp.texture] ~= nil then
+			usedOwn[sp.texture] = true
+			expect(
+				sp.brightness ~= nil and sp.brightness > 0 and sp.brightness <= 4,
+				item.name .. " brightness"
+			)
+			expect(sp.rotation ~= nil, item.name .. " has an explicit rotation")
+			expect(
+				(sp.flipbook ~= nil) == (s.ember.FLIPBOOK_KEYS[sp.texture] == true),
+				item.name .. " flipbook only on the sheets"
+			)
+			if sp.flipbook ~= nil then
+				expect(
+					sp.flipbook.layout == "Grid4x4" and sp.flipbook.mode == "OneShot",
+					item.name .. " is a Grid4x4 OneShot flipbook"
+				)
+			end
+		else
+			engineFallback[sp.texture] = true
+			expect(
+				sp.flipbook == nil and sp.brightness == nil,
+				item.name .. " engine layers have no flipbook"
+			)
+		end
+	end
+	for _, key in ipairs({ "flameBook", "fireBook", "smokeBook", "glowTex", "sparkTex", "ringTex" }) do
+		expect(usedOwn[key] == true, key .. " is used by an emitter")
+	end
+	expect(own.runeTex ~= nil and usedOwn.runeTex == nil, "the rune sheet is only a Beam disc texture")
+	for _, key in ipairs({ "flame", "glow", "sparkle", "smoke", "shockwave", "core", "implosion" }) do
+		expect(engineFallback[key] == true, "an engine layer stays underneath: " .. key)
+	end
+	for _, name in ipairs({ "Fireball", "FlameBody", "ShockSprite", "DustRing", "HeadGlow", "CastGlow" }) do
+		local found = false
+		for _, item in ipairs(spec.emitters) do
+			found = found or item.name == name
+		end
+		expect(found, name .. " (engine fallback) is still there")
+	end
+	expect(s.ember.particleBudget(spec) <= 496, "within 62 x cost 8 (" .. s.ember.particleBudget(spec) .. ")")
+	local function problems(change: (any) -> ()): { string }
+		local copy = deepClone(s.ember.build(firePalette(s)))
+		change(copy)
+		return s.ember.validate(copy)
+	end
+	local function findItem(copy: any, name: string): any
+		for _, item in ipairs(copy.emitters) do
+			if item.name == name then
+				return item.spec
+			end
+		end
+		error("no " .. name)
+	end
+	expect(
+		has(
+			problems(function(c)
+				findItem(c, "FlameTongue").flipbook = nil
+			end),
+			"flipbook"
+		),
+		"a sheet without a flipbook"
+	)
+	expect(
+		has(
+			problems(function(c)
+				findItem(c, "FlameTongue").brightness = nil
+			end),
+			"brightness"
+		),
+		"an own layer without brightness"
+	)
+	expect(
+		has(
+			problems(function(c)
+				findItem(c, "FlameTongue").rotation = nil
+			end),
+			"rotation"
+		),
+		"an own layer without a rotation"
+	)
+	expect(
+		has(
+			problems(function(c)
+				findItem(c, "EmberSparks").flipbook = findItem(c, "FlameTongue").flipbook
+			end),
+			"single-image"
+		),
+		"a flipbook on a single image"
+	)
+	expect(
+		has(
+			problems(function(c)
+				findItem(c, "FlameBody").brightness = 2
+			end),
+			"only for own textures"
+		),
+		"brightness on an engine layer"
+	)
+	-- the shared checker without the own map rejects an own key (the other spells never pass it)
+	local item =
+		{ name = "x", phase = "cast", host = "body", spec = findItem(deepClone(spec), "EmberSparks") }
+	local list: { string } = {}
+	s.ember.emitterProblems(item, s.ember.PHASES, s.ember.HOSTS, s.ember.limits, list)
+	expect(has(list, "unknown texture"), "without the own map an own key is unknown")
+end)
+
 -- Source guards -----------------------------------------------------------------------------------------------------------------
 
 add("source: one render-step owner after the camera, translation only, shared with HitFeedback", function(s)
@@ -439,6 +567,250 @@ add("world: caps - parts, lights, particle sources of one lance", function(s)
 	w.Spells.stopAll()
 	expectClean(w, "caps")
 end)
+
+add(
+	"world: own flipbooks, textures and flat rune discs are created with the engine fallbacks beside them",
+	function(s)
+		local w = s.makeWorld()
+		local _, state = newLance(w, { groundY = 0, seed = 2 })
+		local own = s.ember.ownTextures
+		local seenTexture, emitters, engine = {}, 0, 0
+		local discs, flat = 0, 0
+		local function scan()
+			for _, inst in ipairs(w.folder():GetDescendants()) do
+				if inst.ClassName == "ParticleEmitter" then
+					emitters += 1
+					if
+						inst.Texture == own.flameBook
+						or inst.Texture == own.fireBook
+						or inst.Texture == own.smokeBook
+					then
+						seenTexture[inst.Texture] = true
+						expect(
+							inst.FlipbookLayout == w.Enum.ParticleFlipbookLayout.Grid4x4
+								and inst.FlipbookMode == w.Enum.ParticleFlipbookMode.OneShot,
+							inst.Name .. " is a Grid4x4 OneShot flipbook"
+						)
+					else
+						expect(inst.Texture ~= nil and inst.Texture ~= "", inst.Name .. " has a texture")
+						if string.find(inst.Texture, "rbxasset://", 1, true) == 1 then
+							engine += 1
+						else
+							seenTexture[inst.Texture] = true
+						end
+					end
+				elseif inst.ClassName == "Beam" and inst.Texture == own.runeTex then
+					discs += 1
+					expect(inst.FaceCamera == false and inst.LightInfluence == 0, "a flat, unlit disc")
+					flat += 1
+				end
+			end
+		end
+		runToImpact(w, state)
+		w.run(0.2)
+		scan()
+		expect(engine >= 10, "engine fallback emitters are still there (" .. engine .. ")")
+		for _, key in ipairs({ "flameBook", "fireBook", "smokeBook", "glowTex", "sparkTex", "ringTex" }) do
+			expect(seenTexture[own[key]] == true, key .. " reached an emitter")
+		end
+		expect(
+			discs >= 3 and flat == discs,
+			"rune discs at the feet, the tip and the scorch (" .. discs .. ")"
+		)
+		local shockDisc = findPart(w, "EmberShock")
+		expect(shockDisc ~= nil, "the shock ring part exists")
+		w.Spells.stopAll()
+		expectClean(w, "own textures")
+		-- without ground context: only the feet sigil, no tip rune and no scorch rune
+		local none = s.makeWorld()
+		local _, state2 = newLance(none, { seed = 2 })
+		runToImpact(none, state2)
+		local runes = 0
+		for _, inst in ipairs(none.folder():GetDescendants()) do
+			if inst.ClassName == "Beam" and inst.Texture == own.runeTex then
+				runes += 1
+			end
+		end
+		expect(runes == 1, "one rune beam without a ground (" .. runes .. ")")
+		none.Spells.stopAll()
+		expectClean(none, "own textures, no ground")
+	end
+)
+
+-- World vectors of a disc: the line between its attachments (length) and the attachments' Y axis (the Beam's width axis).
+local function discAxes(beam: any): (any, any)
+	local a, c = beam.Attachment0, beam.Attachment1
+	local length = c.CFrame.Position - a.CFrame.Position
+	return length, a.CFrame.YVector
+end
+
+add(
+	"world: ground discs lie in the XZ plane, the tip rune faces along the shot (length and width axis in the plane)",
+	function(s)
+		local w = s.makeWorld()
+		local _, state = newLance(w, { groundY = 0, seed = 6 })
+		w.run(0.3)
+		local feet = findPart(w, "RuneFeetDisc")
+		local tip = findPart(w, "RuneTipDisc")
+		expect(feet ~= nil and tip ~= nil, "feet and tip discs exist")
+		local length, width = discAxes(feet)
+		expect(
+			math.abs(length.Y) < 1e-6 and math.abs(width.Y) < 1e-6,
+			"the feet rune is flat: both axes horizontal"
+		)
+		expect(
+			length.Magnitude > 1 and math.abs(length:Dot(width)) < 1e-6,
+			"with a real length, width perpendicular"
+		)
+		length, width = discAxes(tip)
+		expect(
+			math.abs(length.Z) < 1e-6 and math.abs(width.Z) < 1e-6,
+			"the tip rune lies across the facing axis (body local Z is the shot)"
+		)
+		expect(
+			length.Magnitude > 0.3 and math.abs(length:Dot(width)) < 1e-6,
+			"tip: length and width perpendicular"
+		)
+		expect(runToImpact(w, state), "arrives")
+		w.run(0.15)
+		for _, name in ipairs({ "ShockDisc", "ScorchRune" }) do
+			local disc = findPart(w, name)
+			expect(disc ~= nil, name .. " exists")
+			length, width = discAxes(disc)
+			expect(
+				math.abs(length.Y) < 1e-6 and math.abs(width.Y) < 1e-6,
+				name .. " is flat on the ground plane"
+			)
+		end
+		w.Spells.stopAll()
+		expectClean(w, "flat discs")
+	end
+)
+
+add(
+	"lance length: starts short, charges below the body gap, continuous at release, capped in flight",
+	function(s)
+		local l = s.ember.lance
+		local full = 8
+		expect(s.ember.lanceLength(0, nil, full) == l.minLength, "starts short")
+		expect(s.ember.lanceLength(1, nil, full) == l.chargeLength, "charge ends at the charge length")
+		expect(l.chargeLength < full, "the charge is shorter than the lance")
+		expect(
+			s.ember.lanceLength(1, 0, full) == s.ember.lanceLength(1, nil, full),
+			"continuous at the release"
+		)
+		local previous = 0
+		for step = 0, 40 do
+			local travelled = step * 0.5
+			local length = s.ember.lanceLength(1, travelled, full)
+			expect(length >= previous and length <= full, "never shrinks, never above the catalogue length")
+			expect(
+				length - travelled <= l.chargeLength + 1e-9,
+				"tail never farther behind the source than the charge"
+			)
+			previous = length
+		end
+	end
+)
+
+local function lanceBeams(w: any): { any }
+	local found = {}
+	for _, inst in ipairs(w.folder():GetDescendants()) do
+		if inst.ClassName == "Beam" and string.sub(inst.Name, 1, 5) == "Lance" then
+			table.insert(found, inst)
+		end
+	end
+	return found
+end
+
+add(
+	"world: the lance is tapered beams, short while charging, tail capped to the charge length, hidden at impact",
+	function(s)
+		for _, reduced in ipairs({ false, true }) do
+			local w = s.makeWorld()
+			w.gui.ReducedMotionEnabled = reduced
+			local _, state = newLance(w, { seed = 4 })
+			expect(findPart(w, "LanceCore") == nil and findPart(w, "LanceShell") == nil, "no block parts")
+			local cap = s.ember.lance.chargeLength
+			local sawTextured, sawPlain, flightSeen = false, false, false
+			local trailCount = 0
+			for _ = 1, 30 do -- charging: the tail stays inside the charge length, i.e. in front of the caster's body
+				w.step(1 / 60)
+				local tail = findPart(w, "LanceTail")
+				expect(
+					tail ~= nil and tail.Position.Z <= cap + 1e-6,
+					"charging: the tail stays within the charge length"
+				)
+				for _, inst in ipairs(w.folder():GetDescendants()) do
+					if inst.ClassName == "Trail" then
+						trailCount += 1
+						expect(inst.Enabled == false, inst.Name .. " stays disabled during the charge")
+					end
+				end
+			end
+			expect(trailCount >= 4, "the lance has its trails (" .. trailCount .. ")")
+			w.run(0.3) -- past the windup (0.55 s), in flight
+			for _, inst in ipairs(w.folder():GetDescendants()) do
+				if inst.ClassName == "Trail" then
+					expect(inst.Enabled == true, inst.Name .. " is enabled in flight")
+				end
+			end
+			local widths = {}
+			for _ = 1, 8 do
+				w.step(1 / 60)
+				local beam = lanceBeams(w)[1]
+				table.insert(widths, beam.Width0 + beam.Width1)
+			end
+			local steady = true
+			for _, value in ipairs(widths) do
+				steady = steady and value == widths[1]
+			end
+			expect(steady == reduced, "the width flickers per frame, and stays steady under reduced motion")
+			for _ = 1, 600 do
+				w.step(1 / 60)
+				local beams = lanceBeams(w)
+				local body = findPart(w, "SpellBody")
+				local tail = findPart(w, "LanceTail")
+				if body ~= nil and tail ~= nil and #beams > 0 then
+					local travelled = (body.CFrame.Position - w.Vector3.new(0, 5, -30)).Magnitude
+					expect(
+						tail.Position.Z - travelled <= cap + 1e-6,
+						"in flight the tail is never farther behind the source than the charge length"
+					)
+					if state.arrivedAt == nil and #beams == 6 then
+						for _, beam in ipairs(beams) do
+							if string.find(beam.Name, "Back", 1, true) then
+								expect(beam.Width0 == 0, beam.Name .. " is a point at the tail")
+							else
+								expect(beam.Width1 == 0, beam.Name .. " is a point at the tip")
+							end
+							if beam.Texture ~= "" then
+								sawTextured = true
+							else
+								sawPlain = true
+							end
+							expect(beam.FaceCamera, "readable from every side")
+						end
+					end
+				end
+				if state.arrivedAt ~= nil then
+					flightSeen = true
+					break
+				end
+			end
+			expect(#lanceBeams(w) == 6, "six lance beams")
+			expect(
+				sawTextured and sawPlain and flightSeen,
+				"textured and untextured layers, run to the impact"
+			)
+			for _, beam in ipairs(lanceBeams(w)) do
+				expect(beam.Transparency.Keypoints[1].Value == 1, "hidden with Transparency, not Enabled")
+			end
+			w.Spells.stopAll()
+			expectClean(w, "lance beams")
+		end
+	end
+)
 
 add(
 	"world: shake and colour pulse run on ONE render step after the camera, only at impact, and end on their own",

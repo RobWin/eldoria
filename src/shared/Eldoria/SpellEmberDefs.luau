@@ -42,6 +42,27 @@ EmberDefs.textures = {
 	glow = PREFIX .. "forcefield_glow_main.dds",
 } :: { [string]: string }
 
+-- Own textures (procedural work of tools/gen/fx_spell_textures.py, uploaded with the owner's approval; ids and SHA-256
+-- in assets/catalog/roblox-asset-ids.md). A SEPARATE map: EmberDefs.textures above stays built-in only and is what the
+-- other spells use. Only the ember_lance passes this map to emitterProblems/validate and merges it into its sprite map.
+-- A texture that fails to load is invisible, so the key effects keep an engine-sprite layer underneath.
+EmberDefs.ownTextures = {
+	flameBook = "rbxassetid://90638186830010", -- ember_flame_flipbook.png, 4x4, base at the frame bottom
+	fireBook = "rbxassetid://97887309341318", -- ember_fireball_flipbook.png, 4x4
+	smokeBook = "rbxassetid://128878440204294", -- ember_smoke_flipbook.png, 4x4
+	glowTex = "rbxassetid://108504562238966", -- ember_glow.png
+	sparkTex = "rbxassetid://103036689939279", -- ember_spark.png, vertical streak, head up
+	ringTex = "rbxassetid://81489707657787", -- ember_ring.png
+	runeTex = "rbxassetid://104382067859695", -- ember_rune.png (Beam discs, not particles)
+} :: { [string]: string }
+-- The sheets: Grid4x4 flipbooks, every other own texture is a single image.
+EmberDefs.FLIPBOOK_KEYS =
+	table.freeze({ flameBook = true, fireBook = true, smokeBook = true } :: { [string]: boolean })
+EmberDefs.MAX_BRIGHTNESS = 4
+-- Rotation (degrees) of the velocity-aligned spark streaks: the sprite is a vertical streak, head up. If a Studio check
+-- shows the streaks sideways, change only this number (90 or -90).
+EmberDefs.SPARK_ROTATION = 0
+
 -- Hard caps per lance (tests count the real instances against them).
 EmberDefs.limits = {
 	maxParticles = 500, -- upper bound of alive particles: sum of rate * longest life + bursts
@@ -51,6 +72,33 @@ EmberDefs.limits = {
 	burstSeconds = 2.8, -- the catalogue burst phase; debris, colour, scorch and shake end inside it
 	maxEndOfBurst = 2.6, -- every timeline item ends before this (seconds after the impact)
 }
+
+-- The lance body is drawn with tapered Beams (two per layer, meeting at the widest point), built backwards (+Z) from the
+-- tip. chargeLength is the longest tail while charging and at release: it must stay shorter than the gap between the
+-- staff tip and the caster's body, so the lance never reaches through the caster. In flight the tail grows by the
+-- distance travelled, up to the catalogue length.
+EmberDefs.lance = {
+	chargeLength = 2.0, -- studs, longest tail behind the source while charging
+	minLength = 0.3, -- studs, the lance starts short
+	tipExtend = 1.7, -- studs the point reaches beyond the tip balls
+	midFrac = 0.3, -- widest point, as a fraction of the length measured from the tip
+	coreWidth = 0.42, -- x catalogue width
+	shellWidth = 1.15, -- x catalogue width
+	flickerWidth = 0.12, -- fraction of width, per frame
+	flickerAlpha = 0.12,
+}
+
+-- Tail length of the lance. grow = 0..1 charge progress (before release), travelled = studs since the release (nil while
+-- charging), full = catalogue length. Charging: minLength -> chargeLength. Flight: chargeLength + travelled, capped at
+-- full, so the tail is never more than chargeLength behind the source and the value is continuous at the release.
+function EmberDefs.lanceLength(grow: number, travelled: number?, full: number): number
+	local l = EmberDefs.lance
+	local top = math.min(full, l.chargeLength)
+	if travelled == nil then
+		return l.minLength + (top - l.minLength) * math.clamp(grow, 0, 1)
+	end
+	return math.min(full, top + math.max(0, travelled))
+end
 
 -- Seconds after the impact.
 EmberDefs.timeline = {
@@ -122,6 +170,8 @@ local EXTRA = {
 	"zOffset",
 	"direction",
 	"rotation",
+	"flipbook", -- own flipbook sheets only: { layout, mode, framerate }
+	"brightness", -- ParticleEmitter.Brightness, required on every own-texture layer
 }
 
 -- A full SpellFxDefs-style emitter spec (every base field filled) plus the optional extras.
@@ -155,7 +205,10 @@ EmberDefs.PHASES = table.freeze({ "cast", "release", "flight", "impact" })
 EmberDefs.HOSTS = table.freeze({ "gather", "body", "impact" })
 
 local WHITE: Rgb = { r = 1, g = 0.97, b = 0.86 }
-local SOOT: Rgb = { r = 0.2, g = 0.13, b = 0.1 }
+local UPRIGHT = range(0, 0)
+local SPARK_ROT = range(EmberDefs.SPARK_ROTATION, EmberDefs.SPARK_ROTATION)
+-- Roblox ParticleEmitter: FlipbookLayout Grid4x4, FlipbookMode OneShot (the 16 frames play once over the particle's life).
+local BOOK = { layout = "Grid4x4", mode = "OneShot", framerate = range(1, 1) }
 local ASH: Rgb = { r = 0.1, g = 0.09, b = 0.09 }
 local DUST: Rgb = { r = 0.38, g = 0.25, b = 0.15 }
 
@@ -164,14 +217,37 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 	local core, glow, accent, deep = pal.core, pal.glow, pal.accent, pal.deep
 	local fireColours = cseq(0, WHITE, 0.25, core, 0.55, glow, 1, deep)
 	local emitters: { Item } = {
-		-- Cast: motes sucked inward, a swirling implosion sprite and a soft glow.
+		-- Cast: ember streaks sucked inward (own spark), engine motes and implosion, glow that grows into a hot core.
 		{
 			name = "CastSuck",
 			phase = "cast",
 			host = "gather",
 			spec = e({
+				texture = "sparkTex",
+				rate = 110,
+				lifetime = range(0.2, 0.3),
+				speed = range(9, 12),
+				size0 = 1.8,
+				size1 = 0.5,
+				transparency0 = 0,
+				color0 = WHITE,
+				color1 = accent,
+				shape = "Sphere",
+				shapeStyle = "Surface",
+				inward = true,
+				orientation = "VelocityParallel",
+				rotation = SPARK_ROT,
+				brightness = 2,
+				transparencyKeys = seq(0, 0.7, 0.2, 0, 0.8, 0.1, 1, 1),
+			}),
+		},
+		{
+			name = "CastMotes",
+			phase = "cast",
+			host = "gather",
+			spec = e({
 				texture = "sparkle",
-				rate = 140,
+				rate = 40,
 				lifetime = range(0.2, 0.3),
 				speed = range(9, 12),
 				size0 = 0.5,
@@ -210,32 +286,54 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 				texture = "glow",
 				rate = 12,
 				lifetime = range(0.35, 0.45),
-				size0 = 1.5,
-				size1 = 4.5,
+				size0 = 1.2,
+				size1 = 3,
 				color0 = glow,
 				color1 = accent,
-				sizeKeys = seq(0, 1.5, 1, 4.5),
-				transparencyKeys = seq(0, 0.6, 0.5, 0.5, 1, 1),
+				sizeKeys = seq(0, 1.2, 1, 3),
+				transparencyKeys = seq(0, 0.7, 0.5, 0.6, 1, 1),
 			}),
 		},
-		-- Release: recoil burst at the muzzle.
+		{
+			name = "CastCoreGlow",
+			phase = "cast",
+			host = "body",
+			spec = e({
+				texture = "glowTex",
+				rate = 8,
+				lifetime = range(0.35, 0.45),
+				size0 = 0.8,
+				size1 = 3,
+				color0 = WHITE,
+				color1 = glow,
+				rotation = UPRIGHT,
+				brightness = 1,
+				sizeKeys = seq(0, 0.8, 0.7, 2.2, 1, 3),
+				transparencyKeys = seq(0, 0.85, 0.4, 0.5, 1, 1),
+				zOffset = 0.4,
+			}),
+		},
+		-- Release: spark burst, flash and a small ring at the muzzle.
 		{
 			name = "RecoilSparks",
 			phase = "release",
 			host = "body",
 			spec = e({
-				texture = "embers",
+				texture = "sparkTex",
 				burst = 26,
 				lifetime = range(0.3, 0.6),
 				speed = range(12, 26),
 				spread = 180,
-				size0 = 0.6,
-				size1 = 0.08,
+				size0 = 1.6,
+				size1 = 0.3,
 				transparency0 = 0,
-				color0 = core,
+				color0 = WHITE,
 				color1 = accent,
 				drag = 1.2,
 				accel = vec(0, -10, 0),
+				orientation = "VelocityParallel",
+				rotation = SPARK_ROT,
+				brightness = 2,
 			}),
 		},
 		{
@@ -254,14 +352,88 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 				zOffset = 1,
 			}),
 		},
-		-- Flight: dense flame, ember sparks with drag, thin smoke wake, heat underlay and a glow at the head.
+		{
+			name = "RecoilRing",
+			phase = "release",
+			host = "body",
+			spec = e({
+				texture = "ringTex",
+				burst = 2,
+				lifetime = range(0.22, 0.3),
+				size0 = 2,
+				size1 = 11,
+				transparency0 = 0.05,
+				color0 = WHITE,
+				color1 = glow,
+				rotation = range(0, 360),
+				brightness = 1.6,
+				sizeKeys = seq(0, 2, 0.3, 7, 1, 11),
+				transparencyKeys = seq(0, 0.05, 0.5, 0.3, 1, 1),
+				zOffset = 1,
+			}),
+		},
+		-- Flight: flame flipbook trail over the engine flames, own spark streaks, flipbook smoke wake, glow at the head.
+		-- One coherent streak: velocity-aligned tongues (tip backward along the lance), two sizes and lifetimes, random
+		-- small rotation, overlapping.
+		{
+			name = "FlameTongue",
+			phase = "flight",
+			host = "body",
+			spec = e({
+				texture = "flameBook",
+				rate = 90,
+				lifetime = range(0.3, 0.44),
+				speed = range(7, 12),
+				spread = 5,
+				size0 = 5,
+				size1 = 5,
+				transparency0 = 0.05,
+				color0 = WHITE,
+				color1 = glow,
+				orientation = "VelocityParallel",
+				rotation = SPARK_ROT,
+				brightness = 1.5,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 3.2, 0.3, 5.5, 1, 4),
+				transparencyKeys = seq(0, 0.05, 0.6, 0.15, 1, 1),
+				colorKeys = cseq(0, WHITE, 0.6, WHITE, 1, accent),
+				drag = 2,
+				direction = "Back",
+				zOffset = 0.3,
+			}),
+		},
+		{
+			name = "FlameTongueSmall",
+			phase = "flight",
+			host = "body",
+			spec = e({
+				texture = "flameBook",
+				rate = 50,
+				lifetime = range(0.2, 0.34),
+				speed = range(3, 8),
+				spread = 16,
+				size0 = 3,
+				size1 = 3,
+				transparency0 = 0.1,
+				color0 = accent,
+				color1 = deep,
+				orientation = "VelocityParallel",
+				rotation = SPARK_ROT,
+				brightness = 1.3,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 2, 0.3, 3.4, 1, 2.2),
+				transparencyKeys = seq(0, 0.1, 0.6, 0.25, 1, 1),
+				drag = 1.5,
+				direction = "Back",
+			}),
+		},
 		{
 			name = "FlameCore",
 			phase = "flight",
 			host = "body",
 			spec = e({
 				texture = "flame",
-				rate = 130,
+				rate = 40,
 				lifetime = range(0.16, 0.26),
 				speed = range(0, 2),
 				spread = 8,
@@ -283,7 +455,7 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			host = "body",
 			spec = e({
 				texture = "flame",
-				rate = 100,
+				rate = 50,
 				lifetime = range(0.3, 0.5),
 				speed = range(2, 5),
 				spread = 22,
@@ -306,19 +478,23 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			phase = "flight",
 			host = "body",
 			spec = e({
-				texture = "embers",
-				rate = 50,
+				texture = "sparkTex",
+				rate = 44,
 				lifetime = range(0.6, 1.1),
 				speed = range(6, 14),
 				spread = 38,
-				size0 = 0.35,
-				size1 = 0.05,
+				size0 = 1.5,
+				size1 = 0.2,
 				transparency0 = 0,
-				color0 = core,
+				color0 = WHITE,
 				color1 = deep,
 				accel = vec(0, 5, 0),
 				drag = 2.2,
 				direction = "Back",
+				orientation = "VelocityParallel",
+				rotation = SPARK_ROT,
+				brightness = 2,
+				colorKeys = cseq(0, WHITE, 0.3, accent, 1, deep),
 			}),
 		},
 		{
@@ -345,21 +521,23 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			phase = "flight",
 			host = "body",
 			spec = e({
-				texture = "boom",
-				rate = 20,
+				texture = "smokeBook",
+				rate = 16,
 				lifetime = range(0.8, 1.2),
 				speed = range(0.5, 1.5),
 				spread = 20,
-				size0 = 1.4,
+				size0 = 2.4,
 				size1 = 5,
-				transparency0 = 0.65,
-				color0 = SOOT,
-				color1 = ASH,
-				lightEmission = 0.1,
+				transparency0 = 0.55,
+				color0 = WHITE,
+				color1 = WHITE,
+				lightEmission = 0.05,
 				lightInfluence = 0.3,
-				rotSpeed = range(-40, 40),
-				sizeKeys = seq(0, 1.4, 1, 5),
-				transparencyKeys = seq(0, 1, 0.15, 0.65, 1, 1),
+				rotation = range(-25, 25),
+				brightness = 1,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 2.4, 1, 5),
+				transparencyKeys = seq(0, 1, 0.15, 0.55, 1, 1),
 				accel = vec(0, 1.5, 0),
 				drag = 1.5,
 				zOffset = -0.5,
@@ -398,7 +576,26 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 				zOffset = 0.6,
 			}),
 		},
-		-- Impact: hot flash, sprites, fire ball, lingering fire, stretched sparks, embers, shock sprite, smoke column, dust.
+		{
+			name = "HeadGlowSoft",
+			phase = "flight",
+			host = "body",
+			spec = e({
+				texture = "glowTex",
+				rate = 24,
+				lifetime = range(0.1, 0.14),
+				size0 = 6.5,
+				size1 = 4,
+				transparency0 = 0.3,
+				color0 = WHITE,
+				color1 = glow,
+				rotation = UPRIGHT,
+				brightness = 1.3,
+				zOffset = 0.8,
+			}),
+		},
+		-- Impact: hot flash and glow, fireball flipbooks over the engine fireball, lingering flame flipbook, own spark
+		-- streaks, shock sprites and ring, flipbook smoke over the engine dust, rising embers.
 		{
 			name = "HotFlash",
 			phase = "impact",
@@ -414,6 +611,26 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 				color0 = WHITE,
 				color1 = core,
 				zOffset = 2,
+			}),
+		},
+		{
+			name = "ImpactGlow",
+			phase = "impact",
+			host = "impact",
+			spec = e({
+				texture = "glowTex",
+				burst = 2,
+				lifetime = range(0.35, 0.5),
+				size0 = 12,
+				size1 = 26,
+				transparency0 = 0.1,
+				color0 = WHITE,
+				color1 = glow,
+				rotation = UPRIGHT,
+				brightness = 1.3,
+				sizeKeys = seq(0, 12, 0.3, 24, 1, 26),
+				transparencyKeys = seq(0, 0.1, 0.4, 0.3, 1, 1),
+				zOffset = 1.5,
 			}),
 		},
 		{
@@ -439,7 +656,7 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			host = "impact",
 			spec = e({
 				texture = "flame",
-				burst = 18,
+				burst = 8,
 				lifetime = range(0.5, 1.0),
 				speed = range(6, 17),
 				spread = 180,
@@ -458,25 +675,75 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			}),
 		},
 		{
+			name = "FireballCore",
+			phase = "impact",
+			host = "impact",
+			spec = e({
+				texture = "fireBook",
+				burst = 3,
+				lifetime = range(0.95, 1.15),
+				speed = range(0, 1.5),
+				spread = 30,
+				size0 = 10,
+				size1 = 18,
+				transparency0 = 0,
+				color0 = WHITE,
+				color1 = WHITE,
+				rotation = range(-10, 10),
+				brightness = 1.4,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 9, 0.35, 16, 1, 19),
+				transparencyKeys = seq(0, 0.15, 0.3, 0, 0.8, 0.2, 1, 1),
+				accel = vec(0, 3, 0),
+				zOffset = 1,
+			}),
+		},
+		{
+			name = "FireballWisps",
+			phase = "impact",
+			host = "impact",
+			spec = e({
+				texture = "fireBook",
+				burst = 9,
+				lifetime = range(0.8, 1.1),
+				speed = range(5, 16),
+				spread = 180,
+				size0 = 5,
+				size1 = 10,
+				transparency0 = 0.1,
+				color0 = accent,
+				color1 = deep,
+				rotation = range(-12, 12),
+				brightness = 1.2,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 4, 0.4, 9, 1, 11),
+				transparencyKeys = seq(0, 0.1, 0.5, 0.2, 1, 1),
+				accel = vec(0, 5, 0),
+				drag = 2.4,
+				zOffset = 0.5,
+			}),
+		},
+		{
 			name = "FireLinger",
 			phase = "impact",
 			host = "impact",
 			spec = e({
-				texture = "flame",
-				rate = 34,
-				lifetime = range(0.5, 0.9),
+				texture = "flameBook",
+				rate = 22,
+				lifetime = range(0.6, 1.0),
 				speed = range(1, 4),
-				spread = 180,
-				size0 = 2.2,
-				size1 = 0.4,
-				transparency0 = 0.2,
-				color0 = accent,
-				color1 = deep,
-				rotSpeed = range(-80, 80),
-				sizeKeys = seq(0, 2.2, 0.4, 3.4, 1, 0.4),
-				transparencyKeys = seq(0, 0.2, 0.5, 0.4, 1, 1),
-				colorKeys = fireColours,
-				accel = vec(0, 9, 0),
+				spread = 60,
+				size0 = 4,
+				size1 = 4,
+				transparency0 = 0.1,
+				color0 = WHITE,
+				color1 = accent,
+				rotation = range(-10, 10),
+				brightness = 1.4,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 3, 0.4, 5.5, 1, 4),
+				transparencyKeys = seq(0, 0.1, 0.5, 0.25, 1, 1),
+				accel = vec(0, 6, 0),
 				drag = 1.5,
 			}),
 		},
@@ -485,21 +752,22 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			phase = "impact",
 			host = "impact",
 			spec = e({
-				texture = "embers",
-				burst = 64,
+				texture = "sparkTex",
+				burst = 56,
 				lifetime = range(0.5, 1.1),
 				speed = range(30, 60),
 				spread = 180,
-				size0 = 1.1,
-				size1 = 0.15,
+				size0 = 4,
+				size1 = 0.6,
 				transparency0 = 0,
-				color0 = core,
+				color0 = WHITE,
 				color1 = deep,
 				colorKeys = cseq(0, WHITE, 0.3, accent, 1, deep),
 				accel = vec(0, -45, 0),
 				drag = 0.6,
 				orientation = "VelocityParallel",
-				squash = -1.2,
+				rotation = SPARK_ROT,
+				brightness = 2,
 			}),
 		},
 		{
@@ -540,28 +808,76 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 			}),
 		},
 		{
+			name = "ShockRingTex",
+			phase = "impact",
+			host = "impact",
+			spec = e({
+				texture = "ringTex",
+				burst = 1,
+				lifetime = range(0.4, 0.5),
+				size0 = 4,
+				size1 = 44,
+				transparency0 = 0,
+				color0 = WHITE,
+				color1 = glow,
+				rotation = range(0, 360),
+				brightness = 1.6,
+				sizeKeys = seq(0, 4, 0.25, 22, 1, 44),
+				transparencyKeys = seq(0, 0, 0.5, 0.35, 1, 1),
+				zOffset = 1.2,
+			}),
+		},
+		{
 			name = "SmokeColumn",
 			phase = "impact",
 			host = "impact",
 			spec = e({
-				texture = "boom",
-				rate = 14,
-				burst = 6,
+				texture = "smokeBook",
+				rate = 12,
+				burst = 5,
 				lifetime = range(1.6, 2.4),
 				speed = range(3, 7),
 				spread = 14,
-				size0 = 2.2,
-				size1 = 10,
-				transparency0 = 0.55,
-				color0 = SOOT,
-				color1 = ASH,
+				size0 = 6,
+				size1 = 15,
+				transparency0 = 0.45,
+				color0 = WHITE,
+				color1 = WHITE,
 				lightEmission = 0.05,
 				lightInfluence = 0.5,
-				rotSpeed = range(-30, 30),
-				sizeKeys = seq(0, 2.2, 0.5, 6, 1, 10),
-				transparencyKeys = seq(0, 1, 0.12, 0.55, 1, 1),
+				rotation = range(-25, 25),
+				brightness = 1,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 6, 0.5, 11, 1, 15),
+				transparencyKeys = seq(0, 1, 0.12, 0.45, 1, 1),
 				accel = vec(0, 2.2, 0),
 				drag = 0.8,
+			}),
+		},
+		{
+			name = "SmokeBillow",
+			phase = "impact",
+			host = "impact",
+			spec = e({
+				texture = "smokeBook",
+				burst = 4,
+				lifetime = range(1.4, 1.9),
+				speed = range(4, 9),
+				spread = 80,
+				size0 = 5,
+				size1 = 12,
+				transparency0 = 0.5,
+				color0 = WHITE,
+				color1 = WHITE,
+				lightEmission = 0.05,
+				lightInfluence = 0.5,
+				rotation = range(-25, 25),
+				brightness = 1,
+				flipbook = BOOK,
+				sizeKeys = seq(0, 4, 0.5, 9, 1, 12),
+				transparencyKeys = seq(0, 1, 0.15, 0.5, 1, 1),
+				accel = vec(0, 1.5, 0),
+				drag = 1.4,
 			}),
 		},
 		{
@@ -589,6 +905,36 @@ function EmberDefs.build(pal: { [string]: Rgb }): any
 		lights = {
 			body = { range = 26, brightness = 4.2, color = glow, flicker = 0.2 },
 			impact = { range = 36, brightness = 6, color = accent, flicker = 0 },
+		},
+		-- Textured Beam discs (flat; no scene-lit Decal): the rune circle at the feet (or a sigil at the muzzle without
+		-- groundY), a smaller one at the staff tip, the scorch rune and the shock ring disc at the impact.
+		runeDiscs = {
+			feet = {
+				texture = "runeTex",
+				diameter = 8.8,
+				spin = -0.75,
+				color0 = WHITE,
+				color1 = accent,
+				transparency = 0.05,
+			},
+			tip = {
+				texture = "runeTex",
+				diameter = 2.8,
+				offset = 0.9,
+				spin = 2.2,
+				color0 = WHITE,
+				color1 = glow,
+				transparency = 0.05,
+			},
+			scorch = {
+				texture = "runeTex",
+				diameter = 9.5,
+				color0 = WHITE,
+				color1 = accent,
+				transparency = 0.1,
+				lift = 0.1,
+			},
+			shock = { texture = "ringTex", reach = 1.35, color0 = WHITE, color1 = glow, transparency = 0.05 },
 		},
 		runeRings = {
 			outer = {
@@ -692,7 +1038,8 @@ function EmberDefs.emitterProblems(
 	phases: { string },
 	hosts: { string },
 	limits: any,
-	problems: { string }
+	problems: { string },
+	own: { [string]: string }? -- the own-texture map; only the ember_lance passes it
 )
 	local where = "emitters." .. tostring(item.name)
 	local s = item.spec
@@ -702,8 +1049,37 @@ function EmberDefs.emitterProblems(
 	if not table.find(hosts, item.host) then
 		table.insert(problems, where .. ": unknown host")
 	end
-	if type(s.texture) ~= "string" or EmberDefs.textures[s.texture] == nil then
+	local isOwn = type(s.texture) == "string" and own ~= nil and own[s.texture] ~= nil
+	if type(s.texture) ~= "string" or (EmberDefs.textures[s.texture] == nil and not isOwn) then
 		table.insert(problems, where .. ": unknown texture key")
+	end
+	if isOwn then
+		if not finite(s.brightness) or s.brightness <= 0 or s.brightness > EmberDefs.MAX_BRIGHTNESS then
+			table.insert(problems, where .. ".brightness must be in (0, " .. EmberDefs.MAX_BRIGHTNESS .. "]")
+		end
+		local r = s.rotation
+		if type(r) ~= "table" or not finite(r.min) or not finite(r.max) or r.min > r.max then
+			table.insert(problems, where .. ".rotation must be set explicitly on an own texture")
+		end
+		local book = s.flipbook
+		if EmberDefs.FLIPBOOK_KEYS[s.texture] then
+			if
+				type(book) ~= "table"
+				or book.layout ~= "Grid4x4"
+				or (book.mode ~= "OneShot" and book.mode ~= "Loop")
+				or type(book.framerate) ~= "table"
+				or not finite(book.framerate.min)
+				or not finite(book.framerate.max)
+				or book.framerate.min <= 0
+				or book.framerate.min > book.framerate.max
+			then
+				table.insert(problems, where .. ": a flipbook texture needs a Grid4x4 flipbook")
+			end
+		elseif book ~= nil then
+			table.insert(problems, where .. ": flipbook on a single-image texture")
+		end
+	elseif s.flipbook ~= nil or s.brightness ~= nil then
+		table.insert(problems, where .. ": flipbook and brightness are only for own textures")
 	end
 	for _, field in ipairs({ "rate", "size0", "size1", "spread", "lightEmission", "lightInfluence" }) do
 		if not finite(s[field]) or s[field] < 0 then
@@ -764,6 +1140,15 @@ function EmberDefs.validate(spec: any): { string }
 			table.insert(problems, "textures." .. tostring(key) .. " is not on the allowlist")
 		end
 	end
+	local usedOwn: { [string]: boolean } = {}
+	for key, value in pairs(EmberDefs.ownTextures) do
+		if type(value) ~= "string" or string.match(value, "^rbxassetid://%d+$") == nil then
+			table.insert(problems, "ownTextures." .. tostring(key) .. " must be an rbxassetid")
+		end
+		if EmberDefs.textures[key] ~= nil then
+			table.insert(problems, "ownTextures." .. tostring(key) .. " clashes with a built-in key")
+		end
+	end
 	local lightCount = 0
 	for name, light in pairs(spec.lights) do
 		lightCount += 1
@@ -782,7 +1167,25 @@ function EmberDefs.validate(spec: any): { string }
 		table.insert(problems, "more lights than the cap")
 	end
 	for _, item in ipairs(spec.emitters) do
-		EmberDefs.emitterProblems(item, EmberDefs.PHASES, EmberDefs.HOSTS, limits, problems)
+		EmberDefs.emitterProblems(
+			item,
+			EmberDefs.PHASES,
+			EmberDefs.HOSTS,
+			limits,
+			problems,
+			EmberDefs.ownTextures
+		)
+		usedOwn[item.spec.texture] = true
+	end
+	for key in pairs(EmberDefs.ownTextures) do
+		if not usedOwn[key] and key ~= "runeTex" then
+			table.insert(problems, "ownTextures." .. key .. " is not used by any emitter")
+		end
+	end
+	for name, disc in pairs(spec.runeDiscs) do
+		if EmberDefs.ownTextures[disc.texture] == nil or EmberDefs.FLIPBOOK_KEYS[disc.texture] then
+			table.insert(problems, "runeDiscs." .. name .. " needs a single-image own texture")
+		end
 	end
 	if EmberDefs.particleBudget(spec) > limits.maxParticles then
 		table.insert(problems, "particle budget above the cap")

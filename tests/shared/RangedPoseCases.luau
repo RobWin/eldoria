@@ -804,9 +804,11 @@ local cases: { Case } = {
 					"MeleePoseData",
 					"OrcSwordPoses",
 					"PoseSample",
+					"SpellPoseData",
 				},
 				["src/shared/Eldoria/OrcSwordPoses.luau"] = { "PoseSample" },
 				["src/shared/Eldoria/DirectionalPoseData.luau"] = { "DirectionalMeleeRules", "MeleePoseData" },
+				["src/shared/Eldoria/SpellPoseData.luau"] = { "MeleePoseData" },
 				["src/shared/Eldoria/RangedPoseData.luau"] = { "MeleePoseData", "PoseSample" },
 				["src/shared/Eldoria/RangedPose.luau"] = { "MeleePoseData", "PoseSample", "RangedPoseData" },
 			}
