@@ -56,7 +56,7 @@ Status: implemented, Lune-tested with fakes, NOT run in Studio. It exists to loo
 - **Server** (`EldoriaSpellCast.server.luau`, rules in `SpellCastRules`): remotes in their own folder
   `ReplicatedStorage.EldoriaSpellCast`, because the Port destroys unknown remotes in `SurvivorCoreRemotes`. A cast needs
   a catalogue id, a finite aim point inside the range of the spell (plus 10 studs for a moving caster), a loaded and
-  living player, the `ElderStaff` in hand, no raised shield and no action lock, and 1.5 s since the last accepted
+  living player, a staff of `SpellCastRules.STAFFS` in hand, no raised shield and no action lock, and 1.5 s since the last accepted
   cast. Then the players within 250 studs of the caster or the aim point (`Port.shotRecipients`) get caster, spell, aim
   point and a seed. The 1.5 s is a flood limit, not a cooldown decision. No damage, mana or item use.
 - **Pose**: every client plays `staff_cast` through `MeleeAnimator:playRemote` on the shared joint writer; no

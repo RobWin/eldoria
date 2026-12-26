@@ -4,7 +4,9 @@
 	requires, no engine access, no asset ids. One spec per Armor item id of ItemData. A spec lists up to
 	MAX_PARTS coloured primitives; `size` and `offset` are MULTIPLES of the attached limb's CURRENT Size
 	(so race width scaling applies), never studs. `template` is reserved for the name of an approved
-	Accessory in EldoriaAssets.Armor (nil for now). `hides` are race-outfit tokens the item replaces:
+	Accessory in EldoriaAssets.Armor (nil for now). `mesh` (shields) says where the uploaded mesh of the item sits; id and
+	size are in CodeWeaponMeshes, and the primitives stay the fallback while it is not loaded.
+	`hides` are race-outfit tokens the item replaces:
 	hidden, never destroyed, restored when the item is removed.
 
 	Slot ids here are the item CATEGORIES of ItemData.equipSlot (head, chest, legs, feet, hands, offhand,
@@ -15,11 +17,14 @@ export type Vec3 = { x: number, y: number, z: number }
 -- `rotation` (optional) is Euler degrees (x, y, z, applied in X, Y, Z order) of the part about its own centre, after
 -- the offset; nil = unrotated. Cylinders have their axis on the part's X axis.
 export type Part = { attachTo: string, shape: string, size: Vec3, offset: Vec3, rotation: Vec3? }
+-- Fit of an uploaded mesh, in STUDS and degrees: Weld C0 = Angles(0, 0, rollDeg) * CFrame.new(offset) on the limb.
+export type Mesh = { attachTo: string, rollDeg: number, offset: Vec3 }
 export type Spec = {
 	slot: string,
 	colorKey: string,
 	parts: { Part },
 	template: string?,
+	mesh: Mesh?,
 	hides: { string },
 }
 export type Color = { r: number, g: number, b: number }
@@ -47,6 +52,7 @@ local COLORS: { [string]: Color } = {
 	cloth = { r = 110, g = 100, b = 85 },
 	copper = { r = 200, g = 125, b = 80 },
 	wood = { r = 150, g = 110, b = 65 },
+	leaf = { r = 95, g = 135, b = 80 },
 	ward = { r = 120, g = 200, b = 230 },
 }
 
@@ -58,8 +64,19 @@ local function part(attachTo: string, shape: string, size: Vec3, offset: Vec3, r
 	return { attachTo = attachTo, shape = shape, size = size, offset = offset, rotation = rotation }
 end
 
-local function spec(slot: string, colorKey: string, parts: { Part }): Spec
-	return { slot = slot, colorKey = colorKey, parts = parts, template = nil, hides = HIDE_TOKENS[slot] }
+local function mesh(rollDeg: number, offset: Vec3): Mesh
+	return { attachTo = "LeftLowerArm", rollDeg = rollDeg, offset = offset }
+end
+
+local function spec(slot: string, colorKey: string, parts: { Part }, fit: Mesh?): Spec
+	return {
+		slot = slot,
+		colorKey = colorKey,
+		parts = parts,
+		template = nil,
+		mesh = fit,
+		hides = HIDE_TOKENS[slot],
+	}
 end
 
 local SPECS: { [string]: Spec } = {
@@ -98,6 +115,23 @@ local SPECS: { [string]: Spec } = {
 		-- 90 degrees about Y turns the cylinder axis (X) to the limb's Z: the disc faces forward at rest.
 		part("LeftLowerArm", "Cylinder", v(0.15, 1.8, 1.8), v(0, 0, -0.7), v(0, 90, 0)),
 	}),
+	-- Shields of the peoples: placeholder shapes, turned like the WoodenShield (thickness on the part's X), and the fit of
+	-- their mesh (not seen in Studio).
+	ShieldHumanHeater = spec("offhand", "iron", {
+		part("LeftLowerArm", "Block", v(0.15, 1.2, 1.7), v(0, 0.2, -0.7), v(0, 90, 0)),
+		part("LeftLowerArm", "Block", v(0.15, 0.6, 1.0), v(0, -0.7, -0.7), v(0, 90, 0)),
+	}, mesh(-148.7, v(0, -0.1565, -0.1276))),
+	ShieldElfLeaf = spec("offhand", "leaf", {
+		part("LeftLowerArm", "Ball", v(0.25, 2.2, 1.3), v(0, 0, -0.7), v(0, 90, 0)),
+	}, mesh(-121.5, v(0, 0, -0.1965))),
+	ShieldDwarfIronbound = spec("offhand", "iron", {
+		part("LeftLowerArm", "Cylinder", v(0.18, 1.7, 1.7), v(0, 0, -0.7), v(0, 90, 0)),
+		part("LeftLowerArm", "Ball", v(0.4, 0.5, 0.5), v(0, 0, -0.8), v(0, 90, 0)),
+	}, mesh(-62.3, v(0, 0, -0.2125))),
+	ShieldOrcScrapwood = spec("offhand", "wood", {
+		part("LeftLowerArm", "Block", v(0.15, 1.7, 0.6), v(-0.45, 0, -0.7), v(0, 90, 0)),
+		part("LeftLowerArm", "Block", v(0.15, 1.5, 0.6), v(0.4, 0.1, -0.7), v(0, 90, 0)),
+	}, mesh(-127.7, v(-0.005, -0.0175, -0.225))),
 }
 
 local function deepFreeze(t: any)

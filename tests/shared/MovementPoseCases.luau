@@ -288,7 +288,12 @@ local function loadWriter(s: any, signal: any): any
 end
 
 local function newPlayer(character: any): any
-	return { CharacterAdded = newSignal(), CharacterRemoving = newSignal(), Character = character }
+	return {
+		CharacterAdded = newSignal(),
+		CharacterRemoving = newSignal(),
+		Character = character,
+		GetAttribute = function() end,
+	}
 end
 
 -- Runs the real client script. The fake modules ARE their own require result. extra: { modules = { [name] = module },
@@ -319,6 +324,14 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		LocalPlayer = players[1],
 		PlayerAdded = newSignal(),
 		PlayerRemoving = newSignal(),
+		GetPlayerFromCharacter = function(_: any, character: any): any
+			for _, player in ipairs(players) do
+				if player.Character == character then
+					return player
+				end
+			end
+			return nil
+		end,
 		GetPlayers = function()
 			return players
 		end,

@@ -220,6 +220,9 @@ local function harness(s: any, opts: any?): any
 	for _, name in ipairs({ "Combat", "Harvesting", "Progression", "Achievements", "Quests" }) do
 		vendor["systems/" .. name] = { start = noop }
 	end
+	vendor["systems/Combat"].setAmmoResolver = function(fn: any)
+		h.ammoResolver = fn
+	end
 	vendor["systems/Combat"].setAttackGate = function(fn: any)
 		h.attackGate = fn
 	end
@@ -1970,6 +1973,22 @@ local cases: { Case } = {
 			expect(near(h.mult(player, humanoid), HIT_SLOW), "still slowed at 0.5 s")
 			h.clock:advance(0.11)
 			expect(near(h.mult(player, humanoid), 1), "back to 1 after 0.6 s")
+		end,
+	},
+	{
+		name = "PortMovement: the ammunition choice exists in Studio only and reads the player attribute",
+		run = function(s)
+			expect(started(s, { studio = false }).ammoResolver == nil, "live: no resolver")
+			local h = started(s, { studio = true })
+			local player = h.join("Archer")
+			local function shoots(weapon: string, chosen: any): any
+				player:SetAttribute("EldoriaTestAmmo", chosen)
+				return h.ammoResolver(player, weapon)
+			end
+			expect(shoots("Shortbow", nil) == "Arrow", "no choice")
+			expect(shoots("Shortbow", "WarArrow") == "WarArrow", "chosen")
+			expect(shoots("HuntingCrossbow", "WarArrow") == "CrossbowBolt", "does not fit")
+			expect(shoots("Shortbow", "CrossbowBolt") == "Arrow", "does not fit the bow")
 		end,
 	},
 	{

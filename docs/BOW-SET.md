@@ -16,11 +16,11 @@ Arsenal rows taken by this set:
 
 | Arsenal id | Working title | Asset id | State |
 |---|---|---|---|
-| B09 | Short bow | `eldoria-weapon-bow-bandit-shortbow-v1` | uploaded 2026-12-25, not wired |
-| E14 | Yew recurve bow | `eldoria-weapon-bow-elf-yewrecurve-v1` | uploaded 2026-12-25, not wired |
-| H14 | Hunting crossbow | `eldoria-weapon-crossbow-human-hunting-v1` | uploaded 2026-12-25, not wired |
+| B09 | Short bow | `eldoria-weapon-bow-bandit-shortbow-v1` | uploaded 2026-12-25, wired as code mesh, look unverified in Studio |
+| E14 | Yew recurve bow | `eldoria-weapon-bow-elf-yewrecurve-v1` | uploaded 2026-12-25, wired as code mesh, look unverified in Studio |
+| H14 | Hunting crossbow | `eldoria-weapon-crossbow-human-hunting-v1` | uploaded 2026-12-25, wired as code mesh, look unverified in Studio |
 
-Upload state (2026-12-25, asset ids in `assets/catalog/roblox-landscape-asset-ids.md`): the three models above, the arrows, the bolt and the human quivers are uploaded; this supersedes the "not uploaded" remarks for them. The orc hornbow and the dwarf heavy crossbow are uploaded too, but their model files are not yet in the repository (deferred).
+Upload state (2026-12-25, asset ids in `assets/catalog/roblox-landscape-asset-ids.md`): the three models above, the arrows, the bolt and the human quivers are uploaded; this supersedes the "not uploaded" remarks for them. The orc hornbow and the dwarf heavy crossbow are uploaded too, but their model files are only on branch `claude/weapon-orcbow-dwarfcrossbow` (`8f0735f1`, `d83a9e51`). All of them except the quivers are wired in `CodeWeaponMeshes.luau`.
 
 ## Bandit short bow (B09)
 

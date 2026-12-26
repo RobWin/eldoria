@@ -8,6 +8,38 @@ local Loc = {}
 local CATALOG: { [string]: { [string]: string } } = {
 	["msg.unknown"] = { en = "(message unavailable)", de = "(Meldung nicht verfügbar)" },
 
+	-- Studio-only weapon picker (TestPicker).
+	["picker.action_attacker"] = { en = "Attacker", de = "Angreifer" },
+	["picker.action_clear"] = { en = "Remove enemies", de = "Gegner entfernen" },
+	["picker.action_dummy"] = { en = "Training dummy", de = "Übungsziel" },
+	["picker.ammo_added"] = { en = "ammunition filled up", de = "Munition aufgefüllt" },
+	["picker.closed"] = { en = "not possible right now", de = "gerade nicht möglich" },
+	["picker.dead"] = { en = "not while dead", de = "nicht im Tod" },
+	["picker.full"] = { en = "the backpack is full", de = "der Rucksack ist voll" },
+	["picker.group_ammo"] = { en = "Ammunition", de = "Munition" },
+	["picker.group_axe"] = { en = "Axes", de = "Äxte" },
+	["picker.group_bow"] = { en = "Bows", de = "Bögen" },
+	["picker.group_crossbow"] = { en = "Crossbows", de = "Armbrüste" },
+	["picker.group_dagger"] = { en = "Daggers", de = "Dolche" },
+	["picker.group_hammer"] = { en = "Hammers", de = "Hämmer" },
+	["picker.group_shield"] = { en = "Shields", de = "Schilde" },
+	["picker.group_spear"] = { en = "Spears", de = "Speere" },
+	["picker.group_staff"] = { en = "Staffs", de = "Stäbe" },
+	["picker.group_sword"] = { en = "Swords", de = "Schwerter" },
+	["picker.held"] = { en = "equipped", de = "angelegt" },
+	["picker.hint"] = { en = "{key}: Test weapons", de = "{key}: Testwaffen" },
+	["picker.in_backpack"] = {
+		en = "in the backpack, could not be equipped",
+		de = "im Rucksack, konnte nicht angelegt werden",
+	},
+	["picker.not_loaded"] = { en = "your data is still loading", de = "deine Daten laden noch" },
+	["picker.refused"] = { en = "refused by the server", de = "vom Server abgelehnt" },
+	["picker.requested"] = { en = "sent", de = "gesendet" },
+	["picker.title"] = { en = "Test weapons", de = "Testwaffen" },
+	["picker.too_fast"] = { en = "too fast, try again", de = "zu schnell, noch einmal versuchen" },
+	["picker.unknown_item"] = { en = "Unknown item", de = "Unbekannter Gegenstand" },
+	["picker.unused"] = { en = "(cannot be shot yet)", de = "(noch nicht verschießbar)" },
+
 	["race.title"] = { en = "Choose Your Path", de = "Wähle deinen Weg" },
 	["race.subtitle"] = {
 		en = "Who walks the realms of Eldoria?",

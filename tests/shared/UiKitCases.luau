@@ -29,7 +29,7 @@ local cases: { Case } = {
 			for id in pairs(s.icons.specs) do
 				assert(s.items[id] ~= nil, "icon for unknown item " .. id)
 			end
-			assert(count(s.icons.specs) == 98, "expected 98 icon specs, got " .. count(s.icons.specs))
+			assert(count(s.icons.specs) == 107, "expected 107 icon specs, got " .. count(s.icons.specs))
 		end,
 	},
 	{
@@ -686,8 +686,23 @@ local cases: { Case } = {
 			local images = s.images.IMAGES
 			local catalog = s.read("assets/catalog/roblox-asset-ids.md")
 			local seen = {}
+			-- Placeholder items without a rendered icon yet: UiKit.drawIcon keeps the code-drawn one.
+			local pending = {
+				BowElfYew = true,
+				BowOrcHorn = true,
+				CrossbowDwarfHeavy = true,
+				StaffElfMoonwood = true,
+				StaffHumanArchmage = true,
+				ShieldHumanHeater = true,
+				ShieldElfLeaf = true,
+				ShieldDwarfIronbound = true,
+				ShieldOrcScrapwood = true,
+			}
 			for id in pairs(s.icons.specs) do
-				assert(images[id] ~= nil, "missing image for " .. id)
+				assert(
+					(images[id] == nil) == (pending[id] == true),
+					"missing image or stale pending entry: " .. id
+				)
 			end
 			for id, image in pairs(images) do
 				assert(s.icons.specs[id] ~= nil, "image for an item without a spec: " .. id)

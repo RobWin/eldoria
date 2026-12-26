@@ -116,6 +116,25 @@ function Combat.setWeaponResolver(fn: ((player: any, tool: any, def: any, itemId
 	weaponResolver = fn
 end
 
+-- Optional choice of the ammunition of a bow release (Eldoria: Studio-only picker). fn(player, itemId) -> ammo id. Asked
+-- only for a bow that needs ammunition; an error or anything but a registered item with ammoDamage keeps weaponAmmo.
+local ammoResolver: ((player: any, itemId: string) -> any)? = nil
+
+function Combat.setAmmoResolver(fn: ((player: any, itemId: string) -> any)?)
+	assert(fn == nil or type(fn) == "function", "Combat.setAmmoResolver expects a function or nil")
+	ammoResolver = fn
+end
+
+local function ammoOf(player: any, def: any, itemId: string): string
+	local own = tostring(def.weaponAmmo or "")
+	if own == "" or ammoResolver == nil then
+		return own
+	end
+	local ok, chosen = pcall(ammoResolver, player, itemId)
+	local ammoDef = if ok and type(chosen) == "string" then Registries.Items.get(chosen) else nil
+	return if ammoDef and ammoDef.ammoDamage ~= nil then chosen else own
+end
+
 -- Optional attack gate (Eldoria: roll recovery, shield block). fn(player, action) must answer exactly true; an error
 -- refuses. A refused attack changes nothing (no cooldown starts), except that a refused bow release ends its
 -- draw. Asked for a "swing", a bow "draw", a bow "release" and a "throw". nil = no gate.
@@ -622,7 +641,8 @@ local function sendBowState(player: Player, state: string, reason: string?)
 end
 
 -- BowShot and SpearShot go to the shooter and everyone near the start or the end of the flight, so that they can show
--- it: { path, speed }, for a spear also itemId (what flies), userId (who threw it, for the throw pose) and blocked (a
+-- it: { path, speed }, for a bow also ammoId (which arrow flies), for a spear
+-- also itemId (what flies), userId (who threw it, for the throw pose) and blocked (a
 -- shield stopped it, guard break included: no hit sound where it lands). Display only: the hit is decided before this and
 -- no client answers.
 local function broadcastShot(
@@ -631,7 +651,8 @@ local function broadcastShot(
 	path: { Vector3 },
 	speed: number,
 	itemId: string?,
-	blocked: boolean?
+	blocked: boolean?,
+	ammoId: string?
 )
 	local payload: any = ShotBroadcast.payload(path, speed)
 	if not payload or not remote then
@@ -640,6 +661,9 @@ local function broadcastShot(
 	if itemId then
 		payload.itemId, payload.userId = itemId, shooter.UserId
 		payload.blocked = blocked == true
+	end
+	if ammoId and ammoId ~= "" then
+		payload.ammoId = ammoId
 	end
 	local candidates = {}
 	for _, player in Players:GetPlayers() do
@@ -874,7 +898,7 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	clearDraw(player, "released", true)
 
 	-- Consume ammo if the bow requires it (arrows must be in the inventory).
-	local ammo = tostring(def.weaponAmmo or "")
+	local ammo = ammoOf(player, def, itemId)
 	if ammo ~= "" then
 		-- Profile load gate: vendor Inventory.remove is not gated by the Port, so check here first.
 		if not LoadGate.allows(player) then
@@ -927,7 +951,7 @@ local function onBowRelease(player: Player, targetPoint: any, _clientAlpha: any)
 	if hum and model and hum.Health > 0 and mayHit(player, model) then
 		hit = decideHit(player, model, hum, damage, "bow")
 	end
-	tryFeedback(broadcastShot, bowShotRemote, player, path, speed)
+	tryFeedback(broadcastShot, bowShotRemote, player, path, speed, nil, nil, ammo)
 	-- `path` is the arc (origin → impact); BowShot above is what clients render, this one is the shooter's result.
 	local result = attackResult("bow", hit)
 	result.path, result.speed = path, speed

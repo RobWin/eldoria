@@ -11,6 +11,7 @@
 		delay = (seconds: number, fn: () -> ()) -> (),  -- task.delay
 		timeoutSeconds = number,                        -- one bounded attempt
 		warn = ((string) -> ())?,
+		onReady = ((itemId: string) -> ())?,            -- after a mesh became usable (get answers from then on)
 	}
 
 	preload() returns immediately; the work runs in deps.spawn. One attempt per item. A result that arrives after the
@@ -28,12 +29,18 @@ export type Entry = {
 	gripPosY: number?, -- off-axis grip, nil = 0
 	gripPosZ: number,
 	weaponType: string,
+	-- Bows: place of the mesh and of the string in the Handle frame (the mesh is not the Handle).
+	bow: { position: { x: number, y: number, z: number }, stringZ: number, stringLength: number }?,
 }
 
 local CodeWeaponVisual = {}
 
 local function finitePositive(n: any): boolean
 	return type(n) == "number" and n == n and n > 0 and n < math.huge
+end
+
+local function finite(n: any): boolean
+	return type(n) == "number" and n == n and math.abs(n) < math.huge
 end
 
 local function vec3Ok(v: any): boolean
@@ -73,6 +80,17 @@ function CodeWeaponVisual.validateEntry(entry: any): string?
 	end
 	if type(entry.weaponType) ~= "string" or entry.weaponType == "" then
 		return "weaponType must be a non-empty string"
+	end
+	local bow = entry.bow
+	if bow ~= nil then
+		local at = type(bow) == "table" and bow.position
+		if
+			type(at) ~= "table"
+			or not (finite(at.x) and finite(at.y) and finite(at.z) and finite(bow.stringZ))
+			or not finitePositive(bow.stringLength)
+		then
+			return "bow must hold a finite position and stringZ and a positive stringLength"
+		end
 	end
 	return nil
 end
@@ -151,6 +169,12 @@ function CodeWeaponVisual.new(deps: any)
 		end
 		templates[itemId] = result
 		state[itemId] = "ready"
+		if deps.onReady then
+			local okReady, err = pcall(deps.onReady, itemId)
+			if not okReady then
+				say(itemId .. " ready callback failed: " .. tostring(err))
+			end
+		end
 	end
 
 	-- Returns immediately. Explicit call from the composition root; a second call is a no-op.

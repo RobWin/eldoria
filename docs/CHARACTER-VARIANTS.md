@@ -778,7 +778,7 @@ Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ
 mainly by the other armour pieces, trouser colour, hair and beard; the knights with the new helmets have not been rendered as a lineup; weapons are not rendered; the
 earlier lineup is Blender only, not verified in Studio.
 
-## Human kit format (used by the bandit kit; no human player kit yet)
+## Human kit format, export and bandit kit (no human player kit wired yet)
 
 `src/server/KitRules.luau` can also describe a human kit. Every addition is optional, so the dwarf manifest plans exactly as before (golden plans in `tests/shared/KitRulesGolden.luau`, captured before the change).
 
@@ -789,9 +789,15 @@ earlier lineup is Blender only, not verified in Studio.
 - A `footwear` option may carry `hipHeight`, which overrides the outfit's.
 - `KitRules.problems()` checks all new mesh keys, the four variant keys and the `hipHeight` range (0 to 20 exclusive).
 
-Not done: a kit for human players (export, `LookData` and `FigureLibrary.KITS` entry), Studio checks.
+Export: `blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/characters/export_human_kit.py` writes `kit_human_m.glb` (105 meshes) and `kit_human_f.glb` (103 meshes) to `assets/export/race-heroes-v1/kit/` (ignored by git) and the generated `src/server/KitManifestHumanM.luau` and `KitManifestHumanF.luau`. It reuses `kit_split.py` and the helpers of `export_hero.py`.
 
-### Bandit kit (enemies, Studio UNVERIFIED)
+- One colourway per option: the fixed colours of the first preset in spec order that wears it (the run prints each as `COLOURWAY`). The body paints "shirt" and "trousers" alone and the women's ponytail, which no preset shows, come from the `.blend` library in the colours of the hero preset. So a preset worn through the manifest has the generator's geometry, skin and hair colours, but can show cloth, leather and metal in another option's canonical colour; hero, wayfarer and underwear match in every colour.
+- `face` and `outfit` list all their meshes under `meshes`: `plan()` reads no `colourway` for these two. `hairSide` tints the brows.
+- The export stops unless every preset, rebuilt from the parts, equals its baked meshes (all triangles; colours of tinted meshes, and of fixed ones for the preset that defines the colourway). `tests/shared/KitRulesCases.luau` checks `problems()` and compares the plan of every preset with the triangles per part of its spec recipe.
+
+Not done: upload, `LookData` and `FigureLibrary` wiring, Studio checks.
+
+### Bandit kit (enemies; spawn and attack seen in a local Studio play test)
 
 `tools/gen/characters/export_bandit_kit.py` writes `kit_bandit.glb` (ignored by git) and `src/server/KitManifestBandit.luau`: 110 meshes in this
 format, without `bodyVariants`, plus `hairColours`, a random `order` per slot and `conflicts` (pairs that must not be worn together; `KitRules`

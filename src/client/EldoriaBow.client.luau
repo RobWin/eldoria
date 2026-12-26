@@ -87,7 +87,6 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 	local RangedPose = require(Eldoria:WaitForChild("RangedPose"))
 	local RangedPoseData = require(Eldoria:WaitForChild("RangedPoseData"))
 	local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
-	local RangedWeaponParts = require(Eldoria:WaitForChild("RangedWeaponParts"))
 	local ShotPath = require(Eldoria:WaitForChild("ShotPath"))
 	local BowAmmo = require(script.Parent:WaitForChild("BowAmmo"))
 	local BowArrowView = require(script.Parent:WaitForChild("BowArrowView"))
@@ -142,15 +141,9 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			table.insert(fitRequests, { key = part.key, part = part.key, joint = part.joint })
 		end
 	end
-	local stringZ = nil
-	for _, spec in ipairs(RangedWeaponParts.get("bow")) do
-		if spec.name == "String" then
-			stringZ = spec.position.z
-		end
-	end
 
 	-- What BowIK needs of this body and Tool: { rig, draw, root = joint of the pelvis }, or nil: the keys stay as they are
-	-- (crossbow, a bow model other than the prototype, a body that is incomplete or not R15). Measured for every
+	-- (crossbow, a bow without Handle and String, a body that is incomplete or not R15). Measured for every
 	-- draw, because scales, avatar and grip may have changed since the last one.
 	local function measureFit(character, tool, weaponType, writer)
 		local data = RangedPoseData.get(weaponType)
@@ -161,7 +154,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if not (data and data.draw.solve and rightHand and head and leftGrip) then
 			return nil
 		end
-		if not (tool:FindFirstChild("Handle") and tool:FindFirstChild("String")) then
+		local handle, rest = tool:FindFirstChild("Handle"), tool:FindFirstChild("String")
+		if not (handle and rest) then
 			return nil
 		end
 		-- The weld is what really holds the bow; without it (not made yet) the frames it will be made from.
@@ -188,7 +182,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			leftGrip = leftGrip.CFrame,
 			rightGrip = rightGrip,
 			toolGrip = toolGrip,
-			stringZ = stringZ,
+			stringZ = handle.CFrame:ToObjectSpace(rest.CFrame).Position.Z,
 			leftHand = leftHand.Size,
 			rightHand = rightHand.Size,
 		})
@@ -292,7 +286,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			)
 		then
 			local bare = not pose.remote and outOfAmmo(pose.ammo)
-			bowString.show(character, pose.tool, pose.fit and pose.fit.rig.arrow, bare)
+			bowString.show(character, pose.tool, pose.fit and pose.fit.rig.arrow, bare, pose.ammo)
 		else
 			bowString.hide(character)
 		end
@@ -301,6 +295,15 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		for _, sample in ipairs(result.samples) do
 			pose.samples[sample.part] = sample
 		end
+	end
+
+	-- What this player shoots with the item, by the rule of the server (RangedWeapon.ammoOf).
+	local function ammoOf(owner, item)
+		return RangedWeapon.ammoOf(
+			ItemData.Items,
+			item,
+			owner and owner:GetAttribute(RangedWeapon.AMMO_ATTRIBUTE)
+		)
 	end
 
 	-- Starts a confirmed draw that began `elapsed` seconds ago; returns the pose, or nil without pose data or joints.
@@ -368,7 +371,7 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			poses[character] = pose
 		end
 		pose.tool, pose.weaponType, pose.drawTime = tool, weaponType, item.weaponDrawTime
-		pose.ammo = item.weaponAmmo
+		pose.ammo = ammoOf(Players:GetPlayerFromCharacter(character), item)
 		pose.fit = measureFit(character, tool, weaponType, pose.writer)
 		-- The pose starts a draw only for an answer to a press; the server's confirmation stands for both.
 		poseEvent(character, "press")
@@ -527,7 +530,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 			then nockFrame(character, tool)
 			else nil
 		if from then
-			local ammo = ItemData.Get(item.weaponAmmo)
+			local ammoId = ammoOf(player, item)
+			local ammo = ItemData.Get(ammoId)
 			local hit = Workspace:Raycast(from.Position, aim - from.Position, rayParams)
 			predicted = arrows.predict(
 				from,
@@ -538,7 +542,8 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 					os.clock() - drawSentAt,
 					item.weaponDrawTime
 				),
-				ShotLead.SECONDS
+				ShotLead.SECONDS,
+				ammoId
 			)
 		end
 		ShotLead.released(root.Position + Vector3.new(0, 1.5, 0), predicted ~= nil) -- the origin of the server
@@ -548,14 +553,14 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 		if command == "draw" then
 			drawSentAt = os.clock()
 			drawRemote:FireServer()
-			local ammoId = current.item and current.item.weaponAmmo
+			local ammoId = ammoOf(player, current.item)
 			if outOfAmmo(ammoId) then
 				BowAmmo.warnEmpty(ammoId)
 			end
 		elseif command == "fire" then
 			local aim = aimPoint()
 			releaseRemote:FireServer(aim)
-			shotAmmo = current.item and current.item.weaponAmmo
+			shotAmmo = ammoOf(player, current.item)
 			local empty = outOfAmmo(shotAmmo)
 			predictShot(aim, empty)
 			soundOwed = empty or cooling()

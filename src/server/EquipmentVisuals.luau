@@ -4,10 +4,11 @@
 	R15 character. DISPLAY ONLY, never authoritative: it reads the equipment owner's view and writes
 	nothing back; no durable value depends on it. Placeholder primitives from EquipmentVisualDefs.
 
-	EquipmentVisuals.start(deps) -> controller { markDirty(p), forget(p), destroy() }
+	EquipmentVisuals.start(deps) -> controller { markDirty(p), refresh(), forget(p), destroy() }
 	  deps.view(p) -> { { slot, instanceId, itemId } }  (required; EquipmentOwner view)
 	  deps.warn(text)                                    (optional diagnostics sink)
 	  deps.defs / deps.resolver                          (optional; default ReplicatedStorage.Eldoria)
+	  deps.mesh(itemId) -> (part clone, { size }) or nil  (optional; instead of the primitives, defs with a mesh fit)
 	  deps.kitFor(player) -> kit?                        (optional; the Port injects it. kit = { headgear = (itemId) ->
 	                                                  (layers, libraryFolder)?, buildLayer, lookTexture }: the kit
 	                                                  headgear of a worn head item, see "Kit head" below)
@@ -15,7 +16,9 @@
 	it never yields inside the owner call chain (EquipmentOwner onChanged). Players are tracked only
 	from PlayerAdded to PlayerRemoving; markDirty/forget for an untracked player are ignored.
 
-	EquipmentVisuals.apply(character, list, defs, resolver, kit?) rebuilds synchronously:
+	refresh marks every tracked player dirty (a mesh became ready).
+
+	EquipmentVisuals.apply(character, list, defs, resolver, kit?, meshOf?) rebuilds synchronously:
 	  1. restores every piece this applier hid (EldoriaHiddenBy / EldoriaPrevTransparency),
 	  2. destroys the old Folder EldoriaArmor (ALWAYS: ApplyRaceAppearance recolours every BasePart and
 	     destroys Accessories, so a rebuild never skips as "unchanged"),
@@ -141,13 +144,47 @@ local function restoreHidden(character: any, defs: any)
 	end
 end
 
+-- The uploaded mesh of the item on its limb, in studs. False = not loaded or no such limb: the primitives are built.
+local function buildMesh(character: any, item: any, meshOf: any, model: any): boolean
+	local fit = item.spec.mesh
+	local limb = fit and meshOf and character:FindFirstChild(fit.attachTo)
+	if not limb or not limb:IsA("BasePart") then
+		return false
+	end
+	local part, entry = meshOf(item.itemId)
+	if not part or not entry then
+		return false
+	end
+	part.Name = "ArmorPart1"
+	part.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	part.Anchored = false
+	part.Massless = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	local c0 = CFrame.Angles(0, 0, math.rad(fit.rollDeg))
+		* CFrame.new(fit.offset.x, fit.offset.y, fit.offset.z)
+	part.CFrame = limb.CFrame * c0
+	local weld = Instance.new("Weld")
+	weld.Name = "ArmorWeld"
+	weld.Part0 = limb
+	weld.Part1 = part
+	weld.C0 = c0
+	weld.Parent = part
+	part.Parent = model
+	return true
+end
+
 -- sizeFrom: limb size for the part sizes instead of the real limb's; offsets always follow the real limb.
-local function buildSlot(character: any, item: any, defs: any, sizeFrom: any?): any
+local function buildSlot(character: any, item: any, defs: any, sizeFrom: any?, meshOf: any): any
 	local model = Instance.new("Model")
 	model.Name = "Armor_" .. item.slot
 	model:SetAttribute("Slot", item.slot)
 	model:SetAttribute("ItemId", item.itemId)
 	model:SetAttribute("EldoriaArmorVisual", true)
+	if buildMesh(character, item, meshOf, model) then
+		return model
+	end
 	local spec = item.spec
 	local c = defs.color(spec.colorKey) or { r = 128, g = 128, b = 128 }
 	local color = Color3.fromRGB(c.r, c.g, c.b)
@@ -242,7 +279,14 @@ local function buildKitHead(character: any, item: any, defs: any, kit: any): any
 end
 
 -- Synchronous rebuild (see the header). Returns the new folder. kit: optional, see deps.kitFor.
-function EquipmentVisuals.apply(character: any, list: any, defs: any, resolver: any, kit: any?): any
+function EquipmentVisuals.apply(
+	character: any,
+	list: any,
+	defs: any,
+	resolver: any,
+	kit: any?,
+	meshOf: any?
+): any
 	restoreHidden(character, defs)
 	local old = character:FindFirstChild(FOLDER_NAME)
 	while old ~= nil do
@@ -281,7 +325,7 @@ function EquipmentVisuals.apply(character: any, list: any, defs: any, resolver: 
 			end
 			continue
 		end
-		buildSlot(character, item, defs, if figure then shieldSize else nil).Parent = folder
+		buildSlot(character, item, defs, if figure then shieldSize else nil, meshOf).Parent = folder
 	end
 
 	local hideBy: { [string]: string } = {}
@@ -314,6 +358,7 @@ end
 
 export type Controller = {
 	markDirty: (player: any) -> (),
+	refresh: () -> (),
 	forget: (player: any) -> (),
 	destroy: () -> (),
 }
@@ -398,7 +443,7 @@ function EquipmentVisuals.start(deps: any): Controller
 				kit = found
 			end
 		end
-		local ok, err = pcall(EquipmentVisuals.apply, character, list, defs, resolver, kit)
+		local ok, err = pcall(EquipmentVisuals.apply, character, list, defs, resolver, kit, deps.mesh)
 		if not ok then
 			report("rebuild failed: " .. tostring(err))
 		end
@@ -508,6 +553,11 @@ function EquipmentVisuals.start(deps: any): Controller
 
 	local controller = {} :: Controller
 	controller.markDirty = markDirty
+	function controller.refresh()
+		for player in tracked do
+			markDirty(player)
+		end
+	end
 	controller.forget = forget
 	function controller.destroy()
 		disconnectAll(rootConns)
