@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Eldoria - client animation of the ambient animals in workspace.Wildlife. Motor6D.Transform does not replicate, so
+	Eldoria - client animation of the animals (quadrupeds and birds) in workspace.Wildlife. Motor6D.Transform does not replicate, so
 	every client drives the joints from the replicated attributes "Species" and "WildlifeState" and the root movement
 	(clips: WildlifeClips, vertical root offsets: WildlifeManifest). One PreSimulation connection; animals beyond
 	CULL_DISTANCE rest. Presentation only. Runtime behaviour is UNVERIFIED in Studio.
@@ -103,7 +103,7 @@ local function step(state: any, cameraPos: Vector3?, dt: number)
 	local name =
 		WildlifeClips.ClipFor(species, state.model:GetAttribute("WildlifeState"), state.speed > MOVING_SPEED)
 	local clip = WildlifeClips.CLIPS[species][name]
-	local scale = WildlifeClips.SCALE[species]
+	local scale = WildlifeClips.SCALE[species] or 1
 	if state.clip ~= name then
 		if state.clip then
 			state.time = 0
@@ -127,7 +127,7 @@ local function step(state: any, cameraPos: Vector3?, dt: number)
 	local pose, root = clip.sample(state.time)
 	local ground = manifest[species].ground[name]
 	local lift = if ground
-		then WildlifeClips.Offset(ground.offsets, state.time / clip.duration)
+		then WildlifeClips.Offset(ground.offsets, state.time / ground.duration) -- a clip is whole ground loops long
 		else root.lift * scale
 	for motorName, motor in state.motors do
 		local target: CFrame

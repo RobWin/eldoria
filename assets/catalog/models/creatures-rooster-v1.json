@@ -7,6 +7,12 @@
     "wildlife",
     "farm"
   ],
-  "ids": [],
-  "notes": "Own work (procedural, tools/gen/creatures/rooster.py). Farm rooster, 10-part bird rig (no game animation yet). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "71255485119926",
+      "state": "current"
+    }
+  ],
+  "notes": "Own work (procedural, tools/gen/creatures/rooster.py). Farm rooster, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
 }

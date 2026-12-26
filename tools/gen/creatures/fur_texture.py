@@ -189,7 +189,7 @@ def mark_seams(me):
     bm.free()
 
 
-def thicken_legs(objs, k_max=0.28):
+def thicken_legs(objs, k_max=0.12):
     """Fur variant only: widen the legs near the body (smooth function of height, so both parts of a leg keep one
     shared surface). Scales x/z about the leg's own centre line; triangle counts and UVs are untouched."""
     for pname, o in objs.items():
@@ -205,7 +205,7 @@ def thicken_legs(objs, k_max=0.28):
             c = cl[np.argmin(((cl - np.array(tuple(r))) ** 2).sum(1))]
             ry = np.array([r.y])
             if pname.endswith(("FL", "FR")):  # front legs: bulge peaks mid-height and fades before the shoulder
-                k = 1 + 0.2 * float((sstep(ry, 2.2, 3.0) * (1 - sstep(ry, 3.2, 3.9)))[0])
+                k = 1 + 0.08 * float((sstep(ry, 2.2, 3.0) * (1 - sstep(ry, 3.2, 3.9)))[0])
             else:
                 k = 1 + k_max * float(sstep(ry, 2.2, 3.7)[0])
             r2 = Vector((c[0] + (r.x - c[0]) * k, r.y, c[2] + (r.z - c[2]) * k))
@@ -726,7 +726,7 @@ def update_spec(paths, size, out_blend):
         "generator": "tools/gen/creatures/fur_texture.py",
         "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at "
                       "for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
-        "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated "
+        "geometryNote": "fur variant only: back legs widened by up to 12 % near the body, front legs by up to 8 % mid-height (tapering out at the shoulder), triangles triangulated "
                         "(same counts); the flat variant and the measurements above are the unchanged source .blend",
         "lightingCompensation": "colour lift of up to 20 % on the front and underside of the neck tube (head part, arc "
                                 "parameter s < 4.2, fading with s and with surface facing) to cancel a lighting step "

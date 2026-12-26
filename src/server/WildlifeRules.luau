@@ -24,8 +24,15 @@ local function distance(a: Point, b: Point): number
 	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
-function WildlifeRules.allowedRole(role: any): boolean
-	return role == "sandbox" or role == "realm"
+-- Which animals a place role gets: `ambient` around players, `showcase` around the spawn, `farm` in the villages.
+WildlifeRules.MODES = {
+	hub = { ambient = false, showcase = true, farm = false },
+	sandbox = { ambient = true, showcase = true, farm = false },
+	realm = { ambient = true, showcase = false, farm = true },
+}
+
+function WildlifeRules.modes(role: any): any
+	return (WildlifeRules.MODES :: any)[role]
 end
 
 function WildlifeRules.nearest(position: Point, players: { Point }): (number, Point?)
