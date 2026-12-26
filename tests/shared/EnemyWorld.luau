@@ -11,6 +11,7 @@ local function distance(a: any, b: any): number
 end
 
 -- options: { seed?, walls = { { minX, maxX, minZ, maxZ } }?, path = (from, to) -> { points }?, pathSeconds? }
+-- pits = { box }: places without ground (a ledge, water): a body can get there, but no way counts as clear.
 -- pathSeconds: answers come later, as in Roblox; without it at once.
 -- block = { minX, maxX, minZ, maxZ, y }: solid, its top is y high and nobody gets up there; it hides nobody. Bodies and
 -- players on the ground have y = 0, so a standing height is the height of the ground here. A wall hides: from behind
@@ -33,6 +34,19 @@ function EnemyWorld.new(modules: any, options: any?): any
 				local x = from.x + (to.x - from.x) * index / 40
 				local z = from.z + (to.z - from.z) * index / 40
 				if x >= wall.minX and x <= wall.maxX and z >= wall.minZ and z <= wall.maxZ then
+					return true
+				end
+			end
+		end
+		return false
+	end
+
+	local function overPit(from: any, to: any): boolean
+		for _, pit in ipairs(o.pits or {}) do
+			for index = 0, 40 do
+				local x = from.x + (to.x - from.x) * index / 40
+				local z = from.z + (to.z - from.z) * index / 40
+				if x >= pit.minX and x <= pit.maxX and z >= pit.minZ and z <= pit.maxZ then
 					return true
 				end
 			end
@@ -97,7 +111,7 @@ function EnemyWorld.new(modules: any, options: any?): any
 			return blocked(target, point)
 		end,
 		clear = function(_body: any, from: any, to: any)
-			return not blocked(from, to) and not crossesBlock(from, to)
+			return not blocked(from, to) and not crossesBlock(from, to) and not overPit(from, to)
 		end,
 		ground = function(_body: any, point: any): number?
 			return if onBlock(point) then o.block.y else 0
@@ -117,6 +131,7 @@ function EnemyWorld.new(modules: any, options: any?): any
 		end,
 		halt = function(body: any)
 			body.goal = nil
+			body.halts += 1
 		end,
 		look = function(body: any, point: any)
 			body.lookPoint = if point then { x = point.x, z = point.z } else nil
@@ -157,7 +172,8 @@ function EnemyWorld.new(modules: any, options: any?): any
 
 	-- info: as for brain.adopt; look: direction it faces at first.
 	function world.enemy(template: string, x: number, z: number, info: any?): any
-		local body: any = { x = x, y = 0, z = z, lookX = 1, lookZ = 0, health = 1, template = template }
+		local body: any =
+			{ x = x, y = 0, z = z, lookX = 1, lookZ = 0, health = 1, halts = 0, template = template }
 		table.insert(world.bodies, body)
 		local mind: any = { template = template, sight = 45, walkSpeed = 12 }
 		for key, value in pairs(info or {}) do

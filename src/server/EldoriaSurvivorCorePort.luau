@@ -88,6 +88,22 @@ local wearsShield = noShield
 local shadow = nil -- LedgerShadow (ADR 0027 slice 3a): Studio-only evidence, decides nothing
 local equipmentVisuals = nil -- S5b: EquipmentVisuals controller (display only), started after the owner
 
+-- Display only: tells EldoriaRaceSystem, once per burst of changes, that the worn items changed (it dresses the human kit).
+local wornAnnounced = {} -- [player] = true while the deferred event is pending
+local function announceWorn(player)
+	if wornAnnounced[player] then
+		return
+	end
+	wornAnnounced[player] = true
+	task.defer(function()
+		wornAnnounced[player] = nil
+		local changed = ServerStorage:FindFirstChild("EldoriaWornChanged")
+		if changed then
+			changed:Fire(player)
+		end
+	end)
+end
+
 local combatStarted = false
 local Mobs = nil -- vendor systems/Mobs module table after startCombat()
 local Combat = nil -- vendor systems/Combat module table after startCombat()
@@ -653,6 +669,13 @@ function Port.onCombatHit(fn)
 	end
 	require(root.foundation.Hooks).on("combat:hit", fn)
 	return true
+end
+
+-- Knockback of an enemy (vendor Mobs.push); nothing happens for anything else or before Port.startCombat succeeded.
+function Port.pushEnemy(model, from, studs)
+	if combatStarted and Mobs ~= nil then
+		Mobs.push(model, from, studs)
+	end
 end
 
 --[[
@@ -2299,6 +2322,7 @@ function Port.startEquipment(worldDeps)
 				if equipmentVisuals ~= nil then
 					equipmentVisuals.markDirty(p)
 				end
+				announceWorn(p) -- not tied to the visuals: the kit clothes work without them
 			end,
 			observer = shadow and { worn = shadow.worn, limbo = shadow.limbo },
 		})
@@ -2335,9 +2359,21 @@ function Port.startEquipment(worldDeps)
 		warn("[Eldoria] equipment failed to start: " .. tostring(err))
 		return false
 	end
+	local owned = equipment
+	-- Read bridge of the kit clothes (EldoriaRaceSystem): { [slot] = itemId }, never yields. The handler is set before
+	-- the function is parented, so nobody can find it and wait for one.
+	local getWorn = Instance.new("BindableFunction")
+	getWorn.Name = "EldoriaGetWorn"
+	getWorn.OnInvoke = function(player)
+		local worn = {}
+		for _, piece in owned.view(player) do
+			worn[piece.slot] = piece.itemId
+		end
+		return worn
+	end
+	getWorn.Parent = ServerStorage
 	-- S5b visible armor (display only, never authoritative). Separate pcall: if the applier fails to
 	-- start, equipment still works without visuals.
-	local owned = equipment
 	local okVis, visErr = pcall(function()
 		local EquipmentVisuals = require(script.Parent.EquipmentVisuals)
 		equipmentVisuals = EquipmentVisuals.start({
