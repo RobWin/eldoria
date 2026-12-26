@@ -14,7 +14,18 @@ const lc = s => String(s).toLowerCase();
 
 // ---------------------------------------------------------------- manual corrections (explicit, hand-written)
 // entry id -> preview path relative to <root>/assets/previews. Only files that were opened and show exactly that model.
-export const BLENDER_ALIASES = {};
+export const BLENDER_ALIASES = {
+  'planned-weapon-d12': 'eldoria-weapon-hammer-dwarf-forgehammer-v1/icon-512.png',
+  'planned-weapon-e12': 'eldoria-weapon-hammer-elf-briarclub-v1/icon-512.png',
+  'planned-weapon-g08': 'eldoria-weapon-hammer-goblin-nailclub-v1/icon-512.png',
+  'planned-weapon-o11': 'eldoria-weapon-hammer-orc-spikedclub-v1/icon-512.png',
+  'planned-weapon-h04': 'eldoria-weapon-rapier-v3/icon-512.png',
+  'planned-weapon-t05': 'eldoria-weapon-spear-ogre-v1/icon-512.png',
+  'planned-weapon-l04': 'eldoria-weapon-spear-stormcaller-v1/icon-512.png',
+  'planned-weapon-o15': 'eldoria-weapon-staff-orc-druid-v1/three-quarter.png',
+  'planned-weapon-o14': 'eldoria-weapon-bow-orc-hornbow-v1/front.png',
+  'planned-weapon-d14': 'eldoria-weapon-crossbow-dwarf-heavy-v1/three-quarter.png',
+};
 // entry id -> reason. Pictures that were seen on a contact sheet and do NOT show the entry.
 export const EXCLUDE_BLENDER = {};
 export const EXCLUDE_ROBLOX = {};
