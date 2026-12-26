@@ -41,10 +41,10 @@ local POLL = 0.1
 
 -- One entry per race of the manifest: the enemy type it belongs to and its uploaded asset.
 FigureLibrary.RACES = {
-	{ race = "orc", template = "OrcRaider", assetId = 109647793131260 },
-	{ race = "dwarf", template = "DwarfOutlaw", assetId = 123326976255521 },
-	{ race = "elf_m", template = "ElfRogue", assetId = 112943993004804 },
-	{ race = "elf_f", template = "ElfRogue", assetId = 136130870064193 },
+	{ race = "orc", template = "OrcRaider", assetId = 79877553203088 },
+	{ race = "dwarf", template = "DwarfOutlaw", assetId = 88036136419175 },
+	{ race = "elf_m", template = "ElfRogue", assetId = 118658669717351 },
+	{ race = "elf_f", template = "ElfRogue", assetId = 100093920669602 },
 }
 -- Player races (RaceData ids) and their manifest races; Human and Dwarf wear a modular kit instead (RACE_KITS).
 FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: { [string]: { string } }
@@ -52,7 +52,7 @@ FigureLibrary.PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } } :: 
 export type Kit = { manifest: string, assetId: number }
 -- Player races dressed from separately chosen parts.
 FigureLibrary.KITS = {
-	Dwarf = { manifest = "KitManifest", assetId = 118775841628654 },
+	Dwarf = { manifest = "KitManifest", assetId = 74918127671778 },
 	Human_m = { manifest = "KitManifestHumanM", assetId = 92413348831447 },
 	Human_f = { manifest = "KitManifestHumanF", assetId = 71970169358468 },
 } :: { [string]: Kit }

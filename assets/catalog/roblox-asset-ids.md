@@ -180,7 +180,7 @@ Walk-tested in a local test place only.
 ## Race roster for the disposable test place (2026-12-24, all Approved)
 
 Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`.
-In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf_v2, roster_elf_m and
+In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf, roster_elf_m and
 roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
 only; a published place and the runtime rigs are not verified.
 The elf and orc assets are also the player figures of those races (`CharacterKitWear`, loaded in every place, also the
@@ -188,11 +188,15 @@ hub); Dwarf and Human players wear the modular parts below. Studio UNVERIFIED fo
 
 | Upload | Asset id |
 |---|---|
-| roster_orc.glb (8 presets) | 109647793131260 |
+| roster_orc.glb (8 presets, superseded) | 109647793131260 |
+| roster_orc.glb (8 presets, long hands, 2026-12-26, Approved) | 79877553203088 |
 | roster_dwarf.glb (8 presets; miner cap with candle, superseded) | 103428955986135 |
-| roster_dwarf_v2.glb (8 presets, plain miner cap, 2026-12-25, Approved) | 123326976255521 |
-| roster_elf_m.glb (8 presets, woodland) | 112943993004804 |
-| roster_elf_f.glb (8 presets, woodland) | 136130870064193 |
+| roster_dwarf_v2.glb (8 presets, plain miner cap, 2026-12-25, Approved, superseded) | 123326976255521 |
+| roster_dwarf.glb (8 presets, long hands, 2026-12-26, Approved) | 88036136419175 |
+| roster_elf_m.glb (8 presets, woodland, superseded) | 112943993004804 |
+| roster_elf_m.glb (8 presets, woodland, long hands, 2026-12-26, Approved) | 118658669717351 |
+| roster_elf_f.glb (8 presets, woodland, superseded) | 136130870064193 |
+| roster_elf_f.glb (8 presets, woodland, long hands, 2026-12-26, Approved) | 100093920669602 |
 | roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
 | roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
 
@@ -200,7 +204,8 @@ Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.
 
 | Upload | Asset id |
 |---|---|
-| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours) | 118775841628654 |
+| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours, superseded) | 118775841628654 |
+| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours, long hands, 2026-12-26, Approved) | 74918127671778 |
 
 Studio UNVERIFIED in the game: loading, mesh names, sizes and colours after import.
 

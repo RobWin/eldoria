@@ -359,7 +359,7 @@ Pants stay on the character: a caller has to deal with them, and equip tools aft
 | Item | State |
 |---|---|
 | Dwarf hero kit: male body, four faces, three beards, headgear and hair, four outfits, eight presets | built in Blender (`heroes.py --race dwarf`), draft |
-| Dwarf modular parts export (players pick face, beard, headgear, outfit, skin and hair colour) | uploaded as 118775841628654; Dwarf players choose the parts in the look panel; Studio UNVERIFIED |
+| Dwarf modular parts export (players pick face, beard, headgear, outfit, skin and hair colour) | uploaded as 74918127671778; Dwarf players choose the parts in the look panel; Studio UNVERIFIED |
 | Further dwarf bodies (women), clothes and armour beyond the kit | planned |
 
 ### Dwarf modular parts export
@@ -380,7 +380,7 @@ them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_spli
   inward; garments are fitted on the default head.
 - The export fails unless every preset, rebuilt from the parts, has the triangles and colours of its baked roster meshes.
 
-In the game: the upload is asset 118775841628654 and `src/server/KitManifest.luau` is a copy of the exported manifest.
+In the game: the upload is asset 74918127671778 and `src/server/KitManifest.luau` is a copy of the exported manifest.
 `FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
 picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
 Players choose skin, face, hair or topknot (headgear: none or `dwarf_topknot`), hair colour, beard and outfit separately;
@@ -401,9 +401,9 @@ The hands (`hands.py`, `wrist_end`) now end in a rounded carpal block almost as 
 cover, step, neck and a bent wrist per side (`qa.wristFit`).
 Bounding boxes miss hollows and lips, so it also measures the outline in slices below the arm end (rear depth beside
 the handle channel on wide wrists, how far the rear recedes and how fast the back-of-hand side grows per slice).
-Elf wrists are narrower than a flank beside the channel, so the flank check does not apply to them. Blender sources and specs are rebuilt; **in game the hands stay
-the old ones until the hero GLBs and the dwarf kit are exported and uploaded again** (owner approval; no asset id changed, the
-committed `RosterManifest`/`KitManifest` still describe the old meshes).
+Elf wrists are narrower than a flank beside the channel, so the flank check does not apply to them. The hero rosters and the dwarf
+kit were exported and uploaded again with these hands on 2026-12-26 (ids in `assets/catalog/roblox-asset-ids.md`), and
+`RosterManifest`/`KitManifest` describe the new meshes. Studio UNVERIFIED in the game.
 
 ## Human body types and exported rig data (draft, not verified in Studio)
 
