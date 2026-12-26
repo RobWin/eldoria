@@ -458,21 +458,17 @@ def _stamp_ring(core, glow, radius, half):
                 glow[i] = g
 
 
-def rune_texture(seed):
+def _ember_rune_design(seed, ring, seg):
+    """The ember rune drawing. ring(radius, half) and seg(a, b, half) stamp onto whichever canvas the caller owns."""
     rng = random.Random(seed * 31 + 99)
-    core = [0.0] * (RUNE * RUNE)
-    glow = [0.0] * (RUNE * RUNE)
     half_px = RUNE / 2.0
 
     def pt(radius, ang):
         return (half_px + math.cos(ang) * radius * half_px, half_px + math.sin(ang) * radius * half_px)
 
-    def seg(a, b, w):
-        _stamp_segment(core, glow, a[0], a[1], b[0], b[1], w)
-
     # rings
     for radius, w in ((0.955, 3.2), (0.915, 1.3), (0.835, 2.6), (0.585, 2.6), (0.545, 1.2), (0.30, 2.2), (0.265, 1.1), (0.075, 3.0)):
-        _stamp_ring(core, glow, radius, w)
+        ring(radius, w)
 
     # ticks between the outer rings: 96 ticks, every 4th longer, every 12th a triangle-ish wedge
     for i in range(96):
@@ -551,6 +547,16 @@ def rune_texture(seed):
         ang = j / 8.0 * math.tau + math.pi / 8
         seg(pt(0.10, ang), pt(0.19, ang), 1.4)
         seg(pt(0.19, ang), pt(0.19 + 0.0, ang + 0.0), 1.4)
+
+
+def rune_texture(seed):
+    core = [0.0] * (RUNE * RUNE)
+    glow = [0.0] * (RUNE * RUNE)
+    _ember_rune_design(
+        seed,
+        lambda radius, w: _stamp_ring(core, glow, radius, w),
+        lambda a, b, w: _stamp_segment(core, glow, a[0], a[1], b[0], b[1], w),
+    )
 
     rows = []
     for py in range(RUNE):
@@ -1353,6 +1359,38 @@ def _rune_canvas():
     return RuneCanvas(RUNE), RUNE / 2.0
 
 
+def ember_rune_v2_texture(seed):
+    """Candidate: the ember rune drawn on RuneCanvas geometry (alpha exactly 0 between lines), coloured through fire()."""
+    cv, c = _rune_canvas()
+    _ember_rune_design(
+        seed,
+        lambda radius, w: cv.ring(c, c, radius * c, w),
+        lambda a, b, w: cv.seg(a[0], a[1], b[0], b[1], w),
+    )
+    n = cv.n
+    cut = cv.CUT
+    rows = []
+    for py in range(n):
+        row = bytearray()
+        yy = ((py + 0.5) / n) * 2.0 - 1.0
+        for px in range(n):
+            i = py * n + px
+            core = cv.core[i]
+            g = max(0.0, (cv.glow[i] - cut) / (1.0 - cut))
+            if core < 0.03:
+                core = 0.0
+            a = 1.0 - (1.0 - core) * (1.0 - g * 0.8)
+            if a < 0.02:
+                row += TRANSPARENT
+                continue
+            xx = ((px + 0.5) / n) * 2.0 - 1.0
+            a *= 1.0 - smooth((math.hypot(xx, yy) - 0.975) / 0.02)
+            rch, gch, b = fire(clamp01(0.30 + core * 0.62 + g * 0.35))
+            row += bytes((rch, gch, b, int(255 * clamp01(a) + 0.5)))
+        rows.append(bytes(row))
+    return rows, n
+
+
 def _pt(c, radius, ang):
     return (c + math.cos(ang) * radius * c, c + math.sin(ang) * radius * c)
 
@@ -1548,7 +1586,7 @@ def _frame_job(args):
 
 def _single_job(args):
     kind, seed = args
-    maker = {"glow": glow_texture, "spark": spark_texture, "ring": ring_texture, "rune": rune_texture}.get(kind) or SPELL_SINGLE_MAKERS[kind]
+    maker = {"glow": glow_texture, "spark": spark_texture, "ring": ring_texture, "rune": rune_texture, "rune_v2": ember_rune_v2_texture}.get(kind) or SPELL_SINGLE_MAKERS[kind]
     return maker(seed)
 
 
@@ -1557,6 +1595,8 @@ FLIPBOOKS = {
     "ember_fireball_flipbook": "fireball",
     "ember_smoke_flipbook": "smoke",
 }
+# Explicit-only candidates: written only when --only names them, never by default or group runs.
+EXPLICIT_SINGLES = {"ember_rune_v2": "rune_v2"}
 SINGLES = {"ember_glow": "glow", "ember_spark": "spark", "ember_ring": "ring", "ember_rune": "rune"}
 
 
@@ -1602,6 +1642,8 @@ def main():
     if args.group in ("spell", "all"):
         books.update(SPELL_FLIPBOOKS)
         singles_all.update(SPELL_SINGLES)
+    if args.only in EXPLICIT_SINGLES:
+        singles_all[args.only] = EXPLICIT_SINGLES[args.only]
     with multiprocessing.Pool(args.jobs) as pool:
         for name, kind in books.items():
             if args.only and args.only != name:
