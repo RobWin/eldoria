@@ -2,6 +2,10 @@
 -- Region atmosphere controller (combined place "four" only, FR-002): particle layers around the player, a small pool of
 -- falling leaves, bloom, sun rays and the global wind, all blended by the region weights of the local position.
 -- Never writes Atmosphere, Clouds, Brightness, Sky or ClockTime (WeatherApplier, SkyApplier and the server own them).
+-- It is the only writer of the client Lighting ExposureCompensation, OutdoorAmbient and Ambient: a night lift
+-- (AtmosphereDefs.nightLift of the clock, own ramp 16:30-18:00 / 6:00-7:30) blends them from the values captured at
+-- start towards moonlit targets, per channel max(base, target), independent of region and camera, written only when
+-- changed and restored by stop().
 --
 -- Every INTERVAL (5 Hz) the mix is computed and written; between updates only visible leaves move, and that path creates
 -- no tables. Pools are created once in start(). The particle budget is enforced with a ledger: what each layer emitted
@@ -20,6 +24,8 @@
 --   createLeaves= (count) -> { show(i, rgb), hide(i), move(i, x, y, z, turn), flush(), destroy() }
 --   createPost  = () -> { apply(bloom, rays), setEnabled(boolean), destroy() }?
 --   wind        = { get: () -> any, set: (x, y, z) -> (), restore: (any) -> () }
+--   lighting    = { get: () -> { exposure, outdoor = {r,g,b}, ambient = {r,g,b} } (colours 0..255),
+--                   set: (exposure, outR, outG, outB, ambR, ambG, ambB) -> (), restore: (any) -> () }
 --   connectStep = ((dt) -> ()) -> () -> (),  warn = (string) -> () optional
 -- }
 export type Controller = {
@@ -32,6 +38,7 @@ local RegionAtmosphere = {}
 
 local WIND_EPSILON = 0.05
 local RATE_EPSILON = 0.02
+local LIGHT_EPSILON = 0.001 -- exposure; colour channels (0..255) use 100 times this
 
 function RegionAtmosphere.start(deps: any): Controller
 	local defs = deps.defs
@@ -194,6 +201,48 @@ function RegionAtmosphere.start(deps: any): Controller
 		end
 	end
 
+	-- Night lift of ExposureCompensation, OutdoorAmbient and Ambient: from the values captured at start towards the
+	-- NIGHT_LIGHT targets, per channel max(base, target) so a brighter baseline is never darkened. Independent of region.
+	local light = deps.lighting
+	local savedLight = light.get()
+	local nightLight = defs.NIGHT_LIGHT
+	local base = {
+		savedLight.exposure,
+		savedLight.outdoor.r,
+		savedLight.outdoor.g,
+		savedLight.outdoor.b,
+		savedLight.ambient.r,
+		savedLight.ambient.g,
+		savedLight.ambient.b,
+	}
+	local target = {
+		nightLight.exposure,
+		nightLight.outdoor.r,
+		nightLight.outdoor.g,
+		nightLight.outdoor.b,
+		nightLight.ambient.r,
+		nightLight.ambient.g,
+		nightLight.ambient.b,
+	}
+	local written, wanted = table.clone(base), table.create(7, 0)
+	local lightSet = false
+	local function applyLight(clockTime: number)
+		local lift = defs.nightLift(clockTime)
+		local changed = false
+		for i = 1, 7 do
+			local value = base[i] + math.max(0, target[i] - base[i]) * lift
+			wanted[i] = value
+			if math.abs(value - written[i]) > (if i == 1 then LIGHT_EPSILON else LIGHT_EPSILON * 100) then
+				changed = true
+			end
+		end
+		if changed then
+			table.move(wanted, 1, 7, 1, written)
+			lightSet = true
+			light.set(written[1], written[2], written[3], written[4], written[5], written[6], written[7])
+		end
+	end
+
 	local function clear()
 		lastTick = clock -- what was emitted since the last update is gone too
 		for _, slot in ipairs(slots) do
@@ -228,6 +277,7 @@ function RegionAtmosphere.start(deps: any): Controller
 		for _, slot in ipairs(slots) do
 			account(slot, elapsed)
 		end
+		applyLight(deps.clockTime())
 		setSubmerged(deps.isSubmerged() == true)
 		local cx, cy, cz, fx, fy, fz = deps.focus()
 		if cx == nil then
@@ -335,6 +385,9 @@ function RegionAtmosphere.start(deps: any): Controller
 		end
 		if windSet then
 			deps.wind.restore(savedWind)
+		end
+		if lightSet then
+			light.restore(savedLight)
 		end
 	end
 	return controller

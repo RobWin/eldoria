@@ -5,6 +5,8 @@
 --   AtmosphereDefs.layers                      particle layers, each owned by one region (emitter = FxCommon spec)
 --   AtmosphereDefs.regions[region]             leaves (count, colours), wind, bloom and sun rays of a region
 --   AtmosphereDefs.night(clockTime)            0 by day, 1 at night, linear over dusk (17-19) and dawn (5-7)
+--   AtmosphereDefs.nightLift(clockTime)        0 until 16:30, 1 from 18:00 to 6:00, 0 again at 7:30 (Lighting lift)
+--   AtmosphereDefs.NIGHT_LIGHT                 moonlit Lighting targets (exposure, outdoorAmbient/ambient as 0..255)
 --   AtmosphereDefs.newMix() / mix(weights, clockTime, out)   blends by region weights into a reused table
 --   AtmosphereDefs.leafColour(weights, roll)   palette entry of a region that has leaves, picked by weight
 --   AtmosphereDefs.validate()                  list of problems, empty when the content is usable
@@ -47,6 +49,12 @@ AtmosphereDefs.INTERVAL = 0.2 -- seconds between updates (5 Hz)
 AtmosphereDefs.RESERVE = 0.5 -- seconds of emission kept free in the budget, covers a late update
 AtmosphereDefs.JUMP = 120 -- studs between two updates that count as a teleport
 AtmosphereDefs.REDUCED_MOTION_SCALE = 0.4 -- same share as FxDefs.reducedMotion
+-- Moonlit minimums of the client Lighting values at full night lift (the mountains and the forest are otherwise black).
+AtmosphereDefs.NIGHT_LIGHT = table.freeze({
+	exposure = 0.6,
+	outdoor = table.freeze({ r = 120, g = 125, b = 145 }),
+	ambient = table.freeze({ r = 95, g = 95, b = 110 }),
+})
 AtmosphereDefs.REGIONS = table.freeze({ "humans", "elves", "dwarves", "orcs" })
 -- Leaf motion: spawn ring and height around the player, fall speed (studs/s) and share of the wind they follow.
 AtmosphereDefs.leaf = table.freeze({
@@ -446,12 +454,30 @@ local function weightOf(weights: any, region: string): number
 	return if finite(value) and value > 0 then value else 0
 end
 
-function AtmosphereDefs.night(clockTime: number): number
+-- Hours from noon (0 at noon, 12 at midnight); nil for a non-finite clock.
+local function fromNoon(clockTime: number): number?
 	if not finite(clockTime) then
+		return nil
+	end
+	return math.abs(clockTime % 24 - 12)
+end
+
+function AtmosphereDefs.night(clockTime: number): number
+	local away = fromNoon(clockTime)
+	if away == nil then
 		return 0
 	end
-	local fromNoon = math.abs(clockTime % 24 - 12) -- 0 at noon, 12 at midnight
-	return math.clamp((fromNoon - 5) / 2, 0, 1)
+	return math.clamp((away - 5) / 2, 0, 1)
+end
+
+-- Moonlight lift of the client Lighting values (own, earlier ramp than night()): 0 until 16:30, 1 from 18:00 to 6:00,
+-- back to 0 at 7:30.
+function AtmosphereDefs.nightLift(clockTime: number): number
+	local away = fromNoon(clockTime)
+	if away == nil then
+		return 0
+	end
+	return math.clamp((away - 4.5) / 1.5, 0, 1)
 end
 
 function AtmosphereDefs.newMix(): Mix

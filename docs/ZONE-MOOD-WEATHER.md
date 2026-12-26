@@ -17,6 +17,7 @@ Maps to FR-002 (explore connected regions) and QR-006 (performance), building bl
 | Atmosphere Density/Haze/Glare, Clouds Cover/Density, `Lighting.Brightness` | client `WeatherApplier` only |
 | Atmosphere instance | authored in Studio |
 | `Workspace.GlobalWind`, `EldoriaRegionBloom`, `EldoriaRegionSunRays` (combined place "four" only) | client `EldoriaAtmosphere` only |
+| `Lighting.ExposureCompensation`, `OutdoorAmbient`, `Ambient` (combined place "four" only) | client `EldoriaAtmosphere` only: a night lift (`AtmosphereDefs.nightLift`, 0 until 16:30, 1 from 18:00 to 6:00, 0 from 7:30) blends them from the values captured at start towards exposure 0.6, outdoor 120/125/145 and ambient 95/95/110, per channel never below the base, independent of region; restored on stop. Look UNVERIFIED in Studio. |
 
 Attributes: `WeatherState`, `WeatherPrev`, `WeatherSeq`, `WeatherStart` (server time), `WeatherDuration`. `WeatherPrev` extends the design so a late joiner reproduces the transition. The `WeatherChanged` remote was removed in the commit that switched the client over.
 
