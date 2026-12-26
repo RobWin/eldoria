@@ -885,6 +885,62 @@ local cases: { Case } = {
 			eq(world(ctx, {}).session.view(PLAYER).capacity, 20, "no port keeps the default")
 		end,
 	},
+	{
+		name = "settlement session: two players see and change only their own chest section; stage is per player",
+		run = function(ctx)
+			local invs: { [any]: { [string]: number } } = { a = { Wood = 10 }, b = {} }
+			local port = {
+				projection = function(p: any)
+					return table.clone(invs[p])
+				end,
+				remove = function(p: any, id: string, n: number): any
+					invs[p][id] = (invs[p][id] or 0) - n
+					return true
+				end,
+				grant = function(p: any, id: string, n: number): (any, any)
+					invs[p][id] = (invs[p][id] or 0) + n
+					return true, nil
+				end,
+				worn = function()
+					return {}
+				end,
+				detachWorn = function() end,
+				equipArrived = function() end,
+				isLoaded = function()
+					return true
+				end,
+				alive = function()
+					return true
+				end,
+				inRange = function()
+					return true
+				end,
+				isStudio = function()
+					return true
+				end,
+				clock = function()
+					return 0
+				end,
+				warn = function() end,
+			}
+			local session = ctx.sessionModule.new(ctx.settlement, ctx.getItem, port)
+			session.join("a")
+			session.join("b")
+			local result = session.handle("a", {
+				kind = "deposit",
+				opId = "o1",
+				expectedRevision = session.view("a").revision,
+				itemId = "Wood",
+				quantity = 4,
+			})
+			eq(result.ok, true, "a deposits")
+			eq(#session.view("a").stash, 1, "a sees the wood")
+			eq(#session.view("b").stash, 0, "b sees an empty chest")
+			eq(session.view("b").revision, 0, "b revision untouched")
+			eq(session.stage("a"), "none", "no stage yet")
+			eq(session.stage("nobody"), nil, "no record")
+		end,
+	},
 }
 
 return cases

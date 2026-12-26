@@ -24,6 +24,7 @@
 	Ground: the plot part top, else a ray ignoring characters and the old building.
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -37,6 +38,9 @@ local HideoutBuilder = {}
 
 HideoutBuilder.USE_DISTANCE = 14
 HideoutBuilder.PROMPT_DISTANCE = 10
+-- The stash prompt carries its owner's user id and this tag; EldoriaSettlement.client hides it for everybody else.
+HideoutBuilder.PROMPT_TAG = "EldoriaHideoutStashPrompt"
+HideoutBuilder.OWNER_ATTRIBUTE = "OwnerUserId"
 local MOVE_MARGIN = 3 -- players this close to the footprint are moved before the new building appears
 local MOVE_HEIGHT = 60 -- and only up to this height above the ground
 local ATTRIBUTE = "EldoriaHideoutPlot" -- the client shows its "go to my hideout" button while this is set
@@ -211,6 +215,10 @@ function HideoutBuilder.new(deps: any)
 		local stashPart = parts.Stash
 		if stashPart then
 			local prompt = Instance.new("ProximityPrompt")
+			-- Only a presentation hint: the client of any other player hides the prompt. The Triggered check below
+			-- stays the authority.
+			prompt:SetAttribute(HideoutBuilder.OWNER_ATTRIBUTE, player.UserId)
+			CollectionService:AddTag(prompt, HideoutBuilder.PROMPT_TAG)
 			prompt.ActionText = "Open"
 			prompt.ObjectText = "Hideout stash"
 			prompt.HoldDuration = 0.5

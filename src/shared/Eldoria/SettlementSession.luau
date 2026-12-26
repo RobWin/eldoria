@@ -1074,6 +1074,15 @@ function SettlementSession.new(settlement: any, getItem: (any) -> any, port: any
 	end
 
 	-- The level of the player's workbench, or nil without a section (callers must refuse then).
+	-- The hideout stage of this player ("none", "campfire", "tent", "house"), or nil for a player without a record.
+	function session.stage(player: any): string?
+		local record = records[player]
+		if record == nil then
+			return nil
+		end
+		return stageOf(record)
+	end
+
 	function session.workbenchLevel(player: any): number?
 		local record = records[player]
 		return if record then record.section.workbenchLevel else nil

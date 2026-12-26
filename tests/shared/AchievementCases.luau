@@ -94,7 +94,7 @@ local cases: { Case } = {
 			for _ in pairs(ctx.recipes) do
 				recipes += 1
 			end
-			assert(n == 4 + 17 + recipes + materials + consumables, "unexpected extra counters")
+			assert(n == 4 + 2 + 17 + recipes + materials + consumables, "unexpected extra counters")
 		end,
 	},
 	{
