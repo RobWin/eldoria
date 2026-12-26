@@ -173,6 +173,10 @@ HOOF_BACK = -0.4  # a hind hoof must stay this many studs in front of the rump l
 BELLY_MAX = {"cow": (0.32, 0.48)}
 BELLY_DEFAULT = (0.2, 0.4)
 LEG_CROSS = 0.0  # lower legs of the front and the hind end must not intersect (BVH overlap count)
+# share of the body height up to which a hind lower-leg vertex may be outside the torso: the pig's hock otherwise sticks out
+# of the flank like a fin (a (90,-40) hind fold measures 0.82); the long deer legs fold above the haunch by design
+FIN_MAX = {"pig": 0.7}
+FIN_DEFAULT = 1.0
 UPPER_DOWN = -0.15  # the front upper leg points downward: y of its unit vector (shoulder -> knee) at most this
 
 
@@ -204,13 +208,34 @@ def pose_metrics(joints, verts, polys, root_part, pivot, pose, root):
 
     def belly(a, b):
         return min(v.y for v in world[root_part] if z0 + a * third <= v.z <= z0 + b * third) - low
-    return {"upper_y": max(ups), "knee_h": max(knees), "hoof_back": hoof, "cross": cross,
+    # a leg poking out of the flank like a fin: how high (share of the torso height above the lowest point) the
+    # highest hind lower-leg vertex outside the torso is; a leg lying beside the belly stays low
+    top = max(v.y for v in world[root_part])
+    tree = BVHTree.FromPolygons([tuple(v) for v in world[root_part]], polys[root_part])
+    fin = 0.0
+    for p, vs in world.items():
+        if not p.startswith("LowerLeg_B"):
+            continue
+        for v in vs:
+            share = (v.y - low) / (top - low)
+            if share <= fin:
+                continue
+            odd, origin = 0, Vector(v)
+            while True:
+                hit = tree.ray_cast(origin, Vector((1.0, 0.0, 0.0)))
+                if hit[0] is None:
+                    break
+                odd += 1
+                origin = hit[0] + Vector((1e-4, 0.0, 0.0))
+            if not odd % 2 and tree.find_nearest(v)[3] > 0.02:
+                fin = share
+    return {"upper_y": max(ups), "knee_h": max(knees), "hoof_back": hoof, "cross": cross, "fin": fin,
             "belly_mid": belly(1, 2), "belly_rear": belly(2, 3)}
 
 
 def check_pose(tag, clip_set, m):
     print(f"POSE {tag}: front upper leg y {m['upper_y']:.2f}, knee height {m['knee_h']:.2f}, "
-          f"hind hoof behind rump {m['hoof_back']:.2f}, lower legs crossing {m['cross']}, "
+          f"hind hoof behind rump {m['hoof_back']:.2f}, lower legs crossing {m['cross']}, hind leg out of the flank up to {m['fin']:.2f} of the body height, "
           f"belly gap mid {m['belly_mid']:.2f} rear {m['belly_rear']:.2f}")
     assert m["upper_y"] <= UPPER_DOWN, f"{tag}: the front upper leg points forward (y {m['upper_y']:.2f}), like a leap"
     assert m["knee_h"] <= POSE_KNEE_MAX[clip_set], f"{tag}: a knee is {m['knee_h']:.2f} studs above the ground"
@@ -218,6 +243,7 @@ def check_pose(tag, clip_set, m):
     mid, rear = BELLY_MAX.get(clip_set, BELLY_DEFAULT)
     assert m["belly_mid"] <= mid and m["belly_rear"] <= rear, \
         f"{tag}: the belly hovers {m['belly_mid']:.2f} (middle) / {m['belly_rear']:.2f} (rear) studs above the ground"
+    assert m["fin"] <= FIN_MAX.get(clip_set, FIN_DEFAULT), f"{tag}: a hind leg sticks out of the flank up to {m['fin']:.2f} of the body height, like a fin"
     assert m["cross"] <= LEG_CROSS, f"{tag}: front and hind lower legs intersect ({m['cross']} faces)"
 
 
@@ -343,6 +369,7 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
                                                              "knee_h": max(worst["knee_h"], m["knee_h"]),
                                                              "hoof_back": max(worst["hoof_back"], m["hoof_back"]),
                                                              "cross": max(worst["cross"], m["cross"]),
+                                                             "fin": max(worst["fin"], m["fin"]),
                                                              "belly_mid": max(worst["belly_mid"], m["belly_mid"]),
                                                              "belly_rear": max(worst["belly_rear"], m["belly_rear"])}
                         check_pose(f"{asset_id}/{name}", clip_set, worst)
