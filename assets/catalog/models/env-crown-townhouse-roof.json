@@ -1,0 +1,18 @@
+{
+  "id": "env-crown-townhouse-roof",
+  "summary": "Crown townhouse roof: royal-blue chunky tiled main gable roof with thick ridge and verge beams, braced front gable, stone chimney, lower wing roof with a lit dormer, brown plank porch roof.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "house",
+    "kit",
+    "modular",
+    "roof",
+    "townhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built only: not imported, uploaded or placed."
+}

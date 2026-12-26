@@ -1,0 +1,17 @@
+{
+  "id": "env-crown-townhouse-props",
+  "summary": "Crown townhouse dressing: blue banner with gold border and lion head, wall lanterns, wooden barrel, porch bench, flower planters.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "kit",
+    "modular",
+    "props",
+    "townhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built only: not imported, uploaded or placed."
+}

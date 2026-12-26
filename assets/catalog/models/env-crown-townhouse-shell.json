@@ -1,0 +1,18 @@
+{
+  "id": "env-crown-townhouse-shell",
+  "summary": "Crown townhouse shell: two-storey cream plaster body with brown timber framing on a low grey stone plinth, jettied upper floor, arched plank-door opening, enterable ground floor and left wing joined by a 9 x 12 passage, lit windows, open lean-to porch on the right.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "enterable",
+    "house",
+    "kit",
+    "modular",
+    "townhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,18 @@
+{
+  "id": "env-crown-townhouse-door",
+  "summary": "Crown townhouse door: single arched plank leaf with iron straps and ring handle, 9.6 x 12 studs.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "door",
+    "kit",
+    "modular",
+    "openable",
+    "townhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: at the hinge: the hinge axis foot (x = 0, y = 0, z = 0 at the leaf bottom); the leaf extends +X, the outer face looks to -Y; mount at (-5, -16.5, 0.5) of the house. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built only: not imported, uploaded or placed."
+}
