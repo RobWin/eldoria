@@ -13,6 +13,7 @@ local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local EquipmentVisualDefs = require(ReplicatedStorage.Eldoria.EquipmentVisualDefs)
 local LookData = require(ReplicatedStorage.Eldoria.LookData)
+local HumanKitClothes = require(ReplicatedStorage.Eldoria.HumanKitClothes)
 local CooldownGate = require(ReplicatedStorage.Eldoria.CooldownGate)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 local VisualAssets = require(ServerStorage.EldoriaAssets.AssetLibrary)
@@ -447,9 +448,27 @@ end
 -- What the avatar brings along and a figure does not show.
 local AVATAR_WEAR = { "Accessory", "Shirt", "Pants", "ShirtGraphic", "CharacterMesh" }
 
+-- The kit clothes for what the player wears now, nil for a race whose kit takes none (HumanKitClothes). The bridge
+-- EldoriaGetWorn exists only with its handler, which never yields (Port.startEquipment); without it nothing is worn.
+local function wornClothes(player, raceId, body)
+	local bridge = raceId == "Human" and ServerStorage:FindFirstChild("EldoriaGetWorn")
+	local worn = nil
+	if bridge then
+		local ok, found = pcall(bridge.Invoke, bridge, player)
+		if ok then
+			worn = found
+		else
+			warn("[Eldoria] Could not read the worn items: " .. tostring(found))
+		end
+	end
+	return HumanKitClothes.choice(raceId, body, if type(worn) == "table" then worn else {})
+end
+
 -- Wears the player's figure or modular kit of this race (FigureLibrary) on the own R15 character. false: none, or
 -- it could not be worn (CharacterKitWear has then put the character back).
 local function wearFigure(character, player, raceId)
+	local life = lives[player]
+	life.clothes = nil
 	local ok, worn, reason = pcall(function()
 		local chosen = looks.get(player, raceId)
 		local id, plan, template
@@ -457,10 +476,16 @@ local function wearFigure(character, player, raceId)
 		local kitId = choice and FigureLibrary.kitId(raceId, choice.body)
 		if kitId then
 			id = "kit_" .. string.lower(kitId)
+			-- Read on every wear, so a respawn and a new look keep the clothes.
+			local clothes = wornClothes(player, raceId, choice.body)
+			for slot, option in clothes or {} do
+				choice[slot] = option
+			end
 			plan, template = FigureLibrary.kitPlan(raceId, choice)
 			if not plan then
 				return false, nil
 			end
+			life.clothes = clothes
 		else
 			id = FigureLibrary.playerPreset(raceId, chosen and chosen.figure)
 			if not id then
@@ -648,6 +673,7 @@ local function lifeOf(player, character)
 		redo = false, -- an appearance-only applyRace is due
 		again = false, -- an appearance-only applyRace for the figure (late assets or a new choice)
 		figureWait = false, -- the one thread that waits for the figure assets
+		clothes = nil, -- kit clothes of the latest wear (HumanKitClothes), nil without such a kit
 	}
 	lives[player] = life
 	life.ancestry = character.AncestryChanged:Connect(function()
@@ -1051,6 +1077,25 @@ setLookEvent.Event:Connect(function(player, raceId, look)
 	publishLook(player)
 	local life = lives[player]
 	if selectedRaces[player] == raceId and life and life.character == player.Character then
+		life.again = true
+		runQueue(life)
+	end
+end)
+
+-- Fired by the equipment owner's change hook (Port.startEquipment). Dresses the kit again only when its clothes differ;
+-- a character without a kit wear yet reads the worn items itself.
+local wornChangedEvent = Instance.new("BindableEvent")
+wornChangedEvent.Name = "EldoriaWornChanged"
+wornChangedEvent.Parent = ServerStorage
+
+wornChangedEvent.Event:Connect(function(player)
+	local life = lives[player]
+	local raceId = selectedRaces[player]
+	if not (life and life.clothes and raceId and life.character == player.Character) then
+		return
+	end
+	local clothes = wornClothes(player, raceId, LookData.body(raceId, looks.get(player, raceId)))
+	if clothes and not HumanKitClothes.same(clothes, life.clothes) then
 		life.again = true
 		runQueue(life)
 	end

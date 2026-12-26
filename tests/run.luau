@@ -734,6 +734,7 @@ end
 -- The look catalogue and the per-player choice (#338), both real inside the race script too.
 local lookData = loadPure("src/shared/Eldoria/LookData.luau", "LookData")
 local playerLooks = loadPure("src/server/PlayerLooks.luau", "PlayerLooks")
+local humanKitClothes = loadPure("src/shared/Eldoria/HumanKitClothes.luau", "HumanKitClothes")
 local lookLoc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
 for _, case in ipairs(require("./shared/LookCases")) do
 	table.insert(suites, {
@@ -755,6 +756,7 @@ for _, case in ipairs(require("./shared/RaceRespawnCases")) do
 			load = jointWriterSubject.load,
 			roblox = roblox,
 			lookData = lookData,
+			clothes = humanKitClothes,
 			playerLooks = playerLooks,
 			gate = cooldownGate,
 			visualDefs = movementPoseShieldDefs,
@@ -3512,6 +3514,8 @@ for _, case in ipairs(require("./shared/KitRulesCases")) do
 			data = lookData,
 			loc = lookLoc,
 			headgear = loadPure("src/shared/Eldoria/KitHeadgear.luau", "KitHeadgear"),
+			clothes = humanKitClothes,
+			items = catalog.Items,
 		},
 	})
 end
