@@ -38,6 +38,7 @@ local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local SupplyLoot = require(script.Parent.SupplyLoot)
 local EnemyWeapons = require(script.Parent.EnemyWeapons)
+local KnockbackRules = require(script.Parent.KnockbackRules)
 local EnemyStats = require(script.Parent.EnemyStats)
 local EnemyRankLoot = require(script.Parent.EnemyRankLoot)
 local RangedWeapon = require(ReplicatedStorage.Eldoria.RangedWeapon)
@@ -476,6 +477,25 @@ if
 	end)
 then
 	warn("[Eldoria] weapon wear not installed: weapons do not wear.")
+end
+
+-- Knockback: a melee hit or a thrown spear pushes a surviving enemy away from the attacker. Its own hook, so it does not
+-- depend on the weapon records. No yield. Players are never pushed (Mobs.push knows only enemies).
+if
+	not SurvivorCorePort.onCombatHit(function(ctx)
+		if not (type(ctx.victimHpLeft) == "number" and ctx.victimHpLeft > 0) then
+			return
+		end
+		local item = ItemData.Get(ctx.weapon)
+		local studs = KnockbackRules.studs(item and item.weaponType, ctx.source)
+		local character = ctx.attacker and ctx.attacker.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if studs > 0 and root then
+			SurvivorCorePort.pushEnemy(ctx.victim, root.Position, studs)
+		end
+	end)
+then
+	warn("[Eldoria] knockback not installed: hits do not push enemies.")
 end
 
 -- After every block that wore the worn shield (called by the weapon store); `notice` once per crossed threshold.

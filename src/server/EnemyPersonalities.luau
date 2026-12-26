@@ -14,6 +14,7 @@
 	pace    factors on the walk speed: patrol, chase
 	moves   move id (EnemyMoves) -> how often it is chosen
 	combo   chance of another blow right after one
+	knock   factor on how far a hit pushes it (KnockbackRules), 1 = as usual, 0 = never; a boss is never pushed
 	formation  how a group led by this enemy stands around its target (EnemySquad)
 	calls   warns its camp; voice: whose words it uses (Loc "enemy.<voice>.<bark>"), nil = it does not speak
 	duties  what the members of a camp do while nothing happens, by number
@@ -44,6 +45,7 @@ export type Personality = {
 	pace: { patrol: number, chase: number },
 	moves: { [string]: number },
 	combo: number,
+	knock: number,
 	formation: string,
 	calls: boolean,
 	voice: string?,
@@ -62,6 +64,7 @@ local function personality(fields: any): Personality
 		pace = { patrol = 0.5, chase = 1.25 },
 		moves = { strike = 1 },
 		combo = 0,
+		knock = 1,
 		formation = "swarm",
 		calls = false,
 		boss = false,
@@ -223,6 +226,7 @@ EnemyPersonalities.byTemplate = {
 		drives = { aggression = 0.75, patience = 0.4, caution = 0.4, courage = 0.8, teamwork = 0 },
 		keep = 17,
 		moves = { charge = 3, strike = 2, sweep = 1 },
+		knock = 0.5,
 		formation = "solo",
 	}),
 	Slime = personality({
@@ -243,6 +247,7 @@ EnemyPersonalities.byTemplate = {
 		drives = { aggression = 0.8, patience = 0.3, caution = 0, courage = 1, teamwork = 0 },
 		pace = { chase = 1.1 },
 		moves = { strike = 2, heavy = 2, sweep = 2 },
+		knock = 0.4,
 		formation = "solo",
 	}),
 	ForestGuardian = personality({
@@ -250,6 +255,7 @@ EnemyPersonalities.byTemplate = {
 		drives = { aggression = 0.6, patience = 0.5, caution = 0, courage = 1, teamwork = 0 },
 		pace = { chase = 1.15 },
 		moves = { strike = 2, sweep = 3, heavy = 1 },
+		knock = 0,
 		formation = "solo",
 	}),
 } :: { [string]: Personality }
