@@ -13,10 +13,22 @@
 local TrailMarkers = {}
 
 -- Marker names MeleeAnimator listens to (GetMarkerReachedSignal).
-TrailMarkers.MARKERS = { "TrailOn", "Hit", "TrailOff", "End" }
+TrailMarkers.MARKERS = { "TrailOn", "Hit", "TrailOff", "End", "TrailStart", "TrailEnd", "RecoveryEnd" }
 
-local ON = { TrailOn = true, Hit = true }
-local OFF = { TrailOff = true, End = true, Stopped = true }
+-- Studio export compatibility. These are cue times, not hit authorization or input buffer gates.
+-- Reuse existing keyframe instants so adding markers cannot perturb pose interpolation.
+TrailMarkers.EXPORT_ALIASES = {
+	{ name = "HitStart", at = "Hit" },
+	{ name = "HitEnd", at = "TrailOff" },
+	{ name = "TrailStart", at = "TrailOn" },
+	{ name = "TrailEnd", at = "TrailOff" },
+	{ name = "ComboWindowOpen", at = "TrailOff" },
+	{ name = "ComboWindowClose", at = "End" },
+	{ name = "RecoveryEnd", at = "End" },
+}
+
+local ON = { TrailOn = true, Hit = true, TrailStart = true }
+local OFF = { TrailOff = true, End = true, Stopped = true, TrailEnd = true, RecoveryEnd = true }
 
 -- The streak covers only the outer blade: this share of the blade length, at most this many studs.
 TrailMarkers.SPAN_SHARE = 0.35

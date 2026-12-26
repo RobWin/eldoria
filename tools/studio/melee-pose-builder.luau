@@ -13,8 +13,8 @@
 
 	SOURCE OF TRUTH
 	Pose data: src/shared/Eldoria/MeleePoseData.luau (conventions and tuning notes at its top). Timing
-	authority: src/shared/Eldoria/MeleeAnimations.luau. Both are required from ReplicatedStorage.Eldoria
-	(present in a place built with `rojo build default.project.json`; otherwise the executor copies the two
+	authority: src/shared/Eldoria/MeleeAnimations.luau. TrailMarkers supplies export aliases. All three are required from ReplicatedStorage.Eldoria
+	(present in a place built with `rojo build default.project.json`; otherwise the executor copies the three
 	ModuleScripts there first, as the other tools/studio scripts expect).
 
 	USE (paste into the command bar or a Script, then call the returned functions; e.g. Studio MCP
@@ -50,6 +50,16 @@ local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 
 local MeleePoseData = require(ReplicatedStorage.Eldoria.MeleePoseData)
 local MeleeAnimations = require(ReplicatedStorage.Eldoria.MeleeAnimations)
+local TrailMarkers = require(ReplicatedStorage.Eldoria.TrailMarkers)
+
+local function exportMarkers(emit)
+	for _, name in ipairs(MeleePoseData.MARKER_ORDER) do
+		emit(name, name)
+	end
+	for _, alias in ipairs(TrailMarkers.EXPORT_ALIASES) do
+		emit(alias.name, alias.at)
+	end
+end
 
 local FOLDER_NAME = "MeleePoseSequences"
 local EPSILON = 1e-6
@@ -157,14 +167,14 @@ local function buildSequence(data)
 	sequence.Priority = Enum.AnimationPriority.Action
 	for _, keyframeData in ipairs(data.keyframes) do
 		local keyframe = buildKeyframe(keyframeData)
-		for _, markerName in ipairs(MeleePoseData.MARKER_ORDER) do
-			if math.abs(data.markers[markerName] - keyframeData.time) <= EPSILON then
+		exportMarkers(function(markerName, timingName)
+			if math.abs(data.markers[timingName] - keyframeData.time) <= EPSILON then
 				-- KeyframeMarker instance parented to the Keyframe (Keyframe:AddMarker is not used).
 				local marker = Instance.new("KeyframeMarker")
 				marker.Name = markerName
 				marker.Parent = keyframe
 			end
-		end
+		end)
 		keyframe.Parent = sequence
 	end
 	return sequence
@@ -241,11 +251,11 @@ end
 function Builder.preview(name, rig, speed)
 	requirePlaytest("preview")
 	local track = loadTrack(name, rig)
-	for _, markerName in ipairs(MeleePoseData.MARKER_ORDER) do
+	exportMarkers(function(markerName)
 		track:GetMarkerReachedSignal(markerName):Connect(function()
 			print(string.format("[pose builder] %s marker %s at %.3f", name, markerName, track.TimePosition))
 		end)
-	end
+	end)
 	track:Play(0.05, 1, speed or 1)
 	return track
 end

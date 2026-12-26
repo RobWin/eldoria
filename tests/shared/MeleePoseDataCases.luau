@@ -269,6 +269,24 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "sword export markers keep authored hit and recovery timings",
+		run = function(s)
+			local timing = {}
+			local markers = s.poses.get("sword", 1).markers
+			for _, alias in ipairs(s.trail.EXPORT_ALIASES) do
+				assert(timing[alias.name] == nil and markers[alias.at] ~= nil)
+				timing[alias.name] = markers[alias.at]
+			end
+			assert(timing.TrailStart == markers.TrailOn)
+			assert(timing.HitStart == markers.Hit and timing.HitEnd == markers.TrailOff)
+			assert(timing.TrailEnd == markers.TrailOff and timing.RecoveryEnd == markers.End)
+			assert(timing.ComboWindowOpen < timing.ComboWindowClose)
+			assert(s.trail.next(false, "TrailStart") and not s.trail.next(true, "TrailEnd"))
+			assert(not s.trail.next(true, "RecoveryEnd"))
+			assert(not s.trail.next(false, "HitStart") and s.trail.next(true, "HitEnd"))
+		end,
+	},
+	{
 		name = "trailmarkers TrailOn and Hit switch on, Hit idempotent",
 		run = function(s)
 			local t = s.trail
@@ -314,7 +332,7 @@ local cases: { Case } = {
 				"stop clears; a later Hit (next play) re-enables"
 			)
 			assert(
-				#t.MARKERS == 4 and table.find(t.MARKERS, "TrailOn") and table.find(t.MARKERS, "End"),
+				#t.MARKERS == 7 and table.find(t.MARKERS, "TrailOn") and table.find(t.MARKERS, "End"),
 				"markers"
 			)
 		end,
