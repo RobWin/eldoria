@@ -45,6 +45,7 @@ local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
 local HandTools = require(script.Parent.HandTools)
+local RaceToolGrip = require(script.Parent.RaceToolGrip)
 local EquipmentView = require(ReplicatedStorage.Eldoria.EquipmentView)
 local WeaponConditionProtocol = require(ReplicatedStorage.Eldoria.WeaponConditionProtocol)
 local WeaponConditionOutbox = require(ReplicatedStorage.Eldoria.WeaponConditionOutbox)
@@ -889,6 +890,12 @@ local function makeToolInstance(player, piece)
 				* CFrame.Angles(math.rad(turn.pitchDeg), 0, 0)
 			tool:SetAttribute("BladeAlongHandleY", true) -- MeleeAnimator lays the trail along the blade
 		end
+	end
+
+	-- One-handed swords may be held differently by a race. A template that keeps its authored Grip keeps it here too.
+	local ownGrip = not weaponTemplate or tool:GetAttribute("BladeAlongHandleY") == true
+	if ownGrip and data.weaponType == "sword" and data.twoHanded ~= true then
+		RaceToolGrip.remember(tool, player.Character and player.Character:GetAttribute("RaceId"))
 	end
 
 	tool.Parent = player:FindFirstChildOfClass("Backpack")
@@ -3267,7 +3274,13 @@ local function onPlayerAdded(player)
 		replaceInventory(player, table.clone(JOIN_DEFAULT_INVENTORY))
 	end)
 	-- L7b-2: death drop hook; also covers a character that already exists.
+	local function watchRaceGrip(character)
+		RaceToolGrip.watch(character, function()
+			return if player.Character == character then handToolDeps.tools(player) else {}
+		end)
+	end
 	player.CharacterAdded:Connect(function(character)
+		watchRaceGrip(character)
 		-- G3b-2B: forced grid push for the new character, before hookDeath can yield.
 		if inventories[player] then
 			pushGridSnapshot(player, true)
@@ -3282,6 +3295,7 @@ local function onPlayerAdded(player)
 		hookDeath(player, character)
 	end)
 	if player.Character then
+		watchRaceGrip(player.Character)
 		guardWeapons(player, player.Character)
 		task.spawn(hookDeath, player, player.Character)
 	end

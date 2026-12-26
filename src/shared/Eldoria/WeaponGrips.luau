@@ -108,6 +108,24 @@ function WeaponGrips.enemyLook(weaponType: any, itemId: any): NpcLook?
 	return if short then table.clone(ENEMY_SHORT) else nil
 end
 
+-- Hold of a race for its one-handed swords (players only, RaceToolGrip): turnDeg on top of the item's own pitch, and
+-- gripPosZ when given, also over the one of a code mesh. The Orc's sword poses (OrcSwordPoses) are made for it.
+export type RaceLook = { gripPitchDeg: number, turnDeg: number, gripPosZ: number? }
+local ORC_SWORD_PITCH = -50
+local ORC_SWORD_POS_Z: { [string]: number } = { SwordUndeadGrave = 1.75 }
+
+-- nil = keep the grip. Ask only for one-handed swords.
+function WeaponGrips.raceOverride(raceId: any, itemId: any): RaceLook?
+	if raceId ~= "Orc" then
+		return nil
+	end
+	return {
+		gripPitchDeg = ORC_SWORD_PITCH,
+		turnDeg = ORC_SWORD_PITCH - WeaponGrips.getForItem("sword", itemId).gripPitchDeg,
+		gripPosZ = if type(itemId) == "string" then ORC_SWORD_POS_Z[itemId] else nil,
+	}
+end
+
 -- Item ids whose Studio-authored template may get its Grip rotation replaced.
 WeaponGrips.uprightTemplateItems = { OldSword = true, IronSword = true } :: { [string]: boolean }
 

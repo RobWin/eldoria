@@ -401,7 +401,8 @@ weapon types play what they always played. The key poses follow a video study of
 
 Evidence: `tests/shared/ShieldStrikeCases.luau` (Lune): the key poses, cut direction and edge, at most 60 degrees per joint and
 less than 90 for the sword in ANY 1/60 s (a swing does not start on a frame boundary), the clearances of the sword cuts, and
-every race and body standing, walking, crouched and crouched walking through the real client scripts. Smallest distances there
+every race and body standing, walking, crouched and crouched walking through the real client scripts (except the upright Orc
+with the directional sword, who plays his own clips, measured in `OrcSwordPoseCases`). Smallest distances there
 in studs, asserted (measured): blade to disc 0.1 (0.11) and to the shield arm 0.25 (0.39), right forearm and hand to the disc 0.1 (0.40) and to the
 shield arm 0.15 (0.40), sword to the ground 0.6 (1.16), to torso and legs 0.2 (0.23) and to the head 0.05 (0.10).
 
