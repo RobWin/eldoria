@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-clock-tower-base",
+  "summary": "Clock tower stage 1: 22 x 22 stone base with batter, 9 x 12 arched passage through (front to back), quoins, plinth, arrow slits, corbel table.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "gate",
+    "kit",
+    "modular",
+    "tower",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, ground z = 0, front (street side) at -Y (glTF +Z); stack stage 2 at z = 26. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

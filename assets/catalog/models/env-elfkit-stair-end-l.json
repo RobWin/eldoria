@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-stair-end-l",
+  "summary": "Spiral stair L, last two steps.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "stair"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; angle 35 + 33 * 8.2857, radius R, y = 33. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

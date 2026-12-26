@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-lantern-hanging",
+  "summary": "Hanging tear-shaped lantern.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "lamp",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: top of the chain, hangs down. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

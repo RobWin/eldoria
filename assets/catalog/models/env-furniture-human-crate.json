@@ -1,0 +1,18 @@
+{
+  "id": "env-furniture-human-crate",
+  "summary": "Human crate with a hinged lid, rustic oak with iron bands.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "container",
+    "crate",
+    "furniture",
+    "interior",
+    "kit",
+    "openable"
+  ],
+  "ids": [],
+  "notes": "Pivot: Body: floor point under the middle, front = -Y (glTF +Z); Leaf*: own hinge point. LeafLid: turns about Roblox X by -70 degrees. Hinge data: tools/studio/vr_furniture_data.luau. Built only: not imported, uploaded or placed."
+}

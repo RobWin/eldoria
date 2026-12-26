@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-sign-hanging",
+  "summary": "Hanging tavern sign on an oak bracket with a tankard on both sides.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "lamp",
+    "modular",
+    "sign",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: wall plane at y = 0, arm towards -Y. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

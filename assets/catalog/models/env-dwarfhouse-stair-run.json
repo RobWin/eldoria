@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-stair-run",
+  "summary": "Rock-cut stair run 20 long, 35 steps of 0.5 rise (17.5 in all) rising towards -x, 6.5 studs wide (y -6.5..0) with a slim sloped rail wall and posts at y -7.2..-6.6 (outer face proud by 0.2, inner face recessed in the rail). Clear width 6.0 beside the calm wall panel: room for two dwarves side by side.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "kit",
+    "modular",
+    "stair"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot of the stair at x +10 floor level, centre of the length, on the wall plane (rises towards -x). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

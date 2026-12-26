@@ -1,0 +1,19 @@
+{
+  "id": "env-orchouse-gate-leaf-l",
+  "summary": "Left palisade gate leaf 6.36 x 13.4, runs to +x from the hinge.",
+  "category": "prop",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "door",
+    "hide",
+    "kit",
+    "openable",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: hinge line at the bottom of the leaf, centre of the thickness; outside = -Y; turns about the vertical. Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

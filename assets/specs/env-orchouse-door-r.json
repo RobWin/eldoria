@@ -1,0 +1,75 @@
+{
+  "id": "env-orchouse-door-r",
+  "category": "environment",
+  "description": "Right leaf of the spiked double door, 4.42 x 11.25, runs to -x from the hinge.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 1 meshes (as the wood house kit; one material per mesh)",
+  "dimensions": [
+    4.492,
+    1.781,
+    10.98
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "hinge line at the bottom of the leaf, centre of the thickness; outside = -Y; turns about the vertical",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "leaf",
+      "role": "structure",
+      "triangles": 462,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.49,
+        1.78,
+        10.98
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-orchouse-door-r-collision.glb",
+    "proxies": [
+      {
+        "name": "COL 01 leaf",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes (tilted ones for the roofs); visual meshes CanCollide = false; the leaves have an own Collider part, see docs/OPENABLES.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Blacktusk | trim sheet"
+    ],
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png"
+    ],
+    "note": "sheet already uploaded (assets/studio/trim-sheet-ids.json); nothing new generated",
+    "vertexColour": "Col: grey ambient occlusion only; not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-orchouse-door-r.blend",
+  "generator": "tools/gen/orc_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. Placement, hinges, colliders and collision boxes: tools/studio/vr_orchouse_data.luau (generated). Visual meshes CanCollide = false."
+}

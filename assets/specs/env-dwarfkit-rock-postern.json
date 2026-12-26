@@ -1,0 +1,192 @@
+{
+  "id": "env-dwarfkit-rock-postern",
+  "category": "environment",
+  "description": "Cliff piece 46 x 62 with a cave mouth in front of the 10 x 12 side door; the passage stays clear.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 2 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    48.411,
+    26.508,
+    62.005
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "floor, centre of the side door, y = 0 on the wall face",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 192 studs (checked); larger than the 64 of the module grid by design",
+  "modules": [
+    {
+      "name": "stone",
+      "role": "rock",
+      "triangles": 2940,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        48.41,
+        26.51,
+        62.0
+      ]
+    },
+    {
+      "name": "metal and masonry",
+      "role": "structure",
+      "triangles": 48,
+      "materials": [
+        "Ironpeak | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.6,
+        0.5,
+        15.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfkit-rock-postern-collision.glb",
+    "proxies": [
+      {
+        "name": "COL left",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL right",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL above",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | interior trim sheet",
+    "Ironpeak | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "gold plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          780,
+          300,
+          1010,
+          340
+        ],
+        "maxTexelsPerStud": 10.0
+      },
+      "rock": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 18.0
+      },
+      "stone mid": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfkit-rock-postern.blend",
+  "generator": "tools/gen/dwarf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs in the fortress frame of vr_strongholds.luau. Visual only there: the tool's own parts stay as collision. The gate arch and lancets are narrower than their boxes only above head height.",
+  "collisionSpec": {
+    "rule": "Inside the fortress use the invisible parts of vr_strongholds.luau. Elsewhere use these boxes; visual meshes CanCollide = false.",
+    "proxies": [
+      {
+        "name": "COL left",
+        "fidelity": "Box",
+        "centerStuds": [
+          -14.5,
+          0,
+          22
+        ],
+        "sizeStuds": [
+          17,
+          20,
+          44
+        ]
+      },
+      {
+        "name": "COL right",
+        "fidelity": "Box",
+        "centerStuds": [
+          14.5,
+          0,
+          22
+        ],
+        "sizeStuds": [
+          17,
+          20,
+          44
+        ]
+      },
+      {
+        "name": "COL above",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          0,
+          30
+        ],
+        "sizeStuds": [
+          12,
+          20,
+          33
+        ]
+      }
+    ],
+    "passable": [
+      {
+        "name": "side door",
+        "sizeStuds": [
+          10.0,
+          14.0,
+          12.0
+        ],
+        "centerStuds": [
+          0.0,
+          -7.0,
+          6.0
+        ],
+        "blockedBy": []
+      }
+    ],
+    "nonCollidable": [
+      "glow meshes",
+      "relief, crest, flames"
+    ],
+    "farLod": false
+  }
+}

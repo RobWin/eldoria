@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-platform-s",
+  "summary": "Outer deck sector S, 20 degrees: radial boards, gold inlay, carved rim with pointed lace arches.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "platform"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; radius (inner + outer) / 2 = 38.5, deck surface. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

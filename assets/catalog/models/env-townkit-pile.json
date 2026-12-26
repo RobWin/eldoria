@@ -1,0 +1,18 @@
+{
+  "id": "env-townkit-pile",
+  "summary": "Single mooring pile 16 studs tall (foot 8 below the water, top 8 above) with a chamfered head, rope bands and an iron strap.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "pier",
+    "pile",
+    "townkit",
+    "water"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, z = 0 is the water surface (piles reach below it), front at -Y (glTF +Z). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

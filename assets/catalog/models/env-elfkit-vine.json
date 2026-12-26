@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-vine",
+  "summary": "Hanging leaf strands for deck edges and limbs.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "foliage",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: top middle, hangs down. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

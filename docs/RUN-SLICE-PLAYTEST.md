@@ -4,7 +4,7 @@ Status: **prepared, NOT yet run.** Nothing in this document is evidence. It tell
 
 ## Rules
 
-- Scratch place only. Never the persisted `Eldoria`, `Zentrum`, `Reich-*` places, never a production universe, never publish. No player data.
+- Scratch place only. Never the persisted `Eldoria` (now the hub place), `Zentrum`, `Reich-*` places, never a production universe, never publish. No player data.
 - The shipped flag stays `ENABLED = false` in git. The setup tool turns it on in the scratch copy only.
 - Watch the Rojo trap in [TEST-STRATEGY.md](TEST-STRATEGY.md): before measuring, compare the script sources in the scratch place with the commit under test. Another session's `rojo serve` can overwrite scripts with older code.
 
@@ -61,7 +61,7 @@ Status: **prepared, NOT yet run.** Nothing of this has run in Studio. The expect
 
 ### Prerequisites
 
-- Hub place `88476492267325` and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
+- Hub place `139294693100935` (the old hub `88476492267325` also resolves to "hub") and Humans realm place `75514499572181` (universe `10791440766`), both synced with Rojo from this branch. [DEVELOPMENT.md](DEVELOPMENT.md) asks for a `servePlaceIds` allowlist before live sync; `default.project.json` has none yet.
 - Both saved to the cloud. A teleport loads the cloud version of the target place, not the open Studio file, so expect to need File > Publish to Roblox. Publishing is Robert's decision. Nothing in the repo publishes. [DEPLOYMENT.md](DEPLOYMENT.md) says never to publish unfinished changes to production, so decide first that these places are not live for players.
 - The hub has `RealmGate` parts with a prompt. The Humans realm has `LootContainer`, `ExtractionPoint` (`Kind = "Free"`) and `SpawnZone` markers.
 - Experience Settings > Security > "Allow Mesh / Image APIs". Without it, published places show the map terrain only through the Frame fallback (up to 128 x 128 cells merged into runs, height in 8 shades, 64 x 64 when a noisy map needs more than 4096 Frames); it is coarser than the image.
@@ -94,7 +94,7 @@ In Studio a fresh join of the hub or a realm grants the bow test kit (Shortbow, 
 | 9c | Open the map, right click (or "Clear waypoint"), close it. | The HUD goes back to the nearest exit. |
 | 9d | Check for overlaps at the top of the screen while a notification shows: compass, notification, run panel; and the progress of "Abort run" / extraction. | Record what covers what. Notifications can cover the compass while shown; the run panel stays readable. |
 | 10 | Walk to a camp (enemies appear within 350 studs). Find a boss camp. Fight. | Up to 4 enemies per camp. A boss has an outline and a health bar (Bandit Captain, Goblin Warlord or Grave Knight) and drops a weapon when killed. A killed enemy does not come back for 600 s. |
-| 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. Loot is personal per player: every player opens it once per 180 s refill time (a second player opening it gets own loot; the lid follows the last opener). At a camp without `GuardSite` it opens even while the enemies live; for guarded sites see step 11a. |
+| 11 | Open a chest at a camp (hold 0.8 s). | A chest stands at the guarded containers. It refills after 180 s. At a camp without `GuardSite` it opens even while the enemies live; for guarded sites see step 11a. |
 | 11a | At a shipwreck or burial mound with guards, try the chest before the fight, after killing some guards, and after killing all of them. Then go more than 500 studs away and come back within 10 minutes. Also open a chest at a well or hidden cellar. | "Die Wachen leben noch. Besiege sie zuerst!" until the last guard is dead (up to 1 s later), then the chest opens. On an early return it is still open (or empty until its refill). More than 600 s after the kills the guards are back when you come from outside 500 studs, and the chest is locked again. Wells and cellars open at once. |
 | 12 | With at least one looted item, follow the arrow to an extraction point. Use "Extract" (hold 0.5 s) and stay within 12 studs for 5 s. | "Extracting: stay inside the zone". After 5 s "Extracted: your loot and gear come with you to the hub (not saved)". Leaving the zone cancels it. With nothing looted you get "Extraction cancelled: you have nothing to extract yet" after the 5 s; use "Abort run" to leave. |
 | 12a | Keep the equipment on for the extraction of step 12. In another run extract with nothing but worn equipment. | The extraction is accepted. Back in the hub the same pieces are worn, none of them is also in the backpack or the chest. |

@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-buttress",
+  "summary": "Facade buttress 6 wide, 61 high: splayed foot, two set-offs, chevron and diamond relief, corbelled cap. Covers one pilaster of the tool (x 20, 44, 72, 106).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "buttress",
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the pilaster, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

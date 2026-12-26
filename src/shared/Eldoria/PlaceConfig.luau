@@ -25,7 +25,8 @@ export type Boot = {
 local PlaceConfig = {}
 
 PlaceConfig.UNIVERSE_ID = 10791440766
-PlaceConfig.HUB_PLACE_ID = 88476492267325
+PlaceConfig.HUB_PLACE_ID = 139294693100935 -- hub place and teleport return target (owner decision 2026-12-25)
+PlaceConfig.LEGACY_HUB_PLACE_ID = 88476492267325 -- old "Zentrum" place; still role "hub", never a realm
 PlaceConfig.REALMS = table.freeze({
 	Humans = 75514499572181,
 	Elves = 125591122962083,
@@ -117,7 +118,7 @@ function PlaceConfig.role(placeId: any, gameId: any): Role
 	if gameId ~= PlaceConfig.UNIVERSE_ID then
 		return "sandbox"
 	end
-	if placeId == PlaceConfig.HUB_PLACE_ID then
+	if placeId == PlaceConfig.HUB_PLACE_ID or placeId == PlaceConfig.LEGACY_HUB_PLACE_ID then
 		return "hub"
 	end
 	if PlaceConfig.realmOf(placeId) ~= nil then

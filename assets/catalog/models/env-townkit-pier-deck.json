@@ -1,0 +1,18 @@
+{
+  "id": "env-townkit-pier-deck",
+  "summary": "Pier deck module 16 x 12 studs: oak planks in a random bond on edge beams and joists, four rope-wrapped corner piles, mooring cleats and a back rail; deck top 4 above the water.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "deck",
+    "kit",
+    "modular",
+    "pier",
+    "townkit",
+    "water"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, z = 0 is the water surface (piles reach below it), front at -Y (glTF +Z). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

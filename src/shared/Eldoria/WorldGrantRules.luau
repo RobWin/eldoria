@@ -97,143 +97,75 @@ function WorldGrantRules.allowNotify(
 	return true
 end
 
--- ===== loot chest state machine =====
--- A chest keeps its rolled loot (pendingRoll) until a player can take it: a full inventory keeps
--- the chest open and the roll; an invalid roll is dropped; success closes the chest until refill.
+-- ===== loot container state machine (treasure chests and house containers) =====
+-- A container keeps what it rolled (pending, one entry per roll) until a player can take it: a full inventory keeps
+-- the container open and the roll; an invalid roll is dropped; the last granted roll closes it until the refill. A
+-- roll without items (empty container) closes it at once and asks nobody for a grant. paid = something of this fill was
+-- granted already, so a rest that is dropped later closes the container instead of rolling again.
 
 export type Roll = { itemId: string, count: number }
-export type Chest = { open: boolean, busy: boolean, pendingRoll: Roll? }
+export type Container = { open: boolean, busy: boolean, pending: { Roll }?, paid: boolean }
+export type Search = {
+	outcome: string, -- "closed" | "busy" | "empty" | "granted" (at least one) | "kept" | "dropped"
+	granted: { Roll },
+	dropped: { Roll },
+}
 
-function WorldGrantRules.newChest(): Chest
-	return { open = true, busy = false, pendingRoll = nil }
+function WorldGrantRules.newContainer(): Container
+	return { open = true, busy = false, pending = nil, paid = false }
 end
 
--- Returns the roll to grant, or nil when the chest is closed or a grant is in flight. Rolls only
--- when no roll is pending.
-function WorldGrantRules.chestBegin(chest: Chest, roll: () -> (string, number)): Roll?
-	if not chest.open or chest.busy then
-		return nil
+-- One search. `roll` is asked only when nothing is pending; `grant` once per pending roll and returns (ok, code) like
+-- normalize; it must not throw. A granted or dropped roll leaves `pending` before the next one is tried, so no roll is granted twice.
+function WorldGrantRules.search(
+	container: Container,
+	roll: () -> { Roll },
+	grant: (Roll) -> (boolean, string?)
+): Search
+	local result: Search = { outcome = "closed", granted = {}, dropped = {} }
+	if not container.open then
+		return result
+	elseif container.busy then
+		result.outcome = "busy"
+		return result
 	end
-	if chest.pendingRoll == nil then
-		local itemId, count = roll()
-		chest.pendingRoll = { itemId = itemId, count = count }
+	local pending = container.pending or table.clone(roll())
+	container.pending = pending
+	if #pending == 0 then
+		container.open = false
+		container.pending = nil
+		result.outcome = "empty"
+		return result
 	end
-	chest.busy = true
-	return chest.pendingRoll
-end
-
--- Applies the grant result. Returns "granted" | "kept" | "dropped".
-function WorldGrantRules.chestFinish(chest: Chest, ok: boolean, code: string?): string
-	chest.busy = false
-	if ok then
-		chest.open = false
-		chest.pendingRoll = nil
-		return "granted"
-	end
-	if code == "invalid" then
-		chest.pendingRoll = nil
-		return "dropped"
-	end
-	return "kept"
-end
-
-function WorldGrantRules.chestRefill(chest: Chest)
-	chest.open = true
-end
-
--- ===== personal loot chest (owner decision: containers give personal loot per player) =====
--- One Chest state per UserId plus its refill time, so every player opens a chest once per cooldown. The
--- caller injects `now` (fake clock in tests). A closed entry is kept until its refill time, also across
--- leave and rejoin, and pruned after; an open entry (possibly with a pending roll) is pruned on leave.
-
-export type PersonalEntry = { chest: Chest, refillAt: number?, left: boolean }
-export type PersonalChest = { entries: { [number]: PersonalEntry } }
-
-function WorldGrantRules.newPersonalChest(): PersonalChest
-	return { entries = {} }
-end
-
--- Removes closed entries whose refill time has passed (they equal an absent entry).
-function WorldGrantRules.personalPrune(personal: PersonalChest, now: number)
-	for userId, entry in pairs(personal.entries) do
-		if
-			not entry.chest.open
-			and entry.refillAt ~= nil
-			and now >= entry.refillAt
-			and not entry.chest.busy
-		then
-			personal.entries[userId] = nil
+	container.busy = true
+	local index = 1
+	while index <= #pending do
+		local ok, code = grant(pending[index])
+		if ok == true then
+			container.paid = true
+			table.insert(result.granted, table.remove(pending, index) :: Roll)
+		elseif code == "invalid" then
+			table.insert(result.dropped, table.remove(pending, index) :: Roll)
+		else
+			index += 1
 		end
 	end
+	container.busy = false
+	if #pending == 0 then
+		container.pending = nil
+		-- Only dropped rolls: the container stays open and the next search rolls again.
+		container.open = not container.paid
+	end
+	result.outcome = if #result.granted > 0
+		then "granted"
+		elseif #result.dropped > 0 then "dropped"
+		else "kept"
+	return result
 end
 
--- True when the user may open the chest now (never opened, refilled, or an open entry).
-function WorldGrantRules.personalIsOpen(personal: PersonalChest, userId: number, now: number): boolean
-	local entry = personal.entries[userId]
-	if entry == nil then
-		return true
-	end
-	if entry.chest.open then
-		return true
-	end
-	return entry.refillAt ~= nil and now >= entry.refillAt
-end
-
--- Like chestBegin for one user. Returns the roll to grant, or nil (closed, cooling down or busy).
-function WorldGrantRules.personalBegin(
-	personal: PersonalChest,
-	userId: number,
-	now: number,
-	roll: () -> (string, number)
-): Roll?
-	WorldGrantRules.personalPrune(personal, now)
-	local entry = personal.entries[userId]
-	if entry == nil then
-		entry = { chest = WorldGrantRules.newChest(), refillAt = nil, left = false }
-		personal.entries[userId] = entry
-	end
-	local current = entry :: PersonalEntry
-	if not current.chest.open and current.refillAt ~= nil and now >= current.refillAt then
-		WorldGrantRules.chestRefill(current.chest)
-		current.refillAt = nil
-	end
-	current.left = false
-	return WorldGrantRules.chestBegin(current.chest, roll)
-end
-
--- Applies the grant result for one user (see chestFinish). A success starts the cooldown.
-function WorldGrantRules.personalFinish(
-	personal: PersonalChest,
-	userId: number,
-	now: number,
-	ok: boolean,
-	code: string?,
-	cooldown: number
-): string
-	local entry = personal.entries[userId]
-	if entry == nil then
-		return "dropped"
-	end
-	local outcome = WorldGrantRules.chestFinish(entry.chest, ok, code)
-	if outcome == "granted" then
-		entry.refillAt = now + cooldown
-	elseif entry.left and entry.chest.open then
-		personal.entries[userId] = nil -- the player left while the grant was in flight
-	end
-	return outcome
-end
-
--- PlayerRemoving: an open entry (and its pending roll) goes; a closed one stays until its refill.
-function WorldGrantRules.personalLeave(personal: PersonalChest, userId: number)
-	local entry = personal.entries[userId]
-	if entry == nil then
-		return
-	end
-	if entry.chest.busy then
-		entry.left = true
-	elseif entry.chest.open then
-		personal.entries[userId] = nil
-	end
+function WorldGrantRules.refill(container: Container)
+	container.open = true
+	container.paid = false
 end
 
 return WorldGrantRules

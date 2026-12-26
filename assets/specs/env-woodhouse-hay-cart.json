@@ -1,0 +1,114 @@
+{
+  "id": "env-woodhouse-hay-cart",
+  "category": "environment",
+  "description": "Two-wheeled farm cart with a load of hay, shafts towards the front.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 3 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    7.186,
+    11.713,
+    6.953
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground, middle under the axle",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "cart",
+      "role": "structure",
+      "triangles": 1132,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.4,
+        11.03,
+        5.02
+      ]
+    },
+    {
+      "name": "straw",
+      "role": "structure",
+      "triangles": 162,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.75,
+        7.75,
+        3.22
+      ]
+    },
+    {
+      "name": "strands",
+      "role": "structure",
+      "triangles": 90,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        7.19,
+        8.11,
+        6.91
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-woodhouse-hay-cart-collision.glb",
+    "proxies": [
+      {
+        "name": "COL 01 cart",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 02 load",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes (tilted ones for the roofs); visual meshes CanCollide = false; the leaves have an own Collider part, see docs/OPENABLES.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet",
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Blacktusk | trim sheet",
+      "Greenvale | trim sheet"
+    ],
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png",
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "note": "both sheets already uploaded (assets/studio/trim-sheet-ids.json); nothing new generated; one sheet per mesh; colour variation by choosing different boards of a cell",
+    "vertexColour": "Col: grey ambient occlusion only; not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-woodhouse-hay-cart.blend",
+  "generator": "tools/gen/wood_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. Placement, hinges, colliders and collision boxes: tools/studio/vr_woodhouse_data.luau (generated). Visual meshes CanCollide = false."
+}

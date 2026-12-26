@@ -1,0 +1,104 @@
+{
+  "id": "env-furniture-dwarf-crate",
+  "category": "environment",
+  "description": "Dwarven crate with a hinged lid, cut stone and dark iron with runes and rivets.",
+  "maxTriangles": 3300,
+  "maxTrianglesPerMesh": 3300,
+  "budgetBasis": "3300 for the whole piece, every mesh below 3000 (furniture brief: about 1000 to 3000 triangles); one material",
+  "dimensions": [
+    1.8,
+    1.845,
+    1.766
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "Body: floor point under the middle, front = -Y (glTF +Z); Leaf*: own hinge point",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "Body",
+      "role": "structure",
+      "triangles": 1996,
+      "materials": [
+        "Ironpeak | trim sheet | no normal"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.8,
+        1.8,
+        1.58
+      ]
+    },
+    {
+      "name": "LeafLid",
+      "role": "structure",
+      "triangles": 360,
+      "materials": [
+        "Ironpeak | trim sheet | no normal"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.77,
+        1.83,
+        0.33
+      ],
+      "hinge": {
+        "originStuds": [
+          0.0,
+          1.587,
+          -0.84
+        ],
+        "axis": "x",
+        "hingeSign": -1,
+        "openAngle": 70.0
+      }
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-furniture-dwarf-crate-collision.glb",
+    "proxies": [
+      {
+        "name": "COL Body",
+        "module": "Body",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL LeafLid",
+        "module": "LeafLid",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "one box per object; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | trim sheet | no normal"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Ironpeak | trim sheet | no normal"
+    ],
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png"
+    ],
+    "note": "no normal map on purpose (too coarse at furniture scale): SurfaceAppearance with ColorMap and RoughnessMap",
+    "vertexColour": "Col: grey ambient occlusion only",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-furniture-dwarf-crate.blend",
+  "generator": "tools/gen/furniture_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. LeafLid: turns about Roblox X by -70 degrees. Hinge data: tools/studio/vr_furniture_data.luau (generated)."
+}

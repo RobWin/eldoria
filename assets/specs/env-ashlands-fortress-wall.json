@@ -1,0 +1,166 @@
+{
+  "id": "env-ashlands-fortress-wall",
+  "category": "environment",
+  "description": "Blackfang fortress curtain wall, straight segment: battered basalt-block body in six sections with fang buttresses, machicolation corbels, a walkable wall walk with a spiked parapet and merlons, arrow slits, iron belt, glowing fissures, banner and skull; LOD0/1/2 provided.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    48.0,
+    30.003,
+    46.786
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "grid-cell minimum corner; length 13.44 m (48 studs) along +X, 2 cells deep (y 0..8.96), outer face -Y, wall centre line y = 4.48 m, wall walk at 8.4 m",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "structure",
+      "triangles": 1738,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        3,
+        2,
+        3
+      ],
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "Blackfang fortress curtain wall, straight segment: battered basalt-block body in six sections with fang buttresses, machicolation corbels, a walkable wall walk with a spiked parapet and merlons, arrow slits, iron belt, glowing fissures, banner and skull; LOD0/1/2 provided.",
+      "extentStuds": [
+        48.0,
+        30.0,
+        46.79
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 168,
+      "export": "assets/export/env-ashlands-fortress-wall-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 88,
+      "export": "assets/export/env-ashlands-fortress-wall-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-fortress-wall-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall body",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall walk",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front parapet",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "blacktusk-trim (uploaded realm sheet, ids in assets/studio/trim-sheet-ids.json 'Blacktusk | trim sheet'; 1024x1024, 4x4 cells, 16-stud period)",
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png"
+    ],
+    "cells": [
+      "basalt blocks",
+      "basalt rough",
+      "basalt ash",
+      "raw plank",
+      "plank weathered",
+      "plank roof red",
+      "hide",
+      "lashing rope",
+      "log bark",
+      "red cloth",
+      "bone",
+      "iron dull",
+      "packed earth",
+      "ash light",
+      "ember",
+      "lava crust"
+    ],
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "dustSwitchedFaces": {
+      "lod0": 0,
+      "lod1": 0,
+      "lod2": 0
+    },
+    "provenance": "procedural: tools/gen/realm_trim.py (reuses tools/gen/ashlands_trim.py cells and gv_trim helpers); no external image or generative service",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "sheet uploaded (ids in assets/studio/trim-sheet-ids.json); this model is not uploaded, not imported into Studio",
+    "cellMap": {
+      "basalt blocks": {
+        "cell": "basalt blocks",
+        "how": "alias"
+      },
+      "basalt dark": {
+        "cell": "basalt ash",
+        "how": "alias"
+      },
+      "bone": {
+        "cell": "bone",
+        "how": "alias"
+      },
+      "char wood": {
+        "cell": "log bark",
+        "how": "alias"
+      },
+      "ember orange": {
+        "cell": "ember",
+        "how": "alias"
+      },
+      "iron": {
+        "cell": "iron dull",
+        "how": "alias"
+      },
+      "lava crust": {
+        "cell": "lava crust",
+        "how": "alias"
+      },
+      "red cloth": {
+        "cell": "red cloth",
+        "how": "alias"
+      }
+    }
+  },
+  "source": "assets/source/env-ashlands-fortress-wall.blend",
+  "generator": "tools/gen/ashlands_kit.py (fort builders, env-ashlands-fortress-wall)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py",
+  "approval": "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio",
+  "notes": "Snaps end to end every 13.44 m (48 studs) along +X at the same centre line; mate with fortress-corner-tower stub (x = 8.96 from its origin), gatehouse ends and the wall variants. Wall walk deck is flush with the stair, breach and tower stubs (8.4 m).",
+  "world": "ashlands",
+  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
+}

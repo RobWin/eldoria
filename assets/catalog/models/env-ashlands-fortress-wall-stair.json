@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-wall-stair",
+  "summary": "Fortress wall segment with a steep stone stair ramp up the rear face to the wall walk, charred stake rail and a skull.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "wall",
+    "stair"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

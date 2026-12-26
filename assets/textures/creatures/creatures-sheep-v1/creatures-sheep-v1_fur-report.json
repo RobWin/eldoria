@@ -1,0 +1,90 @@
+{
+ "assetId": "creatures-sheep-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_sheep.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Sheep_Fur",
+ "sourceBlend": {
+  "path": "assets/source/creatures-sheep-v1.blend",
+  "sha256": "28481e9c051197639a8b6c1bce2531e66374c47fb92fd22b7cf92604c7b66880"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-sheep-v1-fur.blend",
+  "sha256": "2261ba9b02bcf10a39b163541a7b40d42ba10ab0a6aeabf422634d6691689985"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-sheep-v1_color.png",
+   "sha256": "5d667344f966a2bd6862a837ddd080ddd518548406d3ded5405cd9e818df1b60",
+   "bytes": 1357729
+  },
+  "normal": {
+   "file": "creatures-sheep-v1_normal.png",
+   "sha256": "db4cc0ddbb80dea237d9b3733f37e2ec58df40e5c4a2c36d0157ded5d84954d6",
+   "bytes": 1853338
+  },
+  "roughness": {
+   "file": "creatures-sheep-v1_roughness.png",
+   "sha256": "05213becff0c91be213abd1e590f8826f6805fd41eea89876eb910e2950dd927",
+   "bytes": 395733
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.7507,
+  "metresPerTexel": 0.00223,
+  "triangles": 11080,
+  "meanSrgb": [
+   0.73,
+   0.68,
+   0.595
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
+  "probes": {
+   "wool": {
+    "point": [
+     0.0,
+     -0.21,
+     0.7868
+    ],
+    "faces": 18,
+    "meanSrgb": [
+     0.879,
+     0.831,
+     0.731
+    ]
+   },
+   "leg": {
+    "point": [
+     0.1202,
+     -0.2674,
+     0.2803
+    ],
+    "faces": 19,
+    "meanSrgb": [
+     0.414,
+     0.353,
+     0.302
+    ]
+   },
+   "hoof": {
+    "point": [
+     0.1204,
+     -0.294,
+     0.0
+    ],
+    "faces": 133,
+    "meanSrgb": [
+     0.16,
+     0.134,
+     0.116
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-sheep-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}

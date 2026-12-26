@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-root-door-s",
+  "summary": "Root arch with lanterns around the root door S.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "door",
+    "elfkit",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; angle 0, radius R, ground. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

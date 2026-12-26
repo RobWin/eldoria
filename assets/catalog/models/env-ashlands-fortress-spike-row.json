@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-spike-row",
+  "summary": "Defensive spike row, 16-stud snap segment: charred sill with nine tall outward-leaning stakes and two iron caltrops.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "spikes",
+    "approach"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

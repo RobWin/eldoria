@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-house-facade-court",
+  "summary": "Court return of the corner dwelling, 18 x 17.5: 8.6 x 12 door opening with 0.25 linings and corbel wedges (8.1 clear; the plinth stops at the door, one 0.25 threshold is the only thing in the doorway), stepped crown, outer pilasters, lamp niche, rune band, cornice. Symmetric about the door, so it serves both corners. Relief below 1.0.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the door, on the facade plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

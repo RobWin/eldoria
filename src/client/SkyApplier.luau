@@ -1,6 +1,7 @@
 --!strict
 -- Client sky applier (rotating skies, FR-002). The ONLY writer of the Sky Skybox* properties. Reads the sky id
--- the server publishes (all clients show the same one), preloads the six textures, then writes them. "Original"
+-- the server publishes (the root may remap it per client: in the combined place "four" it passes the region sky of
+-- the local position via SkyDefs.skyFor; elsewhere all clients show the same one), preloads the six textures, then writes them. "Original"
 -- (or an unknown or missing id) restores the values captured from the place's own Sky before the first write;
 -- if this applier had to create the Sky, Original removes it again. No crossfade: the swap is a single write.
 -- Local writes stay on this client; the server never writes these properties.

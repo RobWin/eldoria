@@ -674,13 +674,21 @@ local cases: { Case } = {
 			local directorAt = string.find(server, "CampDirector.new(", 1, true)
 			expect(at and directorAt and at < directorAt, "realm only")
 			local block = string.sub(server, at :: number, string.find(server, "\nend\n", at, true) :: number)
-			expect(has(block, "RealmEnemies.roster(camps, realm)"))
+			expect(has(block, "RealmEnemies.roster(camps, realm, regionOf)"))
 			expect(has(block, "require(script.Parent.RealmLayout).get().camps"))
 			expect(has(block, "PlaceConfig).realmOf(game.PlaceId)"))
 			for _, kind in ipairs({ "OrcRaider", "DwarfOutlaw", "ElfRogue" }) do
 				expect(has(block, kind .. " = " .. string.upper(kind) .. ","), kind .. " archetype")
 			end
-			expect(has(block, "makeEnemy(") and has(block, "isAlive = isAliveEnemy"))
+			expect(
+				has(block, 'if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant')
+			)
+			expect(
+				has(block, "makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)"),
+				"the post reaches the enemy mind"
+			)
+			expect(has(block, "isAlive = isAliveEnemy"))
+			expect(has(block, "spawn = RealmEnemies.spawner(archetypes, {"), "one spawn port")
 			expect(has(block, "RealmEnemies.livingPositions(Players:GetPlayers())"))
 			expect(has(block, "if RealmEnemies.mayDestroy(model) then"))
 			expect(has(block, "script.Destroying:Connect(") and has(block, "director.shutdown()"))
@@ -694,6 +702,235 @@ local cases: { Case } = {
 				) ~= nil
 			)
 			expect(has(server, "if config.Boss then") and has(server, 'Instance.new("Highlight")'))
+		end,
+	},
+	{
+		name = "realm enemies: an authored camp mans every place and the pack wraps",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 5 do
+				table.insert(spawns, { x = n, y = n, z = 0, instance = "p" .. n })
+			end
+			local function camp(authored: boolean?, kind: string?): any
+				return { x = 0, z = 0, boss = false, spawns = spawns, authored = authored, guardKind = kind }
+			end
+			for index = 1, 5 do
+				local camps: { any } = {}
+				for _ = 1, index do
+					table.insert(camps, camp(true))
+				end
+				local enemies = s.enemies.roster(camps)[index].enemies
+				expect(#enemies == 5, "every place at every camp index")
+				expect(enemies[5].kind ~= nil and enemies[5].kind == enemies[1].kind, "wrapped")
+				expect(enemies[5].instance == "p5" and enemies[5].authored == true)
+			end
+			expect(s.enemies.roster({ camp(true, "bandit") })[1].enemies[5].kind == "Bandit", "bandits too")
+			local plain = s.enemies.roster({ camp(nil) })[1].enemies
+			expect(#plain == 3 and plain[1].authored == nil and plain[1].instance == nil, "as before")
+		end,
+	},
+	{
+		name = "realm enemies: an authored camp gives all five a post with the values of its marker",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 5 do
+				table.insert(spawns, { x = n, y = 50, z = 0, instance = "p" .. n })
+			end
+			local function enemies(mob: any): { any }
+				local camp: any = { x = 7, y = 48, z = 9, boss = false, guard = "Tree", guardKind = "goblin" }
+				camp.spawns, camp.authored, camp.mob = spawns, true, mob
+				camp.radius, camp.round, camp.loop = 14, {}, true
+				return s.enemies.roster({ camp })[1].enemies
+			end
+			local out = enemies({ LeashRange = 14, WanderRadius = 5 })
+			expect(#out == 5, "five")
+			for n, enemy in ipairs(out) do
+				local post = enemy.post
+				expect(enemy.kind == ({ "Goblin", "Goblin", "Kobold", "Goblin", "Goblin" })[n], "kind")
+				expect(post.group == 1 and post.index == n and post.radius == 14, "post")
+				expect(post.x == 7 and post.y == 48 and post.z == 9 and #post.round == 0, "camp centre")
+				expect(post.wander == 5, "WanderRadius")
+			end
+			expect(enemies({ WanderRadius = 1 })[1].post.wander == 3, "never below what the brain needs")
+			expect(enemies({ LeashRange = 14 })[1].post.wander == nil, "else the default of the brain")
+			expect(enemies(nil)[1].post.wander == nil, "no attributes")
+		end,
+	},
+	{
+		name = "realm enemies: orc, troll, goblin, undead and beast camps have their pack and boss",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 5 do
+				table.insert(spawns, { x = n, y = 0, z = 0 })
+			end
+			local packs: { [string]: { string } } = {
+				orc = { "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider" },
+				troll = { "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider", "OrcRaider" },
+				goblin = { "Goblin", "Goblin", "Kobold", "Goblin", "Goblin" },
+				undead = { "Skeleton", "Skeleton", "GiantRat", "Skeleton", "Skeleton" },
+				beast = { "Wolf", "Wolf", "Wolf", "WildBoar", "Wolf" },
+			}
+			local bosses: { [string]: string } = {
+				orc = "Goblin Warlord",
+				troll = "Goblin Warlord",
+				goblin = "Goblin Warlord",
+				undead = "Grave Knight",
+			}
+			for kind, pack in packs do
+				local function camp(boss: boolean, guardKind: string?): any
+					return {
+						x = 0,
+						z = 0,
+						boss = boss,
+						guardKind = guardKind,
+						spawns = spawns,
+						authored = true,
+					}
+				end
+				-- At every camp index, so not by the turn of the packs.
+				local quiet = {}
+				for index = 1, 5 do
+					quiet[index] = camp(false, kind)
+				end
+				for _, group in ipairs(s.enemies.roster(quiet, "four")) do
+					for n, enemy in ipairs(group.enemies) do
+						expect(enemy.kind == pack[n] and enemy.boss == nil, kind .. " " .. n)
+					end
+				end
+				local led = s.enemies.roster({ camp(true, kind), camp(true, kind), camp(true) })
+				local first, second = led[1].enemies, led[2].enemies
+				expect(first[1].kind == first[1].boss.kind and first[2].kind == pack[2], "boss, then pack")
+				if bosses[kind] then
+					expect(first[1].boss.Name == bosses[kind] and second[1].boss.Name == bosses[kind], kind)
+					expect(led[3].enemies[1].boss.Name == "Bandit Captain", "no turn in the rotation")
+				else
+					expect(first[1].boss.Name == "Bandit Captain", "rotation 1")
+					expect(second[1].boss.Name == "Goblin Warlord", "rotation 2")
+				end
+			end
+		end,
+	},
+	{
+		name = "realm enemies: with regions a bandit camp is all of the people there, its captain stays",
+		run = function(s)
+			local spawns = {}
+			for n = 1, 5 do
+				table.insert(spawns, { x = n, y = 0, z = 0 })
+			end
+			local regions = { "elves", "dwarves", "orcs", "humans" }
+			local camps: { any } = {}
+			for index = 1, 4 do
+				local camp: any = { x = index, z = -index, boss = false, guardKind = "bandit" }
+				camp.spawns, camp.authored = spawns, true
+				table.insert(camps, camp)
+			end
+			local function regionOf(x: number, z: number): string?
+				expect(z == -x, "asked with the place of the camp")
+				return regions[x]
+			end
+			local bandits = { "Bandit", "Bandit", "Wolf", "Bandit", "Bandit" }
+			local people = { "ElfRogue", "DwarfOutlaw", "OrcRaider" }
+			for index, group in ipairs(s.enemies.roster(camps, "four", regionOf)) do
+				for n, enemy in ipairs(group.enemies) do
+					expect(enemy.kind == (people[index] or bandits[n]), regions[index] .. " " .. n)
+				end
+			end
+			for _, group in ipairs(s.enemies.roster(camps, "four")) do
+				for n, enemy in ipairs(group.enemies) do
+					expect(enemy.kind == bandits[n], "bandits without regions")
+				end
+			end
+			camps[1].boss = true
+			local led = s.enemies.roster(camps, "four", regionOf)[1].enemies
+			expect(led[1].boss.Name == "Bandit Captain" and led[1].kind == "Bandit", "captain")
+			expect(led[2].kind == "ElfRogue" and led[3].kind == "ElfRogue", "of elves")
+			camps[1].guardKind, camps[1].boss = "goblin", false
+			expect(s.enemies.roster(camps, "four", regionOf)[1].enemies[1].kind == "Goblin", "bandits only")
+		end,
+	},
+	{
+		name = "camp spawner: a computed enemy is made from the shared archetype and never asks for a floor",
+		run = function(s)
+			local archetypes = { Goblin = { Template = "Goblin", Name = "Goblin", Health = 40, Damage = 8 } }
+			local made: { any } = {}
+			local spawn = s.enemies.spawner(archetypes, {
+				floorBelow = function(): number?
+					error("the terrain path must not look for a floor")
+				end,
+				make = function(config: any, enemy: any): (any, any)
+					table.insert(made, { config = config, enemy = enemy })
+					return "model", nil
+				end,
+				warn = function(text: string)
+					error(text)
+				end,
+			})
+			local enemy = { x = 1, y = 2, z = 3, kind = "Goblin" }
+			local model, permanent = spawn(enemy)
+			expect(model == "model" and permanent == false)
+			expect(made[1].config == archetypes.Goblin and made[1].enemy == enemy, "nothing is copied")
+			local boss = { kind = "Goblin", Name = "Goblin Warlord", Health = 240, Damage = 18 }
+			spawn({ x = 1, y = 2, z = 3, kind = "Goblin", boss = boss })
+			local config = made[2].config
+			expect(
+				config.Boss and config.FloorY == nil and config.SeedY == nil and config.MobOverrides == nil
+			)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			expect(
+				has(server, "local groundY = config.FloorY or terrainGroundY(position)"),
+				"Terrain fallback"
+			)
+			expect(has(server, "if seed and config.SeedY then"), "the seed changes only for authored places")
+		end,
+	},
+	{
+		name = "camp spawner: an authored enemy stands on the floor below its point, else it is skipped",
+		run = function(s)
+			local base = { Template = "Goblin", Name = "Goblin", Health = 40, Damage = 8 }
+			local asked: { any }, made: { any }, warned: { string } = {}, {}, {}
+			local floorY: number? = 29.5
+			local spawn = s.enemies.spawner({ Goblin = base }, {
+				floorBelow = function(x: number, y: number, z: number, depth: number, ignore: any): number?
+					table.insert(asked, { x, y, z, depth, ignore })
+					return floorY
+				end,
+				make = function(config: any, _enemy: any): (any, any)
+					table.insert(made, config)
+					return "model", nil
+				end,
+				warn = function(text: string)
+					table.insert(warned, text)
+				end,
+			})
+			local function enemy(y: number): any
+				return {
+					x = 1,
+					y = y,
+					z = 3,
+					kind = "Goblin",
+					authored = true,
+					instance = "p",
+					mob = { AggroRange = 9 },
+				}
+			end
+			local low, high = enemy(30.5), enemy(60.5)
+			expect(spawn(low) == "model")
+			expect(
+				asked[1][2] == 32.5 and asked[1][4] == 14 and asked[1][5] == "p",
+				"from just above the point"
+			)
+			expect(made[1].FloorY == 29.5 and made[1].SeedY == 30 and made[1].MobOverrides.AggroRange == 9)
+			expect((base :: any).FloorY == nil and (base :: any).MobOverrides == nil, "archetype untouched")
+			spawn(high)
+			expect(made[2].SeedY == 60, "stacked points have different seeds")
+			floorY = nil
+			for _ = 1, 3 do
+				local model, permanent = spawn(low)
+				expect(model == nil and permanent == false, "skipped")
+			end
+			spawn(high)
+			expect(#made == 2, "never placed anywhere else")
+			expect(#warned == 2 and has(warned[1], "(1.0, 30.5, 3.0)"), "once per point: " .. #warned)
 		end,
 	},
 }

@@ -1,0 +1,158 @@
+{
+  "id": "env-furniture-orc-drawers",
+  "category": "environment",
+  "description": "Orcish drawer unit with three drawers, crude timber with bone, spikes and rusty iron.",
+  "maxTriangles": 3300,
+  "maxTrianglesPerMesh": 3300,
+  "budgetBasis": "3300 for the whole piece, every mesh below 3000 (furniture brief: about 1000 to 3000 triangles); one material",
+  "dimensions": [
+    2.79,
+    1.673,
+    2.568
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "Body: floor point under the middle, front = -Y (glTF +Z); Leaf*: own hinge point",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "Body",
+      "role": "structure",
+      "triangles": 1045,
+      "materials": [
+        "Blacktusk | trim sheet | no normal"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.79,
+        1.61,
+        2.57
+      ]
+    },
+    {
+      "name": "LeafLow",
+      "role": "structure",
+      "triangles": 495,
+      "materials": [
+        "Blacktusk | trim sheet | no normal"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.12,
+        1.43,
+        0.56
+      ],
+      "hinge": {
+        "originStuds": [
+          0.0,
+          0.605,
+          0.667
+        ],
+        "slideDistance": 0.49
+      }
+    },
+    {
+      "name": "LeafMiddle",
+      "role": "structure",
+      "triangles": 912,
+      "materials": [
+        "Blacktusk | trim sheet | no normal"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.12,
+        1.43,
+        0.55
+      ],
+      "hinge": {
+        "originStuds": [
+          0.0,
+          1.288,
+          0.667
+        ],
+        "slideDistance": 0.8
+      }
+    },
+    {
+      "name": "LeafTop",
+      "role": "structure",
+      "triangles": 495,
+      "materials": [
+        "Blacktusk | trim sheet | no normal"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.11,
+        1.43,
+        0.62
+      ],
+      "hinge": {
+        "originStuds": [
+          0.0,
+          1.999,
+          0.667
+        ],
+        "slideDistance": 1.07
+      }
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-furniture-orc-drawers-collision.glb",
+    "proxies": [
+      {
+        "name": "COL Body",
+        "module": "Body",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL LeafLow",
+        "module": "LeafLow",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL LeafMiddle",
+        "module": "LeafMiddle",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL LeafTop",
+        "module": "LeafTop",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "one box per object; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Blacktusk | trim sheet | no normal"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Blacktusk | trim sheet | no normal"
+    ],
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png"
+    ],
+    "note": "no normal map on purpose (too coarse at furniture scale): SurfaceAppearance with ColorMap and RoughnessMap",
+    "vertexColour": "Col: grey ambient occlusion only",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-furniture-orc-drawers.blend",
+  "generator": "tools/gen/furniture_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. LeafLow: slides 0.49 studs along Roblox +Z; LeafMiddle: slides 0.8 studs along Roblox +Z; LeafTop: slides 1.07 studs along Roblox +Z. Hinge data: tools/studio/vr_furniture_data.luau (generated)."
+}

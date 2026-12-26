@@ -95,6 +95,25 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "QC gold is the reward of goblin_trouble only, within the reward limits",
+		run = function(ctx)
+			for _, def in ipairs(ctx.quests.Defs) do
+				for _, reward in ipairs(def.rewards) do
+					if reward.item == "BanditCoin" then
+						assert(def.id == "goblin_trouble" and reward.count == 5, "gold of " .. def.id)
+					end
+				end
+			end
+			local text = ctx.quests.rewardText(
+				ctx.quests.get(ctx.quests.Defs, "goblin_trouble").rewards,
+				function(id)
+					return ctx.items[id].Name
+				end
+			)
+			assert(text == "2x Healing Salve, 5x Gold", text)
+		end,
+	},
+	{
 		name = "QC valid quest passes; optional fields, empty rewards and explicit defaults are allowed",
 		run = function(ctx)
 			assert(rejectReason(ctx, valid()) == nil, "valid def rejected")
