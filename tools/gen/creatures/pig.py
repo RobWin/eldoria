@@ -1,6 +1,6 @@
 """Tamworth-style farm pig (Eldoria villages): 12 rigid mesh parts, RigKind "Quad", DRAFT.
 
-Ginger-red coat, long straight snout with a flat pink disc, upright pointed ears, long back, curly tail.
+Ginger-red coat, short blunt snout with a flat pink disc, upright pointed ears, long back, curly tail.
 Same conventions and command line as deer.py (wildlife_common.py, farm_common.py); asset creatures-pig-v1.
 Own design. Deterministic; refuses to overwrite an existing .blend or spec.
 """
@@ -48,8 +48,8 @@ BACK = wc.Limb(
     [(0.3, 0.45), (0.36, 0.55), (0.32, 0.47), (0.22, 0.29), (0.14, 0.18), (0.13, 0.15), (0.12, 0.13),
      (0.14, 0.16)])
 HEAD = wc.Limb(
-    [(0, 2.05, -1.2), NECK, (0, 2.22, -2.02), (0, 2.24, -2.45), (0, 2.08, -2.78), (0, 1.92, -3.07),
-     (0, 1.84, -3.27)],
+    [(0, 2.05, -1.2), NECK, (0, 2.22, -2.02), (0, 2.24, -2.45), (0, 2.12, -2.62), (0, 2.0, -2.78),
+     (0, 1.93, -2.9)],
     [(0.6, 0.66), (0.58, 0.68), (0.52, 0.6), (0.45, 0.5), (0.33, 0.35), (0.27, 0.26), (0.28, 0.27)])
 # A hooked curl (no self-crossing, so the joint ball test stays valid).
 TAIL = wc.Limb(
@@ -71,10 +71,10 @@ def build_head():
     g = cr.Geo()
     fc.swept(g, HEAD, 0, 6, 22, COAT, segs=18, cap0=0.1, cap1=0.02,
              fn=lambda s, a: SNOUT if s >= 5.75 else (BELLY if s > 2 and wc.near(a, 90, 55) else None))
-    cr.ellipsoid(g, (0, 1.83, -3.31), (0.32, 0.1, 0.3), SNOUT, u=14, v=6, e=2.3,
+    cr.ellipsoid(g, (0, 1.92, -2.94), (0.32, 0.1, 0.3), SNOUT, u=14, v=6, e=2.3,
                  rot=cr.frame((0, -0.45, -1)))  # the flat disc, facing forward
     for s in (1, -1):
-        cr.ellipsoid(g, V(s, (0.11, 1.83, -3.4)), (0.05, 0.08, 0.05), BLACK, u=8, v=4)  # nostril
+        cr.ellipsoid(g, V(s, (0.11, 1.92, -3.03)), (0.05, 0.08, 0.05), BLACK, u=8, v=4)  # nostril
         cr.ellipsoid(g, V(s, (0.385, 2.42, -2.45)), (0.06, 0.07, 0.075), BLACK, u=10, v=6)  # eye
         a, b = V(s, (0.24, 2.6, -2.12)), V(s, (0.56, 3.28, -2.38))
         wc.leaf(g, a, b, 0.25, 0.06, COAT, segs=12)
@@ -106,14 +106,14 @@ JOINTS = fc.quad_joints(ROOT_POS, NECK, TAIL1, TAIL2, SHOULDER, HIP, CARPUS, STI
 
 SPECIES = wc.Species(
     name="Pig", asset_id="creatures-pig-v1",
-    description="Farm pig (Tamworth style) for the villages: ginger-red, long snout, upright ears, long back, curly "
+    description="Farm pig (Tamworth style) for the villages: ginger-red, short snout, upright ears, long back, curly "
                 "tail; peaceful, flat vertex colours",
     generator_rel="tools/gen/creatures/pig.py",
     min_tris=100, max_tris=3000, max_total=10000, max_materials=6,
     withers_range=(2.6, 3.0), max_torso_top=3.0, ball_radius=0.055, root_pos=ROOT_POS,
     root_box={"sizeStuds": [1.5, 1.5, 3.9], "centreStuds": [0, 1.95, 0]}, hip_height=1.2,
     knee_ratio_range=(0.4, 0.5), max_tail_drop_deg=30.0, shoulder=SHOULDER, carpus=CARPUS,
-    tip_checks=[("Head", (0, 1.7, -3.38), 0.1, SNOUT)],
+    tip_checks=[("Head", (0, 1.79, -3.01), 0.1, SNOUT)],
     tail_chain=(TAIL1, TAIL2, TAIL_TIP), joints=JOINTS, build_all=build_all,
     colour_zones={"coat": "Pig_Coat, paler Pig_Belly underneath, a narrow Pig_CoatDark back ridge and tail",
                   "face": "Pig_Snout disc and inner ears, Pig_Black eyes and nostrils", "hooves": "Pig_Hoof"},

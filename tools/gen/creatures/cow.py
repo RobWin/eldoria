@@ -1,6 +1,6 @@
 """Highland cow (Eldoria village pastures): 12 rigid mesh parts, RigKind "Quad", DRAFT.
 
-Long shaggy ginger coat (hair locks over a stocky body), fringe over the eyes, very wide upward-curving horns,
+Long shaggy ginger coat (shingled broad hair tufts lying against a stocky body), fringe over the eyes, very wide upward-curving horns,
 broad muzzle, tufted tail. Same conventions and command line as deer.py; asset creatures-cow-v1. Own design.
 Deterministic (fc.jitter is a fixed hash); refuses to overwrite an existing .blend or spec.
 """
@@ -53,30 +53,40 @@ HORN_PTS = [(0.3, 4.45, -2.92), (0.95, 4.5, -2.95), (1.6, 4.55, -3.08), (2.15, 4
 MATS = (COAT, LIGHT, COAT, DARK)
 
 
-def shaggy(g, pts, width, thick, i):
-    fc.lock(g, pts, width, thick, MATS[i % 4], segs=6, n=5)
+def shaggy(g, pts, width, thick, i, axis=(1, 0, 0)):
+    """A broad, soft hair tuft: flat blade with a blunt rounded end (no spike)."""
+    m = len(pts)
+    ws = [width * f for f in ([1.0, 0.95, 0.5] if m == 3 else [1.0, 1.05, 0.95, 0.5][:m])]
+    fc.blade(g, pts, ws, thick, MATS[i % 4], side_axis=axis, segs=6)
+
+
+def surf(z, th, off):
+    """Point on the torso surface at z, angle th (rad, from the back line), pushed out by off."""
+    top, bot, hw = BODY.at(z)
+    cy, hy = (top + bot) / 2, (top - bot) / 2
+    return ((hw + off) * math.sin(th), cy + (hy + off) * math.cos(th))
 
 
 def build_torso():
     g = cr.Geo()
     BODY.add(g, 3.0, COAT, segs=24, e=2.2)
     k = 0
-    # Rows of hanging locks: angle from the back line (deg), length. Right side, mirrored.
-    for row, (ang, ln) in enumerate(((30, 0.85), (62, 0.95), (92, 1.0), (126, 0.8))):
-        z = -2.05 + 0.2 * (row % 2)
-        while z < 2.55:
-            top, bot, hw = BODY.at(z)
-            cy, hy = (top + bot) / 2, (top - bot) / 2
-            a = math.radians(ang + 7 * fc.jitter(k))
-            x, y = hw * math.sin(a), cy + hy * math.cos(a)
-            drop = ln * (1 + 0.2 * fc.jitter(k, 1))
-            y2 = max(y - drop, 1.2)
-            pts = [(x * 0.93, y - 0.03, z - 0.18), (x * 1.04 + 0.08, (y + y2) / 2 + 0.08, z + 0.06),
-                   (max(x, hw * 0.55) * 1.03 + 0.1, y2, z + 0.26 + 0.08 * fc.jitter(k, 2))]
+    # Shingled rows of broad tufts that lie against the body (Highland skirt), right side, mirrored. Each tuft
+    # follows the cross-section from th0 to th1 and lifts away slightly at its lower end.
+    for row, (a0, a1) in enumerate(((12, 48), (40, 76), (68, 104), (96, 132), (122, 158), (146, 176))):
+        z = -2.1 + 0.17 * (row % 2)
+        while z < 2.6:
+            j = fc.jitter(k)
+            t0, t1 = math.radians(a0 + 4 * j), math.radians(a1 + 6 * fc.jitter(k, 1))
+            pts = []
+            for f, off in ((0.0, 0.06), (0.35, 0.09), (0.7, 0.13), (1.0, 0.18 + 0.05 * row / 5)):
+                th = t0 + (t1 - t0) * f
+                x, y = surf(z + 0.05 * f * (1 + j), th, off)
+                pts.append((x, max(y, 0.9), z + 0.05 * f * (1 + j)))
             for s in (1, -1):
-                shaggy(g, [V(s, p) for p in pts], 0.31, 0.07, k)
+                shaggy(g, [V(s, p) for p in pts], 0.25, 0.055, k, axis=(0, 0, 1))
             k += 1
-            z += 0.42
+            z += 0.4
     return g
 
 
@@ -99,7 +109,7 @@ def build_head():
     for i, (x, ln) in enumerate(((0.0, 0.95), (0.16, 0.82), (0.31, 0.9), (0.47, 0.68))):
         for s in ((1,) if x == 0 else (1, -1)):
             shaggy(g, [V(s, p) for p in ((x * 0.6, 4.56, -2.83), (x, 4.52 - x * 0.2, -3.33),
-                                         (x * 1.25, 4.56 - ln - x * 0.12, -3.62 - 0.05 * (1 - x)))], 0.19, 0.08, i + 1)
+                                         (x * 1.25, 4.56 - ln - x * 0.12, -3.62 - 0.05 * (1 - x)))], 0.17, 0.07, i + 1)
     k = 3
     for u, spread in ((1.3, 1.0), (1.8, 1.0), (2.35, 1.0), (2.9, 0.9)):
         c, (rx, rz) = HEAD.pos(u), HEAD.rad(u)
@@ -108,7 +118,8 @@ def build_head():
             x, y = rx * math.sin(a), c.y + rz * math.cos(a)
             for s in ((1,) if ang == 0 else (1, -1)):
                 shaggy(g, [V(s, (x * 0.9, y - 0.05, c.z - 0.1)), V(s, (x * 1.08, y - 0.3, c.z + 0.18)),
-                           V(s, (x * 1.12, y - 0.72 * spread, c.z + 0.35))], 0.2, 0.07, k)
+                           V(s, (x * 1.12, y - 0.72 * spread, c.z + 0.35))], 0.2, 0.06, k,
+                       axis=(1, 0, 0) if ang == 0 else (0, 0, 1))
             k += 1
     return g
 
@@ -137,7 +148,8 @@ def leg(limb, side, s0, s1, n, hoof=99, hair=()):
             dx, dz = math.sin(a), math.cos(a)
             shaggy(g, [(c.x + dx * rx * 0.8, c.y + 0.1, c.z + dz * rz * 0.8),
                        (c.x + dx * (rx + 0.08), c.y - ln * 0.5, c.z + dz * (rz + 0.08)),
-                       (c.x + dx * (rx + 0.04), c.y - ln, c.z + dz * (rz + 0.04))], 0.17, 0.06, k + i)
+                       (c.x + dx * (rx + 0.04), c.y - ln, c.z + dz * (rz + 0.04))], 0.17, 0.05, k + i,
+                   axis=(dz, 0, -dx))
         k += 1
     return g
 
@@ -157,7 +169,7 @@ JOINTS = fc.quad_joints(ROOT_POS, NECK, TAIL1, TAIL2, SHOULDER, HIP, CARPUS, STI
 
 SPECIES = wc.Species(
     name="Cow", asset_id="creatures-cow-v1",
-    description="Highland cow for village pastures: long shaggy ginger coat, fringe over the eyes, very wide "
+    description="Highland cow for village pastures: long shaggy ginger coat of overlapping tufts, fringe over the eyes, very wide "
                 "upward-curving horns, broad muzzle, tufted tail; peaceful, flat vertex colours",
     generator_rel="tools/gen/creatures/cow.py",
     min_tris=100, max_tris=9000, max_total=24000, max_materials=6,
