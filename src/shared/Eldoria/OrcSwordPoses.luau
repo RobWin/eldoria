@@ -6,7 +6,8 @@
 	poses    owner-approved key poses, JOINT rotations in the format of MeleePoseData (degrees, studs, Euler order YXZ),
 	         made for the Orc sword grip (WeaponGrips.raceOverride, pitch -50). `guard` is the stance they were drawn with;
 	         no clip contains it, because a clip leaves and re-enters whatever stands below it.
-	blocks   the four blocks by guard direction, the defender's own sides. Data only: no script shows them yet.
+	blocks   the four blocks by guard direction, the defender's own sides. EldoriaMovementPose shows them
+	         while EldoriaBlocking and EldoriaBlockDir are set.
 	clips    the four attacks in the order of DirectionalSwing.STEPS (right, left, overhead, thrust). ownsBody: the clip also
 	         owns the left arm, the legs and the pelvis (MeleeAnimator, EldoriaRaceGuard, EldoriaMovementPose).
 

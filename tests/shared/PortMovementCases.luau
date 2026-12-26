@@ -1809,6 +1809,78 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Shield block direction: published while the shield is up (throttle, latch), cleared with it, never without the prototype",
+		run = function(s: any)
+			local function shielded(): (any, any, any, () -> any)
+				local h, player, _, character = duelist(s)
+				local shield = h.port.stackIds(player).WoodenShield[1]
+				expect(h.port.equip(player, shield, nil) == true, "shield on")
+				return h,
+					player,
+					character,
+					function(): any
+						expect(h.shown() == nil, "never the sword guard")
+						return character:GetAttribute("EldoriaBlockDir")
+					end
+			end
+			local h, player, character, shown = shielded()
+			h.guard(true, "right")
+			expect(shown() == "right" and character:GetAttribute("EldoriaBlocking") == true, "on the raise")
+			h.clock:advance(0.2)
+			h.guard(true, "overhead")
+			expect(shown() == "overhead", "on the repeated intent")
+			h.guard(true, "thrust") -- inside the 0.1 s
+			expect(shown() == "overhead", "throttled")
+			h.tick()
+			expect(shown() == "thrust", "the tick publishes the latched one")
+			h.guard(true, "sideways")
+			h.guard(true)
+			expect(shown() == "thrust", "a bad direction keeps the last")
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+				expect(h.strike(5, direction) == 0, "still stops " .. direction)
+			end
+			h.guard(false)
+			expect(shown() == nil and character:GetAttribute("EldoriaBlocking") == false, "cleared together")
+			h.tick(3)
+			expect(shown() == nil, "and stays so")
+
+			h, player, character, shown = shielded()
+			h.guard(true) -- no direction yet
+			expect(shown() == "left", "default of the sword guard")
+			h.dodge(player)
+			expect(shown() == nil, "a roll clears it")
+
+			h, player, character, shown = shielded()
+			h.guard(true, "right")
+			expect(h.port.unequip(player, "offhand") == true, "shield off")
+			h.tick(4)
+			expect(
+				character:GetAttribute("EldoriaBlockDir") == nil and h.shown() == "right",
+				"the sword takes over with the same direction"
+			)
+
+			h, player, character, shown = shielded()
+			h.guard(true, "right")
+			character = s.fakes.newCharacter(s.fakes.newHumanoid())
+			character:SetAttribute("EldoriaBlockDir", "right")
+			h.players:spawn(player, character)
+			expect(character:GetAttribute("EldoriaBlockDir") == nil, "a new life starts without one")
+
+			h = started(s)
+			h.startEquipment()
+			local _
+			player, _, character = h.join("Plain")
+			player:SetAttribute("EldoriaLoadState", "Loading")
+			h.port.replace(player, { WoodenShield = 1 })
+			player:SetAttribute("EldoriaLoadState", "Ready")
+			expect(h.port.equip(player, h.port.stackIds(player).WoodenShield[1], nil) == true, "shield on")
+			h.remotes:FindFirstChild("BlockIntent"):Fire(player, true, "right")
+			h.tick()
+			expect(character:GetAttribute("EldoriaBlocking") == true, "blocks")
+			expect(character:GetAttribute("EldoriaBlockDir") == nil, "no direction without the prototype")
+		end,
+	},
+	{
 		name = "Projectiles: arrows and thrown spears of the real Combat are stopped by a shield, never by a sword guard",
 		run = function(s: any)
 			local V = s.Vector3
