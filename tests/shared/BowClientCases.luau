@@ -222,6 +222,14 @@ local function newWorld(s: any): any
 		GetPlayers = function(): { any }
 			return table.clone(list)
 		end,
+		GetPlayerFromCharacter = function(_: any, character: any): any
+			for _, player in ipairs(list) do
+				if player.Character == character then
+					return player
+				end
+			end
+			return nil
+		end,
 	}
 	world.players = players
 	function world.join(name: string, position: any): (any, any)
@@ -694,6 +702,8 @@ local function stringed(s: any, world: any, character: any, tool: any)
 	handle.Position = s.roblox.Vector3.new(0, 4, -3)
 	handle.CFrame = s.roblox.CFrame.new(0, 4, -3)
 	tool.Grip = s.roblox.CFrame.new(0, 0, 0.2)
+	rest.Size = s.roblox.Vector3.new(0.05, 3.9, 0.05) -- String of RangedWeaponParts.byType.bow
+	rest.CFrame = handle.CFrame * s.roblox.CFrame.new(0, 0, 0.45)
 	rest.Color = s.roblox.Color3.fromRGB(236, 228, 205)
 	rest.Material, rest.MaterialVariant = s.roblox.Enum.Material.Fabric, "Twine"
 	rest.Reflectance, rest.CastShadow = 0.05, true
@@ -4208,6 +4218,47 @@ local cases: { Case } = {
 			eq(#writer.layers, 0, "swing over")
 			world.show(1)
 			eq(#writer.layers, 1, "the next cast is posed again")
+		end,
+	},
+	{
+		name = "bow ammo: the chosen arrow lies on the string and flies as its mesh, the server's id wins",
+		run = function(s)
+			local world, character, tool = equipped(s, "Shortbow")
+			stringed(s, world, character, tool)
+			local meshes = world.instance("Folder", "EldoriaAmmoMeshes")
+			for id, length in pairs({ Arrow = 2.7, WarArrow = 2.8 }) do
+				local mesh = world.instance("Part", id)
+				mesh.Size = s.roblox.Vector3.new(0.1, 0.1, length)
+				mesh.Anchored = true
+				mesh.Parent = meshes
+			end
+			meshes.Parent = world.storage
+			local function long(part: any, length: number, label: string)
+				assert(math.abs(part.Size.Z - length) < 1e-3, label .. ": " .. tostring(part.Size.Z))
+			end
+			world.player:SetAttribute("EldoriaTestAmmo", "WarArrow")
+			world.button(true)
+			world.state("drawing")
+			world.frame(0.6)
+			long(world.workspace:FindFirstChild("EldoriaNockedArrow"), 2.8, "on the string")
+			world.frame(1)
+			world.button(false)
+			eq(#inFlight(world), 1, "predicted")
+			long(inFlight(world)[1], 2.8, "predicted")
+
+			local view = world.view.start()
+			local V = s.roblox.Vector3
+			local path = { V.new(0, 5, 0), V.new(0, 5, -100) }
+			local before = #inFlight(world)
+			local shot = view.predict(s.roblox.CFrame.new(0, 5, 0), V.new(0, 5, -100), 50, 1, "WarArrow")
+			view.show({ path = path, speed = 50, ammoId = "Arrow" }, 0, nil, shot)
+			eq(#inFlight(world), before + 1, "one arrow")
+			long(shot.part, 2.7, "corrected")
+			view.show({ path = path, speed = 50, ammoId = "FireArrow" }, 0)
+			long(inFlight(world)[before + 2], 2.6, "no mesh: the wooden arrow")
+			view.show({ path = path, speed = 50 }, 0)
+			long(inFlight(world)[before + 3], 2.6, "no id: the wooden arrow")
+			view.stop()
 		end,
 	},
 }

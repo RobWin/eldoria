@@ -9,6 +9,11 @@
       "type": "Model",
       "id": "78728751057302",
       "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "81862012182523",
+      "state": "current"
     }
   ]
 }

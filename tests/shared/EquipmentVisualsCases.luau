@@ -362,6 +362,68 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "S5b apply: a loaded shield mesh replaces the primitives, in studs; without mesh or fit they stay",
+		run = function(s)
+			local char = character(s.roblox)
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Size = s.roblox.Vector3.new(0.6, 0.9, 0.5)
+			arm.Parent = char
+			local asked: { string } = {}
+			local loaded = true
+			local function meshOf(itemId: string): (any, any)
+				table.insert(asked, itemId)
+				if not loaded then
+					return nil, nil
+				end
+				local part = s.roblox.Instance.new("Part")
+				part:SetAttribute("Mesh", itemId)
+				return part, { size = { x = 1.51, y = 1.683, z = 1.429 } }
+			end
+			local list = { worn("offhand", "ShieldHumanHeater"), worn("head", "IronHelm") }
+			local function offhand(): any
+				local folder = s.visuals.apply(char, list, s.defs, s.resolver, nil, meshOf)
+				return folder:FindFirstChild("Armor_offhand")
+			end
+			for _, figure in ipairs({ false, true }) do
+				char:SetAttribute("EldoriaFigure", if figure then "orc_scout_v1" else nil)
+				local model = offhand()
+				expect(#model:GetChildren() == 1, "the mesh only")
+				local part = model:FindFirstChild("ArmorPart1")
+				expect(part:GetAttribute("Mesh") == "ShieldHumanHeater", "the clone")
+				expect(close(part.Size.X, 1.51) and close(part.Size.Z, 1.429), "studs, not limb multiples")
+				expect(part.Massless and not (part.Anchored or part.CanCollide or part.CanQuery), "inert")
+				local weld = part:FindFirstChildOfClass("Weld")
+				local CF = s.roblox.CFrame
+				local wanted = CF.Angles(0, 0, math.rad(-148.7)) * CF.new(0, -0.1565, -0.1276)
+				expect(weld.Part0 == arm and weld.Part1 == part, "on the forearm")
+				expect((weld.C0.Position - wanted.Position).Magnitude < 1e-4, "C0 position")
+				expect((weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4, "C0 roll")
+			end
+			expect(
+				table.concat(asked, " ") == "ShieldHumanHeater ShieldHumanHeater",
+				"asked for fitted items only"
+			)
+			char:SetAttribute("EldoriaFigure", nil)
+			loaded = false
+			expect(#offhand():GetChildren() == 2, "primitives while it is not loaded")
+		end,
+	},
+	{
+		name = "S5b start: refresh rebuilds every tracked player",
+		run = function(s)
+			local a, b = fakePlayer(fakeCharacter(true)), fakePlayer(fakeCharacter(true))
+			withStart(s, { a, b }, function(h)
+				h.sched.pump()
+				expect(#h.calls == 2, "first build")
+				h.ctrl.refresh()
+				h.ctrl.refresh()
+				h.sched.pump()
+				expect(#h.calls == 4, "one more each")
+			end)
+		end,
+	},
+	{
 		name = "S5b apply: hides only hideable race pieces via Transparency, restores them on unequip",
 		run = function(s)
 			local char = character(s.roblox)

@@ -2672,6 +2672,22 @@ for _, case in ipairs(require("./shared/BowTestKitCases")) do
 		},
 	})
 end
+for _, case in ipairs(require("./shared/TestPickerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			picker = loadPure("src/shared/Eldoria/TestPicker.luau", "TestPicker"),
+			items = catalog.Items,
+			starters = survivorCoreAdapter.STARTER_TOOLS,
+			loc = clientWorldSubject.modules.Loc,
+			gate = cooldownGate,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/SpellCastCases")) do
 	table.insert(suites, {
 		case = case,

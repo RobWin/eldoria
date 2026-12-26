@@ -7,7 +7,7 @@
 	  view.show(payload, lead?, from?, predicted?)  shows one shot; an unusable or too distant one is ignored.
 	                      lead = seconds it is already under way; from = where the arrow was seen on the string (CFrame);
 	                      predicted = the arrow of predict(), which becomes this shot (or goes, when nothing is shown)
-	  view.predict(from, target, speed, seconds)    an arrow that flies straight to `target`, waits there and goes after
+	  view.predict(from, target, speed, seconds, ammoId?)  an arrow that flies straight to `target`, waits there and goes after
 	                      `seconds` unless show() takes it over; nil when it cannot be shown
 	  view.clear(predicted)  removes an arrow of predict(); nil or gone already = nothing to do
 	  view.stop()         removes every shot and the frame listener; the view stays off
@@ -16,14 +16,17 @@
 	still, then it joins the path within BLEND_SECONDS. The end of the path always removes it.
 
 	At most MAX_ACTIVE shots at once: one more takes over the Part of the oldest. The frame listener exists only while
-	something flies. The Part is a PLACEHOLDER until an arrow mesh is wired. Not run in Studio.
+	something flies. The part is the mesh of the ammunition (payload.ammoId) that the server put into ReplicatedStorage,
+	or a plain wooden arrow while there is none. Not run in Studio.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local ShotPath = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("ShotPath"))
+local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
+local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
+local ShotPath = require(Eldoria:WaitForChild("ShotPath"))
 
 local BowArrowView = {}
 
@@ -31,8 +34,15 @@ BowArrowView.MAX_ACTIVE = 16
 BowArrowView.CULL_DISTANCE = 300 -- studs from the camera to the nearest waypoint
 BowArrowView.BLEND_SECONDS = 0.15 -- from the place where the arrow was seen onto the path
 
--- The arrow part, not yet in the Workspace. Shared with BowStringView (the arrow on the string).
-function BowArrowView.newPart()
+-- The arrow part, not yet in the Workspace. Shared with BowStringView (the arrow on the string). Long axis Z.
+function BowArrowView.newPart(ammoId)
+	local meshes = ReplicatedStorage:FindFirstChild(RangedWeapon.AMMO_MESHES)
+	local template = if meshes and type(ammoId) == "string" then meshes:FindFirstChild(ammoId) else nil
+	if template and template:IsA("BasePart") then
+		local mesh = template:Clone() -- the server made it anchored and inert
+		mesh.Name = "EldoriaBowShot"
+		return mesh
+	end
 	local part = Instance.new("Part")
 	part.Name = "EldoriaBowShot"
 	part.Anchored = true
@@ -118,14 +128,18 @@ function BowArrowView.start()
 		end
 	end
 
-	-- Puts a new shot on screen, with the part of the oldest one when there are too many.
+	-- Puts a new shot on screen, with the part of the oldest one of the same ammunition when there are too many.
 	local function add(shot, now)
 		if #active >= BowArrowView.MAX_ACTIVE then
 			local oldest = table.remove(active, 1)
-			shot.part, oldest.part = oldest.part, nil
-		else
-			shot.part = BowArrowView.newPart()
+			if oldest.ammo == shot.ammo then
+				shot.part = oldest.part
+			else
+				oldest.part:Destroy()
+			end
+			oldest.part = nil
 		end
+		shot.part = shot.part or BowArrowView.newPart(shot.ammo)
 		place(shot, now)
 		shot.part.Parent = Workspace
 		table.insert(active, shot)
@@ -161,20 +175,26 @@ function BowArrowView.start()
 			return -- a path without length, or the shot has arrived already
 		end
 		local now = os.clock()
+		local ammo = payload.ammoId
 		if predicted and predicted.part then
+			if ammo ~= nil and ammo ~= predicted.ammo then
+				predicted.part:Destroy() -- the server shot another one than expected
+				predicted.ammo, predicted.part = ammo, BowArrowView.newPart(ammo)
+				predicted.part.Parent = Workspace
+			end
 			predicted.path, predicted.speed = shot.path, shot.speed
 			predicted.startedAt, predicted.joining = now - flown, true
 			place(predicted, now)
 			return
 		end
-		local entry = { path = shot.path, speed = shot.speed, startedAt = now - flown }
+		local entry = { path = shot.path, speed = shot.speed, startedAt = now - flown, ammo = ammo }
 		if from then
 			entry.position, entry.direction, entry.joining = from.Position, from.LookVector, true
 		end
 		add(entry, now)
 	end
 
-	function view.predict(from, target, speed, seconds)
+	function view.predict(from, target, speed, seconds, ammoId)
 		local way = target - from.Position
 		if stopped or speed <= 0 or way.Magnitude < 0.01 then
 			return nil
@@ -187,6 +207,7 @@ function BowArrowView.start()
 			speed = speed,
 			startedAt = now,
 			seconds = seconds,
+			ammo = ammoId,
 		}
 		add(shot, now)
 		return shot

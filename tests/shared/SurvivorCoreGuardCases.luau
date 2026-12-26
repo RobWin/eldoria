@@ -667,8 +667,8 @@ local cases: { Case } = {
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
 			assert(templates == 17, "expected 17 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
-			-- Definition, Greenvale spawner and realm camp director.
-			assert(spawns == 3, "every enemy must be created through makeEnemy")
+			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
+			assert(spawns == 4, "every enemy must be created through makeEnemy")
 			-- Loot is granted once per death (Died guard kept).
 			assert(
 				string.find(server, "if looted then\n\t\t\treturn\n\t\tend\n\t\tlooted = true", 1, true),
@@ -2038,7 +2038,7 @@ local cases: { Case } = {
 			local allowed = {
 				["243098098"] = true, -- recorded in docs/MODEL-INVENTORY.md
 				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
-				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
+				-- 140629651417842. Only CodeWeaponMeshes.luau references it.
 				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
 				-- Navigation race icons (owner upload 2026-12-23, Blender renders): src/shared/Eldoria/NavigationIcons.luau.
 				["112726368403657"] = true, -- Human, assets/catalog/roblox-asset-ids.md
@@ -2101,6 +2101,22 @@ local cases: { Case } = {
 				["107001409419394"] = true, -- SwordHumanArming
 				["111340888728017"] = true, -- SwordHumanBastard
 				["93098504223213"] = true, -- SwordOrcSlab
+				-- Ranged weapons, ammunition, staffs and shields (own work), only in CodeWeaponMeshes.luau; same catalog file.
+				["91762939093934"] = true, -- HuntingCrossbow
+				["86473700567982"] = true, -- CrossbowDwarfHeavy
+				["130355314152836"] = true, -- StaffElfMoonwood
+				["121975932516852"] = true, -- StaffHumanArchmage
+				["81862012182523"] = true, -- Shortbow
+				["79387176799266"] = true, -- BowElfYew
+				["72098035248399"] = true, -- BowOrcHorn
+				["85699438476338"] = true, -- ShieldHumanHeater
+				["87291644006150"] = true, -- ShieldElfLeaf
+				["94363567886959"] = true, -- ShieldDwarfIronbound
+				["126032445661332"] = true, -- ShieldOrcScrapwood
+				["114388364841356"] = true, -- Arrow
+				["94655217487646"] = true, -- WarArrow
+				["97355501430310"] = true, -- FireArrow
+				["109647526589690"] = true, -- CrossbowBolt
 				-- FX kit textures (own procedural work, tools/gen/fx_textures.py), only in FxDefs.luau;
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks

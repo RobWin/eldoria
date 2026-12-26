@@ -17,7 +17,12 @@ SpellCastRules.CAST_KEY = "Q" -- Enum.KeyCode names
 SpellCastRules.NEXT_KEY = "T"
 SpellCastRules.NAME_SECONDS = 1.5 -- how long the name of the selected spell is shown
 
-SpellCastRules.ITEM_ID = "ElderStaff"
+-- Items that cast.
+SpellCastRules.STAFFS = table.freeze({
+	ElderStaff = true,
+	StaffElfMoonwood = true,
+	StaffHumanArchmage = true,
+}) :: { [string]: boolean }
 SpellCastRules.MIN_INTERVAL = 1.5 -- seconds between accepted casts of a player
 SpellCastRules.CLIENT_INTERVAL = 1.6 -- the client waits a little longer, so network jitter does not lose a cast
 SpellCastRules.RANGE_SLACK = 10 -- studs a moving caster may be ahead of the server's position
@@ -46,6 +51,10 @@ SpellCastRules.AIM = table.freeze({
 
 local function finite(value: any): boolean
 	return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
+
+function SpellCastRules.isStaff(itemId: any): boolean
+	return type(itemId) == "string" and SpellCastRules.STAFFS[itemId] == true
 end
 
 function SpellCastRules.isPoint(value: any): boolean
@@ -128,7 +137,7 @@ function SpellCastRules.refusal(facts: Facts): string?
 	if not facts.alive or not SpellCastRules.isPoint(facts.origin) then
 		return "dead"
 	end
-	if facts.itemId ~= SpellCastRules.ITEM_ID then
+	if not SpellCastRules.isStaff(facts.itemId) then
 		return "no_staff"
 	end
 	if SpellCastRules.isLocked(facts.blocking, facts.lockUntil, facts.serverTime) then

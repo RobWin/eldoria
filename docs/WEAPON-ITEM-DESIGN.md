@@ -544,3 +544,25 @@ Project (this worktree): `AGENTS.md`; `docs/ITEM-SYSTEM.md`; `docs/INVENTORY-DES
 Code read: `src/shared/Eldoria/{ItemData,SurvivorCoreAdapter,EquipmentCore,InventorySchema,DefinitionRegistry,UiTheme}.luau`; `src/server/{ItemRules,EquipmentOwner,EldoriaServer.server,EldoriaLootChests.server,EldoriaSurvivorCorePort,PolicyGate}.luau`; `src/shared/SurvivorCore/systems/{Combat,Mobs,IncomingDamage,Inventory}.luau`; `src/shared/SurvivorCore/shared/CombatConfig.luau`; `src/client/{UiKit,EldoriaHotbar.client}.luau`.
 External reference (read-only, other worktree): `.claude/worktrees/weapon-export/docs/WEAPON-ARSENAL.md`.
 Web (cross-game, section 7.1): links listed in that table; none re-fetched in this task.
+
+## Weapon picker (Studio only)
+
+Status: implemented, Lune-tested with fakes, NOT run in Studio.
+
+- **Use**: `U` opens a panel with a tab per weapon type, shields and ammunition. A click puts the item on: a weapon into
+  `weapon2` and the hand, a shield into the offhand; ammunition is filled up to 99 and shot from then on
+  by every weapon it is made for (`ItemData.ammoFor`: arrows for bows, bolts for crossbows); other weapons keep their own.
+  The server alone writes the choice (player attribute `EldoriaTestAmmo`) and installs `Combat.setAmmoResolver` in Studio only.
+- **It deletes items**: the piece it replaces is gone (starter tools are kept), and when the backpack is full it deletes
+  weapons and shields from it, in id order. Test sessions only.
+- **Enemies**: "Training dummy" (5000 health, no damage, anchored), "Attacker" (a bandit), "Remove enemies". At most 5 on
+  the server, on any floor 12 studs in front of the player, so also in the hub.
+- **Switch**: `TestPicker.isEnabled(RunService:IsStudio())` is the first statement after the requires of
+  `EldoriaTestPicker.server.luau`; a live server creates neither the remote nor the enemy event. The client sends only an
+  id; the server checks the id, rate (0.3 s), load state, life and the grant gate.
+- **Items without another source**: `BowElfYew`, `BowOrcHorn`, `CrossbowDwarfHeavy`, `StaffElfMoonwood`,
+  `StaffHumanArchmage`, `ShieldHumanHeater`, `ShieldElfLeaf`, `ShieldDwarfIronbound` and `ShieldOrcScrapwood` copy the
+  values of the existing bow, crossbow, staff and shield. They are placeholders: no recipe, loot or shop entry, no icon
+  image. They show uploaded meshes (`CodeWeaponMeshes`), prototypes only as fallback; the look is unverified in Studio.
+- **Precondition for #12**: remove `TestPicker.luau`, both `EldoriaTestPicker` scripts, the test enemy block of
+  `EldoriaServer` and `Port.publishInventory` before save writes are enabled.

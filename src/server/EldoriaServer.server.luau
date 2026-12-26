@@ -576,7 +576,22 @@ for _, row in ipairs(WeaponDefs.rows) do
 		codeWeaponData[row.id] = meshEntry
 	end
 end
-local CodeWeapons = CodeWeaponVisual.new({
+-- One inert part per ammunition for the clients (BowArrowView); without it they show the plain wooden arrow.
+local ammoMeshes = Instance.new("Folder")
+ammoMeshes.Name = RangedWeapon.AMMO_MESHES
+ammoMeshes.Parent = ReplicatedStorage
+local function publishAmmoMesh(itemId, part, entry)
+	part.Name = itemId
+	part.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Parent = ammoMeshes
+end
+local CodeWeapons
+CodeWeapons = CodeWeaponVisual.new({
 	data = codeWeaponData,
 	createMeshPart = function(meshId)
 		local part = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
@@ -587,6 +602,14 @@ local CodeWeapons = CodeWeaponVisual.new({
 	delay = task.delay,
 	timeoutSeconds = 15,
 	warn = warn,
+	onReady = function(itemId)
+		if codeWeaponData[itemId].weaponType == "ammo" then
+			publishAmmoMesh(itemId, CodeWeapons.get(itemId))
+		end
+		if codeWeaponData[itemId].weaponType == "shield" then
+			SurvivorCorePort.refreshWornLook() -- shields put on before their mesh was there
+		end
+	end,
 })
 CodeWeapons.preload()
 
@@ -693,6 +716,34 @@ local function buildRangedParts(target, parts, grip)
 	target.Grip = grip
 end
 
+-- Bow with an uploaded mesh: Handle (invisible) and String are the prototype parts, the mesh hangs on the Handle.
+local function buildMeshBow(target, mesh, entry, grip)
+	local bow = entry.bow
+	buildRangedParts(target, RangedWeaponParts.forMeshBow(bow.stringZ, bow.stringLength), grip)
+	local handle = target:FindFirstChild("Handle")
+	handle.Transparency = 1
+	mesh.Name = "BowMesh"
+	mesh.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	mesh.Anchored = false
+	mesh.Massless = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+	-- The mesh lies along its Z with the belly to -Y: -Z goes up, -Y forward.
+	mesh.CFrame = handle.CFrame
+		* CFrame.fromMatrix(
+			Vector3.new(bow.position.x, bow.position.y, bow.position.z),
+			Vector3.new(-1, 0, 0),
+			Vector3.new(0, 0, -1),
+			Vector3.new(0, -1, 0)
+		)
+	mesh.Parent = target
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = mesh
+	weld.Parent = mesh
+end
+
 -- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 -- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
 -- lengthStuds nil = the fixed 5.1 build (player); the enemy weapon passes its row length (WeaponDefs.swordPrototype).
@@ -772,7 +823,9 @@ local function makeToolInstance(player, piece)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if codeMesh and codeEntry then
+	if codeMesh and codeEntry and codeEntry.bow then
+		buildMeshBow(tool, codeMesh, codeEntry, prototypeGrip("bow", itemId))
+	elseif codeMesh and codeEntry then
 		-- Code mesh (exclusive branch): the mesh is the Handle, no Blade/Guard children. Pitch from WeaponGrips.
 		codeMesh.Name = "Handle"
 		codeMesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -1247,6 +1300,9 @@ local function buildEnemyWeapon(holder, itemId)
 		return handle, grip
 	end
 	local mesh, codeEntry = CodeWeapons.get(itemId)
+	if codeEntry and codeEntry.bow then
+		return nil -- its mesh is not a Handle, and enemies carry no bows
+	end
 	if mesh and codeEntry then
 		mesh.Name = "Handle"
 		mesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -2039,6 +2095,68 @@ task.spawn(function()
 		task.wait(15)
 	end
 end)
+
+-- Studio-only test enemies of the weapon picker (EldoriaTestPicker). A live server has no event and no handler.
+if game:GetService("RunService"):IsStudio() then
+	local MAX_TEST_ENEMIES = 5
+	local DUMMY_HEALTH = 5000 -- set after creation: EnemyStats caps the health of an archetype
+	local dummyConfig = table.clone(BANDIT)
+	dummyConfig.Name = "Training Dummy"
+	dummyConfig.Damage = 0
+	dummyConfig.AggroRange = 0
+	local testEnemies = {}
+	local spawnEvent = Instance.new("BindableEvent")
+	spawnEvent.Name = "EldoriaTestSpawnEnemy"
+	spawnEvent.Event:Connect(function(player, action)
+		for i = #testEnemies, 1, -1 do
+			if action == "clear" then
+				testEnemies[i]:Destroy()
+			end
+			if not isAliveEnemy(testEnemies[i]) then
+				table.remove(testEnemies, i)
+			end
+		end
+		if action ~= "dummy" and action ~= "attacker" then
+			return
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return
+		end
+		if #testEnemies >= MAX_TEST_ENEMIES then
+			notify(player, "At most " .. MAX_TEST_ENEMIES .. " test enemies", "red")
+			return
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+		local position = root.Position + forward * 12
+		-- The hub stands on built floors, so any surface counts here, not only Terrain.
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignored = { enemiesFolder }
+		for _, other in ipairs(Players:GetPlayers()) do
+			table.insert(ignored, other.Character)
+		end
+		params.FilterDescendantsInstances = ignored
+		local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), params)
+		local config = table.clone(if action == "dummy" then dummyConfig else BANDIT)
+		config.FloorY = hit and hit.Position.Y -- nil = the Terrain below
+		local model = makeEnemy(config, position)
+		if not model then
+			notify(player, "No test enemy: no ground or no model", "red")
+			return
+		end
+		if action == "dummy" then
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			humanoid.MaxHealth = DUMMY_HEALTH
+			humanoid.Health = DUMMY_HEALTH
+			model.HumanoidRootPart.Anchored = true
+		end
+		table.insert(testEnemies, model)
+	end)
+	spawnEvent.Parent = ServerStorage
+end
 
 -- Realm places: the loot camps of the run layout (RealmLayout) are populated while players are near
 -- (CampDirector). Independent of any run.
@@ -2870,6 +2988,7 @@ if
 		warn = function(text)
 			warn(text)
 		end,
+		visualMesh = CodeWeapons.get,
 	})
 then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
