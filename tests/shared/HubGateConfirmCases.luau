@@ -1,6 +1,6 @@
 --!strict
 -- Hub gate departure confirmation (TravelRules.confirmStep, fake clock) plus the HubGates wiring guard.
--- Subject: { rules (TravelRules), read }.
+-- Subject: { rules (TravelRules), loc (Loc), read }.
 type Case = { name: string, run: (any) -> () }
 
 local function check(condition: any, message: string)
@@ -33,11 +33,17 @@ local cases: { Case } = {
 			T.clearConfirm(pending, q)
 			eq(T.confirmStep(pending, q, "gateA", 15), "ask", "cleared on leave")
 			eq(T.CONFIRM_SECONDS, 8, "expiry")
-			check(
-				string.find(T.CONFIRM_MESSAGE, "stash", 1, true)
-					and string.find(T.CONFIRM_MESSAGE, "gear", 1, true),
-				"the message names what travels"
-			)
+			-- The text a player reads, in both languages: it names what travels.
+			for language, words in
+				pairs({ ["en-us"] = { "stash", "gear" }, ["de-de"] = { "Gepäck", "Ausrüstung" } } :: any)
+			do
+				local text, unknown = s.loc.resolve(T.CONFIRM_MESSAGE, language)
+				check(unknown == nil, "the confirmation is a catalog key")
+				for _, word in ipairs(words) do
+					check(string.find(text, word, 1, true), language .. ": the message names " .. word)
+				end
+				check(string.find(text, tostring(T.CONFIRM_SECONDS), 1, true), language .. ": the expiry")
+			end
 		end,
 	},
 	{

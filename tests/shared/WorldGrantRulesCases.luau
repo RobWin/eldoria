@@ -374,7 +374,7 @@ local cases: { Case } = {
 		run = function(s)
 			local service = s.read(SERVICE)
 			local invoke = string.find(service, "pcall(grantBridge.Invoke", 1, true)
-			local found = string.find(service, '"Found "', 1, true)
+			local found = string.find(service, '"loot.found"', 1, true)
 			check(invoke and found and invoke < found, "Found after Invoke")
 			for _, path in ipairs({ CHESTS, SERVICE }) do
 				check(

@@ -5,9 +5,23 @@ local SOURCES = {
 	"src/client/EldoriaExpedition.client.luau",
 	"src/client/EldoriaRaceUI.client.luau",
 	"src/client/EldoriaHitFeedback.client.luau",
+	"src/client/EldoriaRealmExit.client.luau",
+	"src/server/LootContainerService.luau",
+	"src/server/RealmReturn.luau",
+	"src/server/TravelRules.luau",
 }
-local PREFIXES =
-	{ run = true, cancel = true, refusal = true, hud = true, race = true, msg = true, combat = true }
+local PREFIXES = {
+	run = true,
+	cancel = true,
+	refusal = true,
+	hud = true,
+	race = true,
+	msg = true,
+	combat = true,
+	exit = true,
+	loot = true,
+	travel = true,
+}
 
 local function placeholders(text: string): string
 	local names = {}
@@ -62,14 +76,56 @@ local cases = {
 					end
 				end
 			end
-			assert(used > 40, "the scan found the keys, got " .. used)
+			assert(used > 70, "the scan found the keys, got " .. used)
 			for _, raceId in ipairs({ "Elf", "Human", "Dwarf", "Orc" }) do
 				assert(s.loc.CATALOG["race." .. raceId .. ".name"], raceId .. " name")
 				assert(s.loc.CATALOG["race." .. raceId .. ".description"], raceId .. " description")
 			end
+			-- The scan above only sees two-segment literals; the travel rules are checked by value.
+			for code, message in pairs(s.travel.MESSAGES) do
+				assert(s.loc.CATALOG[message.key] ~= nil, "travel message " .. code .. ": " .. message.key)
+				assert(s.loc.format(message.key, message.args, "de-de") ~= nil, code .. " de")
+			end
+			for _, code in ipairs({
+				"no_destination",
+				"not_loaded",
+				"dead",
+				"out_of_range",
+				"no_race",
+				"not_removed",
+				"travelling",
+				"arriving",
+				"busy",
+				"cooldown",
+				"studio",
+				"not_ready",
+				"invalid",
+			}) do
+				assert(s.travel.MESSAGES[code] ~= nil, "message for " .. code)
+			end
+			for _, message in ipairs({ s.travel.CONFIRM_MESSAGE, s.travel.FALLBACK_MESSAGE }) do
+				assert(s.loc.CATALOG[message.key] ~= nil, "travel message " .. message.key)
+			end
+			assert(s.loc.CATALOG["travel.returning"] and s.loc.CATALOG["travel.no_way_back"], "realm return")
+			assert(s.loc.CATALOG["loot.found"], "loot")
 			local world = s.read("src/server/ExpeditionWorld.luau")
 			assert(not string.find(world, "Extraction cancelled: ", 1, true), "no English sentence sent")
 			assert(not string.find(world, "Run started", 1, true), "no English sentence sent")
+			local exit = s.read("src/client/EldoriaRealmExit.client.luau")
+			exit = string.sub(exit, string.find(exit, "]]", 1, true) :: number) -- after the header comment
+			for _, sentence in ipairs({
+				"Leave the realm",
+				"Abort run",
+				"Return to hub",
+				"Cancel [H]",
+			}) do
+				assert(
+					not string.find(exit, '"' .. sentence .. '"', 1, true),
+					"no English literal: " .. sentence
+				)
+			end
+			assert(not string.find(s.read("src/server/RealmReturn.luau"), '"Returning', 1, true), "key sent")
+			assert(not string.find(s.read("src/server/HubGates.luau"), '"Not possible', 1, true), "key sent")
 		end,
 	},
 }

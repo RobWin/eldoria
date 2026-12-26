@@ -1999,7 +1999,11 @@ end
 for _, case in ipairs(require("./shared/HubGateConfirmCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { rules = loadPure("src/server/TravelRules.luau", "TravelRules"), read = fs.readFile },
+		subject = {
+			rules = loadPure("src/server/TravelRules.luau", "TravelRules"),
+			loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+			read = fs.readFile,
+		},
 	})
 end
 
@@ -2617,6 +2621,7 @@ local transitSubject = {
 	Transit = transit,
 	RealmReturn = loadPure("src/server/RealmReturn.luau", "RealmReturn"),
 	TravelRules = loadPure("src/server/TravelRules.luau", "TravelRules"),
+	Loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	Session = settlementSession,
 	Hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
 	Plots = hideoutPlots,
@@ -3770,6 +3775,7 @@ local lootContainerSubject = {
 	loot = loadPure("src/server/HouseLootRules.luau", "HouseLootRules"),
 	rules = worldGrantRules,
 	items = catalog.Items,
+	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
 	read = fs.readFile,
 	load = function(bridge: any): any
 		local out: any = { notices = {}, warned = {}, delays = {} }
@@ -3790,7 +3796,7 @@ local lootContainerSubject = {
 					WorldGrantRules = worldGrantRules,
 					Remotes = {
 						Notify = {
-							FireClient = function(_self: any, player: any, text: string, color: string)
+							FireClient = function(_self: any, player: any, text: any, color: string)
 								table.insert(out.notices, { player = player, text = text, color = color })
 							end,
 						},
@@ -3861,9 +3867,27 @@ for _, case in ipairs(require("./shared/ContainerAccessCases")) do
 	table.insert(suites, { case = case, subject = containerAccessSubject })
 end
 
+for _, case in ipairs(require("./shared/StarterKitCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			kit = loadPure("src/shared/Eldoria/StarterKit.luau", "StarterKit"),
+			adapter = survivorCoreAdapter,
+			read = fs.readFile,
+		},
+	})
+end
+
 local loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
 for _, case in ipairs(require("./shared/LocCases")) do
-	table.insert(suites, { case = case, subject = { loc = loc, read = fs.readFile } })
+	table.insert(suites, {
+		case = case,
+		subject = {
+			loc = loc,
+			read = fs.readFile,
+			travel = loadPure("src/server/TravelRules.luau", "TravelRules"),
+		},
+	})
 end
 
 local expeditionNav = loadPure("src/shared/Eldoria/ExpeditionNav.luau", "ExpeditionNav")

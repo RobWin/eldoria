@@ -476,6 +476,8 @@ local expected = {
 	"src/server/CampGuards.luau",
 	"src/shared/Eldoria/ExpeditionNav.luau",
 	"src/shared/Eldoria/Loc.luau",
+	"src/shared/Eldoria/StarterKit.luau",
+	"tests/shared/StarterKitCases.luau",
 	"tests/shared/RealmPlanCases.luau",
 	"tests/shared/RealmLayoutCases.luau",
 	"tests/shared/CampDirectorCases.luau",
