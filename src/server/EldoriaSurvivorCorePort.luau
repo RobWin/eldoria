@@ -1015,7 +1015,43 @@ function Port.harvest(node, player)
 				.. player.Name
 		)
 	end
+	if hit then
+		Port.announceHarvest(node, player)
+	end
 	return hit, granted
+end
+
+-- Harvest animation cue (presentation only, docs/ANIMATION-PIPELINE). Server-only switch: the ServerStorage attribute
+-- "EldoriaHarvestAnims" (default off). The ONE owner of the two character attributes (names mirrored in
+-- shared/Eldoria/AnimationRegistry, guarded by a test): first the item type of the node, then the counter, so a client
+-- that sees the counter change already finds the item type. Called only for an accepted hit; nothing is set when off.
+local HARVEST_ANIMS_SWITCH = "EldoriaHarvestAnims"
+local HARVEST_TYPE_ATTRIBUTE = "EldoriaHarvestType"
+local HARVEST_SEQ_ATTRIBUTE = "EldoriaHarvestSeq"
+local HARVEST_SEQ_WRAP = 1000000
+
+function Port.announceHarvest(node, player)
+	if ServerStorage:GetAttribute(HARVEST_ANIMS_SWITCH) ~= true then
+		return false
+	end
+	local character = player.Character
+	if character == nil then
+		return false
+	end
+	local itemType = node:GetAttribute("_Resource") or node:GetAttribute("_ItemId")
+	if type(itemType) ~= "string" then
+		itemType = ""
+	end
+	local current = character:GetAttribute(HARVEST_SEQ_ATTRIBUTE)
+	local nextSeq = if type(current) == "number"
+			and current == current
+			and current >= 1
+			and current < HARVEST_SEQ_WRAP
+		then current + 1
+		else 1
+	character:SetAttribute(HARVEST_TYPE_ATTRIBUTE, itemType)
+	character:SetAttribute(HARVEST_SEQ_ATTRIBUTE, nextSeq)
+	return true
 end
 
 -- Hands an Eldoria enemy to SurvivorCore Mobs. The model must already be parented to Workspace

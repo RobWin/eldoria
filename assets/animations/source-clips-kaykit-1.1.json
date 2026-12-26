@@ -1,0 +1,1119 @@
+{
+ "source": "KayKit Character Animations 1.1 (CC0)",
+ "sourceSha256": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f",
+ "sourceFps": 24,
+ "files": [
+  {
+   "file": "Rig_Large_CombatMelee.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "spine",
+    "chest",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l"
+   ],
+   "clips": [
+    {
+     "name": "Melee_1H_Slash",
+     "frames": 39
+    },
+    {
+     "name": "Melee_1H_Stab",
+     "frames": 35
+    },
+    {
+     "name": "Melee_2H_Attack",
+     "frames": 33
+    },
+    {
+     "name": "Melee_2H_Idle",
+     "frames": 39
+    },
+    {
+     "name": "Melee_2H_Slam",
+     "frames": 69
+    },
+    {
+     "name": "Melee_Block",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Block_Attack",
+     "frames": 26
+    },
+    {
+     "name": "Melee_Block_Hit",
+     "frames": 17
+    },
+    {
+     "name": "Melee_Blocking",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Dualwield_Slash",
+     "frames": 26
+    },
+    {
+     "name": "Melee_Dualwield_SlashCombo",
+     "frames": 39
+    },
+    {
+     "name": "Melee_Unarmed_Idle",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Unarmed_Kick",
+     "frames": 42
+    },
+    {
+     "name": "Melee_Unarmed_Punch",
+     "frames": 31
+    },
+    {
+     "name": "Melee_Unarmed_Smash",
+     "frames": 84
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Large_General.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "spine",
+    "chest",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "head"
+   ],
+   "clips": [
+    {
+     "name": "Death_A",
+     "frames": 41
+    },
+    {
+     "name": "Death_A_Pose",
+     "frames": 1
+    },
+    {
+     "name": "Hit_A",
+     "frames": 18
+    },
+    {
+     "name": "Idle_A",
+     "frames": 48
+    },
+    {
+     "name": "Idle_B",
+     "frames": 145
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Large_MovementAdvanced.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "spine",
+    "chest",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "head",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l"
+   ],
+   "clips": [
+    {
+     "name": "Dodge_Backwards",
+     "frames": 9
+    },
+    {
+     "name": "Dodge_Forward",
+     "frames": 9
+    },
+    {
+     "name": "Dodge_Left",
+     "frames": 9
+    },
+    {
+     "name": "Dodge_Right",
+     "frames": 9
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Large_MovementBasic.glb",
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r"
+   ],
+   "clips": [
+    {
+     "name": "Running_A",
+     "frames": 27
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    },
+    {
+     "name": "Walking_A",
+     "frames": 27
+    }
+   ]
+  },
+  {
+   "file": "Rig_Large_Simulation.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "spine",
+    "chest",
+    "head",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l"
+   ],
+   "clips": [
+    {
+     "name": "Flexing",
+     "frames": 104
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Large_Special.glb",
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l"
+   ],
+   "clips": [
+    {
+     "name": "EXPERIMENTAL_Large_Transform",
+     "frames": 41
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_CombatMelee.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "spine",
+    "chest",
+    "head",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r"
+   ],
+   "clips": [
+    {
+     "name": "Melee_1H_Attack_Chop",
+     "frames": 27
+    },
+    {
+     "name": "Melee_1H_Attack_Jump_Chop",
+     "frames": 33
+    },
+    {
+     "name": "Melee_1H_Attack_Slice_Diagonal",
+     "frames": 25
+    },
+    {
+     "name": "Melee_1H_Attack_Slice_Horizontal",
+     "frames": 34
+    },
+    {
+     "name": "Melee_1H_Attack_Stab",
+     "frames": 39
+    },
+    {
+     "name": "Melee_2H_Attack_Chop",
+     "frames": 40
+    },
+    {
+     "name": "Melee_2H_Attack_Slice",
+     "frames": 27
+    },
+    {
+     "name": "Melee_2H_Attack_Spin",
+     "frames": 59
+    },
+    {
+     "name": "Melee_2H_Attack_Spinning",
+     "frames": 17
+    },
+    {
+     "name": "Melee_2H_Attack_Stab",
+     "frames": 39
+    },
+    {
+     "name": "Melee_2H_Idle",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Block",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Block_Attack",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Block_Hit",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Blocking",
+     "frames": 27
+    },
+    {
+     "name": "Melee_Dualwield_Attack_Chop",
+     "frames": 31
+    },
+    {
+     "name": "Melee_Dualwield_Attack_Slice",
+     "frames": 29
+    },
+    {
+     "name": "Melee_Dualwield_Attack_Stab",
+     "frames": 39
+    },
+    {
+     "name": "Melee_Unarmed_Attack_Kick",
+     "frames": 23
+    },
+    {
+     "name": "Melee_Unarmed_Attack_Punch_A",
+     "frames": 29
+    },
+    {
+     "name": "Melee_Unarmed_Idle",
+     "frames": 27
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_CombatRanged.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "spine",
+    "chest",
+    "head",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l"
+   ],
+   "clips": [
+    {
+     "name": "Ranged_1H_Aiming",
+     "frames": 27
+    },
+    {
+     "name": "Ranged_1H_Reload",
+     "frames": 29
+    },
+    {
+     "name": "Ranged_1H_Shoot",
+     "frames": 27
+    },
+    {
+     "name": "Ranged_1H_Shooting",
+     "frames": 39
+    },
+    {
+     "name": "Ranged_2H_Aiming",
+     "frames": 39
+    },
+    {
+     "name": "Ranged_2H_Reload",
+     "frames": 39
+    },
+    {
+     "name": "Ranged_2H_Shoot",
+     "frames": 27
+    },
+    {
+     "name": "Ranged_2H_Shooting",
+     "frames": 27
+    },
+    {
+     "name": "Ranged_Bow_Aiming_Idle",
+     "frames": 45
+    },
+    {
+     "name": "Ranged_Bow_Draw",
+     "frames": 33
+    },
+    {
+     "name": "Ranged_Bow_Draw_Up",
+     "frames": 33
+    },
+    {
+     "name": "Ranged_Bow_Idle",
+     "frames": 39
+    },
+    {
+     "name": "Ranged_Bow_Release",
+     "frames": 33
+    },
+    {
+     "name": "Ranged_Bow_Release_Up",
+     "frames": 34
+    },
+    {
+     "name": "Ranged_Magic_Raise",
+     "frames": 51
+    },
+    {
+     "name": "Ranged_Magic_Shoot",
+     "frames": 23
+    },
+    {
+     "name": "Ranged_Magic_Spellcasting",
+     "frames": 17
+    },
+    {
+     "name": "Ranged_Magic_Spellcasting_Long",
+     "frames": 62
+    },
+    {
+     "name": "Ranged_Magic_Summon",
+     "frames": 104
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_General.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "spine",
+    "chest",
+    "head",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r"
+   ],
+   "clips": [
+    {
+     "name": "Death_A",
+     "frames": 20
+    },
+    {
+     "name": "Death_A_Pose",
+     "frames": 1
+    },
+    {
+     "name": "Death_B",
+     "frames": 64
+    },
+    {
+     "name": "Death_B_Pose",
+     "frames": 1
+    },
+    {
+     "name": "Hit_A",
+     "frames": 17
+    },
+    {
+     "name": "Hit_B",
+     "frames": 22
+    },
+    {
+     "name": "Idle_A",
+     "frames": 27
+    },
+    {
+     "name": "Idle_B",
+     "frames": 52
+    },
+    {
+     "name": "Interact",
+     "frames": 32
+    },
+    {
+     "name": "PickUp",
+     "frames": 32
+    },
+    {
+     "name": "Spawn_Air",
+     "frames": 32
+    },
+    {
+     "name": "Spawn_Ground",
+     "frames": 32
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    },
+    {
+     "name": "Throw",
+     "frames": 34
+    },
+    {
+     "name": "Use_Item",
+     "frames": 39
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_MovementAdvanced.glb",
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r"
+   ],
+   "clips": [
+    {
+     "name": "Crawling",
+     "frames": 27
+    },
+    {
+     "name": "Crouching",
+     "frames": 27
+    },
+    {
+     "name": "Dodge_Backward",
+     "frames": 11
+    },
+    {
+     "name": "Dodge_Forward",
+     "frames": 11
+    },
+    {
+     "name": "Dodge_Left",
+     "frames": 11
+    },
+    {
+     "name": "Dodge_Right",
+     "frames": 11
+    },
+    {
+     "name": "Running_HoldingBow",
+     "frames": 20
+    },
+    {
+     "name": "Running_HoldingRifle",
+     "frames": 20
+    },
+    {
+     "name": "Running_Strafe_Left",
+     "frames": 20
+    },
+    {
+     "name": "Running_Strafe_Right",
+     "frames": 20
+    },
+    {
+     "name": "Sneaking",
+     "frames": 52
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    },
+    {
+     "name": "Walking_Backwards",
+     "frames": 27
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_MovementBasic.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "spine",
+    "chest",
+    "head",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l"
+   ],
+   "clips": [
+    {
+     "name": "Jump_Full_Long",
+     "frames": 57
+    },
+    {
+     "name": "Jump_Full_Short",
+     "frames": 29
+    },
+    {
+     "name": "Jump_Idle",
+     "frames": 27
+    },
+    {
+     "name": "Jump_Land",
+     "frames": 17
+    },
+    {
+     "name": "Jump_Start",
+     "frames": 15
+    },
+    {
+     "name": "Running_A",
+     "frames": 20
+    },
+    {
+     "name": "Running_B",
+     "frames": 20
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    },
+    {
+     "name": "Walking_A",
+     "frames": 27
+    },
+    {
+     "name": "Walking_B",
+     "frames": 27
+    },
+    {
+     "name": "Walking_C",
+     "frames": 39
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_Simulation.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "spine",
+    "chest",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l"
+   ],
+   "clips": [
+    {
+     "name": "Cheering",
+     "frames": 41
+    },
+    {
+     "name": "Lie_Down",
+     "frames": 73
+    },
+    {
+     "name": "Lie_Idle",
+     "frames": 65
+    },
+    {
+     "name": "Lie_StandUp",
+     "frames": 57
+    },
+    {
+     "name": "Push_Ups",
+     "frames": 26
+    },
+    {
+     "name": "Sit_Chair_Down",
+     "frames": 20
+    },
+    {
+     "name": "Sit_Chair_Idle",
+     "frames": 87
+    },
+    {
+     "name": "Sit_Chair_StandUp",
+     "frames": 20
+    },
+    {
+     "name": "Sit_Floor_Down",
+     "frames": 25
+    },
+    {
+     "name": "Sit_Floor_Idle",
+     "frames": 97
+    },
+    {
+     "name": "Sit_Floor_StandUp",
+     "frames": 28
+    },
+    {
+     "name": "Sit_Ups",
+     "frames": 43
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    },
+    {
+     "name": "Waving",
+     "frames": 52
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_Special.glb",
+   "bones": [
+    "root",
+    "hips",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l",
+    "spine",
+    "chest",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head"
+   ],
+   "clips": [
+    {
+     "name": "EXPERIMENTAL_Medium_Transform",
+     "frames": 25
+    },
+    {
+     "name": "Skeletons_Awaken_Floor",
+     "frames": 56
+    },
+    {
+     "name": "Skeletons_Awaken_Floor_Long",
+     "frames": 93
+    },
+    {
+     "name": "Skeletons_Awaken_Standing",
+     "frames": 25
+    },
+    {
+     "name": "Skeletons_Death",
+     "frames": 49
+    },
+    {
+     "name": "Skeletons_Death_Pose",
+     "frames": 1
+    },
+    {
+     "name": "Skeletons_Death_Resurrect",
+     "frames": 66
+    },
+    {
+     "name": "Skeletons_Idle",
+     "frames": 103
+    },
+    {
+     "name": "Skeletons_Inactive_Floor_Pose",
+     "frames": 1
+    },
+    {
+     "name": "Skeletons_Inactive_Standing_Pose",
+     "frames": 1
+    },
+    {
+     "name": "Skeletons_Spawn_Ground",
+     "frames": 87
+    },
+    {
+     "name": "Skeletons_Taunt",
+     "frames": 26
+    },
+    {
+     "name": "Skeletons_Taunt_Longer",
+     "frames": 73
+    },
+    {
+     "name": "Skeletons_Walking",
+     "frames": 39
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    }
+   ]
+  },
+  {
+   "file": "Rig_Medium_Tools.glb",
+   "bones": [
+    "root",
+    "hips",
+    "spine",
+    "chest",
+    "upperarm.l",
+    "lowerarm.l",
+    "wrist.l",
+    "hand.l",
+    "handslot.l",
+    "upperarm.r",
+    "lowerarm.r",
+    "wrist.r",
+    "hand.r",
+    "handslot.r",
+    "head",
+    "upperleg.r",
+    "lowerleg.r",
+    "foot.r",
+    "toes.r",
+    "upperleg.l",
+    "lowerleg.l",
+    "foot.l",
+    "toes.l"
+   ],
+   "clips": [
+    {
+     "name": "Chop",
+     "frames": 105
+    },
+    {
+     "name": "Chopping",
+     "frames": 33
+    },
+    {
+     "name": "Dig",
+     "frames": 113
+    },
+    {
+     "name": "Digging",
+     "frames": 35
+    },
+    {
+     "name": "Fishing_Bite",
+     "frames": 55
+    },
+    {
+     "name": "Fishing_Cast",
+     "frames": 47
+    },
+    {
+     "name": "Fishing_Catch",
+     "frames": 79
+    },
+    {
+     "name": "Fishing_Idle",
+     "frames": 57
+    },
+    {
+     "name": "Fishing_Reeling",
+     "frames": 39
+    },
+    {
+     "name": "Fishing_Struggling",
+     "frames": 83
+    },
+    {
+     "name": "Fishing_Tug",
+     "frames": 47
+    },
+    {
+     "name": "Hammer",
+     "frames": 105
+    },
+    {
+     "name": "Hammering",
+     "frames": 65
+    },
+    {
+     "name": "Holding_A",
+     "frames": 25
+    },
+    {
+     "name": "Holding_B",
+     "frames": 25
+    },
+    {
+     "name": "Holding_C",
+     "frames": 25
+    },
+    {
+     "name": "Lockpick",
+     "frames": 73
+    },
+    {
+     "name": "Lockpicking",
+     "frames": 57
+    },
+    {
+     "name": "Pickaxe",
+     "frames": 146
+    },
+    {
+     "name": "Pickaxing",
+     "frames": 91
+    },
+    {
+     "name": "Saw",
+     "frames": 59
+    },
+    {
+     "name": "Sawing",
+     "frames": 17
+    },
+    {
+     "name": "T-Pose",
+     "frames": 1
+    },
+    {
+     "name": "Work_A",
+     "frames": 62
+    },
+    {
+     "name": "Work_B",
+     "frames": 75
+    },
+    {
+     "name": "Work_C",
+     "frames": 89
+    },
+    {
+     "name": "Working_A",
+     "frames": 37
+    },
+    {
+     "name": "Working_B",
+     "frames": 62
+    },
+    {
+     "name": "Working_C",
+     "frames": 49
+    }
+   ]
+  }
+ ]
+}

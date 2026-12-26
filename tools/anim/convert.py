@@ -1,0 +1,379 @@
+"""Blender headless converter: licence-gated humanoid clips (KayKit, Quaternius UAL2, ...) -> R15 keyframe modules.
+
+Run (from the repo root, after `py -I tools/anim/fetch.py SOURCE`):
+  mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+      --python tools/anim/convert.py -- [--suggest] [--only harvest.chop]
+
+Steps per clip: import the GLB/FBX (data only, no scripts), sample every pose bone at 30 fps, take the WORLD-space
+rotation delta of each mapped bone against its rest orientation, correct the rest pose (T-pose source -> arms-down
+R15) with a constant alignment, build joint-local R15 Transforms, strip root motion (in place), reduce keys with a
+slerp error tolerance, add the sidecar markers and write src/shared/Eldoria/AnimationClips/<Module>.luau plus
+assets/animations/manifest.json. Refuses to write anything unless the archive licence gate passes (CC0).
+"""
+import hashlib
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import animmath as am  # noqa: E402
+import emit_luau  # noqa: E402
+import licence_gate  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+
+
+def load_json(path):
+    with open(path, encoding="utf8") as fh:
+        return json.load(fh)
+
+
+def check_sources(jobs, selected):
+    """Per source used by the selected jobs: licence gate + integrity. The licence text INSIDE the archive must say
+    CC0, the archive must still match its recorded sha256 and the sha256/size of the fetch.py sources table, and the
+    files used must lie inside the extraction dir. Returns {source key: record}."""
+    import fetch
+
+    records = {}
+    for key in sorted({j["source"] for j in selected}):
+        spec = jobs["sources"][key]
+        rec_path = os.path.join(ROOT, spec["record"])
+        if not os.path.isfile(rec_path):
+            raise SystemExit("no cache record for source %s - run: py -I tools/anim/fetch.py %s" % (key, key))
+        rec = load_json(rec_path)
+        table = fetch.SOURCES[key]
+        if rec["sha256"] != table["sha256"] or rec["sizeBytes"] != table["sizeBytes"]:
+            raise SystemExit("record of %s does not match the sources table - fetch again" % key)
+        ok, reason, _chosen = licence_gate.gate_archive({rec.get("licenceFile") or "": rec.get("licenceText") or ""})
+        if not ok or rec.get("licenceFile") != table["licenceFile"]:
+            raise SystemExit("LICENCE GATE (%s): %s - refusing to write committed files" % (key, reason))
+        with open(rec["archivePath"], "rb") as fh:
+            if hashlib.sha256(fh.read()).hexdigest() != rec["sha256"]:
+                raise SystemExit("archive sha256 differs from the record - fetch again")
+        base = os.path.realpath(rec["extractedPath"])
+        for job in selected:
+            if job["source"] != key:
+                continue
+            target = os.path.realpath(os.path.join(base, table["archiveRoot"], job["file"]))
+            if not target.startswith(base + os.sep) or not os.path.isfile(target):
+                raise SystemExit("source file missing or outside the extraction dir: " + job["file"])
+        records[key] = rec
+    return records
+
+
+def source_path(rec, job):
+    import fetch
+
+    return os.path.join(rec["extractedPath"], fetch.SOURCES[job["source"]]["archiveRoot"], job["file"])
+
+
+# ---------------------------------------------------------------- Blender side
+def blender_import(path):
+    import bpy
+
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    ext = os.path.splitext(path)[1].lower()
+    if ext in (".glb", ".gltf"):
+        bpy.ops.import_scene.gltf(filepath=path)
+    elif ext == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=path)
+    else:
+        raise SystemExit("unsupported source format: " + path)
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    if arm.animation_data:
+        for track in list(arm.animation_data.nla_tracks):
+            arm.animation_data.nla_tracks.remove(track)
+    return bpy, arm
+
+
+def mat3(m):
+    return am.orthonormalize(tuple(tuple(m[i][j] for j in range(3)) for i in range(3)))
+
+
+def sample_source(bpy, arm, action_name, fps_out, bones, frame_range=None):
+    """Sample world rotation and head position of `bones` (+ root) at fps_out. Returns (duration, times, per-bone
+    list of (rot3x3 world pose, head position world) per sample, rest data, source fps)."""
+    action = bpy.data.actions[action_name]
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    arm.animation_data.action = action
+    scene = bpy.context.scene
+    src_fps = scene.render.fps / scene.render.fps_base
+    lo, hi = frame_range if frame_range else action.frame_range
+    duration = (hi - lo) / src_fps
+    times = am.sample_times(duration, fps_out)
+    world = arm.matrix_world
+    rest = {}
+    for name in bones:
+        pb = arm.pose.bones[name]
+        rm = world @ pb.bone.matrix_local
+        rest[name] = (mat3(rm.to_3x3()), tuple(rm.translation))
+    samples = {name: [] for name in bones}
+    for t in times:
+        frame = lo + t * src_fps
+        whole = int(frame // 1)
+        scene.frame_set(whole, subframe=frame - whole)
+        bpy.context.view_layer.update()
+        for name in bones:
+            pm = world @ arm.pose.bones[name].matrix
+            samples[name].append((mat3(pm.to_3x3()), tuple(pm.translation)))
+    return duration, times, samples, rest, src_fps, (lo, hi)
+
+
+def action_names(bpy):
+    return sorted(a.name for a in bpy.data.actions)
+
+
+# ---------------------------------------------------------------- retarget (pure maths on sampled data)
+def retarget(profile, times, samples, rest, tol):
+    parts = profile["parts"]
+    aligns = {k: am.rest_alignment(v["sourceDirBlender"], v["r15DirRoblox"]) for k, v in profile["align"].items()}
+    n = len(times)
+    world_o = {}
+    for part, spec in parts.items():
+        bone = spec["bone"]
+        m_align = aligns.get(spec.get("align"), am.IDENTITY)
+        world_o[part] = [
+            am.part_world_orientation(am.world_delta(samples[bone][i][0], rest[bone][0]), m_align) for i in range(n)
+        ]
+    pel = profile["pelvis"]
+    src_leg = am.norm(tuple(rest[pel["sourceLegFrom"]][1][k] - rest[pel["sourceLegTo"]][1][k] for k in range(3)))
+    scale = pel["r15HipToAnkle"] / src_leg
+    root = profile["rootBone"]
+    series = {}
+    for part, spec in parts.items():
+        quats, pos = [], []
+        for i in range(n):
+            parent = spec["parent"]
+            p_o = am.IDENTITY if parent == "HumanoidRootPart" else world_o[parent][i]
+            local = am.local_rotation(p_o, world_o[part][i])
+            quats.append(am.quat_from_matrix(local))
+            if part == pel["part"]:
+                # in place: the pelvis position is taken RELATIVE to the root bone, so root travel is dropped
+                hip = samples[pel["bone"]][i][1]
+                rt = samples[root][i][1]
+                rel = tuple(hip[k] - rt[k] for k in range(3))
+                rest_rel = tuple(rest[pel["bone"]][1][k] - rest[root][1][k] for k in range(3))
+                pos.append(am.position_delta(rel, rest_rel, scale))
+            else:
+                pos.append((0.0, 0.0, 0.0))
+        series[part] = (quats, pos)
+    return series, scale
+
+
+def root_travel(profile, samples):
+    root = profile["rootBone"]
+    pts = [s[1] for s in samples[root]]
+    return max(am.norm(tuple(p[k] - pts[0][k] for k in range(3))) for p in pts)
+
+
+def build_keys(times, series, tol, markers, fps):
+    """Per part reduce, then merge into keyframes {time, poses}. Marker samples are kept for every part."""
+    force = [min(range(len(times)), key=lambda i: abs(times[i] - t)) for t in markers.values()]
+    per_part = {}
+    report = {}
+    for part, (quats, pos) in series.items():
+        kept = am.decimate(times, quats, pos, tol["degrees"], tol["studs"], force)
+        err = am.max_reconstruction_error(times, quats, pos, kept)
+        eul = []
+        prev = None
+        for i in kept:
+            e = am.to_euler_yxz(am.quat_to_matrix(quats[i]))
+            e = e if prev is None else am.unwrap_euler(prev, e)
+            prev = e
+            eul.append(e)
+        per_part[part] = {i: (eul[k], pos[i]) for k, i in enumerate(kept)}
+        report[part] = {"keys": len(kept), "maxErrorDeg": round(err[0], 3), "maxErrorStuds": round(err[1], 4)}
+    frames = sorted({i for d in per_part.values() for i in d})
+    keyframes = []
+    for i in frames:
+        poses = {}
+        for part, d in per_part.items():
+            if i in d:
+                e, p = d[i]
+                poses[part] = {"rx": e[0], "ry": e[1], "rz": e[2], "x": p[0], "y": p[1], "z": p[2]}
+        keyframes.append({"time": round(times[i], 4), "poses": poses})
+    return keyframes, report
+
+
+def reconstruct(keyframes, parts, times):
+    """Evaluate the emitted (rounded) keys the way the client does (slerp + lerp per part) at `times`."""
+    out = []
+    for t in times:
+        locals_ = {}
+        for part in parts:
+            ks = [k for k in keyframes if part in k["poses"]]
+            before = max((k for k in ks if k["time"] <= t + 1e-9), key=lambda k: k["time"], default=ks[0])
+            after = min((k for k in ks if k["time"] > t + 1e-9), key=lambda k: k["time"], default=before)
+            a, b = before["poses"][part], after["poses"][part]
+            u = 0.0 if after is before else (t - before["time"]) / (after["time"] - before["time"])
+            qa = am.quat_from_matrix(am.from_euler_yxz(a["rx"], a["ry"], a["rz"]))
+            qb = am.quat_from_matrix(am.from_euler_yxz(b["rx"], b["ry"], b["rz"]))
+            e = am.to_euler_yxz(am.quat_to_matrix(am.quat_slerp(qa, qb, u)))
+            locals_[part] = (e[0], e[1], e[2], *(a[f] + (b[f] - a[f]) * u for f in ("x", "y", "z")))
+        out.append(locals_)
+    return out
+
+
+def ground_report(profile, keyframes, times):
+    rig = profile["r15Rig"]
+    parents = {p: s["parent"] for p, s in profile["parts"].items()}
+    parents["HumanoidRootPart"] = ""
+    ground = -rig["HipHeight"]  # HumanoidRootPart at the origin, hip joint level with it
+    rest_fk = am.r15_forward(rig, parents, {})
+    rest_low = max(am.foot_sole_height(rig, rest_fk, f)[0] for f in ("LeftFoot", "RightFoot"))
+    stats = {}
+    for foot in ("LeftFoot", "RightFoot"):
+        lows, xz = [], []
+        for loc in reconstruct(keyframes, list(profile["parts"]), times):
+            fk = am.r15_forward(rig, parents, loc)
+            low, c = am.foot_sole_height(rig, fk, foot)
+            lows.append(low - ground)
+            xz.append(c)
+        stats[foot] = {
+            "soleMinAboveGround": round(min(lows), 3),
+            "soleMaxAboveGround": round(max(lows), 3),
+            "centreDriftXZ": round(max(am.norm((c[0] - xz[0][0], 0.0, c[1] - xz[0][1])) for c in xz), 3),
+        }
+    stats["restSoleAboveGround"] = round(rest_low - ground, 4)
+    return stats
+
+
+SOLE_FLOOR = -0.05  # studs: no sole may sink deeper than this below the ground
+
+
+def clamp_root_height(profile, keyframes, times):
+    """Raise the pelvis (every LowerTorso key by the same amount) so that no sole is below SOLE_FLOOR. Returns the raise
+    in studs (0 when nothing had to change). Never lowers the clip."""
+    stats = ground_report(profile, keyframes, times)
+    low = min(stats["LeftFoot"]["soleMinAboveGround"], stats["RightFoot"]["soleMinAboveGround"])
+    if low >= SOLE_FLOOR:
+        return 0.0
+    dy = SOLE_FLOOR - low
+    for key in keyframes:
+        pose = key["poses"].get("LowerTorso")
+        if pose is not None:
+            pose["y"] = pose.get("y", 0.0) + dy
+    return round(dy, 4)
+
+
+# ---------------------------------------------------------------- suggestions
+def suggest_impact(profile, times, samples):
+    """Frame (source-time) of the sharpest hand deceleration: the usual impact candidate."""
+    best = None
+    for bone in profile["impactBones"]:
+        pts = [s[1] for s in samples[bone]]
+        speeds = [am.norm(tuple(pts[i + 1][k] - pts[i][k] for k in range(3))) / (times[i + 1] - times[i]) for i in range(len(pts) - 1)]
+        for i in range(1, len(speeds)):
+            drop = speeds[i - 1] - speeds[i]
+            if best is None or drop > best[0]:
+                best = (drop, bone, times[i])
+    return {"bone": best[1], "timeSeconds": round(best[2], 3), "speedDrop": round(best[0], 3)}
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    suggest = "--suggest" in argv
+    only = argv[argv.index("--only") + 1] if "--only" in argv else None
+    repo = ROOT
+    jobs = load_json(os.path.join(repo, "assets", "animations", "jobs.json"))
+    selected = [j for j in jobs["clips"] if not only or j["id"] == only]
+    records = check_sources(jobs, selected)
+    fps = jobs["frameRate"]
+    tol = jobs["tolerance"]
+    manifest_entries = []
+    suggestions = {}
+    for job in selected:
+        rec = records[job["source"]]
+        profile = load_json(os.path.join(HERE, "profiles", job["profile"]))
+        bpy, arm = blender_import(source_path(rec, job))
+        bones = sorted({s["bone"] for s in profile["parts"].values()} | {profile["rootBone"], *profile["impactBones"]})
+        frame_range = job.get("frameRange")
+        duration, times, samples, rest, src_fps, (lo, hi) = sample_source(
+            bpy, arm, job["clip"], fps, bones, tuple(frame_range) if frame_range else None
+        )
+        if suggest:
+            suggestions[job["id"]] = suggest_impact(profile, times, samples)
+            suggestions[job["id"]]["sourceFps"] = src_fps
+            suggestions[job["id"]]["frameRange"] = [lo, hi]
+            for bone in profile["impactBones"]:
+                pts = [s[1] for s in samples[bone]]
+                suggestions[job["id"]]["speed_" + bone] = [
+                    [round(lo + times[i] * src_fps, 1), round(am.norm(tuple(pts[i + 1][k] - pts[i][k] for k in range(3))) / (times[i + 1] - times[i]), 2)]
+                    for i in range(0, len(times) - 1, 2)
+                ]
+            continue
+        series, scale = retarget(profile, times, samples, rest, tol)
+        travel = root_travel(profile, samples)
+        marker_times = {}
+        for name, frame in job["markers"].items():
+            t = (frame - lo) / src_fps
+            if t < -1e-6 or t > duration + 1e-6:
+                raise SystemExit("marker %s of %s lies outside the frame range" % (name, job["id"]))
+            marker_times[name] = round(min(times, key=lambda x: abs(x - t)), 4)
+        if "End" not in marker_times:
+            raise SystemExit("job %s has no End marker" % job["id"])
+        keyframes, key_report = build_keys(times, series, tol, marker_times, fps)
+        raised = clamp_root_height(profile, keyframes, times)
+        seam = max(
+            am.quat_angle_deg(am.quat_from_matrix(am.from_euler_yxz(*[keyframes[0]["poses"][p][f] for f in ("rx", "ry", "rz")])),
+                              am.quat_from_matrix(am.from_euler_yxz(*[keyframes[-1]["poses"][p][f] for f in ("rx", "ry", "rz")])))
+            for p in profile["parts"]
+        )
+        ground = ground_report(profile, keyframes, times)
+        root_motion = "none" if travel < 0.02 else "stripped"
+        if job["loop"]:
+            raise SystemExit("job %s: harvest clips are one-shots (loop=false)" % job["id"])
+        clip = {
+            "id": job["id"], "moduleName": job["module"], "description": job["description"],
+            "source": "%s clip %s (%s)" % (rec["sourceName"], job["clip"], job["file"].split("/")[-1]),
+            "frameRate": fps, "duration": round(duration, 4), "loop": job["loop"],
+            "rootMotion": root_motion, "priority": job["priority"], "markers": marker_times, "keyframes": keyframes,
+        }
+        text = emit_luau.emit(clip)
+        out_path = os.path.join(repo, jobs["outDir"], job["module"] + ".luau")
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        with open(out_path, "w", encoding="utf8", newline="\n") as fh:
+            fh.write(text)
+        manifest_entries.append({
+            "id": job["id"], "displayName": job["displayName"], "category": job["category"],
+            "weaponType": job["weaponType"], "source": job["source"], "sourceUrl": rec["sourceUrl"], "author": rec["author"],
+            "license": "CC0-1.0", "redistributable": rec["redistributable"], "sourceVersion": rec["sourceVersion"],
+            "sourceSha256": rec["sha256"], "sourceClip": job["clip"], "sourceFile": job["file"],
+            "sourceFrameRange": [lo, hi], "sourceFrames": {k: v for k, v in job["markers"].items()},
+            "sourceNote": job.get("sourceNote"), "skeletonProfile": profile["id"], "duration": clip["duration"],
+            "frameRate": fps, "loop": job["loop"], "rootMotion": root_motion, "priority": job["priority"],
+            "markers": marker_times, "characterTypes": job["characterTypes"], "robloxAssetId": None,
+            "validation": {
+                "toleranceDegrees": tol["degrees"], "toleranceStuds": tol["studs"],
+                "keyframes": len(keyframes), "moduleChars": len(text), "rootTravelMetres": round(travel, 4),
+                "positionScale": round(scale, 3), "loopSeamDegrees": round(seam, 2), "rootRaisedStuds": raised,
+                "parts": key_report, "feet": ground,
+                "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+            },
+            "module": "src/shared/Eldoria/AnimationClips/%s.luau" % job["module"],
+        })
+        print("wrote", out_path, len(text), "chars", len(keyframes), "keyframes", "raised", raised)
+    if suggest:
+        print("SUGGEST", json.dumps(suggestions))
+        return
+    if only:
+        return
+    manifest = {
+        "schema": 2,
+        "sources": {
+            key: {"name": rec["sourceName"], "url": rec["sourceUrl"], "author": rec["author"], "license": "CC0-1.0",
+                  "sourceVersion": rec["sourceVersion"], "sha256": rec["sha256"], "sizeBytes": rec["sizeBytes"],
+                  "licenceFileInArchive": rec["licenceFile"], "notice": rec["noticeAnchor"]}
+            for key, rec in sorted(records.items())
+        },
+        "clips": manifest_entries,
+    }
+    with open(os.path.join(repo, "assets", "animations", "manifest.json"), "w", encoding="utf8", newline="\n") as fh:
+        json.dump(manifest, fh, indent=2)
+        fh.write("\n")
+
+
+if __name__ == "__main__":
+    main()
