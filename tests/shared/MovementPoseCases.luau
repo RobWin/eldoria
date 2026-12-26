@@ -322,6 +322,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		{ Name = "DirectionalMeleeRules", module = s.rules },
 		{ Name = "DirectionalPoseData", module = s.directional },
 		{ Name = "OrcSwordPoses", module = s.orc },
+		{ Name = "RaceSwordPoses", module = s.raceSword },
 		{ Name = "ItemData", module = s.items },
 	}
 	local replicated = newInstance("ReplicatedStorage", "ReplicatedStorage")

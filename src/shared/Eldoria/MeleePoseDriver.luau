@@ -21,8 +21,8 @@
 
 local DirectionalPoseData = require(script.Parent.DirectionalPoseData)
 local MeleePoseData = require(script.Parent.MeleePoseData)
-local OrcSwordPoses = require(script.Parent.OrcSwordPoses)
 local PoseSample = require(script.Parent.PoseSample)
+local RaceSwordPoses = require(script.Parent.RaceSwordPoses)
 
 export type Pose = PoseSample.Pose
 export type Sample = PoseSample.Sample
@@ -61,8 +61,9 @@ local function animation(weaponType: string?, stepIndex: number?, variant: strin
 	local data = nil
 	if variant == MeleePoseDriver.SHIELD then
 		data = shieldAnimation(weaponType, stepIndex)
-	elseif variant == MeleePoseDriver.ORC_SHIELD and weaponType == DirectionalPoseData.WEAPON_TYPE then
-		data = OrcSwordPoses.clips[stepIndex]
+	elseif weaponType == DirectionalPoseData.WEAPON_TYPE then
+		local entry = RaceSwordPoses.byVariant(variant)
+		data = entry and entry.shieldClips and entry.shieldClips[stepIndex]
 	end
 	if data then
 		return data
@@ -84,12 +85,14 @@ function MeleePoseDriver.variant(
 	if not shielded or type(weaponType) ~= "string" or type(stepIndex) ~= "number" then
 		return nil
 	end
+	local entry = RaceSwordPoses.get(raceId)
 	if
-		raceId == "Orc"
+		entry
 		and weaponType == DirectionalPoseData.WEAPON_TYPE
-		and OrcSwordPoses.clips[stepIndex] ~= nil
+		and entry.shieldClips
+		and entry.shieldClips[stepIndex] ~= nil
 	then
-		return MeleePoseDriver.ORC_SHIELD
+		return entry.variant
 	end
 	return if shieldAnimation(weaponType, stepIndex) then MeleePoseDriver.SHIELD else nil
 end
@@ -113,8 +116,9 @@ end
 -- Revision of the pose data a weapon type plays, shown in the swing path log (MeleePathReport).
 function MeleePoseDriver.poseRev(weaponType: string?, variant: string?): number
 	local directional = weaponType == DirectionalPoseData.WEAPON_TYPE
-	if directional and variant == MeleePoseDriver.ORC_SHIELD then
-		return OrcSwordPoses.POSE_REV
+	local entry = if directional then RaceSwordPoses.byVariant(variant) else nil
+	if entry then
+		return entry.poseRev
 	end
 	if variant == MeleePoseDriver.SHIELD then
 		return if directional then DirectionalPoseData.SHIELD_REV else MeleePoseData.SHIELD_REV
