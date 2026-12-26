@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pickFromFiles, pickBlender, pickRoblox, sharedIds, duplicateHashes, rejectReason, isPng, matchIngame, ingameSource, ingameKey, scanIngame, NO_MESH, NO_AUDIO, NO_SUPERSEDED, NO_COLLISION, BUNDLE_LABEL} from '../tools/asset-pictures.mjs';
+import {pickFromFiles, pickBlender, pickRoblox, sharedIds, duplicateHashes, rejectReason, isPng, matchIngame, ingameSource, ingameNote, ingameKey, scanIngame, NO_MESH, NO_AUDIO, NO_SUPERSEDED, NO_COLLISION, BUNDLE_LABEL} from '../tools/asset-pictures.mjs';
 
 const f = (name, mtime = 1) => ({name, mtime});
 const dir = (base, files, workbench = [], root = '/r') => ({kind: 'dir', base, abs: `/r/assets/previews/${base}`, files, workbench, root});
@@ -139,4 +139,13 @@ test('ingame: scan tolerates a missing folder and a broken quellen.json', async 
   assert.deepEqual(r.files.map(f => f.name).sort(), ['a.png', 'quellen.json']);
   assert.deepEqual(r.sources, {});
   fs.rmSync(d, {recursive: true});
+});
+
+test('ingame: quellen.json object form uses art; fehlt and junk are unbekannt; tooltip from quelle + hinweis', () => {
+  const q = {a: {art: 'welt', quelle: 'Q', hinweis: 'H'}, b: {art: 'studio'}, c: {art: 'fehlt', quelle: 'x'}, d: {art: 5}, e: 'welt'};
+  assert.deepEqual(['a', 'b', 'c', 'd', 'e'].map(i => ingameSource(q, i)), ['welt', 'studio', 'unbekannt', 'unbekannt', 'welt']);
+  assert.equal(ingameNote(q, 'a'), 'Q - H');
+  assert.equal(ingameNote(q, 'b'), '');
+  assert.equal(ingameNote(q, 'e'), '');
+  assert.equal(ingameNote(q, 'zzz'), '');
 });
