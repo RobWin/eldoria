@@ -17,7 +17,7 @@ local RANGE_SLACK = 6 -- a step back while the prompt is held
 
 local HubGates = {}
 
--- deps: isLoaded(player), notify(player, text, color). Items in the backpack beyond the starter kit and
+-- deps: isLoaded(player), notify(player, message, color) (message: string or Loc { key, args }). Items in the backpack beyond the starter kit and
 -- the worn equipment are packed into the settlement chest at departure (SettlementSession.freeze).
 function HubGates.start(deps: any)
 	local transit = TransitWorld.get()
@@ -60,7 +60,7 @@ function HubGates.start(deps: any)
 			end
 			code = reason
 		end
-		deps.notify(player, TravelRules.MESSAGES[code :: string] or "Not possible right now", "yellow")
+		deps.notify(player, TravelRules.MESSAGES[code :: string] or TravelRules.FALLBACK_MESSAGE, "yellow")
 	end
 
 	local wired: { [Instance]: boolean } = {}

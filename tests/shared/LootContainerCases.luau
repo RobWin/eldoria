@@ -83,9 +83,14 @@ local function setup(s: any, options: any): any
 	function w.search(player: any?)
 		trigger(player or w.player)
 	end
+	-- What the client shows for a notice: a string as it is, { key, args } through the catalog.
+	function w.text(notice: any, language: string?): string
+		local resolved = s.loc.resolve(notice.text, language or "en-us")
+		return resolved
+	end
 	function w.said(): string
 		local last = w.env.notices[#w.env.notices]
-		return if last then last.text else ""
+		return if last then w.text(last) else ""
 	end
 	return w
 end
@@ -124,7 +129,9 @@ local cases: { Case } = {
 			w.search()
 			w.search(newPlayer(2))
 			check(#w.asked == 1 and w.asked[1].player == w.player and w.asked[1].count == 1, "one grant")
-			check(w.env.notices[1].text == "Found 1x Name of Wood!", w.env.notices[1].text)
+			check(w.text(w.env.notices[1]) == "Found 1x Name of Wood!", w.text(w.env.notices[1]))
+			check(w.env.notices[1].text.key == "loot.found", "sent as a catalog key")
+			check(w.text(w.env.notices[1], "de-de") == "Gefunden: 1x Name of Wood!", "German")
 			check(has(w.said(), "is empty"), "empty for the next one")
 			w.env.delays[1].run()
 			w.search()
@@ -267,7 +274,7 @@ local cases: { Case } = {
 			})
 			w.search()
 			check(#w.asked == 1 and w.emptied == 0, "nothing after the player left")
-			check(w.env.notices[1].text == "Found 1x Name of Wood!" and w.said() == "wall", "told both")
+			check(w.text(w.env.notices[1]) == "Found 1x Name of Wood!" and w.said() == "wall", "told both")
 			w.env.refuse = nil
 			w.search()
 			check(#w.asked == 2 and w.asked[2].itemId == "Herb" and w.rolls == 1, "the rest, once")
