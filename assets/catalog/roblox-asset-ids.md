@@ -184,7 +184,7 @@ In the game since the figure enemies: `src/server/FigureLibrary.luau` loads rost
 roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
 only; a published place and the runtime rigs are not verified.
 The elf and orc assets are also the player figures of those races (`CharacterKitWear`, loaded in every place, also the
-hub); Dwarf players wear the modular parts below. Studio UNVERIFIED for players.
+hub); Dwarf and Human players wear the modular parts below. Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|
@@ -203,6 +203,16 @@ Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.
 | kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours) | 118775841628654 |
 
 Studio UNVERIFIED in the game: loading, mesh names, sizes and colours after import.
+
+Human modular parts (uploaded 2026-12-26; the look choice of Human players, loaded by `FigureLibrary.KITS`; own work,
+`tools/gen/characters/export_human_kit.py`; `src/server/KitManifestHumanM.luau` and `KitManifestHumanF.luau`):
+
+| Upload | Type | Asset id | Moderation | Operation |
+|---|---|---|---|---|
+| `kit_human_m` (105 MeshParts, baked vertex colours) | Model | 92413348831447 | Approved | `c21beb24-94d4-46ce-b022-0661279da537` |
+| `kit_human_f` (103 MeshParts, baked vertex colours) | Model | 71970169358468 | Approved | `5a3053e6-6a8d-4749-9823-10b6841d9b05` |
+
+Studio: `LoadAsset` showed all meshes of both. Not placed, not walk-tested; the figures in the game are UNVERIFIED.
 
 Bandit modular parts (2026-12-26; the figures of `Bandit` enemies and the Bandit Captain, loaded by `FigureLibrary.ENEMY_KITS`; own work,
 `tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):

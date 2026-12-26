@@ -3538,6 +3538,8 @@ local figureSubject = {
 					Parent = {
 						RosterManifest = rosterManifest,
 						KitManifest = kitManifest,
+						KitManifestHumanM = humanKits.human_m.manifest,
+						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestBandit = banditManifest,
 						KitRules = kitRules,
 					},
@@ -3546,6 +3548,8 @@ local figureSubject = {
 					assert(
 						module == rosterManifest
 							or module == kitManifest
+							or module == humanKits.human_m.manifest
+							or module == humanKits.human_f.manifest
 							or module == banditManifest
 							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
@@ -3559,6 +3563,7 @@ local figureSubject = {
 	manifest = rosterManifest,
 	kitManifest = kitManifest,
 	banditManifest = banditManifest,
+	humans = humanKits,
 	kitRules = kitRules,
 	loadSource = armSwingSubject.load,
 	lookData = lookData,

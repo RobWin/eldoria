@@ -1,8 +1,8 @@
 --!strict
 -- Tests for src/server/FigureLibrary.luau on Lune's Roblox Instances with a fake asset loader, over the real
 -- RosterManifest. No Studio execution: InsertService, the welds under physics and the death tween are not covered.
--- The modular kits are tested the same way, with fake kit assets over KitManifest and KitManifestBandit.
--- Subject: load() (a fresh module), loadSource, manifest, kitManifest, banditManifest, kitRules, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
+-- The modular kits are tested the same way, with fake kit assets over KitManifest, KitManifestHumanM/F and KitManifestBandit.
+-- Subject: load() (a fresh module), loadSource, manifest, kitManifest, banditManifest, humans, kitRules, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -15,7 +15,7 @@ end
 -- A loaded figure asset as InsertService returns it: one MeshPart per preset and part, at a smaller scale than the
 -- manifest, plus a script.
 local function fakeAsset(s: any, library: any, raceId: string, stale: string?): any
-	if raceId == "kit" or raceId == "bandit_kit" then
+	if raceId == "kit" or string.match(raceId, "_kit$") then
 		return s.fakeKit(s, nil, raceId)
 	end
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
@@ -50,12 +50,17 @@ local function fakeAsset(s: any, library: any, raceId: string, stale: string?): 
 end
 
 -- The uploaded kit: one MeshPart per manifest mesh, at 0.28 of the manifest studs. `mode` breaks one mesh.
--- `kind`: "kit" (dwarf, the default) or "bandit_kit".
+-- `kind`: "kit" (dwarf, the default), "bandit_kit", "human_m_kit" or "human_f_kit".
 local function fakeKit(s: any, mode: string?, kind: string?): any
 	local bandit = kind == "bandit_kit"
-	local kitManifest = if bandit then s.banditManifest else s.kitManifest
-	local broken = if bandit then "headgear__headscarf__Head__fixed" else "headgear__miner_cap__Head__fixed"
-	local body, face = `body__{kitManifest.race}__`, `face__{kitManifest.slots.face.default}__Head__skin`
+	local human = kind and s.humans[string.gsub(kind, "_kit$", "")]
+	local kitManifest = if bandit then s.banditManifest elseif human then human.manifest else s.kitManifest
+	local broken = if bandit
+		then "headgear__headscarf__Head__fixed"
+		elseif human then `headgear__{kitManifest.race}_hood__Head__fixed`
+		else "headgear__miner_cap__Head__fixed"
+	local body = `body__{if human then "base" else kitManifest.race}__`
+	local face = `face__{kitManifest.slots.face.default}__Head__skin`
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
 	local where: { [string]: any } = {
 		[body .. "LeftUpperArm__skin"] = { -1, 3, 0 },
@@ -108,6 +113,12 @@ end
 local function raceOf(library: any, assetId: number): string
 	if assetId == library.KITS.Dwarf.assetId then
 		return "kit"
+	end
+	if assetId == library.KITS.Human_m.assetId then
+		return "human_m_kit"
+	end
+	if assetId == library.KITS.Human_f.assetId then
+		return "human_f_kit"
 	end
 	if assetId == library.ENEMY_KITS.Bandit.assetId then
 		return "bandit_kit"
@@ -341,7 +352,7 @@ local cases: { Case } = {
 				end
 				check(library.settled("Bandit"), mode .. ": settled Bandit")
 				check(asked[library.ENEMY_KITS.Bandit.assetId] == 2, mode .. ": two bandit kit attempts")
-				check(#warnings == 6, mode .. ": one warning per asset, got " .. #warnings)
+				check(#warnings == 8, mode .. ": one warning per asset, got " .. #warnings)
 				check(not library.kitReady("Dwarf") and library.librarySettled(), mode .. ": no kit")
 				check(asked[library.KITS.Dwarf.assetId] == 2, mode .. ": two kit attempts")
 				for _, entry in library.RACES do
@@ -407,12 +418,15 @@ local cases: { Case } = {
 			check(library.settled("DwarfOutlaw") and not library.settled("ElfRogue"), "one of two elf assets")
 			finishAsset(4)
 			check(library.settled("ElfRogue"), "both elf assets")
-			check(not library.librarySettled(), "the dwarf kit is still loading")
-			finishAsset(5)
+			check(not library.librarySettled(), "the player kits are still loading")
+			for index = 5, 7 do -- the order of the three player kits is not defined
+				finishAsset(index)
+			end
 			check(library.kitReady("Dwarf"), "kit built")
+			check(library.kitReady("Human", "m") and library.kitReady("Human", "f"), "human kits built")
 			check(not library.settled("Bandit") and not library.librarySettled(), "the bandit kit is loading")
 			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "no figure yet")
-			finishAsset(6)
+			finishAsset(8)
 			check(library.settled("Bandit") and library.enemyModel("Bandit", rolls(s, 1)), "bandits ready")
 			check(
 				library.awaitSettled(function()
@@ -423,7 +437,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "figures: no assets folder settles at once; the hub loads all six assets like every place",
+		name = "figures: no assets folder settles at once; the hub loads all eight assets like every place",
 		run = function(s)
 			local library = s.load()
 			library.start({ warn = function() end })
@@ -440,8 +454,8 @@ local cases: { Case } = {
 				loads += 1
 			end
 			check(
-				loads == 6 and #warnings == 0 and #creatures:GetChildren() == 32,
-				"six assets, 32 templates"
+				loads == 8 and #warnings == 0 and #creatures:GetChildren() == 32,
+				"eight assets, 32 templates"
 			)
 			check(string.find(s.read(SERVER), "FigureLibrary.start()", 1, true), "no role: the hub loads too")
 		end,
@@ -654,6 +668,77 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "human kit: race and body pick the kit; every option plans to meshes of its own library",
+		run = function(s)
+			local library = s.load()
+			check(
+				library.kitId("Human", "m") == "Human_m" and library.kitId("Human", "f") == "Human_f",
+				"ids"
+			)
+			check(library.kitId("Dwarf") == "Dwarf" and library.kitId("Dwarf", "f") == nil, "dwarf: one body")
+			check(library.kitId("Human", "x") == nil and library.kitId("Orc") == nil, "unknown")
+			check(not library.kitReady("Human"), "before start")
+			for raceId, bodies in library.RACE_KITS do
+				for body, id in bodies do
+					check(library.KITS[id], `{raceId} {body}`)
+				end
+			end
+			local _, warnings = start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			local slots = s.lookData.RACES.Human
+			for body, meshes in { m = 105, f = 103 } :: { [string]: number } do
+				check(library.kitReady("Human", body), body .. " ready")
+				local manifest = s.humans["human_" .. body].manifest
+				local folder
+				for slot in slots do
+					if not s.lookData.ON_FIGURE[slot] then
+						continue
+					end
+					for _, option in s.lookData.optionsFor("Human", slot, body) do
+						local chosen = { kitBody = body, [slot] = option.id }
+						if slot == "kitBody" and option.id ~= body then
+							continue
+						end
+						local plan, from = library.kitPlan("Human", s.lookData.kitChoice("Human", chosen))
+						check(folder == nil or from == folder, "one library per body")
+						folder = from
+						check(plan.hipHeight == manifest.slots.outfit.options.none.hipHeight, "hip height")
+						for _, layer in plan.layers do
+							check(folder:FindFirstChild(layer.key), layer.key)
+							check(layer.frame and layer.color, layer.key .. ": placed and coloured")
+						end
+					end
+				end
+				check(#folder:GetChildren() == 16 + meshes, `{body}: {#folder:GetChildren()} children`)
+			end
+		end,
+	},
+	{
+		name = "human kit: one body that cannot be built leaves the other body and the other races alone",
+		run = function(s)
+			for _, mode in { "error", "missing", "twice", "stale" } do
+				local library = s.load()
+				local _, warnings = start(s, library, function(id)
+					local race = raceOf(library, id)
+					if race ~= "human_f_kit" then
+						return fakeAsset(s, library, race)
+					end
+					if mode == "error" then
+						error("no access")
+					end
+					return s.fakeKit(s, mode, race)
+				end)
+				check(#warnings == 1 and library.librarySettled(), mode .. ": warned once")
+				check(library.kitReady("Human", "m") and library.kitReady("Human"), mode .. ": man")
+				check(not library.kitReady("Human", "f") and library.kitReady("Dwarf"), mode .. ": woman")
+				local choice = s.lookData.kitChoice("Human", { kitBody = "f" })
+				check(library.kitPlan("Human", choice) == nil, mode .. ": legacy look")
+			end
+		end,
+	},
+	{
 		name = "bandit mix: allowed options only, every option occurs, no conflict, same rolls give the same choice",
 		run = function(s)
 			local library, manifest = s.load(), s.banditManifest
@@ -717,7 +802,7 @@ local cases: { Case } = {
 				return asset
 			end)
 			check(#warnings == 0, table.concat(warnings, "\n"))
-			check(#assets == 6, "six assets")
+			check(#assets == 8, "eight assets")
 			for _, asset in assets do
 				check(not pcall(asset.GetDescendants, asset), "loaded assets are destroyed")
 			end
@@ -865,7 +950,7 @@ local cases: { Case } = {
 				end,
 				warn = function() end,
 			})
-			check(threads == 6, "one thread per asset")
+			check(threads == 8, "one thread per asset")
 			check(assets:FindFirstChild("Creatures"), "created without any thread running")
 		end,
 	},

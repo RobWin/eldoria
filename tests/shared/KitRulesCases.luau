@@ -686,6 +686,116 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "human looks: every option is an id of its body's manifest, translated, and plans without clothes",
+		run = function(s)
+			local data, slots = s.data, s.data.RACES.Human
+			local bodies: any = { m = s.humans.human_m.manifest, f = s.humans.human_f.manifest }
+			local wantedOf: any = { kitFace = "face", kitHair = "hairstyle", kitBeard = "beard" }
+			local keyOf: any =
+				{ kitSkin = "skinTone", kitFace = "face", kitHair = "hairstyle", kitBeard = "beard" }
+			for slot, entry in slots do
+				if not data.ON_FIGURE[slot] then
+					continue
+				end
+				for _, option in entry.options do
+					assert(option.kit == "Human" and #option.pieces == 0, option.id)
+					assert(option.body == nil or bodies[option.body], option.id .. ": body")
+					local text = s.loc.CATALOG[option.locKey]
+					for _, name in { text.en, text.de } do
+						assert(name ~= "" and (utf8.len(name) :: number) * 7 <= 136, "text: " .. name)
+					end
+				end
+			end
+			for body, manifest in bodies do
+				for slot, name in wantedOf do
+					local options, wanted = data.optionsFor("Human", slot, body), manifest.slots[name]
+					local count = 0
+					for _ in if wanted then wanted.options else {} do
+						count += 1
+					end
+					assert(#options == count, `{body} {slot}: {#options} of {count}`)
+					for _, option in options do
+						assert(wanted.options[option.id], `{body} {slot}: unknown {option.id}`)
+					end
+					assert(wanted == nil or options[1].id == wanted.default, `{body} {slot}: default first`)
+				end
+				local tones = 0
+				for _ in manifest.skinTones do
+					tones += 1
+				end
+				assert(#slots.kitSkin.options == tones, body .. ": tones")
+				for slot in slots do
+					if not data.ON_FIGURE[slot] or slot == "kitBody" then
+						continue
+					end
+					for _, option in data.optionsFor("Human", slot, body) do
+						local choice = data.kitChoice("Human", { kitBody = body, [slot] = option.id })
+						assert(choice.body == body, "body")
+						assert(keyOf[slot] == nil or choice[keyOf[slot]] == option.id, option.id .. " chosen")
+						assert(manifest.skinTones[choice.skinTone], choice.skinTone)
+						for _, name in { "headgear", "outfit", "legs", "shins", "footwear" } do
+							assert(choice[name] == "none" and manifest.slots[name].options.none, name)
+						end
+						local worn = {}
+						for _, layer in s.rules.plan(manifest, choice).layers do
+							worn[layer.key] = true
+							assert(#layer.rgb == 3, layer.key)
+						end
+						for _, key in manifest.bodyVariants.base do
+							assert(worn[key], "underwear base: " .. key)
+						end
+						for _, key in manifest.slots.hairstyle.options[choice.hairstyle].meshes do
+							assert(worn[key], "hair: " .. key)
+						end
+					end
+				end
+			end
+			for _, option in slots.kitHairColor.options do
+				local found = false
+				for _, manifest in bodies do
+					for _, preset in manifest.presets do
+						found = found
+							or (same(preset.hair, option.hair) and same(preset.hairSide, option.hairSide))
+					end
+				end
+				assert(found, "hair colour of " .. option.id)
+			end
+		end,
+	},
+	{
+		name = "human looks: ids of the other body fall back to the default of the worn one; unknown ones too",
+		run = function(s)
+			local data = s.data
+			local man: any =
+				{ kitFace = "human_m_veteran", kitHair = "human_m_swept", kitBeard = "human_m_beard_long" }
+			local woman: any = { kitBody = "f", kitFace = "human_f_browcut", kitHair = "human_f_bun" }
+			local own: any = data.kitChoice("Human", man)
+			assert(
+				own.body == "m" and own.face == "human_m_veteran" and own.beard == "human_m_beard_long",
+				"man"
+			)
+			man.kitBody = "f"
+			local choice: any = data.kitChoice("Human", man)
+			assert(
+				choice.face == "human_f_plain" and choice.hairstyle == "human_f_braids",
+				"woman's defaults"
+			)
+			assert(choice.beard == nil and data.current("Human", "kitBeard", man) == nil, "no beard")
+			assert(#data.optionsFor("Human", "kitBeard", "f") == 0, "no beard slot")
+			s.rules.plan(s.humans.human_f.manifest, choice)
+			assert(data.kitChoice("Human", woman).face == "human_f_browcut", "woman")
+			woman.kitBody = "m"
+			local back: any = data.kitChoice("Human", woman)
+			assert(back.face == "human_m_plain" and back.beard == "human_m_beard_boxed", "man's defaults")
+			s.rules.plan(s.humans.human_m.manifest, back)
+			local odd: any =
+				data.kitChoice("Human", { kitBody = "x", kitSkin = "dwarf_tan", kitHairColor = "nope" })
+			assert(odd.body == "m" and odd.skinTone == "human_fair" and odd.hair[1] == 78, "unknown")
+			assert(data.body("Dwarf", { kitBody = "f" }) == nil, "dwarfs have one body")
+			assert(data.kitChoice("Dwarf", { kitBody = "f" }).body == nil, "dwarf choice")
+		end,
+	},
+	{
 		name = "kit rules: the generated human manifests are usable",
 		run = function(s)
 			for race, human in s.humans do

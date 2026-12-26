@@ -231,7 +231,8 @@ local function hasTemplates(option)
 		return FigureLibrary.isBuilt(option.id)
 	end
 	if option.kit then
-		return FigureLibrary.kitReady(option.kit)
+		-- A body option needs the kit of the body it selects.
+		return FigureLibrary.kitReady(option.kit, option.selectsBody or option.body)
 	end
 	for _, piece in option.pieces do
 		if not VisualAssets.GetPiece(piece.folder, piece.name) then
@@ -452,9 +453,11 @@ local function wearFigure(character, player, raceId)
 	local ok, worn, reason = pcall(function()
 		local chosen = looks.get(player, raceId)
 		local id, plan, template
-		if FigureLibrary.KITS[raceId] then
-			id = "kit_" .. string.lower(raceId)
-			plan, template = FigureLibrary.kitPlan(raceId, LookData.kitChoice(raceId, chosen))
+		local choice = LookData.kitChoice(raceId, chosen)
+		local kitId = choice and FigureLibrary.kitId(raceId, choice.body)
+		if kitId then
+			id = "kit_" .. string.lower(kitId)
+			plan, template = FigureLibrary.kitPlan(raceId, choice)
 			if not plan then
 				return false, nil
 			end
@@ -745,7 +748,7 @@ local function applyRace(character, raceId, lookOnly)
 
 	-- A figure of the player's race replaces the whole look below.
 	if not wearFigure(character, life.player, raceId) then
-		if FigureLibrary.PLAYER_RACES[raceId] or FigureLibrary.KITS[raceId] then
+		if FigureLibrary.PLAYER_RACES[raceId] or FigureLibrary.RACE_KITS[raceId] then
 			awaitFigures(life)
 		end
 		-- Appearance: stylized modular race outfit from the CreatureFactory
