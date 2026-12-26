@@ -1,7 +1,7 @@
 # Crown townhouse (env-crown-townhouse-*)
 
 Two-storey half-timbered town house with a low left wing and an open right porch, flat toy colours (no texture). Uploaded 2026-12-26 (ids: assets/catalog/roblox-model-ids-crown.md) and
-walked in an unpublished Studio test place; not yet placed in a game place. Generator `tools/gen/crown_kit.py` (+ `crown_kit_geo.py`, `crown_kit_layout.py`, `crown_kit_preview.py`).
+walked in an unpublished Studio test place; placed in the Vier Reiche draft v110 (not published). Generator `tools/gen/crown_kit.py` (+ `crown_kit_geo.py`, `crown_kit_layout.py`, `crown_kit_preview.py`).
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_kit.py -- --replace
@@ -65,6 +65,6 @@ their texture sheets are not found by the preview loader (preview only, not part
   none blocked by trees. Compared side by side with the owner's design sheet crop (private, not in the repo).
 - Remaining differences to the sheet: flat toy shading instead of painted texture; roof tiles are chunkier and more regular; the wing roof is smaller than on the sheet; the dormer
   is a plain gable (no wide eaves); smoke is two spheres; flower boxes are low-poly blobs; no rear/side view exists on the sheet, so those are free design.
-- Catalog state: `uploaded`. Imported and walk-tested (main room, wing) in an unpublished test place with collision parts from `crown_kit_layout.colliders()`; not placed in a game place; furniture, loot and the openable door are not wired.
+- Catalog state: `placed` (draft only). Imported and walk-tested (main room, wing) in an unpublished test place with collision parts from `crown_kit_layout.colliders()`; placed in the Vier Reiche draft v110 as `village_muehlfurt/Buildings/b32_env-crown-townhouse` (door tagged EldoriaOpenable; HouseContainers adds containers at server start; no own furniture). Terrain under the house repainted Grass to Ground; a few blades may still show at the back wall. Two play starts only, no seed sweep; containers vary per start (server cap 150). An enemy can stand in the wing passage.
 
-Limits: Studio use of COLOR_0 on a plain material, import scale and walk-tests are unverified.
+Limits (2026-12-26): vertex colours and 1:1 import scale were confirmed in Studio; MeshPart.Color must be set to white.

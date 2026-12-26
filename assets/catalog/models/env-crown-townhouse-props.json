@@ -19,5 +19,10 @@
       "state": "current"
     }
   ],
-  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built. 2026-12-26: uploaded (moderation Approved), assembled and walked in an unpublished Studio test place; not placed in a game place."
+  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built. 2026-12-26: uploaded (moderation Approved), assembled and walked in an unpublished Studio test place. Placed the same day in the Vier Reiche draft.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v110, not published), village_muehlfurt/Buildings/b32_env-crown-townhouse",
+    "date": "2026-12-26",
+    "evidence": "Two Studio play starts (no seed sweep): house read by HouseContainers (0 unreadable; 3 containers in one start, none in the other, server cap 150); door opens by prompt; main room and wing walked. A few terrain grass blades may still show at the back wall."
+  }
 }
