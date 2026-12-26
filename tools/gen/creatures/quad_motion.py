@@ -49,6 +49,7 @@ SPECIES = {
 }
 # the clips lie down (lowest point is not the head): everything else keeps a foot as the lowest point
 LYING = {"wolf": {"rest"}, "pig": {"rest"}, "sheep": {"rest"}, "goat": {"rest"}, "cow": {"rest"}}
+FLAT = LYING  # these lie flat on the ground: the torso must be near it (export_wildlife.py checks it)
 
 
 def _stroll(sp, head, tail, roll, yaw, nod, state="Wander"):
@@ -207,7 +208,7 @@ def build():
     ] + [(5.1, {"Neck": (6, 20, 2), "Tail1": (6, 0, 0)}, {"yaw": 2}), (5.6, {"Neck": (-24, 0, 0)}, {"pitch": -1})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(8, 6, 3)]), False, 0.0, "three-quarter", 0.6)
     put("wolf", "rest", "Idle", 12.0, "lie curled, head turned back along the flank, rise",
-        _lie(12.0, (62, -150), (58, -150), (-10, 0, 0), (-4, 40, 4), (-8, 62, 6), tail_pose={"Tail1": (0, 40, 0)}),
+        _lie(12.0, (100, -60), (40, -150), (-10, 0, 0), (-4, 40, 4), (-8, 62, 6), tail_pose={"Tail1": (0, 40, 0)}),
         True)
     put("wolf", "lookaround", "Idle", 2.5, "alert head turn left and right", _look(2.5, 40, 38))
     put("wolf", "shake", "Idle", 2.0, "body shake", _body_shake(2.0, 10))
@@ -220,7 +221,7 @@ def build():
     ] + [(5.0, {"Neck": (8, 24, 2)}, {"yaw": 2}), (5.6, {"Neck": (-20, 0, 0)}, {"pitch": -1})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(14, 10, 4)]), False, 0.0, "three-quarter", 0.6)
     put("pig", "rest", "Idle", 12.0, "lie on the belly, head on the ground, rise",
-        _lie(12.0, (60, -150), (56, -150), (-10, 0, 0), (-14, 20, 2), (-8, 36, 3), tail=(14, 10, 3)), True)
+        _lie(12.0, (60, -150), (40, -90), (-10, 0, 0), (-14, 20, 2), (-8, 36, 3), tail=(14, 10, 3)), True)
     put("pig", "tailswish", "Idle", 2.0, "the curly tail wags", _swish(2.0, 30, 22, 6, lift=-10))
     put("pig", "headshake", "Idle", 1.5, "brisk head shake", _headshake(1.5, 4, 22, 5, 8, 3))
     stroll("pig", head=-14, tail=-6, roll=2.2, yaw=4, nod=5)
@@ -231,7 +232,7 @@ def build():
     ] + [(4.7, {"Neck": (6, 26, 2)}, {"yaw": 2}), (5.4, {"Neck": (-26, 0, 0)}, {"pitch": -2})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(6, 4, 3)]), False, 0.0, "three-quarter", 0.6)
     put("sheep", "rest", "Idle", 12.0, "lie with the legs tucked, head up, chewing the cud, rise",
-        _lie(12.0, (62, -150), (58, -150), (6, 0, 0), (4, 22, 2), (2, -26, -2), tail=(4, 3, 2)), True)
+        _lie(12.0, (80, -60), (10, -160), (6, 0, 0), (4, 22, 2), (2, -26, -2), tail=(4, 3, 2)), True)
     put("sheep", "headshake", "Idle", 1.5, "shake the head", _headshake(1.5, 3, 20, 6, 7, 2))
     put("sheep", "lookaround", "Idle", 2.5, "look left and right", _look(2.5, 38, 34))
     stroll("sheep", head=-6, tail=0, roll=1.2, yaw=3, nod=3)
@@ -243,7 +244,7 @@ def build():
     ] + [(4.7, {"Neck": (10, 28, 2)}, {"yaw": 2}), (5.4, {"Neck": (-26, 0, 0)}, {"pitch": -2})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(14, 10, 5)]), False, 0.0, "three-quarter", 0.6)
     put("goat", "rest", "Idle", 12.0, "lie with the legs tucked, head up, look around, rise",
-        _lie(12.0, (62, -150), (58, -150), (6, 0, 0), (4, 30, 3), (4, -34, -3)), True)
+        _lie(12.0, (100, -150), (60, -120), (6, 0, 0), (4, 30, 3), (4, -34, -3)), True)
     put("goat", "headshake", "Idle", 1.5, "quick head shake", _headshake(1.5, 4, 24, 6, 9, 2))
     put("goat", "tailswish", "Idle", 1.5, "short tail flicks", _swish(1.5, 26, 18, 5, lift=-14))
     stroll("goat", head=4, tail=-12, roll=1.6, yaw=4, nod=3)
@@ -254,7 +255,7 @@ def build():
     ] + [(6.6, {"Neck": (8, 22, 2)}, {"yaw": 2}), (7.3, {"Neck": (-26, 0, 0)}, {"pitch": -2})],
         layers=[wm.breathing(0.8, 0.012, 3), tail_flick(8, 6, 4)]), False, 0.0, "three-quarter", 0.8)
     put("cow", "rest", "Idle", 14.0, "fold down, head up chewing the cud, rise",
-        _lie(14.0, (60, -150), (56, -150), (8, 0, 0), (6, 24, 2), (4, -28, -2), tail=(5, 4, 2),
+        _lie(14.0, (60, -120), (0, -150), (8, 0, 0), (6, 24, 2), (4, -28, -2), tail=(5, 4, 2),
               tail_pose={"Tail1": (-30, 0, 0)}), True,
         view="three-quarter", head=0.8)
     put("cow", "tailswish", "Idle", 2.5, "swat flies with the tail", _swish(2.5, 34, 26, 4, lift=-6))

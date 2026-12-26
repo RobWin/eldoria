@@ -292,7 +292,7 @@ local cases: { Case } = {
 					return n / 2147483647
 				end
 			end
-			for _, species in { "Deer", "RoeDeer", "Rabbit" } do
+			for _, species in { "Deer", "RoeDeer", "Rabbit", "Wolf", "Pig", "Sheep", "Goat", "Cow", "Horse" } do
 				local plan = s.clips.PLANS[species]
 				local clips = s.clips.CLIPS[species]
 				local lying: { [string]: boolean } = {}
@@ -321,7 +321,7 @@ local cases: { Case } = {
 				for round = 1, 40 do
 					local rest, rrandom = {}, generator(round)
 					local first = s.clips.Pick(species, "rest", false, rest, rrandom)
-					check(lying[first], `{species}: a rest starts lying ({first})`)
+					check(lying[first] or #plan.lying == 0, `{species}: a rest starts lying ({first})`)
 					for _ = 1, 60 do
 						local name = s.clips.Pick(species, "rest", false, rest, rrandom)
 						check(clips[name] and not lying[name], `{species}: one lying clip per rest ({name})`)

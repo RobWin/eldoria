@@ -391,8 +391,8 @@ def _deer_shake():  # 3 s: body and head shake, fades in and out
 
 
 def _deer_lie():  # 14 s: kneel, lie, rest and look, rise (hind legs first)
-    fold_f = {"Shoulder_F": 62, "Knee_F": -150}
-    fold_b = {"Hip_B": 58, "Knee_B": -150}
+    fold_f = {"Shoulder_F": 100, "Knee_F": -150}  # thighs forward, shanks tucked back: no leg above the back
+    fold_b = {"Hip_B": 40, "Knee_B": -100}
     k = [
         (0.0, {}, {}),
         (1.0, {"Neck": (-6, 0, 0), "Shoulder_F": 14, "Knee_F": -40}, {"pitch": -3}),
@@ -403,7 +403,7 @@ def _deer_lie():  # 14 s: kneel, lie, rest and look, rise (hind legs first)
         (8.2, {**fold_f, **fold_b, "Neck": (-12, 46, 6)}, {"roll": 1}),
         (10.0, {**fold_f, **fold_b, "Neck": (-14, 46, 6)}, {"roll": 1}),
         (11.0, {**fold_f, **fold_b, "Neck": (8, 0, 0)}, {}),
-        (12.0, {**fold_f, "Hip_B": 24, "Knee_B": -70, "Neck": (8, 0, 0)}, {"pitch": -9}),
+        (12.0, {**fold_f, "Hip_B": 16, "Knee_B": -47, "Neck": (8, 0, 0)}, {"pitch": -9}),
         (13.0, {"Shoulder_F": 20, "Knee_F": -60, "Neck": (6, 0, 0)}, {"pitch": -3}),
     ]
     return keyed(14.0, k, layers=[breathing(0.8, 0.015, 5), tail_flick(6, 5, 3)])

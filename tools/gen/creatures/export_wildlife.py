@@ -41,6 +41,8 @@ import wildlife_common as wc  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
 cr = wc.cr
+FLAT = {"deer": {"lie"}, "roedeer": {"lie"}, "rabbit": {"loaf"}, **qm.FLAT}  # lying flat: torso near the ground
+SITTING = {"rabbit": {"sit", "groom"}}  # upright on the haunches: legs must still not poke out above the torso
 LYING = {"deer": {"lie", "flee"}, "roedeer": {"lie", "flee"}, "rabbit": {"loaf", "sit", "groom", "hop", "dash"}, **qm.LYING}  # clips that lie, sit on the haunches or leap (the feet need not be the lowest point; head and tail must not be)
 REPO = HERE.parents[2]
 MAX_MAP = 1024  # px
@@ -140,6 +142,56 @@ def offset_at(offsets, u):
     return a + (b - a) * (at - i)
 
 
+LEG_TOP_TOLERANCE = 0.05  # studs a leg may rise above the torso top in a lying or sitting clip
+TORSO_GAP = 0.45  # studs between the lowest point and the torso bottom of a clip lying flat
+LEG_INSIDE = 0.25  # studs a leg vertex may be buried deeper in the torso than in the standing rest pose (a hoof through the flank)
+RESTING = (0.35, 0.70)  # the part of a lying or sitting clip in which the animal is fully down
+
+
+def posed_parts(joints, verts, root_part, pivot, pose, root):
+    turn = Matrix.Translation(pivot) @ cr.rot4((root["pitch"], root["yaw"], root["roll"])) @ Matrix.Translation(-pivot)
+    mats = cr.pose_matrices(joints, pose, root_part)
+    return {p: [turn @ mats[p] @ v for v in vs] for p, vs in verts.items()}
+
+
+def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=(0.0, 1.0), samples=96, stride=3):
+    """(worst leg rise above the torso top, worst gap torso bottom - lowest point, deepest leg vertex inside the torso)."""
+    from mathutils.bvhtree import BVHTree
+    rise = gap = inside = -1e9
+    for i in range(samples):
+        if not window[0] <= i / samples <= window[1]:
+            continue
+        pose, root = fn(duration * i / samples)
+        world = posed_parts(joints, verts, root_part, pivot, pose, root)
+        low = min(v.y for vs in world.values() for v in vs)
+        torso = world[root_part]
+        top, bottom = max(v.y for v in torso), min(v.y for v in torso)
+        legs = [v for p, vs in world.items() if p.startswith(("UpperLeg", "LowerLeg")) for v in vs[::stride]]
+        rise = max(rise, max(v.y for v in legs) - top)
+        gap = max(gap, bottom - low)
+        tree = BVHTree.FromPolygons([tuple(v) for v in torso], polys[root_part])
+        for v in legs:
+            odd = 0
+            origin = Vector(v)
+            while True:
+                hit = tree.ray_cast(origin, Vector((1.0, 0.0, 0.0)))
+                if hit[0] is None:
+                    break
+                odd += 1
+                origin = hit[0] + Vector((1e-4, 0.0, 0.0))
+            if odd % 2:
+                inside = max(inside, tree.find_nearest(v)[3])
+    return rise, gap, inside
+
+
+def check_lying(tag, flat, report, baseline):
+    rise, gap, inside = report
+    print(f"LYING {tag}: leg rise {rise:.2f}, torso gap {gap:.2f}, leg inside torso {inside:.2f}")
+    assert rise <= LEG_TOP_TOLERANCE, f"{tag}: a leg pokes {rise:.2f} studs above the torso top"
+    assert not flat or gap <= TORSO_GAP, f"{tag}: the torso floats {gap:.2f} studs above the lowest point"
+    assert inside <= baseline + LEG_INSIDE, f"{tag}: a leg is {inside:.2f} studs inside the torso (through the flank)"
+
+
 def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, tag=None, lying=False):
     """The SAMPLES stored offsets; with `tag` the clip is also checked (see the module docstring)."""
     out, finer = [], []
@@ -175,8 +227,10 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
     assert sorted(by_child) == sorted(parts), f"{asset_id}: every part needs exactly one joint"
     sources = {p: bpy.data.objects[prefix + p] for p in parts}
     verts, centres = {}, {}
+    polys = {}
     for part, obj in sources.items():
         verts[part] = [cr.to_roblox(v.co) for v in obj.data.vertices]
+        polys[part] = [tuple(p.vertices) for p in obj.data.polygons]
         centres[part] = [(min(v[i] for v in verts[part]) + max(v[i] for v in verts[part])) / 2 for i in range(3)]
     assert centres[front][2] < centres[rear][2], f"{asset_id}: forward is not -Z"
     assert centres[left][0] < 0 < centres[right][0], f"{asset_id}: left is not -X"
@@ -198,6 +252,15 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
                               name in LYING.get(clip_set, ()))}
                    for name, (duration, fn) in clips_of(clip_set).items()},
     }
+    if spec["rigKind"] == "Quad":
+        for name, (duration, fn) in clips_of(clip_set).items():
+            if name in FLAT.get(clip_set, ()) or name in SITTING.get(clip_set, ()) or name == "idle":
+                if name == "idle":  # standing baseline: how deep the legs sit in the torso in the rest pose
+                    baseline = lying_report(joints, verts, polys, root_part, pivot, 1.0, lambda t: fn(0.0), samples=1)[2]
+                    print(f"STANDING {asset_id}: leg inside torso {baseline:.2f}")
+                else:
+                    report = lying_report(joints, verts, polys, root_part, pivot, duration, fn, RESTING)
+                    check_lying(f"{asset_id}/{name}", name in FLAT.get(clip_set, ()), report, baseline)
     if check_only:
         return entry
     prepare_material(sources.values(), asset_id)

@@ -404,8 +404,8 @@ local function deerShake(): Clip
 end
 
 local function deerLie(): Clip
-	local foldF = { Shoulder_F = 62, Knee_F = -150 }
-	local foldB = { Hip_B = 58, Knee_B = -150 }
+	local foldF = { Shoulder_F = 100, Knee_F = -150 }
+	local foldB = { Hip_B = 40, Knee_B = -100 }
 	local function down(extra: any): any
 		return with(with(foldF, foldB), extra)
 	end
@@ -419,7 +419,7 @@ local function deerLie(): Clip
 		{ 8.2, down({ Neck = { -12, 46, 6 } }), { roll = 1 } },
 		{ 10.0, down({ Neck = { -14, 46, 6 } }), { roll = 1 } },
 		{ 11.0, down({ Neck = { 8, 0, 0 } }), {} },
-		{ 12.0, with(foldF, { Hip_B = 24, Knee_B = -70, Neck = { 8, 0, 0 } }), { pitch = -9 } },
+		{ 12.0, with(foldF, { Hip_B = 16, Knee_B = -47, Neck = { 8, 0, 0 } }), { pitch = -9 } },
 		{ 13.0, { Shoulder_F = 20, Knee_F = -60, Neck = { 6, 0, 0 } }, { pitch = -3 } },
 	}
 	return clip(14, keyed(14, k, { breathing(0.8, 0.015, 5), tailFlick(6, 5, 3) }))
@@ -956,8 +956,8 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.rest = quadLie(
 			12,
-			{ 62, -150 },
-			{ 58, -150 },
+			{ 100, -60 },
+			{ 40, -150 },
 			{ -10, 0, 0 },
 			{ -4, 40, 4 },
 			{ -8, 62, 6 },
@@ -989,7 +989,7 @@ local function quadClips(species: string): { [string]: Clip }
 		out.rest = quadLie(
 			12,
 			{ 60, -150 },
-			{ 56, -150 },
+			{ 40, -90 },
 			{ -10, 0, 0 },
 			{ -14, 20, 2 },
 			{ -8, 36, 3 },
@@ -1019,8 +1019,8 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.rest = quadLie(
 			12,
-			{ 62, -150 },
-			{ 58, -150 },
+			{ 80, -60 },
+			{ 10, -160 },
 			{ 6, 0, 0 },
 			{ 4, 22, 2 },
 			{ 2, -26, -2 },
@@ -1051,8 +1051,8 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.rest = quadLie(
 			12,
-			{ 62, -150 },
-			{ 58, -150 },
+			{ 100, -150 },
+			{ 60, -120 },
 			{ 6, 0, 0 },
 			{ 4, 30, 3 },
 			{ 4, -34, -3 },
@@ -1082,8 +1082,8 @@ local function quadClips(species: string): { [string]: Clip }
 		)
 		out.rest = quadLie(
 			14,
-			{ 60, -150 },
-			{ 56, -150 },
+			{ 60, -120 },
+			{ 0, -150 },
 			{ 8, 0, 0 },
 			{ 6, 24, 2 },
 			{ 4, -28, -2 },
