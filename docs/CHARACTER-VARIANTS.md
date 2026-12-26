@@ -804,8 +804,10 @@ a man, beard: character sheet (K), then Look.
   attribute `EldoriaFigure` (`kit_human_m`, `kit_human_f`).
 - `LookData` options with `body` exist for that body only. A stored choice of the other body stays stored and counts as unchosen, so
   `kitChoice` always returns ids of the worn body's manifest and changing the body back restores the look. A woman has no beard slot.
-- `outfit`, `legs`, `shins`, `footwear` and `headgear` are always `none`: the player stands in underwear. Clothes and armour will come from worn
-  items; that mapping is not built, so until then worn armour is invisible on a human (the shield stays).
+- Clothes come only from worn items (`HumanKitClothes`): `LeatherCap` = cap, `IronHelm` = kettle hat, `LeatherJerkin` = outfit `trapper`,
+  `PaddedTrousers` = `trousers`, `TravelBoots` = `boots`. An empty slot is `none` (underwear); gloves stay invisible and `shins` is always `none`.
+  `EldoriaRaceSystem` reads the worn items on every wear; a change of equipment dresses again only if the clothes differ
+  (docs/INVENTORY-DESIGN.md, S5b).
 - If the asset of the chosen body does not load, the previous human look and its hair, face and skin slots are used.
 - Session only (#12); the choice for the selected race crosses realm gates.
 

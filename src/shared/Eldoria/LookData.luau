@@ -453,7 +453,7 @@ end
 
 -- What the kit of a race wears for these chosen slots (unchosen: the first option), as KitRules.plan takes it, with
 -- `body` for FigureLibrary.kitId. nil for a race without kit slots. Every id belongs to the manifest of that body.
--- A human wears only the underwear of the base body: clothes come from worn items (not wired yet).
+-- A human gets only the underwear of the base body: EldoriaRaceSystem adds the clothes of worn items (HumanKitClothes).
 function LookData.kitChoice(raceId: string, chosen: { [string]: string }?): { [string]: any }?
 	local race = races[raceId]
 	if not (race and race.kitSkin) then

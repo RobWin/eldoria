@@ -686,6 +686,58 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "human clothes: every worn item is an armor item of its slot and plans on both bodies; the rest is underwear",
+		run = function(s)
+			local data, clothes = s.data, s.clothes
+			local none = { headgear = "none", outfit = "none", legs = "none", footwear = "none" }
+			assert(clothes.choice("Dwarf", nil, { head = "IronHelm" }) == nil, "dwarf")
+			assert(clothes.choice("Orc", nil, {}) == nil, "orc")
+			for body, manifest in { m = s.humans.human_m.manifest, f = s.humans.human_f.manifest } :: any do
+				-- The layers of a plan for these worn items; raises when KitRules rejects an id.
+				local function plan(worn: any): (any, any)
+					local choice = data.kitChoice("Human", { kitBody = body })
+					local wear = clothes.choice("Human", body, worn)
+					for slot, option in wear do
+						assert(manifest.slots[slot].options[option], `{body} {slot}: no option {option}`)
+						choice[slot] = option
+					end
+					local keys = {}
+					for _, layer in s.rules.plan(manifest, choice).layers do
+						assert(#layer.rgb == 3, layer.key)
+						keys[layer.key] = true
+					end
+					return wear, keys
+				end
+				assert(clothes.same(plan({}), none), "nothing worn")
+				local other = { hands = "LeatherGloves", offhand = "WoodenShield", chest = "Nope", head = 5 }
+				assert(clothes.same(plan(other), none), "items without clothes")
+				local full = {}
+				for slot, items in clothes.BY_SLOT do
+					local kitSlot = clothes.KIT_SLOTS[slot]
+					for itemId in items do
+						assert(s.items[itemId].equipSlot == slot, itemId .. ": slot")
+						local wear, keys = plan({ [slot] = itemId })
+						assert(wear[kitSlot] ~= "none", itemId .. ": shows")
+						for _, key in manifest.slots[kitSlot].options[wear[kitSlot]].meshes do
+							assert(keys[key], `{body} {itemId}: mesh {key}`)
+						end
+						full[slot] = itemId
+					end
+				end
+				plan(full)
+			end
+			-- Every head, chest, legs and feet armor of the game shows on the figure.
+			for itemId, item in s.items do
+				local items = item.Type == "Armor" and clothes.BY_SLOT[item.equipSlot]
+				assert(not items or items[itemId], itemId .. " has no clothes")
+			end
+			assert(
+				clothes.BY_SLOT.head.LeatherCap == "cap" and clothes.BY_SLOT.head.IronHelm == "kettle",
+				"head"
+			)
+		end,
+	},
+	{
 		name = "human looks: every option is an id of its body's manifest, translated, and plans without clothes",
 		run = function(s)
 			local data, slots = s.data, s.data.RACES.Human
