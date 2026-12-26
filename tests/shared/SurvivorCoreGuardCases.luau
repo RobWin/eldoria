@@ -579,12 +579,13 @@ local cases: { Case } = {
 		run = function(io)
 			local server = io.read(SERVER)
 			assert(
-				string.find(
-					server,
-					"Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)",
-					1,
-					true
-				),
+				string.find(server, "topUp = Adapter.starterTopUp", 1, true)
+					and string.find(
+						server,
+						"StarterKit.apply(starterPort(player), starterConfig, true)",
+						1,
+						true
+					),
 				"starter kit must use the pure top-up"
 			)
 			for _, id in ipairs({ "OldSword", "StoneAxe", "StonePickaxe" }) do

@@ -58,6 +58,9 @@ jobs:
       - name: Compile all mapped Luau and tests
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: lune run scripts/compile-source.luau
+      - name: Animation pipeline tests (cache-free; real-source tests skip without .cache)
+        if: ${{ !cancelled() }}
+        run: python3 -I tools/anim/tests/run.py
       - name: Strict type-check portable test contracts
         if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: luau-lsp analyze --platform=standard tests/shared

@@ -63,8 +63,8 @@ end
 function LootContainerService.attach(spec: Spec)
 	local prompt = spec.prompt
 	local state = WorldGrantRules.newContainer()
-	local function notify(player: any, text: string, color: string)
-		Remotes.Notify:FireClient(player, text, color)
+	local function notify(player: any, message: any, color: string) -- a string or { key, args } of the Loc catalog
+		Remotes.Notify:FireClient(player, message, color)
 	end
 	local function usable(player: any): boolean
 		return inReach(player, prompt) and (spec.isOpen == nil or spec.isOpen())
@@ -110,7 +110,7 @@ function LootContainerService.attach(spec: Spec)
 			for _, roll in ipairs(result.granted) do
 				table.insert(names, roll.count .. "x " .. ItemData.Get(roll.itemId).Name)
 			end
-			notify(player, "Found " .. table.concat(names, ", ") .. "!", "green")
+			notify(player, { key = "loot.found", args = { items = table.concat(names, ", ") } }, "green")
 			if refusal then
 				notify(player, refusal, "red")
 			end

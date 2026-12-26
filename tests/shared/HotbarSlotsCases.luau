@@ -494,7 +494,7 @@ local cases: { Case } = {
 			expect(wear and reconcile and wear < reconcile, "wear before reconcile")
 			expect(reconcile - wear < 600, "in the same handler")
 			local _, wears = string.gsub(server, "wearStarterKit%(player%)", "")
-			expect(wears == 4, "definition and use sites: " .. wears) -- the definition, the grant, replaceInventory and here
+			expect(wears == 2, "definition and use sites: " .. wears) -- the definition and here (the top-up wears itself)
 		end,
 	},
 	{

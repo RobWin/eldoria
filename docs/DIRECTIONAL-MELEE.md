@@ -193,3 +193,7 @@ swing that was already running when a character is first seen is not shown.
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
 `OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.
+
+## Race sword pose table
+
+`src/shared/Eldoria/RaceSwordPoses.luau` maps a race id to its own sword clips, shield blocks and grip override. `MeleePoseDriver`, `WeaponGrips.raceOverride` and the block gate in `EldoriaMovementPose` read it. Only Orc has an entry today (data in `OrcSwordPoses`).

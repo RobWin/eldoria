@@ -21,6 +21,7 @@ REPO = HERE.parents[2]
 STEP = 1.0 / 48
 KNEES = ("Knee_FL", "Knee_FR", "Knee_BL", "Knee_BR")
 MAX_ANGLE = 160.0
+MAX_KNEE_F = 176.0  # only the foreleg knee: a lying deer folds it fully (Knee_F -175)
 MAX_STEP = 30.0  # degrees per 1/48 s on any joint axis (fastest: the 14-cycle shake)
 
 
@@ -49,8 +50,9 @@ def check(clips, spec_joints, errors, joints=tuple(wm.JOINTS), hinges=KNEES, str
                 if not all(math.isfinite(x) for x in v + [dist]):
                     errors.append(f"{tag}: non-finite at {i}")
                     break
-                if max(abs(x) for x in v[:-1]) > MAX_ANGLE:
-                    errors.append(f"{tag}: angle above {MAX_ANGLE} at {i}")
+                limits = {k: MAX_KNEE_F if k in ("Knee_FL", "Knee_FR") else MAX_ANGLE for k in joints}
+                if any(abs(x) > limits[j] for j in joints for x in pose[j]) or max(abs(root[k]) for k in root) > MAX_ANGLE:
+                    errors.append(f"{tag}: angle above its limit ({MAX_ANGLE}, Knee_F {MAX_KNEE_F}) at {i}")
                 for kn in hinges:
                     x, y, z = pose[kn]
                     if x > 1e-6 or y != 0 or z != 0:

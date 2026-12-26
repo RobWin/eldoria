@@ -54,23 +54,30 @@ function TravelRules.clearConfirm(pending: { [any]: any }, player: any)
 	pending[player] = nil
 end
 
+-- Player-facing messages are Loc catalog keys ({ key, args }); the client turns them into its language.
 TravelRules.CONFIRM_MESSAGE =
-	"Your carried stash and worn gear travel with you. Trigger the gate again within 8 seconds to depart"
+	table.freeze({ key = "travel.confirm", args = table.freeze({ seconds = TravelRules.CONFIRM_SECONDS }) })
+
+TravelRules.FALLBACK_MESSAGE = table.freeze({ key = "refusal.illegal_state" })
+
+local function message(key: string): { key: string }
+	return table.freeze({ key = key })
+end
 
 TravelRules.MESSAGES = table.freeze({
-	no_destination = "This gate leads nowhere yet",
-	not_loaded = "Your profile is still loading",
-	dead = "You cannot do that right now",
-	out_of_range = "Move closer to the gate",
-	no_race = "Choose your race in front of the gate first",
-	not_removed = "Your backpack and equipment could not be packed; nothing was sent",
-	travelling = "You are already travelling",
-	arriving = "Your settlement chest is still on its way",
-	busy = "Please wait a moment",
-	cooldown = "Please wait a moment",
-	studio = "This Studio session cannot travel between places; nothing was changed",
-	not_ready = "The gates are not ready yet",
-	invalid = "Your settlement chest cannot travel; nothing was changed",
-} :: { [string]: string })
+	no_destination = message("travel.no_destination"),
+	not_loaded = message("travel.not_loaded"),
+	dead = message("travel.dead"),
+	out_of_range = message("travel.out_of_range"),
+	no_race = message("travel.no_race"),
+	not_removed = message("travel.not_removed"),
+	travelling = message("travel.travelling"),
+	arriving = message("travel.arriving"),
+	busy = message("travel.busy"),
+	cooldown = message("travel.cooldown"),
+	studio = message("travel.studio"),
+	not_ready = message("travel.not_ready"),
+	invalid = message("travel.invalid"),
+} :: { [string]: { key: string } })
 
 return TravelRules

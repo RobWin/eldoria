@@ -147,7 +147,7 @@ def setup_scene(res, engine="workbench", samples=48):
     return scene
 
 
-def make_camera(scene, rig, view, extra_h, res, name):
+def make_camera(scene, rig, view, extra_h, res, name, perspective=False):
     lo, hi = (v.copy() for v in rig.rest_bounds)
     lo.z = 0.0
     hi.z += extra_h * cc.STUD_M
@@ -162,6 +162,10 @@ def make_camera(scene, rig, view, extra_h, res, name):
     cam.data.ortho_scale = max(horiz, size.z * aspect) * 1.18
     cam.data.clip_end = 1000
     cam.location = centre + d * (size.length * 3 + 2)
+    if perspective:  # a 50 mm lens, backed off until the whole animal fits
+        cam.data.type, cam.data.lens = "PERSP", 50.0
+        centre = Vector((centre.x, centre.y, lo.z + size.z * 0.3))  # a lying animal sits low
+        cam.location = centre + d * (max(size.x, size.y, size.z * aspect) * 1.05 + size.length * 0.25)
     cam.rotation_euler = (centre - cam.location).to_track_quat("-Z", "Y").to_euler()
     return cam
 
@@ -281,6 +285,7 @@ def main():
     ap.add_argument("--stamp", action="store_true", help="burn the clip name into --stills (caption check)")
     ap.add_argument("--view", default=None, choices=["side", "front", "rear", "three-quarter"],
                     help="camera for every clip instead of the clip's own (lying-pose review from all sides)")
+    ap.add_argument("--perspective", action="store_true", help="perspective (50 mm) cameras instead of orthographic ones")
     ap.add_argument("--res", default="640x400")
     ap.add_argument("--engine", default="workbench", choices=fr.ENGINES,
                     help="workbench (flat colours, default) or eevee/cycles with soft lighting for textured species")
@@ -306,7 +311,7 @@ def main():
         fr.pbr_ground(ground)
     order = [c for c in CLIP_ORDER[sp] if c != "walk" or "walk" in GAME_CLIPS.get(sp, {})]
     clips = args.clips.split(",") if args.clips else order
-    cams = {c: make_camera(scene, rig, args.view or clip_info(sp, c)[1], clip_info(sp, c)[2], res, f"Cam {c}") for c in order}
+    cams = {c: make_camera(scene, rig, args.view or clip_info(sp, c)[1], clip_info(sp, c)[2], res, f"Cam {c}", args.perspective) for c in order}
 
     def pose_at(clip, t):
         pose, root, dist = clip_pose(sp, clip, t)

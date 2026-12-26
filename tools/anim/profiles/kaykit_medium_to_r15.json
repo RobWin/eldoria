@@ -1,0 +1,380 @@
+{
+  "id": "kaykit-medium-to-r15",
+  "description": "KayKit Rig_Medium (Blender world, Z up, faces -Y, T-pose rest) to the default R15 block rig (Roblox world, arms-down rest).",
+  "sourceSkeleton": "kaykit-rig-medium",
+  "rootBone": "root",
+  "ignoredBones": [
+    "wrist.l",
+    "wrist.r",
+    "root",
+    "handslot.l",
+    "handslot.r",
+    "toes.l",
+    "toes.r",
+    "spine"
+  ],
+  "parts": {
+    "LowerTorso": {
+      "parent": "HumanoidRootPart",
+      "bone": "hips"
+    },
+    "UpperTorso": {
+      "parent": "LowerTorso",
+      "bone": "chest"
+    },
+    "Head": {
+      "parent": "UpperTorso",
+      "bone": "head"
+    },
+    "RightUpperArm": {
+      "parent": "UpperTorso",
+      "bone": "upperarm.r",
+      "align": "armRight"
+    },
+    "RightLowerArm": {
+      "parent": "RightUpperArm",
+      "bone": "lowerarm.r",
+      "align": "armRight"
+    },
+    "RightHand": {
+      "parent": "RightLowerArm",
+      "bone": "hand.r",
+      "align": "armRight"
+    },
+    "LeftUpperArm": {
+      "parent": "UpperTorso",
+      "bone": "upperarm.l",
+      "align": "armLeft"
+    },
+    "LeftLowerArm": {
+      "parent": "LeftUpperArm",
+      "bone": "lowerarm.l",
+      "align": "armLeft"
+    },
+    "LeftHand": {
+      "parent": "LeftLowerArm",
+      "bone": "hand.l",
+      "align": "armLeft"
+    },
+    "RightUpperLeg": {
+      "parent": "LowerTorso",
+      "bone": "upperleg.r"
+    },
+    "RightLowerLeg": {
+      "parent": "RightUpperLeg",
+      "bone": "lowerleg.r"
+    },
+    "RightFoot": {
+      "parent": "RightLowerLeg",
+      "bone": "foot.r"
+    },
+    "LeftUpperLeg": {
+      "parent": "LowerTorso",
+      "bone": "upperleg.l"
+    },
+    "LeftLowerLeg": {
+      "parent": "LeftUpperLeg",
+      "bone": "lowerleg.l"
+    },
+    "LeftFoot": {
+      "parent": "LeftLowerLeg",
+      "bone": "foot.l"
+    }
+  },
+  "align": {
+    "armRight": {
+      "sourceDirBlender": [
+        -1,
+        0,
+        0
+      ],
+      "r15DirRoblox": [
+        0,
+        -1,
+        0
+      ]
+    },
+    "armLeft": {
+      "sourceDirBlender": [
+        1,
+        0,
+        0
+      ],
+      "r15DirRoblox": [
+        0,
+        -1,
+        0
+      ]
+    }
+  },
+  "pelvis": {
+    "part": "LowerTorso",
+    "bone": "hips",
+    "sourceLegFrom": "upperleg.l",
+    "sourceLegTo": "foot.l",
+    "r15HipToAnkle": 1.7481
+  },
+  "r15Rig": {
+    "note": "default 'block' R15 proportions as measured in tests/shared/BowRigs.luau: per part [C0 in parent, C1 in part, size]. Preview only.",
+    "LowerTorso": {
+      "c0": [
+        0,
+        0,
+        0
+      ],
+      "c1": [
+        0,
+        -0.2,
+        0
+      ],
+      "size": [
+        2,
+        0.4,
+        1
+      ]
+    },
+    "UpperTorso": {
+      "c0": [
+        0,
+        0.2,
+        0
+      ],
+      "c1": [
+        0,
+        -0.8,
+        0
+      ],
+      "size": [
+        2,
+        1.6,
+        1
+      ]
+    },
+    "Head": {
+      "c0": [
+        0,
+        0.8,
+        0
+      ],
+      "c1": [
+        0,
+        -0.586,
+        0
+      ],
+      "size": [
+        1.196,
+        1.203,
+        1.198
+      ]
+    },
+    "RightUpperArm": {
+      "c0": [
+        1,
+        0.563,
+        0
+      ],
+      "c1": [
+        -0.5,
+        0.3943,
+        0
+      ],
+      "size": [
+        1,
+        1.1687,
+        1
+      ]
+    },
+    "RightLowerArm": {
+      "c0": [
+        0,
+        -0.3342,
+        0
+      ],
+      "c1": [
+        0,
+        0.2586,
+        0
+      ],
+      "size": [
+        1,
+        1.0519,
+        1
+      ]
+    },
+    "RightHand": {
+      "c0": [
+        0,
+        -0.5009,
+        0
+      ],
+      "c1": [
+        0,
+        0.125,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "LeftUpperArm": {
+      "c0": [
+        -1,
+        0.563,
+        0
+      ],
+      "c1": [
+        0.5,
+        0.3943,
+        0
+      ],
+      "size": [
+        1,
+        1.1687,
+        1
+      ]
+    },
+    "LeftLowerArm": {
+      "c0": [
+        0,
+        -0.3341,
+        0
+      ],
+      "c1": [
+        0,
+        0.2587,
+        0
+      ],
+      "size": [
+        1,
+        1.0519,
+        1
+      ]
+    },
+    "LeftHand": {
+      "c0": [
+        0,
+        -0.5009,
+        0
+      ],
+      "c1": [
+        0,
+        0.125,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "RightUpperLeg": {
+      "c0": [
+        0.5,
+        -0.2,
+        0
+      ],
+      "c1": [
+        0,
+        0.4208,
+        0
+      ],
+      "size": [
+        1,
+        1.2166,
+        1
+      ]
+    },
+    "RightLowerLeg": {
+      "c0": [
+        0,
+        -0.4009,
+        0
+      ],
+      "c1": [
+        0,
+        0.3792,
+        0
+      ],
+      "size": [
+        1,
+        1.1931,
+        1
+      ]
+    },
+    "RightFoot": {
+      "c0": [
+        0,
+        -0.5472,
+        0
+      ],
+      "c1": [
+        0,
+        0.1019,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "LeftUpperLeg": {
+      "c0": [
+        -0.5,
+        -0.2,
+        0
+      ],
+      "c1": [
+        0,
+        0.4208,
+        0
+      ],
+      "size": [
+        1,
+        1.2166,
+        1
+      ]
+    },
+    "LeftLowerLeg": {
+      "c0": [
+        0,
+        -0.4011,
+        0
+      ],
+      "c1": [
+        0,
+        0.379,
+        0
+      ],
+      "size": [
+        1,
+        1.1931,
+        1
+      ]
+    },
+    "LeftFoot": {
+      "c0": [
+        0,
+        -0.5472,
+        0
+      ],
+      "c1": [
+        0,
+        0.1019,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "HipHeight": 2.0
+  },
+  "impactBones": [
+    "hand.r",
+    "hand.l"
+  ]
+}

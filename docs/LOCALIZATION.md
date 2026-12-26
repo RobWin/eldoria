@@ -4,8 +4,8 @@ Languages: English (source and fallback) and German.
 
 - All texts of this slice are in `src/shared/Eldoria/Loc.luau`, one entry per key. A new language is one more field per entry.
 - The server sends `{ key, args }` through the `Notify` remote; a plain string is still shown as it is. The client picks the language from `Player.LocaleId` (`de*` is German, everything else English). An unknown key shows a neutral text and is logged once.
-- Covered: race selection screen, run notifications and refusals of `ExpeditionWorld`, the run panel and the "Extraction" label.
-- Still English: hub gate, race system, settlement chest and return messages, proximity prompts, the exit button, the map, item names and the rest of the UI.
+- Covered: race selection screen, run notifications and refusals of `ExpeditionWorld`, the run panel and the "Extraction" label, the realm exit dialog (`exit.*`), the hub gate confirmation and refusals (`TravelRules`, `travel.*`), the return notices of `RealmReturn`, and "Found ...!" of loot containers (`loot.found`; item names stay as they are).
+- Still English: race system messages, other settlement chest and return messages, "is empty" and container access messages, proximity prompts, the map, item names and the rest of the UI.
 
 ## Decision: own catalog instead of a `LocalizationTable`
 

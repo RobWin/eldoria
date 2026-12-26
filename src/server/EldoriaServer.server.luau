@@ -13,6 +13,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local Adapter = require(ReplicatedStorage.Eldoria.SurvivorCoreAdapter)
+local StarterKit = require(ReplicatedStorage.Eldoria.StarterKit)
 local QuestDefs = require(ReplicatedStorage.Eldoria.QuestDefs)
 local GameMode = require(ReplicatedStorage.Eldoria.GameMode)
 local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
@@ -2324,36 +2325,63 @@ local function whenLoadAllows(player, decide, apply)
 	)
 end
 
-local function topUpStarterKit(player)
-	for _, entry in ipairs(Adapter.starterTopUp(SurvivorCorePort.owned(player), Adapter.STARTER_TOOLS)) do
-		local ok, code = addItem(player, entry.itemId, entry.qty)
-		if not ok and not starterRefusalWarned[player.UserId] then
-			starterRefusalWarned[player.UserId] = true
-			warn(
-				"[Eldoria] starter kit top-up refused for "
-					.. player.Name
-					.. ": "
-					.. tostring(entry.itemId)
-					.. " ("
-					.. tostring(code)
-					.. ")"
-			)
-		end
-	end
+-- The starter kit goes through one ordered step per tool (StarterKit): add it when missing, wear it at once if it
+-- has a hand slot and the slot is free. Adding all tools first would let a restored grid with room for one more
+-- item take the sword and refuse the axe. The pickaxe has no slot and stays in the grid.
+local starterConfig = {
+	tools = Adapter.STARTER_TOOLS,
+	slots = Adapter.STARTER_SLOTS,
+	topUp = Adapter.starterTopUp,
+}
+
+local function starterPort(player)
+	return {
+		owned = function()
+			return SurvivorCorePort.owned(player)
+		end,
+		add = function(itemId, qty)
+			return addItem(player, itemId, qty)
+		end,
+		isWorn = function(itemId)
+			return SurvivorCorePort.isWorn(player, itemId)
+		end,
+		slotTaken = function(slot)
+			for _, piece in ipairs(SurvivorCorePort.wornPieces(player)) do
+				if piece.slot == slot then
+					return true
+				end
+			end
+			return false
+		end,
+		equip = function(slot, itemId)
+			SurvivorCorePort.equipArrived(player, slot, itemId)
+		end,
+		refused = function(itemId, code)
+			if not starterRefusalWarned[player.UserId] then
+				starterRefusalWarned[player.UserId] = true
+				warn(
+					"[Eldoria] starter kit top-up refused for "
+						.. player.Name
+						.. ": "
+						.. tostring(itemId)
+						.. " ("
+						.. tostring(code)
+						.. ")"
+				)
+			end
+		end,
+	}
 end
 
--- Puts the starter sword and axe on (the pickaxe stays in the grid). Runs after every top-up and before arrivals are let in
+-- Tops the kit up and puts the sword and axe on (the pickaxe stays in the grid). Runs before arrivals are let in
 -- (EldoriaStarterKit): an arriving piece takes the slot of a starter. An occupied slot or a worn unit is left alone.
+local function topUpStarterKit(player)
+	StarterKit.apply(starterPort(player), starterConfig, true)
+end
+
+-- Wear only, without a top-up (a respawn can follow a replaced inventory).
 local function wearStarterKit(player)
-	for slot, itemId in pairs(Adapter.STARTER_SLOTS) do
-		local taken = SurvivorCorePort.isWorn(player, itemId)
-		for _, piece in ipairs(SurvivorCorePort.wornPieces(player)) do
-			taken = taken or piece.slot == slot
-		end
-		if not taken then
-			SurvivorCorePort.equipArrived(player, slot, itemId)
-		end
-	end
+	StarterKit.apply(starterPort(player), starterConfig, false)
 end
 
 task.spawn(function()
@@ -2363,7 +2391,6 @@ task.spawn(function()
 	end
 	local function grantStarterKit(player)
 		topUpStarterKit(player)
-		wearStarterKit(player)
 		starterKitGranted[player.UserId] = true
 		-- Name only the starter tools the player actually owns (a top-up can be refused).
 		local names = {}
@@ -2499,7 +2526,6 @@ local function replaceInventory(player, v1Inventory)
 	end
 	if starterKitGranted[player.UserId] then
 		topUpStarterKit(player)
-		wearStarterKit(player)
 	end
 	-- G3b-2B: forced, so the client always gets the grid of the inventory just replaced.
 	syncInventory(player, true)

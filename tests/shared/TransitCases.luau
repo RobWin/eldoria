@@ -497,8 +497,8 @@ local function newRealm(ctx: any, w: any, serverId: string?): any
 				w.spawn(fn)
 			end)
 		end,
-		tell = function(_player: any, text: string)
-			table.insert(s.notes, text)
+		tell = function(_player: any, text: any)
+			table.insert(s.notes, if type(text) == "table" then ctx.Loc.resolve(text, "en-us") else text)
 		end,
 	})
 	s.holder = s.returns
@@ -1514,7 +1514,10 @@ local cases: { Case } = {
 			assert(T.canTeleport(true, true, nil), "Studio hub")
 			assert(T.canTeleport(true, false, "nonce"), "Studio realm after an arrival")
 			assert(not T.canTeleport(true, false, nil), "Studio realm opened directly")
-			assert(not has(T.MESSAGES.studio, "does not work in Studio"), "Studio can travel now")
+			local studio = ctx.Loc.CATALOG[T.MESSAGES.studio.key]
+			assert(studio ~= nil, "the Studio message is in the catalog")
+			assert(not has(studio.en, "does not work in Studio"), "Studio can travel now")
+			assert(not has(studio.de, "funktioniert nicht im Studio"), "Studio can travel now (de)")
 		end,
 	},
 	{
@@ -2818,7 +2821,17 @@ local cases: { Case } = {
 				local bad: any = table.clone(facts)
 				bad[change[1]] = change[2]
 				eq(T.departureRefusal(bad), code, code)
-				assert(T.MESSAGES[code], code .. " has a message")
+				local message = T.MESSAGES[code]
+				assert(
+					message ~= nil and ctx.Loc.CATALOG[message.key] ~= nil,
+					code .. " has a catalog message"
+				)
+				local en = ctx.Loc.format(message.key, message.args, "en-us")
+				local de = ctx.Loc.format(message.key, message.args, "de-de")
+				assert(
+					en ~= nil and en ~= "" and de ~= nil and de ~= "" and de ~= en,
+					code .. " in two languages"
+				)
 			end
 			local broken: any = table.clone(facts)
 			broken.distance = 0 / 0

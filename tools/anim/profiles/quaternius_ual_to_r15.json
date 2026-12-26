@@ -1,0 +1,396 @@
+{
+  "id": "quaternius-ual-to-r15",
+  "description": "Quaternius Universal Animation Library 2 rig (UE-mannequin bone names; Blender world, Z up, faces -Y). Rest pose measured from UAL2_Standard.glb: T-pose, arms along -X (right) / +X (left), legs straight down; same alignment as the KayKit profile.",
+  "sourceSkeleton": "quaternius-ual",
+  "rootBone": "root",
+  "parts": {
+    "LowerTorso": {
+      "parent": "HumanoidRootPart",
+      "bone": "pelvis"
+    },
+    "UpperTorso": {
+      "parent": "LowerTorso",
+      "bone": "spine_02"
+    },
+    "Head": {
+      "parent": "UpperTorso",
+      "bone": "Head"
+    },
+    "RightUpperArm": {
+      "parent": "UpperTorso",
+      "bone": "upperarm_r",
+      "align": "armRight"
+    },
+    "RightLowerArm": {
+      "parent": "RightUpperArm",
+      "bone": "lowerarm_r",
+      "align": "armRight"
+    },
+    "RightHand": {
+      "parent": "RightLowerArm",
+      "bone": "hand_r",
+      "align": "armRight"
+    },
+    "LeftUpperArm": {
+      "parent": "UpperTorso",
+      "bone": "upperarm_l",
+      "align": "armLeft"
+    },
+    "LeftLowerArm": {
+      "parent": "LeftUpperArm",
+      "bone": "lowerarm_l",
+      "align": "armLeft"
+    },
+    "LeftHand": {
+      "parent": "LeftLowerArm",
+      "bone": "hand_l",
+      "align": "armLeft"
+    },
+    "RightUpperLeg": {
+      "parent": "LowerTorso",
+      "bone": "thigh_r"
+    },
+    "RightLowerLeg": {
+      "parent": "RightUpperLeg",
+      "bone": "calf_r"
+    },
+    "RightFoot": {
+      "parent": "RightLowerLeg",
+      "bone": "foot_r"
+    },
+    "LeftUpperLeg": {
+      "parent": "LowerTorso",
+      "bone": "thigh_l"
+    },
+    "LeftLowerLeg": {
+      "parent": "LeftUpperLeg",
+      "bone": "calf_l"
+    },
+    "LeftFoot": {
+      "parent": "LeftLowerLeg",
+      "bone": "foot_l"
+    }
+  },
+  "align": {
+    "armRight": {
+      "sourceDirBlender": [
+        -1,
+        0,
+        0
+      ],
+      "r15DirRoblox": [
+        0,
+        -1,
+        0
+      ]
+    },
+    "armLeft": {
+      "sourceDirBlender": [
+        1,
+        0,
+        0
+      ],
+      "r15DirRoblox": [
+        0,
+        -1,
+        0
+      ]
+    }
+  },
+  "pelvis": {
+    "part": "LowerTorso",
+    "bone": "pelvis",
+    "sourceLegFrom": "thigh_l",
+    "sourceLegTo": "foot_l",
+    "r15HipToAnkle": 1.7481
+  },
+  "impactBones": [
+    "hand_r",
+    "hand_l"
+  ],
+  "ignoredBones": [
+    "root",
+    "spine_01",
+    "spine_03",
+    "neck_01",
+    "clavicle_l",
+    "clavicle_r"
+  ],
+  "r15Rig": {
+    "note": "default 'block' R15 proportions as measured in tests/shared/BowRigs.luau: per part [C0 in parent, C1 in part, size]. Preview only.",
+    "LowerTorso": {
+      "c0": [
+        0,
+        0,
+        0
+      ],
+      "c1": [
+        0,
+        -0.2,
+        0
+      ],
+      "size": [
+        2,
+        0.4,
+        1
+      ]
+    },
+    "UpperTorso": {
+      "c0": [
+        0,
+        0.2,
+        0
+      ],
+      "c1": [
+        0,
+        -0.8,
+        0
+      ],
+      "size": [
+        2,
+        1.6,
+        1
+      ]
+    },
+    "Head": {
+      "c0": [
+        0,
+        0.8,
+        0
+      ],
+      "c1": [
+        0,
+        -0.586,
+        0
+      ],
+      "size": [
+        1.196,
+        1.203,
+        1.198
+      ]
+    },
+    "RightUpperArm": {
+      "c0": [
+        1,
+        0.563,
+        0
+      ],
+      "c1": [
+        -0.5,
+        0.3943,
+        0
+      ],
+      "size": [
+        1,
+        1.1687,
+        1
+      ]
+    },
+    "RightLowerArm": {
+      "c0": [
+        0,
+        -0.3342,
+        0
+      ],
+      "c1": [
+        0,
+        0.2586,
+        0
+      ],
+      "size": [
+        1,
+        1.0519,
+        1
+      ]
+    },
+    "RightHand": {
+      "c0": [
+        0,
+        -0.5009,
+        0
+      ],
+      "c1": [
+        0,
+        0.125,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "LeftUpperArm": {
+      "c0": [
+        -1,
+        0.563,
+        0
+      ],
+      "c1": [
+        0.5,
+        0.3943,
+        0
+      ],
+      "size": [
+        1,
+        1.1687,
+        1
+      ]
+    },
+    "LeftLowerArm": {
+      "c0": [
+        0,
+        -0.3341,
+        0
+      ],
+      "c1": [
+        0,
+        0.2587,
+        0
+      ],
+      "size": [
+        1,
+        1.0519,
+        1
+      ]
+    },
+    "LeftHand": {
+      "c0": [
+        0,
+        -0.5009,
+        0
+      ],
+      "c1": [
+        0,
+        0.125,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "RightUpperLeg": {
+      "c0": [
+        0.5,
+        -0.2,
+        0
+      ],
+      "c1": [
+        0,
+        0.4208,
+        0
+      ],
+      "size": [
+        1,
+        1.2166,
+        1
+      ]
+    },
+    "RightLowerLeg": {
+      "c0": [
+        0,
+        -0.4009,
+        0
+      ],
+      "c1": [
+        0,
+        0.3792,
+        0
+      ],
+      "size": [
+        1,
+        1.1931,
+        1
+      ]
+    },
+    "RightFoot": {
+      "c0": [
+        0,
+        -0.5472,
+        0
+      ],
+      "c1": [
+        0,
+        0.1019,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "LeftUpperLeg": {
+      "c0": [
+        -0.5,
+        -0.2,
+        0
+      ],
+      "c1": [
+        0,
+        0.4208,
+        0
+      ],
+      "size": [
+        1,
+        1.2166,
+        1
+      ]
+    },
+    "LeftLowerLeg": {
+      "c0": [
+        0,
+        -0.4011,
+        0
+      ],
+      "c1": [
+        0,
+        0.379,
+        0
+      ],
+      "size": [
+        1,
+        1.1931,
+        1
+      ]
+    },
+    "LeftFoot": {
+      "c0": [
+        0,
+        -0.5472,
+        0
+      ],
+      "c1": [
+        0,
+        0.1019,
+        0
+      ],
+      "size": [
+        1,
+        0.3,
+        1
+      ]
+    },
+    "HipHeight": 2.0
+  },
+  "restMeasured": {
+    "upperarm_l": [
+      1,
+      0.017,
+      0
+    ],
+    "upperarm_r": [
+      -1,
+      0.017,
+      0
+    ],
+    "thigh_l": [
+      0,
+      0.007,
+      -1
+    ],
+    "note": "unit directions (Blender world) of the bone heads->tails in UAL2_Standard.glb; the arm alignment maps them to R15 down (0,-1,0)"
+  }
+}

@@ -1,0 +1,410 @@
+{
+  "id": "env-crown-townhouse-shell",
+  "category": "environment",
+  "description": "Crown townhouse shell: two-storey cream plaster body with brown timber framing on a low grey stone plinth, jettied upper floor, arched plank-door opening, enterable ground floor and left wing joined by a 9 x 12 passage, lit windows, open lean-to porch on the right.",
+  "maxTriangles": 27000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 9 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    68.555,
+    38.577,
+    25.582
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls",
+      "role": "house",
+      "triangles": 800,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        56.4,
+        36.0,
+        25.5
+      ]
+    },
+    {
+      "name": "stone",
+      "role": "house",
+      "triangles": 2064,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        43.96,
+        37.33,
+        14.09
+      ]
+    },
+    {
+      "name": "stone-wing",
+      "role": "house",
+      "triangles": 784,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.51,
+        22.03,
+        2.73
+      ]
+    },
+    {
+      "name": "timber-main",
+      "role": "house",
+      "triangles": 1080,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        34.3,
+        37.98,
+        14.18
+      ]
+    },
+    {
+      "name": "timber-upper",
+      "role": "house",
+      "triangles": 1624,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        34.58,
+        38.56,
+        9.51
+      ]
+    },
+    {
+      "name": "timber-wing",
+      "role": "house",
+      "triangles": 952,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.7,
+        22.58,
+        12.33
+      ]
+    },
+    {
+      "name": "timber-porch",
+      "role": "house",
+      "triangles": 196,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        10.96,
+        14.6,
+        15.0
+      ]
+    },
+    {
+      "name": "interior",
+      "role": "house",
+      "triangles": 332,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        54.0,
+        32.0,
+        14.54
+      ]
+    },
+    {
+      "name": "windows",
+      "role": "glow",
+      "triangles": 40,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        54.9,
+        34.9,
+        17.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-townhouse-shell-collision.glb",
+    "proxies": [
+      {
+        "name": "COL floor main",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL floor wing",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front left",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall front right",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel front",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall back",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall right",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left front",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wall left back",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL lintel passage",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL ceiling main",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL upper storey",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing wall front",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing wall back",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing wall left",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wing ceiling",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL porch post 0",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL porch post 1",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL porch post 2",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL porch counter",
+        "module": "walls",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "one box per wall and per floor, none in the doorway (arched door 10 wide x 12.5 clear, leaf is the separate door module), none in the main-to-wing passage (9 x 12); the upper storey is one sealed solid box; windows, planters, brackets and the plinth never collide"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-townhouse-shell.blend",
+  "generator": "tools/gen/crown_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan: docs/CROWN-KIT.md.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB, as tools/gen/characters/export_hero.py)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "windows"
+    ],
+    "palette": [
+      "floor",
+      "oak",
+      "oak dark",
+      "oak light",
+      "plaster",
+      "plaster in",
+      "sky",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "house",
+  "doorway": {
+    "widthStuds": 10.0,
+    "clearHeightStuds": 12.5,
+    "passageToWing": {
+      "widthStuds": 9.0,
+      "heightStuds": 12.0
+    },
+    "r15Clearance": "8 x 11 studs required"
+  }
+}

@@ -969,13 +969,20 @@ local cases: { Case } = {
 			local p = h.p
 			withTools(s, h)
 			local server = s.read("src/server/EldoriaServer.server.luau")
-			local from = string.find(server, "local function wearStarterKit(player)", 1, true)
-			local to = from and string.find(server, "\nend\n", from, true)
+			local from = string.find(server, "local starterConfig = {", 1, true)
+			local wearDef = string.find(server, "local function wearStarterKit(player)", 1, true)
+			local to = wearDef and string.find(server, "\nend\n", wearDef, true)
 			expect(from and to, "wearStarterKit slice")
-			local wearKit = s.compile(
-				string.sub(server, from :: number, (to :: number) + 4) .. "return wearStarterKit",
-				{ Adapter = h.adapter, SurvivorCorePort = h.port }
-			)
+			local wearKit =
+				s.compile(string.sub(server, from :: number, (to :: number) + 4) .. "return wearStarterKit", {
+					Adapter = h.adapter,
+					SurvivorCorePort = h.port,
+					StarterKit = s.load("src/shared/Eldoria/StarterKit.luau"),
+					addItem = function(player: any, itemId: string, qty: number): (boolean, any)
+						return h.port.add(player, itemId, qty)
+					end,
+					starterRefusalWarned = {},
+				})
 			local function kit(label: string)
 				h.topUp()
 				wearKit(p)
@@ -1006,7 +1013,7 @@ local cases: { Case } = {
 			expect(h.slots() == "weapon1=" .. DAGGER .. " tool=StoneAxe", "kept: " .. h.slots())
 			-- The kit is worn before arrivals are let in.
 			local grant = string.find(server, "local function grantStarterKit(player)", 1, true)
-			local wearAt = grant and string.find(server, "\t\twearStarterKit(player)", grant, true)
+			local wearAt = grant and string.find(server, "\t\ttopUpStarterKit(player)", grant, true)
 			local openAt = grant and string.find(server, "publishStarterKit(player)", grant, true)
 			expect(wearAt and openAt and wearAt < openAt, "order")
 			-- An arriving weapon takes the slot of the starter.

@@ -73,6 +73,7 @@ local function harness(s: any): any
 		remotes = remotes,
 		tags = world.collectionService,
 		nodes = F.newFolder("Workspace"),
+		serverStorage = world.env.game:GetService("ServerStorage"),
 	}
 	local fakeMath = setmetatable({
 		random = function()
@@ -574,6 +575,100 @@ local cases: { Case } = {
 				"HarvestResult payload wrong"
 			)
 			expect(h.playerPrint(other) == otherBefore, "the bystander must not change")
+		end,
+	},
+	{
+		name = "Harvest anim cue: switch off (default) sets no character attribute; on sets type then counter once per accepted hit",
+		run = function(s: any)
+			local h = started(s)
+			local player, _ = h.join("Cutter")
+			local character = player.Character
+			expect(character ~= nil, "fake player must have a character")
+			-- default off: accepted hit, nothing on the character
+			h.accepted(h.node(1), player, 1, "off")
+			expect(
+				next(character:GetAttributes()) == nil,
+				"no character attribute while the switch is off: " .. serialize(character:GetAttributes())
+			)
+			-- a non-true value is off as well
+			h.serverStorage:SetAttribute("EldoriaHarvestAnims", "yes")
+			h.accepted(h.node(1), player, 1, "not true")
+			expect(next(character:GetAttributes()) == nil, "only the boolean true switches on")
+			-- on: type first, then the counter; counts per accepted hit
+			h.serverStorage:SetAttribute("EldoriaHarvestAnims", true)
+			local atSeq: { string } = {}
+			character:GetAttributeChangedSignal("EldoriaHarvestSeq"):Connect(function()
+				table.insert(
+					atSeq,
+					tostring(character:GetAttribute("EldoriaHarvestSeq"))
+						.. ":"
+						.. tostring(character:GetAttribute("EldoriaHarvestType"))
+				)
+			end)
+			h.accepted(h.node(1), player, 1, "on 1")
+			h.accepted(h.node(1), player, 1, "on 2")
+			expect(character:GetAttribute("EldoriaHarvestSeq") == 2, "counter must be 2")
+			expect(character:GetAttribute("EldoriaHarvestType") == "Wood", "type must be the node item type")
+			expect(
+				table.concat(atSeq, ",") == "1:Wood,2:Wood",
+				"the type must already be set when the counter changes: " .. table.concat(atSeq, ",")
+			)
+			expect(character:GetAttribute("EldoriaSwingSeq") == nil, "EldoriaSwingSeq must not be touched")
+		end,
+	},
+	{
+		name = "Harvest anim cue: refused or missed hits and other players set nothing; switch is read from ServerStorage only",
+		run = function(s: any)
+			local h = started(s)
+			h.serverStorage:SetAttribute("EldoriaHarvestAnims", true)
+			local player = h.join("Cutter")
+			local bystander = h.join("Bystander")
+			-- depleted node: the vendor refuses the hit
+			local node = h.node(1)
+			h.accepted(node, player, 1, "first")
+			local seq = player.Character:GetAttribute("EldoriaHarvestSeq")
+			h.refused(node, player, nil, "depleted")
+			expect(player.Character:GetAttribute("EldoriaHarvestSeq") == seq, "a refused hit must not count")
+			-- unloaded player: refused before the vendor
+			local late = h.join("Late")
+			late:SetAttribute("EldoriaLoadState", "Loading")
+			h.refused(h.node(1), late, "unavailable", "unloaded")
+			expect(next(late.Character:GetAttributes()) == nil, "an unloaded player gets no cue")
+			expect(
+				next(bystander.Character:GetAttributes()) == nil,
+				"another player's character is untouched"
+			)
+			-- a player attribute is not the switch
+			h.serverStorage:SetAttribute("EldoriaHarvestAnims", nil)
+			player:SetAttribute("EldoriaHarvestAnims", true)
+			h.accepted(h.node(1), player, 1, "player attribute")
+			expect(player.Character:GetAttribute("EldoriaHarvestSeq") == seq, "off again: counter unchanged")
+		end,
+	},
+	{
+		name = "Harvest anim cue: unknown item types still count; the attribute names match AnimationRegistry; Port is the only writer",
+		run = function(s: any)
+			local h = started(s)
+			h.serverStorage:SetAttribute("EldoriaHarvestAnims", true)
+			local player = h.join("Cutter")
+			local node = h.node(1)
+			node:SetAttribute("_Resource", "Moonpetal")
+			expect(h.port.announceHarvest(node, player) == true, "announce must report true when on")
+			expect(player.Character:GetAttribute("EldoriaHarvestType") == "Moonpetal", "type passed through")
+			expect(player.Character:GetAttribute("EldoriaHarvestSeq") == 1, "counter 1")
+			player.Character:SetAttribute("EldoriaHarvestSeq", 1000000)
+			h.port.announceHarvest(node, player)
+			expect(player.Character:GetAttribute("EldoriaHarvestSeq") == 1, "the counter wraps to 1, never 0")
+			local registry = s.load("src/shared/Eldoria/AnimationRegistry.luau")
+			expect(registry.HARVEST_TYPE_ATTRIBUTE == "EldoriaHarvestType", "type name mirrored")
+			expect(registry.HARVEST_SEQ_ATTRIBUTE == "EldoriaHarvestSeq", "seq name mirrored")
+			local portText = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			expect(
+				string.find(portText, '"EldoriaHarvestType"', 1, true) ~= nil
+					and string.find(portText, '"EldoriaHarvestSeq"', 1, true) ~= nil
+					and string.find(portText, '"EldoriaHarvestAnims"', 1, true) ~= nil,
+				"Port must carry the three names"
+			)
 		end,
 	},
 	{
