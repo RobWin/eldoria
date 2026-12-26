@@ -152,7 +152,7 @@ New: env-veg-frost-birch-snow = 97614232330241 (revision 1).
 
 ## Ground plants placed by the ambience tool (uploaded 2026-12-22)
 
-Used by `tools/studio/vr_ambience.luau` in the combined place. Model uploads via Open Cloud (owner userId 12232298137, owner approval in chat), all moderationState Approved, state Active; copied from the upload record `docs/VEGETATION-UPLOAD-IDS-2026-12-22.md` (main checkout, 112 uploads). Source file of each: `C:\Users\Anwender\Documents\EldoriaUpload\env-veg-<name>.glb`; description, dimensions, generator, provenance and license: `assets/specs/env-veg-<name>.json` (procedural, first-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed). "not recorded": the operationId was lost for the first rows of the upload. The particles of the tool use only the built-in `rbxasset://textures/particles/sparkles_main.dds` and `smoke_main.dds`.
+Used by `tools/studio/vr_ambience.luau` in the combined place. Model uploads via Open Cloud (owner userId 12232298137, owner approval in chat), all moderationState Approved, state Active; copied from the upload record `docs/VEGETATION-UPLOAD-IDS-2026-12-22.md` (main checkout, 112 uploads). Source file of each: `%USERPROFILE%\Documents\EldoriaUpload\env-veg-<name>.glb`; description, dimensions, generator, provenance and license: `assets/specs/env-veg-<name>.json` (procedural, first-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed). "not recorded": the operationId was lost for the first rows of the upload. The particles of the tool use only the built-in `rbxasset://textures/particles/sparkles_main.dds` and `smoke_main.dds`.
 
 | name | assetId | operationId | moderation |
 |---|---|---|---|

@@ -228,10 +228,7 @@ add("the enemy reach is the area of the enemy brain, as vr_landscape reads it", 
 		string.find(s.read("src/server/EnemyGeometry.luau"), "(a.x - b.x) ^ 2 + (a.z - b.z) ^ 2", 1, true),
 		"2D"
 	)
-	expect(
-		string.find(s.read("src/server/RealmEnemies.luau"), "radius = camp.radius,", 1, true),
-		"post"
-	)
+	expect(string.find(s.read("src/server/RealmEnemies.luau"), "radius = camp.radius,", 1, true), "post")
 	-- Nothing else holds an enemy: the vendor leashRange is only copied, never read, by Mobs and the enemy mind.
 	for _, path in
 		{
