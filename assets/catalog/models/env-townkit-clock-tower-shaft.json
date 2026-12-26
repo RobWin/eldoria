@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-clock-tower-shaft",
+  "summary": "Clock tower stage 2: 16 x 16 ashlar shaft with string courses, slits, shuttered windows and a corbel table.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "tower",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint; the module's own z = 0 is its bottom: stack by adding the heights of the stages below (place at z = 26). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -2918,6 +2918,64 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "spear throw: a Tool destroyed before the shot leaves a copy in the hand until the throw is answered",
+		run = function(s)
+			local function setup(): (any, any, any, () -> any)
+				local world, character, tool = throwing(s, "SpearHuman")
+				local anchor = world.instance("Attachment", "RightGripAttachment")
+				anchor.CFrame = s.roblox.CFrame.new(0, -0.1, 0)
+				anchor.Parent = character:FindFirstChild("RightHand")
+				tool.Grip = s.roblox.CFrame.new(0, 0, 2)
+				world.weaponCache.get = function(_: string): any
+					local part = world.instance("Part", "Handle")
+					part.Anchored = true
+					return part
+				end
+				world.key()
+				world.wind()
+				return world,
+					character,
+					tool,
+					function(): any
+						return character:FindFirstChild("ThrownSpearCopy")
+					end
+			end
+			local world, character, tool, copy = setup()
+			tool.Parent = nil
+			local part = copy()
+			assert(part, "a copy in the hand")
+			eq(part.Anchored, false, "unanchored")
+			local weld = part:FindFirstChildOfClass("Weld")
+			eq(weld.Part0, character:FindFirstChild("RightHand"), "welded to the hand")
+			eq(weld.C1, s.roblox.CFrame.new(0, 0, 2), "the saved Tool.Grip")
+			world.thrown(1)
+			eq(copy(), nil, "gone with the shot")
+			for _, answer in ipairs({ { ok = false, source = "throw" }, { ok = true, source = "throw" } }) do
+				world, character, tool, copy = setup()
+				tool.Parent = nil
+				world.answer(answer)
+				eq(copy(), nil, "gone with the answer")
+			end
+			world, character, tool, copy = setup()
+			tool.Parent = nil
+			world.frame(0.61)
+			eq(copy(), nil, "gone after the timeout")
+			world, character, tool, copy = setup()
+			tool.Parent = nil
+			world.player.CharacterRemoving:Fire(character)
+			eq(copy(), nil, "gone with the character")
+			world, character, tool, copy = setup()
+			tool.Parent = nil
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			humanoid.Health = 0
+			humanoid.Died:Fire()
+			eq(copy(), nil, "gone on death")
+			world, character, tool, copy = setup()
+			tool.Parent = world.instance("Folder", "Backpack")
+			eq(copy(), nil, "a Tool put away leaves no copy")
+		end,
+	},
+	{
 		name = "spear throw: an accept without a SpearShot ends the held pose and hides the spear",
 		run = function(s)
 			local world, character, tool = throwing(s, "SpearHuman")

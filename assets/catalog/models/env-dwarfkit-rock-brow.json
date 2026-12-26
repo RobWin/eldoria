@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-rock-brow",
+  "summary": "Wide overhanging rock brow 150 x 58 that closes the facade at the top.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cliff",
+    "dwarfkit",
+    "kit",
+    "modular",
+    "rock"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom, centre of the width, y = 0 on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

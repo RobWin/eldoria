@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-spear-lantern",
+  "summary": "The warden's hanging lantern 44 high: ring and chain from the left fist, iron cage with gold caps, a glow core (glow mesh needs the Neon material).",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

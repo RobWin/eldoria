@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-battlement-ledge",
+  "summary": "Battlement ledge 24 long: corbel table, string course, parapet with angular merlons and slits, narrow walk behind. Repeat along the tier edges.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "battlement",
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: underside of the corbels, centre of the length, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

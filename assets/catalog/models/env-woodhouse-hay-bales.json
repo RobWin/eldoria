@@ -1,0 +1,19 @@
+{
+  "id": "env-woodhouse-hay-bales",
+  "summary": "Group of five straw bales with loose straw.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hay",
+    "kit",
+    "medieval",
+    "poor",
+    "straw",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: ground, middle. Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}

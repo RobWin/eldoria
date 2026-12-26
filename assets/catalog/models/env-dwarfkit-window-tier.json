@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-window-tier",
+  "summary": "Upper facade tier 24 x 44: two stepped lancets with barred, glowing arrow slits between pier strips, diamond lights and a rune string course. Seven cover the second tier (168), the third uses four at x scale 1.083.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall",
+    "window"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom of the tier, centre of the width, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

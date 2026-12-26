@@ -1,0 +1,18 @@
+{
+  "id": "env-townkit-fountain",
+  "summary": "Market fountain: octagonal basin, three-tier carved column, eight lion-head spouts and falling water (flat water mesh).",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "fountain",
+    "kit",
+    "modular",
+    "square",
+    "townkit",
+    "water"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the basin, ground z = 0. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

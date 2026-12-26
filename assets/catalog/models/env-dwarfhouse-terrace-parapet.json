@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-terrace-parapet",
+  "summary": "Roof terrace parapet 12 long: low wall with chamfered cap and tall posts every 3 studs. Repeat along the roof edges (x scale 0.83 for the 10-long court edge).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: roof level, centre of the length, on the facade plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

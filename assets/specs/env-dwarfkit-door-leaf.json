@@ -1,0 +1,152 @@
+{
+  "id": "env-dwarfkit-door-leaf",
+  "category": "environment",
+  "description": "One gate leaf 12 x 33: forged iron plate with a gold diamond lattice, rune band and ring handle, identical on both faces. Turn it 180 degrees about the hinge for the right leaf.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 2 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    11.9,
+    2.377,
+    33.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "hinge edge at floor level, centre of the thickness; the leaf extends to +x",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked); larger than the 64 of the module grid by design",
+  "modules": [
+    {
+      "name": "metal and masonry",
+      "role": "structure",
+      "triangles": 856,
+      "materials": [
+        "Ironpeak | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.9,
+        2.38,
+        33.0
+      ]
+    },
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 276,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.8,
+        1.88,
+        32.75
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfkit-door-leaf-collision.glb",
+    "proxies": [
+      {
+        "name": "COL leaf",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | trim sheet",
+    "Ironpeak | interior trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "gold plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          780,
+          300,
+          1010,
+          340
+        ],
+        "maxTexelsPerStud": 10.0
+      },
+      "iron": {
+        "sheet": "exterior",
+        "cell": "iron forged",
+        "periodStuds": 16.0
+      },
+      "iron plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          140,
+          560,
+          250,
+          605
+        ],
+        "maxTexelsPerStud": 8.0
+      },
+      "stone dark": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      },
+      "stone light": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfkit-door-leaf.blend",
+  "generator": "tools/gen/dwarf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs in the fortress frame of vr_strongholds.luau. Visual only there: the tool's own parts stay as collision. The gate arch and lancets are narrower than their boxes only above head height.",
+  "collisionSpec": {
+    "rule": "Inside the fortress use the invisible parts of vr_strongholds.luau. Elsewhere use these boxes; visual meshes CanCollide = false.",
+    "proxies": [
+      {
+        "name": "COL leaf",
+        "fidelity": "Box",
+        "centerStuds": [
+          6,
+          0,
+          16.5
+        ],
+        "sizeStuds": [
+          12,
+          1.6,
+          33
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief, crest, flames"
+    ],
+    "farLod": false
+  }
+}

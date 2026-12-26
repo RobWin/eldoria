@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-lamp-post",
+  "summary": "Bridge post 2.8 square, 7 high, with an iron-framed lantern on top (10.6 in all).",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "light",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: deck level, centre. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

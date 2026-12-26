@@ -1,0 +1,18 @@
+{
+  "id": "env-dwarfhouse-rockwall-a",
+  "summary": "Natural cave-wall panel 22 x 57, noise-displaced rock, leaning buttresses, a deep cleft, slanted strata ledges, overhanging brows with stalactites. Left and right border profile identical across all four panels (tile freely). Visual only; nothing behind the wall plane y = 0; relief at most 1.5 below z 8, overhangs above.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cave",
+    "dwarfhouse",
+    "kit",
+    "modular",
+    "rock",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the bay, on the wall plane (y = 0 is hall x 75). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

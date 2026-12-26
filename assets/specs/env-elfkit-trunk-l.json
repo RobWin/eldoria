@@ -1,0 +1,1064 @@
+{
+  "id": "env-elfkit-trunk-l",
+  "category": "environment",
+  "description": "Great tree L: as S for the main settlement (trunk radius 20, height 205).",
+  "maxTriangles": 66000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 22 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    99.409,
+    107.681,
+    178.313
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "tree axis at ground level (site.y), door at -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "foot",
+      "role": "tree",
+      "triangles": 2200,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        42.36,
+        43.09,
+        25.0
+      ]
+    },
+    {
+      "name": "room",
+      "role": "tree",
+      "triangles": 2048,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        36.2,
+        36.2,
+        22.4
+      ]
+    },
+    {
+      "name": "room lamp",
+      "role": "glow",
+      "triangles": 48,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        1.8,
+        1.8,
+        2.9
+      ]
+    },
+    {
+      "name": "roots 1",
+      "role": "tree",
+      "triangles": 1800,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        54.92,
+        34.88,
+        21.56
+      ]
+    },
+    {
+      "name": "roots 2",
+      "role": "tree",
+      "triangles": 1200,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        28.01,
+        35.27,
+        21.5
+      ]
+    },
+    {
+      "name": "roots 3",
+      "role": "tree",
+      "triangles": 588,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        46.64,
+        20.68,
+        16.96
+      ]
+    },
+    {
+      "name": "roots 4",
+      "role": "tree",
+      "triangles": 1470,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        31.04,
+        61.9,
+        12.75
+      ]
+    },
+    {
+      "name": "shaft lower",
+      "role": "tree",
+      "triangles": 2852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        40.24,
+        40.3,
+        43.0
+      ]
+    },
+    {
+      "name": "shaft upper",
+      "role": "tree",
+      "triangles": 2628,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        36.13,
+        35.76,
+        62.1
+      ]
+    },
+    {
+      "name": "climbers",
+      "role": "tree",
+      "triangles": 1288,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        40.82,
+        36.59,
+        58.24
+      ]
+    },
+    {
+      "name": "limb 1",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        50.49,
+        43.61,
+        45.92
+      ]
+    },
+    {
+      "name": "limb 2",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        47.02,
+        47.2,
+        44.06
+      ]
+    },
+    {
+      "name": "limb 3",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        48.76,
+        48.48,
+        48.48
+      ]
+    },
+    {
+      "name": "limb 4",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        47.13,
+        43.81,
+        44.04
+      ]
+    },
+    {
+      "name": "limb 5",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        38.58,
+        50.54,
+        48.86
+      ]
+    },
+    {
+      "name": "limb 6",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        51.38,
+        33.9,
+        52.11
+      ]
+    },
+    {
+      "name": "limb 7",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        38.31,
+        60.83,
+        50.87
+      ]
+    },
+    {
+      "name": "limb 8",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        50.1,
+        36.41,
+        54.38
+      ]
+    },
+    {
+      "name": "limb 9",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        39.92,
+        54.23,
+        54.07
+      ]
+    },
+    {
+      "name": "limb 10",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        26.96,
+        28.29,
+        63.12
+      ]
+    },
+    {
+      "name": "limb 11",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.58,
+        30.97,
+        61.52
+      ]
+    },
+    {
+      "name": "limb 12",
+      "role": "tree",
+      "triangles": 852,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        28.98,
+        23.58,
+        62.69
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "room and stair core: the builder's trunk staves, drums and root wedges are the collision; foliage, vines, ropes, rails above 3.8 studs and glow never collide"
+  },
+  "materials": [
+    "Silverwood | trim sheet",
+    "Silverwood | glow amber_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "silverwood-trim (exterior sheet, reused; Roblox image ids in assets/catalog/roblox-trim-sheet-ids.md)",
+    "files": [
+      "assets/textures/silverwood/silverwood-trim-albedo.png",
+      "assets/textures/silverwood/silverwood-trim-normal.png",
+      "assets/textures/silverwood/silverwood-trim-roughness.png"
+    ],
+    "cells": [
+      "birch timber",
+      "gold leaf trim",
+      "ornament paving",
+      "root bark",
+      "warm plank"
+    ],
+    "uv": "explicit strip and grid UVs inside the cell cores (grain along beams), box projection with a 16-stud period elsewhere",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [
+      "room lamp"
+    ],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-elfkit-trunk-l.blend",
+  "generator": "tools/gen/elf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; owner's mood images used as style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual only. The invisible parts of tools/studio/vr_strongholds.luau carry the collision; the proxies here repeat them for stand-alone use.",
+  "snapPoints": [
+    {
+      "name": "canopy-1",
+      "use": "silver",
+      "positionStuds": [
+        -32.33,
+        -41.33,
+        109.48
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-2",
+      "use": "silver",
+      "positionStuds": [
+        -13.08,
+        -40.47,
+        97.74
+      ],
+      "scale": 1.03
+    },
+    {
+      "name": "canopy-3",
+      "use": "silver",
+      "positionStuds": [
+        -48.08,
+        -27.48,
+        104.91
+      ],
+      "scale": 0.92
+    },
+    {
+      "name": "canopy-4",
+      "use": "silver",
+      "positionStuds": [
+        -44.53,
+        33.55,
+        115.7
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-5",
+      "use": "silver",
+      "positionStuds": [
+        -46.0,
+        8.65,
+        106.23
+      ],
+      "scale": 1.04
+    },
+    {
+      "name": "canopy-6",
+      "use": "silver",
+      "positionStuds": [
+        -39.0,
+        47.1,
+        112.26
+      ],
+      "scale": 0.97
+    },
+    {
+      "name": "canopy-7",
+      "use": "gold",
+      "positionStuds": [
+        28.98,
+        50.68,
+        113.5
+      ],
+      "scale": 1.19
+    },
+    {
+      "name": "canopy-8",
+      "use": "gold",
+      "positionStuds": [
+        15.51,
+        47.68,
+        99.76
+      ],
+      "scale": 0.86
+    },
+    {
+      "name": "canopy-9",
+      "use": "gold",
+      "positionStuds": [
+        49.08,
+        42.21,
+        109.01
+      ],
+      "scale": 1.03
+    },
+    {
+      "name": "canopy-10",
+      "use": "silver",
+      "positionStuds": [
+        50.8,
+        -25.09,
+        119.8
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-11",
+      "use": "silver",
+      "positionStuds": [
+        50.53,
+        -6.04,
+        109.32
+      ],
+      "scale": 1.07
+    },
+    {
+      "name": "canopy-12",
+      "use": "silver",
+      "positionStuds": [
+        41.91,
+        -40.8,
+        116.07
+      ],
+      "scale": 0.92
+    },
+    {
+      "name": "canopy-13",
+      "use": "gold",
+      "positionStuds": [
+        -6.76,
+        -47.3,
+        146.3
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-14",
+      "use": "gold",
+      "positionStuds": [
+        12.91,
+        -36.57,
+        132.2
+      ],
+      "scale": 1.02
+    },
+    {
+      "name": "canopy-15",
+      "use": "gold",
+      "positionStuds": [
+        -25.19,
+        -43.07,
+        141.0
+      ],
+      "scale": 1.11
+    },
+    {
+      "name": "canopy-16",
+      "use": "silver",
+      "positionStuds": [
+        -43.81,
+        -6.01,
+        156.41
+      ],
+      "scale": 1.31
+    },
+    {
+      "name": "canopy-17",
+      "use": "silver",
+      "positionStuds": [
+        -32.4,
+        -25.88,
+        139.34
+      ],
+      "scale": 0.95
+    },
+    {
+      "name": "canopy-18",
+      "use": "silver",
+      "positionStuds": [
+        -46.24,
+        7.55,
+        148.76
+      ],
+      "scale": 1.18
+    },
+    {
+      "name": "canopy-19",
+      "use": "silver",
+      "positionStuds": [
+        -10.26,
+        45.63,
+        150.33
+      ],
+      "scale": 1.31
+    },
+    {
+      "name": "canopy-20",
+      "use": "silver",
+      "positionStuds": [
+        -28.84,
+        29.44,
+        137.29
+      ],
+      "scale": 1.12
+    },
+    {
+      "name": "canopy-21",
+      "use": "silver",
+      "positionStuds": [
+        3.9,
+        55.43,
+        145.45
+      ],
+      "scale": 1.03
+    },
+    {
+      "name": "canopy-22",
+      "use": "silver",
+      "positionStuds": [
+        42.46,
+        19.82,
+        160.44
+      ],
+      "scale": 1.31
+    },
+    {
+      "name": "canopy-23",
+      "use": "silver",
+      "positionStuds": [
+        27.54,
+        28.24,
+        141.57
+      ],
+      "scale": 1.17
+    },
+    {
+      "name": "canopy-24",
+      "use": "silver",
+      "positionStuds": [
+        47.27,
+        0.31,
+        150.73
+      ],
+      "scale": 0.97
+    },
+    {
+      "name": "canopy-25",
+      "use": "silver",
+      "positionStuds": [
+        27.23,
+        -38.74,
+        156.34
+      ],
+      "scale": 1.31
+    },
+    {
+      "name": "canopy-26",
+      "use": "silver",
+      "positionStuds": [
+        35.32,
+        -23.8,
+        138.92
+      ],
+      "scale": 1.0
+    },
+    {
+      "name": "canopy-27",
+      "use": "silver",
+      "positionStuds": [
+        10.86,
+        -51.93,
+        148.28
+      ],
+      "scale": 1.05
+    },
+    {
+      "name": "canopy-28",
+      "use": "silver",
+      "positionStuds": [
+        -20.56,
+        -11.86,
+        174.43
+      ],
+      "scale": 1.38
+    },
+    {
+      "name": "canopy-29",
+      "use": "silver",
+      "positionStuds": [
+        -18.71,
+        -5.63,
+        143.08
+      ],
+      "scale": 1.16
+    },
+    {
+      "name": "canopy-30",
+      "use": "silver",
+      "positionStuds": [
+        -14.76,
+        -22.28,
+        154.15
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "canopy-31",
+      "use": "gold",
+      "positionStuds": [
+        -1.79,
+        23.57,
+        172.45
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-32",
+      "use": "gold",
+      "positionStuds": [
+        -6.19,
+        19.13,
+        142.47
+      ],
+      "scale": 1.07
+    },
+    {
+      "name": "canopy-33",
+      "use": "gold",
+      "positionStuds": [
+        9.81,
+        24.11,
+        153.57
+      ],
+      "scale": 1.09
+    },
+    {
+      "name": "canopy-34",
+      "use": "silver",
+      "positionStuds": [
+        23.27,
+        -11.37,
+        173.44
+      ],
+      "scale": 1.38
+    },
+    {
+      "name": "canopy-35",
+      "use": "silver",
+      "positionStuds": [
+        23.63,
+        1.51,
+        142.67
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "canopy-36",
+      "use": "silver",
+      "positionStuds": [
+        23.33,
+        -18.09,
+        154.32
+      ],
+      "scale": 1.01
+    },
+    {
+      "name": "canopy-37",
+      "use": "silver",
+      "positionStuds": [
+        -12.5,
+        -21.65,
+        164.0
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-38",
+      "use": "silver",
+      "positionStuds": [
+        -13.75,
+        23.82,
+        168.1
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-39",
+      "use": "silver",
+      "positionStuds": [
+        26.25,
+        0.0,
+        164.0
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-40",
+      "use": "silver",
+      "positionStuds": [
+        -0.0,
+        -5.0,
+        207.05
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-41",
+      "use": "silver",
+      "positionStuds": [
+        -10.53,
+        8.84,
+        198.85
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-42",
+      "use": "silver",
+      "positionStuds": [
+        14.1,
+        5.13,
+        196.8
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-43",
+      "use": "silver",
+      "positionStuds": [
+        3.04,
+        17.23,
+        190.65
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-44",
+      "use": "silver",
+      "positionStuds": [
+        -20.0,
+        -0.0,
+        188.6
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-45",
+      "use": "silver",
+      "positionStuds": [
+        21.51,
+        30.72,
+        147.6
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-46",
+      "use": "silver",
+      "positionStuds": [
+        -36.93,
+        6.51,
+        149.65
+      ],
+      "scale": 1.25
+    },
+    {
+      "name": "canopy-47",
+      "use": "silver",
+      "positionStuds": [
+        5.86,
+        -33.24,
+        151.7
+      ],
+      "scale": 1.25
+    }
+  ],
+  "group": "tree"
+}

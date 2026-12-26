@@ -153,6 +153,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
+	["hud.objective"] = {
+		en = "Loot, then extract at a marked exit",
+		de = "Plündere, dann extrahiere an einem markierten Ausgang",
+	},
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
 
 	["hideout.title"] = { en = "Hideout", de = "Versteck" },

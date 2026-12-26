@@ -1,0 +1,167 @@
+{
+  "id": "env-townkit-house-roof-m",
+  "category": "environment",
+  "description": "Steep gable roof for the 22-stud house, gable to the street: red tiles in rows, carved barge boards, framed gables with attic window, ridge cap, stone chimney with two pots.",
+  "maxTriangles": 12000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 4 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    26.94,
+    28.0,
+    26.903
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the ground footprint, z = 0 is the ground: same x/y as the ground storey, the module starts at z = 24",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "tiles-left",
+      "role": "house",
+      "triangles": 964,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.55,
+        24.8,
+        16.72
+      ]
+    },
+    {
+      "name": "tiles-right",
+      "role": "house",
+      "triangles": 964,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.56,
+        24.8,
+        16.72
+      ]
+    },
+    {
+      "name": "frame",
+      "role": "house",
+      "triangles": 508,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        26.94,
+        28.0,
+        18.1
+      ]
+    },
+    {
+      "name": "chimney",
+      "role": "house",
+      "triangles": 174,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.3,
+        5.4,
+        12.9
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-townkit-house-roof-m-collision.glb",
+    "proxies": [
+      {
+        "name": "COL roof",
+        "module": "tiles-left",
+        "fidelity": "Hull",
+        "triangles": 8
+      }
+    ],
+    "note": "one convex hull of the roof prism; chimney pots do not collide"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (exterior sheet, uploaded: assets/studio/trim-sheet-ids.json 'Greenvale | trim sheet')",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cells": [
+      "iron",
+      "oak",
+      "oak dark",
+      "plaster",
+      "roof red",
+      "shutter blue",
+      "stone",
+      "stone dark"
+    ],
+    "uv": "planar UVs inside one cell core per face (grain along beams), one random window per face, 16-stud period",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-townkit-house-roof-m.blend",
+  "generator": "tools/gen/town_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; general medieval-town genre only, no copied design)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual shell of the town kit; the collision proxies are one box per wall, see docs/TOWN-KIT.md.",
+  "group": "house"
+}

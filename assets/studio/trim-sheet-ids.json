@@ -38,5 +38,25 @@
   "albedo": "132954049292978",
   "normal": "108759912140043",
   "roughness": "95007675351527"
+ },
+ "Ironpeak | trim sheet | no normal": {
+  "albedo": "75113428166577",
+  "roughness": "101943364208111",
+  "source": "Ironpeak | trim sheet"
+ },
+ "Blacktusk | trim sheet | no normal": {
+  "albedo": "127342333705056",
+  "roughness": "82821100374960",
+  "source": "Blacktusk | trim sheet"
+ },
+ "Greenvale | trim sheet | no normal": {
+  "albedo": "126207011386430",
+  "roughness": "136156692739639",
+  "source": "Greenvale | trim sheet"
+ },
+ "Silverwood | trim sheet | no normal": {
+  "albedo": "105998992407337",
+  "roughness": "71790502506940",
+  "source": "Silverwood | trim sheet"
  }
 }

@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-spear-spear",
+  "summary": "The long spear, 360 high from the plinth: banded octagonal shaft, gold rings, leaf blade with midrib and two wing lugs, butt spike (the right fist is part of the body module).",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

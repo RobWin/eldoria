@@ -164,3 +164,20 @@ Built and uploaded: war gate, hide tent, war drum, banner post, bone-spike fence
 2. **Studio import measurements for Ashlands** (the pieces were uploaded afterwards, see the catalog; nothing is recorded here yet, and the catalog says nothing was inserted into a place when it was written): checklist in [ASHLANDS-STUDIO-IMPORT-TEST.md](ASHLANDS-STUDIO-IMPORT-TEST.md), not executed.
 3. **Landmark LODs:** the automatic per-module LODs are accepted for now (owner decision 2026-12-21); hand-made LODs only after a Studio check (each part under 64 studs).
 4. Remaining second-priority modules: gate-span variants, corner tower, palisade ends, wall stairs, curved or corner rim pieces (table above); an art review of the textured result by the owner before more assets are built.
+
+## Fortress kit "Blackfang" (priority-2 tower and wall rows, 2026-12-24)
+
+Built in `tools/gen/ashlands_kit.py` (section FORTRESS KIT), ids `env-ashlands-fortress-*`, LOD0/1/2 + collision, textured with the **uploaded Blacktusk trim sheet** (the Ashlands sheet has no uploaded ids), not uploaded, not imported into Studio. Grid: wall 3 x 2 cells (48 x 32 studs), wall centre line y = 4.48 m, wall walk 8.4 m; wall, stair, breach and gatehouse chain every 13.44 m along +X.
+
+| Id | Cells | LOD0 / 1 / 2 tris |
+| --- | --- | --- |
+| `-wall` | 3x2 | 1738 / 168 / 88 |
+| `-wall-broken` (breach) | 3x2 | 1206 / 324 / 212 |
+| `-wall-stair` | 3x2 | 2160 / 328 / 168 |
+| `-corner-tower` (stubs east and north, ~63.6 studs high) | 2x2 | 1108 / 220 / 188 |
+| `-gatehouse` (closed portcullis, 4 m passage) | 3x2 | 1564 / 428 / 128 |
+| `-gatehouse-broken` | 3x2 | 1424 / 536 / 152 |
+| `-palisade-corner`, `-palisade-end` | 2x2 | 1254 / 1056 |
+| `-spike-row` (16-stud snap) | 1x1 | 292 |
+
+Preview: `tools/gen/ashlands_fortress_preview.py` (assembled fortress behind stand-in dead trees, Cycles; flat dusk sky and sun lamp because the Sky texture rendered black) writes `assets/previews/ashlands-fortress-assembly/` (far-front, mid-gate, close-gate, three-quarter, rear, far-left, far-right). Reviewed 2026-12-24 after the second pass: gate towers are now chamfered (octagonal) battered prisms with four round bartizans and pointed caps (60.9 studs high, was blocky boxes); the broken gatehouse tower ends in ragged tall shards with rafters; broken wall stumps carry tall wedge teeth and a larger rubble field; apron and palisade stakes are taller and steeper (2.5-3.3 m instead of 1.3-1.8 m); palisade LOD2 is now a single sparse row (LOD2 tris 74/98 vs LOD1 230/208); the gatehouse has collision for the passage threshold and a solid portcullis (broken variant: debris heap and dropped bars, passage open). Catalog sidecars are in `assets/catalog/models/env-ashlands-fortress-*.json`. Open: the gate towers read slightly fairy-tale next to the brutal wall, rubble is still generic rocks, the broken wall breach reads only moderately jagged at long range, preview trees are stand-ins, no Studio import or upload check.

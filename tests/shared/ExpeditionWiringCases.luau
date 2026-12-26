@@ -241,7 +241,8 @@ local cases: { Case } = {
 				expect(has(text, boot) and at ~= nil and at < effect, path .. " needs the place gate first")
 			end
 			local chests = s.read("src/server/EldoriaLootChests.server.luau")
-			local realmAt = string.find(chests, "\tplaceRealmChests()\n\treturn\n", 1, true)
+			local realmAt =
+				string.find(chests, "\tplaceRealmChests()\n\tplaceHouseContainers()\n\treturn\n", 1, true)
 			local listAt = string.find(chests, "for _, loc in ipairs(LOCATIONS) do", 1, true)
 			expect(realmAt ~= nil and listAt ~= nil and realmAt < listAt, "no Greenvale chests in a realm")
 

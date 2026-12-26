@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-bridge-portal",
+  "summary": "Gate of two grown trees with lanterns for the bridge heads.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "bridge",
+    "elfkit",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; bridge head, deck surface. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

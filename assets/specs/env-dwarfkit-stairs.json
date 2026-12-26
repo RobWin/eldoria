@@ -1,0 +1,249 @@
+{
+  "id": "env-dwarfkit-stairs",
+  "category": "environment",
+  "description": "Stair flight 20 wide including cheeks: eight steps of 2 x 1 studs between stepped cheeks; repeat 16 out and 8 down.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    21.0,
+    16.0,
+    12.9
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "top edge, floor level, centre; descends towards -y",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked); larger than the 64 of the module grid by design",
+  "modules": [
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 528,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        21.0,
+        16.0,
+        12.9
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfkit-stairs-collision.glb",
+    "proxies": [
+      {
+        "name": "COL step 0",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 1",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 2",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 3",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 4",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 5",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 6",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL step 7",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | interior trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "stone light": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      },
+      "stone mid": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfkit-stairs.blend",
+  "generator": "tools/gen/dwarf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs in the fortress frame of vr_strongholds.luau. Visual only there: the tool's own parts stay as collision. The gate arch and lancets are narrower than their boxes only above head height.",
+  "collisionSpec": {
+    "rule": "Inside the fortress use the invisible parts of vr_strongholds.luau. Elsewhere use these boxes; visual meshes CanCollide = false.",
+    "proxies": [
+      {
+        "name": "COL step 0",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -1,
+          -4
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 1",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -3,
+          -5
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 2",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -5,
+          -6
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 3",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -7,
+          -7
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 4",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -9,
+          -8
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 5",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -11,
+          -9
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 6",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -13,
+          -10
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      },
+      {
+        "name": "COL step 7",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -15,
+          -11
+        ],
+        "sizeStuds": [
+          20,
+          2,
+          6
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief, crest, flames"
+    ],
+    "farLod": false
+  }
+}

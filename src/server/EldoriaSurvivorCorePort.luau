@@ -993,10 +993,14 @@ function Port.adoptEnemy(model, config, post)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
+	-- Values of the camp marker (validated by RealmPlan.mobOverrides) win over those of the enemy kind.
+	for name, value in pairs(config.MobOverrides or {}) do
+		model:SetAttribute(name, value)
+	end
 	local ok, state = pcall(Mobs.adopt, model, {
 		template = config.Template or config.Name,
 		boss = if config.Boss then config.Name else nil,
-		sight = config.AggroRange,
+		sight = (config.MobOverrides and config.MobOverrides.AggroRange) or config.AggroRange, -- the brain reads no attribute
 		walkSpeed = config.WalkSpeed,
 		group = if post then post.group else nil,
 		post = post,
@@ -2245,6 +2249,43 @@ function Port.startEquipment(worldDeps)
 		equipmentVisuals = EquipmentVisuals.start({
 			view = owned.view,
 			warn = worldDeps.warn,
+			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header).
+			kitFor = function(player)
+				local KitHeadgear = require(Eldoria:WaitForChild("KitHeadgear"))
+				local LookData = require(Eldoria:WaitForChild("LookData"))
+				local FigureLibrary = require(script.Parent.FigureLibrary)
+				local CharacterKitWear = require(script.Parent.CharacterKitWear)
+				return {
+					buildLayer = CharacterKitWear.buildLayer,
+					lookTexture = CharacterKitWear.lookTexture,
+					headgear = function(itemId)
+						local headgear = KitHeadgear.forItem(itemId)
+						if headgear == nil then
+							return nil
+						end
+						local chosen = {}
+						for slot, attribute in LookData.ATTRIBUTES do
+							chosen[slot] = player:GetAttribute(attribute)
+						end
+						local choice = LookData.kitChoice("Dwarf", chosen)
+						if choice == nil then
+							return nil
+						end
+						choice.headgear = headgear -- the item, not the cosmetic choice; the outfit gives the colourway
+						local plan, library = FigureLibrary.kitPlan("Dwarf", choice)
+						if plan == nil then
+							return nil
+						end
+						local layers = {}
+						for _, layer in plan.layers do
+							if layer.slot == "headgear" then
+								table.insert(layers, layer)
+							end
+						end
+						return layers, library
+					end,
+				}
+			end,
 		})
 	end)
 	if not okVis then

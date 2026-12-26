@@ -1,0 +1,104 @@
+{
+  "id": "env-dwarfhouse-rockwall-c",
+  "category": "environment",
+  "description": "Natural cave-wall panel 22 x 57, noise-displaced rock, natural cave-wall panel C (other seed). Left and right border profile identical across all four panels (tile freely). Visual only; nothing behind the wall plane y = 0; relief at most 1.5 below z 8, overhangs above.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    22.0,
+    5.413,
+    57.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "floor level, centre of the bay, on the wall plane (y = 0 is hall x 75)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked)",
+  "modules": [
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 2931,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "sculpted cave rock, one continuous faceted surface, border locked",
+      "extentStuds": [
+        22.0,
+        5.41,
+        57.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfhouse-rockwall-c-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | interior trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "rock": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 18.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfhouse-rockwall-c.blend",
+  "generator": "tools/gen/dwarf_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs, kit frame of dwarf_kit.py: x along the wall, y into the mountain (the hall wall plane is y 0 = hall x 75), z up, front = -y. Visual only in the game (CanCollide false); the hall wall, house and stair parts of the Studio tools stay the collision. Limits in the spec assume a depth scale of 1. Nothing behind the wall plane (max y <= 0).",
+  "collisionSpec": {
+    "rule": "Use these boxes where the Studio tools have no part; visual meshes CanCollide = false. The wall plane y 0 is the real wall.",
+    "proxies": [
+      {
+        "name": "COL wall",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -0.5,
+          28.5
+        ],
+        "sizeStuds": [
+          22,
+          1.0,
+          57
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief"
+    ],
+    "farLod": false
+  }
+}

@@ -34,6 +34,29 @@ function TravelRules.canTeleport(isStudio: boolean, isHub: boolean, nonce: any):
 	return not isStudio or isHub or nonce ~= nil
 end
 
+-- Departure confirmation: the first trigger asks, a second one of the same player on the same gate
+-- within CONFIRM_SECONDS departs. pending: { [player]: { gate, expiresAt } }, owned by the caller,
+-- one-shot and cleared on leave. `now` is injected.
+TravelRules.CONFIRM_SECONDS = 8
+
+-- Returns "ask" (entry stored) or "depart" (entry consumed).
+function TravelRules.confirmStep(pending: { [any]: any }, player: any, gate: any, now: number): string
+	local entry = pending[player]
+	pending[player] = nil
+	if entry ~= nil and entry.gate == gate and now <= entry.expiresAt then
+		return "depart"
+	end
+	pending[player] = { gate = gate, expiresAt = now + TravelRules.CONFIRM_SECONDS }
+	return "ask"
+end
+
+function TravelRules.clearConfirm(pending: { [any]: any }, player: any)
+	pending[player] = nil
+end
+
+TravelRules.CONFIRM_MESSAGE =
+	"Your carried stash and worn gear travel with you. Trigger the gate again within 8 seconds to depart"
+
 TravelRules.MESSAGES = table.freeze({
 	no_destination = "This gate leads nowhere yet",
 	not_loaded = "Your profile is still loading",

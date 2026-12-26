@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-bracket",
+  "summary": "Curved support bracket for the outer deck, angles 25 to 100.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "platform"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; radius R - 1, deck surface; L: scale 1.07. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1226,12 +1226,14 @@ local cases: { Case } = {
 				)
 				assert(not string.find(sessionDefault, itemId, 1, true), itemId .. " in the session default")
 				assert(not string.find(toolsLine :: string, itemId, 1, true), itemId .. " in STARTER_TOOLS")
-				local loot = "src/server/EldoriaLootChests.server.luau"
-				if io.exists(loot) then
-					assert(
-						not string.find(io.read(loot), itemId, 1, true),
-						itemId .. " in the foreign loot chests"
-					)
+				for _, loot in ipairs({
+					"src/server/EldoriaLootChests.server.luau",
+					"src/server/LootContainerService.luau",
+					"src/server/HouseLootRules.luau",
+					"src/server/HouseContainers.luau",
+				}) do
+					assert(io.exists(loot), loot .. " is missing: retarget this guard")
+					assert(not string.find(io.read(loot), itemId, 1, true), itemId .. " in " .. loot)
 				end
 			end
 

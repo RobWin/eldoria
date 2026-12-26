@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-gallery-ledge",
+  "summary": "Rock-cut gallery ledge 17 long and 8 deep over the side door: walking surface at z 3.5 (hall height 17.5), uneven rock underside at z 1.4..1.6, two natural corbels down to z 0, edge trim, parapet with inner face at y -7.1 (hall x 67.9; posts recessed to -7.15). Clear walk 6.0 at the craft portal (relief 1.1).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "gallery",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: 3.5 below the gallery walking surface (lowest corbel), centre of the length, on the wall plane (y 0 = hall x 75). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

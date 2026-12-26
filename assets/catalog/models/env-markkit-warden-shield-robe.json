@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-shield-robe",
+  "summary": "Shield Warden, lower robe 170 high: heavy pleated skirt flaring to a 116 wide hem over scaled leg guards with gold bands, broad boots, pleated apron.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

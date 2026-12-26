@@ -5,6 +5,11 @@
 --
 --   ZoneMoodDefs.content()            -> envelope (fresh table each call)
 --   ZoneMoodDefs.build(DR, envelope?) -> (Set?, { Problem })    Set = { registry, byId, ids }
+--   ZoneMoodDefs.gradeOf(mood)        -> Grade (optional grade fields filled with neutral defaults)
+--   ZoneMoodDefs.moodWeights(regionWeights) -> { [moodId]: weight }   region weights (RealmRegions) -> mood ids
+-- The four region rows (region_humans ... region_orcs) are the moods of the combined place "four". Their offsets
+-- are [assumed] tuning values: clearly different, still playable at every weather state (checked by tests).
+export type Grade = { tintR: number, tintG: number, tintB: number, saturation: number, contrast: number }
 export type Mood = {
 	id: string,
 	displayName: string,
@@ -14,6 +19,11 @@ export type Mood = {
 	coverOffset: number,
 	cloudDensityOffset: number,
 	brightnessMult: number,
+	tintR: number?,
+	tintG: number?,
+	tintB: number?,
+	saturation: number?,
+	contrast: number?,
 }
 
 export type Set = { registry: any, byId: { [string]: Mood }, ids: { string } }
@@ -23,6 +33,15 @@ local ZoneMoodDefs = {}
 ZoneMoodDefs.REGISTRY_NAME = "zoneMoods"
 ZoneMoodDefs.SCHEMA_VERSION = 1
 ZoneMoodDefs.DEFAULT_ID = "default"
+-- Region key (RealmRegions) -> mood id.
+ZoneMoodDefs.REGION_MOODS = table.freeze({
+	humans = "region_humans",
+	elves = "region_elves",
+	dwarves = "region_dwarves",
+	orcs = "region_orcs",
+})
+-- Neutral colour grade: what a row without grade fields means.
+ZoneMoodDefs.NEUTRAL_GRADE = table.freeze({ tintR = 1, tintG = 1, tintB = 1, saturation = 0, contrast = 0 })
 
 function ZoneMoodDefs.spec(): any
 	local function offset(): any
@@ -39,6 +58,11 @@ function ZoneMoodDefs.spec(): any
 			coverOffset = offset(),
 			cloudDensityOffset = offset(),
 			brightnessMult = { type = "number", required = true, min = 0, max = 4 },
+			tintR = { type = "number", min = 0, max = 1 },
+			tintG = { type = "number", min = 0, max = 1 },
+			tintB = { type = "number", min = 0, max = 1 },
+			saturation = { type = "number", min = -1, max = 1 },
+			contrast = { type = "number", min = -1, max = 1 },
 		},
 	}
 end
@@ -69,8 +93,106 @@ function ZoneMoodDefs.content(): any
 				cloudDensityOffset = -0.15,
 				brightnessMult = 1,
 			},
+			-- Combined place "four": one mood per realm region, blended by position (RealmRegions). Offsets are
+			-- added to the weather values. Weather Clear = density 0.35, haze 1.5, cover 0.35, brightness 1.0.
+			-- Humans: warm and clear; thinner atmosphere (density -0.11, haze -0.5).
+			{
+				id = "region_humans",
+				displayName = "Human lands",
+				densityOffset = -0.11,
+				hazeOffset = -0.5,
+				glareOffset = 0.02,
+				coverOffset = 0,
+				cloudDensityOffset = 0,
+				brightnessMult = 1,
+				tintR = 1,
+				tintG = 0.98,
+				tintB = 0.95,
+				saturation = 0.05,
+				contrast = 0,
+			},
+			-- Elves: lighter, thinner atmosphere (density -0.12, haze -0.3), soft mint tint.
+			{
+				id = "region_elves",
+				displayName = "Elven woods",
+				densityOffset = -0.12,
+				hazeOffset = -0.3,
+				glareOffset = 0.05,
+				coverOffset = -0.05,
+				cloudDensityOffset = -0.1,
+				brightnessMult = 1.1,
+				tintR = 0.96,
+				tintG = 1,
+				tintB = 0.97,
+				saturation = 0.1,
+				contrast = -0.05,
+			},
+			-- Dwarves: thicker clouds, more cover, darker, cool and desaturated; thinner atmosphere
+			-- (density -0.10, haze -0.3).
+			{
+				id = "region_dwarves",
+				displayName = "Dwarven mountains",
+				densityOffset = -0.1,
+				hazeOffset = -0.3,
+				glareOffset = -0.05,
+				coverOffset = 0.25,
+				cloudDensityOffset = 0.2,
+				brightnessMult = 0.85,
+				tintR = 0.95,
+				tintG = 0.96,
+				tintB = 1,
+				saturation = -0.1,
+				contrast = 0.08,
+			},
+			-- Orcs: darkest, warm-red desaturated grade, slightly hazier (density -0.10, haze +0.1).
+			{
+				id = "region_orcs",
+				displayName = "Orc wastes",
+				densityOffset = -0.1,
+				hazeOffset = 0.1,
+				glareOffset = -0.1,
+				coverOffset = 0.3,
+				cloudDensityOffset = 0.3,
+				brightnessMult = 0.7,
+				tintR = 1,
+				tintG = 0.9,
+				tintB = 0.86,
+				saturation = -0.2,
+				contrast = 0.1,
+			},
 		},
 	}
+end
+
+-- Grade of a mood row; missing optional fields are neutral.
+function ZoneMoodDefs.gradeOf(mood: any): Grade
+	local neutral = ZoneMoodDefs.NEUTRAL_GRADE
+	local function field(name: string): number
+		local value = if type(mood) == "table" then mood[name] else nil
+		return if type(value) == "number" then value else (neutral :: any)[name]
+	end
+	return {
+		tintR = field("tintR"),
+		tintG = field("tintG"),
+		tintB = field("tintB"),
+		saturation = field("saturation"),
+		contrast = field("contrast"),
+	}
+end
+
+-- Region weights ({ humans, elves, dwarves, orcs }) -> mood weights keyed by mood id (unknown keys dropped).
+function ZoneMoodDefs.moodWeights(regionWeights: any): { [string]: number }
+	local out: { [string]: number } = {}
+	if type(regionWeights) ~= "table" then
+		return out
+	end
+	for region, moodId in pairs(ZoneMoodDefs.REGION_MOODS) do
+		local weight = regionWeights[region]
+		if type(weight) == "number" and weight > 0 then
+			out[moodId] = weight
+		end
+	end
+	return out
 end
 
 function ZoneMoodDefs.build(DR: any, envelope: any?): (Set?, { any })

@@ -1,0 +1,20 @@
+{
+  "id": "env-ashlands-fortress-wall-broken",
+  "summary": "Fortress curtain wall with a breach: two sections collapsed to jagged toothed stumps with splintered timbers and a rubble heap; same ends as the straight wall.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "wall",
+    "broken",
+    "ruin"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

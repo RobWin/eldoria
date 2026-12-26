@@ -6,6 +6,7 @@
 	containers that a camp of the run layout guards, plus a random sample of the others. A container
 	of a guarded site stays locked until the guards are dead (CampGuards). The hub has no chests
 	(PlaceConfig).
+	After the chests the wooden houses get their containers (HouseContainers), so a chest always keeps its place.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,30 +17,21 @@ if placeBoot.lootChests == "none" then
 	return
 end
 
-local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
-local WorldGrantRules = require(ReplicatedStorage.Eldoria.WorldGrantRules)
 local WeaponDefs = require(ReplicatedStorage.Eldoria.WeaponDefs)
 local WeaponLoot = require(script.Parent.WeaponLoot)
 local ArmorLoot = require(script.Parent.ArmorLoot)
 local ChestPlacement = require(ReplicatedStorage.Eldoria.ChestPlacement)
-local CampGuards = require(script.Parent.CampGuards)
 local GroundProbe = require(script.Parent.GroundProbe)
+local ContainerAccess = require(script.Parent.ContainerAccess)
+local HouseContainers = require(script.Parent.HouseContainers)
+local HouseLootRules = require(script.Parent.HouseLootRules)
+local LootContainerService = require(script.Parent.LootContainerService)
 local RealmLayout = require(script.Parent.RealmLayout)
 local RealmRules = require(script.Parent.RealmRules)
 local RealmWorld = require(script.Parent.RealmWorld)
-local Remotes = ReplicatedStorage.Eldoria.Remotes
 
--- G2b-2b-2: the world grant bridge (BindableFunction created by EldoriaServer). Until it is found a
--- chest cannot be opened (fail closed: the loot stays in the chest).
-local grantBridge = nil
-task.spawn(function()
-	grantBridge = ServerStorage:WaitForChild("EldoriaGrantItem", 30)
-	if not grantBridge then
-		warn("[Eldoria] EldoriaGrantItem missing: loot chests stay closed")
-	end
-end)
-
-local CHEST_COOLDOWN = 180
+-- The state, the guard check, the grant and the refill of every chest and house container live there.
+LootContainerService.start()
 
 -- Not an item id: the one table entry that WeaponLoot.rollChestWeapon resolves to a weapon.
 local WEAPON_GROUP = "@weapon"
@@ -95,10 +87,13 @@ local function rollLoot()
 	return LOOT_TABLE[1][1], LOOT_TABLE[1][2]
 end
 
+local chestSpots: { Vector3 } = {}
+
 -- guard: id of the guarded site the chest belongs to, or nil.
 local function makeChest(position, guard: string?)
 	local chest = Instance.new("Model")
 	chest.Name = "LootChest"
+	table.insert(chestSpots, position)
 
 	local body = Instance.new("Part")
 	body.Name = "Body"
@@ -135,48 +130,23 @@ local function makeChest(position, guard: string?)
 	prompt.MaxActivationDistance = 8
 	prompt.Parent = body
 
-	-- Closure-local state (NOT an attribute: attributes replicate). pendingRoll keeps the rolled loot
-	-- while no player can take it: a full inventory keeps the chest open and the roll; an invalid
-	-- roll is dropped; success closes the chest until refill.
-	local state = WorldGrantRules.newChest()
-	prompt.Triggered:Connect(function(player)
-		if not state.open then
-			Remotes.Notify:FireClient(player, "The chest is empty. It may refill later...", "yellow")
-			return
-		end
-		if CampGuards.locked(guard) then
-			Remotes.Notify:FireClient(player, "Die Wachen leben noch. Besiege sie zuerst!", "red")
-			return
-		end
-		if not grantBridge then
-			return
-		end
-		local roll = WorldGrantRules.chestBegin(state, rollLoot)
-		if not roll then
-			return
-		end
-		local ok, code =
-			WorldGrantRules.normalize(pcall(grantBridge.Invoke, grantBridge, player, roll.itemId, roll.count))
-		local outcome = WorldGrantRules.chestFinish(state, ok, code)
-		if outcome == "dropped" then
-			warn(
-				"[Eldoria] loot chest roll dropped: " .. tostring(roll.itemId) .. " x" .. tostring(roll.count)
-			)
-			return
-		elseif outcome ~= "granted" then
-			-- "full" (the bridge sent the notice) or "unavailable": chest and roll stay.
-			return
-		end
-		lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
-		local data = ItemData.Get(roll.itemId)
-		Remotes.Notify:FireClient(player, "Found " .. roll.count .. "x " .. data.Name .. "!", "green")
-		task.delay(CHEST_COOLDOWN, function()
-			if body.Parent then
-				WorldGrantRules.chestRefill(state)
-				lid.CFrame = body.CFrame * CFrame.new(0, 1.8, 0)
-			end
-		end)
-	end)
+	ContainerAccess.register(chest, { frame = body.CFrame, size = body.Size })
+	LootContainerService.attach({
+		prompt = prompt,
+		container = chest,
+		guard = guard,
+		roll = function()
+			local itemId, count = rollLoot()
+			return { { itemId = itemId, count = count } }
+		end,
+		label = "chest",
+		onEmptied = function()
+			lid.CFrame = body.CFrame * CFrame.new(0, 2.4, -1.2) * CFrame.Angles(math.rad(-70), 0, 0)
+		end,
+		onRefilled = function()
+			lid.CFrame = body.CFrame * CFrame.new(0, 1.8, 0)
+		end,
+	})
 
 	return chest
 end
@@ -261,7 +231,7 @@ local function placeRealmChest(marker, guard: string?): boolean
 			end
 			return true
 		end,
-	}) or ChestPlacement.select(at.X, at.Z, probes)
+	}, marker.instance:GetAttribute("Authored") == true) or ChestPlacement.select(at.X, at.Z, probes)
 	if pos then
 		makeChest(Vector3.new(pos.x, pos.y, pos.z), guard).Parent = chestFolder
 		return true
@@ -303,8 +273,29 @@ local function placeRealmChests()
 	announceChestsDone()
 end
 
+-- One weapon or armor piece, evenly; the pools are the ones of the chests.
+local function rollRare(): string?
+	if math.random() < 0.5 then
+		return WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random(), realmPeople)
+	end
+	return ArmorLoot.rollChest(math.random())
+end
+
+-- Call it after the chests: their places are reserved.
+local function placeHouseContainers()
+	HouseContainers.place({
+		chests = chestSpots,
+		plan = RealmLayout.get,
+		roll = function()
+			return HouseLootRules.rolls(math.random, rollRare)
+		end,
+		seed = math.random(1, 1000000000),
+	})
+end
+
 if placeBoot.lootChests == "realm" then
 	placeRealmChests()
+	placeHouseContainers()
 	return
 end
 
@@ -321,3 +312,4 @@ end
 
 print("[Eldoria] Loot chests placed.")
 announceChestsDone()
+placeHouseContainers()

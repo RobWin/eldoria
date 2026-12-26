@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-banner-pole-blue",
+  "summary": "Banner pole 25 studs with stone base, cross arm and hanging blue swallow-tail banner.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "banner",
+    "kit",
+    "modular",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot of the pole, banner faces -Y. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

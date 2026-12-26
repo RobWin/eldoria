@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-pillar-shaft",
+  "summary": "Hall pillar shaft 28 high, chamfered square 8 wide, a sunk knot panel on every face between carved bands; stack two for the 80-stud hall.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "pillar"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom, pillar axis. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

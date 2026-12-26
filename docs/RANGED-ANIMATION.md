@@ -858,6 +858,10 @@ throw. Presentation only: the server has decided everything before the message i
 - Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs (for the thrower beyond 450), 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
   A flight with `blocked == true` ends without it: the shield has its own sound ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md)).
 
+The server destroys the thrown Tool before `SpearShot` arrives. To close that gap `EldoriaSpearThrow` welds an
+unanchored copy from `WeaponVisualCache` into the hand (saved `Tool.Grip`) and removes it on `SpearShot` or when the
+throw ends (refusal, timeout, accept, death, character removal). No copy without a cached mesh. **Unverified in Studio.**
+
 **Honest gaps**
 
 - **Damage precedes the visual landing.** It happens at the throw, so a creature reacts up to 1.33 s before the spear arrives. The stuck spear appears after the flight time (section 13), on the server clock: replication can make it a little early or late.

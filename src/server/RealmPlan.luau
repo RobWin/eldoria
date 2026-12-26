@@ -20,6 +20,9 @@ export type Camp = {
 	spawns: { Spot }, -- enemy places; the first one is the boss's in a boss camp
 	guard: string?, -- only a guard camp: the id of its site
 	guardKind: string?, -- for example "bandit" (RealmEnemies)
+	authored: boolean?, -- spawns are SpawnPoint parts: every one is manned, on the floor below it
+	dropped: number?, -- SpawnPoint parts beyond MAX_SPAWNS
+	mob: { [string]: number }?, -- validated marker attributes of MOB_LIMITS
 	radius: number, -- the area its enemies defend (EnemyBrain)
 	round: { Spot }, -- the way its patrol walks; empty = nobody can walk around here
 	loop: boolean, -- the round is closed; otherwise there and back
@@ -32,7 +35,9 @@ export type Bounds = { minX: number, maxX: number, minZ: number, maxZ: number }
 export type Input = {
 	containers: { Spot },
 	starts: { Spot },
-	camps: { any }, -- Spot plus boss: boolean?, guardKind: string?, radius: number?
+	-- Spot plus boss: boolean?, guardKind: string?, points: { Spot }? (SpawnPoint parts, guard camps only),
+	-- radius: number?, mob: { [string]: number }?, problems: { string }?
+	camps: { any },
 	patrols: { Patrol }?,
 	extraction: { Spot },
 	fallbackStarts: { Spot }?, -- SpawnZone centres, used when no start can be computed
@@ -48,6 +53,7 @@ export type Plan = {
 	extraction: { Extraction },
 	guards: { [any]: string }, -- container instance -> guard id; its loot is locked until the camps are cleared
 	problems: { string },
+	sites: { [string]: boolean }?, -- RealmLayout only: the ids of the guard camps; nil = unknown
 	unknownGuards: boolean?, -- RealmLayout only: the guard links could not be read, so every container counts as guarded
 }
 
@@ -63,6 +69,9 @@ RealmPlan.SITE_SPACING = 180
 RealmPlan.CONTAINER_RADIUS = 60
 RealmPlan.CONTAINERS_PER_CAMP = 3
 RealmPlan.MAX_SPAWNS = 5
+-- Optional attributes of an EnemyCamp marker and their largest value (whole numbers from 1). They replace the
+-- values of the enemy kind for every enemy of the camp.
+RealmPlan.MOB_LIMITS = { AggroRange = 200, LeashRange = 500, WanderRadius = 100 }
 RealmPlan.EXTRACT_MIN = 1000 -- about 1 minute at 16 studs/s
 RealmPlan.EXTRACT_MAX = 2500 -- about 2.5 minutes
 RealmPlan.EXTRACT_PER_START = 2
@@ -74,6 +83,7 @@ RealmPlan.EXTRACT_MAP_MARGIN = 100 -- to the edge of the 2D map, so the marker c
 RealmPlan.GUARD_RADIUS = 90
 RealmPlan.GUARD_RADIUS_MIN = 25
 RealmPlan.GUARD_RADIUS_MAX = 250
+RealmPlan.LEASH_RADIUS_MIN = 10 -- without GuardRadius the area follows LeashRange, down to this
 RealmPlan.PATROL_REACH = 250 -- farthest point of a way from its middle: enemies vanish 500 studs from a player
 
 local START_RINGS = { 300, 450 }
@@ -178,11 +188,64 @@ local function enemySpots(centre: any, rings: { number }, probes: Probes): { Spo
 	return out
 end
 
-local function guardRadius(value: any): number
+-- The valid mob attributes of a camp marker (nil = none) and what is wrong with the others, which are ignored.
+function RealmPlan.mobOverrides(read: (name: string) -> any): ({ [string]: number }?, { string })
+	local out: { [string]: number }? = nil
+	local problems: { string } = {}
+	for _, name in ipairs({ "AggroRange", "LeashRange", "WanderRadius" }) do
+		local value = read(name)
+		local limit = RealmPlan.MOB_LIMITS[name]
+		if value == nil then
+			continue
+		elseif type(value) == "number" and value >= 1 and value <= limit and value % 1 == 0 then
+			local map = out or {}
+			map[name] = value
+			out = map
+		else
+			table.insert(
+				problems,
+				string.format(
+					"attribute %s = %s ignored, not a whole number from 1 to %d",
+					name,
+					tostring(value),
+					limit
+				)
+			)
+		end
+	end
+	return out, problems
+end
+
+-- The attribute GuardRadius of a marker within the limits, nil = not set.
+local function ownRadius(marker: any): number?
+	local value = marker.radius
 	if type(value) ~= "number" or value ~= value then
-		return RealmPlan.GUARD_RADIUS
+		return nil
 	end
 	return math.clamp(value, RealmPlan.GUARD_RADIUS_MIN, RealmPlan.GUARD_RADIUS_MAX)
+end
+
+local function farthestDistance(point: any, list: { any }): number
+	local farthest = 0
+	for _, other in ipairs(list) do
+		farthest = math.max(farthest, distance(point, other))
+	end
+	return farthest
+end
+
+-- The area of a camp: its GuardRadius as given, else its LeashRange, else the default. The last two grow when an
+-- enemy place lies outside, so nobody starts outside its area.
+local function areaRadius(marker: any, spawns: { Spot }): number
+	local own = ownRadius(marker)
+	if own then
+		return own
+	end
+	local leash = marker.mob and marker.mob.LeashRange
+	local radius = if leash
+		then math.clamp(leash, RealmPlan.LEASH_RADIUS_MIN, RealmPlan.GUARD_RADIUS_MAX)
+		else RealmPlan.GUARD_RADIUS
+	local farthest = farthestDistance(marker, spawns)
+	return if farthest > radius then farthest + 5 else radius
 end
 
 -- A closed round about a camp, over the ground on which an enemy can stand; fewer than four points are no round.
@@ -238,21 +301,25 @@ local function makeCamp(centre: any, boss: boolean, containers: { Spot }, probes
 	while #guarded > RealmPlan.CONTAINERS_PER_CAMP do
 		table.remove(guarded)
 	end
+	local spawns = enemySpots(centre, SPAWN_RINGS, probes)
+	local radius = areaRadius(centre, spawns)
 	return {
 		x = centre.x,
 		y = centre.y,
 		z = centre.z,
 		boss = boss,
 		containers = guarded,
-		spawns = enemySpots(centre, SPAWN_RINGS, probes),
+		spawns = spawns,
 		guardKind = centre.guardKind,
-		radius = guardRadius(centre.radius),
-		round = roundAbout(centre, guardRadius(centre.radius), probes),
+		mob = centre.mob,
+		radius = radius,
+		round = roundAbout(centre, radius, probes),
 		loop = true,
 	}
 end
 
--- A guard camp takes every container of its site, at any distance and in any number.
+-- A guard camp takes every container of its site, at any distance and in any number. SpawnPoint parts replace the
+-- computed enemy places; their order does not depend on the order of the parts in the place.
 local function makeGuardCamp(marker: any, containers: { Spot }, probes: Probes): Camp
 	local linked: { Spot } = {}
 	for _, container in ipairs(containers) do
@@ -260,17 +327,29 @@ local function makeGuardCamp(marker: any, containers: { Spot }, probes: Probes):
 			table.insert(linked, container)
 		end
 	end
+	local points: { Spot } = sorted(marker.points or {})
+	local authored = #points > 0
+	local dropped = math.max(#points - RealmPlan.MAX_SPAWNS, 0)
+	for _ = 1, dropped do
+		table.remove(points)
+	end
+	local spawns = if authored then points else enemySpots(marker, GUARD_SPAWN_RINGS, probes)
+	local radius = areaRadius(marker, spawns)
 	return {
 		x = marker.x,
 		y = marker.y,
 		z = marker.z,
 		boss = marker.boss == true,
 		containers = linked,
-		spawns = enemySpots(marker, GUARD_SPAWN_RINGS, probes),
+		spawns = spawns,
 		guard = marker.guard,
 		guardKind = marker.guardKind,
-		radius = guardRadius(marker.radius),
-		round = roundAbout(marker, guardRadius(marker.radius), probes),
+		authored = if authored then true else nil,
+		dropped = if dropped > 0 then dropped else nil,
+		mob = marker.mob,
+		radius = radius,
+		-- A round lies on the terrain, which is below a platform or a hall: those enemies stroll instead.
+		round = if authored then {} else roundAbout(marker, radius, probes),
 		loop = true,
 	}
 end
@@ -456,6 +535,17 @@ local function guardProblems(camps: { Camp }, containers: { Spot }): { string }
 					string.format("guard site %s: several camps, all of them must be cleared", camp.guard)
 				)
 			end
+			if camp.dropped ~= nil then
+				table.insert(
+					problems,
+					string.format(
+						"guard camp %s: %d SpawnPoint parts too many, only %d are used",
+						camp.guard,
+						camp.dropped,
+						RealmPlan.MAX_SPAWNS
+					)
+				)
+			end
 			if #camp.containers == 0 then
 				table.insert(problems, string.format("guard camp %s: no linked loot container", camp.guard))
 			end
@@ -601,6 +691,30 @@ local function findProblems(plan: Plan, input: Input, computed: number, probes: 
 	return problems
 end
 
+-- What is wrong with the opt-ins of the camp markers themselves.
+local function markerProblems(markers: { any }): { string }
+	local problems: { string } = {}
+	for _, marker in ipairs(markers) do
+		local function report(text: string)
+			table.insert(problems, string.format("camp marker (%.0f, %.0f): %s", marker.x, marker.z, text))
+		end
+		if marker.guard == nil and marker.points ~= nil and #marker.points > 0 then
+			report("SpawnPoint parts need the attribute GuardSite, ignored")
+		end
+		local radius = ownRadius(marker)
+		local farthest = farthestDistance(marker, marker.points or {})
+		if marker.guard ~= nil and radius and farthest > radius then
+			report(
+				string.format("a SpawnPoint is %.0f studs away, outside GuardRadius %.0f", farthest, radius)
+			)
+		end
+		for _, problem in ipairs(marker.problems or {}) do
+			report(problem)
+		end
+	end
+	return problems
+end
+
 function RealmPlan.build(input: Input, probes: Probes): Plan
 	local containers = sorted(input.containers)
 	local free: { Spot } = {} -- containers no guard camp owns
@@ -683,6 +797,9 @@ function RealmPlan.build(input: Input, probes: Probes): Plan
 	local plan: Plan =
 		{ starts = starts, camps = camps, extraction = extraction, guards = guards, problems = {} }
 	plan.problems = findProblems(plan, input, computed, probes)
+	for _, problem in ipairs(markerProblems(sorted(input.camps))) do
+		table.insert(plan.problems, problem)
+	end
 	return plan
 end
 

@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-canopy-silver-a",
+  "summary": "Leaf pad, silver green, A: folded single leaves on flat lobes.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "foliage",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the pad; use at the canopy snap points of the trunks. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}
