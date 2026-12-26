@@ -108,3 +108,9 @@ test('page data: every in-game source has a label, so no caption says undefined'
   for (const e of d.e) assert.ok(typeof d.gl[e.gq] === 'string' && d.gl[e.gq].length, `label for ${e.gq}`);
   assert.equal(d.gl.unbekannt, 'Spielbild (Herkunft nicht angegeben)');
 });
+
+test('page data: in-game note (quelle - hinweis) is carried for the tooltip', () => {
+  const d = renderedData([{id: 'b'}], [['b', {gi: 0, g: {quelle: 'welt', note: 'Q - H'}}]]);
+  assert.equal(d.e[0].gq, 'welt');
+  assert.equal(d.e[0].gn, 'Q - H');
+});

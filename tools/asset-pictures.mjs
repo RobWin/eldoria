@@ -197,9 +197,19 @@ export function matchIngame(files, ids) {
 }
 
 // raw: parsed quellen.json (or anything). Returns 'welt' | 'studio' | 'unbekannt'
+// An entry is either the string or an object {art: 'welt'|'studio'|'fehlt', quelle, hinweis}; 'fehlt' (no picture expected) and
+// anything else count as unbekannt.
+const ingameEntry = (raw, id) => raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, id) ? raw[id] : null;
 export function ingameSource(raw, id) {
-  const v = raw && typeof raw === 'object' && Object.prototype.hasOwnProperty.call(raw, id) ? raw[id] : null;
+  const e = ingameEntry(raw, id);
+  const v = e && typeof e === 'object' ? e.art : e;
   return v === 'welt' || v === 'studio' ? v : 'unbekannt';
+}
+// tooltip text "quelle - hinweis" from the object form, else ''
+export function ingameNote(raw, id) {
+  const e = ingameEntry(raw, id);
+  if (!e || typeof e !== 'object') return '';
+  return [e.quelle, e.hinweis].filter(x => typeof x === 'string' && x.trim()).join(' - ');
 }
 
 export function scanIngame(dir) {
@@ -336,7 +346,7 @@ export async function buildPictures(entries, opts) {
   // in-game pictures
   const ig = scanIngame(opts.ingameDir ?? path.join(opts.cacheDir, '..', 'ingame'));
   const igm = matchIngame(ig.files, entries.map(e => e.id));
-  for (const [id, f] of igm.picks) picks.get(id).g = {src: f.abs, key: ingameKey(f), quelle: ingameSource(ig.sources, id), date: fmtDate(f.mtime)};
+  for (const [id, f] of igm.picks) picks.get(id).g = {src: f.abs, key: ingameKey(f), quelle: ingameSource(ig.sources, id), note: ingameNote(ig.sources, id), date: fmtDate(f.mtime)};
   for (const n of igm.unmatched) log(`Spielbild ohne passenden Eintrag (ignoriert): ${n}`);
   log(`Spielbilder zugeordnet: ${igm.picks.size}, ohne Eintrag: ${igm.unmatched.length}`);
   const blenderMatched = [...picks.values()].filter(p => p.b).length;
