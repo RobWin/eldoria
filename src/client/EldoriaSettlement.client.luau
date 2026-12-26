@@ -683,6 +683,20 @@ player:GetAttributeChangedSignal(GOTO_ATTRIBUTE):Connect(showGoto)
 showGoto()
 render()
 
+-- Hideout stash prompts are created by the server and replicate to everybody: hide the ones of other players here
+-- (local Enabled only). Presentation only; the server's Triggered check decides who may open a stash.
+local STASH_PROMPT_TAG = "EldoriaHideoutStashPrompt"
+local STASH_OWNER_ATTRIBUTE = "OwnerUserId"
+local function ownStashPrompt(prompt)
+	if prompt:IsA("ProximityPrompt") then
+		prompt.Enabled = prompt:GetAttribute(STASH_OWNER_ATTRIBUTE) == player.UserId
+	end
+end
+CollectionService:GetInstanceAddedSignal(STASH_PROMPT_TAG):Connect(ownStashPrompt)
+for _, prompt in ipairs(CollectionService:GetTagged(STASH_PROMPT_TAG)) do
+	ownStashPrompt(prompt)
+end
+
 -- Weapon condition: optional, in its own thread because WaitForChild and require may yield. The panel has no teardown,
 -- so the one listener lives as long as the script.
 task.spawn(function()

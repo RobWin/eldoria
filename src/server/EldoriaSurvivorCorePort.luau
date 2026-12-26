@@ -900,6 +900,14 @@ function Port.startProgression(onUnlocked)
 
 		local progression = require(root.systems.Progression)
 		local achievements = require(root.systems.Achievements)
+		-- build:stage (Port.buildStage) -> ("build", "Campfire", 1) -> builds_total / builds_Campfire.
+		progression.map("build:stage", function(_player, data)
+			local target = Adapter.buildTarget(data.stage)
+			if target == nil then
+				return nil
+			end
+			return "build", target, 1
+		end)
 		progression.start()
 		achievements.start()
 
@@ -929,6 +937,25 @@ function Port.itemUsed(player, itemId)
 	end
 	Hooks.run("item:use", { player = player, itemId = itemId })
 	EventBridge.fire("item:use", player, { itemId = itemId })
+end
+
+-- Emits build:stage (Hooks + EventBridge, same shape as Port.itemUsed) so Progression counts builds_total /
+-- builds_Campfire. STATE BASED, no once-only flag: call it whenever the player's hideout stage is known to be
+-- campfire or higher; every call is one event and quests clamp the progress. Stages below campfire emit nothing.
+function Port.buildStage(player, stage)
+	if not progressionStarted or Adapter.buildTarget(stage) == nil then
+		return
+	end
+	Hooks.run("build:stage", { player = player, stage = stage })
+	EventBridge.fire("build:stage", player, { stage = stage })
+end
+
+-- Hideout stage source (EldoriaSettlement sets it; a place without a settlement never does, so nothing emits
+-- there): fn(player) -> stage string. Read when a quest with a build objective starts (startQuests).
+local buildStageOf = nil
+
+function Port.setBuildStage(fn)
+	buildStageOf = fn
 end
 
 -- Prepares an Eldoria ResourceNode for vendor Harvesting: stamps the vendor attributes and adds the
@@ -1202,6 +1229,26 @@ function Port.startQuests(onRewarded)
 				end
 			)
 			onRewarded(player, questId, payout)
+		end)
+
+		-- A build objective is state based: when such a quest starts (Quests.accept sets it active before it
+		-- emits quest:started), ask the settlement for the stage the player may already have.
+		Hooks.on("quest:started", function(ctx)
+			local player = type(ctx) == "table" and ctx.player
+			if not (typeof(player) == "Instance" and player:IsA("Player")) or buildStageOf == nil then
+				return
+			end
+			local wanted = false
+			for _, objective in ipairs(type(ctx.def) == "table" and ctx.def.objectives or {}) do
+				wanted = wanted or objective.type == "build"
+			end
+			if not wanted then
+				return
+			end
+			local read, stage = pcall(buildStageOf, player)
+			if read then
+				Port.buildStage(player, stage)
+			end
 		end)
 
 		local quests = require(root.systems.Quests)

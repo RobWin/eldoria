@@ -1,8 +1,16 @@
 # Playtest: Siedlungstruhe und Werkbank (#2)
 
-Status: vorbereitet, **noch nicht ausgeführt**. Die Regeln sind mit Lune gegen einen simulierten Port getestet; Truhe, Prompt, Panel und Remotes sind in Studio ungeprüft.
+Status: vorbereitet. **Tatsächlich ausgeführt** wurde nur ein Teil (siehe "Was wirklich gelaufen ist"); die Schritte unten sind weiterhin nicht durchgespielt. Die Regeln sind mit Lune gegen einen simulierten Port getestet; Truhe, Prompt, Panel und Remotes sind in Studio ungeprüft.
 
 Es wird nichts gespeichert. Truheninhalt und Werkbankstufe gelten nur, solange der Spieler auf dem Server ist.
+
+## Was wirklich gelaufen ist
+
+2026-12-26, Studio, Hub, Materialien und Gold per Skript vergeben: beide Werkbank-Upgrades, Lagerfeuer, Zelt, Haus sowie die Herstellung von LeatherCap, IronHelm und WardAmulet. Nichts davon betrifft Sammeln, Extraktion oder Reisen; diese Teile sind nicht geprüft. Die Quests leather_cap und make_camp, das Ausblenden des Lager-Prompts für andere Spieler und ein Test mit zwei Konten (#134) sind in Studio nicht gelaufen.
+
+## Sitzung-only: Migration und Rollback
+
+Nichts wird gespeichert, es gibt keine Migration. Der Stand (Truhe, Werkbankstufe, Hideout-Stufe, Quest-Log) liegt nur im Serverspeicher und reist nur über den Transit zwischen Hub und Reich. Rollback: die Änderung zurücknehmen und den Server neu starten; es bleiben keine Daten übrig. Quests starten auf jedem Server neu, daher werden ihre Belohnungen (leather_cap, make_camp: je 2 Bandage) pro Server erneut gezahlt, einmal pro Spieler und Quest innerhalb eines Servers.
 
 ## Vorbereitung
 

@@ -315,7 +315,15 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		},
 		Players = { LocalPlayer = w.player },
 		UserInputService = w.input,
-		CollectionService = { AddTag = function() end },
+		CollectionService = {
+			AddTag = function() end,
+			GetInstanceAddedSignal = function()
+				return { Connect = function() end }
+			end,
+			GetTagged = function()
+				return {}
+			end,
+		},
 		RunService = { RenderStepped = newSignal() },
 		GuiService = {
 			GetGuiInset = function(): (any, any)
