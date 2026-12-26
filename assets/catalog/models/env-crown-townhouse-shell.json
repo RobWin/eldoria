@@ -13,6 +13,12 @@
     "modular",
     "townhouse"
   ],
-  "ids": [],
-  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built only: not imported, uploaded or placed."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "106670873452245",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built. 2026-12-26: uploaded (moderation Approved), assembled and walked in an unpublished Studio test place; not placed in a game place."
 }

@@ -1,0 +1,12 @@
+# Crownguard town house asset ids
+
+Uploaded 2026-12-26 by the owner account (12232298137) with the owner's approval; all moderation: Approved. Source: tools/gen/crown_kit.py.
+Assembled and walked (main room and wing) in an unpublished Studio test place; not placed in a game place.
+Import notes: MeshPart.Color must be white for the vertex colours; module positions come from the GLB node bounds, part yaw 180 degrees.
+
+| Module | Asset id |
+| --- | --- |
+| env-crown-townhouse-shell | 106670873452245 |
+| env-crown-townhouse-roof | 125178249828138 |
+| env-crown-townhouse-props | 111493865883006 |
+| env-crown-townhouse-door | 109270508349922 |

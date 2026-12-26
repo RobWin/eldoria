@@ -13,6 +13,12 @@
     "openable",
     "townhouse"
   ],
-  "ids": [],
-  "notes": "Pivot: at the hinge: the hinge axis foot (x = 0, y = 0, z = 0 at the leaf bottom); the leaf extends +X, the outer face looks to -Y; mount at (-5, -16.5, 0.5) of the house. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built only: not imported, uploaded or placed."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "109270508349922",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: at the hinge: the hinge axis foot (x = 0, y = 0, z = 0 at the leaf bottom); the leaf extends +X, the outer face looks to -Y; mount at (-5, -16.5, 0.5) of the house. Plan and placement rules: docs/CROWN-KIT.md. Reviewed by Claude worker 2026-12-26 on assembly renders (front, side, rear, three-quarter, top cutaway). Built. 2026-12-26: uploaded (moderation Approved), assembled and walked in an unpublished Studio test place; not placed in a game place."
 }
