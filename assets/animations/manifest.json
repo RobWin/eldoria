@@ -12,6 +12,17 @@
       "licenceFileInArchive": "KayKit_Character_Animations_1.1/License.txt",
       "notice": "THIRD-PARTY-NOTICES.md#kaykit-character-animations"
     },
+    "quaternius-ual1": {
+      "name": "Universal Animation Library [Standard]",
+      "url": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceVersion": "Standard (free)",
+      "sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sizeBytes": 15904933,
+      "licenceFileInArchive": "Universal Animation Library[Standard]/License.txt",
+      "notice": "THIRD-PARTY-NOTICES.md#quaternius-universal-animation-library-standard"
+    },
     "quaternius-ual2": {
       "name": "Universal Animation Library 2 [Standard]",
       "url": "https://quaternius.itch.io/universal-animation-library-2",
@@ -444,6 +455,1002 @@
         "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
       },
       "module": "src/shared/Eldoria/AnimationClips/HarvestGather.luau"
+    },
+    {
+      "id": "movement.idle",
+      "displayName": "Movement: Idle",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Idle_Loop",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        60
+      ],
+      "sourceFrames": {
+        "End": 60
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 2.5,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 2.5
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 52,
+        "moduleChars": 11779,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.39,
+        "rootRaisedStuds": 0.0,
+        "parts": {
+          "LowerTorso": {
+            "keys": 6,
+            "maxErrorDeg": 0.254,
+            "maxErrorStuds": 0.0066
+          },
+          "UpperTorso": {
+            "keys": 6,
+            "maxErrorDeg": 0.31,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 9,
+            "maxErrorDeg": 0.42,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.425,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 6,
+            "maxErrorDeg": 0.444,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.333,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 15,
+            "maxErrorDeg": 0.388,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.392,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 12,
+            "maxErrorDeg": 0.461,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 8,
+            "maxErrorDeg": 0.479,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.378,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.443,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 5,
+            "maxErrorDeg": 0.45,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.012,
+            "soleMaxAboveGround": -0.002,
+            "centreDriftXZ": 0.009
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.031,
+            "soleMaxAboveGround": -0.018,
+            "centreDriftXZ": 0.01
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0002,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementIdle.luau",
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb",
+      "rmRootTravelMetres": 0.0,
+      "speedStudsPerSecond": 0.0
+    },
+    {
+      "id": "movement.walk",
+      "displayName": "Movement: Walk",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Walk_Loop",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        32
+      ],
+      "sourceFrames": {
+        "End": 32
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.3333,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 1.3333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 41,
+        "moduleChars": 19011,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.0,
+        "rootRaisedStuds": 0.135,
+        "parts": {
+          "LowerTorso": {
+            "keys": 11,
+            "maxErrorDeg": 0.248,
+            "maxErrorStuds": 0.01
+          },
+          "UpperTorso": {
+            "keys": 7,
+            "maxErrorDeg": 0.433,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 8,
+            "maxErrorDeg": 0.491,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 20,
+            "maxErrorDeg": 0.422,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.477,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 12,
+            "maxErrorDeg": 0.387,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 17,
+            "maxErrorDeg": 0.494,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 13,
+            "maxErrorDeg": 0.454,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 12,
+            "maxErrorDeg": 0.387,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 25,
+            "maxErrorDeg": 0.373,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 27,
+            "maxErrorDeg": 0.466,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 26,
+            "maxErrorDeg": 0.4,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 28,
+            "maxErrorDeg": 0.467,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 33,
+            "maxErrorDeg": 0.457,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 25,
+            "maxErrorDeg": 0.461,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.324,
+            "centreDriftXZ": 1.491
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.046,
+            "soleMaxAboveGround": 0.324,
+            "centreDriftXZ": 1.367
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementWalk.luau",
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb",
+      "rmRootTravelMetres": 1.3,
+      "speedStudsPerSecond": 2.055
+    },
+    {
+      "id": "movement.jog",
+      "displayName": "Movement: Jog",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Jog_Fwd_Loop",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        22.4
+      ],
+      "sourceFrames": {
+        "End": 22.4
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.9333,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 0.9333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 29,
+        "moduleChars": 20981,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.65,
+        "rootRaisedStuds": 0.095,
+        "parts": {
+          "LowerTorso": {
+            "keys": 24,
+            "maxErrorDeg": 0.287,
+            "maxErrorStuds": 0.01
+          },
+          "UpperTorso": {
+            "keys": 20,
+            "maxErrorDeg": 0.402,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 20,
+            "maxErrorDeg": 0.395,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 27,
+            "maxErrorDeg": 0.473,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.443,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 26,
+            "maxErrorDeg": 0.462,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.473,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 26,
+            "maxErrorDeg": 0.346,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 23,
+            "maxErrorDeg": 0.481,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 26,
+            "maxErrorDeg": 0.382,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 26,
+            "maxErrorDeg": 0.351,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 24,
+            "maxErrorDeg": 0.485,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 26,
+            "maxErrorDeg": 0.408,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.045,
+            "soleMaxAboveGround": 0.659,
+            "centreDriftXZ": 2.682
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.656,
+            "centreDriftXZ": 2.683
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementJog.luau",
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb",
+      "rmRootTravelMetres": 5.0,
+      "speedStudsPerSecond": 11.293
+    },
+    {
+      "id": "movement.sprint",
+      "displayName": "Movement: Sprint",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Sprint_Loop",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        16
+      ],
+      "sourceFrames": {
+        "End": 16
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.6667,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 0.6667
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 21,
+        "moduleChars": 17096,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.65,
+        "rootRaisedStuds": 0.066,
+        "parts": {
+          "LowerTorso": {
+            "keys": 19,
+            "maxErrorDeg": 0.16,
+            "maxErrorStuds": 0.0074
+          },
+          "UpperTorso": {
+            "keys": 18,
+            "maxErrorDeg": 0.311,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 16,
+            "maxErrorDeg": 0.442,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 19,
+            "maxErrorDeg": 0.37,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 19,
+            "maxErrorDeg": 0.423,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 20,
+            "maxErrorDeg": 0.49,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 21,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 21,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 20,
+            "maxErrorDeg": 0.181,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 19,
+            "maxErrorDeg": 0.354,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 20,
+            "maxErrorDeg": 0.072,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.039,
+            "soleMaxAboveGround": 0.701,
+            "centreDriftXZ": 2.214
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.572,
+            "centreDriftXZ": 2.278
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementSprint.luau",
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb",
+      "rmRootTravelMetres": 5.5,
+      "speedStudsPerSecond": 17.392
+    },
+    {
+      "id": "movement.jumpStart",
+      "displayName": "Movement: Jump start",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Jump_Start",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        32
+      ],
+      "sourceFrames": {
+        "End": 32
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.3333,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 1.3333
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 38,
+        "moduleChars": 18810,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 90.33,
+        "rootRaisedStuds": 0.358,
+        "parts": {
+          "LowerTorso": {
+            "keys": 14,
+            "maxErrorDeg": 0.418,
+            "maxErrorStuds": 0.0024
+          },
+          "UpperTorso": {
+            "keys": 15,
+            "maxErrorDeg": 0.499,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 13,
+            "maxErrorDeg": 0.495,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 18,
+            "maxErrorDeg": 0.491,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 22,
+            "maxErrorDeg": 0.349,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 8,
+            "maxErrorDeg": 0.44,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 17,
+            "maxErrorDeg": 0.497,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 23,
+            "maxErrorDeg": 0.408,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 10,
+            "maxErrorDeg": 0.135,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 20,
+            "maxErrorDeg": 0.348,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 22,
+            "maxErrorDeg": 0.449,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 25,
+            "maxErrorDeg": 0.458,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 19,
+            "maxErrorDeg": 0.388,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 17,
+            "maxErrorDeg": 0.483,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 19,
+            "maxErrorDeg": 0.476,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": 0.269,
+            "soleMaxAboveGround": 1.024,
+            "centreDriftXZ": 0.608
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.847,
+            "centreDriftXZ": 0.822
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementJumpStart.luau"
+    },
+    {
+      "id": "movement.fall",
+      "displayName": "Movement: Fall",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Jump_Loop",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        60
+      ],
+      "sourceFrames": {
+        "End": 60
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 2.5,
+      "frameRate": 30,
+      "loop": true,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 2.5
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 49,
+        "moduleChars": 10924,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.0,
+        "rootRaisedStuds": 0.353,
+        "parts": {
+          "LowerTorso": {
+            "keys": 9,
+            "maxErrorDeg": 0.325,
+            "maxErrorStuds": 0.0018
+          },
+          "UpperTorso": {
+            "keys": 7,
+            "maxErrorDeg": 0.3,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 4,
+            "maxErrorDeg": 0.415,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 9,
+            "maxErrorDeg": 0.25,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 7,
+            "maxErrorDeg": 0.421,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 7,
+            "maxErrorDeg": 0.465,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 8,
+            "maxErrorDeg": 0.407,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 2,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.45,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.496,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 10,
+            "maxErrorDeg": 0.356,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 10,
+            "maxErrorDeg": 0.407,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 10,
+            "maxErrorDeg": 0.373,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 9,
+            "maxErrorDeg": 0.358,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": 0.518,
+            "soleMaxAboveGround": 0.639,
+            "centreDriftXZ": 0.03
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.036,
+            "centreDriftXZ": 0.023
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
+        "loopSeamStuds": 0.0,
+        "loopToleranceDegrees": 1.0,
+        "loopToleranceStuds": 0.02
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementFall.luau",
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb",
+      "rmRootTravelMetres": 0.0,
+      "speedStudsPerSecond": 0.0
+    },
+    {
+      "id": "movement.land",
+      "displayName": "Movement: Land",
+      "category": "movement",
+      "weaponType": "none",
+      "source": "quaternius-ual1",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "sourceClip": "Jump_Land",
+      "sourceFile": "Unreal-Godot/UAL1_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        30.4
+      ],
+      "sourceFrames": {
+        "End": 30.4
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 1.2667,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Movement",
+      "markers": {
+        "End": 1.2667
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 38,
+        "moduleChars": 18330,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 53.3,
+        "rootRaisedStuds": 0.059,
+        "parts": {
+          "LowerTorso": {
+            "keys": 19,
+            "maxErrorDeg": 0.305,
+            "maxErrorStuds": 0.0089
+          },
+          "UpperTorso": {
+            "keys": 11,
+            "maxErrorDeg": 0.493,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 16,
+            "maxErrorDeg": 0.403,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.465,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 16,
+            "maxErrorDeg": 0.493,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 11,
+            "maxErrorDeg": 0.386,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 22,
+            "maxErrorDeg": 0.483,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 22,
+            "maxErrorDeg": 0.494,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 8,
+            "maxErrorDeg": 0.482,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 19,
+            "maxErrorDeg": 0.499,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 20,
+            "maxErrorDeg": 0.468,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 17,
+            "maxErrorDeg": 0.456,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 19,
+            "maxErrorDeg": 0.434,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 18,
+            "maxErrorDeg": 0.401,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 16,
+            "maxErrorDeg": 0.463,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.059,
+            "centreDriftXZ": 0.119
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.009,
+            "soleMaxAboveGround": 0.052,
+            "centreDriftXZ": 0.153
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/MovementLand.luau"
     }
   ]
 }

@@ -22,6 +22,7 @@ export type Entry = {
 	markers: { string },
 	category: string,
 	weaponType: string?,
+	speed: number?, -- studs per second of a movement loop (root travel of the root-motion twin x scale / duration); nil otherwise
 }
 
 local AnimationRegistry = {}
@@ -30,6 +31,7 @@ AnimationRegistry.HARVEST_TYPE_ATTRIBUTE = "EldoriaHarvestType"
 AnimationRegistry.HARVEST_SEQ_ATTRIBUTE = "EldoriaHarvestSeq"
 AnimationRegistry.HARVEST_FALLBACK = "harvest.gather"
 AnimationRegistry.HARVEST_PRIORITY = 80 -- over the movement poses (50), under melee, bow and throw (100)
+AnimationRegistry.MOVEMENT_PRIORITY = 50 -- same layer as the procedural MovementPose
 -- Server hits come every ~0.45 s but clips are longer. A cue with a DIFFERENT harvest id restarts at once; a cue with
 -- the SAME id is ignored until the running clip reached this fraction of its duration (then it restarts).
 AnimationRegistry.RESTART_FRACTION = 0.9
@@ -65,6 +67,81 @@ local entries: { [string]: Entry } = {
 		loop = false,
 		markers = { "GatheringImpact", "End" },
 		category = "harvest",
+		weaponType = nil,
+	},
+	["movement.idle"] = {
+		id = "movement.idle",
+		clip = "MovementIdle",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "movement",
+		weaponType = nil,
+		speed = 0,
+	},
+	["movement.walk"] = {
+		id = "movement.walk",
+		clip = "MovementWalk",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "movement",
+		weaponType = nil,
+		speed = 2.055,
+	},
+	["movement.jog"] = {
+		id = "movement.jog",
+		clip = "MovementJog",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "movement",
+		weaponType = nil,
+		speed = 11.293,
+	},
+	["movement.sprint"] = {
+		id = "movement.sprint",
+		clip = "MovementSprint",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "movement",
+		weaponType = nil,
+		speed = 17.392,
+	},
+	["movement.jumpStart"] = {
+		id = "movement.jumpStart",
+		clip = "MovementJumpStart",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = false,
+		markers = { "End" },
+		category = "movement",
+		weaponType = nil,
+	},
+	["movement.fall"] = {
+		id = "movement.fall",
+		clip = "MovementFall",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = true,
+		markers = { "End" },
+		category = "movement",
+		weaponType = nil,
+		speed = 0,
+	},
+	["movement.land"] = {
+		id = "movement.land",
+		clip = "MovementLand",
+		robloxAssetId = nil,
+		priority = AnimationRegistry.MOVEMENT_PRIORITY,
+		loop = false,
+		markers = { "End" },
+		category = "movement",
 		weaponType = nil,
 	},
 }

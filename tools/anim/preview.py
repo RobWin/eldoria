@@ -139,7 +139,7 @@ def main():
         bpy.ops.render.render(write_still=True)
 
     count = len(dump["frames"])
-    marker_i = min(range(count), key=lambda i: abs(i / dump["frameRate"] - dump["markers"]["GatheringImpact"]))
+    marker_i = min(range(count), key=lambda i: abs(i / dump["frameRate"] - dump["markers"].get("GatheringImpact", dump["markers"]["End"])))
     picks = [round(k * (count - 1) / 7) for k in range(8)] + [marker_i]
     tmp = os.path.join(outdir, "tmp_" + job_id.replace(".", "_"))
     os.makedirs(tmp, exist_ok=True)

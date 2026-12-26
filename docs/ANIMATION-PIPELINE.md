@@ -11,6 +11,7 @@ Files: `tools/anim/fetch.py` (sources table, download, checks), `convert.py` (Bl
 ## Fetch
 
     py -I tools/anim/fetch.py kaykit
+    py -I tools/anim/fetch.py quaternius-ual1
     py -I tools/anim/fetch.py quaternius-ual2
     py -I tools/anim/fetch.py quaternius-ual2 --archive PATH/TO/archive.zip   # already downloaded bytes
 
@@ -38,12 +39,42 @@ frame red) from the module as PoseSample reads it; look at them (arms and wrists
 
 1. Make sure the source is in `fetch.SOURCES` and fetched (or add a row after reviewing licence and bytes).
 2. Add a job to `assets/animations/jobs.json`: `source`, `profile`, `file` (relative to the archive root), `clip`,
-   `frameRange` (source frames), `loop: false`, `markers` (`GatheringImpact` and `End`, source frames; `End` = range end).
+   `frameRange` (source frames), `category` (`harvest` or `movement`), `loop`, `markers` (harvest: `GatheringImpact` and `End`; movement:
+   `End` only; source frames, `End` = range end). A loop job (`loop: true`) also needs `rmFile`, see Loop clips.
 3. `--suggest` for the range/impact, convert, preview, then add the id to `AnimationRegistry` (clip module, markers) and
    `harvestIds` if it is a harvest kind, update the notices, and raise `EXPECTED_CACHE_FREE` in `tests/run.py` only if you
    added cache-free tests.
 4. A new skeleton needs a profile (`parts` bone map, `align` rest directions MEASURED from the rest pose, `pelvis.bone`,
    `impactBones`, `r15Rig`). UAL2 rest was measured: T-pose, arms along -X (right) and +X (left), legs straight down.
+
+## Loop clips and speed
+
+`jobs.json` holds `loopTolerance` (`degrees` 1.0, `studs` 0.02; asserted in `tests/test_pipeline.py`, never widened to make a clip
+pass). For a `loop: true` job `convert.py` compares the first and last emitted key: the largest rotation difference of any of
+the 15 parts and the LowerTorso position difference must stay inside it. Otherwise the whole run FAILS and nothing is written (all
+modules and the manifest are written only after every selected job passed). The seam is recorded in the manifest
+(`loopSeamDegrees`, `loopSeamStuds`). `rmFile` names the root-motion twin of the same pack (`UAL1_Standard_RM.glb`): the horizontal
+root travel over the job's frame range there, times `positionScale`, divided by the duration is `speedStudsPerSecond` in the manifest
+and the `speed` field of the registry entry (a test asserts both agree). The twin must be the same clip with equal duration and
+action range, else the run fails. The twin is never converted. Source packs with root motion baked into a clip are not used for poses.
+
+Movement clips (`movement.*`, source `quaternius-ual1`, in-place `UAL1_Standard.glb`, profile `quaternius_ual_to_r15.json`): the UAL1
+rest pose was measured with `blender_inspect.py` and is identical to UAL2 (every mapped bone head and tail equal), so the UAL2
+profile is shared.
+
+| id | source clip | loop | speed (studs/s) |
+| --- | --- | --- | --- |
+| movement.idle | Idle_Loop | yes | 0 |
+| movement.walk | Walk_Loop | yes | 2.055 |
+| movement.jog | Jog_Fwd_Loop | yes | 11.293 |
+| movement.sprint | Sprint_Loop | yes | 17.392 |
+| movement.jumpStart | Jump_Start | no | - |
+| movement.fall | Jump_Loop | yes | 0 |
+| movement.land | Jump_Land | no | - |
+
+The speeds are the authored root travel of the source (walk 0.975, jog 5.36, sprint 8.25 m/s) times 2.108 studs per metre; they
+are not tuned to Roblox WalkSpeed and nothing reads them yet. The registry entries use the movement layer (priority 50, the
+`MovementPose` layer); no client code plays them yet, the procedural `MovementPose` is still what runs.
 
 ## Switch it on
 
@@ -56,7 +87,7 @@ the same id is ignored until the run reached 90% of its duration (`AnimationRegi
 
 Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
 `THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine only; Quaternius UAL2: HarvestChop,
-HarvestGather). The web page of a store is not the licence. Quaternius also publishes a general text at
+HarvestGather; Quaternius UAL1: the seven Movement* modules). The web page of a store is not the licence. Quaternius also publishes a general text at
 quaternius.com/license.html; the file in the archive is what is checked and cited.
 
 ## Tests
@@ -73,6 +104,9 @@ cache-free tests ran.
 - Wrist twist was judged on box renders only; a twist of a few degrees is not visible there.
 - The Quaternius expected upload name `Universal Animation Library 2[Standard].zip` is a guess (the verified bytes came from a
   local archive); the size and sha256 are verified, a download by upload name was not tried.
+- The movement clips are converted and registered but nothing plays them in the game; the speeds are the source's, not checked against
+  real WalkSpeed. The UAL1 upload name `Universal Animation Library[Standard].zip` is taken from the itch page; a download by that
+  name was not tried (verified bytes came from a local archive).
 - Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
 - A native AnimationTrack would replicate; these procedural clips are played per client from the counter attribute.
 
@@ -83,7 +117,7 @@ cache-free tests ran.
 | Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
 | Melee | procedural poses in `MeleePoseData` (not from this pipeline) | converted sword/axe/heavy attacks, blocks, parries |
 | Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
-| Movement | procedural `MovementPose` | converted walk/run/crouch/swim/climb/roll/jump |
+| Movement | procedural `MovementPose` (still the one that runs); converted idle, walk, jog, sprint, jump start, fall, land (UAL1, registry only, not played yet) | crouch, swim, climb, roll, strafe/backward variants |
 | Reactions | none | hit reactions, stagger, death, knockdown |
 | Interaction | none | open door/chest, loot, pick up item, use lever, craft at bench |
 | Social | none | emotes, wave, sit, greet |

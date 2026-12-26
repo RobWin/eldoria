@@ -70,3 +70,17 @@ Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405
   file shipped in the archive is the one that applies to this pack and is what the pipeline checks. Credit is not required.
 - Use: downloaded into the git-ignored `.cache/` and not committed; only the converted keyframe data is (see
   `assets/animations/manifest.json`).
+
+## Quaternius Universal Animation Library [Standard]
+
+- Used for the seven committed movement clips (all from the in-place `UAL1_Standard.glb`): `MovementIdle` (movement.idle,
+  `Idle_Loop`), `MovementWalk` (movement.walk, `Walk_Loop`), `MovementJog` (movement.jog, `Jog_Fwd_Loop`), `MovementSprint`
+  (movement.sprint, `Sprint_Loop`), `MovementJumpStart` (movement.jumpStart, `Jump_Start`), `MovementFall` (movement.fall,
+  `Jump_Loop`) and `MovementLand` (movement.land, `Jump_Land`). The root-motion twin `UAL1_Standard_RM.glb` is read only to measure
+  the travel of the loop clips (the speed in `assets/animations/manifest.json`); no clip is derived from its poses.
+- Source: https://quaternius.itch.io/universal-animation-library (free "Standard" pack), author Quaternius. Archive checked by
+  `tools/anim/fetch.py`: 15904933 bytes, sha256 `cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724`.
+- Licence: `Universal Animation Library[Standard]/License.txt` inside the archive states "CC0 1.0 Universal (CC0 1.0) Public
+  Domain Dedication". Credit is not required.
+- Use: downloaded into the git-ignored `.cache/` and not committed; only the converted keyframe data is (see
+  `assets/animations/manifest.json`).

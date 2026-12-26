@@ -4,7 +4,7 @@ type: "building-block"
 title: "Production mesh and animation catalog"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-26"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]"]
 related: []
 tags: ["building-block","assets","target-architecture"]
@@ -32,6 +32,16 @@ Static dependencies are listed in the native white-box projection.
 - Architecture state: **target**. Target means a proposed responsibility, not an implemented module.
 - Location: assets/source/; assets/specs/; reviewed Studio asset folders.
 - Audit baseline: [commit d3fdf90](https://github.com/RobWin/eldoria/commit/d3fdf90c4118fa7faee6189aa9e214b0d6516c51).
+
+## Current partial implementation
+
+The converted-clip part of the animation catalog exists: `tools/anim/` (fetch, convert, preview, tests) turns licence-gated CC0
+humanoid clips into procedural R15 keyframe modules in `src/shared/Eldoria/AnimationClips/`, registered by stable id in
+`src/shared/Eldoria/AnimationRegistry.luau` (3 `harvest.*` one-shots and 7 `movement.*` clips: idle, walk, jog, sprint, jump start,
+fall, land; loop flag and speed in studs per second for the loops, equal to `assets/animations/manifest.json`). Loops are
+converted only when first and last pose close within the `loopTolerance` of `assets/animations/jobs.json`. See
+`docs/ANIMATION-PIPELINE.md`. Not yet current: no movement clip is played by the client, none was verified in Studio, creature rigs
+and original production animations remain target. The block state stays **target**.
 
 ## Quality / Performance
 
