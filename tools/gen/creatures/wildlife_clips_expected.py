@@ -12,6 +12,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import quad_motion as qm  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
 REPO = HERE.parents[2]
@@ -19,9 +20,8 @@ REPO = HERE.parents[2]
 SETS = {
     "Deer": ("deer", ["idle", "alert", "graze", "walk4", "flee", "drink", "lookback", "shake", "lie"]),
     "Rabbit": ("rabbit", ["idle", "nibble", "startle", "hop", "dash", "sit", "groom", "loaf"]),
-    # appended by new_species(): quadrupeds with their own graze, rest, stroll and idle variations
 }
-SETS.update(getattr(wm, "GAME_SETS", {}))
+SETS.update(qm.GAME_SETS)
 AT = (0.0, 0.07, 0.19, 0.31, 0.47, 0.63, 0.88, 0.97)
 
 
@@ -39,7 +39,7 @@ def main():
                 t = round(u * c.duration, 6)
                 pose, root, _ = c.sample(t)
                 values = [x for j in wm.JOINTS for x in pose[j]] + [root[k] for k in wm.ROOT_KEYS]
-                rows.append(f'\t{{ "{species}", "{name}", {num(t)}, {num(c.duration)}, {num(c.travel)}, '
+                rows.append(f'\t{{ "{species}", "{name}", {num(t)}, {c.duration:.9f}, {c.travel:.9f}, '
                             f'{{ {", ".join(num(v) for v in values)} }} }},')
     out = REPO / "tests/shared/WildlifeClipsExpected.luau"
     out.write_text("\n".join([

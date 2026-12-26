@@ -1,8 +1,10 @@
-"""Preview-only wildlife motion clips (pure Python, no bpy; plain data and math, portable to Luau later).
+"""Wildlife motion clips of the deer and the rabbit (pure Python, no bpy; plain data and math), the source of the game clips.
 
-Idle and walk are NOT here: they use the game's CreaturePose.SampleQuad (wildlife_common.sample_quad). This
-module holds NEW clips the game does not have. They are PREVIEW ONLY: the game tests require idle Neck y = 0 and
-|x| <= 3, so nothing here may be wired into game code without a plan check and new tests.
+The clips are ported to src/shared/Eldoria/WildlifeClips.luau (parity rows: wildlife_clips_expected.py, tests in
+tests/shared/WildlifeCases.luau); the game plays all of them except "trot" (deer) and picks them in
+WildlifeClips.Pick. Idle and walk of the other quadrupeds are the game's CreaturePose.SampleQuad
+(wildlife_common.sample_quad); their graze, rest, stroll and idle variations are in quad_motion.py. Studio playback
+is not verified.
 
 Data model. A clip is a looping function of time. Joint angles are Motor6D.Transform XYZ degrees in Roblox
 axes: +X swings a hanging limb forward (a NEGATIVE Neck X lowers the head, negative Knee X flexes), +Y yaws left

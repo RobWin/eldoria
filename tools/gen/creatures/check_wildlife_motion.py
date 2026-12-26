@@ -1,6 +1,6 @@
 """bpy-free checks for wildlife_motion.py and bird_motion.py: `py -I tools/gen/creatures/check_wildlife_motion.py` (exit 1 on failure).
 
-Checks per clip: finite values, known joints (equal to the joint names in assets/specs/creatures-*-v1.json),
+Checks per clip (deer, rabbit, roe deer, the six quad species of quad_motion.py and the birds): finite values, known joints (equal to the joint names in assets/specs/creatures-*-v1.json),
 knees flex only (X <= 0, no Y/Z), loop closure (value and step at the wrap), travel a multiple of the 4-stud
 ground stripe period and monotone, state is Idle/Wander/Flee, angles bounded. Preview-only motion; the game's
 idle limits (Neck y = 0, |x| <= 3) are not affected because nothing here is game code.
@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bird_motion as bm  # noqa: E402
+import quad_motion as qm  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
 REPO = HERE.parents[2]
@@ -87,13 +88,18 @@ def check(clips, spec_joints, errors, joints=tuple(wm.JOINTS), hinges=KNEES, str
 
 def main():
     spec_joints = {}
-    for sp in ("deer", "rabbit", "roedeer", *bm.CLIPS):
+    for sp in ("deer", "rabbit", "roedeer", *qm.CLIPS, *bm.CLIPS):
         p = REPO / "assets/specs" / f"creatures-{sp}-v1.json"
         if p.exists():
             spec_joints[sp] = [j["name"] for j in json.loads(p.read_text(encoding="utf-8"))["joints"]]
-    clips = {sp: c for sp, c in wm.CLIPS.items() if sp in spec_joints}
+    clips = {sp: c for sp, c in wm.CLIPS.items() if sp in spec_joints and sp not in qm.CLIPS}
     errors = []
     check(clips, spec_joints, errors)
+    # the new strolls travel what their stance sweep covers (feet planted), not a multiple of the 4-stud ground stripe
+    check({sp: c for sp, c in wm.CLIPS.items() if sp in qm.CLIPS}, spec_joints, errors, stripes=False)
+    clips = {**clips, **{sp: wm.CLIPS[sp] for sp in qm.CLIPS}}
+    missing = {sp for sp in (*qm.CLIPS, "deer", "rabbit", "roedeer") if sp not in spec_joints}
+    errors += [f"{sp}: no spec, clips not checked" for sp in sorted(missing)]
     check(bm.CLIPS, spec_joints, errors, bm.JOINTS, ("Ankle_L", "Ankle_R"), stripes=False)
     for e in errors:
         print("FAIL", e)
