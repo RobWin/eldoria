@@ -16,14 +16,15 @@ Status: implemented as code and Lune tests; **nothing verified in Studio**. All 
 
 In effect for player melee swings since slice 1b (part). `src/shared/Eldoria/WeaponStats.luau` (pure) turns a row into the item fields `weaponRange`, `weaponCooldown` and `Damage`; ItemData injects it into `WeaponDefs.toItem`. **The values are still placeholders** (`statsStatus` unchanged) and the balance is **UNVERIFIED in Studio**, above all the feel of the 0.45 s daggers and the 11-stud spears.
 
-| Class | Reach (studs) | Cooldown (s) | Class index | DPS against a sword of the same quality |
-| --- | --- | --- | --- | --- |
-| Dagger | 7 | 0.45 | 0.825 | +6.7 to +14.3 % |
-| Sword | 9 | 0.60 | 1 | 0 |
-| Axe | 9 | 0.70 | 1.167 | 0 to +1.8 % |
-| Hammer | 9.5 | 0.95 | 1.583 | -1.8 to +1.1 % |
-| Spear | 11 | 0.85 | 1.275 | -11.8 to -9.2 % |
+| Class | Reach (studs) | Cooldown (s) | Class index | DPS against a sword of the same quality | Knockback of enemies (studs) |
+| --- | --- | --- | --- | --- | --- |
+| Dagger | 7 | 0.45 | 0.825 | +6.7 to +14.3 % | 1.5 |
+| Sword | 9 | 0.60 | 1 | 0 | 2 |
+| Axe | 9 | 0.70 | 1.167 | 0 to +1.8 % | 2.5 |
+| Hammer | 9.5 | 0.95 | 1.583 | -1.8 to +1.1 % | 4 |
+| Spear | 11 | 0.85 | 1.275 | -11.8 to -9.2 % | 2, thrown 3 |
 
+- Knockback goes by the `weaponType`, not by the row (`src/server/KnockbackRules.luau`, [ENEMY-AI](ENEMY-AI.md#knockback)); a hand-made tool with a weapon type, such as StoneAxe, pushes like its class. Not run in Studio.
 - The spread inside a class comes from rounding the damage to an integer; a test keeps all 52 rows within 15 %.
 - Reach is clamped to 3..12 studs and the cooldown to 0.35..1.2 s; missing or non-finite values become 9 and 0.6. No current row is clamped. Hand-made tools (IronSword, OldSword, WoodenSword, StoneAxe, pickaxe, ElderStaff) carry neither field and keep 9 studs and 0.6 s.
 - **Server:** `SurvivorCoreAdapter.weaponFields` registers the item fields; `Combat.onMeleeSwing` checks the reach and sets `now + cooldown` of the weapon that swung as the earliest next swing. Changing the weapon neither shortens nor lengthens that wait, a swing without a hit counts too, and a respawn keeps it. The remote `CombatSwing` carries no value.

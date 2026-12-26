@@ -229,6 +229,7 @@ local function harness(s: any, opts: any?): any
 		return installed
 	end
 	h.player = F.newPlayer("PortTester")
+	h.storage = world.env.game:GetService("ServerStorage")
 	return h
 end
 
@@ -874,6 +875,45 @@ local cases: { Case } = {
 			expect(#moves == 2, "published")
 			expect(h.port.equipArrived(p, "ring1", "CopperRing") == false, "the slot is taken")
 			expect(qty(h, "CopperRing") == 1 and #moves == 2, "unchanged")
+		end,
+	},
+	{
+		name = "PortBehaviour: the worn bridge answers per slot; a change is announced once per burst, deferred",
+		run = function(s: any)
+			local h = started(s, { LeatherCap = 1, LeatherJerkin = 1 })
+			local p = h.player
+			setState(p, "Ready")
+			local bridge = h.storage:FindFirstChild("EldoriaGetWorn")
+			expect(next(bridge.OnInvoke(p)) == nil, "nothing worn")
+			h.flush() -- the race system is not there yet: no error
+			local fired = {}
+			h.storage.FindFirstChild = function(_self: any, name: string): any
+				return if name == "EldoriaWornChanged"
+					then {
+						Fire = function(_event: any, who: any)
+							table.insert(fired, who)
+						end,
+					}
+					else nil
+			end
+			expect(h.port.equip(p, firstStack(h, "LeatherCap").instanceId, "head") == true, "cap")
+			expect(h.port.equip(p, firstStack(h, "LeatherJerkin").instanceId, "chest") == true, "jerkin")
+			expect(#fired == 0, "deferred")
+			h.flush()
+			expect(#fired == 1 and fired[1] == p, "once")
+			expect(
+				serialize(bridge.OnInvoke(p)) == "{chest=string:LeatherJerkin,head=string:LeatherCap}",
+				"slots"
+			)
+			expect(h.port.unequip(p, "head") == true, "off")
+			h.flush()
+			expect(#fired == 2 and bridge.OnInvoke(p).head == nil, "again after the burst")
+			-- An arrival puts pieces on through the same hook.
+			h.port.detachWorn(p)
+			expect(h.port.add(p, "TravelBoots", 1), "boots")
+			expect(h.port.equipArrived(p, "feet", "TravelBoots") == true, "arrived")
+			h.flush()
+			expect(#fired == 3 and serialize(bridge.OnInvoke(p)) == "{feet=string:TravelBoots}", "arrival")
 		end,
 	},
 	{

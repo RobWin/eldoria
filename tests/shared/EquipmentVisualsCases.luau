@@ -948,6 +948,48 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "kit clothes: a human kit keeps its clothes and headgear visible, no item model covers them",
+		run = function(s)
+			local char, kit = kitDwarf(s)
+			for _, figure in { "kit_human_m", "kit_human_f" } do
+				char:SetAttribute("EldoriaFigure", figure)
+				char:SetAttribute("RaceId", "Human")
+				local list =
+					{ worn("head", "IronHelm"), worn("chest", "LeatherJerkin"), worn("feet", "TravelBoots") }
+				local folder = s.visuals.apply(char, list, s.defs, s.resolver, kit)
+				expect(#folder:GetChildren() == 0, "no placeholder")
+				for _, part in char:FindFirstChild("CharacterKitLayers"):GetChildren() do
+					expect(part.Transparency < 1 and part:GetAttribute("EldoriaHiddenBy") == nil, part.Name)
+				end
+			end
+		end,
+	},
+	{
+		name = "kit clothes wiring: only the owner's change hook announces, deferred and apart from the visuals",
+		run = function(s)
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			local hook = string.match(port, "onChanged = function%(p%)(.-)\n\t\t\tend,")
+			expect(
+				hook ~= nil and find(hook, "end\n\t\t\t\tannounceWorn(p)") ~= nil,
+				"after the visuals block"
+			)
+			expect(count(port, "announceWorn(") == 2, "one caller")
+			local announce = string.match(port, "local function announceWorn%b()(.-)\nend\n")
+			expect(announce ~= nil and find(announce :: string, "task.defer(") ~= nil, "deferred")
+			expect(
+				find(announce :: string, 'FindFirstChild("EldoriaWornChanged")') ~= nil,
+				"missing bridge is fine"
+			)
+			local handler = find(port, "getWorn.OnInvoke = ")
+			local parented = find(port, "getWorn.Parent = ServerStorage")
+			expect(handler and parented and handler < (parented :: number), "handler before parent")
+			local visuals = s.read("src/server/EquipmentVisuals.luau")
+			expect(find(visuals, "EldoriaWornChanged") == nil, "never from the visuals")
+			local race = s.read("src/server/EldoriaRaceSystem.server.luau")
+			expect(find(race, 'WaitForChild("EldoriaGetWorn"') == nil, "the read never waits")
+		end,
+	},
+	{
 		name = "kit head: a re-worn kit has new visible topknot layers, the next rebuild hides them again",
 		run = function(s)
 			local char, kit = kitDwarf(s)

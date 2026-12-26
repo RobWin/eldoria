@@ -8,6 +8,9 @@
 	  group  id of the camp; enemies of one group warn each other and fight together
 	  post   { x, y, z, radius, spot, duty, wander, round = { points }, loop }; missing = around its own place
 	brain.step(body)   one decision step (0.2 s)   brain.struck(body, playerId?)   brain.forget(body, died)
+	brain.push(body, from, studs) -> boolean   knockback: slides away from the point `from`, facing it. Refused for a boss, for
+	  IMMUNE_SECONDS after the last push, from the wind-up to the end of a blow, and where there is no free, even ground in
+	  its area; then nothing changes. A push breaks off no plan: the enemy goes on with it SHOVE_SECONDS later.
 
 	ports, none may yield:
 	  now(), random()   players() -> { { id, x, y, z, speed, lookX, lookZ, blocking } } living ones
@@ -31,6 +34,7 @@ local EnemySenses = require(script.Parent.EnemySenses)
 local EnemySquad = require(script.Parent.EnemySquad)
 local EnemyTactics = require(script.Parent.EnemyTactics)
 local EnemyUtility = require(script.Parent.EnemyUtility)
+local KnockbackRules = require(script.Parent.KnockbackRules)
 
 local EnemyBrain = {}
 
@@ -58,6 +62,11 @@ EnemyBrain.SAME_LEVEL = 4
 local distance = EnemyGeometry.distance
 local BAD_COVER_KEPT = 4 -- places where hiding failed that the group remembers
 local COVER_APART = 4 -- studs between the places of two hiding enemies
+local SHOVE_LOOK = 30 -- studs to the point a pushed enemy looks at; far away, so the direction stays while it slides
+
+local function finite(value: any): boolean
+	return type(value) == "number" and value == value and math.abs(value) < math.huge
+end
 
 function EnemyBrain.new(ports: any): any
 	local brain: any = {}
@@ -256,7 +265,7 @@ function EnemyBrain.new(ports: any): any
 			BehaviorTree.stop(agent.plan)
 			agent.plan = nil
 		end
-		agent.committed = false
+		agent.committed, agent.recovering = false, false
 	end
 
 	local function setGoal(agent: any, goal: string)
@@ -352,6 +361,12 @@ function EnemyBrain.new(ports: any): any
 		function agent.dash(point: any, studsPerSecond: number)
 			agent.walking = true
 			ports.walk(body, point, studsPerSecond, false)
+		end
+		-- Pushed to `point`, away from the direction (dx, dz) it keeps looking in.
+		function agent.shove(point: any, dx: number, dz: number)
+			navigator.reset()
+			agent.look(EnemyGeometry.around(agent.position, dx, dz, 0, SHOVE_LOOK))
+			agent.dash(point, KnockbackRules.SPEED)
 		end
 		function agent.look(point: any)
 			ports.look(body, point)
@@ -607,6 +622,9 @@ function EnemyBrain.new(ports: any): any
 			pauseUntil = -math.huge,
 			calledAt = -math.huge,
 			committed = false,
+			recovering = false,
+			shovedUntil = nil, -- while it is being pushed
+			shoveImmuneUntil = -math.huge,
 			tethered = false,
 		}
 		equip(agent)
@@ -622,8 +640,17 @@ function EnemyBrain.new(ports: any): any
 		end
 		local now = ports.now()
 		local dt = math.clamp(now - agent.steppedAt, 0, 1)
-		agent.now, agent.steppedAt = now, now
+		agent.now = now
 		agent.position = ports.position(body)
+		if agent.shovedUntil then
+			if now < agent.shovedUntil then
+				return
+			end
+			agent.shovedUntil = nil
+			agent.stand()
+			agent.look(nil)
+		end
+		agent.steppedAt = now
 		agent.health = ports.health(body)
 
 		-- Senses.
@@ -731,6 +758,64 @@ function EnemyBrain.new(ports: any): any
 		if id ~= nil and id == agent.targetId and (agent.wasPerched or agent.wasOutside) then
 			agent.group.shotAt[id] = now
 		end
+	end
+
+	-- How far it goes: the whole way, half of it, or nil when neither is free, even and in its area.
+	local function shoveTarget(agent: any, dx: number, dz: number, studs: number): any
+		local at = agent.position
+		for _, length in ipairs({ studs, studs / 2 }) do
+			if length >= KnockbackRules.MIN_STUDS then
+				local point = EnemyGeometry.around(at, dx, dz, 0, length)
+				local beyond = EnemyGeometry.around(at, dx, dz, 0, length + KnockbackRules.MARGIN)
+				local allowed = agent.inArea(point)
+					or distance(agent.anchor, point) < distance(agent.anchor, at)
+				if allowed and ports.clear(agent.body, at, beyond) then
+					return point
+				end
+			end
+		end
+		return nil
+	end
+
+	-- A hit from `from` pushes it. True when it moves.
+	function brain.push(body: any, from: any, studs: any): boolean
+		local agent = agents[body]
+		if not agent or type(from) ~= "table" then
+			return false
+		end
+		if not (finite(from.x) and finite(from.z) and finite(studs)) then
+			return false
+		end
+		local now = ports.now()
+		if agent.personality.boss or now < agent.shoveImmuneUntil then
+			return false
+		end
+		-- A blow that has begun is carried out; only afterwards, while it stands open, it can be pushed.
+		if ports.striking(body) or (agent.committed and not agent.recovering) then
+			return false
+		end
+		local way = math.min(studs * agent.personality.knock, KnockbackRules.MAX_STUDS)
+		if way < KnockbackRules.MIN_STUDS then
+			return false
+		end
+		agent.position = ports.position(body)
+		local dx, dz = EnemyGeometry.direction(from, agent.position)
+		if dx == 0 and dz == 0 then
+			-- Both at the same place: backwards.
+			local lookX, lookZ = ports.facing(body)
+			dx, dz = -lookX, -lookZ
+			if dx == 0 and dz == 0 then
+				return false
+			end
+		end
+		local point = shoveTarget(agent, dx, dz, way)
+		if not point then
+			return false
+		end
+		agent.shovedUntil = now + KnockbackRules.SHOVE_SECONDS
+		agent.shoveImmuneUntil = now + KnockbackRules.IMMUNE_SECONDS
+		agent.shove(point, -dx, -dz)
+		return true
 	end
 
 	-- The body is gone. died = false when the camp was only put away because nobody is near.

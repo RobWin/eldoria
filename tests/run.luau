@@ -749,6 +749,7 @@ end
 -- The look catalogue and the per-player choice (#338), both real inside the race script too.
 local lookData = loadPure("src/shared/Eldoria/LookData.luau", "LookData")
 local playerLooks = loadPure("src/server/PlayerLooks.luau", "PlayerLooks")
+local humanKitClothes = loadPure("src/shared/Eldoria/HumanKitClothes.luau", "HumanKitClothes")
 local lookLoc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
 for _, case in ipairs(require("./shared/LookCases")) do
 	table.insert(suites, {
@@ -770,6 +771,7 @@ for _, case in ipairs(require("./shared/RaceRespawnCases")) do
 			load = jointWriterSubject.load,
 			roblox = roblox,
 			lookData = lookData,
+			clothes = humanKitClothes,
 			playerLooks = playerLooks,
 			gate = cooldownGate,
 			visualDefs = movementPoseShieldDefs,
@@ -2459,6 +2461,7 @@ local enemyMindFiles = {
 	"EnemyUtility",
 	"EnemyNavigator",
 	"EnemyTactics",
+	"KnockbackRules",
 	"EnemyBrain",
 }
 local enemyMindModules: { [string]: any } = {}
@@ -2486,6 +2489,7 @@ local enemyMindSubject = {
 	squad = enemyMindModules.EnemySquad,
 	utility = enemyMindModules.EnemyUtility,
 	navigator = enemyMindModules.EnemyNavigator,
+	knockback = enemyMindModules.KnockbackRules,
 	world = function(options: any): any
 		return enemyWorld.new({ brain = enemyMindModules.EnemyBrain, windup = enemyBlowRule }, options)
 	end,
@@ -2497,6 +2501,21 @@ local enemyMindSubject = {
 }
 for _, case in ipairs(require("./shared/EnemyMindCases")) do
 	table.insert(suites, { case = case, subject = enemyMindSubject })
+end
+-- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
+local knockbackSubject = {
+	load = function(): any
+		return loadPure("src/server/KnockbackRules.luau", "KnockbackRules") -- fresh: a case switches it off
+	end,
+	items = catalog,
+	read = fs.readFile,
+	-- Runs a piece of source with these globals.
+	piece = function(source: string, environment: any): any
+		return luau.load(source, { debugName = "piece", environment = environment, injectGlobals = true })()
+	end,
+}
+for _, case in ipairs(require("./shared/KnockbackRulesCases")) do
+	table.insert(suites, { case = case, subject = knockbackSubject })
 end
 local campGuardsSubject = {
 	load = function(): any
@@ -3541,6 +3560,8 @@ for _, case in ipairs(require("./shared/KitRulesCases")) do
 			data = lookData,
 			loc = lookLoc,
 			headgear = loadPure("src/shared/Eldoria/KitHeadgear.luau", "KitHeadgear"),
+			clothes = humanKitClothes,
+			items = catalog.Items,
 		},
 	})
 end
@@ -3567,6 +3588,8 @@ local figureSubject = {
 					Parent = {
 						RosterManifest = rosterManifest,
 						KitManifest = kitManifest,
+						KitManifestHumanM = humanKits.human_m.manifest,
+						KitManifestHumanF = humanKits.human_f.manifest,
 						KitManifestBandit = banditManifest,
 						KitRules = kitRules,
 					},
@@ -3575,6 +3598,8 @@ local figureSubject = {
 					assert(
 						module == rosterManifest
 							or module == kitManifest
+							or module == humanKits.human_m.manifest
+							or module == humanKits.human_f.manifest
 							or module == banditManifest
 							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
@@ -3588,6 +3613,7 @@ local figureSubject = {
 	manifest = rosterManifest,
 	kitManifest = kitManifest,
 	banditManifest = banditManifest,
+	humans = humanKits,
 	kitRules = kitRules,
 	loadSource = armSwingSubject.load,
 	lookData = lookData,

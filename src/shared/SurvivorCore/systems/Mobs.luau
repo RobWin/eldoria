@@ -44,7 +44,7 @@ local MOB_TAG = "Mob"
 local BOUND_ATTR = "_MobBound"
 local started = false
 local schedulerRunning = false
--- { adopt(model, mind), step(model), struck(model, source), forget(model, died) }; see Mobs.setBrain.
+-- { adopt(model, mind), step(model), struck(model, source), push(model, from, studs), forget(model, died) }; see Mobs.setBrain.
 local brain: any = nil
 
 -- Asks the brain. A mistake in it must never stop a hit, a death or the loot after it.
@@ -717,6 +717,16 @@ function Mobs.damage(model: Model, amount: number, source: Player?): boolean
 	end
 	hum:TakeDamage(amount)
 	return true
+end
+
+-- Pushes a living hostile mob away from a point (Eldoria knockback). Whether and how far is the brain's decision; other
+-- mobs have no brain and stay where they are.
+function Mobs.push(model: Model, from: Vector3, studs: number)
+	local s = activeMobs[model]
+	if not s or s.dead or s.faction ~= "hostile" or s.humanoid.Health <= 0 then
+		return
+	end
+	think("push", model, from, studs)
 end
 
 -- True if an instance is (part of) a live engine mob — used by Combat target selection.

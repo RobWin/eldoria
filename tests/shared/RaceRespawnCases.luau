@@ -137,19 +137,28 @@ local function figureFakes(s: any, world: any, config: any): (any, any)
 	local built: any, settled, waiting = {}, not config.figures, {}
 	local library: any = {
 		PLAYER_RACES = { Elf = { "elf_m", "elf_f" }, Orc = { "orc" } },
-		KITS = { Dwarf = { assetId = 1 } },
+		RACE_KITS = { Dwarf = { default = "Dwarf" }, Human = { m = "Human_m", f = "Human_f" } },
 	}
-	-- The dwarf kit is "built" once world.settle names kit_dwarf.
+	-- A kit is "built" once world.settle names it: kit_dwarf, kit_human_m, kit_human_f.
 	world.kitChoices = {}
-	function library.kitReady(raceId: string): boolean
-		return raceId == "Dwarf" and built.kit_dwarf == true
+	function library.kitId(raceId: string, body: string?): string?
+		local bodies = library.RACE_KITS[raceId]
+		return bodies and bodies[body or "default"]
+	end
+	function library.kitReady(raceId: string, body: string?): boolean
+		if body == nil and raceId == "Human" then
+			return built.kit_human_m == true or built.kit_human_f == true
+		end
+		local id = library.kitId(raceId, body)
+		return id ~= nil and built["kit_" .. string.lower(id)] == true
 	end
 	function library.kitPlan(raceId: string, choice: any): (any, any)
-		if not library.kitReady(raceId) then
+		local id = library.kitId(raceId, choice.body)
+		if not (id and library.kitReady(raceId, choice.body)) then
 			return nil, nil
 		end
 		table.insert(world.kitChoices, choice)
-		return { id = "kit_dwarf" }, "kit library"
+		return { id = "kit_" .. string.lower(id) }, "kit library"
 	end
 	function library.librarySettled(): boolean
 		return settled
@@ -347,6 +356,7 @@ local function newWorld(s: any, options: any?): any
 	for key, value in
 		{
 			LookData = s.lookData,
+			HumanKitClothes = s.clothes,
 			CooldownGate = s.gate,
 		} :: any
 	do
@@ -517,6 +527,24 @@ local function newWorld(s: any, options: any?): any
 	end
 	function world.getLook(player: any): any
 		return storage:FindFirstChild("EldoriaGetLook").OnInvoke(player)
+	end
+
+	-- The bridge of the Port; world.items[player] = { [slot] = itemId }.
+	function world.bridge()
+		world.items = {}
+		local bridge = newInstance("BindableFunction", "EldoriaGetWorn", storage)
+		function bridge.Invoke(_: any, player: any): any
+			if world.bridgeFails then
+				error("bridge broken")
+			end
+			return table.clone(world.items[player] or {})
+		end
+	end
+	-- What the equipment owner's hook does after a change of the worn items.
+	function world.wearItems(player: any, items: any)
+		world.items[player] = items
+		storage:FindFirstChild("EldoriaWornChanged").Event:fire(player)
+		world.advance(0)
 	end
 
 	-- One look request, after the cooldown of the one before.
@@ -1073,6 +1101,146 @@ local cases: { Case } = {
 				end
 				checkIdle(world, character)
 			end
+		end,
+	},
+	{
+		name = "human kit: worn on spawn, the body changes the kit; a body that is not loaded is refused",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.settle({ "kit_human_m" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Human")
+			world.finish(player, character)
+			expect(character:GetAttribute("EldoriaFigure") == "kit_human_m", "man worn")
+			world.select(player, "Human", "kitBody", "f")
+			world.advance(0)
+			expect(player:GetAttribute("EldoriaLookKitBody") == nil, "refused while not loaded")
+			world.settle({ "kit_human_f" })
+			world.select(player, "Human", "kitHair", "human_m_swept")
+			world.advance(0)
+			expect(world.kitChoices[#world.kitChoices].hairstyle == "human_m_swept", "hair")
+			world.select(player, "Human", "kitBody", "f")
+			world.advance(0)
+			expect(character:GetAttribute("EldoriaFigure") == "kit_human_f", "woman worn")
+			local latest = world.kitChoices[#world.kitChoices]
+			expect(latest.hairstyle == "human_f_braids" and latest.beard == nil, "her own hair, no beard")
+			expect(latest.outfit == "none" and latest.legs == "none", "underwear")
+			expect(countNamed(character, "CharacterKitLayers") == 1, "one kit")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "human kit: worn items dress the figure, once per real change, through look change and respawn",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.bridge()
+			world.settle({ "kit_human_m", "kit_human_f" })
+			local player = world.join()
+			world.items[player] = { chest = "LeatherJerkin" } -- restored before the first wear
+			local character = world.spawn(player)
+			world.setRace(player, "Human")
+			world.wearItems(player, { chest = "LeatherJerkin" }) -- still waits for the avatar
+			world.finish(player, character)
+			local function last(): any
+				return world.kitChoices[#world.kitChoices]
+			end
+			expect(#world.wears == 1 and last().outfit == "trapper" and last().legs == "none", "arrival")
+			character.humanoid.Health = 40
+			world.wearItems(player, { chest = "LeatherJerkin", head = "IronHelm", feet = "TravelBoots" })
+			expect(#world.wears == 2 and last().headgear == "human_m_kettle", "helmet")
+			expect(last().footwear == "boots" and last().shins == "none", "boots")
+			expect(character.humanoid.Health == 40, "not healed")
+			-- Nothing the kit shows changed: no new wear.
+			world.wearItems(player, {
+				chest = "LeatherJerkin",
+				head = "IronHelm",
+				feet = "TravelBoots",
+				hands = "LeatherGloves",
+				offhand = "WoodenShield",
+			})
+			expect(#world.wears == 2, "gloves and shield do not dress again")
+			world.select(player, "Human", "kitBody", "f")
+			world.advance(0)
+			expect(
+				last().headgear == "human_f_kettle" and last().outfit == "trapper",
+				"look change keeps them"
+			)
+			local second = world.spawn(player)
+			world.finish(player, second)
+			expect(last().headgear == "human_f_kettle" and last().footwear == "boots", "respawn keeps them")
+			local wears = #world.wears
+			world.wearItems(player, {})
+			expect(#world.wears == wears + 1, "undressed")
+			expect(last().headgear == "none" and last().outfit == "none", "underwear")
+			expect(countNamed(second, "CharacterKitLayers") == 1 and #world.looks == 0, "one kit")
+			-- A dead body is left alone.
+			second.humanoid.Health = 0
+			world.wearItems(player, { legs = "PaddedTrousers" })
+			expect(#world.wears == wears + 1, "dead")
+			checkIdle(world, second)
+			world.leave(player)
+			world.wearItems(player, {})
+			expect(#world.warnings == 0, table.concat(world.warnings, "; "))
+		end,
+	},
+	{
+		name = "human kit: without or with a failing worn bridge the figure stands in underwear",
+		run = function(s)
+			for _, mode in ipairs({ "missing", "failing" }) do
+				local world = newWorld(s, { figures = true })
+				if mode == "failing" then
+					world.bridge()
+					world.bridgeFails = true
+				end
+				world.settle({ "kit_human_m" })
+				local player = world.join()
+				local character = world.spawn(player)
+				world.setRace(player, "Human")
+				world.finish(player, character)
+				expect(character:GetAttribute("EldoriaFigure") == "kit_human_m", mode .. ": worn")
+				expect(world.kitChoices[1].outfit == "none", mode .. ": underwear")
+				expect(#world.warnings == (if mode == "failing" then 1 else 0), mode .. ": warnings")
+				table.clear(world.warnings)
+				checkIdle(world, character)
+			end
+		end,
+	},
+	{
+		name = "kit: worn items neither change nor dress again the dwarf kit",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			world.bridge()
+			world.settle({ "kit_dwarf" })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Dwarf")
+			world.finish(player, character)
+			world.wearItems(player, { head = "IronHelm", chest = "LeatherJerkin" })
+			expect(#world.wears == 1, "not again")
+			world.select(player, "Dwarf", "kitBeard", "beard_full")
+			world.advance(0)
+			local latest = world.kitChoices[#world.kitChoices]
+			expect(latest.outfit == "forgemaster" and latest.headgear == "none", "own outfit")
+			checkIdle(world, character)
+		end,
+	},
+	{
+		name = "human kit: a failed load keeps today's look and its slots",
+		run = function(s)
+			local world = newWorld(s, { figures = true })
+			local player = world.join()
+			local character = world.spawn(player)
+			world.setRace(player, "Human")
+			world.finish(player, character)
+			world.settle({})
+			checkLook(character, "Human")
+			expect(character:GetAttribute("EldoriaFigure") == nil and #world.wears == 0, "legacy")
+			world.select(player, "Human", "kitFace", "human_m_scarred")
+			expect(player:GetAttribute("EldoriaLookKitFace") == nil, "kit slot refused")
+			world.select(player, "Human", "hair", "short")
+			expect(player:GetAttribute("EldoriaLookHair") == "short", "legacy slot works")
+			checkIdle(world, character)
 		end,
 	},
 	{
