@@ -167,7 +167,7 @@ local cases: { Case } = {
 				assert(def.maxStack >= 1 and def.maxStack % 1 == 0, "maxStack " .. id)
 				assert(def.Type ~= "Tool" or def.maxStack == 1, "tool never stacks " .. id)
 			end
-			assert(count == 98, "98 item ids, got " .. count)
+			assert(count == 107, "107 item ids, got " .. count)
 			local expected: { [string]: { number } } = {
 				OldSword = { 2, 4, 1 },
 				WoodenSword = { 2, 4, 1 },
@@ -191,6 +191,15 @@ local cases: { Case } = {
 				Shortbow = { 2, 4, 1 }, -- placeholder size
 				Arrow = { 1, 1, 99 },
 				HuntingCrossbow = { 3, 2, 1 }, -- placeholder size
+				BowElfYew = { 2, 4, 1 }, -- placeholder sizes
+				BowOrcHorn = { 2, 4, 1 },
+				CrossbowDwarfHeavy = { 3, 2, 1 },
+				StaffElfMoonwood = { 1, 4, 1 },
+				StaffHumanArchmage = { 1, 4, 1 },
+				ShieldHumanHeater = { 2, 4, 1 },
+				ShieldElfLeaf = { 2, 4, 1 },
+				ShieldDwarfIronbound = { 2, 4, 1 },
+				ShieldOrcScrapwood = { 2, 4, 1 },
 				WarArrow = { 1, 1, 99 },
 				FireArrow = { 1, 1, 99 },
 				CrossbowBolt = { 1, 1, 99 },

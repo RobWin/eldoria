@@ -2296,6 +2296,11 @@ local function reportMoved(player, limbo)
 	end
 end
 
+-- Sends the current inventory and lets the Tools follow, after direct changes (Studio-only weapon picker).
+function Port.publishInventory(player)
+	reportMoved(player, {})
+end
+
 -- Slots of the worn starter units that never travel (see above).
 local function stayingSlots(player, pieces)
 	local held, found, slots = Port.projection(player), {}, {}

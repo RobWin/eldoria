@@ -1526,7 +1526,8 @@ local cases: { Case } = {
 			-- 6: WeaponCondition in EldoriaServer (server to owner only).
 			-- 8: the two Studio-only, display-only remotes of EldoriaSpellCast (SpellCastCases).
 			-- 9: the look choice of EldoriaRaceSystem (#338).
-			expect(remotes == 9, "remote count stays 9, got " .. remotes)
+			-- 10: the Studio-only weapon picker (TestPickerCases).
+			expect(remotes == 10, "remote count stays 10, got " .. remotes)
 			expect(count(port, "Port.add(") == 2, "Port.add( exactly twice")
 			local _, subs = string.gsub(port, 'on%("inventory:changed"', "")
 			expect(subs == 1, "one inventory:changed subscription")

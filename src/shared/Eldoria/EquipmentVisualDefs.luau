@@ -47,6 +47,7 @@ local COLORS: { [string]: Color } = {
 	cloth = { r = 110, g = 100, b = 85 },
 	copper = { r = 200, g = 125, b = 80 },
 	wood = { r = 150, g = 110, b = 65 },
+	leaf = { r = 95, g = 135, b = 80 },
 	ward = { r = 120, g = 200, b = 230 },
 }
 
@@ -97,6 +98,22 @@ local SPECS: { [string]: Spec } = {
 	WoodenShield = spec("offhand", "wood", {
 		-- 90 degrees about Y turns the cylinder axis (X) to the limb's Z: the disc faces forward at rest.
 		part("LeftLowerArm", "Cylinder", v(0.15, 1.8, 1.8), v(0, 0, -0.7), v(0, 90, 0)),
+	}),
+	-- Placeholder shapes of the shields of the peoples, turned like the WoodenShield (thickness on the part's X).
+	ShieldHumanHeater = spec("offhand", "iron", {
+		part("LeftLowerArm", "Block", v(0.15, 1.2, 1.7), v(0, 0.2, -0.7), v(0, 90, 0)),
+		part("LeftLowerArm", "Block", v(0.15, 0.6, 1.0), v(0, -0.7, -0.7), v(0, 90, 0)),
+	}),
+	ShieldElfLeaf = spec("offhand", "leaf", {
+		part("LeftLowerArm", "Ball", v(0.25, 2.2, 1.3), v(0, 0, -0.7), v(0, 90, 0)),
+	}),
+	ShieldDwarfIronbound = spec("offhand", "iron", {
+		part("LeftLowerArm", "Cylinder", v(0.18, 1.7, 1.7), v(0, 0, -0.7), v(0, 90, 0)),
+		part("LeftLowerArm", "Ball", v(0.4, 0.5, 0.5), v(0, 0, -0.8), v(0, 90, 0)),
+	}),
+	ShieldOrcScrapwood = spec("offhand", "wood", {
+		part("LeftLowerArm", "Block", v(0.15, 1.7, 0.6), v(-0.45, 0, -0.7), v(0, 90, 0)),
+		part("LeftLowerArm", "Block", v(0.15, 1.5, 0.6), v(0.4, 0.1, -0.7), v(0, 90, 0)),
 	}),
 }
 

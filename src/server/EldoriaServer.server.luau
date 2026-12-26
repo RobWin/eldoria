@@ -1398,7 +1398,7 @@ end
 local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
-	local groundY = terrainGroundY(position)
+	local groundY = config.FloorY or terrainGroundY(position) -- FloorY: test enemies on built floors
 	if not groundY then
 		return nil, false, true
 	end
@@ -2029,6 +2029,68 @@ task.spawn(function()
 		task.wait(15)
 	end
 end)
+
+-- Studio-only test enemies of the weapon picker (EldoriaTestPicker). A live server has no event and no handler.
+if game:GetService("RunService"):IsStudio() then
+	local MAX_TEST_ENEMIES = 5
+	local DUMMY_HEALTH = 5000 -- set after creation: EnemyStats caps the health of an archetype
+	local dummyConfig = table.clone(BANDIT)
+	dummyConfig.Name = "Training Dummy"
+	dummyConfig.Damage = 0
+	dummyConfig.AggroRange = 0
+	local testEnemies = {}
+	local spawnEvent = Instance.new("BindableEvent")
+	spawnEvent.Name = "EldoriaTestSpawnEnemy"
+	spawnEvent.Event:Connect(function(player, action)
+		for i = #testEnemies, 1, -1 do
+			if action == "clear" then
+				testEnemies[i]:Destroy()
+			end
+			if not isAliveEnemy(testEnemies[i]) then
+				table.remove(testEnemies, i)
+			end
+		end
+		if action ~= "dummy" and action ~= "attacker" then
+			return
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return
+		end
+		if #testEnemies >= MAX_TEST_ENEMIES then
+			notify(player, "At most " .. MAX_TEST_ENEMIES .. " test enemies", "red")
+			return
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+		local position = root.Position + forward * 12
+		-- The hub stands on built floors, so any surface counts here, not only Terrain.
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignored = { enemiesFolder }
+		for _, other in ipairs(Players:GetPlayers()) do
+			table.insert(ignored, other.Character)
+		end
+		params.FilterDescendantsInstances = ignored
+		local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), params)
+		local config = table.clone(if action == "dummy" then dummyConfig else BANDIT)
+		config.FloorY = hit and hit.Position.Y -- nil = the Terrain below
+		local model = makeEnemy(config, position)
+		if not model then
+			notify(player, "No test enemy: no ground or no model", "red")
+			return
+		end
+		if action == "dummy" then
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			humanoid.MaxHealth = DUMMY_HEALTH
+			humanoid.Health = DUMMY_HEALTH
+			model.HumanoidRootPart.Anchored = true
+		end
+		table.insert(testEnemies, model)
+	end)
+	spawnEvent.Parent = ServerStorage
+end
 
 -- Realm places: the loot camps of the run layout (RealmLayout) are populated while players are near
 -- (CampDirector). Independent of any run.
