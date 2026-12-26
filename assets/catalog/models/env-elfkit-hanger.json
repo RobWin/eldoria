@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-hanger",
+  "summary": "Twisted hanger from the trunk to the deck rim, angles 100 to 200.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "platform"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; radius R - 2, deck surface; L: scale 1.06. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

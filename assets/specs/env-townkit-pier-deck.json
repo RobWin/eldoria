@@ -1,0 +1,145 @@
+{
+  "id": "env-townkit-pier-deck",
+  "category": "environment",
+  "description": "Pier deck module 16 x 12 studs: oak planks in a random bond on edge beams and joists, four rope-wrapped corner piles, mooring cleats and a back rail; deck top 4 above the water.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    16.0,
+    12.6,
+    13.25
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint, z = 0 is the water surface (piles reach below it), front at -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "deck",
+      "role": "pier",
+      "triangles": 144,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.0,
+        10.08,
+        0.55
+      ]
+    },
+    {
+      "name": "frame",
+      "role": "pier",
+      "triangles": 908,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.0,
+        12.6,
+        12.0
+      ]
+    },
+    {
+      "name": "rail",
+      "role": "pier",
+      "triangles": 84,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        14.8,
+        0.6,
+        3.25
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-townkit-pier-deck-collision.glb",
+    "proxies": [
+      {
+        "name": "COL deck",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rail",
+        "module": "deck",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "deck as one box; the rail is a thin box; piles are visual only and sit inside the deck column"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (exterior sheet, uploaded: assets/studio/trim-sheet-ids.json 'Greenvale | trim sheet')",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cells": [
+      "iron",
+      "oak",
+      "oak dark",
+      "thatch"
+    ],
+    "uv": "planar UVs inside one cell core per face (grain along beams), one random window per face, 16-stud period",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-townkit-pier-deck.blend",
+  "generator": "tools/gen/town_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; general medieval-town genre only, no copied design)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual shell of the town kit; the collision proxies are one box per wall, see docs/TOWN-KIT.md.",
+  "group": "pier"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-low-wall",
+  "summary": "Low ashlar wall 16 long, 1.8 thick, 4.6 high with a stone coping and end pillar caps, for quays, gardens and square edges.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "quay",
+    "townkit",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, ground z = 0 (walking surface of the finished square), front at -Y (glTF +Z). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

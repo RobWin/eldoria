@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-door-leaf",
+  "summary": "One gate leaf 12 x 33: forged iron plate with a gold diamond lattice, rune band and ring handle, identical on both faces. Turn it 180 degrees about the hinge for the right leaf.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "door",
+    "dwarfkit",
+    "gate",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: hinge edge at floor level, centre of the thickness; the leaf extends to +x. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

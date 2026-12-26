@@ -1,0 +1,379 @@
+{
+  "id": "env-orchouse-loot-hut",
+  "category": "environment",
+  "description": "Loot hut: squat strongbox of scavenged planks and rusty plates, iron-bound door, ring of outward spikes.",
+  "maxTriangles": 36000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 12 meshes (as the wood house kit; one material per mesh)",
+  "dimensions": [
+    20.964,
+    17.469,
+    26.667
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls",
+      "role": "structure",
+      "triangles": 176,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.12,
+        12.72,
+        20.62
+      ]
+    },
+    {
+      "name": "skin",
+      "role": "structure",
+      "triangles": 897,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.09,
+        14.3,
+        19.09
+      ]
+    },
+    {
+      "name": "frames",
+      "role": "structure",
+      "triangles": 578,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.35,
+        15.06,
+        21.44
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "structure",
+      "triangles": 872,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.75,
+        16.42,
+        14.13
+      ]
+    },
+    {
+      "name": "rafters",
+      "role": "structure",
+      "triangles": 1212,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.46,
+        16.79,
+        17.77
+      ]
+    },
+    {
+      "name": "patches",
+      "role": "detail",
+      "triangles": 342,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.01,
+        7.43,
+        6.82
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "structure",
+      "triangles": 8,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        15.4,
+        12.0,
+        0.0
+      ]
+    },
+    {
+      "name": "iron",
+      "role": "structure",
+      "triangles": 432,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.64,
+        11.78,
+        14.66
+      ]
+    },
+    {
+      "name": "spikes",
+      "role": "structure",
+      "triangles": 384,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.96,
+        11.13,
+        5.88
+      ]
+    },
+    {
+      "name": "bone",
+      "role": "structure",
+      "triangles": 1610,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.08,
+        6.18,
+        19.26
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "detail",
+      "triangles": 300,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.41,
+        0.55,
+        5.57
+      ]
+    },
+    {
+      "name": "furniture",
+      "role": "detail",
+      "triangles": 996,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.91,
+        11.0,
+        7.15
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-orchouse-loot-hut-collision.glb",
+    "proxies": [
+      {
+        "name": "COL 01 wall front 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 02 wall front 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 03 wall front gable 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 04 wall front gable 3",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 05 wall front gable 4",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 06 wall front gable 5",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 07 wall front gable 6",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 08 wall back 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 09 wall back gable 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 10 wall back gable 3",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 11 wall back gable 4",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 12 wall back gable 5",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 13 wall back gable 6",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 14 wall left 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 15 wall right 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 16 roof",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 17 roof",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 18 roof",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 19 roof",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 20 floor",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 21 spikes",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 22 spikes",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 23 tusk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 24 tusk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 25 shelf",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 26 sacks",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes (tilted ones for the roofs); visual meshes CanCollide = false; the leaves have an own Collider part, see docs/OPENABLES.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Blacktusk | trim sheet"
+    ],
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png"
+    ],
+    "note": "sheet already uploaded (assets/studio/trim-sheet-ids.json); nothing new generated",
+    "vertexColour": "Col: grey ambient occlusion only; not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-orchouse-loot-hut.blend",
+  "generator": "tools/gen/orc_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. Placement, hinges, colliders and collision boxes: tools/studio/vr_orchouse_data.luau (generated). Visual meshes CanCollide = false."
+}

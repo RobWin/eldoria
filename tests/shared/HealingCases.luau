@@ -6,7 +6,7 @@
 --             items, layout, fakes, load(path, env), loadSource(source, env), read }
 type Case = { name: string, run: (any) -> () }
 
-local HUB, UNIVERSE, REALM = 88476492267325, 10791440766, 75514499572181
+local HUB, OLD_HUB, UNIVERSE, REALM = 139294693100935, 88476492267325, 10791440766, 75514499572181
 
 local function expect(condition: any, message: string?)
 	if not condition then
@@ -692,6 +692,7 @@ local cases: { Case } = {
 		run = function(s)
 			for _, place in ipairs({
 				{ HUB, UNIVERSE, true },
+				{ OLD_HUB, UNIVERSE, true },
 				{ REALM, UNIVERSE, false },
 				{ 0, 0, false },
 			}) do

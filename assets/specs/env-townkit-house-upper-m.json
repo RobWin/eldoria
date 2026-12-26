@@ -1,0 +1,117 @@
+{
+  "id": "env-townkit-house-upper-m",
+  "category": "environment",
+  "description": "Jettied upper storey 22 studs wide on the ground storey: 2.6 studs front overhang with joist ends and bressummer, half-timbered walls, windows with shutters and flower boxes; sealed.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 2 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    24.25,
+    24.954,
+    13.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the ground footprint, z = 0 is the ground: place at the same x/y as the ground storey, the module itself starts at z = 13",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "shell",
+      "role": "house",
+      "triangles": 264,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.0,
+        22.6,
+        12.0
+      ]
+    },
+    {
+      "name": "timber",
+      "role": "house",
+      "triangles": 1808,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        24.25,
+        24.95,
+        13.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-townkit-house-upper-m-collision.glb",
+    "proxies": [
+      {
+        "name": "COL upper",
+        "module": "shell",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "one solid box; the upper storey is sealed in this version, not enterable"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (exterior sheet, uploaded: assets/studio/trim-sheet-ids.json 'Greenvale | trim sheet')",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cells": [
+      "iron",
+      "leaf",
+      "oak",
+      "oak dark",
+      "plaster",
+      "shutter blue"
+    ],
+    "uv": "planar UVs inside one cell core per face (grain along beams), one random window per face, 16-stud period",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-townkit-house-upper-m.blend",
+  "generator": "tools/gen/town_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; general medieval-town genre only, no copied design)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual shell of the town kit; the collision proxies are one box per wall, see docs/TOWN-KIT.md.",
+  "group": "house"
+}

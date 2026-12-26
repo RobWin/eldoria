@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-terrace-wall",
+  "summary": "Retaining wall bay 26 wide, 24 high, under the forecourt edge: battered ashlar, blind angular arches and coping. Four cover the 104-stud terrace.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: terrace level, centre of the width, on the terrace edge. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

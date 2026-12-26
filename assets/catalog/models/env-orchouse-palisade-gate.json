@@ -1,0 +1,18 @@
+{
+  "id": "env-orchouse-palisade-gate",
+  "summary": "Palisade gate: giant trunks, spiked double gate, lintel with skulls, tusks and war cloth, palisade wings to both sides.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "fortification",
+    "hide",
+    "kit",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-gatehouse",
+  "summary": "Fortress gatehouse, closed: two chamfered gate towers with bartizans, lintel over a 4 m passage, iron portcullis (solid collision), great horned skull.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "gate",
+    "gatehouse"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

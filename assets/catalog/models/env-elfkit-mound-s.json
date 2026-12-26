@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-mound-s",
+  "summary": "Quarter of the foot mound S: paving, ashlar rim, mossy terraces.",
+  "category": "terrain",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "ground",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: tree axis at ground level (site.y), door at -Y (glTF +Z); covers builder angles 0 to 90, use four. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

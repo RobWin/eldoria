@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-cliff-niche",
+  "summary": "Cliff wall 300 x 400 behind the wardens: two cheeks and a brow frame an arched niche 130 wide and 330 high into which a warden is carved; the cliff continues behind and beside it (3 meshes).",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "cliff"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

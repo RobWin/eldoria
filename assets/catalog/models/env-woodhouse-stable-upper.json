@@ -1,0 +1,19 @@
+{
+  "id": "env-woodhouse-stable-upper",
+  "summary": "Upper half of the stable door 8.86 x 6.15, faded red boards, runs to +x from the hinge.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "door",
+    "kit",
+    "medieval",
+    "openable",
+    "poor",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: hinge line at the bottom of the leaf, centre of the thickness; outside = -Y; turns about the vertical. Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}

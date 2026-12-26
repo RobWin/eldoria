@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-plinth-b",
+  "summary": "Cliff plinth 150 x 120 x 50, second hewing (mirror of A in layout): stepped front corners and a split block.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "plinth"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

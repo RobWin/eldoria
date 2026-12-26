@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-shield-body",
+  "summary": "Shield Warden, body 100 high: lamellar breastplate with gold bands, three-plate pauldrons, bracers, right fist on the sword pommel, left arm behind the shield, folded sleeves, back cloak.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

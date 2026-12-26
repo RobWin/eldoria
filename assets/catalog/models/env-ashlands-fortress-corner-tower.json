@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-corner-tower",
+  "summary": "Fortress corner tower, battered octagonal basalt shaft with horned spiked crown and brazier, wall stubs east and north, about 64 studs tall.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "tower",
+    "corner"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

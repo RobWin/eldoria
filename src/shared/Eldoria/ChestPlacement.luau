@@ -112,9 +112,10 @@ export type FloorProbes = {
 
 -- Position on the flat floor right below an authored marker (for example inside a building), trying a few
 -- studs around it, or nil. nil also for a marker below the terrain surface: its height is not trusted, and
--- the caller then uses select() on open terrain.
-function ChestPlacement.selectOnFloor(marker: Vec, probes: FloorProbes): Vec?
-	local surface = probes.terrainAt(marker.x, marker.z)
+-- the caller then uses select() on open terrain. authored = true (marker attribute Authored) trusts the height
+-- also below the terrain surface, for rooms inside a mountain; everything else is checked as usual.
+function ChestPlacement.selectOnFloor(marker: Vec, probes: FloorProbes, authored: boolean?): Vec?
+	local surface = if authored then nil else probes.terrainAt(marker.x, marker.z)
 	if surface ~= nil and surface > marker.y + ChestPlacement.FLOOR_START then
 		return nil
 	end

@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-palisade-corner",
+  "summary": "Charred-log palisade corner with a heavy horned corner post, skull, braces and a steep stake apron, for fortress outworks.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "palisade",
+    "corner"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

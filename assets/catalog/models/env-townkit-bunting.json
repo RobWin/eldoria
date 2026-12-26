@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-bunting",
+  "summary": "Rope of 7 pennants for 16 studs between two houses.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "banner",
+    "kit",
+    "modular",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the rope; the ends (x = -8 and +8) sit at z = 0, the sag is 1.9. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

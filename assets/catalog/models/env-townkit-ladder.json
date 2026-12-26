@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-ladder",
+  "summary": "Wooden ladder 12 studs tall, 3 wide, with 11 rungs and iron brackets, leaning on the wall plane at y = 0.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "ladder",
+    "modular",
+    "pier",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot of the ladder, wall plane at y = 0, rungs towards -Y. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

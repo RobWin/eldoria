@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-house-gable",
+  "summary": "House with swooping gable roof, pointed windows and open arched door; hollow shell.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; radius shape.house, deck surface; door at -Y, towards the trunk. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

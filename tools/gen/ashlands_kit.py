@@ -199,13 +199,13 @@ def sit(o, embed):
     o.data.transform(Matrix.Translation((0, 0, -embed - z0)))
 
 
-def lod_loop(b, make, levels, embed=None):
+def lod_loop(b, make, levels, embed=None, cells=(1, 1, 1), role="scatter-piece", note="single mesh, ground pivot"):
     """LOD0 into the asset, other levels into hidden collections (same seeds) exported as <id>-lodN.glb."""
     make(b.a, 0)
     obj = merge(b, b.a, "MOD mesh")
     if embed is not None:
         sit(obj, embed)
-    b.module("mesh", [obj], (0, 0, 0), (1, 1, 1), "scatter-piece", "single mesh, ground pivot")
+    b.module("mesh", [obj], (0, 0, 0), cells, role, note)
     for n in levels:
         la = b.lod_asset(n)
         make(la, n)
@@ -1215,6 +1215,685 @@ def make_pyre():
     return build
 
 
+# =========================================================================== FORTRESS KIT (priority 2: walls, towers, gate, spikes)
+# Original design: "Blackfang" war fortress of the orc realm. Battered basalt curtain wall with machicolation corbels and spiked
+# merlons, fang buttresses, octagonal corner towers with a horned crown, a gatehouse with a closed portcullis and a great skull,
+# stakes and palisade ends. Modular along +X on the 16-stud grid. Textured with the uploaded Blacktusk trim sheet.
+FW_L = 3 * MOD            # wall module length, 13.44 m = 48 studs
+FW_YC = MOD               # wall centre line y = 4.48 m (module is 2 cells deep: y 0..8.96)
+FW_WALK = 8.4             # wall walk level in m
+
+
+def _M():
+    keys = (("bl", "basalt blocks"), ("br", "basalt"), ("bd", "basalt dark"), ("ir", "iron"), ("ch", "char wood"),
+            ("bo", "bone"), ("cl", "red cloth"), ("em", "ember orange"), ("lc", "lava crust"), ("ob", "obsidian"))
+    return {k: AM(v) for k, v in keys}
+
+
+def rect4(x0, x1, y0, y1):
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def _rz(pts, ang, org):
+    if not ang:
+        return pts
+    c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    return [(org[0] + (x - org[0]) * c - (y - org[1]) * s, org[1] + (x - org[0]) * s + (y - org[1]) * c) for x, y in pts]
+
+
+def hexa(a, name, mat, bot, z0, top, z1, tilt=None, rotz=0.0, org=(0.0, 0.0)):
+    """Closed 8-vertex block with flat faces. bot/top = 4 (x, y) corners counter-clockwise; tilt = (sx, sy) tips the top plane."""
+    bm = bmesh.new()
+    bot, top = _rz(bot, rotz, org), _rz(top, rotz, org)
+    cx = sum(p[0] for p in top) / 4
+    cy = sum(p[1] for p in top) / 4
+    vb = [bm.verts.new((x, y, z0)) for x, y in bot]
+    vt = [bm.verts.new((x, y, z1 + (tilt[0] * (x - cx) + tilt[1] * (y - cy) if tilt else 0.0))) for x, y in top]
+    bm.faces.new(list(reversed(vb)))
+    bm.faces.new(vt)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((vb[i], vb[j], vt[j], vt[i]))
+    return C.emit(a, name, bm, mat, None, smooth=False)
+
+
+def blk(a, name, mat, x0, x1, y0, y1, z0, z1, top=None, tilt=None, rotz=0.0, org=(0.0, 0.0)):
+    t = top or (x0, x1, y0, y1)
+    return hexa(a, name, mat, rect4(x0, x1, y0, y1), z0, rect4(*t), z1, tilt, rotz, org)
+
+
+def fang(a, name, mat, cx, cy, z0, h, w, d, lean=(0.0, 0.0), tip=0.05, rotz=0.0, org=None):
+    """Pointed spike: w x d base at z0 centred on (cx, cy), tip at height h leaning by `lean`."""
+    o = org or (cx, cy)
+    return hexa(a, name, mat, rect4(cx - w / 2, cx + w / 2, cy - d / 2, cy + d / 2), z0,
+                rect4(cx + lean[0] - tip / 2, cx + lean[0] + tip / 2, cy + lean[1] - tip / 2, cy + lean[1] + tip / 2), z0 + h,
+                None, rotz, o)
+
+
+def oct_ring(cx, cy, rx, ry, cut):
+    """8 corners of a chamfered rectangle, counter-clockwise."""
+    return [(cx + rx - cut, cy - ry), (cx + rx, cy - ry + cut), (cx + rx, cy + ry - cut), (cx + rx - cut, cy + ry),
+            (cx - rx + cut, cy + ry), (cx - rx, cy + ry - cut), (cx - rx, cy - ry + cut), (cx - rx + cut, cy - ry)]
+
+
+def oct_loft(a, name, mat, cx, cy, z0, r0, z1, r1, cut=1.0):
+    """Chamfered (octagonal) battered prism from half-sizes r0=(rx, ry) at z0 to r1 at z1; closed, flat shaded."""
+    bm = bmesh.new()
+    vb = [bm.verts.new((x, y, z0)) for x, y in oct_ring(cx, cy, r0[0], r0[1], cut)]
+    vt = [bm.verts.new((x, y, z1)) for x, y in oct_ring(cx, cy, r1[0], r1[1], cut)]
+    bm.faces.new(list(reversed(vb)))
+    bm.faces.new(vt)
+    for i in range(8):
+        j = (i + 1) % 8
+        bm.faces.new((vb[i], vb[j], vt[j], vt[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return C.emit(a, name, bm, mat, None, smooth=False)
+
+
+def fo(z):
+    """Half thickness of the curtain wall body at height z (battered)."""
+    return 2.9 - 0.5 * min(z, 3.4) / 3.4 - 0.3 * max(0.0, min(z, 7.9) - 3.4) / 4.5
+
+
+def plate(a, name, mat, x0, x1, z0, z1, off=0.05, thick=0.16, yc=FW_YC, rear=False):
+    """Thin plate lying on the battered wall face (front, or rear when rear=True)."""
+    s = 1 if rear else -1
+    f0, f1 = fo(z0), fo(z1)
+    if rear:
+        return hexa(a, name, mat, rect4(x0, x1, yc + f0 - thick, yc + f0 + off), z0, rect4(x0, x1, yc + f1 - thick, yc + f1 + off), z1)
+    return hexa(a, name, mat, rect4(x0, x1, yc - f0 - off, yc - f0 + thick), z0, rect4(x0, x1, yc - f1 - off, yc - f1 + thick), z1)
+
+
+def ember_pot(a, m, x, y, z, s=1.0, sides=6):
+    C.cylinder(a, "pot bowl", 0.26 * s, 0.4 * s, m["ir"], loc=(x, y, z + 0.5 * s), sides=sides, radius_top=0.5 * s, bevel=0)
+    C.cylinder(a, "pot coals", 0.46 * s, 0.1 * s, m["em"], loc=(x, y, z + 0.72 * s), sides=sides, bevel=0)
+    for k in range(3):
+        t = 2 * math.pi * k / 3 + 0.3
+        stake(a, f"pot leg {k}", m["ir"], (x + 0.45 * s * math.cos(t), y + 0.45 * s * math.sin(t), z),
+              (x + 0.12 * s * math.cos(t), y + 0.12 * s * math.sin(t), z + 0.4 * s), 0.06 * s, sides=4)
+
+
+# --------------------------------------------------------------------------- curtain wall
+def fort_wall(a, lod, seed=5101, breach=None, stair=False):
+    """One 48-stud curtain wall segment. breach: {section: top z} replaces those sections by jagged stumps. stair: ramp up the rear."""
+    m = _M()
+    rnd = random.Random(seed)
+    L, yc = FW_L, FW_YC
+    N = 6 if (breach or lod == 0) else (3 if lod == 1 else 2)
+    dx = L / N
+    prof = breach or {}
+    for i in range(N):
+        x0, x1 = i * dx, (i + 1) * dx
+        xm = (x0 + x1) / 2
+        h = prof.get(i)
+        j = 0.0 if (i in (0, N - 1) or lod) else rnd.uniform(-0.12, 0.12)
+        zt = 7.9 if h is None else min(h, 7.9)
+        tl = None if h is None else (rnd.uniform(-0.45, 0.45), rnd.uniform(-0.25, 0.25))
+        z1 = min(zt, 3.4)
+        if lod and h is None:                   # one battered block per section
+            blk(a, f"body {i}", m["bl"], x0, x1, yc - 2.9, yc + 2.9, 0.0, 7.9, top=(x0, x1, yc - fo(7.9), yc + fo(7.9)))
+        else:
+            blk(a, f"plinth {i}", m["bl"], x0, x1, yc - 2.9 - j, yc + 2.9, 0.0, z1, top=(x0, x1, yc - fo(z1), yc + fo(z1)),
+                tilt=tl if zt <= 3.4 else None)
+            if zt > 3.4:
+                blk(a, f"mid {i}", m["bl"], x0, x1, yc - fo(3.4), yc + fo(3.4), 3.4, zt, top=(x0, x1, yc - fo(zt), yc + fo(zt)), tilt=tl)
+        if h is not None:
+            continue
+        # machicolation deck, parapet and merlons
+        blk(a, f"deck {i}", m["bl"], x0, x1, yc - 2.75, yc + 2.2, 7.9, FW_WALK)
+        ph = 1.2 + (0.0 if lod else rnd.uniform(-0.1, 0.15))
+        blk(a, f"parapet {i}", m["bl"], x0, x1, yc - 2.75, yc - 2.05, FW_WALK, FW_WALK + ph)
+        if lod < 2:
+            for k, f in enumerate((0.26, 0.74) if lod == 0 else (0.5,)):
+                mx = x0 + dx * f
+                mh = 1.1 + rnd.uniform(0.0, 1.5)
+                blk(a, f"merlon {i}{k}", m["bl"], mx - 0.5, mx + 0.5, yc - 2.8, yc - 2.0, FW_WALK + ph, FW_WALK + ph + mh,
+                    top=(mx - 0.12 + rnd.uniform(-0.1, 0.1), mx + 0.1, yc - 3.3 - 0.25 * mh / 2.5, yc - 3.05 - 0.25 * mh / 2.5))
+                if lod == 0 and (i + k) % 2 == 0:
+                    fang(a, f"merlon spike {i}{k}", m["ir"], mx, yc - 2.45, FW_WALK + ph + mh * 0.6, 1.35, 0.2, 0.2,
+                         lean=(rnd.uniform(-0.1, 0.1), -0.45))
+        if lod == 0:
+            blk(a, f"rear rail {i}", m["bl"], x0, x1, yc + 1.95, yc + 2.2, FW_WALK, FW_WALK + 0.45)
+            for k in (0.3, 0.72):
+                fang(a, f"rear post {i}{k}", m["ch"], x0 + dx * k, yc + 2.08, FW_WALK, 1.0 + rnd.uniform(0, 0.4), 0.22, 0.22,
+                     lean=(0.0, 0.18))
+            blk(a, f"plank deck {i}", m["ch"], x0 + 0.02, x1 - 0.02, yc - 2.0, yc + 1.9, FW_WALK, FW_WALK + 0.1)
+            jx = x0 + dx * 0.5
+            blk(a, f"joist {i}", m["ch"], jx - 0.16, jx + 0.16, yc + fo(7.0) - 0.1, yc + 3.1, 7.2, 7.85)
+            stake(a, f"joist brace {i}", m["ch"], (jx, yc + 3.0, 7.7), (jx, yc + fo(5.2) + 0.05, 5.2), 0.12, sides=4)
+        # corbels under the overhang
+        if lod == 0:
+            for k, f in enumerate((0.25, 0.75)):
+                cx = x0 + dx * f
+                hexa(a, f"corbel {i}{k}", m["bd"], rect4(cx - 0.17, cx + 0.17, yc - fo(6.6) - 0.05, yc - fo(6.6) + 0.35), 6.6,
+                     rect4(cx - 0.32, cx + 0.32, yc - 2.7, yc - fo(7.9) + 0.3), 7.9)
+        # coursing ledge on the face
+        if lod == 0:
+            blk(a, f"ledge {i}", m["bd"], x0 + 0.1, x1 - 0.1, yc - fo(5.5) - 0.16, yc - fo(5.5) + 0.2, 5.5, 5.7)
+    if N == 6 and lod < 2:
+        for px in (dx, 3 * dx, 5 * dx):
+            if any(prof.get(s) is not None for s in (round(px / dx) - 1, round(px / dx))):
+                continue
+            w = 1.55
+            hexa(a, f"pier {px:.1f}", m["bl"], rect4(px - w / 2, px + w / 2, yc - 3.95, yc - 2.3), 0.0,
+                 rect4(px - 0.38, px + 0.38, yc - 2.75, yc - 2.15), 7.5)
+            if lod == 0:
+                fang(a, f"pier spike {px:.1f}", m["ir"], px, yc - 3.55, 4.6, 1.5, 0.34, 0.34, lean=(0.0, -1.7), tip=0.07)
+            # tall fang spire standing on the machicolation deck above the buttress (breaks the parapet line)
+            hexa(a, f"pier spire {px:.1f}", m["bd"], rect4(px - 0.62, px + 0.62, yc - 3.0, yc - 1.9), 7.9,
+                 rect4(px - 0.07 + 0.1, px + 0.07 + 0.1, yc - 3.75, yc - 3.6), 12.6 + 0.5 * ((round(px / dx) % 3) - 1))
+            if lod == 0:
+                blk(a, f"spire band {px:.1f}", m["ir"], px - 0.5, px + 0.5, yc - 3.05, yc - 2.55, 9.9, 10.2)
+    if lod == 0:
+        # face details: arrow slits, iron belt, glowing fissures, hanging banner, skull, fang spikes and a brazier
+        for sx in (3.0, 5.9, 7.5, 10.4):
+            if prof.get(int(sx / dx)) is None:
+                plate(a, f"slit {sx}", m["bd"], sx - 0.17, sx + 0.17, 4.7, 6.1, off=0.07, thick=0.12)
+        blk(a, "iron belt", m["ir"], 0.0, L, yc - fo(3.4) - 0.12, yc - fo(3.4) + 0.2, 3.2, 3.7)
+        if not prof:
+            plate(a, "fissure a", m["lc"], 3.1, 4.0, 0.5, 2.9, off=0.04)
+            plate(a, "fissure b", m["lc"], 9.6, 10.9, 0.4, 2.6, off=0.04)
+            C.banner(a, "wall banner", 1.15, 3.6, m["cl"], loc=(4.48, yc - 2.82, 7.5), tail="swallow")
+            C.banner(a, "wall banner b", 1.0, 2.6, m["cl"], loc=(8.96, yc - 2.82, 7.5), tail="swallow")
+            skull(a, "wall", (6.72, yc - 4.35, 3.4), 0.95, m["bo"], m["bd"])
+            ember_pot(a, m, 10.0, yc + 0.6, FW_WALK + 0.1, 0.8)
+            for k, (fx, fz) in enumerate(((1.0, 5.2), (3.4, 6.4), (8.1, 5.0), (10.4, 6.3), (12.4, 5.6))):
+                fang(a, f"face spike {k}", m["ir"], fx, yc - fo(fz) + 0.1, fz, 1.0, 0.2, 0.2, lean=(0.05, -0.85 - 0.1 * (k % 2)), tip=0.05)
+        else:
+            lo, hi = min(prof), max(prof)
+            cxb = (lo + hi + 1) * dx / 2
+            for k in range(5):
+                bx_ = cxb + rnd.uniform(-2.6, 2.6)
+                stake(a, f"splinter {k}", m["ch"], (bx_, yc + 2.0 + rnd.uniform(0, 0.6), rnd.uniform(1.8, 3.0)),
+                      (bx_ + rnd.uniform(-0.5, 0.5), yc + 2.9 + rnd.uniform(0, 0.8), rnd.uniform(2.6, 4.2)), 0.16, sides=4)
+            rubble(a, rnd, 16, cxb, yc - 0.2, 4.2, m["bl"], (0.7, 1.7), seed=seed * 3, detail=1)
+            for sec in sorted(prof):                      # jagged tops: tall wedge teeth along both faces of every stump
+                xs0 = sec * dx
+                ht = min(prof[sec], 7.9)
+                for t in range(5):
+                    tx = xs0 + dx * (0.12 + 0.19 * t)
+                    face = -1 if t % 2 == 0 else 1
+                    fang(a, f"stump tooth {sec}{t}", m["bl"], tx, yc + face * (fo(ht) - 0.75), ht - 0.3, 1.0 + rnd.uniform(0.5, 2.1) * (1.3 if sec == lo else 1.0),
+                         1.0 + rnd.uniform(0, 0.5), 0.8, lean=(rnd.uniform(-0.3, 0.3), face * rnd.uniform(-0.2, 0.3)), tip=0.2, rotz=rnd.uniform(-20, 20))
+            for k in range(4):
+                bx2 = cxb + rnd.uniform(-3.5, 3.5)
+                rubble(a, rnd, 2, bx2, yc + rnd.choice((-3.6, 3.6)), 0.6, m["bd"], (0.5, 1.1), seed=seed * 11 + k)
+            for k in range(3):
+                x = cxb + (k - 1) * 2.2
+                fang(a, f"fallen merlon {k}", m["bl"], x, yc - 3.4 - 0.4 * k, 0.0, 0.7, 0.9, 0.7, lean=(0.7, -0.6), tip=0.1)
+    if stair:
+        _wall_stair(a, lod, m)
+
+
+def _wall_stair(a, lod, m):
+    """Steep stone ramp up the rear face (y 6.7..8.9), from the ground at x = 0.9 to the wall walk at x = 13.44."""
+    L, yc = FW_L, FW_YC
+    n = 19 if lod == 0 else (10 if lod == 1 else 4)
+    x0, rise = 0.9, FW_WALK
+    run = (L - x0) / n
+    pts = [(x0, 0.0)] + [p for k in range(n) for p in ((x0 + run * k, rise * (k + 1) / n), (x0 + run * (k + 1), rise * (k + 1) / n))] + [(L, 0.0)]
+    yb = yc + 2.1 + 1.0
+    C.slab(a, "stair block", pts, 2.0, m["bl"], loc=(0, yb + 0.05, 0), axis="Y", bevel=0.0, smooth=False)
+    # outer rail: leaning charred stakes with an iron cap rail
+    for k in range(0, n, 3 if lod == 0 else 6):
+        xx = x0 + run * (k + 0.5)
+        zz = rise * (k + 1) / n
+        fang(a, f"rail post {k}", m["ch"], xx, yb + 0.95, zz, 1.5, 0.26, 0.26, lean=(0.0, 0.2), tip=0.1)
+    if lod == 0:
+        stake(a, "stair rail", m["ir"], (x0 + 0.4, yb + 0.95, 1.0), (L - 0.3, yb + 0.95, rise + 1.0), 0.07, sides=4)
+        skull(a, "stair", (x0 + 0.5, yb + 0.5, 1.3), 0.5, m["bo"], m["bd"])
+        # stone landing wing under the first steps
+        blk(a, "stair foot", m["bd"], 0.2, 2.2, yb - 1.2, yb + 1.2, 0.0, 0.5)
+
+
+# --------------------------------------------------------------------------- corner tower
+TW_PTS = [(0.0, 4.45), (2.4, 4.0), (4.6, 3.6), (4.62, 3.35), (7.6, 3.2), (10.4, 2.95), (11.7, 4.0), (11.72, 3.85), (14.4, 3.7)]
+TW_C = MOD                # tower centre x = y = 4.48 m (2 x 2 cell footprint)
+
+
+def tw_r(z):
+    for (z0, r0), (z1, r1) in zip(TW_PTS, TW_PTS[1:]):
+        if z0 <= z <= z1:
+            return r0 + (r1 - r0) * (z - z0) / max(1e-6, z1 - z0)
+    return TW_PTS[-1][1]
+
+
+def _radial(a, name, mat, ang, z0, z1, w, off=0.06, depth=0.14, cx=TW_C, cy=TW_C):
+    """Plate lying on an octagon face (face centre at angle `ang`), following the batter."""
+    r0, r1 = tw_r(z0) * 0.924, tw_r(z1) * 0.924
+    return hexa(a, name, mat, [(cx + r0 - depth, cy - w / 2), (cx + r0 + off, cy - w / 2), (cx + r0 + off, cy + w / 2), (cx + r0 - depth, cy + w / 2)], z0,
+                [(cx + r1 - depth, cy - w / 2), (cx + r1 + off, cy - w / 2), (cx + r1 + off, cy + w / 2), (cx + r1 - depth, cy + w / 2)], z1,
+                rotz=ang, org=(cx, cy))
+
+
+def fort_tower(a, lod, seed=5201):
+    m = _M()
+    rnd = random.Random(seed)
+    cx = cy = TW_C
+    zs = [p[0] for p in TW_PTS]
+    if lod == 1:
+        zs = [0.0, 4.6, 4.62, 10.4, 11.7, 11.72, 14.4]
+    elif lod == 2:
+        zs = [0.0, 4.6, 10.4, 11.7, 14.4]
+
+    def of(z):
+        return (0.18 * (z / 14.4) ** 1.5, -0.1 * (z / 14.4))
+    fm = (lambda k, i: 1 if (k == 0 and i % 3 == 1) else 0) if lod == 0 else None
+    column(a, "tower shaft", [m["bl"], m["lc"]], zs, tw_r, of, sides=8, jag=0.05 if lod == 0 else 0.0, aj=0.06 if lod == 0 else 0.0,
+           seed=seed, rot=(0, 0, 22.5), loc=(cx, cy, 0), face_mat=fm, cap_mat=0)
+    for z in ((4.9, 9.6, 14.1) if lod == 0 else (9.6,)):
+        column(a, f"tower band {z}", [m["ir"]], [z - 0.35, z + 0.05], lambda zz, z=z: tw_r(z) * 1.08, of, sides=8, jag=0.0, aj=0.0,
+               seed=seed, rot=(0, 0, 22.5), loc=(cx, cy, 0))
+    if lod == 0:
+        # bracket corbels under the flared fighting platform, spikes on the rim, horns, brazier
+        for k in range(8):
+            ang = 45.0 * k
+            hexa(a, f"tw corbel {k}", m["bd"], [(cx + 2.7, cy - 0.15), (cx + 2.98, cy - 0.15), (cx + 2.98, cy + 0.15), (cx + 2.7, cy + 0.15)], 9.3,
+                 [(cx + 2.7, cy - 0.32), (cx + 3.5, cy - 0.32), (cx + 3.5, cy + 0.32), (cx + 2.7, cy + 0.32)], 11.0, rotz=ang, org=(cx, cy))
+        for k in range(10):
+            ang = 36.0 * k + rnd.uniform(-5, 5)
+            rad = 3.42
+            px, py = cx + rad * math.cos(math.radians(ang)), cy + rad * math.sin(math.radians(ang))
+            fang(a, f"crown spike {k}", m["ir"] if k % 3 == 0 else m["bd"], px, py, 14.35, 1.9 + rnd.uniform(0.0, 1.5), 0.36, 0.62,
+                 lean=(0.55 + rnd.uniform(0, 0.3), 0.0), tip=0.07, rotz=ang)
+        for sx in (-1, 1):
+            horn(a, f"tower horn {sx}", m["bo"], (cx + sx * 0.8, cy - 0.4, 14.35), sx, 2.7, 0.34, sweep=125)
+        ember_pot(a, m, cx, cy, 14.35, 1.35)
+        # arrow slits, glowing windows, skull, banner, fang spurs
+        for ang in (180, 225, 270, 315):
+            _radial(a, f"tw slit {ang}", m["bd"], ang, 6.4, 7.9, 0.34)
+        for ang in (180, 225, 270, 315, 45, 135):
+            _radial(a, f"tw window {ang}", m["bd"], ang, 12.5, 13.9, 1.0, off=0.08)
+            _radial(a, f"tw glow {ang}", m["em"], ang, 12.8, 13.6, 0.55, off=0.13, depth=0.05)
+        skull(a, "tower", (cx, cy - tw_r(8.9) * 0.924 - 0.3, 8.9), 0.85, m["bo"], m["bd"])
+        C.banner(a, "tower banner", 1.2, 4.4, m["cl"], loc=(cx - 1.6, cy - 3.0, 10.3), tail="swallow")
+        for k, (ang, hh, ln) in enumerate(((235, 5.4, 1.1), (305, 4.4, 1.0), (205, 3.6, 0.9), (335, 3.4, 0.8), (60, 3.9, 0.9), (120, 3.2, 0.9))):
+            rr_ = 4.2
+            px, py = cx + rr_ * math.cos(math.radians(ang)), cy + rr_ * math.sin(math.radians(ang))
+            fang(a, f"base fang {k}", m["br"], px, py, -0.2, hh, 1.1, 0.9, lean=(-0.9 * math.cos(math.radians(ang)) * ln, -0.9 * math.sin(math.radians(ang)) * ln),
+                 tip=0.12, rotz=ang)
+    # wall stubs toward +X and +Y so the tower is a true corner piece
+    yc = FW_YC
+    for rz, tag in ((0.0, "east"), (90.0, "north")):
+        blk(a, f"stub plinth {tag}", m["bl"], 7.0, 8.96, yc - 2.9, yc + 2.9, 0.0, 3.4, top=(7.0, 8.96, yc - fo(3.4), yc + fo(3.4)), rotz=rz, org=(cx, cy))
+        blk(a, f"stub mid {tag}", m["bl"], 7.0, 8.96, yc - fo(3.4), yc + fo(3.4), 3.4, 7.9, top=(7.0, 8.96, yc - fo(7.9), yc + fo(7.9)), rotz=rz, org=(cx, cy))
+        blk(a, f"stub deck {tag}", m["bl"], 7.0, 8.96, yc - 2.75, yc + 2.2, 7.9, FW_WALK, rotz=rz, org=(cx, cy))
+
+
+# --------------------------------------------------------------------------- gatehouse
+GH_X1L, GH_X0R = 4.72, 8.72          # inner faces of the two towers: clear passage 4.0 m (14 studs)
+GH_LZ = 9.8                          # lintel top (walk level over the gate)
+
+
+def gate_tower(a, m, lod, tag, x0, x1, rnd, tall, broken=False):
+    yc = FW_YC
+    xm = (x0 + x1) / 2
+    rx = (x1 - x0) / 2
+    ct = 0.95
+    oct_loft(a, f"gt plinth {tag}", m["bl"], xm, yc, 0.0, (rx, 3.5), 4.0, (rx, 3.05), ct)
+    zt = 9.4 if not broken else 8.0
+    oct_loft(a, f"gt body {tag}", m["bl"], xm, yc, 4.0, (rx, 3.05), zt, (rx, 2.7), ct)
+    if not broken:
+        oct_loft(a, f"gt flare {tag}", m["bl"], xm, yc, 9.4, (rx, 2.7), 10.6, (rx, 3.15), ct)
+        ztop = 12.6 if tall else 11.8
+        oct_loft(a, f"gt crown {tag}", m["bl"], xm, yc, 10.6, (rx, 3.15), ztop, (rx, 3.0), ct)
+        if lod < 2:
+            # four round bartizans on the chamfers, corbelled out, with pointed caps (break the boxy outline)
+            for k, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+                bx_, by_ = xm + sx * (rx - 0.45), yc + sy * (3.0 - 0.45)
+                C.cylinder(a, f"gt bartizan {tag}{k}", 0.55, 2.2, m["bl"], loc=(bx_, by_, ztop - 0.4 + 1.1), sides=8, radius_top=0.95, bevel=0)
+                zc = ztop + 1.8
+                C.cylinder(a, f"gt bartizan lip {tag}{k}", 1.05, 0.35, m["bd"], loc=(bx_, by_, zc + 0.17), sides=8, bevel=0)
+                fang(a, f"gt bartizan cap {tag}{k}", m["ir"], bx_, by_, zc + 0.35, 1.4 + (0.6 if tall else 0.0) + 0.3 * (k % 2), 1.5, 1.5,
+                     lean=(0.0, 0.0), tip=0.1, rotz=45.0)
+            # central crown spikes behind the bartizans
+            for k in range(3):
+                px = x0 + (x1 - x0) * (0.25 + 0.25 * k)
+                fang(a, f"gt spike {tag}{k}", m["ir"] if k % 2 else m["bd"], px, yc + (-0.9 if k != 1 else 0.9), ztop, (2.4 if tall else 1.8) + rnd.uniform(0, 0.8),
+                     0.55, 0.55, lean=(rnd.uniform(-0.2, 0.2), (-0.3 if k != 1 else 0.3)), tip=0.08)
+        if lod == 0:
+            for k in range(3):
+                cxx = x0 + (x1 - x0) * (0.3 + 0.2 * k)
+                hexa(a, f"gt corbel f{tag}{k}", m["bd"], rect4(cxx - 0.14, cxx + 0.14, yc - 2.72, yc - 2.45), 8.5,
+                     rect4(cxx - 0.3, cxx + 0.3, yc - 3.14, yc - 2.55), 10.6)
+                hexa(a, f"gt corbel r{tag}{k}", m["bd"], rect4(cxx - 0.14, cxx + 0.14, yc + 2.45, yc + 2.72), 8.5,
+                     rect4(cxx - 0.3, cxx + 0.3, yc + 2.55, yc + 3.14), 10.6)
+            _gp(a, f"gt slit {tag}a", m["bd"], xm - 0.5, xm - 0.18, 5.2, 6.8, yc)
+            _gp(a, f"gt slit {tag}b", m["bd"], xm + 0.18, xm + 0.5, 5.2, 6.8, yc)
+            _gp(a, f"gt win {tag}", m["bd"], xm - 0.55, xm + 0.55, 11.0, 12.1, yc, flare=True)
+            _gp(a, f"gt glow {tag}", m["em"], xm - 0.3, xm + 0.3, 11.3, 11.9, yc, flare=True, off=0.1, thick=0.04)
+            oct_loft(a, f"gt band {tag}", m["ir"], xm, yc, 3.85, (rx + 0.03, 3.52), 4.2, (rx + 0.03, 3.4), ct)
+            oct_loft(a, f"gt band2 {tag}", m["ir"], xm, yc, 9.15, (rx + 0.03, 2.74), 9.5, (rx + 0.03, 2.72), ct)
+            _gp(a, f"gt fissure {tag}", m["lc"], x0 + 0.9, x1 - 0.9, 0.5, 2.7, yc, off=0.05, plinth=True)
+    else:
+        # shattered top: ragged ring of tall wedge shards of different height, split wall teeth and a fallen-block heap
+        rim = ((-1.0, -2.3, 3.4), (-0.2, -2.6, 1.6), (0.8, -2.2, 3.9), (1.3, -0.6, 2.2), (1.2, 1.2, 3.1), (0.4, 2.4, 1.4),
+               (-0.7, 2.3, 3.6), (-1.35, 0.9, 2.0), (-1.3, -0.7, 2.8))
+        for k, (fx, fy, hh) in enumerate(rim):
+            fang(a, f"gt shard {k}", m["bl"], xm + fx * rx / 1.3, yc + fy, zt - 0.4, hh + 0.4, 1.3, 1.1,
+                 lean=(rnd.uniform(-0.45, 0.45), rnd.uniform(-0.45, 0.45)), tip=0.25 + 0.15 * (k % 3), rotz=rnd.uniform(0, 60))
+        oct_loft(a, f"gt break lip {tag}", m["bd"], xm, yc, zt - 0.2, (rx - 0.15, 2.75), zt + 0.5, (rx - 0.6, 2.2), ct)
+        for k in range(3):
+            stake(a, f"gt rafter {k}", m["ch"], (xm - 1.0 + k * 1.0, yc + 1.0, zt + 0.3), (xm - 0.5 + k * 1.2, yc + 2.8 - k * 0.3, zt + 2.2 + 0.4 * k), 0.17, sides=4)
+
+
+def _gp(a, name, mat, x0, x1, z0, z1, yc, off=0.07, thick=0.12, flare=False, plinth=False):
+    """Plate on the front face of a gate tower (battered 3.05 -> 2.7; the flared crown overhangs to 3.15)."""
+    def fy(z):
+        if z <= 4.0:
+            return 3.5 - 0.45 * z / 4.0
+        if z <= 9.4:
+            return 3.05 - 0.35 * (z - 4.0) / 5.4
+        if z <= 10.6:
+            return 2.7 + 0.45 * (z - 9.4) / 1.2
+        return 3.15 - 0.15 * (z - 10.6) / 2.0
+    return hexa(a, name, mat, rect4(x0, x1, yc - fy(z0) - off, yc - fy(z0) + thick), z0, rect4(x0, x1, yc - fy(z1) - off, yc - fy(z1) + thick), z1)
+
+
+def fort_gate(a, lod, broken=False, seed=5301):
+    m = _M()
+    rnd = random.Random(seed + (7 if broken else 0))
+    yc = FW_YC
+    gate_tower(a, m, lod, "L", 0.0, GH_X1L, rnd, True)
+    gate_tower(a, m, lod, "R", GH_X0R, FW_L, rnd, False, broken=broken)
+    # lintel: chamfered pointed soffit, solid across the passage depth
+    out = [(GH_X1L, 5.0), (6.72, 6.5), (GH_X0R, 5.0), (GH_X0R, GH_LZ), (GH_X1L, GH_LZ)]
+    C.slab(a, "lintel", out, 6.0, m["bl"], loc=(0, yc, 0), axis="Y", bevel=0.0, smooth=False)
+    xc = (GH_X1L + GH_X0R) / 2
+    if lod < 2:
+        # spiked walk parapet over the gate
+        blk(a, "gate parapet", m["bl"], GH_X1L, GH_X0R, yc - 3.0, yc - 2.35, GH_LZ, GH_LZ + 1.1)
+        for k in range(3):
+            px = GH_X1L + 0.6 + k * 1.4
+            blk(a, f"gate merlon {k}", m["bl"], px - 0.4, px + 0.4, yc - 3.0, yc - 2.35, GH_LZ + 1.1, GH_LZ + 1.7 + 0.5 * (k % 2),
+                top=(px - 0.08, px + 0.08, yc - 3.5, yc - 3.4))
+    if lod == 0:
+        blk(a, "lintel strap", m["ir"], GH_X1L, GH_X0R, yc - 3.1, yc - 2.9, 9.35, 9.7)
+        skull(a, "gate", (xc, yc - 3.7, 7.9), 1.75, m["bo"], m["bd"])
+        if not broken:
+            horn(a, "gate horn L", m["bo"], (xc - 0.95, yc - 3.2, 8.7), -1, 2.2, 0.28, sweep=120)
+            horn(a, "gate horn R", m["bo"], (xc + 0.95, yc - 3.2, 8.7), 1, 2.2, 0.28, sweep=120)
+        else:
+            horn(a, "gate horn L", m["bo"], (xc - 0.95, yc - 3.2, 8.7), -1, 1.1, 0.28, sweep=70, seg=3)
+        ember_pot(a, m, GH_X1L + 0.8, yc - 1.0, GH_LZ + 0.05, 0.8)
+        ember_pot(a, m, GH_X0R - 0.8, yc + 1.0, GH_LZ + 0.05, 0.8)
+        C.banner(a, "gate banner L", 1.3, 5.4, m["cl"], loc=(2.4, yc - 3.2, 10.0), tail="swallow")
+        C.banner(a, "gate banner R", 1.3, 3.2 if broken else 5.0, m["cl"], loc=(11.1, yc - 3.2, 9.6), tail="swallow")
+        for sx, ln in ((1.0, 4.0), (12.3, 3.6)):
+            stake(a, f"gate pike {sx}", m["ir"], (sx, yc - 4.4, 0.0), (sx + 0.05, yc - 4.5, ln), 0.09)
+            skull(a, f"pike{sx}", (sx + 0.05, yc - 4.5, ln + 0.28), 0.62, m["bo"], m["bd"])
+        for k in range(6):
+            px = 0.4 + k * 2.5 + rnd.uniform(-0.2, 0.2)
+            if GH_X1L - 0.6 < px < GH_X0R + 0.6:
+                continue
+            fang(a, f"apron spike {k}", m["ch"], px, yc - 4.2 - rnd.uniform(0, 0.6), 0.0, 2.3 + rnd.uniform(0, 0.8), 0.4, 0.4, lean=(0.0, -0.8), tip=0.07)
+    # portcullis (iron grid inside the passage); the broken variant hangs half dropped and bent
+    if lod < 2:
+        py = yc - 1.7
+        nb = 8 if lod == 0 else 4
+        for k in range(nb):
+            bxp = GH_X1L + 0.32 + k * (GH_X0R - GH_X1L - 0.64) / (nb - 1)
+            top = 6.0
+            zb = 0.5
+            if broken:
+                zb = (0.5, 1.4, 2.6, 0.9, 3.6, 1.8, 0.5, 2.2)[k % 8]
+            tipx = bxp + (0.0 if not broken else (-0.22 if k % 3 == 0 else 0.0))
+            blk(a, f"portcullis bar {k}", m["ir"], bxp - 0.07, bxp + 0.07, py - 0.07, py + 0.07, zb + 0.25, top)
+            hexa(a, f"portcullis tip {k}", m["ir"], rect4(tipx - 0.02, tipx + 0.02, py - 0.02, py + 0.02), zb - 0.25,
+                 rect4(bxp - 0.07, bxp + 0.07, py - 0.07, py + 0.07), zb + 0.25)
+        for k, z in enumerate((1.5, 3.1, 4.7)):
+            if broken and k == 0:
+                continue
+            blk(a, f"portcullis rail {k}", m["ir"], GH_X1L + 0.02, GH_X0R - 0.02, py - 0.09, py + 0.09, z, z + 0.17, tilt=((0.06 if broken else 0.0), 0.0))
+        if broken:
+            for k in range(3):
+                fang(a, f"gate debris {k}", m["bl"], 5.6 + 0.9 * k, yc - 2.6 - 0.3 * k, 0.0, 0.8 + 0.2 * k, 1.1, 0.9, lean=(0.4, -0.2), tip=0.2)
+            rubble(a, rnd, 12, 10.9, yc - 4.2, 2.6, m["bl"], (0.7, 1.7), seed=seed * 5, detail=1)
+            rubble(a, rnd, 5, 6.2, yc - 3.1, 1.6, m["bl"], (0.5, 1.0), seed=seed * 7)
+
+
+# --------------------------------------------------------------------------- palisade corner and end
+def _pal_line(a, m, p0, p1, step, hmin, hmax, rr, tag, lod, broken=0.0, skip_first=0.0):
+    ln = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+    ux, uy = (p1[0] - p0[0]) / ln, (p1[1] - p0[1]) / ln
+    nx, ny = -uy, ux
+    t, i = skip_first, 0
+    while t <= ln + 1e-6:
+        for row, off in (((0, -0.24), (1, 0.3)) if lod < 2 else ((0, 0.0),)):
+            tt = t + (0.0 if row == 0 else step * 0.5)
+            if tt > ln:
+                continue
+            h = rr.uniform(hmin, hmax)
+            if rr.random() < broken:
+                h = rr.uniform(2.6, 3.8)
+            lx, ly = rr.uniform(-0.2, 0.2), rr.uniform(-0.18, 0.18)
+            log(a, f"{tag} log {i}{row}", m["ch"], p0[0] + ux * tt + nx * off, p0[1] + uy * tt + ny * off, h, rr.uniform(0.27, 0.34), (lx, ly),
+                sides=(5, 4, 3)[lod], pts=(4, 3, 2)[lod])
+        i += 1
+        t += step
+
+
+def fort_palisade_corner(a, lod, seed=5401):
+    """L-shaped palisade corner: arms run to x = 0 (west) and y = 8.96 (north); heavy horned corner post."""
+    m = _M()
+    rr = random.Random(seed)
+    yc = FW_YC
+    step = (0.66, 1.1, 1.9)[lod]
+    _pal_line(a, m, (0.0, yc), (yc - 0.7, yc), step, 5.6, 7.9, rr, "arm w", lod, 0.1)
+    _pal_line(a, m, (yc, yc + 0.7), (yc, 2 * MOD), step, 5.6, 7.9, rr, "arm n", lod, 0.1)
+    log(a, "corner post", m["ch"], yc, yc, 10.6, 0.55, (-0.3, 0.2), sides=6, pts=4)
+    if lod == 0:
+        for k in range(3):
+            t = 2 * math.pi * k / 3 + 0.5
+            stake(a, f"corner brace {k}", m["ch"], (yc + 1.9 * math.cos(t), yc + 1.9 * math.sin(t), 0.0),
+                  (yc + 0.45 * math.cos(t), yc + 0.45 * math.sin(t), 5.2 - 0.6 * (k % 2)), 0.26, sides=5)
+        blk(a, "corner band low", m["ir"], yc - 0.62, yc + 0.62, yc - 0.62, yc + 0.62, 3.0, 3.35)
+        blk(a, "corner band mid", m["ir"], yc - 0.6, yc + 0.6, yc - 0.6, yc + 0.6, 6.3, 6.65)
+        skull(a, "corner", (yc, yc - 0.8, 8.2), 0.95, m["bo"], m["bd"])
+        for sx in (-1, 1):
+            horn(a, f"corner horn {sx}", m["bo"], (yc + sx * 0.5, yc, 9.6), sx, 1.9, 0.26, sweep=120)
+        C.banner(a, "corner banner", 1.2, 3.2, m["cl"], loc=(yc + 0.9, yc - 0.9, 8.4), tail="swallow")
+        ember_pot(a, m, yc + 1.4, yc - 1.2, 0.0, 0.9)
+        for i in range(6):
+            x = 0.6 + i * 1.2 + rr.uniform(-0.15, 0.15)
+            stake(a, f"apron stake {i}", m["ch"], (x, yc - 2.5, 0.0), (x + rr.uniform(-0.2, 0.2), yc - 3.4, 2.5 + rr.uniform(0, 0.8)), 0.2)
+        rubble(a, rr, 4, yc - 1.2, yc - 1.8, 2.4, m["br"], (0.35, 0.8), seed=seed * 3)
+
+
+def fort_palisade_end(a, lod, seed=5501):
+    """Palisade end: staggered rows run in from x = 0, closed by a leaning pair of heavy end posts with crossbeam and skull."""
+    m = _M()
+    rr = random.Random(seed)
+    yc = FW_YC
+    step = (0.66, 1.1, 1.9)[lod]
+    _pal_line(a, m, (0.0, yc), (5.4, yc), step, 5.4, 7.6, rr, "run", lod, 0.15)
+    for sy in (-1, 1):
+        log(a, f"end post {sy}", m["ch"], 6.6, yc + sy * 0.9, 9.4, 0.5, (-0.7, -sy * 0.55), sides=6, pts=4)
+    if lod == 0:
+        stake(a, "end beam", m["ch"], (6.0, yc - 0.9, 7.2), (6.0, yc + 0.9, 7.2), 0.2, sides=5)
+        blk(a, "end band", m["ir"], 5.75, 6.55, yc - 0.65, yc + 0.65, 6.6, 6.95)
+        skull(a, "end", (6.0, yc - 1.3, 7.9), 0.8, m["bo"], m["bd"])
+        for k in range(3):
+            stake(a, f"end brace {k}", m["ch"], (7.4 + 0.4 * k, yc + (k - 1) * 1.6, 0.0), (6.7, yc + (k - 1) * 0.7, 4.6 - 0.6 * (k % 2)), 0.23, sides=5)
+        for i in range(7):
+            x = 1.0 + i * 1.1 + rr.uniform(-0.15, 0.15)
+            stake(a, f"apron stake {i}", m["ch"], (x, yc - 2.5, 0.0), (x + rr.uniform(-0.2, 0.2), yc - 3.5, 2.5 + rr.uniform(0, 0.8)), 0.2)
+        for i in range(4):
+            stake(a, f"rear brace {i}", m["ch"], (1.4 + i * 1.3, yc + 3.4, 0.0), (1.6 + i * 1.3, yc + 0.6, 4.4 - (i % 2) * 0.9), 0.24, sides=5)
+        ember_pot(a, m, 4.6, yc - 1.6, 0.0, 0.9)
+        rubble(a, rr, 5, 6.5, yc - 1.4, 2.6, m["br"], (0.35, 0.85), seed=seed * 3)
+
+
+# --------------------------------------------------------------------------- spike row
+def fort_spike_row(a, lod, seed=5601):
+    """4.48 m snap segment: sill timber with big outward-leaning stakes and two iron caltrops in front."""
+    m = _M()
+    rr = random.Random(seed)
+    stake(a, "sill", m["ch"], (0.0, 2.6, 0.22), (MOD, 2.6, 0.22), 0.2, sides=4)
+    n = (9, 5, 3)[lod]
+    for i in range(n):
+        x = 0.28 + (i + 0.5) * (MOD - 0.56) / n
+        h = 2.6 + rr.uniform(0.0, 1.2)
+        tilt = rr.uniform(0.6, 1.0)
+        stake(a, f"stake {i}", m["ch"] if i % 3 else m["bd"], (x, 2.65, 0.0), (x + rr.uniform(-0.15, 0.15), 2.65 - tilt, h), 0.15, sides=4)
+    if lod < 2:
+        for hx in ((1.15, 0.9), (3.4, 1.0)):
+            for dx_, dy_, dz_ in ((1, 0.15, 0.7), (-1, -0.15, 0.7), (0.15, 1, 0.7), (-0.15, -1, 0.7), (0.5, -0.8, 1.0), (-0.5, 0.8, 0.0)):
+                if dz_ == 0.0 and lod == 0:
+                    continue
+                stake(a, f"caltrop {hx[0]}", m["ir"], (hx[0], hx[1], 0.55), (hx[0] + dx_ * 0.85, hx[1] + dy_ * 0.85, 0.55 + dz_ * 0.85), 0.07, sides=4)
+    if lod == 0:
+        blk(a, "sill iron", m["ir"], 0.05, MOD - 0.05, 2.45, 2.75, 0.45, 0.6)
+
+
+# --------------------------------------------------------------------------- builders
+FORTRESS = {}
+
+
+def _fort_build(cid, title, make, cells, desc, pivot, notes, cols, max_tris=3000, props=None, embed=None):
+    def build():
+        b = Build(cid, title, max_tris=max_tris, xy_tol=100.0,
+                  props={"eldoria_world": "ashlands", "eldoria_ground_embed": 0.2, "eldoria_fortress": "Blackfang war fortress",
+                         "eldoria_origin_note": "ROOT = grid-cell minimum corner of the footprint (not bbox centre); eldoria_xy_tol waives the centre rule for this modular piece",
+                         **(props or {})})
+        lod_loop(b, make, (1, 2), cells=cells, role="structure", note=desc, embed=embed)
+        cols(b)
+        return b, {"description": desc, "max_triangles": max_tris, "generator": f"{GENERATOR} (fort builders, {cid})",
+                   "pivot": pivot, "notes": notes}
+    FORTRESS[cid] = build
+    return build
+
+
+def _cols_wall(b, breach=None, stair=False):
+    yc, L = FW_YC, FW_L
+    if not breach:
+        b.col_box("wall body", (L, 5.2, 7.9), (L / 2, yc, 3.95), "mesh")
+        b.col_box("wall walk", (L, 5.0, 0.5), (L / 2, yc - 0.25, 8.15), "mesh")
+        b.col_box("front parapet", (L, 0.7, 1.2), (L / 2, yc - 2.4, 9.0), "mesh")
+    else:
+        dx = L / 6
+        for i in range(6):
+            h = breach.get(i)
+            hh = 7.9 if h is None else max(0.8, min(h, 7.9) - 0.3)
+            b.col_box(f"wall section {i}", (dx, 5.0, hh), ((i + 0.5) * dx, yc, hh / 2), "mesh")
+            if h is None:
+                b.col_box(f"walk {i}", (dx, 5.0, 0.5), ((i + 0.5) * dx, yc - 0.25, 8.15), "mesh")
+    if stair:
+        pts = []
+        for x, z in ((0.9, 0.0), (FW_L, 0.0), (FW_L, FW_WALK), (0.9 + 0.6, 0.45)):
+            for y in (yc + 3.1 - 1.0, yc + 3.1 + 1.0):
+                pts.append((x, y, z))
+        b.col_hull("stair ramp", pts, "mesh")
+
+
+def _cols_tower(b):
+    cx = cy = TW_C
+    pts = []
+    for z, r in ((0.0, 4.2), (4.6, 3.4), (10.4, 2.8), (14.2, 3.5)):
+        pts += [(cx + r * math.cos(2 * math.pi * i / 8 + 0.4), cy + r * math.sin(2 * math.pi * i / 8 + 0.4), z) for i in range(8)]
+    b.col_hull("tower", pts, "mesh")
+    yc = FW_YC
+    b.col_box("stub east", (2.0, 5.2, 7.9), (7.98, yc, 3.95), "mesh")
+    b.col_box("stub north", (5.2, 2.0, 7.9), (yc, 7.98, 3.95), "mesh")
+
+
+def _cols_gate(b, broken=False):
+    yc = FW_YC
+    b.col_box("tower west", (GH_X1L, 6.8, 9.6), (GH_X1L / 2, yc, 4.8), "mesh")
+    b.col_box("tower east", (FW_L - GH_X0R, 6.8, 8.6 if broken else 11.8), ((GH_X0R + FW_L) / 2, yc, 4.3 if broken else 5.9), "mesh")
+    b.col_box("lintel", (GH_X0R - GH_X1L, 6.0, 4.8), ((GH_X1L + GH_X0R) / 2, yc, 7.4), "mesh")
+    b.col_box("tower west crown", (GH_X1L, 6.4, 3.2), (GH_X1L / 2, yc, 11.0), "mesh")
+    if not broken:
+        b.col_box("tower east crown", (FW_L - GH_X0R, 6.4, 2.4), ((GH_X0R + FW_L) / 2, yc, 10.9), "mesh")
+    xc = (GH_X1L + GH_X0R) / 2
+    b.col_box("passage threshold", (GH_X0R - GH_X1L, 6.0, 0.3), (xc, yc, 0.15), "mesh")
+    if not broken:
+        b.col_box("portcullis", (GH_X0R - GH_X1L, 0.5, 5.6), (xc, yc - 1.7, 2.9), "mesh")      # closed gate blocks the passage
+    else:
+        b.col_box("debris heap", (3.6, 2.4, 1.4), (10.9, yc - 4.2, 0.7), "mesh")
+        b.col_box("dropped bars", (1.4, 0.5, 1.6), (GH_X1L + 0.9, yc - 1.7, 0.9), "mesh")
+
+
+def _cols_pal(b, end=False):
+    yc = FW_YC
+    if end:
+        b.col_box("palisade run", (5.6, 1.6, 4.0), (2.7, yc, 2.0), "mesh")
+        b.col_box("end posts", (1.8, 2.8, 5.0), (6.4, yc, 2.5), "mesh")
+    else:
+        b.col_box("arm west", (3.6, 1.6, 4.0), (1.8, yc, 2.0), "mesh")
+        b.col_box("arm north", (1.6, 3.7, 4.0), (yc, yc + 2.35, 2.0), "mesh")
+        b.col_box("corner post", (1.4, 1.4, 8.0), (yc, yc, 4.0), "mesh")
+
+
+build_fort_wall = _fort_build(
+    "env-ashlands-fortress-wall", "Ashlands Fortress Wall",
+    lambda a, lod: fort_wall(a, lod, 5101), (3, 2, 3),
+    "Blackfang fortress curtain wall, straight segment: battered basalt-block body in six sections with fang buttresses, machicolation corbels, a walkable wall walk with a spiked "
+    "parapet and merlons, arrow slits, iron belt, glowing fissures, banner and skull; LOD0/1/2 provided.",
+    "grid-cell minimum corner; length 13.44 m (48 studs) along +X, 2 cells deep (y 0..8.96), outer face -Y, wall centre line y = 4.48 m, wall walk at 8.4 m",
+    "Snaps end to end every 13.44 m (48 studs) along +X at the same centre line; mate with fortress-corner-tower stub (x = 8.96 from its origin), gatehouse ends and the wall variants. "
+    "Wall walk deck is flush with the stair, breach and tower stubs (8.4 m).",
+    _cols_wall)
+build_fort_wall_broken = _fort_build(
+    "env-ashlands-fortress-wall-broken", "Ashlands Fortress Wall Broken",
+    lambda a, lod: fort_wall(a, lod, 5102, breach={2: 4.6, 3: 2.2}), (3, 2, 3),
+    "Blackfang fortress curtain wall with a breach: sections 2 and 3 are collapsed to jagged stumps with splintered timbers and a rubble heap; the end sections stay intact so it chains with the straight wall.",
+    "same grid footprint and pivot as env-ashlands-fortress-wall",
+    "Drop-in replacement for the straight segment: identical ends. The breach can be walked through (stump collision tops at 4.3 m and 1.9 m).",
+    lambda b: _cols_wall(b, breach={2: 4.6, 3: 2.2}))
+build_fort_wall_stair = _fort_build(
+    "env-ashlands-fortress-wall-stair", "Ashlands Fortress Wall Stair",
+    lambda a, lod: fort_wall(a, lod, 5103, stair=True), (3, 2, 3),
+    "Blackfang fortress wall segment with a steep stone stair ramp up the rear face to the wall walk, charred stake rail and a skull.",
+    "same grid footprint and pivot as env-ashlands-fortress-wall; the stair climbs along +X on the rear side (y 6.7..9.1) from the ground at x = 0.9 m to the walk at x = 13.44 m",
+    "Stair top lands on the wall walk at the segment end (8.4 m), so the next straight segment continues the walk. Stair block reaches y = 9.2 m, slightly outside the 2-cell depth.",
+    lambda b: _cols_wall(b, stair=True))
+build_fort_tower = _fort_build(
+    "env-ashlands-fortress-corner-tower", "Ashlands Fortress Corner Tower",
+    lambda a, lod: fort_tower(a, lod), (2, 2, 4),
+    "Blackfang fortress corner tower: battered octagonal basalt shaft with a flared fighting platform on bracket corbels, iron bands, horned spiked crown with brazier, arrow slits, "
+    "ember-lit windows, skull, banner and base fangs; two wall stubs (east and north) make it a corner piece. About 17 m (60 studs) tall.",
+    "grid-cell minimum corner; 2 x 2 cells (8.96 m); tower axis at (4.48, 4.48) = the wall centre line of both attached walls",
+    "Wall segments attach at x = 8.96 (east, wall origin y = 0) and, rotated by 90 degrees about the tower axis, at y = 8.96 (north). Tower is about 17.2 m high with the horns.",
+    _cols_tower)
+build_fort_gate = _fort_build(
+    "env-ashlands-fortress-gatehouse", "Ashlands Fortress Gatehouse",
+    lambda a, lod: fort_gate(a, lod, False), (3, 2, 4),
+    "Blackfang fortress gatehouse, closed: two battered flared gate towers with spiked crowns, a chamfered lintel over a 4 m (14 stud) passage, a closed iron portcullis, great skull with horns, "
+    "banners, skull pikes and ember pots; wall walk over the gate at 9.8 m.",
+    "grid-cell minimum corner; 3 x 2 cells (13.44 x 8.96 m), passage centre x = 6.72, centre line y = 4.48",
+    "Chains with the straight wall at x = 0 and x = 13.44 (same centre line). Collision: passage threshold plus a solid portcullis box (closed gate blocks the passage; drop this part or script it to open the gate in the map).",
+    _cols_gate)
+build_fort_gate_broken = _fort_build(
+    "env-ashlands-fortress-gatehouse-broken", "Ashlands Fortress Gatehouse Broken",
+    lambda a, lod: fort_gate(a, lod, True), (3, 2, 4),
+    "Blackfang fortress gatehouse, ruined: east tower shattered to a jagged stump, portcullis half dropped and bent with missing bars, one horn broken, debris in the passage mouth.",
+    "same grid footprint and pivot as env-ashlands-fortress-gatehouse",
+    "Drop-in ruin variant. The passage stays walkable (threshold floor only; a debris heap and a few dropped bars have collision at the passage sides).",
+    lambda b: _cols_gate(b, True))
+build_fort_pal_corner = _fort_build(
+    "env-ashlands-fortress-palisade-corner", "Ashlands Fortress Palisade Corner",
+    lambda a, lod: fort_palisade_corner(a, lod), (2, 2, 3),
+    "Charred-log palisade corner for the fortress outworks and the war-gate wings: two staggered rows turning 90 degrees around a heavy horned corner post with skull, braces, stake apron and ember pot.",
+    "grid-cell minimum corner; 2 x 2 cells; corner post at (4.48, 4.48); arms run to x = 0 (west, centre line y = 4.48) and to y = 8.96 (north, centre line x = 4.48)",
+    "West arm joins a palisade run at x = 0 on centre line y = 4.48 (same row offsets as the war-gate wings).",
+    _cols_pal)
+build_fort_pal_end = _fort_build(
+    "env-ashlands-fortress-palisade-end", "Ashlands Fortress Palisade End",
+    lambda a, lod: fort_palisade_end(a, lod), (2, 2, 3),
+    "Charred-log palisade end piece: staggered rows close with a leaning pair of heavy end posts, crossbeam, iron band and skull, with braces, stake apron and ember pot.",
+    "grid-cell minimum corner; 2 x 2 cells; rows start at x = 0 on centre line y = 4.48 and end at x = 6.9",
+    "Joins a palisade run at x = 0 (same centre line as the war-gate wings).",
+    lambda b: _cols_pal(b, True))
+build_fort_spikes = _fort_build(
+    "env-ashlands-fortress-spike-row", "Ashlands Fortress Spike Row",
+    lambda a, lod: fort_spike_row(a, lod), (1, 1, 1),
+    "Defensive spike row for the approach to the fortress: a charred sill with nine big outward-leaning stakes and two iron caltrops, 16-stud snap segment.",
+    "grid-cell minimum corner; 1 x 1 cell (4.48 m along +X); stakes lean toward -Y (the enemy side)",
+    "Snaps end to end every 4.48 m (16 studs) along +X; stakes are inside the segment so neighbours do not overlap.",
+    lambda b: b.col_box("stake line", (MOD, 1.2, 2.2), (MOD / 2, 2.2, 1.1), "mesh"), max_tris=1500)
+
+
 BUILDERS = {
     "env-ashlands-war-gate": build_war_gate,
     "env-ashlands-obsidian-spire": build_obsidian_spire,
@@ -1232,6 +1911,7 @@ BUILDERS = {
     "env-ashlands-volcano-rim": make_volcano_rim(),
     "env-ashlands-volcano-cone": build_volcano_cone,
     "env-ashlands-pyre": make_pyre(),
+    **FORTRESS,
 }
 
 
@@ -1316,7 +1996,21 @@ def make_landmark_lods(b, ratios=(0.4, 0.15)):
             la.objects.append(lo)
 
 
-NOT_UPLOADED_NEW = ("env-ashlands-volcano-cone", "env-ashlands-pyre")
+NOT_UPLOADED_NEW = ("env-ashlands-volcano-cone", "env-ashlands-pyre") + tuple(FORTRESS)
+
+# Fortress pieces use the uploaded Blacktusk trim sheet (assets/studio/trim-sheet-ids.json), not the Ashlands sheet (no ids yet).
+FORT_ALIAS = {"basalt": "basalt rough", "basalt dark": "basalt ash", "basalt blocks": "basalt blocks", "char wood": "log bark",
+              "iron": "iron dull", "bone": "bone", "red cloth": "red cloth", "ember orange": "ember", "lava crust": "lava crust",
+              "obsidian": "basalt ash", "ash grey": "ash light", "ash light": "ash light"}
+FORT_SHEET = {}
+
+
+def _fort_trim(b):
+    import surprises_trim as ST                        # lazy: only the fortress pieces need the realm sheets (read-only reuse)
+    sheet = ST.Sheet("orc", False)
+    sheet.alias = dict(FORT_ALIAS)
+    FORT_SHEET["sheet"] = sheet
+    return ST.apply_trim_sheet(b, sheet)
 
 
 class _SpecJson:
@@ -1348,7 +2042,7 @@ class _SpecJson:
                 "cells": AT.CELLS,
                 "uvPeriodStuds": AT.T.PERIOD_STUDS, "texelsPerStud": round(AT.CORE / AT.T.PERIOD_STUDS, 1),
                 "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
-                "dustSwitchedFaces": {k: v["dust_switched"] for k, v in self.trim_report.items()},
+                "dustSwitchedFaces": {k: v.get("dust_switched", 0) for k, v in self.trim_report.items()},
                 "provenance": "procedural: generated by tools/gen/ashlands_trim.py (reusing tools/gen/gv_trim.py helpers) from fixed seeds "
                               "(numpy FFT noise, Voronoi, analytic patterns); no photo, scan, external image, generative service, "
                               "concept board or Eldoria Design Pack content was read or derived",
@@ -1357,6 +2051,18 @@ class _SpecJson:
             }
             if isinstance(obj, dict) and obj.get("id") in NOT_UPLOADED_NEW:
                 obj["textures"]["studioStatus"] = "not uploaded; SurfaceAppearance, seams and collision unverified in Studio"
+            if obj.get("id") in FORTRESS:
+                sh = FORT_SHEET["sheet"]
+                obj["textures"].update({
+                    "sheet": "blacktusk-trim (uploaded realm sheet, ids in assets/studio/trim-sheet-ids.json 'Blacktusk | trim sheet'; 1024x1024, 4x4 cells, 16-stud period)",
+                    "files": list(sh.files.values()),
+                    "cells": sh.labels,
+                    "cellMap": {k: {"cell": v[1], "how": v[2]} for k, v in sorted(sh.cache.items())},
+                    "uvPeriodStuds": sh.period_studs,
+                    "provenance": "procedural: tools/gen/realm_trim.py (reuses tools/gen/ashlands_trim.py cells and gv_trim helpers); no external image or generative service",
+                    "studioStatus": "sheet uploaded (ids in assets/studio/trim-sheet-ids.json); this model is not uploaded, not imported into Studio",
+                })
+                obj["approval"] = "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio"
         return json.dumps(obj, **kw)
 
 
@@ -1382,7 +2088,8 @@ def main():
         b, extra = BUILDERS[cid]()
         if len(b.modules) > 1 and not b.lods:
             make_landmark_lods(b)
-        trim_report = AT.apply_trim_sheet(b)          # every Ashlands asset uses the sheet (flat colours import as grey)
+        # every Ashlands asset uses a sheet (flat colours import as grey); the fortress pieces use the uploaded Blacktusk sheet
+        trim_report = _fort_trim(b) if cid in FORTRESS else AT.apply_trim_sheet(b)
         real_json = gv_lib.json
         gv_lib.json = _SpecJson(trim_report)
         try:

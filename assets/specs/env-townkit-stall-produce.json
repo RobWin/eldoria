@@ -1,0 +1,160 @@
+{
+  "id": "env-townkit-stall-produce",
+  "category": "environment",
+  "description": "Market stall 12 x 8 with red and cream striped awning, counter, crates of fruit, baskets and sacks.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    13.2,
+    9.1,
+    14.35
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint, ground z = 0, front (street side) at -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "frame",
+      "role": "stall",
+      "triangles": 276,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.0,
+        8.6,
+        14.0
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "stall",
+      "triangles": 112,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.2,
+        9.1,
+        4.65
+      ]
+    },
+    {
+      "name": "goods",
+      "role": "stall",
+      "triangles": 1820,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.6,
+        7.68,
+        7.45
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-townkit-stall-produce-collision.glb",
+    "proxies": [
+      {
+        "name": "COL counter",
+        "module": "frame",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post left back",
+        "module": "frame",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL post right back",
+        "module": "frame",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back table",
+        "module": "frame",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "counter and posts; the awning is above 11 studs and the goods never collide; the stall is walk-behind through the open sides"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (exterior sheet, uploaded: assets/studio/trim-sheet-ids.json 'Greenvale | trim sheet')",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cells": [
+      "leaf",
+      "leaf light",
+      "oak",
+      "oak dark",
+      "plaster",
+      "roof red",
+      "thatch"
+    ],
+    "uv": "planar UVs inside one cell core per face (grain along beams), one random window per face, 16-stud period",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-townkit-stall-produce.blend",
+  "generator": "tools/gen/town_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; general medieval-town genre only, no copied design)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual shell of the town kit; the collision proxies are one box per wall, see docs/TOWN-KIT.md.",
+  "group": "stall"
+}

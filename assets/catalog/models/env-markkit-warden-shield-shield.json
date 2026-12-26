@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-shield-shield",
+  "summary": "The tower shield 196 x 100 on the left arm (resting on the plinth, tilted 6 degrees) with a domed boss, gold rim and a sunken crest, and the grounded two-hand sword, 180 above the plinth.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

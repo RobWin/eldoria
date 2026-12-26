@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-wall-panel",
+  "summary": "Relief wall field 22 x 57: three sunk lancets with knot and chevron relief over a battered plinth, rune frieze and cornice. Fits the 22-stud bay between the pilasters at 44 and 72; scale x 0.82 / 1.27 for the 18 and 28 bays.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the bay, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

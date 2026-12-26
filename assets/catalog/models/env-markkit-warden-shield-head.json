@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-shield-head",
+  "summary": "Shield Warden, head 56 high: square-jawed face under a winged crest helm with brow guard, nasal bar and tall cheek plates, short forked beard.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-brazier",
+  "summary": "Fire bowl 5 wide on an octagonal stone foot with iron claws and layered flames.",
+  "category": "prop",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "light",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor, centre. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

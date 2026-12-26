@@ -12,9 +12,22 @@ Without any marker the realm computes its camps as before. Their enemies now gua
 
 | Attribute | Meaning |
 | --- | --- |
-| `GuardRadius` | Studs around the marker that the camp defends: 25 to 250, default 90. Enemies chase no farther, or half as far again for 8 s after being hit. They go up to a third beyond it to fight somebody right beside them, and watch somebody farther out for 5 s before they go back |
+| `GuardRadius` | Studs around the marker that the camp defends: 25 to 250. Without it `LeashRange` counts, else 90, and the area grows until it holds every enemy place. A value set by hand stays; the server log names a `SpawnPoint` outside it. Enemies chase no farther, or half as far again for 8 s after being hit. They go up to a third beyond it to fight somebody right beside them, and watch somebody farther out for 5 s before they go back |
 | `Boss` | `true`: the first enemy is a boss |
-| `GuardSite`, `GuardKind` | Loot stays locked until the camp is dead, see [EXPEDITION-DESIGN.md](EXPEDITION-DESIGN.md#how-to-mark-a-guarded-site) |
+| `GuardSite` | Loot stays locked until the camp is dead, see [EXPEDITION-DESIGN.md](EXPEDITION-DESIGN.md#how-to-mark-a-guarded-site). Child parts named `SpawnPoint` then replace the computed enemy places; these enemies stroll and walk no round, because a round lies on the terrain |
+| `GuardKind` | Who stands there, see the next table. Other values keep the default packs in turn |
+| `LeashRange` | Only without `GuardRadius`: the defended area in studs, 10 to 250 |
+| `WanderRadius` | How far a strolling enemy goes from its own place, at least 3 studs |
+| `AggroRange` | How far the enemies see, instead of the value of their kind |
+
+| `GuardKind` | Enemies | Boss with `Boss = true` |
+| --- | --- | --- |
+| `bandit` | Bandits and a wolf. In the combined place all of the people of the region: elf rogues, dwarf outlaws or orc raiders; bandits in the human region | Bandit Captain |
+| `orc`, `troll` | Orc raiders (there is no troll yet) | Goblin Warlord |
+| `goblin` | Goblins and a kobold | Goblin Warlord |
+| `undead` | Skeletons and a giant rat | Grave Knight |
+| `beast` | Wolves and a wild boar | in turn |
+| `orc_raiders`, `dwarf_outlaws`, `elf_rogues`, `raiders` | That people, or all three mixed | in turn |
 
 One `EnemyCamp` without `GuardSite` replaces **all** computed camps. Whoever sets one sets all of them.
 
@@ -30,7 +43,7 @@ One marker per point of the way. Patrols are added to the camps and replace noth
 | `Order` | Number of the point: 1, 2, 3 ... |
 | `Loop` | `true` on any point: a closed circle. Otherwise there and back |
 | `Boss` | `true` on any point: a boss leads |
-| `GuardKind` | Default `bandit`. `orc_raiders`, `dwarf_outlaws`, `elf_rogues` and `raiders` select figure packs; other values keep the default packs |
+| `GuardKind` | Default `bandit`. The values of the table above |
 
 - Three enemies walk in a column. If the first one dies, the next one leads.
 - **A single marker is a road guard:** three enemies stay there and watch.

@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-trunk-s",
+  "summary": "Great tree S: silver trunk with hollow root room, pointed door cut, twisting roots and eleven limbs.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "tree"
+  ],
+  "ids": [],
+  "notes": "Pivot: tree axis at ground level (site.y), door at -Y (glTF +Z). Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

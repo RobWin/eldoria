@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-stall-produce",
+  "summary": "Market stall 12 x 8 with red and cream striped awning, counter, crates of fruit, baskets and sacks.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "stall",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, ground z = 0, front (street side) at -Y (glTF +Z). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

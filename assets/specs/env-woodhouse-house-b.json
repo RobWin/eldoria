@@ -1,0 +1,368 @@
+{
+  "id": "env-woodhouse-house-b",
+  "category": "environment",
+  "description": "Plank shack: patched upright boards with straw stuffing, dark old thatch, lean-to with fodder and firewood.",
+  "maxTriangles": 30000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 10 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    26.67,
+    20.906,
+    24.175
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "walls",
+      "role": "structure",
+      "triangles": 996,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.3,
+        15.7,
+        20.96
+      ]
+    },
+    {
+      "name": "frames",
+      "role": "structure",
+      "triangles": 612,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.44,
+        16.72,
+        13.55
+      ]
+    },
+    {
+      "name": "rafters",
+      "role": "structure",
+      "triangles": 508,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.82,
+        17.87,
+        9.35
+      ]
+    },
+    {
+      "name": "roof",
+      "role": "structure",
+      "triangles": 2788,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        26.67,
+        20.81,
+        15.88
+      ]
+    },
+    {
+      "name": "floor",
+      "role": "structure",
+      "triangles": 12,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.2,
+        14.6,
+        0.0
+      ]
+    },
+    {
+      "name": "straw",
+      "role": "detail",
+      "triangles": 524,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        23.59,
+        16.46,
+        10.87
+      ]
+    },
+    {
+      "name": "props",
+      "role": "detail",
+      "triangles": 736,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.28,
+        4.46,
+        4.0
+      ]
+    },
+    {
+      "name": "strands",
+      "role": "detail",
+      "triangles": 99,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.32,
+        17.26,
+        2.27
+      ]
+    },
+    {
+      "name": "furniture",
+      "role": "detail",
+      "triangles": 922,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        15.77,
+        13.22,
+        3.51
+      ]
+    },
+    {
+      "name": "hearth",
+      "role": "detail",
+      "triangles": 126,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.66,
+        4.65,
+        1.08
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-woodhouse-house-b-collision.glb",
+    "proxies": [
+      {
+        "name": "COL 01 wall front 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 02 wall front 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 03 wall front 3",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 04 wall front 4",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 05 wall front 5",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 06 wall front 6",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 07 wall back 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 08 wall back 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 09 wall back 3",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 10 wall back 4",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 11 wall left 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 12 wall right 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 13 gable left 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 14 gable left 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 15 gable right 1",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 16 gable right 2",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 17 roof front",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 18 roof back",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 19 floor",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 20 lean-to post",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 21 lean-to post",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 22 lean-to post",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 23 lean-to roof",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 24 woodpile",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 25 fodder heap",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 26 bed",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 27 table",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 28 hearth",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes (tilted ones for the roofs); visual meshes CanCollide = false; the leaves have an own Collider part, see docs/OPENABLES.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet",
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Blacktusk | trim sheet",
+      "Greenvale | trim sheet"
+    ],
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png",
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "note": "both sheets already uploaded (assets/studio/trim-sheet-ids.json); nothing new generated; one sheet per mesh; colour variation by choosing different boards of a cell",
+    "vertexColour": "Col: grey ambient occlusion only; not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-woodhouse-house-b.blend",
+  "generator": "tools/gen/wood_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. Placement, hinges, colliders and collision boxes: tools/studio/vr_woodhouse_data.luau (generated). Visual meshes CanCollide = false."
+}

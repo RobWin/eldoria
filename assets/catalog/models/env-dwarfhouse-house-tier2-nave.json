@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-house-tier2-nave",
+  "summary": "Second tier of the corner dwelling, nave face 20 x 15.5 (stands on the 17.5 roof, set back 6): two lit slits, blind portal, hexagon light, bronze hearth vent with ember glow, skirting and cornice. Relief below 1.0.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom of the tier, centre of the width, on the face plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

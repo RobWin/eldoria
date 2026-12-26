@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-rock-talus",
+  "summary": "Fallen blocks and scree tongue 44 x 26, 15 high, for the foot of the cliffs and the terrace corners.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cliff",
+    "dwarfkit",
+    "kit",
+    "modular",
+    "rock"
+  ],
+  "ids": [],
+  "notes": "Pivot: ground, centre. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

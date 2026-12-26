@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-house-facade-nave",
+  "summary": "Rock-hewn house facade 24 x 17.5 for the nave side of a corner dwelling: plinth, corner pilasters, cornice, blind slab portal with stepped lintel, two slits, two lamp niches, two hexagon lights, rune band. Symmetric, so it also serves the mirrored corner. Relief below 1.0.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the facade, on the facade plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-bridge-segment",
+  "summary": "Bridge bay 20 wide, 19 long (pier centre to pier centre): paved deck, angular arch, battered half piers down to -30, panelled parapets 3.2 high. Scale y 0.842 for the 16-stud end bays.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "bridge",
+    "dwarfkit",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: deck level, centre of the bay. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

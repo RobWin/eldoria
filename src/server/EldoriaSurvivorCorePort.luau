@@ -993,10 +993,14 @@ function Port.adoptEnemy(model, config, post)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
+	-- Values of the camp marker (validated by RealmPlan.mobOverrides) win over those of the enemy kind.
+	for name, value in pairs(config.MobOverrides or {}) do
+		model:SetAttribute(name, value)
+	end
 	local ok, state = pcall(Mobs.adopt, model, {
 		template = config.Template or config.Name,
 		boss = if config.Boss then config.Name else nil,
-		sight = config.AggroRange,
+		sight = (config.MobOverrides and config.MobOverrides.AggroRange) or config.AggroRange, -- the brain reads no attribute
 		walkSpeed = config.WalkSpeed,
 		group = if post then post.group else nil,
 		post = post,
