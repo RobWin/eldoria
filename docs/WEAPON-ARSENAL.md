@@ -38,6 +38,13 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
 - Models are built in batches from shared families (below), one batch per worker with plan
   check and acceptance. Uploads and Studio wiring: only with the owner's explicit yes per batch.
 
+**Redesign of 2026-12-26.** The owner's RobelioR redesign replaces the older art direction (procedural
+textures, baked PBR maps) for restyled weapons. A restyled weapon is derived from the owner's design sheets in a
+chunky toy style, carries its colour as flat vertex colours (no textures, no metal gloss, no bake stack) and
+keeps all detail (bevels, ridge, wraps, gems) as geometry. First piece: `eldoria-weapon-toy-longsword-v1`
+(`tools/gen/build_toy_sword.py`, reusable parts in `tools/gen/toy_weapon_lib.py`); local candidate only, not
+uploaded, not in Studio.
+
 ## Families (shared parametric base shapes)
 
 | Family | Covers |

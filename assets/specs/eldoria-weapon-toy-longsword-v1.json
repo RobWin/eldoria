@@ -1,0 +1,104 @@
+{
+  "id": "eldoria-weapon-toy-longsword-v1",
+  "kind": "WEAPON",
+  "name": "Human toy longsword v1 (RobelioR sheet style)",
+  "category": "weapon",
+  "weaponType": "longsword",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "scope": "procedural toy-style rebuild from the owner's design sheets; local FBX + GLB only; no Studio, no upload, no src/ edits",
+  "source": "assets/source/eldoria-weapon-toy-longsword-v1.blend",
+  "generator": "tools/gen/build_toy_sword.py",
+  "partsLibrary": "tools/gen/toy_weapon_lib.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "derived from the owner's RobelioR design sheets",
+  "provenanceNote": "geometry tables only; the private sheets (weapons-race-kit, weapons-rarity-kit, sheet-11) were looked at for judging the shape, no pixel is copied into the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "blenderVersionNote": "mise.toml pins 5.2.5",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; pommel end y=-0.240, tip y=1.075 (same as longsword v3); symmetric in X and Z",
+  "triangles": 978,
+  "maxTriangles": 3000,
+  "meshSha256": "908ed8f106bbe12ad7b6b209070e5d73c49bd6fa26895b2643872f9c4cc895a6",
+  "materials": 8,
+  "materialNames": [
+    "Toy | steel light",
+    "Toy | steel mid",
+    "Toy | steel dark",
+    "Toy | gold",
+    "Toy | gold dark",
+    "Toy | leather light",
+    "Toy | leather dark",
+    "Toy | blue"
+  ],
+  "colour": "flat palette as vertex colours from material base colours; no texture, no metalness/roughness maps, no bake",
+  "bbox": {
+    "min": [
+      -0.069,
+      -0.24,
+      -0.2222
+    ],
+    "max": [
+      0.069,
+      1.075,
+      0.2222
+    ],
+    "sizeM": [
+      0.138,
+      1.315,
+      0.4444
+    ]
+  },
+  "dimensionsStuds": [
+    0.493,
+    4.696,
+    1.587
+  ],
+  "measure": {
+    "guardSpanM": 0.4444,
+    "bladeWidthM": 0.296,
+    "bladeThicknessM": 0.034,
+    "tipY": 1.075,
+    "v3GuardSpanM": 0.4478,
+    "guardSpanVsV3Pct": -0.8
+  },
+  "orientation": {
+    "status": "same export recipe as longsword v3, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True",
+    "emblemAndGems": "identical on both faces (+/-X)"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-longsword-v1/eldoria-weapon-toy-longsword-v1.fbx",
+      "rawBboxMinCm": [
+        -6.9,
+        -22.22,
+        -24.0
+      ],
+      "rawBboxMaxCm": [
+        6.9,
+        22.22,
+        107.5
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": [],
+      "pass": true
+    }
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes"
+  ]
+}

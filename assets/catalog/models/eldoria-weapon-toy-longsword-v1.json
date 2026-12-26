@@ -1,0 +1,9 @@
+{
+  "id": "eldoria-weapon-toy-longsword-v1",
+  "summary": "Human knight one-handed sword in the chunky toy style of the owner's RobelioR design sheets: broad faceted steel blade with centre ridge, gold crossguard with blue gems on both faces, wrapped brown grip, faceted gold pommel with a small blue gem. One mesh with flat vertex colours, no textures. Built locally only: not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": ["human"],
+  "tags": ["longsword", "sword", "one-handed", "toy-style", "vertex-colour", "knight"],
+  "ids": [],
+  "notes": "Local candidate (generator tools/gen/build_toy_sword.py, parts in tools/gen/toy_weapon_lib.py). Not uploaded, not imported, not placed, not walk-tested; frame follows longsword v3 but is Studio-unverified."
+}
