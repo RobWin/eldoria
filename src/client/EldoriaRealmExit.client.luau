@@ -22,15 +22,15 @@ end
 local Config = require(Eldoria:WaitForChild("ExpeditionConfig"))
 local UiTheme = require(Eldoria:WaitForChild("UiTheme"))
 local UiKit = require(script.Parent:WaitForChild("UiKit"))
+local Loc = require(Eldoria:WaitForChild("Loc"))
 local exitRemote = Eldoria:WaitForChild("RealmExitRequest")
 
 local TOGGLE_KEY = Enum.KeyCode.H
 local REFRESH_SECONDS = 0.25
-local LOST = "Lost: all you carry or wear beyond the starter kit, also gear you brought, and this run's loot."
-local KEPT =
-	"Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it."
-
 local player = Players.LocalPlayer
+local function t(key: string, args: any?): string
+	return Loc.format(key, args, player.LocaleId) or key
+end
 local UiLayout = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("UiLayout"))
 local palette = UiTheme.palette
 local color = UiKit.color
@@ -83,7 +83,7 @@ end
 local dialog, content = UiKit.panel({
 	parent = gui,
 	name = "RealmExitDialog",
-	title = "Leave the realm",
+	title = t("exit.title"),
 	size = UDim2.fromOffset(420, 250),
 	position = UDim2.fromScale(0.5, 0.5),
 	anchorPoint = Vector2.new(0.5, 0.5),
@@ -94,8 +94,8 @@ CollectionService:AddTag(dialog, "EldoriaCursorPanel") -- frees the mouse cursor
 local lostLabel = label(content, "Lost", 12, 40, palette.danger)
 local keptLabel = label(content, "Kept", 56, 58, palette.success)
 local ruleLabel = label(content, "Rule", 118, 42, palette.text)
-lostLabel.Text = LOST
-keptLabel.Text = KEPT
+lostLabel.Text = t("exit.lost")
+keptLabel.Text = t("exit.kept")
 
 -- Not a cursor panel: the player must still be able to aim during the channel.
 -- Its own gui with the default insets, so that it shares the coordinates of the top-centre stack.
@@ -168,7 +168,7 @@ button(
 		dialog.Visible = false
 	end
 ).Text =
-	"Stay"
+	t("exit.stay")
 button(
 	progressContent,
 	"Cancel",
@@ -178,26 +178,25 @@ button(
 	palette.text,
 	cancelChannel
 ).Text =
-	"Cancel [H]"
+	t("exit.cancel")
 
 local function render()
 	local running = player:GetAttribute("ExpeditionState") ~= nil
-	local name = if running then "Abort run" else "Return to hub"
+	local name = if running then t("exit.abort") else t("exit.return")
 	openButton.Text = name .. " [H]"
 	confirmButton.Text = name
 	ruleLabel.Text = if running
-		then string.format(
-			"Takes %d seconds. Damage cancels it, and it cannot start within %d seconds after damage.",
-			Config.ABORT_CHANNEL_SECONDS,
-			Config.ABORT_DAMAGE_LOCK_SECONDS
+		then t(
+			"exit.rule_run",
+			{ seconds = Config.ABORT_CHANNEL_SECONDS, lock = Config.ABORT_DAMAGE_LOCK_SECONDS }
 		)
-		else "No run is active: you travel back right away."
+		else t("exit.rule_idle")
 	local left = abortSecondsLeft()
 	progress.Visible = left ~= nil
 	openButton.Visible = left == nil
 	if left ~= nil then
 		dialog.Visible = false
-		progressLabel.Text = "Leaving the run: " .. left .. "s. Stay unharmed."
+		progressLabel.Text = t("exit.countdown", { seconds = left })
 	end
 end
 

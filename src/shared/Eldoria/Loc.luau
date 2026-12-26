@@ -192,6 +192,76 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
 
+	-- Leaving a realm (EldoriaRealmExit dialog).
+	["exit.title"] = { en = "Leave the realm", de = "Das Reich verlassen" },
+	["exit.lost"] = {
+		en = "Lost: all you carry or wear beyond the starter kit, also gear you brought, and this run's loot.",
+		de = "Verloren: Alles, was du trägst oder angelegt hast, außer der Startausrüstung, auch mitgebrachte Ausrüstung und die Beute dieser Expedition.",
+	},
+	["exit.kept"] = {
+		en = "Kept: your settlement chest, with the loot you extracted. It is not saved: leaving the game loses it.",
+		de = "Behalten: Deine Siedlungstruhe samt der extrahierten Beute. Sie wird nicht gespeichert: Wenn du das Spiel verlässt, ist sie verloren.",
+	},
+	["exit.abort"] = { en = "Abort run", de = "Expedition abbrechen" },
+	["exit.return"] = { en = "Return to hub", de = "Zurück ins Zentrum" },
+	["exit.stay"] = { en = "Stay", de = "Bleiben" },
+	["exit.cancel"] = { en = "Cancel [H]", de = "Stoppen [H]" },
+	["exit.rule_run"] = {
+		en = "Takes {seconds} seconds. Damage cancels it, and it cannot start within {lock} seconds after damage.",
+		de = "Dauert {seconds} Sekunden. Schaden unterbricht es, und nach Schaden kann es {lock} Sekunden lang nicht beginnen.",
+	},
+	["exit.rule_idle"] = {
+		en = "No run is active: you travel back right away.",
+		de = "Es läuft keine Expedition: Du reist sofort zurück.",
+	},
+	["exit.countdown"] = {
+		en = "Leaving the run: {seconds}s. Stay unharmed.",
+		de = "Du brichst ab: {seconds} s. Lass dich nicht treffen.",
+	},
+
+	-- Loot containers and travelling between places.
+	["loot.found"] = { en = "Found {items}!", de = "Gefunden: {items}!" },
+	["travel.confirm"] = {
+		en = "Your carried stash and worn gear travel with you. Trigger the gate again within {seconds} seconds to depart",
+		de = "Dein Gepäck und deine getragene Ausrüstung reisen mit dir. Löse das Tor innerhalb von {seconds} Sekunden noch einmal aus, um aufzubrechen",
+	},
+	["travel.no_destination"] = {
+		en = "This gate leads nowhere yet",
+		de = "Dieses Tor führt noch nirgendwohin",
+	},
+	["travel.not_loaded"] = { en = "Your profile is still loading", de = "Dein Profil lädt noch" },
+	["travel.dead"] = { en = "You cannot do that right now", de = "Das geht gerade nicht" },
+	["travel.out_of_range"] = { en = "Move closer to the gate", de = "Geh näher an das Tor heran" },
+	["travel.no_race"] = {
+		en = "Choose your race in front of the gate first",
+		de = "Wähle zuerst vor dem Tor dein Volk",
+	},
+	["travel.not_removed"] = {
+		en = "Your backpack and equipment could not be packed; nothing was sent",
+		de = "Rucksack und Ausrüstung konnten nicht verpackt werden; es wurde nichts gesendet",
+	},
+	["travel.travelling"] = { en = "You are already travelling", de = "Du bist bereits unterwegs" },
+	["travel.arriving"] = {
+		en = "Your settlement chest is still on its way",
+		de = "Deine Siedlungstruhe ist noch unterwegs",
+	},
+	["travel.busy"] = { en = "Please wait a moment", de = "Bitte warte einen Moment" },
+	["travel.cooldown"] = { en = "Please wait a moment", de = "Bitte warte einen Moment" },
+	["travel.studio"] = {
+		en = "This Studio session cannot travel between places; nothing was changed",
+		de = "Diese Studio-Sitzung kann nicht zwischen Orten reisen; es wurde nichts verändert",
+	},
+	["travel.not_ready"] = { en = "The gates are not ready yet", de = "Die Tore sind noch nicht bereit" },
+	["travel.invalid"] = {
+		en = "Your settlement chest cannot travel; nothing was changed",
+		de = "Deine Siedlungstruhe kann nicht reisen; es wurde nichts verändert",
+	},
+	["travel.returning"] = { en = "Returning to the hub", de = "Du kehrst ins Zentrum zurück" },
+	["travel.no_way_back"] = {
+		en = "Studio: this realm was not reached through the hub, so there is no way back; your stash is kept.",
+		de = "Studio: Dieses Reich wurde nicht über das Zentrum betreten, deshalb gibt es keinen Rückweg; dein Lager bleibt erhalten.",
+	},
+
 	["hideout.title"] = { en = "Hideout", de = "Versteck" },
 	["hideout.stage_line"] = {
 		en = "Stage: {stage} - stash grid {width} x {height}",
