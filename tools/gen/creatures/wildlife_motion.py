@@ -436,14 +436,14 @@ def lie_clip(dur, fold_f, fold_b, necks, pitches, tail=(6, 5, 3), breath=(0.8, 0
     for stage, at in LIE_DOWN:
         rows.append((at, d(stage, neck_at.get(stage)), {"pitch": pitches[stage]}))
     rows += [(0.29, d("down", a), {}), (0.40, d("down", b), {}), (0.56, d("down", c), {"roll": 1}),
-             (0.72, d("down", c), {"roll": 1}), (0.79, d("down", a), {})]
+             (0.72, d("down", c), {"roll": 1}), (0.76, d("down", a), {})]
     for stage, at in LIE_UP:
         rows.append((at, d(stage, neck_at.get(stage)), {"pitch": pitches[stage]}))
     return keyed(dur, scaled(rows, dur), layers=[breathing(*breath), tail_flick(*tail)])
 
 
-DEER_FOLD = ((100, -150), (40, -100))
-DEER_LIE_PITCH = {"m0": -1.1, "k1": -6.6, "m1": -18.8, "k2": -20.0, "m2": -26.6, "front": -33.7, "m3": -26.7, "half": -18.9, "m4": -10.1, "m5": -10.2, "rise": -18.8, "m6": -26.6}  # solved by solve_lie_pitch.py
+DEER_FOLD = ((68, -175), (82, 0))
+DEER_LIE_PITCH = {"m0": -1.3, "k1": -8.0, "m1": -18.0, "k2": -18.3, "m2": -21.4, "front": -26.1, "m3": -32.0, "half": -34.8, "m4": -28.7, "m5": -31.3, "rise": -34.3, "m6": -31.0}  # solved by solve_lie_pitch.py
 
 
 def _deer_lie():  # 14 s: kneel, lie, rest and look, rise (hind legs first)
