@@ -116,11 +116,12 @@ else English, the same rule as the localization slice (#202). Eight lines per la
 | 7 | Another one for the crows. | Noch einer für die Krähen. |
 | 8 | Pathetic. | Erbärmlich. |
 
-- English: Kokoro-82M v1.0 (Apache-2.0), voice `bm_lewis`, speed 1.35.
-- German: Piper `de_DE-thorsten-high` or `de_DE-thorsten_emotional-medium` (dataset CC0, says the model card), length scale 0.8;
-  the owner still picks the mood. The Karlsson voice was left out: its card names no licence.
-  Open point before a public release: the cards say both models were finetuned from the English `lessac` voice; check its terms.
-- Both: ffmpeg lowers the pitch to 0.8 at the same length, adds a quieter copy at 0.6 below, more bass and a short echo.
+- Both languages: Supertonic 3 (sherpa-onnx release `sherpa-onnx-supertonic-3-tts-int8-2026-05-11`), speaker id 9, speed 1.05
+  to 1.3. The owner chose this voice on 2026-12-26. It is deep by itself: no pitch effect, only the loudness is matched.
+  Earlier versions (Piper in German, Kokoro in English) were pitched down; the owner rejected the German one as distorted
+  and too slow.
+- Licence of Supertonic 3: [OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE). It claims no rights in
+  the output, but asks for a notice that the content is machine generated: add it to the game description before a release.
 
 Next: the owner uploads the files ([limits](https://create.roblox.com/docs/audio/assets): 100 free imports per 30 days, 2,000
 with a verified ID), then the ids go into the two cues and the catalog as licence `Own` with model, version and text.
@@ -129,7 +130,7 @@ with a verified ID), then the ids go into the two cues and the catalog as licenc
 
 1. Check the licence. Accepted ones are listed in `assets/catalog/roblox-audio-asset-ids.md`; never non-commercial.
 2. Creator Store: copy the id. Own file: the owner uploads it and grants the experience access to it.
-3. Add the catalog row, then `"rbxassetid://<id>"` to the `ids` of the cue. Up to 6 variants per cue.
+3. Add the catalog row, then `"rbxassetid://<id>"` to the `ids` of the cue. Up to 8 variants per cue.
 4. `lune run tests/run.luau` fails when an id has no complete row.
 
 A cue without ids is silent. All cues have a first set from the Creator Store, chosen by description and not yet heard.
