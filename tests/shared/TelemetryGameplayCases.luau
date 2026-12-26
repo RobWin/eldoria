@@ -468,7 +468,7 @@ local cases: { Case } = {
 				"deps.notify(player,",
 			}, "harvest")
 			ordered(server, {
-				"local ok, reason = SurvivorCorePort.craft(player, recipeId)",
+				"local ok, reason, level = SurvivorCorePort.craft(player, recipeId)",
 				"if not ok then",
 				"TelemetryHub.crafted(player, recipeId)",
 			}, "craft")

@@ -162,12 +162,14 @@ local function makeCloseButton(panel)
 end
 
 -- options: gui (the existing ScreenGui), kit (UiKit), onCraft(recipeId) (fires the existing remote),
+-- recipeLock(recipe) -> text or nil (optional; a locked recipe shows the text and cannot be crafted),
 -- onLook(sheetFrame) (opens the look panel, which closes with the sheet).
 -- Returns { toggleSheet, toggleCraft, setInventory, isSheetOpen, isCraftOpen }.
 function CharacterSheet.init(options)
 	local gui = options.gui
 	local kit = options.kit
 	local onCraft = options.onCraft
+	local recipeLock = options.recipeLock
 	local onLook = options.onLook
 	local player = Players.LocalPlayer
 
@@ -609,6 +611,19 @@ function CharacterSheet.init(options)
 				position = UDim2.fromOffset(8, 4),
 			})
 			nameLabel.ZIndex = 8
+			local lock = if recipeLock then recipeLock(recipe) else nil
+			if lock then
+				local lockLabel = makeLabel(row, {
+					name = "Lock",
+					text = lock,
+					textSize = 12,
+					color = palette.danger,
+					xAlign = Enum.TextXAlignment.Right,
+					size = UDim2.new(1, -16, 0, 18),
+					position = UDim2.fromOffset(8, 4),
+				})
+				lockLabel.ZIndex = 8
+			end
 
 			local ids = ingredientOrder(recipe)
 			for index, itemId in ipairs(ids) do
@@ -656,7 +671,7 @@ function CharacterSheet.init(options)
 			resultSlot.frame.ZIndex = 8
 			resultSlot.setItem(recipeId, kit.shownRarity(recipeId))
 
-			local can = UiLayout.canCraft(recipe, inventory)
+			local can = lock == nil and UiLayout.canCraft(recipe, inventory)
 			local craftBtn = Instance.new("TextButton")
 			craftBtn.Name = "Craft"
 			craftBtn.AnchorPoint = Vector2.new(1, 0.5)
@@ -674,7 +689,7 @@ function CharacterSheet.init(options)
 			btnCorner.CornerRadius = UDim.new(0, 6)
 			btnCorner.Parent = craftBtn
 			craftBtn.MouseButton1Click:Connect(function()
-				if UiLayout.canCraft(recipe, inventory) and onCraft then
+				if lock == nil and UiLayout.canCraft(recipe, inventory) and onCraft then
 					onCraft(recipeId)
 				end
 			end)

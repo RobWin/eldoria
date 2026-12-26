@@ -13,15 +13,40 @@ local function add(name: string, run: (any) -> ())
 	table.insert(cases, { name = "HideoutRules: " .. name, run = run })
 end
 
-add("purchase gate: Studio, hub or sandbox, settlement chest", function(ctx)
+add("purchase gate: hub or sandbox with a settlement chest, live and in Studio", function(ctx)
 	local r = ctx.rules
-	eq(r.canPurchase({ role = "hub", settlementChest = true }, true), true, "hub in Studio")
-	eq(r.canPurchase({ role = "sandbox", settlementChest = true }, true), true, "sandbox in Studio")
-	eq(r.canPurchase({ role = "hub", settlementChest = true }, false), false, "not Studio")
-	eq(r.canPurchase({ role = "realm", settlementChest = true }, true), false, "realm")
-	eq(r.canPurchase({ role = "hub", settlementChest = false }, true), false, "no chest")
-	eq(r.canPurchase({ role = "hub" }, true), false, "chest flag absent")
-	eq(r.canPurchase(nil, true), false, "no boot")
+	eq(r.canPurchase({ role = "hub", settlementChest = true }), true, "hub")
+	eq(r.canPurchase({ role = "sandbox", settlementChest = true }), true, "sandbox")
+	eq(r.canPurchase({ role = "realm", settlementChest = true }), false, "realm")
+	eq(r.canPurchase({ role = "hub", settlementChest = false }), false, "no chest")
+	eq(r.canPurchase({ role = "hub" }), false, "chest flag absent")
+	eq(r.canPurchase(nil), false, "no boot")
+	local wiring = ctx.read("src/server/EldoriaSettlement.server.luau")
+	assert(not string.find(wiring, "MarketplaceService", 1, true), "no Robux path")
+end)
+
+add("fallback plots: Studio when none fits, live only in a hub without any HomePlot", function(ctx)
+	local use = ctx.rules.useFallbackPlots
+	local hub, sandbox = { role = "hub" }, { role = "sandbox" }
+	eq(use(hub, false, 0, 0), true, "live hub without plots")
+	eq(use(hub, false, 3, 0), false, "live hub whose plots are too small keeps its answer: no plot")
+	eq(use(hub, false, 3, 2), false, "live hub with plots")
+	eq(use(sandbox, false, 0, 0), false, "live sandbox")
+	eq(use({ role = "realm" }, false, 0, 0), false, "realm")
+	eq(use(nil, false, 0, 0), false, "no boot")
+	eq(use(sandbox, true, 0, 0), true, "Studio sandbox")
+	eq(use(hub, true, 3, 0), true, "Studio, none fits")
+	eq(use(hub, true, 3, 1), false, "Studio with a plot")
+	local wiring = ctx.read("src/server/EldoriaSettlement.server.luau")
+	assert(
+		string.find(
+			wiring,
+			"HideoutRules.useFallbackPlots(placeBoot, RunService:IsStudio(), #parts, #picked)",
+			1,
+			true
+		),
+		"the wiring asks the rule"
+	)
 end)
 
 add("stash prompt: owner, standing, in range", function(ctx)

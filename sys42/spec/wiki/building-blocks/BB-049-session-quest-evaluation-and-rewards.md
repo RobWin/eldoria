@@ -4,7 +4,7 @@ type: "building-block"
 title: "Session quest evaluation and rewards"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-20"
+updated: "2026-12-25"
 sources: ["[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","exploration","current-architecture"]
@@ -21,7 +21,7 @@ superseded-by:
 
 ## Purpose / Responsibility
 
-Eldoria defines and pays rewards; adopted Quests receives empty upstream rewards. In-memory once-per-user/quest guard; resets across server sessions. Do not enable durable economy or one-time rewards before #12. Read-only quest UI; no upstream accept/turn-in remote.
+Eldoria defines and pays rewards; adopted Quests receives empty upstream rewards. In-memory once-per-user/quest guard; resets across server sessions. The quest goblin_trouble also pays 5 gold (the item BanditCoin), again on every server. Do not enable durable economy or one-time rewards before #12. Read-only quest UI; no upstream accept/turn-in remote.
 
 ## Evidence and location
 

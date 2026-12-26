@@ -1446,14 +1446,15 @@ table.insert(cases, {
 	run = function(s)
 		local g = s.grips
 		local count = 0
+		local rolled = { AxeOrcCleaver = true, HammerHumanWarhammer = true, SpearHalberd = true }
 		for id, override in pairs(g.byItem) do
 			count += 1
 			assert(s.defs.byId[id] ~= nil, "override for unknown item " .. id)
 			for field, value in pairs(override) do
-				assert(id == "AxeOrcCleaver" and field == "gripRollDeg" and value == 180, id .. "." .. field)
+				assert(rolled[id] and field == "gripRollDeg" and value == 180, id .. "." .. field)
 			end
 		end
-		assert(count == 1 and g.byItem.AxeOrcCleaver ~= nil, "exactly the cleaver override")
+		assert(count == 3, "exactly the three rolled items")
 		for _, weaponType in ipairs({ "sword", "axe", "spear", "hammer", "dagger", "unknown" }) do
 			local base, item = g.get(weaponType), g.getForItem(weaponType, "IronSword")
 			for field, value in pairs(base) do

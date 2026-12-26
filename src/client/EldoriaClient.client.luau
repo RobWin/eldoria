@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local ItemData = require(ReplicatedStorage.Eldoria.ItemData)
 local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local Loc = require(ReplicatedStorage.Eldoria.Loc)
+local PlaceConfig = require(ReplicatedStorage.Eldoria.PlaceConfig)
 local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local QuickHeal = require(script.Parent:WaitForChild("QuickHeal", 10))
 local BowAmmo = require(script.Parent:WaitForChild("BowAmmo", 10))
@@ -287,6 +288,15 @@ local function ingredientText(ingredients)
 	return table.concat(parts, ", ")
 end
 
+-- Text of a recipe the workbench does not allow yet, else nil. The level comes from the server as an attribute; a realm
+-- has no settlement, so its gated recipes are shown as hub-only. The server refuses such a craft by itself.
+local WORKBENCH_ATTRIBUTE = "EldoriaWorkbenchLevel"
+local hasSettlement = PlaceConfig.boot(game.PlaceId, game.GameId).settlementChest
+local function recipeLock(recipe)
+	local key, level = UiLayout.recipeLock(recipe, player:GetAttribute(WORKBENCH_ATTRIBUTE), hasSettlement)
+	return if key then Loc.format(key, { level = level }, player.LocaleId) or key else nil
+end
+
 local function refreshCrafting()
 	for _, child in ipairs(craftList:GetChildren()) do
 		if child:IsA("Frame") then
@@ -321,7 +331,8 @@ local function refreshCrafting()
 		ingLabel.Position = UDim2.fromOffset(10, 28)
 		ingLabel.Size = UDim2.new(1, -90, 0, 30)
 		ingLabel.BackgroundTransparency = 1
-		ingLabel.Text = ingredientText(recipe.Ingredients)
+		local lock = recipeLock(recipe)
+		ingLabel.Text = ingredientText(recipe.Ingredients) .. (if lock then "\n" .. lock else "")
 		ingLabel.TextColor3 = TEXT_DIM
 		ingLabel.Font = Enum.Font.Gotham
 		ingLabel.TextSize = 12
@@ -329,7 +340,7 @@ local function refreshCrafting()
 		ingLabel.TextXAlignment = Enum.TextXAlignment.Left
 		ingLabel.Parent = row
 
-		local canCraft = true
+		local canCraft = lock == nil
 		for itemId, count in pairs(recipe.Ingredients) do
 			if (inventory[itemId] or 0) < count then
 				canCraft = false
@@ -366,6 +377,14 @@ Remotes.SyncInventory.OnClientEvent:Connect(function(inv)
 	end
 	if charSheet then
 		charSheet.setInventory(inv)
+	end
+end)
+player:GetAttributeChangedSignal(WORKBENCH_ATTRIBUTE):Connect(function()
+	if craftPanel.Visible then
+		refreshCrafting()
+	end
+	if charSheet then
+		charSheet.setInventory(inventory) -- redraws the open crafting panel
 	end
 end)
 
@@ -508,6 +527,7 @@ task.spawn(function()
 			onCraft = function(recipeId)
 				Remotes.CraftRequest:FireServer(recipeId)
 			end,
+			recipeLock = recipeLock,
 			onLook = onLook,
 		})
 	end)

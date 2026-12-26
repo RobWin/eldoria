@@ -9,8 +9,12 @@
 --   CampDefs.build(DR, getItem, content?)    -> (Set?, { Problem })   never throws; nil Set = "do not activate"
 --   CampDefs.describeProblems(problems)      -> { string }            one readable line per problem
 --
--- ALL NUMBERS BELOW ARE PROVISIONAL until the economy pass (#20). There is no Gold item: costGold is a future
--- balance per #10. Shipped content has NO paidOption; a paidOption is only legal with an earnable path and must
+-- ALL NUMBERS BELOW ARE PROVISIONAL until the economy pass (#20). costGold is an amount of the gold item BanditCoin
+-- (display name "Gold"); it is never listed in costMaterials (a separate balance is still open, #10).
+-- The workbench rows equal Settlement.UPGRADE_COSTS and are the prices the game charges. The stash tier, camp level and
+-- land costs are provisional camp values that nothing charges: the hideout stages a player builds today cost
+-- Hideout.COSTS, which are cheaper test values and differ on purpose.
+-- Shipped content has NO paidOption; a paidOption is only legal with an earnable path and must
 -- never be tradable (ADR 0018, FR-007).
 export type Set = {
 	stashTiers: { any },
@@ -220,13 +224,13 @@ function CampDefs.content(): any
 				{}
 			),
 			upgrade("camp.workbench.1", "workbench", 1, 0, {}, {}, {}),
-			-- Workbench 2 and 3 cost exactly Settlement.UPGRADE_COSTS[1] and [2] (a test pins this).
+			-- Workbench 2 and 3 cost exactly Settlement.UPGRADE_COSTS[1] and [2], BanditCoin as costGold (pinned by a test).
 			upgrade(
 				"camp.workbench.2",
 				"workbench",
 				2,
-				0,
-				{ mat("Wood", 20), mat("Stone", 10) },
+				3,
+				{ mat("Wood", 10), mat("Stone", 5) },
 				{ "camp.workbench.1", "camp.level.2" },
 				{}
 			),
@@ -234,8 +238,8 @@ function CampDefs.content(): any
 				"camp.workbench.3",
 				"workbench",
 				3,
-				0,
-				{ mat("Stone", 30), mat("Herb", 10) },
+				6,
+				{ mat("Stone", 15), mat("Herb", 5) },
 				{ "camp.workbench.2", "camp.level.3" },
 				{}
 			),

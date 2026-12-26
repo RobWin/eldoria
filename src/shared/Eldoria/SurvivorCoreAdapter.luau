@@ -623,6 +623,8 @@ function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarant
 	return defs, rejected
 end
 
+Adapter.MAX_WORKBENCH_LEVEL = 3 -- pinned to Settlement.MAX_LEVEL by a test
+
 export type RecipeIngredient = { item: string, count: number }
 export type RecipeDef = {
 	id: string,
@@ -637,7 +639,8 @@ export type RecipeDef = {
 -- coerces counts to >= 1), which would make a bad recipe cheaper or free. A recipe with ANY
 -- problem is rejected as a whole (reason + product id) and never partially registered.
 -- Pure: the input is not mutated. `items` is ItemData.Items (product and ingredients must be
--- registrable items, i.e. valid ids present in it).
+-- registrable items, i.e. valid ids present in it). The optional workbenchLevel is checked here (a bad one would leave
+-- the recipe open) but is not part of the vendor def; the Port gates it with workbenchAllows.
 function Adapter.toRecipeDefs(
 	recipes: { [any]: any },
 	items: { [any]: EldoriaDef }
@@ -671,6 +674,15 @@ function Adapter.toRecipeDefs(
 			reason = "recipe-not-a-table"
 		elseif type(recipe.Ingredients) ~= "table" then
 			reason = "ingredients-not-a-table"
+		elseif
+			recipe.workbenchLevel ~= nil
+			and not (
+				isInteger(recipe.workbenchLevel)
+				and recipe.workbenchLevel >= 2
+				and recipe.workbenchLevel <= Adapter.MAX_WORKBENCH_LEVEL
+			)
+		then
+			reason = "invalid-workbench-level"
 		else
 			local names: { string } = {}
 			for ingId, count in pairs(recipe.Ingredients) do
@@ -705,6 +717,16 @@ function Adapter.toRecipeDefs(
 		end
 	end
 	return defs, rejected
+end
+
+-- May a recipe be crafted with this workbench level? Without workbenchLevel always; with one only when the level is a
+-- number that reaches it, so an unknown level (nil, any other type, NaN) refuses.
+function Adapter.workbenchAllows(recipe: any, level: any): boolean
+	local needed = if type(recipe) == "table" then recipe.workbenchLevel else nil
+	if needed == nil then
+		return true
+	end
+	return type(needed) == "number" and type(level) == "number" and level >= needed
 end
 
 -- One slot per registrable item id: any valid v1 inventory then fits without overflow.

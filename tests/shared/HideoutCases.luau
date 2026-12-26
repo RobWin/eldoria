@@ -471,6 +471,11 @@ local cases: { Case } = {
 			end
 			eq(table.concat(ctx.record.STAGES, ","), table.concat(list, ","), "TransitRecord")
 			eq(table.concat(ctx.realmReturn.STAGES, ","), table.concat(list, ","), "RealmReturn")
+			eq(ctx.record.MAX_WORKBENCH, ctx.settlement.MAX_LEVEL, "TransitRecord workbench")
+			eq(ctx.realmReturn.MAX_WORKBENCH, ctx.settlement.MAX_LEVEL, "RealmReturn workbench")
+			local adapter = ctx.read("src/shared/Eldoria/SurvivorCoreAdapter.luau")
+			local recipes = string.match(adapter, "MAX_WORKBENCH_LEVEL = (%d+)")
+			eq(tonumber(recipes), ctx.settlement.MAX_LEVEL, "recipe level limit")
 		end,
 	},
 }
