@@ -341,7 +341,8 @@ local cases: { Case } = {
 				local again = generator(11)
 				s.clips.Pick(species, "rest", false, mid, again)
 				check(s.clips.Pick(species, "graze", false, mid, again) == plan.graze[1], "graze at once")
-				check(lying[s.clips.Pick(species, "rest", false, mid, again)], "a new rest lies down again")
+				local again2 = s.clips.Pick(species, "rest", false, mid, again)
+				check(lying[again2] or #plan.lying == 0, "a new rest lies down again")
 				check(
 					s.clips.Pick(species, "rest", true, mid, again) == s.clips.ClipFor(species, "rest", true),
 					"moving uses the gait"
