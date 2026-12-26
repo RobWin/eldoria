@@ -166,7 +166,7 @@ def end_gaps(world):
 
 # held lying pose of the non-wolf quadrupeds (a wolf keeps its sphinx pose): species -> highest knee above the ground
 # (studs) of the front knee; the checks fail on the old "leaping" folds
-POSE_KNEE_MAX = {"deer": 1.6, "roedeer": 1.6, "goat": 1.2, "sheep": 1.1, "cow": 1.5, "pig": 1.1}
+POSE_KNEE_MAX = {"deer": 0.8, "roedeer": 0.5, "goat": 0.5, "sheep": 0.5, "cow": 0.8, "pig": 0.6}
 HOOF_BACK = 0.3  # studs a hind hoof may be behind the rump line (the rearmost torso vertex)
 LEG_CROSS = 0.0  # lower legs of the front and the hind end must not intersect (BVH overlap count)
 UPPER_DOWN = -0.15  # the front upper leg points downward: y of its unit vector (shoulder -> knee) at most this
