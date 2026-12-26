@@ -687,6 +687,90 @@ add(
 	end
 )
 
+local function alphaOf(beam: any): number
+	return beam.Transparency.Keypoints[1].Value
+end
+
+add(
+	"world: ground runes stay where the cast began; the tip rune is gone at the release; fade ends fully clear",
+	function(s)
+		local w = s.makeWorld()
+		local V = w.Vector3
+		local tool = w.newTool(V.new(0, 5, -30))
+		local handle = tool:FindFirstChild("Handle")
+		local _, state = newLance(w, { groundY = 0, seed = 5, from = tool })
+		w.step(1 / 60)
+		local outer, inner = findPart(w, "RuneOuter"), findPart(w, "RuneInner")
+		local feet, tip = findPart(w, "RuneFeetDisc"), findPart(w, "RuneTipDisc")
+		local latched = outer.CFrame.Position
+		local latchedInner = inner.CFrame.Position
+		for index = 1, 20 do
+			handle.CFrame = w.CFrame.new(V.new(index * 0.3, 5, -30 + index * 0.2))
+			w.step(1 / 60)
+		end
+		expect(
+			(outer.CFrame.Position - latched).Magnitude < 1e-6,
+			"windup: the outer ring ignores the moving tip"
+		)
+		expect(
+			(inner.CFrame.Position - latchedInner).Magnitude < 1e-6,
+			"windup: the inner ring ignores the moving tip"
+		)
+		for _, disc in ipairs({ feet, tip }) do
+			expect(disc.TextureSpeed == 0, disc.Name .. ": TextureSpeed 0 (no scrolling)")
+		end
+		local tipSeen = alphaOf(tip) < 1
+		expect(tipSeen, "the tip rune is visible during the windup")
+		w.run(0.3) -- 21 frames so far, past the 0.55 s windup: in flight
+		expect(
+			(outer.CFrame.Position - latched).Magnitude < 1e-6,
+			"flight: the outer ring stays at the latched point"
+		)
+		expect(
+			(inner.CFrame.Position - latchedInner).Magnitude < 1e-6,
+			"flight: the inner ring stays latched"
+		)
+		expect(alphaOf(tip) == 1, "the tip rune is hidden in flight")
+		for _ = 1, 30 do
+			w.step(1 / 60)
+			expect(alphaOf(tip) == 1, "the tip rune never shows again")
+		end
+		w.run(0.4)
+		expect(alphaOf(feet) == 1, "after the fade the feet disc is clear")
+		for _, ring in ipairs({ outer, inner }) do
+			for _, beam in ipairs(ring:GetChildren()) do
+				if beam.ClassName == "Beam" then
+					expect(
+						alphaOf(beam) == 1,
+						ring.Name .. " " .. beam.Name .. " is fully transparent after the fade"
+					)
+				end
+			end
+		end
+		expect(runToImpact(w, state), "arrives")
+		w.Spells.stopAll()
+		expectClean(w, "latched runes")
+	end
+)
+
+add("world: without groundY the muzzle sigil follows the tip; lance glow beams do not scroll", function(s)
+	local w = s.makeWorld()
+	local V = w.Vector3
+	local tool = w.newTool(V.new(0, 5, -30))
+	local handle = tool:FindFirstChild("Handle")
+	newLance(w, { seed = 5, from = tool })
+	w.step(1 / 60)
+	local outer = findPart(w, "RuneOuter")
+	local before = outer.CFrame.Position
+	handle.CFrame = w.CFrame.new(V.new(6, 9, -30))
+	w.step(1 / 60)
+	expect((outer.CFrame.Position - before).Magnitude > 1, "the muzzle sigil follows the tip")
+	expect(findPart(w, "RuneTipDisc") == nil, "no tip rune without a ground")
+	local glow = findPart(w, "LanceGlowFront")
+	expect(glow ~= nil and glow.TextureSpeed == 0, "the textured lance beam has TextureSpeed 0")
+	w.Spells.stopAll()
+end)
+
 add(
 	"lance length: starts short, charges below the body gap, continuous at release, capped in flight",
 	function(s)

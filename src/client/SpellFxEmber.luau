@@ -61,6 +61,7 @@ local function addDisc(entry: Core.Entry, parent: BasePart, name: string, textur
 	beam.Segments = 1
 	beam.Texture = textureId
 	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureSpeed = 0 -- default 1 scrolls the texture and cuts the circle
 	beam.LightEmission = 1
 	beam.LightInfluence = 0
 	beam.Width0 = 0.1
@@ -184,6 +185,7 @@ function SpellFxEmber.rig(b: any, d: any)
 			beam.Segments = 1
 			beam.Texture = layer.texture
 			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.TextureSpeed = 0
 			beam.LightEmission = 1
 			beam.LightInfluence = 0
 			beam.Color = ColorSequence.new(color3(layer.color), color3(layer.color))
@@ -303,9 +305,14 @@ function SpellFxEmber.rig(b: any, d: any)
 	if groundY ~= nil then
 		tipDisc = addDisc(entry, body, "RuneTipDisc", EmberDefs.ownTextures[rd.tip.texture], rd.tip)
 	end
+	-- With a ground the rune circle stays where the cast began (latched in the first windup step); only the muzzle sigil
+	-- follows the staff tip.
+	local groundAt: Vector3? = nil
+	local tipHidden = false
 	local function runeFrame(from: Vector3, facing: Vector3, spin: number): CFrame
 		if groundY ~= nil then
-			return CFrame.new(from.X, groundY + Core.RING_LIFT.Y, from.Z) * CFrame.Angles(0, spin, 0)
+			local latched = groundAt or from
+			return CFrame.new(latched.X, groundY + Core.RING_LIFT.Y, latched.Z) * CFrame.Angles(0, spin, 0)
 		end
 		local at = from + facing * 1.4
 		return CFrame.lookAt(at, at + facing) * CFrame.Angles(-PI / 2, 0, 0) * CFrame.Angles(0, spin, 0)
@@ -327,7 +334,7 @@ function SpellFxEmber.rig(b: any, d: any)
 		)
 		discAlpha(feetDisc, math.clamp(transparency * 0.6 + 0.04, 0, 1))
 		local tip = tipDisc
-		if tip ~= nil then
+		if tip ~= nil and not tipHidden then
 			poseFacing(
 				tip,
 				rd.tip.diameter * 0.5 * math.max(0.05, grow),
@@ -338,6 +345,8 @@ function SpellFxEmber.rig(b: any, d: any)
 		end
 	end
 	local function hideDiscs()
+		Core.setRingTransparency(runeOuter, 1)
+		Core.setRingTransparency(runeInner, 1)
 		discAlpha(feetDisc, 1)
 		if tipDisc ~= nil then
 			discAlpha(tipDisc :: Disc, 1)
@@ -564,6 +573,9 @@ function SpellFxEmber.rig(b: any, d: any)
 				from = tip
 			end
 			facing = unit(goal - from, facing)
+			if groundY ~= nil and groundAt == nil then
+				groundAt = from
+			end
 			entry.position = from
 			gatherPart.CFrame = CFrame.new(from)
 			local cf = CFrame.lookAt(from, from + facing)
@@ -579,6 +591,10 @@ function SpellFxEmber.rig(b: any, d: any)
 		elseif name == "flight" then
 			if flightAt == nil then
 				flightAt = now
+				tipHidden = true -- the tip rune is parented to the flying body: gone for good at the release
+				if tipDisc ~= nil then
+					discAlpha(tipDisc :: Disc, 1)
+				end
 				setRate(cast, 0)
 				setRate(flameOn, 1)
 				emitAll(released)
