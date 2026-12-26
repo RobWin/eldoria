@@ -802,8 +802,10 @@ local cases: { Case } = {
 				["src/shared/Eldoria/MeleePoseDriver.luau"] = {
 					"DirectionalPoseData",
 					"MeleePoseData",
+					"OrcSwordPoses",
 					"PoseSample",
 				},
+				["src/shared/Eldoria/OrcSwordPoses.luau"] = { "PoseSample" },
 				["src/shared/Eldoria/DirectionalPoseData.luau"] = { "DirectionalMeleeRules", "MeleePoseData" },
 				["src/shared/Eldoria/RangedPoseData.luau"] = { "MeleePoseData", "PoseSample" },
 				["src/shared/Eldoria/RangedPose.luau"] = { "MeleePoseData", "PoseSample", "RangedPoseData" },
