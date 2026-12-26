@@ -1,0 +1,214 @@
+{
+  "id": "env-crown-townhouse-props",
+  "category": "environment",
+  "description": "Crown townhouse dressing: blue banner with gold border and lion head, wall lanterns, wooden barrel, porch bench, flower planters.",
+  "maxTriangles": 18000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 6 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    74.212,
+    39.225,
+    23.275
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "props",
+      "role": "house",
+      "triangles": 890,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        38.7,
+        33.33,
+        23.27
+      ]
+    },
+    {
+      "name": "props-left",
+      "role": "house",
+      "triangles": 2536,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        26.14,
+        6.96,
+        8.11
+      ]
+    },
+    {
+      "name": "flowers",
+      "role": "house",
+      "triangles": 308,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.58,
+        2.59,
+        2.55
+      ]
+    },
+    {
+      "name": "flowers-wall",
+      "role": "house",
+      "triangles": 1400,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.31,
+        10.55,
+        5.42
+      ]
+    },
+    {
+      "name": "flowers-upper",
+      "role": "house",
+      "triangles": 1736,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.21,
+        5.34,
+        4.69
+      ]
+    },
+    {
+      "name": "lights",
+      "role": "glow",
+      "triangles": 24,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.39,
+        0.67,
+        1.25
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision: banner, barrel, planters, lanterns and the porch bench are dressing (the barrel is walkable-around only by placement)"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-townhouse-props.blend",
+  "generator": "tools/gen/crown_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan: docs/CROWN-KIT.md.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB, as tools/gen/characters/export_hero.py)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "lights"
+    ],
+    "palette": [
+      "banner blue",
+      "barrel",
+      "flower orange",
+      "flower red",
+      "flower white",
+      "flower yellow",
+      "gold",
+      "gold dark",
+      "iron",
+      "leaf",
+      "leaf light",
+      "leaf shade",
+      "oak",
+      "oak dark",
+      "oak light",
+      "sky"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "house"
+}

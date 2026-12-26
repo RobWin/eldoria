@@ -1,0 +1,276 @@
+{
+  "id": "env-crown-townhouse-roof",
+  "category": "environment",
+  "description": "Crown townhouse roof: royal-blue chunky tiled main gable roof with thick ridge and verge beams, braced front gable, stone chimney, lower wing roof with a lit dormer, brown plank porch roof.",
+  "maxTriangles": 24000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 8 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    69.335,
+    42.516,
+    39.954
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the main body footprint, ground z = 0, door gable at -Y (glTF +Z); all house modules share this origin and are placed at the identity",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "frame",
+      "role": "house",
+      "triangles": 747,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        60.54,
+        42.51,
+        31.97
+      ]
+    },
+    {
+      "name": "tiles-main-left",
+      "role": "house",
+      "triangles": 754,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.04,
+        38.6,
+        18.71
+      ]
+    },
+    {
+      "name": "tiles-main-right",
+      "role": "house",
+      "triangles": 754,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.04,
+        38.6,
+        18.71
+      ]
+    },
+    {
+      "name": "tiles-wing",
+      "role": "house",
+      "triangles": 724,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        25.4,
+        24.4,
+        12.71
+      ]
+    },
+    {
+      "name": "dormer",
+      "role": "house",
+      "triangles": 605,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.76,
+        9.94,
+        9.3
+      ]
+    },
+    {
+      "name": "chimney",
+      "role": "house",
+      "triangles": 380,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        7.6,
+        6.5,
+        14.11
+      ]
+    },
+    {
+      "name": "porch-roof",
+      "role": "house",
+      "triangles": 368,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        11.64,
+        15.68,
+        4.33
+      ]
+    },
+    {
+      "name": "dormer-window",
+      "role": "glow",
+      "triangles": 4,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.0,
+        0.0,
+        3.7
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-townhouse-roof-collision.glb",
+    "proxies": [
+      {
+        "name": "COL porch roof",
+        "module": "frame",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof main",
+        "module": "frame",
+        "fidelity": "Hull",
+        "triangles": 8
+      },
+      {
+        "name": "COL roof wing",
+        "module": "frame",
+        "fidelity": "Hull",
+        "triangles": 8
+      }
+    ],
+    "note": "two convex hulls (main roof prism, wing roof prism that starts above the wing wall top and stops at the main wall plane) and one box for the porch roof above head height; chimney, dormer and ridge do not collide; all from tools/gen/crown_kit_layout.py, checked free of rooms, passage and doorway"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-townhouse-roof.blend",
+  "generator": "tools/gen/crown_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan: docs/CROWN-KIT.md.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB, as tools/gen/characters/export_hero.py)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "dormer-window"
+    ],
+    "palette": [
+      "oak",
+      "oak dark",
+      "oak light",
+      "plank",
+      "plaster",
+      "roof blue",
+      "roof blue dark",
+      "sky",
+      "stone",
+      "stone dark",
+      "stone light"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "house"
+}

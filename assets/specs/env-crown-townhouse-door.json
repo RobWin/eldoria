@@ -1,0 +1,114 @@
+{
+  "id": "env-crown-townhouse-door",
+  "category": "environment",
+  "description": "Crown townhouse door: single arched plank leaf with iron straps and ring handle, 9.6 x 12 studs.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 2 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    9.56,
+    1.981,
+    12.05
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "at the hinge: the hinge axis foot (x = 0, y = 0, z = 0 at the leaf bottom); the leaf extends +X, the outer face looks to -Y; mount at (-5, -16.5, 0.5) of the house",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "door",
+      "role": "house",
+      "triangles": 152,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        9.27,
+        1.35,
+        12.05
+      ]
+    },
+    {
+      "name": "iron",
+      "role": "house",
+      "triangles": 640,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        9.37,
+        0.82,
+        6.8
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision on the module: the studio model adds one Collider box for the closed leaf and removes it when open (docs/OPENABLES.md)"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-townhouse-door.blend",
+  "generator": "tools/gen/crown_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Plan: docs/CROWN-KIT.md.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB, as tools/gen/characters/export_hero.py)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "door wood",
+      "gold dark",
+      "iron",
+      "oak dark"
+    ],
+    "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified"
+  },
+  "exportVertexColor": true,
+  "group": "house",
+  "openable": {
+    "hinge": "pivot of the module (leaf extends +X from the hinge axis)",
+    "openAngleDeg": 90,
+    "swing": "inward, clear of the plan furniture (docs/CROWN-KIT.md)",
+    "doc": "docs/OPENABLES.md",
+    "mountAt": [
+      -5.0,
+      -16.5,
+      0.5
+    ]
+  }
+}
