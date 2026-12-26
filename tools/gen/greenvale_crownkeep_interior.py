@@ -467,7 +467,7 @@ def keep_interior():
         {"name": "roof", "module": "roof", "floorZ": 42, "clearHeight": None, "floorRect": {"x0": 5.7, "y0": 5.7, "x1": 42.3, "y1": 42.3}, "walls": [], "floorHoles": [{"x0": 14, "x1": 21, "y0": 19, "y1": 34}],
          "note": "Stair-head room x 14..27, y 19..37, 8.95 high; four solid turrets (9.6 x 9.6) at the corners.",
          "doors": [{"name": "stair-head door", "asset": PREFIX + "door-tower-upper", "hinge": [26.65, 37.35, 42.05], "yawClosed": 180, "yawOpen": 270, "center": [23.5, 37.55], "clearWidth": 6, "clearHeight": 8}],
-         "propSlots": [item("crate", 25.3, 30.0, 270, (3, 3, 3))], "lootSpots": [item("chest", 24.8, 20.3, 180, (3.6, 2.2, 2.2), z=42, tier="uncommon", note="inside the stair-head")]},
+         "propSlots": [item("crate", 25.3, 29.0, 270, (3, 3, 3))], "lootSpots": [item("chest", 24.8, 20.3, 180, (3.6, 2.2, 2.2), z=42, tier="uncommon", note="inside the stair-head")]},
     ]
 
 
