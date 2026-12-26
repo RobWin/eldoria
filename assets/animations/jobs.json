@@ -1,0 +1,93 @@
+{
+  "outDir": "src/shared/Eldoria/AnimationClips",
+  "frameRate": 30,
+  "tolerance": {
+    "degrees": 0.5,
+    "studs": 0.01
+  },
+  "clips": [
+    {
+      "id": "harvest.chop",
+      "module": "HarvestChop",
+      "displayName": "Harvest: chop wood",
+      "weaponType": "axe",
+      "clip": "TreeChopping_Loop",
+      "description": "one axe chop at a tree (first cycle of the loop)",
+      "frameRange": [
+        0,
+        23.2
+      ],
+      "markers": {
+        "GatheringImpact": 4.4,
+        "End": 23.2
+      },
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "harvest",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "harvest.mine",
+      "module": "HarvestMine",
+      "displayName": "Harvest: mine ore",
+      "weaponType": "pickaxe",
+      "clip": "Pickaxing",
+      "description": "one pickaxe swing at a rock face (first swing)",
+      "markers": {
+        "GatheringImpact": 5.6,
+        "End": 43
+      },
+      "source": "kaykit",
+      "profile": "kaykit_medium_to_r15.json",
+      "file": "Animations/gltf/Rig_Medium/Rig_Medium_Tools.glb",
+      "category": "harvest",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "frameRange": [
+        0,
+        43
+      ]
+    },
+    {
+      "id": "harvest.gather",
+      "module": "HarvestGather",
+      "displayName": "Harvest: gather from the ground",
+      "weaponType": "none",
+      "clip": "Farm_Harvest",
+      "description": "bend down and harvest a plant",
+      "markers": {
+        "GatheringImpact": 32,
+        "End": 60
+      },
+      "frameRange": [
+        0,
+        60
+      ],
+      "source": "quaternius-ual2",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL2_Standard.glb",
+      "category": "harvest",
+      "loop": false,
+      "priority": "Action",
+      "characterTypes": [
+        "humanoid"
+      ]
+    }
+  ],
+  "sources": {
+    "kaykit": {
+      "record": ".cache/anim/kaykit/source.json"
+    },
+    "quaternius-ual2": {
+      "record": ".cache/anim/quaternius-ual2/source.json"
+    }
+  }
+}

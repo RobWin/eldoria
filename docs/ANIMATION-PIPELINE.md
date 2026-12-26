@@ -1,0 +1,92 @@
+# Animation pipeline (tools/anim)
+
+Converts licence-gated CC0 humanoid clips into procedural R15 keyframe modules (`src/shared/Eldoria/AnimationClips/*.luau`,
+format of `PoseSample`). Presentation only: the server decides nothing here. No clip is uploaded to Roblox
+(`robloxAssetId` is nil on purpose; see the header of `src/shared/Eldoria/AnimationRegistry.luau`).
+
+Files: `tools/anim/fetch.py` (sources table, download, checks), `convert.py` (Blender headless retarget),
+`profiles/*.json` (skeleton to R15), `assets/animations/jobs.json` (what to convert), `assets/animations/manifest.json`
+(generated record), `preview.py` / `preview_all.sh` / `dump_clip.luau` (renders), `tests/` (`py -I tools/anim/tests/run.py`).
+
+## Fetch
+
+    py -I tools/anim/fetch.py kaykit
+    py -I tools/anim/fetch.py quaternius-ual2
+    py -I tools/anim/fetch.py quaternius-ual2 --archive PATH/TO/archive.zip   # already downloaded bytes
+
+`SOURCES` in `fetch.py` holds per source the expected archive name, size, sha256 and expected licence file. The downloaded
+(or `--archive`) bytes must match size and sha256, otherwise the archive is refused before anything is written or extracted;
+a new pack version is a reviewed edit of that table. When a page lists several uploads the one with the expected name is
+chosen (none or several matches: refused). The licence file of that source INSIDE the archive must state CC0 and no
+narrowing term. Output goes to the git-ignored `.cache/anim/<source>/` (`source.json`, `extracted/`). Nothing from an
+archive is executed; extraction refuses `..`, absolute paths and symlinks.
+
+## Convert and preview
+
+    mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+        --python tools/anim/convert.py -- [--suggest] [--only harvest.chop]
+    sh tools/anim/preview_all.sh OUTDIR     # or dump_clip.luau + preview.py per clip
+
+`convert.py` re-checks licence, record, sha256 and the table for every source used, samples the action over the job's
+`frameRange` at 30 fps, retargets with the job's profile (world delta against the rest pose, constant rest alignment),
+strips root motion, raises the pelvis so no sole is below -0.05 studs (`clamp_root_height`), decimates with a slerp error
+tolerance, writes the module and the manifest. `--suggest` prints hand speed per source frame to find the swing range and
+the impact frame. `preview.py` renders front and side contact sheets (source mannequin left, R15 block rig right, marker
+frame red) from the module as PoseSample reads it; look at them (arms and wrists must not twist) before committing.
+
+## Add a clip
+
+1. Make sure the source is in `fetch.SOURCES` and fetched (or add a row after reviewing licence and bytes).
+2. Add a job to `assets/animations/jobs.json`: `source`, `profile`, `file` (relative to the archive root), `clip`,
+   `frameRange` (source frames), `loop: false`, `markers` (`GatheringImpact` and `End`, source frames; `End` = range end).
+3. `--suggest` for the range/impact, convert, preview, then add the id to `AnimationRegistry` (clip module, markers) and
+   `harvestIds` if it is a harvest kind, update the notices, and raise `EXPECTED_CACHE_FREE` in `tests/run.py` only if you
+   added cache-free tests.
+4. A new skeleton needs a profile (`parts` bone map, `align` rest directions MEASURED from the rest pose, `pelvis.bone`,
+   `impactBones`, `r15Rig`). UAL2 rest was measured: T-pose, arms along -X (right) and +X (left), legs straight down.
+
+## Switch it on
+
+The server only announces harvest hits when the ServerStorage switch `EldoriaHarvestAnims` exists and is true (default off).
+The client `EldoriaHarvest.client.luau` then plays the clip on every client: a cue with another harvest id restarts at once,
+the same id is ignored until the run reached 90% of its duration (`AnimationRegistry.shouldRestart`; hits come every
+~0.45 s, clips are longer), with a short smoothstep blend in/out (`blendWeight`, 0.08 s / 0.12 s). Tested with fake times.
+
+## Licence rule
+
+Only sources whose own licence file inside the archive says CC0 produce committed files. Every source has a section in
+`THIRD-PARTY-NOTICES.md` naming exactly the modules derived from it (KayKit: HarvestMine only; Quaternius UAL2: HarvestChop,
+HarvestGather). The web page of a store is not the licence. Quaternius also publishes a general text at
+quaternius.com/license.html; the file in the archive is what is checked and cited.
+
+## Tests
+
+`py -I tools/anim/tests/run.py` (CI: `python3 -I`, mise `test:anim`). Cache-free: maths, emitter, fetch checks, jobs,
+profiles, committed modules against manifest and registry, markers, soles, notices. Real-source tests (records vs table,
+archive hash, job files) skip with a notice without `.cache`; the runner fails if fewer than the expected number of
+cache-free tests ran.
+
+## Unverified
+
+- None of the clips was played in Roblox Studio; the previews are Blender block-rig renders, not real avatars (real
+  avatars differ from the block R15 used for FK).
+- Wrist twist was judged on box renders only; a twist of a few degrees is not visible there.
+- The Quaternius expected upload name `Universal Animation Library 2[Standard].zip` is a guess (the verified bytes came from a
+  local archive); the size and sha256 are verified, a download by upload name was not tried.
+- Foot slide/centre drift (0.1-0.2 studs) is measured, not corrected. The mine clip keeps the source hold after the hit.
+- A native AnimationTrack would replicate; these procedural clips are played per client from the counter attribute.
+
+## Coverage
+
+| Category | Have | Missing |
+| --- | --- | --- |
+| Harvest | chop wood (UAL2), mine (KayKit), gather from ground (UAL2) | fishing, skinning, digging, drinking |
+| Melee | procedural poses in `MeleePoseData` (not from this pipeline) | converted sword/axe/heavy attacks, blocks, parries |
+| Ranged | procedural bow and throw poses | spell casts, crossbow, reload |
+| Movement | procedural `MovementPose` | converted walk/run/crouch/swim/climb/roll/jump |
+| Reactions | none | hit reactions, stagger, death, knockdown |
+| Interaction | none | open door/chest, loot, pick up item, use lever, craft at bench |
+| Social | none | emotes, wave, sit, greet |
+| NPC/creature | none | animals, goblin, mount |
+
+UAL2 and KayKit contain clips for several of the missing rows; none is converted or reviewed yet.

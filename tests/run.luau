@@ -847,6 +847,15 @@ for _, case in ipairs(require("./shared/PortMovementCases")) do
 	})
 end
 
+-- AnimationRegistry (pure) and the client harvest script text guards.
+local animationRegistry = luau.load(fs.readFile("src/shared/Eldoria/AnimationRegistry.luau"), {
+	debugName = "AnimationRegistry",
+	injectGlobals = true,
+})()
+for _, case in ipairs(require("./shared/AnimationRegistryCases")) do
+	table.insert(suites, { case = case, subject = { registry = animationRegistry, read = fs.readFile } })
+end
+
 -- Port HARVEST behaviour: Port.startHarvesting/adoptNode/harvest with the real vendor Harvesting and Inventory.
 for _, case in ipairs(require("./shared/HarvestBehaviourCases")) do
 	table.insert(suites, {

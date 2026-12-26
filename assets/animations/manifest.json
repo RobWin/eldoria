@@ -1,0 +1,449 @@
+{
+  "schema": 2,
+  "sources": {
+    "kaykit": {
+      "name": "KayKit Character Animations 1.1",
+      "url": "https://kaylousberg.itch.io/kaykit-character-animations",
+      "author": "Kay Lousberg",
+      "license": "CC0-1.0",
+      "sourceVersion": "Free 1.1",
+      "sha256": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f",
+      "sizeBytes": 14858957,
+      "licenceFileInArchive": "KayKit_Character_Animations_1.1/License.txt",
+      "notice": "THIRD-PARTY-NOTICES.md#kaykit-character-animations"
+    },
+    "quaternius-ual2": {
+      "name": "Universal Animation Library 2 [Standard]",
+      "url": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sourceVersion": "Standard (free)",
+      "sha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sizeBytes": 18735003,
+      "licenceFileInArchive": "Universal Animation Library 2[Standard]/License.txt",
+      "notice": "THIRD-PARTY-NOTICES.md#quaternius-universal-animation-library-2-standard"
+    }
+  },
+  "clips": [
+    {
+      "id": "harvest.chop",
+      "displayName": "Harvest: chop wood",
+      "category": "harvest",
+      "weaponType": "axe",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "TreeChopping_Loop",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        23.2
+      ],
+      "sourceFrames": {
+        "GatheringImpact": 4.4,
+        "End": 23.2
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 0.9667,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "GatheringImpact": 0.2,
+        "End": 0.9667
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 28,
+        "moduleChars": 15926,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.0,
+        "rootRaisedStuds": 0.028,
+        "parts": {
+          "LowerTorso": {
+            "keys": 15,
+            "maxErrorDeg": 0.459,
+            "maxErrorStuds": 0.0027
+          },
+          "UpperTorso": {
+            "keys": 14,
+            "maxErrorDeg": 0.39,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 16,
+            "maxErrorDeg": 0.446,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.486,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 21,
+            "maxErrorDeg": 0.424,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 17,
+            "maxErrorDeg": 0.374,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 19,
+            "maxErrorDeg": 0.498,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 15,
+            "maxErrorDeg": 0.477,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 11,
+            "maxErrorDeg": 0.229,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 12,
+            "maxErrorDeg": 0.493,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 7,
+            "maxErrorDeg": 0.409,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 13,
+            "maxErrorDeg": 0.469,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 16,
+            "maxErrorDeg": 0.452,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 17,
+            "maxErrorDeg": 0.445,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 15,
+            "maxErrorDeg": 0.49,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": -0.008,
+            "centreDriftXZ": 0.208
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.007,
+            "soleMaxAboveGround": 0.023,
+            "centreDriftXZ": 0.222
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/HarvestChop.luau"
+    },
+    {
+      "id": "harvest.mine",
+      "displayName": "Harvest: mine ore",
+      "category": "harvest",
+      "weaponType": "pickaxe",
+      "source": "kaykit",
+      "sourceUrl": "https://kaylousberg.itch.io/kaykit-character-animations",
+      "author": "Kay Lousberg",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Free 1.1",
+      "sourceSha256": "65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f",
+      "sourceClip": "Pickaxing",
+      "sourceFile": "Animations/gltf/Rig_Medium/Rig_Medium_Tools.glb",
+      "sourceFrameRange": [
+        0,
+        43
+      ],
+      "sourceFrames": {
+        "GatheringImpact": 5.6,
+        "End": 43
+      },
+      "sourceNote": null,
+      "skeletonProfile": "kaykit-medium-to-r15",
+      "duration": 1.7917,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "GatheringImpact": 0.2333,
+        "End": 1.7917
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 50,
+        "moduleChars": 18618,
+        "rootTravelMetres": 0.0,
+        "positionScale": 4.668,
+        "loopSeamDegrees": 1.21,
+        "rootRaisedStuds": 0.0,
+        "parts": {
+          "LowerTorso": {
+            "keys": 12,
+            "maxErrorDeg": 0.492,
+            "maxErrorStuds": 0.0
+          },
+          "UpperTorso": {
+            "keys": 19,
+            "maxErrorDeg": 0.434,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 13,
+            "maxErrorDeg": 0.452,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 32,
+            "maxErrorDeg": 0.413,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 33,
+            "maxErrorDeg": 0.403,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 34,
+            "maxErrorDeg": 0.377,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 30,
+            "maxErrorDeg": 0.444,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 31,
+            "maxErrorDeg": 0.473,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 31,
+            "maxErrorDeg": 0.452,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 9,
+            "maxErrorDeg": 0.5,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 3,
+            "maxErrorDeg": 0.0,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 9,
+            "maxErrorDeg": 0.318,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 11,
+            "maxErrorDeg": 0.495,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 6,
+            "maxErrorDeg": 0.461,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 8,
+            "maxErrorDeg": 0.423,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.008,
+            "soleMaxAboveGround": 0.022,
+            "centreDriftXZ": 0.1
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.009,
+            "soleMaxAboveGround": -0.0,
+            "centreDriftXZ": 0.217
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/HarvestMine.luau"
+    },
+    {
+      "id": "harvest.gather",
+      "displayName": "Harvest: gather from the ground",
+      "category": "harvest",
+      "weaponType": "none",
+      "source": "quaternius-ual2",
+      "sourceUrl": "https://quaternius.itch.io/universal-animation-library-2",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "redistributable": true,
+      "sourceVersion": "Standard (free)",
+      "sourceSha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "sourceClip": "Farm_Harvest",
+      "sourceFile": "Unreal-Godot/UAL2_Standard.glb",
+      "sourceFrameRange": [
+        0,
+        60
+      ],
+      "sourceFrames": {
+        "GatheringImpact": 32,
+        "End": 60
+      },
+      "sourceNote": null,
+      "skeletonProfile": "quaternius-ual-to-r15",
+      "duration": 2.5,
+      "frameRate": 30,
+      "loop": false,
+      "rootMotion": "none",
+      "priority": "Action",
+      "markers": {
+        "GatheringImpact": 1.3333,
+        "End": 2.5
+      },
+      "characterTypes": [
+        "humanoid"
+      ],
+      "robloxAssetId": null,
+      "validation": {
+        "toleranceDegrees": 0.5,
+        "toleranceStuds": 0.01,
+        "keyframes": 69,
+        "moduleChars": 31225,
+        "rootTravelMetres": 0.0,
+        "positionScale": 2.108,
+        "loopSeamDegrees": 0.0,
+        "rootRaisedStuds": 0.001,
+        "parts": {
+          "LowerTorso": {
+            "keys": 34,
+            "maxErrorDeg": 0.444,
+            "maxErrorStuds": 0.0093
+          },
+          "UpperTorso": {
+            "keys": 15,
+            "maxErrorDeg": 0.493,
+            "maxErrorStuds": 0.0
+          },
+          "Head": {
+            "keys": 20,
+            "maxErrorDeg": 0.475,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperArm": {
+            "keys": 45,
+            "maxErrorDeg": 0.474,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerArm": {
+            "keys": 39,
+            "maxErrorDeg": 0.473,
+            "maxErrorStuds": 0.0
+          },
+          "RightHand": {
+            "keys": 26,
+            "maxErrorDeg": 0.458,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperArm": {
+            "keys": 18,
+            "maxErrorDeg": 0.469,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerArm": {
+            "keys": 19,
+            "maxErrorDeg": 0.483,
+            "maxErrorStuds": 0.0
+          },
+          "LeftHand": {
+            "keys": 9,
+            "maxErrorDeg": 0.383,
+            "maxErrorStuds": 0.0
+          },
+          "RightUpperLeg": {
+            "keys": 37,
+            "maxErrorDeg": 0.444,
+            "maxErrorStuds": 0.0
+          },
+          "RightLowerLeg": {
+            "keys": 39,
+            "maxErrorDeg": 0.437,
+            "maxErrorStuds": 0.0
+          },
+          "RightFoot": {
+            "keys": 28,
+            "maxErrorDeg": 0.466,
+            "maxErrorStuds": 0.0
+          },
+          "LeftUpperLeg": {
+            "keys": 39,
+            "maxErrorDeg": 0.499,
+            "maxErrorStuds": 0.0
+          },
+          "LeftLowerLeg": {
+            "keys": 35,
+            "maxErrorDeg": 0.486,
+            "maxErrorStuds": 0.0
+          },
+          "LeftFoot": {
+            "keys": 23,
+            "maxErrorDeg": 0.493,
+            "maxErrorStuds": 0.0
+          }
+        },
+        "feet": {
+          "LeftFoot": {
+            "soleMinAboveGround": -0.016,
+            "soleMaxAboveGround": 0.127,
+            "centreDriftXZ": 0.095
+          },
+          "RightFoot": {
+            "soleMinAboveGround": -0.05,
+            "soleMaxAboveGround": 0.071,
+            "centreDriftXZ": 0.088
+          },
+          "restSoleAboveGround": 0.0
+        },
+        "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)"
+      },
+      "module": "src/shared/Eldoria/AnimationClips/HarvestGather.luau"
+    }
+  ]
+}

@@ -48,3 +48,25 @@ Product owner approved building it in only (2026-12-23, chat); not rights cleara
 
 Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405147288, 103674516194980,
 81354793632023) are project-owned procedural work; see assets/catalog/roblox-asset-ids.md.
+
+## KayKit Character Animations
+
+- Used for ONE committed clip only: `HarvestMine` (harvest.mine, clip `Pickaxing`, first swing).
+- Source: https://kaylousberg.itch.io/kaykit-character-animations, version "Free 1.1" (archive `KayKit_Character_Animations_1.1.zip`,
+  14858957 bytes, sha256 `65882f31f905ad2e953819648a59287cdeab8f623908d5ef701971d3758be20f`), author Kay Lousberg.
+- Licence: CC0 1.0 (Creative Commons Zero). Licence text found inside the archive (`License.txt`) states CC0; crediting
+  "Kay Lousberg, www.kaylousberg.com" is not mandatory but given here.
+- Use: the pack is downloaded into the git-ignored `.cache/` by `tools/anim/fetch.py` and is not committed. The committed
+  derivative is the converted keyframe data `src/shared/Eldoria/AnimationClips/HarvestMine.luau` (see `assets/animations/manifest.json`).
+
+## Quaternius Universal Animation Library 2 [Standard]
+
+- Used for the committed clips `HarvestChop` (harvest.chop, `TreeChopping_Loop`, first cycle, from `UAL2_Standard.glb`, not the
+  root-motion `_RM` file) and `HarvestGather` (harvest.gather, `Farm_Harvest`).
+- Source: https://quaternius.itch.io/universal-animation-library-2 (free "Standard" pack), author Quaternius. Archive checked by
+  `tools/anim/fetch.py`: 18735003 bytes, sha256 `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68`.
+- Licence: `Universal Animation Library 2[Standard]/License.txt` inside the archive states "CC0 1.0 Universal (CC0 1.0) Public
+  Domain Dedication". Note: https://quaternius.com/license.html carries a general Quaternius Asset License (QAL) text; the licence
+  file shipped in the archive is the one that applies to this pack and is what the pipeline checks. Credit is not required.
+- Use: downloaded into the git-ignored `.cache/` and not committed; only the converted keyframe data is (see
+  `assets/animations/manifest.json`).
