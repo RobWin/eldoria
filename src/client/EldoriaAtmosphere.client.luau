@@ -2,7 +2,8 @@
 	Eldoria - region atmosphere (client composition root, presentation only, combined place "four"). Builds the
 	instances for RegionAtmosphere: one invisible box part and emitter per layer of AtmosphereDefs, a pool of leaf
 	parts, and its own BloomEffect and SunRaysEffect (each only when Lighting has none once the game has loaded).
-	It is the only writer of workspace.GlobalWind and restores it when it stops. The Atmosphere, Clouds, Brightness,
+	It is the only writer of workspace.GlobalWind and of the client Lighting ExposureCompensation, OutdoorAmbient
+	and Ambient (night lift) and restores them when it stops. The Atmosphere, Clouds, Brightness,
 	Sky and ClockTime belong to other owners and are not written here.
 	Look and frame rate are UNVERIFIED in Studio.
 ]]
@@ -196,6 +197,35 @@ local ok, result = pcall(RegionAtmosphere.start, {
 		end,
 		restore = function(saved: Vector3)
 			workspace.GlobalWind = saved
+		end,
+	},
+	lighting = {
+		get = function()
+			local outdoor, ambient = Lighting.OutdoorAmbient, Lighting.Ambient
+			return {
+				exposure = Lighting.ExposureCompensation,
+				outdoor = { r = outdoor.R * 255, g = outdoor.G * 255, b = outdoor.B * 255 },
+				ambient = { r = ambient.R * 255, g = ambient.G * 255, b = ambient.B * 255 },
+			}
+		end,
+		set = function(
+			exposure: number,
+			outR: number,
+			outG: number,
+			outB: number,
+			ambR: number,
+			ambG: number,
+			ambB: number
+		)
+			Lighting.ExposureCompensation = exposure
+			Lighting.OutdoorAmbient = Color3.new(outR / 255, outG / 255, outB / 255)
+			Lighting.Ambient = Color3.new(ambR / 255, ambG / 255, ambB / 255)
+		end,
+		restore = function(saved: any)
+			Lighting.ExposureCompensation = saved.exposure
+			Lighting.OutdoorAmbient =
+				Color3.new(saved.outdoor.r / 255, saved.outdoor.g / 255, saved.outdoor.b / 255)
+			Lighting.Ambient = Color3.new(saved.ambient.r / 255, saved.ambient.g / 255, saved.ambient.b / 255)
 		end,
 	},
 	connectStep = function(step)

@@ -108,6 +108,9 @@ local function newRig(s: any): any
 		flushes = 0,
 		windSets = 0,
 		wind = "authored",
+		light = { exposure = 0, outdoor = { r = 70, g = 70, b = 70 }, ambient = { r = 70, g = 70, b = 70 } },
+		lightSets = 0,
+		lightRestores = 0,
 		post = { applied = 0, enabled = true, destroyed = 0 },
 		disconnects = 0,
 		warns = {},
@@ -204,6 +207,28 @@ local function newRig(s: any): any
 			end,
 			restore = function(saved: any)
 				rig.wind = saved
+			end,
+		},
+		lighting = {
+			get = function()
+				return rig.light
+			end,
+			set = function(
+				exposure: number,
+				outR: number,
+				outG: number,
+				outB: number,
+				ambR: number,
+				ambG: number,
+				ambB: number
+			)
+				rig.lightSets += 1
+				rig.lit = { exposure = exposure, out = { outR, outG, outB }, amb = { ambR, ambG, ambB } }
+			end,
+			restore = function(saved: any)
+				rig.lightRestores += 1
+				rig.light = saved
+				rig.lit = nil
 			end,
 		},
 		connectStep = function(fn: any)
@@ -364,6 +389,128 @@ add("stop destroys everything once and restores the wind", function(s)
 	expect(rig.flushes == flushes, "no work after stop")
 end)
 
+add(
+	"night lift curve: 0 until 16:30, 1 from 18:00 to 6:00, 0 from 7:30, own ramp, bad clock is 0",
+	function(s)
+		local lift = s.AD.nightLift
+		for _, hour in ipairs({ 0, 3, 6, 7.5, 9, 12, 15, 16.5 }) do
+			local expected = if hour <= 6 then 1 else 0
+			if hour > 6 and hour < 7.5 then
+				expected = -1
+			end
+			if expected >= 0 then
+				expect(near(lift(hour), expected), "lift at " .. hour)
+			end
+		end
+		expect(near(lift(18), 1) and near(lift(22), 1) and near(lift(23.99), 1), "full from 18")
+		expect(near(lift(17.25), 0.5) and near(lift(6.75), 0.5), "half way up and down")
+		expect(near(lift(30), lift(6)) and near(lift(-6), lift(18)), "wraps around 24")
+		expect(lift(0 / 0) == 0 and lift(math.huge) == 0, "non-finite clock")
+		expect(lift(18) > s.AD.night(18) and s.AD.night(18) == 0.5, "earlier than the particle night()")
+		local previous = lift(12)
+		for step = 1, 240 do
+			local value = lift(12 + step * 0.05)
+			expect(value >= previous - 1e-9, "monotonic into the evening")
+			previous = value
+		end
+	end
+)
+
+local function lightRig(s: any, base: any?)
+	local rig = newRig(s)
+	if base ~= nil then
+		rig.light = base
+	end
+	return rig
+end
+
+add(
+	"night lift: captures the base, blends towards the targets, never darkens, no write when unchanged",
+	function(s)
+		local rig = lightRig(s)
+		local controller = s.RA.start(rig.deps)
+		rig.clockTime = 12
+		rig.run(1, 0.1)
+		expect(rig.lightSets == 0, "no write by day")
+		rig.clockTime = 17.25
+		rig.run(1, 0.1)
+		expect(rig.lightSets == 1, "one write for the first change")
+		expect(near(rig.lit.exposure, 0.3, 1e-6), "half exposure")
+		expect(
+			near(rig.lit.out[1], 95) and near(rig.lit.out[2], 97.5) and near(rig.lit.out[3], 107.5),
+			"half outdoor"
+		)
+		expect(near(rig.lit.amb[1], 82.5) and near(rig.lit.amb[3], 90), "half ambient")
+		rig.run(2, 0.1)
+		expect(rig.lightSets == 1, "unchanged clock: no further write")
+		rig.clockTime = 22
+		rig.run(1, 0.1)
+		expect(
+			rig.lightSets == 2 and near(rig.lit.exposure, 0.6) and near(rig.lit.out[3], 145),
+			"full night targets"
+		)
+		rig.run(2, 0.1)
+		expect(rig.lightSets == 2, "steady night: no further write")
+		rig.clockTime = 12
+		rig.run(1, 0.1)
+		expect(
+			rig.lightSets == 3 and near(rig.lit.exposure, 0) and near(rig.lit.amb[1], 70),
+			"back to the base by day"
+		)
+		controller:stop()
+		expect(rig.lightRestores == 1, "restored")
+	end
+)
+
+add("night lift: a brighter baseline channel is never darkened", function(s)
+	local rig = lightRig(s, {
+		exposure = 1.2,
+		outdoor = { r = 200, g = 100, b = 100 },
+		ambient = { r = 70, g = 150, b = 70 },
+	})
+	local controller = s.RA.start(rig.deps)
+	rig.clockTime = 0
+	rig.run(1, 0.1)
+	expect(near(rig.lit.exposure, 1.2), "exposure stays")
+	expect(
+		near(rig.lit.out[1], 200) and near(rig.lit.out[2], 125) and near(rig.lit.out[3], 145),
+		"outdoor per channel"
+	)
+	expect(
+		near(rig.lit.amb[1], 95) and near(rig.lit.amb[2], 150) and near(rig.lit.amb[3], 110),
+		"ambient per channel"
+	)
+	controller:stop()
+end)
+
+add("night lift: applies without camera and without usable weights, and restores on stop", function(s)
+	local rig = newRig(s)
+	rig.noCamera = true
+	local controller = s.RA.start(rig.deps)
+	rig.clockTime = 0
+	rig.run(1, 0.1)
+	expect(rig.lightSets == 1 and near(rig.lit.exposure, 0.6), "lifted without a camera")
+	rig.noCamera = false
+	rig.weights = {}
+	rig.clockTime = 23
+	rig.run(1, 0.1)
+	expect(rig.lightSets == 1, "unusable weights: still lifted, nothing new to write")
+	controller:stop()
+	controller:stop()
+	expect(rig.lightRestores == 1 and rig.light.exposure == 0, "restored once to the captured values")
+	rig.clockTime = 0
+	rig.step(1)
+	expect(rig.lightSets == 1, "no write after stop")
+end)
+
+add("night lift: a day-only session never writes or restores", function(s)
+	local rig = newRig(s)
+	local controller = s.RA.start(rig.deps)
+	rig.run(2, 0.1)
+	controller:stop()
+	expect(rig.lightSets == 0 and rig.lightRestores == 0, "untouched")
+end)
+
 add("source: gated on four, one wind writer, foreign lighting owners untouched", function(s)
 	local root = s.read("src/client/EldoriaAtmosphere.client.luau")
 	local controller = s.read("src/client/RegionAtmosphere.luau")
@@ -385,9 +532,20 @@ add("source: gated on four, one wind writer, foreign lighting owners untouched",
 	for _, needle in ipairs({ "require(", "Instance.", "game:", "workspace" }) do
 		expect(string.find(controller, needle, 1, true) == nil, "controller must not contain " .. needle)
 	end
+	expect(string.find(controller, "ClockTime =", 1, true) == nil, "controller must not write ClockTime")
 	for _, path in ipairs(s.listAll("src")) do
 		if path ~= "src/client/EldoriaAtmosphere.client.luau" then
-			expect(string.find(s.read(path), "GlobalWind%s*=[^=]") == nil, path .. " writes the wind")
+			local text = s.read(path)
+			expect(string.find(text, "GlobalWind%s*=[^=]") == nil, path .. " writes the wind")
+			expect(
+				string.find(text, "Lighting%.ExposureCompensation%s*=[^=]") == nil,
+				path .. " writes exposure"
+			)
+			expect(
+				string.find(text, "Lighting%.OutdoorAmbient%s*=[^=]") == nil,
+				path .. " writes outdoor ambient"
+			)
+			expect(string.find(text, "Lighting%.Ambient%s*=[^=]") == nil, path .. " writes ambient")
 		end
 	end
 end)
