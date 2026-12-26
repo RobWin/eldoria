@@ -390,23 +390,64 @@ def _deer_shake():  # 3 s: body and head shake, fades in and out
     return fn
 
 
+def lie_stages(fold_f, fold_b):
+    """Joint poses (no pitch, no neck) of the stages of a lie-down: the front kneels first, then the hind legs follow.
+    fold_f = (Shoulder_F, Knee_F), fold_b = (Hip_B, Knee_B) of the finished lie. m0..m6 are the mean of two neighbours,
+    so the root pitch can follow the legs closely (see lie_clip)."""
+    (sf, kf), (hb, kb) = fold_f, fold_b
+    front = {"Shoulder_F": sf, "Knee_F": kf}
+    st = {"stand": {}, "k1": {"Shoulder_F": 0.25 * sf, "Knee_F": -60.0}, "k2": {"Shoulder_F": 0.4 * sf, "Knee_F": -130.0},
+          "front": front, "half": {**front, "Hip_B": 0.5 * hb, "Knee_B": 0.5 * kb},
+          "down": {**front, "Hip_B": hb, "Knee_B": kb}, "rise": {**front, "Hip_B": 0.4 * hb, "Knee_B": 0.47 * kb}}
+
+    def mean(x, y):
+        return {k: (st[x].get(k, 0.0) + st[y].get(k, 0.0)) / 2 for k in {*st[x], *st[y]}}
+    for name, (x, y) in {"m0": ("stand", "k1"), "m1": ("k1", "k2"), "m2": ("k2", "front"), "m3": ("front", "half"),
+                         "m4": ("half", "down"), "m5": ("down", "rise"), "m6": ("rise", "front")}.items():
+        st[name] = mean(x, y)
+    return st
+
+
+LIE_PITCHED = ("m0", "k1", "m1", "k2", "m2", "front", "m3", "half", "m4", "m5", "rise", "m6")  # stages with a pitch
+# the stages in order, with the loop fraction they are reached at (stand at 0 and, closing the loop, at 1)
+LIE_DOWN = (("m0", 0.025), ("k1", 0.05), ("m1", 0.075), ("k2", 0.10), ("m2", 0.135), ("front", 0.17), ("m3", 0.20),
+            ("half", 0.23), ("m4", 0.26))
+LIE_UP = (("m5", 0.815), ("rise", 0.84), ("m6", 0.86), ("front", 0.88), ("m2", 0.90), ("k2", 0.92), ("m1", 0.94),
+          ("k1", 0.96), ("m0", 0.98))
+
+
+def lie_clip(dur, fold_f, fold_b, necks, pitches, tail=(6, 5, 3), breath=(0.8, 0.015, 5), tail_pose=None):
+    """Kneel (front first), lie, rest and look (necks a, b, c), rise (hind legs first).
+
+    `pitches` = {stage: root pitch} for LIE_PITCHED: with the hind legs still standing the body is tipped nose down so
+    that the front legs (or knees) stay on the ground while the hind hooves do too. The numbers come from the real
+    meshes (solve_lie_pitch.py); export_wildlife.py fails if an end of the animal hangs in the air in any sample."""
+    st = lie_stages(fold_f, fold_b)
+    tl = dict(tail_pose or {})
+    a, b, c = necks
+    neck_at = {"k1": (-6, 0, 0), "k2": (-4, 0, 0), "front": (-2, 0, 0), "rise": (8, 0, 0)}
+
+    def d(stage, neck=None):
+        joints = {**st[stage], **({"Neck": neck} if neck else {})}
+        if stage in ("half", "down", "rise", "m4", "m5", "m6"):
+            joints.update(tl)
+        return joints
+    rows = [(0.0, {}, {})]
+    for stage, at in LIE_DOWN:
+        rows.append((at, d(stage, neck_at.get(stage)), {"pitch": pitches[stage]}))
+    rows += [(0.29, d("down", a), {}), (0.40, d("down", b), {}), (0.56, d("down", c), {"roll": 1}),
+             (0.72, d("down", c), {"roll": 1}), (0.79, d("down", a), {})]
+    for stage, at in LIE_UP:
+        rows.append((at, d(stage, neck_at.get(stage)), {"pitch": pitches[stage]}))
+    return keyed(dur, scaled(rows, dur), layers=[breathing(*breath), tail_flick(*tail)])
+
+
+DEER_FOLD = ((100, -150), (40, -100))
+DEER_LIE_PITCH = {"m0": -1.1, "k1": -6.6, "m1": -18.8, "k2": -20.0, "m2": -26.6, "front": -33.7, "m3": -26.7, "half": -18.9, "m4": -10.1, "m5": -10.2, "rise": -18.8, "m6": -26.6}  # solved by solve_lie_pitch.py
+
+
 def _deer_lie():  # 14 s: kneel, lie, rest and look, rise (hind legs first)
-    fold_f = {"Shoulder_F": 100, "Knee_F": -150}  # thighs forward, shanks tucked back: no leg above the back
-    fold_b = {"Hip_B": 40, "Knee_B": -100}
-    k = [
-        (0.0, {}, {}),
-        (1.0, {"Neck": (-6, 0, 0), "Shoulder_F": 14, "Knee_F": -40}, {"pitch": -3}),
-        (2.2, {**fold_f, "Neck": (-4, 0, 0)}, {"pitch": -9}),
-        (3.6, {**fold_f, **fold_b, "Neck": (6, 0, 0)}, {"pitch": 0}),
-        (4.6, {**fold_f, **fold_b, "Neck": (10, 0, 0)}, {}),
-        (6.2, {**fold_f, **fold_b, "Neck": (4, 38, 3)}, {}),
-        (8.2, {**fold_f, **fold_b, "Neck": (-12, 46, 6)}, {"roll": 1}),
-        (10.0, {**fold_f, **fold_b, "Neck": (-14, 46, 6)}, {"roll": 1}),
-        (11.0, {**fold_f, **fold_b, "Neck": (8, 0, 0)}, {}),
-        (12.0, {**fold_f, "Hip_B": 16, "Knee_B": -47, "Neck": (8, 0, 0)}, {"pitch": -9}),
-        (13.0, {"Shoulder_F": 20, "Knee_F": -60, "Neck": (6, 0, 0)}, {"pitch": -3}),
-    ]
-    return keyed(14.0, k, layers=[breathing(0.8, 0.015, 5), tail_flick(6, 5, 3)])
+    return lie_clip(14.0, *DEER_FOLD, ((8, 0, 0), (4, 38, 3), (-12, 46, 6)), DEER_LIE_PITCH, tail=(6, 5, 3))
 
 
 # ============================================================================================== rabbit
@@ -572,8 +613,8 @@ def _rabbit_startle():  # 5 s: grazing, jolt up, freeze flat and trembling, rela
 
 
 def _rabbit_loaf():  # 9 s: settle into a loaf, breathe, rise
-    loaf = {"Shoulder_F": 40, "Knee_F": -75, "Hip_B": 18, "Knee_B": -24, "Neck": (-8, 0, 0)}
-    half = {"Shoulder_F": 14, "Knee_F": -30, "Hip_B": 8, "Knee_B": -10, "Neck": (-4, 0, 0)}
+    loaf = {"Shoulder_F": 40, "Knee_F": -75, "Hip_B": 20, "Knee_B": -10, "Neck": (-8, 0, 0)}
+    half = {"Shoulder_F": 14, "Knee_F": -30, "Hip_B": 12, "Knee_B": -4, "Neck": (-4, 0, 0)}
     k = [
         (0.0, {}, {}),
         (1.2, half, {"pitch": -2}),

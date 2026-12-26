@@ -202,6 +202,96 @@ local function with(base: any, extra: any): any
 	return out
 end
 
+-- Lie down and get up (ported from wildlife_motion.lie_clip): the front kneels first, then the hind legs follow; rising
+-- goes hind legs first. While one end is still standing the body is tipped nose down by a solved root pitch per stage, so
+-- the front legs (or knees) and the hind hooves both stay on the ground (tools/gen/creatures/solve_lie_pitch.py; the
+-- export fails if an end hangs in the air in any sample). One lying spell per clip.
+local LIE_DOWN = {
+	{ "m0", 0.025 },
+	{ "k1", 0.05 },
+	{ "m1", 0.075 },
+	{ "k2", 0.10 },
+	{ "m2", 0.135 },
+	{ "front", 0.17 },
+	{ "m3", 0.20 },
+	{ "half", 0.23 },
+	{ "m4", 0.26 },
+}
+local LIE_UP = {
+	{ "m5", 0.815 },
+	{ "rise", 0.84 },
+	{ "m6", 0.86 },
+	{ "front", 0.88 },
+	{ "m2", 0.90 },
+	{ "k2", 0.92 },
+	{ "m1", 0.94 },
+	{ "k1", 0.96 },
+	{ "m0", 0.98 },
+}
+local LIE_TAILED = { half = true, down = true, rise = true, m4 = true, m5 = true, m6 = true }
+local LIE_NECK = { k1 = { -6, 0, 0 }, k2 = { -4, 0, 0 }, front = { -2, 0, 0 }, rise = { 8, 0, 0 } }
+
+local function lieStages(foldF: { number }, foldB: { number }): { [string]: any }
+	local front = { Shoulder_F = foldF[1], Knee_F = foldF[2] }
+	local st: { [string]: any } = {
+		stand = {},
+		k1 = { Shoulder_F = 0.25 * foldF[1], Knee_F = -60 },
+		k2 = { Shoulder_F = 0.4 * foldF[1], Knee_F = -130 },
+		front = front,
+		half = with(front, { Hip_B = 0.5 * foldB[1], Knee_B = 0.5 * foldB[2] }),
+		down = with(front, { Hip_B = foldB[1], Knee_B = foldB[2] }),
+		rise = with(front, { Hip_B = 0.4 * foldB[1], Knee_B = 0.47 * foldB[2] }),
+	}
+	local function mean(x: string, y: string): any
+		local out: any = {}
+		for _, name in { x, y } do
+			for joint in st[name] do
+				out[joint] = ((st[x] :: any)[joint] or 0) / 2 + ((st[y] :: any)[joint] or 0) / 2
+			end
+		end
+		return out
+	end
+	st.m0, st.m1, st.m2, st.m3 =
+		mean("stand", "k1"), mean("k1", "k2"), mean("k2", "front"), mean("front", "half")
+	st.m4, st.m5, st.m6 = mean("half", "down"), mean("down", "rise"), mean("rise", "front")
+	return st
+end
+
+local function lieClip(
+	dur: number,
+	foldF: { number },
+	foldB: { number },
+	necks: { any },
+	pitches: { [string]: number },
+	tail: { number },
+	tailPose: any
+): Clip
+	local st = lieStages(foldF, foldB)
+	local function d(stage: string, neck: any?): any
+		local joints = with(st[stage], if neck then { Neck = neck } else {})
+		if LIE_TAILED[stage] then
+			joints = with(joints, tailPose)
+		end
+		return joints
+	end
+	local rows: { any } = { { 0.0, {}, {} } }
+	for _, entry in LIE_DOWN do
+		table.insert(rows, { entry[2], d(entry[1], LIE_NECK[entry[1]]), { pitch = pitches[entry[1]] } })
+	end
+	table.insert(rows, { 0.29, d("down", necks[1]), {} })
+	table.insert(rows, { 0.40, d("down", necks[2]), {} })
+	table.insert(rows, { 0.56, d("down", necks[3]), { roll = 1 } })
+	table.insert(rows, { 0.72, d("down", necks[3]), { roll = 1 } })
+	table.insert(rows, { 0.79, d("down", necks[1]), {} })
+	for _, entry in LIE_UP do
+		table.insert(rows, { entry[2], d(entry[1], LIE_NECK[entry[1]]), { pitch = pitches[entry[1]] } })
+	end
+	return clip(
+		dur,
+		keyed(dur, fractions(rows, dur), { breathing(0.8, 0.015, 5), tailFlick(tail[1], tail[2], tail[3]) })
+	)
+end
+
 local function deerIdle(): Clip
 	local k = {
 		{ 0.0, {}, {} },
@@ -403,26 +493,103 @@ local function deerShake(): Clip
 	end)
 end
 
+local LIE_PITCH = {
+	Deer = {
+		m0 = -1.1,
+		k1 = -6.6,
+		m1 = -18.8,
+		k2 = -20.0,
+		m2 = -26.6,
+		front = -33.7,
+		m3 = -26.7,
+		half = -18.9,
+		m4 = -10.1,
+		m5 = -10.2,
+		rise = -18.8,
+		m6 = -26.6,
+	},
+	Wolf = {
+		m0 = 1.0,
+		k1 = -1.2,
+		m1 = -9.5,
+		k2 = -22.5,
+		m2 = -12.8,
+		front = -23.8,
+		m3 = -18.2,
+		half = -10.3,
+		m4 = -2.0,
+		m5 = -2.4,
+		rise = -10.8,
+		m6 = -18.3,
+	},
+	Pig = {
+		m0 = -0.7,
+		k1 = -3.3,
+		m1 = -10.3,
+		k2 = -10.6,
+		m2 = -13.1,
+		front = -16.3,
+		m3 = -13.4,
+		half = -10.0,
+		m4 = -5.8,
+		m5 = -5.9,
+		rise = -10.1,
+		m6 = -13.4,
+	},
+	Sheep = {
+		m0 = -0.9,
+		k1 = -3.6,
+		m1 = -11.1,
+		k2 = -13.2,
+		m2 = -10.4,
+		front = -13.8,
+		m3 = -6.0,
+		half = -0.3,
+		m4 = -0.2,
+		m5 = -0.2,
+		rise = -0.3,
+		m6 = -6.5,
+	},
+	Goat = {
+		m0 = -1.2,
+		k1 = -5.0,
+		m1 = -13.9,
+		k2 = -17.1,
+		m2 = -23.7,
+		front = -29.4,
+		m3 = -24.3,
+		half = -17.5,
+		m4 = -9.2,
+		m5 = -9.3,
+		rise = -17.2,
+		m6 = -24.0,
+	},
+	Cow = {
+		m0 = -0.2,
+		k1 = -2.9,
+		m1 = -11.9,
+		k2 = -12.2,
+		m2 = -14.9,
+		front = -14.8,
+		m3 = -12.8,
+		half = -9.4,
+		m4 = -4.8,
+		m5 = -5.0,
+		rise = -9.5,
+		m6 = -12.7,
+	},
+}
+
 local function deerLie(): Clip
-	local foldF = { Shoulder_F = 100, Knee_F = -150 }
-	local foldB = { Hip_B = 40, Knee_B = -100 }
-	local function down(extra: any): any
-		return with(with(foldF, foldB), extra)
-	end
-	local k = {
-		{ 0.0, {}, {} },
-		{ 1.0, { Neck = { -6, 0, 0 }, Shoulder_F = 14, Knee_F = -40 }, { pitch = -3 } },
-		{ 2.2, with(foldF, { Neck = { -4, 0, 0 } }), { pitch = -9 } },
-		{ 3.6, down({ Neck = { 6, 0, 0 } }), { pitch = 0 } },
-		{ 4.6, down({ Neck = { 10, 0, 0 } }), {} },
-		{ 6.2, down({ Neck = { 4, 38, 3 } }), {} },
-		{ 8.2, down({ Neck = { -12, 46, 6 } }), { roll = 1 } },
-		{ 10.0, down({ Neck = { -14, 46, 6 } }), { roll = 1 } },
-		{ 11.0, down({ Neck = { 8, 0, 0 } }), {} },
-		{ 12.0, with(foldF, { Hip_B = 16, Knee_B = -47, Neck = { 8, 0, 0 } }), { pitch = -9 } },
-		{ 13.0, { Shoulder_F = 20, Knee_F = -60, Neck = { 6, 0, 0 } }, { pitch = -3 } },
-	}
-	return clip(14, keyed(14, k, { breathing(0.8, 0.015, 5), tailFlick(6, 5, 3) }))
+	return lieClip(
+		14,
+		{ 100, -150 },
+		{ 40, -100 },
+		{ { 8, 0, 0 }, { 4, 38, 3 }, { -12, 46, 6 } },
+		LIE_PITCH.Deer,
+		{ 6, 5, 3 },
+		{}
+	)
 end
 
 local function rabbitIdle(): Clip
@@ -646,8 +813,8 @@ local function rabbitGroom(): Clip
 end
 
 local function rabbitLoaf(): Clip
-	local loaf = { Shoulder_F = 40, Knee_F = -75, Hip_B = 18, Knee_B = -24, Neck = { -8, 0, 0 } }
-	local half = { Shoulder_F = 14, Knee_F = -30, Hip_B = 8, Knee_B = -10, Neck = { -4, 0, 0 } }
+	local loaf = { Shoulder_F = 40, Knee_F = -75, Hip_B = 20, Knee_B = -10, Neck = { -8, 0, 0 } }
+	local half = { Shoulder_F = 14, Knee_F = -30, Hip_B = 12, Knee_B = -4, Neck = { -4, 0, 0 } }
 	local k = {
 		{ 0.0, {}, {} },
 		{ 1.2, half, { pitch = -2 } },
@@ -826,41 +993,6 @@ local function quadGraze(
 	)
 end
 
--- Kneel (front first), lie, rest and look, rise (hind legs first): one lying spell per clip.
-local function quadLie(
-	dur: number,
-	foldF: { number },
-	foldB: { number },
-	neckA: { number },
-	neckB: { number },
-	neckC: { number },
-	tail: { number },
-	tailPose: any
-): Clip
-	local ff = { Shoulder_F = foldF[1], Knee_F = foldF[2] }
-	local down = with(with(ff, { Hip_B = foldB[1], Knee_B = foldB[2] }), tailPose)
-	local k = fractions({
-		{ 0.00, {}, {} },
-		{ 0.07, { Neck = { -6, 0, 0 }, Shoulder_F = 14, Knee_F = -40 }, { pitch = -3 } },
-		{ 0.16, with(ff, { Neck = { -4, 0, 0 } }), { pitch = -9 } },
-		{ 0.28, with(down, { Neck = neckA }), { pitch = 0 } },
-		{ 0.40, with(down, { Neck = neckB }), {} },
-		{ 0.56, with(down, { Neck = neckC }), { roll = 1 } },
-		{ 0.72, with(down, { Neck = neckC }), { roll = 1 } },
-		{ 0.80, with(down, { Neck = neckA }), {} },
-		{
-			0.86,
-			with(
-				with(ff, { Hip_B = foldB[1] * 0.4, Knee_B = foldB[2] * 0.47, Neck = { 8, 0, 0 } }),
-				tailPose
-			),
-			{ pitch = -9 },
-		},
-		{ 0.93, { Shoulder_F = 20, Knee_F = -60, Neck = { 6, 0, 0 } }, { pitch = -3 } },
-	}, dur)
-	return clip(dur, keyed(dur, k, { breathing(0.8, 0.015, 5), tailFlick(tail[1], tail[2], tail[3]) }))
-end
-
 local function quadLook(dur: number, a: number, b: number): Clip
 	local k = {
 		{ 0.0, {}, {} },
@@ -954,13 +1086,12 @@ local function quadClips(species: string): { [string]: Clip }
 			{ 1.0, 0.012, 3 },
 			{ 8, 6, 3 }
 		)
-		out.rest = quadLie(
+		out.rest = lieClip(
 			12,
 			{ 100, -60 },
 			{ 40, -150 },
-			{ -10, 0, 0 },
-			{ -4, 40, 4 },
-			{ -8, 62, 6 },
+			{ { -10, 0, 0 }, { -4, 40, 4 }, { -8, 62, 6 } },
+			LIE_PITCH.Wolf,
 			{ 6, 5, 3 },
 			{ Tail1 = { 0, 40, 0 } }
 		)
@@ -986,13 +1117,12 @@ local function quadClips(species: string): { [string]: Clip }
 			{ 1.0, 0.012, 3 },
 			{ 14, 10, 4 }
 		)
-		out.rest = quadLie(
+		out.rest = lieClip(
 			12,
 			{ 60, -150 },
 			{ 40, -90 },
-			{ -10, 0, 0 },
-			{ -14, 20, 2 },
-			{ -8, 36, 3 },
+			{ { -10, 0, 0 }, { -14, 20, 2 }, { -8, 36, 3 } },
+			LIE_PITCH.Pig,
 			{ 14, 10, 3 },
 			{}
 		)
@@ -1017,13 +1147,12 @@ local function quadClips(species: string): { [string]: Clip }
 			{ 1.0, 0.012, 3 },
 			{ 6, 4, 3 }
 		)
-		out.rest = quadLie(
+		out.rest = lieClip(
 			12,
 			{ 80, -60 },
 			{ 10, -160 },
-			{ 6, 0, 0 },
-			{ 4, 22, 2 },
-			{ 2, -26, -2 },
+			{ { 6, 0, 0 }, { 4, 22, 2 }, { 2, -26, -2 } },
+			LIE_PITCH.Sheep,
 			{ 4, 3, 2 },
 			{}
 		)
@@ -1049,13 +1178,12 @@ local function quadClips(species: string): { [string]: Clip }
 			{ 1.0, 0.012, 3 },
 			{ 14, 10, 5 }
 		)
-		out.rest = quadLie(
+		out.rest = lieClip(
 			12,
 			{ 100, -150 },
 			{ 60, -120 },
-			{ 6, 0, 0 },
-			{ 4, 30, 3 },
-			{ 4, -34, -3 },
+			{ { 6, 0, 0 }, { 4, 30, 3 }, { 4, -34, -3 } },
+			LIE_PITCH.Goat,
 			{ 6, 5, 3 },
 			{}
 		)
@@ -1080,13 +1208,12 @@ local function quadClips(species: string): { [string]: Clip }
 			{ 0.8, 0.012, 3 },
 			{ 8, 6, 4 }
 		)
-		out.rest = quadLie(
+		out.rest = lieClip(
 			14,
 			{ 60, -120 },
-			{ 0, -150 },
-			{ 8, 0, 0 },
-			{ 6, 24, 2 },
-			{ 4, -28, -2 },
+			{ 60, -85 },
+			{ { 8, 0, 0 }, { 6, 24, 2 }, { 4, -28, -2 } },
+			LIE_PITCH.Cow,
 			{ 5, 4, 2 },
 			{ Tail1 = { -30, 0, 0 } }
 		)

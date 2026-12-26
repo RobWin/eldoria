@@ -117,7 +117,7 @@ damaged and give no loot. What a place gets depends on its role (`WildlifeRules.
 - Clips are authored in `tools/gen/creatures` (`wildlife_motion.py`, `quad_motion.py` for wolf, pig, sheep, goat, cow and
   horse, `bird_motion.py`), ported to `WildlifeClips.luau` and compared by generated parity rows. The motions are modelled
   on general knowledge of the animals (documented per species in `quad_motion.py`); no footage was analysed. The ground
-  offsets of the manifest hold 48 samples per clip; the export fails if a standing clip lets the head instead of a foot be
+  offsets of the manifest hold 64 samples per clip; the export fails if a standing clip lets the head instead of a foot be
   the lowest point, a lying clip lets head or tail be, or the interpolated offsets sink the body into the ground.
 - Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
   and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).

@@ -119,7 +119,7 @@ test('wildlife export writes fur-textured, named GLBs and the committed manifest
       for (const clip of [...CLIPS[spec.rigKind], ...(OWN[key] ?? [])]) assert.match(block, new RegExp(`\\t${clip} = \\{`), `${key} ${clip}`);
       for (const m of block.matchAll(/offsets = \{([^}]*)\}/g)) {
         const offsets = m[1].split(',').map((s) => s.trim()).filter(Boolean).map(Number);
-        assert.equal(offsets.length, 48);
+        assert.equal(offsets.length, 64);
         assert.ok(offsets.every(Number.isFinite));
       }
     }

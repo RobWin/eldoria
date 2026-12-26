@@ -11,7 +11,7 @@ limit), glTF +Y up in metres (1 stud = 0.28 m), one node <assetId>__<Part> per p
 vertex colours. glTF stores roughness in the green channel of the metallicRoughness texture.
 
 Manifest space: studs, Roblox axes (X right, Y up, forward = -Z), origin on the ground under the root. The ground
-offsets are the root's total vertical offset (root lift included) at phase i/SAMPLES (48), computed like the snap
+offsets are the root's total vertical offset (root lift included) at phase i/SAMPLES (64), computed like the snap
 of wildlife_video.py: with the clip's root pitch/yaw/roll about the Root joint, -(lowest vertex y) + lift.
 Existing nonzero assetIds in the manifest are kept.
 
@@ -47,7 +47,7 @@ LYING = {"deer": {"lie", "flee"}, "roedeer": {"lie", "flee"}, "rabbit": {"loaf",
 REPO = HERE.parents[2]
 MAX_MAP = 1024  # px
 MAX_BYTES = 20 * 10**6  # Roblox upload limit
-SAMPLES = 48  # ground offsets per clip; a lying clip drops over a second, 16 samples let the body sink into the ground
+SAMPLES = 64  # ground offsets per clip; a lying clip drops over a second, 16 samples let the body sink into the ground
 PENETRATION = 0.1  # studs the lowest vertex may sink between two stored offsets
 FOOT_TOLERANCE = 0.02  # studs a head may be lower than the lowest foot before it counts as the lowest point
 WALK_CYCLE_S = 1.2  # one gait cycle of the SampleQuad walk, as in wildlife_video.py
@@ -144,6 +144,7 @@ def offset_at(offsets, u):
 
 LEG_TOP_TOLERANCE = 0.05  # studs a leg may rise above the torso top in a lying or sitting clip
 TORSO_GAP = 0.45  # studs between the lowest point and the torso bottom of a clip lying flat
+SUPPORT = 0.15  # studs the lowest front / hind leg vertex of a lying clip may be above the lowest point, in every sample
 LEG_INSIDE = 0.25  # studs a leg vertex may be buried deeper in the torso than in the standing rest pose (a hoof through the flank)
 RESTING = (0.35, 0.70)  # the part of a lying or sitting clip in which the animal is fully down
 
@@ -154,13 +155,22 @@ def posed_parts(joints, verts, root_part, pivot, pose, root):
     return {p: [turn @ mats[p] @ v for v in vs] for p, vs in verts.items()}
 
 
-def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=(0.0, 1.0), samples=96, stride=3):
-    """(worst leg rise above the torso top, worst gap torso bottom - lowest point, deepest leg vertex inside the torso)."""
+def end_gaps(world):
+    """(front, hind) = height of the lowest front-leg / hind-leg vertex above the lowest vertex of the whole animal."""
+    low = min(v.y for vs in world.values() for v in vs)
+
+    def end(*prefixes):
+        return min(v.y for p, vs in world.items() if p.startswith(prefixes) for v in vs) - low
+    return end("UpperLeg_F", "LowerLeg_F"), end("UpperLeg_B", "LowerLeg_B")
+
+
+def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=RESTING, samples=192, stride=3):
+    """Worst values over EVERY sample of the clip: leg rise above the torso top, depth of a leg vertex inside the torso,
+    height of the front and of the hind legs above the ground (an end in the air); and over the resting `window` only:
+    the gap between the torso bottom and the lowest point."""
     from mathutils.bvhtree import BVHTree
-    rise = gap = inside = -1e9
+    rise = gap = inside = front = hind = -1e9
     for i in range(samples):
-        if not window[0] <= i / samples <= window[1]:
-            continue
         pose, root = fn(duration * i / samples)
         world = posed_parts(joints, verts, root_part, pivot, pose, root)
         low = min(v.y for vs in world.values() for v in vs)
@@ -168,7 +178,10 @@ def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=(0
         top, bottom = max(v.y for v in torso), min(v.y for v in torso)
         legs = [v for p, vs in world.items() if p.startswith(("UpperLeg", "LowerLeg")) for v in vs[::stride]]
         rise = max(rise, max(v.y for v in legs) - top)
-        gap = max(gap, bottom - low)
+        f, h = end_gaps(world)
+        front, hind = max(front, f), max(hind, h)
+        if window[0] <= i / samples <= window[1]:
+            gap = max(gap, bottom - low)
         tree = BVHTree.FromPolygons([tuple(v) for v in torso], polys[root_part])
         for v in legs:
             odd = 0
@@ -181,15 +194,18 @@ def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=(0
                 origin = hit[0] + Vector((1e-4, 0.0, 0.0))
             if odd % 2:
                 inside = max(inside, tree.find_nearest(v)[3])
-    return rise, gap, inside
+    return rise, gap, inside, front, hind
 
 
 def check_lying(tag, flat, report, baseline):
-    rise, gap, inside = report
-    print(f"LYING {tag}: leg rise {rise:.2f}, torso gap {gap:.2f}, leg inside torso {inside:.2f}")
+    rise, gap, inside, front, hind = report
+    print(f"LYING {tag}: leg rise {rise:.2f}, torso gap {gap:.2f}, leg inside torso {inside:.2f}, "
+          f"front up {front:.2f}, hind up {hind:.2f}")
     assert rise <= LEG_TOP_TOLERANCE, f"{tag}: a leg pokes {rise:.2f} studs above the torso top"
     assert not flat or gap <= TORSO_GAP, f"{tag}: the torso floats {gap:.2f} studs above the lowest point"
     assert inside <= baseline + LEG_INSIDE, f"{tag}: a leg is {inside:.2f} studs inside the torso (through the flank)"
+    assert hind <= SUPPORT, f"{tag}: the hind legs hang {hind:.2f} studs in the air in some sample"
+    assert not flat or front <= SUPPORT, f"{tag}: the front legs hang {front:.2f} studs in the air in some sample"
 
 
 def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, tag=None, lying=False):
@@ -259,7 +275,7 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
                     baseline = lying_report(joints, verts, polys, root_part, pivot, 1.0, lambda t: fn(0.0), samples=1)[2]
                     print(f"STANDING {asset_id}: leg inside torso {baseline:.2f}")
                 else:
-                    report = lying_report(joints, verts, polys, root_part, pivot, duration, fn, RESTING)
+                    report = lying_report(joints, verts, polys, root_part, pivot, duration, fn)
                     check_lying(f"{asset_id}/{name}", name in FLAT.get(clip_set, ()), report, baseline)
     if check_only:
         return entry
@@ -282,7 +298,7 @@ def luau(entries, ids):
              "-- GENERATED by tools/gen/creatures/export_wildlife.py; only the assetId values are edited by hand",
              "-- (regenerating keeps them). Studs, model space: X right, Y up, forward = -Z, origin on the ground",
              "-- under the root. hipHeight is the height of the root part's centre (not Humanoid.HipHeight).",
-             "-- ground.<clip>.offsets: total vertical root offset (lift included) at phase i/48, i = 0..47.",
+             "-- ground.<clip>.offsets: total vertical root offset (lift included) at phase i/64, i = 0..63.",
              "return {"]
     for key, _asset, _set, _scale in SPECIES:
         e = entries[key]
@@ -328,4 +344,5 @@ def main():
     print("MANIFEST", manifest)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -236,7 +236,7 @@ local cases: { Case } = {
 				end
 				for name, clip in clips do
 					local ground = entry.ground[name]
-					check(ground and #ground.offsets == 48, `{species}/{name}: ground`)
+					check(ground and #ground.offsets == 64, `{species}/{name}: ground`)
 					local loops = clip.duration / ground.duration
 					check(math.abs(loops - math.round(loops)) < 1e-3, `{species}/{name}: whole ground loops`)
 					local first, last = clip.sample(0), clip.sample(clip.duration)

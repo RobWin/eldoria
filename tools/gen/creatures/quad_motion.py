@@ -106,25 +106,30 @@ def _graze(dur, down, sweeps, lift_look=(8, 30), front=None, pitch=-6):
     return keys
 
 
-def _lie(dur, fold_f, fold_b, neck_a, neck_b, neck_c, tail=(6, 5, 3), breath=(0.8, 0.015, 5), tail_pose=None):
-    """Kneel (front first), lie, rest and look (neck_a, neck_b, neck_c), rise (hind legs first). One lying spell."""
-    ff = {"Shoulder_F": fold_f[0], "Knee_F": fold_f[1]}
-    fb = {"Hip_B": fold_b[0], "Knee_B": fold_b[1]}
-    tl = dict(tail_pose or {})
-    down = {**ff, **fb, **tl}
-    k = scaled([
-        (0.00, {}, {}),
-        (0.07, {"Neck": (-6, 0, 0), "Shoulder_F": 14, "Knee_F": -40}, {"pitch": -3}),
-        (0.16, {**ff, "Neck": (-4, 0, 0)}, {"pitch": -9}),
-        (0.28, {**down, "Neck": neck_a}, {"pitch": 0}),
-        (0.40, {**down, "Neck": neck_b}, {}),
-        (0.56, {**down, "Neck": neck_c}, {"roll": 1}),
-        (0.72, {**down, "Neck": neck_c}, {"roll": 1}),
-        (0.80, {**down, "Neck": neck_a}, {}),
-        (0.86, {**ff, "Hip_B": fold_b[0] * 0.4, "Knee_B": fold_b[1] * 0.47, "Neck": (8, 0, 0), **tl}, {"pitch": -9}),
-        (0.93, {"Shoulder_F": 20, "Knee_F": -60, "Neck": (6, 0, 0)}, {"pitch": -3}),
-    ], dur)
-    return keyed(dur, k, layers=[wm.breathing(*breath), tail_flick(*tail)])
+# finished lie per species: duration, (Shoulder_F, Knee_F), (Hip_B, Knee_B), the three resting neck poses, tail layer
+# and a fixed tail pose; the folds come from a sweep against the meshes (no leg above the back, belly on the ground)
+LIES = {
+    "wolf": dict(dur=12.0, fold=((100, -60), (40, -150)), necks=((-10, 0, 0), (-4, 40, 4), (-8, 62, 6)),
+                 tail=(6, 5, 3), tail_pose={"Tail1": (0, 40, 0)}),
+    "pig": dict(dur=12.0, fold=((60, -150), (40, -90)), necks=((-10, 0, 0), (-14, 20, 2), (-8, 36, 3)), tail=(14, 10, 3)),
+    "sheep": dict(dur=12.0, fold=((80, -60), (10, -160)), necks=((6, 0, 0), (4, 22, 2), (2, -26, -2)), tail=(4, 3, 2)),
+    "goat": dict(dur=12.0, fold=((100, -150), (60, -120)), necks=((6, 0, 0), (4, 30, 3), (4, -34, -3)), tail=(6, 5, 3)),
+    "cow": dict(dur=14.0, fold=((60, -120), (60, -85)), necks=((8, 0, 0), (6, 24, 2), (4, -28, -2)), tail=(5, 4, 2),
+                tail_pose={"Tail1": (-30, 0, 0)}),
+}
+# root pitch per lie stage (wm.LIE_STAGE_NAMES), solved against the meshes by solve_lie_pitch.py
+LIE_PITCH = {
+    "wolf": {"m0": 1.0, "k1": -1.2, "m1": -9.5, "k2": -22.5, "m2": -12.8, "front": -23.8, "m3": -18.2, "half": -10.3, "m4": -2.0, "m5": -2.4, "rise": -10.8, "m6": -18.3},
+    "pig": {"m0": -0.7, "k1": -3.3, "m1": -10.3, "k2": -10.6, "m2": -13.1, "front": -16.3, "m3": -13.4, "half": -10.0, "m4": -5.8, "m5": -5.9, "rise": -10.1, "m6": -13.4},
+    "sheep": {"m0": -0.9, "k1": -3.6, "m1": -11.1, "k2": -13.2, "m2": -10.4, "front": -13.8, "m3": -6.0, "half": -0.3, "m4": -0.2, "m5": -0.2, "rise": -0.3, "m6": -6.5},
+    "goat": {"m0": -1.2, "k1": -5.0, "m1": -13.9, "k2": -17.1, "m2": -23.7, "front": -29.4, "m3": -24.3, "half": -17.5, "m4": -9.2, "m5": -9.3, "rise": -17.2, "m6": -24.0},
+    "cow": {"m0": -0.2, "k1": -2.9, "m1": -11.9, "k2": -12.2, "m2": -14.9, "front": -14.8, "m3": -12.8, "half": -9.4, "m4": -4.8, "m5": -5.0, "rise": -9.5, "m6": -12.7},
+}
+
+
+def _lie(sp):
+    d = LIES[sp]
+    return wm.lie_clip(d["dur"], *d["fold"], d["necks"], LIE_PITCH[sp], d["tail"], tail_pose=d.get("tail_pose"))
 
 
 def _look(dur, a, b):
@@ -208,7 +213,7 @@ def build():
     ] + [(5.1, {"Neck": (6, 20, 2), "Tail1": (6, 0, 0)}, {"yaw": 2}), (5.6, {"Neck": (-24, 0, 0)}, {"pitch": -1})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(8, 6, 3)]), False, 0.0, "three-quarter", 0.6)
     put("wolf", "rest", "Idle", 12.0, "lie curled, head turned back along the flank, rise",
-        _lie(12.0, (100, -60), (40, -150), (-10, 0, 0), (-4, 40, 4), (-8, 62, 6), tail_pose={"Tail1": (0, 40, 0)}),
+        _lie("wolf"),
         True)
     put("wolf", "lookaround", "Idle", 2.5, "alert head turn left and right", _look(2.5, 40, 38))
     put("wolf", "shake", "Idle", 2.0, "body shake", _body_shake(2.0, 10))
@@ -221,7 +226,7 @@ def build():
     ] + [(5.0, {"Neck": (8, 24, 2)}, {"yaw": 2}), (5.6, {"Neck": (-20, 0, 0)}, {"pitch": -1})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(14, 10, 4)]), False, 0.0, "three-quarter", 0.6)
     put("pig", "rest", "Idle", 12.0, "lie on the belly, head on the ground, rise",
-        _lie(12.0, (60, -150), (40, -90), (-10, 0, 0), (-14, 20, 2), (-8, 36, 3), tail=(14, 10, 3)), True)
+        _lie("pig"), True)
     put("pig", "tailswish", "Idle", 2.0, "the curly tail wags", _swish(2.0, 30, 22, 6, lift=-10))
     put("pig", "headshake", "Idle", 1.5, "brisk head shake", _headshake(1.5, 4, 22, 5, 8, 3))
     stroll("pig", head=-14, tail=-6, roll=2.2, yaw=4, nod=5)
@@ -232,7 +237,7 @@ def build():
     ] + [(4.7, {"Neck": (6, 26, 2)}, {"yaw": 2}), (5.4, {"Neck": (-26, 0, 0)}, {"pitch": -2})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(6, 4, 3)]), False, 0.0, "three-quarter", 0.6)
     put("sheep", "rest", "Idle", 12.0, "lie with the legs tucked, head up, chewing the cud, rise",
-        _lie(12.0, (80, -60), (10, -160), (6, 0, 0), (4, 22, 2), (2, -26, -2), tail=(4, 3, 2)), True)
+        _lie("sheep"), True)
     put("sheep", "headshake", "Idle", 1.5, "shake the head", _headshake(1.5, 3, 20, 6, 7, 2))
     put("sheep", "lookaround", "Idle", 2.5, "look left and right", _look(2.5, 38, 34))
     stroll("sheep", head=-6, tail=0, roll=1.2, yaw=3, nod=3)
@@ -244,7 +249,7 @@ def build():
     ] + [(4.7, {"Neck": (10, 28, 2)}, {"yaw": 2}), (5.4, {"Neck": (-26, 0, 0)}, {"pitch": -2})],
         layers=[wm.breathing(1.0, 0.012, 3), tail_flick(14, 10, 5)]), False, 0.0, "three-quarter", 0.6)
     put("goat", "rest", "Idle", 12.0, "lie with the legs tucked, head up, look around, rise",
-        _lie(12.0, (100, -150), (60, -120), (6, 0, 0), (4, 30, 3), (4, -34, -3)), True)
+        _lie("goat"), True)
     put("goat", "headshake", "Idle", 1.5, "quick head shake", _headshake(1.5, 4, 24, 6, 9, 2))
     put("goat", "tailswish", "Idle", 1.5, "short tail flicks", _swish(1.5, 26, 18, 5, lift=-14))
     stroll("goat", head=4, tail=-12, roll=1.6, yaw=4, nod=3)
@@ -255,8 +260,7 @@ def build():
     ] + [(6.6, {"Neck": (8, 22, 2)}, {"yaw": 2}), (7.3, {"Neck": (-26, 0, 0)}, {"pitch": -2})],
         layers=[wm.breathing(0.8, 0.012, 3), tail_flick(8, 6, 4)]), False, 0.0, "three-quarter", 0.8)
     put("cow", "rest", "Idle", 14.0, "fold down, head up chewing the cud, rise",
-        _lie(14.0, (60, -120), (0, -150), (8, 0, 0), (6, 24, 2), (4, -28, -2), tail=(5, 4, 2),
-              tail_pose={"Tail1": (-30, 0, 0)}), True,
+        _lie("cow"), True,
         view="three-quarter", head=0.8)
     put("cow", "tailswish", "Idle", 2.5, "swat flies with the tail", _swish(2.5, 34, 26, 4, lift=-6))
     put("cow", "headshake", "Idle", 1.8, "shake the head", _headshake(1.8, 3, 18, 5, 6, 1.5))
