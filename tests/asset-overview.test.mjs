@@ -41,3 +41,34 @@ test('claudeBlendDirs lists assets/source of each worktree, empty for a missing 
     assert.equal(r[0].dir, path.join(base, 'a', 'assets', 'source'));
   } finally { fs.rmSync(base, {recursive: true, force: true}); }
 });
+
+import {BLEND_ALIASES, MERGE_ENTRIES, scanCodeIds} from '../tools/asset-overview.mjs';
+import {buildCatalog} from '../tools/model-catalog.mjs';
+import {BLENDER_ALIASES} from '../tools/asset-pictures.mjs';
+
+test('hand-written aliases point at real catalogue entries', () => {
+  const ids = new Set(buildCatalog().map(c => c.id));
+  for (const k of [...Object.keys(BLEND_ALIASES), ...Object.values(MERGE_ENTRIES), ...Object.keys(BLENDER_ALIASES)]) assert.ok(ids.has(k), k);
+  for (const k of Object.keys(BLENDER_ALIASES)) assert.ok(k in BLEND_ALIASES, `${k}: picture alias without file alias`);
+});
+
+test('shields are not weapon aliases', () => {
+  assert.ok(![...Object.keys(BLEND_ALIASES)].some(k => /shield/.test(k)));
+});
+
+test('scanCodeIds finds asset ids in code files, ignores short numbers and other files', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'eld-src-'));
+  try {
+    fs.mkdirSync(path.join(d, 'sub'));
+    fs.writeFileSync(path.join(d, 'sub', 'W.luau'), 'local a = "rbxassetid://131663803093201"\nlocal n = 12345678\nlocal x = 1234567890123456789');
+    fs.writeFileSync(path.join(d, 'notes.txt'), '999999999999');
+    const m = scanCodeIds(d);
+    assert.deepEqual([...m.keys()], ['131663803093201']);
+    assert.deepEqual(m.get('131663803093201'), ['sub/W.luau']);
+  } finally { fs.rmSync(d, {recursive: true, force: true}); }
+});
+
+import {MERGE_IDS} from '../tools/asset-overview.mjs';
+test('MERGE_IDS targets are the merged catalogue entries', () => {
+  for (const to of Object.values(MERGE_IDS)) assert.ok(Object.values(MERGE_ENTRIES).includes(to));
+});

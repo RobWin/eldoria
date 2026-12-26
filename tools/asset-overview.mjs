@@ -51,6 +51,46 @@ export function claudeBlendDirs(base) {
   return ls(base).sort().map(n => ({wt: `eldoria/.claude/worktrees/${n}`, dir: path.join(base, n, 'assets', 'source')}));
 }
 
+// Hand-written (every pair was checked against the preview render and the description). Planned weapon entry -> .blend base
+// names (without .blend) that really are that weapon. Anything not listed stays unmatched and appears in "Nicht zugeordnet".
+export const BLEND_ALIASES = {
+  'planned-weapon-o14': ['eldoria-weapon-bow-orc-hornbow-v1'],
+  'planned-weapon-d14': ['eldoria-weapon-crossbow-dwarf-heavy-v1'],
+  'planned-weapon-d12': ['eldoria-weapon-hammer-dwarf-forgehammer-v1'],
+  'planned-weapon-e12': ['eldoria-weapon-hammer-elf-briarclub-v1'],
+  'planned-weapon-g08': ['eldoria-weapon-hammer-goblin-nailclub-v1'],
+  'planned-weapon-o11': ['eldoria-weapon-hammer-orc-spikedclub-v1'],
+  'planned-weapon-u08': ['eldoria-weapon-hammer-undead-boneclub-v1'],
+  'planned-weapon-h04': ['eldoria-weapon-rapier-v3'],
+  'planned-weapon-t05': ['eldoria-weapon-spear-ogre-v1'],
+  'planned-weapon-l04': ['eldoria-weapon-spear-stormcaller-v1'],
+};
+// Id-list names that are the same weapon as a catalogue entry (BowOrcHorn = o14 horn bow, CrossbowDwarfHeavy = d14 heavy crossbow).
+export const MERGE_ENTRIES = {BowOrcHorn: 'planned-weapon-o14', CrossbowDwarfHeavy: 'planned-weapon-d14'};
+// Model ids that one worktree's id list records under the name "-" (assets/catalog/roblox-landscape-asset-ids.md lines 243-244 of
+// the eldoria-four copy; the same rows name them BowOrcHorn / CrossbowDwarfHeavy, spec eldoria-weapon-*-hornbow / -heavy-v1).
+export const MERGE_IDS = {'131663803093201': 'planned-weapon-o14', '124062969224953': 'planned-weapon-d14'};
+
+/** Every 9-16 digit number in the code files below dir (asset ids). Returns Map(id -> [relative files, max 3]). */
+export function scanCodeIds(dir, exts = /\.(luau|lua|json)$/i) {
+  const found = new Map();
+  const walk = d => {
+    for (const e of (() => { try { return fs.readdirSync(d, {withFileTypes: true}); } catch { return []; } })()) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { walk(p); continue; }
+      if (!exts.test(e.name)) continue;
+      let t; try { t = fs.readFileSync(p, 'utf8'); } catch { continue; }
+      for (const m of t.matchAll(/(?<![0-9])(\d{9,16})(?![0-9])/g)) {
+        const l = found.get(m[1]) ?? []; const rel = path.relative(dir, p).replaceAll('\\', '/');
+        if (!l.includes(rel) && l.length < 3) l.push(rel);
+        found.set(m[1], l);
+      }
+    }
+  };
+  walk(dir);
+  return found;
+}
+
 export function categoryOf(entry) {
   const id = entry.id.toLowerCase();
   if (entry.nonModel) return 'Effekte/Texturen';
@@ -127,7 +167,7 @@ for (const {wt, dir} of claudeBlendDirs(CLAUDE_WT)) for (const f of ls(dir).filt
 }
 const blendFor = (e) => {
   const specName = e.spec ? path.basename(e.spec, '.json') : null;
-  const own = [...(blends.get(e.id) ?? []), ...(blends.get(`eldoria-${e.id}`) ?? [])];
+  const own = [...(blends.get(e.id) ?? []), ...(blends.get(`eldoria-${e.id}`) ?? []), ...(BLEND_ALIASES[e.id] ?? []).flatMap(a => blends.get(a) ?? [])];
   const kit = specName && specName !== e.id ? [...(blends.get(`eldoria-${specName}`) ?? []), ...(blends.get(specName) ?? [])] : [];
   const pick = list => ({here: list.filter(x => x.wt === MAIN && x.bytes > 0), other: list.filter(x => x.wt !== MAIN && x.bytes > 0)});
   const o = pick(own), k = pick(kit);
@@ -156,7 +196,7 @@ function parseMd(file, wt, base) {
     const out = [];
     cells.forEach((c, i) => {
       const h = header[i] ?? '';
-      if (/operation|creator|uploader|source|note|use|status|revision|moderation|date|set|sets|version|places|state|change/.test(h) && !/first upload/.test(h)) return;
+      if (/operation|creator|uploader|source|note|use|status|revision|moderation|date|set|sets|version|places|state|change/.test(h) && !/first upload/.test(h) && h !== 'model asset id') return;
       if (!/(\bid\b|meshid|mesh id|assetid|albedo|normal|roughness|first upload|faces|^asset$|^map$)/.test(h) && !/^\d{9,}$/.test(c.replace(/[`\s]|rbxassetid:\/\//g, ''))) return;
       for (const m of c.matchAll(/\b(\d{9,16})\b/g)) out.push({id: m[1], col: h});
     });
@@ -191,6 +231,7 @@ function parseLuauIds(rel, group) {
 }
 parseLuauIds('src/shared/Eldoria/FxDefs.luau', 'FX');
 parseLuauIds('src/shared/Eldoria/NavigationIcons.luau', 'Symbol');
+const codeIds = scanCodeIds(path.join(ROOT, 'src'));
 const licenceExceptions = (() => { try { return readJson(path.join(ROOT, 'assets', 'catalog', 'license-exceptions.json')).assets ?? {}; } catch { return {}; } })();
 
 // attach md rows to catalogue entries
@@ -235,6 +276,23 @@ for (const o of orphans.values()) {
   byIdIndex.set(o.id, idKey);
 }
 for (const e of entries.values()) if (!e.nonModel) nameIndex.set(slug(e.id), e.key);
+// same weapon under two names: fold the id-list entry into the catalogue entry
+for (const [from, to] of Object.entries(MERGE_ENTRIES)) {
+  const f = [...entries.values()].find(x => x.id === from), t = entries.get(to);
+  if (!f || !t) continue;
+  for (const i of f.ids) if (!t.ids.some(x => x.id === i.id)) t.ids.push(i);
+  for (const i of t.ids) byIdIndex.set(i.id, t.key);
+  entries.delete(f.key); nameIndex.set(slug(from), t.key);
+}
+for (const [rid, to] of Object.entries(MERGE_IDS)) {
+  const t = entries.get(to);
+  if (!t) continue;
+  for (const f of [...entries.values()].filter(x => x !== t && x.ids.some(i => i.id === rid))) {
+    for (const i of f.ids) if (!t.ids.some(x => x.id === i.id)) t.ids.push(i);
+    entries.delete(f.key);
+  }
+  for (const i of t.ids) byIdIndex.set(i.id, t.key);
+}
 const entryBySlug = k => nameIndex.get(k) ?? nameIndex.get(k.replace(/-v\d+$/, '')) ?? aliasOf(k);
 
 // ---------------------------------------------------------------- licence
@@ -338,6 +396,7 @@ const worldOf = (e) => {
 const out = [];
 for (const e of entries.values()) {
   const cat = categoryOf(e);
+  const codeHits = [...new Set(e.ids.filter(i => codeIds.has(i.id)).flatMap(i => codeIds.get(i.id)))].slice(0, 3);
   const bl = e.nonModel ? {state: 'nicht-zutreffend', files: []} : blendFor(e);
   // A kit piece lives in a kit bundle upload; which piece belongs to which bundle upload is not recorded anywhere.
   const kitPiece = !e.nonModel && (/^kit/.test(bl.state) || (e.spec && path.basename(e.spec, '.json') !== e.id));
@@ -355,7 +414,7 @@ for (const e of entries.values()) {
   })();
   out.push({
     id: e.id, kategorie: cat, katalogKategorie: e.catalogCategory, imKatalog: e.inCatalog, nurBranch: !e.inCatalog && e.branches.length ? e.branches : undefined,
-    zusammenfassung: e.summary, voelker: e.realms, lizenz: e.licence, ersetztDurch: e.supersededBy ?? undefined, gruppe: e.group, geplant: e.planned || undefined,
+    zusammenfassung: e.summary, voelker: e.realms, lizenz: e.licence, ersetztDurch: e.supersededBy ?? undefined, gruppe: e.group, geplant: (e.planned && !e.ids.length && bl.state === 'nein') || undefined, spielcode: {genutzt: codeHits.length > 0, dateien: codeHits},
     blender: bl, roblox, karte,
   });
 }
@@ -394,7 +453,8 @@ for (const c of CATS) {
     blender: {ja: countBy(l, e => e.blender.state === 'ja'), imKit: countBy(l, e => e.blender.state === 'kit'), nurAndererOrdner: countBy(l, e => /anderer/.test(e.blender.state)), nein: countBy(l, e => e.blender.state === 'nein'), nichtZutreffend: l.length - model.length},
     roblox: {ja: countBy(l, e => e.roblox.state === 'ja'), nurErsetzt: countBy(l, e => e.roblox.state === 'nur-ersetzt'), nein: countBy(l, e => e.roblox.state === 'nein'), unbekannt: countBy(l, e => e.roblox.state === 'unbekannt')},
     karte: {welt: countBy(l, e => e.karte.state === 'welt'), vorlage: countBy(l, e => e.karte.state === 'vorlage'), laufzeit: countBy(l, e => e.karte.state === 'laufzeit'), nicht: countBy(l, e => e.karte.state === 'nicht'), nichtZutreffend: countBy(l, e => e.karte.state === 'nicht-zutreffend')},
-    hochgeladenNichtGenutzt: countBy(l, e => e.roblox.state === 'ja' && e.karte.state === 'nicht'),
+    imSpielcode: countBy(l, e => e.roblox.state === 'ja' && e.spielcode.genutzt),
+    hochgeladenNichtGenutzt: countBy(l, e => e.roblox.state === 'ja' && e.karte.state === 'nicht' && !e.spielcode.genutzt),
     nurBlender: countBy(l, e => (e.blender.state === 'ja' || e.blender.state === 'kit') && e.roblox.state === 'nein'),
   };
 }
@@ -421,7 +481,7 @@ const result = {
 function renderHtml(result, pics) {
   const slim = result.eintraege.map(e => {
     const p = pics.picks.get(e.id) ?? {};
-    return {i: e.id, c: e.kategorie, k: e.katalogKategorie, s: e.zusammenfassung, v: e.voelker, l: e.lizenz, x: e.ersetztDurch, b: e.blender.state, bf: e.blender.files, bn: e.blender.note, r: e.roblox.state, ri: e.roblox.ids.map(i => [i.type, i.id, i.state, i.nameMatch ? 1 : 0, i.name]), w: e.karte.state, wc: e.karte.count, wm: e.karte.match, wt: e.karte.templates, br: e.nurBranch, gp: e.geplant ? 1 : 0, nk: e.imKatalog ? 0 : 1,
+    return {i: e.id, c: e.kategorie, k: e.katalogKategorie, s: e.zusammenfassung, v: e.voelker, l: e.lizenz, x: e.ersetztDurch, b: e.blender.state, bf: e.blender.files, bn: e.blender.note, r: e.roblox.state, ri: e.roblox.ids.map(i => [i.type, i.id, i.state, i.nameMatch ? 1 : 0, i.name]), w: e.karte.state, wc: e.karte.count, wm: e.karte.match, wt: e.karte.templates, br: e.nurBranch, gp: e.geplant ? 1 : 0, cd: e.spielcode?.genutzt ? 1 : 0, cf: e.spielcode?.dateien ?? [], nk: e.imKatalog ? 0 : 1,
       bp: p.bi ?? -1, bd: p.b?.date ?? null, bw: p.b?.workbench ? 1 : 0, rp: p.ri ?? -1, rl: p.r?.labels ?? [], rr: p.r?.reason ?? null, rid: p.r?.id ?? null, ks: null};
   });
   const sn = result.schnappschuss;
@@ -449,10 +509,10 @@ code{font-size:12px;color:#b9c4d0;word-break:break-all}s{color:var(--mu)}details
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);vertical-align:top;font-size:13px}th{background:#0e1013;font-size:12px}.sc{overflow-x:auto}
 @media(max-width:700px){thead{display:none}tr{display:block;margin:8px 0;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:6px}td{display:block;border:0;padding:3px 6px}td::before{content:attr(data-l) ": ";color:var(--mu)}.cards{grid-template-columns:1fr}.bar{position:static}.bar select{flex:1 1 45%;min-width:0}.tiles{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<header><h1>Eldoria – Asset-Übersicht</h1><div class="sub" id="meta"></div><div class="sub">Drei getrennte Spalten: <b>Blender-Quelle</b> (.blend-Datei liegt wirklich auf der Platte), <b>In Roblox hochgeladen</b> (Model-/Mesh-Id bekannt), <b>In der Karte</b> (nur aus dem Schnappschuss). <b>Roblox „unbekannt“</b>: Kit-Stück ohne eigene Id – die Kit-Stücke wurden als Bündel hochgeladen, welches Stück in welchem Bündel steckt, ist nirgends erfasst; „nicht hochgeladen“ ist daher nicht belegt. <b>Bilder</b>: links der Blender-Render (nur bei exakt gleichem Namen), rechts das öffentliche Roblox-Vorschaubild der hochgeladenen Model-Id – <b>kein Screenshot aus der Karte</b>; Farben und Texturen können dort anders aussehen.</div></header>
+<header><h1>Eldoria – Asset-Übersicht</h1><div class="sub" id="meta"></div><div class="sub">Drei getrennte Spalten: <b>Blender-Quelle</b> (.blend-Datei liegt wirklich auf der Platte), <b>In Roblox hochgeladen</b> (Model-/Mesh-Id bekannt), <b>In der Karte</b> (nur aus dem Schnappschuss). <b>Im Spielcode genutzt</b>: die Roblox-Id steht im Code unter src/ (Stand origin/main); das ist unabhängig von der Karte. <b>Roblox „unbekannt“</b>: Kit-Stück ohne eigene Id – die Kit-Stücke wurden als Bündel hochgeladen, welches Stück in welchem Bündel steckt, ist nirgends erfasst; „nicht hochgeladen“ ist daher nicht belegt. <b>Bilder</b>: links der Blender-Render (nur bei exakt gleichem Namen), rechts das öffentliche Roblox-Vorschaubild der hochgeladenen Model-Id – <b>kein Screenshot aus der Karte</b>; Farben und Texturen können dort anders aussehen.</div></header>
 <div class="cov" id="cov"></div>
 <div class="tiles" id="tiles"></div>
-<div class="bar"><input id="q" type="search" placeholder="Suchen (Name, Id, Volk, Lizenz)"><select id="fp"><option value="">Bilder: alle</option><option value="both">Bilder: beide vorhanden</option><option value="nob">Bilder: Blender fehlt</option><option value="nor">Bilder: Roblox fehlt</option><option value="none">Bilder: beide fehlen</option></select><select id="fb"><option value="">Blender: alle</option><option value="ja">Blender: Datei vorhanden</option><option value="kit">Blender: nur in Kit-Datei</option><option value="nur-anderer-ordner">Blender: nur anderer Ordner</option><option value="nein">Blender: keine Datei</option></select><select id="fr"><option value="">Roblox: alle</option><option value="ja">Roblox: hochgeladen</option><option value="nur-ersetzt">Roblox: nur ersetzte Ids</option><option value="unbekannt">Roblox: unbekannt (Kit-Stück ohne Id)</option><option value="nein">Roblox: nicht hochgeladen</option></select><select id="fw"><option value="">Karte: alle</option><option value="welt">Karte: in der Welt</option><option value="vorlage">Karte: nur Vorlage</option><option value="laufzeit">Karte: nur Laufzeit</option><option value="nicht">Karte: nicht gefunden</option></select><select id="fx"><option value="">Zusatz: alle</option><option value="unused">hochgeladen, aber nicht in der Welt</option><option value="bonly">nur in Blender, nicht hochgeladen</option><option value="nocat">ohne Katalogeintrag</option><option value="match">Namens-Treffer</option></select></div>
+<div class="bar"><input id="q" type="search" placeholder="Suchen (Name, Id, Volk, Lizenz)"><select id="fp"><option value="">Bilder: alle</option><option value="both">Bilder: beide vorhanden</option><option value="nob">Bilder: Blender fehlt</option><option value="nor">Bilder: Roblox fehlt</option><option value="none">Bilder: beide fehlen</option></select><select id="fb"><option value="">Blender: alle</option><option value="ja">Blender: Datei vorhanden</option><option value="kit">Blender: nur in Kit-Datei</option><option value="nur-anderer-ordner">Blender: nur anderer Ordner</option><option value="nein">Blender: keine Datei</option></select><select id="fr"><option value="">Roblox: alle</option><option value="ja">Roblox: hochgeladen</option><option value="nur-ersetzt">Roblox: nur ersetzte Ids</option><option value="unbekannt">Roblox: unbekannt (Kit-Stück ohne Id)</option><option value="nein">Roblox: nicht hochgeladen</option></select><select id="fw"><option value="">Karte: alle</option><option value="welt">Karte: in der Welt</option><option value="vorlage">Karte: nur Vorlage</option><option value="laufzeit">Karte: nur Laufzeit</option><option value="nicht">Karte: nicht gefunden</option></select><select id="fx"><option value="">Zusatz: alle</option><option value="unused">hochgeladen, weder in der Karte noch im Spielcode</option><option value="incode">im Spielcode genutzt</option><option value="nomap">hochgeladen, nicht in der Karte</option><option value="bonly">nur in Blender, nicht hochgeladen</option><option value="nocat">ohne Katalogeintrag</option><option value="match">Namens-Treffer</option></select></div>
 <div class="small" id="cnt" style="padding:6px 12px"></div>
 <div class="cards" id="rows"></div><button class="more" id="more" style="display:none"></button>
 <div id="zoom"><img alt=""><div></div></div>
@@ -469,7 +529,7 @@ const BL={ja:['Datei vorhanden','ok'],kit:['nur Kit-Datei','mid'],'nur-anderer-o
 const RB={ja:['hochgeladen','ok'],'nur-ersetzt':['nur ersetzte Ids','mid'],unbekannt:['unbekannt (keine Id erfasst)','mid'],nein:['nicht hochgeladen','no']};
 const WL={welt:['in der Welt','ok'],vorlage:['nur Vorlage','mid'],laufzeit:['nur Laufzeit','mid'],nicht:['nicht im Schnappschuss','no'],'nicht-zutreffend':['–','na']};
 (function(){const n=D.e.length;let both=0,b=0,r=0;D.e.forEach(e=>{if(e.bp>=0&&e.rp>=0)both++;else if(e.bp>=0)b++;else if(e.rp>=0)r++});$('cov').innerHTML='Bilder bei <b>'+n+'</b> Einträgen: <b>'+both+'</b> beide, <b>'+b+'</b> nur Blender, <b>'+r+'</b> nur Roblox, <b>'+(n-both-b-r)+'</b> keins. Blender-Render: <b>'+(both+b)+'</b>, Roblox-Vorschaubild: <b>'+(both+r)+'</b>.'})();
-function tiles(){$('tiles').innerHTML='<div class="tile'+(cat?'':' sel')+'" data-c=""><b>Alle</b><div class="n">'+D.e.length+'</div></div>'+D.cats.map(c=>{const s=D.summary[c];const l=D.e.filter(e=>e.c===c);const bi=l.filter(e=>e.bp>=0).length,ri=l.filter(e=>e.rp>=0).length;return '<div class="tile'+(cat===c?' sel':'')+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+s.gesamt+'</div><div>Bilder: <span>'+bi+'</span> Blender, <span>'+ri+'</span> Roblox</div><div>Blender: <span>'+s.blender.ja+'</span> (+'+s.blender.imKit+' im Kit, '+s.blender.nurAndererOrdner+' anderer Ordner)</div><div>Roblox: <span>'+s.roblox.ja+'</span> hochgeladen, '+s.roblox.nurErsetzt+' nur ersetzt, '+s.roblox.unbekannt+' unbekannt, '+s.roblox.nein+' nicht</div><div>Karte: <span>'+s.karte.welt+'</span> Welt, '+s.karte.vorlage+' Vorlage, '+s.karte.laufzeit+' Laufzeit</div><div>hochgeladen, nicht genutzt: <span>'+s.hochgeladenNichtGenutzt+'</span></div>'+(l.some(e=>e.gp)?'<div>davon geplant: <span>'+l.filter(e=>e.gp).length+'</span></div>':'')+'</div>'}).join('');
+function tiles(){$('tiles').innerHTML='<div class="tile'+(cat?'':' sel')+'" data-c=""><b>Alle</b><div class="n">'+D.e.length+'</div></div>'+D.cats.map(c=>{const s=D.summary[c];const l=D.e.filter(e=>e.c===c);const bi=l.filter(e=>e.bp>=0).length,ri=l.filter(e=>e.rp>=0).length;return '<div class="tile'+(cat===c?' sel':'')+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+s.gesamt+'</div><div>Bilder: <span>'+bi+'</span> Blender, <span>'+ri+'</span> Roblox</div><div>Blender: <span>'+s.blender.ja+'</span> (+'+s.blender.imKit+' im Kit, '+s.blender.nurAndererOrdner+' anderer Ordner)</div><div>Roblox: <span>'+s.roblox.ja+'</span> hochgeladen, '+s.roblox.nurErsetzt+' nur ersetzt, '+s.roblox.unbekannt+' unbekannt, '+s.roblox.nein+' nicht</div><div>Karte: <span>'+s.karte.welt+'</span> Welt, '+s.karte.vorlage+' Vorlage, '+s.karte.laufzeit+' Laufzeit</div><div>im Spielcode genutzt: <span>'+s.imSpielcode+'</span></div><div>hochgeladen, weder in Karte noch im Spielcode: <span>'+s.hochgeladenNichtGenutzt+'</span></div>'+(l.some(e=>e.gp)?'<div>davon geplant: <span>'+l.filter(e=>e.gp).length+'</span></div>':'')+'</div>'}).join('');
 document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{cat=t.dataset.c;tiles();draw()})}
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){const i=x.target;io.unobserve(i);i.decoding='async';i.src='data:image/jpeg;base64,'+P[+i.dataset.p]}}),{rootMargin:'400px'}):null;
 function slot(idx,cap,labels,none,alt){let inner;if(idx>=0)inner='<img data-p="'+idx+'" alt="'+esc(alt)+'" data-cap="'+esc(cap)+'">';else inner=esc(none);return '<figure><div class="im">'+inner+'</div><figcaption>'+esc(cap)+(labels.length?' <span class="lab">'+labels.map(esc).join(' · ')+'</span>':'')+'</figcaption></figure>'}
@@ -481,12 +541,12 @@ return '<div class="card"><h3>'+esc(e.i)+(e.nk?' <span class="small">(kein Katal
 +'<div class="pics">'+slot(e.bp,'Blender-Render',bl,'kein Bild',e.i+' Blender')+slot(e.rp,'Roblox-Vorschaubild (kein Screenshot aus der Karte)',rl,e.rr||'kein Bild',e.i+' Roblox')+'</div>'
 +'<div class="small">In der Karte: '+(e.ks?'':'Screenshot folgt')+'</div>'
 +'<div style="margin-top:4px">'+pill(b[0],b[1])+' '+pill(r[0],r[1])+' '+pill(w[0]+(e.wc?' ('+e.wc+')':''),w[1])+'</div>'
-+(e.bf.length?'<div class="small">'+esc(e.bf[0])+'</div>':'')+(e.bn?'<div class="small">'+esc(e.bn)+'</div>':'')+ids+(e.wm?'<div class="small">Karte: '+esc(e.wm)+(e.wt&&Object.keys(e.wt).length?', Vorlage: '+esc(Object.keys(e.wt).join(', ')):'')+'</div>':'')+'<div class="small">'+esc((e.l||'unbekannt').slice(0,110))+'</div></div>'}
++(e.bf.length?'<div class="small">'+esc(e.bf[0])+'</div>':'')+(e.bn?'<div class="small">'+esc(e.bn)+'</div>':'')+(e.cd?'<div class="small">im Spielcode genutzt: '+esc(e.cf.join(', '))+'</div>':'')+ids+(e.wm?'<div class="small">Karte: '+esc(e.wm)+(e.wt&&Object.keys(e.wt).length?', Vorlage: '+esc(Object.keys(e.wt).join(', ')):'')+'</div>':'')+'<div class="small">'+esc((e.l||'unbekannt').slice(0,110))+'</div></div>'}
 function show(){$('cnt').textContent=list.length+' von '+D.e.length+' Einträgen, '+Math.min(shown,list.length)+' angezeigt';
 $('rows').innerHTML=list.slice(0,shown).map(card).join('');document.querySelectorAll('#rows img[data-p]').forEach(i=>io?io.observe(i):(i.src='data:image/jpeg;base64,'+P[+i.dataset.p]));
 const m=$('more');if(list.length>shown){m.style.display='block';m.textContent='mehr anzeigen (noch '+(list.length-shown)+')'}else m.style.display='none'}
 function draw(){const q=$('q').value.toLowerCase().trim(),fb=$('fb').value,fr=$('fr').value,fw=$('fw').value,fx=$('fx').value,fp=$('fp').value;
-list=D.e.filter(e=>(!cat||e.c===cat)&&(!fp||(fp==='both'&&e.bp>=0&&e.rp>=0)||(fp==='nob'&&e.bp<0)||(fp==='nor'&&e.rp<0)||(fp==='none'&&e.bp<0&&e.rp<0))&&(!fb||e.b===fb)&&(!fr||e.r===fr)&&(!fw||e.w===fw)&&(!fx||(fx==='unused'&&e.r==='ja'&&e.w==='nicht')||(fx==='bonly'&&(e.b==='ja'||e.b==='kit')&&e.r==='nein')||(fx==='nocat'&&e.nk)||(fx==='match'&&(e.wm||'').startsWith('Namens')))&&(!q||(e.i+' '+(e.s||'')+' '+(e.v||[]).join(' ')+' '+e.l+' '+e.ri.map(i=>i[1]).join(' ')).toLowerCase().includes(q)));
+list=D.e.filter(e=>(!cat||e.c===cat)&&(!fp||(fp==='both'&&e.bp>=0&&e.rp>=0)||(fp==='nob'&&e.bp<0)||(fp==='nor'&&e.rp<0)||(fp==='none'&&e.bp<0&&e.rp<0))&&(!fb||e.b===fb)&&(!fr||e.r===fr)&&(!fw||e.w===fw)&&(!fx||(fx==='unused'&&e.r==='ja'&&e.w==='nicht'&&!e.cd)||(fx==='incode'&&e.cd)||(fx==='nomap'&&e.r==='ja'&&e.w==='nicht')||(fx==='bonly'&&(e.b==='ja'||e.b==='kit')&&e.r==='nein')||(fx==='nocat'&&e.nk)||(fx==='match'&&(e.wm||'').startsWith('Namens')))&&(!q||(e.i+' '+(e.s||'')+' '+(e.v||[]).join(' ')+' '+e.l+' '+e.ri.map(i=>i[1]).join(' ')).toLowerCase().includes(q)));
 shown=STEP;show()}
 $('more').onclick=()=>{shown+=STEP;show()};
 $('rows').onclick=ev=>{const i=ev.target.closest('img');if(!i||!i.src)return;const z=$('zoom');z.querySelector('img').src=i.src;z.querySelector('div').textContent=i.closest('.card').querySelector('h3').textContent+' – '+i.dataset.cap;z.style.display='flex'};
