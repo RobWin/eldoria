@@ -671,6 +671,13 @@ function Port.onCombatHit(fn)
 	return true
 end
 
+-- Knockback of an enemy (vendor Mobs.push); nothing happens for anything else or before Port.startCombat succeeded.
+function Port.pushEnemy(model, from, studs)
+	if combatStarted and Mobs ~= nil then
+		Mobs.push(model, from, studs)
+	end
+end
+
 --[[
 	Layer 3a: SurvivorCore Crafting is the crafting authority. Requires Port.start() (Crafting
 	consumes and produces through the Inventory system). Recipes come from ItemData.Recipes via

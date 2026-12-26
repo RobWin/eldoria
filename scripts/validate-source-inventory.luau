@@ -470,6 +470,8 @@ local expected = {
 	"src/client/EldoriaEnemyBarks.client.luau",
 	"tests/shared/EnemyMindCases.luau",
 	"tests/shared/EnemyWorld.luau",
+	"src/server/KnockbackRules.luau",
+	"tests/shared/KnockbackRulesCases.luau",
 	"src/server/CampDirector.luau",
 	"src/server/CampGuards.luau",
 	"src/shared/Eldoria/ExpeditionNav.luau",

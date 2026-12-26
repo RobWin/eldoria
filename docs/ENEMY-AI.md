@@ -81,6 +81,27 @@ After a start, read the `[RealmLayout]` lines in the server log: they name every
 
 To change a character, change its numbers. The tests check that every type keeps the fairness rules; they do not check whether it is fun.
 
+## Knockback
+
+A melee hit or a thrown spear pushes a surviving enemy a short way back from the attacker. Only enemies: players are never pushed, and peaceful animals neither. Server only; tested with Lune, **never run in Studio**. All numbers are placeholders in `src/server/KnockbackRules.luau`; `ENABLED = false` there switches it off.
+
+| Weapon type | Studs |
+| --- | --- |
+| Dagger | 1.5 |
+| Sword, spear thrust | 2 |
+| Axe | 2.5 |
+| Thrown spear | 3 |
+| Hammer | 4 (the cap) |
+| Bow, crossbow, staff, anything else | 0 |
+
+- **Character:** the field `knock` in `EnemyPersonalities.luau` scales the way: forest guardian 0, stone creature 0.4, young wyvern 0.5, all others 1. Bosses are never pushed. Less than 1 stud is left out, so a stone creature yields only to an axe, a hammer or a thrown spear.
+- **When:** at most once a second, counted from the last push that happened. Not while a blow is coming, nor during a dash or feint: a begun blow is carried out. While the enemy stands open after its blow it can be pushed. A killing blow does not push.
+- **Where to:** straight away from the attacker, without a change of height; if both stand at the same place, backwards. The way and 2 studs behind it must be free, dry and even, and the end inside the area of the camp (up to 1.3 times its radius) or nearer to its middle than before. Otherwise half the way is tried, then nothing happens.
+- **How:** it slides backwards at 20 studs/s, still facing the attacker, does nothing else for 0.3 s (the 0.2 s decision tick makes it up to about 0.5 s) and then goes on with what it did. A patroller that is more than 1.3 times the radius away from its old anchor can refuse an outward first push.
+- **The way of a hit:** hook `combat:hit` in `EldoriaServer` -> `Port.pushEnemy` -> `Mobs.push` -> `EnemyHost` -> `EnemyBrain.push`. The damage does not depend on it.
+
+Limits: the check of the ground looks at the start and the end of so short a way, so a gap narrower than that is not seen, and a step of up to 4 studs counts as even. The free 2 studs are the same for big bodies. The body walks with `Humanoid:MoveTo`, which may stop up to about a stud early, so the push of a dagger may be hard to see.
+
 ## Check in Studio
 
 In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.md). Record PASS, FAIL or NOT RUN.
@@ -100,6 +121,10 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | 11 | Open the server's script performance view with two camps awake | Note the share of enemy scripts |
 | 12 | Obstacles: step behind a wall during a blow; stand on a rock with a ramp; stand on a block without a way up, hide there, come down | The blow misses; they come up the ramp; below the block they strike no air and keep moving, give up the search and go home, and attack again once you are down |
 | 13 | Stand on a rock without a way up, next to a wall or house; shoot (or hit) an enemy; walk about and jump on the rock; come down | It goes behind the wall and waits there; it can be hit only on its way and when it looks out again, about half of the time or less; jumping changes nothing; once you are down it attacks. With no wall near it backs off but stays in its area |
+| 14 | Knockback: hit a bandit with a dagger, a sword, an axe and a hammer, thrust and throw a spear | It slides back facing you, farther with the heavier weapon, stops and fights on; no jitter, no turning round |
+| 15 | Knockback: push enemies against a wall and a fence, towards water and the edge of a rock or bridge, and at the border of a camp | They stay in front of it; nobody falls, swims or gets stuck |
+| 16 | Knockback: strike as fast as you can with a dagger and a sword; hit during the wind-up and during a charge | It still gets its blows in; the wind-up and the charge are not broken off |
+| 17 | Knockback: hit a boss, a forest guardian, a stone creature, a deer and (duel) another player | Only the stone creature moves, and only by an axe, a hammer or a thrown spear |
 
 ### Results
 
@@ -133,3 +158,5 @@ In a scratch copy, with the rules of [RUN-SLICE-PLAYTEST.md](RUN-SLICE-PLAYTEST.
 | Village: once round two houses | Two bandits and a wolf kept up, longest standstill 0.6 s |
 
 Large bodies (forest guardian): NOT RUN.
+
+**Knockback (steps 14 to 17):** NOT RUN. Lune tests only.

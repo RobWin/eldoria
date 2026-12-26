@@ -2432,6 +2432,7 @@ local enemyMindFiles = {
 	"EnemyUtility",
 	"EnemyNavigator",
 	"EnemyTactics",
+	"KnockbackRules",
 	"EnemyBrain",
 }
 local enemyMindModules: { [string]: any } = {}
@@ -2459,6 +2460,7 @@ local enemyMindSubject = {
 	squad = enemyMindModules.EnemySquad,
 	utility = enemyMindModules.EnemyUtility,
 	navigator = enemyMindModules.EnemyNavigator,
+	knockback = enemyMindModules.KnockbackRules,
 	world = function(options: any): any
 		return enemyWorld.new({ brain = enemyMindModules.EnemyBrain, windup = enemyBlowRule }, options)
 	end,
@@ -2470,6 +2472,21 @@ local enemyMindSubject = {
 }
 for _, case in ipairs(require("./shared/EnemyMindCases")) do
 	table.insert(suites, { case = case, subject = enemyMindSubject })
+end
+-- Knockback: the pure rules, and the real pieces of the server script and of vendor Mobs between a hit and the brain.
+local knockbackSubject = {
+	load = function(): any
+		return loadPure("src/server/KnockbackRules.luau", "KnockbackRules") -- fresh: a case switches it off
+	end,
+	items = catalog,
+	read = fs.readFile,
+	-- Runs a piece of source with these globals.
+	piece = function(source: string, environment: any): any
+		return luau.load(source, { debugName = "piece", environment = environment, injectGlobals = true })()
+	end,
+}
+for _, case in ipairs(require("./shared/KnockbackRulesCases")) do
+	table.insert(suites, { case = case, subject = knockbackSubject })
 end
 local campGuardsSubject = {
 	load = function(): any
