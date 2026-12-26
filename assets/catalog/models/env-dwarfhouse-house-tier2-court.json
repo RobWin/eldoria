@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfhouse-house-tier2-court",
+  "summary": "Second tier of the corner dwelling, court face 12 x 15.5: blind portal, hexagon light, two lamps, cornice. Relief below 1.0.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfhouse",
+    "house",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom of the tier, centre of the width, on the face plane (front = -y). Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

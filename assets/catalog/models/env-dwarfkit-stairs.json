@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-stairs",
+  "summary": "Stair flight 20 wide: eight steps of 2 x 1 studs between stepped cheeks; repeat 16 out and 8 down.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "stairs"
+  ],
+  "ids": [],
+  "notes": "Pivot: top edge, floor level, centre; descends towards -y. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

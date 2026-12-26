@@ -234,7 +234,7 @@ add("stacks above maxStack are legal and kept", function(s)
 end)
 
 add("workbench levels 1, 2 and 3 map to contiguous upgrades", function(s)
-	local inv: any = { Wood = 100, Stone = 100, Herb = 100 }
+	local inv: any = { Wood = 100, Stone = 100, Herb = 100, BanditCoin = 100 }
 	local section = fresh(s)
 	for level = 1, 3 do
 		if level > 1 then
@@ -577,7 +577,7 @@ add("seeded fuzz: real operations, round trip and item conservation", function(s
 	local costs: any = s.Settlement.UPGRADE_COSTS
 	for seed = 1, 12 do
 		local roll = lcg(seed * 7919)
-		local inv: any = { Wood = 300, Stone = 300, Herb = 300 }
+		local inv: any = { Wood = 300, Stone = 300, Herb = 300, BanditCoin = 300 }
 		local section = fresh(s)
 		local expected = totals(inv, section)
 		local nextOp = 0

@@ -1,6 +1,6 @@
 --[[
 	Eldoria - Studio-only weapon picker, client side (docs/WEAPON-ITEM-DESIGN.md, "Weapon picker").
-	P opens the panel: a tab per weapon type, a scrolling list, three enemy buttons and the last answer of the server.
+	U opens the panel: a tab per weapon type, a scrolling list, three enemy buttons and the last answer of the server.
 	The client sends only an id. Outside Studio it stops at once, and there is no remote.
 	Layout and runtime behaviour are UNVERIFIED in Studio.
 ]]
@@ -35,7 +35,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "EldoriaTestPicker"
 gui.ResetOnSpawn = false
-gui.DisplayOrder = 25
+gui.DisplayOrder = 26 -- above the DevShop window
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 local function label(parent, name, position, size, rgb)

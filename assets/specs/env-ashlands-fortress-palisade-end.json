@@ -1,0 +1,152 @@
+{
+  "id": "env-ashlands-fortress-palisade-end",
+  "category": "environment",
+  "description": "Charred-log palisade end piece: staggered rows close with a leaning pair of heavy end posts, crossbeam, iron band and skull, with braces, stake apron and ember pot.",
+  "maxTriangles": 3000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "per-asset cap declared in the generator before measuring",
+  "dimensions": [
+    31.685,
+    25.309,
+    34.081
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). Studio default GLB import reads 1 file unit as 1 stud: 1 unit = 1 stud confirmed once for default GLB import, see docs/GREENVALE-STUDIO-IMPORT-TEST.md (one test, one asset family); not yet repeated for Ashlands.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "grid-cell minimum corner; 2 x 2 cells; rows start at x = 0 on centre line y = 4.48 and end at x = 6.9",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "mesh",
+      "role": "structure",
+      "triangles": 1056,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        2,
+        2,
+        3
+      ],
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "Charred-log palisade end piece: staggered rows close with a leaning pair of heavy end posts, crossbeam, iron band and skull, with braces, stake apron and ember pot.",
+      "extentStuds": [
+        31.69,
+        25.31,
+        34.08
+      ]
+    }
+  ],
+  "lods": {
+    "lod1": {
+      "triangles": 208,
+      "export": "assets/export/env-ashlands-fortress-palisade-end-lod1.glb"
+    },
+    "lod2": {
+      "triangles": 98,
+      "export": "assets/export/env-ashlands-fortress-palisade-end-lod2.glb"
+    }
+  },
+  "collision": {
+    "export": "assets/export/env-ashlands-fortress-palisade-end-collision.glb",
+    "proxies": [
+      {
+        "name": "COL palisade run",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL end posts",
+        "module": "mesh",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate hidden convex/box proxies; set MeshPart.CollisionFidelity Box or Hull, never Default on large modules; CanQuery/CastShadow per docs/GREENVALE-HERO-KIT.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "blacktusk-trim (uploaded realm sheet, ids in assets/studio/trim-sheet-ids.json 'Blacktusk | trim sheet'; 1024x1024, 4x4 cells, 16-stud period)",
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png"
+    ],
+    "cells": [
+      "basalt blocks",
+      "basalt rough",
+      "basalt ash",
+      "raw plank",
+      "plank weathered",
+      "plank roof red",
+      "hide",
+      "lashing rope",
+      "log bark",
+      "red cloth",
+      "bone",
+      "iron dull",
+      "packed earth",
+      "ash light",
+      "ember",
+      "lava crust"
+    ],
+    "uvPeriodStuds": 16.0,
+    "texelsPerStud": 15.0,
+    "vertexColour": "Col: ambient occlusion x grime/edge wear (point domain, linear)",
+    "dustSwitchedFaces": {
+      "lod0": 0,
+      "lod1": 0,
+      "lod2": 0
+    },
+    "provenance": "procedural: tools/gen/realm_trim.py (reuses tools/gen/ashlands_trim.py cells and gv_trim helpers); no external image or generative service",
+    "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed",
+    "studioStatus": "sheet uploaded (ids in assets/studio/trim-sheet-ids.json); this model is not uploaded, not imported into Studio",
+    "cellMap": {
+      "basalt": {
+        "cell": "basalt rough",
+        "how": "alias"
+      },
+      "basalt dark": {
+        "cell": "basalt ash",
+        "how": "alias"
+      },
+      "bone": {
+        "cell": "bone",
+        "how": "alias"
+      },
+      "char wood": {
+        "cell": "log bark",
+        "how": "alias"
+      },
+      "ember orange": {
+        "cell": "ember",
+        "how": "alias"
+      },
+      "iron": {
+        "cell": "iron dull",
+        "how": "alias"
+      }
+    }
+  },
+  "source": "assets/source/env-ashlands-fortress-palisade-end.blend",
+  "generator": "tools/gen/ashlands_kit.py (fort builders, env-ashlands-fortress-palisade-end)",
+  "provenance": "procedural (generated from code in tools/gen/ashlands_kit.py on tools/gen/common.py and tools/gen/gv_lib.py; no third-party meshes, textures or generative services; nothing derived from .local/concept boards or the Eldoria Design Pack)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py, tools/gen/gv_lib.py and tools/gen/gv_trim.py (read-only reuse); no external asset, texture or dependency added; trim sheet generated by tools/gen/ashlands_trim.py",
+  "approval": "candidate - blockout quality; not uploaded, not imported, not checked in Roblox Studio",
+  "notes": "Joins a palisade run at x = 0 (same centre line as the war-gate wings).",
+  "world": "ashlands",
+  "glowStatus": "open: ember look is baked as colour in the trim sheet (cells 'lava crust' and 'ember orange'); emissive (SurfaceAppearance EmissiveMask / Neon) is a later step; Roblox docs researched 2026-12-21, findings in docs/ASHLANDS-KIT.md; build after the Studio import test"
+}

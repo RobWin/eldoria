@@ -1,0 +1,18 @@
+{
+  "id": "env-dwarfhouse-rockwall-door-frame",
+  "summary": "Rough rock frame 18 x 21 around the 10 x 14 side door of the great hall: heavy overhanging lintel and jambs that run out into the wall. Covers the vertical joints at the door edges and the lower edge of the over-door panel at z 14 (the tool squeezes panels from the door top to 57). Relief at most 1.5 below z 8.",
+  "category": "rock",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cave",
+    "dwarfhouse",
+    "kit",
+    "modular",
+    "rock",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the door; the opening is x -5..5, z 0..14. Rock-cut dwarf house kit of docs/DWARF-HOUSE-KIT.md, concept tools/gen/dwarf_rockhouse_concept.py. Built only: not imported, uploaded or placed."
+}

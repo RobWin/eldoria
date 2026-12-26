@@ -185,6 +185,10 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	["hud.reach_zone"] = { en = "Reach an exit", de = "Erreiche einen Ausgang" },
 	["hud.time_left"] = { en = "{time} left", de = "noch {time}" },
+	["hud.objective"] = {
+		en = "Loot, then extract at a marked exit",
+		de = "Plündere, dann extrahiere an einem markierten Ausgang",
+	},
 	["hud.extraction"] = { en = "Extraction", de = "Extraktion" },
 
 	["hideout.title"] = { en = "Hideout", de = "Versteck" },
@@ -197,7 +201,14 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["hideout.stage.campfire"] = { en = "Campfire", de = "Lagerfeuer" },
 	["hideout.stage.tent"] = { en = "Tent", de = "Zelt" },
 	["hideout.stage.house"] = { en = "House", de = "Haus" },
-	["hideout.buy"] = { en = "Build {stage} (test purchase)", de = "{stage} bauen (Testkauf)" },
+	["hideout.buy"] = { en = "Build {stage}", de = "{stage} bauen" },
+	["hideout.cost"] = { en = "Cost: {items}", de = "Kosten: {items}" },
+	["hideout.missing"] = { en = "Missing: {items}", de = "Es fehlt: {items}" },
+	["craft.needs_level"] = { en = "Needs workbench level {level}", de = "Benötigt Werkbank Stufe {level}" },
+	["craft.hub_only"] = {
+		en = "Only in the hub (workbench level {level})",
+		de = "Nur im Zentrum (Werkbank Stufe {level})",
+	},
 	["hideout.maxed"] = { en = "Highest stage reached", de = "Höchste Stufe erreicht" },
 	["hideout.unavailable"] = { en = "Purchases not available", de = "Käufe nicht verfügbar" },
 	["hideout.unplaced"] = { en = "Does not fit the grid:", de = "Passt nicht ins Raster:" },

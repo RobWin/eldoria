@@ -1,0 +1,107 @@
+{
+  "id": "env-townkit-banner-wall-red",
+  "category": "environment",
+  "description": "Wall banner on an iron arm, red, 10 studs long.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 2 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    5.7,
+    5.333,
+    11.2
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "wall plane at y = 0, arm towards -Y, bottom of the batten at z = 0",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "bracket",
+      "role": "banner",
+      "triangles": 120,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.7,
+        5.33,
+        11.2
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "banner",
+      "triangles": 128,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.0,
+        0.56,
+        10.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "no collision; wall furniture"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (exterior sheet, uploaded: assets/studio/trim-sheet-ids.json 'Greenvale | trim sheet')",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cells": [
+      "iron",
+      "oak dark",
+      "thatch"
+    ],
+    "uv": "planar UVs inside one cell core per face (grain along beams), one random window per face, 16-stud period",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-townkit-banner-wall-red.blend",
+  "generator": "tools/gen/town_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; general medieval-town genre only, no copied design)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual shell of the town kit; the collision proxies are one box per wall, see docs/TOWN-KIT.md.",
+  "group": "banner"
+}

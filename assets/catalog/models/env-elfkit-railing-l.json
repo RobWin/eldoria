@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-railing-l",
+  "summary": "Railing for one deck sector L (chord 18.4).",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "railing"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; chord middle, radius 53 cos 10 = 52.2. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

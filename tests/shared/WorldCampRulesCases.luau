@@ -414,7 +414,8 @@ add(
 		local chests = ctx.read("src/server/EldoriaLootChests.server.luau")
 		local _, announced = string.gsub(chests, "announceChestsDone%(%)", "")
 		eq(announced, 3, "defined once and called on the realm and the sandbox path")
-		local realmAt = string.find(chests, "placeRealmChests()\n\treturn\n", 1, true)
+		local realmAt =
+			string.find(chests, "placeRealmChests()\n\tplaceHouseContainers()\n\treturn\n", 1, true)
 		assert(realmAt, "the realm path still returns after placing")
 		local listAt = string.find(chests, "for _, loc in ipairs(LOCATIONS) do", 1, true)
 		local lastCall =
@@ -459,6 +460,9 @@ add(
 				instance = {
 					GetAttribute = function(_self: any, key: string): any
 						return if attributes then attributes[key] else nil
+					end,
+					GetChildren = function(_self: any): { any }
+						return {} -- no SpawnPoint parts
 					end,
 				},
 				position = { X = x, Y = 10, Z = z },
@@ -524,6 +528,9 @@ add(
 				instance = {
 					GetAttribute = function(_self: any, _key: string): any
 						return nil
+					end,
+					GetChildren = function(_self: any): { any }
+						return {}
 					end,
 				},
 				position = { X = x, Y = 10, Z = z },

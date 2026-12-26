@@ -1,0 +1,155 @@
+{
+  "id": "env-dwarfhouse-house-tier3",
+  "category": "environment",
+  "description": "Third tier of the corner dwelling, 16 x 12 (stands on tier 2, set back 6): two tall lit slits, rune band, cornice. The wall panel above climbs on from here. Relief below 1.0.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 3 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    16.0,
+    0.6,
+    12.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "bottom of the tier, centre of the width, on the face plane (front = -y)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked)",
+  "modules": [
+    {
+      "name": "metal and masonry",
+      "role": "structure",
+      "triangles": 200,
+      "materials": [
+        "Ironpeak | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        12.82,
+        0.36,
+        0.85
+      ]
+    },
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 460,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        16.0,
+        0.6,
+        12.0
+      ]
+    },
+    {
+      "name": "glow",
+      "role": "glow",
+      "triangles": 4,
+      "materials": [
+        "Ironpeak | ember_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.4,
+        0.0,
+        6.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfhouse-house-tier3-collision.glb",
+    "proxies": [
+      {
+        "name": "COL wall",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | trim sheet",
+    "Ironpeak | interior trim sheet",
+    "Ironpeak | ember_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "glow": {
+        "material": "Neon"
+      },
+      "gold plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          780,
+          300,
+          1010,
+          340
+        ],
+        "maxTexelsPerStud": 10.0
+      },
+      "rock": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 18.0
+      },
+      "stone light": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfhouse-house-tier3.blend",
+  "generator": "tools/gen/dwarf_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs, kit frame of dwarf_kit.py: x along the wall, y into the mountain (the hall wall plane is y 0 = hall x 75), z up, front = -y. Visual only in the game (CanCollide false); the hall wall, house and stair parts of the Studio tools stay the collision. Limits in the spec assume a depth scale of 1. Nothing behind the wall plane (max y <= 0).",
+  "collisionSpec": {
+    "rule": "Use these boxes where the Studio tools have no part; visual meshes CanCollide = false. The wall plane y 0 is the real wall.",
+    "proxies": [
+      {
+        "name": "COL wall",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          0.0,
+          6.0
+        ],
+        "sizeStuds": [
+          16,
+          0.5,
+          12
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief"
+    ],
+    "farLod": false
+  }
+}

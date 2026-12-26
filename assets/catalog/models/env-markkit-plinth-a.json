@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-plinth-a",
+  "summary": "Cliff plinth 150 x 120 x 50 for a warden: hewn rock block stepping in at the front, with a ledge of rubble at the foot; top at z = 50, grows out of the cliff behind.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "plinth"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-terrace-corner",
+  "summary": "Corner pier 6 x 6, 29 high, that closes two terrace walls: battered shaft, coping and a pointed cap.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: terrace level, corner of the terrace edges. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

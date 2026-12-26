@@ -1,0 +1,14 @@
+{
+  "id": "env-peak-d",
+  "summary": "Low foothill range for gaps and for the row in front of the high peaks.",
+  "category": "terrain",
+  "realms": [],
+  "tags": [
+    "backdrop",
+    "distant",
+    "mountain",
+    "snow"
+  ],
+  "ids": [],
+  "notes": "Distant silhouette only, never walkable. Pivot: ground centre. Vertex colours, no SurfaceAppearance. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

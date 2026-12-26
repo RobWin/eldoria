@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-palisade-end",
+  "summary": "Charred-log palisade end piece with leaning end posts, crossbeam, skull, braces and a steep stake apron.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "palisade",
+    "end"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

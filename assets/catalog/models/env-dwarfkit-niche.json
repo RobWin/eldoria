@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-niche",
+  "summary": "Deep angular niche 22 x 57 with a three-sided back and rib vault, made to stand behind the colossal warrior.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "niche",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor level, centre of the bay, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

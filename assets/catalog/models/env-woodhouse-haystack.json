@@ -1,0 +1,19 @@
+{
+  "id": "env-woodhouse-haystack",
+  "summary": "Haystack (rick) around a pole, 10 studs wide, 11 high, layered shaggy straw.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "hay",
+    "kit",
+    "medieval",
+    "poor",
+    "straw",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: ground, middle. Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}

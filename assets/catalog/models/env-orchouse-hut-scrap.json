@@ -1,0 +1,19 @@
+{
+  "id": "env-orchouse-hut-scrap",
+  "summary": "Scrap hut: lean-to of wreck timber and rusty plates with a steep single slope, barred window, skull totem.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "enterable",
+    "hide",
+    "house",
+    "kit",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

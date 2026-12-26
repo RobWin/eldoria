@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-trunk-l",
+  "summary": "Great tree L: as S for the main settlement (trunk radius 20, height 205).",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "tree"
+  ],
+  "ids": [],
+  "notes": "Pivot: tree axis at ground level (site.y), door at -Y (glTF +Z). Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

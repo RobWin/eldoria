@@ -1,0 +1,18 @@
+{
+  "id": "env-furniture-elf-cupboard",
+  "summary": "Elven cupboard with two doors, pale carved wood with leaves and gold.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "container",
+    "cupboard",
+    "furniture",
+    "interior",
+    "kit",
+    "openable"
+  ],
+  "ids": [],
+  "notes": "Pivot: Body: floor point under the middle, front = -Y (glTF +Z); Leaf*: own hinge point. LeafLeft: turns about Roblox Y by -105 degrees; LeafRight: turns about Roblox Y by 105 degrees. Hinge data: tools/studio/vr_furniture_data.luau. Built only: not imported, uploaded or placed."
+}

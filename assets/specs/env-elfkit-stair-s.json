@@ -1,0 +1,107 @@
+{
+  "id": "env-elfkit-stair-s",
+  "category": "environment",
+  "description": "Spiral stair S, three steps with stringer and rail.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 2 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    15.249,
+    16.149,
+    10.093
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; angle 35 + 30 k, radius R, y = 3 k (k = 0 to 8)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "treads",
+      "role": "stair",
+      "triangles": 844,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        14.88,
+        15.77,
+        6.2
+      ]
+    },
+    {
+      "name": "rail",
+      "role": "stair",
+      "triangles": 1112,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        15.09,
+        4.8,
+        6.6
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "treads: one box per tread as in the builder; foliage, vines, ropes, rails above 3.8 studs and glow never collide"
+  },
+  "materials": [
+    "Silverwood | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "silverwood-trim (exterior sheet, reused; Roblox image ids in assets/catalog/roblox-trim-sheet-ids.md)",
+    "files": [
+      "assets/textures/silverwood/silverwood-trim-albedo.png",
+      "assets/textures/silverwood/silverwood-trim-normal.png",
+      "assets/textures/silverwood/silverwood-trim-roughness.png"
+    ],
+    "cells": [
+      "birch timber",
+      "gold leaf trim",
+      "root bark"
+    ],
+    "uv": "explicit strip and grid UVs inside the cell cores (grain along beams), box projection with a 16-stud period elsewhere",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-elfkit-stair-s.blend",
+  "generator": "tools/gen/elf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; owner's mood images used as style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual only. The invisible parts of tools/studio/vr_strongholds.luau carry the collision; the proxies here repeat them for stand-alone use.",
+  "group": "stair"
+}

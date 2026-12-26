@@ -1,0 +1,180 @@
+{
+  "id": "env-dwarfkit-turret",
+  "category": "environment",
+  "description": "Half-octagonal turret 20 wide, 72 high, with slits, corbelled fighting top and faceted roof; breaks the flat tier line.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 3 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    20.9,
+    12.45,
+    72.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "bottom centre on the wall face",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked); larger than the 64 of the module grid by design",
+  "modules": [
+    {
+      "name": "metal and masonry",
+      "role": "structure",
+      "triangles": 188,
+      "materials": [
+        "Ironpeak | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.9,
+        11.75,
+        56.5
+      ]
+    },
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 618,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.4,
+        12.2,
+        64.0
+      ]
+    },
+    {
+      "name": "glow",
+      "role": "glow",
+      "triangles": 24,
+      "materials": [
+        "Ironpeak | ember_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.38,
+        3.68,
+        36.8
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfkit-turret-collision.glb",
+    "proxies": [
+      {
+        "name": "COL shaft",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL head",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | trim sheet",
+    "Ironpeak | interior trim sheet",
+    "Ironpeak | ember_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "ashlar": {
+        "sheet": "exterior",
+        "cell": "grey ashlar",
+        "periodStuds": 16.0
+      },
+      "glow": {
+        "material": "Neon"
+      },
+      "gold plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          780,
+          300,
+          1010,
+          340
+        ],
+        "maxTexelsPerStud": 10.0
+      },
+      "stone light": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      },
+      "stone mid": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfkit-turret.blend",
+  "generator": "tools/gen/dwarf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs in the fortress frame of vr_strongholds.luau. Visual only there: the tool's own parts stay as collision. The gate arch and lancets are narrower than their boxes only above head height.",
+  "collisionSpec": {
+    "rule": "Inside the fortress use the invisible parts of vr_strongholds.luau. Elsewhere use these boxes; visual meshes CanCollide = false.",
+    "proxies": [
+      {
+        "name": "COL shaft",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -4,
+          28
+        ],
+        "sizeStuds": [
+          16.8,
+          9,
+          56
+        ]
+      },
+      {
+        "name": "COL head",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          -4.6,
+          59
+        ],
+        "sizeStuds": [
+          13,
+          9,
+          13
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief, crest, flames"
+    ],
+    "farLod": false
+  }
+}

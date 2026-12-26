@@ -976,10 +976,13 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 	if type(recipeId) ~= "string" or not inventories[player] then
 		return
 	end
-	local ok, reason = SurvivorCorePort.craft(player, recipeId)
+	local ok, reason, level = SurvivorCorePort.craft(player, recipeId)
 	if not ok then
 		if reason == "ingredients" then
 			notify(player, "You lack the materials for that.", "red")
+		elseif reason == "workbench" then
+			local key = if placeBoot.settlementChest then "craft.needs_level" else "craft.hub_only"
+			notify(player, { key = key, args = { level = level } }, "red")
 		end
 		return
 	end
@@ -1454,13 +1457,17 @@ end
 local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
-	local groundY = config.FloorY or terrainGroundY(position) -- FloorY: test enemies on built floors
+	-- FloorY and SeedY exist only for enemies at SpawnPoint parts (RealmEnemies.spawner).
+	local groundY = config.FloorY or terrainGroundY(position)
 	if not groundY then
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
 	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
 	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	if seed and config.SeedY then
+		seed = EnemyStats.seedForPosition(seed, config.SeedY) -- points above each other roll their own rank
+	end
 	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
 	if not applied then
 		local enemyName = tostring(config.Name)
@@ -1975,7 +1982,7 @@ local DWARFOUTLAW = {
 	HipHeight = 1.4,
 	RootSize = Vector3.new(2.2, 2.0, 1.4),
 	HeadSize = Vector3.new(1.4, 1.4, 1.3),
-	Loot = "IronOre",
+	Loot = "BanditCoin",
 	LootMin = 1,
 	LootMax = 2,
 }
@@ -2154,6 +2161,7 @@ if placeBoot.role == "realm" then
 	local RealmEnemies = require(script.Parent.RealmEnemies)
 	local CampDirector = require(script.Parent.CampDirector)
 	local CampGuards = require(script.Parent.CampGuards)
+	local GroundProbe = require(script.Parent.GroundProbe)
 	local archetypes = {
 		Goblin = GOBLIN,
 		Kobold = KOBOLD,
@@ -2167,16 +2175,28 @@ if placeBoot.role == "realm" then
 		ElfRogue = ELFROGUE,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
+	-- Only the combined place has regions; there a bandit camp holds the people of its region.
+	local regionOf = if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant else nil
 	local camps = require(script.Parent.RealmLayout).get().camps
-	local director = CampDirector.new(RealmEnemies.roster(camps, realm), {
+	local director = CampDirector.new(RealmEnemies.roster(camps, realm, regionOf), {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
-		spawn = function(enemy)
-			local config = RealmEnemies.config(archetypes, enemy)
-			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)
-			return model, adoptFailed == true
-		end,
+		spawn = RealmEnemies.spawner(archetypes, {
+			make = function(config, enemy)
+				return makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)
+			end,
+			floorBelow = function(x, y, z, depth, point)
+				local ignored = { enemiesFolder, point }
+				for _, player in ipairs(Players:GetPlayers()) do
+					table.insert(ignored, player.Character)
+				end
+				return GroundProbe.floorBelow(x, y, z, depth, ignored)
+			end,
+			warn = function(text)
+				warn("[Eldoria] camp enemies: " .. text)
+			end,
+		}),
 		isAlive = isAliveEnemy,
 		despawn = function(model)
 			if RealmEnemies.mayDestroy(model) then

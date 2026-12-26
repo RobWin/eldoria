@@ -197,6 +197,38 @@ local cases: { Case } = {
 			assert(cp.selectOnFloor({ x = 0, y = 1, z = 0 }, probes) == nil, "slope")
 		end,
 	},
+	{
+		name = "chestplacement floor: Authored skips only the under-terrain rejection",
+		run = function(cp)
+			local at = { x = 0, y = 10, z = 0 }
+			assert(cp.selectOnFloor(at, floor(9, 42)) == nil, "not authored: refused as before")
+			assert(cp.selectOnFloor(at, floor(9, 42), false) == nil, "false is not authored")
+			local pos = cp.selectOnFloor(at, floor(9, 42), true)
+			assert(pos and near(pos.y, 9), "a hall inside the mountain keeps its floor")
+			local open = floor(9, 42)
+			open.terrainAt = function(_x: number, _z: number): number?
+				return nil
+			end
+			for _, authored in ipairs({ true, false }) do
+				local found = cp.selectOnFloor(at, open, authored)
+				assert(found and near(found.y, 9), "no terrain surface at all")
+			end
+			local blocked = floor(9, 42)
+			blocked.isClear = function(_centre: any): boolean
+				return false
+			end
+			assert(cp.selectOnFloor(at, blocked, true) == nil, "blocked")
+			local sloped = floor(9, 42)
+			sloped.floorBelow = function(x: number, _y: number, _z: number, _d: number): number?
+				return x
+			end
+			assert(cp.selectOnFloor(at, sloped, true) == nil, "slope")
+			sloped.floorBelow = function(_x: number, _y: number, _z: number, _d: number): number?
+				return nil
+			end
+			assert(cp.selectOnFloor(at, sloped, true) == nil, "no floor within reach")
+		end,
+	},
 }
 
 return cases

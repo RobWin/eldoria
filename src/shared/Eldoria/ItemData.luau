@@ -90,10 +90,10 @@ ItemData.Items = {
 		Description = "Tough hide stripped from a wild boar.",
 	},
 	BanditCoin = {
-		Name = "Bandit Coin",
+		Name = "Gold", -- the one gold item (#2); the id stays BanditCoin
 		Type = "Material",
 		Color = Color3.fromRGB(215, 180, 90),
-		Description = "Stolen coin pilfered from a road bandit.",
+		Description = "Gold coins, taken from bandits and raiders. Pays for upgrades.",
 	},
 	BoneShard = {
 		Name = "Bone Shard",
@@ -525,7 +525,9 @@ ItemData.Items = {
 	},
 }
 
--- Recipes: product id -> {ingredients = {itemId = count}}
+-- Recipes: product id -> { Ingredients = { itemId = count }, workbenchLevel = 2 | 3 or absent }. With workbenchLevel the
+-- crafter's settlement workbench must have at least that level (checked by the server Port); without it the recipe can
+-- be crafted anywhere. The gated recipes have cheap TEST costs (#2, #20).
 ItemData.Recipes = {
 	WoodenSword = { Ingredients = { Wood = 4 } },
 	StoneAxe = { Ingredients = { Stone = 3, Wood = 2 } },
@@ -536,6 +538,11 @@ ItemData.Recipes = {
 	ElderStaff = { Ingredients = { Elderwood = 3, Moonpetal = 1 } },
 	MoonSalve = { Ingredients = { Moonpetal = 2, Glowcap = 1 } },
 	RepairKit = { Ingredients = { Wood = 2, IronOre = 1 } }, -- PLACEHOLDER cost, cheaper than a new shield
+	LeatherCap = { workbenchLevel = 2, Ingredients = { WolfPelt = 1, BanditCoin = 1 } },
+	LeatherJerkin = { workbenchLevel = 2, Ingredients = { WolfPelt = 2, BanditCoin = 2 } },
+	IronHelm = { workbenchLevel = 2, Ingredients = { IronOre = 3, BanditCoin = 2 } },
+	CopperRing = { workbenchLevel = 3, Ingredients = { IronOre = 2, BanditCoin = 3 } },
+	WardAmulet = { workbenchLevel = 3, Ingredients = { IronOre = 1, Herb = 3, BanditCoin = 4 } },
 }
 
 -- Inventory metadata defaults (issue #8 / #27). Applied in one place so every item,

@@ -1,0 +1,19 @@
+{
+  "id": "env-woodhouse-shutter-raw-r",
+  "summary": "Right window shutter 1.94 x 3.8, raw boards, runs to -x from the hinge.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "door",
+    "kit",
+    "medieval",
+    "openable",
+    "poor",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: hinge line at the bottom of the leaf, centre of the thickness; outside = -Y; turns about the vertical. Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}

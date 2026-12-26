@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-rock-postern",
+  "summary": "Cliff piece 46 x 62 with a cave mouth in front of the 10 x 12 side door; the passage stays clear.",
+  "category": "terrain",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "cliff",
+    "dwarfkit",
+    "kit",
+    "modular",
+    "rock"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor, centre of the side door, y = 0 on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

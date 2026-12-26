@@ -1,12 +1,15 @@
 --!strict
 --[[
-	Eldoria - ambient animal behaviour (pure: no Instances, no services; injected clock and RNG).
+	Eldoria - animal behaviour (pure: no Instances, no services; injected clock and RNG).
 	States idle / graze / walk / alert / flee. Positions are { x, z } in studs.
 
 	  local brain = WildlifeBrain.new(species, home, { now = os.clock, random = function() return ... end,
 	      valid = function(from, to) return true end })   -- may the animal walk from `from` to `to`
 	  local state, goal, speed = brain:step(position, threat) -- threat: nearest player { x, z } or nil; goal nil: stand
 	  brain:alarm(threat)                                     -- a herd member fled
+
+	With a fifth argument, `wander` in studs, the animal is tame: it stays around its fixed home, ignores threats and
+	alarms, and birds flap now and then (state "flap").
 ]]
 
 export type Point = { x: number, z: number }
@@ -20,6 +23,21 @@ WildlifeBrain.SPECIES = {
 	RoeDeer = { walk = 2.4, run = 20, alert = 38, flee = 22, safe = 70, wander = 24 },
 	Rabbit = { walk = 4, run = 17, alert = 28, flee = 14, safe = 45, wander = 14 },
 }
+WildlifeBrain.TAME = {
+	Deer = { walk = 3 },
+	RoeDeer = { walk = 2.4 },
+	Rabbit = { walk = 3.5 },
+	Wolf = { walk = 3.5 },
+	Pig = { walk = 2.4 },
+	Sheep = { walk = 2.2 },
+	Goat = { walk = 2.6 },
+	Cow = { walk = 2.6 },
+	Horse = { walk = 3.8 },
+	Hen = { walk = 1.3, flap = true },
+	Rooster = { walk = 1.5, flap = true },
+	Goose = { walk = 1.7, flap = true },
+}
+local FLAP = { 2, 2 } -- one wing beat clip
 local IDLE = { 2, 5 }
 local GRAZE = { 5, 12 }
 local WALK_TIMEOUT = 12
@@ -37,11 +55,13 @@ local function distance(a: Point, b: Point): number
 	return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2)
 end
 
-function WildlifeBrain.new(species: string, home: Point, deps: any): any
-	local stats = (WildlifeBrain.SPECIES :: any)[species]
+function WildlifeBrain.new(species: string, home: Point, deps: any, wander: number?): any
+	local stats = ((if wander then WildlifeBrain.TAME else WildlifeBrain.SPECIES) :: any)[species]
 	assert(stats, "unknown species " .. species)
 	local self = setmetatable({
 		stats = stats,
+		tame = wander ~= nil,
+		wander = wander or stats.wander,
 		home = { x = home.x, z = home.z },
 		deps = deps,
 		state = "idle",
@@ -67,7 +87,7 @@ end
 local function wanderGoal(self: any, position: Point): Point?
 	for _ = 1, 6 do
 		local angle = self.deps.random() * 2 * math.pi
-		local radius = self.stats.wander * (0.3 + 0.7 * self.deps.random())
+		local radius = self.wander * (0.3 + 0.7 * self.deps.random())
 		local goal =
 			{ x = self.home.x + math.cos(angle) * radius, z = self.home.z + math.sin(angle) * radius }
 		if self.deps.valid(position, goal) then
@@ -113,7 +133,7 @@ function WildlifeBrain.startFlight(self: any, position: Point, threat: Point)
 end
 
 function WildlifeBrain.alarm(self: any, threat: Point)
-	if self.state ~= "flee" then
+	if not self.tame and self.state ~= "flee" then
 		self:enter("flee", nil)
 		self.threat = threat
 	end
@@ -121,6 +141,9 @@ end
 
 function WildlifeBrain.step(self: any, position: Point, threat: Point?): (string, Point?, number)
 	local stats = self.stats
+	if self.tame then
+		threat = nil
+	end
 	local elapsed = self.deps.now() - self.since
 	local near = if threat then distance(position, threat) else math.huge
 
@@ -141,7 +164,7 @@ function WildlifeBrain.step(self: any, position: Point, threat: Point?): (string
 		elseif threat and elapsed >= ALERT_PATIENCE then
 			self:startFlight(position, threat)
 		end
-	elseif near <= stats.alert then
+	elseif threat and near <= stats.alert then
 		self:enter("alert", nil)
 	elseif self.state == "walk" then
 		local goal = self.goal
@@ -157,6 +180,8 @@ function WildlifeBrain.step(self: any, position: Point, threat: Point?): (string
 		local roll = self.deps.random()
 		if self.state == "idle" and roll < 0.45 then
 			self:enter("graze", GRAZE)
+		elseif self.state == "graze" and stats.flap and roll < 0.25 then
+			self:enter("flap", FLAP)
 		else
 			local goal = if roll < 0.85 then wanderGoal(self, position) else nil
 			if goal then

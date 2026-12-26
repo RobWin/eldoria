@@ -49,6 +49,7 @@ UV_LAYER = "FurUV"
 ZONES = [D.COAT, D.DARK, D.BELLY, D.WHITE, D.ANTLER, D.BROWN, D.BLACK]
 Z_COAT, Z_DARK, Z_BELLY, Z_WHITE, Z_ANTLER, Z_BROWN, Z_BLACK = range(7)
 # UV density per part relative to the unified texel density (head and neck are seen closest, legs and tail least).
+ROOT_PART = "Torso"  # active object of the unwrap; a species module may name another part
 PART_DENSITY = {"Head": 1.45, "Torso": 1.0, "Tail1": 0.6, "Tail2": 0.6}
 LEG_DENSITY = 0.85
 PAD = 5  # texels of edge padding for the maps
@@ -188,7 +189,7 @@ def mark_seams(me):
     bm.free()
 
 
-def thicken_legs(objs, k_max=0.28):
+def thicken_legs(objs, k_max=0.12):
     """Fur variant only: widen the legs near the body (smooth function of height, so both parts of a leg keep one
     shared surface). Scales x/z about the leg's own centre line; triangle counts and UVs are untouched."""
     for pname, o in objs.items():
@@ -204,7 +205,7 @@ def thicken_legs(objs, k_max=0.28):
             c = cl[np.argmin(((cl - np.array(tuple(r))) ** 2).sum(1))]
             ry = np.array([r.y])
             if pname.endswith(("FL", "FR")):  # front legs: bulge peaks mid-height and fades before the shoulder
-                k = 1 + 0.2 * float((sstep(ry, 2.2, 3.0) * (1 - sstep(ry, 3.2, 3.9)))[0])
+                k = 1 + 0.08 * float((sstep(ry, 2.2, 3.0) * (1 - sstep(ry, 3.2, 3.9)))[0])
             else:
                 k = 1 + k_max * float(sstep(ry, 2.2, 3.7)[0])
             r2 = Vector((c[0] + (r.x - c[0]) * k, r.y, c[2] + (r.z - c[2]) * k))
@@ -224,7 +225,7 @@ def unwrap(objs):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs.values():
         o.select_set(True)
-    bpy.context.view_layer.objects.active = objs["Torso"]
+    bpy.context.view_layer.objects.active = objs[ROOT_PART]
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0.004, correct_aspect=True)
@@ -725,7 +726,7 @@ def update_spec(paths, size, out_blend):
         "generator": "tools/gen/creatures/fur_texture.py",
         "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at "
                       "for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
-        "geometryNote": "fur variant only: back legs widened by up to 28 % near the body, front legs by up to 20 % mid-height (tapering out at the shoulder), triangles triangulated "
+        "geometryNote": "fur variant only: back legs widened by up to 12 % near the body, front legs by up to 8 % mid-height (tapering out at the shoulder), triangles triangulated "
                         "(same counts); the flat variant and the measurements above are the unchanged source .blend",
         "lightingCompensation": "colour lift of up to 20 % on the front and underside of the neck tube (head part, arc "
                                 "parameter s < 4.2, fading with s and with surface facing) to cancel a lighting step "

@@ -549,7 +549,7 @@ Web (cross-game, section 7.1): links listed in that table; none re-fetched in th
 
 Status: implemented, Lune-tested with fakes, NOT run in Studio.
 
-- **Use**: `P` opens a panel with a tab per weapon type, shields and ammunition. A click puts the item on: a weapon into
+- **Use**: `U` opens a panel with a tab per weapon type, shields and ammunition. A click puts the item on: a weapon into
   `weapon2` and the hand, a shield into the offhand; ammunition is filled up to 99 and shot from then on
   by every weapon it is made for (`ItemData.ammoFor`: arrows for bows, bolts for crossbows); other weapons keep their own.
   The server alone writes the choice (player attribute `EldoriaTestAmmo`) and installs `Combat.setAmmoResolver` in Studio only.

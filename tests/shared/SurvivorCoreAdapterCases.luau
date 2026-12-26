@@ -151,7 +151,7 @@ local cases: { Case } = {
 			end
 			local defs, rejected = A.toRecipeDefs(ctx.recipes, ctx.items)
 			assert(#rejected == 0, "an ItemData recipe was rejected")
-			assert(#defs == 9, "expected nine recipe defs, got " .. #defs)
+			assert(#defs == 14, "expected 14 recipe defs, got " .. #defs)
 			local itemDefs = A.toItemDefs(ctx.items)
 			local known: { [string]: boolean } = {}
 			for _, d in ipairs(itemDefs) do
@@ -210,6 +210,9 @@ local cases: { Case } = {
 				UnknownIng = { Ingredients = { Ghost = 1 } },
 				BadIdIng = { Ingredients = { ["bad!"] = 1 } },
 				Fraction = { Ingredients = { Wood = 1.5 } },
+				LevelOne = { workbenchLevel = 1, Ingredients = { Wood = 1 } },
+				LevelFour = { workbenchLevel = 4, Ingredients = { Wood = 1 } },
+				LevelText = { workbenchLevel = "2", Ingredients = { Wood = 1 } },
 				Zero = { Ingredients = { Wood = 0 } },
 				Negative = { Ingredients = { Wood = -2 } },
 				NaN = { Ingredients = { Wood = 0 / 0 } },
@@ -231,9 +234,12 @@ local cases: { Case } = {
 			items.NaN = {}
 			items.Inf = {}
 			items.Str = {}
+			items.LevelOne = {}
+			items.LevelFour = {}
+			items.LevelText = {}
 			local defs, rejected = A.toRecipeDefs(bad, items)
 			assert(#defs == 1 and defs[1].id == "Plank", "only the valid control may be registered")
-			assert(#rejected == 14, "expected 14 rejections, got " .. #rejected)
+			assert(#rejected == 17, "expected 17 rejections, got " .. #rejected)
 			local reasons: { [string]: string } = {}
 			for _, r in ipairs(rejected) do
 				reasons[r.itemId or ""] = r.reason
@@ -244,7 +250,32 @@ local cases: { Case } = {
 			assert(reasons.UnknownIng == "unknown-ingredient", "unknown ingredient")
 			assert(reasons.Fraction == "invalid-ingredient-count", "non-integer count")
 			assert(reasons.Zero == "invalid-ingredient-count", "zero count")
+			for _, id in ipairs({ "LevelOne", "LevelFour", "LevelText" }) do
+				assert(reasons[id] == "invalid-workbench-level", id .. ": " .. tostring(reasons[id]))
+			end
 			assert(reasons["bad id!"] == "invalid-product-id", "invalid product id")
+		end,
+	},
+	{
+		name = "SC adapter workbench gate: exactly the new recipes need a level, an unknown level never reaches it",
+		run = function(ctx)
+			local levels: { [string]: number } =
+				{ LeatherCap = 2, LeatherJerkin = 2, IronHelm = 2, CopperRing = 3, WardAmulet = 3 }
+			local allows = ctx.adapter.workbenchAllows
+			for id, recipe in pairs(ctx.recipes) do
+				local needed = levels[id]
+				assert(recipe.workbenchLevel == needed, "level of " .. id)
+				assert(allows(recipe, nil) == (needed == nil), "unknown level: " .. id)
+				if needed then
+					assert(not allows(recipe, needed - 1), "too low: " .. id)
+					assert(allows(recipe, needed) and allows(recipe, 3), "reached: " .. id)
+					for _, bad in ipairs({ "3", true, 0 / 0, {} } :: { any }) do
+						assert(not allows(recipe, bad), "no level: " .. id)
+					end
+					levels[id] = nil
+				end
+			end
+			assert(next(levels) == nil, "a gated recipe is missing")
 		end,
 	},
 	{

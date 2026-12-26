@@ -1,0 +1,20 @@
+{
+  "id": "env-woodhouse-house-a",
+  "summary": "Saddle-notched round-log cabin of raw logs, golden thatch, clay chimney.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "enterable",
+    "house",
+    "kit",
+    "medieval",
+    "poor",
+    "thatch",
+    "wood",
+    "woodhouse"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_woodhouse_data.luau. Built only: not imported, uploaded or placed."
+}

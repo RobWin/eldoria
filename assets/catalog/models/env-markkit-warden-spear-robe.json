@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-spear-robe",
+  "summary": "Spear Warden, lower robe 170 high: deeply folded robe flaring to a 124 wide hem with a lifted, scalloped edge, front tabard with a pointed hem, boots.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

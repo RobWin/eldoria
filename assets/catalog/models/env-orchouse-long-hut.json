@@ -1,0 +1,19 @@
+{
+  "id": "env-orchouse-long-hut",
+  "summary": "Long hut of a warband: trunk walls, bark slab roof with a sagging ridge and thrown-over hides, tusk gate on the long side.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "enterable",
+    "hide",
+    "house",
+    "kit",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-parapet",
+  "summary": "Free-standing parapet 10.35 long, 3.4 high with posts; closes the forecourt edge (four per side of the bridge mouth).",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "railing"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor, centre. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

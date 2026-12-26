@@ -29,7 +29,7 @@ local TestPicker = {}
 
 TestPicker.REMOTE = "EldoriaTestPicker" -- client -> server: (id); server -> client: (ok, code, id)
 TestPicker.SPAWN_EVENT = "EldoriaTestSpawnEnemy" -- ServerStorage BindableEvent: (player, action)
-TestPicker.KEY = "P" -- Enum.KeyCode name
+TestPicker.KEY = "U" -- Enum.KeyCode name
 TestPicker.MIN_INTERVAL = 0.3
 TestPicker.MAX_ID_LENGTH = 64
 TestPicker.AMMO_COUNT = 99

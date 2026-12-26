@@ -1,0 +1,19 @@
+{
+  "id": "env-ashlands-fortress-wall",
+  "summary": "Fortress curtain wall segment 48 studs long, battered basalt blocks, machicolation, spiked merlons, walkable wall walk at 8.4 m; chains every 13.44 m along +X.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "wall",
+    "straight"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

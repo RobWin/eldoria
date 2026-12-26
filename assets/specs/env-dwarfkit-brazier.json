@@ -1,0 +1,160 @@
+{
+  "id": "env-dwarfkit-brazier",
+  "category": "environment",
+  "description": "Fire bowl 5 wide on an octagonal stone foot with iron claws and layered flames.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 3 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    6.0,
+    6.0,
+    7.9
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "floor, centre",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "extent below 96 studs (checked); larger than the 64 of the module grid by design",
+  "modules": [
+    {
+      "name": "metal and masonry",
+      "role": "structure",
+      "triangles": 334,
+      "materials": [
+        "Ironpeak | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        6.0,
+        6.0,
+        4.6
+      ]
+    },
+    {
+      "name": "stone",
+      "role": "structure",
+      "triangles": 102,
+      "materials": [
+        "Ironpeak | interior trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.4,
+        4.4,
+        3.0
+      ]
+    },
+    {
+      "name": "glow",
+      "role": "glow",
+      "triangles": 252,
+      "materials": [
+        "Ironpeak | ember_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.0,
+        3.77,
+        3.6
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-dwarfkit-brazier-collision.glb",
+    "proxies": [
+      {
+        "name": "COL bowl",
+        "module": "whole model",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "separate Box/Hull proxies; visual meshes CanCollide = false"
+  },
+  "materials": [
+    "Ironpeak | trim sheet",
+    "Ironpeak | interior trim sheet",
+    "Ironpeak | ember_Neon"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md with the deviations listed in docs/DWARF-KIT.md",
+    "sheet": "ironpeak-trim and ironpeak-interior-trim (both uploaded, ids in assets/catalog/roblox-trim-sheet-ids.md); nothing new generated; one sheet per mesh",
+    "files": [
+      "assets/textures/ironpeak/ironpeak-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-trim-roughness.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-albedo.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-normal.png",
+      "assets/textures/ironpeak/ironpeak-interior-trim-roughness.png"
+    ],
+    "surfaces": {
+      "glow": {
+        "material": "Neon"
+      },
+      "gold plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          780,
+          300,
+          1010,
+          340
+        ],
+        "maxTexelsPerStud": 10.0
+      },
+      "iron plain": {
+        "sheet": "exterior",
+        "patchPx": [
+          140,
+          560,
+          250,
+          605
+        ],
+        "maxTexelsPerStud": 8.0
+      },
+      "stone mid": {
+        "sheet": "interior",
+        "cell": "plaster wall",
+        "periodStuds": 12.0
+      }
+    },
+    "vertexColour": "Col: ambient occlusion and stone tone (corner domain, linear); not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-dwarfkit-brazier.blend",
+  "generator": "tools/gen/dwarf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs in the fortress frame of vr_strongholds.luau. Visual only there: the tool's own parts stay as collision. The gate arch and lancets are narrower than their boxes only above head height.",
+  "collisionSpec": {
+    "rule": "Inside the fortress use the invisible parts of vr_strongholds.luau. Elsewhere use these boxes; visual meshes CanCollide = false.",
+    "proxies": [
+      {
+        "name": "COL bowl",
+        "fidelity": "Box",
+        "centerStuds": [
+          0,
+          0,
+          2.5
+        ],
+        "sizeStuds": [
+          4.4,
+          4.4,
+          5
+        ]
+      }
+    ],
+    "passable": [],
+    "nonCollidable": [
+      "glow meshes",
+      "relief, crest, flames"
+    ],
+    "farLod": false
+  }
+}

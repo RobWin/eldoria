@@ -54,8 +54,24 @@ end
 -- camp can ever clear it.
 local UNKNOWN_GUARD = "\0unknown guard site"
 
+-- The SpawnPoint parts directly below a camp marker: hand placed enemy places of a guard camp.
+local function spawnPoints(instance: any): { any }
+	local out = {}
+	for _, child in ipairs(instance:GetChildren()) do
+		if child.Name == "SpawnPoint" and child:IsA("BasePart") then
+			table.insert(out, spotOf({ instance = child, position = child.Position }))
+		end
+	end
+	return out
+end
+
 -- Step 1, outside the plan build: the camp markers and the container -> guard id links. Reads the markers once.
-local function readGuards(): { camps: { any }, containers: { any }, guards: { [any]: string } }
+local function readGuards(): {
+	camps: { any },
+	containers: { any },
+	guards: { [any]: string },
+	sites: { [string]: boolean },
+}
 	local camps = {}
 	local sites: { [string]: boolean } = {}
 	for _, marker in ipairs(RealmWorld.enemyCamps()) do
@@ -63,6 +79,10 @@ local function readGuards(): { camps: { any }, containers: { any }, guards: { [a
 		camp.boss = marker.instance:GetAttribute("Boss") == true
 		camp.guard = textAttribute(marker.instance, "GuardSite")
 		camp.guardKind = textAttribute(marker.instance, "GuardKind")
+		camp.points = spawnPoints(marker.instance)
+		camp.mob, camp.problems = RealmPlan.mobOverrides(function(name: string): any
+			return marker.instance:GetAttribute(name)
+		end)
 		local radius = marker.instance:GetAttribute("GuardRadius")
 		camp.radius = if type(radius) == "number" then radius else nil
 		if camp.guard ~= nil then
@@ -78,7 +98,7 @@ local function readGuards(): { camps: { any }, containers: { any }, guards: { [a
 			guards[container.instance] = container.guard
 		end
 	end
-	return { camps = camps, containers = containers, guards = guards }
+	return { camps = camps, containers = containers, guards = guards, sites = sites }
 end
 
 -- The EnemyPatrol markers as ways: one per value of the attribute Route, its points by Order (then by name).
@@ -150,9 +170,17 @@ function RealmLayout.compute(): RealmPlan.Plan
 	if not ok then
 		-- Fail closed: no camps, but the guard links stay, so guarded containers match no camp and stay locked.
 		warn("[RealmLayout] failed, using the raw markers: " .. tostring(result))
-		return { starts = {}, camps = {}, extraction = {}, guards = read.guards, problems = {} }
+		return {
+			starts = {},
+			camps = {},
+			extraction = {},
+			guards = read.guards,
+			problems = {},
+			sites = read.sites,
+		}
 	end
 	local plan: RealmPlan.Plan = result
+	plan.sites = read.sites
 	local bosses = 0
 	for _, camp in ipairs(plan.camps) do
 		bosses += if camp.boss then 1 else 0
@@ -200,6 +228,49 @@ function RealmLayout.guardOf(plan: RealmPlan.Plan, instance: any): string?
 		return UNKNOWN_GUARD
 	end
 	return plan.guards[instance]
+end
+
+local function isBelow(instance: any, root: any): boolean
+	local at = instance
+	while at ~= nil do
+		if at == root then
+			return true
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- The guard id of everything the server puts into a house (or another structure without an own LootContainer marker),
+-- nil = never guarded. Looked up in this order: the house's own GuardSite, the house itself or its first ancestor that
+-- is a guarded site, then the guards of the LootContainer markers in the house: below it, or `contains(marker)`, because
+-- the villages keep their markers in a folder beside the houses. Fail closed: unread links, an error, or two different
+-- guards in one house give an id no camp has, so the loot stays locked.
+function RealmLayout.guardOfHouse(
+	plan: RealmPlan.Plan,
+	house: any,
+	contains: ((marker: any) -> boolean)?
+): string?
+	local sites = plan.sites
+	if plan.unknownGuards == true or sites == nil then
+		return UNKNOWN_GUARD
+	end
+	local ok, guard = pcall(function(): string?
+		local found = guardOf(house, sites)
+		if textAttribute(house, "GuardSite") == nil and sites[house.Name] then
+			found = house.Name
+		end
+		for marker, id in pairs(plan.guards) do
+			if id ~= found and (isBelow(marker, house) or (contains ~= nil and contains(marker))) then
+				if found ~= nil then
+					return UNKNOWN_GUARD
+				end
+				found = id
+			end
+		end
+		return found
+	end)
+	return if ok then guard else UNKNOWN_GUARD
 end
 
 function RealmLayout.get(): RealmPlan.Plan

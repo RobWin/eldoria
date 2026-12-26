@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-house-ground-s",
+  "summary": "Enterable ground storey 16 studs wide: stone plinth, half-timbered walls, door 9 x 12, windows with shutters, hollow with floor and beams; one collision box per wall.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "enterable",
+    "house",
+    "kit",
+    "modular",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint, ground z = 0, front (street side, door) at -Y (glTF +Z). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

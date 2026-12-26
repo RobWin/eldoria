@@ -1,0 +1,19 @@
+{
+  "id": "env-orchouse-hut-steep",
+  "summary": "Leaning hide hut: tall crooked pole frame, stitched hides down to the low walls, bundled poles like horns against the sky.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "enterable",
+    "hide",
+    "house",
+    "kit",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

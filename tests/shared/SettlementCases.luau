@@ -328,7 +328,7 @@ local cases: { Case } = {
 			local section =
 				withInstances(ctx, { { instanceId = "a", itemId = "Wood", quantity = 99, secured = true } })
 			section.extra = { keep = 1 }
-			local inv = { Wood = 25, Stone = 10, Herb = 1 }
+			local inv = { Wood = 15, Stone = 5, Herb = 1, BanditCoin = 3 }
 			local r = s.upgrade(inv, section, req("up1", 0))
 			assert(r.ok and r.replayed == false, "first upgrade")
 			same(
@@ -339,7 +339,7 @@ local cases: { Case } = {
 			assert(r.section.workbenchLevel == 2 and r.section.revision == 1, "level and revision")
 			same(r.section.stash, section.stash, "stash untouched")
 			assert(r.section.extra.keep == 1, "unknown field kept")
-			local inv2 = { Stone = 31, Herb = 10 }
+			local inv2 = { Stone = 16, Herb = 5, BanditCoin = 6 }
 			local r2 = s.upgrade(inv2, r.section, req("up2", 1))
 			assert(r2.ok and r2.section.workbenchLevel == 3, "second upgrade")
 			same(r2.inventory, { Stone = 1 }, "second cost")
@@ -350,12 +350,15 @@ local cases: { Case } = {
 		run = function(ctx)
 			local s = ctx.settlement
 			local section = fresh(ctx)
-			local inv = { Wood = 19, Stone = 10 }
+			local inv = { Wood = 10, Stone = 5, BanditCoin = 2 }
 			local before = snapshot(inv)
 			expectFail(s.upgrade(inv, section, req("up1", 0)), "insufficient-material")
 			assert(snapshot(inv) == before, "inventory changed")
 			section.workbenchLevel = 2
-			expectFail(s.upgrade({ Stone = 30, Herb = 9 }, section, req("up1", 0)), "insufficient-material")
+			expectFail(
+				s.upgrade({ Stone = 15, Herb = 4, BanditCoin = 6 }, section, req("up1", 0)),
+				"insufficient-material"
+			)
 			section.workbenchLevel = 3
 			expectFail(s.upgrade({ Wood = 99, Stone = 99, Herb = 99 }, section, req("up1", 0)), "max-level")
 		end,
@@ -405,7 +408,7 @@ local cases: { Case } = {
 		name = "upgrade replay compares only kind and expectedRevision",
 		run = function(ctx)
 			local s = ctx.settlement
-			local first = s.upgrade({ Wood = 20, Stone = 10 }, fresh(ctx), req("up1", 0))
+			local first = s.upgrade({ Wood = 10, Stone = 5, BanditCoin = 3 }, fresh(ctx), req("up1", 0))
 			assert(first.ok, "first")
 			local replay = s.upgrade({ Wood = 1 }, first.section, req("up1", 0, "Whatever", 77))
 			assert(replay.ok and replay.replayed, "itemId and quantity are ignored for upgrade")
@@ -454,7 +457,7 @@ local cases: { Case } = {
 			local s = ctx.settlement
 			local section =
 				withInstances(ctx, { { instanceId = "a", itemId = "Wood", quantity = 90, secured = true } })
-			local inv = { Wood = 300, Stone = 40, Herb = 12 }
+			local inv = { Wood = 300, Stone = 40, Herb = 12, BanditCoin = 3 }
 			local sb, ib = snapshot(section), snapshot(inv)
 			local d = deposit(ctx, inv, section, req("o1", 0, "Wood", 100))
 			local w = s.withdraw(inv, section, req("o2", 0, "Wood", 10), ctx.getItem)

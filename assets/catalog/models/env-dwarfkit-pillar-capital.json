@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-pillar-capital",
+  "summary": "Hall pillar capital 14 high: gold necking, three corbel steps with angular leaves, square abacus 12 wide.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "pillar"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom, pillar axis. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}
