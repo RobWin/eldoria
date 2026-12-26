@@ -55,8 +55,8 @@
 	    section then carries stash.overflow = true until it fits again, and deposits are refused
 	    ('stash-full') while it is above the capacity. Above IMPORT_STACKS the rest of an item goes into
 	    one oversized stack, so a valid import never fails for lack of room.
-	  * Upgrade: workbench level 1->2 costs Wood 20 + Stone 10, 2->3 costs Stone 30 + Herb 10, paid
-	    from the player inventory (not the stash). Only the level changes.
+	  * Upgrade: workbench level 1->2 costs Wood 10 + Stone 5 + 3 gold, 2->3 costs Stone 15 + Herb 5 +
+	    6 gold (gold is the item BanditCoin), paid from the player inventory (not the stash). Only the level changes.
 
 	  * migrate returns a SHALLOW copy of the profile when it adds the default section (nested tables
 	    of other systems are shared by reference, not copied), the SAME profile reference when the
@@ -120,10 +120,11 @@ Settlement.STASH_SHIELD_CAP = Settlement.PROFILE_SHIELD_RECORDS
 	- Settlement.CARRIED_SHIELDS
 	- Settlement.WORN_PIECES -- 24
 
--- Upgrade cost by current level (provisional balance values).
+-- Upgrade cost by current level. Cheap TEST values, to be raised later (#20). BanditCoin is the gold item. The
+-- workbench rows of the camp definitions must stay equal (a test pins this).
 Settlement.UPGRADE_COSTS = {
-	[1] = { Wood = 20, Stone = 10 },
-	[2] = { Stone = 30, Herb = 10 },
+	[1] = { Wood = 10, Stone = 5, BanditCoin = 3 },
+	[2] = { Stone = 15, Herb = 5, BanditCoin = 6 },
 }
 
 local MAX_QUANTITY = 1000000000

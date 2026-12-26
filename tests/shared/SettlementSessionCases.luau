@@ -25,6 +25,7 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		grants = 0,
 		hooks = {},
 		slots = {}, -- worn equipment { [slot] = itemId }, nil = unreadable
+		levels = {}, -- every announced workbench level
 		ops = 0,
 	}
 	function w.add(id: string, n: number)
@@ -97,6 +98,9 @@ local function world(ctx: any, inventory: { [string]: number }?, settlement: any
 		end,
 		clock = function()
 			return w.now
+		end,
+		workbenchChanged = function(_, level: number)
+			table.insert(w.levels, level)
 		end,
 		warn = function(text: string)
 			table.insert(w.warnings, text)
@@ -379,21 +383,45 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "settlement session: upgrade pays both materials once and raises the level",
+		name = "settlement session: upgrade pays materials and gold once and raises the level",
 		run = function(ctx)
-			local w = world(ctx, { Wood = 25, Stone = 10 })
+			local w = world(ctx, { Wood = 15, Stone = 5, BanditCoin = 4 })
 			local result = w.send("upgrade")
 			expect(w, result, true, "upgraded", 5, 0)
 			eq(w.inv.Stone, nil, "stone paid")
+			eq(w.inv.BanditCoin, 1, "gold paid")
 			eq(result.state.workbenchLevel, 2, "level")
 			eq(w.send("upgrade").code, "insufficient-material", "next level needs materials")
-			eq(w.removes, 2, "two removals")
+			eq(w.removes, 3, "three removals")
+		end,
+	},
+	{
+		name = "settlement session: the workbench level is announced at join and on every change, unknown without a section",
+		run = function(ctx)
+			local w = world(ctx, { Wood = 10, Stone = 5, BanditCoin = 3 })
+			eq(table.concat(w.levels, ","), "1", "join")
+			eq(w.session.workbenchLevel(PLAYER), 1, "level 1")
+			eq(w.session.workbenchLevel("stranger"), nil, "no section")
+			assert(w.send("upgrade").ok, "upgrade")
+			eq(w.send("upgrade").code, "insufficient-material", "refused")
+			eq(table.concat(w.levels, ","), "1,2", "one announcement")
+			-- An arrival raises, never lowers, and drops what is no level above 1.
+			for i, level in ipairs({ 1, 2, 4, 2.5, 0 / 0, "3" } :: { any }) do
+				w.session.import(PLAYER, {}, "low" .. i, { workbench = level })
+			end
+			eq(w.session.workbenchLevel(PLAYER), 2, "kept")
+			w.session.import(PLAYER, {}, "high", { workbench = 3 })
+			eq(w.session.workbenchLevel(PLAYER), 3, "raised")
+			eq(table.concat(w.levels, ","), "1,2,3", "announced once more")
+			eq(w.session.view(PLAYER).cost, nil, "highest level")
+			w.session.leave(PLAYER)
+			eq(w.session.workbenchLevel(PLAYER), nil, "gone with the section")
 		end,
 	},
 	{
 		name = "settlement session: a failed second removal returns the first material",
 		run = function(ctx)
-			local w = world(ctx, { Wood = 25, Stone = 12 })
+			local w = world(ctx, { Wood = 25, Stone = 12, BanditCoin = 3 })
 			w.hooks.remove = function(id, n, call)
 				if call == 1 then
 					w.add(id, -n)
@@ -405,6 +433,7 @@ local cases: { Case } = {
 			local result = w.send("upgrade")
 			expect(w, result, false, "upgrade-failed", 25, 0)
 			eq(w.inv.Stone, 12, "stone returned")
+			eq(w.inv.BanditCoin, 3, "gold returned")
 			eq(result.state.workbenchLevel, 1, "level unchanged")
 			eq(result.state.revision, 0, "revision unchanged")
 			eq(#w.warnings, 0, "nothing lost")
@@ -413,7 +442,7 @@ local cases: { Case } = {
 	{
 		name = "settlement session: a failed refund is warned, reported and never raises the level",
 		run = function(ctx)
-			local w = world(ctx, { Wood = 25, Stone = 12 })
+			local w = world(ctx, { Wood = 25, Stone = 12, BanditCoin = 3 })
 			local first: any = nil
 			w.hooks.remove = function(id, n, call)
 				if call == 1 then
@@ -434,8 +463,9 @@ local cases: { Case } = {
 			eq(result.lost[1].itemId, first.id, "lost item")
 			eq(result.lost[1].count, first.n, "lost count")
 			local what = first.n .. "x " .. first.id
+			local shown = first.n .. "x " .. ctx.getItem(first.id).Name
 			assert(string.find(w.warnings[1], what, 1, true), "warning names item and count")
-			assert(string.find(result.message, what, 1, true), "message names item and count")
+			assert(string.find(result.message, shown, 1, true), "message names item and count")
 		end,
 	},
 	{
@@ -467,7 +497,7 @@ local cases: { Case } = {
 			broken.deposit = function()
 				error("boom")
 			end
-			local w = world(ctx, { Wood = 30, Stone = 10 }, broken)
+			local w = world(ctx, { Wood = 30, Stone = 10, BanditCoin = 3 }, broken)
 			expect(w, w.send("deposit", "Wood", 10), false, "internal-error", 30, 0)
 			eq(w.send("upgrade").code, "upgraded", "next request runs")
 		end,
@@ -645,13 +675,15 @@ local cases: { Case } = {
 		name = "settlement session: the upgrade is affordable only with every material",
 		run = function(ctx)
 			local afford = ctx.sessionModule.canAfford
-			local function cost(wood: number, stone: number): any
-				return world(ctx, { Wood = wood, Stone = stone }).session.view(PLAYER).cost
+			local function cost(wood: number, stone: number, gold: number): any
+				local inv = { Wood = wood, Stone = stone, BanditCoin = gold }
+				return world(ctx, inv).session.view(PLAYER).cost
 			end
-			eq(afford(cost(20, 10)), true, "exact amounts")
-			eq(afford(cost(21, 11)), true, "more than needed")
-			eq(afford(cost(19, 10)), false, "one wood short")
-			eq(afford(cost(20, 9)), false, "one stone short")
+			eq(afford(cost(10, 5, 3)), true, "exact amounts")
+			eq(afford(cost(11, 6, 4)), true, "more than needed")
+			eq(afford(cost(9, 5, 3)), false, "one wood short")
+			eq(afford(cost(10, 4, 3)), false, "one stone short")
+			eq(afford(cost(10, 5, 2)), false, "one gold short")
 			eq(afford(nil), false, "no further level")
 		end,
 	},

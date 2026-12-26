@@ -1,12 +1,20 @@
 --!strict
--- Lune-only cases for the Studio-only test shop session (tests/playtest/DevShopSession.luau).
+-- Lune-only cases for the Studio-only test shop session (src/server/DevShopSession.luau).
 type Subject = { shop: any, policyGate: any, catalog: any, ledger: any }
 type Case = { name: string, run: (Subject) -> () }
 
 local KEYS = { "test_cape", "test_potions", "test_pass", "test_random" }
 
 local function newSession(s: Subject): any
-	return s.shop.new({ policyGate = s.policyGate, catalog = s.catalog, ledger = s.ledger, playerId = 7 })
+	return s.shop.new({
+		policyGate = s.policyGate,
+		catalog = s.catalog,
+		ledger = s.ledger,
+		playerId = 7,
+		realPolicy = function(): any
+			return { IsSubjectToChinaPolicies = false, ArePaidRandomItemsRestricted = false }
+		end,
+	})
 end
 
 local function entry(view: any, key: string): any

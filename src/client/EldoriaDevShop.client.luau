@@ -1,8 +1,8 @@
 --!strict
--- Studio-only TEST SHOP client glue (docs/PLAYTEST-SHOP.md). Sends intent only: an entry key or a mode.
+-- Studio-only TEST SHOP client glue (docs/PLAYTEST-SHOP.md). Acts only in Studio. Sends intent only: an entry key or a mode.
 local RunService = game:GetService("RunService")
 
-if not RunService:IsStudio() or game.PlaceId ~= 0 then
+if not RunService:IsStudio() then
 	return
 end
 

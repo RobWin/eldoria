@@ -3040,8 +3040,8 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
--- Studio-only test shop session (tests/playtest); the real gate, catalog and ledger are injected.
-local devShopSession = loadPure("tests/playtest/DevShopSession.luau", "DevShopSession")
+-- Studio-only test shop (src/server, src/client); the real gate, catalog and ledger are injected.
+local devShopSession = loadPure("src/server/DevShopSession.luau", "DevShopSession")
 for _, case in ipairs(require("./shared/DevShopSessionCases")) do
 	table.insert(suites, {
 		case = case,
@@ -3054,7 +3054,24 @@ for _, case in ipairs(require("./shared/DevShopSessionCases")) do
 	})
 end
 
-local devShopPresentation = loadPure("tests/playtest/DevShopPresentation.luau", "DevShopPresentation")
+local devShopPolicyCache = loadPure("src/server/DevShopPolicy.luau", "DevShopPolicy")
+local devShopCape = loadPure("src/server/DevShopCape.luau", "DevShopCape")
+for _, case in ipairs(require("./shared/DevShopRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+			policyCache = devShopPolicyCache,
+			cape = devShopCape,
+			readFile = fs.readFile,
+		},
+	})
+end
+
+local devShopPresentation = loadPure("src/client/DevShopPresentation.luau", "DevShopPresentation")
 for _, case in ipairs(require("./shared/DevShopPresentationCases")) do
 	table.insert(suites, {
 		case = case,
@@ -3419,7 +3436,13 @@ local kitRules = loadPure("src/server/KitRules.luau", "KitRules")
 for _, case in ipairs(require("./shared/KitRulesCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { rules = kitRules, manifest = kitManifest, data = lookData, loc = lookLoc },
+		subject = {
+			rules = kitRules,
+			manifest = kitManifest,
+			data = lookData,
+			loc = lookLoc,
+			headgear = loadPure("src/shared/Eldoria/KitHeadgear.luau", "KitHeadgear"),
+		},
 	})
 end
 

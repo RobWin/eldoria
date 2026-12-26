@@ -383,13 +383,27 @@ them). Rules are in `tools/gen/characters/kit_split.py`, tests in `test_kit_spli
 In the game: the upload is asset 118775841628654 and `src/server/KitManifest.luau` is a copy of the exported manifest.
 `FigureLibrary` loads it into a private mesh library (all 138 meshes or none; names, proportions within 3 %), `KitRules`
 picks meshes and colours, `CharacterKitWear` wears them on the player's R15 character (`EldoriaFigure = "kit_dwarf"`).
-Players choose skin, face, headgear or hair, hair colour, beard and outfit separately; the default is the forgemaster.
+Players choose skin, face, hair or topknot (headgear: none or `dwarf_topknot`), hair colour, beard and outfit separately;
+the default is the forgemaster. Helmets are not a cosmetic choice: a worn `IronHelm` shows the kit headgear `dwarf_helm`,
+a `LeatherCap` shows `miner_cap` (`src/shared/Eldoria/KitHeadgear.luau`, built by `EquipmentVisuals` from the kit plan
+with the chosen outfit colourway as Model `Armor_head`; the topknot is hidden while one is worn). An old stored cosmetic
+helmet value falls back to none. Only for `EldoriaFigure == "kit_dwarf"`; Studio UNVERIFIED.
 While the kit is not loaded the earlier Dwarf look (procedural hair colour, kit beards, skin tone) applies. The choice
 lasts for the session (#12) and crosses realm gates (ADR 0024).
 
 Studio UNVERIFIED: loading the asset in a game, mesh names and sizes after import (13 meshes are thinner than 0.05 studs
 at the imported scale; if the engine clamps them, the proportion check refuses the whole kit), and how Roblox multiplies
 vertex colour by `MeshPart.Color`.
+
+### Forearm to hand transition (orc, dwarf, elf man, elf woman)
+
+The hands (`hands.py`, `wrist_end`) now end in a rounded carpal block almost as wide as the forearm end. `heroes.py` checks
+cover, step, neck and a bent wrist per side (`qa.wristFit`).
+Bounding boxes miss hollows and lips, so it also measures the outline in slices below the arm end (rear depth beside
+the handle channel on wide wrists, how far the rear recedes and how fast the back-of-hand side grows per slice).
+Elf wrists are narrower than a flank beside the channel, so the flank check does not apply to them. Blender sources and specs are rebuilt; **in game the hands stay
+the old ones until the hero GLBs and the dwarf kit are exported and uploaded again** (owner approval; no asset id changed, the
+committed `RosterManifest`/`KitManifest` still describe the old meshes).
 
 ## Human body types and exported rig data (draft, not verified in Studio)
 

@@ -18,6 +18,7 @@
 	only connects it, plays the hit sound where one lands and clears the view when the own character goes away. The
 	message names the thrower: the spear leaves that hand, and another player's character shows the throw from its wind-up on.
 	The own spear leaves the hand as it is when the message arrives, still in the release pose.
+	A Tool destroyed before the SpearShot leaves a local copy of the spear in the hand until the throw is answered.
 	The flying spear has the real mesh of the item when this client has seen it in a hand (WeaponVisualCache).
 
 	INERT without the remotes: SpearThrow and SpearShot exist only where the bow is enabled (Studio test runs). Until
@@ -132,12 +133,50 @@ local function start(throwRemote, shotRemote, resultRemote)
 		end
 	end
 
+	-- The server destroys a thrown Tool before its SpearShot arrives. Until then a copy of the spear stays in the hand.
+	local ghost = nil
+
+	local function dropGhost()
+		if ghost then
+			ghost:Destroy()
+			ghost = nil
+		end
+	end
+
+	-- `child` has left `character`: a destroyed Tool (no parent, so not moved to the Backpack) of the sent, open throw.
+	local function holdGhost(character, child)
+		local throw = current
+		if not throw or not throw.sent or throw.shot or throw.tool ~= child or child.Parent ~= nil then
+			return
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local hand = character:FindFirstChild("RightHand")
+		local anchor = hand and hand:FindFirstChild("RightGripAttachment")
+		if ghost or not humanoid or humanoid.Health <= 0 or not anchor then
+			return
+		end
+		ghost = WeaponVisualCache.get(throw.itemId)
+		if not ghost then
+			return
+		end
+		ghost.Name = "ThrownSpearCopy"
+		ghost.Anchored = false -- the cached copy is anchored; welded like that it would freeze the character
+		local weld = Instance.new("Weld")
+		weld.Part0 = hand
+		weld.Part1 = ghost
+		weld.C0 = anchor.CFrame
+		weld.C1 = throw.grip
+		weld.Parent = ghost
+		ghost.Parent = character
+	end
+
 	-- Closes the throw. Accepted: the follow-through (a no-op when it already runs) and no spear in the hand until the Tool
 	-- leaves the character. Otherwise the spear is back at once, also when no pose is left to fade.
 	local function finish(accepted)
 		local throw = current
 		if throw then
 			current = nil
+			dropGhost()
 			throw.character:SetAttribute(THROWING_ATTRIBUTE, nil)
 			if accepted then
 				poses.accept(throw.character)
@@ -156,6 +195,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 			return false
 		end
 		awaited = nil
+		dropGhost()
 		if not current or current.sent then -- not into the wind-up of the next throw
 			poses.accept(character)
 		end
@@ -247,12 +287,24 @@ local function start(throwRemote, shotRemote, resultRemote)
 				local humanoid = character:FindFirstChildOfClass("Humanoid")
 				if humanoid and not diedConnected then
 					diedConnected = true
-					table.insert(characterConnections, humanoid.Died:Connect(refresh))
+					table.insert(
+						characterConnections,
+						humanoid.Died:Connect(function()
+							dropGhost()
+							refresh()
+						end)
+					)
 				end
 				refresh()
 			end
 			table.insert(characterConnections, character.ChildAdded:Connect(changed))
 			table.insert(characterConnections, character.ChildRemoved:Connect(changed))
+			table.insert(
+				characterConnections,
+				character.ChildRemoved:Connect(function(child)
+					holdGhost(character, child)
+				end)
+			)
 			for _, attribute in ipairs({
 				ACTION_LOCK_ATTRIBUTE,
 				BLOCKING_ATTRIBUTE,
@@ -350,6 +402,8 @@ local function start(throwRemote, shotRemote, resultRemote)
 			return
 		end
 		throw.sent = true
+		throw.itemId = tool:GetAttribute("_ItemId") -- read while the Tool exists
+		throw.grip = tool.Grip
 		awaited = throw
 		throwRemote:FireServer(point) -- pose and spear stay as they are until the server's SpearShot
 		task.delay(ANSWER_TIMEOUT, function()

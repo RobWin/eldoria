@@ -297,10 +297,10 @@ local cases: { Case } = {
 			-- removed with the weather state attributes; #2 added the one creation helper in EldoriaSettlement;
 			-- the realm exit added its one intent remote in ExpeditionWorld (it grants nothing). WeaponCondition in
 			-- EldoriaServer only sends display data to the owner. The two of EldoriaSpellCast exist only in Studio
-			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing).
+			-- and only show effects (SpellCastCases). The ninth is the look choice in EldoriaRaceSystem (#338, grants nothing). The tenth is the Studio-only test shop RemoteFunction (EldoriaDevShop).
 			check(
-				remotes == 9,
-				"remote creation count is 8 (4 + settlement helper + realm exit + 2 spell preview + look), got "
+				remotes == 10,
+				"remote creation count is 10 (4 + settlement helper + realm exit + 2 spell preview + look + Studio test shop), got "
 					.. remotes
 			)
 			for _, path in ipairs({ PICKUPS, SERVICE }) do

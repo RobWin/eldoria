@@ -1368,6 +1368,11 @@ local cases: { Case } = {
 				"damage in Mobs only"
 			)
 			expect(has(host, "pcall(route.ComputeAsync"), "a failing path service is no error")
+			-- ComputeAsync yields; the enemy may be gone afterwards, so check before the next rootHeight(model).
+			local computed = string.find(host, "pcall(route.ComputeAsync", 1, true)
+			local guard = computed and string.find(host, "if not standing(model) then", computed, true)
+			local height = computed and string.find(host, "rootHeight(model)", computed, true)
+			expect(guard and height and guard < height, "path re-checks the enemy after ComputeAsync")
 			local server = s.read("src/server/EldoriaServer.server.luau")
 			local mind = string.find(server, "SurvivorCorePort.setEnemyMind(", 1, true)
 			local maker = string.find(server, "local function makeEnemy(", 1, true)

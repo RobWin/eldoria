@@ -44,6 +44,13 @@ local function humanoidOf(model: Model): Humanoid
 	return model:FindFirstChildOfClass("Humanoid") :: Humanoid
 end
 
+-- False once the enemy was removed or lost its parts, which can happen while a path request yields.
+local function standing(model: Model): boolean
+	return model.Parent ~= nil
+		and model:FindFirstChildOfClass("Humanoid") ~= nil
+		and (model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")) ~= nil
+end
+
 -- Height of the root above the ground on which this body stands.
 local function rootHeight(model: Model): number
 	return humanoidOf(model).HipHeight + rootOf(model).Size.Y / 2
@@ -221,11 +228,14 @@ function EnemyHost.new(mobs: any): any
 			return
 		end
 		table.insert(waiting, function()
-			if not model.Parent then
+			if not standing(model) then
 				return
 			end
 			local route = PathfindingService:CreatePath(AGENT)
 			local ok = pcall(route.ComputeAsync, route, vector(from), vector(to))
+			if not standing(model) then
+				return -- removed while computing; its navigator drops the unanswered request itself
+			end
 			if not ok or route.Status ~= Enum.PathStatus.Success then
 				done(nil)
 				return

@@ -134,8 +134,8 @@
           0.4824
         ],
         "LeftHand": [
-          0.3851,
-          0.8522,
+          0.4265,
+          0.925,
           0.5838
         ],
         "RightUpperArm": [
@@ -149,9 +149,9 @@
           0.4824
         ],
         "RightHand": [
-          0.4399,
-          0.5772,
-          0.491
+          0.4427,
+          0.6501,
+          0.4909
         ],
         "LeftUpperLeg": [
           0.584,
@@ -556,8 +556,8 @@
           -0.0017
         ],
         "LeftHand": [
-          0.1004,
-          -0.2343,
+          0.0796,
+          -0.1978,
           -0.0828
         ],
         "RightUpperArm": [
@@ -571,9 +571,9 @@
           -0.0017
         ],
         "RightHand": [
-          0.0119,
-          -0.0968,
-          -0.0654
+          0.0111,
+          -0.0604,
+          -0.0674
         ],
         "LeftUpperLeg": [
           0.0,
@@ -2056,23 +2056,23 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.3851,
-        0.8522,
+        0.4265,
+        0.925,
         0.5838
       ],
       "bboxCentreOffsetStuds": [
-        0.1004,
-        -0.2343,
+        0.0796,
+        -0.1978,
         -0.0828
       ],
       "bboxCentreInPartStuds": [
-        0.1004,
-        -0.2343,
+        0.0796,
+        -0.1978,
         -0.0828
       ],
       "partSizeStuds": [
-        0.3851,
-        0.8522,
+        0.4265,
+        0.925,
         0.5838
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
@@ -2321,7 +2321,7 @@
       "bodyStyle": "hero_grip",
       "attachment": null,
       "attachmentPositionStuds": null,
-      "triangles": 1200,
+      "triangles": 1560,
       "materials": [
         "Orc_Body_Skin"
       ],
@@ -2330,24 +2330,24 @@
       "fittedForBodyType": null,
       "coverage": [],
       "bboxSizeStuds": [
-        0.4399,
-        0.5772,
-        0.491
+        0.4427,
+        0.6501,
+        0.4909
       ],
       "bboxCentreOffsetStuds": [
-        0.0119,
-        -0.0968,
-        -0.0654
+        0.0111,
+        -0.0604,
+        -0.0674
       ],
       "bboxCentreInPartStuds": [
-        0.0119,
-        -0.0968,
-        -0.0654
+        0.0111,
+        -0.0604,
+        -0.0674
       ],
       "partSizeStuds": [
-        0.4399,
-        0.5772,
-        0.491
+        0.4427,
+        0.6501,
+        0.4909
       ],
       "meshOriginNote": "own bounding-box size; mesh in the reference part frame (see heroBody)"
     },
@@ -2890,10 +2890,10 @@
       ],
       "layersWorn": [],
       "fitPass": {
-        "iterations": 0,
-        "initialPokes": 0,
+        "iterations": 1,
+        "initialPokes": 16,
         "remaining": 0,
-        "maxPush": 0.0
+        "maxPush": 0.027398233968774447
       },
       "fittedForBodyType": "hero_elf_m",
       "coverage": [
@@ -2912,17 +2912,17 @@
       ],
       "bboxSizeStuds": [
         0.55,
-        0.775,
+        0.7523,
         0.5896
       ],
       "bboxCentreOffsetStuds": [
         -0.0007,
-        -0.5055,
+        -0.4941,
         -0.0017
       ],
       "bboxCentreInPartStuds": [
         -0.0007,
-        -0.1175,
+        -0.1061,
         -0.0017
       ],
       "partSizeStuds": [
@@ -2952,10 +2952,10 @@
       ],
       "layersWorn": [],
       "fitPass": {
-        "iterations": 0,
-        "initialPokes": 0,
+        "iterations": 1,
+        "initialPokes": 16,
         "remaining": 0,
-        "maxPush": 0.0
+        "maxPush": 0.027398233968774447
       },
       "fittedForBodyType": "hero_elf_m",
       "coverage": [
@@ -2974,17 +2974,17 @@
       ],
       "bboxSizeStuds": [
         0.55,
-        0.775,
+        0.7523,
         0.5896
       ],
       "bboxCentreOffsetStuds": [
         0.0007,
-        -0.5055,
+        -0.4941,
         -0.0017
       ],
       "bboxCentreInPartStuds": [
         0.0007,
-        -0.1175,
+        -0.1061,
         -0.0017
       ],
       "partSizeStuds": [
@@ -6160,7 +6160,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 28548,
+      "triangles": 28908,
       "trianglesByPart": {
         "Head": 7444,
         "UpperTorso": 3640,
@@ -6170,7 +6170,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1648,
         "RightLowerArm": 1264,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1624,
         "LeftFoot": 1136,
@@ -6528,7 +6528,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 28814,
+      "triangles": 29174,
       "trianglesByPart": {
         "Head": 7168,
         "UpperTorso": 4708,
@@ -6538,7 +6538,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1504,
         "RightLowerArm": 1090,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -6933,7 +6933,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 27684,
+      "triangles": 28044,
       "trianglesByPart": {
         "Head": 6038,
         "UpperTorso": 4708,
@@ -6943,7 +6943,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1504,
         "RightLowerArm": 1090,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -7329,7 +7329,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 28090,
+      "triangles": 28450,
       "trianglesByPart": {
         "Head": 6352,
         "UpperTorso": 5060,
@@ -7339,7 +7339,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1200,
         "RightLowerArm": 1190,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -7710,7 +7710,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 27776,
+      "triangles": 28136,
       "trianglesByPart": {
         "Head": 6038,
         "UpperTorso": 5060,
@@ -7720,7 +7720,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1200,
         "RightLowerArm": 1190,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -8112,7 +8112,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 29082,
+      "triangles": 29442,
       "trianglesByPart": {
         "Head": 7444,
         "UpperTorso": 3980,
@@ -8122,7 +8122,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1674,
         "RightLowerArm": 1212,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -8509,7 +8509,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 28806,
+      "triangles": 29166,
       "trianglesByPart": {
         "Head": 7168,
         "UpperTorso": 3980,
@@ -8519,7 +8519,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1674,
         "RightLowerArm": 1212,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -8905,7 +8905,7 @@
         "foot_wraps.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "foot_wraps.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 28040,
+      "triangles": 28400,
       "trianglesByPart": {
         "Head": 7444,
         "UpperTorso": 5414,
@@ -8915,7 +8915,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1284,
         "RightLowerArm": 1150,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 976,
         "LeftFoot": 1172,
@@ -9290,7 +9290,7 @@
         "elf_boots.LeftFoot.hero_elf_m@hero_elf_m~000000",
         "elf_boots.RightFoot.hero_elf_m@hero_elf_m~000000"
       ],
-      "triangles": 28028,
+      "triangles": 28388,
       "trianglesByPart": {
         "Head": 6352,
         "UpperTorso": 5414,
@@ -9300,7 +9300,7 @@
         "LeftHand": 1200,
         "RightUpperArm": 1284,
         "RightLowerArm": 1150,
-        "RightHand": 1200,
+        "RightHand": 1560,
         "LeftUpperLeg": 520,
         "LeftLowerLeg": 1552,
         "LeftFoot": 1136,
@@ -9638,9 +9638,9 @@
         "radius": 0.2,
         "mode": "half-Y",
         "samples": 76,
-        "maxOutside": 67,
-        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
-        "outside": 66
+        "maxOutside": 59,
+        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1. The rounded grip heel contains a few samples less of that reference ball than the flat stump did.",
+        "outside": 57
       },
       {
         "id": "elf-hand-wrist-ball-right",
@@ -9650,9 +9650,9 @@
         "radius": 0.2,
         "mode": "half-Y",
         "samples": 76,
-        "maxOutside": 65,
-        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1.",
-        "outside": 64
+        "maxOutside": 57,
+        "reason": "elf-specific: the elf hand is built around a wrist ball of r 0.075 (hands.py wrist_ball_r), which its own check contains in both poses (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider than the whole elf wrist. The wrist joint is covered by the forearm end. Hands stay at scale 1. The rounded grip heel contains a few samples less of that reference ball than the flat stump did.",
+        "outside": 57
       }
     ],
     "acceptedFindingsNote": "only the named, capped elf findings in qa.acceptedFindings; every other finding is an error",
@@ -10540,12 +10540,12 @@
             "tested": 99
           },
           "elf_bracers.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "verified": 108,
-            "tested": 119
+            "verified": 126,
+            "tested": 135
           },
           "elf_bracers.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "verified": 108,
-            "tested": 119
+            "verified": 126,
+            "tested": 135
           },
           "elf_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
             "verified": 159,
@@ -10616,13 +10616,13 @@
             "required": 0.2
           },
           "elf_bracers.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.537,
-            "area": 1.92,
+            "fraction": 0.512,
+            "area": 1.996,
             "required": 0.2
           },
           "elf_bracers.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.515,
-            "area": 1.87,
+            "fraction": 0.473,
+            "area": 1.977,
             "required": 0.2
           },
           "elf_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
@@ -10783,18 +10783,18 @@
             "required": 0.2
           },
           "leafweave_guards.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.629,
-            "area": 1.642,
+            "fraction": 0.666,
+            "area": 1.551,
             "required": 0.2
           },
           "leafweave_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.587,
-            "area": 1.595,
+            "fraction": 0.615,
+            "area": 1.515,
             "required": 0.2
           },
           "leafweave_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.601,
-            "area": 7.664,
+            "fraction": 0.593,
+            "area": 7.614,
             "required": 0.2
           },
           "leafweave_belt.LowerTorso.hero_elf_m@hero_elf_m~b0bfe4": {
@@ -10940,18 +10940,18 @@
             "required": 0.2
           },
           "leafweave_guards.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.629,
-            "area": 1.642,
+            "fraction": 0.666,
+            "area": 1.551,
             "required": 0.2
           },
           "leafweave_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.587,
-            "area": 1.595,
+            "fraction": 0.615,
+            "area": 1.515,
             "required": 0.2
           },
           "leafweave_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.601,
-            "area": 7.664,
+            "fraction": 0.593,
+            "area": 7.614,
             "required": 0.2
           },
           "leafweave_belt.LowerTorso.hero_elf_m@hero_elf_m~b0bfe4": {
@@ -11121,18 +11121,18 @@
             "required": 0.2
           },
           "strider_guards.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.568,
-            "area": 1.931,
+            "fraction": 0.589,
+            "area": 1.863,
             "required": 0.2
           },
           "strider_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.561,
-            "area": 1.894,
+            "fraction": 0.572,
+            "area": 1.832,
             "required": 0.2
           },
           "strider_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.499,
-            "area": 7.998,
+            "fraction": 0.489,
+            "area": 7.983,
             "required": 0.2
           },
           "strider_belt.LowerTorso.hero_elf_m@hero_elf_m~682f81": {
@@ -11293,18 +11293,18 @@
             "required": 0.2
           },
           "strider_guards.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.568,
-            "area": 1.931,
+            "fraction": 0.589,
+            "area": 1.863,
             "required": 0.2
           },
           "strider_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.561,
-            "area": 1.894,
+            "fraction": 0.572,
+            "area": 1.832,
             "required": 0.2
           },
           "strider_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.499,
-            "area": 7.998,
+            "fraction": 0.489,
+            "area": 7.983,
             "required": 0.2
           },
           "strider_belt.LowerTorso.hero_elf_m@hero_elf_m~682f81": {
@@ -11383,10 +11383,10 @@
           },
           "moonweave_sleeves.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
             "verified": 166,
-            "tested": 211
+            "tested": 221
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "verified": 172,
+            "verified": 168,
             "tested": 222
           },
           "moonweave_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
@@ -11459,17 +11459,17 @@
             "required": 0.2
           },
           "moonweave_sleeves.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.678,
-            "area": 2.349,
+            "fraction": 0.692,
+            "area": 2.301,
             "required": 0.2
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.695,
-            "area": 2.327,
+            "fraction": 0.7,
+            "area": 2.31,
             "required": 0.2
           },
           "moonweave_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.606,
+            "fraction": 0.6,
             "area": 12.078,
             "required": 0.2
           },
@@ -11545,10 +11545,10 @@
           },
           "moonweave_sleeves.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
             "verified": 166,
-            "tested": 211
+            "tested": 221
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "verified": 172,
+            "verified": 168,
             "tested": 222
           },
           "moonweave_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
@@ -11621,17 +11621,17 @@
             "required": 0.2
           },
           "moonweave_sleeves.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.678,
-            "area": 2.349,
+            "fraction": 0.692,
+            "area": 2.301,
             "required": 0.2
           },
           "moonweave_sleeves.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.695,
-            "area": 2.327,
+            "fraction": 0.7,
+            "area": 2.31,
             "required": 0.2
           },
           "moonweave_tails.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.606,
+            "fraction": 0.6,
             "area": 12.078,
             "required": 0.2
           },
@@ -11789,17 +11789,17 @@
             "required": 0.2
           },
           "barkwarden_guards.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.527,
-            "area": 1.885,
+            "fraction": 0.544,
+            "area": 1.824,
             "required": 0.2
           },
           "barkwarden_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.454,
-            "area": 1.89,
+            "fraction": 0.459,
+            "area": 1.867,
             "required": 0.2
           },
           "barkwarden_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.403,
+            "fraction": 0.392,
             "area": 7.898,
             "required": 0.2
           },
@@ -11955,17 +11955,17 @@
             "required": 0.2
           },
           "barkwarden_guards.LeftLowerArm.hero_elf_m@hero_elf_m~2cb287": {
-            "fraction": 0.527,
-            "area": 1.885,
+            "fraction": 0.544,
+            "area": 1.824,
             "required": 0.2
           },
           "barkwarden_guards.RightLowerArm.hero_elf_m@hero_elf_m~274107": {
-            "fraction": 0.454,
-            "area": 1.89,
+            "fraction": 0.459,
+            "area": 1.867,
             "required": 0.2
           },
           "barkwarden_skirt.LowerTorso.hero_elf_m@hero_elf_m~4fc63d": {
-            "fraction": 0.403,
+            "fraction": 0.392,
             "area": 7.898,
             "required": 0.2
           },
@@ -12370,7 +12370,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28548,
+          "triangles": 28908,
           "group": "legs"
         },
         {
@@ -12378,7 +12378,7 @@
             "shins": "elf_greaves",
             "footwear": "foot_wraps"
           },
-          "triangles": 27324,
+          "triangles": 27684,
           "group": "legs"
         },
         {
@@ -12386,7 +12386,7 @@
             "shins": "elf_gaiters",
             "footwear": "elf_boots"
           },
-          "triangles": 28404,
+          "triangles": 28764,
           "group": "legs"
         },
         {
@@ -12394,70 +12394,70 @@
             "shins": "elf_gaiters",
             "footwear": "foot_wraps"
           },
-          "triangles": 27180,
+          "triangles": 27540,
           "group": "legs"
         },
         {
           "picks": {
             "head": "circlet"
           },
-          "triangles": 28548,
+          "triangles": 28908,
           "group": "head"
         },
         {
           "picks": {
             "head": "hood"
           },
-          "triangles": 27456,
+          "triangles": 27816,
           "group": "head"
         },
         {
           "picks": {
             "head": "tied"
           },
-          "triangles": 27142,
+          "triangles": 27502,
           "group": "head"
         },
         {
           "picks": {
             "head": "braids"
           },
-          "triangles": 28272,
+          "triangles": 28632,
           "group": "head"
         },
         {
           "picks": {
             "torso": "leaf"
           },
-          "triangles": 28548,
+          "triangles": 28908,
           "group": "torso"
         },
         {
           "picks": {
             "torso": "leafweave"
           },
-          "triangles": 29234,
+          "triangles": 29594,
           "group": "torso"
         },
         {
           "picks": {
             "torso": "strider"
           },
-          "triangles": 29326,
+          "triangles": 29686,
           "group": "torso"
         },
         {
           "picks": {
             "torso": "moonweave"
           },
-          "triangles": 29226,
+          "triangles": 29586,
           "group": "torso"
         },
         {
           "picks": {
             "torso": "barkwarden"
           },
-          "triangles": 29264,
+          "triangles": 29624,
           "group": "torso"
         },
         {
@@ -12467,7 +12467,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28548,
+          "triangles": 28908,
           "group": "cross"
         },
         {
@@ -12477,7 +12477,7 @@
             "shins": "elf_gaiters",
             "footwear": "foot_wraps"
           },
-          "triangles": 27866,
+          "triangles": 28226,
           "group": "cross"
         },
         {
@@ -12487,7 +12487,7 @@
             "shins": "elf_gaiters",
             "footwear": "foot_wraps"
           },
-          "triangles": 26088,
+          "triangles": 26448,
           "group": "cross"
         },
         {
@@ -12497,7 +12497,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28142,
+          "triangles": 28502,
           "group": "cross"
         },
         {
@@ -12507,7 +12507,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 27920,
+          "triangles": 28280,
           "group": "cross"
         },
         {
@@ -12517,7 +12517,7 @@
             "shins": "elf_gaiters",
             "footwear": "foot_wraps"
           },
-          "triangles": 26452,
+          "triangles": 26812,
           "group": "cross"
         },
         {
@@ -12527,7 +12527,7 @@
             "shins": "elf_gaiters",
             "footwear": "foot_wraps"
           },
-          "triangles": 27682,
+          "triangles": 28042,
           "group": "cross"
         },
         {
@@ -12537,7 +12537,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28950,
+          "triangles": 29310,
           "group": "cross"
         },
         {
@@ -12547,7 +12547,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 29264,
+          "triangles": 29624,
           "group": "cross"
         },
         {
@@ -12557,7 +12557,7 @@
             "shins": "elf_gaiters",
             "footwear": "foot_wraps"
           },
-          "triangles": 26804,
+          "triangles": 27164,
           "group": "cross"
         },
         {
@@ -12567,7 +12567,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 29326,
+          "triangles": 29686,
           "group": "cross"
         },
         {
@@ -12577,7 +12577,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 29226,
+          "triangles": 29586,
           "group": "cross"
         },
         {
@@ -12587,7 +12587,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28234,
+          "triangles": 28594,
           "group": "cross"
         },
         {
@@ -12597,7 +12597,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28134,
+          "triangles": 28494,
           "group": "cross"
         },
         {
@@ -12607,7 +12607,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 27142,
+          "triangles": 27502,
           "group": "cross"
         },
         {
@@ -12617,7 +12617,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 27828,
+          "triangles": 28188,
           "group": "cross"
         },
         {
@@ -12627,7 +12627,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 27858,
+          "triangles": 28218,
           "group": "cross"
         },
         {
@@ -12637,7 +12637,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28272,
+          "triangles": 28632,
           "group": "cross"
         },
         {
@@ -12647,7 +12647,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28958,
+          "triangles": 29318,
           "group": "cross"
         },
         {
@@ -12657,7 +12657,7 @@
             "shins": "elf_greaves",
             "footwear": "elf_boots"
           },
-          "triangles": 28988,
+          "triangles": 29348,
           "group": "cross"
         }
       ],
@@ -15133,7 +15133,7 @@
         "fullCombinations": 80
       },
       "triangleMaximum": {
-        "fixed": 13004,
+        "fixed": 13364,
         "bySlot": {
           "head": {
             "circlet": 4544,
@@ -15157,7 +15157,7 @@
             "foot_wraps": 936
           }
         },
-        "maximum": 29326
+        "maximum": 29686
       },
       "shoulderSkin": {
         "kit-torso-leaf": [],
@@ -15302,7 +15302,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 66,
+        "outside": 57,
         "module": "body.LeftHand.hero_open"
       },
       {
@@ -15422,7 +15422,7 @@
         "xStretch": 1.0,
         "mode": "half-Y",
         "samples": 76,
-        "outside": 64,
+        "outside": 57,
         "module": "body.RightHand.hero_grip"
       },
       {
@@ -15856,6 +15856,55 @@
         "mode": "half-Y"
       }
     ],
+    "wristFit": {
+      "minCover": 0.9,
+      "bendsDeg": [
+        -76,
+        -35,
+        35,
+        76
+      ],
+      "sides": [
+        {
+          "part": "RightHand",
+          "pose": "grip",
+          "armEndY": 0.1082,
+          "forearmEndStuds": [
+            0.2801,
+            0.3121
+          ],
+          "cover": [
+            0.949,
+            0.953
+          ],
+          "outsideStuds": 0.0,
+          "necks": 0,
+          "bentOutsideStuds": 0.0,
+          "bentNotchRatio": 0.917,
+          "rearLipStuds": 0.0054,
+          "plusXStepStuds": 0.0129
+        },
+        {
+          "part": "LeftHand",
+          "pose": "open",
+          "armEndY": 0.1082,
+          "forearmEndStuds": [
+            0.2801,
+            0.3121
+          ],
+          "cover": [
+            0.945,
+            0.953
+          ],
+          "outsideStuds": 0.0,
+          "necks": 0,
+          "bentOutsideStuds": 0.0,
+          "bentNotchRatio": 0.892,
+          "rearLipStuds": 0.0002,
+          "plusXStepStuds": -0.0003
+        }
+      ]
+    },
     "handQa": {
       "race": "elf",
       "pose": {
@@ -15895,15 +15944,15 @@
       }
     },
     "triangleTotals": {
-      "hero_elf_m_v1": 28548,
-      "elf_m_dawnblade_v1": 28814,
-      "elf_m_frostwarden_v1": 27684,
-      "elf_m_pathfinder_v1": 28090,
-      "elf_m_foxrunner_v1": 27776,
-      "elf_m_starseer_v1": 29082,
-      "elf_m_sunscribe_v1": 28806,
-      "elf_m_swanguard_v1": 28040,
-      "elf_m_duskguard_v1": 28028
+      "hero_elf_m_v1": 28908,
+      "elf_m_dawnblade_v1": 29174,
+      "elf_m_frostwarden_v1": 28044,
+      "elf_m_pathfinder_v1": 28450,
+      "elf_m_foxrunner_v1": 28136,
+      "elf_m_starseer_v1": 29442,
+      "elf_m_sunscribe_v1": 29166,
+      "elf_m_swanguard_v1": 28400,
+      "elf_m_duskguard_v1": 28388
     },
     "heroBodyTargets": [
       {
@@ -16541,13 +16590,13 @@
       "LeftHand": {
         "module": "body.LeftHand.hero_open",
         "sizeStuds": [
-          0.3851,
-          0.8522,
+          0.4265,
+          0.925,
           0.5838
         ],
         "centreInReferencePartStuds": [
-          0.1004,
-          -0.2343,
+          0.0796,
+          -0.1978,
           -0.0828
         ],
         "rigAttachmentsInReferenceFrame": {
@@ -16564,13 +16613,13 @@
         },
         "attachmentsRelativeToCentre": {
           "LeftWristRigAttachment": [
-            -0.1004,
-            0.3663,
+            -0.0796,
+            0.3298,
             0.0828
           ],
           "LeftGripAttachment": [
-            -0.1004,
-            0.0763,
+            -0.0796,
+            0.0398,
             0.0828
           ]
         }
@@ -16662,14 +16711,14 @@
       "RightHand": {
         "module": "body.RightHand.hero_grip",
         "sizeStuds": [
-          0.4399,
-          0.5772,
-          0.491
+          0.4427,
+          0.6501,
+          0.4909
         ],
         "centreInReferencePartStuds": [
-          0.0119,
-          -0.0968,
-          -0.0654
+          0.0111,
+          -0.0604,
+          -0.0674
         ],
         "rigAttachmentsInReferenceFrame": {
           "RightWristRigAttachment": [
@@ -16685,14 +16734,14 @@
         },
         "attachmentsRelativeToCentre": {
           "RightWristRigAttachment": [
-            -0.0119,
-            0.2288,
-            0.0654
+            -0.0111,
+            0.1924,
+            0.0674
           ],
           "RightGripAttachment": [
-            -0.0119,
-            -0.0612,
-            0.0654
+            -0.0111,
+            -0.0976,
+            0.0674
           ]
         }
       },

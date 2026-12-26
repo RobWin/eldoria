@@ -27,6 +27,8 @@
 	Optional plan fields: plan.hideBody = true makes the body parts invisible instead of replacing them (parts[name].key
 	is not needed, no ApplyMesh, look or SurfaceAppearance change); layer.frame (CFrame) replaces CFrame.new(offset);
 	layer.color (Color3) is the MeshPart.Color of that layer, else the library part's colour stays.
+	buildLayer(host, source, layer, textures) -> part, lookTexture(libraryFolder, look) -> string?: the helpers of wear(),
+	for a caller that welds a few layers itself (EquipmentVisuals, worn helmets). The part has no Parent.
 	deps replaces engine calls in tests: applyMesh, onDestroying, kit, libraryFor.
 ]]
 
@@ -263,6 +265,10 @@ local function buildLayer(host: any, source: any, layer: any, textures: { [strin
 	weld.Parent = part
 	return part
 end
+
+-- Shared with EquipmentVisuals (worn helmets): one layer part welded to host, and the texture of a look.
+CharacterKitWear.buildLayer = buildLayer
+CharacterKitWear.lookTexture = lookTexture
 
 local function dress(
 	model: any,

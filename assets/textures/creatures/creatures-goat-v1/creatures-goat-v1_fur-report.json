@@ -1,0 +1,90 @@
+{
+ "assetId": "creatures-goat-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_goat.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Goat_Fur",
+ "sourceBlend": {
+  "path": "assets/source/creatures-goat-v1.blend",
+  "sha256": "182c7ba5a9a21e0e66ed71a4ffc4e1df9b9d723eadfb4d577bed6a06348b3fa3"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-goat-v1-fur.blend",
+  "sha256": "afde69bd69d33f20505e29b3531e6b71a8e17d6bbc8d4a57dbb932b0ce77cebe"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-goat-v1_color.png",
+   "sha256": "4ddd937017714232b563e2f43515025c60f1061de6dfedcd6117689f5da457e1",
+   "bytes": 1854101
+  },
+  "normal": {
+   "file": "creatures-goat-v1_normal.png",
+   "sha256": "270ea051c3ba3eca513f88e211e484257ad2e2f8e9157b26931f558641d54aa6",
+   "bytes": 1914750
+  },
+  "roughness": {
+   "file": "creatures-goat-v1_roughness.png",
+   "sha256": "0d0378e5678f37e8a451a86387767c145b38f8d70ba31463a1ecc0a94cbb155e",
+   "bytes": 469137
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.7125,
+  "metresPerTexel": 0.00178,
+  "triangles": 8296,
+  "meanSrgb": [
+   0.655,
+   0.512,
+   0.394
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
+  "probes": {
+   "coat": {
+    "point": [
+     0.0697,
+     -0.2611,
+     0.6997
+    ],
+    "faces": 39,
+    "meanSrgb": [
+     0.517,
+     0.336,
+     0.201
+    ]
+   },
+   "belly": {
+    "point": [
+     -0.0,
+     -0.1121,
+     0.3561
+    ],
+    "faces": 12,
+    "meanSrgb": [
+     0.934,
+     0.887,
+     0.828
+    ]
+   },
+   "horn": {
+    "point": [
+     -0.0948,
+     -0.3469,
+     1.1175
+    ],
+    "faces": 14,
+    "meanSrgb": [
+     0.672,
+     0.594,
+     0.469
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-goat-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}
