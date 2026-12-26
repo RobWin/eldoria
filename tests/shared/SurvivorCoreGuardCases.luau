@@ -2200,16 +2200,23 @@ local cases: { Case } = {
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
 				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
+				local isUiFrameImages = path == "src/shared/Eldoria/UiFrameImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
 					local catalogued = (
 						isSoundDefs
 						and string.find(audioCatalog, "`rbxassetid://" .. id .. "`", 1, true) ~= nil
 					)
+						or (isItemIconImages and string.find(
+							assetCatalog,
+							"| `rbxassetid://" .. id .. "` | `assets/ui/item-icons/",
+							1,
+							true
+						) ~= nil)
 						or (
-							isItemIconImages
+							isUiFrameImages
 							and string.find(
 									assetCatalog,
-									"| `rbxassetid://" .. id .. "` | `assets/ui/item-icons/",
+									"| `rbxassetid://" .. id .. "` | `assets/ui/frames/",
 									1,
 									true
 								)

@@ -1,0 +1,87 @@
+{
+ "window.png": {
+  "left": 100,
+  "top": 100,
+  "right": 100,
+  "bottom": 100,
+  "size": [
+   768,
+   768
+  ]
+ },
+ "panel.png": {
+  "left": 40,
+  "top": 40,
+  "right": 40,
+  "bottom": 40,
+  "size": [
+   512,
+   256
+  ]
+ },
+ "parchment.png": {
+  "left": 56,
+  "top": 56,
+  "right": 56,
+  "bottom": 56,
+  "size": [
+   512,
+   512
+  ]
+ },
+ "button.png": {
+  "left": 56,
+  "top": 46,
+  "right": 56,
+  "bottom": 46,
+  "size": [
+   384,
+   128
+  ]
+ },
+ "slot.png": {
+  "left": 30,
+  "top": 30,
+  "right": 30,
+  "bottom": 30,
+  "size": [
+   128,
+   128
+  ]
+ },
+ "tab.png": {
+  "left": 56,
+  "top": 46,
+  "right": 56,
+  "bottom": 20,
+  "size": [
+   320,
+   128
+  ]
+ },
+ "banner.png": {
+  "left": 130,
+  "top": 80,
+  "right": 130,
+  "bottom": 80,
+  "size": [
+   768,
+   160
+  ]
+ },
+ "divider.png": {
+  "left": 368,
+  "top": 24,
+  "right": 368,
+  "bottom": 24,
+  "size": [
+   768,
+   48
+  ]
+ },
+ "_notes": {
+  "divider.png": "centre diamond (x 368..400) lies in the stretch zone; use at ~768 wide, or widths >= 736 only",
+  "banner.png": "top+bottom margins sum to full height: keep height 160, stretch horizontally only",
+  "tab.png": "bottom edge open (no rim) to join the window frame"
+ }
+}

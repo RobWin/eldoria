@@ -3895,6 +3895,26 @@ for _, case in ipairs(require("./shared/LocCases")) do
 	table.insert(suites, { case = case, subject = { loc = loc, read = fs.readFile } })
 end
 
+-- UI frame art (issue #2): ids, catalog rows, PNG sizes, slice rects and scales, Loc keys of the settlement and quest windows.
+local uiFrameImages = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages")
+for _, case in ipairs(require("./shared/UiFramesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			frames = uiFrameImages,
+			loc = loc,
+			items = catalog,
+			questDefs = questDefs,
+			hideoutCosts = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout").COSTS,
+			settlementCosts = settlement.UPGRADE_COSTS,
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
+		},
+	})
+end
+
 local expeditionNav = loadPure("src/shared/Eldoria/ExpeditionNav.luau", "ExpeditionNav")
 for _, case in ipairs(require("./shared/ExpeditionNavCases")) do
 	table.insert(suites, {
