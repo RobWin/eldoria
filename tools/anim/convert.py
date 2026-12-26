@@ -9,6 +9,12 @@ rotation delta of each mapped bone against its rest orientation, correct the res
 R15) with a constant alignment, build joint-local R15 Transforms, strip root motion (in place), reduce keys with a
 slerp error tolerance, add the sidecar markers and write src/shared/Eldoria/AnimationClips/<Module>.luau plus
 assets/animations/manifest.json. Refuses to write anything unless the archive licence gate passes (CC0).
+
+Loop clips (job `loop: true`): the first and the last pose must agree within `loopTolerance` of jobs.json (rotation of
+every part, LowerTorso position); otherwise the run FAILS before anything is written (never overwritten, never widened).
+A job with `rmFile` (the root-motion twin of the same pack) also gets a speed in studs per second: horizontal root
+travel over the job's frame range in that file x positionScale / duration; its duration must equal the in-place clip.
+Nothing is written until every selected job has converted and passed its checks.
 """
 import hashlib
 import json
@@ -55,17 +61,76 @@ def check_sources(jobs, selected):
         for job in selected:
             if job["source"] != key:
                 continue
-            target = os.path.realpath(os.path.join(base, table["archiveRoot"], job["file"]))
-            if not target.startswith(base + os.sep) or not os.path.isfile(target):
-                raise SystemExit("source file missing or outside the extraction dir: " + job["file"])
+            for rel in (job["file"], job.get("rmFile")):
+                if rel is None:
+                    continue
+                target = os.path.realpath(os.path.join(base, table["archiveRoot"], rel))
+                if not target.startswith(base + os.sep) or not os.path.isfile(target):
+                    raise SystemExit("source file missing or outside the extraction dir: " + rel)
         records[key] = rec
     return records
 
 
-def source_path(rec, job):
+def source_path(rec, job, key="file"):
     import fetch
 
-    return os.path.join(rec["extractedPath"], fetch.SOURCES[job["source"]]["archiveRoot"], job["file"])
+    return os.path.join(rec["extractedPath"], fetch.SOURCES[job["source"]]["archiveRoot"], job[key])
+
+
+def validate_job(job, tolerance):
+    """Pure job rules. Harvest: one-shot with an impact marker. Movement: End marker at the range end; a loop needs
+    the jobs.json loopTolerance and a rmFile (speed). Raises ValueError."""
+    lo, hi = job["frameRange"]
+    if not lo < hi:
+        raise ValueError("%s: empty frame range" % job["id"])
+    if "End" not in job["markers"] or job["markers"]["End"] != hi:
+        raise ValueError("%s: End marker must be the range end" % job["id"])
+    if job["category"] == "harvest":
+        if job["loop"]:
+            raise ValueError("job %s: harvest clips are one-shots (loop=false)" % job["id"])
+        if "GatheringImpact" not in job["markers"]:
+            raise ValueError("%s: harvest needs GatheringImpact" % job["id"])
+    elif job["category"] == "movement":
+        if job["loop"]:
+            if not job.get("rmFile"):
+                raise ValueError("%s: a loop clip needs rmFile for its speed" % job["id"])
+            if not tolerance or tolerance.get("degrees", 0) <= 0 or tolerance.get("studs", 0) <= 0:
+                raise ValueError("%s: loopTolerance missing in jobs.json" % job["id"])
+        elif job.get("rmFile"):
+            raise ValueError("%s: only loop clips carry a speed" % job["id"])
+    else:
+        raise ValueError("%s: unknown category %r" % (job["id"], job["category"]))
+
+
+def loop_seam(keyframes, parts):
+    """First vs last key: (max rotation difference of any part in degrees, LowerTorso position difference in studs)."""
+    first, last = keyframes[0]["poses"], keyframes[-1]["poses"]
+
+    def quat(pose):
+        return am.quat_from_matrix(am.from_euler_yxz(*[pose.get(f, 0.0) for f in ("rx", "ry", "rz")]))
+
+    degrees = max(am.quat_angle_deg(quat(first[p]), quat(last[p])) for p in parts)
+    a, b = first["LowerTorso"], last["LowerTorso"]
+    studs = am.norm(tuple(b.get(f, 0.0) - a.get(f, 0.0) for f in ("x", "y", "z")))
+    return degrees, studs
+
+
+def check_loop_seam(job_id, keyframes, parts, tolerance):
+    """Raises SystemExit when the loop does not close within the tolerance. Pure apart from that."""
+    degrees, studs = loop_seam(keyframes, parts)
+    if degrees > tolerance["degrees"] or studs > tolerance["studs"]:
+        raise SystemExit(
+            "LOOP SEAM (%s): first/last pose differ by %.3f deg / %.4f studs, tolerance %.3f deg / %.4f studs - nothing written"
+            % (job_id, degrees, studs, tolerance["degrees"], tolerance["studs"])
+        )
+    return degrees, studs
+
+
+def loop_speed(first_root, last_root, scale, duration):
+    """Studs per second from the root bone at the first/last sample of the root-motion twin (Blender Z is up, so only
+    X and Y count). Pure."""
+    travel = am.norm((last_root[0] - first_root[0], last_root[1] - first_root[1], 0.0))
+    return travel, travel * scale / duration
 
 
 # ---------------------------------------------------------------- Blender side
@@ -279,7 +344,13 @@ def main():
     repo = ROOT
     jobs = load_json(os.path.join(repo, "assets", "animations", "jobs.json"))
     selected = [j for j in jobs["clips"] if not only or j["id"] == only]
+    for job in selected:
+        try:
+            validate_job(job, jobs.get("loopTolerance"))
+        except ValueError as err:
+            raise SystemExit(str(err))
     records = check_sources(jobs, selected)
+    pending = []  # (path, text): written only after every job passed
     fps = jobs["frameRate"]
     tol = jobs["tolerance"]
     manifest_entries = []
@@ -290,6 +361,7 @@ def main():
         bpy, arm = blender_import(source_path(rec, job))
         bones = sorted({s["bone"] for s in profile["parts"].values()} | {profile["rootBone"], *profile["impactBones"]})
         frame_range = job.get("frameRange")
+        full_range = tuple(bpy.data.actions[job["clip"]].frame_range)
         duration, times, samples, rest, src_fps, (lo, hi) = sample_source(
             bpy, arm, job["clip"], fps, bones, tuple(frame_range) if frame_range else None
         )
@@ -316,15 +388,30 @@ def main():
             raise SystemExit("job %s has no End marker" % job["id"])
         keyframes, key_report = build_keys(times, series, tol, marker_times, fps)
         raised = clamp_root_height(profile, keyframes, times)
-        seam = max(
-            am.quat_angle_deg(am.quat_from_matrix(am.from_euler_yxz(*[keyframes[0]["poses"][p][f] for f in ("rx", "ry", "rz")])),
-                              am.quat_from_matrix(am.from_euler_yxz(*[keyframes[-1]["poses"][p][f] for f in ("rx", "ry", "rz")])))
-            for p in profile["parts"]
-        )
+        seam, seam_studs = loop_seam(keyframes, profile["parts"])
+        if job["loop"]:
+            check_loop_seam(job["id"], keyframes, profile["parts"], jobs["loopTolerance"])
+        speed_info = None
+        if job.get("rmFile"):
+            rm_path = source_path(rec, job, "rmFile")
+            bpy, rm_arm = blender_import(rm_path)
+            rm_full = tuple(bpy.data.actions[job["clip"]].frame_range)
+            rm_duration, _t, rm_samples, _r, rm_fps, _rng = sample_source(
+                bpy, rm_arm, job["clip"], fps, [profile["rootBone"]], tuple(frame_range)
+            )
+            if abs(rm_duration - duration) > 1e-6 or abs(rm_fps - src_fps) > 1e-6 or any(
+                abs(a - b) > 1e-6 for a, b in zip(rm_full, full_range)
+            ):
+                raise SystemExit(
+                    "%s: root-motion twin differs from the in-place clip (duration %.5f vs %.5f, range %s vs %s) - nothing written"
+                    % (job["id"], rm_duration, duration, rm_full, full_range)
+                )
+            roots = [s[1] for s in rm_samples[profile["rootBone"]]]
+            rm_travel, speed = loop_speed(roots[0], roots[-1], scale, duration)
+            speed_info = {"rmFile": job["rmFile"], "rmRootTravelMetres": round(rm_travel, 4),
+                          "speedStudsPerSecond": round(speed, 3)}
         ground = ground_report(profile, keyframes, times)
         root_motion = "none" if travel < 0.02 else "stripped"
-        if job["loop"]:
-            raise SystemExit("job %s: harvest clips are one-shots (loop=false)" % job["id"])
         clip = {
             "id": job["id"], "moduleName": job["module"], "description": job["description"],
             "source": "%s clip %s (%s)" % (rec["sourceName"], job["clip"], job["file"].split("/")[-1]),
@@ -333,10 +420,8 @@ def main():
         }
         text = emit_luau.emit(clip)
         out_path = os.path.join(repo, jobs["outDir"], job["module"] + ".luau")
-        os.makedirs(os.path.dirname(out_path), exist_ok=True)
-        with open(out_path, "w", encoding="utf8", newline="\n") as fh:
-            fh.write(text)
-        manifest_entries.append({
+        pending.append((out_path, text))
+        entry = {
             "id": job["id"], "displayName": job["displayName"], "category": job["category"],
             "weaponType": job["weaponType"], "source": job["source"], "sourceUrl": rec["sourceUrl"], "author": rec["author"],
             "license": "CC0-1.0", "redistributable": rec["redistributable"], "sourceVersion": rec["sourceVersion"],
@@ -353,11 +438,24 @@ def main():
                 "status": "converted; preview reviewed separately (see docs/ANIMATION-PIPELINE.md)",
             },
             "module": "src/shared/Eldoria/AnimationClips/%s.luau" % job["module"],
-        })
-        print("wrote", out_path, len(text), "chars", len(keyframes), "keyframes", "raised", raised)
+        }
+        if job["loop"]:
+            entry["validation"]["loopSeamStuds"] = round(seam_studs, 4)
+            entry["validation"]["loopToleranceDegrees"] = jobs["loopTolerance"]["degrees"]
+            entry["validation"]["loopToleranceStuds"] = jobs["loopTolerance"]["studs"]
+        if speed_info:
+            entry.update(speed_info)
+        manifest_entries.append(entry)
+        print("converted", job["id"], len(text), "chars", len(keyframes), "keyframes", "raised", raised,
+              "seam %.3f deg %.4f studs" % (seam, seam_studs), "speed", speed_info and speed_info["speedStudsPerSecond"])
     if suggest:
         print("SUGGEST", json.dumps(suggestions))
         return
+    for out_path, text in pending:
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        with open(out_path, "w", encoding="utf8", newline="\n") as fh:
+            fh.write(text)
+        print("wrote", out_path)
     if only:
         return
     manifest = {

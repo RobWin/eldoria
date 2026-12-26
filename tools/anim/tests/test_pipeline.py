@@ -62,12 +62,15 @@ def parse_clip(text):
 def registry_entries():
     text = read("src", "shared", "Eldoria", "AnimationRegistry.luau")
     found = {}
-    for m in re.finditer(r'\["(harvest\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
+    for m in re.finditer(r'\["((?:harvest|movement)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
         body = m.group(2)
+        speed = re.search(r"speed = (-?[\d.]+),", body)
         found[m.group(1)] = {
             "clip": re.search(r'clip = "(\w+)"', body).group(1),
             "markers": re.findall(r'"(\w+)"', re.search(r"markers = \{(.*?)\}", body).group(1)),
             "loop": re.search(r"loop = (true|false)", body).group(1) == "true",
+            "category": re.search(r'category = "(\w+)"', body).group(1),
+            "speed": float(speed.group(1)) if speed else None,
         }
     return found
 
@@ -92,6 +95,15 @@ class FetchTable(unittest.TestCase):
         self.assertEqual(spec["sizeBytes"], 18735003)
         self.assertEqual(spec["sha256"], "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68")
         self.assertEqual(spec["page"], "https://quaternius.itch.io/universal-animation-library-2")
+
+    def test_ual1_row_has_the_reviewed_values(self):
+        spec = fetch.SOURCES["quaternius-ual1"]
+        self.assertEqual(spec["sizeBytes"], 15904933)
+        self.assertEqual(spec["sha256"], "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724")
+        self.assertEqual(spec["page"], "https://quaternius.itch.io/universal-animation-library")
+        self.assertEqual(spec["archiveName"], "Universal Animation Library[Standard].zip")
+        self.assertEqual(spec["archiveRoot"], "Universal Animation Library[Standard]")
+        self.assertEqual(spec["licenceFile"], "Universal Animation Library[Standard]/License.txt")
 
     def test_verify_blob_accepts_only_exact_bytes(self):
         blob = b"abc"
@@ -126,20 +138,93 @@ class FetchTable(unittest.TestCase):
 
 
 class Jobs(unittest.TestCase):
-    def test_every_job_is_complete_and_a_one_shot(self):
-        self.assertGreaterEqual(len(JOBS["clips"]), 3)
+    def test_every_job_is_complete(self):
+        self.assertGreaterEqual(len(JOBS["clips"]), 10)
         for job in JOBS["clips"]:
             self.assertIn(job["source"], JOBS["sources"], job["id"])
             self.assertIn(job["source"], fetch.SOURCES, job["id"])
             self.assertTrue(os.path.isfile(os.path.join(TOOLS, "profiles", job["profile"])), job["id"])
-            self.assertIs(job["loop"], False, job["id"])
             lo, hi = job["frameRange"]
             self.assertLess(lo, hi)
-            self.assertIn("GatheringImpact", job["markers"])
             self.assertIn("End", job["markers"])
             self.assertEqual(job["markers"]["End"], hi, "End is the end of the frame range")
-            self.assertTrue(lo < job["markers"]["GatheringImpact"] < hi, job["id"])
             self.assertTrue(job["file"] and job["clip"])
+            cv.validate_job(job, JOBS["loopTolerance"])  # raises on a rule violation
+            if job["category"] == "harvest":
+                self.assertIs(job["loop"], False, job["id"])
+                self.assertTrue(lo < job["markers"]["GatheringImpact"] < hi, job["id"])
+            else:
+                self.assertEqual(job["category"], "movement")
+                self.assertTrue(job["id"].startswith("movement."))
+
+    def test_loop_tolerance_is_fixed_in_jobs_json_and_never_widened(self):
+        # Reviewed values. A loop that does not close within them fails the conversion; raising the numbers to make a
+        # clip pass is a reviewed edit of this test, not a convenience.
+        self.assertEqual(JOBS["loopTolerance"], {"degrees": 1.0, "studs": 0.02})
+        self.assertIn('jobs["loopTolerance"]', read("tools", "anim", "convert.py"))
+
+    def test_movement_jobs(self):
+        by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "movement"}
+        want = {
+            "movement.idle": ("Idle_Loop", True), "movement.walk": ("Walk_Loop", True),
+            "movement.jog": ("Jog_Fwd_Loop", True), "movement.sprint": ("Sprint_Loop", True),
+            "movement.jumpStart": ("Jump_Start", False), "movement.fall": ("Jump_Loop", True),
+            "movement.land": ("Jump_Land", False),
+        }
+        self.assertEqual(sorted(by_id), sorted(want))
+        for id_, (clip, loop) in want.items():
+            job = by_id[id_]
+            self.assertEqual(job["source"], "quaternius-ual1")
+            self.assertEqual(job["clip"], clip)
+            self.assertIs(job["loop"], loop)
+            self.assertEqual(job["file"], "Unreal-Godot/UAL1_Standard.glb", "in place, no _RM job")
+            self.assertEqual(job.get("rmFile"), "Unreal-Godot/UAL1_Standard_RM.glb" if loop else None)
+            self.assertEqual(job["frameRange"][0], 0)
+
+    def test_validate_job_rules(self):
+        base = {"id": "movement.x", "category": "movement", "loop": True, "frameRange": [0, 10], "markers": {"End": 10},
+                "rmFile": "a_RM.glb"}
+        tol = {"degrees": 1.0, "studs": 0.02}
+        cv.validate_job(base, tol)
+        for change in ({"rmFile": None}, {"markers": {"End": 9}}, {"markers": {}}, {"frameRange": [5, 5]},
+                       {"category": "nope"}, {"loop": False}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, **change), tol)
+        with self.assertRaises(ValueError):
+            cv.validate_job(base, None)  # a loop without a tolerance
+        harvest = {"id": "harvest.x", "category": "harvest", "loop": False, "frameRange": [0, 10],
+                   "markers": {"End": 10, "GatheringImpact": 4}}
+        cv.validate_job(harvest, None)
+        with self.assertRaises(ValueError):
+            cv.validate_job(dict(harvest, loop=True), tol)
+        with self.assertRaises(ValueError):
+            cv.validate_job(dict(harvest, markers={"End": 10}), tol)
+
+    def test_loop_seam_check_fails_instead_of_passing_a_bad_loop(self):
+        zero = {"rx": 0.0, "ry": 0.0, "rz": 0.0, "x": 0.0, "y": 0.0, "z": 0.0}
+        parts = ["LowerTorso", "Head"]
+
+        def keys(last_rx=0.0, last_y=0.0):
+            first = {p: dict(zero) for p in parts}
+            last = {p: dict(zero) for p in parts}
+            last["Head"]["rx"] = last_rx
+            last["LowerTorso"]["y"] = last_y
+            return [{"time": 0.0, "poses": first}, {"time": 1.0, "poses": last}]
+
+        tol = JOBS["loopTolerance"]
+        self.assertEqual(cv.check_loop_seam("t", keys(), parts, tol), (0.0, 0.0))
+        cv.check_loop_seam("t", keys(0.9, 0.019), parts, tol)  # inside
+        with self.assertRaises(SystemExit):
+            cv.check_loop_seam("t", keys(1.2), parts, tol)  # rotation seam
+        with self.assertRaises(SystemExit):
+            cv.check_loop_seam("t", keys(0.0, 0.05), parts, tol)  # LowerTorso position seam
+        self.assertAlmostEqual(cv.loop_seam(keys(30.0, 0.0), parts)[0], 30.0, places=3)
+
+    def test_loop_speed_is_horizontal_travel_times_scale_over_duration(self):
+        travel, speed = cv.loop_speed((0.0, 0.0, 0.0), (0.0, -1.5, 9.0), 2.0, 1.5)
+        self.assertAlmostEqual(travel, 1.5)  # height does not count
+        self.assertAlmostEqual(speed, 2.0)
+        self.assertEqual(cv.loop_speed((1, 1, 0), (1, 1, 0), 2.0, 1.0)[1], 0.0)
 
     def test_assigned_sources(self):
         by_id = {j["id"]: j for j in JOBS["clips"]}
@@ -149,6 +234,7 @@ class Jobs(unittest.TestCase):
         self.assertEqual(by_id["harvest.gather"]["clip"], "Farm_Harvest")
         self.assertEqual(by_id["harvest.mine"]["source"], "kaykit")
         self.assertEqual(by_id["harvest.mine"]["clip"], "Pickaxing")
+        self.assertEqual(by_id["movement.walk"]["source"], "quaternius-ual1")
 
     def test_converter_is_not_hardcoded_to_one_pack(self):
         for name in ("convert.py", "preview.py"):
@@ -205,21 +291,38 @@ class CommittedClips(unittest.TestCase):
         reg = registry_entries()
         self.assertEqual(sorted(reg), sorted(c["id"] for c in MANIFEST["clips"]))
         self.assertEqual(sorted(reg), sorted(j["id"] for j in JOBS["clips"]))
+        jobs_by_id = {j["id"]: j for j in JOBS["clips"]}
         for entry in MANIFEST["clips"]:
+            job = jobs_by_id[entry["id"]]
+            harvest = job["category"] == "harvest"
             module = os.path.join("src", "shared", "Eldoria", "AnimationClips", reg[entry["id"]]["clip"] + ".luau")
             self.assertEqual(entry["module"].replace("/", os.sep), module)
             clip = parse_clip(read(module))
             self.assertEqual(clip["id"], entry["id"])
             self.assertEqual(clip["duration"], entry["duration"])
-            self.assertIs(clip["loop"], False)
-            self.assertIs(entry["loop"], False)
-            self.assertIs(reg[entry["id"]]["loop"], False)
+            self.assertIs(clip["loop"], job["loop"])
+            self.assertIs(entry["loop"], job["loop"])
+            self.assertIs(reg[entry["id"]]["loop"], job["loop"])
+            self.assertEqual(reg[entry["id"]]["category"], job["category"])
+            if job["loop"]:
+                # the registry speed IS the manifest speed (generated, never hand-edited)
+                self.assertEqual(reg[entry["id"]]["speed"], entry["speedStudsPerSecond"], entry["id"])
+                self.assertEqual(entry["rmFile"], job["rmFile"])
+                self.assertLessEqual(entry["validation"]["loopSeamDegrees"], JOBS["loopTolerance"]["degrees"])
+                self.assertLessEqual(entry["validation"]["loopSeamStuds"], JOBS["loopTolerance"]["studs"])
+                self.assertGreaterEqual(entry["speedStudsPerSecond"], 0)
+            else:
+                self.assertIsNone(reg[entry["id"]]["speed"], entry["id"])
+                self.assertNotIn("speedStudsPerSecond", entry)
             self.assertEqual(clip["markers"], entry["markers"])
             self.assertEqual(len(clip["keyframes"]), entry["validation"]["keyframes"])
             for name in reg[entry["id"]]["markers"]:
                 self.assertIn(name, clip["markers"], entry["id"] + " registry marker missing in the module")
             self.assertEqual(clip["markers"]["End"], clip["duration"])
-            self.assertTrue(0 < clip["markers"]["GatheringImpact"] < clip["duration"])
+            if harvest:
+                self.assertTrue(0 < clip["markers"]["GatheringImpact"] < clip["duration"])
+            else:
+                self.assertEqual(sorted(clip["markers"]), ["End"])
             self.assertEqual(clip["keyframes"][0]["time"], 0.0)
             self.assertEqual(clip["keyframes"][-1]["time"], clip["duration"])
             times = [k["time"] for k in clip["keyframes"]]
@@ -234,7 +337,7 @@ class CommittedClips(unittest.TestCase):
             self.assertEqual(entry["sourceSha256"], spec["sha256"])
             self.assertEqual(entry["sourceClip"], job["clip"])
             self.assertEqual(entry["sourceFile"], job["file"])
-            self.assertEqual(entry["sourceFrameRange"], job["frameRange"])
+            self.assertEqual(entry["sourceFrameRange"], [float(v) for v in job["frameRange"]])
             self.assertEqual(entry["sourceFrames"], job["markers"])
             self.assertEqual(entry["license"], "CC0-1.0")
             self.assertIs(entry["redistributable"], True)
@@ -277,6 +380,22 @@ class CommittedClips(unittest.TestCase):
                        "HarvestGather"):
             self.assertIn(needle, q)
         self.assertNotIn("HarvestMine", q)
+        self.assertNotIn("Movement", q)
+
+    def test_ual1_notice_names_exactly_the_seven_movement_modules(self):
+        text = read("THIRD-PARTY-NOTICES.md")
+        q = text[text.index("## Quaternius Universal Animation Library [Standard]"):].split("\n## ")[0]
+        spec = fetch.SOURCES["quaternius-ual1"]
+        for needle in (spec["page"], spec["sha256"], str(spec["sizeBytes"]), "License.txt", "CC0", "UAL1_Standard.glb",
+                       "UAL1_Standard_RM.glb"):
+            self.assertIn(needle, q)
+        modules = ("MovementIdle", "MovementWalk", "MovementJog", "MovementSprint", "MovementJumpStart", "MovementFall",
+                   "MovementLand")
+        for name in modules:
+            self.assertIn(name, q)
+        self.assertEqual(sorted(set(re.findall(r"Movement[A-Z]\w+", q))), sorted(modules))
+        self.assertNotIn("Harvest", q)
+        self.assertEqual(spec["noticeAnchor"], "THIRD-PARTY-NOTICES.md#quaternius-universal-animation-library-standard")
 
     def test_docs_and_wiring_exist(self):
         doc = read("docs", "ANIMATION-PIPELINE.md")

@@ -80,6 +80,179 @@
       "characterTypes": [
         "humanoid"
       ]
+    },
+    {
+      "id": "movement.idle",
+      "module": "MovementIdle",
+      "displayName": "Movement: Idle",
+      "weaponType": "none",
+      "clip": "Idle_Loop",
+      "description": "standing idle",
+      "frameRange": [
+        0,
+        60
+      ],
+      "markers": {
+        "End": 60
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb"
+    },
+    {
+      "id": "movement.walk",
+      "module": "MovementWalk",
+      "displayName": "Movement: Walk",
+      "weaponType": "none",
+      "clip": "Walk_Loop",
+      "description": "walk cycle",
+      "frameRange": [
+        0,
+        32
+      ],
+      "markers": {
+        "End": 32
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb"
+    },
+    {
+      "id": "movement.jog",
+      "module": "MovementJog",
+      "displayName": "Movement: Jog",
+      "weaponType": "none",
+      "clip": "Jog_Fwd_Loop",
+      "description": "jog cycle (forward)",
+      "frameRange": [
+        0,
+        22.4
+      ],
+      "markers": {
+        "End": 22.4
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb"
+    },
+    {
+      "id": "movement.sprint",
+      "module": "MovementSprint",
+      "displayName": "Movement: Sprint",
+      "weaponType": "none",
+      "clip": "Sprint_Loop",
+      "description": "sprint cycle",
+      "frameRange": [
+        0,
+        16
+      ],
+      "markers": {
+        "End": 16
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb"
+    },
+    {
+      "id": "movement.jumpStart",
+      "module": "MovementJumpStart",
+      "displayName": "Movement: Jump start",
+      "weaponType": "none",
+      "clip": "Jump_Start",
+      "description": "jump take-off",
+      "frameRange": [
+        0,
+        32
+      ],
+      "markers": {
+        "End": 32
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": false,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ]
+    },
+    {
+      "id": "movement.fall",
+      "module": "MovementFall",
+      "displayName": "Movement: Fall",
+      "weaponType": "none",
+      "clip": "Jump_Loop",
+      "description": "airborne fall loop (Jump_Loop)",
+      "frameRange": [
+        0,
+        60
+      ],
+      "markers": {
+        "End": 60
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": true,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ],
+      "rmFile": "Unreal-Godot/UAL1_Standard_RM.glb"
+    },
+    {
+      "id": "movement.land",
+      "module": "MovementLand",
+      "displayName": "Movement: Land",
+      "weaponType": "none",
+      "clip": "Jump_Land",
+      "description": "landing",
+      "frameRange": [
+        0,
+        30.4
+      ],
+      "markers": {
+        "End": 30.4
+      },
+      "source": "quaternius-ual1",
+      "profile": "quaternius_ual_to_r15.json",
+      "file": "Unreal-Godot/UAL1_Standard.glb",
+      "category": "movement",
+      "loop": false,
+      "priority": "Movement",
+      "characterTypes": [
+        "humanoid"
+      ]
     }
   ],
   "sources": {
@@ -88,6 +261,13 @@
     },
     "quaternius-ual2": {
       "record": ".cache/anim/quaternius-ual2/source.json"
+    },
+    "quaternius-ual1": {
+      "record": ".cache/anim/quaternius-ual1/source.json"
     }
+  },
+  "loopTolerance": {
+    "degrees": 1.0,
+    "studs": 0.02
   }
 }

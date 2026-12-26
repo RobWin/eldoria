@@ -7,7 +7,7 @@ import os
 import sys
 import unittest
 
-EXPECTED_CACHE_FREE = 42
+EXPECTED_CACHE_FREE = 49
 
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
@@ -16,7 +16,7 @@ result = unittest.TextTestRunner(verbosity=1).run(suite)
 ran = result.testsRun - len(result.skipped)
 print("cache-free tests that ran: %d (expected at least %d); skipped without cache: %d" % (ran, EXPECTED_CACHE_FREE, len(result.skipped)))
 if result.skipped:
-    print("NOTICE: %d real-source test(s) skipped - run py -I tools/anim/fetch.py kaykit / quaternius-ual2 to enable them" % len(result.skipped))
+    print("NOTICE: %d real-source test(s) skipped - run py -I tools/anim/fetch.py kaykit / quaternius-ual1 / quaternius-ual2 to enable them" % len(result.skipped))
 if ran < EXPECTED_CACHE_FREE:
     print("FAIL: fewer cache-free tests ran than expected", file=sys.stderr)
     sys.exit(1)
