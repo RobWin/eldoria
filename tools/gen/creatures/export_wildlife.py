@@ -164,6 +164,49 @@ def end_gaps(world):
     return end("UpperLeg_F", "LowerLeg_F"), end("UpperLeg_B", "LowerLeg_B")
 
 
+# held lying pose of the non-wolf quadrupeds (a wolf keeps its sphinx pose): species -> highest knee above the ground
+# (studs) of the front knee; the checks fail on the old "leaping" folds
+POSE_KNEE_MAX = {"deer": 1.6, "roedeer": 1.6, "goat": 1.2, "sheep": 1.1, "cow": 1.5, "pig": 1.1}
+HOOF_BACK = 0.3  # studs a hind hoof may be behind the rump line (the rearmost torso vertex)
+LEG_CROSS = 0.0  # lower legs of the front and the hind end must not intersect (BVH overlap count)
+UPPER_DOWN = -0.15  # the front upper leg points downward: y of its unit vector (shoulder -> knee) at most this
+
+
+def pose_metrics(joints, verts, polys, root_part, pivot, pose, root):
+    """Held lying pose: front upper leg direction y, highest front knee above the lowest point, rearmost hind hoof beyond the
+    rump line (+Z is back) and the BVH overlaps between the front and the hind lower legs of the same side."""
+    from mathutils.bvhtree import BVHTree
+    turn = Matrix.Translation(pivot) @ cr.rot4((root["pitch"], root["yaw"], root["roll"])) @ Matrix.Translation(-pivot)
+    mats = cr.pose_matrices(joints, pose, root_part)
+    world = {p: [turn @ mats[p] @ v for v in vs] for p, vs in verts.items()}
+    low = min(v.y for vs in world.values() for v in vs)
+    at = {name: (parent, Vector(pos)) for name, parent, _child, pos in joints}
+    ups, knees = [], []
+    for side in "LR":
+        sh, kn = at[f"Shoulder_F{side}"], at[f"Knee_F{side}"]
+        a = turn @ mats[sh[0]] @ sh[1]
+        k = turn @ mats[kn[0]] @ kn[1]
+        ups.append((k - a).normalized().y)
+        knees.append(k.y - low)
+    rump = max(v.z for v in world[root_part])
+    hoof = max(v.z for p, vs in world.items() if p.startswith("LowerLeg_B") for v in vs) - rump
+    cross = 0
+    for side in "LR":
+        trees = [BVHTree.FromPolygons([tuple(v) for v in world[f"LowerLeg_{e}{side}"]], polys[f"LowerLeg_{e}{side}"])
+                 for e in "FB"]
+        cross += len(trees[0].overlap(trees[1]))
+    return {"upper_y": max(ups), "knee_h": max(knees), "hoof_back": hoof, "cross": cross}
+
+
+def check_pose(tag, clip_set, m):
+    print(f"POSE {tag}: front upper leg y {m['upper_y']:.2f}, knee height {m['knee_h']:.2f}, "
+          f"hind hoof behind rump {m['hoof_back']:.2f}, lower legs crossing {m['cross']}")
+    assert m["upper_y"] <= UPPER_DOWN, f"{tag}: the front upper leg points forward (y {m['upper_y']:.2f}), like a leap"
+    assert m["knee_h"] <= POSE_KNEE_MAX[clip_set], f"{tag}: a knee is {m['knee_h']:.2f} studs above the ground"
+    assert m["hoof_back"] <= HOOF_BACK, f"{tag}: a hind hoof trails {m['hoof_back']:.2f} studs behind the rump"
+    assert m["cross"] <= LEG_CROSS, f"{tag}: front and hind lower legs intersect ({m['cross']} faces)"
+
+
 def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=RESTING, samples=192, stride=3):
     """Worst values over EVERY sample of the clip: leg rise above the torso top, depth of a leg vertex inside the torso,
     height of the front and of the hind legs above the ground (an end in the air); and over the resting `window` only:
@@ -277,6 +320,16 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
                 else:
                     report = lying_report(joints, verts, polys, root_part, pivot, duration, fn)
                     check_lying(f"{asset_id}/{name}", name in FLAT.get(clip_set, ()), report, baseline)
+                    if clip_set in POSE_KNEE_MAX and name in FLAT.get(clip_set, ()):
+                        worst = None
+                        for i in range(8):  # the held window: the worst value of every metric
+                            u = RESTING[0] + (RESTING[1] - RESTING[0]) * i / 7
+                            m = pose_metrics(joints, verts, polys, root_part, pivot, *fn(duration * u))
+                            worst = m if worst is None else {"upper_y": max(worst["upper_y"], m["upper_y"]),
+                                                             "knee_h": max(worst["knee_h"], m["knee_h"]),
+                                                             "hoof_back": max(worst["hoof_back"], m["hoof_back"]),
+                                                             "cross": max(worst["cross"], m["cross"])}
+                        check_pose(f"{asset_id}/{name}", clip_set, worst)
     if check_only:
         return entry
     prepare_material(sources.values(), asset_id)
