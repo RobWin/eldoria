@@ -3,7 +3,7 @@
 // in the live draft place (from a Studio snapshot). Read-only: it reads the model catalogue (tools/model-catalog.mjs), sibling
 // worktrees, id lists (assets/catalog/*ids*.md) and the snapshot files, and writes katalog.json + katalog.html.
 //
-//   node tools/asset-overview.mjs [--out DIR] [--snapshot FILE] [--models FILE] [--projects DIR]
+//   node tools/asset-overview.mjs [--out DIR] [--snapshot FILE] [--models FILE] [--projects DIR] [--claude-worktrees DIR]
 //   node tools/asset-overview.mjs --from katalog.json [--out DIR] [--pict-projects DIR] [--no-network]
 //
 // --from skips all collection and renders the page from an existing katalog.json (same entries as seen before). --out must then
@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {buildCatalog, ROOT} from './model-catalog.mjs';
 import {buildPictures} from './asset-pictures.mjs';
 
@@ -28,29 +29,41 @@ const PICT_PROJECTS = arg('--pict-projects', path.join(os.homedir(), 'projects')
 const SNAP = arg('--snapshot', path.join(OUT, 'snapshot-v75.txt'));
 const MODELS = arg('--models', path.join(OUT, 'snapshot-v75-modelle.json'));
 const PROJECTS = arg('--projects', path.dirname(ROOT));
+// Agent worktrees of the main checkout (.claude/worktrees/*): scanned for .blend files only (assets/source).
+const CLAUDE_WT = arg('--claude-worktrees', path.join(PROJECTS, 'eldoria', '.claude', 'worktrees'));
 
 const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const exists = f => { try { return fs.existsSync(f); } catch { return false; } };
 const ls = d => { try { return fs.readdirSync(d); } catch { return []; } };
 const slug = s => String(s).toLowerCase().replace(/\([^)]*(\)|$)/g, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-export const CATS = ['Vegetation', 'Gebäude', 'Figuren', 'Berge/Fels', 'Ruinen', 'Requisiten', 'Effekte/Texturen'];
+export const CATS = ['Vegetation', 'Gebäude', 'Figuren', 'Waffen', 'Berge/Fels', 'Ruinen', 'Requisiten', 'Effekte/Texturen'];
 const RUIN = /(ruin|burnt|burned|broken|wreck|rubble|collapsed|charred|toppled|abandoned|war-damage|destroyed|scorched)/;
 const STRUCT = /(house|cottage|tower|wall|gate|hall|bridge|keep|inn|hut|tent|kit|castle|palisade|fort|chapel|temple|barn|mill|well|shrine|stair|roof|door|window|pillar|portal|abbey|crypt|forge|smithy|fence|dock|pier|stall)/;
 const VEG = /(veg|tree|bush|fern|grass|flower|moss|shrub|root|stump|reed|mushroom|vine|leaf|petal|bramble|thorn|heather|lichen|clover|sapling|bark|oak|birch|willow|pine|spruce)/;
 const ROCK = /(rock|boulder|cliff|stone|peak|mountain|basalt|talus|crystal|scree|outcrop|ridge)/;
 const FIG = /(orc-body|body|goblin|wolf|troll|ogre|character|creature|dwarf-v|elf-v|human-v|bandit-)/;
 
-function categoryOf(entry) {
+// Weapons without a catalogue sidecar, named explicitly (a broad name pattern would also catch env-markkit-warden-shield-*).
+export const WEAPON_IDS = new Set(['bowOrcHorn', 'crossbowDwarfHeavy'].map(x => x.toLowerCase()));
+/** Directories holding .blend sources of the agent worktrees below base (assets/source only). */
+export function claudeBlendDirs(base) {
+  return ls(base).sort().map(n => ({wt: `eldoria/.claude/worktrees/${n}`, dir: path.join(base, n, 'assets', 'source')}));
+}
+
+export function categoryOf(entry) {
   const id = entry.id.toLowerCase();
   if (entry.nonModel) return 'Effekte/Texturen';
   const c = entry.catalogCategory;
+  if (WEAPON_IDS.has(id)) return 'Waffen';
+  if (c === 'weapon' || c === 'ammunition') return 'Waffen';
+  if (c === 'accessory' && /quiver/.test(id)) return 'Waffen';
   if (c === 'vegetation') return 'Vegetation';
   if (c === 'character-kit' || c === 'character-body' || c === 'creature') return 'Figuren';
   if (c === 'rock' || c === 'terrain') return RUIN.test(id) ? 'Ruinen' : 'Berge/Fels';
   if (c === 'structure') return RUIN.test(id) ? 'Ruinen' : 'Gebäude';
   if (c === 'prop') return RUIN.test(id) ? 'Ruinen' : 'Requisiten';
-  if (c === 'weapon' || c === 'ammunition' || c === 'accessory') return 'Requisiten';
+  if (c === 'accessory') return 'Requisiten';
   // not in a catalogue sidecar: guess from the name only
   if (RUIN.test(id)) return 'Ruinen';
   if (/(^|-)veg(-|$)/.test(id) || VEG.test(id) && !STRUCT.test(id)) return 'Vegetation';
@@ -73,7 +86,7 @@ for (const c of catalog) {
   entries.set(c.id, {
     id: c.id, key: c.id, catalogCategory: c.category, inCatalog: true, summary: c.summary ?? null, realms: c.realms ?? [], spec: c.spec ?? null,
     ids: c.ids.map(i => ({type: i.type, id: String(i.id), state: i.state, name: i.name ?? null, source: 'Katalog-Sidecar'})),
-    supersededBy: c.supersededBy ?? null, branches: [],
+    supersededBy: c.supersededBy ?? null, branches: [], planned: !!c.planned,
   });
 }
 // sidecars of the other worktrees: ids / entries that only exist on a branch
@@ -105,6 +118,12 @@ for (const w of worktrees) {
     if (!blends.has(k)) blends.set(k, []);
     blends.get(k).push({wt: w, file: path.relative(PROJECTS, p).replaceAll('\\', '/'), bytes});
   }
+}
+for (const {wt, dir} of claudeBlendDirs(CLAUDE_WT)) for (const f of ls(dir).filter(x => x.endsWith('.blend'))) {
+  const p = path.join(dir, f); let bytes = 0; try { bytes = fs.statSync(p).size; } catch { /* ignore */ }
+  const k = f.slice(0, -6);
+  if (!blends.has(k)) blends.set(k, []);
+  blends.get(k).push({wt, file: path.relative(PROJECTS, p).replaceAll('\\', '/'), bytes});
 }
 const blendFor = (e) => {
   const specName = e.spec ? path.basename(e.spec, '.json') : null;
@@ -336,7 +355,7 @@ for (const e of entries.values()) {
   })();
   out.push({
     id: e.id, kategorie: cat, katalogKategorie: e.catalogCategory, imKatalog: e.inCatalog, nurBranch: !e.inCatalog && e.branches.length ? e.branches : undefined,
-    zusammenfassung: e.summary, voelker: e.realms, lizenz: e.licence, ersetztDurch: e.supersededBy ?? undefined, gruppe: e.group,
+    zusammenfassung: e.summary, voelker: e.realms, lizenz: e.licence, ersetztDurch: e.supersededBy ?? undefined, gruppe: e.group, geplant: e.planned || undefined,
     blender: bl, roblox, karte,
   });
 }
@@ -402,7 +421,7 @@ const result = {
 function renderHtml(result, pics) {
   const slim = result.eintraege.map(e => {
     const p = pics.picks.get(e.id) ?? {};
-    return {i: e.id, c: e.kategorie, k: e.katalogKategorie, s: e.zusammenfassung, v: e.voelker, l: e.lizenz, x: e.ersetztDurch, b: e.blender.state, bf: e.blender.files, bn: e.blender.note, r: e.roblox.state, ri: e.roblox.ids.map(i => [i.type, i.id, i.state, i.nameMatch ? 1 : 0, i.name]), w: e.karte.state, wc: e.karte.count, wm: e.karte.match, wt: e.karte.templates, br: e.nurBranch, nk: e.imKatalog ? 0 : 1,
+    return {i: e.id, c: e.kategorie, k: e.katalogKategorie, s: e.zusammenfassung, v: e.voelker, l: e.lizenz, x: e.ersetztDurch, b: e.blender.state, bf: e.blender.files, bn: e.blender.note, r: e.roblox.state, ri: e.roblox.ids.map(i => [i.type, i.id, i.state, i.nameMatch ? 1 : 0, i.name]), w: e.karte.state, wc: e.karte.count, wm: e.karte.match, wt: e.karte.templates, br: e.nurBranch, gp: e.geplant ? 1 : 0, nk: e.imKatalog ? 0 : 1,
       bp: p.bi ?? -1, bd: p.b?.date ?? null, bw: p.b?.workbench ? 1 : 0, rp: p.ri ?? -1, rl: p.r?.labels ?? [], rr: p.r?.reason ?? null, rid: p.r?.id ?? null, ks: null};
   });
   const sn = result.schnappschuss;
@@ -444,13 +463,13 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 8px;
 <script>
 const D=JSON.parse(document.getElementById('d').textContent);const P=JSON.parse(document.getElementById('p').textContent);const $=id=>document.getElementById(id);let cat='',shown=40,list=[];const STEP=40;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-$('meta').textContent='Schnappschuss Version '+D.meta.version+' vom '+D.meta.datum+' (Place '+D.meta.place+'), Auswertung '+D.meta.erzeugt.slice(0,10);
+$('meta').textContent='Karte: Stand v'+D.meta.version+' – Schnappschuss Version '+D.meta.version+' vom '+D.meta.datum+' (Place '+D.meta.place+'), Auswertung '+D.meta.erzeugt.slice(0,10);
 const pill=(t,c)=>'<span class="p '+c+'">'+esc(t)+'</span>';
 const BL={ja:['Datei vorhanden','ok'],kit:['nur Kit-Datei','mid'],'nur-anderer-ordner':['nur anderer Ordner','mid'],'kit-anderer-ordner':['Kit, anderer Ordner','mid'],nein:['keine Datei','no'],'nicht-zutreffend':['–','na']};
 const RB={ja:['hochgeladen','ok'],'nur-ersetzt':['nur ersetzte Ids','mid'],unbekannt:['unbekannt (keine Id erfasst)','mid'],nein:['nicht hochgeladen','no']};
 const WL={welt:['in der Welt','ok'],vorlage:['nur Vorlage','mid'],laufzeit:['nur Laufzeit','mid'],nicht:['nicht im Schnappschuss','no'],'nicht-zutreffend':['–','na']};
 (function(){const n=D.e.length;let both=0,b=0,r=0;D.e.forEach(e=>{if(e.bp>=0&&e.rp>=0)both++;else if(e.bp>=0)b++;else if(e.rp>=0)r++});$('cov').innerHTML='Bilder bei <b>'+n+'</b> Einträgen: <b>'+both+'</b> beide, <b>'+b+'</b> nur Blender, <b>'+r+'</b> nur Roblox, <b>'+(n-both-b-r)+'</b> keins. Blender-Render: <b>'+(both+b)+'</b>, Roblox-Vorschaubild: <b>'+(both+r)+'</b>.'})();
-function tiles(){$('tiles').innerHTML='<div class="tile'+(cat?'':' sel')+'" data-c=""><b>Alle</b><div class="n">'+D.e.length+'</div></div>'+D.cats.map(c=>{const s=D.summary[c];const l=D.e.filter(e=>e.c===c);const bi=l.filter(e=>e.bp>=0).length,ri=l.filter(e=>e.rp>=0).length;return '<div class="tile'+(cat===c?' sel':'')+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+s.gesamt+'</div><div>Bilder: <span>'+bi+'</span> Blender, <span>'+ri+'</span> Roblox</div><div>Blender: <span>'+s.blender.ja+'</span> (+'+s.blender.imKit+' im Kit, '+s.blender.nurAndererOrdner+' anderer Ordner)</div><div>Roblox: <span>'+s.roblox.ja+'</span> hochgeladen, '+s.roblox.nurErsetzt+' nur ersetzt, '+s.roblox.unbekannt+' unbekannt, '+s.roblox.nein+' nicht</div><div>Karte: <span>'+s.karte.welt+'</span> Welt, '+s.karte.vorlage+' Vorlage, '+s.karte.laufzeit+' Laufzeit</div><div>hochgeladen, nicht genutzt: <span>'+s.hochgeladenNichtGenutzt+'</span></div></div>'}).join('');
+function tiles(){$('tiles').innerHTML='<div class="tile'+(cat?'':' sel')+'" data-c=""><b>Alle</b><div class="n">'+D.e.length+'</div></div>'+D.cats.map(c=>{const s=D.summary[c];const l=D.e.filter(e=>e.c===c);const bi=l.filter(e=>e.bp>=0).length,ri=l.filter(e=>e.rp>=0).length;return '<div class="tile'+(cat===c?' sel':'')+'" data-c="'+esc(c)+'"><b>'+esc(c)+'</b><div class="n">'+s.gesamt+'</div><div>Bilder: <span>'+bi+'</span> Blender, <span>'+ri+'</span> Roblox</div><div>Blender: <span>'+s.blender.ja+'</span> (+'+s.blender.imKit+' im Kit, '+s.blender.nurAndererOrdner+' anderer Ordner)</div><div>Roblox: <span>'+s.roblox.ja+'</span> hochgeladen, '+s.roblox.nurErsetzt+' nur ersetzt, '+s.roblox.unbekannt+' unbekannt, '+s.roblox.nein+' nicht</div><div>Karte: <span>'+s.karte.welt+'</span> Welt, '+s.karte.vorlage+' Vorlage, '+s.karte.laufzeit+' Laufzeit</div><div>hochgeladen, nicht genutzt: <span>'+s.hochgeladenNichtGenutzt+'</span></div>'+(l.some(e=>e.gp)?'<div>davon geplant: <span>'+l.filter(e=>e.gp).length+'</span></div>':'')+'</div>'}).join('');
 document.querySelectorAll('.tile').forEach(t=>t.onclick=()=>{cat=t.dataset.c;tiles();draw()})}
 const io='IntersectionObserver' in window?new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){const i=x.target;io.unobserve(i);i.decoding='async';i.src='data:image/jpeg;base64,'+P[+i.dataset.p]}}),{rootMargin:'400px'}):null;
 function slot(idx,cap,labels,none,alt){let inner;if(idx>=0)inner='<img data-p="'+idx+'" alt="'+esc(alt)+'" data-cap="'+esc(cap)+'">';else inner=esc(none);return '<figure><div class="im">'+inner+'</div><figcaption>'+esc(cap)+(labels.length?' <span class="lab">'+labels.map(esc).join(' · ')+'</span>':'')+'</figcaption></figure>'}
@@ -458,7 +477,7 @@ function card(e){const b=BL[e.b]||['?','na'],r=RB[e.r]||['?','na'],w=WL[e.w]||['
 const bl=[];if(e.bp>=0){if(e.bw)bl.push('Workbench-Vorschau');if(e.bd)bl.push('Render vom '+e.bd)}
 const rl=e.rl.slice();
 const ids=e.ri.map(i=>'<div>'+(i[2]==='superseded'?'<s>':'')+esc(i[0])+' <code>'+esc(i[1])+'</code>'+(i[2]==='superseded'?'</s> ersetzt':'')+(i[3]?' <span class="small">(Namens-Treffer)</span>':'')+(i[4]?' <span class="small">'+esc(i[4])+'</span>':'')+'</div>').join('');
-return '<div class="card"><h3>'+esc(e.i)+(e.nk?' <span class="small">(kein Katalogeintrag)</span>':'')+(e.br?' <span class="small">(nur Branch: '+esc(e.br.join(', '))+')</span>':'')+'</h3><div class="small">'+esc(e.c)+(e.s?' – '+esc(e.s.slice(0,120)):'')+(e.x?' – ersetzt durch '+esc(e.x):'')+'</div>'
+return '<div class="card"><h3>'+esc(e.i)+(e.nk?' <span class="small">(kein Katalogeintrag)</span>':'')+(e.gp?' <span class="lab">geplant</span>':'')+(e.br?' <span class="small">(nur Branch: '+esc(e.br.join(', '))+')</span>':'')+'</h3><div class="small">'+esc(e.c)+(e.s?' – '+esc(e.s.slice(0,120)):'')+(e.x?' – ersetzt durch '+esc(e.x):'')+'</div>'
 +'<div class="pics">'+slot(e.bp,'Blender-Render',bl,'kein Bild',e.i+' Blender')+slot(e.rp,'Roblox-Vorschaubild (kein Screenshot aus der Karte)',rl,e.rr||'kein Bild',e.i+' Roblox')+'</div>'
 +'<div class="small">In der Karte: '+(e.ks?'':'Screenshot folgt')+'</div>'
 +'<div style="margin-top:4px">'+pill(b[0],b[1])+' '+pill(r[0],r[1])+' '+pill(w[0]+(e.wc?' ('+e.wc+')':''),w[1])+'</div>'
@@ -480,6 +499,7 @@ $('nz').innerHTML='<details><summary>Blender-Dateien ohne Katalogeintrag ('+nz.b
 }
 
 // ---------------------------------------------------------------- main
+async function main() {
 const result = FROM ? readJson(FROM) : collect();
 if (!Array.isArray(result.eintraege)) { console.error('--from: keine eintraege in der Datei'); process.exit(1); }
 fs.mkdirSync(OUT, {recursive: true});
@@ -499,3 +519,6 @@ for (const c of CATS) console.log(`  ${c.padEnd(18)}`, JSON.stringify(cnt(result
 console.log('Roblox ohne Bild nach Grund:', JSON.stringify(pics.stats.noImageReasons));
 console.log('Platzhalter-Gruppen (gleicher Hash):', JSON.stringify(pics.stats.placeholderGroups));
 console.log(`HTML: ${(html.length / 1048576).toFixed(2)} MB, eingebettete Bilder: ${pics.b64.length}`);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();
