@@ -40,8 +40,15 @@ def base_colour(mat):
     return list(mat.diffuse_color)[:3] + [1.0]
 
 
-def bake(obj):
-    """Return a temp mesh copy of obj carrying only the EldoriaBake colour attribute."""
+def bake(obj, keep_authored=False):
+    """Return a temp mesh copy of obj carrying only the EldoriaBake colour attribute.
+
+    keep_authored=True (opt-in) keeps the one authored BYTE_COLOR/CORNER layer of the mesh (linear values, per-corner
+    gradients) instead of writing the flat material base colours; anything else than exactly one such layer is an error."""
+    if keep_authored:
+        found = [(a.data_type, a.domain) for a in obj.data.color_attributes]
+        if found != [("BYTE_COLOR", "CORNER")]:
+            raise ValueError(f"{obj.name}: keep_authored needs exactly one BYTE_COLOR/CORNER layer, found {found}")
     name = obj.name
     obj.name = name + "__src"  # free the name so the copy keeps it exactly
     tmp = obj.copy()
@@ -49,6 +56,9 @@ def bake(obj):
     tmp.name = name
     bpy.context.scene.collection.objects.link(tmp)
     me = tmp.data
+    if keep_authored:
+        me.color_attributes[0].name = ATTR
+        return tmp
     for attr in list(me.color_attributes):
         me.color_attributes.remove(attr)
     ca = me.color_attributes.new(ATTR, "BYTE_COLOR", "CORNER")
@@ -62,15 +72,16 @@ def bake(obj):
     return tmp
 
 
-def export(objs, path, bake_space_transform=False, tangents=False):
+def export(objs, path, bake_space_transform=False, tangents=False, keep_authored=False):
     """bake_space_transform=True bakes the axis conversion into the vertices (the FBX
-    Model then carries no Lcl Rotation/Scaling); the default keeps the old behaviour."""
+    Model then carries no Lcl Rotation/Scaling); the default keeps the old behaviour.
+    keep_authored=True exports the authored corner colours instead of flat material colours (see bake)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     temps = []
     originals = [(o, o.name) for o in objs]
     try:
-        temps = [bake(o) for o in objs]
+        temps = [bake(o, keep_authored) for o in objs]
         bpy.ops.object.select_all(action="DESELECT")
         for t in temps:
             t.select_set(True)

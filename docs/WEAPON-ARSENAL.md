@@ -23,7 +23,9 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
 
 - Own, generic fantasy designs. No copyrighted named items or recognisable single pieces from
   films or books; epic fantasy is expressed through general shapes. Procedural textures only;
-  concept boards are style reference, never source (LS-5).
+  concept boards are style reference, never source (LS-5). The owner's RobelioR design sheets are a separate source:
+  shapes and colours may be redrawn from them (hand-set numeric tables). The sheets stay private: no sheet, crop or
+  pixel goes into the repo, and no build reads them.
 - Export convention (shared with the pose sessions): working end/tip at RENDERED part-local
   **-Z**, flats on +/-X, edge/guard axis on +/-Y, grip point as an offset from the part centre in
   the rendered frame, weapon length in studs in the spec. Predicted until a Studio import test.
@@ -44,6 +46,10 @@ chunky toy style, carries its colour as flat vertex colours (no textures, no met
 keeps all detail (bevels, ridge, wraps, gems) as geometry. First piece: `eldoria-weapon-toy-longsword-v1`
 (`tools/gen/build_toy_sword.py`, reusable parts in `tools/gen/toy_weapon_lib.py`); local candidate only, not
 uploaded, not in Studio.
+
+Traced style (accepted by the owner on 2026-12-26 on the elf sword, the style for all further weapons): `eldoria-weapon-toy-elf-leafblade-v2` (`tools/gen/build_traced_sword.py`) is the candidate for row SwordElfLeafBlade. Outline, facets and colour gradients are redrawn from the design sheet;
+the vertex colours are painted gradients (light and shade included), not flat material colours. Same limits: local
+candidate only, not uploaded, not in Studio, not wired.
 
 ## Families (shared parametric base shapes)
 
