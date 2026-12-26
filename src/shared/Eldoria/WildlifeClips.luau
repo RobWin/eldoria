@@ -354,6 +354,77 @@ local function deerFlee(): Clip
 	end, 36)
 end
 
+local function deerDrink(): Clip
+	local dn = { Neck = { -74, 0, 0 }, Shoulder_F = 26, Knee_F = -6, Hip_B = 8 }
+	local k = {
+		{ 0.0, {}, {} },
+		{ 1.4, dn, { pitch = -9 } },
+		{ 2.4, with(dn, { Neck = { -70, 0, 0 } }), { pitch = -8 } },
+		{ 3.2, dn, { pitch = -9 } },
+		{ 4.0, with(dn, { Neck = { -68, 0, 0 } }), { pitch = -8 } },
+		{ 4.9, with(dn, { Neck = { -28, 16, 0 }, Shoulder_F = 12, Hip_B = 4 }), { pitch = -3 } },
+		{ 5.6, with(dn, { Neck = { -74, 0, 0 } }), { pitch = -9 } },
+		{ 6.3, { Neck = { -30, 0, 0 }, Shoulder_F = 10 }, { pitch = -3 } },
+	}
+	local function lap(u: number, pose: Pose, _root: Root)
+		local w = window(u, 0.2, 0.7)
+		add(pose, "Neck", 2.0 * w * osc(u, 28))
+	end
+	return clip(7, keyed(7, k, { lap, breathing(1.0, 0.015, 2), tailFlick(8, 6, 3) }))
+end
+
+local function deerLookback(): Clip
+	local k = {
+		{ 0.0, {}, {} },
+		{ 0.9, { Neck = { 4, 30, 4 }, Tail1 = { -6, 0, 0 } }, { yaw = 12 } },
+		{ 1.8, { Neck = { 6, 52, 7 }, Tail1 = { -10, 0, 0 } }, { yaw = 20, roll = -1.5 } },
+		{ 3.6, { Neck = { 3, 56, 8 }, Tail1 = { -12, 0, 0 } }, { yaw = 21, roll = -1.5 } },
+		{ 4.5, { Neck = { 2, 26, 3 } }, { yaw = 9 } },
+		{ 5.2, { Neck = { 0, -4, 0 } }, { yaw = -1 } },
+	}
+	return clip(6, keyed(6, k, { breathing(1.0, 0.015, 2), tailFlick(8, 6, 4) }))
+end
+
+local function deerShake(): Clip
+	local dur = 3
+	return clip(dur, function(t: number): (Pose, Root)
+		local u = (t / dur) % 1
+		local w = window(u, 0.12, 0.9, 0.12)
+		local pose: Pose = {}
+		for _, joint in JOINTS do
+			pose[joint] = { 0, 0, 0 }
+		end
+		pose.Neck = { -6 * w, 24 * w * osc(u, 14), 4 * w * osc(u, 14, 0.25) }
+		pose.Tail1 = { -12 * w, 25 * w * osc(u, 14, 0.5), 0 }
+		pose.Tail2 = { 0, 18 * w * osc(u, 14, 0.4), 0 }
+		pose.Shoulder_FL = { 3 * w * osc(u, 14, 0.5), 0, 0 }
+		pose.Shoulder_FR = { -3 * w * osc(u, 14, 0.5), 0, 0 }
+		return pose, { pitch = 0, yaw = 5.5 * w * osc(u, 14, 0.5), roll = 4 * w * osc(u, 14, 0.25), lift = 0 }
+	end)
+end
+
+local function deerLie(): Clip
+	local foldF = { Shoulder_F = 62, Knee_F = -150 }
+	local foldB = { Hip_B = 58, Knee_B = -150 }
+	local function down(extra: any): any
+		return with(with(foldF, foldB), extra)
+	end
+	local k = {
+		{ 0.0, {}, {} },
+		{ 1.0, { Neck = { -6, 0, 0 }, Shoulder_F = 14, Knee_F = -40 }, { pitch = -3 } },
+		{ 2.2, with(foldF, { Neck = { -4, 0, 0 } }), { pitch = -9 } },
+		{ 3.6, down({ Neck = { 6, 0, 0 } }), { pitch = 0 } },
+		{ 4.6, down({ Neck = { 10, 0, 0 } }), {} },
+		{ 6.2, down({ Neck = { 4, 38, 3 } }), {} },
+		{ 8.2, down({ Neck = { -12, 46, 6 } }), { roll = 1 } },
+		{ 10.0, down({ Neck = { -14, 46, 6 } }), { roll = 1 } },
+		{ 11.0, down({ Neck = { 8, 0, 0 } }), {} },
+		{ 12.0, with(foldF, { Hip_B = 24, Knee_B = -70, Neck = { 8, 0, 0 } }), { pitch = -9 } },
+		{ 13.0, { Shoulder_F = 20, Knee_F = -60, Neck = { 6, 0, 0 } }, { pitch = -3 } },
+	}
+	return clip(14, keyed(14, k, { breathing(0.8, 0.015, 5), tailFlick(6, 5, 3) }))
+end
+
 local function rabbitIdle(): Clip
 	local k = {
 		{ 0.0, {}, {} },
@@ -533,6 +604,61 @@ local function rabbitDash(): Clip
 	end, 12)
 end
 
+local SIT_A = { Shoulder_F = -12, Knee_F = -40, Hip_B = -18, Knee_B = -6 }
+local SIT_B = { Shoulder_F = -20, Knee_F = -70, Hip_B = -34, Knee_B = -12 }
+
+local function rabbitSit(): Clip
+	local base = with(SIT_B, { Neck = { -30, 0, 0 } })
+	local k = {
+		{ 0.0, {}, {} },
+		{ 1.2, with(SIT_A, { Neck = { -14, 0, 0 } }), { pitch = 22 } },
+		{ 2.0, base, { pitch = 46 } },
+		{ 3.0, with(base, { Neck = { -30, 42, 3 } }), { pitch = 46, yaw = 4 } },
+		{ 4.2, with(base, { Neck = { -30, -42, -3 } }), { pitch = 46, yaw = -4 } },
+		{ 5.0, with(base, { Neck = { -24, 0, 0 } }), { pitch = 46 } },
+		{ 5.8, with(SIT_A, { Neck = { -14, 0, 0 } }), { pitch = 22 } },
+	}
+	local function twitch(u: number, pose: Pose, _root: Root)
+		local w = window(u, 0.28, 0.72)
+		add(pose, "Neck", 1.8 * w * osc(u, 35))
+	end
+	return clip(7, keyed(7, k, { twitch, breathing(1.2, 0.01, 6) }))
+end
+
+local function rabbitGroom(): Clip
+	local base = { Shoulder_F = 8, Knee_F = -110, Hip_B = -34, Knee_B = -12, Neck = { -44, 0, 0 } }
+	local mid = { Shoulder_F = 0, Knee_F = -50, Hip_B = -18, Knee_B = -6, Neck = { -24, 0, 0 } }
+	local k = {
+		{ 0.0, {}, {} },
+		{ 1.2, mid, { pitch = 20 } },
+		{ 2.0, base, { pitch = 34 } },
+		{ 5.2, base, { pitch = 34 } },
+		{ 6.0, mid, { pitch = 20 } },
+	}
+	local function stroke(u: number, pose: Pose, _root: Root)
+		local w = window(u, 0.26, 0.72)
+		local s2 = osc(u, 12, 0.5)
+		add(pose, "Shoulder_FL", 14 * w * osc(u, 12))
+		add(pose, "Shoulder_FR", 14 * w * s2)
+		add(pose, "Neck", 0, 5 * w * osc(u, 12, 0.25), 3 * w * osc(u, 12, 0.25))
+	end
+	return clip(7, keyed(7, k, { stroke, breathing(1.0, 0.01, 6) }))
+end
+
+local function rabbitLoaf(): Clip
+	local loaf = { Shoulder_F = 40, Knee_F = -75, Hip_B = 18, Knee_B = -24, Neck = { -8, 0, 0 } }
+	local half = { Shoulder_F = 14, Knee_F = -30, Hip_B = 8, Knee_B = -10, Neck = { -4, 0, 0 } }
+	local k = {
+		{ 0.0, {}, {} },
+		{ 1.2, half, { pitch = -2 } },
+		{ 2.4, loaf, { pitch = -3 } },
+		{ 4.6, with(loaf, { Neck = { -12, 14, 0 } }), { pitch = -3 } },
+		{ 6.2, loaf, { pitch = -3 } },
+		{ 7.0, half, { pitch = -2 } },
+	}
+	return clip(9, keyed(9, k, { breathing(1.2, 0.012, 8), tailFlick(4, 3, 2) }))
+end
+
 -- CreaturePose.SampleQuad without the attack, as in wildlife_common.sample_quad.
 local function sampleQuad(p: number, moving: boolean, t: number): (Pose, Root)
 	local mb = if moving then 1 else 0
@@ -646,6 +772,10 @@ local DEER: { [string]: Clip } = {
 	graze = deerGraze(),
 	walk4 = deerWalk(),
 	flee = deerFlee(),
+	drink = deerDrink(),
+	lookback = deerLookback(),
+	shake = deerShake(),
+	lie = deerLie(),
 }
 local RABBIT: { [string]: Clip } = {
 	idle = rabbitIdle(),
@@ -653,6 +783,9 @@ local RABBIT: { [string]: Clip } = {
 	startle = rabbitStartle(),
 	hop = rabbitHop(),
 	dash = rabbitDash(),
+	sit = rabbitSit(),
+	groom = rabbitGroom(),
+	loaf = rabbitLoaf(),
 }
 -- Leg lengths: Shoulder_FL and Hip_L heights of assets/specs/creatures-<id>-v1.json.
 WildlifeClips.CLIPS = {
@@ -672,11 +805,21 @@ WildlifeClips.CLIPS = {
 -- Stride and lift relative to the clip set where it is not 1 (wildlife_video.py SPECIES_SCALE).
 WildlifeClips.SCALE = { RoeDeer = 0.62 } :: { [string]: number }
 
-local DEER_STATES = { idle = "idle", graze = "graze", walk = "walk4", alert = "alert", flee = "flee" }
-local RABBIT_STATES = { idle = "idle", graze = "nibble", walk = "hop", alert = "startle", flee = "dash" }
-local QUAD_STATES = { idle = "idle", graze = "idle", walk = "walk", alert = "idle", flee = "walk" }
-local BIRD_STATES =
-	{ idle = "idle", graze = "peck", flap = "flap", walk = "walk", alert = "idle", flee = "walk" }
+local DEER_STATES =
+	{ idle = "idle", graze = "graze", rest = "lie", walk = "walk4", alert = "alert", flee = "flee" }
+local RABBIT_STATES =
+	{ idle = "idle", graze = "nibble", rest = "loaf", walk = "hop", alert = "startle", flee = "dash" }
+local QUAD_STATES =
+	{ idle = "idle", graze = "idle", rest = "idle", walk = "walk", alert = "idle", flee = "walk" }
+local BIRD_STATES = {
+	idle = "idle",
+	graze = "peck",
+	rest = "idle",
+	flap = "flap",
+	walk = "walk",
+	alert = "idle",
+	flee = "walk",
+}
 local STATES: { [string]: any } = {
 	Deer = DEER_STATES,
 	RoeDeer = DEER_STATES,
@@ -696,6 +839,102 @@ function WildlifeClips.ClipFor(species: string, state: any, moving: boolean): st
 		return names.idle
 	end
 	return names[state]
+end
+
+-- Variety: which clip an animal plays in a calm state. Every list names clips of the species. Idle plays the base clip
+-- or, now and then, a short variation; graze and rest pick among their clips; a rest plays ONE lying clip first (a
+-- second one would be cut mid-pose by the end of the rest) and standing clips after it.
+type Plan =
+	{ idle: { string }, idleExtra: { string }, graze: { string }, lying: { string }, rest: { string } }
+local IDLE_EXTRA_CHANCE = 0.4
+local PLANS: { [string]: Plan } = {
+	Deer = {
+		idle = { "idle" },
+		idleExtra = { "shake" },
+		graze = { "graze" },
+		lying = { "lie" },
+		rest = { "lookback", "drink", "idle" },
+	},
+	Rabbit = {
+		idle = { "idle" },
+		idleExtra = {},
+		graze = { "nibble" },
+		lying = { "loaf" },
+		rest = { "sit", "groom" },
+	},
+}
+PLANS.RoeDeer = PLANS.Deer
+for _, species in { "Hen", "Rooster", "Goose" } do
+	PLANS[species] = { idle = { "idle" }, idleExtra = {}, graze = { "peck" }, lying = {}, rest = {} }
+end
+WildlifeClips.PLANS = PLANS
+
+local function longest(species: string, names: { string }): number
+	local out = 0
+	for _, name in names do
+		out = math.max(out, WildlifeClips.CLIPS[species][name].duration)
+	end
+	return out
+end
+-- Seconds of the longest graze clip and of the longest rest clip (lying or standing) per species; the brain's graze
+-- and rest states are at least that long (tested).
+WildlifeClips.GRAZE_SECONDS = {} :: { [string]: number }
+WildlifeClips.REST_SECONDS = {} :: { [string]: number }
+for species, plan in PLANS do
+	WildlifeClips.GRAZE_SECONDS[species] = longest(species, plan.graze)
+	local rest = table.clone(plan.lying)
+	table.move(plan.rest, 1, #plan.rest, #rest + 1, rest)
+	WildlifeClips.REST_SECONDS[species] = longest(species, rest)
+end
+
+local function choose(list: { string }, last: string?, random: () -> number): string
+	local options = {}
+	for _, name in list do
+		if name ~= last or #list == 1 then
+			table.insert(options, name)
+		end
+	end
+	return options[math.min(#options, 1 + math.floor(random() * #options))]
+end
+
+-- Clip for an animal that is not walking: `session` ({ state, lied, last }) belongs to the animal and is updated here.
+-- Call it when the replicated state changes and again whenever the clip has played to its end; `random` is the
+-- animal's own generator, so neighbours differ. A moving animal (or a state without a plan) uses ClipFor.
+function WildlifeClips.Pick(
+	species: string,
+	state: any,
+	moving: boolean,
+	session: any,
+	random: () -> number
+): string
+	local plan = PLANS[species]
+	if moving or not plan or (state ~= "idle" and state ~= "graze" and state ~= "rest") then
+		session.state, session.lied, session.last = nil, false, nil
+		return WildlifeClips.ClipFor(species, state, moving)
+	end
+	if session.state ~= state then
+		session.state, session.lied, session.last = state, false, nil
+	end
+	local name: string
+	if state == "idle" then
+		local wasExtra = session.last ~= nil and table.find(plan.idleExtra, session.last) ~= nil
+		name = if #plan.idleExtra > 0
+				and not wasExtra
+				and random() < IDLE_EXTRA_CHANCE
+			then choose(plan.idleExtra, nil, random)
+			else choose(plan.idle, nil, random)
+	elseif state == "graze" then
+		name = choose(plan.graze, session.last, random)
+	elseif #plan.rest == 0 and #plan.lying == 0 then
+		name = WildlifeClips.ClipFor(species, "idle", false)
+	elseif not session.lied and #plan.lying > 0 then
+		session.lied = true
+		name = choose(plan.lying, nil, random)
+	else
+		name = choose(if #plan.rest > 0 then plan.rest else plan.lying, session.last, random)
+	end
+	session.last = name
+	return name
 end
 
 -- Vertical root offset at phase u from a manifest ground entry: evenly spaced samples of one loop.

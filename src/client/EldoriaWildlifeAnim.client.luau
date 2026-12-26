@@ -4,6 +4,10 @@
 	every client drives the joints from the replicated attributes "Species" and "WildlifeState" and the root movement
 	(clips: WildlifeClips, vertical root offsets: WildlifeManifest). One PreSimulation connection; animals beyond
 	CULL_DISTANCE rest. Presentation only. Runtime behaviour is UNVERIFIED in Studio.
+
+	Variety: a standing animal picks its clip with WildlifeClips.Pick when the replicated state changes (at once, the old
+	clip is blended out) and again whenever a clip has played to its end, from its own client-local random generator,
+	so neighbours differ and a rest plays one lying clip, then standing ones.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,7 +73,17 @@ local function watch(child: Instance)
 		last = nil,
 		speed = 0,
 		clip = nil,
+		name = nil :: string?,
 		time = math.random() * 10,
+		key = nil :: string?,
+		session = {},
+		random = (function()
+			local generator = Random.new()
+			return function(): number
+				return generator:NextNumber()
+			end
+		end)(),
+		ended = false,
 		blend = 1,
 		from = {},
 		posed = false,
@@ -100,8 +114,14 @@ local function step(state: any, cameraPos: Vector3?, dt: number)
 		return
 	end
 	local species = state.species
-	local name =
-		WildlifeClips.ClipFor(species, state.model:GetAttribute("WildlifeState"), state.speed > MOVING_SPEED)
+	local wildlifeState = state.model:GetAttribute("WildlifeState")
+	local moving = state.speed > MOVING_SPEED
+	local key = `{wildlifeState}/{moving}`
+	if state.key ~= key or state.ended or not state.clip then
+		state.key, state.ended = key, false
+		state.name = WildlifeClips.Pick(species, wildlifeState, moving, state.session, state.random)
+	end
+	local name: string = state.name
 	local clip = WildlifeClips.CLIPS[species][name]
 	local scale = WildlifeClips.SCALE[species] or 1
 	if state.clip ~= name then
@@ -120,6 +140,7 @@ local function step(state: any, cameraPos: Vector3?, dt: number)
 		state.time += math.min(rate, MAX_RATE) * dt
 	else
 		state.time += dt
+		state.ended = state.time >= clip.duration -- the next frame picks the next clip
 	end
 	state.time %= clip.duration
 	state.blend = math.min(1, state.blend + dt / BLEND_SECONDS)

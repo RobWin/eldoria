@@ -182,7 +182,7 @@ local cases: { Case } = {
 				end
 				seen += 1
 			end
-			check(seen == 80, "10 clips x 8 samples")
+			check(seen == 136, "17 clips x 8 samples")
 		end,
 	},
 	{
@@ -281,6 +281,85 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "wildlife clips: picking varies idle, plays one lying clip per rest and follows state changes at once",
+		run = function(s)
+			local function generator(seed: number): () -> number
+				local n = seed
+				return function(): number
+					n = (n * 16807) % 2147483647
+					return n / 2147483647
+				end
+			end
+			for _, species in { "Deer", "RoeDeer", "Rabbit" } do
+				local plan = s.clips.PLANS[species]
+				local clips = s.clips.CLIPS[species]
+				local lying: { [string]: boolean } = {}
+				for _, name in plan.lying do
+					lying[name] = true
+				end
+				local session, random = {}, generator(7)
+				local seenIdle: { [string]: boolean } = {}
+				local last = nil
+				for _ = 1, 300 do
+					local name = s.clips.Pick(species, "idle", false, session, random)
+					check(clips[name] and clips[name].travel == 0, `{species}: idle clip {name}`)
+					check(not lying[name], "idle never lies down")
+					check(
+						not (last and table.find(plan.idleExtra, name) and last == name),
+						"a variation never repeats"
+					)
+					last = name
+					seenIdle[name] = true
+				end
+				check(seenIdle.idle, species .. ": base idle")
+				for _, extra in plan.idleExtra do
+					check(seenIdle[extra], `{species}: variation {extra}`)
+					check(clips[extra].duration < 3.01, `{species}: variation {extra} is short`)
+				end
+				for round = 1, 40 do
+					local rest, rrandom = {}, generator(round)
+					local first = s.clips.Pick(species, "rest", false, rest, rrandom)
+					check(lying[first], `{species}: a rest starts lying ({first})`)
+					for _ = 1, 60 do
+						local name = s.clips.Pick(species, "rest", false, rest, rrandom)
+						check(clips[name] and not lying[name], `{species}: one lying clip per rest ({name})`)
+					end
+				end
+				local covered: { [string]: boolean } = {}
+				local rest, rrandom = {}, generator(3)
+				s.clips.Pick(species, "rest", false, rest, rrandom)
+				for _ = 1, 200 do
+					covered[s.clips.Pick(species, "rest", false, rest, rrandom)] = true
+				end
+				for _, name in plan.rest do
+					check(covered[name], `{species}: standing rest clip {name} is used`)
+				end
+				-- leaving the rest and coming back lies down again
+				local mid = {}
+				local again = generator(11)
+				s.clips.Pick(species, "rest", false, mid, again)
+				check(s.clips.Pick(species, "graze", false, mid, again) == plan.graze[1], "graze at once")
+				check(lying[s.clips.Pick(species, "rest", false, mid, again)], "a new rest lies down again")
+				check(
+					s.clips.Pick(species, "rest", true, mid, again) == s.clips.ClipFor(species, "rest", true),
+					"moving uses the gait"
+				)
+				-- same generator, same choices
+				local a, b = {}, {}
+				local ra, rb = generator(5), generator(5)
+				for _ = 1, 30 do
+					check(
+						s.clips.Pick(species, "rest", false, a, ra)
+							== s.clips.Pick(species, "rest", false, b, rb),
+						"deterministic"
+					)
+				end
+			end
+			check(s.clips.Pick("Hen", "rest", false, {}, generator(1)) == "idle", "a bird has no rest pose")
+			check(s.clips.Pick("Hen", "graze", false, {}, generator(1)) == "peck", "a bird pecks")
+		end,
+	},
+	{
 		name = "wildlife brain: idles, grazes, walks to a goal and returns to idle",
 		run = function(s)
 			local brain, world = newBrain(s, "Deer")
@@ -336,6 +415,104 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "wildlife brain: idles 2-5 s, grazes at least as long as its graze clip, rests longer than its lying clip",
+		run = function(s)
+			local idle = newBrain(s, "Deer")
+			check(idle.duration >= 2 and idle.duration <= 5, "idle 2-5 s")
+			for _, species in { "Deer", "RoeDeer", "Rabbit" } do
+				local stats = s.brain.SPECIES[species]
+				local graze, rest = s.clips.GRAZE_SECONDS[species], s.clips.REST_SECONDS[species]
+				check(stats.graze[1] >= graze, `{species}: graze {stats.graze[1]} < clip {graze}`)
+				check(stats.rest[1] > rest, `{species}: rest {stats.rest[1]} <= clip {rest}`)
+			end
+			for species, stats in s.brain.TAME do
+				if stats.rest and s.clips.GRAZE_SECONDS[species] then
+					check(
+						stats.graze[1] >= s.clips.GRAZE_SECONDS[species],
+						`{species}: graze shorter than its clip`
+					)
+					check(
+						stats.rest[1] > s.clips.REST_SECONDS[species],
+						`{species}: rest shorter than its clips`
+					)
+				elseif not stats.rest then
+					check(s.manifest[species].rigKind == "Bird", species .. ": only birds never rest")
+				end
+			end
+			check(s.brain.SPECIES.Deer.graze[1] >= 9, "deer graze at least 9 s")
+			check(s.brain.SPECIES.Deer.rest[1] > 14, "deer rest longer than the 14 s lie")
+			local here = { x = 0, z = 0 }
+			for roll, state in { [0.2] = "graze", [0.4] = "rest" } do
+				local brain, world = newBrain(s, "Deer")
+				world.time, world.roll = 6, roll
+				check(brain:step(here, nil) == state, "enters " .. state)
+				check(brain.duration >= (if state == "graze" then 9 else 14), state .. " duration")
+			end
+		end,
+	},
+	{
+		name = "wildlife brain: idle, graze and rest follow each other; birds never rest",
+		run = function(s)
+			local brain, world = newBrain(s, "Deer")
+			local here = { x = 0, z = 0 }
+			world.time, world.roll = 6, 0.4
+			check(brain:step(here, nil) == "rest", "idle -> rest")
+			world.time += 40
+			world.roll = 0.5
+			check(brain:step(here, nil) == "idle", "rest -> idle")
+			world.time += 6
+			world.roll = 0.1
+			check(brain:step(here, nil) == "graze", "idle -> graze")
+			world.time += 40
+			world.roll = 0.2
+			check(brain:step(here, nil) == "rest", "graze -> rest")
+			local hen, hw = newBrain(s, "Hen", nil, 6)
+			for i = 1, 200 do
+				hw.time += 6
+				hw.roll = (i * 0.137) % 1
+				check(hen:step(here, nil) ~= "rest", "a bird never rests")
+			end
+		end,
+	},
+	{
+		name = "wildlife brain: a threat or alarm ends graze and rest at once; tame animals stay put",
+		run = function(s)
+			local here = { x = 0, z = 0 }
+			for _, state in { "graze", "rest" } do
+				local roll = if state == "graze" then 0.2 else 0.4
+				for _, species in { "Deer", "RoeDeer", "Rabbit" } do
+					local alert, world = newBrain(s, species)
+					world.time, world.roll = 6, roll
+					check(alert:step(here, nil) == state, `{species}: {state}`)
+					world.time += 1
+					local stats = s.brain.SPECIES[species]
+					check(
+						alert:step(here, { x = stats.alert - 1, z = 0 }) == "alert",
+						`{species}: {state} -> alert`
+					)
+					local close, cworld = newBrain(s, species)
+					cworld.time, cworld.roll = 6, roll
+					check(close:step(here, nil) == state, `{species}: {state} again`)
+					check(
+						close:step(here, { x = stats.flee - 1, z = 0 }) == "flee",
+						`{species}: {state} -> flee`
+					)
+					local herd, hworld = newBrain(s, species)
+					hworld.time, hworld.roll = 6, roll
+					check(herd:step(here, nil) == state, `{species}: {state} before the alarm`)
+					herd:alarm({ x = 30, z = 0 })
+					check(herd:step(here, nil) == "flee", `{species}: {state} -> flee by alarm`)
+				end
+				local tame, tworld = newBrain(s, "Deer", nil, 6)
+				tworld.time, tworld.roll = 6, roll
+				check(tame:step(here, nil) == state, "tame " .. state)
+				tame:alarm({ x = 1, z = 0 })
+				tworld.time += 1
+				check(tame:step(here, { x = 1, z = 0 }) == state, "tame: stays in " .. state)
+			end
+		end,
+	},
+	{
 		name = "wildlife brain: a tame animal ignores threats and stays around its fixed home",
 		run = function(s)
 			for species in s.brain.TAME do
@@ -363,6 +540,10 @@ local cases: { Case } = {
 				end
 				check(brain.home.x == 0 and brain.home.z == 0, "home never moves")
 				check(seen.idle and seen.graze and seen.walk, species .. ": idles, grazes, walks")
+				check(
+					(seen.rest == true) == (s.manifest[species].rigKind == "Quad"),
+					species .. ": quadrupeds rest, birds do not"
+				)
 				check(not seen.flee and not seen.alert, species .. ": never flees")
 				check((seen.flap == true) == (s.manifest[species].rigKind == "Bird"), species .. ": flaps")
 			end

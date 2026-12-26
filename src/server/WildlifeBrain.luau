@@ -1,7 +1,9 @@
 --!strict
 --[[
 	Eldoria - animal behaviour (pure: no Instances, no services; injected clock and RNG).
-	States idle / graze / walk / alert / flee. Positions are { x, z } in studs.
+	States idle / graze / rest / walk / alert / flee (birds: idle / graze / flap / walk, they never rest).
+	Positions are { x, z } in studs. A threat (wild animals) or an alarm ends graze and rest at once; a tame animal
+	ignores both and finishes what it does.
 
 	  local brain = WildlifeBrain.new(species, home, { now = os.clock, random = function() return ... end,
 	      valid = function(from, to) return true end })   -- may the animal walk from `from` to `to`
@@ -17,29 +19,60 @@ export type Point = { x: number, z: number }
 local WildlifeBrain = {}
 WildlifeBrain.__index = WildlifeBrain
 
--- PLACEHOLDER balancing numbers (studs, studs per second).
+-- PLACEHOLDER balancing numbers (studs, studs per second). graze / rest: seconds { min, max }. A graze or rest state is
+-- never shorter than the longest clip the client plays in it (WildlifeClips: deer graze 9 s, deer lie 14 s, ...), so
+-- a clip is not cut by the next state; tests/shared/WildlifeCases.luau compares the two.
+local GRAZE_DEER = { 9, 14 }
+local REST_DEER = { 20, 32 } -- one lying clip (14 s), then standing clips
 WildlifeBrain.SPECIES = {
-	Deer = { walk = 3.6, run = 22, alert = 42, flee = 24, safe = 75, wander = 30 },
-	RoeDeer = { walk = 2.4, run = 20, alert = 38, flee = 22, safe = 70, wander = 24 },
-	Rabbit = { walk = 4, run = 17, alert = 28, flee = 14, safe = 45, wander = 14 },
+	Deer = {
+		walk = 3.6,
+		run = 22,
+		alert = 42,
+		flee = 24,
+		safe = 75,
+		wander = 30,
+		graze = GRAZE_DEER,
+		rest = REST_DEER,
+	},
+	RoeDeer = {
+		walk = 2.4,
+		run = 20,
+		alert = 38,
+		flee = 22,
+		safe = 70,
+		wander = 24,
+		graze = GRAZE_DEER,
+		rest = REST_DEER,
+	},
+	Rabbit = {
+		walk = 4,
+		run = 17,
+		alert = 28,
+		flee = 14,
+		safe = 45,
+		wander = 14,
+		graze = { 6, 10 },
+		rest = { 14, 26 },
+	},
 }
 WildlifeBrain.TAME = {
-	Deer = { walk = 3 },
-	RoeDeer = { walk = 2.4 },
-	Rabbit = { walk = 3.5 },
-	Wolf = { walk = 3.5 },
-	Pig = { walk = 2.4 },
-	Sheep = { walk = 2.2 },
-	Goat = { walk = 2.6 },
-	Cow = { walk = 2.6 },
-	Horse = { walk = 3.8 },
+	Deer = { walk = 3, graze = GRAZE_DEER, rest = REST_DEER },
+	RoeDeer = { walk = 2.4, graze = GRAZE_DEER, rest = REST_DEER },
+	Rabbit = { walk = 3.5, graze = { 6, 10 }, rest = { 14, 26 } },
+	Wolf = { walk = 3.5, graze = { 6, 10 }, rest = { 16, 28 } },
+	Pig = { walk = 2.4, graze = { 6, 10 }, rest = { 16, 28 } },
+	Sheep = { walk = 2.2, graze = { 6, 10 }, rest = { 16, 28 } },
+	Goat = { walk = 2.6, graze = { 6, 10 }, rest = { 16, 28 } },
+	Cow = { walk = 2.6, graze = { 6, 10 }, rest = { 18, 30 } },
+	Horse = { walk = 3.8, graze = { 6, 10 }, rest = { 16, 28 } },
 	Hen = { walk = 1.3, flap = true },
 	Rooster = { walk = 1.5, flap = true },
 	Goose = { walk = 1.7, flap = true },
 }
 local FLAP = { 2, 2 } -- one wing beat clip
 local IDLE = { 2, 5 }
-local GRAZE = { 5, 12 }
+local GRAZE = { 5, 12 } -- birds (peck), no clip length to respect
 local WALK_TIMEOUT = 12
 local ALERT_PATIENCE = 4 -- seconds a threat inside the alert radius is watched before the animal leaves
 local ALERT_MARGIN = 8
@@ -178,10 +211,16 @@ function WildlifeBrain.step(self: any, position: Point, threat: Point?): (string
 		end
 	elseif elapsed >= self.duration then
 		local roll = self.deps.random()
-		if self.state == "idle" and roll < 0.45 then
-			self:enter("graze", GRAZE)
+		if self.state == "idle" and roll < 0.35 then
+			self:enter("graze", stats.graze or GRAZE)
+		elseif self.state == "idle" and roll < 0.5 and stats.rest then
+			self:enter("rest", stats.rest)
 		elseif self.state == "graze" and stats.flap and roll < 0.25 then
 			self:enter("flap", FLAP)
+		elseif self.state == "graze" and stats.rest and roll < 0.3 then
+			self:enter("rest", stats.rest)
+		elseif self.state == "rest" then
+			self:enter("idle", IDLE) -- gets up and stands a moment before it does anything else
 		else
 			local goal = if roll < 0.85 then wanderGoal(self, position) else nil
 			if goal then
