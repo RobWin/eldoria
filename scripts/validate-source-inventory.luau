@@ -338,6 +338,8 @@ local expected = {
 	"src/shared/Eldoria/DirectionalSwing.luau",
 	"src/shared/Eldoria/DirectionalPoseData.luau",
 	"src/shared/Eldoria/OrcSwordPoses.luau",
+	"src/shared/Eldoria/RaceSwordPoses.luau",
+	"tests/shared/RaceSwordPoseCases.luau",
 	"tests/shared/OrcSwordPoseCases.luau",
 	"src/client/DirectionInput.luau",
 	"tests/shared/DirectionalMeleeCases.luau",

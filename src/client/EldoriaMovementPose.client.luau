@@ -30,7 +30,7 @@ local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local DodgeDash = require(Eldoria:WaitForChild("DodgeDash"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
 local DirectionalPoseData = require(Eldoria:WaitForChild("DirectionalPoseData"))
-local OrcSwordPoses = require(Eldoria:WaitForChild("OrcSwordPoses"))
+local RaceSwordPoses = require(Eldoria:WaitForChild("RaceSwordPoses"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
 local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
@@ -82,13 +82,19 @@ for direction, poses in pairs(DirectionalPoseData.guards) do
 	end
 end
 
-local BLOCKS = {} -- [direction][part] = CFrame of the Orc's shield blocks: joint values, the UpperTorso in root space
-for direction, poses in pairs(OrcSwordPoses.blocks) do
-	BLOCKS[direction] = {}
-	for key, pose in pairs(poses) do
-		BLOCKS[direction][key] = CFrame.new(pose.x or 0, pose.y or 0, pose.z or 0) * MovementPose.limb(pose)
+local BLOCKS = {} -- [raceId][direction][part] = CFrame of the race's shield blocks: joint values, the UpperTorso in root space
+for raceId, entry in pairs(RaceSwordPoses.byRace) do
+	if entry.shieldBlocks then
+		BLOCKS[raceId] = {}
+		for direction, poses in pairs(entry.shieldBlocks) do
+			local block = {}
+			BLOCKS[raceId][direction] = block
+			for key, pose in pairs(poses) do
+				block[key] = CFrame.new(pose.x or 0, pose.y or 0, pose.z or 0) * MovementPose.limb(pose)
+			end
+			block.UpperTorso = block.LowerTorso.Rotation * block.UpperTorso
+		end
 	end
-	BLOCKS[direction].UpperTorso = BLOCKS[direction].LowerTorso.Rotation * BLOCKS[direction].UpperTorso
 end
 
 local sessions = {} -- [player] = session of the current character
@@ -231,21 +237,27 @@ local function isShielding(character)
 	return character:GetAttribute(BLOCK_ATTRIBUTE) == true
 end
 
--- The direction of the Orc's whole-body shield block, or nil: today's block (another race, no one-handed sword, sneaking).
+-- The direction and race of the whole-body shield block, or nil: today's block (a race without own blocks, no one-handed
+-- sword, sneaking).
 local function fullBlockOf(session)
 	local character = session.character
 	local direction = character:GetAttribute(BLOCK_DIRECTION_ATTRIBUTE)
+	local raceId = character:GetAttribute(RACE_ATTRIBUTE)
+	local blocks = if type(raceId) == "string" then BLOCKS[raceId] else nil
 	if
 		direction == nil
-		or not BLOCKS[direction]
+		or not blocks
+		or not blocks[direction]
 		or not isShielding(character)
-		or character:GetAttribute(RACE_ATTRIBUTE) ~= "Orc"
 		or character:GetAttribute(SNEAK_ATTRIBUTE) == true
 		or not session.shield.equipped
 	then
 		return nil
 	end
-	return if holdsOneHandedSword(character) then direction else nil
+	if holdsOneHandedSword(character) then
+		return direction, raceId
+	end
+	return nil
 end
 
 local function isBlocking(character)
@@ -498,7 +510,7 @@ end
 
 -- Shown pose of a part (the UpperTorso in root space), on its way from the former direction.
 local function fullPose(full, key)
-	local target = BLOCKS[full.direction][key]
+	local target = BLOCKS[full.race][full.direction][key]
 	return if full.former then full.former[key]:Lerp(target, MovementPose.ease(full.turn)) else target
 end
 
@@ -539,7 +551,8 @@ end
 -- Runs in the step of the block, so every reason to start or end the pose (attributes, Tool, shield, race) is seen without
 -- an event of its own. The last direction stays while it fades out.
 local function fullBlockFrame(session, block, dt)
-	local direction, full = fullBlockOf(session), block.full
+	local direction, race = fullBlockOf(session)
+	local full = block.full
 	if not full then
 		if not direction then
 			return
@@ -549,6 +562,7 @@ local function fullBlockFrame(session, block, dt)
 			legs = 0,
 			gait = MovementPose.newGait(),
 			direction = direction,
+			race = race,
 			former = nil,
 			turn = 1,
 			ways = {}, -- [part] = the way round it fades (MovementPose.steadyLerp)
@@ -563,12 +577,12 @@ local function fullBlockFrame(session, block, dt)
 	local still = standing(session, { body = block.body, gait = full.gait }, humanoid, velocity)
 	local legs = if still then 1 else 0
 	full.legs = if full.weight <= 0 then legs else MovementPose.approach(full.legs, legs, dt, WEIGHT_TIME)
-	if direction and direction ~= full.direction then
+	if direction and (direction ~= full.direction or race ~= full.race) then
 		local shown = {}
-		for key in pairs(BLOCKS[direction]) do
+		for key in pairs(BLOCKS[race][direction]) do
 			shown[key] = fullPose(full, key)
 		end
-		full.former, full.turn, full.direction = shown, 0, direction
+		full.former, full.turn, full.direction, full.race = shown, 0, direction, race
 	end
 	if full.former then
 		full.turn = MovementPose.slide(full.turn, 1, dt, TURN_TIME)

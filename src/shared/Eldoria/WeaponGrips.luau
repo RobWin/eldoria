@@ -14,6 +14,8 @@
 -- Handle +Y and the width along Handle X. These mesh axes are inferred from the Grip and size, NOT verified in Studio.
 -- MeleePoseData's RightHand keys are compensated for these pitches (see docs/MELEE-ANIMATION.md).
 
+local RaceSwordPoses = require(script.Parent.RaceSwordPoses)
+
 export type Grip = { gripPitchDeg: number, gripPosX: number, gripPosY: number, gripPosZ: number }
 export type ItemGrip = {
 	gripPitchDeg: number,
@@ -111,18 +113,18 @@ end
 -- Hold of a race for its one-handed swords (players only, RaceToolGrip): turnDeg on top of the item's own pitch, and
 -- gripPosZ when given, also over the one of a code mesh. The Orc's sword poses (OrcSwordPoses) are made for it.
 export type RaceLook = { gripPitchDeg: number, turnDeg: number, gripPosZ: number? }
-local ORC_SWORD_PITCH = -50
-local ORC_SWORD_POS_Z: { [string]: number } = { SwordUndeadGrave = 1.75 }
 
--- nil = keep the grip. Ask only for one-handed swords.
+-- nil = keep the grip. Ask only for one-handed swords. The data is the grip of the race's RaceSwordPoses entry.
 function WeaponGrips.raceOverride(raceId: any, itemId: any): RaceLook?
-	if raceId ~= "Orc" then
+	local entry = RaceSwordPoses.get(raceId)
+	if not entry then
 		return nil
 	end
+	local pitch = entry.grip.gripPitchDeg
 	return {
-		gripPitchDeg = ORC_SWORD_PITCH,
-		turnDeg = ORC_SWORD_PITCH - WeaponGrips.getForItem("sword", itemId).gripPitchDeg,
-		gripPosZ = if type(itemId) == "string" then ORC_SWORD_POS_Z[itemId] else nil,
+		gripPitchDeg = pitch,
+		turnDeg = pitch - WeaponGrips.getForItem("sword", itemId).gripPitchDeg,
+		gripPosZ = if type(itemId) == "string" then entry.grip.gripPosZByItem[itemId] else nil,
 	}
 end
 
