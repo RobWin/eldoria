@@ -2209,6 +2209,13 @@ for _, case in ipairs(require("./shared/RegionMoodCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
 end
 
+-- Region atmosphere of the combined place "four": particle layers, leaves, wind and post effects (data, blend, controller).
+moodSubject.AD = loadPure("src/shared/Eldoria/AtmosphereDefs.luau", "AtmosphereDefs")
+moodSubject.RA = loadPure("src/client/RegionAtmosphere.luau", "RegionAtmosphere")
+for _, case in ipairs(require("./shared/AtmosphereCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
 -- Client-only forest of the combined place "four": pure rules on the generated map data and the controller with a fake
 -- world. The rules require their two pure siblings, served from the environment.
 local forestScatterMap = loadPure("src/shared/Eldoria/ForestScatterMap.luau", "ForestScatterMap")
