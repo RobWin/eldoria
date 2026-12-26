@@ -10,7 +10,7 @@ The saved .blend is opened (assets/source/creatures-<species>-v1.blend); the 12 
 with the same forward kinematics as the preview stills (cr.pose_matrices) and rendered with the Workbench engine
 (flat material colours, studio light, soft shadows) over a striped ground so foot contact and travel are visible.
 
-Motion sources: "walk" is the game's CreaturePose.SampleQuad (wildlife_common.sample_quad, diagonal pairs, the
+Motion sources: quad_motion.py adds graze, rest, stroll and idle variations for wolf, pig, sheep, goat, cow and horse (their "idle" and "walk" are the SampleQuad ones). "walk" is the game's CreaturePose.SampleQuad (wildlife_common.sample_quad, diagonal pairs, the
 CURRENT game motion). Every other clip is NEW preview-only motion from wildlife_motion.py (CLIPS registry:
 duration, Idle/Wander/Flee state, travel, camera). Clips with snap pin the lowest vertex to the ground (plus root
 lift). Extra options: --sheet clip:N (contact sheet PNG), --reel (one MP4 of all clips with the clip name burned in
@@ -30,6 +30,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fur_render as fr  # noqa: E402
+import quad_motion as qm  # noqa: E402
 import wildlife_common as wc  # noqa: E402
 import wildlife_motion as wm  # noqa: E402
 
@@ -39,18 +40,24 @@ FPS = 24
 STRIPE_STUDS = 2.0
 WALK_CYCLE_S = 1.2
 WALK_TRAVEL_PER_CYCLE = 8.0  # studs; a multiple of the 4-stud stripe pair so the ground loops
-GAME_CLIPS = {"deer": {"walk": ("side", 0.4)}, "roedeer": {"walk": ("side", 0.4)}}
+GAME_CLIPS = {"deer": {"walk": ("side", 0.4)}, "roedeer": {"walk": ("side", 0.4)},
+              **{sp: {"walk": ("side", 0.4)} for sp in qm.CLIPS}}
 SPECIES_SCALE = {"roedeer": 0.62}  # uniform size vs the stag: root lift, travel and stripe period scale with it  # clips from the game sampler (CreaturePose.SampleQuad port)
 CLIP_ORDER = {
     "deer": ["idle", "alert", "graze", "drink", "lookback", "shake", "lie", "walk", "walk4", "trot", "flee"],
     "roedeer": ["idle", "alert", "graze", "drink", "lookback", "shake", "lie", "walk", "walk4", "trot", "flee"],
     "rabbit": ["idle", "sit", "groom", "nibble", "startle", "loaf", "hop", "dash"],
 }
+for _sp, _byname in qm.CLIPS.items():  # SampleQuad idle first, then the new clips, the old walk and the new stroll last
+    CLIP_ORDER[_sp] = ["idle", *[c for c in _byname if c != "stroll"], "walk", "stroll"]
 WALK_DURATION = 3.6
+IDLE_DURATION = 4.0  # SampleQuad idle preview of the quadrupeds that have no idle clip of their own
 
 
 def clip_info(species, clip):
     """-> (duration s, view, headroom studs, snap to ground, state, description)."""
+    if clip == "idle" and clip not in wm.CLIPS[species]:
+        return IDLE_DURATION, "three-quarter", 0.4, False, "Idle", "CURRENT GAME idle: SampleQuad breathing and tail"
     if clip == "walk":
         return WALK_DURATION, "side", 0.6, False, "Wander", "CURRENT GAME walk: diagonal pairs (CreaturePose.SampleQuad port)"
     c = wm.CLIPS[species][clip]
@@ -59,6 +66,8 @@ def clip_info(species, clip):
 
 def clip_pose(species, clip, t):
     """-> (joint pose, root dict {pitch, yaw, roll, lift}, travelled studs)."""
+    if clip == "idle" and clip not in wm.CLIPS[species]:
+        return wc.sample_quad(0.0, 0.0, t), {"pitch": 0.0, "yaw": 0.0, "roll": 0.0, "lift": wc.quad_bob(0.0, 0.0, t)}, 0.0
     if clip == "walk":
         ph = 2 * math.pi * t / WALK_CYCLE_S
         root = {"pitch": 0.0, "yaw": 0.0, "roll": 0.0, "lift": wc.quad_bob(ph, 1.0, 0.0)}
@@ -143,13 +152,13 @@ def make_camera(scene, rig, view, extra_h, res, name):
     lo.z = 0.0
     hi.z += extra_h * cc.STUD_M
     centre, size = (lo + hi) / 2, hi - lo
-    dirs = {"side": (1, 0, 0.08), "three-quarter": (0.8, -1, 0.35)}
+    dirs = {"side": (1, 0, 0.08), "three-quarter": (0.8, -1, 0.35), "front": (0, -1, 0.1), "rear": (0, 1, 0.1)}
     d = Vector(dirs[view]).normalized()
     cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
     scene.collection.objects.link(cam)
     cam.data.type = "ORTHO"
     aspect = res[0] / res[1]
-    horiz = size.y if view == "side" else max(size.x, size.y) * 1.05
+    horiz = size.y if view == "side" else size.x if view in ("front", "rear") else max(size.x, size.y) * 1.05
     cam.data.ortho_scale = max(horiz, size.z * aspect) * 1.18
     cam.data.clip_end = 1000
     cam.location = centre + d * (size.length * 3 + 2)
@@ -270,6 +279,8 @@ def main():
     ap.add_argument("--reel", action="store_true", help="also render one reel of all clips with the clip name burned in")
     ap.add_argument("--no-clips", action="store_true", help="skip the per-clip videos (use with --reel)")
     ap.add_argument("--stamp", action="store_true", help="burn the clip name into --stills (caption check)")
+    ap.add_argument("--view", default=None, choices=["side", "front", "rear", "three-quarter"],
+                    help="camera for every clip instead of the clip's own (lying-pose review from all sides)")
     ap.add_argument("--res", default="640x400")
     ap.add_argument("--engine", default="workbench", choices=fr.ENGINES,
                     help="workbench (flat colours, default) or eevee/cycles with soft lighting for textured species")
@@ -295,7 +306,7 @@ def main():
         fr.pbr_ground(ground)
     order = [c for c in CLIP_ORDER[sp] if c != "walk" or "walk" in GAME_CLIPS.get(sp, {})]
     clips = args.clips.split(",") if args.clips else order
-    cams = {c: make_camera(scene, rig, clip_info(sp, c)[1], clip_info(sp, c)[2], res, f"Cam {c}") for c in order}
+    cams = {c: make_camera(scene, rig, args.view or clip_info(sp, c)[1], clip_info(sp, c)[2], res, f"Cam {c}") for c in order}
 
     def pose_at(clip, t):
         pose, root, dist = clip_pose(sp, clip, t)

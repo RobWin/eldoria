@@ -12,6 +12,8 @@ const SPECIES = {
   Horse: 'horse', Hen: 'hen', Rooster: 'rooster', Goose: 'goose',
 };
 const CLIPS = { Quad: ['idle', 'walk'], Bird: ['idle', 'walk', 'peck', 'flap'] };
+// quadrupeds with their own graze, rest and walk (tools/gen/creatures/quad_motion.py)
+const OWN = { Wolf: ['graze', 'rest', 'stroll'], Pig: ['graze', 'rest', 'stroll'], Sheep: ['graze', 'rest', 'stroll'], Goat: ['graze', 'rest', 'stroll'], Cow: ['graze', 'rest', 'stroll'], Horse: ['graze', 'rest', 'stroll'], Deer: ['graze', 'lie', 'drink', 'lookback', 'shake'], Rabbit: ['nibble', 'loaf', 'sit', 'groom'] };
 const MAX_BYTES = 20e6; // Roblox upload limit
 const read = (p) => readFileSync(p, 'utf8').replaceAll('\r\n', '\n');
 const blender = [process.env.BLENDER, process.env.BLENDER_EXE, 'blender']
@@ -114,10 +116,10 @@ test('wildlife export writes fur-textured, named GLBs and the committed manifest
         near(pivots[i], joint.positionStuds, 0.0001, `${key} ${name} pivot`);
         assert.match(block, new RegExp(`name = "${name}",\\n\\t+parent = "${joint.parentPart.replace(`${spec.creature}_`, '')}",\\n\\t+motor = "${joint.name}"`));
       });
-      for (const clip of CLIPS[spec.rigKind]) assert.match(block, new RegExp(`\\t${clip} = \\{`), `${key} ${clip}`);
+      for (const clip of [...CLIPS[spec.rigKind], ...(OWN[key] ?? [])]) assert.match(block, new RegExp(`\\t${clip} = \\{`), `${key} ${clip}`);
       for (const m of block.matchAll(/offsets = \{([^}]*)\}/g)) {
         const offsets = m[1].split(',').map((s) => s.trim()).filter(Boolean).map(Number);
-        assert.equal(offsets.length, 16);
+        assert.equal(offsets.length, 64);
         assert.ok(offsets.every(Number.isFinite));
       }
     }
