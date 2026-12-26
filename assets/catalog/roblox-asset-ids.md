@@ -204,6 +204,15 @@ Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.
 
 Studio UNVERIFIED in the game: loading, mesh names, sizes and colours after import.
 
+Bandit modular parts (2026-12-26; the figures of `Bandit` enemies and the Bandit Captain, loaded by `FigureLibrary.ENEMY_KITS`; own work,
+`tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):
+
+| Upload | Type | Asset id | Moderation | SHA-256 |
+|---|---|---|---|---|
+| `kit-bandit-v1.glb` (110 MeshParts, baked vertex colours) | Model | 121604607545293 | Approved | `676717f66550d7a09668c726768bb98cb00b0d71f3c6ffd05dfe5a877dfd0548` |
+
+Studio UNVERIFIED in the game, like the dwarf parts.
+
 roster_kit_v2 still holds the dwarf Head mesh size of the candle cap. To rebuild the roster from it with roster_dwarf_v2, take the Head entry
 of `dwarf_prospector_v1` from a freshly exported `RosterManifest.luau` (done in the local test place on 2026-12-25: 32 presets built, 0 with problems).
 

@@ -1357,7 +1357,8 @@ end
 local function attachFigureWeapon(model, config, position)
 	local hand = model:FindFirstChild("RightHand")
 	local anchor = hand and hand:FindFirstChild("RightGripAttachment")
-	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, nil, position.X, position.Z)
+	local bossName = if config.Boss then config.Name else nil
+	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, bossName, position.X, position.Z)
 	if not anchor or not itemId then
 		return
 	end
@@ -1434,8 +1435,15 @@ local function makeEnemy(config, position, post)
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
 	local model
+	if not template then
+		-- A figure mixed for this spawn point (bandits): the same point always gives the same look.
+		model = FigureLibrary.enemyModel(config.Template, function(slot)
+			return EnemyStats.unit(seed, EnemyStats.KIT_STREAM + slot)
+		end)
+		template = model
+	end
 	if template then
-		model = template:Clone()
+		model = model or template:Clone()
 		local root = model.HumanoidRootPart
 		local spawnHeight = model:GetAttribute("SpawnHeight")
 			or model:FindFirstChildOfClass("Humanoid").HipHeight + root.Size.Y / 2

@@ -3491,12 +3491,16 @@ local figureSubject = {
 					Parent = {
 						RosterManifest = rosterManifest,
 						KitManifest = kitManifest,
+						KitManifestBandit = banditManifest,
 						KitRules = kitRules,
 					},
 				},
 				require = function(module: any): any
 					assert(
-						module == rosterManifest or module == kitManifest or module == kitRules,
+						module == rosterManifest
+							or module == kitManifest
+							or module == banditManifest
+							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
 					)
 					return module
@@ -3507,6 +3511,9 @@ local figureSubject = {
 	end,
 	manifest = rosterManifest,
 	kitManifest = kitManifest,
+	banditManifest = banditManifest,
+	kitRules = kitRules,
+	loadSource = armSwingSubject.load,
 	lookData = lookData,
 	roblox = roblox,
 	wear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {

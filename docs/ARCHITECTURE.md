@@ -89,7 +89,7 @@ The Systems42 ARC42 view now projects the block hierarchy and dependencies from 
 | BB-019 | Remote and bindable contracts | current | ReplicatedStorage.Eldoria.Remotes; ServerStorage bindable events |
 | BB-020 | Race data model | current | src/shared/Eldoria/RaceData.luau |
 | BB-021 | Playable character visual prototypes | current | src/shared/Eldoria/CreatureFactory.luau: ApplyRaceAppearance; EldoriaArtDirection.luau |
-| BB-022 | Creature model factory and archetypes | current | src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau |
+| BB-022 | Creature model factory and archetypes (bandits and their captain wear a figure mixed per spawn point from an uploaded modular kit, the factory model is the fallback; Lune-tested, UNVERIFIED in Studio) | current | src/shared/Eldoria/CreatureFactory.luau: ENEMY_TEMPLATES, BuildEnemy; src/server/EldoriaServer.server.luau; src/server/FigureLibrary.luau: ENEMY_KITS, enemyModel; src/server/KitManifestBandit.luau |
 | BB-023 | Approved asset lookup and attachment contract | current | src/server_storage/EldoriaAssets/AssetLibrary.luau; ImportGuide.luau |
 | BB-024 | Weapon tool and item visual prototypes | current | src/server/EldoriaServer.server.luau: makeToolInstance, attachEnemyWeapon; src/server/EnemyWeapons.luau; ItemData; src/shared/Eldoria/WeaponDefs.luau: prototypeParts; src/shared/Eldoria/RangedWeaponParts.luau |
 | BB-025 | World props and pickup visuals | current | src/server/EldoriaLootChests.server.luau; src/server/EldoriaPickups.server.luau |

@@ -778,7 +778,7 @@ Still weak: `reference`, `lean` and `strong` share meshes, so male bodies differ
 mainly by the other armour pieces, trouser colour, hair and beard; the knights with the new helmets have not been rendered as a lineup; weapons are not rendered; the
 earlier lineup is Blender only, not verified in Studio.
 
-## Human kit format (rules only; no human manifest exported yet)
+## Human kit format (used by the bandit kit; no human player kit yet)
 
 `src/server/KitRules.luau` can also describe a human kit. Every addition is optional, so the dwarf manifest plans exactly as before (golden plans in `tests/shared/KitRulesGolden.luau`, captured before the change).
 
@@ -789,4 +789,21 @@ earlier lineup is Blender only, not verified in Studio.
 - A `footwear` option may carry `hipHeight`, which overrides the outfit's.
 - `KitRules.problems()` checks all new mesh keys, the four variant keys and the `hipHeight` range (0 to 20 exclusive).
 
-Not done: the human export (`kit_split.py` is unchanged), `LookData` and `FigureLibrary` wiring, Studio checks.
+Not done: a kit for human players (export, `LookData` and `FigureLibrary.KITS` entry), Studio checks.
+
+### Bandit kit (enemies, Studio UNVERIFIED)
+
+`tools/gen/characters/export_bandit_kit.py` writes `kit_bandit.glb` (ignored by git) and `src/server/KitManifestBandit.luau`: 110 meshes in this
+format, without `bodyVariants`, plus `hairColours`, a random `order` per slot and `conflicts` (pairs that must not be worn together; `KitRules`
+does not read them). The upload is asset 121604607545293.
+
+- `FigureLibrary.ENEMY_KITS` maps the enemy type to manifest and asset (`Bandit`; the Bandit Captain has the same type). It is apart from
+  `KITS`, which lists player races; both take one entry per figure id.
+- `FigureLibrary.mix` picks one option per slot from `order` (none that conflicts with an earlier slot), a skin tone and one hair colour. The
+  rolls are `EnemyStats.unit(seed, KIT_STREAM + slot)` on the server, so a spawn point keeps its look over respawns and servers.
+- `FigureLibrary.enemyModel` builds a new rigid R15 model per spawn, like the roster figures (`Source`, `RigStyle = "Parts"`). Only the mesh
+  library stays in memory.
+- Spawners wait for `settled("Bandit")`. If the asset does not load or a mesh is missing, double or out of proportion, bandits keep the
+  `CreatureFactory` look and the server warns once.
+- 13 of the 110 meshes are thinner than 0.05 studs at the imported scale (brows, broken nose details, ponytail band, linen sleeve). If the
+  engine clamps them, the proportion check refuses the whole kit; check this first in Studio.
