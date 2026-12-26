@@ -167,7 +167,11 @@ def end_gaps(world):
 # held lying pose of the non-wolf quadrupeds (a wolf keeps its sphinx pose): species -> highest knee above the ground
 # (studs) of the front knee; the checks fail on the old "leaping" folds
 POSE_KNEE_MAX = {"deer": 0.8, "roedeer": 0.5, "goat": 0.5, "sheep": 0.5, "cow": 0.8, "pig": 0.6}
-HOOF_BACK = 0.3  # studs a hind hoof may be behind the rump line (the rearmost torso vertex)
+HOOF_BACK = -0.4  # a hind hoof must stay this many studs in front of the rump line (the rearmost torso vertex)
+# belly resting on the ground: lowest torso vertex of the middle and of the rear third above the lowest point (studs);
+# the rump rises a little by itself and the cow's belly is deeper
+BELLY_MAX = {"cow": (0.32, 0.48)}
+BELLY_DEFAULT = (0.2, 0.4)
 LEG_CROSS = 0.0  # lower legs of the front and the hind end must not intersect (BVH overlap count)
 UPPER_DOWN = -0.15  # the front upper leg points downward: y of its unit vector (shoulder -> knee) at most this
 
@@ -195,15 +199,25 @@ def pose_metrics(joints, verts, polys, root_part, pivot, pose, root):
         trees = [BVHTree.FromPolygons([tuple(v) for v in world[f"LowerLeg_{e}{side}"]], polys[f"LowerLeg_{e}{side}"])
                  for e in "FB"]
         cross += len(trees[0].overlap(trees[1]))
-    return {"upper_y": max(ups), "knee_h": max(knees), "hoof_back": hoof, "cross": cross}
+    zs = [v.z for v in world[root_part]]
+    z0, third = min(zs), (max(zs) - min(zs)) / 3
+
+    def belly(a, b):
+        return min(v.y for v in world[root_part] if z0 + a * third <= v.z <= z0 + b * third) - low
+    return {"upper_y": max(ups), "knee_h": max(knees), "hoof_back": hoof, "cross": cross,
+            "belly_mid": belly(1, 2), "belly_rear": belly(2, 3)}
 
 
 def check_pose(tag, clip_set, m):
     print(f"POSE {tag}: front upper leg y {m['upper_y']:.2f}, knee height {m['knee_h']:.2f}, "
-          f"hind hoof behind rump {m['hoof_back']:.2f}, lower legs crossing {m['cross']}")
+          f"hind hoof behind rump {m['hoof_back']:.2f}, lower legs crossing {m['cross']}, "
+          f"belly gap mid {m['belly_mid']:.2f} rear {m['belly_rear']:.2f}")
     assert m["upper_y"] <= UPPER_DOWN, f"{tag}: the front upper leg points forward (y {m['upper_y']:.2f}), like a leap"
     assert m["knee_h"] <= POSE_KNEE_MAX[clip_set], f"{tag}: a knee is {m['knee_h']:.2f} studs above the ground"
-    assert m["hoof_back"] <= HOOF_BACK, f"{tag}: a hind hoof trails {m['hoof_back']:.2f} studs behind the rump"
+    assert m["hoof_back"] <= HOOF_BACK, f"{tag}: a hind hoof is only {-m['hoof_back']:.2f} studs in front of the rump line"
+    mid, rear = BELLY_MAX.get(clip_set, BELLY_DEFAULT)
+    assert m["belly_mid"] <= mid and m["belly_rear"] <= rear, \
+        f"{tag}: the belly hovers {m['belly_mid']:.2f} (middle) / {m['belly_rear']:.2f} (rear) studs above the ground"
     assert m["cross"] <= LEG_CROSS, f"{tag}: front and hind lower legs intersect ({m['cross']} faces)"
 
 
@@ -328,7 +342,9 @@ def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
                             worst = m if worst is None else {"upper_y": max(worst["upper_y"], m["upper_y"]),
                                                              "knee_h": max(worst["knee_h"], m["knee_h"]),
                                                              "hoof_back": max(worst["hoof_back"], m["hoof_back"]),
-                                                             "cross": max(worst["cross"], m["cross"])}
+                                                             "cross": max(worst["cross"], m["cross"]),
+                                                             "belly_mid": max(worst["belly_mid"], m["belly_mid"]),
+                                                             "belly_rear": max(worst["belly_rear"], m["belly_rear"])}
                         check_pose(f"{asset_id}/{name}", clip_set, worst)
     if check_only:
         return entry

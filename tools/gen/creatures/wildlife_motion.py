@@ -442,8 +442,8 @@ def lie_clip(dur, fold_f, fold_b, necks, pitches, tail=(6, 5, 3), breath=(0.8, 0
     return keyed(dur, scaled(rows, dur), layers=[breathing(*breath), tail_flick(*tail)])
 
 
-DEER_FOLD = ((58, -160), (80, -6))
-DEER_LIE_PITCH = {"m0": -1.4, "k1": -8.8, "m1": -17.9, "k2": -18.1, "m2": -20.1, "front": -23.6, "m3": -28.8, "half": -30.9, "m4": -24.8, "m5": -27.3, "rise": -30.5, "m6": -27.9}  # solved by solve_lie_pitch.py
+DEER_FOLD = ((68, -175), (82, 0))
+DEER_LIE_PITCH = {"m0": -1.3, "k1": -8.0, "m1": -18.0, "k2": -18.3, "m2": -21.4, "front": -26.1, "m3": -32.0, "half": -34.8, "m4": -28.7, "m5": -31.3, "rise": -34.3, "m6": -31.0}  # solved by solve_lie_pitch.py
 
 
 def _deer_lie():  # 14 s: kneel, lie, rest and look, rise (hind legs first)
