@@ -1057,6 +1057,30 @@ strafeSubject.bowModules.StrafeYaw = strafeSubject.strafe
 for _, case in ipairs(require("./shared/StrafeYawCases")) do
 	table.insert(suites, { case = case, subject = strafeSubject })
 end
+-- Library movement clips: the pure choice, the real client script on the real clips, and the server switch.
+local movementSubject = table.clone(strafeSubject)
+movementSubject.clips = loadPure("src/shared/Eldoria/MovementClips.luau", "MovementClips")
+movementSubject.registry = table.clone(animationRegistry)
+movementSubject.registry.clip = function(id: any): any
+	return animationRegistry.clip(id, function(name: string): any
+		return loadPure("src/shared/Eldoria/AnimationClips/" .. name .. ".luau", name)
+	end)
+end
+movementSubject.races = raceData
+movementSubject.adapter = survivorCoreAdapter
+movementSubject.throw = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow")
+movementSubject.movementModules = {
+	AnimationRegistry = movementSubject.registry,
+	MovementClips = movementSubject.clips,
+	PoseSample = poseSample,
+	RaceData = raceData,
+	RangedWeapon = strafeSubject.bowModules.RangedWeapon,
+	SpearThrow = movementSubject.throw,
+	SwingObserver = raceSubject.modules.SwingObserver,
+}
+for _, case in ipairs(require("./shared/MovementClipsCases")) do
+	table.insert(suites, { case = case, subject = movementSubject })
+end
 -- The four sword guards of the directional melee prototype through all the scripts above.
 for _, case in ipairs(require("./shared/SwordGuardCases")) do
 	table.insert(suites, { case = case, subject = strafeSubject })
