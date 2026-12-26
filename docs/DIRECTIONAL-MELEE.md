@@ -57,6 +57,9 @@ raise time. This is checked on every hit and every 0.1 s.
 While the sword guard is up, the character attribute `EldoriaGuardDir` holds its direction, otherwise nil. It is set on the
 intent and on the tick. `EldoriaBlocking` stays false: it means the shield.
 
+While a shield is up, `EldoriaBlockDir` holds the direction in the same way (same throttle and latch, `left` before the first
+one). It is for display only: the shield still stops every direction. It is cleared together with `EldoriaBlocking`.
+
 `EldoriaBlockSeq` and `EldoriaGuardBreakSeq` rise for sword blocks too. They also drive the shield feedback in
 `EldoriaHitFeedback`, so a sword block shows the shield's sparks for now, but both sides hear its own cue `swordBlock`. The
 attacker's swing bounces back ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md#outcome-of-a-hit-attacker-and-victim)).
@@ -72,7 +75,7 @@ mouse is locked for aiming, and forgets the direction on a free cursor, an open 
 outlined chevrons around the screen centre show the direction while a one-handed sword is held: the chosen one gold and
 larger, the others 65 % transparent. The ring radius is 11 % of the window height, between 70 and 130 pixels, so that it
 stays clear of the own character. It hides while the block button is held with a worn shield, because a shield stops every
-direction.
+direction, except for an Orc who does not sneak: his shield block shows the direction.
 
 **Attack.** A click with a one-handed sword sends `MeleeIntent(direction)` and never `CombatSwing`. With a free cursor or
 inside the swing time the click does nothing and is not buffered.
@@ -109,8 +112,15 @@ server's hit time does not change. Like every directional clip they need the Ser
   between `TrailOff` and `End`; `run.ownLegs` does the same for legs and pelvis over the combat stance. Walking eases the legs
   back to the walk cycle, sneaking all of it, a cancelled or blocked swing fades both. The race lean is skipped.
 - Every neutral end is the pose below the swing, so a clip starts and ends in whatever stance the Orc has.
-- `OrcSwordPoses.blocks` holds the four approved block poses as data. No script shows them yet: a raised shield still has
-  one pose for every direction.
+- **Shield block per direction** (`OrcSwordPoses.blocks`, `EldoriaMovementPose`, order 160). While `EldoriaBlocking` and
+  `EldoriaBlockDir` are set, an Orc with a one-handed sword and a worn shield who does not sneak takes the approved
+  whole-body pose of that direction, for the own and every other character. Every other race, axes and sneaking keep the one
+  block pose. The chest is given in root space, so strafing turns the hips but not chest, shield and sword; legs and pelvis
+  show the pose only while standing. A change of direction takes 0.12 s; the last direction stays while the block fades.
+- Known in the block poses (offline model, worst of the four Orc bodies): the held `overhead` lets the sword cut 0.13 studs
+  into the head box. The change between `left` and `overhead` cuts up to 0.51 studs into the head and, standing, 0.51 below
+  the ground, between `left` and `right` up to 0.28 into the head; raising or lowering `left` goes up to 0.35 below the
+  ground. Pinned in `OrcBlockPoseCases`.
 - Orcs hold one-handed swords 20 degrees farther forward (`WeaponGrips.raceOverride`, `RaceToolGrip` on the server; the Tool
   attribute `EldoriaGripTurn` publishes the turn). Every other sword clip, the guard and the four sword blocks turn the wrist
   back by it, so their blade directions stay. Other authored template grips and enemies keep their grip.
@@ -177,9 +187,9 @@ swing that was already running when a character is first seen is not shown.
 ## Code
 
 `src/shared/Eldoria/DirectionalMeleeConfig.luau` (switch), `DirectionalMeleeRules.luau` (rules), `DirectionIntent.luau`
-(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
+(mouse direction), `DirectionalSwing.luau` (clip per direction, attribute), `OrcSwordPoses.luau` (the Orc's clips and shield blocks), `DirectionalPoseData.luau` (the clips and guards), `src/client/DirectionInput.luau` (sampler and marker),
 `EldoriaCombat`, `EldoriaBlock`, `EldoriaSwingObserver`, `EldoriaMovementPose` and `MeleeAnimator` in the same folder,
 `src/shared/SurvivorCore/systems/Combat.luau` (attack), `Movement.luau` and `BlockProvider.luau` in the same folder (guard), `src/server/EldoriaSurvivorCorePort.luau` (wiring),
 `src/server/EldoriaServer.server.luau` (a raised guard ends a healing use). Tests: `DirectionalMeleeCases`,
-`OrcSwordPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
+`OrcSwordPoseCases`, `OrcBlockPoseCases`, `DirectionalClientCases`, `DirectionalPoseCases`, `ShieldStrikeCases`, `SwordGuardCases`, `SwingObserverCases`, `MovementPoseCases`, `DirectionalSwingCases`, `MovementBehaviourCases`,
 `PortMovementCases`, `BlockRulesCases` and `HealingCases` in `tests/shared`.

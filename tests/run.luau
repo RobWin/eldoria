@@ -597,6 +597,7 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			dash = dodgeDash,
 			driver = meleePoseDriver,
 			directional = directionalPoseData,
+			orc = orcSwordPoses,
 			rules = directionalMeleeRules,
 			items = catalog,
 			melee = meleePoseSubject.poses,
@@ -1018,6 +1019,10 @@ for _, case in ipairs(require("./shared/StrafeYawCases")) do
 end
 -- The four sword guards of the directional melee prototype through all the scripts above.
 for _, case in ipairs(require("./shared/SwordGuardCases")) do
+	table.insert(suites, { case = case, subject = strafeSubject })
+end
+-- The Orc's shield block per direction through the same scripts.
+for _, case in ipairs(require("./shared/OrcBlockPoseCases")) do
 	table.insert(suites, { case = case, subject = strafeSubject })
 end
 

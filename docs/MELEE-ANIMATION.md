@@ -592,6 +592,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
 | 150 | block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; without a shield relative to the upper torso, with one the race's block, forward in root space |
+| 160 | shield block of the Orc per direction | all | `below` to the pose of `EldoriaBlockDir`, legs and Root only while standing, UpperTorso in root space; see [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#client) |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
 - Crouch while `EldoriaSneaking` is true. The bones and joint offsets are measured from the character when the layer
@@ -622,7 +623,8 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   velocity above 2 studs/s, otherwise backward.
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
-- Block while `EldoriaBlocking` is true, for every player. With a worn shield it is the block of the race (below); the
+- Block while `EldoriaBlocking` is true, for every player. With a worn shield it is the block of the race (below), for a standing
+  Orc with a one-handed sword the pose of its direction (order 160); the
   plain block without one is unchanged: the left forearm lies across the chest. The shield disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
   `rotation` of its `EquipmentVisualDefs` part (applied to `part.CFrame` and `weld.C0` in `EquipmentVisuals`), so its
   face points along the limb's Z axis: forward at rest, not a thin stick seen from the front. The block pose

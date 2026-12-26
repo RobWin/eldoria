@@ -5,7 +5,8 @@
 	arm raised as long as it is set; with a worn shield, ShieldWatch, in the block of the race) and EldoriaDodgeSeq (one
 	roll per increase; Until/Duration gate freshness and length like the dash in EldoriaDodge). EldoriaGuardDir (the sword
 	guard of the directional prototype, docs/DIRECTIONAL-MELEE.md) moves the SWORD arm into the guard of that direction
-	(DirectionalPoseData.guards) and leaves the left arm in the stance. Nothing is sent to the server and no gameplay
+	(DirectionalPoseData.guards) and leaves the left arm in the stance. EldoriaBlockDir (display only) gives the shield
+	block of an Orc with a one-handed sword a whole-body pose per direction (OrcSwordPoses.blocks). Nothing is sent to the server and no gameplay
 	value is changed. Joint Transforms do not replicate, so each client poses all characters itself through the one CharacterJointWriter per character (forCharacter).
 
 	The combat stance: while a race guard shows (EldoriaRaceGuard, writer:stance()) and the character stands still on the
@@ -14,7 +15,7 @@
 
 	Layers: crouch upper body (order 50, under the melee swing), crouch root and legs (110, over it; solved once per
 	frame in the step of the upper layer, sneak walk from the replicated root velocity, shallower during a deep swing),
-	block: shield arm or sword arm (150), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured
+	block: shield arm or sword arm (150), the Orc's directional shield block (160), roll (200). The pose maths is in shared/Eldoria/MovementPose; bodies are measured
 	each time a layer starts.
 	The roll is VISUAL ONLY: it lasts 0.4 - 0.6 s, longer than the 0.35 s i-frames and the 0.25 s dash.
 	Death stops the layers without restoring the upright pose (writer rule); EldoriaDeathRagdoll takes over.
@@ -29,6 +30,7 @@ local MovementPose = require(Eldoria:WaitForChild("MovementPose"))
 local DodgeDash = require(Eldoria:WaitForChild("DodgeDash"))
 local DirectionalMeleeRules = require(Eldoria:WaitForChild("DirectionalMeleeRules"))
 local DirectionalPoseData = require(Eldoria:WaitForChild("DirectionalPoseData"))
+local OrcSwordPoses = require(Eldoria:WaitForChild("OrcSwordPoses"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local RaceGuard = require(Eldoria:WaitForChild("RaceGuard"))
 local writerModule = script.Parent:WaitForChild("CharacterJointWriter", 10)
@@ -43,6 +45,7 @@ local ShieldWatch = require(shieldModule)
 local SNEAK_ATTRIBUTE = "EldoriaSneaking"
 local BLOCK_ATTRIBUTE = "EldoriaBlocking"
 local GUARD_DIRECTION_ATTRIBUTE = "EldoriaGuardDir"
+local BLOCK_DIRECTION_ATTRIBUTE = "EldoriaBlockDir"
 local RACE_ATTRIBUTE = "RaceId"
 local SEQ_ATTRIBUTE = "EldoriaDodgeSeq"
 local UNTIL_ATTRIBUTE = "EldoriaDodgeUntil"
@@ -77,6 +80,15 @@ for direction, poses in pairs(DirectionalPoseData.guards) do
 	for key, pose in pairs(poses) do
 		GUARDS[direction][key] = MovementPose.limb(pose)
 	end
+end
+
+local BLOCKS = {} -- [direction][part] = CFrame of the Orc's shield blocks: joint values, the UpperTorso in root space
+for direction, poses in pairs(OrcSwordPoses.blocks) do
+	BLOCKS[direction] = {}
+	for key, pose in pairs(poses) do
+		BLOCKS[direction][key] = CFrame.new(pose.x or 0, pose.y or 0, pose.z or 0) * MovementPose.limb(pose)
+	end
+	BLOCKS[direction].UpperTorso = BLOCKS[direction].LowerTorso.Rotation * BLOCKS[direction].UpperTorso
 end
 
 local sessions = {} -- [player] = session of the current character
@@ -175,6 +187,9 @@ local function stopBlock(session)
 	session.block = nil
 	if block then
 		block.body.writer:removeLayer(block.layer)
+		if block.full then
+			block.body.writer:removeLayer(block.full.layer)
+		end
 	end
 end
 
@@ -197,19 +212,40 @@ local function legsWanted(character)
 	return character:GetAttribute(SNEAK_ATTRIBUTE) == true or (CharacterJointWriter.stanceOf(character))
 end
 
+local function holdsOneHandedSword(character)
+	local tool = character:FindFirstChildOfClass("Tool")
+	local itemId = tool and tool:GetAttribute(ITEM_ATTRIBUTE)
+	return DirectionalMeleeRules.isOneHandedSword(itemId and ItemData.Get(itemId))
+end
+
 -- The guard direction to show, or nil: only with a one-handed sword in the hand (the attribute can outlive the Tool shortly).
 local function guardOf(character)
 	local direction = character:GetAttribute(GUARD_DIRECTION_ATTRIBUTE)
 	if direction == nil or not GUARDS[direction] then
 		return nil
 	end
-	local tool = character:FindFirstChildOfClass("Tool")
-	local itemId = tool and tool:GetAttribute(ITEM_ATTRIBUTE)
-	return if DirectionalMeleeRules.isOneHandedSword(itemId and ItemData.Get(itemId)) then direction else nil
+	return if holdsOneHandedSword(character) then direction else nil
 end
 
 local function isShielding(character)
 	return character:GetAttribute(BLOCK_ATTRIBUTE) == true
+end
+
+-- The direction of the Orc's whole-body shield block, or nil: today's block (another race, no one-handed sword, sneaking).
+local function fullBlockOf(session)
+	local character = session.character
+	local direction = character:GetAttribute(BLOCK_DIRECTION_ATTRIBUTE)
+	if
+		direction == nil
+		or not BLOCKS[direction]
+		or not isShielding(character)
+		or character:GetAttribute(RACE_ATTRIBUTE) ~= "Orc"
+		or character:GetAttribute(SNEAK_ATTRIBUTE) == true
+		or not session.shield.equipped
+	then
+		return nil
+	end
+	return if holdsOneHandedSword(character) then direction else nil
 end
 
 local function isBlocking(character)
@@ -243,7 +279,7 @@ local function awaitBody(session)
 	end)
 end
 
--- The combat stance may show: standing still on the ground, no roll, no swing that began while walking (its raise does
+-- The combat stance may show (crouch: anything with body and gait): standing still on the ground, no roll, no swing that began while walking (its raise does
 -- not keep the weapon off the ground for a lower pelvis).
 local function standing(session, crouch, humanoid, velocity)
 	local swing = crouch.body.writer:swing()
@@ -388,13 +424,16 @@ local function shieldShare(session)
 	return if session.shield.equipped then 1 else 0
 end
 
--- Orientation of the UpperTorso in root space as the writer composes it in this frame. Without the turn of a roll: the
--- arm rolls with the body instead of turning against it.
+-- Orientation of the LowerTorso in root space as the writer composes it in this frame. Without the turn of a roll: chest
+-- and arm roll with the body instead of turning against it.
+local function pelvisOf(session, body)
+	local pelvis = body.writer:composed(body.joints.LowerTorso).Rotation
+	return if session.roll then session.roll.frame.root.Rotation:Inverse() * pelvis else pelvis
+end
+
+-- The same for the UpperTorso.
 local function torsoOf(session, body)
-	local torso = body.writer:composed(body.joints.LowerTorso).Rotation
-	if session.roll then
-		torso = session.roll.frame.root.Rotation:Inverse() * torso
-	end
+	local torso = pelvisOf(session, body)
 	local waist = body.joints.UpperTorso
 	return if waist then torso * body.writer:composed(waist).Rotation else torso
 end
@@ -450,6 +489,96 @@ local function blockWeight(block, key)
 	return block.weight * (1 - side)
 end
 
+-- ----- The Orc's shield block per direction: the whole body, over the plain block -----
+
+local LEG_PARTS = {}
+for _, part in ipairs(MovementPose.PARTS) do
+	LEG_PARTS[part.key] = part.lower or nil -- the pelvis too
+end
+
+-- Shown pose of a part (the UpperTorso in root space), on its way from the former direction.
+local function fullPose(full, key)
+	local target = BLOCKS[full.direction][key]
+	return if full.former then full.former[key]:Lerp(target, MovementPose.ease(full.turn)) else target
+end
+
+-- How far the layer takes a part: legs and pelvis only while standing.
+local function fullWeight(full, key)
+	return if LEG_PARTS[key] then full.weight * full.legs else full.weight
+end
+
+local function addFullLayer(session, block)
+	local full, body = block.full, block.body
+	full.layer = body.writer:addLayer({
+		order = MovementPose.FULL_BLOCK_ORDER,
+		joints = body.joints,
+		skip = function(key)
+			if fullWeight(full, key) > 0 then
+				return false
+			end
+			full.ways[key] = nil
+			return true
+		end,
+		legs = function()
+			return full.weight * full.legs
+		end,
+		apply = function(key, below)
+			local target = fullPose(full, key)
+			-- The chest stays on the aim whatever the hips do. The pelvis must never ask for the chest: a cycle.
+			if key == "UpperTorso" then
+				target = MovementPose.fromRoot(pelvisOf(session, body), target)
+			end
+			local shown
+			shown, full.ways[key] =
+				MovementPose.steadyLerp(below, target, fullWeight(full, key), full.ways[key])
+			return shown
+		end,
+	})
+end
+
+-- Runs in the step of the block, so every reason to start or end the pose (attributes, Tool, shield, race) is seen without
+-- an event of its own. The last direction stays while it fades out.
+local function fullBlockFrame(session, block, dt)
+	local direction, full = fullBlockOf(session), block.full
+	if not full then
+		if not direction then
+			return
+		end
+		full = {
+			weight = 0,
+			legs = 0,
+			gait = MovementPose.newGait(),
+			direction = direction,
+			former = nil,
+			turn = 1,
+			ways = {}, -- [part] = the way round it fades (MovementPose.steadyLerp)
+		}
+		block.full = full
+		addFullLayer(session, block)
+	end
+	local humanoid, root = living(session.character)
+	local velocity, look = root.AssemblyLinearVelocity, root.CFrame.LookVector
+	local move = MovementPose.toRootSpace({ x = velocity.X, z = velocity.Z }, { x = look.X, z = look.Z })
+	full.gait.air = MovementPose.stepAir(full.gait.air, move.x, velocity.Y, move.z, dt)
+	local still = standing(session, { body = block.body, gait = full.gait }, humanoid, velocity)
+	local legs = if still then 1 else 0
+	full.legs = if full.weight <= 0 then legs else MovementPose.approach(full.legs, legs, dt, WEIGHT_TIME)
+	if direction and direction ~= full.direction then
+		local shown = {}
+		for key in pairs(BLOCKS[direction]) do
+			shown[key] = fullPose(full, key)
+		end
+		full.former, full.turn, full.direction = shown, 0, direction
+	end
+	if full.former then
+		full.turn = MovementPose.slide(full.turn, 1, dt, TURN_TIME)
+		if full.turn >= 1 then
+			full.former = nil
+		end
+	end
+	full.weight = MovementPose.approach(full.weight, if direction then 1 else 0, dt, WEIGHT_TIME)
+end
+
 local function blockFrame(session, block)
 	if session.block ~= block then
 		return
@@ -476,6 +605,7 @@ local function blockFrame(session, block)
 	end
 	holdGuard(session, block, guard, dt)
 	turnGuard(block, guard, dt)
+	fullBlockFrame(session, block, dt)
 	if not blocking and block.weight <= 0 then
 		stopBlock(session)
 	end
@@ -528,6 +658,7 @@ function startBlock(session, weight, former)
 		turn = if former then former.turn else 1,
 		tool = if former then former.tool else character:FindFirstChildOfClass("Tool"),
 		hold = if former then former.hold else 1,
+		full = former and former.full, -- the Orc's directional shield block: { weight, legs, gait, direction, former, turn, ways, layer }
 		clock = os.clock(),
 	}
 	session.block = block
@@ -558,6 +689,9 @@ function startBlock(session, weight, former)
 			return MovementPose.applyBlock(shown, key, below, target, block.share)
 		end,
 	})
+	if block.full then
+		addFullLayer(session, block)
+	end
 end
 
 -- ========================= Roll =========================

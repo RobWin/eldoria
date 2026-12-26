@@ -12,7 +12,8 @@
 	(MouseAim.shouldLockCursor), which stays the only owner of MouseBehavior. The first frame after a relock is skipped:
 	its delta still belongs to the free cursor. Every loss of the lock and every new character forgets the direction.
 	The marker is a ring of four chevrons around the screen centre, wide enough to stay clear of the own character; its
-	radius follows the height of the window. It shows while a one-handed sword is held. A worn shield stops every direction, so it hides while blocking then.
+	radius follows the height of the window. It shows while a one-handed sword is held. A worn shield stops every direction, so it hides while
+	blocking then, except for a standing Orc: his shield block shows the direction (EldoriaMovementPose).
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -81,12 +82,17 @@ local function living(character)
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
+-- The shield block of an Orc has a pose per direction, but not while he sneaks.
+local function showsBlockDirection(character)
+	return character:GetAttribute("RaceId") == "Orc" and character:GetAttribute("EldoriaSneaking") ~= true
+end
+
 local function markerWanted(character)
 	local tool = character:FindFirstChildOfClass("Tool")
 	local itemId = tool and tool:GetAttribute("_ItemId")
 	return itemId ~= nil
 		and DirectionalMeleeRules.isOneHandedSword(ItemData.Get(itemId))
-		and not (guarding and ShieldWatch.wears(character))
+		and not (guarding and ShieldWatch.wears(character) and not showsBlockDirection(character))
 end
 
 local function release()
