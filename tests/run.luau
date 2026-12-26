@@ -3494,6 +3494,12 @@ for _, case in ipairs(require("./shared/KitRulesCases")) do
 	})
 end
 
+-- Bandit kit: generated manifest, every slot of it.
+local banditManifest = loadPure("src/server/KitManifestBandit.luau", "KitManifestBandit")
+for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
+	table.insert(suites, { case = case, subject = { rules = kitRules, manifest = banditManifest } })
+end
+
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
 local rosterManifest = loadPure("src/server/RosterManifest.luau", "RosterManifest")
 local figureSubject = {
@@ -3510,12 +3516,16 @@ local figureSubject = {
 					Parent = {
 						RosterManifest = rosterManifest,
 						KitManifest = kitManifest,
+						KitManifestBandit = banditManifest,
 						KitRules = kitRules,
 					},
 				},
 				require = function(module: any): any
 					assert(
-						module == rosterManifest or module == kitManifest or module == kitRules,
+						module == rosterManifest
+							or module == kitManifest
+							or module == banditManifest
+							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
 					)
 					return module
@@ -3526,6 +3536,9 @@ local figureSubject = {
 	end,
 	manifest = rosterManifest,
 	kitManifest = kitManifest,
+	banditManifest = banditManifest,
+	kitRules = kitRules,
+	loadSource = armSwingSubject.load,
 	lookData = lookData,
 	roblox = roblox,
 	wear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {

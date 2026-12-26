@@ -2160,6 +2160,7 @@ local cases: { Case } = {
 				["103674516194980"] = true, -- wildlife creatures-rabbit-v1, assets/catalog/roblox-asset-ids.md
 				["81354793632023"] = true, -- wildlife creatures-wolf-v1, assets/catalog/roblox-asset-ids.md
 				["118775841628654"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
+				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

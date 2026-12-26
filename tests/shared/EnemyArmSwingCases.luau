@@ -325,6 +325,46 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "armswing: a bandit captain figure holds the boss mace, a bandit figure a weapon of its spawn",
+		run = function(s)
+			local server = s.read(SERVER)
+			local source = slice(server, "local function gripRotation(", "\nlocal function prototypeGrip(")
+				.. slice(server, "local function attachFigureWeapon(", "\nend\n")
+			local function held(config: any, x: number): string
+				local model, used = s.roblox.Instance.new("Model"), ""
+				local hand = s.roblox.Instance.new("Part")
+				hand.Name = "RightHand"
+				hand.Parent = model
+				local anchor = s.roblox.Instance.new("Attachment")
+				anchor.Name = "RightGripAttachment"
+				anchor.Parent = hand
+				s.load(source .. "end\nreturn attachFigureWeapon", {
+					Instance = s.roblox.Instance,
+					CFrame = s.roblox.CFrame,
+					WeaponGrips = s.grips,
+					WeaponDefs = s.defs,
+					EnemyWeapons = s.weapons,
+					warn = error,
+					buildEnemyWeapon = function(holder: any, itemId: string): (any, any)
+						used = itemId
+						local handle = s.roblox.Instance.new("Part")
+						handle.Name = "Handle"
+						handle.Parent = holder
+						return handle, gripFor(s, itemId)
+					end,
+				})(model, config, s.roblox.Vector3.new(x, 0, 5))
+				check(model:FindFirstChild("RightGrip", true), "welded to the hand")
+				return used
+			end
+			for x = 0, 200, 10 do
+				local captain = { Template = "Bandit", Name = "Bandit Captain", Boss = true }
+				check(held(captain, x) == "HammerBanditMace", "captain at " .. x)
+				local bandit = held({ Template = "Bandit", Name = "Bandit" }, x)
+				check(table.find(s.weapons.BY_TEMPLATE.Bandit, bandit), "bandit at " .. x)
+			end
+		end,
+	},
+	{
 		name = "armswing: the giants hold the weapon in the right Claw or Arm, welded to Body, without a swing",
 		run = function(s)
 			for _, giant in ipairs(GIANTS) do
