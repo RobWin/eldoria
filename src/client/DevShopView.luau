@@ -1,7 +1,11 @@
 --!strict
 -- Studio-only TEST SHOP window and tester drawer (docs/PLAYTEST-SHOP.md). Builds Instances only; it
 -- never calls the server itself. Icons are composed from Frames, so no asset ids are needed.
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- Open panels with this tag free the mouse cursor (EldoriaMovement).
+local CURSOR_TAG = "EldoriaCursorPanel"
 
 local UiTheme = require(ReplicatedStorage:WaitForChild("Eldoria"):WaitForChild("UiTheme")) :: any
 
@@ -11,7 +15,7 @@ local BUY_GREEN = Color3.fromRGB(90, 130, 80)
 
 local POLICY_ORDER = { "allowed", "restricted", "lookupFails" }
 local POLICY_TEXT: { [string]: string } = {
-	allowed = "erlaubt",
+	allowed = "echte Abfrage, nicht verschaerft",
 	restricted = "eingeschraenkt",
 	lookupFails = "Abfrage schlaegt fehl",
 }
@@ -196,6 +200,9 @@ function View.new(options: any): any
 		Name = "DevShopGui",
 		ResetOnSpawn = false,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		-- Same insets as the realm button (EldoriaRealmExit), so the right-hand column lines up with it.
+		ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets,
+		DisplayOrder = 25,
 	}, options.parent)
 
 	-- Shop window -----------------------------------------------------------------------------------
@@ -212,11 +219,12 @@ function View.new(options: any): any
 	window.BackgroundColor3 = Color3.new(1, 1, 1)
 	local titleBar = window:FindFirstChild("TitleBar") :: Frame
 	titleBar.BackgroundColor3 = Color3.new(1, 1, 1)
+	CollectionService:AddTag(window, CURSOR_TAG)
 	local windowScale = make("UIScale", {}, window)
 	local close = closeButton(window)
 
-	local subtitle = label(content, 14, 6, 500, 18, 13, DIM, Enum.Font.GothamMedium)
-	subtitle.Text = "TEST SHOP - no Robux, nothing is saved"
+	local subtitle = label(content, 14, 6, 740, 18, 13, GOLD, Enum.Font.GothamBold)
+	subtitle.Text = "TEST SHOP - simulated approval, no Robux is spent, nothing is saved"
 
 	local tabs: { [string]: { button: TextButton, stroke: UIStroke, marker: Frame } } = {}
 	for index, entry in presentation.categories do
@@ -296,9 +304,11 @@ function View.new(options: any): any
 	confirm.BackgroundColor3 = BUY_GREEN
 
 	-- HUD button, same style as the game's Inventory / Crafting buttons -----------------------------
+	-- Right-hand column above the realm button (bottom right, 170 x 36, EldoriaRealmExit); the
+	-- bottom-left row (Inventory, Crafting) and the centred hotbar stay free.
 	local openButton = make("TextButton", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 14, 1, -14),
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -14, 1, -58),
 		Size = UDim2.fromOffset(120, 36),
 		BackgroundColor3 = rgb(palette.background),
 		BackgroundTransparency = 0.1,
@@ -315,16 +325,17 @@ function View.new(options: any): any
 	local SLATE = Color3.fromRGB(28, 36, 52)
 	local toolsButton = button(gui, 0, 0, 160, 32, "Tester-Werkzeuge")
 	toolsButton.AnchorPoint = Vector2.new(1, 1)
-	toolsButton.Position = UDim2.new(1, -12, 1, -14)
+	toolsButton.Position = UDim2.new(1, -14, 1, -102)
 	toolsButton.BackgroundColor3 = SLATE
 	toolsButton.TextColor3 = ORANGE
 	toolsButton.Font = Enum.Font.Code
 	stroke(toolsButton, ORANGE, 2)
 	local drawer = box(gui, 0, 0, 340, 460, SLATE)
 	drawer.AnchorPoint = Vector2.new(1, 1)
-	drawer.Position = UDim2.new(1, -12, 1, -54)
+	drawer.Position = UDim2.new(1, -14, 1, -142)
 	drawer.Visible = false
 	drawer.ZIndex = 30
+	CollectionService:AddTag(drawer, CURSOR_TAG)
 	stroke(drawer, ORANGE, 2)
 	local drawerScale = make("UIScale", {}, drawer)
 	local function toolButton(y: number): TextButton
@@ -603,7 +614,7 @@ function View.new(options: any): any
 			return
 		end
 		windowScale.Scale = math.min(1, (size.X - 16) / WINDOW_WIDTH, (size.Y - 16) / WINDOW_HEIGHT)
-		drawerScale.Scale = math.min(1, (size.X - 24) / 340, (size.Y - 70) / 460)
+		drawerScale.Scale = math.min(1, (size.X - 28) / 340, (size.Y - 160) / 460)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	fit()

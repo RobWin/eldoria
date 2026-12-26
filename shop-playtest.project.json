@@ -24,20 +24,20 @@
       }
     },
     "ServerScriptService": {
-      "DevShop": { "$path": "tests/playtest/DevShop.server.luau" },
-      "DevShopModules": {
-        "$className": "Folder",
-        "DevShopSession": { "$path": "tests/playtest/DevShopSession.luau" },
-        "PolicyGate": { "$path": "src/server/PolicyGate.luau" },
-        "ProductCatalog": { "$path": "src/server/ProductCatalog.luau" },
-        "ReceiptLedger": { "$path": "src/server/ReceiptLedger.luau" }
-      }
+      "$className": "ServerScriptService",
+      "EldoriaDevShop": { "$path": "src/server/EldoriaDevShop.server.luau" },
+      "DevShopSession": { "$path": "src/server/DevShopSession.luau" },
+      "DevShopPolicy": { "$path": "src/server/DevShopPolicy.luau" },
+      "DevShopCape": { "$path": "src/server/DevShopCape.luau" },
+      "PolicyGate": { "$path": "src/server/PolicyGate.luau" },
+      "ProductCatalog": { "$path": "src/server/ProductCatalog.luau" },
+      "ReceiptLedger": { "$path": "src/server/ReceiptLedger.luau" }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "DevShop": { "$path": "tests/playtest/DevShop.client.luau" },
-        "DevShopPresentation": { "$path": "tests/playtest/DevShopPresentation.luau" },
-        "DevShopView": { "$path": "tests/playtest/DevShopView.luau" },
+        "EldoriaDevShop": { "$path": "src/client/EldoriaDevShop.client.luau" },
+        "DevShopPresentation": { "$path": "src/client/DevShopPresentation.luau" },
+        "DevShopView": { "$path": "src/client/DevShopView.luau" },
         "UiKit": { "$path": "src/client/UiKit.luau" }
       }
     }
