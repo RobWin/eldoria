@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-crown-gable",
+  "summary": "Central crown of the facade, 52 x 48: stepped gable over a great diamond window with the kit's knot tracery and three tall lights.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "wall",
+    "window"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom centre on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

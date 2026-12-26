@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-platform-slim",
+  "summary": "Deck sector of the neighbour tree, 30 degrees.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "platform"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; radius 16 from the neighbour axis, deck surface. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

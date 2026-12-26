@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-floor-slab",
+  "summary": "Forecourt paving 26 x 20: flagstones in a dressed border with an inlaid diamond. Twelve cover the terrace.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "floor",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre, walking surface at z = 0. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

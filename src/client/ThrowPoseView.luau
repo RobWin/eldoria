@@ -9,7 +9,7 @@
 	  view.start(character, remote?)  the own throw from its first key, then HOLDS at the release until accept() or fade();
 	                                  remote: another player's throw, already accepted, blended into the wind-up. Returns
 	                                  false when there is no pose: no joints (another body), dead, too many or too far away
-	                                  (the client calls accept() when it sends the throw, not when the server answers)
+	                                  (the client calls accept() when the own SpearShot or an accepting answer arrives)
 	  view.accept(character)          the follow-through of a held throw; without a held one it does nothing
 	  view.fade(character)            back to the pose below
 	  view.stop(character)            at once

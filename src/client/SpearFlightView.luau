@@ -3,7 +3,7 @@
 	only: the server decided the hit and moved the spear before it sent the path; nothing here is reported back. The
 	maths is the pure module ShotPath, as for the arrows (BowArrowView).
 
-	Requiring the module does nothing. SpearFlightView.start(onImpact?) returns a view:
+	Requiring the module does nothing. SpearFlightView.start(onImpact?, meshOf?) returns a view:
 	  view.show(payload, from?, released?)  shows one flight { path, speed, itemId, blocked? }; an unusable or too distant one is
 	                      ignored. from = where the throwing hand is: the spear leaves it and joins the path, whose end
 	                      always counts. released = true: from is the hand of the own release, carried along with the
@@ -13,7 +13,8 @@
 	onImpact(position, blocked, userId) is called when a spear reaches the end of its path, not when it is removed earlier.
 	blocked = true when the server said that a shield stopped it (exactly `true` in the payload); userId = its thrower.
 
-	The spear is built from WeaponDefs.prototypeParts, also for items with a mesh. At most MAX_ACTIVE at once: one more
+	meshOf(itemId) returns a new part with the real mesh of the item (WeaponVisualCache.get) or nil; without one the spear
+	is built from WeaponDefs.prototypeParts. At most MAX_ACTIVE at once: one more
 	removes the oldest. A spear is destroyed at the end of its path and nothing can be picked up
 	here: the stuck spear is the server's ground bag, which appears when the flight is over. The frame listener exists only while something flies. Not run in Studio.
 ]]
@@ -55,6 +56,18 @@ local function spearOf(itemId)
 	return item, specs
 end
 
+-- The real mesh as the one part of the flight, its grip as in the hand (tip to -Z, as every code mesh); nil without one.
+local function fromMesh(mesh, itemId)
+	if not mesh then
+		return nil, nil, nil
+	end
+	local model = Instance.new("Model")
+	model.Name = "EldoriaSpearShot"
+	mesh.Parent = model
+	local entry = WeaponDefs.codeMeshEntry(WeaponDefs.byId[itemId])
+	return model, { { part = mesh, offset = CFrame.identity } }, entry and entry.gripPosZ
+end
+
 -- An unparented Model of anchored parts, and the list { part, offset } to move them. The spear points to -Z.
 local function build(item, specs)
 	local model = Instance.new("Model")
@@ -80,12 +93,12 @@ end
 
 -- From the start of the path to the middle of a spear held in the hand at `from`, or nil when that is no usable start.
 -- The hand holds the spear gripPosZ behind its middle.
-local function handOffset(from, path, speed, itemId, limit)
+local function handOffset(from, path, speed, gripPosZ, limit)
 	if typeof(from) ~= "Vector3" then
 		return nil
 	end
 	local _, direction = ShotPath.positionAt(path, speed, 0)
-	local offset = from + direction * WeaponGrips.getForItem("spear", itemId).gripPosZ - path[1]
+	local offset = from + direction * gripPosZ - path[1]
 	return if offset.Magnitude <= limit then offset else nil -- false for NaN
 end
 
@@ -107,7 +120,7 @@ local function joinOf(offset, path, speed)
 	return offset, ShotPath.duration(path, speed) * join / length
 end
 
-function SpearFlightView.start(onImpact)
+function SpearFlightView.start(onImpact, meshOf)
 	local active = {} -- oldest first: { model, parts, path, speed, startedAt, offset, joinTime, blocked, userId }
 	local connection = nil
 	local stopped = false
@@ -179,9 +192,13 @@ function SpearFlightView.start(onImpact)
 			table.remove(active, 1).model:Destroy()
 		end
 		local now = os.clock()
-		local model, parts = build(item, specs)
+		local model, parts, gripPosZ = fromMesh(meshOf and meshOf(payload.itemId), payload.itemId)
+		if not model then
+			model, parts = build(item, specs)
+		end
+		gripPosZ = gripPosZ or WeaponGrips.getForItem("spear", payload.itemId).gripPosZ
 		local limit = if released then SpearFlightView.MAX_OWN_OFFSET else SpearFlightView.MAX_OFFSET
-		local offset, joinTime = handOffset(from, shot.path, shot.speed, payload.itemId, limit), nil
+		local offset, joinTime = handOffset(from, shot.path, shot.speed, gripPosZ, limit), nil
 		if offset then
 			offset, joinTime = joinOf(offset, shot.path, shot.speed)
 		end

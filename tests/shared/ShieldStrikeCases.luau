@@ -448,6 +448,10 @@ case(
 					local client, character = fighter(s, raceId, body, "WoodenShield")
 					into(state, client, character)
 					for _, weaponType in ipairs(TYPES) do
+						local crouched = string.find(state, "crouched", 1, true) ~= nil
+						if raceId == "Orc" and weaponType == "swordDirectional" and not crouched then
+							continue -- upright he plays his own clip, measured by the clearance case of OrcSwordPoseCases
+						end
 						swings += 1
 						local low: { [string]: number } = {}
 						local function lower(key: string, value: number)
@@ -501,7 +505,7 @@ case(
 			end
 		end
 		report(failures)
-		expect(swings == 80, "2 clips in 4 states for 10 race bodies, got " .. swings)
+		expect(swings == 72, "2 clips in 4 states for 10 race bodies without the upright Orc, got " .. swings)
 	end
 )
 
@@ -663,6 +667,9 @@ case("client: the race lean turns to the side of the variant, for every race", f
 	for _, weaponType in ipairs(TYPES) do
 		local v = asVariant(s, weaponType)
 		for _, raceId in ipairs(race.RACES) do
+			if raceId == "Orc" and weaponType == "swordDirectional" then
+				continue -- a clip of his own without the race lean (OrcSwordPoseCases)
+			end
 			local client, character = fighter(s, raceId, nil, "WoodenShield")
 			stance.play(s, client, character, weaponType, STEP, function(now, t)
 				if t > v.driver.stepDuration() then

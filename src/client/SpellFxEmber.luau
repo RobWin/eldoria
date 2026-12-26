@@ -7,7 +7,7 @@
 --   cast     (windup)  : a core ball grows with overshoot, motes are sucked in, two counter-rotating rune rings turn
 --                        (on the ground when the caller passes context.groundY, else as sigils at the muzzle), light ramps.
 --   release            : short flash and recoil burst (no camera shake).
---   flight             : long lance (core, shell, head, halo), dense flame, two spiralling ribbons, embers with drag,
+--   flight             : tapered pointed lance (beams, small head and halo), dense flame, two spiralling ribbons, embers with drag,
 --                        thin smoke wake, moving light.
 --   impact   (burst)   : 2-3 frame flash, expanding shells, shockwave ring, stretched sparks, ballistic debris, fire that
 --                        lingers about a second, smoke column, camera shake, warm colour pulse, scorch (groundY only).
@@ -147,29 +147,87 @@ function SpellFxEmber.rig(b: any, d: any)
 	local tiny = V3(0.2, 0.2, 0.2)
 	local head = Core.addSolid(entry, "LanceHead", BALL, NEON, b.pal.core, CFrame.new(), tiny)
 	local halo = Core.addSolid(entry, "LanceHalo", BALL, NEON, b.pal.glow, CFrame.new(), tiny)
-	local lanceCore = Core.addSolid(entry, "LanceCore", BLOCK, NEON, b.pal.core, CFrame.new(), tiny)
-	local shell = Core.addSolid(entry, "LanceShell", BLOCK, NEON, b.pal.glow, CFrame.new(), tiny)
-	local function placeLance(cf: CFrame, grow: number, lengthGrow: number, now: number)
+	-- The body of the lance: tapered, camera-facing Beams on three attachments of the body part (tail, widest point,
+	-- point). Beam width is linear Width0 -> Width1, so every layer is two beams meeting at the widest point. The
+	-- untextured layers carry the look alone; the glow-textured layer only adds softness (a texture that fails to
+	-- load is invisible, nothing breaks).
+	local lz = EmberDefs.lance
+	local function lanceAttachment(name: string): Attachment
+		local at = Instance.new("Attachment")
+		at.Name = name
+		at.Parent = body
+		return at
+	end
+	local tailAt = lanceAttachment("LanceTail")
+	local midAt = lanceAttachment("LanceMid")
+	local tipAt = lanceAttachment("LanceTip")
+	type LanceBeam = { beam: Beam, mult: number, fromTail: boolean, alpha: number }
+	local lanceBeams: { LanceBeam } = {}
+	local layers = {
+		{ name = "LanceShell", mult = lz.shellWidth, texture = "", color = b.pal.glow, alpha = 0.55 },
+		{ name = "LanceCore", mult = lz.coreWidth, texture = "", color = b.pal.core, alpha = 0.05 },
+		{
+			name = "LanceGlow",
+			mult = lz.shellWidth * 1.4,
+			texture = EmberDefs.ownTextures.glowTex,
+			color = b.pal.glow,
+			alpha = 0.5,
+		},
+	}
+	for _, layer in ipairs(layers) do
+		for half = 1, 2 do
+			local beam = Instance.new("Beam")
+			beam.Name = layer.name .. (if half == 1 then "Back" else "Front")
+			beam.Attachment0 = if half == 1 then tailAt else midAt
+			beam.Attachment1 = if half == 1 then midAt else tipAt
+			beam.FaceCamera = true
+			beam.Segments = 1
+			beam.Texture = layer.texture
+			beam.TextureMode = Enum.TextureMode.Stretch
+			beam.LightEmission = 1
+			beam.LightInfluence = 0
+			beam.Color = ColorSequence.new(color3(layer.color), color3(layer.color))
+			beam.Width0, beam.Width1 = 0, 0
+			beam.Transparency = NumberSequence.new(1)
+			beam.Parent = body
+			table.insert(entry.toggles, beam)
+			table.insert(
+				lanceBeams,
+				{ beam = beam, mult = layer.mult, fromTail = half == 1, alpha = layer.alpha }
+			)
+		end
+	end
+	-- cf = the body frame (tip at its origin, the lance runs back along +Z); grow = overall size (may overshoot);
+	-- l = tail length behind the tip in studs.
+	local function placeLance(cf: CFrame, grow: number, l: number, now: number)
 		local g = math.max(0.05, grow)
 		local flick = if calm then 1 else 1 + 0.06 * math.sin(now * 37)
-		local l = length * math.max(0.02, lengthGrow)
-		local ball = width * 1.5 * g * flick
+		local ball = width * 0.55 * g * flick -- small: the point reaches beyond it
 		Core.placeSolid(entry, head, cf, V3(ball, ball, ball), 0.05)
-		local big = width * 3.4 * g
-		Core.placeSolid(entry, halo, cf, V3(big, big, big), 0.72)
-		Core.placeSolid(
-			entry,
-			lanceCore,
-			cf * CFrame.new(0, 0, l / 2),
-			V3(width * 0.38, width * 0.38, l),
-			0.05
-		)
-		local s = width * 0.95 * flick
-		Core.placeSolid(entry, shell, cf * CFrame.new(0, 0, l * 0.5), V3(s, s, l * 0.95), 0.55)
+		local big = width * 1.7 * g
+		Core.placeSolid(entry, halo, cf, V3(big, big, big), 0.8)
+		tailAt.Position = V3(0, 0, l)
+		midAt.Position = V3(0, 0, l * lz.midFrac)
+		tipAt.Position = V3(0, 0, -lz.tipExtend * g)
+		for index, item in ipairs(lanceBeams) do
+			local w = width * item.mult * g
+			local alpha = item.alpha
+			if not calm then
+				w *= 1 + lz.flickerWidth * math.sin(now * 41 + index * 1.7)
+				alpha = math.clamp(alpha + lz.flickerAlpha * math.sin(now * 29 + index * 2.3), 0, 1)
+			end
+			item.beam.Width0 = if item.fromTail then 0 else w
+			item.beam.Width1 = if item.fromTail then w else 0
+			item.beam.Transparency = NumberSequence.new(alpha)
+		end
 	end
+	-- Transparency, not Enabled: Core.setToggles would switch Enabled back on.
 	local function hideLance()
-		for _, part in ipairs({ head, halo, lanceCore, shell }) do
+		for _, part in ipairs({ head, halo }) do
 			part.Transparency = 1
+		end
+		for _, item in ipairs(lanceBeams) do
+			item.beam.Transparency = NumberSequence.new(1)
 		end
 	end
 
@@ -204,6 +262,23 @@ function SpellFxEmber.rig(b: any, d: any)
 		table.insert(entry.toggles, trail)
 		table.insert(trails, trail)
 		table.insert(ribbons, { a = a, c = c })
+	end
+	-- The trails must not record the staff tip's cast-pose sweep during the charge (an angular ribbon from the staff to the
+	-- flame). They are owned here, not by entry.toggles (Core.setToggles on a visibility change would switch them on),
+	-- and are enabled only in flight, while the lance is visible.
+	for _, trail in ipairs(trails) do
+		local at = table.find(entry.toggles, trail :: any)
+		if at ~= nil then
+			table.remove(entry.toggles, at)
+		end
+		trail.Enabled = false
+	end
+	local function setTrails(on: boolean)
+		for _, trail in ipairs(trails) do
+			if trail.Enabled ~= on then
+				trail.Enabled = on
+			end
+		end
 	end
 	local function placeRibbons(age: number, grow: number)
 		local radius = rs.radius * math.min(1, grow)
@@ -494,7 +569,8 @@ function SpellFxEmber.rig(b: any, d: any)
 			local cf = CFrame.lookAt(from, from + facing)
 			body.CFrame = cf
 			local pop = Layout.easeOutBack(u)
-			placeLance(cf, pop, Layout.smooth(math.clamp((u - 0.35) / 0.65, 0, 1)), now)
+			local grown = Layout.smooth(math.clamp((u - 0.35) / 0.65, 0, 1))
+			placeLance(cf, pop, EmberDefs.lanceLength(grown, nil, length), now)
 			placeRibbons(age, Layout.smooth(u))
 			placeRunes(from, facing, age, Layout.easeOutBack(math.min(1, u * 1.6)), Core.lerp(0.9, 0.05, u))
 			setRate(cast, 0.35 + 0.65 * u)
@@ -513,8 +589,9 @@ function SpellFxEmber.rig(b: any, d: any)
 			entry.position = at
 			local cf = CFrame.lookAt(at, at + facing)
 			body.CFrame = cf
-			placeLance(cf, 1, 1, now)
+			placeLance(cf, 1, EmberDefs.lanceLength(1, (at - from).Magnitude, length), now)
 			placeRibbons(age, 1)
+			setTrails(entry.visible)
 			local fade = math.clamp((now - (flightAt :: number)) / 0.2, 0, 1)
 			if fade < 1 then
 				placeRunes(from, facing, age, 1 + 0.4 * fade, Core.lerp(0.05, 1, fade))

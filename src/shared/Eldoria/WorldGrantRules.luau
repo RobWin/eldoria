@@ -97,48 +97,75 @@ function WorldGrantRules.allowNotify(
 	return true
 end
 
--- ===== loot chest state machine =====
--- A chest keeps its rolled loot (pendingRoll) until a player can take it: a full inventory keeps
--- the chest open and the roll; an invalid roll is dropped; success closes the chest until refill.
+-- ===== loot container state machine (treasure chests and house containers) =====
+-- A container keeps what it rolled (pending, one entry per roll) until a player can take it: a full inventory keeps
+-- the container open and the roll; an invalid roll is dropped; the last granted roll closes it until the refill. A
+-- roll without items (empty container) closes it at once and asks nobody for a grant. paid = something of this fill was
+-- granted already, so a rest that is dropped later closes the container instead of rolling again.
 
 export type Roll = { itemId: string, count: number }
-export type Chest = { open: boolean, busy: boolean, pendingRoll: Roll? }
+export type Container = { open: boolean, busy: boolean, pending: { Roll }?, paid: boolean }
+export type Search = {
+	outcome: string, -- "closed" | "busy" | "empty" | "granted" (at least one) | "kept" | "dropped"
+	granted: { Roll },
+	dropped: { Roll },
+}
 
-function WorldGrantRules.newChest(): Chest
-	return { open = true, busy = false, pendingRoll = nil }
+function WorldGrantRules.newContainer(): Container
+	return { open = true, busy = false, pending = nil, paid = false }
 end
 
--- Returns the roll to grant, or nil when the chest is closed or a grant is in flight. Rolls only
--- when no roll is pending.
-function WorldGrantRules.chestBegin(chest: Chest, roll: () -> (string, number)): Roll?
-	if not chest.open or chest.busy then
-		return nil
+-- One search. `roll` is asked only when nothing is pending; `grant` once per pending roll and returns (ok, code) like
+-- normalize; it must not throw. A granted or dropped roll leaves `pending` before the next one is tried, so no roll is granted twice.
+function WorldGrantRules.search(
+	container: Container,
+	roll: () -> { Roll },
+	grant: (Roll) -> (boolean, string?)
+): Search
+	local result: Search = { outcome = "closed", granted = {}, dropped = {} }
+	if not container.open then
+		return result
+	elseif container.busy then
+		result.outcome = "busy"
+		return result
 	end
-	if chest.pendingRoll == nil then
-		local itemId, count = roll()
-		chest.pendingRoll = { itemId = itemId, count = count }
+	local pending = container.pending or table.clone(roll())
+	container.pending = pending
+	if #pending == 0 then
+		container.open = false
+		container.pending = nil
+		result.outcome = "empty"
+		return result
 	end
-	chest.busy = true
-	return chest.pendingRoll
+	container.busy = true
+	local index = 1
+	while index <= #pending do
+		local ok, code = grant(pending[index])
+		if ok == true then
+			container.paid = true
+			table.insert(result.granted, table.remove(pending, index) :: Roll)
+		elseif code == "invalid" then
+			table.insert(result.dropped, table.remove(pending, index) :: Roll)
+		else
+			index += 1
+		end
+	end
+	container.busy = false
+	if #pending == 0 then
+		container.pending = nil
+		-- Only dropped rolls: the container stays open and the next search rolls again.
+		container.open = not container.paid
+	end
+	result.outcome = if #result.granted > 0
+		then "granted"
+		elseif #result.dropped > 0 then "dropped"
+		else "kept"
+	return result
 end
 
--- Applies the grant result. Returns "granted" | "kept" | "dropped".
-function WorldGrantRules.chestFinish(chest: Chest, ok: boolean, code: string?): string
-	chest.busy = false
-	if ok then
-		chest.open = false
-		chest.pendingRoll = nil
-		return "granted"
-	end
-	if code == "invalid" then
-		chest.pendingRoll = nil
-		return "dropped"
-	end
-	return "kept"
-end
-
-function WorldGrantRules.chestRefill(chest: Chest)
-	chest.open = true
+function WorldGrantRules.refill(container: Container)
+	container.open = true
+	container.paid = false
 end
 
 return WorldGrantRules

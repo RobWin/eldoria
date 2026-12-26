@@ -181,6 +181,11 @@ local function newInstance(className: string, name: string): any
 	function inst.WaitForChild(_: any, childName: string): any
 		return inst:FindFirstChild(childName)
 	end
+	local changed: any = {}
+	function inst.GetAttributeChangedSignal(_: any, attribute: string): any
+		changed[attribute] = changed[attribute] or newSignal()
+		return changed[attribute]
+	end
 	function inst.FindFirstChildOfClass(_: any, class: string): any
 		for _, child in ipairs(inst.children) do
 			if child.ClassName == class then
@@ -288,7 +293,12 @@ local function loadWriter(s: any, signal: any): any
 end
 
 local function newPlayer(character: any): any
-	return { CharacterAdded = newSignal(), CharacterRemoving = newSignal(), Character = character }
+	return {
+		CharacterAdded = newSignal(),
+		CharacterRemoving = newSignal(),
+		Character = character,
+		GetAttribute = function() end,
+	}
 end
 
 -- Runs the real client script. The fake modules ARE their own require result. extra: { modules = { [name] = module },
@@ -311,6 +321,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		{ Name = "ShieldDefs", module = s.shieldDefs },
 		{ Name = "DirectionalMeleeRules", module = s.rules },
 		{ Name = "DirectionalPoseData", module = s.directional },
+		{ Name = "OrcSwordPoses", module = s.orc },
 		{ Name = "ItemData", module = s.items },
 	}
 	local replicated = newInstance("ReplicatedStorage", "ReplicatedStorage")
@@ -319,6 +330,14 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		LocalPlayer = players[1],
 		PlayerAdded = newSignal(),
 		PlayerRemoving = newSignal(),
+		GetPlayerFromCharacter = function(_: any, character: any): any
+			for _, player in ipairs(players) do
+				if player.Character == character then
+					return player
+				end
+			end
+			return nil
+		end,
 		GetPlayers = function()
 			return players
 		end,
@@ -1553,6 +1572,7 @@ local cases: { Case } = {
 				'"EldoriaSneaking"',
 				'"EldoriaBlocking"',
 				'"EldoriaGuardDir"',
+				'"EldoriaBlockDir"',
 				'"EldoriaDodgeSeq"',
 				"DodgeDash.DEFAULTS.staleWindow",
 				"Players.PlayerRemoving:Connect",

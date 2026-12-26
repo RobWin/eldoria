@@ -21,9 +21,13 @@ local HealingUse = require(ReplicatedStorage.Eldoria.HealingUse)
 local LoadReadiness = require(ReplicatedStorage.Eldoria.LoadReadiness)
 -- What this place boots (hub, realm or sandbox); the sandbox keeps every system on.
 local placeBoot = require(ReplicatedStorage.Eldoria.PlaceConfig).boot(game.PlaceId, game.GameId)
+-- Studio-only test save of the hub (ADR 0028). False everywhere else: then nothing waits and nothing is handed out.
+local StudioTestSave = require(script.Parent.StudioTestSave)
+local testSaveActive = StudioTestSave.isActive(game:GetService("RunService"):IsStudio(), placeBoot.role)
 -- Figure enemies and people: creates the Creatures folder now, loads the assets in the background.
 local FigureLibrary = require(script.Parent.FigureLibrary)
 FigureLibrary.start()
+require(script.Parent.WildlifeLibrary).start() -- registers the wolf model before the first spawn round
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 -- Telemetry hooks (issue #19, ADR 0023 amendment 3): called only AFTER the committed outcome; the hub never yields or throws.
 local TelemetryHub = require(script.Parent.TelemetryHub)
@@ -41,6 +45,7 @@ local RangedWeaponParts = require(ReplicatedStorage.Eldoria.RangedWeaponParts)
 local ItemRules = require(script.Parent.ItemRules)
 local WeaponInstances = require(script.Parent.WeaponInstances)
 local HandTools = require(script.Parent.HandTools)
+local RaceToolGrip = require(script.Parent.RaceToolGrip)
 local EquipmentView = require(ReplicatedStorage.Eldoria.EquipmentView)
 local WeaponConditionProtocol = require(ReplicatedStorage.Eldoria.WeaponConditionProtocol)
 local WeaponConditionOutbox = require(ReplicatedStorage.Eldoria.WeaponConditionOutbox)
@@ -572,7 +577,22 @@ for _, row in ipairs(WeaponDefs.rows) do
 		codeWeaponData[row.id] = meshEntry
 	end
 end
-local CodeWeapons = CodeWeaponVisual.new({
+-- One inert part per ammunition for the clients (BowArrowView); without it they show the plain wooden arrow.
+local ammoMeshes = Instance.new("Folder")
+ammoMeshes.Name = RangedWeapon.AMMO_MESHES
+ammoMeshes.Parent = ReplicatedStorage
+local function publishAmmoMesh(itemId, part, entry)
+	part.Name = itemId
+	part.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Parent = ammoMeshes
+end
+local CodeWeapons
+CodeWeapons = CodeWeaponVisual.new({
 	data = codeWeaponData,
 	createMeshPart = function(meshId)
 		local part = game:GetService("AssetService"):CreateMeshPartAsync(Content.fromUri(meshId))
@@ -583,6 +603,14 @@ local CodeWeapons = CodeWeaponVisual.new({
 	delay = task.delay,
 	timeoutSeconds = 15,
 	warn = warn,
+	onReady = function(itemId)
+		if codeWeaponData[itemId].weaponType == "ammo" then
+			publishAmmoMesh(itemId, CodeWeapons.get(itemId))
+		end
+		if codeWeaponData[itemId].weaponType == "shield" then
+			SurvivorCorePort.refreshWornLook() -- shields put on before their mesh was there
+		end
+	end,
 })
 CodeWeapons.preload()
 
@@ -594,6 +622,18 @@ CodeWeapons.preload()
 local function gripRotation(grip)
 	return CFrame.Angles(0, 0, math.rad(grip.gripRollDeg or 0))
 		* CFrame.Angles(math.rad(grip.gripPitchDeg), 0, 0)
+end
+-- NPC hold (WeaponGrips.figureLook / enemyLook): new pitch and, when given, gripPosZ; X, Y and the item's roll stay.
+local function relookGrip(grip, itemId, look)
+	if not look then
+		return grip
+	end
+	local position = grip.Position
+	return CFrame.new(position.X, position.Y, look.gripPosZ or position.Z)
+		* gripRotation({
+			gripPitchDeg = look.gripPitchDeg,
+			gripRollDeg = WeaponGrips.getForItem(nil, itemId).gripRollDeg,
+		})
 end
 local function prototypeGrip(weaponType, itemId)
 	local grip = WeaponGrips.getForItem(weaponType, itemId)
@@ -677,6 +717,34 @@ local function buildRangedParts(target, parts, grip)
 	target.Grip = grip
 end
 
+-- Bow with an uploaded mesh: Handle (invisible) and String are the prototype parts, the mesh hangs on the Handle.
+local function buildMeshBow(target, mesh, entry, grip)
+	local bow = entry.bow
+	buildRangedParts(target, RangedWeaponParts.forMeshBow(bow.stringZ, bow.stringLength), grip)
+	local handle = target:FindFirstChild("Handle")
+	handle.Transparency = 1
+	mesh.Name = "BowMesh"
+	mesh.Size = Vector3.new(entry.size.x, entry.size.y, entry.size.z)
+	mesh.Anchored = false
+	mesh.Massless = true
+	mesh.CanCollide = false
+	mesh.CanTouch = false
+	mesh.CanQuery = false
+	-- The mesh lies along its Z with the belly to -Y: -Z goes up, -Y forward.
+	mesh.CFrame = handle.CFrame
+		* CFrame.fromMatrix(
+			Vector3.new(bow.position.x, bow.position.y, bow.position.z),
+			Vector3.new(-1, 0, 0),
+			Vector3.new(0, 0, -1),
+			Vector3.new(0, -1, 0)
+		)
+	mesh.Parent = target
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = handle
+	weld.Part1 = mesh
+	weld.Parent = mesh
+end
+
 -- Prototype sword: grip, cross-guard and blade (blade points along -Z, the default tool forward).
 -- Shared by the player Tool and the enemy weapon (`tool` is the container of the parts).
 -- lengthStuds nil = the fixed 5.1 build (player); the enemy weapon passes its row length (WeaponDefs.swordPrototype).
@@ -756,7 +824,9 @@ local function makeToolInstance(player, piece)
 	tool:SetAttribute("HarvestBonus", data.HarvestBonus or 0)
 	tool.ToolTip = data.Description
 
-	if codeMesh and codeEntry then
+	if codeMesh and codeEntry and codeEntry.bow then
+		buildMeshBow(tool, codeMesh, codeEntry, prototypeGrip("bow", itemId))
+	elseif codeMesh and codeEntry then
 		-- Code mesh (exclusive branch): the mesh is the Handle, no Blade/Guard children. Pitch from WeaponGrips.
 		codeMesh.Name = "Handle"
 		codeMesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -820,6 +890,12 @@ local function makeToolInstance(player, piece)
 				* CFrame.Angles(math.rad(turn.pitchDeg), 0, 0)
 			tool:SetAttribute("BladeAlongHandleY", true) -- MeleeAnimator lays the trail along the blade
 		end
+	end
+
+	-- One-handed swords may be held differently by a race. A template that keeps its authored Grip keeps it here too.
+	local ownGrip = not weaponTemplate or tool:GetAttribute("BladeAlongHandleY") == true
+	if ownGrip and data.weaponType == "sword" and data.twoHanded ~= true then
+		RaceToolGrip.remember(tool, player.Character and player.Character:GetAttribute("RaceId"))
 	end
 
 	tool.Parent = player:FindFirstChildOfClass("Backpack")
@@ -910,10 +986,13 @@ Remotes.CraftRequest.OnServerEvent:Connect(function(player, recipeId)
 	if type(recipeId) ~= "string" or not inventories[player] then
 		return
 	end
-	local ok, reason = SurvivorCorePort.craft(player, recipeId)
+	local ok, reason, level = SurvivorCorePort.craft(player, recipeId)
 	if not ok then
 		if reason == "ingredients" then
 			notify(player, "You lack the materials for that.", "red")
+		elseif reason == "workbench" then
+			local key = if placeBoot.settlementChest then "craft.needs_level" else "craft.hub_only"
+			notify(player, { key = key, args = { level = level } }, "red")
 		end
 		return
 	end
@@ -1228,6 +1307,9 @@ local function buildEnemyWeapon(holder, itemId)
 		return handle, grip
 	end
 	local mesh, codeEntry = CodeWeapons.get(itemId)
+	if codeEntry and codeEntry.bow then
+		return nil -- its mesh is not a Handle, and enemies carry no bows
+	end
 	if mesh and codeEntry then
 		mesh.Name = "Handle"
 		mesh.Size = Vector3.new(codeEntry.size.x, codeEntry.size.y, codeEntry.size.z)
@@ -1271,6 +1353,7 @@ local function attachEnemyWeapon(model, root, config, position)
 	local ok, err = pcall(function()
 		local handle, grip = buildEnemyWeapon(holder, itemId)
 		assert(handle, "no visual")
+		grip = relookGrip(grip, itemId, WeaponGrips.enemyLook(WeaponDefs.byId[itemId].weaponType, itemId))
 		-- Body.CFrame equals the root CFrame at rest. The arms of the humanoid factory bodies hang straight down; the
 		-- giants have their own hand point.
 		local hand = EnemyWeapons.HAND_BY_TEMPLATE[config.Template]
@@ -1337,7 +1420,8 @@ end
 local function attachFigureWeapon(model, config, position)
 	local hand = model:FindFirstChild("RightHand")
 	local anchor = hand and hand:FindFirstChild("RightGripAttachment")
-	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, nil, position.X, position.Z)
+	local bossName = if config.Boss then config.Name else nil
+	local itemId = EnemyWeapons.pick(WeaponDefs.byId, config.Template, bossName, position.X, position.Z)
 	if not anchor or not itemId then
 		return
 	end
@@ -1346,6 +1430,7 @@ local function attachFigureWeapon(model, config, position)
 	local ok, err = pcall(function()
 		local handle, grip = buildEnemyWeapon(holder, itemId)
 		assert(handle, "no visual")
+		grip = relookGrip(grip, itemId, WeaponGrips.figureLook(WeaponDefs.byId[itemId].weaponType))
 		local target = hand.CFrame * anchor.CFrame * grip:Inverse()
 		local oldHandle = handle.CFrame
 		local moved = {}
@@ -1383,13 +1468,17 @@ end
 local function makeEnemy(config, position, post)
 	-- No Terrain under the spawn: skip this round (third result) instead of dropping the enemy
 	-- into the void, where FallenPartsDestroyHeight strips its parts and leaves a Humanoid husk.
-	local groundY = terrainGroundY(position)
+	-- FloorY and SeedY exist only for enemies at SpawnPoint parts (RealmEnemies.spawner).
+	local groundY = config.FloorY or terrainGroundY(position)
 	if not groundY then
 		return nil, false, true
 	end
 	position = Vector3.new(position.X, groundY, position.Z)
 	-- Rank and values of this spawn point (EnemyStats). From here on `config` is a copy; the archetype is shared.
 	local seed = EnemyStats.seedForPosition(math.floor(position.X), math.floor(position.Z))
+	if seed and config.SeedY then
+		seed = EnemyStats.seedForPosition(seed, config.SeedY) -- points above each other roll their own rank
+	end
 	local applied, _, statsProblem = EnemyStats.applyTo(config, seed)
 	if not applied then
 		local enemyName = tostring(config.Name)
@@ -1409,8 +1498,15 @@ local function makeEnemy(config, position, post)
 	-- stats and behavior stay here, fully separate from appearance.
 	local template = VisualAssets.GetCreature(config.Template, config.Variant)
 	local model
+	if not template then
+		-- A figure mixed for this spawn point (bandits): the same point always gives the same look.
+		model = FigureLibrary.enemyModel(config.Template, function(slot)
+			return EnemyStats.unit(seed, EnemyStats.KIT_STREAM + slot)
+		end)
+		template = model
+	end
 	if template then
-		model = template:Clone()
+		model = model or template:Clone()
 		local root = model.HumanoidRootPart
 		local spawnHeight = model:GetAttribute("SpawnHeight")
 			or model:FindFirstChildOfClass("Humanoid").HipHeight + root.Size.Y / 2
@@ -1540,7 +1636,7 @@ local function makeEnemy(config, position, post)
 		root.AssemblyLinearVelocity = Vector3.zero
 		root.AssemblyAngularVelocity = Vector3.zero
 		if figure then
-			FigureLibrary.topple(root, humanoid)
+			FigureLibrary.topple(root, humanoid, model:GetAttribute("RigKind"))
 		end
 		-- Grant loot to the last damager
 		local killerId = model:GetAttribute("LastDamagerUserId")
@@ -1904,7 +2000,7 @@ local DWARFOUTLAW = {
 	HipHeight = 1.4,
 	RootSize = Vector3.new(2.2, 2.0, 1.4),
 	HeadSize = Vector3.new(1.4, 1.4, 1.3),
-	Loot = "IronOre",
+	Loot = "BanditCoin",
 	LootMin = 1,
 	LootMax = 2,
 }
@@ -2015,12 +2111,77 @@ task.spawn(function()
 	end
 end)
 
+-- Studio-only test enemies of the weapon picker (EldoriaTestPicker). A live server has no event and no handler.
+if game:GetService("RunService"):IsStudio() then
+	local MAX_TEST_ENEMIES = 5
+	local DUMMY_HEALTH = 5000 -- set after creation: EnemyStats caps the health of an archetype
+	local dummyConfig = table.clone(BANDIT)
+	dummyConfig.Name = "Training Dummy"
+	dummyConfig.Damage = 0
+	dummyConfig.AggroRange = 0
+	local testEnemies = {}
+	-- A function, not an event: the picker tells the player the answer (a code of TestPicker.CODES).
+	local spawnFunction = Instance.new("BindableFunction")
+	spawnFunction.Name = "EldoriaTestSpawnEnemy"
+	spawnFunction.OnInvoke = function(player, action)
+		for i = #testEnemies, 1, -1 do
+			if action == "clear" then
+				testEnemies[i]:Destroy()
+			end
+			if not isAliveEnemy(testEnemies[i]) then
+				table.remove(testEnemies, i)
+			end
+		end
+		if action ~= "dummy" and action ~= "attacker" then
+			return "requested"
+		end
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not root then
+			return "refused"
+		end
+		if #testEnemies >= MAX_TEST_ENEMIES then
+			notify(player, "At most " .. MAX_TEST_ENEMIES .. " test enemies", "red")
+			return "limit"
+		end
+		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
+		local position = root.Position + forward * 12
+		-- The hub stands on built floors, so any surface counts here, not only Terrain.
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local ignored = { enemiesFolder }
+		for _, other in ipairs(Players:GetPlayers()) do
+			table.insert(ignored, other.Character)
+		end
+		params.FilterDescendantsInstances = ignored
+		local hit = workspace:Raycast(position + Vector3.new(0, 6, 0), Vector3.new(0, -60, 0), params)
+		local config = table.clone(if action == "dummy" then dummyConfig else BANDIT)
+		config.FloorY = hit and hit.Position.Y -- nil = the Terrain below
+		local model = makeEnemy(config, position)
+		if not model then
+			notify(player, "No test enemy: no ground or no model", "red")
+			return "refused"
+		end
+		if action == "dummy" then
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			humanoid.MaxHealth = DUMMY_HEALTH
+			humanoid.Health = DUMMY_HEALTH
+			model.HumanoidRootPart.Anchored = true
+		end
+		table.insert(testEnemies, model)
+		return "requested"
+	end
+	spawnFunction.Parent = ServerStorage
+end
+
 -- Realm places: the loot camps of the run layout (RealmLayout) are populated while players are near
 -- (CampDirector). Independent of any run.
 if placeBoot.role == "realm" then
 	local RealmEnemies = require(script.Parent.RealmEnemies)
 	local CampDirector = require(script.Parent.CampDirector)
 	local CampGuards = require(script.Parent.CampGuards)
+	local GroundProbe = require(script.Parent.GroundProbe)
 	local archetypes = {
 		Goblin = GOBLIN,
 		Kobold = KOBOLD,
@@ -2034,16 +2195,28 @@ if placeBoot.role == "realm" then
 		ElfRogue = ELFROGUE,
 	}
 	local realm = require(ReplicatedStorage.Eldoria.PlaceConfig).realmOf(game.PlaceId)
+	-- Only the combined place has regions; there a bandit camp holds the people of its region.
+	local regionOf = if realm == "four" then require(ReplicatedStorage.Eldoria.RealmRegions).dominant else nil
 	local camps = require(script.Parent.RealmLayout).get().camps
-	local director = CampDirector.new(RealmEnemies.roster(camps, realm), {
+	local director = CampDirector.new(RealmEnemies.roster(camps, realm, regionOf), {
 		playerPositions = function()
 			return RealmEnemies.livingPositions(Players:GetPlayers())
 		end,
-		spawn = function(enemy)
-			local config = RealmEnemies.config(archetypes, enemy)
-			local model, adoptFailed = makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)
-			return model, adoptFailed == true
-		end,
+		spawn = RealmEnemies.spawner(archetypes, {
+			make = function(config, enemy)
+				return makeEnemy(config, Vector3.new(enemy.x, enemy.y, enemy.z), enemy.post)
+			end,
+			floorBelow = function(x, y, z, depth, point)
+				local ignored = { enemiesFolder, point }
+				for _, player in ipairs(Players:GetPlayers()) do
+					table.insert(ignored, player.Character)
+				end
+				return GroundProbe.floorBelow(x, y, z, depth, ignored)
+			end,
+			warn = function(text)
+				warn("[Eldoria] camp enemies: " .. text)
+			end,
+		}),
 		isAlive = isAliveEnemy,
 		despawn = function(model)
 			if RealmEnemies.mayDestroy(model) then
@@ -2109,8 +2282,14 @@ local function whenLoadAllows(player, decide, apply)
 	return LoadReadiness.drive(
 		function(handler)
 			local conn = player:GetAttributeChangedSignal("EldoriaLoadState"):Connect(handler)
+			local restoreConn = if testSaveActive
+				then player:GetAttributeChangedSignal(StudioTestSave.ATTRIBUTE):Connect(handler)
+				else nil
 			return function()
 				conn:Disconnect()
+				if restoreConn then
+					restoreConn:Disconnect()
+				end
 			end
 		end,
 		function()
@@ -2191,7 +2370,11 @@ task.spawn(function()
 			return
 		end
 		starterKitPending[player] = whenLoadAllows(player, function(state)
-			return LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+			return StudioTestSave.starterKitAction(
+				testSaveActive,
+				player:GetAttribute(StudioTestSave.ATTRIBUTE),
+				LoadReadiness.starterKitAction(state, starterKitGranted[player.UserId] == true)
+			)
 		end, function()
 			grantStarterKit(player)
 		end)
@@ -2313,6 +2496,20 @@ setInvEvent.Event:Connect(function(player, inv)
 		replaceInventory(player, inv or {})
 	end
 end)
+
+-- The test restore uses the same path, but called directly: it needs the result, and no replace may follow it.
+if testSaveActive then
+	StudioTestSave.provide({
+		replace = function(player, counts)
+			loadedInventory[player] = true
+			replaceInventory(player, counts)
+			return SurvivorCorePort.projection(player)
+		end,
+		hasInventory = function(player)
+			return inventories[player] ~= nil
+		end,
+	})
+end
 
 -- Asks for the Tools of the worn pieces again (hotbar). An item id is ignored: the EquippedTools of a saved profile, which
 -- EldoriaPersistence still sends, stay in the grid until the player wears them.
@@ -2808,6 +3005,7 @@ if
 		warn = function(text)
 			warn(text)
 		end,
+		visualMesh = CodeWeapons.get,
 	})
 then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
@@ -3076,7 +3274,13 @@ local function onPlayerAdded(player)
 		replaceInventory(player, table.clone(JOIN_DEFAULT_INVENTORY))
 	end)
 	-- L7b-2: death drop hook; also covers a character that already exists.
+	local function watchRaceGrip(character)
+		RaceToolGrip.watch(character, function()
+			return if player.Character == character then handToolDeps.tools(player) else {}
+		end)
+	end
 	player.CharacterAdded:Connect(function(character)
+		watchRaceGrip(character)
 		-- G3b-2B: forced grid push for the new character, before hookDeath can yield.
 		if inventories[player] then
 			pushGridSnapshot(player, true)
@@ -3091,6 +3295,7 @@ local function onPlayerAdded(player)
 		hookDeath(player, character)
 	end)
 	if player.Character then
+		watchRaceGrip(player.Character)
 		guardWeapons(player, player.Character)
 		task.spawn(hookDeath, player, player.Character)
 	end

@@ -7,19 +7,23 @@ local function expect(condition: any, message: string?)
 end
 
 local UNIVERSE = 10791440766
-local HUB = 88476492267325
+local HUB = 139294693100935
+local OLD_HUB = 88476492267325
 local REALMS = {
 	Humans = 75514499572181,
 	Elves = 125591122962083,
 	Dwarves = 116380495773514,
 	Orcs = 70528221358250,
+	four = 76842038277632,
 }
 
 local cases: { Case } = {
 	{
-		name = "placeconfig: hub and the four realms are known by place and universe id",
+		name = "placeconfig: hub, the four realms and the combined place are known by place and universe id",
 		run = function(p)
-			expect(p.role(HUB, UNIVERSE) == "hub")
+			expect(p.role(HUB, UNIVERSE) == "hub" and p.HUB_PLACE_ID == HUB, "new hub and return target")
+			expect(p.role(OLD_HUB, UNIVERSE) == "hub" and p.realmOf(OLD_HUB) == nil, "old hub still hub")
+			expect(p.boot(OLD_HUB, UNIVERSE).role == "hub" and p.boot(HUB, UNIVERSE).transit == true)
 			for name, id in pairs(REALMS) do
 				expect(p.role(id, UNIVERSE) == "realm", name)
 				expect(p.realmOf(id) == name and p.REALMS[name] == id, name)
@@ -30,7 +34,13 @@ local cases: { Case } = {
 	{
 		name = "placeconfig: unknown places, foreign universes and unsaved files are the sandbox",
 		run = function(p)
-			for _, ids in ipairs({ { 0, 0 }, { 1, UNIVERSE }, { HUB, 0 }, { REALMS.Elves, 42 } }) do
+			for _, ids in ipairs({
+				{ 0, 0 },
+				{ 1, UNIVERSE },
+				{ HUB, 0 },
+				{ OLD_HUB, 0 },
+				{ REALMS.Elves, 42 },
+			}) do
 				expect(p.role(ids[1], ids[2]) == "sandbox")
 			end
 			expect(p.role(nil, nil) == "sandbox")
@@ -72,6 +82,16 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "placeconfig: the combined place boots like every realm and favours no people",
+		run = function(p)
+			expect(p.realmOf(76842038277632) == "four")
+			expect(p.boot(REALMS.four, UNIVERSE) == p.boot(REALMS.Humans, UNIVERSE), "same boot flags")
+			expect(p.weaponPeopleOf(REALMS.four) == nil, "no weapon people")
+			expect(p.weaponPeopleOf(REALMS.Humans) == "human", "single realms keep theirs")
+			expect(p.role(REALMS.four, 0) == "sandbox", "foreign universe")
+		end,
+	},
+	{
 		name = "placeconfig: a gate leads only to the place listed for its realm name",
 		run = function(p)
 			for name, id in pairs(REALMS) do
@@ -81,6 +101,20 @@ local cases: { Case } = {
 			expect(p.gateDestination("Hub", HUB) == nil and p.gateDestination("Elves", 1) == nil)
 			expect(p.gateDestination(nil, REALMS.Elves) == nil and p.gateDestination("Elves", nil) == nil)
 			expect(p.gateDestination("Elves", tostring(REALMS.Elves)) == nil, "a string is not a place id")
+		end,
+	},
+	{
+		name = "placeconfig: a gate label is its display name, else the realm name",
+		run = function(p)
+			expect(p.gateLabel("four", "Vier Reiche") == "Vier Reiche", "display name wins")
+			expect(
+				p.gateLabel("four", "") == "four" and p.gateLabel("four", nil) == "four",
+				"empty or missing"
+			)
+			expect(
+				p.gateLabel("Elves", 5) == "Elves" and p.gateLabel("Elves", true) == "Elves",
+				"not a string"
+			)
 		end,
 	},
 	{

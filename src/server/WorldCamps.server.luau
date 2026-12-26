@@ -22,12 +22,13 @@ end
 
 local Rules = require(ReplicatedStorage.Eldoria.WorldCampRules)
 local HideoutModels = require(ReplicatedStorage.Eldoria.HideoutModels)
+local HouseGrassRegion = require(ReplicatedStorage.Eldoria.HouseGrassRegion)
 local GroundProbe = require(script.Parent.GroundProbe)
 local HideoutModelLibrary = require(script.Parent.HideoutModelLibrary)
 
 local LOAD_TIMEOUT = 60 -- seconds the models may take to load
 local CHESTS_TIMEOUT = 90 -- seconds EldoriaLootChests may take
-local PLOT_TIMEOUT = 20 -- fallback HomePlot creation of EldoriaSettlement (sandbox only)
+local PLOT_TIMEOUT = 20 -- fallback HomePlot creation of EldoriaSettlement (here: Studio sandbox; the hub never runs this script)
 local YIELD_EVERY = 6 -- candidates between two task.wait()
 
 -- Tags of marker parts: never an obstacle.
@@ -55,6 +56,25 @@ local function positionOf(instance: Instance): Vector3?
 		return instance:GetPivot().Position
 	end
 	return nil
+end
+
+-- Decoration grass grows through floors: swap Grass for LeafyGrass (no decoration) under the building. Runtime only,
+-- nothing is restored; its own pcall so a terrain problem never stops the placement.
+local function clearGrass(region: any)
+	local ok, err = pcall(function()
+		workspace.Terrain:ReplaceMaterial(
+			Region3.new(
+				Vector3.new(region.minX, region.minY, region.minZ),
+				Vector3.new(region.maxX, region.maxY, region.maxZ)
+			),
+			4,
+			Enum.Material.Grass,
+			Enum.Material.LeafyGrass
+		)
+	end)
+	if not ok then
+		warn("[Eldoria] WorldCamps: grass swap failed: " .. tostring(err))
+	end
 end
 
 local function waitSettled(library: any): boolean
@@ -332,6 +352,7 @@ local function placeCamp(library: any, c: any, index: number): (boolean, string?
 	adopt(model, fire)
 	adopt(model, tent)
 	model.Parent = folder
+	clearGrass(HouseGrassRegion.tent(c.tx, c.tz, c.tentYaw, tentY))
 	return true, nil
 end
 
@@ -385,6 +406,9 @@ local function placeHouse(library: any, opt: any, chest: any): (boolean, string?
 		skirt.Parent = model
 	end
 	model.Parent = folder
+	clearGrass(
+		HouseGrassRegion.house(opt.ox, opt.oz, opt.yaw, level.originY, level.skirtBottom, level.floorTop)
+	)
 	-- The chest stands on the new floor, turned with the house; its prompt and loot are untouched.
 	local target = CFrame.new(chest.x, level.floorTop + h.chestHalf, chest.z) * CFrame.Angles(0, opt.yaw, 0)
 	instance:PivotTo(target * body.CFrame:Inverse() * instance:GetPivot())

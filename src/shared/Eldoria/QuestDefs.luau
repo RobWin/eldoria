@@ -15,7 +15,9 @@
 	player attribute "QuestLog" ({ v = 1, active = { [id] = { p = { n, ... } } },
 	ready = { [id] = true }, done = { [id] = true } }, vendor shared/QuestData.luau LOG_ATTR).
 	Nothing is saved until persistence v2 (#12): a rejoin on another server restarts every quest
-	and pays its reward again.
+	and pays its reward again. That includes the gold of goblin_trouble: it repeats per server. The "build" objective is state
+	based: the settlement server emits it whenever the player's hideout stage is campfire or higher
+	(on quest start and on every stage change or import); realms have no settlement and never emit it.
 ]]
 
 local QuestDefs = {}
@@ -33,6 +35,7 @@ QuestDefs.Defs = {
 		},
 		rewards = {
 			{ item = "HealingSalve", count = 2 },
+			{ item = "BanditCoin", count = 5 }, -- gold
 		},
 	},
 	{
@@ -58,9 +61,31 @@ QuestDefs.Defs = {
 			{ item = "Herb", count = 3 },
 		},
 	},
+	{
+		id = "leather_cap",
+		name = "Leather Cap",
+		description = "Craft a leather cap at the workbench. The recipe needs workbench level 2: upgrade it in the settlement chest first.",
+		objectives = {
+			{ type = "craft", target = "LeatherCap", count = 1 },
+		},
+		rewards = {
+			{ item = "Bandage", count = 2 },
+		},
+	},
+	{
+		id = "make_camp",
+		name = "Make Camp",
+		description = "Build a campfire on your hideout plot in the settlement. A tent or a house counts too.",
+		objectives = {
+			{ type = "build", target = "Campfire", count = 1 },
+		},
+		rewards = {
+			{ item = "Bandage", count = 2 },
+		},
+	},
 }
 
-local VERBS = { kill = "Defeat", craft = "Craft", gather = "Gather", use = "Use" }
+local VERBS = { kill = "Defeat", craft = "Craft", gather = "Gather", use = "Use", build = "Build" }
 
 export type ObjectiveRow = { label: string, progress: number, count: number }
 export type Row = {

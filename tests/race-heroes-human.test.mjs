@@ -14,17 +14,22 @@ for (const sex of ['m', 'f']) {
   test(`human ${sex} kit: the player picks face, hair, torso and more separately`, () => {
     assert.ok(slot('face').options.length >= 3);
     assert.ok(slot('hair').options.length >= 4);
-    assert.ok(slot('torso').options.length >= 4);
+    assert.ok(slot('torso').options.length >= 6);
     for (const name of ['headgear', 'shins', 'footwear']) assert.ok(slot(name).options.length >= 3, name);
+    assert.deepEqual(slot('legs').options.map(o => o.option), ['none', 'trousers', 'plate']);
+    for (const [name, opt] of [['torso', 'none'], ['torso', 'plate'], ['shins', 'none'], ['footwear', 'none']]) {
+      assert.ok(slot(name).options.some(o => o.option === opt), `${name}=${opt}`);
+    }
+    assert.ok(slot('shins').options.some(o => o.option === `human_${sex}_greaves`));
     for (const name of ['face', 'hair']) for (const o of slot(name).options) assert.ok(o.option.startsWith(id), o.option);
     if (sex === 'm') assert.ok(slot('beard').options.length >= 5);
     else assert.equal(slot('beard'), undefined);
   });
 
-  test(`human ${sex} presets: eight of them, ids carry the prefix, faces, hair, outfits and skin vary`, () => {
-    assert.equal(presets.length, 8);
+  test(`human ${sex} presets: eleven of them, ids carry the prefix, faces, hair, outfits and skin vary`, () => {
+    assert.equal(presets.length, 11);
     for (const r of spec.recipes) assert.ok(r.id.startsWith(id), r.id);
-    for (const name of ['face', 'hair', 'torso']) {
+    for (const name of ['face', 'hair', 'torso', 'legs']) {
       assert.equal(new Set(presets.map(r => picks[r.id][name])).size, slot(name).options.length, name);
     }
     assert.ok(new Set(presets.map(r => r.skinTone)).size >= 4);

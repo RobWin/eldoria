@@ -1,0 +1,309 @@
+{
+  "id": "env-elfkit-slimtree",
+  "category": "environment",
+  "description": "Neighbour tree (radius 9) with six limbs, runs 60 studs below its deck.",
+  "maxTriangles": 15000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 5 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    48.907,
+    47.999,
+    147.063
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "tree axis at deck height",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "shaft lower",
+      "role": "tree",
+      "triangles": 1344,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        18.18,
+        18.34,
+        60.0
+      ]
+    },
+    {
+      "name": "shaft upper",
+      "role": "tree",
+      "triangles": 1944,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.16,
+        18.71,
+        58.0
+      ]
+    },
+    {
+      "name": "limbs 1",
+      "role": "tree",
+      "triangles": 1212,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        21.96,
+        28.78,
+        50.71
+      ]
+    },
+    {
+      "name": "limbs 2",
+      "role": "tree",
+      "triangles": 1212,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        31.06,
+        24.69,
+        49.94
+      ]
+    },
+    {
+      "name": "limbs 3",
+      "role": "tree",
+      "triangles": 1212,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Silverwood | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        28.73,
+        26.94,
+        56.06
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": null,
+    "proxies": [],
+    "note": "shaft: the builder's two drums are the collision; foliage, vines, ropes, rails above 3.8 studs and glow never collide"
+  },
+  "materials": [
+    "Silverwood | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "silverwood-trim (exterior sheet, reused; Roblox image ids in assets/catalog/roblox-trim-sheet-ids.md)",
+    "files": [
+      "assets/textures/silverwood/silverwood-trim-albedo.png",
+      "assets/textures/silverwood/silverwood-trim-normal.png",
+      "assets/textures/silverwood/silverwood-trim-roughness.png"
+    ],
+    "cells": [
+      "root bark"
+    ],
+    "uv": "explicit strip and grid UVs inside the cell cores (grain along beams), box projection with a 16-stud period elsewhere",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-elfkit-slimtree.blend",
+  "generator": "tools/gen/elf_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; owner's mood images used as style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual only. The invisible parts of tools/studio/vr_strongholds.luau carry the collision; the proxies here repeat them for stand-alone use.",
+  "snapPoints": [
+    {
+      "name": "canopy-1",
+      "use": "silver",
+      "positionStuds": [
+        -6.13,
+        -23.46,
+        56.08
+      ],
+      "scale": 0.8
+    },
+    {
+      "name": "canopy-2",
+      "use": "silver",
+      "positionStuds": [
+        1.72,
+        -22.39,
+        47.09
+      ],
+      "scale": 0.59
+    },
+    {
+      "name": "canopy-3",
+      "use": "silver",
+      "positionStuds": [
+        -17.38,
+        -1.83,
+        79.6
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "canopy-4",
+      "use": "silver",
+      "positionStuds": [
+        -11.05,
+        -8.3,
+        64.29
+      ],
+      "scale": 0.71
+    },
+    {
+      "name": "canopy-5",
+      "use": "gold",
+      "positionStuds": [
+        -13.28,
+        23.73,
+        58.24
+      ],
+      "scale": 0.8
+    },
+    {
+      "name": "canopy-6",
+      "use": "gold",
+      "positionStuds": [
+        -20.38,
+        14.27,
+        51.11
+      ],
+      "scale": 0.6
+    },
+    {
+      "name": "canopy-7",
+      "use": "silver",
+      "positionStuds": [
+        10.09,
+        21.31,
+        82.44
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "canopy-8",
+      "use": "silver",
+      "positionStuds": [
+        1.88,
+        17.88,
+        66.07
+      ],
+      "scale": 0.66
+    },
+    {
+      "name": "canopy-9",
+      "use": "silver",
+      "positionStuds": [
+        27.96,
+        4.36,
+        59.92
+      ],
+      "scale": 0.8
+    },
+    {
+      "name": "canopy-10",
+      "use": "silver",
+      "positionStuds": [
+        19.92,
+        15.31,
+        48.61
+      ],
+      "scale": 0.6
+    },
+    {
+      "name": "canopy-11",
+      "use": "silver",
+      "positionStuds": [
+        15.53,
+        -10.96,
+        86.96
+      ],
+      "scale": 0.85
+    },
+    {
+      "name": "canopy-12",
+      "use": "silver",
+      "positionStuds": [
+        17.73,
+        -4.09,
+        65.81
+      ],
+      "scale": 0.72
+    },
+    {
+      "name": "canopy-13",
+      "use": "silver",
+      "positionStuds": [
+        0.0,
+        0.0,
+        92.0
+      ],
+      "scale": 0.95
+    }
+  ],
+  "group": "tree"
+}

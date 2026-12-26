@@ -521,6 +521,54 @@ local cases: { Case } = {
 			expectShot(t, "reject bound")
 		end,
 	},
+	{
+		name = "Bow ammo resolver: decides the arrow that is spent and shown; junk and errors keep the bow's own",
+		run = function(s)
+			local answer: any = nil
+			local function shot(resolver: any): (string, any)
+				local rec = s.newCombat({
+					[BOW] = bowDef(BOW),
+					[AMMO] = { id = AMMO, ammoDamage = 1 },
+					Heavy = { id = "Heavy", ammoDamage = 2 },
+					Stone = { id = "Stone" },
+				})
+				rec.module.start({ bow = true })
+				rec.module.setAmmoResolver(resolver)
+				local archer = s.newArcher()
+				archer.hold(BOW)
+				rec.players = { archer.player }
+				rec.handlers.BowDraw[1](archer.player)
+				rec.advance(DRAW_TIME)
+				rec.handlers.BowRelease[1](archer.player, s.Vector3.new(0, 3, -30), 1)
+				expect(#rec.removed == 1, "one unit spent")
+				return rec.removed[1].itemId, rec
+			end
+			local function resolver(_player: any, itemId: any): any
+				expect(itemId == BOW, "asked for the drawn bow")
+				return answer
+			end
+			expect(shot(nil) == AMMO, "no resolver")
+			answer = "Heavy"
+			local spent, rec = shot(resolver)
+			expect(spent == "Heavy", "the chosen arrow")
+			local shown = 0
+			for _, entry in ipairs(rec.fired) do
+				if entry.name == "BowShot" then
+					shown += 1
+					expect(entry.payload.ammoId == "Heavy", "the clients learn which")
+				end
+			end
+			expect(shown >= 1, "BowShot sent")
+			for _, bad in ipairs({ "Stone", "Unknown", "", 5, {} } :: { any }) do
+				answer = bad
+				expect(shot(resolver) == AMMO, "junk: " .. tostring(bad))
+			end
+			expect(shot(function()
+				error("x")
+			end) == AMMO, "an error")
+			expect(not pcall(s.newCombat({}).module.setAmmoResolver, true), "only a function or nil")
+		end,
+	},
 }
 
 return cases

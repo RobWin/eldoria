@@ -4,7 +4,7 @@ type: "building-block"
 title: "Gathering and crafting"
 status: "draft"
 created: "2026-12-20"
-updated: "2026-12-22"
+updated: "2026-12-25"
 sources: ["[[SRC-006-repository-architecture-and-model-inventory-baseline]]","[[SRC-008-survivorcore-runtime-and-architecture-conformance-review]]"]
 related: []
 tags: ["building-block","crafting","current-architecture"]
@@ -22,6 +22,8 @@ superseded-by:
 ## Purpose / Responsibility
 
 Crafting and Harvesting are adopted systems invoked by the server port. Recipes originate in Eldoria ItemData; CraftRequest and world prompts remain Eldoria entry points. No upstream CraftRecipe or HarvestSwing handler remains active after boot. Atomic capacity checks and command guards remain open.
+
+A recipe may name a `workbenchLevel` (2 or 3). `Port.craft` then asks for the crafter's settlement workbench level, which the settlement session injects (`Port.setWorkbenchLevel`), and refuses before anything is consumed when the level is too low or unknown. A realm has no settlement, so these recipes work in the hub and the sandbox only. The player attribute `EldoriaWorkbenchLevel` only drives the display in the crafting panel. Gated today: LeatherCap, LeatherJerkin and IronHelm (2), CopperRing and WardAmulet (3); costs are test values. Lune tests only.
 
 `ResourceNodeService` handles the world prompts of ResourceNode models with injected effects. Before a harvest it requires a session inventory, a living character within the prompt range plus 4 studs of the prompt's parent (read at trigger time), and a node that is not depleted; each refusal gives the player a throttled notice. On depletion it records the transparency and collision of each part and the respawn restores exactly those values (issues #156 and #157; Lune tests only, not run in Studio). The service finds prompts nested under a part, which activates harvesting on all 252 authored nodes for the first time; a Studio check at the maximum prompt range is open.
 

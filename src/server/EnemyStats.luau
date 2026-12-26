@@ -16,6 +16,8 @@ EnemyStats.ROLL_COUNT = 6
 EnemyStats.RANK_STREAM = 100
 -- PRNG stream for the figure preset of a spawn (FigureLibrary).
 EnemyStats.PRESET_STREAM = 200
+-- KIT_STREAM + n: PRNG stream of slot n of a mixed figure (FigureLibrary.mix), one per slot.
+EnemyStats.KIT_STREAM = 300
 
 -- health/damage/speed are factors; defence is added to the base armor points.
 EnemyStats.Races = {

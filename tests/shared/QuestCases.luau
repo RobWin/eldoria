@@ -95,6 +95,25 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "QC gold is the reward of goblin_trouble only, within the reward limits",
+		run = function(ctx)
+			for _, def in ipairs(ctx.quests.Defs) do
+				for _, reward in ipairs(def.rewards) do
+					if reward.item == "BanditCoin" then
+						assert(def.id == "goblin_trouble" and reward.count == 5, "gold of " .. def.id)
+					end
+				end
+			end
+			local text = ctx.quests.rewardText(
+				ctx.quests.get(ctx.quests.Defs, "goblin_trouble").rewards,
+				function(id)
+					return ctx.items[id].Name
+				end
+			)
+			assert(text == "2x Healing Salve, 5x Gold", text)
+		end,
+	},
+	{
 		name = "QC valid quest passes; optional fields, empty rewards and explicit defaults are allowed",
 		run = function(ctx)
 			assert(rejectReason(ctx, valid()) == nil, "valid def rejected")
@@ -509,6 +528,57 @@ local cases: { Case } = {
 			)
 			assert(quests.rewardMessage(nil, { status = "paid" }) == nil, "no quest")
 			assert(quests.rewardMessage(quest, nil) == nil, "no payout")
+		end,
+	},
+	{
+		name = "QC build objective: only Campfire passes; the camp and cap quests are Bandage-only, no gold",
+		run = function(ctx)
+			local function with(obj: any): string?
+				local def = valid()
+				def.objectives = { obj }
+				return rejectReason(ctx, def)
+			end
+			assert(with({ type = "build", target = "Campfire", count = 1 }) == nil, "build Campfire")
+			assert(
+				startsWith(with({ type = "build", target = "Tent", count = 1 }), "unknown-objective-target"),
+				"Tent"
+			)
+			assert(
+				startsWith(
+					with({ type = "build", target = "campfire", count = 1 }),
+					"unknown-objective-target"
+				),
+				"case"
+			)
+			assert(
+				startsWith(
+					with({ type = "craft", target = "Campfire", count = 1 }),
+					"unknown-objective-target"
+				),
+				"kind"
+			)
+			assert(
+				with({ type = "build", target = "Campfire", count = 0 }) == "invalid-objective-count",
+				"count"
+			)
+			local vocab = ctx.adapter.counterVocabulary(ctx.items, ctx.recipes, ctx.adapter.ENEMY_TEMPLATES)
+			assert(vocab.builds_total and vocab.builds_Campfire, "build counters")
+			for _, stage in ipairs({ "campfire", "tent", "house" }) do
+				assert(ctx.adapter.buildTarget(stage) == "Campfire", stage)
+			end
+			for _, stage in ipairs({ "none", "", "Campfire", 5 } :: { any }) do
+				assert(ctx.adapter.buildTarget(stage) == nil, tostring(stage))
+			end
+			assert(ctx.adapter.buildTarget(nil) == nil, "nil")
+			for _, id in ipairs({ "leather_cap", "make_camp" }) do
+				local def = ctx.quests.get(ctx.quests.Defs, id)
+				assert(def and #def.rewards == 1 and def.rewards[1].item == "Bandage", id)
+				assert(def.rewards[1].count == 2, id .. " count")
+			end
+			local cap = ctx.quests.get(ctx.quests.Defs, "leather_cap")
+			assert(string.find(cap.description, "workbench level 2", 1, true), "level hint")
+			local rows = ctx.quests.view({ ctx.quests.get(ctx.quests.Defs, "make_camp") }, nil)
+			assert(rows[1].objectives[1].label == "Build Campfire", rows[1].objectives[1].label)
 		end,
 	},
 }

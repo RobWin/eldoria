@@ -10,6 +10,8 @@
 --   SkyDefs.poolKey(role, realmName)        -> pool name
 --   SkyDefs.pickBase(set, poolKey, roll)    -> sky id        weighted, repeats allowed, roll in [0, 1]
 --   SkyDefs.rainSky(set, poolKey)           -> sky id?       the sky shown in rain, or nil (base sky stays)
+--   SkyDefs.regionSkies()                   -> region sky table (fresh table each call)
+--   SkyDefs.skyFor(set, region, serverSkyId)-> sky id        client sky in the combined place "four" (see below)
 -- Set = { registry, byId, ids (ordered), pools = { [name]: { entries, total, rainSky } } }
 export type Sky = {
 	id: string,
@@ -26,11 +28,16 @@ export type Sky = {
 export type Entry = { id: string, weight: number }
 export type Pool = { entries: { Entry }, total: number, rainSky: string? }
 
+-- sky = sky shown in this region while the server sky is not the rain sky; rain = sky shown while it is.
+-- A missing field keeps the server sky.
+export type RegionSky = { sky: string?, rain: string? }
+
 export type Set = {
 	registry: any,
 	byId: { [string]: Sky },
 	ids: { string },
 	pools: { [string]: Pool },
+	regionSkies: { [string]: RegionSky },
 }
 
 local SkyDefs = {}
@@ -44,6 +51,8 @@ SkyDefs.HUB_POOL = "Hub"
 SkyDefs.ATTR = "SkyId"
 -- Sky property names, in a fixed order.
 SkyDefs.FACES = table.freeze({ "SkyboxBk", "SkyboxDn", "SkyboxFt", "SkyboxLf", "SkyboxRt", "SkyboxUp" })
+-- Region keys of the combined place "four" (RealmRegions).
+SkyDefs.REGIONS = table.freeze({ "humans", "elves", "dwarves", "orcs" })
 -- Defined but in no pool and never a rain sky.
 SkyDefs.UNPOOLED = table.freeze({ Epoch = true })
 -- Seconds before a changed base sky may be re-rolled around rain (WeatherService).
@@ -115,12 +124,24 @@ function SkyDefs.pools(): any
 	}
 end
 
+-- Sky per region of the combined place "four" (the server publishes one sky there, from the Humans pool; the rain
+-- sky is that pool's rainSky). Humans keep the server sky; elves Sunset unless it rains; dwarves Morning, Gloomy in
+-- rain; orcs always Gloomy.
+function SkyDefs.regionSkies(): any
+	return {
+		humans = {},
+		elves = { sky = "Sunset" },
+		dwarves = { sky = "Morning", rain = "Gloomy" },
+		orcs = { sky = "Gloomy", rain = "Gloomy" },
+	}
+end
+
 local function isFiniteNumber(value: any): boolean
 	return type(value) == "number" and value == value and value > -math.huge and value < math.huge
 end
 
 -- Validates the sky rows through the registry, then the cross rules the registry cannot express.
-function SkyDefs.build(DR: any, envelope: any?, rawPools: any?): (Set?, { any })
+function SkyDefs.build(DR: any, envelope: any?, rawPools: any?, rawRegionSkies: any?): (Set?, { any })
 	local registry, specProblems = DR.new(SkyDefs.spec())
 	if registry == nil then
 		return nil, specProblems
@@ -212,10 +233,47 @@ function SkyDefs.build(DR: any, envelope: any?, rawPools: any?): (Set?, { any })
 		end
 		pools[name] = { entries = entries, total = total, rainSky = rainSky }
 	end
+
+	local regionSkies: { [string]: RegionSky } = {}
+	local regionSource = rawRegionSkies or SkyDefs.regionSkies()
+	if type(regionSource) ~= "table" then
+		report("bad-region-skies", "region skies must be a table")
+		regionSource = {}
+	end
+	for _, region in ipairs(SkyDefs.REGIONS) do
+		local raw = regionSource[region]
+		if type(raw) ~= "table" then
+			report("missing-region-sky", "region " .. region .. " has no sky row")
+			continue
+		end
+		local entry: RegionSky = {}
+		for _, field in ipairs({ "sky", "rain" }) do
+			local id = raw[field]
+			if id == nil then
+				continue
+			end
+			if type(id) ~= "string" or byId[id] == nil then
+				report(
+					"unknown-sky",
+					"region " .. region .. "." .. field .. " names unknown sky " .. tostring(id)
+				)
+			elseif SkyDefs.UNPOOLED[id] then
+				report("unpooled-sky", "region " .. region .. "." .. field .. " must not use " .. id)
+			else
+				(entry :: any)[field] = id
+			end
+		end
+		regionSkies[region] = entry
+	end
+	for region in pairs(regionSource) do
+		if table.find(SkyDefs.REGIONS :: { any }, region) == nil then
+			report("unknown-region", "region sky row for unknown region " .. tostring(region))
+		end
+	end
 	if #extra > 0 then
 		return nil, extra
 	end
-	return { registry = registry, byId = byId, ids = ids, pools = pools }, {}
+	return { registry = registry, byId = byId, ids = ids, pools = pools, regionSkies = regionSkies }, {}
 end
 
 -- realm -> its realm pool, hub -> Hub, anything else (sandbox, unknown realm) -> Humans.
@@ -253,6 +311,19 @@ end
 
 function SkyDefs.rainSky(set: Set, key: string): string?
 	return poolOf(set, key).rainSky
+end
+
+-- Sky a client shows in `region` when the server publishes `serverSkyId`. Unknown regions or missing ids keep the
+-- server sky unchanged. Rain is detected as "the server sky is the default pool's rain sky" (that sky is in no
+-- pool as a base sky, so it is unambiguous).
+function SkyDefs.skyFor(set: Set, region: any, serverSkyId: any): any
+	local row = if type(region) == "string" then set.regionSkies[region] else nil
+	if row == nil then
+		return serverSkyId
+	end
+	local raining = serverSkyId ~= nil and serverSkyId == SkyDefs.rainSky(set, SkyDefs.DEFAULT_POOL)
+	local mapped = if raining then row.rain else row.sky
+	return if mapped ~= nil then mapped else serverSkyId
 end
 
 return table.freeze(SkyDefs)

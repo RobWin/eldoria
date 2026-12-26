@@ -1,0 +1,17 @@
+{
+  "id": "env-sharedkit-lamp-base",
+  "summary": "Neutral octagonal lamp base.",
+  "category": "structure",
+  "realms": [
+    "elf",
+    "dwarf"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "shared",
+    "sharedkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot middle; a post sits at z = 2.95. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

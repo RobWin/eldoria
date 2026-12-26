@@ -1,0 +1,127 @@
+{
+  "id": "env-townkit-handcart",
+  "category": "environment",
+  "description": "Hand cart with two spoked wheels, hay sacks and a barrel.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 2 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    13.6,
+    5.9,
+    7.95
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the bed, wheels on the ground, handles towards -X",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "cart",
+      "role": "stall",
+      "triangles": 772,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        13.6,
+        5.9,
+        4.75
+      ]
+    },
+    {
+      "name": "goods",
+      "role": "stall",
+      "triangles": 252,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        7.32,
+        3.26,
+        4.3
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-townkit-handcart-collision.glb",
+    "proxies": [
+      {
+        "name": "COL bed",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wheel left",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wheel right",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "bed and wheels as boxes; the handles overhang 5 studs"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheet": "greenvale-trim (exterior sheet, uploaded: assets/studio/trim-sheet-ids.json 'Greenvale | trim sheet')",
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "cells": [
+      "iron",
+      "oak",
+      "oak dark",
+      "thatch"
+    ],
+    "uv": "planar UVs inside one cell core per face (grain along beams), one random window per face, 16-stud period",
+    "vertexColour": "Col: ambient occlusion x tint; whether Studio applies it is unverified",
+    "glowMeshes": [],
+    "studioStatus": "not uploaded"
+  },
+  "source": "assets/source/env-townkit-handcart.blend",
+  "generator": "tools/gen/town_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; general medieval-town genre only, no copied design)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Visual shell of the town kit; the collision proxies are one box per wall, see docs/TOWN-KIT.md.",
+  "group": "stall"
+}

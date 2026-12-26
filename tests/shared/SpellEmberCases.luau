@@ -688,6 +688,131 @@ add(
 )
 
 add(
+	"lance length: starts short, charges below the body gap, continuous at release, capped in flight",
+	function(s)
+		local l = s.ember.lance
+		local full = 8
+		expect(s.ember.lanceLength(0, nil, full) == l.minLength, "starts short")
+		expect(s.ember.lanceLength(1, nil, full) == l.chargeLength, "charge ends at the charge length")
+		expect(l.chargeLength < full, "the charge is shorter than the lance")
+		expect(
+			s.ember.lanceLength(1, 0, full) == s.ember.lanceLength(1, nil, full),
+			"continuous at the release"
+		)
+		local previous = 0
+		for step = 0, 40 do
+			local travelled = step * 0.5
+			local length = s.ember.lanceLength(1, travelled, full)
+			expect(length >= previous and length <= full, "never shrinks, never above the catalogue length")
+			expect(
+				length - travelled <= l.chargeLength + 1e-9,
+				"tail never farther behind the source than the charge"
+			)
+			previous = length
+		end
+	end
+)
+
+local function lanceBeams(w: any): { any }
+	local found = {}
+	for _, inst in ipairs(w.folder():GetDescendants()) do
+		if inst.ClassName == "Beam" and string.sub(inst.Name, 1, 5) == "Lance" then
+			table.insert(found, inst)
+		end
+	end
+	return found
+end
+
+add(
+	"world: the lance is tapered beams, short while charging, tail capped to the charge length, hidden at impact",
+	function(s)
+		for _, reduced in ipairs({ false, true }) do
+			local w = s.makeWorld()
+			w.gui.ReducedMotionEnabled = reduced
+			local _, state = newLance(w, { seed = 4 })
+			expect(findPart(w, "LanceCore") == nil and findPart(w, "LanceShell") == nil, "no block parts")
+			local cap = s.ember.lance.chargeLength
+			local sawTextured, sawPlain, flightSeen = false, false, false
+			local trailCount = 0
+			for _ = 1, 30 do -- charging: the tail stays inside the charge length, i.e. in front of the caster's body
+				w.step(1 / 60)
+				local tail = findPart(w, "LanceTail")
+				expect(
+					tail ~= nil and tail.Position.Z <= cap + 1e-6,
+					"charging: the tail stays within the charge length"
+				)
+				for _, inst in ipairs(w.folder():GetDescendants()) do
+					if inst.ClassName == "Trail" then
+						trailCount += 1
+						expect(inst.Enabled == false, inst.Name .. " stays disabled during the charge")
+					end
+				end
+			end
+			expect(trailCount >= 4, "the lance has its trails (" .. trailCount .. ")")
+			w.run(0.3) -- past the windup (0.55 s), in flight
+			for _, inst in ipairs(w.folder():GetDescendants()) do
+				if inst.ClassName == "Trail" then
+					expect(inst.Enabled == true, inst.Name .. " is enabled in flight")
+				end
+			end
+			local widths = {}
+			for _ = 1, 8 do
+				w.step(1 / 60)
+				local beam = lanceBeams(w)[1]
+				table.insert(widths, beam.Width0 + beam.Width1)
+			end
+			local steady = true
+			for _, value in ipairs(widths) do
+				steady = steady and value == widths[1]
+			end
+			expect(steady == reduced, "the width flickers per frame, and stays steady under reduced motion")
+			for _ = 1, 600 do
+				w.step(1 / 60)
+				local beams = lanceBeams(w)
+				local body = findPart(w, "SpellBody")
+				local tail = findPart(w, "LanceTail")
+				if body ~= nil and tail ~= nil and #beams > 0 then
+					local travelled = (body.CFrame.Position - w.Vector3.new(0, 5, -30)).Magnitude
+					expect(
+						tail.Position.Z - travelled <= cap + 1e-6,
+						"in flight the tail is never farther behind the source than the charge length"
+					)
+					if state.arrivedAt == nil and #beams == 6 then
+						for _, beam in ipairs(beams) do
+							if string.find(beam.Name, "Back", 1, true) then
+								expect(beam.Width0 == 0, beam.Name .. " is a point at the tail")
+							else
+								expect(beam.Width1 == 0, beam.Name .. " is a point at the tip")
+							end
+							if beam.Texture ~= "" then
+								sawTextured = true
+							else
+								sawPlain = true
+							end
+							expect(beam.FaceCamera, "readable from every side")
+						end
+					end
+				end
+				if state.arrivedAt ~= nil then
+					flightSeen = true
+					break
+				end
+			end
+			expect(#lanceBeams(w) == 6, "six lance beams")
+			expect(
+				sawTextured and sawPlain and flightSeen,
+				"textured and untextured layers, run to the impact"
+			)
+			for _, beam in ipairs(lanceBeams(w)) do
+				expect(beam.Transparency.Keypoints[1].Value == 1, "hidden with Transparency, not Enabled")
+			end
+			w.Spells.stopAll()
+			expectClean(w, "lance beams")
+		end
+	end
+)
+
+add(
 	"world: shake and colour pulse run on ONE render step after the camera, only at impact, and end on their own",
 	function(s)
 		local w = s.makeWorld()

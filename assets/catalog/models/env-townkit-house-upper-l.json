@@ -1,0 +1,16 @@
+{
+  "id": "env-townkit-house-upper-l",
+  "summary": "Jettied upper storey 28 studs wide on the ground storey: 2.6 studs front overhang with joist ends and bressummer, half-timbered walls, windows with shutters and flower boxes; sealed.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "house",
+    "kit",
+    "modular",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the ground footprint, z = 0 is the ground: place at the same x/y as the ground storey, the module itself starts at z = 13. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

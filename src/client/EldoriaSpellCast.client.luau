@@ -1,6 +1,6 @@
 --[[
 	Eldoria - Studio-only spell cast preview, client side (docs/CASTING-ANIMATION.md, "Cast preview").
-	With the Elder Staff in hand Q casts the selected spell and T selects the next one. The client sends the spell id and
+	With a staff (SpellCastRules.STAFFS) in hand Q casts the selected spell and T selects the next one. The client sends the spell id and
 	an aim point; it shows a cast only when the server broadcasts it, for its own character as for every other.
 	VISUAL ONLY: no damage, mana or item use.
 
@@ -59,7 +59,7 @@ local function start(folder, Eldoria, SpellCastRules)
 
 	local function staffOf(character)
 		local tool = character and character:FindFirstChildOfClass("Tool")
-		return if tool and tool:GetAttribute("_ItemId") == SpellCastRules.ITEM_ID then tool else nil
+		return if tool and SpellCastRules.isStaff(tool:GetAttribute("_ItemId")) then tool else nil
 	end
 
 	local function locked(character)

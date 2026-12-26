@@ -73,8 +73,8 @@ Roblox documents the fields but not behavior on error, so failing closed is the 
 
 - Nothing can be sold yet; enabling a product needs an owner decision and a later ADR or amendment.
 - Callers must use the `Decision` table, not raw PolicyService results.
-- Issue #15 status: only the pure catalog rules `src/server/ProductCatalog.luau` (BB-057) exist. They validate entries (disclosure fields, non-tradable paid items, no random contents, no stored price) and compute availability from injected `canSell` and price providers. They are not wired to PolicyGate, MarketplaceService, a prompt or a grant, and are tested in Lune only (no Studio run). Purchases stay disabled until #12/#16.
-- #16 status: `src/server/ReceiptLedger.luau` is a pure decision module with the store contract `store.commit(receipt, grant) -> "committed" | "duplicate" | "unknown"` (receipt marker and grant durable together, "committed" only after durable confirmation). The per-product map is the allowlist. It is NOT wired to MarketplaceService, no real store exists, and wiring is blocked by #12. Tests are Lune only (`tests/shared/ReceiptLedgerCases.luau`). Sales stay disabled.
+- Issue #15 status: only the pure catalog rules `src/server/ProductCatalog.luau` (BB-057) exist. They validate entries (disclosure fields, non-tradable paid items, no random contents, no stored price) and compute availability from injected `canSell` and price providers. They are wired only into the Studio-only test shop (`src/server/EldoriaDevShop.server.luau`, active only when `RunService:IsStudio()`, see docs/PLAYTEST-SHOP.md), together with PolicyGate and the real PolicyService read; they are not wired to MarketplaceService, a real prompt or a durable grant. Tested in Lune; the Studio-wired test shop itself has not been run in the real places yet. Purchases stay disabled until #12/#16.
+- #16 status: `src/server/ReceiptLedger.luau` is a pure decision module with the store contract `store.commit(receipt, grant) -> "committed" | "duplicate" | "unknown"` (receipt marker and grant durable together, "committed" only after durable confirmation). The per-product map is the allowlist. It is NOT wired to MarketplaceService or `ProcessReceipt`, no real store exists, and real wiring is blocked by #12; only the Studio-only test shop drives it, with an in-memory fake store and no persistence. Tests are Lune only (`tests/shared/ReceiptLedgerCases.luau`, `tests/shared/DevShop*Cases.luau`). Sales stay disabled.
 - The sys42 wiki page for FR-011 is not updated here; the PRD stays authoritative per ADR-0003 (follow-up).
 
 ## Unverified / open questions
@@ -86,7 +86,7 @@ Roblox documents the fields but not behavior on error, so failing closed is the 
 
 ## Limitations
 
-Tests run in Lune only (`tests/shared/PolicyGateCases.luau`), not in Studio. The native Studio run and a capability check in an authorized environment were NOT executed.
+Tests run in Lune only (`tests/shared/PolicyGateCases.luau`, `tests/shared/DevShopRulesCases.luau`), not in Studio. The native Studio run and a capability check in an authorized environment were NOT executed.
 
 ## Amendment 2026-12-25: bought gold in trade and combat gear (owner decision, chat)
 

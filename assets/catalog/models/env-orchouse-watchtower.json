@@ -1,0 +1,18 @@
+{
+  "id": "env-orchouse-watchtower",
+  "summary": "Watchtower on splayed trunks: spiked platform 17 studs up, crooked hide roof, giant skull, war cloth; ladder through a hatch.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "bone",
+    "fortification",
+    "hide",
+    "kit",
+    "orchouse",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z). Placement data: tools/studio/vr_orchouse_data.luau. Built only: not imported, uploaded or placed."
+}

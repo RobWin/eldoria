@@ -1,0 +1,18 @@
+{
+  "id": "creatures-goose-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": [
+    "wildlife",
+    "farm"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "123707382048571",
+      "state": "current"
+    }
+  ],
+  "notes": "Own work (procedural, tools/gen/creatures/goose.py). Greylag goose, 10-part bird rig (game clips idle, walk, peck, flap in WildlifeClips.luau). Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+}

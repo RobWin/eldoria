@@ -29,7 +29,7 @@ local cases: { Case } = {
 			for id in pairs(s.icons.specs) do
 				assert(s.items[id] ~= nil, "icon for unknown item " .. id)
 			end
-			assert(count(s.icons.specs) == 98, "expected 98 icon specs, got " .. count(s.icons.specs))
+			assert(count(s.icons.specs) == 107, "expected 107 icon specs, got " .. count(s.icons.specs))
 		end,
 	},
 	{
@@ -332,8 +332,8 @@ local cases: { Case } = {
 			)
 			assert(not has(kit, "TweenService") and not has(kit, ":Connect("), "no tweens, no connections")
 			assert(
-				not has(body, "ImageLabel") and not has(kit, "UIScale") and not has(kit, "ImageLabel"),
-				"no images, no UIScale"
+				not has(kit, "UIScale") and not has(body, "ImageLabel"),
+				"no UIScale, no image in the cell styling (images only in drawIcon)"
 			)
 			for _, path in ipairs({
 				"src/client/EldoriaInventoryGrid.luau",
@@ -451,6 +451,7 @@ local cases: { Case } = {
 			local classes = {
 				Frame = true,
 				TextLabel = true,
+				ImageLabel = true,
 				TextButton = true,
 				ScreenGui = true,
 				UICorner = true,
@@ -474,6 +475,7 @@ local cases: { Case } = {
 				HorizontalAlignment = true,
 				KeyCode = true,
 				ScreenInsets = true,
+				ScaleType = true,
 				SortOrder = true,
 				TextXAlignment = true,
 				TextYAlignment = true,
@@ -676,6 +678,61 @@ local cases: { Case } = {
 			assert(l.slotKeyLabel(10) == "0", "10 is 0")
 			assert(l.slotKeyLabel(0) == "" and l.slotKeyLabel(11) == "", "out of range")
 			assert(l.slotKeyLabel(0 / 0) == "", "NaN")
+		end,
+	},
+	{
+		name = "uikit item icon images: every spec has a well-formed, unique, catalogued image",
+		run = function(s)
+			local images = s.images.IMAGES
+			local catalog = s.read("assets/catalog/roblox-asset-ids.md")
+			local seen = {}
+			-- Placeholder items without a rendered icon yet: UiKit.drawIcon keeps the code-drawn one.
+			local pending = {
+				BowElfYew = true,
+				BowOrcHorn = true,
+				CrossbowDwarfHeavy = true,
+				StaffElfMoonwood = true,
+				StaffHumanArchmage = true,
+				ShieldHumanHeater = true,
+				ShieldElfLeaf = true,
+				ShieldDwarfIronbound = true,
+				ShieldOrcScrapwood = true,
+			}
+			for id in pairs(s.icons.specs) do
+				assert(
+					(images[id] == nil) == (pending[id] == true),
+					"missing image or stale pending entry: " .. id
+				)
+			end
+			for id, image in pairs(images) do
+				assert(s.icons.specs[id] ~= nil, "image for an item without a spec: " .. id)
+				assert(s.images.valid(image), "malformed image id for " .. id)
+				assert(
+					seen[image] == nil,
+					"duplicate image id " .. image .. " for " .. id .. " and " .. tostring(seen[image])
+				)
+				seen[image] = id
+				assert(
+					has(
+						catalog,
+						"| " .. id .. " | `" .. image .. "` | `assets/ui/item-icons/" .. id .. ".png` |"
+					),
+					"catalog row missing or different for " .. id
+				)
+				assert(has(s.read("assets/ui/item-icons/" .. id .. ".png"), "PNG"), "source png for " .. id)
+			end
+			assert(s.images.imageFor("Arrow") == images.Arrow, "imageFor a known item")
+			assert(
+				s.images.imageFor("NoSuchItem") == nil and s.images.imageFor(5) == nil,
+				"unknown gives nil"
+			)
+			assert(s.images.imageFor("A", { A = "bad" }) == nil, "malformed gives nil")
+			assert(
+				has(catalog, "no commercial release before review"),
+				"the licence caveat is in the catalog"
+			)
+			local kit = s.read("src/client/UiKit.luau")
+			assert(has(kit, "ItemIconImages.imageFor("), "drawIcon asks ItemIconImages")
 		end,
 	},
 	{

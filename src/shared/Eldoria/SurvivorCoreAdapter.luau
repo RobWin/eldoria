@@ -623,6 +623,8 @@ function Adapter.toItemDefs(items: { [any]: EldoriaDef }): ({ ScDef }, { Quarant
 	return defs, rejected
 end
 
+Adapter.MAX_WORKBENCH_LEVEL = 3 -- pinned to Settlement.MAX_LEVEL by a test
+
 export type RecipeIngredient = { item: string, count: number }
 export type RecipeDef = {
 	id: string,
@@ -637,7 +639,8 @@ export type RecipeDef = {
 -- coerces counts to >= 1), which would make a bad recipe cheaper or free. A recipe with ANY
 -- problem is rejected as a whole (reason + product id) and never partially registered.
 -- Pure: the input is not mutated. `items` is ItemData.Items (product and ingredients must be
--- registrable items, i.e. valid ids present in it).
+-- registrable items, i.e. valid ids present in it). The optional workbenchLevel is checked here (a bad one would leave
+-- the recipe open) but is not part of the vendor def; the Port gates it with workbenchAllows.
 function Adapter.toRecipeDefs(
 	recipes: { [any]: any },
 	items: { [any]: EldoriaDef }
@@ -671,6 +674,15 @@ function Adapter.toRecipeDefs(
 			reason = "recipe-not-a-table"
 		elseif type(recipe.Ingredients) ~= "table" then
 			reason = "ingredients-not-a-table"
+		elseif
+			recipe.workbenchLevel ~= nil
+			and not (
+				isInteger(recipe.workbenchLevel)
+				and recipe.workbenchLevel >= 2
+				and recipe.workbenchLevel <= Adapter.MAX_WORKBENCH_LEVEL
+			)
+		then
+			reason = "invalid-workbench-level"
 		else
 			local names: { string } = {}
 			for ingId, count in pairs(recipe.Ingredients) do
@@ -705,6 +717,16 @@ function Adapter.toRecipeDefs(
 		end
 	end
 	return defs, rejected
+end
+
+-- May a recipe be crafted with this workbench level? Without workbenchLevel always; with one only when the level is a
+-- number that reaches it, so an unknown level (nil, any other type, NaN) refuses.
+function Adapter.workbenchAllows(recipe: any, level: any): boolean
+	local needed = if type(recipe) == "table" then recipe.workbenchLevel else nil
+	if needed == nil then
+		return true
+	end
+	return type(needed) == "number" and type(level) == "number" and level >= needed
 end
 
 -- One slot per registrable item id: any valid v1 inventory then fits without overflow.
@@ -1068,11 +1090,13 @@ end
 	  crafts_*  craft:end fired by vendor Crafting (target = recipe output item = product id)
 	  gathers_* gather:hit fired by vendor Harvesting (target = node ItemType, amount = granted)
 	  uses_*    item:use emitted by the port after Eldoria removed a consumed Consumable
+	  builds_*  build:stage emitted by Port.buildStage while the hideout stage is campfire or higher (state
+	            based; the only target is "Campfire", see Adapter.buildTarget)
 	Since Layer 4B, vendor Quests fires quest:completed and vendor Progression (Progression.luau
 	quest:completed resolver) turns it into quests_total / quests_<questId>. Those counters are
 	real at runtime but deliberately NOT in counterVocabulary: no achievement is authored against
 	them, and the vocabulary is also the quest-objective vocabulary (vendor quest objectives only
-	know gather/craft/kill/use). An achievement on quests_* stays rejected until it is added here
+	know gather/craft/kill/use/build). An achievement on quests_* stays rejected until it is added here
 	together with a test.
 ]]
 
@@ -1114,6 +1138,18 @@ local ACHIEVEMENT_FIELDS = {
 	threshold = true,
 }
 
+-- Hideout stages that count as "a campfire is built" (Hideout.STAGES without "none"). The only build target.
+Adapter.BUILD_TARGET = "Campfire"
+local BUILD_STAGES = { campfire = true, tent = true, house = true }
+
+-- "Campfire" for a hideout stage of campfire or higher, else nil. Pure; any value.
+function Adapter.buildTarget(stage: any): string?
+	if type(stage) == "string" and BUILD_STAGES[stage] == true then
+		return Adapter.BUILD_TARGET
+	end
+	return nil
+end
+
 -- Every counter id Eldoria produces, as a set. `items` is ItemData.Items, `recipes` is
 -- ItemData.Recipes, `templates` is Adapter.ENEMY_TEMPLATES. Pure.
 function Adapter.counterVocabulary(
@@ -1126,6 +1162,8 @@ function Adapter.counterVocabulary(
 		crafts_total = true,
 		gathers_total = true,
 		uses_total = true,
+		builds_total = true,
+		["builds_" .. Adapter.BUILD_TARGET] = true,
 	}
 	for _, template in ipairs(templates) do
 		if Adapter.isValidId(template) then
@@ -1272,7 +1310,7 @@ Adapter.DISABLED_QUEST_REMOTES = { "QuestAccept", "QuestTurnIn", "Notify" }
 
 Adapter.QUEST_ID_PATTERN = "^[%w_]+$"
 Adapter.QUEST_ID_MAX_LENGTH = 40
-Adapter.QUEST_OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true }
+Adapter.QUEST_OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true, build = true }
 Adapter.QUEST_MAX_OBJECTIVES = 5
 Adapter.QUEST_OBJECTIVE_MAX_COUNT = 1000
 Adapter.QUEST_MAX_REWARDS = 3

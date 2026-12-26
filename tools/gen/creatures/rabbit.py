@@ -64,11 +64,11 @@ BODY_SEGS = 20
 FRONT = wc.Limb(
     [SHOULDER, (0.3, 0.75, -0.55), (0.3, 0.58, -0.55), CARPUS, (0.3, 0.2, -0.76),
      (0.3, 0.1, -0.86), (0.3, 0.07, -1.0)],
-    [(0.14, 0.19), (0.13, 0.16), (0.105, 0.12), (0.075, 0.085), (0.07, 0.08), (0.085, 0.075),
-     (0.09, 0.07)])
+    [(0.18, 0.24), (0.165, 0.2), (0.13, 0.15), (0.09, 0.1), (0.08, 0.09), (0.09, 0.08),
+     (0.095, 0.075)])
 THIGH = wc.Limb(
     [HIP, (0.53, 0.72, 0.42), STIFLE, (0.55, 0.45, 0.65), (0.5, 0.3, 1.2), (0.5, 0.26, 1.3)],
-    [(0.2, 0.34), (0.2, 0.34), (0.13, 0.16), (0.115, 0.13), (0.085, 0.095), (0.08, 0.085)])
+    [(0.27, 0.42), (0.27, 0.4), (0.18, 0.23), (0.14, 0.16), (0.095, 0.105), (0.085, 0.09)])
 FOOT = wc.Limb(
     [(0.5, 0.26, 1.24), (0.5, 0.1, 1.17), (0.5, 0.09, 0.95), (0.5, 0.09, 0.65), (0.5, 0.09, 0.42)],
     [(0.085, 0.09), (0.1, 0.09), (0.14, 0.09), (0.15, 0.09), (0.12, 0.08)])
@@ -111,9 +111,9 @@ def build_head():
         cr.ellipsoid(g, V(s, (0.25, 1.26, -1.12)), (0.055, 0.075, 0.07), BLACK, u=10, v=6)  # eye
         # Long ears: plane faces front/back, slightly splayed, rounded tips; the inner ear follows the shape.
         a, b = V(s, (0.15, 1.4, -0.95)), V(s, (0.34, 2.42, -0.72))
-        isl, sg, nr = wc.leaf(g, a, b, 0.21, 0.05, FUR, segs=12)
+        isl, sg, nr = wc.leaf(g, a, b, 0.27, 0.05, FUR, segs=12)
         wc.recolour_rings(g, isl, sg, lambda p, ang: DARK if p >= nr - 3 else None)
-        wc.ear_inner(g, a, b, 0.13, 0.03, PINK, 0.045)
+        wc.ear_inner(g, a, b, 0.17, 0.03, PINK, 0.045)
     return g
 
 
@@ -140,18 +140,25 @@ def part(limb, side, s0, s1, n, segs, paw=None, sole=False):
     return g
 
 
+def haunch(side):
+    """Upper hind leg: a rounded haunch blob blended into the body, plus the smooth thigh sweep."""
+    g = part(THIGH, side, 0.7, 2.7, 12, 20)
+    cr.ellipsoid(g, V(side, (0.5, 0.8, 0.44)), (0.33, 0.46, 0.5), FUR, u=14, v=8, e=2.1)
+    return g
+
+
 def build_all():
     return {
         "Torso": build_torso(), "Head": build_head(), "Tail1": build_tail1(), "Tail2": build_tail2(),
         "UpperLeg_FL": part(FRONT, -1, 0, 3.6, 12, 12), "UpperLeg_FR": part(FRONT, 1, 0, 3.6, 12, 12),
-        "UpperLeg_BL": part(THIGH, -1, 0, 2.7, 14, 20), "UpperLeg_BR": part(THIGH, 1, 0, 2.7, 14, 20),
+        "UpperLeg_BL": haunch(-1), "UpperLeg_BR": haunch(1),
         "LowerLeg_FL": part(FRONT, -1, 2.4, 6, 12, 12, paw=4.4), "LowerLeg_FR": part(FRONT, 1, 2.4, 6, 12, 12, paw=4.4),
         "LowerLeg_BL": lower_back(-1), "LowerLeg_BR": lower_back(1),
     }
 
 
 def lower_back(side):
-    g = part(THIGH, side, 0.9, 5, 16, 12)
+    g = part(THIGH, side, 1.3, 5, 14, 12)
     foot = side_limb(FOOT, side)
     ss = wc.sweep(g, foot, 0, 4, 14, FUR, segs=12, cap0=0.08, cap1=0.06)
     mids = wc.ring_mid(ss)

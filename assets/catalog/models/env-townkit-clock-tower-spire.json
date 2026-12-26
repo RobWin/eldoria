@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-clock-tower-spire",
+  "summary": "Clock tower stage 4: open belfry with louvres and a bell, steep tiled pyramid roof, finial and weather vane.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "roof",
+    "tower",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the footprint; the module's own z = 0 is its bottom: stack by adding the heights of the stages below (place at z = 82). Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -30,24 +30,35 @@ local cases: { Case } = {
 	{
 		name = "camp guards wiring: a chest asks the server before it rolls, with the site fixed at placement",
 		run = function(s)
+			local service = s.read("src/server/LootContainerService.luau")
 			local chests = s.read("src/server/EldoriaLootChests.server.luau")
-			local function at(needle: string): number
-				local found = string.find(chests, needle, 1, true)
+			local houses = s.read("src/server/HouseContainers.luau")
+			local function within(text: string, needle: string): number
+				local found = string.find(text, needle, 1, true)
 				assert(found, needle)
 				return found
 			end
-			local openAt = at("if not state.open then")
-			local lockAt = at("if CampGuards.locked(guard) then")
-			local rollAt = at("WorldGrantRules.chestBegin(state, rollLoot)")
+			local openAt = within(service, "if not state.open then")
+			local lockAt = within(service, "if CampGuards.locked(spec.guard) then")
+			local rollAt = within(service, "WorldGrantRules.search(state, spec.roll, ")
 			expect(openAt < lockAt and lockAt < rollAt, "open check, lock, roll")
-			local body = string.sub(chests, lockAt, (string.find(chests, "\n\t\tend\n", lockAt, true)))
+			local function at(needle: string): number
+				return within(chests, needle)
+			end
+			local body = string.sub(service, lockAt, (string.find(service, "\n\t\tend\n", lockAt, true)))
 			expect(string.find(body, "Die Wachen leben noch. Besiege sie zuerst!", 1, true), "message")
 			expect(string.find(body, "\t\t\treturn", 1, true), "refused")
 			at("local plan = RealmLayout.get()")
 			at("placeRealmChest(marker, RealmLayout.guardOf(plan, marker.instance))")
 			expect(not string.find(chests, ".guards", 1, true), "only the accessor decides, also on failure")
 			at("makeChest(Vector3.new(pos.x, pos.y, pos.z), guard)")
-			expect(not string.find(chests, "GuardSite", 1, true), "RealmLayout alone resolves the site")
+			at("\t\tguard = guard,\n")
+			within(houses, "RealmLayout.guardOfHouse(plan, house, ")
+			within(houses, "\t\tguard = guard,\n")
+			for _, text in ipairs({ chests, houses, service }) do
+				expect(not string.find(text, "GuardSite", 1, true), "RealmLayout alone resolves the site")
+				expect(not string.find(text, "plan.guards", 1, true), "only the accessors decide")
+			end
 		end,
 	},
 }

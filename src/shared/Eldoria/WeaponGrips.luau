@@ -78,7 +78,53 @@ end
 -- the model spec, not seen in Studio.
 WeaponGrips.byItem = {
 	AxeOrcCleaver = { gripRollDeg = 180 },
+	-- Same half turn for these two. Not seen in Studio.
+	HammerHumanWarhammer = { gripRollDeg = 180 },
+	SpearHalberd = { gripRollDeg = 180 },
 } :: { [string]: { [string]: number } }
+
+-- NPC holds only (look): they replace the pitch, and gripPosZ when given, of the grip of an enemy's weapon. Player grips
+-- never use them. Not seen in Studio.
+export type NpcLook = { gripPitchDeg: number, gripPosZ: number? }
+local FIGURE_SPEAR: NpcLook = { gripPitchDeg = -100, gripPosZ = 1 }
+local ENEMY_SHORT: NpcLook = { gripPitchDeg = -25 }
+-- Short weapons besides the daggers that point into the arm of a factory enemy.
+local ENEMY_SHORT_ITEMS: { [string]: boolean } = {
+	SwordGoblinRusty = true,
+	SwordUndeadGrave = true,
+	HammerGoblinClubhammer = true,
+	HammerBanditMace = true,
+	HammerUndeadGravemaul = true,
+}
+
+-- Figure enemies (attachFigureWeapon): a level spear. nil = keep the grip.
+function WeaponGrips.figureLook(weaponType: any): NpcLook?
+	return if weaponType == "spear" then table.clone(FIGURE_SPEAR) else nil
+end
+
+-- Factory enemies (attachEnemyWeapon): daggers and the listed short weapons. nil = keep the grip (spears do).
+function WeaponGrips.enemyLook(weaponType: any, itemId: any): NpcLook?
+	local short = weaponType == "dagger" or (type(itemId) == "string" and ENEMY_SHORT_ITEMS[itemId] == true)
+	return if short then table.clone(ENEMY_SHORT) else nil
+end
+
+-- Hold of a race for its one-handed swords (players only, RaceToolGrip): turnDeg on top of the item's own pitch, and
+-- gripPosZ when given, also over the one of a code mesh. The Orc's sword poses (OrcSwordPoses) are made for it.
+export type RaceLook = { gripPitchDeg: number, turnDeg: number, gripPosZ: number? }
+local ORC_SWORD_PITCH = -50
+local ORC_SWORD_POS_Z: { [string]: number } = { SwordUndeadGrave = 1.75 }
+
+-- nil = keep the grip. Ask only for one-handed swords.
+function WeaponGrips.raceOverride(raceId: any, itemId: any): RaceLook?
+	if raceId ~= "Orc" then
+		return nil
+	end
+	return {
+		gripPitchDeg = ORC_SWORD_PITCH,
+		turnDeg = ORC_SWORD_PITCH - WeaponGrips.getForItem("sword", itemId).gripPitchDeg,
+		gripPosZ = if type(itemId) == "string" then ORC_SWORD_POS_Z[itemId] else nil,
+	}
+end
 
 -- Item ids whose Studio-authored template may get its Grip rotation replaced.
 WeaponGrips.uprightTemplateItems = { OldSword = true, IronSword = true } :: { [string]: boolean }

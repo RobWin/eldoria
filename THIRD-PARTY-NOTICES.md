@@ -49,3 +49,8 @@ Product owner approved building it in only (2026-12-23, chat); not rights cleara
 
 - Sounds and music are Roblox Creator Store assets by Pro Sound Effects and APM Music, referenced by id only; no audio
   file is in this repository. Titles, authors and links: `assets/catalog/roblox-audio-asset-ids.md`.
+
+## Eldoria wildlife models
+
+Deer, roe deer, rabbit and wolf models (Roblox assets 102685037446303, 111552405147288, 103674516194980,
+81354793632023) are project-owned procedural work; see assets/catalog/roblox-asset-ids.md.

@@ -5,7 +5,7 @@
 -- After every scenario the number of usable copies of the stash is checked.
 type Case = { name: string, run: (any) -> () }
 
-local HUB = 88476492267325
+local HUB = 139294693100935 -- PlaceConfig.HUB_PLACE_ID; the old hub 88476492267325 also resolves to "hub"
 local ELVES = 125591122962083
 local USER = 7
 
@@ -2968,6 +2968,7 @@ local cases: { Case } = {
 			for _, dead in ipairs({ false, true }) do
 				local w, hub, player = hubWithWood(ctx)
 				w.advance(1)
+				hub.inv = { Wood = 6, Stone = 3 }
 				local buy = hub.session.handle(player, {
 					kind = "purchase",
 					opId = "buy-1",
@@ -2993,6 +2994,102 @@ local cases: { Case } = {
 				eq(view.capacity, 150, "grid capacity after the round trip")
 				eq(hub.usable(back), 35, "items kept")
 			end
+		end,
+	},
+	{
+		name = "transit workbench: hub -> realm -> hub keeps level, stage, chest and gold, also into a new hub server",
+		run = function(ctx)
+			local w, hub, player = hubWithWood(ctx)
+			hub.inv = { Wood = 16, Stone = 8, BanditCoin = 25 }
+			assert(hub.request(player, "upgrade", "Wood", 1).ok, "level 2")
+			assert(hub.request(player, "deposit", "BanditCoin", 15).ok, "gold in the chest")
+			w.advance(1)
+			local buy = hub.session.handle(
+				player,
+				{ kind = "purchase", opId = "buy-1", expectedRevision = 0, toStage = "campfire" }
+			)
+			assert(buy.ok, "purchase: " .. tostring(buy.code))
+			eq(hub.inv.BanditCoin, 7, "gold in the backpack")
+			hub.depart(player)
+			local record = w.store[tostring(USER)]
+			eq(record.workbench, 2, "first record")
+			eq(record.stash.BanditCoin, 22, "all gold is in the record")
+			local realm = newRealm(ctx, w)
+			local traveller = moveTo(hub, realm, player)
+			eq(arrive(w, realm, traveller, hub.lastNonce())().status, "claimed", "realm arrival")
+			eq(realm.inv.BanditCoin, 7, "carried gold is in the realm backpack")
+			local _, _, extras = realm.returns.freeze(traveller)
+			eq(extras.workbench, 2, "the realm holds the level")
+			realm.extracted[traveller] = { BanditCoin = 9 }
+			realm.returns.runEnded(traveller)
+			w.advance(5)
+			eq(w.store[tostring(USER)].workbench, 2, "second record")
+			local hub2 = newHub(ctx, w, "hub2") -- another server: nothing is remembered there
+			hub2.transit.setHolder(hub2.holder)
+			local back = moveTo(realm, hub2, traveller)
+			eq(hub2.session.workbenchLevel(back), 1, "before the arrival")
+			eq(arrive(w, hub2, back, realm.lastNonce())().status, "claimed", "hub arrival")
+			local view = hub2.session.view(back)
+			eq(view.workbenchLevel, 2, "level after the round trip")
+			eq(view.hideout.stage, "campfire", "stage after the round trip")
+			local chest: { [string]: number } = {}
+			for _, entry in ipairs(view.stash) do
+				chest[entry.itemId] = entry.count
+			end
+			eq(chest.Wood, 30, "chest content")
+			eq(chest.BanditCoin, 24, "15 from the chest plus 9 extracted")
+		end,
+	},
+	{
+		name = "transit workbench: out of bounds is dropped, never the stash; taken records and releases keep the level",
+		run = function(ctx)
+			local fields: any =
+				{ userId = USER, nonce = "n1", destinationPlaceId = 5, issuedAt = 1, stash = { Wood = 4 } }
+			local function known(): boolean
+				return true
+			end
+			for _, level in ipairs({ 1, 0, -1, 4, 2.5, 0 / 0, math.huge, "2", {} } :: { any }) do
+				eq(ctx.Record.workbenchOf(level), nil, "bad level")
+				fields.workbench = level
+				local record = ctx.Record.build(fields, known)
+				assert(record ~= nil and record.workbench == nil and record.stash.Wood == 4, "items kept")
+			end
+			fields.workbench = nil
+			local old = ctx.Record.build(fields, known)
+			assert(old ~= nil and old.workbench == nil, "no field")
+			eq(
+				ctx.Record.refusal(old, { userId = USER, placeId = 5, nonce = "n1", now = 2 }),
+				nil,
+				"a record without the field loads"
+			)
+			fields.workbench = 3
+			eq((ctx.Record.build(fields, known) :: any).workbench, 3, "highest level")
+
+			local w = newWorld()
+			local realm = newRealm(ctx, w)
+			local player = newPlayer()
+			realm.join(player)
+			arrive(w, realm, player, nil)
+			for i, level in ipairs({ 2, 3, 2, 4, "3" } :: { any }) do
+				realm.returns.import(player, {}, "seed" .. i, { workbench = level })
+			end
+			realm.extracted[player] = { Wood = 12 }
+			realm.returns.runEnded(player)
+			w.advance(5)
+			eq(w.store[tostring(USER)].workbench, 3, "the highest valid one")
+			local hub = newHub(ctx, w)
+			hub.transit.setHolder(hub.holder)
+			local back = newPlayer()
+			hub.join(back)
+			eq(arrive(w, hub, back, realm.lastNonce())().status, "claimed", "claimed")
+			w.advance(200) -- the realm still sees the player and retries without the stash
+			eq(next(w.store[tostring(USER)].stash), nil, "nothing is sent twice")
+			eq(w.store[tostring(USER)].workbench, 3, "but the level is")
+			realm.returns.leave(player)
+			local _, _, after = realm.returns.freeze(player)
+			eq(after.workbench, nil, "leave cleared it")
+			local world = ctx.read("src/server/ExpeditionWorld.luau")
+			assert(has(world, "workbench = extras.workbench"), "a realm without anchors keeps it too")
 		end,
 	},
 	{

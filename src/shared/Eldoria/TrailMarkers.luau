@@ -18,6 +18,17 @@ TrailMarkers.MARKERS = { "TrailOn", "Hit", "TrailOff", "End" }
 local ON = { TrailOn = true, Hit = true }
 local OFF = { TrailOff = true, End = true, Stopped = true }
 
+-- The streak covers only the outer blade: this share of the blade length, at most this many studs.
+TrailMarkers.SPAN_SHARE = 0.35
+TrailMarkers.SPAN_MAX = 1.0
+
+-- Where the streak begins and ends along the blade axis, in studs from the part's middle towards the tip.
+-- length: size of the part along that axis. The streak ends at the tip.
+function TrailMarkers.bladeSpan(length: number): (number, number)
+	local tip = length / 2
+	return tip - math.min(length * TrailMarkers.SPAN_SHARE, TrailMarkers.SPAN_MAX), tip
+end
+
 -- Returns the trail state after `event`, given the current state.
 function TrailMarkers.next(current: boolean, event: string): boolean
 	if ON[event] then

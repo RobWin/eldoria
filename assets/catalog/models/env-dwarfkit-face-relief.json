@@ -1,0 +1,17 @@
+{
+  "id": "env-dwarfkit-face-relief",
+  "summary": "Forefather face 24 x 44 for the middle bay of the second tier: helmeted dwarf head with a flowing forked beard in a stepped angular niche.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "statue",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: bottom of the tier, centre of the width, on the wall face. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

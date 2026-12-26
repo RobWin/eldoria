@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-platform-inner-l",
+  "summary": "Inner deck sector L, 20 degrees.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "platform"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; radius 26.5, deck surface. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

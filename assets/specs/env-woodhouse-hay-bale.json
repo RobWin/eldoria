@@ -1,0 +1,89 @@
+{
+  "id": "env-woodhouse-hay-bale",
+  "category": "environment",
+  "description": "Hand-tied straw bale 3.7 x 2.2 x 2.0.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 2 meshes (Model kit brief; one material per mesh)",
+  "dimensions": [
+    3.7,
+    2.333,
+    2.613
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "ground, middle",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "straw",
+      "role": "structure",
+      "triangles": 252,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.7,
+        2.21,
+        2.0
+      ]
+    },
+    {
+      "name": "strands",
+      "role": "structure",
+      "triangles": 9,
+      "materials": [
+        "Greenvale | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        2.56,
+        2.0,
+        0.76
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-woodhouse-hay-bale-collision.glb",
+    "proxies": [
+      {
+        "name": "COL 01 bale",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes (tilted ones for the roofs); visual meshes CanCollide = false; the leaves have an own Collider part, see docs/OPENABLES.md"
+  },
+  "materials": [
+    "Greenvale | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Greenvale | trim sheet"
+    ],
+    "files": [
+      "assets/textures/greenvale/greenvale-trim-albedo.png",
+      "assets/textures/greenvale/greenvale-trim-normal.png",
+      "assets/textures/greenvale/greenvale-trim-roughness.png"
+    ],
+    "note": "both sheets already uploaded (assets/studio/trim-sheet-ids.json); nothing new generated; one sheet per mesh; colour variation by choosing different boards of a cell",
+    "vertexColour": "Col: grey ambient occlusion only; not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-woodhouse-hay-bale.blend",
+  "generator": "tools/gen/wood_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. Placement, hinges, colliders and collision boxes: tools/studio/vr_woodhouse_data.luau (generated). Visual meshes CanCollide = false."
+}

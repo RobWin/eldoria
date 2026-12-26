@@ -30,6 +30,50 @@ local UPLOADED: { [string]: { mesh: string, raw: { number } } } = {
 	HammerBanditMace = { mesh = "76557391247461", raw = { 13.2, 12.135, 84 } },
 	SpearGoblin = { mesh = "109352758757285", raw = { 7.115, 11.779, 134.4 } },
 	HammerUndeadGravemaul = { mesh = "117655431926824", raw = { 12.095, 23.644, 92.4 } },
+	AxeDwarfBearded = { mesh = "72749763678584", raw = { 4.1, 25.85, 103.6 } },
+	AxeHumanHatchet = { mesh = "97240490765732", raw = { 3.4, 14.95, 78.4 } },
+	AxeOrcCleaver = { mesh = "125281566682909", raw = { 15.279, 33.919, 125.2 } },
+	AxeOrcWar = { mesh = "121498115759447", raw = { 4.3, 37.35, 109.2 } },
+	DaggerBanditBoot = { mesh = "138454455223057", raw = { 1.849, 4.2, 42 } },
+	DaggerBanditShort = { mesh = "70617290009443", raw = { 2.498, 6.8, 47.6 } },
+	DaggerBanditStiletto = { mesh = "78858571105033", raw = { 2.142, 4.4, 47.6 } },
+	DaggerDwarf = { mesh = "80198156726567", raw = { 4.521, 8, 54 } },
+	DaggerDwarfChisel = { mesh = "140685607858176", raw = { 4.521, 5.2, 44.8 } },
+	DaggerDwarfMining = { mesh = "102948741323038", raw = { 4.709, 6.4, 47.56 } },
+	DaggerElf = { mesh = "132325437854479", raw = { 1.764, 4.638, 58 } },
+	DaggerElfStiletto = { mesh = "120562878987267", raw = { 3.727, 3.727, 47.6 } },
+	DaggerElfThorn = { mesh = "109138116127092", raw = { 1.744, 8.2, 44.8 } },
+	DaggerGoblinHook = { mesh = "79085659622661", raw = { 1.955, 6.9, 42 } },
+	DaggerGoblinShiv = { mesh = "106016591228223", raw = { 1.992, 3.762, 39.2 } },
+	DaggerHuman = { mesh = "84728987873542", raw = { 4.9, 9.6, 61.6 } },
+	DaggerHumanHunting = { mesh = "89061487158987", raw = { 2.59, 10, 53.2 } },
+	DaggerHumanRondel = { mesh = "140047086278974", raw = { 7.062, 7.062, 53.2 } },
+	DaggerHumanShort = { mesh = "88528816806222", raw = { 4.9, 9.6, 50.4 } },
+	DaggerHumanThrowing = { mesh = "131400755611123", raw = { 1.831, 3.44, 39.2 } },
+	DaggerOrc = { mesh = "82639017366129", raw = { 2.768, 5.2, 56 } },
+	DaggerOrcBone = { mesh = "113205441115199", raw = { 2.906, 4.8, 47.6 } },
+	DaggerTusk = { mesh = "75805623230292", raw = { 2.896, 12.481, 50 } },
+	DaggerUndead = { mesh = "90155897362308", raw = { 2.275, 7.1, 50.5 } },
+	HammerDwarfGreathammer = { mesh = "134182322329606", raw = { 10.661, 23.5, 92.4 } },
+	HammerElfOakmace = { mesh = "139268803817264", raw = { 11.311, 11.374, 86.8 } },
+	HammerHumanFlangedmace = { mesh = "110247298172859", raw = { 15.368, 15.764, 89.6 } },
+	HammerHumanWarhammer = { mesh = "120626317635649", raw = { 9.32, 26.52, 86.8 } },
+	HammerOrcMaul = { mesh = "110026710425634", raw = { 13.747, 24.75, 92.4 } },
+	SpearDwarf = { mesh = "94575508320927", raw = { 6.781, 14.4, 134.4 } },
+	SpearElf = { mesh = "74567974019764", raw = { 4.628, 4.745, 134.4 } },
+	SpearHalberd = { mesh = "135799784894921", raw = { 6.135, 23.6, 134.4 } },
+	SpearHuman = { mesh = "84420358714065", raw = { 5.834, 6, 134.4 } },
+	SpearOrc = { mesh = "103411409927536", raw = { 5.757, 12.4, 134.4 } },
+	SpearWraith = { mesh = "131782269465217", raw = { 4.443, 16.8, 134.4 } },
+	SwordDwarfBroad = { mesh = "73404849386313", raw = { 3.867, 16.4, 92.4 } },
+	SwordDwarfShort = { mesh = "82570600738878", raw = { 5.885, 14.8, 81.2 } },
+	SwordElfLeafBlade = { mesh = "102548132259423", raw = { 2.345, 18.361, 120.4 } },
+	SwordElfShort = { mesh = "108426108888962", raw = { 2.677, 14.065, 86.8 } },
+	SwordGoblinRusty = { mesh = "120059692235832", raw = { 3.923, 11, 67.2 } },
+	SwordGoblinScrap = { mesh = "73966172129741", raw = { 4.315, 12, 72.8 } },
+	SwordHumanArming = { mesh = "107001409419394", raw = { 4.119, 18, 103.6 } },
+	SwordHumanBastard = { mesh = "111340888728017", raw = { 2.049, 23, 120.358 } },
+	SwordOrcSlab = { mesh = "93098504223213", raw = { 5.1, 9.2, 112 } },
 }
 local function uploadedMeshId(id: string): string?
 	local upload = UPLOADED[id]
@@ -246,7 +290,7 @@ local cases: { Case } = {
 				check(s.visual.meshSizeMatches(raw, entry), "measured raw size " .. id)
 				count += 1
 			end
-			check(count == 8, "8 uploaded rows")
+			check(count == 52, "52 uploaded rows")
 		end,
 	},
 	{
@@ -254,13 +298,11 @@ local cases: { Case } = {
 		run = function(s)
 			for _, row in ipairs(s.defs.rows) do
 				local entry = s.defs.codeMeshEntry(row)
-				if UPLOADED[row.id] then
-					check(entry ~= nil and entry.meshId == uploadedMeshId(row.id), "entry for " .. row.id)
-				else
-					check(entry == nil, "no entry while meshId is nil: " .. row.id)
-				end
+				check(entry ~= nil and entry.meshId == uploadedMeshId(row.id), "entry for " .. row.id)
 			end
 			local synthetic: any = table.clone(s.defs.byId.SpearHalberd)
+			synthetic.meshId = nil
+			check(s.defs.codeMeshEntry(synthetic) == nil, "no entry while meshId is nil")
 			synthetic.meshId = "rbxassetid://123"
 			local entry = s.defs.codeMeshEntry(synthetic)
 			check(entry ~= nil, "entry")

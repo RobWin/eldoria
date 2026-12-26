@@ -1,0 +1,116 @@
+{
+ "assetId": "creatures-wolf-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_wolf.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Wolf_Fur",
+ "sourceBlend": {
+  "path": "assets/source/eldoria-creatures-wolf-v1.blend",
+  "sha256": "fc880d4329a3cf2ba674a0fb5e827f0c6a5cbb3733527b7dc822933f4a474016"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-wolf-v1-fur.blend",
+  "sha256": "a1d28cda4d8573be0a6a9dc9d6fe923526c183a03eae1eb9fd5d4c67f7a79032"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-wolf-v1_color.png",
+   "sha256": "1d3129583e1d46e35b0bedb3547df54a90a32a75cb0830727898ad60540826d6",
+   "bytes": 1393664
+  },
+  "normal": {
+   "file": "creatures-wolf-v1_normal.png",
+   "sha256": "b2245d0421b664ff9eccdf9d7e8930562d5c7a6ad8457dfd62d34bce4481ebd8",
+   "bytes": 1979915
+  },
+  "roughness": {
+   "file": "creatures-wolf-v1_roughness.png",
+   "sha256": "e8683bf8aa78015ffc5d902c9574d063b6edc71ed7a8ecb000e327514b23d9eb",
+   "bytes": 495838
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.6677,
+  "metresPerTexel": 0.00318,
+  "triangles": 7864,
+  "meanSrgb": [
+   0.515,
+   0.484,
+   0.435
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 2,
+  "probes": {
+   "nose": {
+    "point": [
+     0.0082,
+     -0.9779,
+     1.0015
+    ],
+    "faces": 36,
+    "meanSrgb": [
+     0.086,
+     0.074,
+     0.07
+    ]
+   },
+   "saddle": {
+    "point": [
+     0.0,
+     -0.224,
+     0.9386
+    ],
+    "faces": 7,
+    "meanSrgb": [
+     0.265,
+     0.246,
+     0.224
+    ]
+   },
+   "flank": {
+    "point": [
+     -0.2128,
+     0.42,
+     0.7616
+    ],
+    "faces": 14,
+    "meanSrgb": [
+     0.497,
+     0.466,
+     0.418
+    ]
+   },
+   "chest": {
+    "point": [
+     0.0,
+     -0.6384,
+     0.8008
+    ],
+    "faces": 10,
+    "meanSrgb": [
+     0.688,
+     0.661,
+     0.601
+    ]
+   },
+   "cheek": {
+    "point": [
+     -0.1774,
+     -0.5564,
+     0.9388
+    ],
+    "faces": 10,
+    "meanSrgb": [
+     0.899,
+     0.864,
+     0.792
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-wolf-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}

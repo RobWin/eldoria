@@ -8,6 +8,7 @@
 	  Hideout.new()                      -> state { revision = 0, stage = "none", ledger = {} }
 	  Hideout.plan(state, req)           -> { ok = true, state, replayed } | { ok = false, reason }
 	  Hideout.grid(stage)                -> gridW, gridH (nil, nil for "none")
+	  Hideout.cost(stage)                -> { [itemId] = count } to build that stage, nil for "none" or unknown
 	  Hideout.validate(state)            -> ok, detail?   never throws; the one check of a state, also for a stored one
 	  req = { opId = string 1..64, expectedRevision = int, toStage = "campfire" | "tent" | "house" }
 
@@ -36,6 +37,14 @@ Hideout.GRIDS = table.freeze({
 	campfire = table.freeze({ 10, 15 }),
 	tent = table.freeze({ 10, 24 }),
 	house = table.freeze({ 10, 36 }),
+})
+-- Price of building each stage, paid from the inventory with session-only items (owner decision 2026-12-25: materials
+-- and gold, no Robux). BanditCoin is the gold item. Cheap TEST values, to be raised later (#20). They are separate from
+-- the provisional stash and land costs of the camp definitions.
+Hideout.COSTS = table.freeze({
+	campfire = table.freeze({ Wood = 6, Stone = 3 }),
+	tent = table.freeze({ Wood = 10, WolfPelt = 1, BanditCoin = 4 }),
+	house = table.freeze({ Wood = 15, Stone = 10, BanditCoin = 8 }),
 })
 
 local function indexOf(stage: any): number?
@@ -69,6 +78,10 @@ function Hideout.grid(stage: any): (number?, number?)
 		return nil, nil
 	end
 	return size[1], size[2]
+end
+
+function Hideout.cost(stage: any): { [string]: number }?
+	return if type(stage) == "string" then Hideout.COSTS[stage] else nil
 end
 
 local function onlyFields(record: any, known: { [string]: boolean }): boolean

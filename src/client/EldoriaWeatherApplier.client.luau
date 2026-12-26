@@ -2,10 +2,13 @@
 	Eldoria – Weather and zone mood applier (client composition root)
 	Starts WeatherApplier, the only writer of Atmosphere, Clouds and Brightness values on this client.
 	The server publishes only the weather state (ReplicatedStorage.Eldoria.WeatherState attributes).
+	In the combined place "four" the mood follows the local position: zone weights, the sky and a colour grade
+	come from the realm regions (RealmRegions, ZoneMoodDefs, SkyDefs). Every other place behaves as before.
 ]]
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
@@ -13,6 +16,8 @@ local DefinitionRegistry = require(Eldoria:WaitForChild("DefinitionRegistry"))
 local WeatherDefs = require(Eldoria:WaitForChild("WeatherDefs"))
 local ZoneMoodDefs = require(Eldoria:WaitForChild("ZoneMoodDefs"))
 local MoodBlend = require(Eldoria:WaitForChild("MoodBlend"))
+local PlaceConfig = require(Eldoria:WaitForChild("PlaceConfig"))
+local RealmRegions = require(Eldoria:WaitForChild("RealmRegions"))
 local WeatherApplier = require(script.Parent:WaitForChild("WeatherApplier"))
 local UnderwaterState = require(script.Parent:WaitForChild("UnderwaterState"))
 
@@ -29,6 +34,42 @@ if stateInstance == nil then
 end
 
 local ATTR = WeatherDefs.ATTR
+
+-- Region-following mood: only in the combined place "four".
+local isFour = PlaceConfig.role(game.PlaceId, game.GameId) == "realm"
+	and PlaceConfig.realmOf(game.PlaceId) == "four"
+local REGION_TICK = 0.1 -- seconds; the region state is computed once per tick and shared by every reader
+local regionCache: { at: number, weights: any, dominant: string }? = nil
+
+local function localPosition(): (number, number)
+	local player = Players.LocalPlayer
+	local character = if player ~= nil then player.Character else nil
+	local root = if character ~= nil then character:FindFirstChild("HumanoidRootPart") else nil
+	if root ~= nil and root:IsA("BasePart") then
+		return root.Position.X, root.Position.Z
+	end
+	local camera = workspace.CurrentCamera
+	if camera ~= nil then
+		return camera.CFrame.Position.X, camera.CFrame.Position.Z
+	end
+	return 0, 0
+end
+
+local function regionState(): { at: number, weights: any, dominant: string }
+	local now = os.clock()
+	local cached = regionCache
+	if cached ~= nil and now - cached.at < REGION_TICK then
+		return cached
+	end
+	local x, z = localPosition()
+	local fresh = {
+		at = now,
+		weights = RealmRegions.weights(x, z),
+		dominant = RealmRegions.dominant(x, z, if cached ~= nil then cached.dominant else nil),
+	}
+	regionCache = fresh
+	return fresh
+end
 local terrain = workspace:WaitForChild("Terrain")
 
 local applier = WeatherApplier.start({
@@ -54,8 +95,11 @@ local applier = WeatherApplier.start({
 	clockTime = function()
 		return Lighting.ClockTime
 	end,
-	-- Zone regions are not defined yet (later landscape phase): every client is in the neutral mood.
+	-- Only the combined place "four" has regions; everywhere else every client is in the neutral mood.
 	zoneWeights = function()
+		if isFour then
+			return ZoneMoodDefs.moodWeights(regionState().weights)
+		end
 		return { default = 1 }
 	end,
 	find = function(class)
@@ -105,10 +149,13 @@ do
 			defs = SkyDefs,
 			skies = skies,
 			readSkyId = function()
-				if stateInstance == nil then
-					return nil
+				local serverSky = if stateInstance ~= nil
+					then stateInstance:GetAttribute(SkyDefs.ATTR)
+					else nil
+				if isFour then
+					return SkyDefs.skyFor(skies, regionState().dominant, serverSky)
 				end
-				return stateInstance:GetAttribute(SkyDefs.ATTR)
+				return serverSky
 			end,
 			find = function()
 				return Lighting:FindFirstChildOfClass("Sky")
@@ -150,5 +197,61 @@ end
 script.Destroying:Once(function()
 	if skyApplier ~= nil then
 		skyApplier:stop()
+	end
+end)
+
+-- Region colour grade (combined place "four" only): its own ColorCorrectionEffect, nothing created elsewhere.
+local gradeApplier = nil
+if isFour then
+	local ok, result = pcall(function()
+		local RegionGrade = require(script.Parent:WaitForChild("RegionGrade"))
+		return RegionGrade.start({
+			MoodBlend = MoodBlend,
+			zones = zones,
+			defaultId = ZoneMoodDefs.DEFAULT_ID,
+			gradeOf = ZoneMoodDefs.gradeOf,
+			weights = function()
+				return ZoneMoodDefs.moodWeights(regionState().weights)
+			end,
+			isSubmerged = UnderwaterState.isSubmerged,
+			create = function()
+				local effect = Instance.new("ColorCorrectionEffect")
+				effect.Name = "EldoriaRegionGrade"
+				effect.Parent = Lighting
+				return {
+					apply = function(grade)
+						effect.TintColor = Color3.new(grade.tintR, grade.tintG, grade.tintB)
+						effect.Saturation = grade.saturation
+						effect.Contrast = grade.contrast
+					end,
+					setEnabled = function(enabled)
+						effect.Enabled = enabled
+					end,
+					destroy = function()
+						effect:Destroy()
+					end,
+				}
+			end,
+			connectStep = function(step)
+				local connection = RunService.Heartbeat:Connect(step)
+				return function()
+					connection:Disconnect()
+				end
+			end,
+			warn = function(message)
+				warn(message)
+			end,
+		})
+	end)
+	if ok then
+		gradeApplier = result
+	else
+		warn("[Eldoria] Region grade not started", result)
+	end
+end
+
+script.Destroying:Once(function()
+	if gradeApplier ~= nil then
+		gradeApplier:stop()
 	end
 end)

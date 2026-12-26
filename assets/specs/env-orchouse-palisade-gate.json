@@ -1,0 +1,205 @@
+{
+  "id": "env-orchouse-palisade-gate",
+  "category": "environment",
+  "description": "Palisade gate: giant trunks, spiked double gate, lintel with skulls, tusks and war cloth, palisade wings to both sides.",
+  "maxTriangles": 18000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "3000 per mesh x 6 meshes (as the wood house kit; one material per mesh)",
+  "dimensions": [
+    33.213,
+    8.654,
+    23.182
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the plot (bounding box with closed leaves), ground z = 0, front (door) = -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "frames",
+      "role": "structure",
+      "triangles": 1434,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        33.21,
+        5.83,
+        21.77
+      ]
+    },
+    {
+      "name": "spikes",
+      "role": "structure",
+      "triangles": 632,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        32.62,
+        4.9,
+        22.05
+      ]
+    },
+    {
+      "name": "bone 1",
+      "role": "structure",
+      "triangles": 1682,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.09,
+        4.4,
+        10.46
+      ]
+    },
+    {
+      "name": "bone 2",
+      "role": "structure",
+      "triangles": 1801,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        10.24,
+        4.92,
+        8.2
+      ]
+    },
+    {
+      "name": "bone 3",
+      "role": "structure",
+      "triangles": 60,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        0.31,
+        0.42,
+        0.79
+      ]
+    },
+    {
+      "name": "cloth",
+      "role": "detail",
+      "triangles": 670,
+      "materials": [
+        "Blacktusk | trim sheet"
+      ],
+      "note": "",
+      "extentStuds": [
+        22.91,
+        0.62,
+        12.3
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-orchouse-palisade-gate-collision.glb",
+    "proxies": [
+      {
+        "name": "COL 01 trunk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 02 trunk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 03 trunk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 04 palisade",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 05 spikes",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 06 trunk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 07 trunk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 08 trunk",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 09 palisade",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 10 spikes",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL 11 lintel",
+        "module": "whole model",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "boxes (tilted ones for the roofs); visual meshes CanCollide = false; the leaves have an own Collider part, see docs/OPENABLES.md"
+  },
+  "materials": [
+    "Blacktusk | trim sheet"
+  ],
+  "textures": {
+    "convention": "docs/TRIM-SHEET-CONVENTION.md",
+    "sheets": [
+      "Blacktusk | trim sheet"
+    ],
+    "files": [
+      "assets/textures/blacktusk/blacktusk-trim-albedo.png",
+      "assets/textures/blacktusk/blacktusk-trim-normal.png",
+      "assets/textures/blacktusk/blacktusk-trim-roughness.png"
+    ],
+    "note": "sheet already uploaded (assets/studio/trim-sheet-ids.json); nothing new generated",
+    "vertexColour": "Col: grey ambient occlusion only; not verified in Studio together with a SurfaceAppearance",
+    "studioStatus": "GLB not imported or uploaded"
+  },
+  "source": "assets/source/env-orchouse-palisade-gate.blend",
+  "generator": "tools/gen/orc_house_kit.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; concept boards used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Studs. Placement, hinges, colliders and collision boxes: tools/studio/vr_orchouse_data.luau (generated). Visual meshes CanCollide = false."
+}

@@ -897,6 +897,45 @@ local function addCase(name: string, run: (any) -> ())
 	table.insert(cases, { name = "LedgerShadow: " .. name, run = run })
 end
 
+-- Workbench gate (#2) ------------------------------------------------------------------------------
+
+table.insert(cases, {
+	name = "Port workbench gate: a gated recipe needs the injected level, unknown refuses, nothing is consumed",
+	run = function(s: any)
+		local h = started(s, { WolfPelt = 1, BanditCoin = 1, Wood = 4 })
+		setState(h.player, "Ready")
+		local before = fingerprint(h)
+		local answer: any = nil
+		local function refused(label: string)
+			local ok, code, level = h.port.craft(h.player, "LeatherCap")
+			expect(ok == false and code == "workbench" and level == 2, label .. ": " .. tostring(code))
+			expect(fingerprint(h) == before, label .. " must change nothing")
+		end
+		refused("no level source (a realm)")
+		h.port.setWorkbenchLevel(function(player: any): any
+			expect(player == h.player, "asked for the crafter")
+			if answer == "raise" then
+				error("no session")
+			end
+			return answer
+		end)
+		for _, unknown in ipairs({ 1, "raise", "2", false, 0 / 0 } :: { any }) do
+			answer = unknown
+			refused(tostring(unknown))
+		end
+		answer = nil
+		refused("no section")
+		local ok, code = h.port.craft(h.player, "WoodenSword")
+		expect(ok == true, "an ungated recipe never needs a level: " .. tostring(code))
+		answer = 2
+		ok, code = h.port.craft(h.player, "LeatherCap")
+		expect(ok == true and qty(h, "LeatherCap") == 1, "level 2 crafts it: " .. tostring(code))
+		expect(qty(h, "WolfPelt") == 0 and qty(h, "BanditCoin") == 0, "paid once")
+		expect(select(2, h.port.craft(h.player, "LeatherCap")) == "ingredients", "then the materials decide")
+		expect(select(2, h.port.craft(h.player, "NoSuchRecipe")) ~= "workbench", "unknown recipe")
+	end,
+})
+
 addCase("random play finds no difference, no refusal and no error on any path", function(s: any)
 	local total: { [string]: number } = {}
 	for seed = 1, 8 do

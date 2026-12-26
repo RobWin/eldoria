@@ -16,9 +16,12 @@ local function marker(x: number, z: number, extra: any?): any
 	return out
 end
 
--- An instance with a parent and attributes; enough for the guard lookup.
-local function node(name: string, parent: any?, attributes: { [string]: any }?): any
+-- An instance with a parent, attributes and children; enough for the guard lookup and the SpawnPoint parts.
+local function node(name: string, parent: any?, attributes: { [string]: any }?, children: { any }?): any
 	local out: any = { Name = name, Parent = parent }
+	function out.GetChildren(_self: any): { any }
+		return children or {}
+	end
 	function out.GetAttribute(_self: any, key: string): any
 		return if attributes then attributes[key] else nil
 	end
@@ -67,7 +70,10 @@ local cases: { Case } = {
 			local boss = {
 				instance = {
 					GetAttribute = function(_self: any, name: string): any
-						return name == "Boss"
+						return if name == "Boss" then true else nil
+					end,
+					GetChildren = function(_self: any): { any }
+						return {}
 					end,
 				},
 				position = { X = 900, Y = 10, Z = 0 },
@@ -214,7 +220,8 @@ local cases: { Case } = {
 			end
 			local humans = s.loadWorld(nil, 75514499572181).mapBounds()
 			expect(humans and humans.maxX == 8000, "Humans realm")
-			expect(s.loadWorld(nil, 88476492267325).mapBounds() == nil, "hub")
+			expect(s.loadWorld(nil, 139294693100935).mapBounds() == nil, "hub")
+			expect(s.loadWorld(nil, 88476492267325).mapBounds() == nil, "old hub")
 			expect(s.loadWorld(nil, 0).mapBounds() == nil, "sandbox or scratch file: no limit")
 		end,
 	},
@@ -251,6 +258,76 @@ local cases: { Case } = {
 			expect(layout.guardOf(plan, guarded) == "Shipwreck_1", "guarded stays guarded")
 			expect(layout.guardOf(plan, well) == nil, "unguarded stays open")
 			expect(#log.warned == 1 and has(log.warned[1], "no starts"), "warned once")
+		end,
+	},
+	{
+		name = "realm layout: a house without a marker is guarded by its site, a marker in it brings its guard along",
+		run = function(s)
+			local sites = node("Sites", node("_Landscape"))
+			local bandits = node("Bandit camp_1", sites)
+			local siteHouse = node("house", node("Houses", bandits))
+			local selfSite = node("Hermit_1", sites)
+			local village = node("Village")
+			local markers = node("Markers", village)
+			local plain, visited = node("house", village), node("house", village)
+			local own = node("house", village, { GuardSite = "Hermit_1" })
+			local beside = node("Loot", markers, { GuardSite = "Bandit camp_1" })
+			local holding = node("house", village)
+			local below = node("Loot", holding, { GuardSite = "Hermit_1" })
+			local layout = s.load(world({
+				containers = { marker(5, 0, beside), marker(9, 0, below) },
+				starts = { marker(-900, 0) },
+				camps = {
+					marker(0, 0, node("G1", nil, { GuardSite = "Bandit camp_1" })),
+					marker(500, 0, node("G2", nil, { GuardSite = "Hermit_1" })),
+				},
+			}))
+			local plan = layout.get()
+			local function inHouse(instance: any): boolean
+				return instance == beside
+			end
+			local function nowhere(_instance: any): boolean
+				return false
+			end
+			expect(layout.guardOfHouse(plan, siteHouse) == "Bandit camp_1", "ancestor, no marker needed")
+			expect(layout.guardOfHouse(plan, siteHouse, nowhere) == "Bandit camp_1", "no marker inside")
+			expect(layout.guardOfHouse(plan, siteHouse, inHouse) == "Bandit camp_1", "the same guard twice")
+			expect(layout.guardOfHouse(plan, selfSite) == "Hermit_1", "the house itself is the site")
+			expect(layout.guardOfHouse(plan, own) == "Hermit_1", "its own attribute")
+			expect(layout.guardOfHouse(plan, visited, inHouse) == "Bandit camp_1", "marker by position")
+			expect(layout.guardOfHouse(plan, holding, nowhere) == "Hermit_1", "marker below the house")
+			expect(layout.guardOfHouse(plan, plain, nowhere) == nil, "an ordinary house is open")
+			local mixed = layout.guardOfHouse(plan, holding, inHouse)
+			expect(mixed ~= nil and mixed ~= "Hermit_1" and mixed ~= "Bandit camp_1", "two guards: locked")
+			local broken = layout.guardOfHouse(plan, plain, function(_instance: any): boolean
+				error("gone")
+			end)
+			expect(broken ~= nil and broken == mixed, "an error locks")
+		end,
+	},
+	{
+		name = "realm layout: houses stay locked after a failed build and with unreadable guard links",
+		run = function(s)
+			local bandits = node("Bandit camp_1", node("Sites"))
+			local guarded, open = node("house", bandits), node("house", node("Village"))
+			local layout = s.load(world({
+				brokenStarts = true,
+				camps = { marker(0, 0, node("G1", nil, { GuardSite = "Bandit camp_1" })) },
+			}))
+			local plan = layout.get()
+			expect(#plan.camps == 0 and plan.sites["Bandit camp_1"], "failed build keeps the site ids")
+			expect(layout.guardOfHouse(plan, guarded) == "Bandit camp_1", "guarded, and no camp can clear it")
+			expect(layout.guardOfHouse(plan, open) == nil, "an ordinary house is open")
+
+			layout = s.load(world({ broken = true }))
+			plan = layout.get()
+			expect(plan.unknownGuards == true)
+			for _, house in ipairs({ guarded, open }) do
+				local guard = layout.guardOfHouse(plan, house)
+				expect(guard ~= nil and guard ~= "Bandit camp_1", "every house is locked")
+			end
+			plan = { starts = {}, camps = {}, extraction = {}, guards = {}, problems = {} }
+			expect(layout.guardOfHouse(plan, open) ~= nil, "a plan without site ids locks too")
 		end,
 	},
 	{
@@ -322,6 +399,36 @@ local cases: { Case } = {
 			for _, banned in ipairs({ "PublishAsync", "SavePlace", "DataStore", ":Destroy()" }) do
 				expect(not has(tool, banned), "the tool never uses " .. banned)
 			end
+		end,
+	},
+	{
+		name = "realm layout: SpawnPoint parts and mob attributes of a marker reach the roster",
+		run = function(s)
+			local function point(name: string, y: number, isPart: boolean): any
+				return {
+					Name = name,
+					Position = { X = 3, Y = y, Z = 4 },
+					IsA = function(_self: any, class: string): boolean
+						return isPart and class == "BasePart"
+					end,
+				}
+			end
+			local high, low = point("SpawnPoint", 40, true), point("SpawnPoint", 20, true)
+			local others = { point("Post", 1, true), point("SpawnPoint", 1, false) }
+			local attributes = { GuardSite = "Tree", AggroRange = 30, WanderRadius = 0.5 }
+			local camp = node("G", nil, attributes, { high, others[1], low, others[2] })
+			local layout, log = s.load(world({
+				containers = { marker(5, 0, node("Loot", nil, { GuardSite = "Tree" })) },
+				starts = { marker(900, 0) },
+				camps = { marker(0, 0, camp) },
+			}))
+			local enemies = s.enemies.roster(layout.get().camps)[1].enemies
+			expect(#enemies == 2, "only the parts named SpawnPoint")
+			expect(enemies[1].y == 20 and enemies[1].instance == low and enemies[1].authored == true)
+			expect(enemies[2].y == 40 and enemies[2].instance == high, "sorted by height")
+			expect(enemies[1].mob.AggroRange == 30 and enemies[1].mob.WanderRadius == nil)
+			local warned = table.concat(log.warned, " | ")
+			expect(has(warned, "attribute WanderRadius = 0.5 ignored"), warned)
 		end,
 	},
 }

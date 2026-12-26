@@ -52,8 +52,8 @@ local cases: { Case } = {
 		run = function(s)
 			local c = s.core
 			check(c.MAX_BAGS == 40 and c.MAX_ENTRIES == 64)
-			check(c.TTL_DEATH == 300 and c.TTL_DROP == 120 and c.TTL_SPILL == 120)
-			check(c.ttlFor("death") == 300 and c.ttlFor("drop") == 120 and c.ttlFor("spill") == 120)
+			check(c.TTL_DEATH == 600 and c.TTL_DROP == 120 and c.TTL_SPILL == 120)
+			check(c.ttlFor("death") == 600 and c.ttlFor("drop") == 120 and c.ttlFor("spill") == 120)
 			check(c.TTL_THROWN == 300 and c.ttlFor("thrown") == 300, "a thrown spear lies as long as a body")
 			check(c.ttlFor("bogus") == 120 and c.ttlFor(nil) == 120)
 		end,
@@ -375,8 +375,8 @@ local cases: { Case } = {
 		name = "GroundBag: expiry per kind",
 		run = function(s)
 			local c = s.core
-			check(not c.isExpired({ kind = "death", createdAt = 0 }, 299))
-			check(c.isExpired({ kind = "death", createdAt = 0 }, 300))
+			check(not c.isExpired({ kind = "death", createdAt = 0 }, 599))
+			check(c.isExpired({ kind = "death", createdAt = 0 }, 600))
 			check(not c.isExpired({ kind = "drop", createdAt = 0 }, 119))
 			check(c.isExpired({ kind = "drop", createdAt = 0 }, 120))
 			check(not c.isExpired({ kind = "spill", createdAt = 10 }, 129))
@@ -388,16 +388,16 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "GroundBag: owner-only window is 120 s, shorter than the death TTL, and fails open on bad input",
+		name = "GroundBag: owner-only window is 300 s, shorter than the death TTL, and fails open on bad input",
 		run = function(s)
 			local c = s.core
-			check(c.OWNER_ONLY_SECONDS == 120 and c.OWNER_ONLY_SECONDS < c.TTL_DEATH)
-			check(c.ownerOnlyRemaining(10, 10) == 120)
-			check(c.ownerOnlyRemaining(10, 70) == 60)
-			check(c.ownerOnlyRemaining(10, 129) == 1)
-			check(c.ownerOnlyRemaining(10, 130) == 0, "over at exactly 120 s")
-			check(c.ownerOnlyRemaining(10, 500) == 0)
-			check(c.ownerOnlyRemaining(10, 0) == 120, "future createdAt counts as a full window")
+			check(c.OWNER_ONLY_SECONDS == 300 and c.OWNER_ONLY_SECONDS < c.TTL_DEATH)
+			check(c.ownerOnlyRemaining(10, 10) == 300)
+			check(c.ownerOnlyRemaining(10, 250) == 60)
+			check(c.ownerOnlyRemaining(10, 309) == 1)
+			check(c.ownerOnlyRemaining(10, 310) == 0, "over at exactly 300 s")
+			check(c.ownerOnlyRemaining(10, 700) == 0)
+			check(c.ownerOnlyRemaining(10, 0) == 300, "future createdAt counts as a full window")
 			check(c.ownerOnlyRemaining(nil, 5) == 0 and c.ownerOnlyRemaining(0, 0 / 0) == 0)
 			check(c.ownerOnlyRemaining(0, math.huge) == 0 and c.ownerOnlyRemaining("a", 1) == 0)
 		end,
@@ -551,7 +551,9 @@ local cases: { Case } = {
 				-- ProfileStore.luau is the vendored, unwired library (ADR-0019); its own write calls are
 				-- exempt, but nothing else in src may name them. TransitWorld.luau writes a temporary
 				-- MemoryStore map (ADR 0024); SurvivorCoreGuardCases pins that single call.
-				if name ~= "ProfileStore.luau" and name ~= "TransitWorld.luau" then
+				-- The Studio-only test save (ADR 0028) is exempt by its exact path and pinned there too.
+				local testSave = path == "src/server/EldoriaStudioTestSave.server.luau"
+				if name ~= "ProfileStore.luau" and name ~= "TransitWorld.luau" and not testSave then
 					for _, banned in ipairs({ "SetAsync", "UpdateAsync", "RemoveAsync" }) do
 						check(not string.find(text, banned, 1, true), name .. " mentions " .. banned)
 					end

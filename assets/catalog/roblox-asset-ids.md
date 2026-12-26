@@ -202,7 +202,7 @@ Walk-tested in a local test place only.
 ## Race roster for the disposable test place (2026-12-24, all Approved)
 
 Supersedes the four single hero uploads above. Scripts: `tools/roblox/test-roster/`.
-In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf_v2, roster_elf_m and
+In the game since the figure enemies: `src/server/FigureLibrary.luau` loads roster_orc, roster_dwarf, roster_elf_m and
 roster_elf_f at server start (sizes from `src/server/RosterManifest.luau`). `InsertService:LoadAsset` was verified in Studio
 only; a published place and the runtime rigs are not verified.
 The elf and orc assets are also the player figures of those races (`CharacterKitWear`, loaded in every place, also the
@@ -210,11 +210,15 @@ hub); Dwarf players wear the modular parts below. Studio UNVERIFIED for players.
 
 | Upload | Asset id |
 |---|---|
-| roster_orc.glb (8 presets) | 109647793131260 |
+| roster_orc.glb (8 presets, superseded) | 109647793131260 |
+| roster_orc.glb (8 presets, long hands, 2026-12-26, Approved) | 79877553203088 |
 | roster_dwarf.glb (8 presets; miner cap with candle, superseded) | 103428955986135 |
-| roster_dwarf_v2.glb (8 presets, plain miner cap, 2026-12-25, Approved) | 123326976255521 |
-| roster_elf_m.glb (8 presets, woodland) | 112943993004804 |
-| roster_elf_f.glb (8 presets, woodland) | 136130870064193 |
+| roster_dwarf_v2.glb (8 presets, plain miner cap, 2026-12-25, Approved, superseded) | 123326976255521 |
+| roster_dwarf.glb (8 presets, long hands, 2026-12-26, Approved) | 88036136419175 |
+| roster_elf_m.glb (8 presets, woodland, superseded) | 112943993004804 |
+| roster_elf_m.glb (8 presets, woodland, long hands, 2026-12-26, Approved) | 118658669717351 |
+| roster_elf_f.glb (8 presets, woodland, superseded) | 136130870064193 |
+| roster_elf_f.glb (8 presets, woodland, long hands, 2026-12-26, Approved) | 100093920669602 |
 | roster_kit_v1.rbxm (scripts, superseded) | 135508611434008 |
 | roster_kit_v2.rbxm (scripts, all 4 races) | 125081306355326 |
 
@@ -222,9 +226,19 @@ Dwarf modular parts (the look choice of Dwarf players, loaded by `FigureLibrary.
 
 | Upload | Asset id |
 |---|---|
-| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours) | 118775841628654 |
+| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours, superseded) | 118775841628654 |
+| kit_dwarf.glb (138 MeshParts `<slot>__<option>__<Part>__<channel>`, baked vertex colours, long hands, 2026-12-26, Approved) | 74918127671778 |
 
 Studio UNVERIFIED in the game: loading, mesh names, sizes and colours after import.
+
+Bandit modular parts (2026-12-26; the figures of `Bandit` enemies and the Bandit Captain, loaded by `FigureLibrary.ENEMY_KITS`; own work,
+`tools/gen/characters/export_bandit_kit.py`, local export `assets/export/bandit-kit-v1/kit_bandit.glb`; `src/server/KitManifestBandit.luau`):
+
+| Upload | Type | Asset id | Moderation | SHA-256 |
+|---|---|---|---|---|
+| `kit-bandit-v1.glb` (110 MeshParts, baked vertex colours) | Model | 121604607545293 | Approved | `676717f66550d7a09668c726768bb98cb00b0d71f3c6ffd05dfe5a877dfd0548` |
+
+Studio UNVERIFIED in the game, like the dwarf parts.
 
 roster_kit_v2 still holds the dwarf Head mesh size of the candle cap. To rebuild the roster from it with roster_dwarf_v2, take the Head entry
 of `dwarf_prospector_v1` from a freshly exported `RosterManifest.luau` (done in the local test place on 2026-12-25: 32 presets built, 0 with problems).
@@ -265,3 +279,157 @@ Own work, generated from the project's own Blender sources. SHA-256 of the uploa
 GLB `ca50933eb5b4e50604b72ca094241fe1e9e093b80719ba98e7ad934f3ffa3846`, steel_new
 `848ec74a2ddf052b1323072e8ca5b2f293f2e22aa701488cbc42cb9be256aa79`, steel_battered
 `d9968f779433b034cbacc305e4d929068aee8ec553bd7ad8bb6ea06e92e1e7ab`.
+
+## Item icon images (2D, uploaded 2026-12-25; load check 98/98)
+
+Source: `tools/gen/icons` (Blender), output `assets/ui/item-icons/<Item>.png` (256 px, transparent). Uploaded 2026-12-25 by the owner (user 12232298137, Open Cloud, Image). Status: a play-mode PreloadAsync check on 2026-12-25 returned Success for 98/98 ids. Licence: Eldoria Source-Available License; AI-assisted own work, ownership not legally reviewed, no commercial release before review (see `assets/specs/ui-icons.json`). Ids are set in `ItemIconImages.IMAGES`.
+
+| Item | Asset id | Source PNG | Status |
+|---|---|---|---|
+| Arrow | `rbxassetid://101287820754948` | `assets/ui/item-icons/Arrow.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| AxeDwarfBearded | `rbxassetid://111313350830947` | `assets/ui/item-icons/AxeDwarfBearded.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| AxeHumanHatchet | `rbxassetid://81335876825512` | `assets/ui/item-icons/AxeHumanHatchet.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| AxeOrcCleaver | `rbxassetid://74151361159607` | `assets/ui/item-icons/AxeOrcCleaver.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| AxeOrcWar | `rbxassetid://74277189442612` | `assets/ui/item-icons/AxeOrcWar.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Bandage | `rbxassetid://136024929958636` | `assets/ui/item-icons/Bandage.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| BanditCoin | `rbxassetid://92405560219830` | `assets/ui/item-icons/BanditCoin.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| BoarHide | `rbxassetid://107683385022757` | `assets/ui/item-icons/BoarHide.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| BoneShard | `rbxassetid://130580216445331` | `assets/ui/item-icons/BoneShard.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Bread | `rbxassetid://92245492722838` | `assets/ui/item-icons/Bread.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| CopperRing | `rbxassetid://124118941612327` | `assets/ui/item-icons/CopperRing.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| CrossbowBolt | `rbxassetid://85188968284295` | `assets/ui/item-icons/CrossbowBolt.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerBandit | `rbxassetid://124080991467238` | `assets/ui/item-icons/DaggerBandit.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerBanditBoot | `rbxassetid://140126932461939` | `assets/ui/item-icons/DaggerBanditBoot.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerBanditShort | `rbxassetid://102096245750473` | `assets/ui/item-icons/DaggerBanditShort.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerBanditStiletto | `rbxassetid://107195643085355` | `assets/ui/item-icons/DaggerBanditStiletto.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerDwarf | `rbxassetid://106845675803729` | `assets/ui/item-icons/DaggerDwarf.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerDwarfChisel | `rbxassetid://84959512339009` | `assets/ui/item-icons/DaggerDwarfChisel.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerDwarfMining | `rbxassetid://121358799779836` | `assets/ui/item-icons/DaggerDwarfMining.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerElf | `rbxassetid://124478055240031` | `assets/ui/item-icons/DaggerElf.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerElfStiletto | `rbxassetid://75288959542080` | `assets/ui/item-icons/DaggerElfStiletto.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerElfThorn | `rbxassetid://92421936237325` | `assets/ui/item-icons/DaggerElfThorn.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerGoblin | `rbxassetid://96421683079331` | `assets/ui/item-icons/DaggerGoblin.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerGoblinHook | `rbxassetid://114831665241600` | `assets/ui/item-icons/DaggerGoblinHook.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerGoblinShiv | `rbxassetid://138087058245976` | `assets/ui/item-icons/DaggerGoblinShiv.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerHuman | `rbxassetid://115927085653109` | `assets/ui/item-icons/DaggerHuman.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerHumanHunting | `rbxassetid://123934068859635` | `assets/ui/item-icons/DaggerHumanHunting.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerHumanRondel | `rbxassetid://117806604089939` | `assets/ui/item-icons/DaggerHumanRondel.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerHumanShort | `rbxassetid://107040238981966` | `assets/ui/item-icons/DaggerHumanShort.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerHumanThrowing | `rbxassetid://91680989344809` | `assets/ui/item-icons/DaggerHumanThrowing.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerOrc | `rbxassetid://74873307938130` | `assets/ui/item-icons/DaggerOrc.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerOrcBone | `rbxassetid://119757236650032` | `assets/ui/item-icons/DaggerOrcBone.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerTusk | `rbxassetid://107541100767341` | `assets/ui/item-icons/DaggerTusk.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| DaggerUndead | `rbxassetid://77055769727641` | `assets/ui/item-icons/DaggerUndead.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| ElderStaff | `rbxassetid://103213074123716` | `assets/ui/item-icons/ElderStaff.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Elderwood | `rbxassetid://133030726015356` | `assets/ui/item-icons/Elderwood.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| FireArrow | `rbxassetid://84710373469493` | `assets/ui/item-icons/FireArrow.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Glowcap | `rbxassetid://123363461586984` | `assets/ui/item-icons/Glowcap.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| GoblinTrinket | `rbxassetid://122325294355212` | `assets/ui/item-icons/GoblinTrinket.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerBanditMace | `rbxassetid://95398689525050` | `assets/ui/item-icons/HammerBanditMace.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerDwarfGreathammer | `rbxassetid://135490287406162` | `assets/ui/item-icons/HammerDwarfGreathammer.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerElfOakmace | `rbxassetid://82828330382981` | `assets/ui/item-icons/HammerElfOakmace.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerGoblinClubhammer | `rbxassetid://130651271801968` | `assets/ui/item-icons/HammerGoblinClubhammer.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerHumanFlangedmace | `rbxassetid://132537261784015` | `assets/ui/item-icons/HammerHumanFlangedmace.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerHumanWarhammer | `rbxassetid://84602307190355` | `assets/ui/item-icons/HammerHumanWarhammer.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerOrcMaul | `rbxassetid://128496115523826` | `assets/ui/item-icons/HammerOrcMaul.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HammerUndeadGravemaul | `rbxassetid://73313650800962` | `assets/ui/item-icons/HammerUndeadGravemaul.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HealingSalve | `rbxassetid://80629444489525` | `assets/ui/item-icons/HealingSalve.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Herb | `rbxassetid://106400196287303` | `assets/ui/item-icons/Herb.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| HuntingCrossbow | `rbxassetid://123792279634169` | `assets/ui/item-icons/HuntingCrossbow.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| ImpAsh | `rbxassetid://117315873614134` | `assets/ui/item-icons/ImpAsh.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| IronHelm | `rbxassetid://110579517077140` | `assets/ui/item-icons/IronHelm.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| IronOre | `rbxassetid://96614939089549` | `assets/ui/item-icons/IronOre.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| IronSword | `rbxassetid://124144025130294` | `assets/ui/item-icons/IronSword.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| LeatherCap | `rbxassetid://114654324946316` | `assets/ui/item-icons/LeatherCap.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| LeatherGloves | `rbxassetid://119840345568824` | `assets/ui/item-icons/LeatherGloves.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| LeatherJerkin | `rbxassetid://137780963401338` | `assets/ui/item-icons/LeatherJerkin.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| MoonSalve | `rbxassetid://76410801201261` | `assets/ui/item-icons/MoonSalve.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Moonpetal | `rbxassetid://74949676330398` | `assets/ui/item-icons/Moonpetal.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| OldSword | `rbxassetid://117213247980446` | `assets/ui/item-icons/OldSword.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| PaddedTrousers | `rbxassetid://112920462805734` | `assets/ui/item-icons/PaddedTrousers.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| RatTail | `rbxassetid://101026323084145` | `assets/ui/item-icons/RatTail.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| RepairKit | `rbxassetid://87788309198822` | `assets/ui/item-icons/RepairKit.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Shortbow | `rbxassetid://99324336616805` | `assets/ui/item-icons/Shortbow.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SlimeGel | `rbxassetid://86334886501783` | `assets/ui/item-icons/SlimeGel.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearBandit | `rbxassetid://127830682058381` | `assets/ui/item-icons/SpearBandit.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearDwarf | `rbxassetid://92039325333627` | `assets/ui/item-icons/SpearDwarf.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearElf | `rbxassetid://82294483950490` | `assets/ui/item-icons/SpearElf.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearGoblin | `rbxassetid://104930196950037` | `assets/ui/item-icons/SpearGoblin.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearHalberd | `rbxassetid://104471064620404` | `assets/ui/item-icons/SpearHalberd.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearHuman | `rbxassetid://117524156610605` | `assets/ui/item-icons/SpearHuman.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearOrc | `rbxassetid://114820529356599` | `assets/ui/item-icons/SpearOrc.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpearWraith | `rbxassetid://127222438333790` | `assets/ui/item-icons/SpearWraith.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SpiderSilk | `rbxassetid://78662857695512` | `assets/ui/item-icons/SpiderSilk.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Stone | `rbxassetid://81335462239302` | `assets/ui/item-icons/Stone.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| StoneAxe | `rbxassetid://84936661262144` | `assets/ui/item-icons/StoneAxe.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| StonePickaxe | `rbxassetid://80182740036871` | `assets/ui/item-icons/StonePickaxe.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| StoneShard | `rbxassetid://95961637177099` | `assets/ui/item-icons/StoneShard.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordDwarfBroad | `rbxassetid://99638341773707` | `assets/ui/item-icons/SwordDwarfBroad.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordDwarfShort | `rbxassetid://76483017241129` | `assets/ui/item-icons/SwordDwarfShort.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordElfLeafBlade | `rbxassetid://119278367008335` | `assets/ui/item-icons/SwordElfLeafBlade.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordElfShort | `rbxassetid://137714719654575` | `assets/ui/item-icons/SwordElfShort.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordGoblinRusty | `rbxassetid://86879872160972` | `assets/ui/item-icons/SwordGoblinRusty.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordGoblinScrap | `rbxassetid://110206312576859` | `assets/ui/item-icons/SwordGoblinScrap.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordHumanArming | `rbxassetid://115367180694034` | `assets/ui/item-icons/SwordHumanArming.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordHumanBastard | `rbxassetid://87329013289794` | `assets/ui/item-icons/SwordHumanBastard.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordOrcSlab | `rbxassetid://85688653435259` | `assets/ui/item-icons/SwordOrcSlab.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| SwordUndeadGrave | `rbxassetid://78644674142321` | `assets/ui/item-icons/SwordUndeadGrave.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| TravelBoots | `rbxassetid://126804457331624` | `assets/ui/item-icons/TravelBoots.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WarArrow | `rbxassetid://81247520903753` | `assets/ui/item-icons/WarArrow.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WardAmulet | `rbxassetid://135128396480420` | `assets/ui/item-icons/WardAmulet.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WaterFlask | `rbxassetid://103193704555164` | `assets/ui/item-icons/WaterFlask.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Wildberries | `rbxassetid://136569752705786` | `assets/ui/item-icons/Wildberries.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WolfPelt | `rbxassetid://132500765011397` | `assets/ui/item-icons/WolfPelt.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| Wood | `rbxassetid://131664186365487` | `assets/ui/item-icons/Wood.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WoodenShield | `rbxassetid://96286492431911` | `assets/ui/item-icons/WoodenShield.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WoodenSword | `rbxassetid://98226454897875` | `assets/ui/item-icons/WoodenSword.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+| WyvernScale | `rbxassetid://76265825311873` | `assets/ui/item-icons/WyvernScale.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
+
+## Wildlife models v1 (2026-12-25)
+
+Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from
+the project's Blender sources by `tools/gen/creatures/export_wildlife.py`. Only referenced by
+`src/shared/Eldoria/WildlifeManifest.luau`. These uploads carry vertex colours; the script now
+writes fur-textured GLBs under the same names, whose upload will replace these ids.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Deer | `creatures-deer-v1.glb` | 102685037446303 | Approved | `c65ed1d21ea94e9791c108830d4cd0dfc844ec9e597706ab59dd509e2e2b078d` |
+| RoeDeer | `creatures-roedeer-v1.glb` | 111552405147288 | Approved | `77d6f624ad9b7751b28c1a3f0feb61dfe9ccd7c06c18f40d8e03343a9fcd34c3` |
+| Rabbit | `creatures-rabbit-v1.glb` | 103674516194980 | Approved | `2a67511d0c31215e7841ed0c151aebea48ffcc73d5ebd322b86bbfbae40669b0` |
+| Wolf | `creatures-wolf-v1.glb` | 81354793632023 | Approved | `739d3ee76d9adc247c6f4384a47f71d0aa34ee36e5bd0b7085a34c54a03da550` |
+
+## Wildlife models v1, textured (2026-12-26)
+
+Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work (project Blender
+sources with fur and feather maps), exported by `tools/gen/creatures/export_wildlife.py`. These replace the vertex-colour
+uploads above in `WildlifeManifest.luau`. Seen in a local Studio play test (2026-12-26): all twelve spawn with SurfaceAppearance and animate.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Deer | `creatures-deer-v1-fur.glb` | 108215826874491 | Approved | `514110482bb8ef29fde2c304466590431a892c32813ebfd98361c4fdd4ce898c` |
+| RoeDeer | `creatures-roedeer-v1-fur.glb` | 116036412937194 | Approved | `e789741de84e64f80ea530d40b318af23c5e0ecc6250bf5196bbe95794741be3` |
+| Rabbit | `creatures-rabbit-v1-fur.glb` | 102309597400893 | Approved | `1439886b6a9ce0ff08f0b64eea7742096aed53a483ff1b8ae7f1b27a110495c6` |
+| Wolf | `creatures-wolf-v1-fur.glb` | 112105981467244 | Approved | `72d09ccfc85edf3797ea2395abfdc7f191e009a34ed02ffee5b6b21fcb5c956a` |
+| Pig | `creatures-pig-v1-fur.glb` | 130821780693431 | Approved | `884fbfec95bd25d6c631a2e51c5c048f0025e9b1c18af4867ea6a3a427ec0881` |
+| Sheep | `creatures-sheep-v1-fur.glb` | 128274815488680 | Approved | `6a97c5b9f447fd2c5be44904588142560368e870ff700046a0b1fd4cc07ca82c` |
+| Goat | `creatures-goat-v1-fur.glb` | 103401732480307 | Approved | `296a089cda7eae0bfadbe3b97de9d0e8216e6bf8911dc3cb7ffb3b3b1d7c5fa1` |
+| Cow | `creatures-cow-v1-fur.glb` | 119831940106163 | Approved | `d67c1e82a9be998cf8bdd95c69b9c759a97d169be986cc43a84a55a0f1e00c71` |
+| Horse | `creatures-horse-v1-fur.glb` | 136532392423145 | Approved | `bc853ddbb7685cb215e9ca2ce2a6e41bf9ad7323a8b9b300c853cabadd5305b1` |
+| Hen | `creatures-hen-v1-fur.glb` | 87614297042913 | Approved | `5336560c4b9d6501b08e91c574cb277d67cf2e87b9ba03b94b48fbe170283ad5` |
+| Rooster | `creatures-rooster-v1-fur.glb` | 71255485119926 | Approved | `9306c35d933fccf9502392c0f385bfdb44872bd1009c370410eeb5404a43e631` |
+| Goose | `creatures-goose-v1-fur.glb` | 123707382048571 | Approved | `38186d4bce4c7152d53ef66ef68ec55b953d7442fc7e8fdc4134ac7964a5c524` |
+
+## Wildlife models v1, reshaped (2026-12-26)
+
+Same pipeline and approval, new shapes for seven species. These replace their textured ids above.
+
+| Species | File | Asset ID | Moderation | SHA-256 |
+|---|---|---|---|---|
+| Deer | `creatures-deer-v1-fur2.glb` | 131860023049659 | Approved | `892f176057a855a477b78517dd1a33d1167e410bc8c857725937ff6888c549fd` |
+| RoeDeer | `creatures-roedeer-v1-fur2.glb` | 80060817170620 | Approved | `88afb95c0d1acb8250db5139bb9b30598ac7143e770e6c7ef0ce1c712010b460` |
+| Rabbit | `creatures-rabbit-v1-fur2.glb` | 118744979473358 | Approved | `52ccdf8d745399613daffeefb67fe327904f81e7663fb64585548e9b93f3f6d2` |
+| Wolf | `creatures-wolf-v1-fur2.glb` | 133244102577103 | Approved | `0e09d88e911a054b5329e102f11bcdc4ff43b63e7e9b5f98c55ed2a674c93450` |
+| Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
+| Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
+| Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |

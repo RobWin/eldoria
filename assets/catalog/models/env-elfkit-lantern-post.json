@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-lantern-post",
+  "summary": "Lantern post of three woven stems.",
+  "category": "prop",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "lamp",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot, arm towards +Y. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

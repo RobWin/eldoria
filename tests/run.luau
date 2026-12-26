@@ -65,6 +65,16 @@ for _, case in ipairs(require("./shared/CooldownGateCases")) do
 	table.insert(suites, { case = case, subject = cooldownGate })
 end
 
+for _, case in ipairs(require("./shared/OpenableRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = luau.load(
+			fs.readFile("src/shared/Eldoria/OpenableRules.luau"),
+			{ debugName = "OpenableRules", injectGlobals = true }
+		)(),
+	})
+end
+
 local hitFeedback = luau.load(fs.readFile("src/shared/Eldoria/HitFeedback.luau"), {
 	debugName = "HitFeedback",
 	injectGlobals = true,
@@ -151,6 +161,17 @@ local spellPoseData = luau.load(fs.readFile("src/shared/Eldoria/SpellPoseData.lu
 local poseDataMarker = {}
 local poseSampleMarker = {}
 local poseSample = loadPure("src/shared/Eldoria/PoseSample.luau", "PoseSample")
+local orcSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/OrcSwordPoses.luau"), {
+	debugName = "OrcSwordPoses",
+	environment = {
+		script = { Parent = { PoseSample = poseSample } },
+		require = function(module: any): any
+			assert(module == poseSample, "OrcSwordPoses may only require PoseSample")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDriver.luau"), {
 	debugName = "MeleePoseDriver",
 	environment = {
@@ -158,6 +179,7 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 			Parent = {
 				DirectionalPoseData = directionalPoseData,
 				MeleePoseData = poseDataMarker,
+				OrcSwordPoses = orcSwordPoses,
 				PoseSample = poseSampleMarker,
 				SpellPoseData = spellPoseData,
 			},
@@ -165,14 +187,12 @@ local meleePoseDriver = luau.load(fs.readFile("src/shared/Eldoria/MeleePoseDrive
 		require = function(target: any): any
 			if target == poseSampleMarker then
 				return poseSample
-			elseif target == directionalPoseData then
-				return directionalPoseData
-			elseif target == spellPoseData then
-				return spellPoseData
+			elseif target == directionalPoseData or target == orcSwordPoses or target == spellPoseData then
+				return target
 			end
 			assert(
 				target == poseDataMarker,
-				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, PoseSample and SpellPoseData"
+				"MeleePoseDriver may only require MeleePoseData, DirectionalPoseData, OrcSwordPoses, PoseSample and SpellPoseData"
 			)
 			return meleePoseSubject.poses
 		end,
@@ -401,6 +421,21 @@ for _, case in ipairs(require("./shared/HideoutSessionCases")) do
 	})
 end
 
+-- Studio-only test save of the hub (ADR 0028): fake store and clock around the real settlement session.
+for _, case in ipairs(require("./shared/StudioTestSaveCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			testSave = loadPure("src/server/StudioTestSave.luau", "StudioTestSave"),
+			sessionModule = settlementSession,
+			settlement = settlement,
+			hideout = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout"),
+			getItem = catalog.Get,
+			read = fs.readFile,
+		},
+	})
+end
+
 -- GridInventory (pure grid core) is owned by a parallel change; wired when the module exists.
 if
 	fs.isFile("src/shared/Eldoria/GridInventory.luau") and fs.isFile("tests/shared/GridInventoryCases.luau")
@@ -576,6 +611,7 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			dash = dodgeDash,
 			driver = meleePoseDriver,
 			directional = directionalPoseData,
+			orc = orcSwordPoses,
 			rules = directionalMeleeRules,
 			items = catalog,
 			melee = meleePoseSubject.poses,
@@ -951,6 +987,7 @@ local fighterSubject: any = {
 	dash = dodgeDash,
 	driver = meleePoseDriver,
 	directional = directionalPoseData,
+	orc = orcSwordPoses,
 	rules = directionalMeleeRules,
 	items = catalog,
 	melee = meleePoseSubject.poses,
@@ -974,6 +1011,10 @@ for _, case in ipairs(require("./shared/ShieldPoseCases")) do
 end
 -- The overhead strike of a sword from behind a worn shield: both variant clips on the same bodies and scripts.
 for _, case in ipairs(require("./shared/ShieldStrikeCases")) do
+	table.insert(suites, { case = case, subject = fighterSubject })
+end
+-- The Orc's own sword and shield clips, his sword grip, and what both leave alone for the other races.
+for _, case in ipairs(require("./shared/OrcSwordPoseCases")) do
 	table.insert(suites, { case = case, subject = fighterSubject })
 end
 -- Ready stances with bow and crossbow: the real bow, guard, movement and swing scripts on one joint writer.
@@ -1007,6 +1048,10 @@ for _, case in ipairs(require("./shared/StrafeYawCases")) do
 end
 -- The four sword guards of the directional melee prototype through all the scripts above.
 for _, case in ipairs(require("./shared/SwordGuardCases")) do
+	table.insert(suites, { case = case, subject = strafeSubject })
+end
+-- The Orc's shield block per direction through the same scripts.
+for _, case in ipairs(require("./shared/OrcBlockPoseCases")) do
 	table.insert(suites, { case = case, subject = strafeSubject })
 end
 
@@ -1153,6 +1198,10 @@ local itemIcons = luau.load(fs.readFile("src/shared/Eldoria/ItemIcons.luau"), {
 	debugName = "ItemIcons",
 	injectGlobals = true,
 })()
+local itemIconImages = luau.load(fs.readFile("src/shared/Eldoria/ItemIconImages.luau"), {
+	debugName = "ItemIconImages",
+	injectGlobals = true,
+})()
 local uiLayout = luau.load(fs.readFile("src/shared/Eldoria/UiLayout.luau"), {
 	debugName = "UiLayout",
 	injectGlobals = true,
@@ -1162,6 +1211,7 @@ for _, case in ipairs(require("./shared/UiKitCases")) do
 		case = case,
 		subject = {
 			icons = itemIcons,
+			images = itemIconImages,
 			theme = uiTheme,
 			layout = uiLayout,
 			items = catalog.Items,
@@ -1963,6 +2013,14 @@ for _, case in ipairs(require("./shared/WorldGrantRulesCases")) do
 	})
 end
 
+-- Hub gate departure confirmation (pure rule with a fake clock, plus the wiring guard).
+for _, case in ipairs(require("./shared/HubGateConfirmCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = { rules = loadPure("src/server/TravelRules.luau", "TravelRules"), read = fs.readFile },
+	})
+end
+
 -- G2b-2b-3a: pure spill rules (fake RNG, fake spawn) plus source guards for the spill wiring.
 local spillRules = luau.load(fs.readFile("src/shared/Eldoria/SpillRules.luau"), {
 	debugName = "SpillRules",
@@ -2215,6 +2273,50 @@ moodSubject.read = fs.readFile
 moodSubject.listAll = listAll
 for _, case in ipairs(require("./shared/SkyCases")) do
 	table.insert(suites, { case = case, subject = moodSubject })
+end
+
+-- Region mood of the combined place "four": RealmRegions, region mood rows and grade, region skies, RegionGrade.
+moodSubject.RR = loadPure("src/shared/Eldoria/RealmRegions.luau", "RealmRegions")
+moodSubject.RG = loadPure("src/client/RegionGrade.luau", "RegionGrade")
+moodSubject.NavRealmData = loadPure("src/shared/Eldoria/NavRealmData.luau", "NavRealmData")
+for _, case in ipairs(require("./shared/RegionMoodCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
+-- Region atmosphere of the combined place "four": particle layers, leaves, wind and post effects (data, blend, controller).
+moodSubject.AD = loadPure("src/shared/Eldoria/AtmosphereDefs.luau", "AtmosphereDefs")
+moodSubject.RA = loadPure("src/client/RegionAtmosphere.luau", "RegionAtmosphere")
+for _, case in ipairs(require("./shared/AtmosphereCases")) do
+	table.insert(suites, { case = case, subject = moodSubject })
+end
+
+-- Client-only forest of the combined place "four": pure rules on the generated map data and the controller with a fake
+-- world. The rules require their two pure siblings, served from the environment.
+local forestScatterMap = loadPure("src/shared/Eldoria/ForestScatterMap.luau", "ForestScatterMap")
+local forestScatterSubject = {
+	map = forestScatterMap,
+	rules = luau.load(fs.readFile("src/shared/Eldoria/ForestScatterRules.luau"), {
+		debugName = "ForestScatterRules",
+		environment = {
+			script = { Parent = { ForestScatterMap = forestScatterMap, RealmRegions = moodSubject.RR } },
+			require = function(target: any): any
+				return target
+			end,
+		},
+		injectGlobals = true,
+	})(),
+	landscape = function(name: string): any
+		local source = fs.readFile("tools/studio/vr_landscape.luau")
+		return luau.load("return " .. string.match(source, "\nlocal " .. name .. " = (%b{})") :: string)()
+	end,
+	start = loadPure("src/client/ForestScatter.luau", "ForestScatter").start,
+	scatter = loadPure("src/client/ForestScatter.luau", "ForestScatter"),
+	contains = moodSubject.RR.contains,
+	pois = moodSubject.NavRealmData.realms.four.pois,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/ForestScatterCases")) do
+	table.insert(suites, { case = case, subject = forestScatterSubject })
 end
 
 -- FX kit (fire, smoke, water, lava, underwater): pure data and rules, the UnderwaterState singleton (a fresh copy
@@ -2621,6 +2723,22 @@ for _, case in ipairs(require("./shared/BowTestKitCases")) do
 		},
 	})
 end
+for _, case in ipairs(require("./shared/TestPickerCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			picker = loadPure("src/shared/Eldoria/TestPicker.luau", "TestPicker"),
+			items = catalog.Items,
+			starters = survivorCoreAdapter.STARTER_TOOLS,
+			loc = clientWorldSubject.modules.Loc,
+			gate = cooldownGate,
+			fakes = require("./shared/RobloxFakes"),
+			load = jointWriterSubject.load,
+			read = fs.readFile,
+			listAll = listAll,
+		},
+	})
+end
 for _, case in ipairs(require("./shared/SpellCastCases")) do
 	table.insert(suites, {
 		case = case,
@@ -3012,8 +3130,8 @@ for _, case in ipairs(require("./shared/CodeWeaponVisualCases")) do
 	})
 end
 
--- Studio-only test shop session (tests/playtest); the real gate, catalog and ledger are injected.
-local devShopSession = loadPure("tests/playtest/DevShopSession.luau", "DevShopSession")
+-- Studio-only test shop (src/server, src/client); the real gate, catalog and ledger are injected.
+local devShopSession = loadPure("src/server/DevShopSession.luau", "DevShopSession")
 for _, case in ipairs(require("./shared/DevShopSessionCases")) do
 	table.insert(suites, {
 		case = case,
@@ -3026,7 +3144,24 @@ for _, case in ipairs(require("./shared/DevShopSessionCases")) do
 	})
 end
 
-local devShopPresentation = loadPure("tests/playtest/DevShopPresentation.luau", "DevShopPresentation")
+local devShopPolicyCache = loadPure("src/server/DevShopPolicy.luau", "DevShopPolicy")
+local devShopCape = loadPure("src/server/DevShopCape.luau", "DevShopCape")
+for _, case in ipairs(require("./shared/DevShopRulesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			shop = devShopSession,
+			policyGate = policyGate,
+			catalog = productCatalog,
+			ledger = receiptLedger,
+			policyCache = devShopPolicyCache,
+			cape = devShopCape,
+			readFile = fs.readFile,
+		},
+	})
+end
+
+local devShopPresentation = loadPure("src/client/DevShopPresentation.luau", "DevShopPresentation")
 for _, case in ipairs(require("./shared/DevShopPresentationCases")) do
 	table.insert(suites, {
 		case = case,
@@ -3303,6 +3438,7 @@ local rarityPanelsSubject = {
 	inventoryProtocol = inventoryProtocol,
 	itemData = catalog,
 	itemIcons = itemIcons,
+	itemIconImages = itemIconImages,
 	raceData = raceData,
 	gameMode = gameMode,
 	equipmentCore = equipmentCore,
@@ -3387,11 +3523,32 @@ end
 -- Modular character kit: pure rules over the generated manifest and the kit slots of LookData.
 local kitManifest = loadPure("src/server/KitManifest.luau", "KitManifest")
 local kitRules = loadPure("src/server/KitRules.luau", "KitRules")
+-- The generated human kits, each with the spec of the presets it was exported from.
+local humanKits = {}
+for sex, name in { m = "KitManifestHumanM", f = "KitManifestHumanF" } do
+	humanKits["human_" .. sex] = {
+		manifest = loadPure(`src/server/{name}.luau`, name),
+		spec = serde.decode("json", fs.readFile(`assets/specs/characters-hero-human-{sex}-v1.json`)),
+	}
+end
 for _, case in ipairs(require("./shared/KitRulesCases")) do
 	table.insert(suites, {
 		case = case,
-		subject = { rules = kitRules, manifest = kitManifest, data = lookData, loc = lookLoc },
+		subject = {
+			rules = kitRules,
+			manifest = kitManifest,
+			humans = humanKits,
+			data = lookData,
+			loc = lookLoc,
+			headgear = loadPure("src/shared/Eldoria/KitHeadgear.luau", "KitHeadgear"),
+		},
 	})
+end
+
+-- Bandit kit: generated manifest, every slot of it.
+local banditManifest = loadPure("src/server/KitManifestBandit.luau", "KitManifestBandit")
+for _, case in ipairs(require("./shared/KitManifestBanditCases")) do
+	table.insert(suites, { case = case, subject = { rules = kitRules, manifest = banditManifest } })
 end
 
 -- Figure enemies: roster templates on Lune's Roblox Instances with a fake loader, and the data of the three types.
@@ -3410,12 +3567,16 @@ local figureSubject = {
 					Parent = {
 						RosterManifest = rosterManifest,
 						KitManifest = kitManifest,
+						KitManifestBandit = banditManifest,
 						KitRules = kitRules,
 					},
 				},
 				require = function(module: any): any
 					assert(
-						module == rosterManifest or module == kitManifest or module == kitRules,
+						module == rosterManifest
+							or module == kitManifest
+							or module == banditManifest
+							or module == kitRules,
 						"FigureLibrary may only require its manifests and KitRules"
 					)
 					return module
@@ -3426,6 +3587,9 @@ local figureSubject = {
 	end,
 	manifest = rosterManifest,
 	kitManifest = kitManifest,
+	banditManifest = banditManifest,
+	kitRules = kitRules,
+	loadSource = armSwingSubject.load,
 	lookData = lookData,
 	roblox = roblox,
 	wear = luau.load(fs.readFile("src/server/CharacterKitWear.luau"), {
@@ -3540,6 +3704,155 @@ end
 local chestPlacement = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
 for _, case in ipairs(require("./shared/ChestPlacementCases")) do
 	table.insert(suites, { case = case, subject = chestPlacement })
+end
+
+-- Containers and furnishings in the wooden houses: pure layout over the real house data of the Studio tool.
+local housePieces = loadPure("src/shared/Eldoria/HousePieces.luau", "HousePieces")
+local houseLayoutSubject = {
+	pieces = housePieces,
+	layout = luau.load(fs.readFile("src/shared/Eldoria/HouseLayout.luau"), {
+		debugName = "HouseLayout",
+		environment = {
+			script = { Parent = { HousePieces = housePieces } },
+			require = function(module: any): any
+				return module
+			end,
+		},
+		injectGlobals = true,
+	})(),
+	houses = loadPure("tools/studio/vr_woodhouse_data.luau", "WoodHouseData").houses,
+}
+for _, case in ipairs(require("./shared/HouseLayoutCases")) do
+	table.insert(suites, { case = case, subject = houseLayoutSubject })
+end
+
+-- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.
+local uiKeybinds = {}
+do
+	local source = fs.readFile("src/shared/SurvivorCore/shared/UiConfig.luau")
+	local block = string.match(source, "Keybinds = {(.-)\n\t},")
+	assert(block, "UiConfig Keybinds block")
+	for action, name in string.gmatch(block, '(%w+) = "(%w+)"') do
+		uiKeybinds[action] = name
+	end
+	assert(next(uiKeybinds), "UiConfig keybinds found")
+end
+-- Container Search key must not collide with another bound key (client sources are scanned by whole KeyCode name).
+local keyFiles = {}
+for _, dir in ipairs({ "src/client", "src/shared/SurvivorCore/client" }) do
+	for _, path in ipairs(listAll(dir)) do
+		if string.match(path, "%.luau$") then
+			keyFiles[path] = fs.readFile(path)
+		end
+	end
+end
+for _, case in ipairs(require("./shared/HouseContainerKeyCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			pieces = housePieces,
+			healing = loadPure("src/shared/Eldoria/HealingUse.luau", "HealingUse"),
+			spell = spellCastRules,
+			uiConfig = { DEFAULTS = { Keybinds = uiKeybinds } },
+			files = keyFiles,
+		},
+	})
+end
+
+-- The loot container service with fake services; every load is a fresh server.
+local lootContainerSubject = {
+	loot = loadPure("src/server/HouseLootRules.luau", "HouseLootRules"),
+	rules = worldGrantRules,
+	items = catalog.Items,
+	read = fs.readFile,
+	load = function(bridge: any): any
+		local out: any = { notices = {}, warned = {}, delays = {} }
+		out.guards = loadPure("src/server/CampGuards.luau", "CampGuards")
+		out.access = {
+			refusal = function(player: any, container: any): string?
+				return if out.refuse then out.refuse(player, container) else nil
+			end,
+		}
+		local services: any = {
+			ReplicatedStorage = {
+				Eldoria = {
+					ItemData = {
+						Get = function(itemId: string): any
+							return { Name = "Name of " .. itemId }
+						end,
+					},
+					WorldGrantRules = worldGrantRules,
+					Remotes = {
+						Notify = {
+							FireClient = function(_self: any, player: any, text: string, color: string)
+								table.insert(out.notices, { player = player, text = text, color = color })
+							end,
+						},
+					},
+				},
+			},
+			ServerStorage = {
+				WaitForChild = function(_self: any, name: string): any
+					return if name == "EldoriaGrantItem" then bridge else nil
+				end,
+			},
+		}
+		out.service = luau.load(fs.readFile("src/server/LootContainerService.luau"), {
+			debugName = "LootContainerService",
+			environment = {
+				game = {
+					GetService = function(_self: any, name: string): any
+						return services[name]
+					end,
+				},
+				script = { Parent = { CampGuards = out.guards, ContainerAccess = out.access } },
+				require = function(module: any): any
+					return module
+				end,
+				task = {
+					spawn = function(run: any)
+						run()
+					end,
+					delay = function(seconds: number, run: any)
+						table.insert(out.delays, { seconds = seconds, run = run })
+					end,
+				},
+				warn = function(message: string)
+					table.insert(out.warned, message)
+				end,
+			},
+			injectGlobals = true,
+		})()
+		return out
+	end,
+}
+for _, case in ipairs(require("./shared/LootContainerCases")) do
+	table.insert(suites, { case = case, subject = lootContainerSubject })
+end
+
+-- Real instances and CFrames; the raycast is injected. Every load is a fresh registry.
+local containerAccessSubject = {
+	roblox = roblox,
+	read = fs.readFile,
+	load = function(world: any?): any
+		return luau.load(fs.readFile("src/server/ContainerAccess.luau"), {
+			debugName = "ContainerAccess",
+			environment = {
+				Vector3 = roblox.Vector3,
+				Enum = { RaycastFilterType = { Exclude = "Exclude" } },
+				RaycastParams = {
+					new = function(): any
+						return {}
+					end,
+				},
+				workspace = world,
+			},
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/ContainerAccessCases")) do
+	table.insert(suites, { case = case, subject = containerAccessSubject })
 end
 
 local loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc")
@@ -3766,6 +4079,63 @@ for _, file in ipairs(studioTests) do
 			end,
 		},
 	})
+end
+
+-- Ambient wildlife and the quadruped library, over the generated WildlifeManifest.
+local wildlifeEnv = {
+	Instance = roblox.Instance,
+	Vector3 = roblox.Vector3,
+	CFrame = roblox.CFrame,
+	Color3 = roblox.Color3,
+	Enum = roblox.Enum,
+}
+local wildlifeSubject = {
+	clips = loadPure("src/shared/Eldoria/WildlifeClips.luau", "WildlifeClips"),
+	brain = loadPure("src/server/WildlifeBrain.luau", "WildlifeBrain"),
+	rules = loadPure("src/server/WildlifeRules.luau", "WildlifeRules"),
+	tame = loadPure("src/server/WildlifeTame.luau", "WildlifeTame"),
+	navData = navRealmData,
+	loadFloor = function(workspace: any): any
+		return luau.load(fs.readFile("src/server/FloorProbe.luau"), {
+			debugName = "FloorProbe",
+			environment = {
+				workspace = workspace,
+				Vector3 = roblox.Vector3,
+				Enum = roblox.Enum,
+				RaycastParams = {
+					new = function(): any
+						return {}
+					end,
+				},
+			},
+			injectGlobals = true,
+		})()
+	end,
+	manifest = luau.load(fs.readFile("src/shared/Eldoria/WildlifeManifest.luau"), {
+		debugName = "WildlifeManifest",
+		environment = wildlifeEnv,
+		injectGlobals = true,
+	})(),
+	loadLibrary = function(): any
+		return luau.load(fs.readFile("src/server/WildlifeLibrary.luau"), {
+			debugName = "WildlifeLibrary",
+			environment = wildlifeEnv,
+			injectGlobals = true,
+		})()
+	end,
+	loadFigures = figureSubject.load,
+	roblox = roblox,
+	pose = creaturePose,
+	read = fs.readFile,
+}
+for _, case in ipairs(require("./shared/WildlifeCases")) do
+	table.insert(suites, { case = case, subject = wildlifeSubject })
+end
+
+-- Grass-free terrain region under houses and tents (pure math + source pins of the server wiring).
+local houseGrassRegion = loadPure("src/shared/Eldoria/HouseGrassRegion.luau", "HouseGrassRegion")
+for _, case in ipairs(require("./shared/HouseGrassRegionCases")) do
+	table.insert(suites, { case = case, subject = { region = houseGrassRegion, read = fs.readFile } })
 end
 
 -- #12 T03: TEST-ONLY model of the proposed ADR 0025 transaction state machine (Lune only, unwired,

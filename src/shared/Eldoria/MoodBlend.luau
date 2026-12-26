@@ -4,6 +4,7 @@
 --
 --   normalize(weights)                       weights -> weights that sum to 1 ({} when nothing positive)
 --   blendOffsets(moodsById, weights, neutral)-> Offsets (weighted zone offsets; neutral mood when no weights)
+--   blendGrade(moodsById, weights, neutralId, gradeOf) -> Grade (weighted colour grade; gradeOf = ZoneMoodDefs.gradeOf)
 --   compose(weather, offsets)                -> Target (weather x zone, clamped to engine ranges)
 --   ease(kind, t) / progress(start, now, dur)-> eased 0..1 alpha ("quadOut" = TweenInfo default)
 --   transition(from, to, alpha)              -> Target (Atmosphere/Clouds lerp; brightness base steps instantly)
@@ -18,6 +19,8 @@ export type Offsets = {
 	cloudDensity: number,
 	brightnessMult: number,
 }
+
+export type Grade = { tintR: number, tintG: number, tintB: number, saturation: number, contrast: number }
 
 export type Target = {
 	density: number,
@@ -110,6 +113,37 @@ function MoodBlend.blendOffsets(
 		out.cover += mood.coverOffset * weight
 		out.cloudDensity += mood.cloudDensityOffset * weight
 		out.brightnessMult += mood.brightnessMult * weight
+	end
+	return out
+end
+
+-- Weighted colour grade of the zone moods. Same weight handling as blendOffsets (unknown ids dropped, neutral mood
+-- when nothing is left). `gradeOf(mood)` supplies the neutral defaults of rows without grade fields.
+function MoodBlend.blendGrade(
+	moods: { [string]: any },
+	weights: { [string]: number },
+	neutralId: string,
+	gradeOf: (any) -> Grade
+): Grade
+	local known: { [string]: number } = {}
+	for id, weight in pairs(MoodBlend.normalize(weights)) do
+		if moods[id] ~= nil then
+			known[id] = weight
+		end
+	end
+	known = MoodBlend.normalize(known)
+	if next(known) == nil then
+		known = { [neutralId] = 1 }
+	end
+	local out: Grade = { tintR = 0, tintG = 0, tintB = 0, saturation = 0, contrast = 0 }
+	for _, id in ipairs(sortedIds(known)) do
+		local grade = gradeOf(moods[id])
+		local weight = known[id]
+		out.tintR += grade.tintR * weight
+		out.tintG += grade.tintG * weight
+		out.tintB += grade.tintB * weight
+		out.saturation += grade.saturation * weight
+		out.contrast += grade.contrast * weight
 	end
 	return out
 end

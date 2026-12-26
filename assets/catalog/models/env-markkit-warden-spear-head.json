@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-spear-head",
+  "summary": "Spear Warden, head 50 high: stern bearded face, deep brow, hooded pointed helm with gold brow band, nasal bar and cheek plates, long forked beard.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -73,6 +73,33 @@ EmberDefs.limits = {
 	maxEndOfBurst = 2.6, -- every timeline item ends before this (seconds after the impact)
 }
 
+-- The lance body is drawn with tapered Beams (two per layer, meeting at the widest point), built backwards (+Z) from the
+-- tip. chargeLength is the longest tail while charging and at release: it must stay shorter than the gap between the
+-- staff tip and the caster's body, so the lance never reaches through the caster. In flight the tail grows by the
+-- distance travelled, up to the catalogue length.
+EmberDefs.lance = {
+	chargeLength = 2.0, -- studs, longest tail behind the source while charging
+	minLength = 0.3, -- studs, the lance starts short
+	tipExtend = 1.7, -- studs the point reaches beyond the tip balls
+	midFrac = 0.3, -- widest point, as a fraction of the length measured from the tip
+	coreWidth = 0.42, -- x catalogue width
+	shellWidth = 1.15, -- x catalogue width
+	flickerWidth = 0.12, -- fraction of width, per frame
+	flickerAlpha = 0.12,
+}
+
+-- Tail length of the lance. grow = 0..1 charge progress (before release), travelled = studs since the release (nil while
+-- charging), full = catalogue length. Charging: minLength -> chargeLength. Flight: chargeLength + travelled, capped at
+-- full, so the tail is never more than chargeLength behind the source and the value is continuous at the release.
+function EmberDefs.lanceLength(grow: number, travelled: number?, full: number): number
+	local l = EmberDefs.lance
+	local top = math.min(full, l.chargeLength)
+	if travelled == nil then
+		return l.minLength + (top - l.minLength) * math.clamp(grow, 0, 1)
+	end
+	return math.min(full, top + math.max(0, travelled))
+end
+
 -- Seconds after the impact.
 EmberDefs.timeline = {
 	hotFlash = 0.1,

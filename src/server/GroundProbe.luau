@@ -40,4 +40,16 @@ function GroundProbe.firstSolidIsTerrain(x: number, z: number): boolean
 	return hit ~= nil and hit.Instance == workspace.Terrain
 end
 
+-- First collidable surface at most `depth` below (x, y, z), parts and Terrain alike, for places authored by hand.
+-- Water is no floor. `ignored` (characters, enemies, the marker) is never a floor either.
+function GroundProbe.floorBelow(x: number, y: number, z: number, depth: number, ignored: { any }): number?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignored
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	local hit = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, -depth, 0), params)
+	return if hit then hit.Position.Y else nil
+end
+
 return GroundProbe

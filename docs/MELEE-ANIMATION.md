@@ -401,7 +401,8 @@ weapon types play what they always played. The key poses follow a video study of
 
 Evidence: `tests/shared/ShieldStrikeCases.luau` (Lune): the key poses, cut direction and edge, at most 60 degrees per joint and
 less than 90 for the sword in ANY 1/60 s (a swing does not start on a frame boundary), the clearances of the sword cuts, and
-every race and body standing, walking, crouched and crouched walking through the real client scripts. Smallest distances there
+every race and body standing, walking, crouched and crouched walking through the real client scripts (except the upright Orc
+with the directional sword, who plays his own clips, measured in `OrcSwordPoseCases`). Smallest distances there
 in studs, asserted (measured): blade to disc 0.1 (0.11) and to the shield arm 0.25 (0.39), right forearm and hand to the disc 0.1 (0.40) and to the
 shield arm 0.15 (0.40), sword to the ground 0.6 (1.16), to torso and legs 0.2 (0.23) and to the head 0.05 (0.10).
 
@@ -591,6 +592,7 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
 | 110 | crouch lower and combat stance, one IK solve | Root, hips, knees, ankles | legs `below:Lerp(full crouch, weight)`; Root keeps rotation and X/Z of `below`, its height goes from `below.Y` (weight 0) to `-drop` (weight 1) |
 | 120 | shield arm of the race guard | left shoulder, elbow, wrist | `below:Lerp(shield arm, guard weight * shield weight)`; see [Shield arm and shield block](#shield-arm-and-shield-block) |
 | 150 | block | left shoulder, elbow, wrist | `below:Lerp(raised arm, weight)`; without a shield relative to the upper torso, with one the race's block, forward in root space |
+| 160 | shield block of the Orc per direction | all | `below` to the pose of `EldoriaBlockDir`, legs and Root only while standing, UpperTorso in root space; see [DIRECTIONAL-MELEE.md](DIRECTIONAL-MELEE.md#client) |
 | 200 | roll | all | Root `offset(angle) * below`, other joints `below:Lerp(tuck, weight)` |
 
 - Crouch while `EldoriaSneaking` is true. The bones and joint offsets are measured from the character when the layer
@@ -621,7 +623,8 @@ maths is the pure module `src/shared/Eldoria/MovementPose.luau`. No animation as
   velocity above 2 studs/s, otherwise backward.
 - Length `clamp(1.8 * EldoriaDodgeDuration, 0.4, 0.6)`, i.e. 0.45 s, about 70 % turned when the 0.25 s dash ends. The
   roll is VISUAL ONLY and lasts longer than the 0.35 s i-frames: the end of the roll is not protected.
-- Block while `EldoriaBlocking` is true, for every player. With a worn shield it is the block of the race (below); the
+- Block while `EldoriaBlocking` is true, for every player. With a worn shield it is the block of the race (below), for a standing
+  Orc with a one-handed sword the pose of its direction (order 160); the
   plain block without one is unchanged: the left forearm lies across the chest. The shield disc (a Cylinder, axis = part X) is turned 90 degrees about Y by the optional
   `rotation` of its `EquipmentVisualDefs` part (applied to `part.CFrame` and `weld.C0` in `EquipmentVisuals`), so its
   face points along the limb's Z axis: forward at rest, not a thin stick seen from the front. The block pose
@@ -870,6 +873,10 @@ older sequences that only have `Hit`/`End`), `TrailOff` (end of the follow-throu
 the track stopping switch it off. Marker timing never triggers a send. Keep `hitDelay` at or below about
 0.15 s; the `Hit` marker sits exactly at `hitDelay` (enforced by `MeleePoseData.validate`) so look and send
 agree.
+
+The trail itself is a narrow coloured streak (muted steel, half transparent, 0.12 s) over the outer blade only:
+`TrailMarkers.bladeSpan` ends it at the tip and makes it min(35% of the blade-axis length, 1.0 stud) wide.
+Not verified in Studio.
 
 ## Cooldown rules
 

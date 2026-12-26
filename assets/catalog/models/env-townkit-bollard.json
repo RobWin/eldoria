@@ -1,0 +1,18 @@
+{
+  "id": "env-townkit-bollard",
+  "summary": "Quay bollard: stone mooring post 4.4 tall with an iron ring and rope turns.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bollard",
+    "kit",
+    "modular",
+    "pier",
+    "quay",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: foot of the post, ground z = 0. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

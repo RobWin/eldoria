@@ -1,0 +1,116 @@
+{
+ "assetId": "creatures-rabbit-v1",
+ "generator": "tools/gen/creatures/fur_species.py + tools/gen/creatures/fur_rabbit.py",
+ "provenance": "procedural fur maps, own work (hash noise, no randomness); owner reference photos were looked at for colour only, nothing sampled, copied or stored. Project licence applies; no third-party rights",
+ "licence": "project licence; no third-party assets, textures or photographs",
+ "sizePx": 1024,
+ "uvLayer": "FurUV",
+ "material": "Rabbit_Fur",
+ "sourceBlend": {
+  "path": "assets/source/creatures-rabbit-v1.blend",
+  "sha256": "b84e3b16693c94919688401e6e146b45986132e5de5e614c99bf793712281f5a"
+ },
+ "furBlend": {
+  "path": "assets/source/creatures-rabbit-v1-fur.blend",
+  "sha256": "a576714d800b3806002beafa7aea4daabde74b629cdb8f2d5b51067e3bcd1c3f"
+ },
+ "maps": {
+  "color": {
+   "file": "creatures-rabbit-v1_color.png",
+   "sha256": "ae7e09adfdd7a9c5ecc3e0b935d224889a0acb0fd9a63cfa66a6e9606a321a9c",
+   "bytes": 1602841
+  },
+  "normal": {
+   "file": "creatures-rabbit-v1_normal.png",
+   "sha256": "951aebecc3515a0138f1f130ba2dc0d28fcd5f364f70fb2e2ad0b749aa6884d4",
+   "bytes": 1752959
+  },
+  "roughness": {
+   "file": "creatures-rabbit-v1_roughness.png",
+   "sha256": "b9d02337a8a5aa73aa9064e767e9d69d53e87bfab95d6b9fd9417c6eb4ef57eb",
+   "bytes": 462253
+  }
+ },
+ "measurements": {
+  "uvOverlapTexels": 0,
+  "coverage": 0.7232,
+  "metresPerTexel": 0.00182,
+  "triangles": 6716,
+  "meanSrgb": [
+   0.564,
+   0.483,
+   0.411
+  ],
+  "geometryChanged": false,
+  "unwrapRepairedComponents": 0,
+  "probes": {
+   "nose": {
+    "point": [
+     0.0,
+     -0.4505,
+     0.3107
+    ],
+    "faces": 36,
+    "meanSrgb": [
+     0.827,
+     0.587,
+     0.58
+    ]
+   },
+   "tailUnderside": {
+    "point": [
+     0.0,
+     0.3304,
+     0.2604
+    ],
+    "faces": 47,
+    "meanSrgb": [
+     0.916,
+     0.896,
+     0.857
+    ]
+   },
+   "tailTop": {
+    "point": [
+     0.0,
+     0.364,
+     0.3668
+    ],
+    "faces": 68,
+    "meanSrgb": [
+     0.78,
+     0.745,
+     0.697
+    ]
+   },
+   "back": {
+    "point": [
+     0.0,
+     0.0602,
+     0.4102
+    ],
+    "faces": 10,
+    "meanSrgb": [
+     0.353,
+     0.287,
+     0.233
+    ]
+   },
+   "belly": {
+    "point": [
+     0.0,
+     0.0602,
+     0.0829
+    ],
+    "faces": 8,
+    "meanSrgb": [
+     0.63,
+     0.572,
+     0.505
+    ]
+   }
+  }
+ },
+ "consumption": "Colour map = SurfaceAppearance.ColorMap (sRGB), normal map = NormalMap (OpenGL +Y), roughness map = RoughnessMap; mesh UV layer FurUV is TEXCOORD_0, one material, no vertex colours; export the objects of assets/source/creatures-rabbit-v1-fur.blend (same names and positions as the flat source)",
+ "errors": []
+}

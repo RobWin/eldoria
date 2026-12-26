@@ -3,8 +3,15 @@
 Each cap is the triangle-pair count the QA measured; a higher count or a stale entry fails the build."""
 CROSS = {
     "m": {
+        ('human_m_way_wraps', 'human_m_way_skirt'):
+            (22,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
+        ('human_m_trap_bracers', 'human_m_trap_coat'):
+            (11,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_m_mil_bracers', 'human_m_mil_belt'):
-            (26, 'hanging forearm guards rest against the hip layers'),
+            (46,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_m_mil_bracers', 'human_m_mil_skirt'):
             (18, 'hanging forearm guards rest against the hip layers'),
         ('human_m_mil_gambeson', 'human_m_mil_belt'):
@@ -12,15 +19,18 @@ CROSS = {
         ('human_m_mil_gambeson', 'human_m_mil_skirt'):
             (109, 'layered garments of one outfit seat into each other'),
         ('human_m_trap_bracers', 'human_m_trap_belt'):
-            (26, 'hanging forearm guards rest against the hip layers'),
+            (28,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_m_way_wraps', 'human_m_way_belt'):
-            (30, 'hanging forearm guards rest against the hip layers'),
+            (34,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
     },
     "f": {
         ('human_f_mil_bracers', 'human_f_mil_belt'):
             (64, 'hanging forearm guards rest against the hip layers'),
         ('human_f_mil_bracers', 'human_f_mil_skirt'):
-            (103, 'hanging forearm guards rest against the hip layers'),
+            (114,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_f_mil_gambeson', 'human_f_mil_belt'):
             (74, 'layered garments of one outfit seat into each other'),
         ('human_f_mil_gambeson', 'human_f_mil_bracers'):
@@ -30,15 +40,18 @@ CROSS = {
         ('human_f_trap_bracers', 'human_f_trap_belt'):
             (69, 'hanging forearm guards rest against the hip layers'),
         ('human_f_trap_bracers', 'human_f_trap_coat'):
-            (67, 'layered garments of one outfit seat into each other'),
+            (80,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_f_trap_jerkin', 'human_f_trap_bracers'):
             (20, 'layered garments of one outfit seat into each other'),
         ('human_f_way_tunic', 'human_f_way_wraps'):
             (22, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_way_wraps', 'human_f_way_belt'):
-            (82, 'hanging forearm guards rest against the hip layers'),
+            (94,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
         ('human_f_way_wraps', 'human_f_way_skirt'):
-            (99, 'hanging forearm guards rest against the hip layers'),
+            (116,
+             'hanging forearm guards rest against the hip layers; higher since the forearm was widened towards the wrist'),
     },
 }
 PAIRS = {
@@ -83,6 +96,38 @@ PAIRS = {
             (160, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_m_way_sleeves', 'human_m_way_tunic', 'cross'):
             (126, 'layered garments of one outfit seat into each other'),
+        ('boots', 'human_m_greaves', 'same'):
+            (128, 'the greave and the boot shaft are both seated in the leg, so their buried walls cross inside the solid'),
+        ('hero_boots', 'human_m_greaves', 'same'):
+            (99, 'the greave and the boot shaft are both seated in the leg, so their buried walls cross inside the solid'),
+        ('human_m_cuisses', 'human_m_greaves', 'cross'):
+            (80, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
+        ('human_m_cuisses', 'human_m_guards', 'cross'):
+            (8, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
+        ('human_m_cuisses', 'human_m_mil_belt', 'cross'):
+            (19, 'the belt lies over the top of the thigh plate'),
+        ('human_m_cuisses', 'human_m_smith_belt', 'cross'):
+            (34, 'the belt lies over the top of the thigh plate'),
+        ('human_m_cuisses', 'human_m_trap_belt', 'cross'):
+            (71, 'the belt lies over the top of the thigh plate'),
+        ('human_m_cuisses', 'human_m_way_belt', 'cross'):
+            (47, 'the belt lies over the top of the thigh plate'),
+        ('human_m_cuisses', 'human_m_mil_skirt', 'cross'):
+            (157, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_m_cuisses', 'human_m_smith_apron', 'cross'):
+            (127, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_m_cuisses', 'human_m_trap_coat', 'cross'):
+            (152, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_m_cuisses', 'human_m_way_skirt', 'cross'):
+            (153, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_m_greaves', 'human_m_smith_apron', 'cross'):
+            (34, 'the hem of the lower garment hangs over the top of the greave'),
+        ('human_m_greaves', 'human_m_trap_coat', 'cross'):
+            (8, 'the hem of the lower garment hangs over the top of the greave'),
+        ('human_m_plate_bracers', 'human_m_plate_pauldrons', 'cross'):
+            (161, 'the bracer swings into the pauldron lames in the bent pose (rigid pieces)'),
+        ('human_m_plate_cuirass', 'human_m_plate_pauldrons', 'cross'):
+            (504, 'the lames overlap the cuirass top at the arm hole by design'),
     },
     "f": {
         ('boots', 'boots', 'cross'):
@@ -92,7 +137,7 @@ PAIRS = {
         ('human_f_braids', 'human_f_mil_collar', 'cross'):
             (95, 'layered garments of one outfit seat into each other'),
         ('human_f_braids', 'human_f_smith_bib', 'cross'):
-            (238, 'layered garments of one outfit seat into each other'),
+            (240, 'layered garments of one outfit seat into each other'),
         ('human_f_guards', 'human_f_mil_skirt', 'cross'):
             (18, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_guards', 'human_f_smith_apron', 'cross'):
@@ -119,6 +164,40 @@ PAIRS = {
             (238, 'the hem of the lower garment hangs over the top of the shin wrapping'),
         ('human_f_way_sleeves', 'human_f_way_tunic', 'cross'):
             (98, 'layered garments of one outfit seat into each other'),
+        ('boots', 'human_f_greaves', 'same'):
+            (124, 'the greave and the boot shaft are both seated in the leg, so their buried walls cross inside the solid'),
+        ('hero_boots', 'human_f_greaves', 'same'):
+            (99, 'the greave and the boot shaft are both seated in the leg, so their buried walls cross inside the solid'),
+        ('human_f_cuisses', 'human_f_greaves', 'cross'):
+            (84, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
+        ('human_f_cuisses', 'human_f_guards', 'cross'):
+            (8, "knee: the thigh plate meets the greave's knee plate, more when bent (rigid pieces)"),
+        ('human_f_cuisses', 'human_f_mil_belt', 'cross'):
+            (40, 'the belt lies over the top of the thigh plate'),
+        ('human_f_cuisses', 'human_f_smith_belt', 'cross'):
+            (44, 'the belt lies over the top of the thigh plate'),
+        ('human_f_cuisses', 'human_f_trap_belt', 'cross'):
+            (78, 'the belt lies over the top of the thigh plate'),
+        ('human_f_cuisses', 'human_f_way_belt', 'cross'):
+            (54, 'the belt lies over the top of the thigh plate'),
+        ('human_f_cuisses', 'human_f_mil_skirt', 'cross'):
+            (167, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_f_cuisses', 'human_f_smith_apron', 'cross'):
+            (136, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_f_cuisses', 'human_f_trap_coat', 'cross'):
+            (149, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_f_cuisses', 'human_f_way_skirt', 'cross'):
+            (145, 'the thigh plates are not a layer under skirts, coats and aprons: the cloth hangs over them and meets them at the hip and thigh'),
+        ('human_f_greaves', 'human_f_smith_apron', 'cross'):
+            (56, 'the hem of the lower garment hangs over the top of the greave'),
+        ('human_f_greaves', 'human_f_trap_coat', 'cross'):
+            (13, 'the hem of the lower garment hangs over the top of the greave'),
+        ('human_f_greaves', 'human_f_way_skirt', 'cross'):
+            (24, 'the hem of the lower garment hangs over the top of the greave'),
+        ('human_f_plate_bracers', 'human_f_plate_pauldrons', 'cross'):
+            (157, 'the bracer swings into the pauldron lames in the bent pose (rigid pieces)'),
+        ('human_f_plate_cuirass', 'human_f_plate_pauldrons', 'cross'):
+            (395, 'the lames overlap the cuirass top at the arm hole by design'),
     },
 }
 # named exemptions: key -> cap = measured count (islands, needle faces, poking vertices of the worst instance); a higher
@@ -139,4 +218,4 @@ EXEMPT = {
         "peltPokes": {("human_f_trap_jerkin", "human_f_trap_mantle"): 1, ("human_f_wavy", "human_f_trap_mantle"): 7},
     },
 }
-WRIST = {'m': {'Left': 63, 'Right': 57}, 'f': {'Left': 65, 'Right': 63}}
+WRIST = {'m': {'Left': 53, 'Right': 55}, 'f': {'Left': 61, 'Right': 61}}

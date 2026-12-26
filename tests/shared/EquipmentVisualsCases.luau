@@ -150,7 +150,7 @@ local function fakeScheduler(): any
 end
 
 -- Runs body(h) with visuals.apply swapped for a recorder; the original apply is ALWAYS restored.
-local function withStart(s: any, existing: { any }, body: (any) -> ())
+local function withStart(s: any, existing: { any }, body: (any) -> (), kitFor: any?)
 	local original = s.visuals.apply
 	local h: any = {
 		calls = {},
@@ -161,8 +161,8 @@ local function withStart(s: any, existing: { any }, body: (any) -> ())
 	function h.players.GetPlayers(self: any): { any }
 		return self.list
 	end
-	s.visuals.apply = function(char: any, list: any)
-		table.insert(h.calls, { character = char, list = list })
+	s.visuals.apply = function(char: any, list: any, _defs: any, _resolver: any, kit: any)
+		table.insert(h.calls, { character = char, list = list, kit = kit })
 		return nil
 	end
 	local ok, err = pcall(function()
@@ -177,6 +177,7 @@ local function withStart(s: any, existing: { any }, body: (any) -> ())
 			resolver = s.resolver,
 			players = h.players,
 			task = h.sched,
+			kitFor = kitFor,
 		})
 		body(h)
 	end)
@@ -184,6 +185,67 @@ local function withStart(s: any, existing: { any }, body: (any) -> ())
 	if not ok then
 		error(err, 0)
 	end
+end
+
+-- A kit layer folder like CharacterKitWear makes: topknot (Slot headgear, Transparency 0.25) and beard on the Head.
+local function kitLayers(s: any, char: any): any
+	local Instance = s.roblox.Instance
+	local folder = Instance.new("Folder")
+	folder.Name = "CharacterKitLayers"
+	for name, slot in { topknot = "headgear", beard = "beard" } do
+		local part = Instance.new("Part")
+		part.Name = name
+		part:SetAttribute("Slot", slot)
+		part.Transparency = if name == "topknot" then 0.25 else 0
+		part.Parent = folder
+	end
+	folder.Parent = char
+	return folder
+end
+
+-- A kit dwarf and a kit that mimics the Port's: the item gives the layers, buildLayer welds a part to the host.
+local function kitDwarf(s: any): (any, any)
+	local Instance = s.roblox.Instance
+	local char = Instance.new("Model")
+	char:SetAttribute("EldoriaFigure", "kit_dwarf")
+	local head = Instance.new("Part")
+	head.Name = "Head"
+	head.Parent = char
+	kitLayers(s, char)
+	local library = Instance.new("Folder")
+	for _, key in { "dwarf_helm_a", "dwarf_helm_b", "miner_cap_a" } do
+		local source = Instance.new("Part")
+		source.Name = key
+		source.Parent = library
+	end
+	local kit: any = {}
+	function kit.headgear(itemId: string): (any, any)
+		local keys: { string }? = if itemId == "IronHelm"
+			then { "dwarf_helm_a", "dwarf_helm_b" }
+			elseif itemId == "LeatherCap" then { "miner_cap_a" }
+			else nil
+		if keys == nil then
+			return nil
+		end
+		local layers = {}
+		for _, key in keys do
+			table.insert(layers, { part = "Head", key = key, slot = "headgear" })
+		end
+		return layers, library
+	end
+	function kit.lookTexture(): string?
+		return nil
+	end
+	function kit.buildLayer(host: any, source: any, layer: any): any
+		local part = source:Clone()
+		part:SetAttribute("Slot", layer.slot)
+		local weld = Instance.new("Weld")
+		weld.Part0 = host
+		weld.Part1 = part
+		weld.Parent = part
+		return part
+	end
+	return char, kit
 end
 
 local cases: { Case } = {
@@ -297,6 +359,103 @@ local cases: { Case } = {
 				expect(close(x.X, 1) and close(x.Y, 0) and close(x.Z, 0), "helm unrotated X, " .. name)
 				expect(close(y.X, 0) and close(y.Y, 1) and close(y.Z, 0), "helm unrotated Y, " .. name)
 			end
+		end,
+	},
+	{
+		name = "S5b apply: a loaded shield mesh replaces the primitives, in studs; without mesh or fit they stay",
+		run = function(s)
+			local char = character(s.roblox)
+			char:SetAttribute("RaceId", "Human")
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Size = s.roblox.Vector3.new(0.6, 0.9, 0.5)
+			arm.Parent = char
+			local asked: { string } = {}
+			local loaded = true
+			local function meshOf(itemId: string): (any, any)
+				table.insert(asked, itemId)
+				if not loaded then
+					return nil, nil
+				end
+				local part = s.roblox.Instance.new("Part")
+				part:SetAttribute("Mesh", itemId)
+				return part, { size = { x = 1.51, y = 1.683, z = 1.429 } }
+			end
+			local list = { worn("offhand", "ShieldHumanHeater"), worn("head", "IronHelm") }
+			local function offhand(): any
+				local folder = s.visuals.apply(char, list, s.defs, s.resolver, nil, meshOf)
+				return folder:FindFirstChild("Armor_offhand")
+			end
+			for _, figure in ipairs({ false, true }) do
+				char:SetAttribute("EldoriaFigure", if figure then "orc_scout_v1" else nil)
+				local model = offhand()
+				expect(#model:GetChildren() == 1, "the mesh only")
+				local part = model:FindFirstChild("ArmorPart1")
+				expect(part:GetAttribute("Mesh") == "ShieldHumanHeater", "the clone")
+				expect(close(part.Size.X, 1.51) and close(part.Size.Z, 1.429), "studs, not limb multiples")
+				expect(part.Massless and not (part.Anchored or part.CanCollide or part.CanQuery), "inert")
+				local weld = part:FindFirstChildOfClass("Weld")
+				local CF = s.roblox.CFrame
+				local wanted = CF.Angles(0, 0, math.rad(-148.7)) * CF.new(0, -0.1565, -0.1276)
+				expect(weld.Part0 == arm and weld.Part1 == part, "on the forearm")
+				expect((weld.C0.Position - wanted.Position).Magnitude < 1e-4, "C0 position")
+				expect((weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4, "C0 roll")
+			end
+			-- The roll is the wearer's, the offset stays the shield's.
+			local offsets: { [string]: { number } } = {
+				ShieldHumanHeater = { 0, -0.1565, -0.1276 },
+				ShieldElfLeaf = { 0, 0, -0.1965 },
+				ShieldDwarfIronbound = { 0, 0, -0.2125 },
+				ShieldOrcScrapwood = { -0.005, -0.0175, -0.225 },
+			}
+			local rolls: { [string]: number } =
+				{ Human = -148.7, Elf = -121.5, Dwarf = -62.3, Orc = -127.7, None = -148.7 }
+			for itemId, at in offsets do
+				for race, roll in rolls do
+					char:SetAttribute("RaceId", if race == "None" then nil else race)
+					local folder =
+						s.visuals.apply(char, { worn("offhand", itemId) }, s.defs, s.resolver, nil, meshOf)
+					local weld = folder
+						:FindFirstChild("Armor_offhand")
+						:FindFirstChild("ArmorPart1")
+						:FindFirstChildOfClass("Weld")
+					local CF = s.roblox.CFrame
+					local wanted = CF.Angles(0, 0, math.rad(roll)) * CF.new(at[1], at[2], at[3])
+					expect(
+						(weld.C0.Position - wanted.Position).Magnitude < 1e-4,
+						itemId .. " " .. race .. " position"
+					)
+					expect(
+						(weld.C0.RightVector - wanted.RightVector).Magnitude < 1e-4,
+						itemId .. " " .. race .. " roll"
+					)
+				end
+			end
+			char:SetAttribute("RaceId", nil)
+			table.clear(asked)
+			offhand()
+			offhand()
+			expect(
+				table.concat(asked, " ") == "ShieldHumanHeater ShieldHumanHeater",
+				"asked for fitted items only"
+			)
+			char:SetAttribute("EldoriaFigure", nil)
+			loaded = false
+			expect(#offhand():GetChildren() == 2, "primitives while it is not loaded")
+		end,
+	},
+	{
+		name = "S5b start: refresh rebuilds every tracked player",
+		run = function(s)
+			local a, b = fakePlayer(fakeCharacter(true)), fakePlayer(fakeCharacter(true))
+			withStart(s, { a, b }, function(h)
+				h.sched.pump()
+				expect(#h.calls == 2, "first build")
+				h.ctrl.refresh()
+				h.ctrl.refresh()
+				h.sched.pump()
+				expect(#h.calls == 4, "one more each")
+			end)
 		end,
 	},
 	{
@@ -744,6 +903,166 @@ local cases: { Case } = {
 				h.sched.pump()
 				expect(#h.calls == 0, "no rebuild for a destroyed character")
 			end)
+		end,
+	},
+	{
+		name = "kit head: a kit dwarf wears the headgear of its helmet in Armor_head and hides the topknot, undone on unequip",
+		run = function(s)
+			local char, kit = kitDwarf(s)
+			local topknot = char:FindFirstChild("CharacterKitLayers"):FindFirstChild("topknot")
+			local beard = char:FindFirstChild("CharacterKitLayers"):FindFirstChild("beard")
+			local folder = s.visuals.apply(char, { worn("head", "IronHelm") }, s.defs, s.resolver, kit)
+			local head = folder:FindFirstChild("Armor_head")
+			expect(head ~= nil and head:IsA("Model"), "Armor_head")
+			expect(head:GetAttribute("Slot") == "head" and head:GetAttribute("ItemId") == "IronHelm", "attrs")
+			expect(head:GetAttribute("EldoriaArmorVisual") == true, "visual marker")
+			expect(#folder:GetChildren() == 1 and #head:GetChildren() == 2, "two helm layers, nothing else")
+			local layer = head:FindFirstChild("dwarf_helm_a")
+			local weld = layer and layer:FindFirstChildOfClass("Weld")
+			expect(
+				weld ~= nil and weld.Part0 == char:FindFirstChild("Head") and weld.Part1 == layer,
+				"welded to Head"
+			)
+			expect(
+				topknot.Transparency == 1 and topknot:GetAttribute("EldoriaHiddenBy") == "head",
+				"topknot hidden"
+			)
+			expect(close(topknot:GetAttribute("EldoriaPrevTransparency") :: number, 0.25), "previous kept")
+			expect(
+				beard.Transparency == 0 and beard:GetAttribute("EldoriaHiddenBy") == nil,
+				"beard untouched"
+			)
+			-- A cap shows another headgear id.
+			folder = s.visuals.apply(char, { worn("head", "LeatherCap") }, s.defs, s.resolver, kit)
+			expect(folder:FindFirstChild("Armor_head"):FindFirstChild("miner_cap_a") ~= nil, "cap layer")
+			expect(topknot.Transparency == 1, "still hidden")
+			-- Unequipped: gone, the topknot is back with its own transparency.
+			folder = s.visuals.apply(char, {}, s.defs, s.resolver, kit)
+			expect(#folder:GetChildren() == 0, "no armor")
+			expect(close(topknot.Transparency, 0.25), "topknot restored")
+			expect(
+				topknot:GetAttribute("EldoriaHiddenBy") == nil
+					and topknot:GetAttribute("EldoriaPrevTransparency") == nil,
+				"attrs cleared"
+			)
+		end,
+	},
+	{
+		name = "kit head: a re-worn kit has new visible topknot layers, the next rebuild hides them again",
+		run = function(s)
+			local char, kit = kitDwarf(s)
+			local list = { worn("head", "IronHelm") }
+			s.visuals.apply(char, list, s.defs, s.resolver, kit)
+			-- CharacterKitWear.wear destroys the old layer folder and makes a new one.
+			char:FindFirstChild("CharacterKitLayers"):Destroy()
+			local fresh = kitLayers(s, char)
+			local newTopknot = fresh:FindFirstChild("topknot")
+			expect(newTopknot.Transparency == 0.25, "fresh layer is visible")
+			s.visuals.apply(char, list, s.defs, s.resolver, kit)
+			expect(
+				newTopknot.Transparency == 1 and newTopknot:GetAttribute("EldoriaHiddenBy") == "head",
+				"hidden again"
+			)
+		end,
+	},
+	{
+		name = "kit head: unmapped head items, other figures, a missing kit and failing kits build nothing and hide nothing",
+		run = function(s)
+			local char, kit = kitDwarf(s)
+			local topknot = char:FindFirstChild("CharacterKitLayers"):FindFirstChild("topknot")
+			local function shown(folder: any)
+				expect(folder:FindFirstChild("Armor_head") == nil, "no Armor_head")
+				expect(topknot.Transparency == 0.25, "topknot stays")
+			end
+			-- An item without kit headgear (the kit answers nil) stays hidden.
+			shown(s.visuals.apply(char, { worn("head", "LeatherCap") }, s.defs, s.resolver, {
+				headgear = function()
+					return nil
+				end,
+				buildLayer = kit.buildLayer,
+				lookTexture = kit.lookTexture,
+			}))
+			shown(s.visuals.apply(char, { worn("head", "IronHelm") }, s.defs, s.resolver)) -- the old 4 args
+			shown(s.visuals.apply(char, { worn("head", "IronHelm") }, s.defs, s.resolver, {
+				headgear = function()
+					error("boom")
+				end,
+				buildLayer = kit.buildLayer,
+				lookTexture = kit.lookTexture,
+			}))
+			char:SetAttribute("EldoriaFigure", "orc_scout_v1")
+			shown(s.visuals.apply(char, { worn("head", "IronHelm") }, s.defs, s.resolver, kit))
+			-- The shield still shows on the kit dwarf, like on every figure.
+			char:SetAttribute("EldoriaFigure", "kit_dwarf")
+			local arm = s.roblox.Instance.new("Part")
+			arm.Name = "LeftLowerArm"
+			arm.Parent = char
+			local folder = s.visuals.apply(
+				char,
+				{ worn("offhand", "WoodenShield"), worn("head", "IronHelm"), worn("chest", "LeatherJerkin") },
+				s.defs,
+				s.resolver,
+				kit
+			)
+			expect(
+				folder:FindFirstChild("Armor_offhand") ~= nil and folder:FindFirstChild("Armor_head") ~= nil,
+				"shield and helm"
+			)
+			expect(folder:FindFirstChild("Armor_chest") == nil, "other slots stay hidden")
+			expect(#folder:GetChildren() == 2, "two slots")
+		end,
+	},
+	{
+		name = "kit head: start asks deps.kitFor(player) at every rebuild and passes the kit to apply; a failing kitFor passes none",
+		run = function(s)
+			local char = fakeCharacter(true)
+			local player = fakePlayer(char)
+			local asked, mode = {}, "ok"
+			local kit = { marker = true }
+			withStart(s, { player }, function(h)
+				h.sched.pump()
+				expect(#h.calls == 1 and h.calls[1].kit == kit and asked[1] == player, "kit passed")
+				mode = "fail"
+				h.ctrl.markDirty(player)
+				h.sched.pump()
+				expect(
+					#h.calls == 2 and h.calls[2].kit == nil and #h.warns == 0,
+					"failing kitFor: plain rebuild"
+				)
+			end, function(p: any)
+				table.insert(asked, p)
+				if mode == "fail" then
+					error("no kit")
+				end
+				return kit
+			end)
+		end,
+	},
+	{
+		name = "kit head: the Port injects a kit that maps the item, overrides the headgear and keeps headgear layers only",
+		run = function(s)
+			local port = s.read("src/server/EldoriaSurvivorCorePort.luau")
+			for _, needle in
+				{
+					"kitFor = function(player)",
+					"KitHeadgear.forItem(itemId)",
+					"choice.headgear = headgear",
+					'FigureLibrary.kitPlan("Dwarf", choice)',
+					'layer.slot == "headgear"',
+					"buildLayer = CharacterKitWear.buildLayer",
+					"LookData.ATTRIBUTES",
+				}
+			do
+				expect(find(port, needle) ~= nil, "Port lacks " .. needle)
+			end
+			local wear = s.read("src/server/CharacterKitWear.luau")
+			expect(find(wear, "CharacterKitWear.buildLayer = buildLayer") ~= nil, "buildLayer exported")
+			expect(count(wear, "local function buildLayer(") == 1, "one layer builder")
+			local visuals = s.read("src/server/EquipmentVisuals.luau")
+			expect(
+				find(visuals, "kit.buildLayer") ~= nil and find(visuals, "SurfaceAppearance") == nil,
+				"reused, not copied"
+			)
 		end,
 	},
 }

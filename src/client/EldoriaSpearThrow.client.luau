@@ -7,16 +7,19 @@
 	The send does not depend on the pose: a body without the joints throws after the same time. Whatever ends the throw
 	before the release (Tool gone, death, shield, action lock, free cursor, text box) sends nothing.
 
-	At the release the follow-through plays at once and the spear in the hand is hidden, on this client only; neither waits
-	for the server. CombatResult then decides what stays: accepted = hidden until the Tool leaves the character (it may have
-	left before), refused or no answer within ANSWER_TIMEOUT = shown again at once, and what is left of the pose fades. Death and
+	After the send the throw pose holds at the release and the spear stays in the hand until the own SpearShot arrives: then
+	the follow-through plays and the spear in the hand is hidden, on this client only, in the same moment as the flying one
+	appears. CombatResult closes the throw: accepted = hidden until the Tool leaves the character (it may have left before),
+	also without a SpearShot; refused, or neither within ANSWER_TIMEOUT = the spear is shown and the pose fades. Death and
 	putting the Tool away show it too. There is no request id, so an answer later than that is ignored here. From X to the
 	answer the character attribute EldoriaThrowing (set by this client only, never replicated) keeps EldoriaCombat from swinging.
 
 	Spears in flight (SpearShot, throws of all nearby players and the own ones) are drawn by SpearFlightView; this script
 	only connects it, plays the hit sound where one lands and clears the view when the own character goes away. The
 	message names the thrower: the spear leaves that hand, and another player's character shows the throw from its wind-up on.
-	The own spear leaves the place where the hand was at the release, because by then the arm has followed through.
+	The own spear leaves the hand as it is when the message arrives, still in the release pose.
+	A Tool destroyed before the SpearShot leaves a local copy of the spear in the hand until the throw is answered.
+	The flying spear has the real mesh of the item when this client has seen it in a hand (WeaponVisualCache).
 
 	INERT without the remotes: SpearThrow and SpearShot exist only where the bow is enabled (Studio test runs). Until
 	they and CombatResult are there this script only listens for new children and loads nothing.
@@ -54,10 +57,12 @@ local function start(throwRemote, shotRemote, resultRemote)
 	local SoundHub = require(script.Parent:WaitForChild("SoundHub"))
 	local SpearFlightView = require(script.Parent:WaitForChild("SpearFlightView"))
 	local ThrowPoseView = require(script.Parent:WaitForChild("ThrowPoseView"))
+	local WeaponVisualCache = require(script.Parent:WaitForChild("WeaponVisualCache"))
 
 	local RELEASE = ThrowPoseData.markers().Release
 	local player = Players.LocalPlayer
 	local poses = ThrowPoseView.new()
+	WeaponVisualCache.watch(Players)
 
 	-- The living own character with a throwable spear in the hand and that Tool, else nil.
 	local function thrower()
@@ -79,7 +84,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 		if not blocked then
 			SoundHub.play("arrowHit", impact, if userId == player.UserId then SoundDefs.OWN_RANGE else nil)
 		end
-	end)
+	end, WeaponVisualCache.get)
 
 	-- The character named by the message, or nil: gone, not streamed in, or no usable id.
 	local function characterOf(userId)
@@ -93,7 +98,8 @@ local function start(throwRemote, shotRemote, resultRemote)
 
 	-- ========================= The own throw =========================
 
-	local current = nil -- { character, tool, sent, handOffset }: from X to the answer
+	local current = nil -- { character, tool, sent, shot }: from X to the answer
+	local awaited = nil -- the sent throw whose SpearShot has not arrived, also after its timeout
 	local hiddenTool = nil -- the released spear, invisible on this client while it is still in the hand
 	local readyAt = 0 -- os.clock() when the swing time of the last throw is over
 
@@ -120,37 +126,92 @@ local function start(throwRemote, shotRemote, resultRemote)
 		setHidden(tool, true)
 	end
 
-	-- Closes the throw. Accepted: the follow-through is already running and the spear stays hidden until it leaves the
-	-- character. Otherwise the spear is back at once, also when no pose is left to fade.
+	-- The spear has left the hand: hidden while the Tool is still on the character.
+	local function letGo(throw)
+		if throw.tool.Parent == throw.character then
+			hideTool(throw.tool)
+		end
+	end
+
+	-- The server destroys a thrown Tool before its SpearShot arrives. Until then a copy of the spear stays in the hand.
+	local ghost = nil
+
+	local function dropGhost()
+		if ghost then
+			ghost:Destroy()
+			ghost = nil
+		end
+	end
+
+	-- `child` has left `character`: a destroyed Tool (no parent, so not moved to the Backpack) of the sent, open throw.
+	local function holdGhost(character, child)
+		local throw = current
+		if not throw or not throw.sent or throw.shot or throw.tool ~= child or child.Parent ~= nil then
+			return
+		end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local hand = character:FindFirstChild("RightHand")
+		local anchor = hand and hand:FindFirstChild("RightGripAttachment")
+		if ghost or not humanoid or humanoid.Health <= 0 or not anchor then
+			return
+		end
+		ghost = WeaponVisualCache.get(throw.itemId)
+		if not ghost then
+			return
+		end
+		ghost.Name = "ThrownSpearCopy"
+		ghost.Anchored = false -- the cached copy is anchored; welded like that it would freeze the character
+		local weld = Instance.new("Weld")
+		weld.Part0 = hand
+		weld.Part1 = ghost
+		weld.C0 = anchor.CFrame
+		weld.C1 = throw.grip
+		weld.Parent = ghost
+		ghost.Parent = character
+	end
+
+	-- Closes the throw. Accepted: the follow-through (a no-op when it already runs) and no spear in the hand until the Tool
+	-- leaves the character. Otherwise the spear is back at once, also when no pose is left to fade.
 	local function finish(accepted)
 		local throw = current
 		if throw then
 			current = nil
+			dropGhost()
 			throw.character:SetAttribute(THROWING_ATTRIBUTE, nil)
-			if not accepted then
+			if accepted then
+				poses.accept(throw.character)
+				letGo(throw)
+			else
 				showTool()
 				poses.fade(throw.character)
 			end
 		end
 	end
 
-	-- Where the hand was at the release, carried along with the root; once, and only for the throw that is still open.
-	local function releasedFrom(character)
-		local throw = current
-		local offset = throw and throw.character == character and throw.handOffset
-		local root = offset and character:FindFirstChild("HumanoidRootPart")
-		if not root then
-			return nil
+	-- The server has thrown the own spear. True when that is the open throw, so the hand is where the spear leaves it.
+	local function thrown(character)
+		local throw = awaited
+		if not throw or throw.character ~= character then
+			return false
 		end
-		throw.handOffset = nil
-		return root.Position + offset
+		awaited = nil
+		dropGhost()
+		if not current or current.sent then -- not into the wind-up of the next throw
+			poses.accept(character)
+		end
+		letGo(throw)
+		if current ~= throw then
+			return false
+		end
+		throw.shot = true
+		return true
 	end
 
 	shotRemote.OnClientEvent:Connect(function(payload)
 		local character = if type(payload) == "table" then characterOf(payload.userId) else nil
 		local hand = character and character:FindFirstChild("RightHand")
-		local released = if character then releasedFrom(character) else nil
-		flights.show(payload, released or (hand and hand.Position), released ~= nil)
+		local released = character ~= nil and character == player.Character and thrown(character)
+		flights.show(payload, hand and hand.Position, released)
 		if character and character ~= player.Character then
 			poses.start(character, true)
 		end
@@ -162,6 +223,9 @@ local function start(throwRemote, shotRemote, resultRemote)
 		end
 		if result.ok == true or result.reason == "not_thrown" then -- both cost the swing time
 			readyAt = os.clock() + SpearThrow.COOLDOWN
+		end
+		if result.ok ~= true then
+			awaited = nil -- a refused throw has no SpearShot
 		end
 		finish(result.ok == true)
 	end)
@@ -223,12 +287,24 @@ local function start(throwRemote, shotRemote, resultRemote)
 				local humanoid = character:FindFirstChildOfClass("Humanoid")
 				if humanoid and not diedConnected then
 					diedConnected = true
-					table.insert(characterConnections, humanoid.Died:Connect(refresh))
+					table.insert(
+						characterConnections,
+						humanoid.Died:Connect(function()
+							dropGhost()
+							refresh()
+						end)
+					)
 				end
 				refresh()
 			end
 			table.insert(characterConnections, character.ChildAdded:Connect(changed))
 			table.insert(characterConnections, character.ChildRemoved:Connect(changed))
+			table.insert(
+				characterConnections,
+				character.ChildRemoved:Connect(function(child)
+					holdGhost(character, child)
+				end)
+			)
 			for _, attribute in ipairs({
 				ACTION_LOCK_ATTRIBUTE,
 				BLOCKING_ATTRIBUTE,
@@ -251,6 +327,7 @@ local function start(throwRemote, shotRemote, resultRemote)
 	player.CharacterAdded:Connect(onCharacter)
 	player.CharacterRemoving:Connect(function(character)
 		flights.clear()
+		awaited = nil
 		finish(false)
 		showTool()
 		poses.stop(character)
@@ -324,15 +401,17 @@ local function start(throwRemote, shotRemote, resultRemote)
 			finish(false)
 			return
 		end
-		local root, hand = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChild("RightHand")
-		throw.handOffset = if root and hand then hand.Position - root.Position else nil
 		throw.sent = true
-		throwRemote:FireServer(point)
-		poses.accept(character) -- does not wait for the answer
-		hideTool(tool)
+		throw.itemId = tool:GetAttribute("_ItemId") -- read while the Tool exists
+		throw.grip = tool.Grip
+		awaited = throw
+		throwRemote:FireServer(point) -- pose and spear stay as they are until the server's SpearShot
 		task.delay(ANSWER_TIMEOUT, function()
 			if current == throw then
-				finish(false)
+				if throw.shot then -- thrown, only the answer is missing
+					readyAt = os.clock() + SpearThrow.COOLDOWN
+				end
+				finish(throw.shot == true)
 			end
 		end)
 	end

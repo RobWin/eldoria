@@ -1,0 +1,21 @@
+{
+  "id": "env-ashlands-fortress-gatehouse-broken",
+  "summary": "Fortress gatehouse, ruined: east tower shattered to ragged shards, portcullis half dropped and bent, broken horn, debris heap; passage stays walkable.",
+  "category": "structure",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "ashlands",
+    "fortress",
+    "blackfang",
+    "kit",
+    "modular",
+    "gate",
+    "gatehouse",
+    "broken",
+    "ruin"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/ASHLANDS-KIT.md (Fortress kit section). Built only: not imported, uploaded or placed."
+}

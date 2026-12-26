@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-slimtree",
+  "summary": "Neighbour tree (radius 9) with six limbs, runs 60 studs below its deck.",
+  "category": "vegetation",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "tree"
+  ],
+  "ids": [],
+  "notes": "Pivot: tree axis at deck height. Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

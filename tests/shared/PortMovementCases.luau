@@ -103,12 +103,16 @@ local function harness(s: any, opts: any?): any
 	-- vendor: ONE require map, keys relative to the SurvivorCore root; the Port sees the same objects under
 	-- "SurvivorCore/<key>".
 	local vendor: { [string]: any } = {}
-	local function loadVendor(rel: string): any
+	local function loadVendor(rel: string, extra: any?): any
 		local parts = string.split(rel, "/")
-		return load(VENDOR .. rel .. ".luau", {
+		local env: any = {
 			script = F.node(parts),
 			require = F.makeRequire(vendor, "vendor " .. rel),
-		})
+		}
+		for k, v in pairs(extra or {}) do
+			env[k] = v
+		end
+		return load(VENDOR .. rel .. ".luau", env)
 	end
 	local function logged(name: string, real: any): any
 		if not spy then
@@ -220,6 +224,10 @@ local function harness(s: any, opts: any?): any
 	for _, name in ipairs({ "Combat", "Harvesting", "Progression", "Achievements", "Quests" }) do
 		vendor["systems/" .. name] = { start = noop }
 	end
+	vendor["systems/Progression"].map = noop
+	vendor["systems/Combat"].setAmmoResolver = function(fn: any)
+		h.ammoResolver = fn
+	end
 	vendor["systems/Combat"].setAttackGate = function(fn: any)
 		h.attackGate = fn
 	end
@@ -271,6 +279,35 @@ local function harness(s: any, opts: any?): any
 	vendor["systems/IncomingDamage"] = logged("IncomingDamage", loadVendor("systems/IncomingDamage"))
 	vendor["shared/MovementConfig"] = loadVendor("shared/MovementConfig")
 	vendor["systems/Inventory"] = loadVendor("systems/Inventory")
+	if opts ~= nil and opts.realQuests == true then
+		-- The real vendor EventBridge, Progression, QuestData and Quests (a stub HttpService, no Instance for publish).
+		local httpGame = {
+			GetService = function(_self: any, name: string): any
+				if name == "HttpService" then
+					return {
+						JSONEncode = function(): string
+							return "{}"
+						end,
+						JSONDecode = function(): any
+							return {}
+						end,
+					}
+				end
+				return world.env.game:GetService(name)
+			end,
+		}
+		vendor["foundation/EventBridge"] = loadVendor("foundation/EventBridge")
+		vendor["systems/Progression"] = loadVendor("systems/Progression")
+		vendor["shared/QuestsConfig"] = {
+			get = function(): any
+				return { Toasts = false, MaxActive = 0 }
+			end,
+		}
+		local questData = loadVendor("shared/QuestData", { game = httpGame })
+		questData.publish = noop
+		vendor["shared/QuestData"] = questData
+		vendor["systems/Quests"] = loadVendor("systems/Quests", { game = httpGame })
+	end
 	local craftGame = {
 		GetService = function(_self: any, name: string): any
 			if name == "TweenService" then
@@ -333,7 +370,13 @@ local function harness(s: any, opts: any?): any
 		step("startHarvesting", h.port.startHarvesting())
 		step("startProgression", h.port.startProgression(noop))
 		step("onInventoryChanged", h.port.onInventoryChanged(noop))
-		step("startQuests", h.port.startQuests(noop))
+		h.payouts = {}
+		step(
+			"startQuests",
+			h.port.startQuests(function(_player: any, questId: string, payout: any)
+				table.insert(h.payouts, questId .. ":" .. payout.status)
+			end)
+		)
 		step("startSurvival", h.port.startSurvival())
 	end
 	function h.startMovement()
@@ -1806,6 +1849,78 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "Shield block direction: published while the shield is up (throttle, latch), cleared with it, never without the prototype",
+		run = function(s: any)
+			local function shielded(): (any, any, any, () -> any)
+				local h, player, _, character = duelist(s)
+				local shield = h.port.stackIds(player).WoodenShield[1]
+				expect(h.port.equip(player, shield, nil) == true, "shield on")
+				return h,
+					player,
+					character,
+					function(): any
+						expect(h.shown() == nil, "never the sword guard")
+						return character:GetAttribute("EldoriaBlockDir")
+					end
+			end
+			local h, player, character, shown = shielded()
+			h.guard(true, "right")
+			expect(shown() == "right" and character:GetAttribute("EldoriaBlocking") == true, "on the raise")
+			h.clock:advance(0.2)
+			h.guard(true, "overhead")
+			expect(shown() == "overhead", "on the repeated intent")
+			h.guard(true, "thrust") -- inside the 0.1 s
+			expect(shown() == "overhead", "throttled")
+			h.tick()
+			expect(shown() == "thrust", "the tick publishes the latched one")
+			h.guard(true, "sideways")
+			h.guard(true)
+			expect(shown() == "thrust", "a bad direction keeps the last")
+			for _, direction in ipairs({ "left", "right", "overhead", "thrust" }) do
+				expect(h.strike(5, direction) == 0, "still stops " .. direction)
+			end
+			h.guard(false)
+			expect(shown() == nil and character:GetAttribute("EldoriaBlocking") == false, "cleared together")
+			h.tick(3)
+			expect(shown() == nil, "and stays so")
+
+			h, player, character, shown = shielded()
+			h.guard(true) -- no direction yet
+			expect(shown() == "left", "default of the sword guard")
+			h.dodge(player)
+			expect(shown() == nil, "a roll clears it")
+
+			h, player, character, shown = shielded()
+			h.guard(true, "right")
+			expect(h.port.unequip(player, "offhand") == true, "shield off")
+			h.tick(4)
+			expect(
+				character:GetAttribute("EldoriaBlockDir") == nil and h.shown() == "right",
+				"the sword takes over with the same direction"
+			)
+
+			h, player, character, shown = shielded()
+			h.guard(true, "right")
+			character = s.fakes.newCharacter(s.fakes.newHumanoid())
+			character:SetAttribute("EldoriaBlockDir", "right")
+			h.players:spawn(player, character)
+			expect(character:GetAttribute("EldoriaBlockDir") == nil, "a new life starts without one")
+
+			h = started(s)
+			h.startEquipment()
+			local _
+			player, _, character = h.join("Plain")
+			player:SetAttribute("EldoriaLoadState", "Loading")
+			h.port.replace(player, { WoodenShield = 1 })
+			player:SetAttribute("EldoriaLoadState", "Ready")
+			expect(h.port.equip(player, h.port.stackIds(player).WoodenShield[1], nil) == true, "shield on")
+			h.remotes:FindFirstChild("BlockIntent"):Fire(player, true, "right")
+			h.tick()
+			expect(character:GetAttribute("EldoriaBlocking") == true, "blocks")
+			expect(character:GetAttribute("EldoriaBlockDir") == nil, "no direction without the prototype")
+		end,
+	},
+	{
 		name = "Projectiles: arrows and thrown spears of the real Combat are stopped by a shield, never by a sword guard",
 		run = function(s: any)
 			local V = s.Vector3
@@ -1970,6 +2085,22 @@ local cases: { Case } = {
 			expect(near(h.mult(player, humanoid), HIT_SLOW), "still slowed at 0.5 s")
 			h.clock:advance(0.11)
 			expect(near(h.mult(player, humanoid), 1), "back to 1 after 0.6 s")
+		end,
+	},
+	{
+		name = "PortMovement: the ammunition choice exists in Studio only and reads the player attribute",
+		run = function(s)
+			expect(started(s, { studio = false }).ammoResolver == nil, "live: no resolver")
+			local h = started(s, { studio = true })
+			local player = h.join("Archer")
+			local function shoots(weapon: string, chosen: any): any
+				player:SetAttribute("EldoriaTestArrow", chosen)
+				return h.ammoResolver(player, weapon)
+			end
+			expect(shoots("Shortbow", nil) == "Arrow", "no choice")
+			expect(shoots("Shortbow", "WarArrow") == "WarArrow", "chosen")
+			expect(shoots("HuntingCrossbow", "WarArrow") == "CrossbowBolt", "does not fit")
+			expect(shoots("Shortbow", "CrossbowBolt") == "Arrow", "does not fit the bow")
 		end,
 	},
 	{
@@ -2700,6 +2831,45 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "adoptEnemy: the attributes of the camp marker win over those of the enemy kind",
+		run = function(s)
+			local h = harness(s)
+			h.startChain()
+			local seen: any, mind: any = nil, nil
+			h.vendor["systems/Mobs"].adopt = function(model: any, context: any): any
+				mind = context
+				seen = table.clone(model.attributes) -- what Mobs reads
+				return {}
+			end
+			local function adopt(overrides: any): any
+				local model: any = { Name = "Goblin", attributes = {} }
+				function model.SetAttribute(self: any, name: string, value: any)
+					self.attributes[name] = value
+				end
+				local config =
+					{ Template = "Goblin", Name = "Goblin", Health = 40, Damage = 8, WalkSpeed = 12 }
+				local full: any = config
+				full.AggroRange = 45
+				full.MobOverrides = overrides
+				expect(h.port.adoptEnemy(model, full) == true, "adopted")
+				return seen
+			end
+			local plain = adopt(nil)
+			expect(
+				plain.AggroRange == 45 and plain.LeashRange == 90 and plain.WanderRadius == 20,
+				"as before"
+			)
+			expect(mind.sight == 45, "sight of the kind")
+			local own = adopt({ AggroRange = 30, LeashRange = 12, WanderRadius = 3 })
+			expect(own.AggroRange == 30 and own.LeashRange == 12 and own.WanderRadius == 3, "final values")
+			expect(mind.sight == 30, "the brain sees as far as the marker says")
+			expect(own.Health == 40 and own.AttackRange == plain.AttackRange, "the rest is unchanged")
+			local one = adopt({ WanderRadius = 1 })
+			expect(one.AggroRange == 45 and one.LeashRange == 90 and one.WanderRadius == 1, "one at a time")
+			expect(mind.sight == 45, "no AggroRange, no change")
+		end,
+	},
+	{
 		name = "shot recipients: the Port applies the vendor rule (near either end, the shooter always)",
 		run = function(s)
 			local h = harness(s)
@@ -2716,6 +2886,77 @@ local cases: { Case } = {
 				table.concat(seen, ", ") == "shooter, near, at the end",
 				"got " .. table.concat(seen, ", ")
 			)
+		end,
+	},
+	{
+		name = "build quest: a stage that exists before the quest starts completes it once, repeated events add nothing",
+		run = function(s)
+			local h = harness(s, { realQuests = true })
+			local stages: any = {}
+			h.port.setBuildStage(function(player: any): any
+				return stages[player]
+			end)
+			h.startChain()
+			local early = s.fakes.newPlayer("early")
+			stages[early] = "tent"
+			h.players:join(early)
+			local quests = h.vendor["systems/Quests"]
+			expect(quests.isCompleted(early, "make_camp"), "tent counts as campfire or higher")
+			local function camp(): number
+				local n = 0
+				for _, line in ipairs(h.payouts) do
+					n += if string.sub(line, 1, 10) == "make_camp:" and line ~= "make_camp:duplicate"
+						then 1
+						else 0
+				end
+				return n
+			end
+			expect(camp() == 1, "one payout, got " .. table.concat(h.payouts, ","))
+			for _ = 1, 3 do
+				h.port.buildStage(early, "house")
+				h.port.buildStage(early, "campfire")
+			end
+			expect(camp() == 1, "repeated events pay nothing more")
+			local late = s.fakes.newPlayer("late")
+			stages[late] = "none"
+			h.players:join(late)
+			expect(not quests.isCompleted(late, "make_camp"), "no stage, no completion")
+			h.port.buildStage(late, "none")
+			h.port.buildStage(late, nil)
+			expect(not quests.isCompleted(late, "make_camp"), "stage none emits nothing")
+			h.port.buildStage(late, "campfire")
+			h.port.buildStage(late, "campfire")
+			expect(quests.isCompleted(late, "make_camp") and camp() == 2, "stage change completes once")
+		end,
+	},
+	{
+		name = "build quest: abandon then accept again with the stage present completes, and a place without a settlement never emits",
+		run = function(s)
+			local h = harness(s, { realQuests = true })
+			local stages: any = {}
+			h.startChain()
+			local player = s.fakes.newPlayer("abandoner")
+			h.players:join(player)
+			local quests = h.vendor["systems/Quests"]
+			expect(quests.isActive(player, "make_camp"), "auto-started")
+			expect(not quests.isCompleted(player, "make_camp"), "realm: no provider, nothing emitted")
+			expect(quests.abandon(player, "make_camp") == true, "abandoned")
+			stages[player] = "campfire"
+			h.port.setBuildStage(function(p: any): any
+				return stages[p]
+			end)
+			expect(quests.accept(player, "make_camp") == true, "accepted again")
+			expect(quests.isCompleted(player, "make_camp"), "completes from the existing stage")
+			local paid = 0
+			for _, line in ipairs(h.payouts) do
+				paid += if line == "make_camp:paid" or line == "make_camp:partial" then 1 else 0
+			end
+			expect(paid == 1, "paid once: " .. table.concat(h.payouts, ","))
+			expect(quests.accept(player, "make_camp") == false, "a done quest does not restart")
+			local zero = harness(s, { realQuests = true })
+			zero.startChain()
+			zero.port.buildStage(player, "campfire")
+			expect(#zero.payouts == 0, "no payout without quests events")
 		end,
 	},
 }

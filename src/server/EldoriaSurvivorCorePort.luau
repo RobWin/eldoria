@@ -40,6 +40,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local Adapter = require(Eldoria:WaitForChild("SurvivorCoreAdapter"))
+local RangedWeapon = require(Eldoria:WaitForChild("RangedWeapon"))
 local BowConfig = require(Eldoria:WaitForChild("BowConfig"))
 local ItemData = require(Eldoria:WaitForChild("ItemData"))
 local AchievementDefs = require(Eldoria:WaitForChild("AchievementDefs"))
@@ -478,6 +479,15 @@ function Port.startCombat()
 			throw = bowEnabled, -- thrown spears share the release gate of the bow
 			directional = directionalDeps,
 		})
+		if bowEnabled and RunService:IsStudio() then
+			-- The ammunition last taken from the Studio-only weapon picker, the only writer of the attribute.
+			combat.setAmmoResolver(function(player, itemId)
+				local item = ItemData.Items[itemId]
+				local attribute = item and RangedWeapon.AMMO_ATTRIBUTES[item.weaponType]
+				local chosen = if attribute then player:GetAttribute(attribute) else nil
+				return RangedWeapon.ammoOf(ItemData.Items, item, chosen)
+			end)
+		end
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
 		for _, name in ipairs({ "BowDraw", "BowRelease", "BowState", "BowShot", "SpearThrow", "SpearShot" }) do
 			local present = combatRemotes ~= nil and combatRemotes:FindFirstChild(name) ~= nil
@@ -709,7 +719,8 @@ function Port.startCrafting()
 	return true
 end
 
--- Crafts recipeId for the player. Returns true, or false plus a reason: "unknown", "ingredients",
+-- Crafts recipeId for the player. Returns true, or false plus a reason: "workbench" (plus the needed level;
+-- checked before the ingredients, nothing is consumed), "unknown", "ingredients",
 -- "station" (from canCraft), "full" (G2b-2b-1: the output would not fit the grid even after the
 -- ingredients are taken out; checked BEFORE the vendor craft, so nothing is consumed) or "failed"
 -- (craft refused after both checks passed). InventoryGrants.craft runs the pre-flight
@@ -731,6 +742,22 @@ function Port.grantsClosed(player)
 	return not (ok and open == true)
 end
 
+-- Workbench gate (#2): fn(player) -> the settlement workbench level of this player. EldoriaSettlement sets it; a place
+-- without a settlement never does. Unknown (no source, a raise, no number) refuses every recipe with a workbenchLevel.
+local workbenchLevelOf = nil
+
+function Port.setWorkbenchLevel(fn)
+	workbenchLevelOf = fn
+end
+
+local function workbenchLevel(player)
+	if workbenchLevelOf == nil then
+		return nil
+	end
+	local ok, level = pcall(workbenchLevelOf, player)
+	return if ok then level else nil
+end
+
 function Port.craft(player, recipeId)
 	if not craftingStarted then
 		return false, "unknown"
@@ -740,6 +767,10 @@ function Port.craft(player, recipeId)
 	end
 	if not Port.isLoaded(player) then
 		return false, LoadReadiness.refusalCode
+	end
+	local recipe = ItemData.Recipes[recipeId]
+	if recipe ~= nil and not Adapter.workbenchAllows(recipe, workbenchLevel(player)) then
+		return false, "workbench", recipe.workbenchLevel
 	end
 	local can, reason = Crafting.canCraft(player, recipeId)
 	if not can then
@@ -869,6 +900,14 @@ function Port.startProgression(onUnlocked)
 
 		local progression = require(root.systems.Progression)
 		local achievements = require(root.systems.Achievements)
+		-- build:stage (Port.buildStage) -> ("build", "Campfire", 1) -> builds_total / builds_Campfire.
+		progression.map("build:stage", function(_player, data)
+			local target = Adapter.buildTarget(data.stage)
+			if target == nil then
+				return nil
+			end
+			return "build", target, 1
+		end)
 		progression.start()
 		achievements.start()
 
@@ -898,6 +937,25 @@ function Port.itemUsed(player, itemId)
 	end
 	Hooks.run("item:use", { player = player, itemId = itemId })
 	EventBridge.fire("item:use", player, { itemId = itemId })
+end
+
+-- Emits build:stage (Hooks + EventBridge, same shape as Port.itemUsed) so Progression counts builds_total /
+-- builds_Campfire. STATE BASED, no once-only flag: call it whenever the player's hideout stage is known to be
+-- campfire or higher; every call is one event and quests clamp the progress. Stages below campfire emit nothing.
+function Port.buildStage(player, stage)
+	if not progressionStarted or Adapter.buildTarget(stage) == nil then
+		return
+	end
+	Hooks.run("build:stage", { player = player, stage = stage })
+	EventBridge.fire("build:stage", player, { stage = stage })
+end
+
+-- Hideout stage source (EldoriaSettlement sets it; a place without a settlement never does, so nothing emits
+-- there): fn(player) -> stage string. Read when a quest with a build objective starts (startQuests).
+local buildStageOf = nil
+
+function Port.setBuildStage(fn)
+	buildStageOf = fn
 end
 
 -- Prepares an Eldoria ResourceNode for vendor Harvesting: stamps the vendor attributes and adds the
@@ -972,10 +1030,14 @@ function Port.adoptEnemy(model, config, post)
 	for name, value in pairs(Adapter.mobAttributes(config, profile)) do
 		model:SetAttribute(name, value)
 	end
+	-- Values of the camp marker (validated by RealmPlan.mobOverrides) win over those of the enemy kind.
+	for name, value in pairs(config.MobOverrides or {}) do
+		model:SetAttribute(name, value)
+	end
 	local ok, state = pcall(Mobs.adopt, model, {
 		template = config.Template or config.Name,
 		boss = if config.Boss then config.Name else nil,
-		sight = config.AggroRange,
+		sight = (config.MobOverrides and config.MobOverrides.AggroRange) or config.AggroRange, -- the brain reads no attribute
 		walkSpeed = config.WalkSpeed,
 		group = if post then post.group else nil,
 		post = post,
@@ -1167,6 +1229,26 @@ function Port.startQuests(onRewarded)
 				end
 			)
 			onRewarded(player, questId, payout)
+		end)
+
+		-- A build objective is state based: when such a quest starts (Quests.accept sets it active before it
+		-- emits quest:started), ask the settlement for the stage the player may already have.
+		Hooks.on("quest:started", function(ctx)
+			local player = type(ctx) == "table" and ctx.player
+			if not (typeof(player) == "Instance" and player:IsA("Player")) or buildStageOf == nil then
+				return
+			end
+			local wanted = false
+			for _, objective in ipairs(type(ctx.def) == "table" and ctx.def.objectives or {}) do
+				wanted = wanted or objective.type == "build"
+			end
+			if not wanted then
+				return
+			end
+			local read, stage = pcall(buildStageOf, player)
+			if read then
+				Port.buildStage(player, stage)
+			end
 		end)
 
 		local quests = require(root.systems.Quests)
@@ -2140,7 +2222,8 @@ end
 	S2b-2b equipment wiring. Port.startEquipment(worldDeps) runs after Port.start(): it builds the
 	EquipmentOwner (src/server/EquipmentOwner.luau) on this Port's grants and gate with the default
 	EquipmentCore config and ItemData.Items as defs. worldDeps = { isAlive, heldWeaponId, mode,
-	isStarter, warn } (EldoriaServer). isLoaded is the single load seam (PR #76): ready(player) and the
+	isStarter, warn, visualMesh? } (EldoriaServer). visualMesh(itemId) -> (mesh clone, entry) goes to EquipmentVisuals.
+	isLoaded is the single load seam (PR #76): ready(player) and the
 	player attribute EldoriaLoadState exactly "Ready" (#12 slice 1b: nil now waits; same rule as
 	Port.isLoaded, LoadReadiness.isReady). Returns true when ready.
 	Port.equip(player, id, slot?) / Port.unequip(player, slot) -> (ok, code, limboBasket): limbo
@@ -2224,6 +2307,44 @@ function Port.startEquipment(worldDeps)
 		equipmentVisuals = EquipmentVisuals.start({
 			view = owned.view,
 			warn = worldDeps.warn,
+			mesh = worldDeps.visualMesh,
+			-- Kit headgear of a worn dwarf helmet: read at rebuild time, display only (EquipmentVisuals header).
+			kitFor = function(player)
+				local KitHeadgear = require(Eldoria:WaitForChild("KitHeadgear"))
+				local LookData = require(Eldoria:WaitForChild("LookData"))
+				local FigureLibrary = require(script.Parent.FigureLibrary)
+				local CharacterKitWear = require(script.Parent.CharacterKitWear)
+				return {
+					buildLayer = CharacterKitWear.buildLayer,
+					lookTexture = CharacterKitWear.lookTexture,
+					headgear = function(itemId)
+						local headgear = KitHeadgear.forItem(itemId)
+						if headgear == nil then
+							return nil
+						end
+						local chosen = {}
+						for slot, attribute in LookData.ATTRIBUTES do
+							chosen[slot] = player:GetAttribute(attribute)
+						end
+						local choice = LookData.kitChoice("Dwarf", chosen)
+						if choice == nil then
+							return nil
+						end
+						choice.headgear = headgear -- the item, not the cosmetic choice; the outfit gives the colourway
+						local plan, library = FigureLibrary.kitPlan("Dwarf", choice)
+						if plan == nil then
+							return nil
+						end
+						local layers = {}
+						for _, layer in plan.layers do
+							if layer.slot == "headgear" then
+								table.insert(layers, layer)
+							end
+						end
+						return layers, library
+					end,
+				}
+			end,
 		})
 	end)
 	if not okVis then
@@ -2233,6 +2354,13 @@ function Port.startEquipment(worldDeps)
 		)
 	end
 	return true
+end
+
+-- Display only: shows the worn pieces of everyone again (a mesh became ready). Nothing before startEquipment.
+function Port.refreshWornLook()
+	if equipmentVisuals ~= nil then
+		equipmentVisuals.refresh()
+	end
 end
 
 -- Limbo entries -> { [itemId] = count } (extras are stripped with a warning: bags hold counts only).
@@ -2294,6 +2422,11 @@ local function reportMoved(player, limbo)
 	if not ok then
 		warn("[Eldoria] equipment change not published: " .. tostring(err))
 	end
+end
+
+-- Sends the current inventory and lets the Tools follow, after direct changes (Studio-only weapon picker).
+function Port.publishInventory(player, limbo)
+	reportMoved(player, limbo or {})
 end
 
 -- Slots of the worn starter units that never travel (see above).

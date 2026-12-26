@@ -1,0 +1,348 @@
+"""Upload-ready GLBs and src/shared/Eldoria/WildlifeManifest.luau for the twelve animals.
+
+Run with Blender's bundled Python (never saves a .blend):
+
+  mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+    --python tools/gen/creatures/export_wildlife.py -- [--out assets/export] [--manifest src/shared/Eldoria/WildlifeManifest.luau]
+
+Input: assets/source/<assetId>-fur.blend (UV layer "FurUV", one material with a colour, a normal and a roughness map).
+Output: one <assetId>.glb per species with the three maps embedded (at most 1024 px, under Roblox's 20 MB upload
+limit), glTF +Y up in metres (1 stud = 0.28 m), one node <assetId>__<Part> per part with an identity transform, no
+vertex colours. glTF stores roughness in the green channel of the metallicRoughness texture.
+
+Manifest space: studs, Roblox axes (X right, Y up, forward = -Z), origin on the ground under the root. The ground
+offsets are the root's total vertical offset (root lift included) at phase i/SAMPLES (64), computed like the snap
+of wildlife_video.py: with the clip's root pitch/yaw/roll about the Root joint, -(lowest vertex y) + lift.
+Existing nonzero assetIds in the manifest are kept.
+
+Ground checks (an AssertionError fails the export): for every quadruped clip, at four times as many phases as the
+manifest stores, (1) a standing clip keeps a foot (LowerLeg) as the lowest point, so a low muzzle never lifts the hooves,
+a lying clip (quad_motion.LYING, wildlife_motion.LYING) does not have the head or a tail as the lowest point, and
+(2) the linear interpolation between two stored offsets, the way the client reads them, never sinks the lowest
+vertex more than PENETRATION studs into the ground. `--check-only --only Wolf,Pig` runs just these checks.
+"""
+import argparse
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bird_common as bc  # noqa: E402
+import bird_motion as bm  # noqa: E402
+import quad_motion as qm  # noqa: E402
+import wildlife_common as wc  # noqa: E402
+import wildlife_motion as wm  # noqa: E402
+
+cr = wc.cr
+FLAT = {"deer": {"lie"}, "roedeer": {"lie"}, "rabbit": {"loaf"}, **qm.FLAT}  # lying flat: torso near the ground
+SITTING = {"rabbit": {"sit", "groom"}}  # upright on the haunches: legs must still not poke out above the torso
+LYING = {"deer": {"lie", "flee"}, "roedeer": {"lie", "flee"}, "rabbit": {"loaf", "sit", "groom", "hop", "dash"}, **qm.LYING}  # clips that lie, sit on the haunches or leap (the feet need not be the lowest point; head and tail must not be)
+REPO = HERE.parents[2]
+MAX_MAP = 1024  # px
+MAX_BYTES = 20 * 10**6  # Roblox upload limit
+SAMPLES = 64  # ground offsets per clip; a lying clip drops over a second, 16 samples let the body sink into the ground
+PENETRATION = 0.1  # studs the lowest vertex may sink between two stored offsets
+FOOT_TOLERANCE = 0.02  # studs a head may be lower than the lowest foot before it counts as the lowest point
+WALK_CYCLE_S = 1.2  # one gait cycle of the SampleQuad walk, as in wildlife_video.py
+IDLE_CYCLE_S = math.pi  # period of the SampleQuad breathing sin(2t), the only idle motion that moves the feet
+ROE_SCALE = 0.62  # roe deer root lift relative to the stag clips (wildlife_video.py SPECIES_SCALE)
+# spec rigKind -> parts in manifest order (root part first), a front and a rear part, a left and a right part
+RIGS = {"Quad": (wc.PARTS, ("Head", "Tail1"), ("UpperLeg_FL", "UpperLeg_FR")),
+        "Bird": (bc.PARTS, ("Head", "Tail"), ("Foot_L", "Foot_R"))}
+# manifest key, asset id, wildlife_motion (quad_motion) or bird_motion clip set, lift scale
+SPECIES = [("Deer", "creatures-deer-v1", "deer", 1.0), ("RoeDeer", "creatures-roedeer-v1", "roedeer", ROE_SCALE),
+           ("Rabbit", "creatures-rabbit-v1", "rabbit", 1.0), ("Wolf", "creatures-wolf-v1", "wolf", 1.0),
+           ("Pig", "creatures-pig-v1", "pig", 1.0), ("Sheep", "creatures-sheep-v1", "sheep", 1.0),
+           ("Goat", "creatures-goat-v1", "goat", 1.0), ("Cow", "creatures-cow-v1", "cow", 1.0),
+           ("Horse", "creatures-horse-v1", "horse", 1.0), ("Hen", "creatures-hen-v1", "hen", 1.0),
+           ("Rooster", "creatures-rooster-v1", "rooster", 1.0), ("Goose", "creatures-goose-v1", "goose", 1.0)]
+
+
+def prepare_material(objects, asset_id):
+    """The one fur material shared by all parts, its maps limited to MAX_MAP."""
+    mats = {m for o in objects for m in o.data.materials}
+    assert len(mats) == 1 and None not in mats, f"{asset_id}: expected exactly one material"
+    mat = mats.pop()
+    mat.name = f"{asset_id}_Fur"
+    images = {n.image for n in mat.node_tree.nodes if n.type == "TEX_IMAGE"}
+    assert len(images) == 3 and None not in images, f"{asset_id}: expected a colour, a normal and a roughness map"
+    for image in images:
+        w, h = image.size
+        assert w and h, f"{asset_id}: {image.name} is not readable"
+        if max(w, h) > MAX_MAP:
+            image.scale(round(w * MAX_MAP / max(w, h)), round(h * MAX_MAP / max(w, h)))
+
+
+def upload_copy(source, name):
+    """Unparented copy of a part under its upload name."""
+    assert source.matrix_world == Matrix.Identity(4), f"{source.name}: transform is not identity"
+    assert [u.name for u in source.data.uv_layers] == ["FurUV"], f"{source.name}: expected the UV layer FurUV"
+    me = source.data.copy()
+    me.name = name
+    obj = bpy.data.objects.new(name, me)
+    assert obj.name == name and me.name == name, f"name {name} already taken"
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def write_glb(path, objects):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=False,
+                              export_yup=True, export_normals=True, export_texcoords=True,
+                              export_materials="EXPORT", export_image_format="AUTO", export_vertex_color="NONE",
+                              export_animations=False, export_skins=False, export_cameras=False,
+                              export_lights=False)
+    size = path.stat().st_size
+    assert size < MAX_BYTES, f"{path.name}: {size} bytes are over the upload limit"
+    print(f"GLB {path} {size} bytes")
+
+
+def sample_quad_clip(walk):
+    def fn(t):
+        phase, blend, idle = (2 * math.pi * t / WALK_CYCLE_S, 1.0, 0.0) if walk else (0.0, 0.0, t)
+        root = {"pitch": 0.0, "yaw": 0.0, "roll": 0.0, "lift": wc.quad_bob(phase, blend, idle)}
+        return wc.sample_quad(phase, blend, idle), root
+    return (WALK_CYCLE_S if walk else IDLE_CYCLE_S), fn
+
+
+def clips_of(clip_set):
+    """{name: (duration s, fn(t) -> (joint pose, root))}; a wildlife_motion "idle" replaces the SampleQuad one."""
+    if clip_set in bm.CLIPS:
+        return {name: (c.duration, lambda t, c=c: c.sample(t)[:2]) for name, c in bm.CLIPS[clip_set].items()}
+    out = {"idle": sample_quad_clip(False), "walk": sample_quad_clip(True)}
+    for name, clip in wm.CLIPS.get(clip_set, {}).items():
+        out[name] = (clip.duration, lambda t, c=clip: c.sample(t)[:2])
+    return out
+
+
+def lowest(joints, verts, root_part, pivot, pose, root):
+    """(y, part) of the lowest vertex of the posed rig, root pitch/yaw/roll applied about the Root joint."""
+    turn = Matrix.Translation(pivot) @ cr.rot4((root["pitch"], root["yaw"], root["roll"])) @ Matrix.Translation(-pivot)
+    mats = cr.pose_matrices(joints, pose, root_part)
+    assert set(mats) == set(verts), "a part is not reached by the joints"
+    return min(((turn @ mats[p] @ v).y, p) for p, vs in verts.items() for v in vs)
+
+
+def offset_at(offsets, u):
+    """WildlifeClips.Offset: linear between the evenly spaced samples of one loop, wrapping."""
+    n = len(offsets)
+    at = (u % 1.0) * n
+    i = math.floor(at)
+    a, b = offsets[i % n], offsets[(i + 1) % n]
+    return a + (b - a) * (at - i)
+
+
+LEG_TOP_TOLERANCE = 0.05  # studs a leg may rise above the torso top in a lying or sitting clip
+TORSO_GAP = 0.45  # studs between the lowest point and the torso bottom of a clip lying flat
+SUPPORT = 0.15  # studs the lowest front / hind leg vertex of a lying clip may be above the lowest point, in every sample
+LEG_INSIDE = 0.25  # studs a leg vertex may be buried deeper in the torso than in the standing rest pose (a hoof through the flank)
+RESTING = (0.35, 0.70)  # the part of a lying or sitting clip in which the animal is fully down
+
+
+def posed_parts(joints, verts, root_part, pivot, pose, root):
+    turn = Matrix.Translation(pivot) @ cr.rot4((root["pitch"], root["yaw"], root["roll"])) @ Matrix.Translation(-pivot)
+    mats = cr.pose_matrices(joints, pose, root_part)
+    return {p: [turn @ mats[p] @ v for v in vs] for p, vs in verts.items()}
+
+
+def end_gaps(world):
+    """(front, hind) = height of the lowest front-leg / hind-leg vertex above the lowest vertex of the whole animal."""
+    low = min(v.y for vs in world.values() for v in vs)
+
+    def end(*prefixes):
+        return min(v.y for p, vs in world.items() if p.startswith(prefixes) for v in vs) - low
+    return end("UpperLeg_F", "LowerLeg_F"), end("UpperLeg_B", "LowerLeg_B")
+
+
+def lying_report(joints, verts, polys, root_part, pivot, duration, fn, window=RESTING, samples=192, stride=3):
+    """Worst values over EVERY sample of the clip: leg rise above the torso top, depth of a leg vertex inside the torso,
+    height of the front and of the hind legs above the ground (an end in the air); and over the resting `window` only:
+    the gap between the torso bottom and the lowest point."""
+    from mathutils.bvhtree import BVHTree
+    rise = gap = inside = front = hind = -1e9
+    for i in range(samples):
+        pose, root = fn(duration * i / samples)
+        world = posed_parts(joints, verts, root_part, pivot, pose, root)
+        low = min(v.y for vs in world.values() for v in vs)
+        torso = world[root_part]
+        top, bottom = max(v.y for v in torso), min(v.y for v in torso)
+        legs = [v for p, vs in world.items() if p.startswith(("UpperLeg", "LowerLeg")) for v in vs[::stride]]
+        rise = max(rise, max(v.y for v in legs) - top)
+        f, h = end_gaps(world)
+        front, hind = max(front, f), max(hind, h)
+        if window[0] <= i / samples <= window[1]:
+            gap = max(gap, bottom - low)
+        tree = BVHTree.FromPolygons([tuple(v) for v in torso], polys[root_part])
+        for v in legs:
+            odd = 0
+            origin = Vector(v)
+            while True:
+                hit = tree.ray_cast(origin, Vector((1.0, 0.0, 0.0)))
+                if hit[0] is None:
+                    break
+                odd += 1
+                origin = hit[0] + Vector((1e-4, 0.0, 0.0))
+            if odd % 2:
+                inside = max(inside, tree.find_nearest(v)[3])
+    return rise, gap, inside, front, hind
+
+
+def check_lying(tag, flat, report, baseline):
+    rise, gap, inside, front, hind = report
+    print(f"LYING {tag}: leg rise {rise:.2f}, torso gap {gap:.2f}, leg inside torso {inside:.2f}, "
+          f"front up {front:.2f}, hind up {hind:.2f}")
+    assert rise <= LEG_TOP_TOLERANCE, f"{tag}: a leg pokes {rise:.2f} studs above the torso top"
+    assert not flat or gap <= TORSO_GAP, f"{tag}: the torso floats {gap:.2f} studs above the lowest point"
+    assert inside <= baseline + LEG_INSIDE, f"{tag}: a leg is {inside:.2f} studs inside the torso (through the flank)"
+    assert hind <= SUPPORT, f"{tag}: the hind legs hang {hind:.2f} studs in the air in some sample"
+    assert not flat or front <= SUPPORT, f"{tag}: the front legs hang {front:.2f} studs in the air in some sample"
+
+
+def ground_offsets(joints, verts, root_part, pivot, duration, fn, lift_scale, tag=None, lying=False):
+    """The SAMPLES stored offsets; with `tag` the clip is also checked (see the module docstring)."""
+    out, finer = [], []
+    n = SAMPLES * (4 if tag else 1)
+    for i in range(n):
+        pose, root = fn(duration * i / n)
+        low, part = lowest(joints, verts, root_part, pivot, pose, root)
+        finer.append((low, part, root["lift"] * lift_scale))
+        if i % (n // SAMPLES) == 0:
+            out.append(root["lift"] * lift_scale - low)
+    if tag:
+        for i, (low, part, _lift) in enumerate(finer):
+            if lying:
+                assert not part.startswith(("Head", "Tail")), f"{tag}: lying, but the {part} is the lowest point at {i}/{n}"
+            else:
+                assert part.startswith("LowerLeg"), f"{tag}: standing, but the {part} is the lowest point at {i}/{n}"
+            sunk = low + offset_at(out, i / n)
+            assert sunk > -PENETRATION, f"{tag}: sinks {-sunk:.2f} studs into the ground at {i}/{n} (more samples?)"
+    return out
+
+
+def export_species(asset_id, clip_set, lift_scale, out_dir, check_only=False):
+    spec = json.loads((REPO / "assets/specs" / f"{asset_id}.json").read_text(encoding="utf-8"))
+    bpy.ops.wm.open_mainfile(filepath=str(REPO / "assets/source" / f"{asset_id}-fur.blend"))
+    parts, (front, rear), (left, right) = RIGS[spec["rigKind"]]
+    root_part = parts[0]
+    prefix = spec["creature"] + "_"
+
+    def short(name):
+        return name if name == "HumanoidRootPart" else name.removeprefix(prefix)
+
+    by_child = {short(j["childPart"]): j for j in spec["joints"]}
+    assert sorted(by_child) == sorted(parts), f"{asset_id}: every part needs exactly one joint"
+    sources = {p: bpy.data.objects[prefix + p] for p in parts}
+    verts, centres = {}, {}
+    polys = {}
+    for part, obj in sources.items():
+        verts[part] = [cr.to_roblox(v.co) for v in obj.data.vertices]
+        polys[part] = [tuple(p.vertices) for p in obj.data.polygons]
+        centres[part] = [(min(v[i] for v in verts[part]) + max(v[i] for v in verts[part])) / 2 for i in range(3)]
+    assert centres[front][2] < centres[rear][2], f"{asset_id}: forward is not -Z"
+    assert centres[left][0] < 0 < centres[right][0], f"{asset_id}: left is not -X"
+
+    joints = [(j["name"], short(j["parentPart"]), short(j["childPart"]), tuple(j["positionStuds"]))
+              for j in spec["joints"] if j["parentPart"] != "HumanoidRootPart"]
+    pivot = Vector(by_child[root_part]["positionStuds"])
+    entry = {
+        "meshPrefix": asset_id,
+        "rigKind": spec["rigKind"],
+        "hipHeight": spec["rootBox"]["centreStuds"][1],
+        "rootSize": spec["rootBox"]["sizeStuds"],
+        "parts": [{"name": p, "parent": short(by_child[p]["parentPart"]), "motor": by_child[p]["name"],
+                   "pivot": by_child[p]["positionStuds"], "center": centres[p]} for p in parts],
+        "ground": {name: {"duration": duration,
+                          "offsets": ground_offsets(
+                              joints, verts, root_part, pivot, duration, fn, lift_scale,
+                              f"{asset_id}/{name}" if spec["rigKind"] == "Quad" else None,
+                              name in LYING.get(clip_set, ()))}
+                   for name, (duration, fn) in clips_of(clip_set).items()},
+    }
+    if spec["rigKind"] == "Quad":
+        for name, (duration, fn) in clips_of(clip_set).items():
+            if name in FLAT.get(clip_set, ()) or name in SITTING.get(clip_set, ()) or name == "idle":
+                if name == "idle":  # standing baseline: how deep the legs sit in the torso in the rest pose
+                    baseline = lying_report(joints, verts, polys, root_part, pivot, 1.0, lambda t: fn(0.0), samples=1)[2]
+                    print(f"STANDING {asset_id}: leg inside torso {baseline:.2f}")
+                else:
+                    report = lying_report(joints, verts, polys, root_part, pivot, duration, fn)
+                    check_lying(f"{asset_id}/{name}", name in FLAT.get(clip_set, ()), report, baseline)
+    if check_only:
+        return entry
+    prepare_material(sources.values(), asset_id)
+    write_glb(out_dir / f"{asset_id}.glb", [upload_copy(sources[p], f"{asset_id}__{p}") for p in parts])
+    return entry
+
+
+def num(v):
+    s = f"{v:.4f}".rstrip("0").rstrip(".")
+    return "0" if s == "-0" else s
+
+
+def vec(v):
+    return f"Vector3.new({num(v[0])}, {num(v[1])}, {num(v[2])})"
+
+
+def luau(entries, ids):
+    lines = ["--!strict",
+             "-- GENERATED by tools/gen/creatures/export_wildlife.py; only the assetId values are edited by hand",
+             "-- (regenerating keeps them). Studs, model space: X right, Y up, forward = -Z, origin on the ground",
+             "-- under the root. hipHeight is the height of the root part's centre (not Humanoid.HipHeight).",
+             "-- ground.<clip>.offsets: total vertical root offset (lift included) at phase i/64, i = 0..63.",
+             "return {"]
+    for key, _asset, _set, _scale in SPECIES:
+        e = entries[key]
+        lines += [f"\t{key} = {{", f"\t\tassetId = {ids.get(key, 0)},", f'\t\tmeshPrefix = "{e["meshPrefix"]}",',
+                  f'\t\trigKind = "{e["rigKind"]}",',
+                  f"\t\thipHeight = {num(e['hipHeight'])},", f"\t\trootSize = {vec(e['rootSize'])},", "\t\tparts = {"]
+        for p in e["parts"]:
+            lines += ["\t\t\t{", f'\t\t\t\tname = "{p["name"]}",', f'\t\t\t\tparent = "{p["parent"]}",',
+                      f'\t\t\t\tmotor = "{p["motor"]}",', f"\t\t\t\tpivot = {vec(p['pivot'])},",
+                      f"\t\t\t\tcenter = {vec(p['center'])},", "\t\t\t},"]
+        lines += ["\t\t},", "\t\tground = {"]
+        for name, clip in e["ground"].items():
+            lines += [f"\t\t\t{name} = {{", f"\t\t\t\tduration = {num(clip['duration'])},", "\t\t\t\toffsets = {"]
+            lines += [f"\t\t\t\t\t{num(o)}," for o in clip["offsets"]]
+            lines += ["\t\t\t\t},", "\t\t\t},"]
+        lines += ["\t\t},", "\t},"]
+    return "\n".join(lines + ["}", ""])
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser(prog="export_wildlife.py")
+    ap.add_argument("--out", default="assets/export")
+    ap.add_argument("--manifest", default="src/shared/Eldoria/WildlifeManifest.luau")
+    ap.add_argument("--only", default=None, help="comma separated manifest keys (Wolf,Pig); implies no manifest")
+    ap.add_argument("--check-only", action="store_true", help="run the ground checks only: no GLB, no manifest")
+    args = ap.parse_args(argv)
+    out, manifest = (p if p.is_absolute() else REPO / p for p in (Path(args.out), Path(args.manifest)))
+    out.mkdir(parents=True, exist_ok=True)
+    # ids come from the committed manifest too, so a run into another folder keeps them
+    ids = {}
+    for f in (REPO / "src/shared/Eldoria/WildlifeManifest.luau", manifest):
+        if f.exists():
+            found = re.findall(r"(\w+)\s*=\s*\{\s*assetId\s*=\s*(\d+)", f.read_text(encoding="utf-8"))
+            ids.update({k: int(v) for k, v in found if int(v)})
+    chosen = [x for x in SPECIES if not args.only or x[0] in args.only.split(",")]
+    entries = {key: export_species(asset, clip_set, scale, out, args.check_only) for key, asset, clip_set, scale in chosen}
+    if args.check_only or args.only:
+        print("CHECKED", ", ".join(entries))
+        return
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    manifest.write_text(luau(entries, ids), encoding="utf-8", newline="\n")
+    print("MANIFEST", manifest)
+
+
+if __name__ == "__main__":
+    main()

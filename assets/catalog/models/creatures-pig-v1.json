@@ -1,0 +1,18 @@
+{
+  "id": "creatures-pig-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": [
+    "wildlife",
+    "farm"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "89776767392487",
+      "state": "current"
+    }
+  ],
+  "notes": "Own work (procedural, tools/gen/creatures/pig.py). Tamworth-style farm pig, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+}

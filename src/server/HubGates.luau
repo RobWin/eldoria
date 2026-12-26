@@ -21,6 +21,11 @@ local HubGates = {}
 -- the worn equipment are packed into the settlement chest at departure (SettlementSession.freeze).
 function HubGates.start(deps: any)
 	local transit = TransitWorld.get()
+	-- Departure confirmation per player (bound to the gate, one-shot, expires, cleared on leave); no remote.
+	local pending: { [Player]: any } = {}
+	Players.PlayerRemoving:Connect(function(player)
+		TravelRules.clearConfirm(pending, player)
+	end)
 
 	local function onTriggered(player: Player, gate: BasePart, prompt: ProximityPrompt)
 		local character = player.Character
@@ -41,7 +46,14 @@ function HubGates.start(deps: any)
 			range = prompt.MaxActivationDistance + RANGE_SLACK,
 			race = TransitWorld.raceOf(player),
 		})
+		if code ~= nil then
+			TravelRules.clearConfirm(pending, player)
+		end
 		if code == nil then
+			if TravelRules.confirmStep(pending, player, gate, os.clock()) == "ask" then
+				deps.notify(player, TravelRules.CONFIRM_MESSAGE, "yellow")
+				return
+			end
 			local accepted, reason = transit.depart(player, destination, { reserve = true })
 			if accepted then
 				return
@@ -64,7 +76,7 @@ function HubGates.start(deps: any)
 		end
 		wired[gate] = true
 		prompt.ActionText = "Enter (solo)"
-		prompt.ObjectText = tostring(realm)
+		prompt.ObjectText = PlaceConfig.gateLabel(realm, gate:GetAttribute("DisplayName"))
 		prompt.HoldDuration = HOLD_SECONDS
 		prompt.Triggered:Connect(function(player)
 			onTriggered(player, gate, prompt)

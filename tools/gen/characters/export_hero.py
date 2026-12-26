@@ -44,7 +44,10 @@ ap.add_argument("--race", help="with --all: comma list of orc, dwarf, elf_m, elf
 ap.add_argument("--spec")
 ap.add_argument("--blend")
 ap.add_argument("--out")
-args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+if __name__ == "__main__":
+    args = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+else:  # imported for its helpers (export_human_kit.py): defaults only, nothing is exported
+    args = ap.parse_args(["--kit"])
 STUD = 0.28
 PARTS = ["Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm",
          "RightHand", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"]
@@ -611,12 +614,13 @@ def export_kit(out):
           f"{sum(expected.values())} triangles in all, manifest {len(text)} characters, warnings {sorted(warn)}")
 
 
-default_sub = "kit" if args.kit else "roster" if args.all else ""
-out = Path(args.out).resolve() if args.out else REPO / "assets/export/race-heroes-v1" / default_sub
-out.mkdir(parents=True, exist_ok=True)
-if args.kit:
-    export_kit(out)
-elif args.all:
-    export_races(out)
-else:
-    export_one(out)
+if __name__ == "__main__":
+    default_sub = "kit" if args.kit else "roster" if args.all else ""
+    out = Path(args.out).resolve() if args.out else REPO / "assets/export/race-heroes-v1" / default_sub
+    out.mkdir(parents=True, exist_ok=True)
+    if args.kit:
+        export_kit(out)
+    elif args.all:
+        export_races(out)
+    else:
+        export_one(out)

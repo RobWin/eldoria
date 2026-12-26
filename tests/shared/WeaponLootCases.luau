@@ -351,7 +351,7 @@ local cases: { Case } = {
 				"WeaponLoot.rollChestWeapon(WeaponDefs.rows, math.random(), realmPeople)",
 				"return weaponId, 1",
 				"return entry[1], math.random(entry[2], entry[3])",
-				"WorldGrantRules.chestBegin(state, rollLoot)",
+				"local itemId, count = rollLoot()",
 			})
 			check(
 				string.find(
@@ -380,6 +380,8 @@ local cases: { Case } = {
 				local u = (i + 0.5) / N
 				for template in pairs(s.loot.TEMPLATE_PEOPLE) do
 					enemy[s.loot.rollEnemyDrop(template, s.defs.rows, 0, u)] = true
+					-- Human weapons come only from the extra people band (Bandit).
+					enemy[s.loot.rollEnemyDrop(template, s.defs.rows, 0, u, nil, 0)] = true
 				end
 				chest[s.loot.rollChestWeapon(s.defs.rows, u)] = true
 			end
@@ -392,7 +394,7 @@ local cases: { Case } = {
 					check(s.items.Get(row.id) ~= nil, "no item " .. row.id)
 				end
 			end
-			eq(meshed, 8, "rows with an uploaded mesh")
+			eq(meshed, 52, "rows with an uploaded mesh")
 		end,
 	},
 	{

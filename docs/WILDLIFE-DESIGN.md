@@ -92,6 +92,60 @@ a recolour plus small accessory (antlers, glow) of the common model. Uploads onl
 5. Adapter/Port: passive faction path, leash clamp, carcass attributes (needs plan check and tests).
 6. Models, rigs, then Studio import and playtest.
 
+## Current slice: ambient, showcase and farm animals (implemented; spawning and textures seen in a local Studio play test, hub and realm places not yet verified)
+
+Twelve species with fur or feather textures: deer, roe deer, rabbit, wolf, pig, sheep, goat, cow, horse (rig `Quad`, 12
+parts) and hen, rooster, goose (rig `Bird`, 10 parts). All live in `workspace.Wildlife`, are server-owned, cannot be
+damaged and give no loot. What a place gets depends on its role (`WildlifeRules.MODES`):
+
+| Role | Animals |
+|---|---|
+| hub | Showcase only: one tame animal of each species on a ring (about 44-68 studs) around the first SpawnLocation |
+| sandbox | The same showcase plus the ambient deer, roe deer and rabbits around players |
+| realm | Ambient deer, roe deer and rabbits; tame farm animals near the villages of the realm's map data |
+
+- Ambient animals: states idle / graze / rest / walk / alert / flee (the replicated attribute `WildlifeState`). Idle lasts
+  2-5 s; a graze lasts at least as long as the species' longest graze clip (deer 9 s) and a rest longer than its longest
+  rest clip (deer: one 14 s lie, then standing clips; per-species numbers in `WildlifeBrain.SPECIES/TAME`, checked against
+  `WildlifeClips` by a test). A threat or alarm ends graze and rest at once (alert, then flee) for wild animals; tame
+  animals never react. Birds never rest (idle / graze = peck / flap / walk).
+- Variety (client only, presentation): `EldoriaWildlifeAnim` picks a clip with `WildlifeClips.Pick` on every state change and
+  again whenever a clip has played to its end, from a client-local random generator: idle plays the base clip or a short
+  variation (deer shake; wolf lookaround/shake; tail swish, head shake for the farm animals), graze plays the graze clip,
+  rest plays ONE lying clip first (deer lie, rabbit loaf, quadruped rest; the horse dozes standing) and standing clips
+  after it (deer lookback and drink, rabbit sit and groom, the idle variations).
+- Clips are authored in `tools/gen/creatures` (`wildlife_motion.py`, `quad_motion.py` for wolf, pig, sheep, goat, cow and
+  horse, `bird_motion.py`), ported to `WildlifeClips.luau` and compared by generated parity rows. The motions are modelled
+  on general knowledge of the animals (documented per species in `quad_motion.py`); no footage was analysed. The ground
+  offsets of the manifest hold 64 samples per clip; the export fails if a standing clip lets the head instead of a foot be
+  the lowest point, a lying clip lets head or tail be, or the interpolated offsets sink the body into the ground.
+- Tame animals keep a fixed home, wander 6 studs (showcase) or 9 studs (farm) and never flee. The showcase wolf is tame
+  and cannot be hit; in realms the wolf stays the hostile enemy and only takes its model (`Creatures.Wolf_Default`).
+- Showcase animals stand on any solid floor (`FloorProbe`: roofs, walls, steps and water are respected).
+- Farm groups are read at run time from the `village_*` points of `NavRealmData` (today only the entry `four` has any),
+  stand on natural open ground, appear while a player is within 300 studs, leave beyond 340 and have their own cap of 24.
+  A group without a suitable place is left out.
+- Showcase and farm animals count neither for the ambient caps nor for the ambient despawn.
+
+Code: `Wildlife.server`, `WildlifeBrain`, `WildlifeRules`, `WildlifeTame`, `FloorProbe`, `WildlifeLibrary`,
+`EldoriaWildlifeAnim`, shared `WildlifeClips` (sources `wildlife_motion.py`, `sample_quad`, `bird_motion.py`) and the
+generated `WildlifeManifest`. A species with `assetId = 0` (not uploaded yet) is left out silently, a failed load with a
+warning.
+
+`export_wildlife.py` writes the upload GLBs from the `*-fur.blend` files with the colour, normal and roughness map
+embedded. The manifest holds the fur-textured uploads of 2026-12-26 (assets/catalog/roblox-asset-ids.md).
+
+Interim deviations from the plan above:
+
+- A standalone spawner instead of the passive faction of `Mobs.luau`, because Mobs is tied to damage and loot.
+- Movement by `Humanoid:MoveTo` (server-owned); not benchmarked.
+- Ambient caps: 6 animals per player, 24 in total; ring 80-200 studs, despawn beyond 300 (placeholder numbers).
+- Animals are undamageable and block no arrows, blades or sight (`CanQuery` and `CanCollide` off).
+
+Migration with the hunting slice: move the species onto the shared creature path (`WildlifeDefs`, passive faction in
+the adapter, carcass attributes), make the models queryable, replace the health reset by real damage and server-owned
+drops, then delete `Wildlife.server`. `WildlifeBrain` stays or merges into the Mobs passive behaviour; decide then.
+
 ## Open questions
 
 - Should predators other than the hostile wolf exist as neutral (retaliating) animals? (Proposal: only Ash Hog.)

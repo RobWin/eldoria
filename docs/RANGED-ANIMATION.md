@@ -392,6 +392,14 @@ Acceptance notes (3c): the 0.24-stud forearm overlap is the open-ended hold pose
 server also sends `fired` (accepted shot) and `rejected` (refused request, rate limited, sometimes nothing at all), so
 the 3d client must clear a pending press on `rejected` and on a local timeout.
 
+### Bow, crossbow and arrow meshes
+
+Implemented, Lune-tested, **look unverified in Studio**. Ids and sizes: `CodeWeaponMeshes`. A crossbow or staff mesh is the
+`Handle` itself. A bow keeps the prototype `Handle` (invisible) and grip; the mesh is welded to it, and one `String` part stands
+where that model has its string. The clients read place and length of the string from this part, so prototype and mesh bows use
+the same code. Arrow and bolt meshes are copied to `ReplicatedStorage.EldoriaAmmoMeshes`; `BowShot` carries `ammoId`, and without
+a mesh the plain wooden arrow is shown. Enemies carry no bows.
+
 ### Drawn string and nocked arrow
 
 Presentation only: no draw time, server rule or message changed. **The look is unverified in Studio.**
@@ -849,20 +857,25 @@ throw. Presentation only: the server has decided everything before the message i
 **Client**
 
 - `src/client/SpearFlightView.luau`: checks the payload with `ShotPath.validate`, and the item with `SpearThrow.canThrow` and its `WeaponDefs` row; an unknown item, the halberd or
-  another weapon shows nothing. It builds the spear from `WeaponDefs.prototypeParts` as anchored, massless parts without collision, query or touch and moves them on
+  another weapon shows nothing. It shows the real mesh of the item when `src/client/WeaponVisualCache.luau` has copied it (from a held Tool with
+  `EldoriaVisualStatus` `CodeMesh`, on any player character; scripts, trail, attachments and welds removed), otherwise it builds the spear from `WeaponDefs.prototypeParts`. All parts are anchored and massless without collision, query or touch and move on
   `Heartbeat` along the path, head first.
 - At most **8** at once; one more removes the oldest. A flight is ignored when the camera is more than 300 studs from every waypoint. A spear is destroyed at the end of its path,
   and all of them when the own character is removed (respawn, leaving).
-- `EldoriaSpearThrow.client.luau` starts when both remotes and `CombatResult` exist. The thrower sees the same flight from the same message; the flight is not predicted. Only the arm and the hiding of the held spear do not wait for the server (section 15).
+- `EldoriaSpearThrow.client.luau` starts when both remotes and `CombatResult` exist. The thrower sees the same flight from the same message; the flight is not predicted, and the held spear stays until that message arrives (section 15).
 - Where a spear lands, the existing cue `arrowHit` plays at the end of the flight like every `arrowHit`: silent beyond 120 studs (for the thrower beyond 450), 0.1 s gap, 4 voices, so not everyone who sees a flight hears it (no new asset). There is no sound for the throw itself.
   A flight with `blocked == true` ends without it: the shield has its own sound ([COMBAT-FEEDBACK](COMBAT-FEEDBACK.md)).
+
+The server destroys the thrown Tool before `SpearShot` arrives. To close that gap `EldoriaSpearThrow` welds an
+unanchored copy from `WeaponVisualCache` into the hand (saved `Tool.Grip`) and removes it on `SpearShot` or when the
+throw ends (refusal, timeout, accept, death, character removal). No copy without a cached mesh. **Unverified in Studio.**
 
 **Honest gaps**
 
 - **Damage precedes the visual landing.** It happens at the throw, so a creature reacts up to 1.33 s before the spear arrives. The stuck spear appears after the flight time (section 13), on the server clock: replication can make it a little early or late.
-- **Items with a mesh** (bandit and goblin spear) fly as the plain prototype parts, although the held spear shows the mesh.
-- **Spearless round trip.** The thrower sees the flying spear 0.2 s and one round trip after the key. The held one is hidden at the release, so for that round trip the own spear is neither in the hand nor in the air.
-  It then starts where the hand was at the release and joins the server's path within 12 studs, or up to 28 when the thrower was moving (section 15). The middle of the spear follows the path, so its head is 2.4 studs
+- **Items with a mesh** fly as the plain prototype parts when this client never saw that item in a hand (and after a failed mesh preload). The mesh is taken to point to -Z like every code mesh; not seen in Studio for spears.
+- **Held release.** The thrower sees the flying spear 0.2 s and one round trip after the key. For that round trip the arm holds the release pose with the spear in the hand.
+  The flight then starts at the hand and joins the server's path within 12 studs, or up to 28 when the thrower was moving (section 15). The middle of the spear follows the path, so its head is 2.4 studs
   ahead: it reaches into the target for the last frames.
 - A spear that ends in the air at the arc cap plays the hit sound there too, and so does a dodged one (a dodged arrow is silent).
 - The flight does not depend on the thrower: when that player leaves, it ends by itself (at most 1.5 s).
@@ -897,10 +910,11 @@ All times are **placeholders**, the 0.2 s release included. The raise is Linear 
 - `X` starts the wind-up. At 0.2 s everything is checked again (same Tool in the hand, alive, no shield or action lock, cursor locked, no text box) and the point under
   the screen centre **at that moment** is sent, once. If a check fails, or the Tool, the life or the freedom to attack is lost earlier, nothing is sent and the pose fades out in 0.15 s.
 - The send does not wait for the pose. A body without the R15 joints throws without one.
-- The **follow-through** starts at the release, right after the send, and does not wait for the server; it is over 0.3 s later. `CombatResult` (source `throw`) closes the throw: accepted changes nothing in the pose, refused or
-  0.6 s without an answer fades out what is left of it. The answer counts only while one is awaited. Losing the spear after the send is the expected outcome and ends nothing.
-- The **spear in the hand** is hidden at the same moment, on this client only (`LocalTransparencyModifier` of its parts; other players see it until the server takes the Tool). Accepted: it stays hidden until the Tool leaves the character; answer and
-  removal may come in either order. A refusal, 0.6 s without an answer, death, removal of the character and putting the Tool away show it again at once, whether a pose is left to fade or not.
+- After the send the pose **holds at the release** and the spear stays in the hand. The **own `SpearShot`** starts the follow-through and hides the held spear in the same moment (`LocalTransparencyModifier` of its parts; this client only), with or without a pose.
+  The follow-through is over 0.3 s later. Losing the spear after the send is the expected outcome and ends nothing.
+- `CombatResult` (source `throw`) closes the throw. Accepted without a `SpearShot` ends the held pose and hides the spear too. Refused, or neither message within 0.6 s of the send, fades the pose out and the spear is still there; a timeout after the shot
+  counts as accepted. The answer counts only while one is awaited. A shot that arrives after the timeout still hides the spear.
+- A hidden spear stays hidden until the Tool leaves the character; answer and removal may come in either order. A refusal, death, removal of the character and putting the Tool away show it again at once.
 - `X` is ignored while a throw is open, during a melee swing, and when the release would fall into the 1.5 s after an accepted throw or one that could not land (`not_thrown`), which costs the same time.
 - A pose also ends on death, removal of the character, a raised shield, an action lock and when another Tool is taken.
 - **Lock against melee**: from `X` to the answer the character attribute `EldoriaThrowing` is true. The own client sets it, it does not replicate, and the server never reads it. `EldoriaCombat` then starts no
@@ -912,10 +926,9 @@ All times are **placeholders**, the 0.2 s release included. The raise is Linear 
 **Joints**. One layer of order 100 on the shared `CharacterJointWriter`, over the ready stance and the crouched upper body, under shield arm (120), block (150) and roll (200). It is not a `swing()` for the other layers.
 
 **Start of the flight** (`SpearFlightView.show(payload, from, released)`). The spear starts where the hand is (its middle 2 studs ahead of the fist, as held) and joins the server's path within 12 studs, counted along the path. Direction, end and duration are the
-server's. The own spear starts where the hand was **at the release**: the client keeps that place as an offset from the root (world axes), uses it for the first own `SpearShot` while the throw is open and drops it with the throw. Without it, and for
-other players, the hand of the moment counts. A hand that is missing or more than 6 studs off the path (lag, teleport) is ignored; the spear then starts above the root as before.
+server's. The own spear starts at the hand of the moment the message arrives, still in the release pose; the first own `SpearShot` of the open throw may use the wider limit below. A hand that is missing or more than 6 studs off the path (lag, teleport) is ignored; the spear then starts above the root as before.
 
-The own place of the release may be up to **14 studs** off, because the root has moved on while the message was under way: 0.3 s at a sprint of 30 studs/s = 9, 2 for the grip, 3 for the reach of the hand. From an offset of 6 studs on, the spear joins the
+The own hand at the release may be up to **14 studs** off, because the root has moved on while the message was under way: 0.3 s at a sprint of 30 studs/s = 9, 2 for the grip, 3 for the reach of the hand. From an offset of 6 studs on, the spear joins the
 path after twice the offset (at most 28 studs), so it never flies slower than half its speed (45 studs/s) and stays ahead of a sprinting thrower. On a path shorter than that the offset is used up at its end, and its part ahead is cut to half the
 path length: the end point wins, and the spear may then start behind the hand. Above about 0.3 s of latency at a sprint the offset is over 14 studs, and the spear starts on the path, behind the thrower's back; so does one after a teleport.
 
@@ -928,7 +941,7 @@ min(0.62, that stance), tolerance 0.01. Always: ground 0.72, head 0.42, handle r
 
 - **`X` shortly after a melee swing**: once the swing pose is over, about 0.63 - 0.78 s after its start, the spear's swing time of 0.85 s still runs on the server. The wind-up is shown, the throw is shown up to the follow-through, the request is refused, the spear is back in the hand. No message. The same for every other refusal.
 - There is no request id. An answer more than 0.6 s after the send is ignored; if another throw is already waiting then, it is taken for that one.
-- The own spear is gone from the hand for one round trip before it appears in flight (section 14). With an answer later than 0.6 s it is back in the hand until the Tool is removed, and the flight then starts at the hand of that moment.
+- The arm holds the release pose for one round trip (section 14). The server removes the Tool before it sends the shot, so the held spear can be gone a frame before the flying one appears. After 0.6 s without either message the pose fades; a later shot starts at the hand of that moment.
 - **The arm settles twice.** After the follow-through the pose fades into the ready stance of the spear while the Tool is still in the character, so the empty hand returns to the spear guard; it drops only when the server has taken the Tool. Known, left as it is.
 - For other players the Tool is removed and the flight appears in two messages; between them one frame without or with two spears is possible.
 - The arms do not follow the camera pitch: the shaft points level ahead whatever the aim.

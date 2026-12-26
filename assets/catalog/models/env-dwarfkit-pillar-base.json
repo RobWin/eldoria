@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-pillar-base",
+  "summary": "Hall pillar base 10 high: square chamfered plinth 11.4 wide stepping to the octagonal shaft, crest on every side.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "kit",
+    "modular",
+    "pillar"
+  ],
+  "ids": [],
+  "notes": "Pivot: floor, pillar axis. Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

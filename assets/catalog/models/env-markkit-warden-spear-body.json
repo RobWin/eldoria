@@ -1,0 +1,17 @@
+{
+  "id": "env-markkit-warden-spear-body",
+  "summary": "Spear Warden, body 100 high: belted chest, both arms in wide folded sleeves (right fist on the shaft, left holding up the lantern), scalloped shoulder mantle and back cloak.",
+  "category": "structure",
+  "realms": [
+    "dwarf",
+    "human"
+  ],
+  "tags": [
+    "markkit",
+    "kit",
+    "modular",
+    "warden"
+  ],
+  "ids": [],
+  "notes": "Placement: docs/MARK-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -1,0 +1,16 @@
+{
+  "id": "env-dwarfkit-gate-portal",
+  "summary": "Monumental gate portal: five-step angular arch around a 24 x 34 opening, rune jambs, flanking piers with knot relief, gable with the three-peak crest. Covers x -24..24 of the first tier.",
+  "category": "structure",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "dwarfkit",
+    "gate",
+    "kit",
+    "modular"
+  ],
+  "ids": [],
+  "notes": "Pivot: gate floor, centre of the opening, on the face of the first tier (d = 0). Placement: docs/DWARF-KIT.md. Built only: not imported, uploaded or placed."
+}

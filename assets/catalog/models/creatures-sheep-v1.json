@@ -1,0 +1,18 @@
+{
+  "id": "creatures-sheep-v1",
+  "summary": null,
+  "category": "creature",
+  "realms": [],
+  "tags": [
+    "wildlife",
+    "farm"
+  ],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "128274815488680",
+      "state": "current"
+    }
+  ],
+  "notes": "Own work (procedural, tools/gen/creatures/sheep.py). Lumpy-fleece sheep, quad rig. Renders reviewed by the implementing agent; owner review pending. Not verified in Studio."
+}

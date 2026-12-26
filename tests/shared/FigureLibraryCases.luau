@@ -1,8 +1,8 @@
 --!strict
 -- Tests for src/server/FigureLibrary.luau on Lune's Roblox Instances with a fake asset loader, over the real
 -- RosterManifest. No Studio execution: InsertService, the welds under physics and the death tween are not covered.
--- The modular kit is tested the same way, with a fake kit asset over KitManifest.
--- Subject: load() (a fresh module), manifest, kitManifest, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
+-- The modular kits are tested the same way, with fake kit assets over KitManifest and KitManifestBandit.
+-- Subject: load() (a fresh module), loadSource, manifest, kitManifest, banditManifest, kitRules, lookData, roblox, factory, stats, weapons, profiles, voices, items, read.
 type Case = { name: string, run: (any) -> () }
 
 local SERVER = "src/server/EldoriaServer.server.luau"
@@ -15,8 +15,8 @@ end
 -- A loaded figure asset as InsertService returns it: one MeshPart per preset and part, at a smaller scale than the
 -- manifest, plus a script.
 local function fakeAsset(s: any, library: any, raceId: string, stale: string?): any
-	if raceId == "kit" then
-		return s.fakeKit(s)
+	if raceId == "kit" or raceId == "bandit_kit" then
+		return s.fakeKit(s, nil, raceId)
 	end
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
 	local where: { [string]: any } = {
@@ -50,17 +50,22 @@ local function fakeAsset(s: any, library: any, raceId: string, stale: string?): 
 end
 
 -- The uploaded kit: one MeshPart per manifest mesh, at 0.28 of the manifest studs. `mode` breaks one mesh.
-local function fakeKit(s: any, mode: string?): any
+-- `kind`: "kit" (dwarf, the default) or "bandit_kit".
+local function fakeKit(s: any, mode: string?, kind: string?): any
+	local bandit = kind == "bandit_kit"
+	local kitManifest = if bandit then s.banditManifest else s.kitManifest
+	local broken = if bandit then "headgear__headscarf__Head__fixed" else "headgear__miner_cap__Head__fixed"
+	local body, face = `body__{kitManifest.race}__`, `face__{kitManifest.slots.face.default}__Head__skin`
 	local Instance, Vector3, CFrame = s.roblox.Instance, s.roblox.Vector3, s.roblox.CFrame
 	local where: { [string]: any } = {
-		body__dwarf__LeftUpperArm__skin = { -1, 3, 0 },
-		body__dwarf__RightUpperArm__skin = { 1, 3, 0 },
-		face__dwarf_broadnose__Head__skin = { 0, 5, 0 },
-		body__dwarf__LeftFoot__skin = { -0.5, 0, 0 },
+		[body .. "LeftUpperArm__skin"] = { -1, 3, 0 },
+		[body .. "RightUpperArm__skin"] = { 1, 3, 0 },
+		[face] = { 0, 5, 0 },
+		[body .. "LeftFoot__skin"] = { -0.5, 0, 0 },
 	}
 	local asset = Instance.new("Model")
-	for name, spec in s.kitManifest.meshes do
-		local victim = name == "headgear__miner_cap__Head__fixed"
+	for name, spec in kitManifest.meshes do
+		local victim = name == broken
 		if victim and mode == "missing" then
 			continue
 		end
@@ -104,12 +109,67 @@ local function raceOf(library: any, assetId: number): string
 	if assetId == library.KITS.Dwarf.assetId then
 		return "kit"
 	end
+	if assetId == library.ENEMY_KITS.Bandit.assetId then
+		return "bandit_kit"
+	end
 	for _, entry in library.RACES do
 		if entry.assetId == assetId then
 			return entry.race
 		end
 	end
 	error("unknown asset " .. assetId)
+end
+
+-- unit() of one spawn seed, as makeEnemy gives it.
+local function rolls(s: any, seed: number): (number) -> number
+	return function(slot: number): number
+		return s.stats.unit(seed, s.stats.KIT_STREAM + slot)
+	end
+end
+
+-- The look of a mixed figure: its meshes with their colours, sorted.
+local function look(model: any): string
+	local out = {}
+	for _, item in model:GetChildren() do
+		if item:IsA("MeshPart") then
+			table.insert(out, `{item.Name} {item.Color}`)
+		end
+	end
+	table.sort(out)
+	return table.concat(out, "\n")
+end
+
+-- The part of the real makeEnemy that chooses and places the model, over the real library and CreatureFactory.
+local function placeEnemy(s: any, library: any): (any, any, any) -> any
+	local server = s.read(SERVER)
+	local from = string.find(server, "\tlocal preset = FigureLibrary.variantFor(", 1, true)
+	local to = string.find(server, "\tif model then\n", from, true)
+	assert(from and to, "makeEnemy changed")
+	-- Lune has no Model:PivotTo and GetPivot; the pivot of a figure is its primary part.
+	local body, moves = string.gsub(string.sub(server, from, to - 1), "model:PivotTo%(", "pivotTo(model, ")
+	local reads
+	body, reads = string.gsub(body, "model:GetPivot%(%)", "model.PrimaryPart.CFrame")
+	assert(moves == 1 and reads == 1, "makeEnemy places the model once")
+	return s.loadSource("return function(config, position, seed)\n" .. body .. "\treturn model\nend", {
+		pivotTo = function(model: any, target: any)
+			local move = target * model.PrimaryPart.CFrame:Inverse()
+			for _, item in model:GetDescendants() do
+				if item:IsA("BasePart") then
+					item.CFrame = move * item.CFrame
+				end
+			end
+		end,
+		FigureLibrary = library,
+		EnemyStats = s.stats,
+		CreatureFactory = s.factory,
+		VisualAssets = {
+			GetCreature = function(): any
+				return nil
+			end,
+		},
+		CFrame = s.roblox.CFrame,
+		Vector3 = s.roblox.Vector3,
+	})
 end
 
 local cases: { Case } = {
@@ -279,7 +339,9 @@ local cases: { Case } = {
 				for _, kind in TYPES do
 					check(library.settled(kind), mode .. ": settled " .. kind)
 				end
-				check(#warnings == 5, mode .. ": one warning per asset, got " .. #warnings)
+				check(library.settled("Bandit"), mode .. ": settled Bandit")
+				check(asked[library.ENEMY_KITS.Bandit.assetId] == 2, mode .. ": two bandit kit attempts")
+				check(#warnings == 6, mode .. ": one warning per asset, got " .. #warnings)
 				check(not library.kitReady("Dwarf") and library.librarySettled(), mode .. ": no kit")
 				check(asked[library.KITS.Dwarf.assetId] == 2, mode .. ": two kit attempts")
 				for _, entry in library.RACES do
@@ -302,7 +364,8 @@ local cases: { Case } = {
 		run = function(s)
 			local library = s.load()
 			check(not library.settled("OrcRaider") and not library.settled("ElfRogue"), "before start")
-			check(library.settled("Bandit") and library.settled(nil), "no figures, nothing to wait for")
+			check(not library.settled("Bandit"), "the bandit kit is awaited too")
+			check(library.settled("Goblin") and library.settled(nil), "no figures, nothing to wait for")
 			local threads: { () -> () } = {}
 			local assets = s.roblox.Instance.new("Folder")
 			library.start({
@@ -347,6 +410,10 @@ local cases: { Case } = {
 			check(not library.librarySettled(), "the dwarf kit is still loading")
 			finishAsset(5)
 			check(library.kitReady("Dwarf"), "kit built")
+			check(not library.settled("Bandit") and not library.librarySettled(), "the bandit kit is loading")
+			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "no figure yet")
+			finishAsset(6)
+			check(library.settled("Bandit") and library.enemyModel("Bandit", rolls(s, 1)), "bandits ready")
 			check(
 				library.awaitSettled(function()
 					error("nothing to wait for")
@@ -356,7 +423,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "figures: no assets folder settles at once; the hub loads all five assets like every place",
+		name = "figures: no assets folder settles at once; the hub loads all six assets like every place",
 		run = function(s)
 			local library = s.load()
 			library.start({ warn = function() end })
@@ -373,8 +440,8 @@ local cases: { Case } = {
 				loads += 1
 			end
 			check(
-				loads == 5 and #warnings == 0 and #creatures:GetChildren() == 32,
-				"five assets, 32 templates"
+				loads == 6 and #warnings == 0 and #creatures:GetChildren() == 32,
+				"six assets, 32 templates"
 			)
 			check(string.find(s.read(SERVER), "FigureLibrary.start()", 1, true), "no role: the hub loads too")
 		end,
@@ -517,7 +584,8 @@ local cases: { Case } = {
 			check(#warnings == 0, table.concat(warnings, "\n"))
 			check(#creatures:GetChildren() == 32, "enemy templates unchanged")
 			check(library.kitReady("Dwarf") and not library.kitReady("Orc"), "dwarf only")
-			local choice = s.lookData.kitChoice("Dwarf", { kitHeadgear = "dwarf_helm", kitHairColor = "red" })
+			local choice = s.lookData.kitChoice("Dwarf", { kitHairColor = "red" })
+			choice.headgear = "dwarf_helm" -- as a worn IronHelm sets it
 			local plan, folder = library.kitPlan("Dwarf", choice)
 			check(folder.Parent == nil and folder:GetAttribute("ReviewStatus") == "Approved", "private")
 			check(#folder:GetChildren() == 16 + 138, "parts and meshes, got " .. #folder:GetChildren())
@@ -586,6 +654,187 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "bandit mix: allowed options only, every option occurs, no conflict, same rolls give the same choice",
+		run = function(s)
+			local library, manifest = s.load(), s.banditManifest
+			local seen: { [string]: boolean } = {}
+			for seed = 1, 3000 do
+				local choice = library.mix(manifest, rolls(s, seed))
+				for name, slot in manifest.slots do
+					if name ~= "body" then
+						check(table.find(slot.order, choice[name]), `{seed}: {name}`)
+						seen[`{name}.{choice[name]}`] = true
+					end
+				end
+				for _, pair in manifest.conflicts do
+					local all = true
+					for slot, id in pair do
+						all = all and choice[slot] == id
+					end
+					check(not all, seed .. ": conflict")
+				end
+				seen["tone." .. choice.skinTone] = true
+				for name, rgb in manifest.hairColours do
+					if rgb == choice.hair then
+						seen["hair." .. name] = true
+					end
+				end
+				check(choice.hairSide == choice.hair, "one hair colour")
+				if seed <= 20 then
+					local again = library.mix(manifest, rolls(s, seed))
+					for key, value in choice do
+						check(again[key] == value, `{seed}: {key} is not stable`)
+					end
+				end
+			end
+			for name, slot in manifest.slots do
+				for _, id in if name == "body" then {} else slot.order do
+					check(seen[`{name}.{id}`], `{name}.{id} never occurs`)
+				end
+			end
+			for name in manifest.skinTones do
+				check(seen["tone." .. name], "tone " .. name)
+			end
+			for name in manifest.hairColours do
+				check(seen["hair." .. name], "hair " .. name)
+			end
+			for _, edge in { 0, 1 - 2 ^ -32 } do
+				library.mix(manifest, function()
+					return edge
+				end)
+			end
+		end,
+	},
+	{
+		name = "bandit figure: a loaded kit gives a new, complete R15 enemy per spawn and keeps none of them",
+		run = function(s)
+			local library, manifest = s.load(), s.banditManifest
+			check(library.enemyModel("Bandit", rolls(s, 1)) == nil, "before start")
+			local assets: { any } = {}
+			local creatures, warnings = start(s, library, function(id)
+				local asset = fakeAsset(s, library, raceOf(library, id))
+				table.insert(assets, asset)
+				return asset
+			end)
+			check(#warnings == 0, table.concat(warnings, "\n"))
+			check(#assets == 6, "six assets")
+			for _, asset in assets do
+				check(not pcall(asset.GetDescendants, asset), "loaded assets are destroyed")
+			end
+			check(not library.kitReady("Bandit") and library.KITS.Bandit == nil, "not a player race")
+			check(library.enemyModel("Goblin", rolls(s, 1)) == nil, "bandits only")
+			local looks: { [string]: boolean } = {}
+			for seed = 1, 40 do
+				local model = library.enemyModel("Bandit", rolls(s, seed))
+				check(model and model.Parent == nil, seed .. ": unparented")
+				check(model:GetAttribute("Source") == library.SOURCE, "source")
+				check(model:GetAttribute("RigStyle") == "Parts", "rig style")
+				check(model:GetAttribute("RigKind") == "Biped", "rig kind")
+				local plan = s.kitRules.plan(manifest, library.mix(manifest, rolls(s, seed)))
+				local humanoid = model:FindFirstChildOfClass("Humanoid")
+				check(humanoid and humanoid:FindFirstChildOfClass("Animator"), "animator")
+				check(math.abs(humanoid.HipHeight - plan.hipHeight) < 1e-4, "hip height")
+				check(humanoid.BreakJointsOnDeath == false, "joints stay")
+				check(model.PrimaryPart == model:FindFirstChild("HumanoidRootPart"), "primary part")
+				for _, name in s.poseJoints do
+					local motor = model:FindFirstChild(name, true)
+					check(name == "Forearm_L" or (motor and motor:IsA("Motor6D")), "joint " .. name)
+				end
+				check(model:FindFirstChild("RightHand"):FindFirstChild("RightGripAttachment"), "grip")
+				local count = 0
+				for _, item in model:GetChildren() do
+					count += if item:IsA("MeshPart") then 1 else 0
+				end
+				check(count == #plan.layers, `{seed}: {count} meshes`)
+				for _, layer in plan.layers do
+					local mesh = model:FindFirstChild("Skin_" .. layer.key)
+					check(mesh, layer.key)
+					local rgb = s.roblox.Color3.fromRGB(layer.rgb[1], layer.rgb[2], layer.rgb[3])
+					check(mesh.Color == rgb, layer.key .. ": colour")
+					check(math.abs(mesh.Size.Y - layer.size[2]) < 1e-3, layer.key .. ": size")
+					check(
+						not mesh.CanCollide and mesh.Massless and not mesh.Anchored,
+						layer.key .. ": physics"
+					)
+					local weld = mesh:FindFirstChild("SkinWeld")
+					check(weld.Part0 == model:FindFirstChild(layer.part), layer.key .. ": host")
+					local offset = s.roblox.Vector3.new(layer.offset[1], layer.offset[2], layer.offset[3])
+					check((weld.C0.Position - offset).Magnitude < 1e-4, layer.key .. ": offset")
+				end
+				local again = library.enemyModel("Bandit", rolls(s, seed))
+				check(again ~= model and look(again) == look(model), "a new model with the same look")
+				looks[look(model)] = true
+				model:Destroy()
+				check(look(again) ~= "", "independent of the destroyed one")
+			end
+			local distinct = 0
+			for _ in looks do
+				distinct += 1
+			end
+			check(distinct >= 38, "different bandits, got " .. distinct)
+			check(#creatures:GetChildren() == 32, "nothing published")
+		end,
+	},
+	{
+		name = "bandit figure: a failed load or a mismatching mesh keeps the factory look; the others are built",
+		run = function(s)
+			for _, mode in { "error", "missing", "twice", "stale" } do
+				local library = s.load()
+				local creatures, warnings = start(s, library, function(id)
+					local race = raceOf(library, id)
+					if race ~= "bandit_kit" then
+						return fakeAsset(s, library, race)
+					end
+					if mode == "error" then
+						error("no access")
+					end
+					return s.fakeKit(s, mode, race)
+				end)
+				check(library.settled("Bandit") and library.librarySettled(), mode .. ": settled")
+				check(library.enemyModel("Bandit", rolls(s, 1)) == nil, mode .. ": no figure")
+				check(#creatures:GetChildren() == 32 and library.kitReady("Dwarf"), mode .. ": the rest")
+				check(#warnings == 1, mode .. ": warned once")
+				local needle = if mode == "error" then "121604607545293" else "kit of Bandit"
+				check(string.find(warnings[1], needle, 1, true), mode .. ": names the kit")
+				local place = placeEnemy(s, library)
+				local config = { Template = "Bandit", Name = "Bandit" }
+				local model = place(config, s.roblox.Vector3.new(3, 0, 4), 77)
+				check(model:FindFirstChild("Body"), mode .. ": factory model")
+				check(model:GetAttribute("Source") == nil, mode .. ": not a figure")
+				check((config :: any).Variant == nil, mode .. ": Variant stays nil")
+			end
+		end,
+	},
+	{
+		name = "bandit figure: makeEnemy places bandit and captain on the ground, the look follows the spawn seed",
+		run = function(s)
+			local library = s.load()
+			start(s, library, function(id)
+				return fakeAsset(s, library, raceOf(library, id))
+			end)
+			local place = placeEnemy(s, library)
+			local at = s.roblox.Vector3.new(30, 7, -12)
+			for _, config in
+				{
+					{ Template = "Bandit", Name = "Bandit" },
+					{ Template = "Bandit", Name = "Bandit Captain", Boss = true },
+				} :: { any }
+			do
+				local model = place(config, at, 77)
+				check(model:GetAttribute("Source") == library.SOURCE, "figure")
+				check(model:GetAttribute("EnemyType") == "Bandit", "enemy type")
+				check(model:GetAttribute("Variant") == nil and config.Variant == nil, "no variant")
+				local root, humanoid = model.PrimaryPart, model:FindFirstChildOfClass("Humanoid")
+				local feet = root.CFrame.Position.Y - root.Size.Y / 2 - humanoid.HipHeight
+				check(math.abs(feet - at.Y) < 1e-3, "feet on the ground, got " .. feet)
+				check(look(place(config, at, 77)) == look(model), "same seed, same look")
+				check(look(place(config, at, 78)) ~= look(model), "another seed, another look")
+			end
+			check(place({ Template = "Goblin" }, at, 77):FindFirstChild("Body"), "goblins keep their model")
+			check(s.stats.KIT_STREAM > s.stats.PRESET_STREAM, "apart from the other streams")
+		end,
+	},
+	{
 		name = "figures: spawners wait without a yield in makeEnemy (source pins)",
 		run = function(s)
 			local server = s.read(SERVER)
@@ -616,7 +865,7 @@ local cases: { Case } = {
 				end,
 				warn = function() end,
 			})
-			check(threads == 5, "one thread per asset")
+			check(threads == 6, "one thread per asset")
 			check(assets:FindFirstChild("Creatures"), "created without any thread running")
 		end,
 	},
@@ -665,7 +914,15 @@ local cases: { Case } = {
 			)
 			check(s.stats.PRESET_STREAM > s.stats.RANK_STREAM, "apart from the other streams")
 			check(string.find(server, "FigureLibrary.start()", 1, true), "preload at boot")
-			check(string.find(server, "FigureLibrary.topple(root, humanoid)", 1, true), "death pose")
+			check(
+				string.find(
+					server,
+					'FigureLibrary.topple(root, humanoid, model:GetAttribute("RigKind"))',
+					1,
+					true
+				),
+				"death pose"
+			)
 			check(string.find(server, "attachFigureWeapon(model, config, position)", 1, true), "weapon")
 		end,
 	},

@@ -667,8 +667,8 @@ local cases: { Case } = {
 			local _, templates = string.gsub(server, '\tTemplate = "', "")
 			assert(templates == 17, "expected 17 enemy archetypes, found " .. templates)
 			local _, spawns = string.gsub(server, "makeEnemy%(", "")
-			-- Definition, Greenvale spawner and realm camp director.
-			assert(spawns == 3, "every enemy must be created through makeEnemy")
+			-- Definition, Greenvale spawner and realm camp director, Studio-only test enemies (TestPickerCases).
+			assert(spawns == 4, "every enemy must be created through makeEnemy")
 			-- Loot is granted once per death (Died guard kept).
 			assert(
 				string.find(server, "if looted then\n\t\t\treturn\n\t\tend\n\t\tlooted = true", 1, true),
@@ -1226,12 +1226,14 @@ local cases: { Case } = {
 				)
 				assert(not string.find(sessionDefault, itemId, 1, true), itemId .. " in the session default")
 				assert(not string.find(toolsLine :: string, itemId, 1, true), itemId .. " in STARTER_TOOLS")
-				local loot = "src/server/EldoriaLootChests.server.luau"
-				if io.exists(loot) then
-					assert(
-						not string.find(io.read(loot), itemId, 1, true),
-						itemId .. " in the foreign loot chests"
-					)
+				for _, loot in ipairs({
+					"src/server/EldoriaLootChests.server.luau",
+					"src/server/LootContainerService.luau",
+					"src/server/HouseLootRules.luau",
+					"src/server/HouseContainers.luau",
+				}) do
+					assert(io.exists(loot), loot .. " is missing: retarget this guard")
+					assert(not string.find(io.read(loot), itemId, 1, true), itemId .. " in " .. loot)
 				end
 			end
 
@@ -1308,7 +1310,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "persistence is read-only: no write calls anywhere in src except the unwired ProfileStore copy",
+		name = "persistence is read-only: no write calls in src except the unwired ProfileStore copy and the Studio test save",
 		run = function(io)
 			for _, path in ipairs(io.listAll("src")) do
 				local source = io.read(path)
@@ -1319,6 +1321,27 @@ local cases: { Case } = {
 					source, calls = string.gsub(source, "map:UpdateAsync%(", "")
 					assert(calls == 1, "exactly one MemoryStore write call")
 					assert(string.find(source, "MemoryStoreService:GetHashMap(MAP_NAME)", 1, true), "map")
+				end
+				-- ADR 0028: the Studio-only test save of the hub writes ONE call into its own store, behind the Studio return.
+				if path == "src/server/EldoriaStudioTestSave.server.luau" then
+					local guard = "if not RunService:IsStudio() then\n\treturn\nend\n"
+					local guardAt = string.find(source, guard, 1, true)
+					local roleAt = string.find(
+						source,
+						"if not StudioTestSave.isActive(RunService:IsStudio(), role) then\n\treturn\nend\n",
+						1,
+						true
+					)
+					local storeAt = string.find(source, 'GetService("DataStoreService")', 1, true)
+					assert(guardAt and roleAt and storeAt, "both guards and the store")
+					assert(guardAt < roleAt and roleAt < storeAt, "Studio return, hub return, then the store")
+					assert(not string.find(source, "EldoriaPlayerData", 1, true), "never the profile store")
+					local _, stores = string.gsub(source, "GetDataStore%(", "")
+					local _, named = string.gsub(source, "GetDataStore%(StudioTestSave%.STORE_NAME%)", "")
+					assert(stores == named, "only the test store")
+					local calls
+					source, calls = string.gsub(source, ":SetAsync%(key, record%)", "")
+					assert(calls == 1, "exactly one test store write call")
 				end
 				local found = findForbiddenWrite(path, source)
 				assert(not found, path .. " contains " .. tostring(found))
@@ -2015,7 +2038,7 @@ local cases: { Case } = {
 			local allowed = {
 				["243098098"] = true, -- recorded in docs/MODEL-INVENTORY.md
 				-- Blender longsword v3 (owner's upload): Model 70744798453707 holds the MeshPart with MeshId
-				-- 140629651417842. Only src/server_storage/EldoriaAssets/CodeWeaponMeshes.luau references it.
+				-- 140629651417842. Only CodeWeaponMeshes.luau references it.
 				["140629651417842"] = true, -- recorded in docs/MODEL-INVENTORY.md
 				-- Navigation race icons (owner upload 2026-12-23, Blender renders): src/shared/Eldoria/NavigationIcons.luau.
 				["112726368403657"] = true, -- Human, assets/catalog/roblox-asset-ids.md
@@ -2033,6 +2056,67 @@ local cases: { Case } = {
 				["76557391247461"] = true, -- HammerBanditMace
 				["109352758757285"] = true, -- SpearGoblin
 				["117655431926824"] = true, -- HammerUndeadGravemaul
+				-- The other 44 WeaponDefs meshes (uploaded 2026-12-25), same catalog file.
+				["72749763678584"] = true, -- AxeDwarfBearded
+				["97240490765732"] = true, -- AxeHumanHatchet
+				["125281566682909"] = true, -- AxeOrcCleaver
+				["121498115759447"] = true, -- AxeOrcWar
+				["138454455223057"] = true, -- DaggerBanditBoot
+				["70617290009443"] = true, -- DaggerBanditShort
+				["78858571105033"] = true, -- DaggerBanditStiletto
+				["80198156726567"] = true, -- DaggerDwarf
+				["140685607858176"] = true, -- DaggerDwarfChisel
+				["102948741323038"] = true, -- DaggerDwarfMining
+				["132325437854479"] = true, -- DaggerElf
+				["120562878987267"] = true, -- DaggerElfStiletto
+				["109138116127092"] = true, -- DaggerElfThorn
+				["79085659622661"] = true, -- DaggerGoblinHook
+				["106016591228223"] = true, -- DaggerGoblinShiv
+				["84728987873542"] = true, -- DaggerHuman
+				["89061487158987"] = true, -- DaggerHumanHunting
+				["140047086278974"] = true, -- DaggerHumanRondel
+				["88528816806222"] = true, -- DaggerHumanShort
+				["131400755611123"] = true, -- DaggerHumanThrowing
+				["82639017366129"] = true, -- DaggerOrc
+				["113205441115199"] = true, -- DaggerOrcBone
+				["75805623230292"] = true, -- DaggerTusk
+				["90155897362308"] = true, -- DaggerUndead
+				["134182322329606"] = true, -- HammerDwarfGreathammer
+				["139268803817264"] = true, -- HammerElfOakmace
+				["110247298172859"] = true, -- HammerHumanFlangedmace
+				["120626317635649"] = true, -- HammerHumanWarhammer
+				["110026710425634"] = true, -- HammerOrcMaul
+				["94575508320927"] = true, -- SpearDwarf
+				["74567974019764"] = true, -- SpearElf
+				["135799784894921"] = true, -- SpearHalberd
+				["84420358714065"] = true, -- SpearHuman
+				["103411409927536"] = true, -- SpearOrc
+				["131782269465217"] = true, -- SpearWraith
+				["73404849386313"] = true, -- SwordDwarfBroad
+				["82570600738878"] = true, -- SwordDwarfShort
+				["102548132259423"] = true, -- SwordElfLeafBlade
+				["108426108888962"] = true, -- SwordElfShort
+				["120059692235832"] = true, -- SwordGoblinRusty
+				["73966172129741"] = true, -- SwordGoblinScrap
+				["107001409419394"] = true, -- SwordHumanArming
+				["111340888728017"] = true, -- SwordHumanBastard
+				["93098504223213"] = true, -- SwordOrcSlab
+				-- Ranged weapons, ammunition, staffs and shields (own work), only in CodeWeaponMeshes.luau; same catalog file.
+				["91762939093934"] = true, -- HuntingCrossbow
+				["86473700567982"] = true, -- CrossbowDwarfHeavy
+				["130355314152836"] = true, -- StaffElfMoonwood
+				["121975932516852"] = true, -- StaffHumanArchmage
+				["81862012182523"] = true, -- Shortbow
+				["79387176799266"] = true, -- BowElfYew
+				["72098035248399"] = true, -- BowOrcHorn
+				["85699438476338"] = true, -- ShieldHumanHeater
+				["87291644006150"] = true, -- ShieldElfLeaf
+				["94363567886959"] = true, -- ShieldDwarfIronbound
+				["126032445661332"] = true, -- ShieldOrcScrapwood
+				["114388364841356"] = true, -- Arrow
+				["94655217487646"] = true, -- WarArrow
+				["97355501430310"] = true, -- FireArrow
+				["109647526589690"] = true, -- CrossbowBolt
 				-- FX kit textures (own procedural work, tools/gen/fx_textures.py), only in FxDefs.luau;
 				-- recorded in assets/catalog/roblox-asset-ids.md and THIRD-PARTY-NOTICES.md.
 				["130784236609312"] = true, -- water_streaks
@@ -2057,11 +2141,35 @@ local cases: { Case } = {
 				["251657030"] = true,
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
-				["109647793131260"] = true, -- roster_orc
-				["123326976255521"] = true, -- roster_dwarf_v2
-				["112943993004804"] = true, -- roster_elf_m
-				["136130870064193"] = true, -- roster_elf_f
-				["118775841628654"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
+				["79877553203088"] = true, -- roster_orc
+				["88036136419175"] = true, -- roster_dwarf
+				["118658669717351"] = true, -- roster_elf_m
+				["100093920669602"] = true, -- roster_elf_f
+				["108215826874491"] = true, -- wildlife creatures-deer-v1 fur, assets/catalog/roblox-asset-ids.md
+				["131860023049659"] = true, -- wildlife creatures-deer-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["116036412937194"] = true, -- wildlife creatures-roedeer-v1 fur, assets/catalog/roblox-asset-ids.md
+				["80060817170620"] = true, -- wildlife creatures-roedeer-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["102309597400893"] = true, -- wildlife creatures-rabbit-v1 fur, assets/catalog/roblox-asset-ids.md
+				["118744979473358"] = true, -- wildlife creatures-rabbit-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["112105981467244"] = true, -- wildlife creatures-wolf-v1 fur, assets/catalog/roblox-asset-ids.md
+				["133244102577103"] = true, -- wildlife creatures-wolf-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["130821780693431"] = true, -- wildlife creatures-pig-v1 fur, assets/catalog/roblox-asset-ids.md
+				["89776767392487"] = true, -- wildlife creatures-pig-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["128274815488680"] = true, -- wildlife creatures-sheep-v1 fur, assets/catalog/roblox-asset-ids.md
+				["103401732480307"] = true, -- wildlife creatures-goat-v1 fur, assets/catalog/roblox-asset-ids.md
+				["119831940106163"] = true, -- wildlife creatures-cow-v1 fur, assets/catalog/roblox-asset-ids.md
+				["136164507191009"] = true, -- wildlife creatures-cow-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["136532392423145"] = true, -- wildlife creatures-horse-v1 fur, assets/catalog/roblox-asset-ids.md
+				["95734697232570"] = true, -- wildlife creatures-horse-v1 fur2, assets/catalog/roblox-asset-ids.md
+				["87614297042913"] = true, -- wildlife creatures-hen-v1 fur, assets/catalog/roblox-asset-ids.md
+				["71255485119926"] = true, -- wildlife creatures-rooster-v1 fur, assets/catalog/roblox-asset-ids.md
+				["123707382048571"] = true, -- wildlife creatures-goose-v1 fur, assets/catalog/roblox-asset-ids.md
+				["102685037446303"] = true, -- wildlife creatures-deer-v1, assets/catalog/roblox-asset-ids.md
+				["111552405147288"] = true, -- wildlife creatures-roedeer-v1, assets/catalog/roblox-asset-ids.md
+				["103674516194980"] = true, -- wildlife creatures-rabbit-v1, assets/catalog/roblox-asset-ids.md
+				["81354793632023"] = true, -- wildlife creatures-wolf-v1, assets/catalog/roblox-asset-ids.md
+				["74918127671778"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
+				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire
@@ -2093,12 +2201,27 @@ local cases: { Case } = {
 			local seen = {}
 			-- Sound ids live only in SoundDefs; SoundCases checks source, author and licence of each catalog row.
 			local audioCatalog = io.read("assets/catalog/roblox-audio-asset-ids.md")
+			-- Item icon image ids live only in ItemIconImages; each must be a row of the "Item icon images" catalog table.
+			local assetCatalog = io.read("assets/catalog/roblox-asset-ids.md")
 			for _, path in ipairs(files) do
 				seen[path] = true
 				local isSoundDefs = path == "src/shared/Eldoria/SoundDefs.luau"
+				local isItemIconImages = path == "src/shared/Eldoria/ItemIconImages.luau"
 				for _, id in ipairs(scanAssetIds(io.read(path))) do
-					local catalogued = isSoundDefs
+					local catalogued = (
+						isSoundDefs
 						and string.find(audioCatalog, "`rbxassetid://" .. id .. "`", 1, true) ~= nil
+					)
+						or (
+							isItemIconImages
+							and string.find(
+									assetCatalog,
+									"| `rbxassetid://" .. id .. "` | `assets/ui/item-icons/",
+									1,
+									true
+								)
+								~= nil
+						)
 					assert(
 						allowed[id] or catalogued,
 						path

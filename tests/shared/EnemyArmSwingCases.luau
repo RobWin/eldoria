@@ -8,6 +8,13 @@ type Case = { name: string, run: (any) -> () }
 local CLIENT = "src/client/EldoriaCreatureAnim.client.luau"
 local SERVER = "src/server/EldoriaServer.server.luau"
 local ARMED = { "Goblin", "Kobold", "Bandit", "Skeleton", "FireImp", "OrcRaider", "DwarfOutlaw", "ElfRogue" }
+local SHORT = {
+	SwordGoblinRusty = true,
+	SwordUndeadGrave = true,
+	HammerGoblinClubhammer = true,
+	HammerBanditMace = true,
+	HammerUndeadGravemaul = true,
+}
 -- Hold a weapon without an arm joint. part = the factory part that is the hand (the +X one of the pair).
 local GIANTS = {
 	{ Template = "ForestGuardian", Name = "Forest Guardian", part = "Claw", item = "HammerElfOakmace" },
@@ -74,7 +81,9 @@ end
 local function attach(s: any, model: any, config: any, fail: boolean?): (string?, string, any)
 	local usedId, usedGrip = "", nil
 	local source = slice(s.read(SERVER), "local function attachEnemyWeapon(", "\nend\n")
-	local run = s.load(source .. "end\nreturn attachEnemyWeapon", {
+	local grips = slice(s.read(SERVER), "local function gripRotation(", "\nlocal function prototypeGrip(")
+	local run = s.load(grips .. source .. "end\nreturn attachEnemyWeapon", {
+		WeaponGrips = s.grips,
 		Instance = s.roblox.Instance,
 		CFrame = s.roblox.CFrame,
 		EnemyWeapons = s.weapons,
@@ -94,6 +103,10 @@ local function attach(s: any, model: any, config: any, fail: boolean?): (string?
 	})
 	local style =
 		run(model, model:FindFirstChild("HumanoidRootPart"), config, s.roblox.Vector3.new(12, 3, -7))
+	-- The NPC pitch of daggers and short weapons, stated here on its own.
+	if usedGrip and (s.defs.byId[usedId].weaponType == "dagger" or SHORT[usedId]) then
+		usedGrip = s.roblox.CFrame.new(usedGrip.Position) * rotation(s, -25)
+	end
 	return style, usedId, usedGrip
 end
 
@@ -213,7 +226,13 @@ local cases: { Case } = {
 				-- As the client derives it.
 				local blade = wrist.C1:VectorToObjectSpace(Vector3.new(0, 0, -1))
 				local rest = s.cue.Elevation(blade.Y, blade.Z)
-				near(rest, if spear then 20 else 70, 1e-2, config.Name .. ": rest elevation")
+				local short = s.defs.byId[itemId].weaponType == "dagger" or SHORT[itemId]
+				near(
+					rest,
+					if spear then 20 elseif short then 25 else 70,
+					1e-2,
+					config.Name .. ": rest elevation"
+				)
 				for step = 0, 80 do
 					local t = step * 0.01
 					local a, b = s.cue.SampleArm(style, t, WINDUP, rest)
@@ -246,6 +265,103 @@ local cases: { Case } = {
 			check(shoulder ~= nil and shoulder:IsA("Motor6D"), "WeaponArm")
 			check(wrist ~= nil and wrist:IsA("Motor6D") and wrist.Part0 == shoulder.Part1, "WeaponWrist")
 			check(model:FindFirstChild("Dagger") == nil, "built-in weapon replaced")
+		end,
+	},
+	{
+		name = "armswing: a figure holds a spear level, other weapons and player grips are unchanged",
+		run = function(s)
+			local CFrame, Instance = s.roblox.CFrame, s.roblox.Instance
+			local server = s.read(SERVER)
+			local source = slice(server, "local function gripRotation(", "\nlocal function prototypeGrip(")
+				.. slice(server, "local function attachFigureWeapon(", "\nend\n")
+			local function held(itemId: string): (any, any)
+				local model = Instance.new("Model")
+				local hand = Instance.new("Part")
+				hand.Name = "RightHand"
+				hand.CFrame = CFrame.new(1, 2, 3)
+				hand.Parent = model
+				local anchor = Instance.new("Attachment")
+				anchor.Name = "RightGripAttachment"
+				anchor.CFrame = rotation(s, -90)
+				anchor.Parent = hand
+				local run = s.load(source .. "end\nreturn attachFigureWeapon", {
+					Instance = Instance,
+					CFrame = CFrame,
+					WeaponGrips = s.grips,
+					WeaponDefs = s.defs,
+					EnemyWeapons = {
+						pick = function()
+							return itemId
+						end,
+					},
+					warn = function() end,
+					buildEnemyWeapon = function(holder: any): (any, any)
+						local handle = Instance.new("Part")
+						handle.Name = "Handle"
+						handle.Parent = holder
+						return handle, gripFor(s, itemId)
+					end,
+				})
+				run(model, { Template = "OrcRaider" }, s.roblox.Vector3.new(0, 0, 0))
+				local handle = model:FindFirstChild("Handle", true)
+				local joint = handle:FindFirstChild("RightGrip")
+				sameFrame(
+					s,
+					handle.CFrame,
+					hand.CFrame * anchor.CFrame * joint.C1:Inverse(),
+					itemId .. " placed"
+				)
+				return joint.C1, gripFor(s, itemId)
+			end
+			for _, itemId in ipairs({ "SpearOrc", "SpearDwarf", "SpearElf" }) do
+				local grip, player = held(itemId)
+				sameFrame(s, grip, CFrame.new(0, 0, 1) * rotation(s, -100), itemId .. " level")
+				sameFrame(s, player, CFrame.new(0, 0, 2) * rotation(s, -20), itemId .. " player grip")
+			end
+			for _, itemId in ipairs({ "DaggerOrc", "HammerOrcMaul" }) do
+				local grip, player = held(itemId)
+				sameFrame(s, grip, player, itemId .. " unchanged")
+			end
+		end,
+	},
+	{
+		name = "armswing: a bandit captain figure holds the boss mace, a bandit figure a weapon of its spawn",
+		run = function(s)
+			local server = s.read(SERVER)
+			local source = slice(server, "local function gripRotation(", "\nlocal function prototypeGrip(")
+				.. slice(server, "local function attachFigureWeapon(", "\nend\n")
+			local function held(config: any, x: number): string
+				local model, used = s.roblox.Instance.new("Model"), ""
+				local hand = s.roblox.Instance.new("Part")
+				hand.Name = "RightHand"
+				hand.Parent = model
+				local anchor = s.roblox.Instance.new("Attachment")
+				anchor.Name = "RightGripAttachment"
+				anchor.Parent = hand
+				s.load(source .. "end\nreturn attachFigureWeapon", {
+					Instance = s.roblox.Instance,
+					CFrame = s.roblox.CFrame,
+					WeaponGrips = s.grips,
+					WeaponDefs = s.defs,
+					EnemyWeapons = s.weapons,
+					warn = error,
+					buildEnemyWeapon = function(holder: any, itemId: string): (any, any)
+						used = itemId
+						local handle = s.roblox.Instance.new("Part")
+						handle.Name = "Handle"
+						handle.Parent = holder
+						return handle, gripFor(s, itemId)
+					end,
+				})(model, config, s.roblox.Vector3.new(x, 0, 5))
+				check(model:FindFirstChild("RightGrip", true), "welded to the hand")
+				return used
+			end
+			for x = 0, 200, 10 do
+				local captain = { Template = "Bandit", Name = "Bandit Captain", Boss = true }
+				check(held(captain, x) == "HammerBanditMace", "captain at " .. x)
+				local bandit = held({ Template = "Bandit", Name = "Bandit" }, x)
+				check(table.find(s.weapons.BY_TEMPLATE.Bandit, bandit), "bandit at " .. x)
+			end
 		end,
 	},
 	{

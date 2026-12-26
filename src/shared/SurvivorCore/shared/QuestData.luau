@@ -41,7 +41,7 @@ export type Quest = {
 	turnIn: boolean,
 }
 
-local OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true }
+local OBJECTIVE_TYPES = { gather = true, craft = true, kill = true, use = true, build = true }
 
 -- Normalize a registered def (nested OR flat no-code fields) into the canonical Quest shape.
 -- Returns nil (with a warn) for defs missing the essentials, so a bad authored quest can't

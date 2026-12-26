@@ -37,7 +37,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parent
@@ -115,7 +115,7 @@ PAULDRON_LAMES = ((0.22, 0.74, 0.07, 0.20, 0.08), (-0.02, 0.34, 0.07, 0.26, 0.10
 ORC_LAMES = ((0.20, 0.64, 0.07, 0.20, 0.08), (0.00, 0.32, 0.07, 0.25, 0.10), (-0.19, 0.12, 0.14, 0.30, 0.12))
 
 
-def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=PAULDRON_LAMES):
+def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=PAULDRON_LAMES, t=0.09, rim_t=0.13, rivet_r=0.07):
     """Oversized shoulder armour: three overlapping curved lames with rolled rims and large rivets, plus a horn."""
     I, D, B = M("Iron"), M("IronDark"), M("Bone")
     ox = c.outx
@@ -133,10 +133,10 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=P
         sh = lame(yt, yb, r0, r1 * flare, ex * flare)
         # the top lame runs 0.12 above its shape top so it (and its declared region, which the poke check honours up
         # to y1 when capped) covers the dome of the upper arm (arm top y 0.80) instead of stopping at 0.74
-        c.wrap(I, yb, yt + (PAULDRON_CROWN if k == 0 else 0.0), rows=4 + (1 if k == 0 else 0), cols=cols, t=0.09,
+        c.wrap(I, yb, yt + (PAULDRON_CROWN if k == 0 else 0.0), rows=4 + (1 if k == 0 else 0), cols=cols, t=t,
                emb=0.05, cap_top=(k == 0), shape=sh)
         if k:  # rolled rim at the lower edge of the lower lames
-            c.wrap(D, yb - 0.03, yb + 0.05, rows=2, cols=cols, t=0.13, emb=0.07, shape=sh, check=False)
+            c.wrap(D, yb - 0.03, yb + 0.05, rows=2, cols=cols, t=rim_t, emb=0.07, shape=sh, check=False)
     for reg in c.regions:  # the torso side is covered by the torso/mantle layers, not claimed by the pauldron
         reg["mask"] = lambda y, a: abs(ov.adiff(a, -90.0 * ox)) > 50.0
     surf = vc.Surface(c.geo)
@@ -147,7 +147,7 @@ def hero_pauldron(c, horn=True, rivets=(-42, 0, 42), flare=1.0, cols=16, specs=P
             h = surf.ray(vc.pol(y, a, 3.0), -d)
             if h:
                 p, n = h
-                ellipsoid(c.geo, tuple(p + n * 0.01), (0.07, 0.07, 0.07), D, u=6, v=4)
+                ellipsoid(c.geo, tuple(p + n * 0.01), (rivet_r, rivet_r, rivet_r), D, u=6, v=4)
     h = surf.ray((ox * 0.1, 3.0, 0.0), (0, -1, 0)) if horn else None
     if h:
         p, n = h
@@ -790,13 +790,14 @@ def cross_picks(slots):
 class HeroLibrary(ov.Library):
     """ov.Library whose open-slot options do not depend on what a recipe wears: one mesh per option and body part."""
 
-    def __init__(self, fits, slots):
+    def __init__(self, fits, slots, body_base=None):
         super().__init__(fits)
         self.slots, self.open = slots, open_styles(slots)
         self.options = {}  # (style, part) -> Module
         # styles of the head and shoulder groups touch no other open slot below them: they keep the plain fit (ov.Library)
         self.solo = {n for n, s in self.open.items() if group_of(s) != "legs"}
         self.base_of = {o: s["options"][0] for s in slots if "body" in s for o in s["options"][1:]}
+        self.base_of.update(body_base or {})  # paint variants of a body (same mesh, other materials): garments fit the base
         self.fixed, self.seen_env = {}, {}
 
     def uncut(self, items):
@@ -1291,7 +1292,7 @@ def kit_qa(lib, race, preset, report=False):
     skin = kit_skin_qa([i for i in alone + subs if i.group == "legs"])
     errors += pair_errs + vis_errs
     for i in insts:
-        shod = i.recipe["picks"].get("footwear") != "foot_wraps"
+        shod = i.recipe["picks"].get("footwear") != "foot_wraps" and not race.get("bareLegs", lambda picks: False)(i.recipe["picks"])
         n = sum(r["visibleFaces"] for r in skin[i.id].values())
         if shod and n:
             errors.append(f"{i.id}: {n} skin faces visible on lower legs/feet although boots are worn: {skin[i.id]}")
@@ -1347,7 +1348,7 @@ def kit_spec(lib, race):
                 for st, _, side in (e.partition(":") for e in option_mods(s, o)):
                     mods.update({m.slot: m.id for m in sorted(lib.modules.values(), key=lambda m: m.id) if m.style == st
                                  and m.kind != "body" and (not side or vc.split_part(m.part)[1] == side)})
-                opts.append({"option": o, "description": s["descriptions"][o], "styles": option_mods(s, o),
+                opts.append({"option": o or "none", "description": s["descriptions"][o], "styles": option_mods(s, o),
                              "excludesSlots": [], "modules": mods})
         for o in s["options"] if not opts else ():
             if o is None:
@@ -1453,14 +1454,14 @@ RACES = {
 # else is an error. The hand wrist ball is the kit's 0.2 half ball (orc_body.JOINT_BALLS-style), which the orc hand does
 # not contain: hands.py (scale 1, authored for the orc wrist) checks its own wrist_ball_r 0.12 half ball and passes it.
 _WRIST_REASON = ("orc-specific: the orc hand is built around a wrist ball of r 0.12 (hands.py wrist_ball_r), which "
-                 "hands.py's own check contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball is wider "
-                 "than the orc wrist, so the hand does not contain it. Hands stay at scale 1, so it is not changed.")
+                 "hands.py's own check contains (handQa.ownWristBall, 0 outside); the shared 0.2 half ball reaches below "
+                 "the taper from the wrist into the palm, so the hand does not contain all of it. Hands stay at scale 1, so it is not changed.")
 ACCEPTED_FINDINGS = [
     {"id": "orc-hand-wrist-ball-left", "kind": "jointBall", "module": "body.LeftHand.hero_grip",
-     "attachment": "LeftWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 41,
+     "attachment": "LeftWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 20,
      "reason": _WRIST_REASON},
     {"id": "orc-hand-wrist-ball-right", "kind": "jointBall", "module": "body.RightHand.hero_grip",
-     "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 37,
+     "attachment": "RightWristRigAttachment", "radius": 0.2, "mode": "half-Y", "samples": 76, "maxOutside": 20,
      "reason": _WRIST_REASON},
 ]
 # Failures that could not be fixed: named, capped, listed in the spec as unresolved (never dropped). None for the orc.
@@ -1495,6 +1496,8 @@ def build_recipe(race, preset, bare=False):
     body = {gen: hbd.style_name(race["proportions"]) for gen in hbd.BUILDERS}
     body.update(preset["body"])
     body.update(body_for(race["slots"], preset["picks"]))
+    if "bodyFor" in race:  # paint variants of the body that follow other picks (the human underwear base)
+        body.update(race["bodyFor"](preset["picks"]))
     rc = {"id": preset["id"] + ("_bare" if bare else ""), "name": preset["name"], "bodyType": race["bodyType"],
           "skin": preset["skin"], "recolor": preset["recolor"], "body": body, "mods": [] if bare else mods_for(race["slots"], preset["picks"])}
     return rc
@@ -1593,6 +1596,108 @@ def hero_joint_ball_qa(lib, race_key):
     return results, errors, accepted, unresolved
 
 
+# --------------------------------------------------------------------------- forearm to hand transition
+WRIST_MIN_COVER = 0.90      # hand width and depth at the arm end, as a share of the forearm end
+WRIST_NECK_DROP = 0.90      # a section below this share of BOTH sides' maxima is a neck
+WRIST_NECK_REACH = 0.14     # studs below the arm end that are searched for a neck
+WRIST_BENDS = (-76, -35, 35, 76)
+WRIST_TOL = 0.004           # studs a resting hand vertex may stand off the forearm
+WRIST_BENT_TOL = 0.02       # the same for the joint region of a bent wrist
+WRIST_NOTCH = 0.80          # reach on the outer side of the bend, as a share of the smaller of its two ends
+# outline in 0.02 slices below the arm end (hands.wrist_profile); the bounding-box checks cannot see these
+WRIST_FLANK = 0.60          # grip, wide wrists: rear depth beside the handle channel, share of the depth at the arm end
+WRIST_FLANK_MIN_A = 0.20    # below this wrist half X (elves) the channel leaves no flank to measure
+WRIST_LIP = 0.015           # the rear-most point recedes at most this much per slice (ledge, chopped stump)
+WRIST_STEP = 0.0165         # the +X outline grows at most this much per slice (slab, knob)
+
+
+def _reach(solids, origin, d, step=0.004, limit=0.6):
+    r = 0.0
+    while r < limit and any(s.inside(origin + d * (r + step)) for s in solids):
+        r += step
+    return r
+
+
+def wrist_fit_qa(lib, race_key, poses, wrist_end):
+    """Per side at final size, in the hand part frame: at the arm end (last full ring of the forearm) the hand covers the
+    forearm and does not stand outside it, its sections have no neck below, and with the wrist bent (about X and Z) the
+    carpal end neither leaves the forearm nor opens a notch on the outer side. Returns (rows, errors)."""
+    rows, errors = [], []
+    row = hbd.PROPORTIONS[race_key]["lowerArm"]
+    st = hbd.style_name(race_key)
+    for side, pose in zip(("Right", "Left"), poses):
+        arm_mod = next(m for m in lib.modules.values() if m.kind == "body" and m.part == f"{side}LowerArm" and m.style == st)
+        hand = lib.modules[f"body.{side}Hand.{hand_style(pose)}"].geo
+        # always the final size: the hand is not scaled, the forearm is (bodyScale), also without ballsAtScale
+        scale = Vector(hbd.PROPORTIONS[race_key]["bodyScale"].get("LowerArm", (1.0, 1.0, 1.0)))
+        att = f"{side}WristRigAttachment"
+        pivot = ov.RIG.att(f"{side}Hand", att)
+        shift = pivot - vc.vmul(scale, ov.RIG.att(arm_mod.part, att))
+        arm = arm_mod.geo.mapped(lambda v: vc.vmul(scale, v) + shift)
+        end = row["rows"][-1][0] * scale.y + shift.y
+        bottom = row["bottom"] * scale.y + shift.y
+        label = f"wrist fit {side}Hand.{pose}"
+        a_w, a_d = hbd.size_at(arm, end)
+        cover = []
+        for y in (end, bottom):
+            size = hbd.size_at(hand, y) or (0.0, 0.0)
+            cover.append((size[0] / a_w, size[1] / a_d))
+        cover_w, cover_d = min(c[0] for c in cover), min(c[1] for c in cover)
+        if min(cover_w, cover_d) < WRIST_MIN_COVER:
+            errors.append(f"{label}: covers only {cover_w:.3f} x {cover_d:.3f} of the forearm end (< {WRIST_MIN_COVER})")
+        arm_solid = ob.Solid(arm)
+        arm_tree = BVHTree.FromPolygons([tuple(v) for v in arm.verts], [tuple(f) for f in arm.faces])
+        off = lambda v: 0.0 if arm_solid.inside(v) else arm_tree.find_nearest(v)[3]  # noqa: E731
+        outside = max((off(v) for v in hand.verts if v.y >= end), default=0.0)
+        if outside > WRIST_TOL:
+            errors.append(f"{label}: hand stands {outside:.4f} studs outside the forearm above the arm end")
+        secs = []
+        for k in range(int(WRIST_NECK_REACH / 0.01) + 1):
+            secs.append(hbd.size_at(hand, end - 0.01 * k) or (0.0, 0.0))
+        necks = []
+        for axis, name in ((0, "width"), (1, "depth")):
+            vals = [q[axis] for q in secs]
+            for k in range(1, len(vals) - 1):
+                if vals[k] < WRIST_NECK_DROP * min(max(vals[:k]), max(vals[k + 1:])):
+                    necks.append((name, round(end - 0.01 * k, 3), round(vals[k], 3)))
+        if necks:
+            errors.append(f"{label}: neck below the arm end {necks[:4]}")
+        joint = [v for v in hand.verts if (v - pivot).length <= min(wrist_end) + 0.01]  # the carpal end
+        worst_out, worst_notch = 0.0, 9.0
+        for axis in ("X", "Z"):
+            for deg in WRIST_BENDS:
+                rot = Matrix.Rotation(math.radians(deg), 3, axis)
+                bent = hand.mapped(lambda v: pivot + rot @ (v - pivot))
+                for v in joint:
+                    q = pivot + rot @ (v - pivot)
+                    if q.y > end:
+                        worst_out = max(worst_out, off(q))
+                swing = rot @ Vector((0.0, -1.0, 0.0))
+                outer = -Vector((swing.x, 0.0, swing.z)).normalized()
+                solids = (arm_solid, ob.Solid(bent))
+                reach = [_reach(solids, pivot, Matrix.Rotation(math.radians(deg * k / 8), 3, axis) @ outer)
+                         for k in range(9)]
+                worst_notch = min(worst_notch, min(reach) / max(min(reach[0], reach[-1]), 1e-6))
+        if worst_out > WRIST_BENT_TOL:
+            errors.append(f"{label}: bent wrist pokes {worst_out:.4f} studs through the forearm")
+        if worst_notch < WRIST_NOTCH:
+            errors.append(f"{label}: bent wrist opens a notch (reach {worst_notch:.3f} of the sides)")
+        profile = hands.wrist_profile(hand, end, wrist_end[0])
+        if pose == "grip" and wrist_end[0] >= WRIST_FLANK_MIN_A and profile["flank"] < WRIST_FLANK:
+            errors.append(f"{label}: hollow beside the handle channel (flank {profile['flank']:.3f} < {WRIST_FLANK})")
+        if profile["lip"] > WRIST_LIP:
+            errors.append(f"{label}: ledge or lip at the rear (recedes {profile['lip']:.4f} per slice)")
+        if profile["step"] > WRIST_STEP:
+            errors.append(f"{label}: step in the back-of-hand outline (+X grows {profile['step']:.4f} per slice)")
+        rows.append({"part": f"{side}Hand", "pose": pose, "armEndY": round(end, 4), "forearmEndStuds": vc.r4((a_w, a_d)),
+                     "cover": vc.r4((cover_w, cover_d), 3), "outsideStuds": round(outside, 4), "necks": len(necks),
+                     "bentOutsideStuds": round(worst_out, 4), "bentNotchRatio": round(worst_notch, 3),
+                     "rearLipStuds": round(profile["lip"], 4), "plusXStepStuds": round(profile["step"], 4),
+                     **({"flankRatio": round(profile["flank"], 3)}
+                        if pose == "grip" and wrist_end[0] >= WRIST_FLANK_MIN_A else {})})
+    return rows, errors
+
+
 def kit_relaxation_report(lib, race_key):
     """Every hero joint ball smaller or less X-stretched than the shared kit's (orc_body.JOINT_BALLS), with what the
     KIT value would measure on the hero's own part (outside/samples), plus the rows the hero adds."""
@@ -1678,7 +1783,8 @@ def hero_skin_qa(insts, zone_style, covered_arms=False, bare_torso=None):
     ray from the face centre along any of 160 lattice directions on its outer side that are not steeper than 12 degrees
     below the horizon (every camera the previews use sits level or above) may leave the assembled character. Looking up
     from below under the flared lower rim is NOT judged. covered_arms: the race's arms are cloth (body row "sleeves"), so
-    having no skin face to test is the expected result.
+    having no skin face to test is the expected result (a function of the instance for a race whose arms are bare under
+    some picks: a character with no shoulder piece goes through bare_shoulder_rows, which demands arm skin).
     bare_torso {style: reason}: RULE FOR A BARE CHEST. A character wearing one of these styles shows torso skin by design, so
     (1) the torso faces are not required to be hidden, (2) the arm faces under each worn shoulder piece still are, exactly as
     above, and (3) what stays bare must be closed and really bare: every shoulder without a piece passes bare_shoulder_rows and
@@ -1736,7 +1842,8 @@ def hero_skin_qa(insts, zone_style, covered_arms=False, bare_torso=None):
                 if row["visibleFaces"]:
                     errors.append(f"{inst.id}: {row['visibleFaces']}/{row['checkedFaces']} skin faces of {part} are "
                                   f"visible in the {zone.key} zone (e.g. {row['visibleAt'][:3]})")
-        if not (zones or bare) or not (rows or covered_arms):
+        covered = covered_arms(inst) if callable(covered_arms) else covered_arms
+        if not (zones or bare) or not (rows or covered):
             errors.append(f"{inst.id}: skin visibility check had no pauldron zone or no skin face to test")
         rep[inst.id] = rows
     return rep, errors
@@ -1906,7 +2013,7 @@ def main():
     if errs:
         raise SystemExit("recipe validation failed:\n" + "\n".join(errs))
     fits = ov.build_fits()
-    lib = HeroLibrary(fits, race["slots"])
+    lib = HeroLibrary(fits, race["slots"], race.get("bodyBase"))
     kit_rcs = [] if args.bare_body else kit_recipes(race, race["presets"][0])
     kit_errs = ov.validate_recipes(kit_rcs)
     if kit_errs:
@@ -1923,6 +2030,10 @@ def main():
         if w["outside"]:
             errors.append(f"hands.py own wrist ball {w['radius']} ({pose}) not contained ({w['outside']}): the "
                           "accepted wrist findings would lose their reason")
+    wrist_fit, wrist_errors = wrist_fit_qa(lib, race["proportions"], poses, race["hands"]["wrist_end"])
+    errors += wrist_errors
+    for r in wrist_fit:
+        print("WRIST-FIT", r)
     relaxed, added = kit_relaxation_report(lib, race["proportions"])
     body_errs, body_rows = hero_body_qa(lib, race["proportions"])
     errors += body_errs
@@ -1977,6 +2088,7 @@ def main():
                                         "perInstance": skin_rep},
           "pokeToleranceStuds": vc.POKE_TOL, "jointBalls": balls,
           "jointBallRelaxationsVsKit": relaxed, "jointBallsAddedByHero": added,
+          "wristFit": {"minCover": WRIST_MIN_COVER, "bendsDeg": list(WRIST_BENDS), "sides": wrist_fit},
           "handQa": {"race": race["hands"]["race"], "pose": race["handPose"], "errors": hand_report["errors"],
                      "warnings": hand_report["warnings"],
                      "ownWristBall": own_wrists[poses[0]] if poses[0] == poses[1] else own_wrists,
@@ -2026,7 +2138,8 @@ def hero_body_spec(spec, lib, insts, race, rc):
     reference part box: patches the module rows and the body-type table, adds spec['heroBody']."""
     parts = {}
     for part in vc.PARTS:
-        m = next(m for m in lib.modules.values() if m.kind == "body" and m.part == part)
+        mods = [m for m in lib.modules.values() if m.kind == "body" and m.part == part]
+        m = next((m for m in mods if m.style == hbd.style_name(race["proportions"])), mods[0]) if race.get("bodyBase") else mods[0]
         lo, hi = m.geo.bbox()
         centre, size = (lo + hi) / 2, hi - lo
         atts = {k: Vector(v[:3]) for k, v in ov.RIG.attachments(part).items()}

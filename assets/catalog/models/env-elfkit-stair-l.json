@@ -1,0 +1,16 @@
+{
+  "id": "env-elfkit-stair-l",
+  "summary": "Spiral stair L, three steps with stringer and rail.",
+  "category": "structure",
+  "realms": [
+    "elf"
+  ],
+  "tags": [
+    "elfkit",
+    "kit",
+    "modular",
+    "stair"
+  ],
+  "ids": [],
+  "notes": "Pivot: in the frame of the builder's outward(angle, radius, y): +Y (glTF -Z) points away from the trunk; angle 35 + 3 k * 8.2857, radius R, y = 3 k (k = 0 to 10). Placement rules: docs/ELF-KIT.md. Built only: not imported, uploaded or placed."
+}

@@ -64,10 +64,10 @@ return {
 			},
 		},
 		LeftHand = {
-			size = { 0.5312, 0.6299, 0.6693 },
+			size = { 0.5308, 0.7928, 0.6723 },
 			attachments = {
-				LeftWristRigAttachment = { 0.0145, 0.2552, 0.0809 },
-				LeftGripAttachment = { 0.0145, -0.0348, 0.0809 },
+				LeftWristRigAttachment = { 0.0143, 0.1738, 0.0794 },
+				LeftGripAttachment = { 0.0143, -0.1162, 0.0794 },
 			},
 		},
 		RightUpperArm = {
@@ -86,10 +86,10 @@ return {
 			},
 		},
 		RightHand = {
-			size = { 0.5312, 0.6299, 0.6693 },
+			size = { 0.5308, 0.7928, 0.6723 },
 			attachments = {
-				RightWristRigAttachment = { -0.0145, 0.2552, 0.0809 },
-				RightGripAttachment = { -0.0145, -0.0348, 0.0809 },
+				RightWristRigAttachment = { -0.0143, 0.1738, 0.0794 },
+				RightGripAttachment = { -0.0143, -0.1162, 0.0794 },
 			},
 		},
 		LeftUpperLeg = {
@@ -165,7 +165,7 @@ return {
 			kind = "skin",
 			tint = "skin",
 			offset = { 0.0, 0.0, 0.0 },
-			size = { 0.5312, 0.6299, 0.6693 },
+			size = { 0.5308, 0.7928, 0.6723 },
 			triangles = 1200,
 		},
 		body__dwarf__RightUpperArm__skin = {
@@ -189,7 +189,7 @@ return {
 			kind = "skin",
 			tint = "skin",
 			offset = { 0.0, 0.0, 0.0 },
-			size = { 0.5312, 0.6299, 0.6693 },
+			size = { 0.5308, 0.7928, 0.6723 },
 			triangles = 1200,
 		},
 		body__dwarf__LeftLowerLeg__skin = {
@@ -658,8 +658,8 @@ return {
 		outfit__forgemaster__LeftLowerArm__fixed = {
 			part = "LeftLowerArm",
 			kind = "fixed",
-			offset = { -0.0538, -0.1834, -0.0003 },
-			size = { 0.8619, 0.4416, 0.9831 },
+			offset = { -0.0538, -0.1796, -0.0003 },
+			size = { 0.8619, 0.434, 0.9831 },
 			triangles = 716,
 		},
 		outfit__hearthguard__LeftLowerArm__fixed = {
@@ -679,8 +679,8 @@ return {
 		outfit__journeyman__LeftLowerArm__fixed = {
 			part = "LeftLowerArm",
 			kind = "fixed",
-			offset = { -0.0538, -0.1834, -0.0003 },
-			size = { 0.8619, 0.4416, 0.9831 },
+			offset = { -0.0538, -0.1796, -0.0003 },
+			size = { 0.8619, 0.434, 0.9831 },
 			triangles = 716,
 		},
 		outfit__prospector__LeftLowerArm__fixed = {
@@ -756,8 +756,8 @@ return {
 		outfit__forgemaster__RightLowerArm__fixed = {
 			part = "RightLowerArm",
 			kind = "fixed",
-			offset = { 0.0538, -0.1834, -0.0003 },
-			size = { 0.8618, 0.4416, 0.9831 },
+			offset = { 0.0538, -0.1796, -0.0003 },
+			size = { 0.8618, 0.434, 0.9831 },
 			triangles = 716,
 		},
 		outfit__hearthguard__RightLowerArm__fixed = {
@@ -777,8 +777,8 @@ return {
 		outfit__journeyman__RightLowerArm__fixed = {
 			part = "RightLowerArm",
 			kind = "fixed",
-			offset = { 0.0538, -0.1834, -0.0003 },
-			size = { 0.8618, 0.4416, 0.9831 },
+			offset = { 0.0538, -0.1796, -0.0003 },
+			size = { 0.8618, 0.434, 0.9831 },
 			triangles = 716,
 		},
 		outfit__prospector__RightLowerArm__fixed = {

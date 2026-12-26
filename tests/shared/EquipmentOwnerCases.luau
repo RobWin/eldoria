@@ -1076,7 +1076,8 @@ local cases: { Case } = {
 				expect(not string.find(server, needle, 1, true), "server names " .. needle)
 			end
 			local _, binds = string.gsub(server, 'Instance.new%("BindableFunction"%)', "")
-			expect(binds == 3, "three BindableFunctions")
+			-- The fourth is the Studio-only test enemy spawn of the weapon picker.
+			expect(binds == 4, "four BindableFunctions")
 			expect(
 				string.find(port, "function Port.weaponAllowed(player, itemId)", 1, true),
 				"Port.weaponAllowed"

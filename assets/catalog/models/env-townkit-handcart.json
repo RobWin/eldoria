@@ -1,0 +1,17 @@
+{
+  "id": "env-townkit-handcart",
+  "summary": "Hand cart with two spoked wheels, hay sacks and a barrel.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "kit",
+    "modular",
+    "prop",
+    "stall",
+    "townkit"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the bed, wheels on the ground, handles towards -X. Plan and placement rules: docs/TOWN-KIT.md. Built only: not imported, uploaded or placed."
+}

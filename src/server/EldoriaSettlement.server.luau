@@ -65,7 +65,7 @@ end
 
 local chest = nil
 
--- ===== Hideout wiring (slice B2; session-only, Studio purchases only) =====
+-- ===== Hideout wiring (slice B2; session-only, stages are paid with materials and gold, never Robux) =====
 -- The allocator exists before the world is read: fixed ids "plot-N". buildChest resolves their positions later; an
 -- id without a position is not offered (reserve answers nil = 'no-plot').
 local plotAllocator = HideoutPlots.new(HideoutPlots.slotCandidates())
@@ -150,7 +150,11 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 		return player.UserId
 	end,
 	canPurchase = function()
-		return HideoutRules.canPurchase(placeBoot, RunService:IsStudio())
+		return HideoutRules.canPurchase(placeBoot)
+	end,
+	-- Shown by the crafting panel only; the craft gate asks the session itself (Port.setWorkbenchLevel below).
+	workbenchChanged = function(player, level)
+		player:SetAttribute("EldoriaWorkbenchLevel", level)
 	end,
 	grid = function(_player, stage)
 		local w, h = Hideout.grid(stage)
@@ -169,6 +173,9 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 	changed = function(player, stage, plot)
 		builder.changed(player, stage, plot) -- direct and non-yielding; it pcalls and warns its own errors
 		hideoutChanged:Fire(player, stage, plot)
+		-- State based quest objective (build a campfire): emitted for every announced stage of campfire or
+		-- higher, also an import; nothing is remembered here. Below campfire the port emits nothing.
+		Port.buildStage(player, stage)
 	end,
 	-- Live tuning (epic #1): capacity of a NEW section, from the GLOBAL snapshot. setStage later sets W*H.
 	stashCapacity = function()
@@ -255,6 +262,17 @@ local session = SettlementSession.new(Settlement, ItemData.Get, {
 		warn(text)
 	end,
 })
+
+-- Recipes with a workbenchLevel. Without this (a realm, or an early stop of this script) they stay refused.
+Port.setWorkbenchLevel(session.workbenchLevel)
+-- The stage a quest with a build objective reads when it starts (a realm never gets here, so it never emits).
+Port.setBuildStage(session.stage)
+
+-- Studio-only test save of the hub (ADR 0028); no other place hands the session out.
+local StudioTestSave = require(script.Parent.StudioTestSave)
+if StudioTestSave.isActive(RunService:IsStudio(), placeBoot.role) then
+	StudioTestSave.provide({ session = session })
+end
 
 -- [player] = { view = last state sent, queued }; created only by the prompt.
 local watched = {}
@@ -419,8 +437,9 @@ openStash = function(player, position)
 	)
 end
 
--- Plots: parts tagged HomePlot at least 96 studs wide, in PlotId order. Only in Studio and only when there is none,
--- a few code-made 96x96 fallback plots beside the chest. Positions only; release and re-reserve live in the session.
+-- Plots: parts tagged HomePlot at least 96 studs wide, in PlotId order. Without them, in Studio or in a hub that has no
+-- HomePlot at all (HideoutRules.useFallbackPlots), a few code-made 96x96 fallback plots in a row on the +Z side of the
+-- chest, 110 studs apart. Positions only; release and re-reserve live in the session.
 local function resolvePlots()
 	local parts, list = {}, {}
 	for _, part in CollectionService:GetTagged("HomePlot") do
@@ -439,7 +458,7 @@ local function resolvePlots()
 		plotPositions["plot-" .. order] = parts[index].Position
 		plotGround["plot-" .. order] = parts[index].Position.Y + parts[index].Size.Y / 2
 	end
-	if #picked == 0 and RunService:IsStudio() and chest ~= nil then
+	if chest ~= nil and HideoutRules.useFallbackPlots(placeBoot, RunService:IsStudio(), #parts, #picked) then
 		for i = 1, 4 do
 			local part = Instance.new("Part")
 			part.Name = "FallbackHomePlot" .. i
@@ -454,6 +473,7 @@ local function resolvePlots()
 			part.Parent = workspace
 			plotPositions["plot-" .. i] = part.Position
 			plotGround["plot-" .. i] = part.Position.Y + part.Size.Y / 2
+			print("[Eldoria] fallback home plot " .. i .. " at " .. tostring(part.Position))
 		end
 	end
 end
