@@ -373,6 +373,20 @@ Source: `tools/gen/icons` (Blender), output `assets/ui/item-icons/<Item>.png` (2
 | WoodenSword | `rbxassetid://98226454897875` | `assets/ui/item-icons/WoodenSword.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
 | WyvernScale | `rbxassetid://76265825311873` | `assets/ui/item-icons/WyvernScale.png` | Loaded in Studio (PreloadAsync 98/98, 2026-12-25); moderation checked: Arrow only |
 
+## UI frame images (2D nine-slice art, uploaded 2026-12-26)
+
+Source: `tools/gen/ui` (Blender), output `assets/ui/frames/<name>.png`, slice margins in `tools/gen/ui/slices.json`. Uploaded 2026-12-26 by the owner (user 12232298137, Open Cloud, Image); moderation Approved. Licence: Eldoria Source-Available License; AI-assisted own work, ownership not legally reviewed, no commercial release before review. Ids are set in `UiFrameImages.IMAGES`. Seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen.
+
+| Frame | Asset id | Source PNG | Status |
+|---|---|---|---|
+| banner | `rbxassetid://94239398270585` | `assets/ui/frames/banner.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| button | `rbxassetid://92224905539033` | `assets/ui/frames/button.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| panel | `rbxassetid://118872566259929` | `assets/ui/frames/panel.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| parchment | `rbxassetid://123052281979457` | `assets/ui/frames/parchment.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| slot | `rbxassetid://94606523131904` | `assets/ui/frames/slot.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| tab | `rbxassetid://105275983457880` | `assets/ui/frames/tab.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+| window | `rbxassetid://72702991762093` | `assets/ui/frames/window.png` | Approved (2026-12-26); seen in Studio on desktop size (local test build, 2026-12-26); hover/press, small screens, and the later track-colour and cost-label fixes not yet seen |
+
 ## Wildlife models v1 (2026-12-25)
 
 Uploaded as Model assets through Open Cloud under user 12232298137 with the owner's approval. Own work, generated from

@@ -229,6 +229,219 @@ local CATALOG: { [string]: { [string]: string } } = {
 	},
 	["hideout.grid_title"] = { en = "Chest grid ({stacks} stacks)", de = "Truhenraster ({stacks} Stapel)" },
 
+	-- Settlement window (EldoriaSettlement, issue #2): tabs, lists, workbench cards, hideout rows.
+	["settle.title"] = { en = "Settlement", de = "Siedlung" },
+	["settle.tab.stash"] = { en = "Chest", de = "Lager" },
+	["settle.tab.bench"] = { en = "Workbench", de = "Werkbank" },
+	["settle.tab.hideout"] = { en = "Hideout", de = "Versteck" },
+	["settle.close"] = { en = "Close", de = "Schließen" },
+	["settle.take"] = { en = "Take", de = "Nehmen" },
+	["settle.store"] = { en = "Store", de = "Einlagern" },
+	["settle.amount"] = { en = "Amount", de = "Menge" },
+	["settle.amount_all"] = { en = "All", de = "Alle" },
+	["settle.chest_title"] = {
+		en = "Chest ({stacks}/{capacity} stacks)",
+		de = "Truhe ({stacks}/{capacity} Stapel)",
+	},
+	["settle.bag_title"] = { en = "Inventory (can be stored)", de = "Inventar (einlagerbar)" },
+	["settle.unavailable"] = { en = "Not available", de = "Nicht verfügbar" },
+	["settle.chest_empty"] = { en = "The chest is empty.", de = "Die Truhe ist leer." },
+	["settle.bag_empty"] = { en = "Nothing to store.", de = "Nichts zum Einlagern." },
+	["settle.store_disabled"] = {
+		en = "Storing is disabled outside Studio.",
+		de = "Einlagern ist außerhalb von Studio gesperrt.",
+	},
+	["settle.no_answer"] = {
+		en = "No answer from the server. Please reopen the chest.",
+		de = "Keine Antwort vom Server. Bitte öffne die Truhe neu.",
+	},
+	["settle.not_loaded"] = {
+		en = "Your inventory is not loaded yet.",
+		de = "Dein Inventar ist noch nicht geladen.",
+	},
+	["settle.level_line"] = { en = "Workbench level {level}/{max}", de = "Werkbank Stufe {level}/{max}" },
+	["settle.level_card"] = { en = "Level {level}", de = "Stufe {level}" },
+	["settle.level_done"] = { en = "unlocked", de = "freigeschaltet" },
+	["settle.level_next"] = { en = "Next", de = "Als Nächstes" },
+	["settle.level_locked"] = { en = "Locked", de = "Gesperrt" },
+	["settle.basic_recipes"] = { en = "Basic recipes", de = "Grundrezepte" },
+	["settle.upgrade_title"] = { en = "Upgrade to level {level}", de = "Ausbau auf Stufe {level}" },
+	["settle.upgrade"] = { en = "Upgrade workbench", de = "Werkbank ausbauen" },
+	["settle.bench_max"] = { en = "Highest level reached.", de = "Höchste Stufe erreicht." },
+	["settle.hideout_header"] = { en = "Your hideout grows", de = "Dein Versteck wächst" },
+	["settle.cells"] = { en = "{count} stash cells", de = "{count} Lagerfelder" },
+	["settle.stage_built"] = { en = "Stands on your plot", de = "Steht auf deinem Grundstück" },
+	["settle.stage_later"] = { en = "Build the previous stage first", de = "Erst die vorige Stufe bauen" },
+	["settle.hideout_hint"] = {
+		en = "Only you can open your hideout chest. Visitors see your camp, not its contents.",
+		de = "Nur du kannst deine Versteck-Truhe öffnen. Besucher sehen dein Lager, aber nicht den Inhalt.",
+	},
+	["settle.missing"] = { en = "Missing: {items}", de = "Es fehlt: {items}" },
+	["settle.msg.deposited"] = { en = "Stored in the chest.", de = "In der Truhe eingelagert." },
+	["settle.msg.withdrawn"] = { en = "Taken from the chest.", de = "Aus der Truhe genommen." },
+	["settle.msg.upgraded"] = { en = "Workbench upgraded!", de = "Werkbank ausgebaut!" },
+	["settle.msg.replayed"] = { en = "Already done.", de = "Schon erledigt." },
+	["settle.msg.partial"] = {
+		en = "Only part of the items could be moved.",
+		de = "Nur ein Teil der Gegenstände konnte bewegt werden.",
+	},
+	["settle.msg.busy"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
+	["settle.msg.rate-limited"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
+	["settle.msg.travelling"] = {
+		en = "The chest is locked while you are travelling.",
+		de = "Die Truhe ist auf Reisen gesperrt.",
+	},
+	["settle.msg.not-loaded"] = {
+		en = "Your inventory is not loaded yet.",
+		de = "Dein Inventar ist noch nicht geladen.",
+	},
+	["settle.msg.dead"] = {
+		en = "You cannot do that while dead.",
+		de = "Das geht nicht, solange du tot bist.",
+	},
+	["settle.msg.out-of-range"] = {
+		en = "You are too far away from the chest.",
+		de = "Du bist zu weit von der Truhe entfernt.",
+	},
+	["settle.msg.unknown-item"] = {
+		en = "That item does not exist.",
+		de = "Diesen Gegenstand gibt es nicht.",
+	},
+	["settle.msg.invalid-quantity"] = { en = "Invalid amount.", de = "Ungültige Menge." },
+	["settle.msg.stale-revision"] = {
+		en = "The chest has changed. Please try again.",
+		de = "Die Truhe hat sich geändert. Bitte versuche es noch einmal.",
+	},
+	["settle.msg.deposit-not-enabled"] = {
+		en = "This item cannot be stored (only secured loot is allowed).",
+		de = "Das kann nicht eingelagert werden (nur gesicherte Beute).",
+	},
+	["settle.msg.insufficient-inventory"] = {
+		en = "You do not have enough of that.",
+		de = "Du hast nicht genug davon.",
+	},
+	["settle.msg.insufficient-stash"] = {
+		en = "The chest does not hold that many.",
+		de = "So viele sind nicht in der Truhe.",
+	},
+	["settle.msg.insufficient-material"] = {
+		en = "You lack the materials for that.",
+		de = "Dir fehlen dafür die Materialien.",
+	},
+	["settle.msg.stash-full"] = { en = "The chest is full.", de = "Die Truhe ist voll." },
+	["settle.msg.no-plot"] = {
+		en = "No free plot is available right now.",
+		de = "Gerade ist kein freies Grundstück verfügbar.",
+	},
+	["settle.msg.op-id-reused"] = {
+		en = "That request was already used.",
+		de = "Diese Anfrage wurde schon benutzt.",
+	},
+	["settle.msg.stage-skip"] = {
+		en = "Build the previous stage first.",
+		de = "Baue zuerst die vorige Stufe.",
+	},
+	["settle.msg.stage-duplicate"] = { en = "You already have that.", de = "Das hast du schon." },
+	["settle.msg.invalid-stage"] = { en = "That stage does not exist.", de = "Diese Stufe gibt es nicht." },
+	["settle.msg.max-level"] = {
+		en = "The workbench is already at its highest level.",
+		de = "Die Werkbank hat schon die höchste Stufe.",
+	},
+	["settle.msg.inventory-full"] = {
+		en = "Inventory full. Nothing was taken.",
+		de = "Inventar voll. Es wurde nichts genommen.",
+	},
+	["settle.msg.remove-failed"] = {
+		en = "The items could not be removed. Nothing was changed.",
+		de = "Die Gegenstände konnten nicht entfernt werden. Nichts wurde geändert.",
+	},
+	["settle.msg.grant-failed"] = {
+		en = "The items could not be handed over. Nothing was changed.",
+		de = "Die Gegenstände konnten nicht übergeben werden. Nichts wurde geändert.",
+	},
+	["settle.msg.upgrade-failed"] = {
+		en = "Upgrade failed. Your materials were returned.",
+		de = "Ausbau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+	},
+	["settle.msg.purchase-failed"] = {
+		en = "Building failed. Your materials were returned.",
+		de = "Bau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+	},
+	["settle.msg.unverified"] = {
+		en = "The result could not be checked. Please look at your inventory.",
+		de = "Das Ergebnis konnte nicht geprüft werden. Bitte sieh in dein Inventar.",
+	},
+
+	-- Quest log (EldoriaQuests, issue #2).
+	["quests.title"] = { en = "Quests", de = "Aufgaben" },
+	["quests.count"] = { en = "Quests ({done}/{total})", de = "Aufgaben ({done}/{total})" },
+	["quests.close"] = { en = "Close", de = "Schließen" },
+	["quests.empty"] = { en = "No quests yet.", de = "Noch keine Aufgaben." },
+	["quests.reward"] = { en = "Reward", de = "Belohnung" },
+	["quests.hint"] = { en = "L closes this window", de = "L schließt dieses Fenster" },
+	["quests.status.pending"] = { en = "Not started", de = "Nicht begonnen" },
+	["quests.status.active"] = { en = "In progress", de = "Läuft" },
+	["quests.status.ready"] = { en = "Complete", de = "Abgeschlossen" },
+	["quests.status.done"] = { en = "Done", de = "Erledigt" },
+	["quests.verb.kill"] = { en = "Defeat {target}", de = "{target} besiegen" },
+	["quests.verb.craft"] = { en = "Craft {target}", de = "{target} herstellen" },
+	["quests.verb.gather"] = { en = "Gather {target}", de = "{target} sammeln" },
+	["quests.verb.use"] = { en = "Use {target}", de = "{target} benutzen" },
+	["quests.verb.build"] = { en = "Build {target}", de = "{target} bauen" },
+	["quests.verb.other"] = { en = "Do {target}", de = "{target} erledigen" },
+	["quests.target.Goblin"] = { en = "Goblin", de = "Goblins" },
+	["quests.target.Campfire"] = { en = "Campfire", de = "Lagerfeuer" },
+	["quests.goblin_trouble.name"] = { en = "Goblin Trouble", de = "Goblin-Ärger" },
+	["quests.goblin_trouble.desc"] = {
+		en = "Goblins raid the Greenvale paths. Defeat three of them.",
+		de = "Goblins überfallen die Wege von Greenvale. Besiege drei von ihnen.",
+	},
+	["quests.gathering_supplies.name"] = { en = "Gathering Supplies", de = "Vorräte sammeln" },
+	["quests.gathering_supplies.desc"] = {
+		en = "Gather wood and stone for the settlement.",
+		de = "Sammle Holz und Stein für die Siedlung.",
+	},
+	["quests.first_blade.name"] = { en = "First Blade", de = "Die erste Klinge" },
+	["quests.first_blade.desc"] = {
+		en = "Craft a wooden sword from four pieces of wood.",
+		de = "Stelle ein Holzschwert aus vier Stück Holz her.",
+	},
+	["quests.leather_cap.name"] = { en = "Leather Cap", de = "Lederkappe" },
+	["quests.leather_cap.desc"] = {
+		en = "Craft a leather cap at the workbench. The recipe needs workbench level 2: upgrade it in the settlement chest first.",
+		de = "Stelle an der Werkbank eine Lederkappe her. Das Rezept braucht Werkbank Stufe 2: Baue sie zuerst in der Siedlung aus.",
+	},
+	["quests.make_camp.name"] = { en = "Make Camp", de = "Lager aufschlagen" },
+	["quests.make_camp.desc"] = {
+		en = "Build a campfire on your hideout plot in the settlement. A tent or a house counts too.",
+		de = "Baue ein Lagerfeuer auf deinem Grundstück in der Siedlung. Ein Zelt oder ein Haus zählt auch.",
+	},
+
+	-- Item names (display only; the id stays the key everywhere else). Without an entry the ItemData name is shown.
+	["item.Wood"] = { en = "Wood", de = "Holz" },
+	["item.Stone"] = { en = "Stone", de = "Stein" },
+	["item.IronOre"] = { en = "Iron Ore", de = "Eisenerz" },
+	["item.Herb"] = { en = "Glowfern", de = "Leuchtfarn" },
+	["item.WolfPelt"] = { en = "Wolf Pelt", de = "Wolfspelz" },
+	["item.Elderwood"] = { en = "Elderwood", de = "Ältestenholz" },
+	["item.Moonpetal"] = { en = "Moonpetal", de = "Mondblüte" },
+	["item.Glowcap"] = { en = "Glowcap", de = "Leuchtkappe" },
+	["item.BanditCoin"] = { en = "Gold", de = "Gold" },
+	["item.WoodenSword"] = { en = "Wooden Sword", de = "Holzschwert" },
+	["item.StoneAxe"] = { en = "Stone Axe", de = "Steinaxt" },
+	["item.WoodenShield"] = { en = "Wooden Shield", de = "Holzschild" },
+	["item.IronSword"] = { en = "Iron Sword", de = "Eisenschwert" },
+	["item.ElderStaff"] = { en = "Elder Staff", de = "Ältestenstab" },
+	["item.Bandage"] = { en = "Bandage", de = "Verband" },
+	["item.HealingSalve"] = { en = "Healing Salve", de = "Heilsalbe" },
+	["item.MoonSalve"] = { en = "Moon Salve", de = "Mondsalbe" },
+	["item.RepairKit"] = { en = "Repair Kit", de = "Reparaturset" },
+	["item.LeatherCap"] = { en = "Leather Cap", de = "Lederkappe" },
+	["item.LeatherJerkin"] = { en = "Leather Jerkin", de = "Lederwams" },
+	["item.IronHelm"] = { en = "Iron Helm", de = "Eisenhelm" },
+	["item.CopperRing"] = { en = "Copper Ring", de = "Kupferring" },
+	["item.WardAmulet"] = { en = "Ward Amulet", de = "Schutzamulett" },
+
 	-- Character look (EldoriaLookPanel, issue #338).
 	["look.button"] = { en = "Look", de = "Aussehen" },
 	["look.title"] = { en = "Your look", de = "Dein Aussehen" },
@@ -428,6 +641,18 @@ function Loc.format(key: string, args: any, localeId: any): string?
 		return if value == nil then "?" else tostring(value)
 	end)
 	return text
+end
+
+-- Display name of an item: the "item.<id>" text in the player's language, else `fallback` (the ItemData name), else the id.
+function Loc.itemName(itemId: string, fallback: any, localeId: any): string
+	local text = Loc.format("item." .. itemId, nil, localeId)
+	if text ~= nil then
+		return text
+	end
+	if type(fallback) == "string" and fallback ~= "" then
+		return fallback
+	end
+	return itemId
 end
 
 -- A notification as received: a plain string stays as it is, { key, args } is translated. For anything
