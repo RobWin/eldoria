@@ -20,7 +20,7 @@ import wildlife_motion as wm  # noqa: E402
 REPO = HERE.parents[2]
 STEP = 1.0 / 48
 KNEES = ("Knee_FL", "Knee_FR", "Knee_BL", "Knee_BR")
-MAX_ANGLE = 160.0
+MAX_ANGLE = 176.0  # a lying deer folds the forelegs fully (Knee_F -175); was 160
 MAX_STEP = 30.0  # degrees per 1/48 s on any joint axis (fastest: the 14-cycle shake)
 
 
