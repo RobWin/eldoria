@@ -44,6 +44,15 @@ local function start(folder, Eldoria, SpellCastRules)
 	local MeleeAnimator = require(script.Parent:WaitForChild("MeleeAnimator"))
 	local SpellFxCore = require(script.Parent:WaitForChild("SpellFxCore"))
 	local SpellFxSpells = require(script.Parent:WaitForChild("SpellFxSpells"))
+	local SpellFxTextures = require(script.Parent:WaitForChild("SpellFxTextures"))
+	local SpellEmberDefs = require(Eldoria:WaitForChild("SpellEmberDefs"))
+
+	-- Start loading the ember_lance images now, so the first cast does not show solid squares.
+	local ownIds = {}
+	for _, id in pairs(SpellEmberDefs.ownTextures) do
+		table.insert(ownIds, id)
+	end
+	SpellFxTextures.preload(ownIds)
 
 	local castRemote = folder:WaitForChild(SpellCastRules.CAST_REMOTE)
 	local shownRemote = folder:WaitForChild(SpellCastRules.SHOWN_REMOTE)

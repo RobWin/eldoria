@@ -21,6 +21,7 @@ local EmberDefs = require(Eldoria:WaitForChild("SpellEmberDefs"))
 local Core = require(script.Parent:WaitForChild("SpellFxCore"))
 local ScreenFx = require(script.Parent:WaitForChild("ScreenFx"))
 local Kit = require(script.Parent:WaitForChild("SpellFxKit"))
+local Textures = require(script.Parent:WaitForChild("SpellFxTextures"))
 
 local V3 = Vector3.new
 local NEON = Enum.Material.Neon
@@ -31,7 +32,7 @@ local PI = math.pi
 
 type Ribbon = { a: Attachment, c: Attachment }
 -- A flat textured Beam (two attachments, FaceCamera off): the rune and ring discs. No Decal, no scene light.
-type Disc = { beam: Beam, a: Attachment, c: Attachment }
+type Disc = { beam: Beam, a: Attachment, c: Attachment, texture: string }
 type Piece =
 	{ part: Part, pos: Vector3, vel: Vector3, axis: Vector3, spin: number, life: number, size: number }
 
@@ -70,7 +71,7 @@ local function addDisc(entry: Core.Entry, parent: BasePart, name: string, textur
 	beam.Transparency = NumberSequence.new(1)
 	beam.Parent = parent
 	table.insert(entry.toggles, beam)
-	return { beam = beam, a = a, c = c }
+	return { beam = beam, a = a, c = c, texture = textureId }
 end
 
 -- Beam geometry (measured in Studio): with FaceCamera off the ribbon LENGTH runs from attachment to attachment and its
@@ -95,6 +96,10 @@ local function poseFacing(disc: Disc, half: number, angle: number, offset: numbe
 end
 
 local function discAlpha(disc: Disc, transparency: number)
+	-- A texture still loading would show as a solid square: stay invisible until it is ready.
+	if not Textures.isReady(disc.texture) then
+		transparency = 1
+	end
 	disc.beam.Transparency = NumberSequence.new(math.clamp(transparency, 0, 1))
 end
 
@@ -125,6 +130,12 @@ function SpellFxEmber.rig(b: any, d: any)
 	for textureKey, id in pairs(EmberDefs.ownTextures) do
 		sprites[textureKey] = id
 	end
+	-- Lazy fallback: the cast script preloads at start; a no-op when every id was already started.
+	local ownIds: { string } = {}
+	for _, id in pairs(EmberDefs.ownTextures) do
+		table.insert(ownIds, id)
+	end
+	Textures.preload(ownIds)
 	local groups = Kit.buildEmitters(b, spec.emitters, hosts, sprites, { "cast", "flight" })
 	local cast: { Kit.RateEmitter } = groups.rate.cast or {}
 	local flameOn: { Kit.RateEmitter } = groups.rate.flight or {}
@@ -162,7 +173,7 @@ function SpellFxEmber.rig(b: any, d: any)
 	local tailAt = lanceAttachment("LanceTail")
 	local midAt = lanceAttachment("LanceMid")
 	local tipAt = lanceAttachment("LanceTip")
-	type LanceBeam = { beam: Beam, mult: number, fromTail: boolean, alpha: number }
+	type LanceBeam = { beam: Beam, mult: number, fromTail: boolean, alpha: number, texture: string }
 	local lanceBeams: { LanceBeam } = {}
 	local layers = {
 		{ name = "LanceShell", mult = lz.shellWidth, texture = "", color = b.pal.glow, alpha = 0.55 },
@@ -193,10 +204,13 @@ function SpellFxEmber.rig(b: any, d: any)
 			beam.Transparency = NumberSequence.new(1)
 			beam.Parent = body
 			table.insert(entry.toggles, beam)
-			table.insert(
-				lanceBeams,
-				{ beam = beam, mult = layer.mult, fromTail = half == 1, alpha = layer.alpha }
-			)
+			table.insert(lanceBeams, {
+				beam = beam,
+				mult = layer.mult,
+				fromTail = half == 1,
+				alpha = layer.alpha,
+				texture = layer.texture,
+			})
 		end
 	end
 	-- cf = the body frame (tip at its origin, the lance runs back along +Z); grow = overall size (may overshoot);
@@ -220,6 +234,9 @@ function SpellFxEmber.rig(b: any, d: any)
 			end
 			item.beam.Width0 = if item.fromTail then 0 else w
 			item.beam.Width1 = if item.fromTail then w else 0
+			if item.texture ~= "" and not Textures.isReady(item.texture) then
+				alpha = 1 -- the untextured shell and core are never gated
+			end
 			item.beam.Transparency = NumberSequence.new(alpha)
 		end
 	end

@@ -703,6 +703,7 @@ local clientWorldSubject = {
 		SoundDefs = loadPure("src/shared/Eldoria/SoundDefs.luau", "SoundDefs"),
 		SpearThrow = loadPure("src/shared/Eldoria/SpearThrow.luau", "SpearThrow"),
 		SpellCastContexts = spellCastContexts,
+		SpellEmberDefs = loadPure("src/shared/Eldoria/SpellEmberDefs.luau", "SpellEmberDefs"),
 		SpellCastRules = spellCastRules,
 		SpellCatalog = spellCatalog,
 		SpellPoseData = spellPoseData,

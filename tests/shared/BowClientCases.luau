@@ -596,6 +596,14 @@ local function casting(s: any, withRemotes: boolean?): (any, any, any)
 			return tip
 		end,
 	})
+	world.preloaded = {}
+	addScript("SpellFxTextures", {
+		preload = function(ids: { string })
+			for _, id in ipairs(ids) do
+				table.insert(world.preloaded, id)
+			end
+		end,
+	})
 	addScript("SpellFxSpells", {
 		playSpell = function(id: string, context: any)
 			table.insert(world.effects, { id = id, context = context })

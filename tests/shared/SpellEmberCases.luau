@@ -771,6 +771,64 @@ add("world: without groundY the muzzle sigil follows the tip; lance glow beams d
 	w.Spells.stopAll()
 end)
 
+-- Textured beams stay invisible until their image has loaded (else they show as solid squares); shell and core never wait.
+local function expectTexturedState(w: any, visible: boolean, label: string)
+	for _, name in ipairs({ "LanceGlowBack", "LanceGlowFront", "RuneFeetDisc", "RuneTipDisc" }) do
+		local beam = findPart(w, name)
+		expect(beam ~= nil, label .. ": " .. name .. " exists")
+		expect((alphaOf(beam) < 1) == visible, label .. ": " .. name .. " visible == " .. tostring(visible))
+	end
+	for _, name in ipairs({ "LanceShellBack", "LanceShellFront", "LanceCoreBack", "LanceCoreFront" }) do
+		expect(alphaOf(findPart(w, name)) < 1, label .. ": " .. name .. " is not gated")
+	end
+end
+
+add("world: textured beams wait for the preload (pending), then show", function(s)
+	local w = s.makeWorld()
+	w.contentMode = "Pending"
+	newLance(w, { groundY = 0, seed = 5 })
+	for _ = 1, 5 do
+		w.step(1 / 60)
+	end
+	expectTexturedState(w, false, "pending")
+	w.finishLoads("Success")
+	w.step(1 / 60)
+	expectTexturedState(w, true, "loaded")
+	w.Spells.stopAll()
+	expectClean(w, "pending preload")
+end)
+
+add("world: textured beams stay invisible when the preload fails; shell and core still show", function(s)
+	local w = s.makeWorld()
+	w.contentMode = "Failure"
+	local _, state = newLance(w, { groundY = 0, seed = 5 })
+	for _ = 1, 5 do
+		w.step(1 / 60)
+	end
+	expectTexturedState(w, false, "failed")
+	expect(runToImpact(w, state), "arrives")
+	w.Spells.stopAll()
+	expectClean(w, "failed preload")
+end)
+
+add("world: every texture id is preloaded once and the temporary instances are destroyed", function(s)
+	local w = s.makeWorld()
+	newLance(w, { groundY = 0, seed = 5 })
+	w.step(1 / 60)
+	newLance(w, { groundY = 0, seed = 6 })
+	w.step(1 / 60)
+	expect((w.created.Decal or 0) == #(function()
+		local ids = {}
+		for _, id in pairs(s.ember.ownTextures) do
+			table.insert(ids, id)
+		end
+		return ids
+	end)(), "one temporary Decal per own texture, no retry")
+	expect(w.Textures.isReady(s.ember.ownTextures.glowTex), "the glow texture is ready")
+	w.Spells.stopAll()
+	expectClean(w, "preload once")
+end)
+
 add(
 	"lance length: starts short, charges below the body gap, continuous at release, capped in flight",
 	function(s)

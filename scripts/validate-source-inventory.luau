@@ -279,6 +279,7 @@ local expected = {
 	"src/client/SpellFxSpells.luau",
 	"src/client/SpellFxKit.luau",
 	"src/client/SpellFxEmber.luau",
+	"src/client/SpellFxTextures.luau",
 	"src/client/SpellFxBolts.luau",
 	"src/client/SpellFxGround.luau",
 	"src/client/SpellFxWards.luau",
