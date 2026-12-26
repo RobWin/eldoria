@@ -1254,9 +1254,11 @@ def vine_texture(seed):
                 if abs(dd) < 1.0:
                     aa = clamp01((1.0 - abs(dd)) * hw + 0.5)
                     lit = 0.45 + 0.28 * math.sqrt(1.0 - dd * dd) - 0.16 * dd
-                    tex = 0.80 + 0.40 * nz.noise(px * 0.10 + s * 7.0, py * 0.55)
+                    wx_ = (px + 0.5) / n
+                    ux = wx_ * 12.0
+                    tex = 0.80 + 0.40 * ((1.0 - wx_) * nz.noise(ux + s * 7.0, py * 0.55) + wx_ * nz.noise(ux - 12.0 + s * 7.0, py * 0.55))
                     knot = 0.08 * math.sin((px / n) * math.tau * 9.0 + s)
-                    v = (lit + knot) * tex * (1.0 if z > 0 else 0.78)
+                    v = (lit + knot) * tex * (0.78 + 0.22 * smooth((z + 0.3) / 0.6))
                     best.append((z, v, aa))
             best.sort(reverse=True)
             a = 0.0
@@ -1302,8 +1304,53 @@ def bark_texture(seed):
 # ---- runes (512, stamped lines)
 
 
+class RuneCanvas(Canvas):
+    """Ground-rune canvas: bolder lines, no filled discs, tight glow that is cut to exactly 0 away from the lines."""
+
+    BOLD = 1.3
+    CUT = 0.5
+
+    def seg(self, x0, y0, x1, y1, h0, h1=None, **kw):
+        if h1 is None:
+            h1 = h0
+        super().seg(x0, y0, x1, y1, h0 * self.BOLD + 0.35, h1 * self.BOLD + 0.35, **kw)
+
+    def ring(self, cx, cy, rad, half, *a, **kw):
+        super().ring(cx, cy, rad, half * self.BOLD + 0.35, *a, **kw)
+
+    def disc(self, cx, cy, r, body=0.5, rim=0.95, val=1.0, glow=0.0):
+        super().disc(cx, cy, r, body=0.0, rim=rim, val=val, glow=0.0)
+
+    def rows(self, edge=False, life=1.0, circ=True):
+        n = self.n
+        out = []
+        core, glow = self.core, self.glow
+        cut = self.CUT
+        for py in range(n):
+            row = bytearray()
+            yy = ((py + 0.5) / n) * 2.0 - 1.0
+            for px in range(n):
+                i = py * n + px
+                c = core[i]
+                g = (glow[i] - cut) / (1.0 - cut)
+                if g < 0.0:
+                    g = 0.0
+                if c < 0.03:
+                    c = 0.0
+                a = 1.0 - (1.0 - c) * (1.0 - g * 0.8)
+                if a < 0.02:
+                    row += TRANSPARENT_W
+                    continue
+                xx = ((px + 0.5) / n) * 2.0 - 1.0
+                a *= 1.0 - smooth((math.hypot(xx, yy) - 0.975) / 0.02)
+                v = (c + g * 0.85) / (c + g)
+                row += grey(v, a * life)
+            out.append(bytes(row))
+        return out
+
+
 def _rune_canvas():
-    return Canvas(RUNE), RUNE / 2.0
+    return RuneCanvas(RUNE), RUNE / 2.0
 
 
 def _pt(c, radius, ang):
