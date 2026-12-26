@@ -2132,10 +2132,10 @@ local cases: { Case } = {
 				["251657030"] = true,
 				-- Figure roster models (own work), only in src/server/FigureLibrary.luau; recorded in
 				-- assets/catalog/roblox-asset-ids.md, "Race roster".
-				["109647793131260"] = true, -- roster_orc
-				["123326976255521"] = true, -- roster_dwarf_v2
-				["112943993004804"] = true, -- roster_elf_m
-				["136130870064193"] = true, -- roster_elf_f
+				["79877553203088"] = true, -- roster_orc
+				["88036136419175"] = true, -- roster_dwarf
+				["118658669717351"] = true, -- roster_elf_m
+				["100093920669602"] = true, -- roster_elf_f
 				["108215826874491"] = true, -- wildlife creatures-deer-v1 fur, assets/catalog/roblox-asset-ids.md
 				["131860023049659"] = true, -- wildlife creatures-deer-v1 fur2, assets/catalog/roblox-asset-ids.md
 				["116036412937194"] = true, -- wildlife creatures-roedeer-v1 fur, assets/catalog/roblox-asset-ids.md
@@ -2159,7 +2159,7 @@ local cases: { Case } = {
 				["111552405147288"] = true, -- wildlife creatures-roedeer-v1, assets/catalog/roblox-asset-ids.md
 				["103674516194980"] = true, -- wildlife creatures-rabbit-v1, assets/catalog/roblox-asset-ids.md
 				["81354793632023"] = true, -- wildlife creatures-wolf-v1, assets/catalog/roblox-asset-ids.md
-				["118775841628654"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
+				["74918127671778"] = true, -- kit_dwarf (own work), "Dwarf modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
