@@ -145,7 +145,7 @@ local function restoreHidden(character: any, defs: any)
 end
 
 -- The uploaded mesh of the item on its limb, in studs. False = not loaded or no such limb: the primitives are built.
-local function buildMesh(character: any, item: any, meshOf: any, model: any): boolean
+local function buildMesh(character: any, item: any, defs: any, meshOf: any, model: any): boolean
 	local fit = item.spec.mesh
 	local limb = fit and meshOf and character:FindFirstChild(fit.attachTo)
 	if not limb or not limb:IsA("BasePart") then
@@ -162,7 +162,7 @@ local function buildMesh(character: any, item: any, meshOf: any, model: any): bo
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
-	local c0 = CFrame.Angles(0, 0, math.rad(fit.rollDeg))
+	local c0 = CFrame.Angles(0, 0, math.rad(defs.shieldRoll(character:GetAttribute("RaceId"))))
 		* CFrame.new(fit.offset.x, fit.offset.y, fit.offset.z)
 	part.CFrame = limb.CFrame * c0
 	local weld = Instance.new("Weld")
@@ -182,7 +182,7 @@ local function buildSlot(character: any, item: any, defs: any, sizeFrom: any?, m
 	model:SetAttribute("Slot", item.slot)
 	model:SetAttribute("ItemId", item.itemId)
 	model:SetAttribute("EldoriaArmorVisual", true)
-	if buildMesh(character, item, meshOf, model) then
+	if buildMesh(character, item, defs, meshOf, model) then
 		return model
 	end
 	local spec = item.spec

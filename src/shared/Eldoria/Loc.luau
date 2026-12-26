@@ -32,6 +32,7 @@ local CATALOG: { [string]: { [string]: string } } = {
 		en = "in the backpack, could not be equipped",
 		de = "im Rucksack, konnte nicht angelegt werden",
 	},
+	["picker.limit"] = { en = "enemy limit reached", de = "Gegnerlimit erreicht" },
 	["picker.not_loaded"] = { en = "your data is still loading", de = "deine Daten laden noch" },
 	["picker.refused"] = { en = "refused by the server", de = "vom Server abgelehnt" },
 	["picker.requested"] = { en = "sent", de = "gesendet" },

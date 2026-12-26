@@ -92,18 +92,18 @@ local function newInventory(s: any, capacity: number): any
 			inv.put(id)
 			return true, nil
 		end,
-		equipArrived = function(_: any, slot: string, id: string)
+		equip = function(_: any, instanceId: string, slot: string): (boolean, string?)
 			local occupant = inv.worn[slot]
 			local held = inv.held and s.items[inv.held]
-			if
-				inv.noEquip
-				or (occupant and not isStarter(occupant.itemId))
-				or (slot == "offhand" and held and held.twoHanded)
-			then
-				return false
+			if inv.noEquip or (slot == "offhand" and held and held.twoHanded) then
+				return false, "not_allowed"
+			end
+			-- swapRoom: free cells the displaced piece needs beyond the one the new piece leaves
+			if occupant and inv.swapRoom and capacity - #inv.grid < inv.swapRoom then
+				return false, "full"
 			end
 			for index, stack in ipairs(inv.grid) do
-				if stack.itemId == id then
+				if stack.instanceId == instanceId then
 					table.remove(inv.grid, index)
 					if occupant then
 						table.insert(
@@ -111,11 +111,19 @@ local function newInventory(s: any, capacity: number): any
 							{ itemId = occupant.itemId, instanceId = occupant.instanceId, count = 1 }
 						)
 					end
-					inv.worn[slot] = { slot = slot, itemId = id, instanceId = stack.instanceId }
-					return true
+					inv.worn[slot] = { slot = slot, itemId = stack.itemId, instanceId = stack.instanceId }
+					return true, nil
 				end
 			end
-			return false
+			return false, "not_found"
+		end,
+		heldPiece = function()
+			for _, slot in ipairs({ "weapon1", "weapon2", "offhand" }) do
+				if inv.worn[slot] and inv.worn[slot].itemId == inv.held then
+					return inv.worn[slot]
+				end
+			end
+			return nil
 		end,
 		publish = function()
 			inv.published += 1
@@ -156,15 +164,17 @@ local function newServer(s: any, isStudio: boolean): any
 		end,
 	}
 	local spawned, given = {}, {}
+	local spawnAnswer = { code = "requested" }
 	local storage: any = {
 		WaitForChild = function(): any
 			return { Invoke = function() end }
 		end,
 		FindFirstChild = function(_: any, name: string): any
-			eq(name, s.picker.SPAWN_EVENT, "event name")
+			eq(name, s.picker.SPAWN_FUNCTION, "function name")
 			return {
-				Fire = function(_: any, _player: any, action: string)
+				Invoke = function(_: any, _player: any, action: string): string
 					table.insert(spawned, action)
+					return spawnAnswer.code
 				end,
 			}
 		end,
@@ -194,14 +204,14 @@ local function newServer(s: any, isStudio: boolean): any
 		["Eldoria/CooldownGate"] = s.gate,
 		["Eldoria/ItemData"] = { Items = s.items },
 		["Eldoria/RangedWeapon"] = {
-			AMMO_ATTRIBUTE = "EldoriaTestAmmo",
+			AMMO_ATTRIBUTES = { bow = "EldoriaTestArrow", crossbow = "EldoriaTestBolt" },
 		},
 		HandTools = {},
 		EldoriaSurvivorCorePort = world.port,
 	}, "test picker server")
 	env.script = s.fakes.node({ "EldoriaTestPicker" })
 	s.load(SERVER, env)
-	world.made, world.given, world.spawned = made, given, spawned
+	world.made, world.given, world.spawned, world.spawnAnswer = made, given, spawned, spawnAnswer
 	if made[1] then
 		local player = s.fakes.newPlayer("Tester")
 		player.Character = s.fakes.newCharacter(s.fakes.newHumanoid())
@@ -362,6 +372,40 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "test picker: full, refused grant and a failed equip keep the piece in hand",
+		run = function(s)
+			for _, fail in ipairs({ "full", "refused", "equip" }) do
+				for _, id in ipairs({ "IronSword", "ShieldElfLeaf" }) do
+					local inv, give = setup(s, if fail == "full" then 1 else 4)
+					inv.wear("weapon2", "ElderStaff")
+					inv.wear("offhand", "WoodenShield")
+					inv.held = "ElderStaff"
+					inv.put("Wood")
+					inv.refuse, inv.noEquip = fail == "refused", fail == "equip"
+					local label = fail .. " " .. id
+					eq(select(2, give(id)), if fail == "equip" then "in_backpack" else fail, label)
+					eq(inv.held, "ElderStaff", label .. " held")
+					eq(inv.worn.weapon2.itemId, "ElderStaff", label .. " worn")
+					eq(inv.worn.offhand.itemId, "WoodenShield", label .. " shield")
+				end
+			end
+		end,
+	},
+	{
+		name = "test picker: a swap without room for the displaced piece evicts and tries again",
+		run = function(s)
+			local inv, give = setup(s, 3)
+			inv.wear("weapon2", "ElderStaff")
+			inv.put("AxeOrcWar")
+			inv.put("Wood")
+			inv.swapRoom = 1
+			eq(select(2, give("IronSword")), "held", "code")
+			eq(inv.worn.weapon2.itemId, "IronSword", "worn")
+			eq(inv.count("ElderStaff") + inv.count("AxeOrcWar"), 0, "displaced dropped, room made")
+			eq(inv.count("Wood"), 1, "others stay")
+		end,
+	},
+	{
 		name = "test picker: ammunition is filled up to 99, never beyond",
 		run = function(s)
 			local inv, give = setup(s, 3)
@@ -401,16 +445,20 @@ local cases: { Case } = {
 			eq(later("IronSword"), "closed", "travelling")
 			world.closed = false
 			eq(later("dummy"), "requested", "enemy")
-			eq(table.concat(world.spawned, " "), "dummy", "event")
+			eq(table.concat(world.spawned, " "), "dummy", "function")
+			world.spawnAnswer.code = "limit"
+			eq(later("attacker"), "limit", "the answer of the spawn is passed on")
 			world.player.Character.humanoid.Health = 0
 			eq(later("IronSword"), "dead", "dead")
 			eq(table.concat(world.given, " "), "IronSword", "one grant in all")
-			eq(world.player:GetAttribute("EldoriaTestAmmo"), nil, "no ammunition chosen")
+			eq(world.player:GetAttribute("EldoriaTestArrow"), nil, "no ammunition chosen")
 			world.player.Character.humanoid.Health = 100
 			eq(later("WarArrow"), "held", "ammunition")
-			eq(world.player:GetAttribute("EldoriaTestAmmo"), "WarArrow", "chosen")
+			eq(world.player:GetAttribute("EldoriaTestArrow"), "WarArrow", "chosen")
+			eq(later("CrossbowBolt"), "held", "bolt")
+			eq(world.player:GetAttribute("EldoriaTestBolt"), "CrossbowBolt", "bolt chosen")
 			later("IronSword")
-			eq(world.player:GetAttribute("EldoriaTestAmmo"), "WarArrow", "a weapon keeps the choice")
+			eq(world.player:GetAttribute("EldoriaTestArrow"), "WarArrow", "a bolt or weapon keeps the arrow")
 		end,
 	},
 	{
@@ -448,7 +496,7 @@ local cases: { Case } = {
 			local main = s.read("src/server/EldoriaServer.server.luau")
 			local gate =
 				string.find(main, 'if game:GetService("RunService"):IsStudio() then\n', 1, true) :: number
-			local event = string.find(main, '"' .. s.picker.SPAWN_EVENT .. '"', 1, true) :: number
+			local event = string.find(main, '"' .. s.picker.SPAWN_FUNCTION .. '"', 1, true) :: number
 			assert(gate and event and gate < event, "enemy event behind the Studio check")
 			eq(string.find(string.sub(main, gate, event), "\nend\n", 1, true), nil, "inside that block")
 			local readers = {}

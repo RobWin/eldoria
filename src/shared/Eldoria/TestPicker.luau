@@ -3,7 +3,9 @@
 	Studio-only weapon picker (docs/WEAPON-ITEM-DESIGN.md, "Weapon picker"): what can be picked and how a pick is given.
 	Pure: every effect is injected. Wiring: src/server/EldoriaTestPicker.server.luau (checks every request again) and
 	src/client/EldoriaTestPicker.client.luau (panel, sends only an id). The catalogue comes from ItemData, so no item is
-	named here. A pick makes room by DELETING catalogue weapons and shields from the backpack: test sessions only.
+	named here. Before the grant a pick DELETES copies of the same id from the backpack and, when there is no room, other
+	catalogue weapons and shields there (also if the grant is then refused): test sessions only. The piece in the hand
+	and the worn pieces stay until the new one is equipped.
 	REMOVE the picker before issue #12 enables save writes.
 ]]
 
@@ -17,7 +19,9 @@ export type Deps = {
 	fitCount: (player: any, itemId: string) -> number,
 	owned: (player: any) -> { [string]: number },
 	addUpTo: (player: any, itemId: string, count: number) -> number,
-	equipArrived: (player: any, slot: string, itemId: string) -> boolean,
+	-- Atomic swap with a backpack stack; on false nothing changed (code "full": the displaced piece does not fit).
+	equip: (player: any, instanceId: string, slot: string) -> (boolean, string?),
+	heldPiece: (player: any) -> Piece?, -- the worn piece whose Tool is in the hand
 	-- Canonical all-or-nothing grant that also updates the client.
 	grant: (player: any, itemId: string, count: number) -> (boolean, string?),
 	publish: (player: any) -> (), -- sends the current inventory and lets the Tools follow
@@ -28,7 +32,7 @@ export type Deps = {
 local TestPicker = {}
 
 TestPicker.REMOTE = "EldoriaTestPicker" -- client -> server: (id); server -> client: (ok, code, id)
-TestPicker.SPAWN_EVENT = "EldoriaTestSpawnEnemy" -- ServerStorage BindableEvent: (player, action)
+TestPicker.SPAWN_FUNCTION = "EldoriaTestSpawnEnemy" -- ServerStorage BindableFunction: (player, action) -> code
 TestPicker.KEY = "U" -- Enum.KeyCode name
 TestPicker.MIN_INTERVAL = 0.3
 TestPicker.MAX_ID_LENGTH = 64
@@ -59,6 +63,7 @@ TestPicker.CODES = table.freeze({
 	"closed",
 	"full",
 	"refused",
+	"limit",
 })
 
 -- isStudio = RunService:IsStudio(). Strict boolean: a live server never gets the picker.
@@ -189,8 +194,7 @@ function TestPicker.give(
 	end
 
 	local slot = if entry.kind == "shield" then "offhand" else "weapon2"
-	deps.unequipTools(player) -- a held two-handed weapon blocks the offhand
-	-- An older copy in the backpack would be equipped instead of the new, undamaged one.
+	-- Copies of the same id in the backpack are replaced by the new, undamaged one.
 	for _, instanceId in ipairs(deps.stackIds(player)[id] or {}) do
 		deps.dropStack(player, instanceId, 1)
 	end
@@ -198,22 +202,50 @@ function TestPicker.give(
 		deps.publish(player)
 		return false, "full"
 	end
+	local before = deps.stackIds(player)[id] or {} -- copies that could not be deleted
 	if not deps.grant(player, id, 1) then
 		deps.publish(player)
 		return false, "refused"
 	end
-	clearSlot(deps, entries, player, slot)
+	local granted: string? = nil
+	for _, instanceId in ipairs(deps.stackIds(player)[id] or {}) do
+		if not table.find(before, instanceId) then
+			granted = instanceId
+		end
+	end
+	local held = deps.heldPiece(player)
+	-- A held two-handed weapon blocks the offhand: lowered for the try, taken up again if it fails.
+	local lowered = slot == "offhand"
+		and held ~= nil
+		and entries[held.itemId] ~= nil
+		and entries[held.itemId].twoHanded
+	if lowered then
+		deps.unequipTools(player)
+	end
+	local displaced = wornIn(deps, player, slot)
+	local equipped, why = false, nil
+	if granted then
+		equipped, why = deps.equip(player, granted, slot)
+		while not equipped and why == "full" and evictOne(deps, entries, player, id) do
+			equipped, why = deps.equip(player, granted, slot) -- the displaced piece needs the room
+		end
+	end
+	if not equipped then
+		if lowered and held then
+			deps.hold(player, held)
+		end
+		deps.publish(player)
+		return true, "in_backpack"
+	end
+	-- The displaced piece is in the backpack now. Not in the catalogue = a starter tool: it stays there.
+	if displaced and entries[displaced.itemId] then
+		deps.dropStack(player, displaced.instanceId, 1)
+	end
 	if entry.twoHanded then
 		clearSlot(deps, entries, player, "offhand")
 	end
-	local equipped = deps.equipArrived(player, slot, id)
-	while not equipped and evictOne(deps, entries, player, id) do
-		equipped = deps.equipArrived(player, slot, id) -- a displaced starter tool may need the room
-	end
+	deps.unequipTools(player)
 	deps.publish(player)
-	if not equipped then
-		return true, "in_backpack"
-	end
 
 	local piece = wornIn(deps, player, "weapon2")
 	if entry.kind == "shield" and piece and entries[piece.itemId] and entries[piece.itemId].twoHanded then

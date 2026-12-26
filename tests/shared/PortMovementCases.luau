@@ -1982,7 +1982,7 @@ local cases: { Case } = {
 			local h = started(s, { studio = true })
 			local player = h.join("Archer")
 			local function shoots(weapon: string, chosen: any): any
-				player:SetAttribute("EldoriaTestAmmo", chosen)
+				player:SetAttribute("EldoriaTestArrow", chosen)
 				return h.ammoResolver(player, weapon)
 			end
 			expect(shoots("Shortbow", nil) == "Arrow", "no choice")

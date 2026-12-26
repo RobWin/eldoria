@@ -299,10 +299,11 @@ local function start(drawRemote, releaseRemote, stateRemote, shotRemote)
 
 	-- What this player shoots with the item, by the rule of the server (RangedWeapon.ammoOf).
 	local function ammoOf(owner, item)
+		local attribute = item and RangedWeapon.AMMO_ATTRIBUTES[item.weaponType]
 		return RangedWeapon.ammoOf(
 			ItemData.Items,
 			item,
-			owner and owner:GetAttribute(RangedWeapon.AMMO_ATTRIBUTE)
+			owner and attribute and owner:GetAttribute(attribute)
 		)
 	end
 

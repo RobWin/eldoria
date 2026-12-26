@@ -482,8 +482,10 @@ function Port.startCombat()
 		if bowEnabled and RunService:IsStudio() then
 			-- The ammunition last taken from the Studio-only weapon picker, the only writer of the attribute.
 			combat.setAmmoResolver(function(player, itemId)
-				local chosen = player:GetAttribute(RangedWeapon.AMMO_ATTRIBUTE)
-				return RangedWeapon.ammoOf(ItemData.Items, ItemData.Items[itemId], chosen)
+				local item = ItemData.Items[itemId]
+				local attribute = item and RangedWeapon.AMMO_ATTRIBUTES[item.weaponType]
+				local chosen = if attribute then player:GetAttribute(attribute) else nil
+				return RangedWeapon.ammoOf(ItemData.Items, item, chosen)
 			end)
 		end
 		local combatRemotes = ReplicatedStorage:FindFirstChild("SurvivorCoreRemotes")
@@ -2376,8 +2378,8 @@ local function reportMoved(player, limbo)
 end
 
 -- Sends the current inventory and lets the Tools follow, after direct changes (Studio-only weapon picker).
-function Port.publishInventory(player)
-	reportMoved(player, {})
+function Port.publishInventory(player, limbo)
+	reportMoved(player, limbo or {})
 end
 
 -- Slots of the worn starter units that never travel (see above).

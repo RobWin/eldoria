@@ -43,7 +43,23 @@ local deps = {
 	fitCount = Port.fitCount,
 	owned = Port.owned,
 	addUpTo = Port.addUpTo,
-	equipArrived = Port.equipArrived,
+	equip = function(player, instanceId, slot)
+		local ok, code, limbo = Port.equip(player, instanceId, slot)
+		if next(limbo) ~= nil then
+			Port.publishInventory(player, limbo)
+		end
+		return ok, code
+	end,
+	heldPiece = function(player)
+		local character = player.Character
+		local tool = character and character:FindFirstChildOfClass("Tool")
+		for _, piece in ipairs(if tool then Port.wornPieces(player) else {}) do
+			if HandTools.matches(tool, piece) then
+				return piece
+			end
+		end
+		return nil
+	end,
 	publish = Port.publishInventory,
 	grant = function(player, itemId, count)
 		return grantBridge:Invoke(player, itemId, count) -- the handler never yields
@@ -79,19 +95,26 @@ local function answer(player, id)
 	end
 	local entry = entries[id]
 	if entry == nil then
-		local spawnEvent = ServerStorage:FindFirstChild(TestPicker.SPAWN_EVENT)
-		if not spawnEvent then
+		local spawnFunction = ServerStorage:FindFirstChild(TestPicker.SPAWN_FUNCTION)
+		if not spawnFunction then
 			return false, "refused"
 		end
-		spawnEvent:Fire(player, id)
-		return true, "requested"
+		local called, code = pcall(spawnFunction.Invoke, spawnFunction, player, id)
+		if not called or not table.find(TestPicker.CODES, code) then
+			return false, "refused"
+		end
+		return code == "requested", code
 	end
 	if Port.grantsClosed(player) then
 		return false, "closed"
 	end
 	local ok, code = TestPicker.give(deps, entries, player, entry)
 	if ok and entry.kind == "ammo" then
-		player:SetAttribute(RangedWeapon.AMMO_ATTRIBUTE, id) -- shot from now on by weapons it fits
+		-- One choice for arrows and one for bolts: shot from now on by the weapons it fits.
+		local attribute = RangedWeapon.AMMO_ATTRIBUTES[ItemData.Items[id].ammoFor]
+		if attribute then
+			player:SetAttribute(attribute, id)
+		end
 	end
 	return ok, code
 end

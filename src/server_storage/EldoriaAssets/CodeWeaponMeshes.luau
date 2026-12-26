@@ -81,6 +81,17 @@ local CodeWeaponMeshes: { [string]: Entry } = {
 		gripPosZ = 0.772,
 		weaponType = "staff",
 	},
+	-- The starting mage staff borrows the Moonwood mesh until it has its own (same size and grip).
+	ElderStaff = {
+		meshId = "rbxassetid://130355314152836",
+		size = { x = 0.358, y = 0.419, z = 5.6 },
+		expectedMeshSize = { x = 10.024, y = 11.732, z = 156.8 },
+		expectedMeshSizeAlt = { x = 0.358, y = 0.419, z = 5.6 },
+		ratioTolerance = 0.02,
+		gripPosY = -0.078,
+		gripPosZ = 0.772,
+		weaponType = "staff",
+	},
 	StaffHumanArchmage = {
 		meshId = "rbxassetid://121975932516852",
 		size = { x = 0.991, y = 1.108, z = 6.5 },

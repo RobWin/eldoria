@@ -2105,9 +2105,10 @@ if game:GetService("RunService"):IsStudio() then
 	dummyConfig.Damage = 0
 	dummyConfig.AggroRange = 0
 	local testEnemies = {}
-	local spawnEvent = Instance.new("BindableEvent")
-	spawnEvent.Name = "EldoriaTestSpawnEnemy"
-	spawnEvent.Event:Connect(function(player, action)
+	-- A function, not an event: the picker tells the player the answer (a code of TestPicker.CODES).
+	local spawnFunction = Instance.new("BindableFunction")
+	spawnFunction.Name = "EldoriaTestSpawnEnemy"
+	spawnFunction.OnInvoke = function(player, action)
 		for i = #testEnemies, 1, -1 do
 			if action == "clear" then
 				testEnemies[i]:Destroy()
@@ -2117,16 +2118,16 @@ if game:GetService("RunService"):IsStudio() then
 			end
 		end
 		if action ~= "dummy" and action ~= "attacker" then
-			return
+			return "requested"
 		end
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		if not root then
-			return
+			return "refused"
 		end
 		if #testEnemies >= MAX_TEST_ENEMIES then
 			notify(player, "At most " .. MAX_TEST_ENEMIES .. " test enemies", "red")
-			return
+			return "limit"
 		end
 		local look = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local forward = if look.Magnitude > 0.01 then look.Unit else Vector3.zAxis
@@ -2145,7 +2146,7 @@ if game:GetService("RunService"):IsStudio() then
 		local model = makeEnemy(config, position)
 		if not model then
 			notify(player, "No test enemy: no ground or no model", "red")
-			return
+			return "refused"
 		end
 		if action == "dummy" then
 			local humanoid = model:FindFirstChildOfClass("Humanoid")
@@ -2154,8 +2155,9 @@ if game:GetService("RunService"):IsStudio() then
 			model.HumanoidRootPart.Anchored = true
 		end
 		table.insert(testEnemies, model)
-	end)
-	spawnEvent.Parent = ServerStorage
+		return "requested"
+	end
+	spawnFunction.Parent = ServerStorage
 end
 
 -- Realm places: the loot camps of the run layout (RealmLayout) are populated while players are near

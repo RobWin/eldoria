@@ -4236,7 +4236,7 @@ local cases: { Case } = {
 			local function long(part: any, length: number, label: string)
 				assert(math.abs(part.Size.Z - length) < 1e-3, label .. ": " .. tostring(part.Size.Z))
 			end
-			world.player:SetAttribute("EldoriaTestAmmo", "WarArrow")
+			world.player:SetAttribute("EldoriaTestArrow", "WarArrow")
 			world.button(true)
 			world.state("drawing")
 			world.frame(0.6)
