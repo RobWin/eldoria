@@ -93,6 +93,35 @@
     "tolerance": 0.00588,
     "errors": []
   },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.0402,
+    "widthM": 0.4438,
+    "zCentred": true,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 16,
+        "highestY": -0.0647,
+        "maxHalfWidth": 0.0381
+      }
+    },
+    "partVertices": {
+      "blade": 577,
+      "guard": 514,
+      "grip": 160,
+      "pommel": 210
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
   "notVerified": [
     "Studio import / rendering (orientation, scale, pivot, vertex colours)",
     "collision",

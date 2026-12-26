@@ -1,0 +1,9 @@
+{
+  "id": "eldoria-weapon-toy-longsword-v2",
+  "summary": "Human knight longsword redrawn closely after the owner's RobelioR design sheets: faceted pale steel blade with bright ridge and pyramid tip, winged gold crossguard with a spike over the blade and a faceted blue gem on a rhombus plate, brown wrapped grip, gold pommel with a small blue gem. Painted vertex-colour gradients, no textures. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": ["human"],
+  "tags": ["longsword", "sword", "one-handed", "toy-style", "vertex-colour", "knight", "traced"],
+  "ids": [],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py --only eldoria-weapon-toy-longsword-v2, module tools/gen/traced/longsword_v2.py). Supersedes the flat-colour toy longsword v1. Not uploaded, not imported, not placed, not walk-tested; Studio orientation and vertex colours unverified. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26: silhouette, guard, gem and pommel read well; the guard is compressed to 80 percent of the drawn width (0.448 m cap), grip wraps are rings not diagonal strands, the blade tip lacks the sheet's inner diamond facet; the side view shows the gold spike as a tall plate. Dimension gates pass (see spec dimensionGates). Owner has not accepted the look."
+}

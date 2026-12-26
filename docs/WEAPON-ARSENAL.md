@@ -51,6 +51,8 @@ Traced style (accepted by the owner on 2026-12-26 on the elf sword, the style fo
 the vertex colours are painted gradients (light and shade included), not flat material colours. Same limits: local
 candidate only, not uploaded, not in Studio, not wired.
 
+Layout of the traced swords: `tools/gen/traced_lib.py` holds only reusable primitives (ramps and colour, `Painter` with part tags, `lathe`, FBX export, colour gate, dimension gates, spec writer, `Config`). Each sword is its own module `tools/gen/traced/<name>.py` with `CONFIG` and `build(p)` and its own tables; `tools/gen/build_traced_sword.py -- --only <asset id> [--force]` runs one (`--list` shows all). Every vertex must be tagged blade, guard, grip or pommel. Gates (metres, blade Y, width Z): guard and blade at y >= +0.077 within |z| < 0.087, grip half-width <= 0.06, pommel intrusion into the fist box recorded in the spec (`dimensionGates`), optional two-handed zone at y = -0.14, width <= 0.448 m, < 3000 triangles, predicted `gripPosY` recorded for uncentred single-edged blades. Second piece: `eldoria-weapon-toy-longsword-v2` (module `longsword_v2.py`, Y -0.240/+1.075 m) supersedes toy longsword v1; local candidate only, not uploaded, not in Studio, not wired.
+
 ## Families (shared parametric base shapes)
 
 | Family | Covers |

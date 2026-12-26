@@ -5,5 +5,6 @@
   "realms": ["human"],
   "tags": ["longsword", "sword", "one-handed", "toy-style", "vertex-colour", "knight"],
   "ids": [],
+  "supersededBy": "eldoria-weapon-toy-longsword-v2",
   "notes": "Local candidate (generator tools/gen/build_toy_sword.py, parts in tools/gen/toy_weapon_lib.py). Not uploaded, not imported, not placed, not walk-tested; frame follows longsword v3 but is Studio-unverified. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26: no visible defects, blade is very thin in the side view. Owner has not accepted the look."
 }
