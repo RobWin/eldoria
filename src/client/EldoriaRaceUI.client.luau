@@ -37,7 +37,6 @@ local CreatureFactory = require(ReplicatedStorage.Eldoria.CreatureFactory)
 local EquipmentVisualDefs = require(ReplicatedStorage.Eldoria.EquipmentVisualDefs)
 local RaceSelectLayout = require(ReplicatedStorage.Eldoria.RaceSelectLayout)
 local UiTheme = require(ReplicatedStorage.Eldoria.UiTheme)
-local UiLayout = require(ReplicatedStorage.Eldoria.UiLayout)
 local NavigationIcons = require(ReplicatedStorage.Eldoria.NavigationIcons)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
@@ -68,12 +67,13 @@ end
 local palette = UiTheme.palette
 local GOLD = rgb(palette.accent)
 local GOLD_BRIGHT = Color3.fromRGB(255, 208, 96)
-local BRONZE = rgb(palette.bronze)
-local TEXT = rgb(palette.text)
 local TEXT_DIM = rgb(palette.textDim)
 local NAVY = Color3.fromRGB(22, 30, 66)
 local NAVY_DEEP = Color3.fromRGB(10, 15, 36)
 local NAVY_LIGHT = Color3.fromRGB(36, 48, 100)
+local CREAM = Color3.fromRGB(255, 244, 214)
+local GOLD_FRAME = Color3.fromRGB(206, 160, 76)
+local GOLD_DARK = Color3.fromRGB(120, 76, 20)
 local CAMERA_FOV = 40
 
 -- Procedural clothing parts of CreatureFactory: hidden in the game until armor is equipped.
@@ -252,8 +252,8 @@ hallView.Name = "Hall"
 hallView.Size = UDim2.fromScale(1, 1)
 hallView.BackgroundColor3 = NAVY_DEEP
 hallView.BorderSizePixel = 0
-hallView.Ambient = Color3.fromRGB(170, 160, 150)
-hallView.LightColor = Color3.fromRGB(255, 238, 210)
+hallView.Ambient = Color3.fromRGB(196, 170, 146)
+hallView.LightColor = Color3.fromRGB(255, 228, 184)
 hallView.LightDirection = Vector3.new(-0.35, -0.7, 0.85)
 hallView.Parent = fade
 local hallCamera = Instance.new("Camera")
@@ -311,17 +311,27 @@ selectionImage.BorderSizePixel = 0
 corner(selectionImage, 12)
 stroke(selectionImage, Color3.fromRGB(255, 250, 225), 4, 0)
 
+-- Soft dark backing behind the title, as wide as the card column.
+local titleBacking = Instance.new("Frame")
+titleBacking.Name = "TitleBacking"
+titleBacking.BackgroundColor3 = NAVY_DEEP
+titleBacking.BackgroundTransparency = 0.45
+titleBacking.BorderSizePixel = 0
+titleBacking.Parent = overlay
+corner(titleBacking, 14)
+
 local title = Instance.new("TextLabel")
 title.Name = "Title"
 title.BackgroundTransparency = 1
 title.Text = t("race.title")
-title.TextColor3 = TEXT
+title.TextColor3 = CREAM
 title.Font = Enum.Font.GothamBold
-title.TextXAlignment = Enum.TextXAlignment.Left
+title.TextXAlignment = Enum.TextXAlignment.Center
 title.TextStrokeColor3 = NAVY_DEEP
-title.TextStrokeTransparency = 0.45
+title.TextStrokeTransparency = 0.35
 title.Parent = overlay
 
+-- Ornate divider: two gold lines fading outwards, a diamond in the middle with a small one on either side.
 local divider = Instance.new("Frame")
 divider.Name = "Divider"
 divider.BackgroundTransparency = 1
@@ -329,21 +339,43 @@ divider.Parent = overlay
 for _, side in { -1, 1 } do
 	local line = Instance.new("Frame")
 	line.AnchorPoint = Vector2.new(0.5, 0.5)
-	line.Position = UDim2.new(0.5 + side * 0.25, side * 5, 0.5, 0)
-	line.Size = UDim2.new(0.5, -14, 0, 2)
+	line.Position = UDim2.new(0.5 + side * 0.25, side * 14, 0.5, 0)
+	line.Size = UDim2.new(0.5, -44, 0, 2)
 	line.BackgroundColor3 = GOLD
-	line.BackgroundTransparency = 0.25
 	line.BorderSizePixel = 0
 	line.Parent = divider
+	local fadeOut = Instance.new("UIGradient")
+	fadeOut.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, if side < 0 then 1 else 0),
+		NumberSequenceKeypoint.new(1, if side < 0 then 0 else 1),
+	})
+	fadeOut.Parent = line
+	local dot = Instance.new("Frame")
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(0.5, side * 24, 0.5, 0)
+	dot.Size = UDim2.fromOffset(5, 5)
+	dot.Rotation = 45
+	dot.BackgroundColor3 = GOLD
+	dot.BorderSizePixel = 0
+	dot.Parent = divider
 end
 local gem = Instance.new("Frame")
 gem.AnchorPoint = Vector2.new(0.5, 0.5)
 gem.Position = UDim2.fromScale(0.5, 0.5)
-gem.Size = UDim2.fromOffset(9, 9)
+gem.Size = UDim2.fromOffset(11, 11)
 gem.Rotation = 45
-gem.BackgroundColor3 = GOLD
+gem.BackgroundColor3 = NAVY_DEEP
 gem.BorderSizePixel = 0
 gem.Parent = divider
+stroke(gem, GOLD_BRIGHT, 2, 0)
+local gemCore = Instance.new("Frame")
+gemCore.AnchorPoint = Vector2.new(0.5, 0.5)
+gemCore.Position = UDim2.fromScale(0.5, 0.5)
+gemCore.Size = UDim2.fromOffset(4, 4)
+gemCore.Rotation = 45
+gemCore.BackgroundColor3 = GOLD_BRIGHT
+gemCore.BorderSizePixel = 0
+gemCore.Parent = divider
 
 local figurePlaceholder = Instance.new("TextLabel")
 figurePlaceholder.Name = "FigurePlaceholder"
@@ -358,7 +390,66 @@ figurePlaceholder.Parent = overlay
 -- Elements the gamepad can reach, by RaceSelectLayout id.
 local buttons: { [string]: GuiButton } = {}
 
-local cards = {} -- [raceId] = { button, glow, stroke, badge, portrait, nameLabel, placeholder, index }
+-- Small gold L-shaped ornaments (with a dot) in the four corners of a card.
+local function addCornerOrnaments(card: Frame): { Frame }
+	local pieces: { Frame } = {}
+	local function add(
+		anchorX: number,
+		anchorY: number,
+		cx: number,
+		cy: number,
+		dx: number,
+		dy: number,
+		w: number,
+		h: number,
+		turn: number?
+	)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(anchorX, anchorY)
+		f.Position = UDim2.new(cx, dx, cy, dy)
+		f.Size = UDim2.fromOffset(w, h)
+		f.Rotation = turn or 0
+		f.BackgroundColor3 = GOLD
+		f.BorderSizePixel = 0
+		f.ZIndex = 6
+		f.Parent = card
+		table.insert(pieces, f)
+	end
+	for _, cx in { 0, 1 } do
+		for _, cy in { 0, 1 } do
+			local dx = if cx == 0 then 5 else -5
+			local dy = if cy == 0 then 5 else -5
+			add(cx, cy, cx, cy, dx, dy, 12, 2)
+			add(cx, cy, cx, cy, dx, dy, 2, 12)
+			add(0.5, 0.5, cx, cy, dx, dy, 5, 5, 45)
+		end
+	end
+	return pieces
+end
+
+-- A shield from two rectangles and a turned square: the body above, the point below. Parent is a square.
+local function shieldShape(parent: Frame, grow: number, color: Color3, zIndex: number)
+	local body = Instance.new("Frame")
+	body.AnchorPoint = Vector2.new(0.5, 0)
+	body.Position = UDim2.new(0.5, 0, 0, -grow)
+	body.Size = UDim2.new(1, 2 * grow, 0.46, grow)
+	body.BackgroundColor3 = color
+	body.BorderSizePixel = 0
+	body.ZIndex = zIndex
+	body.Parent = parent
+	corner(body, 4)
+	local point = Instance.new("Frame")
+	point.AnchorPoint = Vector2.new(0.5, 0.5)
+	point.Position = UDim2.fromScale(0.5, 0.44)
+	point.Size = UDim2.new(0.7071, 2 * grow, 0.7071, 2 * grow)
+	point.Rotation = 45
+	point.BackgroundColor3 = color
+	point.BorderSizePixel = 0
+	point.ZIndex = zIndex
+	point.Parent = parent
+end
+
+local cards = {} -- [raceId] = { button, glow, stroke, ornaments, badge, portrait, nameLabel, placeholder, index }
 for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 	local race = RaceData.Get(raceId)
 	local card = Instance.new("TextButton")
@@ -368,28 +459,43 @@ for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 	card.BackgroundColor3 = NAVY
 	card.BorderSizePixel = 0
 	card.Parent = overlay
-	corner(card, 10)
-	local cardStroke = stroke(card, BRONZE, 2, 0.2)
+	corner(card, 8)
+	local cardStroke = stroke(card, GOLD_FRAME, 1.5, 0)
+	local ornaments = addCornerOrnaments(card)
 
-	-- Glow of the picked card: a wider, soft gold ring around the card.
+	-- Glow of the picked card: two soft gold rings around the card, the outer one wider and fainter.
 	local glow = Instance.new("Frame")
 	glow.Name = "Glow"
-	glow.Position = UDim2.fromOffset(-5, -5)
-	glow.Size = UDim2.new(1, 10, 1, 10)
+	glow.Size = UDim2.fromScale(1, 1)
 	glow.BackgroundTransparency = 1
 	glow.Visible = false
+	glow.ZIndex = 0
 	glow.Parent = card
-	corner(glow, 15)
-	stroke(glow, GOLD_BRIGHT, 6, 0.65)
+	for _, ring in
+		{
+			{ grow = 4, radius = 12, thickness = 5, transparency = 0.45 },
+			{ grow = 9, radius = 17, thickness = 9, transparency = 0.8 },
+		}
+	do
+		local frame = Instance.new("Frame")
+		frame.Position = UDim2.fromOffset(-ring.grow, -ring.grow)
+		frame.Size = UDim2.new(1, 2 * ring.grow, 1, 2 * ring.grow)
+		frame.BackgroundTransparency = 1
+		frame.ZIndex = 0
+		frame.Parent = glow
+		corner(frame, ring.radius)
+		stroke(frame, GOLD_BRIGHT, ring.thickness, ring.transparency)
+	end
 
 	-- Live 3D head-and-shoulders picture of the dressed race rig.
 	local portrait = Instance.new("ViewportFrame")
 	portrait.Name = "Portrait"
 	portrait.BackgroundColor3 = NAVY_LIGHT
-	portrait.BackgroundTransparency = 0.1
+	portrait.BackgroundTransparency = 0.5
 	portrait.BorderSizePixel = 0
+	portrait.ZIndex = 1
 	portrait.Parent = card
-	corner(portrait, 8)
+	corner(portrait, 6)
 	lightViewport(portrait)
 	local portraitCamera = Instance.new("Camera")
 	portraitCamera.FieldOfView = CAMERA_FOV
@@ -407,16 +513,20 @@ for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 	placeholder.TextWrapped = true
 	placeholder.Parent = portrait
 
+	-- Name plate: a dark strip with a gold hairline above the name.
 	local plate = Instance.new("Frame")
 	plate.Name = "Plate"
 	plate.BackgroundColor3 = NAVY_DEEP
-	plate.BackgroundTransparency = 0.1
+	plate.BackgroundTransparency = 0.05
 	plate.BorderSizePixel = 0
+	plate.ZIndex = 2
 	plate.Parent = card
+	corner(plate, 6)
 	local plateLine = Instance.new("Frame")
 	plateLine.Size = UDim2.new(1, -16, 0, 1)
-	plateLine.BackgroundColor3 = BRONZE
+	plateLine.BackgroundColor3 = GOLD_FRAME
 	plateLine.BorderSizePixel = 0
+	plateLine.ZIndex = 3
 	plateLine.Parent = plate
 	plateLine.Position = UDim2.fromOffset(8, 0)
 
@@ -426,23 +536,25 @@ for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 	nameLabel.Size = UDim2.new(1, -8, 1, -3)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Text = raceText(raceId, "short", race.Name)
-	nameLabel.TextColor3 = TEXT
+	nameLabel.TextColor3 = CREAM
 	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.ZIndex = 3
 	nameLabel.Parent = plate
 
-	-- Check badge of the picked card: a gold plate with a check drawn from two bars (no font glyph, no image).
+	-- Check badge of the picked card: a gold shield with a check drawn from two bars (no font glyph, no image),
+	-- overlapping the card's top right corner.
 	local badge = Instance.new("Frame")
 	badge.Name = "Badge"
-	badge.BackgroundColor3 = GOLD_BRIGHT
-	badge.BorderSizePixel = 0
+	badge.BackgroundTransparency = 1
 	badge.Visible = false
+	badge.ZIndex = 8
 	badge.Parent = card
-	corner(badge, 8)
-	stroke(badge, Color3.fromRGB(120, 78, 20), 2, 0)
+	shieldShape(badge, 2, GOLD_DARK, 8)
+	shieldShape(badge, 0, GOLD_BRIGHT, 9)
 	for _, bar in
 		{
-			{ size = UDim2.fromScale(0.13, 0.3), center = UDim2.fromScale(0.34, 0.6), rotation = -45 },
-			{ size = UDim2.fromScale(0.13, 0.58), center = UDim2.fromScale(0.58, 0.46), rotation = 45 },
+			{ size = UDim2.fromScale(0.12, 0.26), center = UDim2.fromScale(0.36, 0.43), rotation = -45 },
+			{ size = UDim2.fromScale(0.12, 0.5), center = UDim2.fromScale(0.58, 0.36), rotation = 45 },
 		}
 	do
 		local part = Instance.new("Frame")
@@ -452,6 +564,7 @@ for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 		part.Rotation = bar.rotation
 		part.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		part.BorderSizePixel = 0
+		part.ZIndex = 10
 		part.Parent = badge
 	end
 
@@ -459,6 +572,7 @@ for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 		button = card,
 		glow = glow,
 		stroke = cardStroke,
+		ornaments = ornaments,
 		badge = badge,
 		portrait = portrait,
 		portraitCamera = portraitCamera,
@@ -475,18 +589,47 @@ continueButton.Name = "ContinueButton"
 continueButton.Text = t("race.continue")
 continueButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 continueButton.TextStrokeColor3 = Color3.fromRGB(96, 56, 10)
-continueButton.TextStrokeTransparency = 0.35
+continueButton.TextStrokeTransparency = 0.3
 continueButton.Font = Enum.Font.GothamBold
 continueButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 continueButton.AutoButtonColor = true
 continueButton.BorderSizePixel = 0
 continueButton.Parent = overlay
-corner(continueButton, 12)
+corner(continueButton, 8)
 stroke(continueButton, Color3.fromRGB(150, 96, 22), 3, 0)
 local continueGradient = Instance.new("UIGradient")
-continueGradient.Color = ColorSequence.new(Color3.fromRGB(255, 214, 104), Color3.fromRGB(206, 136, 28))
+continueGradient.Color = ColorSequence.new(Color3.fromRGB(255, 218, 112), Color3.fromRGB(204, 132, 26))
 continueGradient.Rotation = 90
 continueGradient.Parent = continueButton
+-- Ornamented ends: a notch diamond sits on the middle of each end, and a fine light line runs inside the rim.
+local continueInner = Instance.new("Frame")
+continueInner.Name = "InnerLine"
+continueInner.Position = UDim2.fromOffset(5, 5)
+continueInner.Size = UDim2.new(1, -10, 1, -10)
+continueInner.BackgroundTransparency = 1
+continueInner.Parent = continueButton
+corner(continueInner, 5)
+stroke(continueInner, Color3.fromRGB(255, 236, 170), 1, 0.35)
+for _, side in { 0, 1 } do
+	local notch = Instance.new("Frame")
+	notch.Name = "EndNotch"
+	notch.AnchorPoint = Vector2.new(0.5, 0.5)
+	notch.Position = UDim2.fromScale(side, 0.5)
+	notch.Size = UDim2.fromOffset(12, 12)
+	notch.Rotation = 45
+	notch.BackgroundColor3 = GOLD_DARK
+	notch.BorderSizePixel = 0
+	notch.ZIndex = 3
+	notch.Parent = continueButton
+	local notchCore = Instance.new("Frame")
+	notchCore.AnchorPoint = Vector2.new(0.5, 0.5)
+	notchCore.Position = UDim2.fromScale(0.5, 0.5)
+	notchCore.Size = UDim2.fromOffset(5, 5)
+	notchCore.BackgroundColor3 = GOLD_BRIGHT
+	notchCore.BorderSizePixel = 0
+	notchCore.ZIndex = 4
+	notchCore.Parent = notch
+end
 buttons[RaceSelectLayout.CONTINUE_ID] = continueButton
 
 local closeButton = Instance.new("TextButton")
@@ -522,6 +665,7 @@ local isClosable = false
 local pick = RaceSelectLayout.initialPick(nil)
 local layout = RaceSelectLayout.compute(nil, nil, false)
 local hallBuilt = false
+local hallModel: Model? = nil
 local navKey = ""
 local actionBound = false
 local fadeThread: thread? = nil
@@ -559,6 +703,32 @@ local function aimHall()
 		h = layout.figure.h,
 	}
 	Hall.aim(hallCamera, full, region, figureHeightOf(pick))
+end
+
+-- The decoration of the hall (window, banner, shield, armour, rack, barrel, lanterns) follows the layout, so that
+-- none of it hides behind a card, the title or Continue.
+local function arrangeHall()
+	if not Hall or not hallModel then
+		return
+	end
+	local full = backdrop.AbsoluteSize
+	local inner = gui.AbsoluteSize
+	if full.X < 1 or full.Y < 1 then
+		return
+	end
+	local offset = Vector2.new(math.max(0, (full.X - inner.X) / 2), math.max(0, (full.Y - inner.Y) / 2))
+	local region = {
+		x = layout.figure.x + offset.X,
+		y = layout.figure.y + offset.Y,
+		w = layout.figure.w,
+		h = layout.figure.h,
+	}
+	Hall.arrange(hallModel, RaceSelectLayout.hallSlots(layout), full, region, offset)
+end
+
+local function relayoutHall()
+	arrangeHall()
+	aimHall()
 end
 
 local function showFigure()
@@ -599,9 +769,12 @@ local function paintCards()
 		local selected = raceId == pick
 		card.glow.Visible = selected
 		card.badge.Visible = selected
-		card.stroke.Color = if selected then GOLD_BRIGHT else BRONZE
-		card.stroke.Thickness = if selected then 4 else 2
-		card.stroke.Transparency = if selected then 0 else 0.2
+		card.button.ZIndex = if selected then 3 else 1 -- the glow and the badge draw over the neighbours
+		card.stroke.Color = if selected then GOLD_BRIGHT else GOLD_FRAME
+		card.stroke.Thickness = if selected then 3 else 1.5
+		for _, ornament in card.ornaments do
+			ornament.BackgroundColor3 = if selected then GOLD_BRIGHT else GOLD
+		end
 		card.button:SetAttribute("Selected", selected)
 	end
 end
@@ -620,6 +793,7 @@ local function applyLayout()
 	layout = RaceSelectLayout.compute(size.X, size.Y, isClosable)
 	local sizes = layout.textSizes
 
+	place(titleBacking, layout.title)
 	place(title, layout.title)
 	fitText(title, sizes.title)
 	place(divider, layout.divider)
@@ -628,6 +802,11 @@ local function applyLayout()
 		place(card.button, c.rect)
 		place(card.portrait, c.portrait, c.rect)
 		place(card.plate, c.plate, c.rect)
+		-- The frame (stroke and ornaments) stays visible around the picture and the plate.
+		card.portrait.Position = UDim2.fromOffset(3, 3)
+		card.portrait.Size = UDim2.fromOffset(c.portrait.w - 6, c.portrait.h - 3)
+		card.plate.Position = UDim2.fromOffset(3, c.plate.y - c.rect.y)
+		card.plate.Size = UDim2.fromOffset(c.plate.w - 6, c.plate.h - 3)
 		place(card.badge, c.badge, c.rect)
 		fitText(card.nameLabel, sizes.name)
 		card.placeholder.TextSize = math.max(RaceSelectLayout.MIN_TEXT, math.floor(sizes.name * 0.7))
@@ -644,7 +823,7 @@ local function applyLayout()
 	leftShade.Visible = landscape
 	bottomShade.Visible = not landscape
 	topShade.Visible = true
-	aimHall()
+	relayoutHall()
 end
 
 -- Explicit gamepad neighbours (rebuilt only when the arrangement or the close button changes).
@@ -734,9 +913,11 @@ local function setShown(visible: boolean, keepBackdrop: boolean?)
 		confirming = false
 		if Hall and not hallBuilt then
 			hallBuilt = true
-			local built, problem = pcall(Hall.build, hallView)
-			if not built then
-				warn("[RaceUI] hall failed: " .. tostring(problem))
+			local built, result = pcall(Hall.build, hallView)
+			if built then
+				hallModel = result
+			else
+				warn("[RaceUI] hall failed: " .. tostring(result))
 			end
 		end
 		fade.GroupTransparency = 0
@@ -833,16 +1014,26 @@ closeButton.Activated:Connect(closeScreen)
 -- Previews: one dressed rig per race, built once; the portrait and the large figure are clones of it.
 ---------------------------------------------------------------------------------------------------
 
--- Head and shoulders of a rig standing at the origin: the camera looks at the head from the front.
+-- Head and shoulders of a rig standing at the origin, framed from the head's own size so that every race fills its
+-- card the same way, however tall the rig is (a short dwarf, a big orc): from just above the head down to the upper
+-- chest. Hair, horns or hats above the head are cut off at 1.1 head heights above its centre.
 local function framePortrait(card, rig: Model)
 	rig:PivotTo(CFrame.new(0, 0, 0))
 	local head = rig:FindFirstChild("Head")
 	local bounds, size = rig:GetBoundingBox()
-	local headY = if head and head:IsA("BasePart") then head.Position.Y else bounds.Position.Y + size.Y * 0.4
-	local target = Vector3.new(bounds.Position.X, headY - 0.3, bounds.Position.Z)
-	local distance = UiLayout.viewportCameraDistance(2.6, 2.6, card.portraitCamera.FieldOfView)
+	local headY, headH, headX
+	if head and head:IsA("BasePart") then
+		headY, headH, headX = head.Position.Y, math.max(head.Size.Y, 0.2), head.Position.X
+	else
+		headY, headH, headX = bounds.Position.Y + size.Y * 0.4, size.Y * 0.18, bounds.Position.X
+	end
+	local top = math.min(bounds.Position.Y + size.Y / 2, headY + headH * 1.1)
+	local bottom = headY - headH * 1.45
+	local visible = (top - bottom) * 1.06
+	local distance = (visible / 2) / math.tan(math.rad(card.portraitCamera.FieldOfView) / 2)
+	local target = Vector3.new(headX, (top + bottom) / 2, bounds.Position.Z)
 	card.portraitCamera.CFrame =
-		CFrame.lookAt(target + Vector3.new(distance * 0.16, distance * 0.03, -distance), target)
+		CFrame.lookAt(target + Vector3.new(distance * 0.08, distance * 0.02, -distance), target)
 end
 
 -- Toy face from small flat parts in front of the head (front is -Z). A MeshPart head maps a Decal
@@ -975,7 +1166,7 @@ end
 ---------------------------------------------------------------------------------------------------
 
 table.insert(connections, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyLayout))
-table.insert(connections, backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(aimHall))
+table.insert(connections, backdrop:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayoutHall))
 
 gui.Destroying:Connect(function()
 	for _, connection in connections do

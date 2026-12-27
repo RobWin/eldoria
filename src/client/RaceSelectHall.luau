@@ -2,9 +2,13 @@
 	Eldoria - race selection hall: the castle hall behind the large figure of the race selection screen.
 
 	ModuleScript used by EldoriaRaceUI.client.luau. build(parent) fills a ViewportFrame (or any container) with
-	Anchored Parts only: stone walls with an arched window, blue banners with a gold emblem, lanterns, a weapon rack
-	with swords, an armour stand, a barrel, a carpet. No uploaded or loaded assets, no lights (a ViewportFrame
-	renders none) and no SurfaceGuis (they do not render there): glow is faked with Neon and transparent parts.
+	Anchored Parts only: warm stone walls with a beam, a gold-and-navy carpet with a lion, and movable pieces: an
+	arched window with a castle silhouette, a banner and a heater shield with a lion emblem, a weapon rack with
+	swords, an armour stand, a barrel, lanterns. No uploaded or loaded assets, no lights (a ViewportFrame renders
+	none) and no SurfaceGuis (they do not render there): glow is faked with Neon and transparent parts.
+	The lion is a simplified face of discs, diamonds and bars (about 16 parts each, three on screen at most).
+	arrange(hall, slots, ...) puts each movable piece where RaceSelectLayout.hallSlots says it is visible (clear
+	of the cards, the title and Continue) for the current screen size; pieces without a slot are taken out.
 	aim(camera, ...) places the camera so that a figure standing at the origin (feet on the floor, facing -Z)
 	fills a screen region; the camera never turns, only moves, so every region of the screen shows hall.
 
@@ -18,21 +22,23 @@ local RaceSelectLayout = require(ReplicatedStorage.Eldoria.RaceSelectLayout)
 
 local RaceSelectHall = {}
 
-RaceSelectHall.FIELD_OF_VIEW = 40
+RaceSelectHall.FIELD_OF_VIEW = RaceSelectLayout.HALL_FOV
 
 local WALL_Z = 10 -- front face of the back wall
 
-local STONE = Color3.fromRGB(112, 102, 96)
-local STONE_DARK = Color3.fromRGB(78, 70, 68)
-local MORTAR = Color3.fromRGB(58, 52, 50)
-local WOOD = Color3.fromRGB(118, 78, 44)
-local WOOD_DARK = Color3.fromRGB(72, 48, 30)
-local IRON = Color3.fromRGB(48, 46, 50)
-local STEEL = Color3.fromRGB(176, 180, 190)
-local NAVY = Color3.fromRGB(30, 42, 108)
-local GOLD = Color3.fromRGB(226, 174, 54)
-local FLOOR = Color3.fromRGB(92, 84, 78)
+local STONE = Color3.fromRGB(150, 124, 100)
+local STONE_DARK = Color3.fromRGB(104, 84, 70)
+local MORTAR = Color3.fromRGB(78, 62, 52)
+local WOOD = Color3.fromRGB(148, 94, 48)
+local WOOD_DARK = Color3.fromRGB(92, 58, 32)
+local IRON = Color3.fromRGB(58, 52, 50)
+local STEEL = Color3.fromRGB(184, 184, 190)
+local NAVY = Color3.fromRGB(34, 48, 122)
+local GOLD = Color3.fromRGB(240, 186, 62)
+local GOLD_LIGHT = Color3.fromRGB(255, 214, 110)
+local FLOOR = Color3.fromRGB(128, 104, 84)
 local FLAME = Color3.fromRGB(255, 176, 72)
+local PLANE_Z = RaceSelectLayout.WALL_PLANE_Z
 
 local function part(
 	parent: Instance,
@@ -114,6 +120,53 @@ local function glow(parent: Instance, diameter: number, cframe: CFrame, transpar
 	return halo
 end
 
+-- A simplified lion face from flat parts, looking out of local -Z of `frame` (so a flat disc on a wall faces the
+-- camera and, turned by CFrame.Angles(90 deg, 0, 0), lies on the floor): mane disc with eight spikes, a lighter
+-- face, two ears, eyes, nose and mouth. About 16 parts.
+local function lion(parent: Instance, frame: CFrame, size: number, mane: Color3, face: Color3, dark: Color3)
+	cylinder(parent, size, 0.05, frame, mane, "z", Enum.Material.SmoothPlastic)
+	for i = 0, 7 do
+		local angle = math.rad(i * 45 + 22.5)
+		local spike = diamond(
+			parent,
+			size * 0.24,
+			frame * CFrame.new(math.cos(angle) * size * 0.5, math.sin(angle) * size * 0.5, -0.01),
+			mane
+		)
+		spike.CFrame = frame
+			* CFrame.new(math.cos(angle) * size * 0.5, math.sin(angle) * size * 0.5, -0.01)
+			* CFrame.Angles(0, 0, angle + math.rad(45))
+	end
+	for _, side in ipairs({ -1, 1 }) do
+		cylinder(
+			parent,
+			size * 0.2,
+			0.05,
+			frame * CFrame.new(side * size * 0.3, size * 0.3, -0.02),
+			mane,
+			"z"
+		)
+	end
+	cylinder(parent, size * 0.64, 0.05, frame * CFrame.new(0, -size * 0.02, -0.03), face, "z")
+	for _, side in ipairs({ -1, 1 }) do
+		part(
+			parent,
+			Vector3.new(size * 0.12, size * 0.05, 0.04),
+			frame
+				* CFrame.new(side * size * 0.15, size * 0.08, -0.06)
+				* CFrame.Angles(0, 0, side * math.rad(-14)),
+			dark
+		)
+	end
+	diamond(parent, size * 0.12, frame * CFrame.new(0, -size * 0.06, -0.06), dark)
+	part(
+		parent,
+		Vector3.new(size * 0.22, size * 0.035, 0.04),
+		frame * CFrame.new(0, -size * 0.19, -0.06),
+		dark
+	)
+end
+
 local function buildWall(parent: Instance)
 	-- Mortar behind everything, stone blocks in front in running bond (the window pane sits in front of them).
 	part(parent, Vector3.new(160, 60, 2), CFrame.new(0, 24, WALL_Z + 1.2), MORTAR, Enum.Material.Concrete)
@@ -127,9 +180,9 @@ local function buildWall(parent: Instance)
 			do
 				local shade = random:NextNumber(-10, 10)
 				local color = Color3.fromRGB(
-					math.clamp(112 + shade, 0, 255),
-					math.clamp(102 + shade, 0, 255),
-					math.clamp(96 + shade, 0, 255)
+					math.clamp(150 + shade, 0, 255),
+					math.clamp(124 + shade, 0, 255),
+					math.clamp(100 + shade, 0, 255)
 				)
 				part(
 					parent,
@@ -266,25 +319,9 @@ local function buildBanner(parent: Instance, sx: number, topY: number, width: nu
 	)
 	diamond(parent, width * 0.7071, at(sx, clothTop - length, z - 0.02), NAVY).Size =
 		Vector3.new(width * 0.7071, width * 0.7071, 0.07)
-	-- Emblem: a gold diamond with a navy centre, a crown bar above and a vertical line.
-	local emblemY = clothTop - length * 0.42
-	diamond(parent, width * 0.62, at(sx, emblemY, z - 0.07), GOLD)
-	diamond(parent, width * 0.34, at(sx, emblemY, z - 0.1), NAVY)
-	diamond(parent, width * 0.16, at(sx, emblemY, z - 0.13), GOLD)
-	part(
-		parent,
-		Vector3.new(width * 0.5, 0.12, 0.06),
-		at(sx, emblemY + width * 0.4, z - 0.07),
-		GOLD,
-		Enum.Material.SmoothPlastic
-	)
-	part(
-		parent,
-		Vector3.new(0.1, length * 0.2, 0.06),
-		at(sx, clothTop - length * 0.85, z - 0.07),
-		GOLD,
-		Enum.Material.SmoothPlastic
-	)
+	-- Emblem: the lion, a small gold diamond under it.
+	lion(parent, CFrame.new(-sx, clothTop - length * 0.4, z - 0.09), width * 0.86, GOLD, GOLD_LIGHT, NAVY)
+	diamond(parent, width * 0.16, at(sx, clothTop - length * 0.8, z - 0.08), GOLD)
 end
 
 local function buildLantern(parent: Instance, sx: number, y: number)
@@ -359,17 +396,17 @@ local function buildRack(parent: Instance, sx: number)
 		part(parent, Vector3.new(0.14, 0.7, 0.14), at(x, 4.0, z - 0.1), WOOD_DARK, Enum.Material.Wood)
 		ball(parent, 0.3, at(x, 4.4, z - 0.1), GOLD, Enum.Material.SmoothPlastic)
 	end
-	-- A wall shield above: gold rim, navy face, gold diamond.
-	local shieldZ = WALL_Z - 0.8
-	cylinder(parent, 2.7, 0.12, at(sx, 7.6, shieldZ), GOLD, "z", Enum.Material.SmoothPlastic)
-	cylinder(parent, 2.3, 0.14, at(sx, 7.6, shieldZ - 0.04), NAVY, "z", Enum.Material.SmoothPlastic)
-	diamond(parent, 1.0, at(sx, 7.6, shieldZ - 0.12), GOLD)
 end
 
-local function buildPillar(parent: Instance, sx: number)
-	part(parent, Vector3.new(1.6, 14, 1.6), at(sx, 6.5, WALL_Z - 0.9), STONE_DARK, Enum.Material.Cobblestone)
-	part(parent, Vector3.new(2.2, 0.6, 2.2), at(sx, 0.3, WALL_Z - 0.9), STONE, Enum.Material.Cobblestone)
-	part(parent, Vector3.new(2.2, 0.6, 2.2), at(sx, 11.2, WALL_Z - 0.9), STONE, Enum.Material.Cobblestone)
+-- A heater shield: gold rim, navy face, lion. Box: 2.6 wide, y 0 (tip) to 3.4.
+local function buildShield(parent: Instance)
+	local z = WALL_Z - 1
+	part(parent, Vector3.new(2.6, 2.1, 0.12), at(0, 2.35, z), GOLD)
+	diamond(parent, 2.6 * 0.7071, at(0, 1.3, z), GOLD).Size = Vector3.new(2.6 * 0.7071, 2.6 * 0.7071, 0.12)
+	part(parent, Vector3.new(2.2, 2.05, 0.14), at(0, 2.375, z - 0.03), NAVY, Enum.Material.Fabric)
+	diamond(parent, 2.2 * 0.7071, at(0, 1.35, z - 0.03), NAVY).Size =
+		Vector3.new(2.2 * 0.7071, 2.2 * 0.7071, 0.14)
+	lion(parent, at(0, 2.1, z - 0.12), 1.35, GOLD, GOLD_LIGHT, NAVY)
 end
 
 local function buildFloor(parent: Instance)
@@ -422,6 +459,15 @@ local function buildFloor(parent: Instance)
 			Enum.Material.Fabric
 		)
 	end
+	-- The lion on the carpet, flat on the floor to the right of the figure (screen right is -X).
+	lion(
+		parent,
+		CFrame.new(-3.1, 0.075, 3.6) * CFrame.Angles(math.rad(90), 0, 0),
+		3.4,
+		GOLD,
+		Color3.fromRGB(250, 200, 84),
+		NAVY
+	)
 	-- Window light on the floor: a pale, mostly transparent neon patch.
 	part(
 		parent,
@@ -433,28 +479,86 @@ local function buildFloor(parent: Instance)
 	)
 end
 
--- Fills `parent` with the hall. Returns the model that holds it (destroying it removes the hall).
+-- The movable pieces. Each is a Model built around the local origin (x = 0, feet/base at y = 0) with its pivot
+-- at the decoration plane, so that ScaleTo and PivotTo place it where a slot says. Sizes: RaceSelectLayout.HALL_ITEMS.
+local BUILDERS: { [string]: (Instance) -> () } = {
+	Banner = function(p)
+		buildBanner(p, 0, 12.4, 2, 7.6)
+	end,
+	Window = function(p)
+		buildWindow(p, 0)
+	end,
+	Shield = buildShield,
+	Armour = function(p)
+		buildArmourStand(p, 0, WALL_Z - 1.8)
+	end,
+	Rack = function(p)
+		buildRack(p, 0)
+	end,
+	Barrel = function(p)
+		buildBarrel(p, 0, WALL_Z - 2.2)
+	end,
+	Lantern = function(p)
+		buildLantern(p, 0, 0)
+	end,
+}
+
+local pieces: { [Instance]: { [string]: Model } } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Fills `parent` with the hall. Returns the model that holds it (destroying it removes the hall). The movable
+-- pieces stay out of it until arrange() gives them a slot.
 function RaceSelectHall.build(parent: Instance): Model
 	local model = Instance.new("Model")
 	model.Name = "RaceSelectHall"
-	local windowSx = 2.8
 	buildFloor(model)
 	buildWall(model)
-	buildWindow(model, windowSx)
-	buildPillar(model, -4.6)
-	buildPillar(model, 11)
-	buildBanner(model, -2.3, 12.4, 2, 7.6)
-	buildBanner(model, -12.5, 12.4, 2, 7.6)
-	buildBanner(model, 12.6, 12.4, 2, 7.6)
-	buildLantern(model, 7.6, 10.6)
-	buildLantern(model, -7.4, 7.6)
-	buildLantern(model, -16, 7.2)
-	buildArmourStand(model, -8.2, WALL_Z - 1.8)
-	buildBarrel(model, -10.9, WALL_Z - 2.2)
-	buildBarrel(model, -12.4, WALL_Z - 1.4)
-	buildRack(model, 7.6)
+	local own: { [string]: Model } = {}
+	for _, item in ipairs(RaceSelectLayout.HALL_ITEMS) do
+		local piece = Instance.new("Model")
+		piece.Name = item.id
+		piece.WorldPivot = CFrame.new(0, 0, PLANE_Z)
+		BUILDERS[item.item](piece)
+		own[item.id] = piece
+	end
+	pieces[model] = own
 	model.Parent = parent
 	return model
+end
+
+-- Puts every piece at its slot (pixels of the area `region` and `slots` were computed for, shifted by `offset`
+-- into the pixels of `view`, the full camera view) and removes the pieces without one. The pieces keep their
+-- place while the camera moves for a taller or shorter figure.
+function RaceSelectHall.arrange(
+	model: Model,
+	slots: { RaceSelectLayout.HallSlot },
+	view: Vector2,
+	region: RaceSelectLayout.Rect,
+	offset: Vector2
+)
+	local own = pieces[model]
+	if not own then
+		return
+	end
+	local height, fov = RaceSelectLayout.REF_FIGURE_HEIGHT, RaceSelectLayout.HALL_FOV
+	local framing = RaceSelectLayout.figureCamera(view.X, view.Y, region, height, fov)
+	local pose = RaceSelectLayout.pose(view.X, view.Y, framing, height, fov)
+	local used: { [string]: boolean } = {}
+	for _, slot in ipairs(slots) do
+		local piece = own[slot.id]
+		if piece then
+			used[slot.id] = true
+			local x, y = RaceSelectLayout.unproject(pose, slot.x + offset.X, slot.y + offset.Y, PLANE_Z)
+			piece:ScaleTo(slot.k)
+			local pivotY = if slot.standing then 0 else y - slot.centerY * slot.k
+			piece:PivotTo(CFrame.new(x, pivotY, PLANE_Z))
+			piece.Parent = model
+		end
+	end
+	for id, piece in pairs(own) do
+		if not used[id] then
+			piece.Parent = nil
+		end
+	end
 end
 
 -- Places `camera` so that a figure `figureHeight` studs tall, standing on the floor at the origin, fills

@@ -122,11 +122,42 @@ local cases: { Case } = {
 						sizes.button >= 18 and sizes.button <= layout.continueButton.h,
 						what .. ": button text"
 					)
-					-- Cards: portrait + plate fill the card, the badge sits inside, the plate fits its text.
+					-- Cards: portrait + plate fill the card, the shield badge overhangs the top right corner by a bounded
+					-- amount (on screen, never over a neighbour), the plate fits its text.
 					for i, card in ipairs(layout.cards) do
 						check(contains(card.rect, card.portrait), what .. ": portrait in card " .. i)
 						check(contains(card.rect, card.plate), what .. ": plate in card " .. i)
-						check(contains(card.rect, card.badge), what .. ": badge in card " .. i)
+						local badge = card.badge
+						check(inside(badge, viewport.w, viewport.h), what .. ": badge on screen, card " .. i)
+						check(overlaps(badge, card.rect), what .. ": badge touches its card " .. i)
+						check(
+							badge.x + badge.w > card.rect.x + card.rect.w,
+							what .. ": badge overhangs right " .. i
+						)
+						check(badge.y < card.rect.y, what .. ": badge overhangs the top " .. i)
+						check(
+							badge.x + badge.w - (card.rect.x + card.rect.w) <= badge.w * 0.5
+								and card.rect.y - badge.y <= badge.w * 0.5,
+							what .. ": badge overhang is bounded " .. i
+						)
+						check(
+							badge.x >= card.rect.x + card.rect.w / 2,
+							what .. ": badge in the right half " .. i
+						)
+						for j, other in ipairs(layout.cards) do
+							if j ~= i then
+								check(
+									not overlaps(badge, other.rect),
+									what .. ": badge " .. i .. " over card " .. j
+								)
+							end
+						end
+						check(
+							not overlaps(badge, layout.continueButton),
+							what .. ": badge apart from Continue"
+						)
+						check(not overlaps(badge, layout.title), what .. ": badge apart from the title")
+						check(not overlaps(badge, layout.figure), what .. ": badge apart from the figure")
 						check(not overlaps(card.portrait, card.plate), what .. ": portrait and plate apart")
 						check(card.portrait.h + card.plate.h == card.rect.h, what .. ": nothing lost")
 						check(card.plate.h >= sizes.name + 6, what .. ": plate holds the name")
@@ -137,8 +168,20 @@ local cases: { Case } = {
 					check(layout.figure.w >= 100 and layout.figure.h >= 150, what .. ": figure region usable")
 					check(
 						not overlaps(layout.figure, layout.continueButton),
-						what .. ": figure above Continue"
+						what .. ": figure apart from Continue"
 					)
+					if layout.mode == "landscape" then
+						-- Beside Continue: the figure region runs down at least to the bottom of the button.
+						check(
+							layout.figure.y + layout.figure.h
+								>= layout.continueButton.y + layout.continueButton.h,
+							what .. ": figure extends down beside Continue"
+						)
+						check(
+							layout.figure.x + layout.figure.w <= layout.continueButton.x,
+							what .. ": figure left of Continue"
+						)
+					end
 					for i, card in ipairs(layout.cards) do
 						check(
 							not overlaps(layout.figure, card.rect),
@@ -382,9 +425,97 @@ local cases: { Case } = {
 					pixelsTall >= layout.figure.h * 0.9 or pixelsWide >= layout.figure.w * 0.9,
 					viewport.name .. ": fills the region"
 				)
+				if layout.mode == "landscape" then
+					-- The figure region runs the full height beside Continue: the figure is large.
+					check(pixelsTall >= layout.viewH * 0.75, viewport.name .. ": large figure in landscape")
+				end
 			end
 			local bad = L.figureCamera(0 / 0, nil, { x = 0, y = 0, w = 0, h = 0 }, -1, "x")
 			check(bad.distance >= 1 and bad.right == bad.right and bad.up == bad.up, "bad input stays finite")
+		end,
+	},
+	{
+		name = "race select layout: hall camera pose round-trips and the decoration slots stay clear of the controls",
+		run = function(s)
+			local L = s.layout
+			local height, fov = L.REF_FIGURE_HEIGHT, L.HALL_FOV
+			for _, viewport in ipairs(VIEWPORTS) do
+				local layout = L.compute(viewport.w, viewport.h, true)
+				local framing = L.figureCamera(layout.viewW, layout.viewH, layout.figure, height, fov)
+				local pose = L.pose(layout.viewW, layout.viewH, framing, height, fov)
+				-- The figure's centre projects to the middle of its region.
+				local fx, fy = L.project(pose, 0, height / 2, 0)
+				local regionX, regionY = center(layout.figure)
+				check(
+					math.abs(fx - regionX) < 0.5 and math.abs(fy - regionY) < 0.5,
+					viewport.name .. ": pose centre"
+				)
+				local ux, uy = L.unproject(pose, 123, 77, L.WALL_PLANE_Z)
+				local px, py = L.project(pose, ux, uy, L.WALL_PLANE_Z)
+				check(
+					math.abs(px - 123) < 0.01 and math.abs(py - 77) < 0.01,
+					viewport.name .. ": project/unproject"
+				)
+
+				local slots = L.hallSlots(layout)
+				check(
+					#slots >= 3,
+					viewport.name .. ": at least three decorations are visible, got " .. #slots
+				)
+				local body = L.figureBody(layout)
+				local seen: { [string]: boolean } = {}
+				for i, slot in ipairs(slots) do
+					check(not seen[slot.id], viewport.name .. ": slot once " .. slot.id)
+					seen[slot.id] = true
+					local r = { x = slot.x - slot.w / 2, y = slot.y - slot.h / 2, w = slot.w, h = slot.h }
+					check(inside(r, viewport.w, viewport.h), viewport.name .. ": " .. slot.id .. " on screen")
+					check(
+						slot.k > 0 and slot.k <= 1 and slot.h >= 36,
+						viewport.name .. ": " .. slot.id .. " scale"
+					)
+					for name, other in pairs(elements(layout)) do
+						check(
+							not overlaps(r, other),
+							viewport.name .. ": " .. slot.id .. " hidden behind " .. name
+						)
+					end
+					for j, card in ipairs(layout.cards) do
+						check(
+							not overlaps(r, card.badge),
+							viewport.name .. ": " .. slot.id .. " behind badge " .. j
+						)
+					end
+					local x0, x1 = math.max(r.x, body.x), math.min(r.x + r.w, body.x + body.w)
+					local y0, y1 = math.max(r.y, body.y), math.min(r.y + r.h, body.y + body.h)
+					local covered = if x1 > x0 and y1 > y0 then (x1 - x0) * (y1 - y0) else 0
+					check(
+						covered <= 0.351 * r.w * r.h,
+						viewport.name .. ": " .. slot.id .. " mostly behind the figure"
+					)
+					for j = i + 1, #slots do
+						local o = slots[j]
+						local other = { x = o.x - o.w / 2, y = o.y - o.h / 2, w = o.w, h = o.h }
+						check(
+							not overlaps(r, other),
+							viewport.name .. ": " .. slot.id .. " overlaps " .. o.id
+						)
+					end
+				end
+				-- Same input, same slots.
+				local again = L.hallSlots(layout)
+				check(#again == #slots and again[1].x == slots[1].x, viewport.name .. ": deterministic")
+			end
+			-- The big desktop and phone landscape views show the main pieces.
+			for _, viewport in ipairs({ VIEWPORTS[1], VIEWPORTS[2], VIEWPORTS[5] }) do
+				local ids: { [string]: boolean } = {}
+				for _, slot in ipairs(L.hallSlots(L.compute(viewport.w, viewport.h, false))) do
+					ids[slot.id] = true
+				end
+				check(
+					ids.window and ids.banner and ids.armour,
+					viewport.name .. ": window, banner and armour stand shown"
+				)
+			end
 		end,
 	},
 	{

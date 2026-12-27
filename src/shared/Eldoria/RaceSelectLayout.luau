@@ -95,10 +95,21 @@ function RaceSelectLayout.confirm(role: any, current: any, pick: any): Confirm
 	return if current == nil then "send" else "nothing"
 end
 
+-- Side of the shield-shaped check badge and how far it overhangs the card's top edge (and, bounded by the gap,
+-- the right edge) so that it overlaps the corner.
+local function badgeSizeFor(cardW: number): number
+	return clamp(round(cardW * 0.15), 24, 40)
+end
+
+local function badgeOverhang(cardW: number): number
+	return round(badgeSizeFor(cardW) * 0.4)
+end
+
 local function cardRects(x0: number, y0: number, cardW: number, cardH: number, gap: number): { CardLayout }
 	local plateH = clamp(round(cardH * 0.2), 28, 56)
-	local badgeSize = clamp(round(cardW * 0.15), 24, 40)
-	local inset = clamp(round(cardW * 0.03), 4, 8)
+	local badgeSize = badgeSizeFor(cardW)
+	local overUp = math.min(badgeOverhang(cardW), gap - 1)
+	local overRight = overUp
 	local cards: { CardLayout } = {}
 	for i = 1, #RaceSelectLayout.ORDER do
 		local column = (i - 1) % 2
@@ -109,7 +120,7 @@ local function cardRects(x0: number, y0: number, cardW: number, cardH: number, g
 			rect = rect(x, y, cardW, cardH),
 			portrait = rect(x, y, cardW, cardH - plateH),
 			plate = rect(x, y + cardH - plateH, cardW, plateH),
-			badge = rect(x + cardW - badgeSize - inset, y + inset, badgeSize, badgeSize),
+			badge = rect(x + cardW - badgeSize + overRight, y - overUp, badgeSize, badgeSize),
 		})
 	end
 	return cards
@@ -144,23 +155,25 @@ function RaceSelectLayout.compute(viewW: any, viewH: any, closable: any): Layout
 		local m = clamp(round(short * 0.035), 8, 40)
 		local g = clamp(round(short * 0.02), 6, 16)
 		local titleH = clamp(round(h * 0.12), 32, 84)
-		local buttonW = clamp(round(w * 0.2), 120, 320)
+		local buttonW = clamp(round(w * 0.17), 120, 300)
 		local buttonH = clamp(round(h * 0.14), 48, 84)
-		local colMaxW = math.floor(w * 0.48) - m
-		local cardsAvailH = h - 2 * m - titleH - dividerH - 2 * g
+		local colMaxW = math.floor(w * 0.4) - m
+		local reserve = badgeOverhang(math.floor((colMaxW - g) / 2)) -- room for the badges above the first row
+		local cardsAvailH = h - 2 * m - titleH - dividerH - 2 * g - reserve
 		local cardW = math.floor((colMaxW - g) / 2)
 		local cardH = math.floor((cardsAvailH - g) / 2)
-		cardH = math.min(cardH, math.floor(cardW * 1.05))
+		cardH = math.min(cardH, math.floor(cardW * 0.95))
 		cardW = math.min(cardW, math.floor(cardH * 1.5))
 		local colW = 2 * cardW + g
-		local groupH = titleH + g + dividerH + g + 2 * cardH + g
+		local groupH = titleH + g + dividerH + g + reserve + 2 * cardH + g
 		local groupY = m + math.max(0, math.floor((h - 2 * m - groupH) / 2))
 		local title = rect(m, groupY, colW, titleH)
 		local divider = rect(m, groupY + titleH + g, colW, dividerH)
-		local cards = cardRects(m, groupY + titleH + g + dividerH + g, cardW, cardH, g)
+		local cards = cardRects(m, groupY + titleH + g + dividerH + g + reserve, cardW, cardH, g)
 		local continueButton = rect(w - m - buttonW, h - m - buttonH, buttonW, buttonH)
+		-- The figure runs the full height, beside Continue (left of it) instead of above it.
 		local figureX = m + colW + m
-		local figure = rect(figureX, m, w - m - figureX, continueButton.y - g - m)
+		local figure = rect(figureX, m, continueButton.x - g - figureX, h - 2 * m)
 		return {
 			mode = "landscape",
 			viewW = w,
@@ -292,6 +305,254 @@ function RaceSelectLayout.figureCamera(
 		pitch = pitch,
 		eyeHeight = eyeHeight,
 	}
+end
+
+---------------------------------------------------------------------------------------------------
+-- The hall camera as plain numbers, and the hall decoration slots
+---------------------------------------------------------------------------------------------------
+
+RaceSelectLayout.HALL_FOV = 40
+RaceSelectLayout.REF_FIGURE_HEIGHT = 5.6 -- the decoration is placed for a figure of this height
+RaceSelectLayout.WALL_PLANE_Z = 8.8 -- depth of the plane the decoration hangs in (the figure stands at z = 0)
+RaceSelectLayout.FIGURE_ASPECT = 0.75
+
+export type Pose = {
+	x: number,
+	y: number,
+	z: number,
+	sp: number,
+	cp: number,
+	half: number,
+	vw: number,
+	vh: number,
+}
+
+-- The camera that figureCamera describes: it looks along (0, -sin, cos), its right is -X, its up (0, cos, sin).
+function RaceSelectLayout.pose(
+	viewW: number,
+	viewH: number,
+	framing: FigureCamera,
+	figureHeight: number,
+	fov: number
+): Pose
+	local pitch = math.rad(framing.pitch)
+	local sp, cp = math.sin(pitch), math.cos(pitch)
+	return {
+		x = framing.right,
+		y = figureHeight / 2 - framing.up * cp + framing.distance * sp,
+		z = -framing.up * sp - framing.distance * cp,
+		sp = sp,
+		cp = cp,
+		half = math.tan(math.rad(fov) / 2),
+		vw = viewW,
+		vh = viewH,
+	}
+end
+
+-- World point -> (pixel x, pixel y, depth along the view direction).
+function RaceSelectLayout.project(pose: Pose, x: number, y: number, z: number): (number, number, number)
+	local vy, vz = y - pose.y, z - pose.z
+	local depth = -vy * pose.sp + vz * pose.cp
+	local right = -(x - pose.x)
+	local up = vy * pose.cp + vz * pose.sp
+	local scale = (pose.vh / 2) / (depth * pose.half)
+	return pose.vw / 2 + right * scale, pose.vh / 2 - up * scale, depth
+end
+
+-- Pixel -> the world point where its ray meets the plane z = planeZ: (x, y, depth).
+function RaceSelectLayout.unproject(
+	pose: Pose,
+	px: number,
+	py: number,
+	planeZ: number
+): (number, number, number)
+	local ndcX = (px - pose.vw / 2) / (pose.vh / 2)
+	local ndcY = (pose.vh / 2 - py) / (pose.vh / 2)
+	local dirX = -ndcX * pose.half
+	local dirY = -pose.sp + ndcY * pose.half * pose.cp
+	local dirZ = pose.cp + ndcY * pose.half * pose.sp
+	local t = (planeZ - pose.z) / dirZ
+	return pose.x + dirX * t, pose.y + dirY * t, t
+end
+
+export type HallItem = {
+	id: string,
+	item: string, -- the builder in RaceSelectHall
+	w: number, -- studs
+	h: number,
+	bottom: number, -- local height of the lowest point
+	standing: boolean, -- stands on the floor; else hangs on the wall
+	fx: number, -- preferred centre, fraction of the view
+	fy: number,
+}
+export type HallSlot = {
+	id: string,
+	item: string,
+	x: number, -- pixel centre of the item's box
+	y: number,
+	w: number, -- pixel box
+	h: number,
+	k: number, -- scale against the item's natural size
+	centerY: number, -- local height of the box centre (studs, unscaled)
+	standing: boolean,
+}
+
+-- In placement order. Sizes are the boxes of the builders in RaceSelectHall.
+RaceSelectLayout.HALL_ITEMS = {
+	{ id = "shield", item = "Shield", w = 2.6, h = 3.4, bottom = 0, standing = false, fx = 0.9, fy = 0.3 },
+	{ id = "banner", item = "Banner", w = 3.4, h = 9, bottom = 3.5, standing = false, fx = 0.55, fy = 0.22 },
+	{
+		id = "window",
+		item = "Window",
+		w = 5.8,
+		h = 8.6,
+		bottom = 2.3,
+		standing = false,
+		fx = 0.74,
+		fy = 0.28,
+	},
+	{ id = "armour", item = "Armour", w = 3.6, h = 6.75, bottom = 0, standing = true, fx = 0.47, fy = 0.5 },
+	{ id = "rack", item = "Rack", w = 4, h = 4.6, bottom = 0, standing = true, fx = 0.93, fy = 0.5 },
+	{ id = "barrel", item = "Barrel", w = 2.4, h = 2.7, bottom = 0, standing = true, fx = 0.53, fy = 0.5 },
+	{
+		id = "lantern",
+		item = "Lantern",
+		w = 1.1,
+		h = 1.55,
+		bottom = -0.57,
+		standing = false,
+		fx = 0.96,
+		fy = 0.08,
+	},
+	{
+		id = "lantern2",
+		item = "Lantern",
+		w = 1.1,
+		h = 1.55,
+		bottom = -0.57,
+		standing = false,
+		fx = 0.43,
+		fy = 0.1,
+	},
+} :: { HallItem }
+
+local HALL_SCALES = { 1, 0.8, 0.65, 0.5, 0.4, 0.3 }
+local HALL_MIN_HEIGHT = 36 -- px: smaller than this is not worth showing
+local HALL_MAX_FIGURE_OVERLAP = 0.35
+
+local function overlaps(a: Rect, b: Rect): boolean
+	return a.x < b.x + b.w and b.x < a.x + a.w and a.y < b.y + b.h and b.y < a.y + a.h
+end
+
+local function overlapArea(a: Rect, b: Rect): number
+	local w = math.min(a.x + a.w, b.x + b.w) - math.max(a.x, b.x)
+	local h = math.min(a.y + a.h, b.y + b.h) - math.max(a.y, b.y)
+	if w <= 0 or h <= 0 then
+		return 0
+	end
+	return w * h
+end
+
+-- The area the figure itself covers inside its region (what the camera fits into it).
+function RaceSelectLayout.figureBody(layout: Layout): Rect
+	local f = layout.figure
+	local tall = math.min(f.h / 1.06, f.w / (RaceSelectLayout.FIGURE_ASPECT * 1.06))
+	local wide = tall * RaceSelectLayout.FIGURE_ASPECT
+	return rect(f.x + f.w / 2 - wide / 2, f.y + f.h / 2 - tall / 2, wide, tall)
+end
+
+-- Screen positions (pixels of the layout's area) of the hall decoration. Every slot lies on screen, apart from
+-- the cards (with their badges), the title, the divider, Continue and the close button, apart from the other
+-- slots, and at most 35 % behind the figure. Standing items stand on the wall's floor line; hanging ones above
+-- it. Items that find no room at any size are left out (small phones in portrait show fewer).
+function RaceSelectLayout.hallSlots(layout: Layout): { HallSlot }
+	local vw, vh = layout.viewW, layout.viewH
+	local height, fov = RaceSelectLayout.REF_FIGURE_HEIGHT, RaceSelectLayout.HALL_FOV
+	local framing = RaceSelectLayout.figureCamera(vw, vh, layout.figure, height, fov)
+	local pose = RaceSelectLayout.pose(vw, vh, framing, height, fov)
+	local _, floorY, depth = RaceSelectLayout.project(pose, 0, 0, RaceSelectLayout.WALL_PLANE_Z)
+	local pxPerStud = (vh / 2) / (depth * pose.half)
+
+	local occupied: { Rect } = { layout.title, layout.divider, layout.continueButton }
+	if layout.closeButton then
+		table.insert(occupied, layout.closeButton)
+	end
+	for _, card in ipairs(layout.cards) do
+		table.insert(occupied, card.badge)
+		table.insert(occupied, card.rect)
+	end
+	local body = RaceSelectLayout.figureBody(layout)
+
+	local slots: { HallSlot } = {}
+	local placed: { Rect } = {}
+	for _, item in ipairs(RaceSelectLayout.HALL_ITEMS) do
+		for _, k in ipairs(HALL_SCALES) do
+			local pw, ph = item.w * pxPerStud * k, item.h * pxPerStud * k
+			if ph < HALL_MIN_HEIGHT then
+				break
+			end
+			if pw > vw or ph > vh then
+				continue
+			end
+			local best: Rect? = nil
+			local bestScore = math.huge
+			local rows = if item.standing then 0 else 24
+			for i = 0, 40 do
+				local cx = pw / 2 + (vw - pw) * i / 40
+				for j = 0, rows do
+					local cy = if item.standing then floorY - ph / 2 else ph / 2 + (vh - ph) * j / 24
+					local r = rect(cx - pw / 2, cy - ph / 2, pw, ph)
+					local ok = r.y >= 0 and r.y + r.h <= vh
+					if ok and not item.standing then
+						ok = r.y + r.h <= floorY - 0.3 * pxPerStud
+					end
+					if ok then
+						for _, other in ipairs(occupied) do
+							if overlaps(r, other) then
+								ok = false
+								break
+							end
+						end
+					end
+					if ok then
+						for _, other in ipairs(placed) do
+							if overlaps(rect(r.x - 4, r.y - 4, r.w + 8, r.h + 8), other) then
+								ok = false
+								break
+							end
+						end
+					end
+					if ok and overlapArea(r, body) > HALL_MAX_FIGURE_OVERLAP * r.w * r.h then
+						ok = false
+					end
+					if ok then
+						local dx = cx / vw - item.fx
+						local dy = if item.standing then 0 else cy / vh - item.fy
+						local score = dx * dx + dy * dy
+						if score < bestScore then
+							best, bestScore = r, score
+						end
+					end
+				end
+			end
+			if best then
+				table.insert(placed, best)
+				table.insert(slots, {
+					id = item.id,
+					item = item.item,
+					x = best.x + best.w / 2,
+					y = best.y + best.h / 2,
+					w = best.w,
+					h = best.h,
+					k = k,
+					centerY = item.bottom + item.h / 2,
+					standing = item.standing,
+				})
+				break
+			end
+		end
+	end
+	return slots
 end
 
 return RaceSelectLayout
