@@ -159,12 +159,26 @@ local orcSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/OrcSwordPoses.lu
 	},
 	injectGlobals = true,
 })()
+local humanSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/HumanSwordPoses.luau"), {
+	debugName = "HumanSwordPoses",
+	environment = {
+		script = { Parent = { PoseSample = poseSample } },
+		require = function(module: any): any
+			assert(module == poseSample, "HumanSwordPoses may only require PoseSample")
+			return module
+		end,
+	},
+	injectGlobals = true,
+})()
 local raceSwordPoses = luau.load(fs.readFile("src/shared/Eldoria/RaceSwordPoses.luau"), {
 	debugName = "RaceSwordPoses",
 	environment = {
-		script = { Parent = { OrcSwordPoses = orcSwordPoses } },
+		script = { Parent = { OrcSwordPoses = orcSwordPoses, HumanSwordPoses = humanSwordPoses } },
 		require = function(module: any): any
-			assert(module == orcSwordPoses, "RaceSwordPoses may only require OrcSwordPoses")
+			assert(
+				module == orcSwordPoses or module == humanSwordPoses,
+				"RaceSwordPoses may only require OrcSwordPoses and HumanSwordPoses"
+			)
 			return module
 		end,
 	},
@@ -652,6 +666,7 @@ for _, case in ipairs(require("./shared/MovementPoseCases")) do
 			driver = meleePoseDriver,
 			directional = directionalPoseData,
 			orc = orcSwordPoses,
+			human = humanSwordPoses,
 			raceSword = raceSwordPoses,
 			rules = directionalMeleeRules,
 			items = catalog,
@@ -1025,6 +1040,7 @@ local fighterSubject: any = {
 	driver = meleePoseDriver,
 	directional = directionalPoseData,
 	orc = orcSwordPoses,
+	human = humanSwordPoses,
 	raceSword = raceSwordPoses,
 	rules = directionalMeleeRules,
 	items = catalog,
