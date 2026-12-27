@@ -62,7 +62,7 @@ def parse_clip(text):
 def registry_entries():
     text = read("src", "shared", "Eldoria", "AnimationRegistry.luau")
     found = {}
-    for m in re.finditer(r'\["((?:harvest|movement|combat)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
+    for m in re.finditer(r'\["((?:harvest|movement|combat|shield)\.\w+)"\] = \{(.*?)\n\t\},', text, re.S):
         body = m.group(2)
         speed = re.search(r"speed = (-?[\d.]+),", body)
         found[m.group(1)] = {
@@ -154,7 +154,7 @@ class Jobs(unittest.TestCase):
                 self.assertIs(job["loop"], False, job["id"])
                 self.assertTrue(lo < job["markers"]["GatheringImpact"] < hi, job["id"])
             else:
-                self.assertIn(job["category"], ("movement", "combat"))
+                self.assertIn(job["category"], ("movement", "combat", "shield"))
                 self.assertTrue(job["id"].startswith(job["category"] + "."))
 
     def test_loop_tolerance_is_fixed_in_jobs_json_and_never_widened(self):
@@ -199,6 +199,35 @@ class Jobs(unittest.TestCase):
             cv.validate_job(dict(harvest, loop=True), tol)
         with self.assertRaises(ValueError):
             cv.validate_job(dict(harvest, markers={"End": 10}), tol)
+
+    def test_validate_shield_rules(self):
+        base = {"id": "shield.x", "category": "shield", "loop": True, "weaponType": "shield", "frameRange": [0, 10],
+                "markers": {"End": 10}}
+        tol = {"degrees": 1.0, "studs": 0.02}
+        cv.validate_job(base, tol)
+        cv.validate_job(dict(base, loop=False), None)  # a one-shot needs no tolerance
+        for change in ({"grip": "sword"}, {"rmFile": "a_RM.glb"}, {"weaponType": None}, {"weaponType": ""},
+                       {"markers": {"End": 9}}, {"markers": {"End": 10, "Hit": 4}}, {"markers": {}},
+                       {"frameRange": [5, 5]}):
+            with self.assertRaises(ValueError, msg=str(change)):
+                cv.validate_job(dict(base, **change), tol)
+        no_type = {k: v for k, v in base.items() if k != "weaponType"}
+        with self.assertRaises(ValueError):
+            cv.validate_job(no_type, tol)
+        with self.assertRaises(ValueError):
+            cv.validate_job(base, None)  # a loop without a tolerance
+
+    def test_shield_jobs(self):
+        by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "shield"}
+        self.assertEqual({k: (j["clip"], j["loop"]) for k, j in by_id.items()},
+                         {"shield.idle": ("Idle_Shield_Loop", True), "shield.hit": ("Shield_OneShot", False)})
+        for job in by_id.values():
+            self.assertEqual(job["source"], "quaternius-ual2")
+            self.assertEqual(job["file"], "Unreal-Godot/UAL2_Standard.glb")
+            self.assertEqual(job["profile"], "quaternius_ual_to_r15.json")
+            self.assertEqual(job["weaponType"], "shield")
+            self.assertNotIn("rmFile", job)
+            self.assertNotIn("grip", job)
 
     def test_combat_jobs(self):
         by_id = {j["id"]: j for j in JOBS["clips"] if j["category"] == "combat"}
@@ -362,7 +391,12 @@ class CommittedClips(unittest.TestCase):
             self.assertIs(entry["loop"], job["loop"])
             self.assertIs(reg[entry["id"]]["loop"], job["loop"])
             self.assertEqual(reg[entry["id"]]["category"], job["category"])
-            if job["loop"]:
+            if job["loop"] and job["category"] == "shield":
+                self.assertIsNone(reg[entry["id"]]["speed"], entry["id"])
+                self.assertNotIn("speedStudsPerSecond", entry)
+                self.assertLessEqual(entry["validation"]["loopSeamDegrees"], JOBS["loopTolerance"]["degrees"])
+                self.assertLessEqual(entry["validation"]["loopSeamStuds"], JOBS["loopTolerance"]["studs"])
+            elif job["loop"]:
                 # the registry speed IS the manifest speed (generated, never hand-edited)
                 self.assertEqual(reg[entry["id"]]["speed"], entry["speedStudsPerSecond"], entry["id"])
                 self.assertEqual(entry["rmFile"], job["rmFile"])

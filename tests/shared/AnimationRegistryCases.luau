@@ -27,7 +27,7 @@ local cases: { Case } = {
 		name = "Registry: the three harvest ids carry stable fields and no asset id",
 		run = function(s: any)
 			local r = s.registry
-			eq(#r.ids(), 13, "id count (3 harvest + 7 movement + 3 combat)")
+			eq(#r.ids(), 15, "id count (3 harvest + 7 movement + 3 combat + 2 shield)")
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
 				["harvest.mine"] = "HarvestMine",
@@ -337,6 +337,30 @@ local cases: { Case } = {
 				true,
 				"header updated"
 			)
+		end,
+	},
+	{
+		name = "Registry: shield ids are in place clips with the provisional shield layer and no speed",
+		run = function(s: any)
+			local r = s.registry
+			eq(r.SHIELD_PRIORITY, 90, "provisional shield layer (full-body clips)")
+			for id, spec in pairs({
+				["shield.idle"] = { clip = "ShieldIdle", loop = true },
+				["shield.hit"] = { clip = "ShieldHit", loop = false },
+			}) do
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.clip, spec.clip, id .. " clip")
+				eq(entry.loop, spec.loop, id .. " loop")
+				eq(entry.speed, nil, id .. " speed")
+				eq(entry.category, "shield", id .. " category")
+				eq(entry.weaponType, "shield", id .. " weapon")
+				eq(entry.priority, r.SHIELD_PRIORITY, id .. " priority")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), "End", id .. " markers")
+				local module: string = s.read("src/shared/Eldoria/AnimationClips/" .. spec.clip .. ".luau")
+				eq(contains(module, 'id = "' .. id .. '"'), true, id .. " module id")
+			end
 		end,
 	},
 }
