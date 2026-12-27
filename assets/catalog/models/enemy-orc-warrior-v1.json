@@ -1,8 +1,8 @@
 {
   "id": "enemy-orc-warrior-v1",
-  "summary": "Enemy orc warrior, base rarity: R15 orc body at 1.25 x human size, darker olive skin, angry face with big tusks, long black hair with topknot and two braids, asymmetric spiked pauldrons, fur mantle, chest straps, skull belt, torn red loincloth, heavy boots. Hands empty.",
+  "summary": "Enemy orc warrior, base rarity: R15 orc body at 1.33 x human size, clearly broader and thicker than the player orc, visible muscles (pectorals, abdominal blocks, deltoids, biceps, triceps, forearms, trapezius), darker olive skin, angry face with big tusks, long black hair with topknot and two braids, two asymmetric spiked pauldrons covering only the shoulders, open chest between X straps, wrist bracers, short fur mantle, skull belt, torn red loincloth, heavy boots, flat white war-paint slashes. Hands empty.",
   "category": "character-body",
-  "realms": [],
+  "realms": ["orc"],
   "tags": [
     "enemy",
     "orc-warrior",
@@ -15,5 +15,5 @@
       "enemy-orc-warrior"
     ]
   },
-  "notes": "PROVISIONAL, built on the player-orc generator at commit aceea9a9 (body 16336 triangles reused; whole figure scaled uniformly so the Head top is 1.25 x 5.327 studs). Front -Y in Blender; each mesh origin at its R15 part centre; no collision defined (visual parts only). `assets prepare` was NOT run; replaced by the generator asserts (R15 parts, feet at z = 0, head-top ratio 1.15-1.35, triangle caps 19000 per mesh / 45000 total, no absolute paths in the .blend) and node --test tests/enemy-orc-warrior.test.mjs. Triangle total cap raised from 40000 to 45000 (dense hair, fur, layered gear; LOD is a later slice); the sheet target 3.5-7k is exceeded. Reviewed by the build agent on front, left, right, back, three-quarter and face renders against the design sheet on 2026-12-27, not by the owner. Not uploaded, not imported into Studio, not walk-tested."
+  "notes": "PROVISIONAL, built on the player-orc generator at commit aceea9a9 (head, hands, legs and feet from the 16336-triangle player-orc body; torso and arm skin replaced by own muscle meshes; enemy-only part-scale table, owner decision 2026-12-27; whole figure scaled uniformly so the Head top is 1.33 x 5.327 studs). Front -Y in Blender; each mesh origin at its R15 part centre; no collision defined (visual parts only). `assets prepare` was NOT run; replaced by the generator asserts (R15 parts, feet at z = 0, head-top ratio 1.15-1.35, target 1.33, triangle caps 19000 per mesh / 45000 total, no absolute paths in the .blend) and node --test tests/enemy-orc-warrior.test.mjs. Triangle total cap raised from 40000 to 45000 (dense hair, fur, layered gear; LOD is a later slice); the sheet target 3.5-7k is exceeded. Reviewed by the build agent on front, left, right, back, three-quarter and face renders against the design sheet on 2026-12-27, not by the owner. Not uploaded, not imported into Studio, not walk-tested."
 }

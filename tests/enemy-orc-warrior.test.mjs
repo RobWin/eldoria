@@ -33,15 +33,35 @@ test('triangle limits', () => {
   assert.match(script, /MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 19000, 45000/);
 });
 
-test('head-top ratio against the human 5.327 studs (uniform figure scale)', () => {
+test('head-top ratio against the human 5.327 studs (uniform figure scale), target 1.33', () => {
   assert.equal(spec.humanHeightStuds, 5.327);
-  const r = spec.heightStuds / spec.humanHeightStuds;
-  assert.ok(r >= 1.15 && r <= 1.35, String(r));
-  assert.ok(Math.abs(r - spec.heightRatio.headTop) < 0.002);
-  assert.ok(spec.heightRatio.scaleFactor > 1 && spec.heightRatio.scaleFactor < 1.3);
+  const exact = spec.heightRatio.headTopExact / spec.humanHeightStuds;
+  assert.ok(exact >= 1.15 && exact <= 1.35, String(exact));
+  assert.ok(Math.abs(exact - 1.33) < 1e-6, String(exact));
+  assert.ok(Math.abs(spec.heightStuds - spec.heightRatio.headTopExact) < 0.0006);
+  assert.ok(Math.abs(exact - spec.heightRatio.ratioHeadTopExact) < 1e-9);
+  assert.ok(spec.heightRatio.scaleFactor > 1 && spec.heightRatio.scaleFactor < 1.4);
   assert.ok(spec.figureHeightStuds > spec.heightStuds, 'whole-figure height is recorded');
   const head = spec.meshes.filter(m => m.r15Part === 'Head');
   assert.ok(head.length >= 4);
+  assert.match(script, /HEAD_TARGET = 1\.33/);
+});
+
+test('enemy orc is broader and thicker than the player orc (own part-scale table)', () => {
+  const w = spec.widthVsPlayerOrc;
+  for (const k of ['shoulderWidth', 'upperArmThickness', 'forearmThickness', 'fistWidth', 'thighWidth', 'bootWidth']) assert.ok(w[k].ratio > 1, `${k} ${w[k].ratio}`);
+  assert.ok(w.shoulderWidth.ratio >= 1.3, String(w.shoulderWidth.ratio));
+  assert.ok(w.upperArmThickness.ratio >= 1.5, String(w.upperArmThickness.ratio));
+  assert.ok(Math.abs(w.shoulderWidth.ratio - w.shoulderWidth.enemyStuds / w.shoulderWidth.playerOrcStuds) < 1e-3);
+  assert.ok(spec.base.enemyScales.table.UpperArm[0] > 1 && spec.base.enemyScales.table.UpperTorso[0] > 1);
+  assert.match(spec.partScalesNote, /own proportions/);
+});
+
+test('muscle skin meshes replace the reused torso and arm skin', () => {
+  const skin = spec.meshes.filter(m => m.slot === 'body' && m.kind === 'skin').map(m => m.r15Part);
+  for (const p of ['UpperTorso', 'LeftUpperArm', 'RightUpperArm', 'LeftLowerArm', 'RightLowerArm']) assert.equal(skin.filter(x => x === p).length, 1, p);
+  assert.ok(spec.base.newlyBuilt.some(x => /muscle skin meshes/.test(x)));
+  assert.equal(spec.meshes.filter(m => m.slot === 'outfit' && /paint/.test(m.option)).length, 2);
 });
 
 test('base is PROVISIONAL, pinned, and hashes match the generator table', () => {

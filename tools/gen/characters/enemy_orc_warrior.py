@@ -5,8 +5,8 @@
   mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 \\
     --python tools/gen/characters/enemy_orc_warrior.py -- --compare SHEET.webp --render DIR [--hero]     (separate process: sheet next to renders)
 
-Scale: the owner asked for enemies that are R15 bodies at another size. The part proportions are the shared player-orc scales; afterwards the WHOLE finished figure
-(body and gear alike) is scaled uniformly (feet stay at z = 0) so that the top of the Head part is HEAD_TARGET (1.25) x the human 5.327 studs. The factor is recorded in the spec.
+Scale: the owner asked for enemies that are R15 bodies at another size, and (2026-12-27) for an enemy orc broader and bigger than the player orc with visible muscles. The part proportions are the shared player-orc scales times the enemy-only ENEMY_SCALES table; afterwards the WHOLE finished figure
+(body and gear alike) is scaled uniformly (feet stay at z = 0) so that the top of the Head part is HEAD_TARGET (1.33) x the human 5.327 studs. The factor is recorded in the spec.
 
 Reuses, unmodified, the player-orc generator of another session (body, head and face, ears, fur, spike, pauldron and ring helpers). That code lives
 only at commit aceea9a9 (branch feat/robelior-characters): the modules are taken from tools/gen/characters when robelior_orc.py is there, else
@@ -61,11 +61,11 @@ ID = "enemy-orc-warrior-v1"
 SPEC_REL, BLEND_REL = f"assets/specs/{ID}.json", f"assets/source/{ID}.blend"
 HUMAN_HEIGHT = 5.327                  # studs, human of assets/characters/robelior-fit.json (top of the Head part)
 HEIGHT_RATIO = (1.15, 1.35)           # design sheet: scale ~1.15 - 1.35 x R15 character
-HEAD_TARGET = 1.25                    # owner: R15 body at another size; top of the Head part = 1.25 x the human 5.327 studs, whole figure scaled uniformly
-MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 19000, 45000   # total raised from 40000: denser hair, fur and layered gear on a reused 16336-triangle body; LOD is a later slice
-BODY_TRIANGLES = 16336
-SHEET_TARGET = ("design sheet target 3.5k - 7k triangles in 6 - 12 meshes (and docs/CHARACTER-VARIANTS.md lines ~445-447) is exceeded on purpose: the reused player-orc body alone is "
-                f"{BODY_TRIANGLES} triangles; the total cap was raised explicitly from 40000 to {MAX_TOTAL_TRIANGLES} for denser hair, fur and layered gear; an LOD is a later slice")
+HEAD_TARGET = 1.33                    # owner 2026-12-27: enemy orc broader and bigger than the players; top of the Head part = 1.33 x the human 5.327 studs, whole figure scaled uniformly
+MAX_MESH_TRIANGLES, MAX_TOTAL_TRIANGLES = 19000, 45000   # total raised from 40000: denser hair, fur and layered gear on a 16336-triangle player-orc body base (before the own muscle meshes); LOD is a later slice
+BODY_TRIANGLES = 16336                # reused player-orc body incl. hands, feet and head; torso and arm skin are replaced by own muscle meshes
+SHEET_TARGET = ("design sheet target 3.5k - 7k triangles in 6 - 12 meshes (and docs/CHARACTER-VARIANTS.md lines ~445-447) is exceeded on purpose: the player-orc body it started from "
+                f"had {BODY_TRIANGLES} triangles; the total cap was raised explicitly from 40000 to {MAX_TOTAL_TRIANGLES} for denser hair, fur and layered gear; an LOD is a later slice")
 
 
 def blob_sha1(path):
@@ -113,7 +113,12 @@ from lowpoly_body import PARTS  # noqa: E402
 from toy_lib import A, Block, ball, mirror, mix, plate, sheet, sweep, unit  # noqa: E402
 
 # ---------------------------------------------------------------- decisions
-APPLY_SCALE_OVERRIDES = True          # same body part proportions as the player orc (their SCALE_OVERRIDES table, read only); then ONE uniform scale of the whole figure (HEAD_TARGET)
+APPLY_SCALE_OVERRIDES = True          # shared player-orc part proportions (their SCALE_OVERRIDES table, read only) ...
+# ... times this enemy-only table (owner decision 2026-12-27: the enemy orc is broader and bigger than the players, muscles visible); then ONE uniform scale of the whole figure (HEAD_TARGET).
+ENEMY_SCALES = {"Head": (.93, .96, .95), "UpperTorso": (1.30, 1.0, 1.16), "LowerTorso": (1.20, 1.0, 1.10),
+                "UpperArm": (1.55, 1.0, 1.20), "LowerArm": (1.50, 1.0, 1.22), "Hand": (1.40, 1.05, 1.28),
+                "UpperLeg": (1.28, 1.0, 1.22), "LowerLeg": (1.26, 1.0, 1.22), "Foot": (1.22, 1.0, 1.14)}
+SKIN_OFF = R.SKIN_OFF
 SKIN_N, INK_N = O.SKIN, "#1a1210"     # neutral skin tint the skin meshes are modelled in
 HAIR_OPTION, HAIR_TINT = "enemy_orc_topknot_braids", "#3a363c"
 FACE_OPTION = "enemy_orc_angry"
@@ -130,6 +135,7 @@ TIERS = {
 TIER = "base"
 P = TIERS[TIER]
 ORC_SKIN = tuple(int(P["skin"][i:i + 2], 16) for i in (1, 3, 5))   # darker, warmer olive than the player orc (139, 163, 62)
+PAULDRON_LIFT = .26                   # studs (base figure) the pauldrons sit higher on the shoulder than before
 STAND_POSE = dict(O.STAND_POSE)
 VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8)}
 
@@ -178,13 +184,97 @@ def reuse(kit, fn, f, rename):
         kit.put(slot, rename.get(option, option), part, kind, comps)
 
 
+# ---------------------------------------------------------------- muscles (own skin meshes for torso and arms, rigid per R15 part)
+MUSCLE_GAIN = 1.9                    # strength of every muscle lobe
+SKIN_DIM = .90                        # all body skin is modelled 10 percent darker than the neutral tint; muscle highs reach 1.0, grooves go darker (stored ratios are capped at 1)
+
+
+def torso_lobes(f):
+    """(cx, cy, cz, rx, ry, rz, amplitude, mode) in studs, base-figure coordinates, front -Y. mode r: along the section normal, z: upwards."""
+    w, L = f.w, []
+    for s in (-1, 1):
+        L += [(s * .40, -.56, w + 1.04, .40, .30, .27, .15, "r"),            # pectoral
+              (s * .40, -.56, w + .72, .36, .22, .07, -.05, "r"),             # groove under the pectoral
+              (s * .80, -.22, w + .30, .22, .45, .30, .05, "r"),              # oblique
+              (s * .50, .08, w + 1.58, .50, .55, .24, .15, "z"),              # trapezius, raising the shoulder line to the neck
+              (s * .50, .52, w + 1.25, .42, .30, .40, .10, "r"),              # upper back / trapezius
+              (s * .62, .52, w + .62, .40, .30, .50, .09, "r"),               # latissimus
+              (s * .40, .52, w + 1.18, .30, .30, .25, .08, "r"),              # shoulder blade
+              (s * .17, .52, w + .20, .12, .30, .32, .05, "r"),               # lower back
+              (s * .75, -.15, w + 1.36, .30, .40, .22, .07, "r")]             # front deltoid root
+        L += [(s * .19, -.56, w + zz, .17, .25, .085, .075, "r") for zz in (.33, .51, .69)]   # abdominal blocks, two columns by three rows
+    L += [(0, -.56, w + .95, .06, .30, .55, -.07, "r"), (0, -.56, w + .52, .035, .30, .30, -.06, "r"), (0, .52, w + .85, .07, .30, .90, -.07, "r")]   # sternum, linea alba, spine
+    return L
+
+
+def arm_lobes(f):
+    """Left upper arm (outer side +X): deltoid, biceps, triceps."""
+    xa, sh, el = f.xa, f.sh, f.el
+    zm = (sh + el) / 2
+    # flat cross-section: every lobe stays inside the arm block's depth (half depth .365), peak bump <= .10 stud
+    return [(xa + .12, 0, sh - .28, .40, .30, .33, .045, "r"), (xa, -.22, zm + .06, .25, .18, .34, .050, "r"), (xa, .22, zm + .02, .27, .18, .42, .045, "r"),
+            (xa + .22, .08, zm + .16, .16, .20, .30, .020, "r"), (xa - .05, -.20, el + .02, .22, .16, .15, .020, "r"),
+            (xa - .34, 0, zm, .10, .30, .45, -.03, "r"), (xa + .34, 0, zm - .05, .10, .30, .45, -.02, "r")]
+
+
+def forearm_lobes(f):
+    xa, el = f.xa, f.el
+    return [(xa + .15, -.20, el - .18, .20, .22, .32, .13, "r"), (xa - .12, -.20, el - .24, .20, .20, .30, .10, "r"),
+            (xa + .04, .28, el - .26, .26, .20, .34, .11, "r"), (xa, -.1, el - .62, .30, .30, .13, -.03, "r")]
+
+
+def lobe_bump(p, lobes):
+    d = np.zeros(len(p))
+    dz = np.zeros(len(p))
+    for cx, cy, cz, rx, ry, rz, a, mode in lobes:
+        q = ((p[:, 0] - cx) / rx) ** 2 + ((p[:, 1] - cy) / ry) ** 2 + ((p[:, 2] - cz) / rz) ** 2
+        b = a * MUSCLE_GAIN * np.clip(1 - q, 0, 1) ** 1.3
+        if mode == "z":
+            dz += b
+        else:
+            d += b
+    return d, dz
+
+
+def muscle_solid(block, lobes, off, **kw):
+    """Block skin with the muscle lobes pushed into its surface (one closed mesh, no stacked geometry); colour: darker in the grooves, lighter on the highs."""
+    g = block.solid(SKIN_N, off=off, **kw)
+    v = g.v
+    cx, cy, hx, hy, _ = np.array([block.at(z) for z in v[:, 2]]).T
+    n = np.stack([(v[:, 0] - cx) / hx, (v[:, 1] - cy) / hy, 0 * cx], 1)
+    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]
+    d, dz = lobe_bump(v, lobes)
+    g.v = v + n * d[:, None] + np.array([0, 0, 1.0]) * dz[:, None]
+    g.c = np.array(T.rgb(SKIN_N)) * np.clip(SKIN_DIM + 1.9 * (d + dz) * np.where(d + dz > 0, .7, 1.6), .62, 1.0)[:, None]
+    return g
+
+
+def front_bump(f, x, z):
+    """Height of the chest muscles over the plain torso block at the front (straps and plates ride on it); x, z scalars or arrays."""
+    x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+    p = np.stack([x.ravel(), np.asarray(f.torso.y(x, z), float).ravel(), z.ravel()], 1)
+    d, _ = lobe_bump(p, torso_lobes(f))
+    return np.maximum(d, 0.0).reshape(x.shape) if x.ndim else float(max(d[0], 0.0))
+
+
+def muscles(kit, f):
+    for k in [k for k in kit.rows if k[0] == "body" and k[3] == "skin"]:
+        for c in kit.rows[k]:
+            c.c = c.c * SKIN_DIM
+    for part in ("UpperTorso", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm"):
+        kit.rows.pop(("body", "base", part, "skin"))
+    kit.put("body", "base", "UpperTorso", "skin", [muscle_solid(f.torso, torso_lobes(f), SKIN_OFF, bevel=.05, top=.16, m=20, arc=5, flat=7)])
+    kit.lr("body", "base", "UpperArm", "skin", [muscle_solid(f.uarm, arm_lobes(f), SKIN_OFF, bevel=.24, top=.12, m=9, arc=5, flat=3, seg=4)])
+    kit.lr("body", "base", "LowerArm", "skin", [muscle_solid(f.larm, forearm_lobes(f), SKIN_OFF, bevel=.05, top=.24, m=9, arc=5, flat=3, seg=4)])
+
+
 # ---------------------------------------------------------------- head
 def face(kit, f):
     """Own face on the shared head: heavy brow ridge of the same skin, big angry eyes under it, wide nose, wide protruding lower jaw, two big tusks."""
     sk = R.Skull(f, "B")
     z0, eye = sk.z0, sk.z0 + .70
     skull = sk.solid(SKIN_N, m=8, arc=6, flat=5, seg=5)
-    neck = Block([(z0 - .22, 0, .02, .50, .46, .14), (z0 + .16, 0, .02, .50, .46, .14)]).solid(SKIN_N, bevel=.02, m=2)
+    neck = Block([(z0 - .34, 0, .03, .66, .58, .18), (z0 + .16, 0, .02, .56, .50, .16)]).solid(SKIN_N, bevel=.02, m=2)
     skin_extra, feat = [], []
     for s in (-1, 1):                                                        # brow ridge: one skin tube per side, inner end low, outer end high, standing proud
         pts = [(s * .02, -.03, eye + .13), (s * .26, -.06, eye + .24), (s * .50, -.03, eye + .32), (s * .66, .03, eye + .30)]
@@ -206,48 +296,101 @@ def face(kit, f):
     kit.put("face", FACE_OPTION, "Head", "fixed", R.on(feat, sk.y))
 
 
-def braid(kit_rows, s, z0, col_a, col_b):
-    """Plaited braid as a tapering chain of beads with leather bands, resting on the chest; returns (hair comps, fixed comps)."""
-    pts = np.array([(s * .74, -.10, z0 + .55), (s * .76, -.48, z0 - .25), (s * .66, -.72, z0 - 1.0), (s * .58, -.76, z0 - 1.72)])
-    hairs, bands = [], []
-    n = 11
-    for i in range(n):
-        t = i / (n - 1)
-        pos = [float(np.interp(t, np.linspace(0, 1, 4), pts[:, j])) for j in range(3)]
-        r = .165 * (1 - .50 * t) + .03
-        pos[0] += (.035 if i % 2 else -.035) * (1 - .5 * t)
-        hairs.append(ball(pos, (r, r * .85, r * 1.12), mix(col_a, col_b, (i % 3) / 2), 8, 6, 2.4))
-        if i % 3 == 2 and i < n - 1:
-            bands.append(ball((pos[0], pos[1], pos[2] - r * .95), (r * 1.18, r * 1.05, .035), P["leather"], 8, 4, 2.2))
-    hairs.append(ball((pts[3][0], pts[3][1] - .02, pts[3][2] - .26), (.07, .06, .22), col_b, 6, 5, 2.2))     # loose tip
-    bands.append(ball((pts[3][0], pts[3][1] - .02, pts[3][2] - .08), (.10, .09, .045), P["tie"], 8, 4, 2.2))
-    return hairs, bands
+CTX = {}                              # base rig and enemy rig (set by build_meshes): hair and braids are modelled on the finished enemy rig and mapped back
+
+
+def part_k(part):
+    n, o = CTX["rig"].s[part], CTX["base"].s[part]
+    return A([n[0] / o[0], n[2] / o[2], n[1] / o[1]])
+
+
+def to_rig(part, p):
+    """Point in base-figure coordinates of a part -> enemy rig coordinates (forward of R.place)."""
+    base, rig = CTX["base"], CTX["rig"]
+    return A(rig.centre[part][:]) + (A(p, float) - A(base.centre[part][:])) * part_k(part)
+
+
+def from_rig(part, comps):
+    """Components modelled in enemy rig coordinates -> base coordinates of the part (inverse of R.place), so bake_kit puts them exactly there."""
+    base, rig = CTX["base"], CTX["rig"]
+    k, a, b = part_k(part), A(base.centre[part][:]), A(rig.centre[part][:])
+    for c in comps:
+        c.v = a + (c.v - b) / k
+    return comps
+
+
+def spline(pts, n):
+    """Catmull-Rom through the waypoints, n samples."""
+    P = np.array(pts, float)
+    P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    out = []
+    for i in range(1, len(P) - 2):
+        for t in np.linspace(0, 1, max(2, n // (len(pts) - 1)), endpoint=False):
+            out.append(.5 * ((2 * P[i]) + (-P[i - 1] + P[i + 1]) * t + (2 * P[i - 1] - 5 * P[i] + 4 * P[i + 1] - P[i + 2]) * t * t + (-P[i - 1] + 3 * P[i] - 3 * P[i + 1] + P[i + 2]) * t ** 3))
+    out.append(P[-2])
+    return np.array(out)
+
+
+def braid(f, s, col_a, col_b):
+    """Plaited braid: one continuous core tube from the temple in front of the ear, down over the jaw line and the shoulder, lying on the chest above the pectoral
+    surface, with overlapping alternating plait lobes along it, leather bands and a loose tip. Modelled on the enemy rig; returns (hair comps, fixed comps) in Head base coordinates."""
+    z0, w, tor = f.z0, f.w, f.torso
+    wp = [to_rig("Head", (s * .64, -.22, z0 + .78)), to_rig("Head", (s * .72, -.20, z0 + .20))]
+    r_end = .105
+    for zc, xc in ((w + 1.60, .66), (w + 1.30, .64), (w + .98, .62), (w + .66, .60)):        # chest points: front surface incl. the pectoral lobe, centre lying just above it
+        y = float(tor.y(xc, zc)) - float(front_bump(f, xc, zc)) - .10
+        wp.append(to_rig("UpperTorso", (s * xc, y, zc)))
+    path = spline(wp, 60)
+    seg = np.linalg.norm(np.diff(path, axis=0), axis=1)
+    cum = np.concatenate([[0], np.cumsum(seg)])
+    rad = lambda t: .150 * (1 - .40 * t) + .02   # noqa: E731
+    core = sweep(path, lambda k: rad(k) * .80, lambda k: rad(k) * .80, (0, -1, 0), col_a, 6, len(path), 2.2)
+    hairs, bands = [core], []
+    nb = 15
+    for i in range(nb):
+        t = (i + .5) / nb
+        idx = int(np.searchsorted(cum, t * cum[-1]))
+        idx = min(max(idx, 1), len(path) - 2)
+        pos, tan = path[idx], unit(path[idx + 1] - path[idx - 1])
+        side = np.cross(tan, (0, -1, 0))
+        side = unit(side) if np.linalg.norm(side) > 1e-6 else A([1, 0, 0], float)
+        sgn = 1 if i % 2 else -1
+        ctr = pos + side * sgn * rad(t) * .35
+        fr = T.frame(tuple(unit(tan + side * sgn * .55)), (0, -1, 0))
+        r = rad(t)
+        hairs.append(ball(tuple(ctr), (r * .95, r * .80, r * 1.55), mix(col_a, col_b, (i % 3) / 2), 8, 6, 2.4, fr))
+        if i % 4 == 3 and i < nb - 1:
+            bands.append(ball(tuple(pos), (r * 1.05, r * 1.0, .05), P["leather"], 8, 4, 2.2, T.frame(tuple(tan), (0, -1, 0))))
+    end, tan = path[-1], unit(path[-1] - path[-4])
+    hairs.append(ball(tuple(end + tan * .15), (.075, .065, .22), col_b, 6, 5, 2.2, T.frame(tuple(tan), (0, -1, 0))))
+    bands.append(ball(tuple(end - tan * .02), (.115, .105, .05), P["tie"], 8, 4, 2.2, T.frame(tuple(tan), (0, -1, 0))))
+    return from_rig("Head", hairs), from_rig("Head", bands)
 
 
 def hair(kit, f):
-    """Long black hair combed back in layered strands to the upper back, a high tied topknot / ponytail, two plaited braids on the chest."""
+    """Long black hair combed back as a broad mane to the upper back, a thick high ponytail falling close to the back of the head, two plaited braids on the chest."""
     z0 = f.z0
     rng = np.random.default_rng(31)
     out, ties = [], []
     nrm = [(0, -.5, .9), (0, 0, 1), (0, .25, 1), (0, 1, .35), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
-    for off, n, wid in ((0.0, 13, .15), (.05, 12, .13), (.10, 10, .12)):
-        for xs in np.linspace(-.60, .60, n):
-            ax = abs(xs) / .60
+    for off, n, wid in ((0.0, 9, .24), (.07, 8, .22)):                                         # broad overlapping locks (the tips stay wide: a mane, not rods)
+        for xs in np.linspace(-.62, .62, n):
+            ax = abs(xs) / .62
             j = rng.uniform(-.04, .04)
             pth = [(xs * .88, -.62 - off * .3, z0 + 1.24 + .10 * ax + rng.uniform(-.07, .09)), (xs * .97, -.32, z0 + 1.58 + off * .7 - .14 * ax ** 2), (xs * 1.00, .26, z0 + 1.62 + off * .8 - .24 * ax),
-                   (xs * 1.00 + j, .78 + off * .5, z0 + 1.08 - .10 * ax), (xs * .98 + j, .90 + off * .8, z0 + .25 - .20 * ax),
-                   (xs * .88, .98 + off, z0 - .55 - .30 * rng.uniform(0, 1)), (xs * .72, .96 + off, z0 - 1.25 - .40 * rng.uniform(0, 1))]
-            out.append(sweep(pth, lambda k, w=wid: w * (1 - .55 * k ** 2) + .02, .045, nrm, mix("#1b1a22", "#4a4856", rng.uniform()), 4, 9, 2.2))
-    out.append(ball((0, .32, z0 + 1.72), (.30, .28, .26), "#1a1920", 10, 7, 2.4))             # topknot
-    for x in np.linspace(-.20, .20, 6):                                                         # ponytail: six broad strands rising, arching back and falling
-        pth = [(x * .5, .32, z0 + 1.74), (x * 1.0, .74, z0 + 2.16), (x * 1.5, 1.26, z0 + 1.98), (x * 2.0, 1.60, z0 + 1.30), (x * 2.3, 1.70, z0 + .45), (x * 2.0, 1.62, z0 - .35)]
-        out.append(sweep(pth, lambda k: .12 * (1 - .65 * k) + .02, .06, [(0, 0, 1), (0, -.2, 1), (0, .6, .8), (0, 1, .2), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 4, 14, 2.2))
+                   (xs * 1.00 + j, .78 + off * .5, z0 + 1.08 - .10 * ax), (xs * .99 + j, .92 + off * .8, z0 + .25 - .20 * ax),
+                   (xs * .96, 1.00 + off, z0 - .55 - .25 * rng.uniform(0, 1)), (xs * .90, .98 + off, z0 - 1.10 - .30 * rng.uniform(0, 1))]
+            out.append(sweep(pth, lambda k, w=wid: w * (1 - .30 * k ** 2) + .03, .06, nrm, mix("#1b1a22", "#4a4856", rng.uniform()), 4, 9, 2.2))
+    out.append(ball((0, .32, z0 + 1.72), (.34, .30, .28), "#1a1920", 10, 7, 2.4))             # topknot, the root of the ponytail
+    for x in np.linspace(-.24, .24, 4):                                                         # ponytail: four thick overlapping strands, short rise, then falling close along the back of the head
+        pth = [(x * .5, .34, z0 + 1.72), (x * .8, .56, z0 + 1.88), (x * 1.0, .90, z0 + 1.66), (x * 1.1, 1.14, z0 + 1.10), (x * 1.2, 1.24, z0 + .40), (x * 1.1, 1.22, z0 - .30)]
+        out.append(sweep(pth, lambda k: .21 * (1 - .40 * k) + .03, lambda k: .26 * (1 - .30 * k) + .04, [(0, 0, 1), (0, -.2, 1), (0, .8, .6), (0, 1, .1), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 5, 14, 2.2))
     for s in (-1, 1):
-        h, b = braid(None, s, z0, "#17161b", "#34323d")
+        h, b = braid(f, s, "#17161b", "#34323d")
         out += h
         ties += b
-    ties.append(ball((0, .46, z0 + 1.90), (.22, .22, .10), P["tie"], 8, 5, 2.4))              # red-brown ties around the ponytail root and below it
-    ties.append(ball((0, 1.05, z0 + 2.10), (.22, .20, .10), P["tie"], 8, 5, 2.4))
+    ties.append(ball((0, .50, z0 + 1.88), (.26, .24, .11), P["tie"], 8, 5, 2.4))              # red-brown ties around the ponytail root and below it
+    ties.append(ball((0, 1.00, z0 + 1.58), (.30, .28, .11), P["tie"], 8, 5, 2.4))
     kit.put("hairstyle", HAIR_OPTION, "Head", "hair", out)
     kit.put("hairstyle", HAIR_OPTION, "Head", "fixed", ties)
     R.HAIRS[HAIR_OPTION] = ("#0d0c11", "#1d1c25", HAIR_TINT)                # tint_of reads it; in-process only
@@ -269,13 +412,14 @@ def harness(kit, f):
     w, b = f.w, f.torso
     out = []
     pos = lambda sg, v: (sg * (.62 - 1.20 * v), w + 1.38 - 1.00 * v)  # noqa: E731
+    fb = lambda x, z: front_bump(f, x, z)  # noqa: E731
     for sg in (-1, 1):
-        fn = lambda u, v, sg=sg: np.stack([pos(sg, v)[0] + (2 * u - 1) * .075, b.y(pos(sg, v)[0], pos(sg, v)[1]) - .045, pos(sg, v)[1] + (2 * u - 1) * .075], -1)  # noqa: E731
-        out.append(sheet(fn, .05, P["leather"], (0, -1, 0), .03, 2, 7, -.06))
+        fn = lambda u, v, sg=sg: np.stack([pos(sg, v)[0] + (2 * u - 1) * .06, b.y(pos(sg, v)[0], pos(sg, v)[1]) - .045 - fb(pos(sg, v)[0], pos(sg, v)[1]), pos(sg, v)[1] + (2 * u - 1) * .06], -1)  # noqa: E731
+        out.append(sheet(fn, .045, P["leather"], (0, -1, 0), .03, 2, 9, -.06))
         for v in (.10, .88):                                                # studs near both ends
             out.append(stud(fn(.5, v) + [0, -.05, 0], (0, -1, 0), .034, P["stud"]))
     cz = w + 1.38 - .50
-    y = float(b.y(0, cz))
+    y = float(b.y(0, cz)) - front_bump(f, 0, cz)
     out.append(ball((0, y - .10, cz), (.17, .045, .17), P["metal_dark"], 10, 6, 2.4))              # plate over the crossing
     out.append(ring_xz((0, y - .14, cz), .15, .035, P["trim"], 14, 5))                               # steel ring on it
     out.append(ball((0, y - .17, cz), (.05, .03, .05), P["stud"], 6, 5, 2.2))
@@ -284,7 +428,7 @@ def harness(kit, f):
     ang = math.degrees(math.atan2(1.0, -sg * 1.2))
     q = rot2([(bx - .13, bz - .10), (bx + .13, bz - .10), (bx + .13, bz + .10), (bx - .13, bz + .10)], bx, bz, ang + 90)
     q2 = rot2([(bx - .07, bz - .05), (bx + .07, bz - .05), (bx + .07, bz + .05), (bx - .07, bz + .05)], bx, bz, ang + 90)
-    out += H.on([plate([q, q2], .045, .015, P["trim"], 1)], lambda x, z: b.y(x, z) - .105)
+    out += H.on([plate([q, q2], .045, .015, P["trim"], 1)], lambda x, z: b.y(x, z) - .105 - front_bump(f, x, z))
     kit.put("outfit", OPT["harness"], "UpperTorso", "fixed", out)
 
 
@@ -294,9 +438,9 @@ def fur(kit, f):
     rng = np.random.default_rng(1601)
     collar = lambda a, r: math.sin(a) < -.50 and abs(math.cos(a)) < .55  # noqa: E731
     comps = [ball((0, .20, w + 1.42), (1.12, .60, .36), P["fur_root"], 12, 8, 2.4)]                          # dark base under the strands, hides gaps
-    comps += O.fur_rows((0, .08, w + 1.78), .94, .62, 3, 16, .18, .46, .34, rng, out=.70, down=1.0, skip=collar, dec=.04)
+    comps += O.fur_rows((0, .08, w + 1.86), .94, .62, 2, 16, .18, .40, .30, rng, out=.70, down=1.0, skip=collar, dec=.04)
     back = lambda a, r: math.sin(a) < -.10  # noqa: E731
-    comps += O.fur_rows((0, .14, w + 1.62), 1.26, .66, 4, 18, .24, .62, .38, rng, out=.75, down=1.0, skip=back, dec=.05)
+    comps += O.fur_rows((0, .16, w + 1.78), 1.20, .66, 3, 18, .22, .50, .34, rng, out=.75, down=1.0, skip=back, dec=.05)
     kit.put("outfit", OPT["fur"], "UpperTorso", "fixed", regradient(comps, "#a5865a", "#f1e7ca", P["fur_root"], P["fur_tip"]))
 
 
@@ -325,17 +469,17 @@ def big_pauldron(f):
     """Right pauldron (left-arm coordinates, the caller mirrors it): three overlapping brown-steel dome plates with rim and rivets, three chunky spikes on top."""
     xa, sh = f.xa, f.sh
     out = []
-    plates = ((.03, .06, .50, .50, .36, "metal"), (.07, -.12, .53, .53, .30, "metal2"), (.11, -.28, .51, .51, .25, "metal"))
+    plates = ((.03, .08, .40, .42, .30, "metal"), (.07, -.08, .42, .44, .24, "metal2"))
     for i, (dx, dz, rx, ry, rz, ck) in enumerate(plates):
-        c = (xa + dx, 0, sh + dz)
+        c = (xa + dx, 0, sh + dz + PAULDRON_LIFT)
         out.append(dome(c, (rx, ry, rz), P[ck]))
         zr = c[2] - .075
         out.append(rim(c, rx * .985, ry * .985, zr, .05, .04, P["trim"]))
         for a in np.radians(np.linspace(-150, -30, 5)):
             out.append(stud((c[0] + rx * .93 * math.cos(a), ry * .93 * math.sin(a), zr + .05), (math.cos(a), math.sin(a), .25), .036, P["stud"]))
-    c0 = (xa + plates[0][0], 0, sh + plates[0][1])
-    for x, y, ln, rr in ((-.12, -.30, .50, .14), (.10, -.02, .72, .16), (-.02, .28, .50, .14)):
-        zz = c0[2] + .36 * math.sqrt(max(0, 1 - (x / .50) ** 2 - (y / .50) ** 2)) - .04
+    c0 = (xa + plates[0][0], 0, sh + plates[0][1] + PAULDRON_LIFT)
+    for x, y, ln, rr in ((-.10, -.26, .42, .12), (.08, -.02, .62, .14), (-.02, .24, .42, .12)):
+        zz = c0[2] + .30 * math.sqrt(max(0, 1 - (x / .40) ** 2 - (y / .42) ** 2)) - .04
         out.append(O.spike((c0[0] + x, y, zz), (.40, 0, 1), ln, rr, P["bone"]))
     return droop(out, xa)
 
@@ -343,10 +487,10 @@ def big_pauldron(f):
 def small_pauldron(f):
     """Left pauldron: one smaller smooth rounded dome with a thin rim."""
     xa, sh = f.xa, f.sh
-    c = (xa + .03, 0, sh - .04)
-    out = [dome(c, (.46, .44, .32), P["metal2"], flat=.08), rim(c, .45, .43, c[2] - .07, .04, .035, P["leather_dark"])]
+    c = (xa + .03, 0, sh - .02 + PAULDRON_LIFT)
+    out = [dome(c, (.38, .38, .26), P["metal2"], flat=.08), rim(c, .37, .37, c[2] - .07, .04, .035, P["leather_dark"])]
     for a in np.radians((-130, -90, -50)):
-        out.append(stud((c[0] + .42 * math.cos(a), .40 * math.sin(a), c[2] - .02), (math.cos(a), math.sin(a), .25), .032, P["stud"]))
+        out.append(stud((c[0] + .35 * math.cos(a), .35 * math.sin(a), c[2] - .02), (math.cos(a), math.sin(a), .25), .032, P["stud"]))
     return droop(out, xa)
 
 
@@ -359,8 +503,8 @@ def shoulders(kit, f):
 def belt(kit, f):
     """Chunky double leather belt with a big octagonal steel plate and a large bone skull."""
     w = f.w
-    bz = w - .02
-    bl = Block([(bz - .24, 0, 0, 1.03, .70, .22), (bz + .24, 0, 0, 1.03, .70, .22)])
+    bz = w - .12
+    bl = Block([(bz - .22, 0, 0, 1.03, .70, .22), (bz + .22, 0, 0, 1.03, .70, .22)])
     out = [bl.solid(P["strap"], bevel=.04, m=2, **MID)]
     for z in (-.17, .17):
         out.append(bl.solid(P["leather_dark"], bz + z - .02, bz + z + .02, .014, .010, m=2, **THIN))
@@ -368,12 +512,12 @@ def belt(kit, f):
         for s in (-1, 1):
             out.append(stud((x, s * .715, bz), (0, s, 0), .04, P["stud"]))
     y = -.715
-    plate_c = [plate([octagon(0, bz, .50)], .07, .026, P["trim"], 1), plate([octagon(0, bz, .40)], .085, .018, P["metal_dark"], 1)]
+    plate_c = [plate([octagon(0, bz, .40)], .07, .026, P["trim"], 1), plate([octagon(0, bz, .32)], .085, .018, P["metal_dark"], 1)]
     for c in plate_c:
         c.v[:, 1] += y - .02
-    sk = [ball((0, y - .15, bz + .05), (.24, .06, .21), P["bone"], 10, 6, 2.4), ball((0, y - .14, bz - .20), (.14, .06, .10), P["bone"], 8, 5, 2.4)]
+    sk = [ball((0, y - .15, bz + .04), (.19, .06, .17), P["bone"], 10, 6, 2.4), ball((0, y - .14, bz - .16), (.11, .06, .08), P["bone"], 8, 5, 2.4)]
     for s in (-1, 1):
-        sk.append(ball((s * .10, y - .21, bz + .07), (.06, .025, .07), "#1d1512", 6, 5))
+        sk.append(ball((s * .08, y - .21, bz + .06), (.05, .025, .055), "#1d1512", 6, 5))
     sk.append(ball((0, y - .22, bz - .02), (.032, .025, .05), "#3a2e24", 6, 4))
     kit.put("belt", OPT["belt"], "LowerTorso", "fixed", out + plate_c + sk)
 
@@ -428,21 +572,21 @@ def trousers(kit, f):
 def bracers(kit, f):
     """Chunky bracers of stacked leather straps with metal studs on both forearms, two small bone spikes on the outer side."""
     x, el, wr = f.xa, f.el, f.wr
-    v = Block([(wr + .02, x, 0, .42, .44, .12), (el - .10, x, 0, .375, .39, .12)])
-    z0, z1 = wr + .26, el - .04
+    v = Block([(wr + .02, x, 0, .34, .355, .12), (wr + .60, x, 0, .35, .365, .12)])
+    z0, z1 = wr + .10, wr + .52
     out = [v.solid(P["leather"], z0, z1, 0, .03, m=2, **MID)]
-    bands = np.linspace(z0 + .02, z1 - .16, 4)
+    bands = np.linspace(z0 + .02, z1 - .15, 3)
     for i, zb in enumerate(bands):
         out.append(v.solid(P["strap"] if i % 2 == 0 else P["leather_dark"], zb, zb + .13, .05, .04, m=2, **THIN))
-    for zb in (bands[1], bands[3]):
+    for zb in (bands[0], bands[2]):
         zz = zb + .065
         hx, hy = v.at(zz)[2] + .05, v.at(zz)[3] + .05
         for k in range(7):
             a = math.radians(-120 + k * 30)
             out.append(stud((x + hx * math.cos(a), hy * math.sin(a), zz), (math.cos(a), math.sin(a), 0), .034, P["stud"]))
     hx = v.at(z1 - .3)[2]
-    for dz, ln in ((-.04, .26), (.12, .20)):
-        out.append(O.spike((x + hx - .03, 0, z1 - .30 + dz), (1, 0, .35), ln, .075, P["bone"]))
+    for dz, ln in ((.0, .20),):
+        out.append(O.spike((x + hx - .03, 0, z1 - .22 + dz), (1, 0, .35), ln, .06, P["bone"]))
     kit.lr("bracers", OPT["bracers"], "LowerArm", "fixed", out)
 
 
@@ -461,20 +605,23 @@ def boots(kit, f):
 
 
 def paint(kit, f):
-    """White war-paint stripes: three slanted bands on the outer front of each upper arm, standing .05 stud proud of the skin and below the pauldron."""
-    x, el = f.xa, f.el
+    """White war-paint slashes: three slanted strokes on the outer front of each upper arm, lying .02 stud on the muscle surface (thin flat decals, no tubes), below the pauldron."""
+    x, el, sh = f.xa, f.el, f.sh
+    lobes = arm_lobes(f)
     out = []
-    p = 3.5
+    zc0 = el + .28
     for k in range(3):
-        zc = el + .04 + .13 * k
-        pts, nrm = [], []
-        for i, a in enumerate(np.radians(np.linspace(-10, -95, 6))):
-            c, s = math.cos(a), math.sin(a)
-            r = (abs(c) ** p + abs(s) ** p) ** (-1 / p)
-            hx, hy = .30 + .03, .32 + .03
-            pts.append((x + hx * r * c, hy * r * s, zc + .20 * (1 - i / 5)))
-            nrm.append((c, s, 0))
-        out.append(sweep(pts, .042, .024, nrm, P["paint"], 4, 8, 2.2))
+        zc = zc0 + .22 * k
+        def fn(u, v, zc=zc, k=k):
+            a = np.radians(-100 + 70 * v)
+            z = zc + .16 * (1 - 2 * v) + (2 * u - 1) * .045
+            c, s_ = np.cos(a), np.sin(a)
+            r = (np.abs(c) ** 3.0 + np.abs(s_) ** 3.0) ** (-1 / 3.0)
+            hx, hy = f.uarm.at(z)[2] + SKIN_OFF, f.uarm.at(z)[3] + SKIN_OFF
+            p = np.stack([x + hx * r * c, hy * r * s_, z], -1)
+            d, _ = lobe_bump(p.reshape(-1, 3), lobes)
+            return p + np.stack([c, s_, 0 * c], -1) * (np.maximum(d.reshape(np.shape(z)), 0) * 1.0 + .012)[..., None]
+        out.append(sheet(fn, .014, P["paint"], (.5, -.85, 0), .02, 3, 7, -.012))
     kit.lr("outfit", OPT["paint"], "UpperArm", "fixed", out)
 
 
@@ -485,6 +632,7 @@ def build_kit(f):
     kit.rows.pop(("body", "base", "LowerTorso", "fixed"))             # their dark shorts: hidden under the trousers, dropped for the triangle budget
     kit.rows.pop(("body", "base", "LeftUpperLeg", "fixed"))
     kit.rows.pop(("body", "base", "RightUpperLeg", "fixed"))
+    muscles(kit, f)
     face(kit, f)
     reuse(kit, O.orc_ears, f, {"orc_pointed": "enemy_orc_pointed"})
     hair(kit, f)
@@ -493,16 +641,23 @@ def build_kit(f):
     return kit
 
 
-def orc_scales():
+def player_orc_scales():
     sc = R.fit_scales("orc")
-    if APPLY_SCALE_OVERRIDES:
-        for k, mult in O.SCALE_OVERRIDES.items():
-            sc[k] = tuple(a * b for a, b in zip(sc[k], mult))
+    for k, mult in O.SCALE_OVERRIDES.items():
+        sc[k] = tuple(a * b for a, b in zip(sc[k], mult))
+    return sc
+
+
+def orc_scales():
+    sc = player_orc_scales() if APPLY_SCALE_OVERRIDES else R.fit_scales("orc")
+    for k, mult in ENEMY_SCALES.items():
+        sc[k] = tuple(a * b for a, b in zip(sc[k], mult))
     return sc
 
 
 def build_meshes():
     base, rig = R.base_rig(), R.Rig(orc_scales())
+    CTX.update(base=base, rig=rig)
     kit = build_kit(R.Frame(base))
     meshes = X.bake_kit(kit, base, rig)
     rig.before = figure_extent(meshes)[1][2], rig.centre["Head"].z + rig.size("Head")[1] / 2
@@ -512,7 +667,7 @@ def build_meshes():
 
 def scale_figure(rig, meshes):
     """Scale the WHOLE finished figure (body and gear) uniformly about the origin (feet stay at z = 0) so that the top of the Head part is HEAD_TARGET x HUMAN_HEIGHT."""
-    k = round(HEAD_TARGET * HUMAN_HEIGHT / float(rig.centre["Head"].z + rig.size("Head")[1] / 2), 4)
+    k = HEAD_TARGET * HUMAN_HEIGHT / float(rig.centre["Head"].z + rig.size("Head")[1] / 2)      # unrounded: the head-top ratio is exactly HEAD_TARGET
     for m in meshes.values():
         m["v"] = m["v"] * k
     for d in (rig.centre, rig.pivot):
@@ -545,11 +700,48 @@ def check_height(rig, meshes):
     assert HEIGHT_RATIO[0] <= ratio <= HEIGHT_RATIO[1], f"head top / {HUMAN_HEIGHT} = {ratio:.3f} outside {HEIGHT_RATIO}"
 
 
+def width_comparison(rig):
+    """Enemy part scales (after the uniform figure scale, absolute studs) against the unscaled player-orc scales: ratio > 1 = enemy is broader/thicker."""
+    pl = player_orc_scales()
+    out = {}
+    for name, part, axis in (("shoulderWidth", "UpperTorso", 0), ("chestDepth", "UpperTorso", 2), ("upperArmThickness", "UpperArm", 0), ("upperArmDepth", "UpperArm", 2),
+                             ("forearmThickness", "LowerArm", 0), ("fistWidth", "Hand", 0), ("thighWidth", "UpperLeg", 0), ("shinWidth", "LowerLeg", 0), ("bootWidth", "Foot", 0), ("headWidth", "Head", 0)):
+        e, p = float(rig.s[part if part in PARTS else "Left" + part][axis]), float(pl[part][axis])
+        out[name] = {"part": part, "enemyStuds": round(e, 4), "playerOrcStuds": round(p, 4), "ratio": round(e / p, 4)}
+    return out
+
+
+# The NEW player-orc draft of another session (commit 46988e52, tools/gen/characters/robelior_orc.py, read only, NOT our pin): its ORC_SCALES is an ABSOLUTE table fed to R.Rig, HEAD_DROP shifts the head joint.
+NEW_PLAYER_DRAFT = {"commit": "46988e52",
+                    "ORC_SCALES": {"Head": (1.21, 1.18, 1.20), "UpperTorso": (1.30, 1.06, 1.50), "LowerTorso": (1.50, 1.50, 1.50), "UpperArm": (1.39, 1.10, 1.39), "LowerArm": (1.45, 1.05, 1.45),
+                                   "Hand": (1.25, 2.40, 1.22), "UpperLeg": (1.42, 1.20, 1.50), "LowerLeg": (1.42, 1.10, 1.50), "Foot": (1.50, 1.90, 2.10)},
+                    "HEAD_DROP": 0.0}
+
+
+def draft_comparison(rig):
+    """Enemy (after the uniform figure scale, absolute studs) against the new player-orc draft built on the same pinned rig code (R.Rig(ORC_SCALES), no further scaling): ratio > 1 = enemy is bigger."""
+    d = R.Rig(dict(NEW_PLAYER_DRAFT["ORC_SCALES"]))
+    drop = NEW_PLAYER_DRAFT["HEAD_DROP"]
+    top = lambda r, dr: float(r.centre["Head"].z + r.size("Head")[1] / 2) - dr  # noqa: E731
+    out = {"source": f"git show {NEW_PLAYER_DRAFT['commit']}:tools/gen/characters/robelior_orc.py (read only); ORC_SCALES copied here as a constant, HEAD_DROP {drop}", "rows": {}}
+    for name, part, axis in (("shoulderWidth", "UpperTorso", 0), ("chestDepth", "UpperTorso", 2), ("upperArmThickness", "UpperArm", 0), ("upperArmDepth", "UpperArm", 2),
+                             ("forearmThickness", "LowerArm", 0), ("fistWidth", "Hand", 0), ("thighWidth", "UpperLeg", 0), ("bootWidth", "Foot", 0), ("headWidth", "Head", 0)):
+        key = part if part in PARTS else "Left" + part
+        e, p = float(rig.s[key][axis]), float(d.s[key][axis])
+        out["rows"][name] = {"enemyStuds": round(e, 4), "newPlayerOrcStuds": round(p, 4), "ratio": round(e / p, 4)}
+    et, pt = top(rig, 0.0), top(d, drop)
+    out["rows"]["headTop"] = {"enemyStuds": round(et, 4), "newPlayerOrcStuds": round(pt, 4), "ratio": round(et / pt, 4)}
+    r = [v["ratio"] for v in out["rows"].values()]
+    out["note"] = (f"like for like: both rigs are R.Rig(absolute part scales) of the pinned code, values are part scales (studs of the unit part); the enemy is at least {min(r):.2f} x the new player-orc draft in every measure "
+                   f"(shoulders {out['rows']['shoulderWidth']['ratio']}, upper arm {out['rows']['upperArmThickness']['ratio']}, head top {out['rows']['headTop']['ratio']}); head width is nearly equal ({out['rows']['headWidth']['ratio']}) on purpose. Checked 2026-12-27, nothing changed because of it.")
+    return out
+
+
 def height_info(rig, meshes):
     head_top = float(rig.centre["Head"].z + rig.size("Head")[1] / 2)
     top = float(figure_extent(meshes)[1][2])
     return {"headTopStuds": round(head_top, 3), "figureTopStuds": round(top, 3), "ratioHeadTop": round(head_top / HUMAN_HEIGHT, 3), "ratioFigure": round(top / HUMAN_HEIGHT, 3),
-            "scaleFactor": rig.k, "figureTopBeforeScale": round(float(rig.before[0]), 3), "headTopBeforeScale": round(float(rig.before[1]), 3)}
+            "exactHeadTop": head_top, "exactRatio": head_top / HUMAN_HEIGHT, "scaleFactor": rig.k, "figureTopBeforeScale": round(float(rig.before[0]), 3), "headTopBeforeScale": round(float(rig.before[1]), 3)}
 
 
 # ---------------------------------------------------------------- pictures
@@ -561,6 +753,12 @@ def figure_names(meshes):
     body = sorted(n for n, m in meshes.items() if m["key"][0] == "body")
     return body + sorted(n for n, m in meshes.items() if m["key"][0] not in ("body", "face", "hairstyle", "ears")) + \
         mk(meshes, ("ears", "enemy_orc_pointed"), ("face", FACE_OPTION), ("hairstyle", HAIR_OPTION))
+
+
+def shot_wide(F, cam, tt, path, az, el, res, rig):
+    """Same camera distance, target and lens in every view (same scale); the frame is wider than the shared helper's .84 so the broad arms are never cropped."""
+    height = (rig.centre["Head"].z + rig.size("Head")[1] / 2 + .6) * X.STUD
+    lb.shot(cam, tt, path, (0, 0, height * .50), height * 3.05, az, el, 85, (int(res * 1.12), res))
 
 
 def render(rig, meshes, out, views, res, samples):
@@ -575,7 +773,7 @@ def render(rig, meshes, out, views, res, samples):
             continue
         F = X.dress(rig, meshes, names, ORC_SKIN, hair_rgb, mat)
         lb.pose_worn(F, STAND_POSE)
-        X.shot_figure(F, cam, tt, out / f"{label}.png", az, el, res, rig, False)
+        shot_wide(F, cam, tt, out / f"{label}.png", az, el, res, rig)
         X.clear(F)
     for label, az in (("face-front", 0), ("face-34", -32)):
         if "all" not in views and label not in views:
@@ -678,10 +876,10 @@ def write_spec(rig, meshes, path):
     tri = {n: len(m["f"]) for n, m in meshes.items()}
     spec = {
         "id": ID, "category": "character-body", "race": "Orc",
-        "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.25 x human size (whole figure scaled uniformly), darker warm olive skin, own angry face "
+        "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, own angry face "
                        "(brow ridge, big eyes, wide nose and jaw, two big tusks), pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (big layered spiked on the right, small smooth on the left), "
-                       "large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers, heavy boots, white war-paint stripes. "
-                       "15 rigid R15 body parts (16336 triangles, the player-orc body) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
+                       "large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. "
+                       "15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoids, biceps, triceps, forearms, pectorals, abdominal blocks and trapezius; hands, legs, feet and head from the player-orc body) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
         "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
         "source": BLEND_REL,
         "generator": "tools/gen/characters/enemy_orc_warrior.py (reuses the player-orc generator of commit " + DEPS_COMMIT + ")",
@@ -691,11 +889,12 @@ def write_spec(rig, meshes, path):
         "base": {
             "status": "PROVISIONAL",
             "sourceCommit": DEPS_COMMIT, "sourceBranch": "feat/robelior-characters",
-            "reused": ["body (robelior_human.body, 16336 triangles) with their part scale overrides", "ears (robelior_orc.orc_ears)", "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
+            "reused": ["body head, hands, legs and feet (robelior_human.body) with their part scale overrides; its torso and arm skin is replaced by own muscle meshes", "ears (robelior_orc.orc_ears)", "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
                        "Skull, Frame, Kit, place (robelior_human)", "bake_kit, dress, shot_figure (export_robelior_kit)"],
-            "newlyBuilt": ["face option enemy_orc_angry (own brow ridge, eyes, nose, jaw, tusks; their dot-eye face is not used)", "hair with layered strands, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
+            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_angry (own brow ridge, eyes, nose, jaw, tusks; their dot-eye face is not used)", "hair with layered strands, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
                            "asymmetric pauldrons", "belt with skull plate", "loincloth", "trousers with thigh plates", "bracers", "boots", "war paint", "uniform figure scale"],
-            "scaleOverrides": {"applied": APPLY_SCALE_OVERRIDES, "table": {k: list(v) for k, v in O.SCALE_OVERRIDES.items()}, "note": "same part proportions as the player orc; then one uniform scale of the whole figure (see heightRatio.scaleFactor)"},
+            "scaleOverrides": {"applied": APPLY_SCALE_OVERRIDES, "table": {k: list(v) for k, v in O.SCALE_OVERRIDES.items()}, "note": "shared player-orc overrides; the enemy table below is applied on top, then one uniform scale of the whole figure (see heightRatio.scaleFactor)"},
+            "enemyScales": {"table": {k: list(v) for k, v in ENEMY_SCALES.items()}, "note": "enemy-only multipliers (w, h, d) on top of the shared orc scales: wider torso and shoulders, much thicker arms, bigger fists, sturdier legs and boots, head about the same absolute size (owner decision 2026-12-27)"},
             "fitFile": "assets/characters/robelior-fit.json (orc multiplesOfHuman, PROVISIONAL there)",
             "blobHashes": dict(sorted(EXPECTED_BLOBS.items())),
         },
@@ -708,11 +907,14 @@ def write_spec(rig, meshes, path):
                      f"{list(ORC_SKIN)}, hair meshes ratios to {HAIR_TINT}, fixed meshes keep their colour; soft occlusion baked in",
         "heightStuds": hi["headTopStuds"], "figureHeightStuds": hi["figureTopStuds"], "humanHeightStuds": HUMAN_HEIGHT,
         "heightRatio": {"headTop": hi["ratioHeadTop"], "figure": hi["ratioFigure"], "required": list(HEIGHT_RATIO), "scaleFactor": hi["scaleFactor"], "headTopBeforeScale": hi["headTopBeforeScale"], "figureTopBeforeScale": hi["figureTopBeforeScale"],
-                        "note": "owner: enemies are R15 bodies at another size. The whole finished figure (body and gear) is scaled uniformly by scaleFactor, feet at z = 0, so that headTop = 1.25 x 5.327 (asserted within required); figure = highest vertex of any mesh incl. hair, ponytail and spikes at rest (informational)"},
+                        "headTopExact": hi["exactHeadTop"], "ratioHeadTopExact": hi["exactRatio"],
+                        "note": "owner: enemies are R15 bodies at another size, bigger than the players. The whole finished figure (body and gear) is scaled uniformly by scaleFactor, feet at z = 0, so that headTop = 1.33 x 5.327 (asserted within required); figure = highest vertex of any mesh incl. hair, ponytail and spikes at rest (informational)"},
         "restExtentStuds": ext, "figureExtentStuds": [round(float(q), 3) for q in (hi_ - lo_)[[0, 2, 1]]],
-        "triangleBudget": {"maxPerMesh": MAX_MESH_TRIANGLES, "maxTotal": MAX_TOTAL_TRIANGLES, "raisedFrom": 40000, "reason": "denser hair, fur and layered gear on the reused 16336-triangle body; LOD is a later slice", "sheetTarget": SHEET_TARGET},
+        "triangleBudget": {"maxPerMesh": MAX_MESH_TRIANGLES, "maxTotal": MAX_TOTAL_TRIANGLES, "raisedFrom": 40000, "reason": "denser hair, fur and layered gear on a 16336-triangle player-orc body base (before the own muscle meshes); LOD is a later slice", "sheetTarget": SHEET_TARGET},
         "maxTrianglesPerMesh": MAX_MESH_TRIANGLES, "maxTriangles": MAX_TOTAL_TRIANGLES, "triangles": sum(tri.values()), "meshCount": len(meshes),
-        "partScales": {p: [round(x, 6) for x in rig.s[p]] for p in PARTS}, "partScalesNote": "player-orc part scales multiplied by the uniform figure scaleFactor",
+        "partScales": {p: [round(x, 6) for x in rig.s[p]] for p in PARTS}, "partScalesNote": "enemy has its own proportions by owner decision 2026-12-27 (shared orc scales x enemyScales, x the uniform scaleFactor); the player orc is untouched",
+        "widthVsPlayerOrc": width_comparison(rig),
+        "widthVsNewPlayerOrcDraft": draft_comparison(rig),
         "jointPivotsStuds": {p: rob(v) for p, v in rig.pivot.items()}, "partCentresStuds": {p: rob(v) for p, v in rig.centre.items()},
         "r15Parts": list(PARTS),
         "weapons": [],
