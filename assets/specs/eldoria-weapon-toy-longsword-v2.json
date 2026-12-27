@@ -18,9 +18,9 @@
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
   "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; pommel end y=-0.240, tip y=1.075 (same as longsword v3 and toy longsword v1); double-edged, symmetric in X and Z, one-handed",
-  "triangles": 1598,
+  "triangles": 1542,
   "maxTriangles": 2999,
-  "meshSha256": "b64618649ca3038e20e6a047f2a8e6b10fa5c7da95c703c0ee0408f1c0842fcd",
+  "meshSha256": "40db44dffd6d40ab65018fdaf78b5e99aaf57d442455c470d7ebabcc217744b1",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -85,8 +85,8 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 755,
-    "cornersCompared": 4794,
+    "stopsCompared": 727,
+    "cornersCompared": 4626,
     "worstSrgbDeviation": 0.00197,
     "tolerance": 0.00588,
     "errors": []
@@ -106,9 +106,9 @@
       }
     },
     "partVertices": {
-      "blade": 85,
-      "guard": 268,
-      "grip": 320,
+      "blade": 97,
+      "guard": 292,
+      "grip": 256,
       "pommel": 146
     },
     "gripPosY": {

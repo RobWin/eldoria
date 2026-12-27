@@ -6,6 +6,7 @@ module never reads them. Table frame ("trace units"): u to the right and v up as
 at (0, 0), pommel end v = -270, blade tip v = 607; 1 unit = 1.3150 m / 877 = 1.4994 mm. Y extents are those of
 longsword v3 / toy longsword v1 (-0.240 / +1.075 m).
 
+Revision 2026-12-26: blade base sunk into the guard (no gap), chunkier guard ends, crossed diagonal grip strands.
 Deviations from the sheet, on purpose: the guard is compressed to 80 % of its drawn width (cap 0.448 m); the sheet
 sword is short and squat, here the same drawing is stretched along Y to the real length; thickness is estimated
 from the sheet side view (the sheet does not give metres).
@@ -16,6 +17,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _kit_human as K  # noqa: E402
 import traced_lib as T  # noqa: E402
 from traced_lib import gem_colour, gold, mix, poly, ramp, rgb  # noqa: E402
 
@@ -30,9 +33,9 @@ CONFIG = T.Config(
 
 # ================================================================ blade
 # outline half width per v (trace units): ricasso flare at the base, straight edge, pyramid tip from v = TIP_V0
-OUTLINE = [(36, 98), (62, 100), (100, 78), (118, 74), (485, 74)]
+OUTLINE = [(0, 92), (36, 98), (62, 100), (100, 78), (118, 74), (485, 74)]
 TIP_V0 = 485
-BLADE_ROWS = [36, 62, 100, 118, 300, 485, 560]
+BLADE_ROWS = [0, 36, 62, 100, 118, 300, 485, 560]
 # columns: (name, fraction of the outline half width, half thickness x)
 COLS = [("OL", -1.0, 8), ("BL", -0.675, 13), ("RL", -0.04, 18), ("RR", 0.04, 18), ("BR", 0.675, 13), ("OR", 1.0, 8)]
 PAINT = {
@@ -46,8 +49,9 @@ PAINT = {
 
 # ================================================================ guard (gold), one arm half, mirrored
 # stations (u, top v, bottom v); the section has 6 points top to bottom at these fractions with these half thicknesses
-ARM = [(36, 24, -26), (70, 19, -22), (100, 18, -21), (118, 20, -23), (132, 28, -32), (143, 36, -41), (148, 33, -38)]
-ARM_HM = [1.0, 1.0, 1.0, 1.0, 1.0, 0.95, 0.8]
+ARM = [(36, 24, -26), (70, 19, -22), (100, 18, -21), (118, 22, -26), (130, 32, -37), (140, 46, -52), (146, 44, -49),
+       (148, 34, -39)]
+ARM_HM = [1.0, 1.0, 1.0, 1.0, 1.1, 1.25, 1.2, 0.9]
 ARM_F = (0.0, 0.14, 0.34, 0.62, 0.86, 1.0)
 ARM_X = (14, 24, 28, 28, 22, 12)
 ARM_TONE = (1.0, .88, .62, .42, .30, .04)
@@ -199,9 +203,7 @@ def build(p):
         build_plate(p)
     with p.part("grip"):
         T.lathe(p, "collar", COLLAR, lambda u, v, t, k: gold(t - .22 * u))
-        T.lathe(p, "grip", GRIP,
-                lambda u, v, t, k: mix(ramp(GRIP_ANG, u), rgb(GROOVE), .75 if t and abs(u) < .6 else 0),
-                groove=GROOVE_DEPTH)
+        K.wrap_grip(p, "grip", r=32, v_top=-68, v_bot=-208, pitch=210, depth=4.0, ends=0.9)  # crossed diagonal strands
     with p.part("pommel"):
         T.lathe(p, "pommel", POMMEL + [(1.5, V_END, (.4, .3, .1))],
                 lambda u, v, t, k: gold(poly([(-1, t[0]), (-.3, t[1]), (.38, t[1]), (.71, t[2]), (1, t[2] + .06)], u)),

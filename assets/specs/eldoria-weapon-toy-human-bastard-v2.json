@@ -1,0 +1,134 @@
+{
+  "id": "eldoria-weapon-toy-human-bastard-v2",
+  "kind": "WEAPON",
+  "name": "Human toy bastard sword v2 (traced)",
+  "category": "weapon",
+  "weaponType": "sword",
+  "race": "human",
+  "replacesRow": "SwordHumanBastard",
+  "assetKey": "eldoria-weapon-bastard-sword-v3",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-human-bastard-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "redrawn after the owner's RobelioR design sheet",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; double-edged, chisel point, hand-and-a-half (two-handed on the sheet) grip",
+  "triangles": 2426,
+  "maxTriangles": 2999,
+  "meshSha256": "feacf9bc3b348db87483ca57ee4f62e36e925037234755fd5f2d1a3a8328374f",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0485,
+      -0.2146,
+      -0.186
+    ],
+    "max": [
+      0.0485,
+      0.989,
+      0.186
+    ],
+    "sizeM": [
+      0.097,
+      1.2036,
+      0.372
+    ]
+  },
+  "dimensionsStuds": [
+    0.346,
+    4.299,
+    1.329
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.346,
+    "y": 1.329,
+    "z": 4.299
+  },
+  "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-human-bastard-v2/eldoria-weapon-toy-human-bastard-v2.fbx",
+      "rawBboxMinCm": [
+        -4.85,
+        -18.6,
+        -21.46
+      ],
+      "rawBboxMaxCm": [
+        4.85,
+        18.6,
+        98.9
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 1137,
+    "cornersCompared": 7278,
+    "worstSrgbDeviation": 0.00198,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.027,
+    "widthM": 0.372,
+    "zCentred": true,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 0
+      }
+    },
+    "partVertices": {
+      "blade": 97,
+      "guard": 286,
+      "grip": 656,
+      "pommel": 194
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ]
+}

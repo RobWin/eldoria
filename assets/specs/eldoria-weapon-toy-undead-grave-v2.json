@@ -1,0 +1,136 @@
+{
+  "id": "eldoria-weapon-toy-undead-grave-v2",
+  "kind": "WEAPON",
+  "name": "Undead toy grave sword v2 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "sword",
+  "race": "undead",
+  "replacesRow": "SwordUndeadGrave",
+  "assetKey": "eldoria-weapon-undead-grave-sword-v3",
+  "supersedes": "eldoria-weapon-toy-undead-grave-v1",
+  "supersedesNote": "candidate replacing row SwordUndeadGrave; the local v1 candidate is superseded by this one",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-undead-grave-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced style; no undead sword on the RobelioR sheets",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bbox centred in X and Z; double-edged, symmetric; hand-and-a-half",
+  "triangles": 1186,
+  "maxTriangles": 2999,
+  "meshSha256": "59bfeab0491ae2db76484e6f20636f715384db6527bb0fafc9f0451c69b68f1d",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.042,
+      -0.158,
+      -0.15
+    ],
+    "max": [
+      0.042,
+      0.962,
+      0.15
+    ],
+    "sizeM": [
+      0.084,
+      1.12,
+      0.3
+    ]
+  },
+  "dimensionsStuds": [
+    0.3,
+    4.0,
+    1.071
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.3,
+    "y": 1.071,
+    "z": 4.0
+  },
+  "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-undead-grave-v2/eldoria-weapon-toy-undead-grave-v2.fbx",
+      "rawBboxMinCm": [
+        -4.2,
+        -15.0,
+        -15.8
+      ],
+      "rawBboxMaxCm": [
+        4.2,
+        15.0,
+        96.2
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 0.0,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 609,
+    "cornersCompared": 3558,
+    "worstSrgbDeviation": 0.00198,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.03,
+    "widthM": 0.3,
+    "zCentred": true,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 0
+      }
+    },
+    "partVertices": {
+      "blade": 271,
+      "guard": 122,
+      "grip": 156,
+      "pommel": 60
+    },
+    "gripPosY": {
+      "studs": 0.0,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build -Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ]
+}

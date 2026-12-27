@@ -1,0 +1,16 @@
+{
+  "id": "eldoria-weapon-toy-orc-slab-v2",
+  "summary": "Orc slab sword (two-handed), redrawn closely after the red Ork longsword of the RobelioR rarity kit: wide symmetric double-edged blade with silver half, warm steel half and a red groove, hooked barbs on the left edge, a small barb and a stepped ricasso lobe on the right, arrow-shaped stepped tip; massive gold crossguard with flared ends and a red diamond gem; red wrapped grip with gold collar; red diamond pommel. Painted vertex-colour gradients, no textures. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "orc"
+  ],
+  "tags": [
+    "sword",
+    "toy-style",
+    "vertex-colour",
+    "two-handed"
+  ],
+  "ids": [],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordOrcSlab. Retraced 2026-12-26 (Claude) from the straightened (rotated upright) red Ork longsword of the rarity kit (private sheets, not in the repo); built symmetric, bbox centred about the grip axis. meshSizeStuds must change at wiring (see spec). Collision: none authored, not verified (spec lists it under notVerified); front (+X) and pivot (grip at origin) stated in the spec. Not uploaded, not imported, not placed, not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26 (comparison with the sheet crop: assets/previews/eldoria-weapon-toy-orc-slab-v2/vergleich.png, gitignored). OPEN sheet mismatches: guard 8 percent narrower than the sheet (0.448 m width cap) and its flared ends are single flares, not the sheet's forked up/down spikes with a V notch; grip and pommel are shorter than the sheet (Y extents fixed); barb direction (toward the guard) is a guess; the sheet's warm half is tan, here a lighter tan steel; tip and ricasso lobe are simplified to edge-column spikes; thickness estimated. Owner acceptance of the look pending."
+}

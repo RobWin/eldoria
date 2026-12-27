@@ -1,0 +1,14 @@
+{
+  "id": "eldoria-weapon-toy-goblin-scrap-v2",
+  "summary": "Goblin scrap sword: cleaver blade riveted from six mismatched scrap plates (blue-grey, rust brown, grey, dull yellow) separated by near-black seam grooves, large bright rivets on every plate, bolted scrap-plate guard, wire-wrapped wooden grip, hex-bolt pommel. Painted vertex-colour gradients, no textures. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "sword",
+    "toy-style",
+    "vertex-colour",
+    "scrap"
+  ],
+  "ids": [],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordGoblinScrap. ORIGINAL design in the traced style: the RobelioR sheets show no goblin sword at a usable size, nothing was traced. meshSizeStuds must change at wiring (see spec). Collision: none authored, not verified (spec lists it under notVerified); front (+X) and pivot (grip at origin) stated in the spec. Not uploaded, not imported, not placed, not walk-tested. Front, side, rear and three-quarter renders (Claude, 2026-12-27; not uploaded, not in Studio.) show six plates in alternating colours split by 9 mm dark grooves (revised 2026-12-27 so seams and rivets contrast clearly), ten bright pyramid rivets, plate guard with bolts, wire-wrapped grip, hex pommel; no comparison sheet exists (original design). Remaining: the chopped tip is only slightly angled, plate colours are saturated toy tones rather than weathered. Collision: none authored, not verified (the spec lists collision under notVerified). Owner acceptance of the look pending."
+}
