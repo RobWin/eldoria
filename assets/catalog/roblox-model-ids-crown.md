@@ -10,3 +10,12 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crown-townhouse-roof | 125178249828138 |
 | env-crown-townhouse-props | 111493865883006 |
 | env-crown-townhouse-door | 109270508349922 |
+
+## Watchtower (uploaded 2026-12-27, moderation Approved; placed in the Vier Reiche draft v114, village_muehlfurt, not published)
+
+| Module | Asset id |
+| --- | --- |
+| env-crown-watchtower-shell | 121960955206407 |
+| env-crown-watchtower-top | 124923720992064 |
+| env-crown-watchtower-yard | 106377449866331 |
+| env-crown-watchtower-door | 138416260148182 |

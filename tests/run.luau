@@ -3799,6 +3799,17 @@ for _, case in ipairs(require("./shared/HouseLayoutCases")) do
 	table.insert(suites, { case = case, subject = houseLayoutSubject })
 end
 
+-- The Crown watchtower: generated data (tools/studio/crown_tower_data.luau) against the same pure layout. Own subject key, not part of s.houses.
+local crownTowerData = loadPure("tools/studio/crown_tower_data.luau", "CrownTowerData")
+local crownTowerSubject = {
+	layout = houseLayoutSubject.layout,
+	tower = crownTowerData.houses.watchtower,
+	doorway = crownTowerData.doorway,
+}
+for _, case in ipairs(require("./shared/CrownTowerCases")) do
+	table.insert(suites, { case = case, subject = crownTowerSubject })
+end
+
 -- UiConfig needs the SurvivorCore Config module, so its Keybinds table is read from the source text.
 local uiKeybinds = {}
 do
@@ -3948,6 +3959,26 @@ for _, case in ipairs(require("./shared/LocCases")) do
 			loc = loc,
 			read = fs.readFile,
 			travel = loadPure("src/server/TravelRules.luau", "TravelRules"),
+		},
+	})
+end
+
+-- UI frame art (issue #2): ids, catalog rows, PNG sizes, slice rects and scales, Loc keys of the settlement and quest windows.
+local uiFrameImages = loadPure("src/shared/Eldoria/UiFrameImages.luau", "UiFrameImages")
+for _, case in ipairs(require("./shared/UiFramesCases")) do
+	table.insert(suites, {
+		case = case,
+		subject = {
+			frames = uiFrameImages,
+			loc = loc,
+			items = catalog,
+			questDefs = questDefs,
+			hideoutCosts = loadPure("src/shared/Eldoria/Hideout.luau", "Hideout").COSTS,
+			settlementCosts = settlement.UPGRADE_COSTS,
+			read = fs.readFile,
+			json = function(text: string): any
+				return serde.decode("json", text)
+			end,
 		},
 	})
 end
@@ -4238,6 +4269,36 @@ local transactionModel = luau.load(fs.readFile("tests/shared/TransactionModel.lu
 })()
 for _, case in ipairs(require("./shared/TransactionModelCases")) do
 	table.insert(suites, { case = case, subject = { model = transactionModel, read = fs.readFile } })
+end
+
+-- Starter mission "Erster Erfolg" (#443): pure rules, config, placement with fake probes, source pins.
+local firstSuccessSubject = {
+	rules = loadPure("src/shared/Eldoria/FirstSuccessRules.luau", "FirstSuccessRules"),
+	watch = loadPure("src/server/FirstSuccessGuardWatch.luau", "FirstSuccessGuardWatch"),
+	config = loadPure("src/shared/Eldoria/FirstSuccessConfig.luau", "FirstSuccessConfig"),
+	items = catalog,
+	loc = loadPure("src/shared/Eldoria/Loc.luau", "Loc"),
+	read = fs.readFile,
+	loadPlacement = function(): any
+		local chestPlacementModule = loadPure("src/shared/Eldoria/ChestPlacement.luau", "ChestPlacement")
+		return luau.load(fs.readFile("src/server/FirstSuccessPlacement.luau"), {
+			debugName = "FirstSuccessPlacement",
+			environment = {
+				game = {
+					GetService = function(_self: any, _name: string): any
+						return { Eldoria = { ChestPlacement = chestPlacementModule } }
+					end,
+				},
+				require = function(module: any): any
+					return module
+				end,
+			},
+			injectGlobals = true,
+		})()
+	end,
+}
+for _, case in ipairs(require("./shared/FirstSuccessCases")) do
+	table.insert(suites, { case = case, subject = firstSuccessSubject })
 end
 
 local passed, failed = 0, 0

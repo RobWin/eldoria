@@ -358,7 +358,9 @@ end
 --[[
 	The enemy config of one spawn: a copy with the resolved Health, Damage, WalkSpeed and Defence, and the resolve
 	result. The given config (a shared archetype) is never changed. config.Boss fixes the Boss rank and the traits
-	of its Bosses entry; every other enemy rolls its rank from the seed.
+	of its Bosses entry. config.Rank (optional) fixes a non-boss rank (Normal, Veteran or Elite) instead of the roll; any
+	other value is refused (bad_rank), also "Boss", which only config.Boss may give. Every other enemy rolls its rank from
+	the seed.
 ]]
 function EnemyStats.applyTo(config: any, seed: any): ({ config: any, stats: any }?, boolean, string?)
 	if type(config) ~= "table" then
@@ -379,6 +381,12 @@ function EnemyStats.applyTo(config: any, seed: any): ({ config: any, stats: any 
 		end
 		spec.rank = "Boss"
 		spec.traits = boss.traits
+	elseif config.Rank ~= nil then
+		local fixed = lookup(EnemyStats.Ranks, config.Rank)
+		if fixed == nil or fixed.boss then
+			return nil, false, "bad_rank"
+		end
+		spec.rank = config.Rank
 	else
 		spec.rank = EnemyStats.rankRoll(EnemyStats.unit(seed, EnemyStats.RANK_STREAM))
 	end

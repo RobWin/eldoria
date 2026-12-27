@@ -27,7 +27,7 @@ local cases: { Case } = {
 		name = "Registry: the three harvest ids carry stable fields and no asset id",
 		run = function(s: any)
 			local r = s.registry
-			eq(#r.ids(), 10, "id count (3 harvest + 7 movement)")
+			eq(#r.ids(), 13, "id count (3 harvest + 7 movement + 3 combat)")
 			for id, clip in pairs({
 				["harvest.chop"] = "HarvestChop",
 				["harvest.mine"] = "HarvestMine",
@@ -112,6 +112,50 @@ local cases: { Case } = {
 			eq(r.get("harvest.chop").speed, nil, "harvest has no speed")
 			eq(r.get("harvest.chop").loop, false, "harvest stays a one-shot")
 			eq(r.get("movement.walk").weaponType, nil, "no weapon type")
+		end,
+	},
+	{
+		name = "Registry: combat ids are sword one-shots with the four trail markers in order, equal to module and manifest",
+		run = function(s: any)
+			local r = s.registry
+			local manifest: string = s.read("assets/animations/manifest.json")
+			local trail: string = s.read("src/shared/Eldoria/TrailMarkers.luau")
+			for name, clip in pairs({
+				chop = "CombatChop",
+				sliceDiagonal = "CombatSliceDiagonal",
+				sliceHorizontal = "CombatSliceHorizontal",
+			}) do
+				local id = "combat." .. name
+				local entry = r.get(id)
+				eq(entry ~= nil, true, id .. " registered")
+				eq(entry.id, id, id .. " id")
+				eq(entry.clip, clip, id .. " clip")
+				eq(entry.loop, false, id .. " loop")
+				eq(entry.speed, nil, id .. " speed")
+				eq(entry.category, "combat", id .. " category")
+				eq(entry.weaponType, "sword", id .. " weapon")
+				eq(entry.priority, r.COMBAT_PRIORITY, id .. " priority")
+				eq(entry.priority > r.HARVEST_PRIORITY, true, id .. " over harvest")
+				eq(entry.robloxAssetId, nil, id .. " asset id")
+				eq(table.concat(entry.markers, ","), "TrailOn,Hit,TrailOff,End", id .. " markers")
+				local module: string = s.read("src/shared/Eldoria/AnimationClips/" .. clip .. ".luau")
+				local at = string.find(manifest, '"id": "' .. id .. '"', 1, true)
+				eq(at ~= nil, true, id .. " in manifest")
+				local block = string.match(manifest, '"markers": (%b{})', at :: number) :: string
+				local previous = -1
+				for _, marker in ipairs(entry.markers) do
+					eq(contains(trail, '"' .. marker .. '"'), true, marker .. " is known to TrailMarkers")
+					local time = tonumber((string.match(module, "\t\t" .. marker .. " = ([%d%.]+),")))
+					eq(time ~= nil, true, id .. " module marker " .. marker)
+					eq(
+						tonumber((string.match(block, '"' .. marker .. '": ([%d%.]+)'))),
+						time,
+						id .. " manifest marker " .. marker
+					)
+					eq((time :: number) > previous, true, id .. " marker order at " .. marker)
+					previous = time :: number
+				end
+			end
 		end,
 	},
 	{
