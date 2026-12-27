@@ -110,7 +110,7 @@ Review record: Claude worker, 2026-12-26, two passes; the front render of that r
 ## Castle walls (env-crownwall-*)
 
 Modular castle pieces on a 16 stud grid, meant as the common grid for later kits of the other races: crenellated wall, corner, double-cell gate, stair and a stackable square tower. Modelled on the sections "Zäune & Mauern", "Türme & Burgmodule" and the example "Burgtor" of the private design sheet (nothing copied). Generator `tools/gen/crown_wall.py`, single source of grid, collision and composition rules `crown_wall_layout.py` (bpy-free), composed renders `crown_wall_preview.py`.
-**State: built and checked offline only. Not uploaded, not placed, not tested in Studio** (no walk, climb or container test in the engine yet).
+**State: built, checked offline and uploaded 2026-12-27 (ids: assets/catalog/roblox-model-ids-crown.md). Not yet placed or tested in Studio** (no walk, climb or container test in the engine yet).
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_wall.py -- --replace
