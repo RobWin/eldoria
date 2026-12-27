@@ -653,6 +653,47 @@ add("batch limits and ids that are used twice", function(s)
 	}, rules, "duplicate-id")
 end)
 
+add(
+	"the limits: 16 stays the default, 256 live, 2048 for the system, only when asked for, never more",
+	function(s)
+		local rules, IL = openRules(), s.IL
+		expect(IL.MAX_OPS == 16 and IL.LIVE_MAX_OPS == 256, "the two limits")
+		local function batch(n: number): any
+			local ops = {}
+			for i = 1, n do
+				ops[i] = grant("g" .. i, "Item" .. i, 1)
+			end
+			return ops
+		end
+		local record = IL.new()
+		local before = deepCopy(record)
+		local function code(n: number, limit: any): any
+			local result = IL.apply(record, batch(n), rules, limit)
+			expect(deepEqual(record, before), "input changed")
+			expect(result.ok or result.record == nil, "a refusal carries no state")
+			return if result.ok then #result.record.entries else result.code
+		end
+		expect(code(16, nil) == 16 and code(17, nil) == "bad-batch", "default limit")
+		expect(code(256, IL.LIVE_MAX_OPS) == 256, "256 with the live limit")
+		expect(code(257, IL.LIVE_MAX_OPS) == "bad-batch", "257 with the live limit")
+		expect(code(3, 3) == 3 and code(4, 3) == "bad-batch", "a smaller limit")
+		-- The system limit: a full record in and out again.
+		expect(IL.MAX_BULK_OPS == 2 * IL.MAX_ENTRIES and IL.MAX_BULK_OPS == 2048, "system limit")
+		local full = batch(IL.MAX_ENTRIES)
+		for i = 1, IL.MAX_ENTRIES do
+			table.insert(full, { op = "consume", instanceId = "g" .. i, quantity = 1 })
+		end
+		local emptied = IL.apply(record, full, rules, IL.MAX_BULK_OPS)
+		expect(emptied.ok and #emptied.record.entries == 0, "2048 with the system limit")
+		expect(IL.apply(record, full, rules, IL.LIVE_MAX_OPS).code == "bad-batch", "2048 with the live limit")
+		table.insert(full, grant("last", "Item1", 1))
+		expect(IL.apply(record, full, rules, IL.MAX_BULK_OPS).code == "bad-batch", "2049")
+		for _, limit in ipairs({ 2049, 10000, math.huge, 0, -1, 1.5, 0 / 0, "16", {}, false } :: { any }) do
+			expect(code(1, limit) == "bad-limit", "limit " .. tostring(limit))
+		end
+	end
+)
+
 add("limits: entries, sum per item, revision and size", function(s)
 	local rules = openRules()
 	local IL = s.IL
@@ -1009,7 +1050,7 @@ add("the deltas of a batch run through the real transaction core to the same val
 	expect(#section.applied == 2, "two op records")
 end)
 
-add("source guard: pure, and only the Studio shadow may use it", function(s)
+add("source guard: pure, used only by the store, the translator, the gate and the Port", function(s)
 	local path = "src/shared/Eldoria/ItemLedger.luau"
 	local text = s.read(path)
 	for _, needle in ipairs({
@@ -1023,15 +1064,49 @@ add("source guard: pure, and only the Studio shadow may use it", function(s)
 	}) do
 		expect(not string.find(text, needle, 1, true), "must not contain " .. needle)
 	end
-	local scanned = 0
+	-- ADR 0027 slice 3b: the Port wires it; the store, the translator and the gate describe or use its operations.
+	local allowed: { [string]: boolean } = {
+		[path] = true,
+		["src/server/EldoriaSurvivorCorePort.luau"] = true,
+		["src/shared/Eldoria/InventoryGate.luau"] = true,
+		["src/server/LedgerStore.luau"] = true,
+		["src/server/LedgerGridOps.luau"] = true,
+	}
+	local scanned, seen = 0, 0
 	for _, other in ipairs(s.listAll("src")) do
 		scanned += 1
-		-- ADR 0027 slice 3a: LedgerShadow observes; nothing else may use the ledger before slice 3b.
-		if other ~= path and other ~= "src/server/LedgerShadow.luau" then
+		if allowed[other] then
+			seen += 1
+		else
 			expect(not string.find(s.read(other), "ItemLedger", 1, true), other .. " names it")
 		end
 	end
+	expect(seen == 5, "all allowed files exist")
 	expect(scanned > 50, "scan covered src")
+end)
+
+add("an entry that enters the stash goes to the end, like a new one; the others keep their order", function(s)
+	local IL = s.IL
+	local rules = openRules()
+	local ops = {}
+	for i, location in ipairs({ "carried", "stash", "carried", "stash" }) do
+		ops[i] = grant("g" .. i, "Item" .. i, 1)
+		ops[i].location = location
+	end
+	local record = IL.apply(IL.new(), ops, rules).record
+	local function order(moves: { any }): string
+		local result = IL.apply(record, moves, rules)
+		expect(result.ok, tostring(result.code) .. " " .. tostring(result.reason))
+		local ids = {}
+		for _, entry in ipairs(result.record.entries) do
+			table.insert(ids, entry.instanceId)
+		end
+		return table.concat(ids, " ")
+	end
+	local into = { op = "move", instanceId = "g1", location = "stash" }
+	expect(order({ into }) == "g2 g3 g4 g1", "to the end")
+	expect(order({ into, grant("g5", "Item5", 1) }) == "g2 g3 g4 g1 g5", "in the order of the operations")
+	expect(order({ { op = "move", instanceId = "g2", location = "carried" } }) == "g1 g2 g3 g4", "out: kept")
 end)
 
 return cases

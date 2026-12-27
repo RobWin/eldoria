@@ -322,6 +322,7 @@ local function newClient(s: any, players: { any }, extra: any?): any
 		{ Name = "DirectionalMeleeRules", module = s.rules },
 		{ Name = "DirectionalPoseData", module = s.directional },
 		{ Name = "OrcSwordPoses", module = s.orc },
+		{ Name = "HumanSwordPoses", module = s.human },
 		{ Name = "RaceSwordPoses", module = s.raceSword },
 		{ Name = "ItemData", module = s.items },
 	}
@@ -1345,6 +1346,87 @@ local cases: { Case } = {
 				expect(character.joints.RightLowerArm.Transform == s.CFrame.identity, "lowered")
 			end
 			expect(#client.signal.connections == 0, "nothing left running")
+		end,
+	},
+	{
+		name = "EldoriaMovementPose client: the Human's sword block without a shield shows HumanSwordPoses.blocks on the whole body, own and remote, and ends cleanly",
+		run = function(s)
+			local function armed(raceId: string?, shielded: boolean): any
+				local character = newCharacter(s)
+				character.attributes.RaceId = raceId
+				character.humanoid.Sit = false
+				character.humanoid.FloorMaterial = { Name = "Grass" }
+				function character.humanoid.GetState(): any
+					return { Name = "Running" }
+				end
+				local tool = attach(newInstance("Tool", "Sword"), character)
+				function tool.GetAttribute(_: any, name: string): any
+					return if name == "_ItemId" then "IronSword" else nil
+				end
+				if shielded then
+					local folder = attach(newInstance("Folder", "EldoriaArmor"), character)
+					folder.ChildAdded, folder.ChildRemoved = newSignal(), newSignal()
+					local shown = attach(newInstance("Model", "Armor_offhand"), folder)
+					function shown.GetAttribute(_: any, name: string): any
+						return if name == "ItemId" then "WoodenShield" else nil
+					end
+				end
+				return character
+			end
+			local chestKeys = { "UpperTorso", "LeftUpperArm", "LeftLowerArm", "LeftHand" }
+			local own, other = armed("Human", false), armed("Human", false)
+			local client = newClient(s, { newPlayer(own), newPlayer(other) })
+			for _, direction in ipairs(s.rules.DIRECTIONS) do
+				for _, character in ipairs({ own, other }) do
+					character.set("EldoriaGuardDir", direction)
+					expect(character.attributes.EldoriaBlocking == nil, "no shield block attribute")
+				end
+				client.frames(60)
+				for _, character in ipairs({ own, other }) do
+					for _, key in ipairs(chestKeys) do
+						local wanted = s.pose.limb(s.human.blocks[direction][key])
+						local shown = character.joints[key].Transform
+						expect(sameFrame(shown, wanted, 1e-3), direction .. " " .. key)
+						if key ~= "LeftHand" then
+							expect(shown ~= s.CFrame.identity, direction .. " " .. key .. " moved")
+						end
+					end
+				end
+			end
+			for _, character in ipairs({ own, other }) do
+				character.set("EldoriaGuardDir", nil)
+			end
+			client.frames(90)
+			for _, character in ipairs({ own, other }) do
+				for _, key in ipairs(chestKeys) do
+					expect(character.joints[key].Transform == s.CFrame.identity, "restored " .. key)
+				end
+			end
+			expect(#client.signal.connections == 0, "nothing left running")
+			-- Today's behaviour: a worn shield, no race, or sneaking keeps the plain guard and its own pose.
+			local shielded, raceless = armed("Human", true), armed(nil, false)
+			local sneaker, control = armed("Human", false), armed(nil, false)
+			local second = newClient(
+				s,
+				{ newPlayer(shielded), newPlayer(raceless), newPlayer(sneaker), newPlayer(control) }
+			)
+			for _, character in ipairs({ shielded, raceless, sneaker, control }) do
+				character.set("EldoriaGuardDir", "left")
+			end
+			sneaker.set("EldoriaSneaking", true)
+			control.set("EldoriaSneaking", true)
+			second.frames(60)
+			for _, character in ipairs({ shielded, raceless }) do
+				for _, key in ipairs(chestKeys) do
+					expect(
+						character.joints[key].Transform == s.CFrame.identity,
+						"no whole-body block: " .. key
+					)
+				end
+			end
+			for key, joint in pairs(sneaker.joints) do
+				expect(sameFrame(joint.Transform, control.joints[key].Transform, 1e-4), "sneaking: " .. key)
+			end
 		end,
 	},
 	{

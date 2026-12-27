@@ -165,7 +165,7 @@ local cases: { Case } = {
 			assert(not string.find(server, "combatActive", 1, true), "no combat state switch")
 			-- The port requires SurvivorCore modules only inside Port.start(), never at module load.
 			local port = io.read(PORT)
-			local startAt = string.find(port, "function Port.start()", 1, true)
+			local startAt = string.find(port, "function Port.start(", 1, true)
 			local firstVendor = string.find(port, "require(root.", 1, true)
 			assert(
 				startAt and firstVendor and firstVendor > startAt,
@@ -196,7 +196,7 @@ local cases: { Case } = {
 		name = "SurvivorCore combat boots only Mobs + Combat with the damage wrapper",
 		run = function(io)
 			local port = io.read(PORT)
-			local startAt = string.find(port, "function Port.start()", 1, true)
+			local startAt = string.find(port, "function Port.start(", 1, true)
 			local combatAt = string.find(port, "function Port.startCombat()", 1, true)
 			assert(startAt and combatAt and combatAt > startAt, "startCombat must follow Port.start")
 			assert(string.find(port, "require(root.systems.Mobs)", combatAt, true), "Mobs not booted")
@@ -724,7 +724,7 @@ local cases: { Case } = {
 			assert(string.find(fn, "sync.changed(player)", 1, true), "listener must only mark dirty")
 			assert(not string.find(fn, "callback(", 1, true), "listener must not push directly")
 			assert(
-				string.find(fn, "if ledgers[player] == nil or player.Parent == nil then", 1, true),
+				string.find(fn, "if not hasInventory(player) or player.Parent == nil then", 1, true),
 				"players without an inventory must be skipped"
 			)
 			-- Replace suppression and cleanup.
@@ -2164,6 +2164,7 @@ local cases: { Case } = {
 				["92413348831447"] = true, -- kit_human_m (own work), "Human modular parts" in the catalog
 				["71970169358468"] = true, -- kit_human_f (own work), "Human modular parts" in the catalog
 				["121604607545293"] = true, -- kit_bandit (own work), "Bandit modular parts" in the catalog
+				["138255623344970"] = true, -- Human male comic figure (own work), assets/catalog/models/characters-figure-human-m-v2.json
 				-- Hub hideout models (own work), only in src/shared/Eldoria/HideoutModels.luau; recorded in
 				-- assets/catalog/roblox-landscape-asset-ids.md, "Hub hideout".
 				["135629253292812"] = true, -- hideout-campfire

@@ -473,7 +473,12 @@ local cases: { Case } = {
 			check(has(client, "LoadReadiness.atGate("), "shared zone test")
 			check(has(client, 'CollectionService:GetTagged("RealmGate")'), "the gates define the zone")
 			check(has(client, 'CollectionService:AddTag(overlay, "EldoriaCursorPanel")'), "cursor freed")
-			check(has(client, 't("race.keep"'), "keep button")
+			check(has(client, 't("race.continue")'), "Continue button")
+			check(
+				has(client, "RaceSelectLayout.closable(role, currentRace())"),
+				"close only with a known race"
+			)
+			check(has(client, "RaceSelectLayout.confirm(role, currentRace(), pick)"), "Continue decides")
 			check(not has(client, "FireServer(current"), "keeping sends nothing")
 			check(has(client, "player:GetAttributeChangedSignal(name):Connect(refresh)"), "reacts to changes")
 			check(

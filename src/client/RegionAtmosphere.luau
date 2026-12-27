@@ -2,7 +2,9 @@
 -- Region atmosphere controller (combined place "four" only, FR-002): particle layers around the player, a small pool of
 -- falling leaves, bloom, sun rays and the global wind, all blended by the region weights of the local position.
 -- Never writes Atmosphere, Clouds, Brightness, Sky or ClockTime (WeatherApplier, SkyApplier and the server own them).
--- It is the only writer of the client Lighting ExposureCompensation, OutdoorAmbient and Ambient: a night lift
+-- It is the writer of the client Lighting ExposureCompensation, OutdoorAmbient and Ambient (apart from the temporary
+-- SampleMood, which starts only after the run has begun and this controller captured its base (client attribute
+-- EldoriaAtmosphereReady), and restores them): a night lift
 -- (AtmosphereDefs.nightLift of the clock, own ramp 16:30-18:00 / 6:00-7:30) blends them from the values captured at
 -- start towards moonlit targets, per channel max(base, target), independent of region and camera, written only when
 -- changed and restored by stop().

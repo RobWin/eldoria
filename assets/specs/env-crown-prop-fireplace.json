@@ -1,0 +1,181 @@
+{
+  "id": "env-crown-prop-fireplace",
+  "category": "environment",
+  "description": "Crown fireplace: wide and low (8.4 x 4 x 7.2 studs) light grey stone fireplace of small blocks including the sides, one row of flat wide base slabs and one row of flat wide mantel slabs, a tall arched opening framed by a flush arch of separate voussoirs with joints, warm orange lining, large layered flames (separate fire meshes) over coal and logs, short two-tier chimney of small blocks.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    8.36,
+    3.98,
+    7.185
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "stone",
+      "role": "prop",
+      "triangles": 1540,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.36,
+        3.98,
+        5.09
+      ]
+    },
+    {
+      "name": "stone-chimney",
+      "role": "prop",
+      "triangles": 1253,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.1,
+        3.58,
+        6.59
+      ]
+    },
+    {
+      "name": "fire",
+      "role": "prop",
+      "triangles": 1170,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        4.01,
+        1.27,
+        2.25
+      ]
+    },
+    {
+      "name": "fire-glow",
+      "role": "glow",
+      "triangles": 18,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | glow amber_Neon"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.84,
+        0.0,
+        2.54
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-fireplace-collision.glb",
+    "proxies": [
+      {
+        "name": "COL body",
+        "module": "stone",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL chimney",
+        "module": "stone",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "two Box proxies: base, body and mantel (8.4 x 4 x 5.1) and the chimney stack (5.2 x 3.2 x 2.1); the opening is not carved out; fits the townhouse main room (tools/gen/crown_props_defs.py --check); flames only in the meshes fire and fire-glow"
+  },
+  "materials": [
+    "Crown | flat colour",
+    "Crown | glow amber_Neon"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-fireplace.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft (v137, not published); no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    8.4,
+    4.0,
+    7.2
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [
+      "fire-glow"
+    ],
+    "palette": [
+      "cp coal",
+      "cp fire",
+      "cp fire red",
+      "cp fire yellow",
+      "cp hearth in",
+      "cp stone",
+      "cp stone dark",
+      "cp stone light",
+      "cp wood deep",
+      "sky"
+    ],
+    "studioStatus": "uploaded 2026-12-27 (Model 117113786569609); placed in the Vier Reiche draft v137 (not published); in Studio the vertex colour imports grey: set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "uploaded 2026-12-27, placed in the Vier Reiche draft v137 (not published), checked on screenshots of a Studio playtest, no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+}

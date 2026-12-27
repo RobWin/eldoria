@@ -435,3 +435,27 @@ Same pipeline and approval, new shapes for seven species. These replace their te
 | Pig | `creatures-pig-v1-fur2.glb` | 89776767392487 | Approved | `444423c6ee60941d86e71d1e70e972a117402fcd1f88d06e93c02b7c3e79381f` |
 | Cow | `creatures-cow-v1-fur2.glb` | 136164507191009 | Approved | `d672c4e18e1ceb957e8d9d0747e39c3e7221f170e26f85e587f7855e255075c9` |
 | Horse | `creatures-horse-v1-fur2.glb` | 95734697232570 | Approved | `74c36b670b5d67671c4fd85ad5f02333140487e97874db3b3065f5d93b9c113a` |
+
+## Race selection preview figure (2026-12-27)
+
+Comic-style Human figure shown only as the Human preview and portrait on the race selection screen (the in-game
+character and the other races are unchanged). Source `robelior_figure_human_m-v2-20261227.glb`, uploaded 2026-12-27 by
+the owner's account (creator userId 12232298137). Published by `src/server/PreviewFigurePublisher.luau`, rules in
+`src/shared/Eldoria/PreviewFigures.luau`.
+
+| Upload | Type | Asset id | Moderation |
+|---|---|---|---|
+| `robelior_figure_human_m v2` (15 R15-named MeshParts, vertex colours, imported at 0.28 scale) | Model | 138255623344970 | Approved |
+
+Studio: `LoadAsset` and part names checked on 2026-12-27. The look on the selection screen is UNVERIFIED.
+
+## Robelior human kit (male, modular)
+
+Uploaded 2026-12-27. Two assets, both loaded by `FigureLibrary` (`ROBELIOR_BASE_ASSET_ID`, `ROBELIOR_KNIGHT_ASSET_ID`); the male Human wears them, falling back to `kit_human_m`.
+
+| Upload | Type | Asset id | Moderation | sha256 |
+|---|---|---|---|---|
+| Robelior human m base (35 MeshParts) | Model | 121531509350423 | Approved | `49f78e3ca92dfd9fb843ba2cd16b29f84c5aaeb59891c37d452026a1f0915dfd` |
+| Robelior human m knight (29 MeshParts) | Model | 120238810024187 | Approved | `b5d9398fb70a6cafe811fefb0d938c4238fcc8a7e76ecfe75e0cb587e7d5f8a9` |
+
+Names and sizes checked against the manifests in a local Studio place. Not yet verified in game.

@@ -1,0 +1,518 @@
+"""Builders of the Crown props (env-crown-prop-*): the first seven (second visual round) and five more from handcart on. Style: rounder toy shapes (large chamfers), shapes matched to the owner's
+private design sheet crops (style reference only, nothing copied). Blender-embedded Python only. Each builder returns (meshes, info) for crown_props.build.
+Units: studs, z up, floor z = 0, pivot middle of the footprint, front = -Y.
+"""
+from __future__ import annotations
+
+import math
+import random
+
+from mathutils import Vector
+
+from crown_props_geo import CP, Rx, Ry, Rz, Tr, V, bb, blob, cloth, jit, rev  # noqa: F401
+
+Y_ = V((0, 1, 0))
+
+
+# ================================================================ bed
+def make_bed():
+    rng = random.Random(21)
+    p = CP("bed", seed=21)
+    for sx in (-1, 1):
+        xa, xb = (1.6, 2.3) if sx > 0 else (-2.3, -1.6)
+        for y0, y1, h in ((3.3, 4.0, 2.65), (-4.0, -3.3, 1.85)):
+            bb(p, xa, xb, y0, y1, 0, h, "cp wood", 0.14, jit(rng, 0.95, 1.0))                                           # square posts
+            bb(p, xa - 0.04, xb + 0.04, y0 - 0.04, y1 + 0.04, h - 0.02, h + 0.35, "cp wood light", 0.1)                   # flat square caps, slightly wider
+        bb(p, xa, xb - 0.1 if sx > 0 else xa + 0.1, -3.4, 3.4, 0.25, 1.05, "cp wood light", 0.14, jit(rng, 0.97, 1.03))  # lower side rails: the mattress shows above
+    bb(p, -1.62, 1.62, -3.4, 3.4, 0.25, 1.0, "cp wood dark", 0.1)                                                      # closed underside
+    prof = [(-1.64, 0.25), (1.64, 0.25), (1.64, 2.25)] + [(1.64 * math.cos(math.pi * i / 10), 2.25 + 0.65 * math.sin(math.pi * i / 10)) for i in range(1, 10)] + [(-1.64, 2.25)]
+    p.extrude(prof, 3.45, 3.88, "cp wood", (1, 1, 1))                                                                  # arched head board panel
+    p.extrude([(-1.64, 1.75), (1.64, 1.75), (1.64, 1.95), (-1.64, 1.95)], 3.40, 3.92, "cp wood light", (1, 1, 1))     # head rail
+    for z0, z1 in ((0.25, 1.2), (1.23, 1.73)):                                                                          # foot board: two planks
+        bb(p, -1.64, 1.64, -3.88, -3.45, z0, z1, "cp wood", 0.14, jit(rng, 0.95, 1.03))
+    bb(p, -1.58, 1.58, -3.42, 3.32, 1.15, 2.05, "cp linen", 0.34)                                                      # mattress, sits high above the rails
+    bb(p, -1.9, 1.9, -3.3, 1.3, 1.25, 2.38, "cp blue", 0.36)                                                           # blanket hanging over both sides, bottom above the rail tops (1.05)
+    bb(p, -1.66, 1.66, 1.2, 2.3, 1.92, 2.4, "cp linen", 0.2)                                                           # white sheet fold
+    blob(p, 0, 2.55, 2.45, 1.3, 0.8, 0.46, "cp linen", 14, 7, m=Rx(-5))                                                # plump pillow
+    return [p], dict(col=[("frame", (4.6, 7.4, 2.4), (0, -0.1, 1.2)), ("head", (4.6, 0.8, 3.0), (0, 3.65, 1.5)), ("foot", (4.6, 0.8, 2.2), (0, -3.65, 1.1))],
+                     note="three Box proxies: frame with mattress and blanket (4.6 x 7.4 x 2.4), head board with posts (4.6 x 0.8 x 3.0, the arch is boxed) and foot board with posts (4.6 x 0.8 x 2.2); pillow and blanket are not separate")
+
+
+# ================================================================ table
+def make_table():
+    rng = random.Random(22)
+    p = CP("table", seed=22)
+    bb(p, -3.0, 3.0, -2.0, 2.0, 2.4, 2.8, "cp wood light", 0.09, jit(rng, 0.98, 1.03))                                 # flat top (0.4 thick), small chamfer
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            bb(p, sx * 2.3 - 0.4, sx * 2.3 + 0.4, sy * 1.3 - 0.4, sy * 1.3 + 0.4, 0, 2.4, "cp wood", 0.1, jit(rng, 0.9, 0.97))   # short thick legs up to the top
+    for sy in (-1, 1):                                                                                                 # aprons
+        bb(p, -2.0, 2.0, sy * 1.3 - 0.15, sy * 1.3 + 0.15, 1.45, 2.4, "cp wood dark", 0.06)
+    for sx in (-1, 1):
+        bb(p, sx * 2.3 - 0.15, sx * 2.3 + 0.15, -1.0, 1.0, 1.45, 2.4, "cp wood dark", 0.06)
+    col = [("top", (6.0, 4.0, 0.4), (0, 0, 2.6))] + [(f"leg {i}", (0.8, 0.8, 2.4), (sx * 2.3, sy * 1.3, 1.2)) for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1)))]
+    return [p], dict(col=col, note="Box per body part: the top (6 x 4 x 0.4) and four leg boxes (0.8 x 0.8 x 2.4); the aprons do not collide")
+
+
+# ================================================================ chair
+def make_chair():
+    rng = random.Random(23)
+    p = CP("chair", seed=23)
+    bb(p, -1.2, 1.2, -1.2, 1.2, 1.55, 2.05, "cp wood light", 0.12, jit(rng, 0.98, 1.03))                                 # seat (0.5 thick)
+    for sx in (-1, 1):
+        bb(p, sx * 0.85 - 0.21, sx * 0.85 + 0.21, -0.9 - 0.21, -0.9 + 0.21, 0, 1.6, "cp wood", 0.1, jit(rng, 0.9, 0.97))     # front legs
+        bb(p, sx * 0.85 - 0.21, sx * 0.85 + 0.21, 0.9 - 0.21, 0.9 + 0.21, 0, 3.2, "cp wood", 0.1, jit(rng, 0.9, 0.97))       # back posts
+        bb(p, sx * 0.85 - 0.1, sx * 0.85 + 0.1, -0.75, 0.75, 0.6, 0.95, "cp wood dark", 0.04)                           # side stretchers
+    bb(p, -1.2, 1.2, 0.6, 1.2, 3.0, 4.1, "cp wood light", 0.16, jit(rng, 0.97, 1.03))                                   # broad top board
+    return [p], dict(col=[("seat and legs", (2.4, 2.4, 2.05), (0, 0, 1.025)), ("back", (2.4, 0.6, 2.0), (0, 0.9, 3.1))],
+                     note="two Box proxies: seat with legs (2.4 x 2.4 x 2.05) and the back rest (2.4 x 0.6 x 2.0, the gap below the top board is filled)")
+
+
+# ================================================================ barrel
+def make_barrel():
+    rng = random.Random(24)
+    p = CP("barrel", seed=24)
+    H = 3.1
+
+    def rad(z):
+        return 1.0 + 0.40 * max(0.0, math.sin(math.pi * z / H)) ** 1.15
+    zs = [H * i / 12 for i in range(13)]
+    n = 64
+    tints = []
+    for _ in range(16):                                                                                               # 16 staves of 4 facets, the 4th one a dark seam
+        t = jit(rng, 1.02, 1.12)
+        tints += [t, t, t, (0.66, 0.62, 0.6)]
+    rev(p, [(0.0, 0.0)] + [(rad(z), z) for z in zs], n, "cp wood", tints=tints)
+    LD = 0.12                                                                                                         # shallow lid recess
+    rev(p, [(rad(H), H), (0.8, H)], 32, "cp wood light", tint=(1.0, 1.0, 1.0))                                       # rim
+    rev(p, [(0.8, H), (0.8, H - LD)], 32, "cp wood dark")                                                              # inner wall of the rim
+    rev(p, [(0.8, H - LD), (0.0, H - LD)], 32, "cp wood", tint=(1.12, 1.1, 1.05))                                      # lid, a different wood tone
+    for lx in (-0.27, 0.27):
+        bb(p, lx - 0.025, lx + 0.025, -0.7, 0.7, H - LD - 0.005, H - LD + 0.02, "cp wood deep", 0.01)                   # plank seams in the lid
+    for z0, z1 in ((0.45, 0.69), (H - 0.69, H - 0.45)):                                                               # two narrow hoops
+        zz = [z0 + (z1 - z0) * i / 3 for i in range(4)]
+        outer = [(rad(z) + 0.09 - 0.03 * abs(z - (z0 + z1) / 2) / 0.12, z) for z in zz]
+        inner = [(rad(z) - 0.06, z) for z in reversed(zz)]
+        rev(p, outer + inner, 24, "cp iron", closed=True)
+    pts = [Vector((rad(z) * math.cos(2 * math.pi * k / 16), rad(z) * math.sin(2 * math.pi * k / 16), z)) for z in (0.0, H / 2, H) for k in range(16)]
+    return [p], dict(hull=[("body", pts)], note="one Hull proxy (convex bulge, 16-gon rings at z 0, 1.55 and 3.1)")
+
+
+# ================================================================ fireplace
+def make_fireplace():
+    """8.4 x 4 x 7.2 studs (footprint x -4.2..4.2, y -2..2, back against the wall; low and wide like the sheet). Meshes: stone (one row of flat wide base slabs, pillars,
+    one row of flat wide mantel slabs), stone-chimney (arch voussoirs, spandrels, short two-tier chimney, hearth, coal, logs), fire (flames only) and fire-glow (flames
+    only), so the fire can be animated or swapped later."""
+    rng = random.Random(25)
+    st = CP("stone", seed=25)
+    ch = CP("stone-chimney", seed=26)
+    fire = CP("fire", ao=False, seed=27)
+    glow = CP("fire-glow", glow="amber", seed=28)
+    z0, zm, zt, zc_top = 0.6, 4.2, 5.1, 7.2
+    fb = 0.76                                                                                                           # hearth floor top
+    BW = 3.8                                                                                                            # body half width (plinth and mantel overhang to 4.2)
+
+    def blk(q, a, b, ya, yb, za, zb, cell, c=0.14, top=None):
+        k = rng.uniform(0.95, 1.05)
+        cell = cell if isinstance(cell, str) else cell[rng.randrange(len(cell))]
+        bb(q, a + 0.02, b - 0.02, ya + 0.02, yb - 0.02, za + (0.015 if za > 0 else 0.0), zb - 0.015, cell, c, (k, k, k * 0.99), top=top)
+
+    def rows(q, spec, za, zb, c, cells=("cp stone", "cp stone light"), top=None):
+        for ya, yb, xs in spec:
+            for a, b in zip(xs, xs[1:]):
+                blk(q, a, b, ya, yb, za, zb, cells, c, top)
+    rows(st, ((-2.0, 2.0, (-4.2, -2.55, -0.85, 0.85, 2.55, 4.2)),), 0.0, z0, 0.2, top="cp stone light")             # base: one row of flat wide slabs
+    zs, hw, rise = 2.5, 2.0, 1.0
+    Rr = (hw * hw + rise * rise) / (2 * rise)
+    zc = zs + rise - Rr
+    Ro = Rr + 0.5
+    xo = hw * Ro / Rr + 0.15                                                                                            # outer foot of the arch ring at the spring height (flared)
+    for sx in (-1, 1):
+        def mx(a, b):
+            return (a, b) if sx > 0 else (-b, -a)
+        for za, zb, ys in ((z0, 1.55, (-1.6, -0.4, 0.6, 1.6)), (1.55, zs, (-1.6, -0.7, 0.2, 1.6))):                   # pillar courses up to the spring of the arch
+            for ya, yb in zip(ys, ys[1:]):
+                blk(st, *mx(hw, BW), ya, yb, za, zb, ("cp stone", "cp stone light"), 0.12)
+        for za, zb, ys in ((zs, 3.3, (-1.6, -0.5, 0.5, 1.6)), (3.3, zm, (-1.6, -0.8, 0.3, 1.6))):                     # upper courses beside the arch ring
+            for ya, yb in zip(ys, ys[1:]):
+                blk(st, *mx(xo, BW), ya, yb, za, zb, ("cp stone light", "cp stone"), 0.12)
+    bb(st, -BW, BW, 1.6, 2.0, z0, zm, "cp stone", 0.08)                                                                # back panel
+    rows(st, ((-2.0, 2.0, (-4.2, -2.4, -0.7, 0.9, 2.6, 4.2)),), zm, zt, 0.2, top="cp stone light")                      # mantel: one row of flat wide slabs
+    # ---- arch: separate voussoirs (flush with the pillar fronts at y = -1.6) with a thin gap, a warm lining behind them
+    a_l, a_r = math.atan2(zs - zc, -hw), math.atan2(zs - zc, hw)
+    N, gap = 7, 0.012
+
+    def pol(R, t):
+        return (R * math.cos(t), zc + R * math.sin(t))
+    for k in range(N):
+        ta, tb = a_l + (a_r - a_l) * k / N, a_l + (a_r - a_l) * (k + 1) / N
+        if k > 0:
+            ta -= gap
+        if k < N - 1:
+            tb += gap
+        ts = [ta + (tb - ta) * i / 3 for i in range(4)]
+        prof = [pol(Rr, t) for t in ts] + [pol(Ro, t) for t in reversed(ts)]
+        if k == 0:
+            prof.append((-xo, zs))
+        if k == N - 1:
+            prof.insert(4, (xo, zs))
+        t_ = rng.uniform(0.95, 1.05)
+        cell = "cp stone light" if k % 2 == 0 else "cp stone"
+        ch.extrude(prof, -1.6, -1.2, cell, (t_, t_, t_))
+        ch.extrude(prof, -1.2, 0.0, "cp hearth in", (0.9, 0.88, 0.86))
+    for sx in (-1, 1):                                                                                                # spandrels between the ring and the mantel
+        for xa, xb, cell in ((0.05, xo / 2, "cp stone"), (xo / 2 + 0.04, xo, "cp stone light")):
+            xs = [xa + (xb - xa) * i / 5 for i in range(6)]
+            pr = [(sx * x, zc + math.sqrt((Ro + 0.03) ** 2 - x * x)) for x in xs] + [(sx * xb, zm), (sx * xa, zm)]
+            t_ = rng.uniform(0.95, 1.05)
+            ch.extrude(pr, -1.6, -0.4, cell, (t_, t_, t_))
+    for sx in (-1, 1):                                                                                                # warm side linings
+        bb(ch, hw - 0.15 if sx > 0 else -hw + 0.01, hw - 0.01 if sx > 0 else -hw + 0.15, -1.2, 0.0, fb, zs, "cp hearth in", 0.04, (0.85, 0.82, 0.8))
+    arcp = [pol(Rr, a_l + (a_r - a_l) * i / 10) for i in range(11)]
+    ch.extrude([(-hw, fb)] + arcp + [(hw, fb)], 0.0, 0.3, "cp hearth in", (0.92, 0.9, 0.88), skip=("+y",))            # back wall of the opening
+    bb(ch, -hw, hw, -1.6, 0.0, z0, fb, "cp stone dark", 0.05)                                                          # hearth floor
+    # ---- chimney: two short tiers of small blocks
+    rows(ch, ((-1.2, 0.4, (-2.5, -0.8, 0.7, 2.5)), (0.4, 2.0, (-2.5, 0.3, 2.5))), zt, 6.15, 0.16, ("cp stone", "cp stone light"), top="cp stone light")
+    rows(ch, ((-1.0, 0.5, (-2.1, -0.5, 1.0, 2.1)), (0.5, 2.0, (-2.1, 0.2, 2.1))), 6.15, zc_top, 0.16, ("cp stone light", "cp stone"), top="cp stone light")
+    # ---- coal and logs (stone mesh; the flames sit in the separate fire meshes)
+    bb(ch, -1.6, 1.6, -0.95, -0.1, fb, fb + 0.22, "cp coal", 0.08)
+    for y, zl, ln, rr in ((-0.72, fb + 0.42, 1.6, 0.27), (-0.35, fb + 0.4, 1.65, 0.25)):
+        ch.lathe([(0, -ln), (rr, -ln), (rr, ln), (0, ln)], 10, "cp wood deep", (1, 1, 1), Tr(0, y, zl) @ Ry(90))
+    # ---- flames: three layers of leaning tongues (outer red, orange, bright core), only in the fire mesh, scaled up to the wider and taller opening
+    def tongue(x, y, h, w, cell, lean):
+        h, w, x = h * 1.12, w * 1.15, x * 1.25
+        fire.lathe([(0, 0), (0.7 * w, 0.0), (w, 0.22 * h), (0.85 * w, 0.5 * h), (0.5 * w, 0.78 * h), (0.18 * w, 0.93 * h), (0, h)], 9, cell, (1, 1, 1), Tr(x, y, fb + 0.35) @ Ry(lean))
+    for x, h, w, lean in ((-1.2, 1.1, 0.42, -12), (-0.75, 1.7, 0.5, -8), (-0.25, 1.45, 0.5, -3), (0.3, 1.95, 0.52, 3), (0.8, 1.6, 0.48, 8), (1.2, 1.0, 0.4, 12)):
+        tongue(x, -0.3, h, w, "cp fire red", lean)
+    for x, h, w, lean in ((-0.7, 1.15, 0.42, -6), (-0.1, 1.55, 0.46, 0), (0.5, 1.3, 0.42, 5), (0.95, 0.85, 0.34, 9)):
+        tongue(x, -0.42, h, w, "cp fire", lean)
+    for x, h, w, lean in ((-0.4, 0.7, 0.32, -4), (0.1, 1.0, 0.36, 0), (0.55, 0.65, 0.3, 4)):
+        tongue(x, -0.58, h, w, "cp fire yellow", lean)
+    garc = [pol(Rr - 0.1, a_r + (a_l - a_r) * i / 8) for i in range(9)]
+    outline = [V((-hw + 0.1, -0.05, fb + 0.1)), V((hw - 0.1, -0.05, fb + 0.1))] + [V((x, -0.05, z)) for x, z in garc]
+    glow.poly(outline, "sky", -Y_)
+    glow.poly(outline, "sky", Y_)
+    return [st, ch, fire, glow], dict(col=[("body", (8.4, 4.0, 5.1), (0, 0, 2.55)), ("chimney", (5.2, 3.2, 2.1), (0, 0.4, 6.15))],
+                                      note="two Box proxies: base, body and mantel (8.4 x 4 x 5.1) and the chimney stack (5.2 x 3.2 x 2.1); the opening is not carved out; "
+                                           "fits the townhouse main room (tools/gen/crown_props_defs.py --check); flames only in the meshes fire and fire-glow")
+
+
+# ================================================================ market stall
+def _awning_z(x, y):
+    """Centre height of the pitched canopy: ridge at y = 1.0 (z 7.6), shallow long front slope (0.42 per stud) down to the front, short back slope (0.5 per stud)."""
+    return 7.6 - 0.42 * (1.0 - y) if y <= 1.0 else 7.6 - 0.5 * (y - 1.0)
+
+
+def make_market_stall():
+    rng = random.Random(26)
+    p = CP("stall", seed=26)
+    aw = CP("awning", seed=27)
+    zf, zb = _awning_z(4.2, -2.3) - 0.4, _awning_z(4.2, 2.3) - 0.4                                                    # post tops under the rafters
+    for sx in (-1, 1):
+        x = sx * 4.2
+        bb(p, x - 0.45, x + 0.45, -2.3 - 0.45, -2.3 + 0.45, 0, zf, "cp wood", 0.2, jit(rng, 0.9, 1.0))                  # front posts
+        bb(p, x - 0.45, x + 0.45, 2.3 - 0.45, 2.3 + 0.45, 0, zb, "cp wood", 0.2, jit(rng, 0.9, 1.0))                    # back posts
+        for ya, yb, ln in ((-2.9, 1.0, 4.35), (1.0, 2.9, 2.2)):                                                           # rafters under both slopes
+            ym = (ya + yb) / 2
+            ang = math.degrees(math.atan2(_awning_z(x, yb) - _awning_z(x, ya), yb - ya))
+            with p.at(Tr(x, ym, _awning_z(x, ym) - 0.45) @ Rx(ang)):
+                bb(p, -0.27, 0.27, -ln / 2, ln / 2, -0.25, 0.25, "cp wood dark", 0.12)
+        bb(p, x - 0.2, x + 0.2, -2.3, 2.3, 0.7, 1.15, "cp wood dark", 0.12)                                             # low rails under the shelf
+        with p.at(Tr(sx * 3.2, -2.3, zf - 1.2) @ Ry(-45 * sx)):                                                        # corner braces under the front crossbeam
+            bb(p, -0.14, 0.14, -0.14, 0.14, -0.85, 0.85, "cp wood dark", 0.06)
+    bb(p, -4.75, 4.75, -2.3 - 0.25, -2.3 + 0.25, zf - 0.7, zf - 0.05, "cp wood dark", 0.14)                             # front crossbeam under the roof
+    bb(p, -4.75, 4.75, 2.3 - 0.25, 2.3 + 0.25, zb - 0.7, zb - 0.05, "cp wood dark", 0.14)                              # back crossbeam
+    bb(p, -4.7, 4.7, -2.5, 2.7, 1.15, 1.65, "cp wood light", 0.2, jit(rng, 0.98, 1.03))                                # counter top
+    bb(p, -4.75, 4.75, -3.0, -2.35, 0.85, 2.0, "cp wood light", 0.2, jit(rng, 0.98, 1.03))                             # thick front rail of the counter frame
+    bb(p, -4.75, 4.75, 2.55, 2.95, 0.9, 1.9, "cp wood", 0.16)                                                          # back rail
+    xs = [-5.0 + 10.0 * i / 21 for i in range(22)]
+    ys = [-2.9, -1.6, -0.3, 1.0, 2.0, 2.9]
+    cloth(aw, _awning_z, xs, ys, 0.17, lambda i: "cp awning blue" if (i // 3) % 2 == 0 else "cp awning white")           # straight flat stripes
+    for s in range(7):                                                                                                 # short scalloped valance hanging in front
+        xa, xb = xs[3 * s] + (0.05 if s == 0 else 0), xs[3 * s + 3] - (0.05 if s == 6 else 0)                         # inset the end caps so they are not coplanar with the cloth end faces
+        cell = "cp awning blue" if s % 2 == 0 else "cp awning white"
+        ze = _awning_z(0, -2.9)
+        top = [(xa, ze + 0.17), (xb, ze + 0.17)]
+        bot = []
+        for u in range(8, -1, -1):
+            xx = xa + (xb - xa) * u / 8
+            bot.append((xx, ze - 0.17 - 0.25 - 0.4 * math.sin(math.pi * u / 8) ** 0.7))
+        aw.extrude(top + bot, -3.02, -2.72, cell, (1, 1, 1))
+    hull = []
+    for x in (-5.0, 5.0):
+        for y, z in ((-3.02, _awning_z(0, -2.9) - 0.8), (-3.02, _awning_z(0, -2.9) + 0.17), (1.0, 7.77), (2.9, _awning_z(0, 2.9) + 0.17), (2.9, _awning_z(0, 2.9) - 0.17)):
+            hull.append(Vector((x, y, z)))
+    col = [(f"post {i}", (0.9, 0.9, h), (sx * 4.2, sy * 2.3, h / 2)) for i, (sx, sy, h) in enumerate(((-1, -1, zf), (1, -1, zf), (-1, 1, zb), (1, 1, zb)))]
+    col.append(("counter", (9.5, 5.5, 0.8), (0, 0.1, 1.4)))
+    return [p, aw], dict(col=col, hull=[("awning", hull)],
+                         note="Box per body part: four posts (0.9 wide) and the counter (9.5 x 5.5 x 0.8), one Hull for the two-slope striped canopy with valance; rails, rafters, crossbeams and braces do not collide")
+
+
+# ================================================================ well
+def make_well():
+    """8 x 8 x 8.7 studs: a low wide stone ring (diameter about 0.9 of the total height) of three tight courses, wooden posts with a gable truss, a blue tiled roof, windlass and crown-shaped golden bucket."""
+    rng = random.Random(27)
+    st = CP("well-stone", seed=27)
+    wd = CP("well-wood", seed=28)
+    rf = CP("well-roof", seed=29)
+    n, r_in, zr = 15, 3.05, 2.7
+    for ci, (za, zb, ro) in enumerate(((0.0, 0.9, 4.0), (0.9, 1.8, 3.9), (1.8, 2.7, 4.0))):                          # three tight courses
+        for k in range(n):
+            ang = 360.0 * (k + 0.5 * (ci % 2)) / n + rng.uniform(-1.5, 1.5)
+            t = rng.uniform(0.95, 1.05)
+            with st.at(Rz(ang)):
+                bb(st, r_in, ro, -0.8, 0.8, za + (0.0 if ci == 0 else 0.015), zb - 0.015, "cp stone light" if (k * 7 + ci * 3) % 5 < 2 else "cp stone", 0.11, (t, t, t),
+                   top="cp stone light" if ci == 2 else None)
+    rev(st, [(3.0, zr), (3.0, 0.0)], 24, "cp stone dark")
+    rev(st, [(3.0, 1.8), (0.0, 1.8)], 24, "cp water")
+    for sx in (-1, 1):
+        x = sx * 3.25
+        bb(wd, x - 0.45, x + 0.45, -0.45, 0.45, zr - 0.1, 6.2, "cp wood", 0.18, jit(rng, 0.92, 1.0))                  # posts
+        bb(wd, x - 0.22, x + 0.22, -3.1, 3.1, 6.05, 6.5, "cp wood dark", 0.12)                                           # tie beam of the gable truss
+        bb(wd, x - 0.2, x + 0.2, -0.2, 0.2, 6.45, 8.0, "cp wood dark", 0.1)                                              # king post
+        for s in (-1, 1):
+            with wd.at(Tr(x, s * 1.35, 7.0) @ Rx(-s * 31)):
+                bb(wd, -0.17, 0.17, -1.2, 1.2, -0.17, 0.17, "cp wood dark", 0.08)                                       # struts
+    zr_c, ze, hs = 8.2, 6.4, 3.2
+    ang = math.degrees(math.atan2(zr_c - ze, hs))
+    L_ = math.hypot(hs, zr_c - ze)
+    for s in (-1, 1):
+        with rf.at(Tr(0, s * hs / 2, (zr_c + ze) / 2) @ Rx(-s * ang)):
+            bb(rf, -4.0, 4.0, -L_ / 2 - 0.02, L_ / 2 + 0.05, -0.17, 0.17, "cp roof dark", 0.12)
+            for sx in (-1, 1):
+                bb(rf, sx * 3.88 - 0.14, sx * 3.88 + 0.14, -L_ / 2 - 0.04, L_ / 2 + 0.08, -0.2, 0.32, "cp wood", 0.12)       # barge boards
+            rows = 2
+            th_ = (L_ - 0.2) / rows
+            for r in range(rows):
+                edges = [-3.75 + 1.5 * k for k in range(6)] if r % 2 == 0 else [-3.75] + [-3.0 + 1.5 * k for k in range(5)] + [3.75]
+                for a, b in zip(edges, edges[1:]):
+                    k = rng.uniform(0.93, 1.07)
+                    bb(rf, a + 0.05, b - 0.05, -L_ / 2 + 0.02 + r * th_ + 0.04, -L_ / 2 + 0.02 + (r + 1) * th_ - 0.03, 0.14, 0.34, "cp roof", 0.11, (k, k, k * 1.02))
+    bb(wd, -4.0, 4.0, -0.3, 0.3, zr_c - 0.05, zr_c + 0.5, "cp wood", 0.16)                                              # ridge
+    bb(wd, -3.25, 3.25, -0.2, 0.2, 5.5, 5.95, "cp wood deep", 0.1)                                                      # windlass
+    bb(wd, -0.07, 0.07, -0.07, 0.07, 4.85, 5.55, "cp rope", 0.03)
+    wd.lathe([(0, 0), (0.55, 0.0), (0.72, 0.2), (0.8, 0.9), (0.66, 0.95), (0, 0.95)], 12, "cp gold bright", (1, 1, 1), Tr(0, 0, 3.9))   # golden bucket body
+    for k in range(6):                                                                                                # crown points around the rim
+        a_ = math.radians(30 + 60 * k)
+        wd.lathe([(0, 0), (0.17, 0.0), (0.1, 0.3), (0, 0.52)], 6, "cp gold bright", (1, 1, 1), Tr(0.72 * math.cos(a_), 0.72 * math.sin(a_), 4.8))
+    wd.lathe([(0.0, 0.0), (0.84, 0.0), (0.84, 0.16), (0.0, 0.16)], 12, "cp gold bright", (1, 1, 1), Tr(0, 0, 4.2))   # band
+    for a in (0, 120, 240):
+        with wd.at(Tr(0, 0, 4.85) @ Rz(a)):
+            bb(wd, 0.35, 0.55, -0.05, 0.05, 0, 0.5, "cp gold bright", 0.02)
+    pts = [Vector((4.0 * math.cos(2 * math.pi * k / 16), 4.0 * math.sin(2 * math.pi * k / 16), z)) for z in (0.0, zr) for k in range(16)]
+    roof = []
+    for x in (-4.0, 4.0):
+        for y, z in ((-3.3, 6.1), (3.3, 6.1), (0.0, 8.7)):
+            roof.append(Vector((x, y, z)))
+    col = [("post -x", (0.9, 0.9, 3.6), (-3.25, 0, 4.4)), ("post +x", (0.9, 0.9, 3.6), (3.25, 0, 4.4))]
+    return [st, wd, rf], dict(col=col, hull=[("ring", pts), ("roof", roof)],
+                              note="Hull for the round stone ring (16-gon, 0 to 2.7), a Box per post (0.9 x 0.9 x 3.6) and one Hull for the low gabled roof; bucket, rope, windlass and truss do not collide")
+
+
+# ================================================================ handcart
+def make_handcart():
+    """8 x 4 x 3.9 studs, long axis along x: short thick drawbar towards -X, open bed end at -X, a wheel towards the front (-Y) and one towards the back."""
+    rng = random.Random(31)
+    p = CP("cart", seed=31)
+    wh = CP("wheels", seed=32)
+    x0, x1, hw, zb, zt = -1.55, 3.95, 1.5, 2.0, 3.85                                                                  # bed ends, half width over the frame, underside, top of the rails
+    zm = (zb + 0.42 + zt - 0.36) / 2                                                                                   # joint of the two side boards
+    boards = ((zb + 0.4, zm - 0.015), (zm + 0.015, zt - 0.34))
+    bb(p, x0 + 0.1, x1 - 0.1, -hw + 0.2, hw - 0.2, zb + 0.12, zb + 0.42, "cp crate", 0.05, jit(rng, 1.0, 1.04), top="cp crate light")   # bed floor
+    for y in (-0.5, 0.5):
+        bb(p, x0 + 0.42, x1 - 0.42, y - 0.02, y + 0.02, zb + 0.4, zb + 0.435, "cp wood dark", 0.01)                     # plank seams of the floor
+    for s in (-1, 1):
+        ya, yb = (-hw, -hw + 0.34) if s < 0 else (hw - 0.34, hw)
+        bb(p, x0 - 0.04, x1 + 0.05, ya - 0.03, yb + 0.03, zb, zb + 0.44, "cp crate light", 0.08, jit(rng, 0.94, 0.98))   # bottom beam
+        for z0, z1 in boards:                                                                                          # two recessed side boards
+            bb(p, x0 + 0.15, x1 - 0.3, ya + 0.09, yb - 0.09, z0, z1, "cp crate", 0.05, jit(rng, 0.93, 1.03))
+        bb(p, x0 + 0.15, x1 - 0.3, (ya + yb) / 2 - 0.04, (ya + yb) / 2 + 0.04, zm - 0.07, zm + 0.07, "cp wood deep", 0.01)         # dark seam strip, closes the gap
+        bb(p, x0 + 0.05, x1 - 0.2, ya, yb, zt - 0.4, zt, "cp crate light", 0.08, jit(rng, 0.98, 1.03))                  # top rail
+        with p.at(Tr(x0 + 0.27, 0, zb + 0.4) @ Ry(-6)):                                                                # front corner post, leaning towards the drawbar, a little higher
+            bb(p, -0.27, 0.27, ya - 0.06, yb + 0.08, 0, zt + 0.08 - zb - 0.4, "cp crate light", 0.08, jit(rng, 0.95, 1.0))
+        bb(p, x1 - 0.46, x1, ya - 0.04, yb + 0.04, zb + 0.4, zt + 0.05, "cp crate light", 0.08, jit(rng, 0.95, 1.0))    # rear corner post
+    bb(p, x1 - 0.34, x1 + 0.02, -hw + 0.3, hw - 0.3, zb, zb + 0.44, "cp crate light", 0.08, jit(rng, 0.94, 0.98))        # closed rear end
+    for z0, z1 in boards:
+        bb(p, x1 - 0.27, x1 - 0.07, -hw + 0.3, hw - 0.3, z0, z1, "cp crate", 0.05, jit(rng, 0.93, 1.03))
+    bb(p, x1 - 0.21, x1 - 0.13, -hw + 0.3, hw - 0.3, zm - 0.07, zm + 0.07, "cp wood deep", 0.01)
+    bb(p, x1 - 0.36, x1 - 0.01, -hw + 0.3, hw - 0.3, zt - 0.4, zt, "cp crate light", 0.08, jit(rng, 0.98, 1.03))
+    bb(p, x0 + 0.02, x0 + 0.36, -hw + 0.3, hw - 0.3, zb + 0.02, zb + 0.4, "cp crate", 0.08)                              # low sill at the open end
+    dw, d0, d1 = 0.27, zb - 0.4, zb + 0.1                                                                              # drawbar: half width, underside, top
+    bb(p, -4.0, 1.2, -dw, dw, d0, d1, "cp crate light", 0.1, jit(rng, 0.97, 1.0))                                        # one short thick drawbar, as drawn
+    R, xw, yw = 1.7, 2.1, 1.78                                                                                         # wheel radius and centre
+    bb(p, xw - 0.22, xw + 0.22, -yw + 0.2, yw - 0.2, R - 0.2, R + 0.2, "cp wood deep", 0.08)                           # axle
+    bb(p, xw - 0.42, xw + 0.42, -1.2, 1.2, R + 0.1, zb + 0.16, "cp wood dark", 0.05)                                   # axle block
+    for s in (-1, 1):
+        with wh.at(Tr(xw, s * yw, R) @ Rx(90 if s < 0 else -90)):                                                      # local +z = outwards
+            rev(wh, [(R - 0.34, -0.15), (R - 0.05, -0.15), (R - 0.05, 0.15), (R - 0.34, 0.15)], 32, "cp wheel", closed=True)
+            rev(wh, [(R - 0.06, -0.18), (R - 0.03, -0.18), (R, -0.14), (R, 0.14), (R - 0.03, 0.18), (R - 0.06, 0.18)], 32, "cp tyre", closed=True)
+            for k in range(8):
+                with wh.at(Rz(45 * k)):
+                    bb(wh, 0.2, R - 0.28, -0.1, 0.1, -0.09, 0.09, "cp crate light", 0.035, jit(rng, 0.94, 1.02))
+            wh.lathe([(0, -0.15), (0.3, -0.15), (0.32, 0.12), (0.27, 0.18), (0, 0.18)], 16, "cp wheel")
+            wh.lathe([(0, 0.16), (0.19, 0.16), (0.19, 0.22), (0.14, 0.26), (0, 0.26)], 12, "cp lamp light")
+    ring = [Vector((xw + R * math.cos(2 * math.pi * k / 16), 0, R + R * math.sin(2 * math.pi * k / 16))) for k in range(16)]
+    hulls = [(f"wheel {n}", [q + Vector((0, y, 0)) for q in ring for y in ys]) for n, ys in (("front", (-yw - 0.26, -yw + 0.18)), ("back", (yw - 0.18, yw + 0.26)))]
+    L_, xm = x1 - x0, (x0 + x1) / 2
+    zs, hs = (zb + 0.44 + zt + 0.05) / 2, zt + 0.05 - zb - 0.44                                                        # walls: from the floor to the post tops
+    col = [("floor", (L_, 2 * hw, 0.44), (xm, 0, zb + 0.22)), ("side front", (L_, 0.4, hs), (xm, -hw + 0.17, zs)), ("side back", (L_, 0.4, hs), (xm, hw - 0.17, zs)),
+           ("rear", (0.4, 2 * hw, hs), (x1 - 0.18, 0, zs)), ("drawbar", (x0 + 4.0, 2 * dw, d1 - d0), ((x0 - 4.0) / 2, 0, (d0 + d1) / 2))]
+    return [p, wh], dict(col=col, hull=hulls, note="Box for the bed floor, both side walls, the rear wall and the drawbar (the bed stays open on top and at -X), one 16-gon Hull per wheel; axle and spokes are not separate, the slight lean of the front posts is ignored")
+
+
+# ================================================================ street lantern
+def make_street_lantern():
+    """2.1 x 2.1 x 10 studs, square and identical on all four sides. Meshes: lantern (metal) and lantern-glow (Neon glass)."""
+    p = CP("lantern", seed=33)
+    g = CP("lantern-glow", glow="lantern", seed=34)
+    bb(p, -0.78, 0.78, -0.78, 0.78, 0.0, 0.62, "cp lamp", 0.12, top="cp lamp light")                                    # foot slab
+    taper(p, 0.6, 0.52, 0.56, 1.92, "cp lamp", 0.1)                                                                   # pedestal
+    bb(p, -0.62, 0.62, -0.62, 0.62, 1.86, 2.12, "cp lamp light", 0.09)                                                 # its cap
+    taper(p, 0.32, 0.28, 2.05, 5.6, "cp lamp", 0.1)                                                                    # post
+    bb(p, -0.45, 0.45, -0.45, 0.45, 5.5, 5.8, "cp lamp light", 0.1)                                                    # collar
+    taper(p, 0.25, 0.25, 5.75, 6.25, "cp lamp", 0.07)
+    bb(p, -0.8, 0.8, -0.8, 0.8, 6.2, 6.46, "cp lamp light", 0.09)                                                  # tray under the glass
+    z0, z1, r0, r1 = 6.42, 8.42, 0.66, 0.9
+    for sx in (-1, 1):                                                                                                 # corner bars follow the flared glass
+        for sy in (-1, 1):
+            p.sweep([(sx * r0, sy * r0, z0), (sx * r1, sy * r1, z1)], 0.13, 0.13, "cp lamp warm", chamfer=0.2)
+    bb(p, -0.96, 0.96, -0.96, 0.96, 8.36, 8.52, "cp lamp", 0.06)                                                        # frame under the roof
+    a, b = r0 - 0.03, r1 - 0.03
+    lo = [V((sx * a, sy * a, z0)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    hi = [V((sx * b, sy * b, z1)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for i in range(4):
+        j = (i + 1) % 4
+        g.poly([lo[i], lo[j], hi[j], hi[i]], "sky", (lo[i] + lo[j]) / 2)
+    e = 1.05                                                                                                           # hipped roof with a thick eave
+    prof = [(e - 0.06, 8.48), (e, 8.54), (e, 8.66), (e - 0.06, 8.73), (0.2, 9.46)]
+    rings = [[V((sx * r, sy * r, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for r, z in prof]
+    p.poly(rings[0], "cp lamp", V((0, 0, -1)))
+    for q, r in zip(rings, rings[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            m = (q[i] + q[j]) / 2
+            p.poly([q[i], q[j], r[j], r[i]], "cp lamp light", V((m.x, m.y, 0.3 if r is not rings[1] else -0.3)))
+    p.poly(rings[-1], "cp lamp light", V((0, 0, 1)))
+    bb(p, -0.25, 0.25, -0.25, 0.25, 9.38, 9.58, "cp lamp", 0.06)
+    blob(p, 0, 0, 9.76, 0.22, 0.22, 0.24, "cp lamp light", 12, 8)                                                      # ball on top
+    return [p, g], dict(col=[("foot", (1.56, 1.56, 2.12), (0, 0, 1.06)), ("post", (0.64, 0.64, 4.1), (0, 0, 4.15)), ("lamp", (2.1, 2.1, 3.8), (0, 0, 8.1))],
+                        note="three Box proxies: foot with pedestal (1.56 x 1.56 x 2.12), post (0.64 x 0.64 x 4.1) and lamp head (2.1 x 2.1 x 3.8); the mesh lantern-glow is Neon glass only, a light source has to be added in Studio")
+
+
+def taper(p, h0, h1, z0, z1, cell, c):
+    """Square chamfered shaft, half width h0 at z0 to h1 at z1 (8 sides, no caps: both ends sit inside other parts)."""
+    def ring(h, z):
+        return [V((x, y, z)) for x, y in ((h - c, -h), (h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c), (-h + c, -h))]
+    a, b = ring(h0, z0), ring(h1, z1)
+    for i in range(8):
+        j = (i + 1) % 8
+        m = a[i] + a[j]
+        p.poly([a[i], a[j], b[j], b[i]], cell, V((m.x, m.y, 0)))
+
+
+# ================================================================ crates
+def crate(p, rng, w, d, h, f, faces, lid=True):
+    """Framed crate (footprint w x d centred on the local origin, floor z = 0, frame boards f wide): recessed darker panels, corner posts, top and bottom rails.
+    `faces`: {"-y": "/", "+x": "\\\\", ...} diagonal brace per side as seen from outside (the ends run into the frame)."""
+    r = f * 0.55                                                                                                       # panel recess
+    top_in = h - 0.06 if lid else h - 0.5
+    bb(p, -w / 2 + r, w / 2 - r, -d / 2 + r, d / 2 - r, 0.05, top_in, "cp crate in", 0.03, jit(rng, 0.96, 1.02), top="cp crate light" if lid else "cp wood deep")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (w / 2 - f / 2), sy * (d / 2 - f / 2)
+            bb(p, x - f / 2, x + f / 2, y - f / 2, y + f / 2, 0, h - f * (0.5 if lid else 1.0), "cp crate", 0.05, jit(rng, 1.0, 1.08))
+    e = 0.03
+    tf = f if lid else 0.27                                                                                            # rim boards of an open crate are thinner
+    for s in (-1, 1):
+        for z0, z1, o, cell in ((0.05, f, -0.02, "cp crate"), (h - f * 1.05, h, e, "cp crate light")):
+            tn = jit(rng, 1.0, 1.06) if cell == "cp crate" else jit(rng, 0.93, 0.99)
+            ya, yb = sorted((s * (d / 2 + o), s * (d / 2 - (tf if o > 0 else f) + 0.02)))
+            bb(p, -w / 2 - o if o > 0 else -w / 2 + 0.06, w / 2 + o if o > 0 else w / 2 - 0.06, ya, yb, z0, z1, cell, 0.055, tn)
+            xa, xb = sorted((s * (w / 2 + o), s * (w / 2 - (tf if o > 0 else f) + 0.02)))
+            bb(p, xa, xb, -d / 2 + (tf if o > 0 else f) * 0.9, d / 2 - (tf if o > 0 else f) * 0.9, z0, z1 - 0.004, cell, 0.055, tn)
+    if lid:
+        bb(p, -w / 2 + f * 0.8, w / 2 - f * 0.8, -d / 2 + f * 0.8, d / 2 - f * 0.8, h - f, h - 0.05, "cp crate", 0.03, (1.08, 1.06, 1.03))     # flush top boards
+    for side, kind in faces.items():
+        ln, rot = {"-y": (w, 0), "+x": (d, 90), "+y": (w, 180), "-x": (d, 270)}[side]
+        dist = (d if side[1] == "y" else w) / 2
+        iw, ih = ln - 2 * f, h - 2.05 * f
+        ang = math.degrees(math.atan2(ih, iw)) * (1 if kind[0] == "/" else -1)
+        with p.at(Rz(rot) @ Tr(0, -dist + r * 0.66, f + ih / 2) @ Ry(-ang)):
+            lg = math.hypot(iw, ih) + f * 0.7
+            hb = (0.42 if lid else 0.5) * f
+            bb(p, -lg / 2, lg / 2, -r * 0.42, r * 0.42, -hb, hb, "cp crate", 0.03, jit(rng, 0.92, 0.98))
+
+
+def make_crate_stack():
+    """5.2 x 4.2 x 5 studs: a big crate at the left, a somewhat smaller one in front at the right, a small one on top and a low narrow one behind."""
+    rng = random.Random(35)
+    p = CP("crates-large", seed=35)
+    q = CP("crates-small", seed=36)
+    with p.at(Tr(-1.1, 0.6, 0) @ Rz(5)):
+        crate(p, rng, 2.64, 2.64, 2.92, 0.4, {"-y": "\\", "-x": "\\", "+y": "/", "+x": "/"})
+    with p.at(Tr(1.44, -0.95, 0) @ Rz(-6)):
+        crate(p, rng, 2.15, 2.15, 2.25, 0.35, {"-y": "/", "-x": "/", "+y": "\\", "+x": "/"})
+    with q.at(Tr(-0.73, 0.6, 2.865) @ Rz(2)):
+        crate(q, rng, 1.9, 1.9, 2.135, 0.31, {"-y": "/", "-x": "\\", "+y": "/", "+x": "\\"})
+    with q.at(Tr(1.38, 1.1, 0)):
+        crate(q, rng, 1.3, 1.16, 2.7, 0.26, {"+y": "/", "+x": "\\"})
+    col = [("big crate", (2.9, 2.9, 2.92), (-1.1, 0.6, 1.46)), ("front crate", (2.36, 2.36, 2.25), (1.44, -0.95, 1.125)), ("top crate", (1.96, 1.96, 2.08), (-0.73, 0.6, 3.96)),
+           ("back crate", (1.36, 1.22, 2.7), (1.38, 1.1, 1.35))]
+    return [p, q], dict(col=col, note="one axis-aligned Box per crate (the crates are turned by at most 7 degrees); the crates are solid and closed, not a loot container")
+
+
+def make_goods_crate():
+    """3 x 3 x 2.8 studs: open framed crate (2.15 high) with a heap of red, orange and yellow fruit."""
+    rng = random.Random(37)
+    p = CP("crate", seed=37)
+    fr = CP("fruit", seed=38)
+    crate(p, rng, 2.9, 2.9, 2.15, 0.42, {"-y": "/", "-x": "\\", "+y": "/", "+x": "\\"}, lid=False)
+    spots = ((-0.62, -0.5, 1.95, 0.41, "cp fruit red"), (0.1, -0.7, 1.95, 0.43, "cp fruit red"), (0.78, -0.42, 1.95, 0.41, "cp fruit orange"),
+             (-0.8, 0.3, 1.97, 0.41, "cp fruit orange"), (0.02, 0.05, 1.98, 0.42, "cp fruit orange"), (0.8, 0.42, 1.97, 0.42, "cp fruit orange"),
+             (-0.35, 0.85, 1.95, 0.41, "cp fruit red"), (0.42, 0.86, 1.95, 0.41, "cp fruit red"),
+             (-0.42, 0.18, 2.4, 0.38, "cp fruit yellow"), (0.32, 0.4, 2.4, 0.4, "cp fruit lime"), (-0.1, 0.62, 2.36, 0.36, "cp fruit yellow"))
+    for x, y, z, r, cell in spots:
+        k = rng.uniform(0.97, 1.05)
+        blob(fr, x, y, z, r, r, r * 0.94, cell, 12, 8, (k, k, k), m=None)
+    pts = [Vector((x, y, 2.0)) for x in (-1.2, 1.2) for y in (-1.2, 1.2)] + [Vector((x, y, 2.76)) for x in (-0.6, 0.6) for y in (-0.2, 0.5)]
+    return [p, fr], dict(col=[("crate", (3.0, 3.0, 2.15), (0, 0, 1.075))], hull=[("fruit", pts)],
+                         note="one Box for the crate (3.0 x 3.0 x 2.15, the opening is filled) and one low Hull for the fruit heap; single fruits are decoration in the mesh fruit, not pickable items")
+
+
+# ================================================================ grain sack
+def make_grain_sack():
+    """2.6 x 2.2 x 2.2 studs: squat plump cloth sack, widest near the foot, pinched neck with folds, thick rolled rim, grain inside, two pinched corners at the foot (+X and -X, a little to the front)."""
+    p = CP("sack", seed=39, angle=80)
+    n = 48
+    # (radius x, radius y, z, fold depth, tint, how far the two foot corners stick out); outside up, over the rolled rim, down inside
+    prof = [(0.93, 0.85, 0.0, 0, 0.86, 0.13), (1.03, 0.94, 0.05, 0, 0.92, 0.24), (1.08, 0.985, 0.14, 0, 0.95, 0.28), (1.12, 1.02, 0.25, 0, 0.97, 0.23), (1.145, 1.045, 0.38, 0, 0.98, 0.1),
+            (1.16, 1.06, 0.58, 0, 1.0, 0.02), (1.15, 1.05, 0.83, 0, 1.0, 0), (1.1, 1.01, 1.06, 0.008, 1.0, 0), (1.01, 0.925, 1.27, 0.035, 1.0, 0), (0.89, 0.82, 1.45, 0.075, 1.0, 0),
+            (0.76, 0.7, 1.59, 0.115, 0.95, 0), (0.655, 0.605, 1.69, 0.1, 0.84, 0), (0.62, 0.57, 1.75, 0.04, 0.76, 0),
+            (0.71, 0.66, 1.77, 0.01, 0.9, 0), (0.81, 0.75, 1.81, 0, 1.0, 0), (0.86, 0.8, 1.9, 0, 1.04, 0), (0.855, 0.795, 2.01, 0, 1.06, 0), (0.8, 0.74, 2.11, 0, 1.08, 0), (0.72, 0.66, 2.15, 0, 1.08, 0),
+            (0.63, 0.58, 2.11, 0, 1.0, 0), (0.59, 0.54, 2.0, 0, 0.88, 0), (0.58, 0.53, 1.8, 0, 0.72, 0)]
+    rows = []
+    for i, (rx, ry, z, fd, t, lobe) in enumerate(prof):
+        row = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            w = 0.5 + 0.5 * math.cos(8 * a + 0.9 * math.sin(2 * a))                                                     # 8 uneven folds
+            q = 1.0 - fd * 2 * (1 - w)
+            wob = 0.03 * math.cos(2 * a) + 0.015 * math.sin(3 * a + 0.6) if i >= 15 else 0.0                           # the rim is not flat: a little higher at the sides
+            tt = t * (1.0 - 2.2 * fd * (1 - w))
+            q += max(math.exp(-(math.remainder(a - c, 2 * math.pi) / 0.14) ** 2) for c in (-0.36, math.pi + 0.36)) * lobe      # pinched corner at the foot
+            row.append(p.vert((rx * q * math.cos(a), ry * q * math.sin(a), z + wob), (tt, tt * 0.99, tt * 0.97)))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            p.face((a[k], a[j], b[j], b[k]), "cp sack")
+    p.poly([p.co[i] for i in rows[0]], "cp sack", V((0, 0, -1)), (0.8, 0.79, 0.77))
+    blob(p, 0, 0, 1.82, 0.59, 0.54, 0.14, "cp grain", 20, 8)                                                            # grain
+    pts = [Vector((rx * math.cos(2 * math.pi * k / 12), ry * math.sin(2 * math.pi * k / 12), z)) for rx, ry, z in ((1.03, 0.94, 0.0), (1.16, 1.06, 0.5), (1.1, 1.01, 1.06), (0.86, 0.8, 1.95), (0.76, 0.7, 2.15))
+           for k in range(12)]
+    return [p], dict(hull=[("body", pts)], note="one Hull proxy (12-gon rings, the neck is filled); the pinched corners at the foot do not collide; not a loot container")
+
+
+BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
+            "market-stall": make_market_stall, "well": make_well,
+            "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack}

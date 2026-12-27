@@ -1,0 +1,562 @@
+{
+ "env-crown-townhouse-shell": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-townhouse-roof": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-townhouse-props": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-townhouse-door": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-watchtower-shell": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    516,
+    96,
+    743,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Wachturm (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-watchtower-top": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    516,
+    96,
+    743,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Wachturm (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-watchtower-yard": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    516,
+    96,
+    743,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Wachturm (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crown-watchtower-door": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    516,
+    96,
+    743,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Wachturm (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crownwall-wall": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    975,
+    343,
+    1080,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zaeune & Mauern: Zinnmauer (mit Zinnen)"
+  }
+ },
+ "env-crownwall-corner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    895,
+    343,
+    975,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zaeune & Mauern: Mauer-Ecke"
+  }
+ },
+ "env-crownwall-gate": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1088,
+    95,
+    1442,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Burgtor (Beispiel), ganzes Gebaeude"
+  }
+ },
+ "env-crownwall-stair": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    15,
+    625,
+    372,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Treppen, Plattformen & Anbauten: Treppen"
+  }
+ },
+ "env-crownwall-tower-base": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    718,
+    615,
+    800,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turmbasis (eckig)"
+  }
+ },
+ "env-crownwall-tower-mid": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    800,
+    615,
+    885,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Mittelteil"
+  }
+ },
+ "env-crownwall-tower-crown": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    885,
+    615,
+    978,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turm-Aufsatz (mit Zinnen)"
+  }
+ },
+ "env-crownwall-tower-roof": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    978,
+    592,
+    1078,
+    714
+   ],
+   "caption": "Crownguard-Menschen, Tuerme & Burgmodule: Turmdach (mit Banner)"
+  }
+ },
+ "env-crownfence-wall-low": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    736,
+    344,
+    814,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Mauer (niedrig)"
+  }
+ },
+ "env-crownfence-wall-high": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    817,
+    344,
+    891,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Mauer (hoch)"
+  }
+ },
+ "env-crownfence-wall-corner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    897,
+    344,
+    970,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Mauer-Ecke"
+  }
+ },
+ "env-crownfence-fence": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1083,
+    344,
+    1163,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Holzzaun"
+  }
+ },
+ "env-crownfence-fence-high": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1170,
+    344,
+    1248,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Holzzaun (hoch)"
+  }
+ },
+ "env-crownfence-gate": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1257,
+    344,
+    1332,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Zauntor (einfach)"
+  }
+ },
+ "env-crownfence-gate-arched": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1340,
+    344,
+    1440,
+    452
+   ],
+   "caption": "Crownguard-Menschen, Zäune & Mauern: Zauntor (gewölbt)"
+  }
+ },
+ "env-crown-prop-market-stall": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    20,
+    745,
+    115,
+    820
+   ],
+   "caption": "Crownguard-Menschen, Markt-Stand (Beispiel)"
+  }
+ },
+ "env-crown-prop-bed": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1080,
+    740,
+    1190,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Bett (Beispiel)"
+  }
+ },
+ "env-crown-prop-fireplace": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    640,
+    745,
+    730,
+    820
+   ],
+   "caption": "Crownguard-Menschen, Kamin (Beispiel)"
+  }
+ },
+ "env-crown-prop-table": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1190,
+    750,
+    1290,
+    810
+   ],
+   "caption": "Crownguard-Menschen, Tisch (Beispiel)"
+  }
+ },
+ "env-crown-prop-chair": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1280,
+    740,
+    1340,
+    810
+   ],
+   "caption": "Crownguard-Menschen, Stuhl (Beispiel)"
+  }
+ },
+ "env-crown-prop-barrel": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    490,
+    745,
+    555,
+    810
+   ],
+   "caption": "Crownguard-Menschen, Fass (Beispiel)"
+  }
+ },
+ "env-crown-prop-well": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    775,
+    850,
+    875,
+    945
+   ],
+   "caption": "Crownguard-Menschen, Brunnen (Beispiel)"
+  }
+ },
+ "env-crown-prop-handcart": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    876,
+    862,
+    988,
+    929
+   ],
+   "caption": "Crownguard-Menschen, Wagen/Handkarren (Beispiel)"
+  }
+ },
+ "env-crown-prop-street-lantern": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    322,
+    854,
+    374,
+    928
+   ],
+   "caption": "Crownguard-Menschen, Laterne (Straße) (Beispiel)"
+  }
+ },
+ "env-crown-prop-crate-stack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    355,
+    742,
+    427,
+    812
+   ],
+   "caption": "Crownguard-Menschen, Kistenstapel (Beispiel)"
+  }
+ },
+ "env-crown-prop-goods-crate": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    426,
+    757,
+    490,
+    810
+   ],
+   "caption": "Crownguard-Menschen, Warenkiste (offen) (Beispiel)"
+  }
+ },
+ "env-crown-prop-grain-sack": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    550,
+    755,
+    608,
+    808
+   ],
+   "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
+  }
+ }
+}

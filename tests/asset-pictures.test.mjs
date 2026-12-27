@@ -149,3 +149,61 @@ test('ingame: quellen.json object form uses art; fehlt and junk are unbekannt; t
   assert.equal(ingameNote(q, 'e'), '');
   assert.equal(ingameNote(q, 'zzz'), '');
 });
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {validateDesignSpec, buildDesign} from '../tools/asset-pictures.mjs';
+
+const spec = (o = {}) => ({file: 'robelior-design/x.webp', sheetSize: [100, 80], crop: [10, 10, 50, 40], caption: 'c', ...o});
+
+test('design spec: valid, relative, inside the sheet', () => {
+  assert.equal(validateDesignSpec(spec()), null);
+  assert.ok(validateDesignSpec(spec({file: ['C:', 'Users', 'x', 'a.webp'].join('\\')})));
+  assert.ok(validateDesignSpec(spec({file: ['', 'home', 'x', 'a.webp'].join('/')})));
+  assert.ok(validateDesignSpec(spec({file: '../a.webp'})));
+  assert.ok(validateDesignSpec(spec({crop: [10, 10, 101, 40]})));
+  assert.ok(validateDesignSpec(spec({crop: [50, 10, 10, 40]})));
+  assert.ok(validateDesignSpec(spec({crop: [1.5, 0, 10, 10]})));
+  assert.ok(validateDesignSpec(spec({sheetSize: [0, 80]})));
+  assert.ok(validateDesignSpec(null));
+});
+
+function designFixture(catalog, {withFile = true} = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'design-test-'));
+  const root = path.join(tmp, 'backup');
+  fs.mkdirSync(path.join(root, 'robelior-design'), {recursive: true});
+  if (withFile) fs.writeFileSync(path.join(root, 'robelior-design', 'x.webp'), 'not really an image');
+  const catalogFile = path.join(tmp, 'cp.json');
+  fs.writeFileSync(catalogFile, JSON.stringify(catalog));
+  return {tmp, opts: {catalogFile, designRoot: root, cacheDir: path.join(tmp, 'cache'), log: () => {}}};
+}
+
+test('design: injected cropper is called once, shared crops once; reasons for bad entries, unknown ids ignored', () => {
+  const fx = designFixture({a: {design: spec()}, b: {design: spec()}, c: {design: spec({file: 'robelior-design/missing.webp'})}, d: {design: spec({crop: [0, 0, 999, 9]})}, zz: {design: spec()}});
+  let calls = 0, seen = [];
+  const cropper = jobs => { calls++; seen = jobs; for (const j of jobs) fs.writeFileSync(j.dst, 'jpg'); return Object.fromEntries(jobs.map(j => [j.id, {ok: true}])); };
+  const r = buildDesign([{id: 'a'}, {id: 'b'}, {id: 'c'}, {id: 'd'}, {id: 'e'}], {...fx.opts, cropper});
+  assert.equal(calls, 1);
+  assert.equal(seen.length, 1, 'a and b share one crop');
+  assert.ok(r.map.get('a').thumb && r.map.get('b').thumb);
+  assert.match(r.map.get('c').reason, /Datei fehlt/);
+  assert.match(r.map.get('d').reason, /crop/);
+  assert.equal(r.map.has('e'), false);
+  assert.deepEqual(r.unknown, ['zz']);
+  // second run: cache hit, cropper not called
+  const r2 = buildDesign([{id: 'a'}, {id: 'b'}], {...fx.opts, cropper: () => { throw new Error('must not run'); }});
+  assert.equal(r2.cached, 2);
+  assert.ok(r2.map.get('a').thumb);
+});
+
+test('design: cropper failure (size mismatch, no Blender) becomes a reason, never a throw', () => {
+  const fx = designFixture({a: {design: spec()}, b: {design: spec()}});
+  const r = buildDesign([{id: 'a'}, {id: 'b'}], {...fx.opts, cropper: jobs => Object.fromEntries(jobs.map(j => [j.id, {ok: false, reason: 'Bildgroesse 1x1, erwartet 100x80'}]))});
+  for (const id of ['a', 'b']) { assert.equal(r.map.get(id).thumb, undefined); assert.match(r.map.get(id).reason, /Bildgroesse/); }
+});
+
+test('design: missing catalog file is no error', () => {
+  const r = buildDesign([{id: 'a'}], {catalogFile: path.join(os.tmpdir(), 'nope-' + Date.now() + '.json'), designRoot: os.tmpdir(), cacheDir: path.join(os.tmpdir(), 'x-cache'), log: () => {}});
+  assert.equal(r.map.size, 0);
+});

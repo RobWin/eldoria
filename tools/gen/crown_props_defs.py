@@ -1,0 +1,145 @@
+"""Item table and plan fit of the Crown props (env-crown-prop-*). Pure Python, no bpy.
+
+  py -I tools/gen/crown_props_defs.py --check     fireplace fits the Crown townhouse main room (exit 1 on error)
+
+Units: studs; x east, y north, z up. Every prop has its pivot at the middle of its footprint on the floor and its front at -Y.
+The generator (crown_props.py), the tests (tests/crown-props.test.mjs) and this check share these numbers.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import crown_kit_layout as LY  # noqa: E402  (bpy-free, read-only)
+
+PREFIX = "env-crown-prop-"
+FRONT_SUFFIX = "; static geometry, no animation, anchored"
+PIVOT = "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)"
+FRONT = "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X"
+
+# name: (title, target size w x d x h in studs, sheet label, tags, goesWith)
+ITEMS = {
+    "bed": ("Bed", (4.6, 8.0, 3.0), "Bett (einfach)", ("furniture", "bed", "interior", "bedroom"), ("env-crown-prop-chair", "env-crown-prop-table")),
+    "table": ("Table", (6.0, 4.0, 2.8), "Tisch", ("furniture", "table", "interior"), ("env-crown-prop-chair",)),
+    "chair": ("Chair", (2.4, 2.4, 4.1), "Stuhl", ("furniture", "chair", "interior"), ("env-crown-prop-table",)),
+    "fireplace": ("Fireplace", (8.4, 4.0, 7.2), "Kamin", ("furniture", "fireplace", "hearth", "interior", "stone"), ("env-crown-prop-table", "env-crown-prop-bed")),
+    "barrel": ("Barrel", (2.8, 2.8, 3.1), "Fass", ("barrel", "storage", "market", "outdoor"), ("env-crown-prop-market-stall",)),
+    "market-stall": ("Market stall", (10.0, 6.0, 7.8), "Marktstand", ("market", "stall", "trade", "outdoor"), ("env-crown-prop-barrel",)),
+    "well": ("Well", (8.0, 8.0, 8.7), "Brunnen", ("well", "village", "water", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
+    "handcart": ("Handcart", (8.0, 4.0, 3.9), "Wagen (Handkarren)", ("cart", "transport", "market", "outdoor"), ("env-crown-prop-crate-stack", "env-crown-prop-grain-sack")),
+    "street-lantern": ("Street lantern", (2.1, 2.1, 10.0), "Laterne (Straße)", ("lantern", "lamp", "light", "street", "outdoor"), ("env-crown-prop-well",)),
+    "crate-stack": ("Crate stack", (5.2, 4.2, 5.0), "Kistenstapel", ("crate", "storage", "market", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
+    "goods-crate": ("Goods crate", (3.0, 3.0, 2.8), "Warenkiste (offen)", ("crate", "fruit", "food", "market", "outdoor"), ("env-crown-prop-market-stall",)),
+    "grain-sack": ("Grain sack", (2.6, 2.2, 2.2), "Sack (Getreide)", ("sack", "grain", "storage", "market"), ("env-crown-prop-market-stall", "env-crown-prop-handcart")),
+}
+
+# front of the five props added after the first seven (FRONT above stays the string of the seven and is not changed)
+FRONTS = {
+    "handcart": "-Y in Blender (+Z in glTF): long side with a wheel; the drawbar and the open bed end point to -X, the closed rear end to +X",
+    "street-lantern": "-Y in Blender (+Z in glTF): square lantern, all four sides are identical",
+    "crate-stack": "-Y in Blender (+Z in glTF): side with the small crate standing in front at the right (+X)",
+    "goods-crate": "-Y in Blender (+Z in glTF): crate side with the brace rising to the right; the rear is identical, no functional front",
+    "grain-sack": "-Y in Blender (+Z in glTF): broad side, pinched foot corners at -X and +X; no functional front",
+}
+
+
+# Roblox Model ids (assets/catalog/roblox-model-ids-crown.md), uploaded 2026-12-27
+MODEL_IDS = {
+    "bed": "92474509391989", "table": "137188061709943", "chair": "70954399715413", "fireplace": "117113786569609",
+    "barrel": "97523117695885", "market-stall": "73308315382660", "well": "120875780891149",
+    "handcart": "91278565464695", "street-lantern": "114990229756773", "crate-stack": "101009175764765",
+    "goods-crate": "115955219263191", "grain-sack": "70392320597886",
+}
+
+# Vier Reiche draft version in which each prop was placed (the first seven in v137, the other five in v141)
+DRAFT = {n: "v137" for n in ("bed", "table", "chair", "fireplace", "barrel", "market-stall", "well")}
+DRAFT.update({n: "v141" for n in ("handcart", "street-lantern", "crate-stack", "goods-crate", "grain-sack")})
+
+# Status strings written into the specs by crown_props.py build() and compared with the committed specs by --check.
+# "placed" = in the unpublished Vier Reiche draft; no owner approval of the design is implied anywhere.
+# Test scope: all twelve were checked on screenshots only (a Studio playtest; the crate stack from the Studio edit view), no walk test.
+
+
+def uploaded(name):
+    return name in MODEL_IDS
+
+
+def approval(name):
+    return f"candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft ({DRAFT[name]}, not published); no approval of the design is recorded"
+
+
+def review_status(name):
+    shots = "checked on screenshots of a Studio playtest" if name != "crate-stack" else "checked on screenshots from the Studio edit view (moved after the playtest)"
+    return (f"uploaded 2026-12-27, placed in the Vier Reiche draft {DRAFT[name]} (not published), {shots}, "
+            "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
+
+
+def front(name):
+    return FRONTS.get(name, FRONT)
+
+
+def studio_status(name):
+    return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft {DRAFT[name]} (not published); in Studio the vertex colour imports grey: "
+            "set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)")
+
+
+def asset_id(name):
+    return PREFIX + name
+
+
+# fireplace placement in the townhouse main room: back wall, where the existing hearth stands (crown_kit_layout.MAIN_ITEMS)
+def fireplace_rect():
+    w, d, h = ITEMS["fireplace"][1]
+    cx = 3.5
+    cy = LY.MAIN_IN[3] - d / 2          # back against the inner face of the back wall
+    return (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2, LY.FLOOR, LY.FLOOR + h)
+
+
+def check_specs():
+    errs = []
+    root = Path(__file__).resolve().parents[2]
+    for n in ITEMS:
+        f = root / "assets/specs" / f"{asset_id(n)}.json"
+        sp = json.loads(f.read_text(encoding="utf-8"))
+        for label, got, want in (("approval", sp.get("approval"), approval(n)), ("reviewStatus", sp.get("reviewStatus"), review_status(n)),
+                                 ("colour.studioStatus", sp.get("colour", {}).get("studioStatus"), studio_status(n)),
+                                 ("front", sp.get("front"), front(n) + FRONT_SUFFIX)):
+            if got != want:
+                errs.append(f"{f.name}: {label} differs from tools/gen/crown_props_defs.py")
+    return errs
+
+
+def check():
+    errs = check_specs()
+    x0, y0, x1, y1, z0, z1 = fireplace_rect()
+    mi = LY.MAIN_IN
+    if not (mi[0] <= x0 and x1 <= mi[2] and mi[1] <= y0 and y1 <= mi[3]):
+        errs.append(f"fireplace footprint {(x0, y0, x1, y1)} leaves the main room {mi}")
+    if z1 > LY.CEIL - LY.BEAM:
+        errs.append(f"fireplace top {z1} reaches the ceiling beams ({LY.CEIL - LY.BEAM})")
+    for name, x, y, yaw, k, role in LY.MAIN_ITEMS:
+        if name == "cottage-hearth":
+            continue                       # the fireplace replaces it
+        fx, fy, _fh = LY.FOOT[name]
+        fx, fy = fx * k, fy * k
+        if yaw % 180:
+            fx, fy = fy, fx
+        if x0 < x + fx / 2 and x1 > x - fx / 2 and y0 < y + fy / 2 and y1 > y - fy / 2:
+            errs.append(f"fireplace overlaps {name} at ({x}, {y})")
+    return errs, (x0, y0, x1, y1, z0, z1)
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        e, r = check()
+        for m in e:
+            print("ERROR", m)
+        if e:
+            sys.exit(1)
+        print("crown props fit OK: fireplace %.1f..%.1f x %.1f..%.1f, top z %.1f, room x %.1f..%.1f y %.1f..%.1f, beams from z %.1f" % (
+            r[0], r[2], r[1], r[3], r[5], LY.MAIN_IN[0], LY.MAIN_IN[2], LY.MAIN_IN[1], LY.MAIN_IN[3], LY.CEIL - LY.BEAM))
+    else:
+        for n, v in ITEMS.items():
+            print(asset_id(n), v[1])
