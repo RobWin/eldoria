@@ -362,10 +362,6 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["settle.msg.withdrawn"] = { en = "Taken from the chest.", de = "Aus der Truhe genommen." },
 	["settle.msg.upgraded"] = { en = "Workbench upgraded!", de = "Werkbank ausgebaut!" },
 	["settle.msg.replayed"] = { en = "Already done.", de = "Schon erledigt." },
-	["settle.msg.partial"] = {
-		en = "Only part of the items could be moved.",
-		de = "Nur ein Teil der Gegenstände konnte bewegt werden.",
-	},
 	["settle.msg.busy"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
 	["settle.msg.rate-limited"] = { en = "Please wait a moment.", de = "Bitte einen Moment warten." },
 	["settle.msg.travelling"] = {
@@ -441,12 +437,12 @@ local CATALOG: { [string]: { [string]: string } } = {
 		de = "Die Gegenstände konnten nicht übergeben werden. Nichts wurde geändert.",
 	},
 	["settle.msg.upgrade-failed"] = {
-		en = "Upgrade failed. Your materials were returned.",
-		de = "Ausbau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+		en = "Upgrade failed. Nothing was taken.",
+		de = "Ausbau fehlgeschlagen. Es wurde nichts abgezogen.",
 	},
 	["settle.msg.purchase-failed"] = {
-		en = "Building failed. Your materials were returned.",
-		de = "Bau fehlgeschlagen. Deine Materialien wurden zurückgegeben.",
+		en = "Building failed. Nothing was taken.",
+		de = "Bau fehlgeschlagen. Es wurde nichts abgezogen.",
 	},
 	["settle.msg.unverified"] = {
 		en = "The result could not be checked. Please look at your inventory.",

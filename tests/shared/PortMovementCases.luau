@@ -1135,15 +1135,21 @@ local cases: { Case } = {
 			local function hub(h: any): any
 				local session = sessions.new(settlement, s.items.Get, {
 					projection = h.port.projection,
-					remove = h.port.stashRemove,
-					grant = function(who: any, itemId: string, n: number): any
-						return h.port.stashGrant(who, itemId, n, function(): any
-							return h.port.add(who, itemId, n)
-						end)
-					end,
+					pay = h.port.stashPay,
+					stash = {
+						entries = h.port.stashEntries,
+						deposit = h.port.stashDeposit,
+						withdraw = function(who: any, itemId: string, n: number, change: any): any
+							return h.port.stashGrant(who, itemId, n, function(): any
+								return h.port.stashWithdraw(who, itemId, n, change)
+							end)
+						end,
+						import = h.port.stashImport,
+						clear = h.port.stashClear,
+					},
 					order = h.port.addOrder,
 					worn = h.port.wornItems,
-					detachWorn = h.port.detachWorn,
+					detachWorn = h.port.stashWorn,
 					equipArrived = h.port.equipArrived,
 					exportWeapons = h.port.exportWeapons,
 					importWeapons = h.port.importWeapons,

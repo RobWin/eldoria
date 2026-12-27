@@ -74,7 +74,9 @@ local capacity = 1
 -- (replaceBody). NOT owned items: a list of leftovers that is handed on once (Port.takeLoadOverflow). The entry
 -- also says "a load has finished for this player".
 local loadRests = {}
-local store = nil -- LedgerStore (ADR 0027): the ONE place that holds carried and worn items
+local store = nil -- LedgerStore (ADR 0027): the ONE place that holds carried, worn and stashed items
+local bulk = nil -- its bulk half: a whole stash that arrives or leaves. Only here; the gate never sees it
+local translator = nil -- LedgerGridOps, the one the gate uses
 local equipmentCore = nil -- the EquipmentCore api that both the ledger rules and the EquipmentOwner use
 -- Players who left. Their records never come back, whatever runs late. Weak keys: nobody is kept alive.
 local forgotten = setmetatable({}, { __mode = "k" })
@@ -188,6 +190,12 @@ local MUTATORS = {
 	unequip = 1,
 	detachWorn = 1,
 	equipArrived = 1,
+	stashDeposit = 1,
+	stashWithdraw = 1,
+	stashPay = 1,
+	stashWorn = 1,
+	stashImport = 1,
+	stashClear = 1,
 }
 
 -- Studio only: after each of them the vendor slots must show what the ledger holds. A difference is a bug; it is
@@ -287,31 +295,37 @@ function Port.start(options)
 		end
 		local newId = idSource("")
 		equipmentCore = EquipmentCore.create(nil)
-		local newStore = require(script.Parent.LedgerStore).new({
-			ledger = ItemLedger,
-			rules = ItemLedger.makeRules({
-				gridInventory = GridInventory,
-				equipmentCore = equipmentCore,
-				itemRules = require(script.Parent.ItemRules),
-				defs = ItemData.Get,
-				containers = {
-					carried = {
-						width = InventoryGate.DEFAULT_WIDTH,
-						height = InventoryGate.DEFAULT_HEIGHT,
-						requirePlaced = true,
-					},
+		local rules = ItemLedger.makeRules({
+			gridInventory = GridInventory,
+			equipmentCore = equipmentCore,
+			itemRules = require(script.Parent.ItemRules),
+			defs = ItemData.Get,
+			containers = {
+				carried = {
+					width = InventoryGate.DEFAULT_WIDTH,
+					height = InventoryGate.DEFAULT_HEIGHT,
+					requirePlaced = true,
 				},
-			}),
+				-- The hard limit. How much the chest of a player may hold is decided by the settlement rules.
+				stash = { maxEntries = ItemLedger.STASH_MAX_ENTRIES },
+			},
+		})
+		local newStore, newBulk = require(script.Parent.LedgerStore).new({
+			ledger = ItemLedger,
+			rules = rules,
+			bulkRules = ItemLedger.makeStashRules(rules, ItemData.Get),
 			newId = newId,
 		})
+		-- Its ids: stacks that exist only inside one batch, and new stash entries.
+		local newTranslator =
+			require(script.Parent.LedgerGridOps).new({ ledger = ItemLedger, newId = idSource("t") })
 		local newGate = InventoryGate.new({
 			gridOwner = GridOwner,
 			gridInventory = GridInventory,
 			defs = ItemData.Get,
 			newId = newId,
 			store = newStore,
-			-- Ids of stacks that exist only inside one batch.
-			ops = require(script.Parent.LedgerGridOps).new({ ledger = ItemLedger, newId = idSource("t") }),
+			ops = newTranslator,
 			warn = warn,
 			width = InventoryGate.DEFAULT_WIDTH,
 			height = InventoryGate.DEFAULT_HEIGHT,
@@ -326,6 +340,8 @@ function Port.start(options)
 		assert(inventory.hasCapacityGate(), "SurvivorCore inventory runs without the grid gate")
 		Inventory = inventory
 		store = newStore
+		bulk = newBulk
+		translator = newTranslator
 		gate = newGate
 		grants = InventoryGrants.new({
 			inventory = inventory,
@@ -623,7 +639,7 @@ function Port.newFind(player, grant)
 	return weaponRecords.found(player, grant)
 end
 
--- Port.remove towards the settlement chest or the extraction stash: the records go along.
+-- Port.remove towards the extraction stash of a run: the records go along.
 function Port.stashRemove(player, itemId, count)
 	local function remove()
 		return Port.remove(player, itemId, count)
@@ -2526,7 +2542,7 @@ function Port.wornItems(player)
 	return if ok then result else nil
 end
 
-function Port.detachWorn(player)
+local function detachWorn(player, toChest)
 	if equipment == nil or not ready(player) or not Port.isLoaded(player) then
 		return
 	end
@@ -2539,7 +2555,7 @@ function Port.detachWorn(player)
 	end
 	local pieces = nil -- the detached pieces; nil until the owner answered
 	local function detach()
-		local ok, result = pcall(equipment.reconcileReplace, player, staying)
+		local ok, result = pcall(equipment.reconcileReplace, player, staying, toChest)
 		if ok then
 			pieces = result
 		else
@@ -2573,6 +2589,121 @@ function Port.detachWorn(player)
 	if #pieces > 0 then
 		reportMoved(player)
 	end
+end
+
+-- The pieces leave the item ledger; the caller keeps them (the extraction stash of a run).
+function Port.detachWorn(player)
+	detachWorn(player, false)
+end
+
+-- The same pieces go into the settlement chest instead, in one ledger batch (a departure from the hub).
+function Port.stashWorn(player)
+	detachWorn(player, true)
+end
+
+--[[
+	The settlement chest (ADR 0027 slice 4a): its content are the ledger entries with the location "stash". Only
+	SettlementSession decides what may move; `chest` is what happens to the stash entries (LedgerGridOps, StashChange).
+	Every function is one ledger batch without a yield: all or nothing.
+	  stashEntries(player) -> { { instanceId, itemId, quantity } } in the order of the ledger, nil without a record
+	  stashDeposit(player, itemId, count, chest) -> (ok, code)    grid -> chest, with the weapon records
+	  stashWithdraw(player, itemId, count, chest) -> (ok, code)   chest -> grid. Refuses like a grant (also while the
+	      grants are closed). The weapon records are the caller's part (Port.stashGrant around it).
+	  stashPay(player, cost) -> (ok, code)      a price { [itemId] = count } leaves the grid as a whole
+	  stashImport(player, change), stashClear(player) -> (ok, code)   bulk: an arrival, a departure. They touch stash
+	      entries only. Nobody has asked for them by a remote, so neither load state nor grants are checked.
+	Codes: "full", "invalid", "unavailable".
+]]
+function Port.stashEntries(player)
+	local record = store and store.record(player)
+	if record == nil then
+		return nil
+	end
+	local list = {}
+	for _, entry in ipairs(record.entries) do
+		if entry.location == "stash" then
+			table.insert(
+				list,
+				{ instanceId = entry.instanceId, itemId = entry.itemId, quantity = entry.quantity }
+			)
+		end
+	end
+	return list
+end
+
+local function moveStash(player, request)
+	local called, planned, code = pcall(gate.planStash, player, request)
+	if not called then
+		warn("[Eldoria] chest " .. request.kind .. " raised: " .. tostring(planned))
+		return false, "unavailable"
+	elseif planned == nil then
+		return false, if code == "full" then "full" else "unavailable"
+	end
+	return Inventory.commitPlanned(player, planned)
+end
+
+function Port.stashDeposit(player, itemId, count, chest)
+	if not started or not hasInventory(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	local function move()
+		return moveStash(player, { kind = "deposit", itemId = itemId, quantity = count, chest = chest })
+	end
+	if weaponRecords == nil then
+		return move()
+	end
+	return weaponRecords.stashRemoval(player, itemId, move)
+end
+
+function Port.stashWithdraw(player, itemId, count, chest)
+	if not started or not hasInventory(player) or Port.grantsClosed(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	if not Adapter.isValidId(itemId) or type(count) ~= "number" or count < 1 or count % 1 ~= 0 then
+		return false, "invalid"
+	end
+	-- Weight, slots and grid, as for every other way into the inventory.
+	if not Inventory.canAccept(player, { [itemId] = count }) then
+		return false, "full"
+	end
+	return moveStash(player, { kind = "withdraw", itemId = itemId, quantity = count, chest = chest })
+end
+
+function Port.stashPay(player, cost)
+	if not started or not hasInventory(player) or not Port.isLoaded(player) then
+		return false, "unavailable"
+	end
+	return Inventory.exchange(player, cost, {})
+end
+
+local function bulkStash(player, name, ...)
+	local record = store and store.record(player)
+	if record == nil then
+		return false, "unavailable"
+	end
+	local translated = translator[name](record, ...)
+	local ok, code, reason = translated.ok, translated.code, translated.reason
+	if ok and #translated.ops > 0 then
+		local called
+		called, ok, code, reason = pcall(bulk.apply, player, translated.ops)
+		if not called then
+			ok, code, reason = false, "error", ok
+		end
+	end
+	if not ok then
+		warn(string.format("[ledger] %s refused: code=%s reason=%s", name, tostring(code), tostring(reason)))
+		return false, "unavailable"
+	end
+	reportMoved(player) -- the client compares the revision of the record, which has moved
+	return true
+end
+
+function Port.stashImport(player, change)
+	return bulkStash(player, "stashImport", change)
+end
+
+function Port.stashClear(player)
+	return bulkStash(player, "stashClear")
 end
 
 function Port.equipArrived(player, slot, itemId)

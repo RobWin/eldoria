@@ -383,14 +383,20 @@ end
 
 -- G2b-2b-2: all or nothing. Returns Port.add's (ok, code); a refused add ("full") changes nothing,
 -- so the caller keeps the item in the world. Syncs only on success.
-local function addItem(player, itemId, count)
+-- chest (optional): the units come out of the settlement chest; what happens to its entries (Port.stashWithdraw).
+local function addItem(player, itemId, count, chest)
 	if not inventories[player] then
 		return false, "unavailable"
 	end
 	if not ItemData.Get(itemId) then
 		return false, "invalid"
 	end
-	local ok, code = SurvivorCorePort.add(player, itemId, count)
+	local ok, code
+	if chest ~= nil then
+		ok, code = SurvivorCorePort.stashWithdraw(player, itemId, count, chest)
+	else
+		ok, code = SurvivorCorePort.add(player, itemId, count)
+	end
 	if not ok then
 		return false, code
 	end
@@ -2450,7 +2456,7 @@ end)
 -- before the bridge is parented, so an Invoke can never wait on a missing handler.
 local grantItemFunc = Instance.new("BindableFunction")
 grantItemFunc.Name = "EldoriaGrantItem"
-grantItemFunc.OnInvoke = function(player, itemId, count, source)
+grantItemFunc.OnInvoke = function(player, itemId, count, source, chest)
 	if typeof(player) ~= "Instance" or not player:IsA("Player") then
 		return false, "invalid"
 	end
@@ -2459,8 +2465,12 @@ grantItemFunc.OnInvoke = function(player, itemId, count, source)
 	end
 	local ok, code
 	if source == "stash" then
-		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled.
-		ok, code = addItem(player, itemId, count)
+		-- The settlement chest hands its own units back (EldoriaSettlement): no new weapon is rolled, and the units
+		-- leave the chest in the same ledger batch. Without the chest entries nothing would pay for them.
+		if type(chest) ~= "table" then
+			return false, "invalid"
+		end
+		ok, code = addItem(player, itemId, count, chest)
 	else
 		ok, code = SurvivorCorePort.newFind(player, function()
 			return addItem(player, itemId, count)

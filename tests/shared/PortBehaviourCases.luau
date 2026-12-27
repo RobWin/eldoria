@@ -10,7 +10,8 @@
 -- nothing grid capacity through the real gate. NOT covered here (slice 2): startMovement / IncomingDamage
 -- composition, hit-slow Hooks, startCombat/Harvesting/Progression/Quests/Survival.
 -- Slice 3b of ADR 0027: behaviour parity with the code before the item ledger, lifecycle, faults, limits.
--- subject = { fakes = RobloxFakes, load(path, env?) -> module, Color3 }
+-- Slice 4a: SettlementLedger, the real SettlementSession and Settlement on this Port.
+-- subject = { fakes = RobloxFakes, load(path, env?) -> module, read, Color3 }
 type Case = { name: string, run: (any) -> () }
 
 local PORT = "src/server/EldoriaSurvivorCorePort.luau"
@@ -210,7 +211,7 @@ local function harness(s: any, opts: any?): any
 	h.largest = 0
 	map["ServerScriptService/LedgerStore"] = {
 		new = function(deps: any): any
-			local real = storeModule.new(deps)
+			local real, bulk = storeModule.new(deps)
 			local store = table.clone(real)
 			function store.plan(player: any, ops: any): ...any
 				h.largest = math.max(h.largest, #ops)
@@ -230,7 +231,19 @@ local function harness(s: any, opts: any?): any
 				return real.commit(player, token)
 			end
 			h.store = store
-			return store
+			-- The bulk half commits on the real store, so it has its own faults.
+			return store,
+				{
+					apply = function(player: any, ops: any): ...any
+						h.largestBulk = math.max(h.largestBulk or 0, #ops)
+						if string.match(h.fault or "", "refuses$") then
+							return false, "stale"
+						elseif string.match(h.fault or "", "raises$") then
+							error("bulk boom")
+						end
+						return bulk.apply(player, ops)
+					end,
+				}
 		end,
 	}
 	map["ServerScriptService/EquipmentVisuals"] = {
@@ -671,6 +684,24 @@ local function refusedCode(ok: any, code: any): boolean
 	return ok == false and code == "unavailable"
 end
 
+local function isRefused(ok: any): boolean
+	return ok == false
+end
+
+-- The chest of the player as text, "3xWood 1xHerb", in ledger order.
+local function chestText(h: any): string
+	local out = {}
+	for _, entry in ipairs(h.port.stashEntries(h.player) or {}) do
+		table.insert(out, entry.quantity .. "x" .. entry.itemId)
+	end
+	return table.concat(out, " ")
+end
+
+local function fillChest(h: any, items: { any })
+	local ok, code = h.port.stashImport(h.player, { grow = {}, take = {}, new = items })
+	expect(ok == true, "chest setup: " .. tostring(code))
+end
+
 local MUTATORS: { Mutator } = {
 	{
 		name = "add",
@@ -769,6 +800,44 @@ local MUTATORS: { Mutator } = {
 		end,
 		accepted = function(h: any, ok: any): boolean
 			return ok == true and qty(h, "WoodenSword") == 1 and qty(h, "Wood") == 0
+		end,
+	},
+	{
+		name = "stashDeposit",
+		contents = { Wood = 5 },
+		call = function(h: any): ...any
+			return h.port.stashDeposit(h.player, "Wood", 2, { new = { { itemId = "Wood", quantity = 2 } } })
+		end,
+		refused = isRefused,
+		accepted = function(h: any, ok: any): boolean
+			return ok == true and qty(h, "Wood") == 3 and chestText(h) == "2xWood"
+		end,
+	},
+	{
+		name = "stashWithdraw",
+		contents = {},
+		prepare = function(h: any)
+			fillChest(h, { { itemId = "Wood", quantity = 4 } })
+		end,
+		call = function(h: any): ...any
+			local entry = h.port.stashEntries(h.player)[1]
+			local take = { { instanceId = entry.instanceId, quantity = 3 } }
+			return h.port.stashWithdraw(h.player, "Wood", 3, { take = take })
+		end,
+		refused = isRefused,
+		accepted = function(h: any, ok: any): boolean
+			return ok == true and qty(h, "Wood") == 3 and chestText(h) == "1xWood"
+		end,
+	},
+	{
+		name = "stashPay",
+		contents = { Wood = 5, Stone = 2 },
+		call = function(h: any): ...any
+			return h.port.stashPay(h.player, { Wood = 4, Stone = 2 })
+		end,
+		refused = isRefused,
+		accepted = function(h: any, ok: any): boolean
+			return ok == true and qty(h, "Wood") == 1 and qty(h, "Stone") == 0
 		end,
 	},
 	{
@@ -1285,6 +1354,54 @@ local MORE: { Mutator } = {
 		end,
 	},
 	{
+		name = "stashWorn",
+		contents = { LeatherCap = 1, CopperRing = 1 },
+		prepare = function(h: any)
+			wear(h, "LeatherCap", "head")
+			wear(h, "CopperRing", "ring1")
+		end,
+		call = function(h: any): ...any
+			h.port.stashWorn(h.player)
+		end,
+		refused = function(): boolean
+			return true
+		end,
+		accepted = function(h: any): boolean
+			local chest = chestText(h)
+			return h.port.wornCount(h.player) == 0
+				and (chest == "1xLeatherCap 1xCopperRing" or chest == "1xCopperRing 1xLeatherCap")
+		end,
+	},
+	{
+		name = "stashImport",
+		contents = { Wood = 1 },
+		call = function(h: any): ...any
+			local change =
+				{ new = { { itemId = "Wood", quantity = 500 }, { itemId = "Herb", quantity = 2 } } }
+			local called, ok = pcall(h.port.stashImport, h.player, change)
+			return called and ok
+		end,
+		refused = isRefused,
+		accepted = function(h: any, ok: any): boolean
+			return ok == true and qty(h, "Wood") == 1 and chestText(h) == "500xWood 2xHerb"
+		end,
+	},
+	{
+		name = "stashClear",
+		contents = { Wood = 1 },
+		prepare = function(h: any)
+			fillChest(h, { { itemId = "Wood", quantity = 500 }, { itemId = "Herb", quantity = 2 } })
+		end,
+		call = function(h: any): ...any
+			local called, ok = pcall(h.port.stashClear, h.player)
+			return called and ok
+		end,
+		refused = isRefused,
+		accepted = function(h: any, ok: any): boolean
+			return ok == true and qty(h, "Wood") == 1 and chestText(h) == ""
+		end,
+	},
+	{
 		name = "drainForDeath (worn, hardcore)",
 		contents = { LeatherCap = 1, LeatherJerkin = 1 },
 		prepare = function(h: any)
@@ -1717,6 +1834,415 @@ addCase("cost of one change in Lune (printed only)", function(s: any)
 			)
 		)
 	end
+end)
+
+-- ADR 0027 slice 4a: the REAL SettlementSession on the real Port, gate and LedgerStore -----------------------------
+-- options: capacity; hideout = true (stages, one plot); noRecord = true (joined, but Port.replace has not run yet).
+-- Weapon records are a plain list here; the real ones travel in PortMovementCases.
+local function chestWorld(s: any, contents: { [string]: number }, options: any?): any
+	local o: any = options or {}
+	local h: any
+	if o.noRecord then
+		h = harness(s)
+		expect(h.port.start(IDS), "start")
+	else
+		h = started(s, contents)
+	end
+	setState(h.player, "Ready")
+	local settlement = s.load("src/shared/Eldoria/Settlement.luau")
+	local hideout = s.load("src/shared/Eldoria/Hideout.luau")
+	local items = h.mods["Eldoria/ItemData"]
+	local now, ops = 0, 0
+	h.weapons = {} -- { [itemId] = { record } }, what lies in the chest
+	h.weaponClears = 0
+	local function yes(): boolean
+		return true
+	end
+	h.session = s.load("src/shared/Eldoria/SettlementSession.luau").new(settlement, items.Get, {
+		projection = h.port.projection,
+		pay = h.port.stashPay,
+		stash = {
+			entries = h.port.stashEntries,
+			deposit = h.port.stashDeposit,
+			withdraw = h.port.stashWithdraw,
+			import = h.port.stashImport,
+			clear = h.port.stashClear,
+		},
+		worn = h.port.wornItems,
+		detachWorn = h.port.stashWorn,
+		equipArrived = h.port.equipArrived,
+		exportWeapons = function(): any
+			return if next(h.weapons) then h.weapons else nil
+		end,
+		importWeapons = function(_: any, weapons: any)
+			for itemId, list in pairs(weapons) do
+				h.weapons[itemId] = h.weapons[itemId] or {}
+				table.move(list, 1, #list, #h.weapons[itemId] + 1, h.weapons[itemId])
+			end
+		end,
+		clearWeapons = function()
+			h.weaponClears += 1
+			h.weapons = {}
+		end,
+		isLoaded = h.port.isLoaded,
+		alive = yes,
+		inRange = yes,
+		isStudio = yes,
+		depositRule = yes,
+		lootReady = function(): boolean
+			return h.lootReady == true
+		end,
+		stashCapacity = function(): number
+			return o.capacity or 20
+		end,
+		clock = function(): number
+			now += 1
+			return now
+		end,
+		hideout = if o.hideout then hideout else nil,
+		plots = if o.hideout
+			then s.load("src/shared/Eldoria/HideoutPlots.luau").new({ { id = "plotA", size = 120 } })
+			else nil,
+		canPurchase = yes,
+		warn = function(text: string)
+			table.insert(h.warnings, "session: " .. text)
+		end,
+	})
+	h.session.join(h.player)
+	function h.send(kind: string, itemId: string?, quantity: number?, toStage: string?): any
+		ops += 1
+		local view = h.session.view(h.player)
+		return h.session.handle(h.player, {
+			kind = kind,
+			opId = "op" .. ops,
+			expectedRevision = if kind == "purchase" then view.hideout.revision else view.revision,
+			itemId = itemId,
+			quantity = quantity,
+			toStage = toStage,
+		})
+	end
+	h.settlement = settlement
+	return h
+end
+
+local function addChest(name: string, run: (any) -> ())
+	table.insert(cases, { name = "SettlementLedger: " .. name, run = run })
+end
+
+-- "2xHerb 3xWood": everything the player owns, wherever it lies.
+local function owned(h: any): string
+	local totals: { [string]: number } = {}
+	for _, entry in ipairs(h.store.record(h.player).entries) do
+		totals[entry.itemId] = (totals[entry.itemId] or 0) + entry.quantity
+	end
+	return serialize(totals)
+end
+
+addChest("deposit and withdraw are one commit each; a whole stack keeps its id", function(s: any)
+	local h = chestWorld(s, { Wood = 5, OldSword = 1 })
+	local sword = firstStack(h, "OldSword").instanceId
+	local all, revision = owned(h), h.store.record(h.player).revision
+	expect(h.send("deposit", "OldSword", 1).code == "deposited", "sword")
+	expect(h.store.record(h.player).revision == revision + 1, "one commit")
+	expect(h.port.stashEntries(h.player)[1].instanceId == sword, "the same item")
+	expect(h.send("deposit", "Wood", 3).code == "deposited", "wood")
+	expect(chestText(h) == "1xOldSword 3xWood" and qty(h, "Wood") == 2, chestText(h))
+	expect(h.send("withdraw", "OldSword", 1).code == "withdrawn", "sword back")
+	expect(firstStack(h, "OldSword").instanceId == sword, "still the same item")
+	expect(h.send("withdraw", "Wood", 3).code == "withdrawn" and chestText(h) == "", "wood back")
+	expect(owned(h) == all, "nothing made, nothing lost")
+	expect(h.store.record(h.player).revision == revision + 4, "four commits")
+	checkProjection(h, h.player, "at the end")
+end)
+
+addChest("a refused commit moves nothing: deposit, withdraw, upgrade and purchase", function(s: any)
+	for _, fault in ipairs({ "plan refuses", "plan raises", "commit refuses", "commit raises" }) do
+		local h = chestWorld(s, { Wood = 20, Stone = 10, BanditCoin = 10 }, { hideout = true })
+		expect(h.send("deposit", "Wood", 2).ok, "setup")
+		local record = h.store.record(h.player)
+		local view = serialize(h.session.view(h.player))
+		h.fault = fault
+		for kind, code in pairs({
+			deposit = "remove-failed",
+			withdraw = "grant-failed",
+			upgrade = "upgrade-failed",
+			purchase = "purchase-failed",
+		}) do
+			local item = if kind == "deposit" or kind == "withdraw" then "Wood" else nil
+			local result = h.send(kind, item, if item then 1 else nil, "campfire")
+			expect(result.ok == false and result.code == code, fault .. ", " .. kind .. ": " .. result.code)
+			expect(h.store.record(h.player) == record, fault .. ", " .. kind .. ": the record changed")
+			expect(serialize(h.session.view(h.player)) == view, fault .. ", " .. kind .. ": the view changed")
+		end
+		h.fault = nil
+		checkProjection(h, h.player, fault)
+		expect(h.send("upgrade").ok and h.send("purchase", nil, nil, "campfire").ok, "works again")
+		expect(h.send("withdraw", "Wood", 2).ok and h.send("deposit", "Wood", 1).ok, "both ways")
+	end
+end)
+
+addChest("a price is one commit", function(s: any)
+	local h = chestWorld(s, { Wood = 10, Stone = 5, BanditCoin = 3 })
+	local revision = h.store.record(h.player).revision
+	expect(h.send("upgrade").code == "upgraded", "paid")
+	expect(h.store.record(h.player).revision == revision + 1, "one commit")
+	expect(#h.port.gridSnapshot(h.player).stacks == 0, "everything paid")
+end)
+
+addChest("a full backpack refuses the withdrawal as a whole", function(s: any)
+	local h = chestWorld(s, {})
+	fillChest(h, { { itemId = "Wood", quantity = 5 } })
+	local size = h.mods["Eldoria/ItemData"].Get("BanditCoin").maxStack
+	expect(h.port.add(h.player, "BanditCoin", 60 * size) == true, "full")
+	local result = h.send("withdraw", "Wood", 2)
+	expect(result.code == "inventory-full" and chestText(h) == "5xWood", result.code)
+end)
+
+addChest(
+	"the player's capacity counts stacks of the planned chest; an overfull chest only shrinks",
+	function(s: any)
+		local h = chestWorld(s, { Herb = 3, Stone = 3 }, { capacity = 2 })
+		fillChest(h, { { itemId = "Wood", quantity = 5 } })
+		expect(h.send("deposit", "Herb", 1).ok, "the second stack fits")
+		expect(h.send("deposit", "Stone", 1).code == "stash-full", "the third does not")
+		expect(h.send("deposit", "Herb", 1).ok, "onto a stack")
+		expect(h.session.import(h.player, { IronOre = 2 }, "over", nil), "an arrival may exceed it")
+		expect(h.session.view(h.player).stacks == 3, "overfull")
+		expect(h.send("deposit", "Stone", 1).code == "stash-full", "refused")
+		expect(h.send("withdraw", "IronOre", 2).ok and h.session.view(h.player).stacks == 2, "shrinks")
+	end
+)
+
+addChest("896 stacks are the end for a deposit, whatever the capacity says", function(s: any)
+	local h = chestWorld(s, { Herb = 3 }, { capacity = 1000 })
+	expect(h.session.view(h.player).capacity == 896, "clamped")
+	local list = {}
+	for i = 1, 895 do
+		list[i] = { itemId = "OldSword", quantity = 1 }
+	end
+	fillChest(h, list)
+	expect(h.settlement.MAX_STACKS == h.mods["Eldoria/ItemLedger"].STASH_MAX_ENTRIES, "one limit")
+	expect(h.send("deposit", "Herb", 1).ok and h.session.view(h.player).stacks == 896, "the last one")
+	h.port.add(h.player, "Stone", 1)
+	expect(h.send("deposit", "Stone", 1).code == "stash-full", "897")
+	expect(h.send("deposit", "Herb", 1).ok, "an existing stack still grows")
+	-- A bulk clear of a full chest, as after a departure.
+	expect(h.session.freeze(h.player) ~= nil, "a departure from a full chest")
+	h.session.release(h.player, true)
+	expect(chestText(h) == "" and h.largestBulk > 256, "cleared in one step: " .. tostring(h.largestBulk))
+end)
+
+addChest("an import waits for the item record and arrives once, with weapons and loot", function(s: any)
+	local h = chestWorld(s, {}, { noRecord = true })
+	local extras = { weapons = { IronSword = { "blade" } }, loot = { Wood = 5 }, workbench = 2 }
+	expect(h.session.import(h.player, { Wood = 5, IronSword = 1 }, "trip", extras), "queued")
+	expect(h.port.stashEntries(h.player) == nil and next(h.weapons) == nil, "nothing yet")
+	expect(h.session.testSnapshot(h.player, nil) == nil, "no snapshot while it waits")
+	expect(h.session.workbenchLevel(h.player) == 2, "the level counts at once")
+	h.lootReady = true
+	h.port.replace(h.player, {})
+	h.session.deliverLoot(h.player)
+	expect(qty(h, "Wood") == 5 and chestText(h) == "1xIronSword", "loot delivered: " .. chestText(h))
+	expect(#h.weapons.IronSword == 1, "record there")
+	expect(h.session.testSnapshot(h.player, "trip") ~= nil, "a snapshot now")
+	h.session.import(h.player, { Wood = 5 }, "trip", extras)
+	h.session.deliverLoot(h.player)
+	expect(owned(h) == serialize({ Wood = 5, IronSword = 1 }) and #h.weapons.IronSword == 1, "once")
+	expect(#lines(h.warnings, "session:") == 0, "waiting quietly")
+end)
+
+addChest("a refused import stays pending, is warned about once and arrives later", function(s: any)
+	local h = chestWorld(s, {})
+	h.fault = "commit refuses"
+	h.session.import(h.player, { Wood = 5 }, "a", { weapons = { IronSword = { "x" } } })
+	h.session.deliverLoot(h.player)
+	h.session.deliverLoot(h.player)
+	expect(chestText(h) == "" and next(h.weapons) == nil, "nothing arrived")
+	expect(#lines(h.warnings, "import waits") == 1, "one warning")
+	expect(h.session.testSnapshot(h.player, nil) == nil, "no snapshot")
+	h.fault = nil
+	h.session.deliverLoot(h.player)
+	expect(chestText(h) == "5xWood" and #h.weapons.IronSword == 1, "arrived")
+	expect(h.session.testSnapshot(h.player, "a") ~= nil, "snapshot")
+end)
+
+addChest(
+	"a waiting import travels with weapons, stage and workbench, and never arrives here as well",
+	function(s: any)
+		for _, travelled in ipairs({ true, false }) do
+			local h = chestWorld(s, { Herb = 2 }, { hideout = true })
+			fillChest(h, { { itemId = "Wood", quantity = 1 } })
+			h.weapons = { OldSword = { "chest" } }
+			h.fault = "commit refuses"
+			h.session.import(h.player, { Wood = 5, OldSword = 1 }, "a", {
+				weapons = { OldSword = { "waiting" } },
+				stage = "tent",
+				workbench = 3,
+			})
+			h.fault = nil
+			-- freeze does not retry it: the copy must hold it.
+			local stash, code, extras = h.session.freeze(h.player)
+			expect(stash ~= nil, "departure: " .. tostring(code))
+			expect(stash.Wood == 6 and stash.OldSword == 1 and stash.Herb == 2, serialize(stash))
+			expect(serialize(extras.loadout) == serialize({ Herb = 2 }), "only the backpack is the loadout")
+			expect(table.concat(extras.weapons.OldSword, " ") == "waiting chest", "newest last")
+			expect(extras.stage == "tent" and extras.workbench == 3, "stage and level")
+			h.session.import(h.player, { Stone = 1 }, "late", nil) -- during the freeze: not in the copy
+			h.session.release(h.player, travelled)
+			h.session.deliverLoot(h.player)
+			if travelled then
+				expect(chestText(h) == "1xStone" and next(h.weapons) == nil, "left: " .. chestText(h))
+				h.session.import(h.player, { Wood = 5 }, "a", nil)
+				expect(chestText(h) == "1xStone", "the id is used up")
+			else
+				expect(owned(h) == serialize({ Wood = 6, OldSword = 1, Herb = 2, Stone = 1 }), owned(h))
+				expect(#h.weapons.OldSword == 2, "both records")
+			end
+		end
+	end
+)
+
+addChest(
+	"a refused clear keeps the chest locked; a second release tries again and gives nothing back",
+	function(s: any)
+		local h = chestWorld(s, { Wood = 3 })
+		h.lootReady = true
+		h.weapons = { OldSword = { "x" } }
+		expect(h.session.freeze(h.player).Wood == 3, "packed")
+		h.fault = "commit refuses"
+		h.session.release(h.player, true)
+		h.fault = nil
+		expect(chestText(h) == "3xWood" and h.weaponClears == 0, "still there")
+		expect(h.send("withdraw", "Wood", 1).code == "travelling", "locked")
+		expect(select(2, h.session.freeze(h.player)) == "travelling", "no second departure")
+		expect(h.session.testSnapshot(h.player, nil) == nil, "no snapshot")
+		expect(#lines(h.warnings, "stays locked") == 1, "reported")
+		h.session.release(h.player, false)
+		expect(chestText(h) == "" and qty(h, "Wood") == 0, "gone, not handed back")
+		expect(h.weaponClears == 1 and h.send("refresh").ok, "open again")
+		expect(h.session.testSnapshot(h.player, nil) ~= nil, "a normal chest")
+	end
+)
+
+addChest("release and leave after Port.forget: no record is no error", function(s: any)
+	local h = chestWorld(s, { Wood = 3 })
+	expect(h.session.freeze(h.player).Wood == 3, "packed")
+	h.port.forget(h.player)
+	h.session.release(h.player, true)
+	expect(h.port.stashEntries(h.player) == nil, "no record comes back")
+	expect(#lines(h.warnings, "session:") == 0, "no warning")
+	expect(select(2, h.session.freeze(h.player)) == "not_ready", "nothing to take along any more")
+	h.session.leave(h.player)
+	expect(h.session.view(h.player) == nil, "gone")
+end)
+
+addChest(
+	"a departure takes the worn pieces in one commit and a failed one puts them on again",
+	function(s: any)
+		local h = chestWorld(s, { LeatherCap = 1, CopperRing = 1, Wood = 2 })
+		h.lootReady = true
+		wear(h, "LeatherCap", "head")
+		wear(h, "CopperRing", "ring1")
+		local all = owned(h)
+		local stash, code, extras = h.session.freeze(h.player)
+		expect(stash ~= nil, "departure: " .. tostring(code))
+		expect(stash.LeatherCap == 1 and stash.CopperRing == 1 and stash.Wood == 2, serialize(stash))
+		expect(extras.equipped.head == "LeatherCap" and h.port.wornCount(h.player) == 0, "off")
+		expect(owned(h) == all, "all in the chest")
+		h.session.release(h.player, false)
+		local worn = h.port.wornItems(h.player)
+		expect(worn.head == "LeatherCap" and worn.ring1 == "CopperRing", "on again")
+		expect(owned(h) == all and chestText(h) == "" and qty(h, "Wood") == 2, "and nothing twice")
+		-- The commit that takes them off is refused: the departure is, too.
+		h = chestWorld(s, { LeatherCap = 1 })
+		wear(h, "LeatherCap", "head")
+		h.fault = "commit refuses"
+		expect(select(2, h.session.freeze(h.player)) == "not_removed", "refused")
+		h.fault = nil
+		expect(h.port.wornItems(h.player).head == "LeatherCap" and chestText(h) == "", "still worn")
+	end
+)
+
+-- The three arrivals the ledger would refuse for ever ---------------------------------------------------------------
+addChest("arrival 1: more units than fit in proper stacks arrive as oversized stacks", function(s: any)
+	local h = chestWorld(s, {})
+	local size = h.mods["Eldoria/ItemData"].Get("Wood").maxStack
+	local count = 700 * size
+	h.session.import(h.player, { Wood = count, Stone = 7 }, "big", nil)
+	local entries = h.port.stashEntries(h.player)
+	expect(#entries <= h.settlement.IMPORT_STACKS + 2, "stacks: " .. #entries)
+	local stash = h.session.view(h.player).stash
+	expect(stash[1].count + stash[2].count == count + 7, "every unit")
+	h.session.import(h.player, { Wood = 5 }, "more", nil)
+	expect(#h.port.stashEntries(h.player) == #entries, "a later import adds no stack")
+	expect(h.send("withdraw", "Wood", 5).ok and qty(h, "Wood") == 5, "and it can be used")
+	expect(h.session.freeze(h.player).Wood == count + 5, "and can travel")
+end)
+
+addChest("arrival 2: a chest at 896 stacks still takes every import; stacks are folded", function(s: any)
+	local h = chestWorld(s, {})
+	local list = {}
+	for i = 1, 896 do
+		list[i] = { itemId = "OldSword", quantity = 1 }
+	end
+	fillChest(h, list)
+	h.session.import(h.player, { Wood = 5, Stone = 5, OldSword = 1 }, "late", nil)
+	local totals: { [string]: number } = {}
+	for _, entry in ipairs(h.port.stashEntries(h.player)) do
+		totals[entry.itemId] = (totals[entry.itemId] or 0) + entry.quantity
+	end
+	expect(serialize(totals) == serialize({ OldSword = 897, Wood = 5, Stone = 5 }), serialize(totals))
+	expect(#h.port.stashEntries(h.player) <= 896, "within the ledger")
+	expect(h.session.testSnapshot(h.player, "late") ~= nil, "nothing pending")
+	-- Folding needs two stacks of one item, so the catalog must have fewer items than the limit leaves.
+	local items = 0
+	for _ in pairs(h.mods["Eldoria/ItemData"].Items) do
+		items += 1
+	end
+	expect(items <= 896 - h.settlement.IMPORT_STACKS, "catalog items: " .. items)
+end)
+
+addChest(
+	"arrival 3: an item without a size or stack limit lies in the chest, stays there and travels",
+	function(s: any)
+		local h = chestWorld(s, {})
+		local catalog = h.mods["Eldoria/ItemData"]
+		local get = catalog.Items.Herb
+		local broken = table.clone(get)
+		broken.maxStack, broken.width, broken.height = nil, nil, nil
+		catalog.Items.Herb = broken
+		h.session.import(h.player, { Herb = 120 }, "odd", nil)
+		expect(chestText(h) == "99xHerb 21xHerb", chestText(h))
+		local record = h.store.record(h.player)
+		expect(h.send("withdraw", "Herb", 1).ok == false, "the grid does not take it")
+		expect(h.store.record(h.player) == record, "and nothing moved")
+		local other = h.send("refresh")
+		expect(other.ok and h.session.freeze(h.player).Herb == 120, "it can travel")
+		h.session.release(h.player, true)
+		expect(chestText(h) == "", "and leaves")
+		catalog.Items.Herb = get
+	end
+)
+
+addChest("guard: the session holds no chest content; the bridge never creates chest units", function(s: any)
+	local session = s.read("src/shared/Eldoria/SettlementSession.luau")
+	for _, needle in ipairs({ "record.section.stash.instances", ".stash.overflow", "takeCost", "refund" }) do
+		expect(string.find(session, needle, 1, true) == nil, "SettlementSession names " .. needle)
+	end
+	local _, keeps = string.gsub(session, "record%.section = ", "")
+	expect(keeps == 1, "one place stores a section: " .. keeps)
+	expect(
+		string.find(session, "record.section = settlement.withoutContent(section)", 1, true) ~= nil,
+		"without content"
+	)
+	local server = s.read("src/server/EldoriaServer.server.luau")
+	local at = assert(string.find(server, 'if source == "stash" then', 1, true))
+	local branch = string.sub(server, at, at + 500)
+	expect(
+		string.find(branch, 'if type(chest) ~= "table" then', 1, true) ~= nil,
+		"a chest change is required"
+	)
+	expect(string.find(branch, "addItem(player, itemId, count, chest)", 1, true) ~= nil, "and used")
 end)
 
 return cases
