@@ -1,0 +1,27 @@
+{
+  "id": "env-crown-prop-table",
+  "summary": "Crown table: round-edged warm-wood table with a thin slab top, four slim square legs and aprons.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "table",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-crown-prop-chair"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-table.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+}

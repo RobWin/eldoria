@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const names = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', 'well'];
+const ids = names.map(n => `env-crown-prop-${n}`);
+// target sizes in studs (w x d x h), the owner's brief; the built bounding box must stay within 8 percent of each side
+const target = {bed: [4.6, 8, 3], table: [6, 4, 3.2], chair: [2.2, 2.2, 4.4], fireplace: [7, 2.6, 8], barrel: [2.6, 2.6, 3.4], 'market-stall': [10, 6, 9], well: [6, 6, 9]};
+const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
+const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
+
+function readGlb(file) {
+  const b = fs.readFileSync(file);
+  const jl = b.readUInt32LE(12);
+  return JSON.parse(b.toString('utf8', 20, 20 + jl));
+}
+
+for (const [i, id] of ids.entries()) {
+  test(`${id}: spec states size, pivot, front, collision and budget`, () => {
+    const s = read(`assets/specs/${id}.json`);
+    assert.equal(s.id, id);
+    const t = target[names[i]];
+    assert.equal(s.dimensions.length, 3);
+    s.dimensions.forEach((d, k) => assert.ok(Math.abs(d - t[k]) <= 0.08 * t[k], `${id}: dimension ${k} is ${d}, target ${t[k]}`));
+    assert.match(s.pivot, /middle of the footprint on the floor/, `${id}: pivot not stated`);
+    assert.match(s.front, /-Y/, `${id}: front not stated`);
+    assert.ok(s.collision && typeof s.collision.note === 'string' && s.collision.note.length > 20, `${id}: collision note missing`);
+    assert.ok(Array.isArray(s.collision.proxies) && s.collision.proxies.length >= 1, `${id}: no collision proxies`);
+    for (const p of s.collision.proxies) assert.ok(['Box', 'Hull'].includes(p.fidelity), `${id}: proxy ${p.name} is ${p.fidelity}`);
+    assert.ok(s.modules.length >= 1);
+    for (const m of s.modules) assert.ok(m.triangles <= 3000, `${id}: module ${m.name} has ${m.triangles} triangles`);
+    assert.ok(s.modules.length <= 4, `${id}: ${s.modules.length} meshes (max 4)`);
+    const total = s.modules.reduce((a, m) => a + m.triangles, 0);
+    assert.equal(s.maxTriangles, 6000, `${id}: maxTriangles ${s.maxTriangles} is not the documented 6000`);
+    assert.ok(total <= 6000, `${id}: ${total} triangles in total (max 6000)`);
+    assert.deepEqual(s.materials.filter(m => !/_Neon$/.test(m)), ['Crown | flat colour'], `${id}: materials ${s.materials}`);
+    assert.equal(s.exportVertexColor, true);
+    assert.equal(s.textures, null);
+    assert.match(s.reviewStatus, /not uploaded, not placed/);
+  });
+
+  test(`${id}: sidecar uses only the allowed keys and states the review status`, () => {
+    const s = read(`assets/catalog/models/${id}.json`);
+    assert.equal(s.id, id);
+    assert.ok(typeof s.summary === 'string' && s.summary.length > 20);
+    assert.equal(s.category, 'prop');
+    assert.deepEqual(s.realms, ['human']);
+    assert.ok(Array.isArray(s.tags) && s.tags.length >= 3 && s.tags.every(x => x === x.toLowerCase()));
+    assert.deepEqual(s.ids, []);
+    assert.ok(s.placement && Object.keys(s.placement).length > 0);
+    for (const k of Object.keys(s.placement)) assert.ok(PLACEMENT_KEYS.includes(k), `${id}: placement key ${k}`);
+    for (const k of ['collision', 'usage', 'placed']) assert.ok(!(k in s), `${id}: sidecar must not have ${k}`);
+    assert.match(s.notes, new RegExp(`assets/specs/${id}\\.json`));
+    assert.match(s.notes, /not uploaded, not placed/);
+    for (const g of [...(s.placement.goesWith ?? []), ...(s.placement.avoidWith ?? [])]) assert.ok(ids.includes(g), `${id}: unknown placement partner ${g}`);
+  });
+}
+
+// exports are git-ignored (CI has no Blender): the GLB test skips when they are absent, the spec and sidecar tests above never skip
+test('every non-_Neon primitive of the env-crown-prop-* GLBs has COLOR_0', t => {
+  let checked = 0;
+  for (const id of ids) {
+    const f = path.join(root, 'assets', 'export', `${id}.glb`);
+    if (!fs.existsSync(f)) continue;
+    const j = readGlb(f);
+    for (const m of j.meshes) for (const p of m.primitives) {
+      const mat = j.materials[p.material];
+      if (mat && /_Neon$/.test(mat.name)) continue;
+      assert.ok('COLOR_0' in p.attributes, `${id}: ${m.name} has no COLOR_0`);
+      assert.ok(!/trim sheet/i.test(mat.name), `${id}: material ${mat.name}`);
+      checked++;
+    }
+  }
+  if (!checked) return t.skip('no env-crown-prop exports on disk');
+  console.log(`crown-props: ${checked} non-Neon primitives with COLOR_0`);
+});
+
+function findPython() {
+  for (const cmd of [['py', '-I'], ['python3', '-I'], ['python', '-I']]) {
+    const r = spawnSync(cmd[0], [...cmd.slice(1), '--version'], {encoding: 'utf8'});
+    if (r.status === 0) return cmd;
+  }
+  return null;
+}
+
+test('the fireplace fits the Crown townhouse main room (plan check, no Blender, never skipped)', () => {
+  const py = findPython();
+  assert.ok(py, 'no Python interpreter (py -I / python3 -I / python -I) on PATH: the crown props fit check cannot run');
+  const r = spawnSync(py[0], [...py.slice(1), 'tools/gen/crown_props_defs.py', '--check'], {encoding: 'utf8', cwd: root});
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /crown props fit OK/);
+});

@@ -1,0 +1,27 @@
+{
+  "id": "env-crown-prop-chair",
+  "summary": "Crown chair: round-edged warm-wood chair with a thin seat, slim legs, two back posts and one broad top board with an open gap below.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "chair",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 1,
+    "goesWith": [
+      "env-crown-prop-table"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-chair.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+}

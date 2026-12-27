@@ -1,0 +1,31 @@
+{
+  "id": "env-crown-prop-well",
+  "summary": "Crown well: low wide light grey stone ring of big blocks with a flat rim ledge and dark water, two wooden posts with a gable truss, a wide low blue tiled roof, windlass, rope and a golden bucket.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "outdoor",
+    "prop",
+    "toy",
+    "village",
+    "water",
+    "well"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground in a village square",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-crown-prop-barrel",
+      "env-crown-prop-market-stall"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-well.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), 2026-12-27 (stone darkened towards the sheet blue-grey), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+}

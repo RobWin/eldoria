@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-fireplace",
+  "summary": "Crown fireplace: large light grey stone fireplace with few big blocks, flush walls, wide plinth and mantel slab, a large arched opening framed by one continuous solid stone arch ring proud of the front, with a bright fire and warm orange inner walls, two-row chimney block.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fireplace",
+    "furniture",
+    "hearth",
+    "interior",
+    "prop",
+    "stone",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor against a back wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-crown-prop-table",
+      "env-crown-prop-chair"
+    ],
+    "avoidWith": [
+      "env-crown-prop-bed"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-fireplace.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), 2026-12-27 (stone darkened towards the sheet blue-grey), 2026-12-27 (acceptance fix: one continuous solid arch ring proud of the fill panel instead of seven detached tiles), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+}

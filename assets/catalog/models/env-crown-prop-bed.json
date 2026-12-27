@@ -1,0 +1,32 @@
+{
+  "id": "env-crown-prop-bed",
+  "summary": "Crown bed: round-edged warm-wood single bed with square flush-capped posts, plank head and foot boards, deep side boards closing the underside, a white mattress with a narrower blue blanket and a white sheet fold, and a flat pillow.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "bed",
+    "bedroom",
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-chair",
+      "env-crown-prop-table"
+    ],
+    "avoidWith": [
+      "env-crown-prop-fireplace"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bed.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), 2026-12-27 (acceptance fix: flush square post caps, deep side boards closing the underside, narrower blanket showing the white mattress edge), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+}

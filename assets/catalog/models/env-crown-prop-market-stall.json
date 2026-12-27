@@ -1,0 +1,31 @@
+{
+  "id": "env-crown-prop-market-stall",
+  "summary": "Crown market stall: simple warm-wood posts, a low flat shelf and a draped, sagging blue and white striped cloth awning with a short scalloped valance in front.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "market",
+    "outdoor",
+    "prop",
+    "stall",
+    "toy",
+    "trade",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat paved ground in a village square",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 4,
+    "goesWith": [
+      "env-crown-prop-barrel"
+    ],
+    "density": {
+      "per100x100": 2
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-market-stall.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review: visual fix round 2026-12-26 (rounder toy shapes, sheet-matched silhouette and camera), renders re-opened and compared with the design sheet crop by the building agent. Built only: not uploaded, not placed."
+}
