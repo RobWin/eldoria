@@ -14,6 +14,12 @@
     "stone",
     "wall"
   ],
-  "ids": [],
-  "notes": "Pivot: centre of the occupied 8 stud segments, ground z = 0; outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau. Not uploaded, not placed, not tested in Studio."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117279037409363",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: centre of the occupied 8 stud segments, ground z = 0; outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau. Uploaded 2026-12-27 (moderation Approved); only viewed in a blank Studio place, not placed or walk-tested. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-KIT.md."
 }
