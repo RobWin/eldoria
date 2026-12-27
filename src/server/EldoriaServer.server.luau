@@ -1136,11 +1136,8 @@ local function wearFromGrid(player, itemId)
 		end
 		return
 	end
-	local ok, code, limbo = SurvivorCorePort.equip(player, stackId, nil)
-	if next(limbo) ~= nil then
-		queueOrSpill(player, limbo, nil, nil)
-	end
-	if ok or next(limbo) ~= nil then
+	local ok, code = SurvivorCorePort.equip(player, stackId, nil)
+	if ok then
 		inventories[player] = SurvivorCorePort.projection(player)
 		syncInventory(player, true)
 	elseif code == "full" then
@@ -2516,6 +2513,9 @@ local loadedInventory = {}
 -- queued until CharacterAdded (hookDeath). Unknown ids in it are reported lost.
 local function replaceInventory(player, v1Inventory)
 	inventories[player] = SurvivorCorePort.replace(player, v1Inventory)
+	if inventories[player] == nil then
+		return -- the player is not (or no longer) in the game: there is no inventory to hand on
+	end
 	local okTake, loadOverflow = pcall(SurvivorCorePort.takeLoadOverflow, player)
 	-- G2b-2b-3b ordering: the overflow just taken is spilled/queued BEFORE topUpStarterKit and
 	-- syncInventory run (queueOrSpill never throws), so a throw there cannot lose it.
@@ -3069,11 +3069,8 @@ then
 	warn("[Eldoria] equipment unavailable: equip and unequip will answer 'unavailable'.")
 end
 -- Equipment that left for a journey or came back from one: the projection does not show it, so the snapshot is
--- forced. `limbo` is normally empty.
-SurvivorCorePort.setEquipmentMoved(function(p, limbo)
-	if next(limbo) ~= nil then
-		queueOrSpill(p, limbo, nil, nil)
-	end
+-- forced.
+SurvivorCorePort.setEquipmentMoved(function(p)
 	if inventories[p] then
 		inventories[p] = SurvivorCorePort.projection(p)
 		syncInventory(p, true)
@@ -3153,7 +3150,7 @@ local inventoryCommands = InventoryCommands.new({
 	lootClose = function(p, bagId)
 		groundBags:closeViewer(p, bagId)
 	end,
-	-- S2b-2b equipment ops (Port.equip / Port.unequip; limbo basket spilled by the handler).
+	-- S2b-2b equipment ops (Port.equip / Port.unequip).
 	equip = function(p, id, slot)
 		return SurvivorCorePort.equip(p, id, slot)
 	end,

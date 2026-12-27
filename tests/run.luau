@@ -1404,10 +1404,18 @@ local inventoryTypesForVendor = luau.load(fs.readFile("src/shared/SurvivorCore/s
 	debugName = "InventoryTypes",
 	injectGlobals = true,
 })()
-local inventoryGate = luau.load(fs.readFile("src/shared/Eldoria/InventoryGate.luau"), {
-	debugName = "InventoryGate",
-	injectGlobals = true,
-})()
+local function loadModule(path, name)
+	return luau.load(fs.readFile(path), { debugName = name, injectGlobals = true })()
+end
+-- The real gate on a real item ledger (ADR 0027); the fixture only creates the records of the fake players.
+local inventoryGate = require("./shared/LedgerGateFixture").wrap({
+	gate = loadModule("src/shared/Eldoria/InventoryGate.luau", "InventoryGate"),
+	ItemLedger = loadModule("src/shared/Eldoria/ItemLedger.luau", "ItemLedger"),
+	LedgerStore = loadModule("src/server/LedgerStore.luau", "LedgerStore"),
+	LedgerGridOps = loadModule("src/server/LedgerGridOps.luau", "LedgerGridOps"),
+	EquipmentCore = loadModule("src/shared/Eldoria/EquipmentCore.luau", "EquipmentCore"),
+	ItemRules = loadModule("src/server/ItemRules.luau", "ItemRules"),
+})
 local function newVendor(extraDefs)
 	local function node(path)
 		return setmetatable({ _path = path }, {
