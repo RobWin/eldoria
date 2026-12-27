@@ -1155,7 +1155,33 @@ local function framePortrait(card, rig: Model)
 	local head = rig:FindFirstChild("Head")
 	local bounds, size = rig:GetBoundingBox()
 	local headY, headH, headX
-	if head and head:IsA("BasePart") then
+	-- An uploaded figure may split the head into "Head" and "Head__N": frame the union of all of them.
+	local splits: { BasePart } = {}
+	for _, child in rig:GetChildren() do
+		if child:IsA("BasePart") and PreviewFigures.splitBase(child.Name) == "Head" then
+			table.insert(splits, child)
+		end
+	end
+	if head and head:IsA("BasePart") and #splits > 0 then
+		table.insert(splits, head)
+		local lo, hi, left, right = math.huge, -math.huge, math.huge, -math.huge
+		for _, part in splits do
+			local cf, s = part.CFrame, part.Size
+			local hy = (
+				math.abs(cf.RightVector.Y) * s.X
+				+ math.abs(cf.UpVector.Y) * s.Y
+				+ math.abs(cf.LookVector.Y) * s.Z
+			) / 2
+			local hx = (
+				math.abs(cf.RightVector.X) * s.X
+				+ math.abs(cf.UpVector.X) * s.Y
+				+ math.abs(cf.LookVector.X) * s.Z
+			) / 2
+			lo, hi = math.min(lo, cf.Position.Y - hy), math.max(hi, cf.Position.Y + hy)
+			left, right = math.min(left, cf.Position.X - hx), math.max(right, cf.Position.X + hx)
+		end
+		headY, headH, headX = (lo + hi) / 2, math.max(hi - lo, 0.2), (left + right) / 2
+	elseif head and head:IsA("BasePart") then
 		headY, headH, headX = head.Position.Y, math.max(head.Size.Y, 0.2), head.Position.X
 	else
 		headY, headH, headX = bounds.Position.Y + size.Y * 0.4, size.Y * 0.18, bounds.Position.X
@@ -1357,10 +1383,24 @@ local function applyPreviewModel(raceId: string, model: Model)
 	end
 end
 
--- Waits event-driven (and bounded) until the model holds exactly its parts, then calls onReady(model).
+-- Complete = the server's PartCount attribute is valid, the model holds exactly that many children and they validate.
+local function previewComplete(model: Instance): (boolean, string?)
+	local expected = PreviewFigures.expectedCount(model:GetAttribute(PreviewFigures.COUNT_ATTRIBUTE))
+	if not expected then
+		return false, "missing or invalid " .. PreviewFigures.COUNT_ATTRIBUTE
+	end
+	local entries = previewEntries(model)
+	if #entries ~= expected then
+		return false, "parts " .. #entries .. " of " .. expected
+	end
+	return PreviewFigures.validateParts(entries)
+end
+
+-- Waits event-driven (and bounded) until the model holds exactly its PartCount parts, then calls onReady(model).
 local function whenPreviewComplete(model: Model, onReady: (Model) -> ())
 	local finished = false
 	local connection: RBXScriptConnection? = nil
+	local countConnection: RBXScriptConnection? = nil
 	local timer: thread? = nil
 	local function finish(good: boolean, problem: string?)
 		if finished then
@@ -1369,6 +1409,9 @@ local function whenPreviewComplete(model: Model, onReady: (Model) -> ())
 		finished = true
 		if connection then
 			connection:Disconnect()
+		end
+		if countConnection then
+			countConnection:Disconnect()
 		end
 		if timer then
 			task.cancel(timer)
@@ -1382,23 +1425,24 @@ local function whenPreviewComplete(model: Model, onReady: (Model) -> ())
 	end
 	timer = task.delay(PreviewFigures.CLIENT_WAIT_SECONDS, function()
 		timer = nil
-		local complete, problem = PreviewFigures.validateParts(previewEntries(model))
+		local complete, problem = previewComplete(model)
 		finish(complete, problem)
 	end)
-	connection = model.ChildAdded:Connect(function()
-		if PreviewFigures.validateParts(previewEntries(model)) then
+	local function check()
+		if previewComplete(model) then
 			finish(true, nil)
 		end
-	end)
-	table.insert(connections, connection)
-	if PreviewFigures.validateParts(previewEntries(model)) then
-		finish(true, nil)
 	end
+	connection = model.ChildAdded:Connect(check)
+	countConnection = model:GetAttributeChangedSignal(PreviewFigures.COUNT_ATTRIBUTE):Connect(check)
+	table.insert(connections, connection)
+	table.insert(connections, countConnection)
+	check()
 end
 
 -- Re-validates, preloads the meshes (bounded; any failure keeps the rig) and swaps the model in.
 local function adoptPreviewModel(raceId: string, source: Model)
-	local complete, problem = PreviewFigures.validateParts(previewEntries(source))
+	local complete, problem = previewComplete(source)
 	if not complete then
 		warn("[RaceUI] uploaded figure invalid: " .. tostring(problem))
 		return
