@@ -584,29 +584,39 @@ for index, raceId in ipairs(RaceSelectLayout.ORDER) do
 	buttons[RaceSelectLayout.cardId(index)] = card
 end
 
+-- Continue: the TextButton is only the hit area (transparent, its own Text kept but invisible). The gold look is
+-- a child background Frame and the visible label is a separate TextLabel on top, so the gold gradient can never
+-- tint the text. Every layer has an explicit ZIndex (the ScreenGui may use Global ordering).
 local continueButton = Instance.new("TextButton")
 continueButton.Name = "ContinueButton"
 continueButton.Text = t("race.continue")
-continueButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-continueButton.TextStrokeColor3 = Color3.fromRGB(48, 24, 2)
-continueButton.TextStrokeTransparency = 0
+continueButton.TextTransparency = 1
 continueButton.Font = Enum.Font.GothamBold
-continueButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-continueButton.AutoButtonColor = true
+continueButton.BackgroundTransparency = 1
+continueButton.AutoButtonColor = false
 continueButton.BorderSizePixel = 0
+continueButton.ZIndex = 1
 continueButton.Parent = overlay
-corner(continueButton, 8)
-stroke(continueButton, Color3.fromRGB(150, 96, 22), 3, 0)
+local continueBackground = Instance.new("Frame")
+continueBackground.Name = "ButtonBackground"
+continueBackground.Size = UDim2.fromScale(1, 1)
+continueBackground.BackgroundColor3 = Color3.fromRGB(235, 235, 235)
+continueBackground.BorderSizePixel = 0
+continueBackground.ZIndex = 1
+continueBackground.Parent = continueButton
+corner(continueBackground, 8)
+stroke(continueBackground, Color3.fromRGB(150, 96, 22), 3, 0)
 local continueGradient = Instance.new("UIGradient")
 continueGradient.Color = ColorSequence.new(Color3.fromRGB(255, 218, 112), Color3.fromRGB(204, 132, 26))
 continueGradient.Rotation = 90
-continueGradient.Parent = continueButton
+continueGradient.Parent = continueBackground
 -- Ornamented ends: a notch diamond sits on the middle of each end, and a fine light line runs inside the rim.
 local continueInner = Instance.new("Frame")
 continueInner.Name = "InnerLine"
 continueInner.Position = UDim2.fromOffset(5, 5)
 continueInner.Size = UDim2.new(1, -10, 1, -10)
 continueInner.BackgroundTransparency = 1
+continueInner.ZIndex = 2
 continueInner.Parent = continueButton
 corner(continueInner, 5)
 stroke(continueInner, Color3.fromRGB(255, 236, 170), 1, 0.35)
@@ -630,6 +640,46 @@ for _, side in { 0, 1 } do
 	notchCore.ZIndex = 4
 	notchCore.Parent = notch
 end
+local continueLabel = Instance.new("TextLabel")
+continueLabel.Name = "ContinueLabel"
+continueLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+continueLabel.Position = UDim2.fromScale(0.5, 0.5)
+continueLabel.Size = UDim2.new(1, -36, 1, -14)
+continueLabel.BackgroundTransparency = 1
+continueLabel.Text = t("race.continue")
+continueLabel.Font = Enum.Font.GothamBold
+continueLabel.TextColor3 = Color3.fromRGB(255, 244, 214)
+continueLabel.TextStrokeColor3 = Color3.fromRGB(48, 24, 2)
+continueLabel.TextStrokeTransparency = 0
+continueLabel.ZIndex = 6
+continueLabel.Active = false
+continueLabel.Parent = continueButton
+-- Hover and press feedback on the background (AutoButtonColor would not show on a transparent button).
+local function continueShade(value: number)
+	continueBackground.BackgroundColor3 = Color3.fromRGB(value, value, value)
+end
+continueButton.MouseEnter:Connect(function()
+	continueShade(255)
+end)
+continueButton.MouseLeave:Connect(function()
+	continueShade(235)
+end)
+continueButton.InputBegan:Connect(function(input: InputObject)
+	if
+		input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+	then
+		continueShade(170)
+	end
+end)
+continueButton.InputEnded:Connect(function(input: InputObject)
+	if
+		input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch
+	then
+		continueShade(235)
+	end
+end)
 buttons[RaceSelectLayout.CONTINUE_ID] = continueButton
 
 local closeButton = Instance.new("TextButton")
@@ -811,7 +861,7 @@ local function applyLayout()
 		card.placeholder.TextSize = math.max(RaceSelectLayout.MIN_TEXT, math.floor(sizes.name * 0.7))
 	end
 	place(continueButton, layout.continueButton)
-	fitText(continueButton, sizes.button)
+	fitText(continueLabel, sizes.button)
 	if layout.closeButton then
 		place(closeButton, layout.closeButton)
 	end
