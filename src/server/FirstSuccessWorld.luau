@@ -19,6 +19,7 @@
 	  figuresSettled(template) -> boolean             FigureLibrary.settled
 	  now() -> number                                 monotonic seconds (os.clock)
 	  log(text)
+	  equipArrived(player, slot, itemId) -> boolean   SurvivorCorePort.equipArrived (puts the reward on; optional)
 	Player attribute EldoriaMissionStep ("guard" | "chest" | "done" | nil) is the only thing the client reads.
 ]]
 
@@ -30,6 +31,7 @@ local Eldoria = ReplicatedStorage:WaitForChild("Eldoria")
 local FirstSuccessConfig = require(Eldoria:WaitForChild("FirstSuccessConfig"))
 local FirstSuccessRules = require(Eldoria:WaitForChild("FirstSuccessRules"))
 local LoadReadiness = require(Eldoria:WaitForChild("LoadReadiness"))
+local Loc = require(Eldoria:WaitForChild("Loc"))
 local CampGuards = require(script.Parent.CampGuards)
 local ContainerAccess = require(script.Parent.ContainerAccess)
 local FirstSuccessGuardWatch = require(script.Parent.FirstSuccessGuardWatch)
@@ -143,7 +145,7 @@ end
 
 type ChestBuilt = { model: Model, body: Part, lid: Part, prompt: ProximityPrompt }
 
-local function buildChest(bottom: Vector3, facing: Vector3): ChestBuilt
+local function buildChest(bottom: Vector3, facing: Vector3, localeId: any): ChestBuilt
 	local chest = Instance.new("Model")
 	chest.Name = "FirstSuccessChest"
 	local centre = bottom + Vector3.new(0, 1.25, 0)
@@ -167,8 +169,8 @@ local function buildChest(bottom: Vector3, facing: Vector3): ChestBuilt
 	)
 	part(chest, "Band", Vector3.new(1, 2.7, 3.2), frame, Color3.fromRGB(160, 130, 60), Enum.Material.Metal)
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Open"
-	prompt.ObjectText = "Treasure Chest"
+	prompt.ActionText = Loc.format("mission.first.chest_action", nil, localeId) or "Open"
+	prompt.ObjectText = Loc.format("mission.first.chest_object", nil, localeId) or "Treasure chest"
 	prompt.HoldDuration = 0.8
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 8
@@ -335,6 +337,9 @@ function FirstSuccessWorld.start(deps: any): Handle
 
 	local function looted(encounter: Encounter, body: Part, lid: Part, model: Model)
 		local player = encounter.player
+		-- The grant has gone through: finished for this UserId whatever happens to this encounter (a stale chest of
+		-- an abandoned encounter can not pay out again).
+		rules.finishUser(player)
 		local ok = rules.looted(player, encounter.id, deps.now())
 		if not ok then
 			return
@@ -361,6 +366,19 @@ function FirstSuccessWorld.start(deps: any): Handle
 				encounter.chest = nil
 			end
 		end)
+		-- Last: wear the reward. equipArrived only fills an EMPTY slot (never swaps a worn piece), puts nothing on
+		-- without the item in the backpack, and a failure here changes nothing of the mission.
+		if deps.equipArrived and not encounter.closed then
+			local worn, err = pcall(
+				deps.equipArrived,
+				player,
+				FirstSuccessConfig.REWARD_SLOT,
+				FirstSuccessConfig.REWARD_ITEM
+			)
+			if not worn then
+				log(string.format("%s: reward not put on: %s", player.Name, tostring(err)))
+			end
+		end
 	end
 
 	local function build(encounter: Encounter)
@@ -378,23 +396,7 @@ function FirstSuccessWorld.start(deps: any): Handle
 		-- The start point is where the run began: taken before the figure wait.
 		local origin = { x = root.Position.X, y = root.Position.Y, z = root.Position.Z }
 
-		-- The bandit figures: a short wait only; without them the guard is made all the same.
-		local waited = 0
-		while not deps.figuresSettled("Bandit") and waited < FirstSuccessConfig.FIGURE_WAIT_SECONDS do
-			task.wait(FIGURE_POLL_SECONDS)
-			waited += FIGURE_POLL_SECONDS
-			if encounter.closed then
-				return
-			end
-		end
-		if encounter.closed then
-			return
-		end
-		if rootOf(player) == nil then
-			return abandon("no character")
-		end
-
-		-- One plan after the wait; the circles are reserved right away (no yield in between).
+		-- One plan, then cart and chest at once (no yield before the figure wait); the circles are reserved right away.
 		local plan =
 			FirstSuccessPlacement.plan(origin, (player.UserId % 360) * math.pi / 180, probes(), avoid())
 		if plan == nil then
@@ -412,7 +414,8 @@ function FirstSuccessWorld.start(deps: any): Handle
 		encounter.folder = folder
 
 		local facing = Vector3.new(plan.chestFacing.x, 0, plan.chestFacing.z)
-		local chestBuilt = buildChest(Vector3.new(plan.chest.x, plan.chest.y, plan.chest.z), facing)
+		local chestBuilt =
+			buildChest(Vector3.new(plan.chest.x, plan.chest.y, plan.chest.z), facing, player.LocaleId)
 		chestBuilt.model.Parent = folder
 		encounter.chest = chestBuilt.model
 		-- The long side (Z) runs along the line from the start to the chest, as the placement assumed.
@@ -441,13 +444,33 @@ function FirstSuccessWorld.start(deps: any): Handle
 			end,
 			label = "chest",
 			allowed = function(who: any): boolean
-				return who == player and not encounter.closed and rules.state(player) ~= "idle"
+				return who == player
+					and not encounter.closed
+					and rules.state(player) ~= "idle"
+					and not rules.isFinished(player)
 			end,
 			noRefill = true,
 			onEmptied = function()
 				looted(encounter, chestBuilt.body, chestBuilt.lid, chestBuilt.model)
 			end,
 		})
+
+		-- The bandit figures: a short wait only (the chest and the cart already stand); without the figures the guard
+		-- is made all the same.
+		local waited = 0
+		while not deps.figuresSettled("Bandit") and waited < FirstSuccessConfig.FIGURE_WAIT_SECONDS do
+			task.wait(FIGURE_POLL_SECONDS)
+			waited += FIGURE_POLL_SECONDS
+			if encounter.closed then
+				return
+			end
+		end
+		if encounter.closed then
+			return
+		end
+		if rootOf(player) == nil then
+			return abandon("no character")
+		end
 
 		-- The guard: rank Normal, little health, a short sight, a sentry at its own post.
 		local config: any = table.clone(deps.bandit)

@@ -196,6 +196,71 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "first success rules: a grant finishes the UserId whatever the encounter; a refused grant stays repeatable",
+		run = function(s)
+			local t = s.rules.new()
+			local a = { UserId = 3 }
+			local _, _, id = t.start(a, 1)
+			check(t.abandon(a, id) == true, "abandoned")
+			check(t.finishUser(a) == true and t.isFinished(a), "finished after the grant")
+			local again, code = t.start(a, 5)
+			check(not again and code == "done", "abandon -> finish -> start is done")
+			-- Abandon A, start B (a rejoined object), finish A: B is no longer allowed.
+			local u = s.rules.new()
+			local oldObj, newObj = { UserId = 4 }, { UserId = 4 }
+			local _, _, idA = u.start(oldObj, 1)
+			u.abandon(oldObj, idA)
+			check(u.start(newObj, 2) == true and u.state(newObj) == "guard", "B started")
+			check(u.isFinished(newObj) == false, "B allowed before")
+			u.finishUser(oldObj)
+			check(u.isFinished(newObj) == true, "B refused after A's grant")
+			-- A refused grant never calls finishUser: still repeatable.
+			local r = s.rules.new()
+			local p = { UserId = 5 }
+			local _, _, idR = r.start(p, 1)
+			r.abandon(p, idR)
+			check(r.isFinished(p) == false and r.start(p, 2) == true, "repeatable")
+			-- No UserId: nothing written; a live player is not touched.
+			check(r.finishUser({}) == false and r.isFinished({}) == false, "no UserId, no entry")
+			check(r.state(p) == "guard", "other state untouched")
+			check(r.finishUser(p) == true and r.state(p) == "guard", "the set only")
+		end,
+	},
+	{
+		name = "mission layout: inside the run panel band, wrapped to the width, clear of the run chip on touch",
+		run = function(s)
+			local L = s.layout
+			local wide = L.missionLayout(1280, false, 0)
+			check(wide.banner.y == L.RUN_PANEL_TOP and wide.banner.h == L.RUN_PANEL_HEIGHT, "the free band")
+			check(wide.objective.y >= L.RUN_PANEL_TOP, "objective in the band")
+			check(
+				wide.objective.y + wide.objective.h <= L.RUN_PANEL_TOP + L.RUN_PANEL_HEIGHT,
+				"objective not cut off"
+			)
+			check(wide.objective.w == L.MISSION_MAX_WIDTH, "full width")
+			check(math.abs(wide.objective.x - (1280 - wide.objective.w) / 2) < 1e-9, "centred")
+			check(wide.banner.y + wide.banner.h <= L.notificationTop(true, false), "toasts start below")
+			local phone = L.missionLayout(800, true, 0)
+			check(
+				phone.banner.x + phone.banner.w <= 800 - L.RUN_CHIP_RESERVE - L.RUN_CHIP_GAP,
+				"clear of the chip"
+			)
+			local narrow = L.missionLayout(360, true, 0)
+			check(
+				narrow.objective.x + narrow.objective.w <= 360 - L.RUN_CHIP_RESERVE - L.RUN_CHIP_GAP + 1e-9
+					or narrow.objective.w == L.MISSION_MIN_WIDTH,
+				"narrow: shrinks, never below the minimum"
+			)
+			check(narrow.objective.x >= 0 and narrow.objective.w > 0, "inside the view")
+			local converted = L.missionLayout(360, true, 100)
+			check(converted.objective.w > narrow.objective.w - 1e-9, "a known device offset frees room")
+			check(L.missionLayout(1280, false, 0).objective.w == wide.objective.w, "mouse ignores the chip")
+			local bad = L.missionLayout(0 / 0, true, 0 / 0)
+			check(bad.objective.w >= 0 and bad.objective.x == bad.objective.x, "bad input stays finite")
+			check(wide.titleHeight < L.RUN_PANEL_HEIGHT, "banner has room for a detail line")
+		end,
+	},
+	{
 		name = "first success rules: a late forget of the old object does not wipe a rejoined encounter",
 		run = function(s)
 			local t = s.rules.new()
@@ -507,7 +572,53 @@ local cases: { Case } = {
 				has(placement, "ChestPlacement.evaluate(") and not has(placement, "ChestPlacement.select("),
 				"evaluate"
 			)
-			for _, key in { "mission.first.guard", "mission.first.chest", "mission.first.success" } do
+			check(
+				has(world, "buildChest(")
+					and has(world, 'Loc.format("mission.first.chest_action", nil, localeId)'),
+				"chest prompt texts from Loc"
+			)
+			check(
+				has(world, "rules.finishUser(player)") and has(world, "not rules.isFinished(player)"),
+				"finish rule"
+			)
+			-- Order: cart, chest and its lock before the figure wait, the guard after it, the wearing last, in a pcall.
+			local function at(needle: string): number
+				return (string.find(world, needle, 1, true) or 0)
+			end
+			check(
+				at("buildCart(cartFrame)") > 0
+					and at("buildCart(cartFrame)") < at("deps.figuresSettled")
+					and at("LootContainerService.attach(") < at("deps.figuresSettled")
+					and at("deps.figuresSettled") < at("deps.makeEnemy("),
+				"cart and chest before the wait, guard after"
+			)
+			check(
+				at("rules.finishUser(player)") < at("rules.looted(encounter")
+					or at("rules.finishUser(player)") < at("local ok = rules.looted(player"),
+				"finished first"
+			)
+			check(
+				at("pcall(\n\t\t\t\tdeps.equipArrived,") > at("prompt.Enabled = false")
+					and has(world, "FirstSuccessConfig.REWARD_SLOT")
+					and not has(world, "Port.equip(")
+					and not has(world, "SurvivorCorePort.equip("),
+				"wearing last, in a pcall, never equip"
+			)
+			check(s.config.REWARD_SLOT == "head", "the cap goes on the head")
+			local server2 = s.read("src/server/EldoriaServer.server.luau")
+			check(
+				has(server2, "equipArrived = SurvivorCorePort.equipArrived,\n\t\tnow = os.clock"),
+				"injected"
+			)
+			for _, key in
+				{
+					"mission.first.guard",
+					"mission.first.chest",
+					"mission.first.success",
+					"mission.first.chest_action",
+					"mission.first.chest_object",
+				}
+			do
 				local entry = s.loc.CATALOG[key]
 				check(entry and entry.en and entry.de, "German and English: " .. key)
 			end

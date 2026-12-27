@@ -25,6 +25,8 @@ export type Tracker = {
 	state: (player: any) -> State,
 	snapshot: (player: any) -> Snapshot,
 	forget: (player: any) -> (),
+	finishUser: (player: any) -> boolean,
+	isFinished: (player: any) -> boolean,
 }
 
 local FirstSuccessRules = {}
@@ -186,6 +188,27 @@ function FirstSuccessRules.new(): Tracker
 			killedAt = entry.killedAt,
 			lootedAt = entry.lootedAt,
 		}
+	end
+
+	-- A grant went through: the UserId is finished whatever encounter (or object) it came from, so an abandoned
+	-- encounter whose chest was still open cannot pay out a second time. Writes only the finishedUsers set: no entry
+	-- is made for a departed player. False without a numeric UserId.
+	function self.finishUser(player: any): boolean
+		local userId = userIdOf(player)
+		if userId == nil then
+			return false
+		end
+		finishedUsers[userId] = true
+		return true
+	end
+
+	function self.isFinished(player: any): boolean
+		local entry = entries[player]
+		if entry ~= nil and entry.finished then
+			return true
+		end
+		local userId = userIdOf(player)
+		return userId ~= nil and finishedUsers[userId] == true
 	end
 
 	-- The player object left: its entry goes (an unfinished mission is forgotten); a finished one stays by UserId.
