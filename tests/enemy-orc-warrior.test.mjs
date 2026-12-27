@@ -7,6 +7,12 @@ import {fileURLToPath} from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const spec = JSON.parse(fs.readFileSync(path.join(root, 'assets/specs/enemy-orc-warrior-v1.json'), 'utf8'));
 const script = fs.readFileSync(path.join(root, 'tools/gen/characters/enemy_orc_warrior.py'), 'utf8');
+// blob table of one dict in the generator (the fit file appears in both tables with different hashes)
+const blobTable = name => {
+  const m = script.match(new RegExp(name + ' = \\{([^}]*)\\}'));
+  assert.ok(m, name);
+  return Object.fromEntries([...m[1].matchAll(/"([^"]+)": "([0-9a-f]{40})"/g)].map(x => [x[1], x[2]]));
+};
 const R15 = ['Head', 'UpperTorso', 'LowerTorso', ...['Left', 'Right'].flatMap(s => ['UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot'].map(p => s + p))];
 
 test('spec is consistent with its meshes', () => {
@@ -88,9 +94,23 @@ test('muscle skin meshes replace the reused torso and arm skin', () => {
 test('base is PROVISIONAL, pinned, and hashes match the generator table', () => {
   assert.equal(spec.base.status, 'PROVISIONAL');
   assert.equal(spec.base.sourceCommit, 'aceea9a9');
-  const table = Object.fromEntries([...script.matchAll(/^\s+"([^"]+)": "([0-9a-f]{40})",$/gm)].map(m => [m[1], m[2]]));
+  const table = blobTable('EXPECTED_BLOBS');
   assert.deepEqual(spec.base.blobHashes, Object.fromEntries(Object.entries(table).sort()));
   assert.ok(Object.keys(table).length >= 20);
+});
+
+test('shared head: second pinned root, own table and spec field, head still PROVISIONAL', () => {
+  const head = blobTable('HEAD_BLOBS');
+  assert.deepEqual(Object.keys(head).sort(), ['assets/characters/robelior-fit.json', 'tools/gen/characters/robelior_head.py']);
+  assert.equal(spec.sharedHead.sourceCommit, 'f27af97b');
+  assert.equal(spec.sharedHead.status, 'PROVISIONAL');
+  assert.deepEqual(spec.sharedHead.blobHashes, Object.fromEntries(Object.entries(head).sort()));
+  assert.notEqual(head['assets/characters/robelior-fit.json'], spec.base.blobHashes['assets/characters/robelior-fit.json'], 'the two fit files differ');
+  assert.match(script, /HEAD_COMMIT = "f27af97b"/);
+  assert.equal(spec.sharedHead.form.lower, 1.07);
+  assert.equal(spec.sharedHead.form.upper, 0.96);
+  assert.ok(spec.sharedHead.headSize.widthStuds >= spec.sharedHead.headSize.oldBlockWidthStuds, 'head not narrower than the old block');
+  assert.ok(spec.sharedHead.headSize.heightStuds >= spec.sharedHead.headSize.oldBlockHeightStuds, 'head not lower than the old block');
 });
 
 test('no absolute paths in spec or generator output fields', () => {
@@ -136,7 +156,9 @@ test('parts file: header, unique enemy-prefixed ids, slot, fits, states, real me
     for (const n of p.meshes) {
       assert.ok(!owned.has(n), `${n} owned by two parts`);
       owned.set(n, p.id);
-      if (!/caps_small/.test(n)) assert.ok(meshNames.has(n), `${p.id}: ${n} is not a mesh of the spec`);
+      // parts that are not in the .blend (in-progress, no blend path) are exempt by state
+      if (p.states.blender.blend) assert.ok(meshNames.has(n), `${p.id}: ${n} is not a mesh of the spec`);
+      else assert.equal(p.states.blender.state, 'in-progress', p.id);
     }
   }
   for (const n of meshNames) assert.ok(owned.has(n), `mesh ${n} belongs to no part`);
@@ -193,4 +215,19 @@ test('sidecar points at the parts file and notes the open head alignment', () =>
   assert.equal(side.parts, 'assets/characters/robelior-enemies.parts.json');
   assert.match(side.notes, /bundles skull and eyes/);
   assert.match(side.notes, /head alignment/);
+});
+
+test('shared and old head parts exclude each other across slots; presets use the shared set', () => {
+  const oldIds = ['face.enemy_orc_angry', 'ears.enemy_orc_pointed', 'hair.enemy_orc_topknot_braids'];
+  const sharedIds = ['face.enemy_orc_shared', 'ears.enemy_orc_shared', 'hair.enemy_orc_topknot_braids_shared'];
+  for (const id of oldIds) {
+    assert.deepEqual([...partById.get(id).excludes].sort(), [...sharedIds].sort());
+    assert.equal(partById.get(id).states.blender.state, 'in-progress');
+    assert.ok(!partById.get(id).states.blender.blend);
+  }
+  for (const id of sharedIds) {
+    assert.deepEqual([...partById.get(id).excludes].sort(), [...oldIds].sort());
+    assert.equal(partById.get(id).states.blender.state, 'done');
+  }
+  for (const pre of presetsFile.presets) for (const id of sharedIds) assert.ok(picked(pre).includes(id), `${pre.id}: ${id}`);
 });

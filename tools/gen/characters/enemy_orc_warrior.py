@@ -15,6 +15,11 @@ data file by git blob hash (CRLF normalised to LF); a mismatch stops the run. Th
 everything that differs from the design sheet (face, hair, chest straps, fur mantle, pauldrons, skull belt, loincloth, trousers, bracers, boots, war paint)
 is built here as enemy_orc_* slot options from their helpers. Without --save nothing is written into the repository.
 
+Head: the owner-approved common head of all four races (commit f27af97b of the races session, tools/gen/characters/robelior_head.py: rounder, NO nose, flat features, black oval
+eyes with glint) is used by the shared part set face/hair/ears.enemy_orc_*_shared, from the SECOND pinned root builds/robelior-deps/f27af97b-head (only that module and its fit file, own
+HEAD_BLOBS table, own spec field sharedHead). The body stays on the aceea9a9 root and is unchanged. The orc adds heavier brows and big triangular tusks to it. PROVISIONAL: brows and tusks may
+change upstream (upstream uses the shared head only for the human so far). The old face / hair / ears parts stay selectable (state in-progress, not in the .blend).
+
 Units: kit coordinates are studs (Blender axes, front -Y, left +X, feet z = 0); the .blend holds metres (1 stud = 0.28 m) with every mesh origin at
 its R15 part centre. Mesh names: <slot>__<option>__<Part>__<skin|hair|fixed>. Skin is modelled in the neutral tint and rendered with the orc green.
 The design sheet itself is never copied into the repository: --compare reads it from a path given on the command line and writes next to the renders.
@@ -57,6 +62,15 @@ EXPECTED_BLOBS = {
     "assets/characters/robelior-fit.json": "d9ea801e1130543b16df051ff9950a9d92886767",
     "assets/specs/r15-reference-rig.json": "255f4c5ee792027b253f97521b37269660c7eb5b",
 }
+# Second pinned root: the common head of the races session (local commit f27af97b). toy_lib and lowpoly_body are byte-identical in both commits, so only these two files are taken.
+HEAD_COMMIT = "f27af97b"
+HEAD_DEFAULT = REPO / "builds" / "robelior-deps" / (HEAD_COMMIT + "-head")
+HEAD_HOWTO = (f"git archive {HEAD_COMMIT} -- tools/gen/characters/robelior_head.py assets/characters/robelior-fit.json"
+              f" | tar -x -C builds/robelior-deps/{HEAD_COMMIT}-head")
+HEAD_BLOBS = {
+    "tools/gen/characters/robelior_head.py": "70230c478613080a56de514e848886a0f65c57ab",
+    "assets/characters/robelior-fit.json": "d1d98821b98e0b912869b9314e6b5d77c86024a9",
+}
 ID = "enemy-orc-warrior-v1"
 SPEC_REL, BLEND_REL = f"assets/specs/{ID}.json", f"assets/source/{ID}.blend"
 HUMAN_HEIGHT = 5.327                  # studs, human of assets/characters/robelior-fit.json (top of the Head part)
@@ -81,26 +95,30 @@ def deps_root(argv):
     return DEPS_DEFAULT
 
 
-def verify_deps(root):
+def verify_deps(root, table=None, commit=DEPS_COMMIT, howto=DEPS_HOWTO):
     bad = []
-    for rel, want in EXPECTED_BLOBS.items():
+    for rel, want in (EXPECTED_BLOBS if table is None else table).items():
         p = root / rel
         if not p.exists():
             bad.append(f"{rel}: missing")
         elif blob_sha1(p) != want:
             bad.append(f"{rel}: blob {blob_sha1(p)} != expected {want}")
     if bad:
-        raise SystemExit("reused generator does not match the pinned commit " + DEPS_COMMIT + ":\n  " + "\n  ".join(bad) + f"\n  get it with: {DEPS_HOWTO}")
+        raise SystemExit("reused generator does not match the pinned commit " + commit + ":\n  " + "\n  ".join(bad) + f"\n  get it with: {howto}")
 
 
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 DEPS = deps_root(ARGV)
 verify_deps(DEPS)
+HEAD_DEPS = Path(ARGV[ARGV.index("--head-deps") + 1]).resolve() if "--head-deps" in ARGV else HEAD_DEFAULT
+verify_deps(HEAD_DEPS, HEAD_BLOBS, HEAD_COMMIT, HEAD_HOWTO)
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(DEPS / CHAR_DIR))
 
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
+
+import copy  # noqa: E402
 
 import export_hero as eh  # noqa: E402
 import export_robelior_kit as X  # noqa: E402
@@ -111,6 +129,28 @@ import toy_human as H  # noqa: E402
 import toy_lib as T  # noqa: E402
 from lowpoly_body import PARTS  # noqa: E402
 from toy_lib import A, Block, ball, mirror, mix, plate, sheet, sweep, unit  # noqa: E402
+import lowpoly_body as LB  # noqa: E402
+
+
+def import_shared_head(root):
+    """Import robelior_head from the second pinned root. It reads head.form from lowpoly_body.REPO / assets/characters/robelior-fit.json AT IMPORT, so lowpoly_body.REPO is redirected for
+    that one import only and restored; the body (R.FIT, the fit scales, R.SKIN_OFF) must stay exactly as it was."""
+    fit0, scales0, repo0 = copy.deepcopy(R.FIT), {r: R.fit_scales(r) for r in ("human", "orc")}, LB.REPO
+    LB.REPO = root
+    try:
+        sp = importlib.util.spec_from_file_location("robelior_head", root / CHAR_DIR / "robelior_head.py")
+        mod = importlib.util.module_from_spec(sp)
+        sys.modules["robelior_head"] = mod
+        sp.loader.exec_module(mod)
+    finally:
+        LB.REPO = repo0
+    assert LB.REPO == repo0 and R.FIT == fit0, "importing the shared head changed the body fit data"
+    assert {r: R.fit_scales(r) for r in ("human", "orc")} == scales0, "importing the shared head changed the fit scales"
+    assert "form" in mod.HEAD, "shared head fit file has no head.form"
+    return mod
+
+
+HD = import_shared_head(HEAD_DEPS)
 
 # ---------------------------------------------------------------- decisions
 APPLY_SCALE_OVERRIDES = True          # shared player-orc part proportions (their SCALE_OVERRIDES table, read only) ...
@@ -143,13 +183,17 @@ TIERS["Rare"] = dict(TIERS["Common"], cloth="#2a4f9a", cloth_dark="#16305f", tri
 P = {}
 
 
+ORC_SKIN = (0, 0, 0)
+
+
 def use_tier(name):
+    global ORC_SKIN
     P.clear()
     P.update(TIERS[name])
+    ORC_SKIN = tuple(int(P["skin"][i:i + 2], 16) for i in (1, 3, 5))   # skin tint of the tier (darker, warmer olive than the player orc (139, 163, 62); the same value in Common and Rare)
 
 
 use_tier("Common")
-ORC_SKIN = tuple(int(P["skin"][i:i + 2], 16) for i in (1, 3, 5))   # darker, warmer olive than the player orc (139, 163, 62); the same in every tier
 STAND_POSE = dict(O.STAND_POSE)
 VIEWS = {"front": (0, 5), "left": (90, 5), "right": (-90, 5), "back": (180, 5), "three-quarter": (-36, 8)}
 
@@ -342,11 +386,12 @@ def spline(pts, n):
     return np.array(out)
 
 
-def braid(f, s, col_a, col_b):
+def braid(f, s, col_a, col_b, anchor=None):
     """Plaited braid: one continuous core tube from the temple in front of the ear, down over the jaw line and the shoulder, lying on the chest above the pectoral
     surface, with overlapping alternating plait lobes along it, leather bands and a loose tip. Modelled on the enemy rig; returns (hair comps, fixed comps) in Head base coordinates."""
     z0, w, tor = f.z0, f.w, f.torso
-    wp = [to_rig("Head", (s * .64, -.22, z0 + .78)), to_rig("Head", (s * .72, -.20, z0 + .20))]
+    an = anchor or (lambda p: p)                  # re-anchors the two head waypoints on another head (shared head); the chest waypoints below never move
+    wp = [to_rig("Head", an((s * .64, -.22, z0 + .78))), to_rig("Head", an((s * .72, -.20, z0 + .20)))]
     r_end = .105
     for zc, xc in ((w + 1.60, .66), (w + 1.30, .64), (w + .98, .62), (w + .66, .60)):        # chest points: front surface incl. the pectoral lobe, centre lying just above it
         y = float(tor.y(xc, zc)) - float(front_bump(f, xc, zc)) - .10
@@ -378,9 +423,12 @@ def braid(f, s, col_a, col_b):
     return from_rig("Head", hairs), from_rig("Head", bands)
 
 
-def hair(kit, f, opt):
-    """Long black hair combed back as a broad mane to the upper back, a thick high ponytail falling close to the back of the head, two plaited braids on the chest."""
+def hair(kit, f, opt, anchor=None):
+    """Long black hair combed back as a broad mane to the upper back, a thick high ponytail falling close to the back of the head, two plaited braids on the chest.
+    anchor (shared head only): maps every point modelled on the old head block (waypoints, ball centres) onto the shared head; the sizes and thicknesses stay."""
     z0 = f.z0
+    an = anchor or (lambda p: p)
+    ap = lambda pts: [tuple(an(q)) for q in pts]  # noqa: E731
     rng = np.random.default_rng(31)
     out, ties = [], []
     nrm = [(0, -.5, .9), (0, 0, 1), (0, .25, 1), (0, 1, .35), (0, 1, 0), (0, 1, 0), (0, 1, 0)]
@@ -391,20 +439,93 @@ def hair(kit, f, opt):
             pth = [(xs * .88, -.62 - off * .3, z0 + 1.24 + .10 * ax + rng.uniform(-.07, .09)), (xs * .97, -.32, z0 + 1.58 + off * .7 - .14 * ax ** 2), (xs * 1.00, .26, z0 + 1.62 + off * .8 - .24 * ax),
                    (xs * 1.00 + j, .78 + off * .5, z0 + 1.08 - .10 * ax), (xs * .99 + j, .92 + off * .8, z0 + .25 - .20 * ax),
                    (xs * .96, 1.00 + off, z0 - .55 - .25 * rng.uniform(0, 1)), (xs * .90, .98 + off, z0 - 1.10 - .30 * rng.uniform(0, 1))]
-            out.append(sweep(pth, lambda k, w=wid: w * (1 - .30 * k ** 2) + .03, .06, nrm, mix("#1b1a22", "#4a4856", rng.uniform()), 4, 9, 2.2))
-    out.append(ball((0, .32, z0 + 1.72), (.34, .30, .28), "#1a1920", 10, 7, 2.4))             # topknot, the root of the ponytail
+            out.append(sweep(ap(pth), lambda k, w=wid: w * (1 - .30 * k ** 2) + .03, .06, nrm, mix("#1b1a22", "#4a4856", rng.uniform()), 4, 9, 2.2))
+    out.append(ball(an((0, .32, z0 + 1.72)), (.34, .30, .28), "#1a1920", 10, 7, 2.4))             # topknot, the root of the ponytail
     for x in np.linspace(-.24, .24, 4):                                                         # ponytail: four thick overlapping strands, short rise, then falling close along the back of the head
         pth = [(x * .5, .34, z0 + 1.72), (x * .8, .56, z0 + 1.88), (x * 1.0, .90, z0 + 1.66), (x * 1.1, 1.14, z0 + 1.10), (x * 1.2, 1.24, z0 + .40), (x * 1.1, 1.22, z0 - .30)]
-        out.append(sweep(pth, lambda k: .21 * (1 - .40 * k) + .03, lambda k: .26 * (1 - .30 * k) + .04, [(0, 0, 1), (0, -.2, 1), (0, .8, .6), (0, 1, .1), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 5, 14, 2.2))
+        out.append(sweep(ap(pth), lambda k: .21 * (1 - .40 * k) + .03, lambda k: .26 * (1 - .30 * k) + .04, [(0, 0, 1), (0, -.2, 1), (0, .8, .6), (0, 1, .1), (0, 1, 0), (0, 1, 0)], mix("#1b1a22", "#4a4856", rng.uniform()), 5, 14, 2.2))
     for s in (-1, 1):
-        h, b = braid(f, s, "#17161b", "#34323d")
+        h, b = braid(f, s, "#17161b", "#34323d", anchor)
         out += h
         ties += b
-    ties.append(ball((0, .50, z0 + 1.88), (.26, .24, .11), P["tie"], 8, 5, 2.4))              # red-brown ties around the ponytail root and below it
-    ties.append(ball((0, 1.00, z0 + 1.58), (.30, .28, .11), P["tie"], 8, 5, 2.4))
+    ties.append(ball(an((0, .50, z0 + 1.88)), (.26, .24, .11), P["tie"], 8, 5, 2.4))              # red-brown ties around the ponytail root and below it
+    ties.append(ball(an((0, 1.00, z0 + 1.58)), (.30, .28, .11), P["tie"], 8, 5, 2.4))
     kit.put("hairstyle", opt, "Head", "hair", out)
     kit.put("hairstyle", opt, "Head", "fixed", ties)
     R.HAIRS[opt] = ("#0d0c11", "#1d1c25", HAIR_TINT)                # tint_of reads it; in-process only
+
+
+# ---------------------------------------------------------------- shared head (owner-approved common head, see the module docstring)
+SHARED_LOWER, SHARED_UPPER = 1.07, .96   # our choice for the orc (recorded in the spec): wider jaw below the cheeks, slightly narrower crown; the human script uses the same mild pair
+OLD_HALF_D = HD.OLD_HALF_DEPTH           # the squarer block the hair was modelled on (half width: R.FIT head.halfWidth)
+
+
+def shared_form():
+    """The shared head Form for the enemy rig, with the part proportion divided out (so the head keeps its shape on any rig)."""
+    return HD.Form(R.Frame(CTX["base"]).z0, HD.proportion(CTX["base"], CTX["rig"]), lower=SHARED_LOWER, upper=SHARED_UPPER)
+
+
+HAIR_HUG, HAIR_BACK = .12, .07            # see head_anchor
+HAIR_LIFT = .45                          # standoff of hair above the crown, kept: this share of the old one (the shared crown is rounder, the old lift looked like a hat brim)
+
+
+def head_anchor(hd):
+    """Point of the old head block (hair waypoints, base coordinates) -> same place on the shared head: heights between old chin / crown and new chin / crown are mapped linearly, below the chin
+    and above the crown shifted by the offset of that end; width and depth inside the old block follow the new block, outside it moves by the constant difference (stand-off stays)."""
+    old_hw = R.FIT["head"]["halfWidth"]
+    o_c, o_t, n_c, n_t = HD.OLD_CHIN, HD.OLD_CROWN, HD.CHIN, HD.CROWN
+    new_d = hd.d / hd.scale[1]
+
+    def one(v, old, new):
+        a = abs(v)
+        return float(np.sign(v) * (a * new / old if a <= old else a - (old - new)))
+
+    def fn(p):
+        x, y, z = (float(q) for q in p)
+        h = z - hd.z0
+        h2 = h + (n_c - o_c) if h <= o_c else n_c + (h - o_c) * (n_t - n_c) / (o_t - o_c) if h <= o_t else n_t + (h - o_t) * HAIR_LIFT
+        new_w = hd.w * float(hd.widen(h2)) / hd.scale[0]
+        t = min(max((h2 - .6) / .4, 0.0), 1.0)                     # above the ears the locks are drawn in a little (the ribbons are wide) and the hairline steps back: no hat brim
+        y2 = one(y, OLD_HALF_D, new_d)
+        return (one(x, old_hw, new_w) * (1 - HAIR_HUG * t), y2 + (HAIR_BACK * t if y2 < 0 else 0.0), hd.z0 + h2)
+    return fn
+
+
+def face_shared(kit, f, opt):
+    """Shared head (rounder, no nose, flat features) with the orc's own: heavy frowning brows, black oval eyes with glint (robelior_head.eyes), a flat mouth line and two big triangular tusks.
+    Skull = HD.Form(lower 1.07, upper .96); the colours of brows, tusks come from the tier palette."""
+    hd = shared_form()
+    eye = hd.eye
+    skull = hd.solid(SKIN_N, m=12, arc=5, flat=5, seg=5)   # coarser than the human default (triangle budget)
+    feat = HD.eyes(eye)
+    for s in (-1, 1):
+        q = A([(.060, .150), (.082, .262), (.250, .400), (.470, .470), (.505, .330), (.280, .215)])   # heavy brow: about twice as tall as the human one, inner end low (angry), outer end up
+        q[:, 0] *= s
+        feat.append(plate([[(x, eye + z) for x, z in (q if s > 0 else q[::-1])]], .062, .022, "#2a170f", 1))
+    feat.append(HD.mouth(eye, [(-.255, -.405), (-.14, -.432), (0, -.440), (.14, -.432), (.255, -.405)]))
+    for s in (-1, 1):                                                       # triangular tusks standing on the jaw at the mouth corners, tips up, a little outward
+        tri = [(s * .115, eye - .455), (s * .330, eye - .455), (s * .305, eye - .175)]
+        feat.append(plate([tri if s > 0 else tri[::-1]], .060, .020, P["bone"], 1))
+    kit.put("face", opt, "Head", "skin", [skull, HD.neck(hd, SKIN_N)])
+    kit.put("face", opt, "Head", "fixed", hd.on(feat))
+
+
+def ears_shared(kit, f, opt):
+    """Pointed orc ears on the shared head: the root sits inside the cheek at the ear height of that head (its own width at that height), the tip rises past the eye line."""
+    hd = shared_form()
+    out = []
+    zr = hd.z0 + .50
+    for s in (-1, 1):
+        w = hd.w * float(hd.widen(zr - hd.z0))
+        pts = [(s * (w - .10), .08, zr - .06), (s * (w + .12), .09, zr + .12), (s * (w + .34), .10, zr + .40)]
+        g = sweep(pts, lambda k: .125 * (1 - k) ** .85 + .006, lambda k: .045 * (1 - k) ** .8 + .006, (0, 1, 0), SKIN_N, 8, 10, 2.2)
+        g.v = g.v / hd.scale
+        out.append(g)
+    kit.put("ears", opt, "Head", "skin", out)
+
+
+def hair_shared(kit, f, opt):
+    hair(kit, f, opt, head_anchor(shared_form()))
 
 
 # ---------------------------------------------------------------- outfit
@@ -694,6 +815,9 @@ def ears_orc(kit, f, opt):
 # Part id -> (builder, mesh option name). The ids are the ones of assets/characters/robelior-enemies.parts.json; the mesh option is the 2nd field of the mesh names.
 BUILDERS = {
     "body.enemy_orc_base": (body_base, "base"),
+    "face.enemy_orc_shared": (face_shared, "enemy_orc_shared"),
+    "ears.enemy_orc_shared": (ears_shared, "enemy_orc_shared"),
+    "hair.enemy_orc_topknot_braids_shared": (hair_shared, "enemy_orc_topknot_braids_shared"),
     "face.enemy_orc_angry": (face, "enemy_orc_angry"),
     "ears.enemy_orc_pointed": (ears_orc, "enemy_orc_pointed"),
     "hair.enemy_orc_topknot_braids": (hair, "enemy_orc_topknot_braids"),
@@ -1070,8 +1194,8 @@ def write_spec(rig, meshes, preset, summaries, path):
     tri = {n: len(m["f"]) for n, m in meshes.items()}
     spec = {
         "id": ID, "category": "character-body", "race": "Orc",
-        "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, own angry face "
-                       "(brow ridge, big eyes, wide nose and jaw, two big tusks), pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), "
+        "description": "Enemy Orc warrior, base rarity, after the owner's design sheet 'Ork-Krieger (R15)' variant a: R15 body at 1.33 x human size (whole figure scaled uniformly), broader and heavier than the player orc, darker warm olive skin, the owner-approved shared head of all races "
+                       "(rounder, no nose, flat features, black oval eyes with glint) with heavy brows and two big triangular tusks, pointed ears, long black layered hair with a high topknot/ponytail and two plaited braids, asymmetric pauldrons (flat-shaded faceted steel plates with a lighter rim and rivets: on the right a wide shallow cap with three big cream spikes and two lames stepping down the outer upper arm, on the left a smaller smooth cap with one lame; widths about 1.2 x the upper arm), "
                        "large shaggy fur mantle, leather X chest straps with a steel ring, chunky belt with a big skull plate, long torn red loincloth, studded stacked-strap bracers at the wrists, heavy boots, white war-paint slashes flat on the skin. Chest open between the X straps, bare upper arms. "
                        "15 rigid R15 body parts (torso and arm skin are own muscle meshes with deltoid caps, biceps/triceps bellies, pinched elbows, tapering forearms, pectorals, abdominal blocks and trapezius, narrow waist; hands, legs, feet and head from the player-orc body; the pauldrons wrap over the deltoids) plus separate gear meshes per part; hands empty. Toy / low-poly style of the Robelior orc.",
         "status": "built in Blender, rendered and compared with the design sheet; not exported, not uploaded, not imported into Studio, not walk-tested, no animation test",
@@ -1083,14 +1207,26 @@ def write_spec(rig, meshes, preset, summaries, path):
         "base": {
             "status": "PROVISIONAL",
             "sourceCommit": DEPS_COMMIT, "sourceBranch": "feat/robelior-characters",
-            "reused": ["body head, hands, legs, feet and LowerTorso skin (robelior_human.body) with their part scale overrides; its UpperTorso and arm skin is replaced by own muscle meshes", "ears (robelior_orc.orc_ears)", "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
+            "reused": ["body head, hands, legs, feet and LowerTorso skin (robelior_human.body) with their part scale overrides; its UpperTorso and arm skin is replaced by own muscle meshes", "(ears: own ears fitted to the shared head; the old reuse of robelior_orc.orc_ears is kept only for the old ears part)", "fur strand, spike helpers (robelior_orc.fur_rows, spike)",
                        "Skull, Frame, Kit, place (robelior_human)", "bake_kit, dress, shot_figure (export_robelior_kit)"],
-            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_angry (own brow ridge, eyes, nose, jaw, tusks; their dot-eye face is not used)", "hair with layered strands, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
+            "newlyBuilt": ["muscle skin meshes for UpperTorso, UpperArm, LowerArm (lobe displacement on the rounded block, vertex-colour grooves/highs)", "face option enemy_orc_shared (shared head Form + eyes from robelior_head, own heavy brows, mouth and triangular tusks); the old face enemy_orc_angry stays selectable but is not in the .blend", "hair with layered strands, topknot/ponytail and two bead braids", "chest harness", "fur mantle and collar",
                            "asymmetric domed pauldrons", "belt with skull plate", "loincloth", "trousers with thigh plates", "bracers", "boots", "war paint", "uniform figure scale"],
             "scaleOverrides": {"applied": APPLY_SCALE_OVERRIDES, "table": {k: list(v) for k, v in O.SCALE_OVERRIDES.items()}, "note": "shared player-orc overrides; the enemy table below is applied on top, then one uniform scale of the whole figure (see heightRatio.scaleFactor)"},
             "enemyScales": {"table": {k: list(v) for k, v in ENEMY_SCALES.items()}, "note": "enemy-only multipliers (w, h, d) on top of the shared orc scales, fitted to the design sheet ratios (sheetRatios), no blanket width factor: chest and shoulders broad, arms and legs clearly narrower than the first version and longer, fists big, head relatively larger; ARM_X / LEG_X place the limb chains (owner feedback 2026-12-27)"},
             "fitFile": "assets/characters/robelior-fit.json (orc multiplesOfHuman, PROVISIONAL there)",
             "blobHashes": dict(sorted(EXPECTED_BLOBS.items())),
+        },
+        "sharedHead": {
+            "status": "PROVISIONAL",
+            "note": "Head provisional: brows and tusks may change upstream; the races session uses the shared head only for the human so far. The orc settings lower 1.07 / upper .96 are our own choice (jaw 7 percent wider than the cheeks, crown 4 percent narrower).",
+            "sourceCommit": HEAD_COMMIT, "root": f"builds/robelior-deps/{HEAD_COMMIT}-head (only robelior_head.py and robelior-fit.json; toy_lib and lowpoly_body are identical in both commits)",
+            "howto": HEAD_HOWTO, "blobHashes": dict(sorted(HEAD_BLOBS.items())),
+            "import": "robelior_head reads head.form from lowpoly_body.REPO / assets/characters/robelior-fit.json at import: REPO is redirected for that one import and restored; R.FIT and the fit scales are asserted unchanged, so the body is identical to the aceea9a9 build",
+            "form": {"lower": SHARED_LOWER, "upper": SHARED_UPPER, "fromFit": HD.FORM},
+            "headSize": {"widthStuds": head_size(rig, meshes)["width"], "heightStuds": head_size(rig, meshes)["height"], "oldBlockWidthStuds": OLD_HEAD_WIDTH, "oldBlockHeightStuds": head_size(rig, meshes)["oldHeight"],
+                         "note": "Form divides the Head part's width and depth out, so ENEMY_SCALES Head x/z no longer widen the head: its width follows the height scale. Measured on the skull skin without neck: not smaller than the old block (see numbers)."},
+            "hair": "mane, ponytail and braid head waypoints are re-anchored on the new crown, chin and width by head_anchor (no carry()); the old hair part is unchanged",
+            "parts": ["face.enemy_orc_shared", "hair.enemy_orc_topknot_braids_shared", "ears.enemy_orc_shared"],
         },
         "tierPalette": {"tier": preset["tier"], "tiers": {k: v for k, v in TIERS.items()}},
         "partsFile": PARTS_REL, "presetsFile": PRESETS_REL, "preset": preset["id"],
@@ -1123,6 +1259,16 @@ def write_spec(rig, meshes, preset, summaries, path):
                     "sizeStuds": X.part_info(rig, m, n)["size"], "nonManifoldEdges": non_manifold_edges(m)} for n, m in sorted(meshes.items())],
     }
     Path(path).write_text(json.dumps(spec, indent=2) + "\n", encoding="utf-8", newline="\n")
+
+
+OLD_HEAD_WIDTH = 1.554   # skull of the old face (enemy_orc_angry) in final studs, measured once with the same part scales before the shared head (vertex extent of its skin mesh)
+
+
+def head_size(rig, meshes):
+    """Final studs: width = vertex extent of the shared skull skin, height = (crown - chin) of the form times the Head height scale; the old block is HD.OLD_CROWN - HD.OLD_CHIN tall."""
+    v = meshes["face__enemy_orc_shared__Head__skin"]["v"]
+    k = rig.s["Head"][1] / CTX["base"].s["Head"][1]
+    return {"width": round(float(v[:, 0].max() - v[:, 0].min()), 3), "height": round((HD.CROWN - HD.CHIN) * k, 3), "oldHeight": round((HD.OLD_CROWN - HD.OLD_CHIN) * k, 3)}
 
 
 def summarise(preset_id):
