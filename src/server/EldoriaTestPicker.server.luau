@@ -43,13 +43,7 @@ local deps = {
 	fitCount = Port.fitCount,
 	owned = Port.owned,
 	addUpTo = Port.addUpTo,
-	equip = function(player, instanceId, slot)
-		local ok, code, limbo = Port.equip(player, instanceId, slot)
-		if next(limbo) ~= nil then
-			Port.publishInventory(player, limbo)
-		end
-		return ok, code
-	end,
+	equip = Port.equip,
 	heldPiece = function(player)
 		local character = player.Character
 		local tool = character and character:FindFirstChildOfClass("Tool")

@@ -413,11 +413,14 @@ local cases: { Case } = {
 			)
 			-- Port: only the load body, takeLoadOverflow and their comments.
 			local replaceBody = slice(port, "-- The load path (G2b-2b-1)", "\nend\n")
+			local rest = slice(port, "-- What the last load could not place", "local loadRests")
+				.. slice(port, "-- { overflow, quarantine } of the last load", "\nend\n")
 			local take = slice(port, "-- Returns the load overflow of the last Port.replace", "\nend\n")
 			check(
 				occurrences(string.lower(port), "overflow")
 					== occurrences(string.lower(replaceBody), "overflow")
-						+ occurrences(string.lower(take), "overflow"),
+						+ occurrences(string.lower(take), "overflow")
+						+ occurrences(string.lower(rest), "overflow"),
 				"the Port mentions overflow outside its load code"
 			)
 			for _, path in ipairs(s.listAll("src/server")) do

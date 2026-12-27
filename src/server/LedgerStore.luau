@@ -1,8 +1,9 @@
 --!strict
 --[[
-	Eldoria ledger store (issue #12, ADR 0027 slice 3b part A): holds one ItemLedger record per player in
-	memory. UNWIRED: nothing in the game requires it, and it saves nothing. Part B makes it the only item
-	authority. Pure: no services, no requires, no Instances, no yields.
+	Eldoria ledger store (issue #12, ADR 0027 slice 3b): holds one ItemLedger record per player in memory. This
+	is the ONLY writable place for carried and worn items; the vendor slots are a projection of it. It saves
+	nothing. EldoriaSurvivorCorePort builds the one instance, creates and forgets the records; every change goes
+	through InventoryGate. Pure: no services, no requires, no Instances, no yields.
 
 	LedgerStore.new(deps) -> Store. deps (all required, asserted):
 	  ledger   the ItemLedger module

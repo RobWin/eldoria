@@ -1,6 +1,6 @@
 --!strict
--- Tests for src/server/LedgerGridOps.luau (issue #12, ADR 0027 slice 3b part A; pure, UNWIRED), on the real
--- GridOwner, InventoryGate, InventoryGrants, vendor Inventory and Crafting, EquipmentOwner and ItemLedger.
+-- Tests for src/server/LedgerGridOps.luau (issue #12, ADR 0027 slice 3b; pure), on the real GridOwner,
+-- GridInventory and ItemLedger. The whole game on top of it is in LedgerAuthorityCases and PortBehaviourCases.
 -- Subject: see ledgerStoreSubject in tests/run.luau.
 type Case = { name: string, run: (any) -> () }
 type Units = { [string]: number }
@@ -53,20 +53,6 @@ local function newRng(seed: number): (number) -> number
 end
 
 local CORE = { instanceId = true, itemId = true, quantity = true, secured = true }
-
-local RECIPES: { [string]: any } = {
-	Axe = {
-		ingredients = { { item = "Wood", count = 2 }, { item = "Herb", count = 1 } },
-		output = { item = "StoneAxe", count = 1 },
-	},
-	Coins = {
-		ingredients = { { item = "WolfPelt", count = 1 } },
-		output = { item = "BanditCoin", count = 5 },
-	},
-	Planks = { ingredients = { { item = "Herb", count = 3 } }, output = { item = "Wood", count = 2 } },
-	-- The same item on both sides: units go out and come in unseen by a net view.
-	Resaw = { ingredients = { { item = "Wood", count = 3 } }, output = { item = "Wood", count = 2 } },
-}
 
 local function condition(durability: number): any
 	return {
@@ -266,24 +252,25 @@ local function gridCtx(s: any, b: any): any
 	return { defs = s.getItem, newId = b.newId, gridInventory = s.GridInventory, width = 10, height = 6 }
 end
 
-local function newGate(s: any, b: any): any
-	return s.gate.new({
-		gridOwner = s.owner,
-		gridInventory = s.GridInventory,
-		defs = s.getItem,
-		newId = b.newId,
-		width = 10,
-		height = 6,
-	})
-end
-
 local function pick(list: { any }, rng: (number) -> number): any
 	return if #list == 0 then nil else list[rng(#list)]
 end
 
 -- A random layout request that has a fair chance to be accepted.
-local function layoutOp(gate: any, player: any, rng: (number) -> number): any
-	local stacks = gate.view(player).stacks
+local function layoutOp(grid: any, rng: (number) -> number): any
+	local stacks = {}
+	for id, placement in pairs(grid.items) do
+		table.insert(stacks, {
+			instanceId = id,
+			itemId = placement.entry.itemId,
+			quantity = placement.entry.quantity,
+			x = placement.x - 1,
+			y = placement.y - 1,
+		})
+	end
+	table.sort(stacks, function(one, two)
+		return one.instanceId < two.instanceId
+	end)
 	local stack = pick(stacks, rng)
 	if stack == nil then
 		return { kind = "rotate", id = "none" }
@@ -307,303 +294,6 @@ local function layoutOp(gate: any, player: any, rng: (number) -> number): any
 	return op
 end
 
-local function recipeUnits(recipe: any): (Units, Units)
-	local out: Units = {}
-	for _, ingredient in ipairs(recipe.ingredients) do
-		out[ingredient.item] = (out[ingredient.item] or 0) + ingredient.count
-	end
-	return out, { [recipe.output.item] = recipe.output.count }
-end
-
-add("the real game paths: every step translates to exactly the next grid and slots (seeded)", function(s)
-	local itemIds = { "Wood", "Wood", "Herb", "Herb", "WolfPelt", "BanditCoin", "LeatherCap", "WoodenShield" }
-	local gear = { "LeatherCap", "LeatherJerkin", "WoodenShield", "CopperRing", "WoodenSword" }
-	local done: Units = {}
-	local kinds: Units = {}
-	for seed = 1, 10 do
-		local rng = newRng(seed)
-		local b = newBooks(s)
-		b.seedStash()
-		local inv, newPlayer, loadCrafting = s.newVendor()
-		local gate = newGate(s, b)
-		inv.setCapacityGate(gate)
-		local crafting = loadCrafting(RECIPES)
-		local warnings: { string } = {}
-		local function warnSink(text: string)
-			table.insert(warnings, text)
-		end
-		local grants = s.grants.new({
-			inventory = inv,
-			gate = gate,
-			itemKnown = function(itemId: string): boolean
-				return s.getItem(itemId) ~= nil
-			end,
-			warn = warnSink,
-		})
-		local mode = "hardcore"
-		local equipment = s.EquipmentOwner.new({
-			grants = grants,
-			gate = gate,
-			defs = s.items,
-			equipmentCore = s.EquipmentCore,
-			isLoaded = function(): boolean
-				return true
-			end,
-			isAlive = function(): boolean
-				return true
-			end,
-			heldWeaponId = function(): any
-				return nil
-			end,
-			mode = function(): string
-				return mode
-			end,
-			isStarter = function(): boolean
-				return false
-			end,
-			warn = warnSink,
-		})
-		local p = newPlayer(64)
-		-- view() has no extras, so the test remembers what went into the slots.
-		local extrasOf: { [string]: any } = {}
-		local function worn(): { [string]: any }
-			local out: { [string]: any } = {}
-			for _, piece in ipairs(equipment.view(p)) do
-				out[piece.slot] = {
-					instanceId = piece.instanceId,
-					itemId = piece.itemId,
-					extras = extrasOf[piece.instanceId] or {},
-				}
-			end
-			return out
-		end
-		local function wornUnits(pieces: { any }): (Units, { any })
-			local units: Units, transfers = {}, {}
-			for _, piece in ipairs(pieces) do
-				units[piece.itemId] = (units[piece.itemId] or 0) + 1
-				table.insert(transfers, { kind = "remove-worn", instanceId = piece.instanceId })
-			end
-			return units, transfers
-		end
-		local function anyId(): string
-			local stack = pick(gate.view(p).stacks, rng)
-			return if stack then stack.instanceId else "none"
-		end
-
-		-- Each action answers what the caller knows it did, or nil when the game refused.
-		local actions: { [string]: () -> any } = {
-			add = function(): any
-				local itemId, n = pick(itemIds, rng), rng(12)
-				return if grants.add(p, itemId, n) then declare({ [itemId] = n }) else nil
-			end,
-			addUpTo = function(): any
-				local itemId = pick(itemIds, rng)
-				local n = inv.addUpTo(p, itemId, rng(40))
-				return if n > 0 then declare({ [itemId] = n }) else nil
-			end,
-			remove = function(): any
-				local itemId, n = pick(itemIds, rng), rng(9)
-				return if inv.remove(p, itemId, n) then declare(nil, { [itemId] = n }) else nil
-			end,
-			dropStack = function(): any
-				local ok, _, basket = grants.dropStack(p, anyId(), if rng(2) == 1 then rng(4) else nil)
-				return if ok then declare(nil, { [basket.itemId] = basket.count }) else nil
-			end,
-			craft = function(): any
-				local name = ({ "Axe", "Coins", "Planks", "Resaw" })[rng(4)]
-				if not crafting.canCraft(p, name) then
-					return nil
-				end
-				local ok = grants.craft(p, RECIPES[name], function(): boolean
-					return crafting.craft(p, name)
-				end)
-				local out, into = recipeUnits(RECIPES[name])
-				return if ok then declare(into, out) else nil
-			end,
-			insertEntry = function(): any
-				local entry: any = if rng(3) == 1 then { damageRoll = rng(20) } else condition(rng(100))
-				entry.instanceId, entry.itemId, entry.quantity, entry.secured =
-					b.newId(), pick(gear, rng), 1, false
-				return if grants.insertEntry(p, entry) then declare({ [entry.itemId] = 1 }) else nil
-			end,
-			takeEntry = function(): any
-				local entry = grants.takeEntry(p, anyId())
-				return if entry then declare(nil, { [entry.itemId] = 1 }) else nil
-			end,
-			replace = function(): any
-				if rng(4) ~= 1 then
-					return nil
-				end
-				local out, into = gate.totals(p), { Wood = rng(40), Herb = rng(30), LeatherCap = rng(3) }
-				local overflow = grants.replace(p, into)
-				for _, entry in ipairs(overflow) do
-					into[entry.itemId] -= entry.qty
-				end
-				return declare(into, out)
-			end,
-			clearAll = function(): any
-				if rng(6) ~= 1 then
-					return nil
-				end
-				local out = gate.totals(p)
-				inv.clearAll(p, { equipment = false })
-				return declare(nil, out)
-			end,
-			rebuild = function(): any
-				local snapshot, totals = gate.snapshot(p), gate.totals(p)
-				if next(gate.rebuild(p, totals)) ~= nil then
-					gate.restore(p, snapshot)
-					return nil
-				end
-				return declare(totals, deepCopy(totals))
-			end,
-			unequip = function(): any
-				local piece = pick(equipment.view(p), rng)
-				if piece == nil or not equipment.unequip(p, piece.slot) then
-					return nil
-				end
-				local cell = gate.snapshot(p).grid.items[piece.instanceId]
-				return declare(nil, nil, {
-					{
-						kind = "unequip",
-						instanceId = piece.instanceId,
-						x = cell.x,
-						y = cell.y,
-						rotated = cell.rotated,
-					},
-				})
-			end,
-			takeWorn = function(): any
-				local piece = pick(equipment.view(p), rng)
-				if piece == nil or not equipment.takeWorn(p, piece.instanceId) then
-					return nil
-				end
-				local units, transfers = wornUnits({ piece })
-				return declare(nil, units, transfers)
-			end,
-			death = function(): any
-				mode = if rng(3) == 1 then "hardcore" else "normal"
-				local pieces = equipment.view(p)
-				if next(equipment.deathDrop(p)) == nil then
-					return nil
-				end
-				local units, transfers = wornUnits(pieces)
-				return declare(nil, units, transfers)
-			end,
-			detach = function(): any
-				local pieces = if rng(3) == 1 then equipment.reconcileReplace(p, { head = true }) else {}
-				local units, transfers = wornUnits(pieces)
-				return if #pieces > 0 then declare(nil, units, transfers) else nil
-			end,
-		}
-		for _, kind in ipairs({ "layout", "layout2", "layout3" }) do
-			actions[kind] = function(): any
-				local op = layoutOp(gate, p, rng)
-				if not gate.layout(p, op) then
-					return nil
-				end
-				done[op.kind] = (done[op.kind] or 0) + 1
-				return declare()
-			end
-		end
-		local function equipAction(): any
-			local candidates = {}
-			for _, stack in ipairs(gate.view(p).stacks) do
-				local def = s.getItem(stack.itemId)
-				if stack.quantity == 1 and def.equipSlot ~= nil then
-					table.insert(candidates, stack.instanceId)
-				end
-			end
-			local id = pick(candidates, rng)
-			if id == nil then
-				return nil
-			end
-			local slotsBefore = worn()
-			local extras = gate.stackOf(p, id).extras
-			if not equipment.equip(p, id, nil) then
-				return nil
-			end
-			extrasOf[id] = extras
-			local transfers: { any } = {}
-			for slot, piece in pairs(worn()) do
-				if piece.instanceId == id then
-					table.insert(transfers, { kind = "equip", instanceId = id, slot = slot })
-					local displaced = slotsBefore[slot]
-					if displaced ~= nil then
-						local cell = gate.snapshot(p).grid.items[displaced.instanceId]
-						done.displaced = (done.displaced or 0) + 1
-						table.insert(transfers, {
-							kind = "unequip",
-							instanceId = displaced.instanceId,
-							x = cell.x,
-							y = cell.y,
-							rotated = cell.rotated,
-						})
-					end
-				end
-			end
-			return declare(nil, nil, transfers)
-		end
-		actions.equip, actions.equip2 = equipAction, equipAction
-
-		local names: { string } = {}
-		for name in pairs(actions) do
-			table.insert(names, name)
-		end
-		table.sort(names)
-		for step = 1, 150 do
-			local name = names[rng(#names)]
-			local label = string.format("seed %d step %d %s", seed, step, name)
-			local declaration = actions[name]()
-			local state = gate.snapshot(p)
-			if declaration == nil then
-				local ops = b.follow(state, worn(), declare(), label .. " (refused)")
-				expect(#ops == 0, label .. ": a refused action needs no operation")
-			else
-				done[name] = (done[name] or 0) + 1
-				b.refuseGaps(state, declaration, label)
-				b.follow(state, worn(), declaration, label)
-			end
-		end
-		expect(s.IL.check(b.store.record("p"), realRules(s)).ok, "the whole record is valid")
-		expect(#equipment.limbo(p) == 0, "nothing in limbo")
-		for _, text in ipairs(warnings) do
-			-- Extras lost by a death are expected here, a broken live state is not.
-			expect(string.find(text, "strips the extras", 1, true) ~= nil, "live state: " .. text)
-		end
-		for kind, n in pairs(b.kinds) do
-			kinds[kind] = (kinds[kind] or 0) + n
-		end
-	end
-	for _, name in ipairs({
-		"add",
-		"addUpTo",
-		"remove",
-		"dropStack",
-		"craft",
-		"insertEntry",
-		"takeEntry",
-		"replace",
-		"clearAll",
-		"rebuild",
-		"equip",
-		"unequip",
-		"displaced",
-		"takeWorn",
-		"death",
-		"detach",
-		"move",
-		"rotate",
-		"split",
-		"merge",
-	}) do
-		expect((done[name] or 0) > 0, "never happened: " .. name)
-	end
-	for _, kind in ipairs({ "grant", "consume", "move", "equip", "unequip", "split", "merge" }) do
-		expect((kinds[kind] or 0) > 0, "no operation " .. kind)
-	end
-end)
-
 add("GridOwner alone, half of the runs with secured stacks (seeded)", function(s)
 	local itemIds = { "Wood", "Herb", "BanditCoin", "LeatherCap" }
 	local done: Units = {}
@@ -611,7 +301,6 @@ add("GridOwner alone, half of the runs with secured stacks (seeded)", function(s
 		local rng = newRng(seed + 100)
 		local b = newBooks(s)
 		local ctx = gridCtx(s, b)
-		local gate = newGate(s, b)
 		local state = s.owner.new(10, 6, ctx)
 		local secured = seed % 2 == 0
 		if secured then
@@ -683,11 +372,32 @@ add("GridOwner alone, half of the runs with secured stacks (seeded)", function(s
 				end
 				nextState, declaration = rebuilt, declare(into, totals)
 			else
-				gate.restore("p", state)
-				local op = layoutOp(gate, "p", rng)
-				local ok
-				ok = gate.layout("p", op)
-				nextState, name = gate.snapshot("p"), op.kind
+				local op = layoutOp(state.grid, rng)
+				local grid, ok = state.grid, false
+				local source = grid.items[op.id]
+				local x, y = (op.x or 0) + 1, (op.y or 0) + 1
+				local G = s.GridInventory
+				if source == nil then
+					ok = false
+				elseif op.kind == "move" then
+					grid, ok = G.move(grid, op.id, x, y, op.rot == 1, ctx)
+				elseif op.kind == "rotate" then
+					grid, ok = G.rotate(grid, op.id, ctx)
+				elseif op.kind == "merge" then
+					for id, target in pairs(grid.items) do
+						if target.x == x and target.y == y and id ~= op.id then
+							grid, ok = G.merge(grid, op.id, id, ctx)
+							break
+						end
+					end
+				else
+					local cut, okCut, _, newId = G.split(grid, op.id, op.n, ctx)
+					if okCut then
+						grid, ok = G.move(cut, newId, x, y, op.rot == 1, ctx)
+					end
+				end
+				nextState = if ok then { grid = grid, ctx = state.ctx } else state
+				name = op.kind
 				declaration = if ok then declare() else nil
 			end
 			if declaration ~= nil then

@@ -1,7 +1,7 @@
 --!strict
 --[[
-	Eldoria ledger translator (issue #12, ADR 0027 slice 3b part A): turns "the grid looks like this now" plus
-	what the caller says it did into one ItemLedger batch. UNWIRED: nothing in the game requires it.
+	Eldoria ledger translator (issue #12, ADR 0027 slice 3b): turns "the grid looks like this now" plus
+	what the caller says it did into one ItemLedger batch. InventoryGate calls it for every change.
 	Pure: no services, no requires, no Instances, no yields. It changes none of its inputs.
 
 	LedgerGridOps.new(deps) -> Translator. deps (required, asserted):
