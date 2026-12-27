@@ -17,10 +17,10 @@
   "blenderVersion": "5.2.5 LTS",
   "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
   "origin": "grip (hand grip at the Blender origin)",
-  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bbox centred in X and Z (the guard is wider than the curved blade); curved blade, convex edge toward trace +u = build -Z, tip back on the grip axis; guard symmetric with drooping wings",
-  "triangles": 1458,
+  "frame": "blade along Blender +Y (tip up), width along Z, thickness along X; Y extents identical to the replaced v3 spec; bbox centred in X and Z (the guard is wider than the blade); broad leaf blade, almost straight axis (sweep at most 9 mm toward build -Z), waist and small barbs near the guard, widest in the upper third; guard symmetric slab with gems",
+  "triangles": 1902,
   "maxTriangles": 2999,
-  "meshSha256": "baa296444cd92acab92925613437fdf8c77e7d12a8cc35d7a245a64fe7aac7c7",
+  "meshSha256": "52e2f1d8161d6fb80aba83cc3ff7f5888796c5dd53bb92f4851cdfb7415faa10",
   "materials": 1,
   "materialNames": [
     "Toy | painted"
@@ -28,30 +28,30 @@
   "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
   "bbox": {
     "min": [
-      -0.032,
+      -0.038,
       -0.115,
-      -0.177
+      -0.18
     ],
     "max": [
-      0.032,
+      0.038,
       0.753,
-      0.177
+      0.18
     ],
     "sizeM": [
-      0.064,
+      0.076,
       0.868,
-      0.354
+      0.36
     ]
   },
   "dimensionsStuds": [
-    0.229,
+    0.271,
     3.1,
-    1.264
+    1.286
   ],
   "widthCapM": 0.448,
   "meshSizeStudsAtWiring": {
-    "x": 0.229,
-    "y": 1.264,
+    "x": 0.271,
+    "y": 1.286,
     "z": 3.1
   },
   "wiringNote": "width and thickness differ from v3: meshSizeStuds in WeaponDefs.luau must change at wiring",
@@ -67,13 +67,13 @@
     "vertexColourFbx": {
       "path": "assets/export/handoff/eldoria-weapon-toy-elf-shortsword-v2/eldoria-weapon-toy-elf-shortsword-v2.fbx",
       "rawBboxMinCm": [
-        -3.2,
-        -17.7,
+        -3.8,
+        -18.0,
         -11.5
       ],
       "rawBboxMaxCm": [
-        3.2,
-        17.7,
+        3.8,
+        18.0,
         75.3
       ],
       "models": [
@@ -85,9 +85,9 @@
     }
   },
   "colourGate": {
-    "stopsCompared": 741,
-    "cornersCompared": 4374,
-    "worstSrgbDeviation": 0.00198,
+    "stopsCompared": 967,
+    "cornersCompared": 5706,
+    "worstSrgbDeviation": 0.00205,
     "tolerance": 0.00588,
     "errors": []
   },
@@ -97,21 +97,21 @@
     "handHalfZ": 0.087,
     "gripHalfWidthLimit": 0.06,
     "gripHalfWidth": 0.017,
-    "widthM": 0.354,
+    "widthM": 0.36,
     "zCentred": true,
     "twoHanded": false,
     "pommelIntrusion": {
       "fist": {
-        "vertices": 24,
+        "vertices": 40,
         "highestY": -0.058,
-        "maxHalfWidth": 0.022
+        "maxHalfWidth": 0.03
       }
     },
     "partVertices": {
-      "blade": 295,
-      "guard": 230,
+      "blade": 507,
+      "guard": 182,
       "grip": 144,
-      "pommel": 72
+      "pommel": 134
     },
     "gripPosY": {
       "studs": 0.0,

@@ -350,8 +350,8 @@ def dimension_gates(cfg, rep, ymin, ytip):
         errs.append(f"y extent {lo[1]} / {hi[1]} not exactly {ymin} / {ytip}")
     if cfg.centre_z and (abs(lo[0] + hi[0]) > 1e-6 or abs(lo[2] + hi[2]) > 1e-6):
         errs.append("bbox not centred about the grip axis in X/Z")
-    if rep["triangles"] >= 3000:
-        errs.append(f"triangles {rep['triangles']} >= 3000")
+    if rep["triangles"] > cfg.max_tris:
+        errs.append(f"triangles {rep['triangles']} > {cfg.max_tris}")
     zc = (lo[2] + hi[2]) / 2
     record = {"axes": "blade Y, width Z, thickness X, metres", "fistBoxHalfY": FIST_HALF_Y, "handHalfZ": FIST_HALF_Z,
               "gripHalfWidthLimit": GRIP_HALF_WIDTH, "gripHalfWidth": round(gw, 4), "widthM": round(width, 4),

@@ -9,7 +9,8 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
 ## How this fits the item system
 
 - **Rarity** (ITEM-SYSTEM): Common, Uncommon, Rare, Epic, Legendary. Rarity is rolled per item
-  instance; a model has no fixed rarity. The "Look" column below is the design intent: which
+  instance and so is durability: both are item state, not a property of the mesh. Traced swords
+  additionally get visual variants per rarity and wear (see "Rarity and wear variants" below). The "Look" column below is the design intent: which
   weapon models are plain (Common look), finer (Uncommon), distinctive (Rare), or special
   (Epic/Legendary, carrying their own elemental look).
 - **Elements** (ITEM-SYSTEM enchantments): Fire, Frost, Storm, Venom, Holy, Shadow, as charges on
@@ -18,6 +19,58 @@ Gameplay numbers (damage, rarity rolls, drops) do not live here: they belong in 
   Legendary/Epic models (L01-L05) carry a baked elemental look, because the owner wants some
   weapons to look magical in their own right.
 - Item IDs are not chosen here (registry decision pending); the names are working titles.
+
+### Rarity and wear variants (traced swords)
+
+Each traced sword (`tools/gen/traced/*.py`) can be turned into 15 visual variants: rarity Common, Uncommon, Rare, Epic,
+Legendary (names as in `src/server/ItemRules.luau`) times wear `good`, `used`, `broken`. Rarity and wear are independent.
+A variant is the unchanged base `build(p)` plus a seeded, deterministic transform (`tools/gen/traced_variants.py`);
+The base mesh hashes are unchanged; `traced_lib.py` differs only in the triangle cap check (`> cfg.max_tris`). The look is a visual proposal drawn from the owner's private
+rarity sheet; which variant an item instance shows is decided by the item system, never by the mesh.
+
+- Common: plain steel fittings, a plain grey stone, natural leather grip. Uncommon: bronze fittings, green gem, faint
+  teal line along the blade, darker grip. Rare: blue-silver fittings, blue gem, blue glyph runes on the blade, blue-grey
+  grip. Epic: violet fittings, larger violet gem, bright saturated violet blade (no shading: light mapped through a
+  violet ramp to near-white core flanks and light edges) with a jagged flame-like contour, near-white-hot runes inside a
+  colour-only dark violet rune channel, light violet blade edges, smaller wings out of the crossguard. Legendary:
+  orange-gold fittings, larger red-orange gem, bright gold-orange blade gradient with near-white flanks and edges, the same
+  hot runes in a dark red-brown channel, full wings, red grip (the elf blade also gets lifted guard horns).
+- Wings (Epic/Legendary): five pointed feather prisms per side (own role, not guard metal), each with a root-to-tip colour
+  gradient (violet or orange-to-gold); roots inside the guard arm, the inner feathers overlap the blade base; tip halves are
+  `glow.wing`. Painted before the wear passes and rusted/dulled like metal. Width cap 0.448 m holds.
+- Runes (Rare+) are real geometry: crisp angular glyphs as closed prisms standing slightly proud of the blade flats on
+  both faces. Every prism corner samples the local blade surface X (ridge, fullers), so none floats or sinks. The glyph
+  pattern is seeded from the asset id only (same in every wear row). On the longsword the variant-only table override adds
+  the channel columns (ridge and +-0.26) and flank columns (+-0.44) so the channel has vertices; the elf uses its fuller
+  columns F1/F2 as channel and L1/RL as flanks. Base module output is unchanged (base hash gate).
+- Glow group: rune prisms and polished blade edges carry the vertex stop prefix `glow.`; the manifest records rune
+  triangles/vertices and edge vertices per Epic/Legendary variant, so they can later become a separate Neon part in game.
+  Wing tip vertices are `glow.wing`. Gems are separate (large, brightened). `varianten.png` shows the honest vertex colours
+  (Workbench, no emission). `varianten-neon.png` simulates the planned Neon part: faces whose vertices are all `glow.*` or gem
+  vertices are rendered as a mask, blurred in numpy (three radii) and added over a dark-background render; it is a stand-in
+  for the in-game bloom, not a Studio result.
+- Colour gate (manifest `blade` per variant, test thresholds fixed before building; HSV of blade body vertices, good row,
+  polished edge and channel vertices excluded): Epic/Legendary median saturation >= 0.35, median value >= 0.85, 10th
+  percentile value >= 0.6, saturation >= Rare + 0.08, dark end not below Rare; rune tops value >= 0.95 and saturation <= 0.4,
+  channel median value <= 0.45, rune-vs-channel contrast >= 0.5.
+- Wear `used`: dulled metal, a few scratches (light/dark streaks), rust specks near the guard, 2 small notches in the
+  edges, one shallow dent, worn grip. `broken`: strong dulling, wide rust patches, 4 deep edge notches, 2 dents, a chipped
+  tip flank (tip Y unchanged), tarnished fittings including wings, bandaged grip. Patterns are seeded from (asset, wear)
+  only, so a wear row is the same in every rarity column.
+- Variants use `max_tris = 3999` (under the 4000 accessory limit; written to the manifest as `variantMaxTriangles` and
+  asserted by the test); the base builds keep 2999. Rare+ variants have more triangles than Common (runes, wings). Beyond
+  vertex colours and displacement the variants add rune and wing geometry; tip and pommel Y and the 0.448 m width cap
+  hold, fist gates are unchanged. The elf variants use extra blade rows (table override) for the jagged contour.
+- Build: `PYTHONDONTWRITEBYTECODE=1 mise exec -- blender --background --factory-startup --disable-autoexec
+  --python-exit-code 1 --python tools/gen/build_traced_variants.py -- --only <base asset id> [--variant Rare-used]
+  [--grid]`. All 15 are built, gated (dimension gates, FBX and vertex-colour round trip) and written to the tracked
+  manifest `assets/variants/<asset id>.json` (base and variant `meshSha256`, triangles, gate result;
+  `tests/variant-manifest.test.mjs` checks it against the spec). `.blend`/FBX go to `assets/export/variants/<asset id>/`
+  and the grid image (columns rarity, rows wear, broad face) to `assets/previews/<asset id>/varianten.png` plus `varianten-neon.png` and `varianten-ansichten.png` (Common-good, Rare-used, Legendary-good, Legendary-broken in three-quarter, side, rear), both
+  gitignored. A new sword needs a PROFILE entry in `traced_variants.py`.
+- State: proof for `eldoria-weapon-toy-longsword-v2` and `eldoria-weapon-toy-elf-leafblade-v2` only. Not uploaded, not in
+  Studio, not owner-approved; the other swords are not yet covered. The blade is shaded by vertex colour only, so
+  scratches are streaks along the vertex columns, not fine lines. Known fault: on the longsword, used and broken rows show blocky rectangular light and rust patches that read as texture errors rather than wear.
 
 ## Rules for every weapon (see `docs/WEAPON-ASSETS.md`)
 
