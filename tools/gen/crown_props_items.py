@@ -1,4 +1,4 @@
-"""Builders of the seven Crown props (env-crown-prop-*), second visual round: rounder toy shapes (large chamfers), shapes matched to the owner's
+"""Builders of the Crown props (env-crown-prop-*): the first seven (second visual round) and five more from handcart on. Style: rounder toy shapes (large chamfers), shapes matched to the owner's
 private design sheet crops (style reference only, nothing copied). Blender-embedded Python only. Each builder returns (meshes, info) for crown_props.build.
 Units: studs, z up, floor z = 0, pivot middle of the footprint, front = -Y.
 """
@@ -229,7 +229,7 @@ def make_market_stall():
     ys = [-2.9, -1.6, -0.3, 1.0, 2.0, 2.9]
     cloth(aw, _awning_z, xs, ys, 0.17, lambda i: "cp awning blue" if (i // 3) % 2 == 0 else "cp awning white")           # straight flat stripes
     for s in range(7):                                                                                                 # short scalloped valance hanging in front
-        xa, xb = xs[3 * s], xs[3 * s + 3]
+        xa, xb = xs[3 * s] + (0.05 if s == 0 else 0), xs[3 * s + 3] - (0.05 if s == 6 else 0)                         # inset the end caps so they are not coplanar with the cloth end faces
         cell = "cp awning blue" if s % 2 == 0 else "cp awning white"
         ze = _awning_z(0, -2.9)
         top = [(xa, ze + 0.17), (xb, ze + 0.17)]
@@ -309,5 +309,210 @@ def make_well():
                               note="Hull for the round stone ring (16-gon, 0 to 2.7), a Box per post (0.9 x 0.9 x 3.6) and one Hull for the low gabled roof; bucket, rope, windlass and truss do not collide")
 
 
+# ================================================================ handcart
+def make_handcart():
+    """8 x 4 x 3.9 studs, long axis along x: short thick drawbar towards -X, open bed end at -X, a wheel towards the front (-Y) and one towards the back."""
+    rng = random.Random(31)
+    p = CP("cart", seed=31)
+    wh = CP("wheels", seed=32)
+    x0, x1, hw, zb, zt = -1.55, 3.95, 1.5, 2.0, 3.85                                                                  # bed ends, half width over the frame, underside, top of the rails
+    zm = (zb + 0.42 + zt - 0.36) / 2                                                                                   # joint of the two side boards
+    boards = ((zb + 0.4, zm - 0.015), (zm + 0.015, zt - 0.34))
+    bb(p, x0 + 0.1, x1 - 0.1, -hw + 0.2, hw - 0.2, zb + 0.12, zb + 0.42, "cp crate", 0.05, jit(rng, 1.0, 1.04), top="cp crate light")   # bed floor
+    for y in (-0.5, 0.5):
+        bb(p, x0 + 0.42, x1 - 0.42, y - 0.02, y + 0.02, zb + 0.4, zb + 0.435, "cp wood dark", 0.01)                     # plank seams of the floor
+    for s in (-1, 1):
+        ya, yb = (-hw, -hw + 0.34) if s < 0 else (hw - 0.34, hw)
+        bb(p, x0 - 0.04, x1 + 0.05, ya - 0.03, yb + 0.03, zb, zb + 0.44, "cp crate light", 0.08, jit(rng, 0.94, 0.98))   # bottom beam
+        for z0, z1 in boards:                                                                                          # two recessed side boards
+            bb(p, x0 + 0.15, x1 - 0.3, ya + 0.09, yb - 0.09, z0, z1, "cp crate", 0.05, jit(rng, 0.93, 1.03))
+        bb(p, x0 + 0.15, x1 - 0.3, (ya + yb) / 2 - 0.04, (ya + yb) / 2 + 0.04, zm - 0.07, zm + 0.07, "cp wood deep", 0.01)         # dark seam strip, closes the gap
+        bb(p, x0 + 0.05, x1 - 0.2, ya, yb, zt - 0.4, zt, "cp crate light", 0.08, jit(rng, 0.98, 1.03))                  # top rail
+        with p.at(Tr(x0 + 0.27, 0, zb + 0.4) @ Ry(-6)):                                                                # front corner post, leaning towards the drawbar, a little higher
+            bb(p, -0.27, 0.27, ya - 0.06, yb + 0.08, 0, zt + 0.08 - zb - 0.4, "cp crate light", 0.08, jit(rng, 0.95, 1.0))
+        bb(p, x1 - 0.46, x1, ya - 0.04, yb + 0.04, zb + 0.4, zt + 0.05, "cp crate light", 0.08, jit(rng, 0.95, 1.0))    # rear corner post
+    bb(p, x1 - 0.34, x1 + 0.02, -hw + 0.3, hw - 0.3, zb, zb + 0.44, "cp crate light", 0.08, jit(rng, 0.94, 0.98))        # closed rear end
+    for z0, z1 in boards:
+        bb(p, x1 - 0.27, x1 - 0.07, -hw + 0.3, hw - 0.3, z0, z1, "cp crate", 0.05, jit(rng, 0.93, 1.03))
+    bb(p, x1 - 0.21, x1 - 0.13, -hw + 0.3, hw - 0.3, zm - 0.07, zm + 0.07, "cp wood deep", 0.01)
+    bb(p, x1 - 0.36, x1 - 0.01, -hw + 0.3, hw - 0.3, zt - 0.4, zt, "cp crate light", 0.08, jit(rng, 0.98, 1.03))
+    bb(p, x0 + 0.02, x0 + 0.36, -hw + 0.3, hw - 0.3, zb + 0.02, zb + 0.4, "cp crate", 0.08)                              # low sill at the open end
+    dw, d0, d1 = 0.27, zb - 0.4, zb + 0.1                                                                              # drawbar: half width, underside, top
+    bb(p, -4.0, 1.2, -dw, dw, d0, d1, "cp crate light", 0.1, jit(rng, 0.97, 1.0))                                        # one short thick drawbar, as drawn
+    R, xw, yw = 1.7, 2.1, 1.78                                                                                         # wheel radius and centre
+    bb(p, xw - 0.22, xw + 0.22, -yw + 0.2, yw - 0.2, R - 0.2, R + 0.2, "cp wood deep", 0.08)                           # axle
+    bb(p, xw - 0.42, xw + 0.42, -1.2, 1.2, R + 0.1, zb + 0.16, "cp wood dark", 0.05)                                   # axle block
+    for s in (-1, 1):
+        with wh.at(Tr(xw, s * yw, R) @ Rx(90 if s < 0 else -90)):                                                      # local +z = outwards
+            rev(wh, [(R - 0.34, -0.15), (R - 0.05, -0.15), (R - 0.05, 0.15), (R - 0.34, 0.15)], 32, "cp wheel", closed=True)
+            rev(wh, [(R - 0.06, -0.18), (R - 0.03, -0.18), (R, -0.14), (R, 0.14), (R - 0.03, 0.18), (R - 0.06, 0.18)], 32, "cp tyre", closed=True)
+            for k in range(8):
+                with wh.at(Rz(45 * k)):
+                    bb(wh, 0.2, R - 0.28, -0.1, 0.1, -0.09, 0.09, "cp crate light", 0.035, jit(rng, 0.94, 1.02))
+            wh.lathe([(0, -0.15), (0.3, -0.15), (0.32, 0.12), (0.27, 0.18), (0, 0.18)], 16, "cp wheel")
+            wh.lathe([(0, 0.16), (0.19, 0.16), (0.19, 0.22), (0.14, 0.26), (0, 0.26)], 12, "cp lamp light")
+    ring = [Vector((xw + R * math.cos(2 * math.pi * k / 16), 0, R + R * math.sin(2 * math.pi * k / 16))) for k in range(16)]
+    hulls = [(f"wheel {n}", [q + Vector((0, y, 0)) for q in ring for y in ys]) for n, ys in (("front", (-yw - 0.26, -yw + 0.18)), ("back", (yw - 0.18, yw + 0.26)))]
+    L_, xm = x1 - x0, (x0 + x1) / 2
+    zs, hs = (zb + 0.44 + zt + 0.05) / 2, zt + 0.05 - zb - 0.44                                                        # walls: from the floor to the post tops
+    col = [("floor", (L_, 2 * hw, 0.44), (xm, 0, zb + 0.22)), ("side front", (L_, 0.4, hs), (xm, -hw + 0.17, zs)), ("side back", (L_, 0.4, hs), (xm, hw - 0.17, zs)),
+           ("rear", (0.4, 2 * hw, hs), (x1 - 0.18, 0, zs)), ("drawbar", (x0 + 4.0, 2 * dw, d1 - d0), ((x0 - 4.0) / 2, 0, (d0 + d1) / 2))]
+    return [p, wh], dict(col=col, hull=hulls, note="Box for the bed floor, both side walls, the rear wall and the drawbar (the bed stays open on top and at -X), one 16-gon Hull per wheel; axle and spokes are not separate, the slight lean of the front posts is ignored")
+
+
+# ================================================================ street lantern
+def make_street_lantern():
+    """2.1 x 2.1 x 10 studs, square and identical on all four sides. Meshes: lantern (metal) and lantern-glow (Neon glass)."""
+    p = CP("lantern", seed=33)
+    g = CP("lantern-glow", glow="lantern", seed=34)
+    bb(p, -0.78, 0.78, -0.78, 0.78, 0.0, 0.62, "cp lamp", 0.12, top="cp lamp light")                                    # foot slab
+    taper(p, 0.6, 0.52, 0.56, 1.92, "cp lamp", 0.1)                                                                   # pedestal
+    bb(p, -0.62, 0.62, -0.62, 0.62, 1.86, 2.12, "cp lamp light", 0.09)                                                 # its cap
+    taper(p, 0.32, 0.28, 2.05, 5.6, "cp lamp", 0.1)                                                                    # post
+    bb(p, -0.45, 0.45, -0.45, 0.45, 5.5, 5.8, "cp lamp light", 0.1)                                                    # collar
+    taper(p, 0.25, 0.25, 5.75, 6.25, "cp lamp", 0.07)
+    bb(p, -0.8, 0.8, -0.8, 0.8, 6.2, 6.46, "cp lamp light", 0.09)                                                  # tray under the glass
+    z0, z1, r0, r1 = 6.42, 8.42, 0.66, 0.9
+    for sx in (-1, 1):                                                                                                 # corner bars follow the flared glass
+        for sy in (-1, 1):
+            p.sweep([(sx * r0, sy * r0, z0), (sx * r1, sy * r1, z1)], 0.13, 0.13, "cp lamp warm", chamfer=0.2)
+    bb(p, -0.96, 0.96, -0.96, 0.96, 8.36, 8.52, "cp lamp", 0.06)                                                        # frame under the roof
+    a, b = r0 - 0.03, r1 - 0.03
+    lo = [V((sx * a, sy * a, z0)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    hi = [V((sx * b, sy * b, z1)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    for i in range(4):
+        j = (i + 1) % 4
+        g.poly([lo[i], lo[j], hi[j], hi[i]], "sky", (lo[i] + lo[j]) / 2)
+    e = 1.05                                                                                                           # hipped roof with a thick eave
+    prof = [(e - 0.06, 8.48), (e, 8.54), (e, 8.66), (e - 0.06, 8.73), (0.2, 9.46)]
+    rings = [[V((sx * r, sy * r, z)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for r, z in prof]
+    p.poly(rings[0], "cp lamp", V((0, 0, -1)))
+    for q, r in zip(rings, rings[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            m = (q[i] + q[j]) / 2
+            p.poly([q[i], q[j], r[j], r[i]], "cp lamp light", V((m.x, m.y, 0.3 if r is not rings[1] else -0.3)))
+    p.poly(rings[-1], "cp lamp light", V((0, 0, 1)))
+    bb(p, -0.25, 0.25, -0.25, 0.25, 9.38, 9.58, "cp lamp", 0.06)
+    blob(p, 0, 0, 9.76, 0.22, 0.22, 0.24, "cp lamp light", 12, 8)                                                      # ball on top
+    return [p, g], dict(col=[("foot", (1.56, 1.56, 2.12), (0, 0, 1.06)), ("post", (0.64, 0.64, 4.1), (0, 0, 4.15)), ("lamp", (2.1, 2.1, 3.8), (0, 0, 8.1))],
+                        note="three Box proxies: foot with pedestal (1.56 x 1.56 x 2.12), post (0.64 x 0.64 x 4.1) and lamp head (2.1 x 2.1 x 3.8); the mesh lantern-glow is Neon glass only, a light source has to be added in Studio")
+
+
+def taper(p, h0, h1, z0, z1, cell, c):
+    """Square chamfered shaft, half width h0 at z0 to h1 at z1 (8 sides, no caps: both ends sit inside other parts)."""
+    def ring(h, z):
+        return [V((x, y, z)) for x, y in ((h - c, -h), (h, -h + c), (h, h - c), (h - c, h), (-h + c, h), (-h, h - c), (-h, -h + c), (-h + c, -h))]
+    a, b = ring(h0, z0), ring(h1, z1)
+    for i in range(8):
+        j = (i + 1) % 8
+        m = a[i] + a[j]
+        p.poly([a[i], a[j], b[j], b[i]], cell, V((m.x, m.y, 0)))
+
+
+# ================================================================ crates
+def crate(p, rng, w, d, h, f, faces, lid=True):
+    """Framed crate (footprint w x d centred on the local origin, floor z = 0, frame boards f wide): recessed darker panels, corner posts, top and bottom rails.
+    `faces`: {"-y": "/", "+x": "\\\\", ...} diagonal brace per side as seen from outside (the ends run into the frame)."""
+    r = f * 0.55                                                                                                       # panel recess
+    top_in = h - 0.06 if lid else h - 0.5
+    bb(p, -w / 2 + r, w / 2 - r, -d / 2 + r, d / 2 - r, 0.05, top_in, "cp crate in", 0.03, jit(rng, 0.96, 1.02), top="cp crate light" if lid else "cp wood deep")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (w / 2 - f / 2), sy * (d / 2 - f / 2)
+            bb(p, x - f / 2, x + f / 2, y - f / 2, y + f / 2, 0, h - f * (0.5 if lid else 1.0), "cp crate", 0.05, jit(rng, 1.0, 1.08))
+    e = 0.03
+    tf = f if lid else 0.27                                                                                            # rim boards of an open crate are thinner
+    for s in (-1, 1):
+        for z0, z1, o, cell in ((0.05, f, -0.02, "cp crate"), (h - f * 1.05, h, e, "cp crate light")):
+            tn = jit(rng, 1.0, 1.06) if cell == "cp crate" else jit(rng, 0.93, 0.99)
+            ya, yb = sorted((s * (d / 2 + o), s * (d / 2 - (tf if o > 0 else f) + 0.02)))
+            bb(p, -w / 2 - o if o > 0 else -w / 2 + 0.06, w / 2 + o if o > 0 else w / 2 - 0.06, ya, yb, z0, z1, cell, 0.055, tn)
+            xa, xb = sorted((s * (w / 2 + o), s * (w / 2 - (tf if o > 0 else f) + 0.02)))
+            bb(p, xa, xb, -d / 2 + (tf if o > 0 else f) * 0.9, d / 2 - (tf if o > 0 else f) * 0.9, z0, z1 - 0.004, cell, 0.055, tn)
+    if lid:
+        bb(p, -w / 2 + f * 0.8, w / 2 - f * 0.8, -d / 2 + f * 0.8, d / 2 - f * 0.8, h - f, h - 0.05, "cp crate", 0.03, (1.08, 1.06, 1.03))     # flush top boards
+    for side, kind in faces.items():
+        ln, rot = {"-y": (w, 0), "+x": (d, 90), "+y": (w, 180), "-x": (d, 270)}[side]
+        dist = (d if side[1] == "y" else w) / 2
+        iw, ih = ln - 2 * f, h - 2.05 * f
+        ang = math.degrees(math.atan2(ih, iw)) * (1 if kind[0] == "/" else -1)
+        with p.at(Rz(rot) @ Tr(0, -dist + r * 0.66, f + ih / 2) @ Ry(-ang)):
+            lg = math.hypot(iw, ih) + f * 0.7
+            hb = (0.42 if lid else 0.5) * f
+            bb(p, -lg / 2, lg / 2, -r * 0.42, r * 0.42, -hb, hb, "cp crate", 0.03, jit(rng, 0.92, 0.98))
+
+
+def make_crate_stack():
+    """5.2 x 4.2 x 5 studs: a big crate at the left, a somewhat smaller one in front at the right, a small one on top and a low narrow one behind."""
+    rng = random.Random(35)
+    p = CP("crates-large", seed=35)
+    q = CP("crates-small", seed=36)
+    with p.at(Tr(-1.1, 0.6, 0) @ Rz(5)):
+        crate(p, rng, 2.64, 2.64, 2.92, 0.4, {"-y": "\\", "-x": "\\", "+y": "/", "+x": "/"})
+    with p.at(Tr(1.44, -0.95, 0) @ Rz(-6)):
+        crate(p, rng, 2.15, 2.15, 2.25, 0.35, {"-y": "/", "-x": "/", "+y": "\\", "+x": "/"})
+    with q.at(Tr(-0.73, 0.6, 2.865) @ Rz(2)):
+        crate(q, rng, 1.9, 1.9, 2.135, 0.31, {"-y": "/", "-x": "\\", "+y": "/", "+x": "\\"})
+    with q.at(Tr(1.38, 1.1, 0)):
+        crate(q, rng, 1.3, 1.16, 2.7, 0.26, {"+y": "/", "+x": "\\"})
+    col = [("big crate", (2.9, 2.9, 2.92), (-1.1, 0.6, 1.46)), ("front crate", (2.36, 2.36, 2.25), (1.44, -0.95, 1.125)), ("top crate", (1.96, 1.96, 2.08), (-0.73, 0.6, 3.96)),
+           ("back crate", (1.36, 1.22, 2.7), (1.38, 1.1, 1.35))]
+    return [p, q], dict(col=col, note="one axis-aligned Box per crate (the crates are turned by at most 7 degrees); the crates are solid and closed, not a loot container")
+
+
+def make_goods_crate():
+    """3 x 3 x 2.8 studs: open framed crate (2.15 high) with a heap of red, orange and yellow fruit."""
+    rng = random.Random(37)
+    p = CP("crate", seed=37)
+    fr = CP("fruit", seed=38)
+    crate(p, rng, 2.9, 2.9, 2.15, 0.42, {"-y": "/", "-x": "\\", "+y": "/", "+x": "\\"}, lid=False)
+    spots = ((-0.62, -0.5, 1.95, 0.41, "cp fruit red"), (0.1, -0.7, 1.95, 0.43, "cp fruit red"), (0.78, -0.42, 1.95, 0.41, "cp fruit orange"),
+             (-0.8, 0.3, 1.97, 0.41, "cp fruit orange"), (0.02, 0.05, 1.98, 0.42, "cp fruit orange"), (0.8, 0.42, 1.97, 0.42, "cp fruit orange"),
+             (-0.35, 0.85, 1.95, 0.41, "cp fruit red"), (0.42, 0.86, 1.95, 0.41, "cp fruit red"),
+             (-0.42, 0.18, 2.4, 0.38, "cp fruit yellow"), (0.32, 0.4, 2.4, 0.4, "cp fruit lime"), (-0.1, 0.62, 2.36, 0.36, "cp fruit yellow"))
+    for x, y, z, r, cell in spots:
+        k = rng.uniform(0.97, 1.05)
+        blob(fr, x, y, z, r, r, r * 0.94, cell, 12, 8, (k, k, k), m=None)
+    pts = [Vector((x, y, 2.0)) for x in (-1.2, 1.2) for y in (-1.2, 1.2)] + [Vector((x, y, 2.76)) for x in (-0.6, 0.6) for y in (-0.2, 0.5)]
+    return [p, fr], dict(col=[("crate", (3.0, 3.0, 2.15), (0, 0, 1.075))], hull=[("fruit", pts)],
+                         note="one Box for the crate (3.0 x 3.0 x 2.15, the opening is filled) and one low Hull for the fruit heap; single fruits are decoration in the mesh fruit, not pickable items")
+
+
+# ================================================================ grain sack
+def make_grain_sack():
+    """2.6 x 2.2 x 2.2 studs: squat plump cloth sack, widest near the foot, pinched neck with folds, thick rolled rim, grain inside, two pinched corners at the foot (+X and -X, a little to the front)."""
+    p = CP("sack", seed=39, angle=80)
+    n = 48
+    # (radius x, radius y, z, fold depth, tint, how far the two foot corners stick out); outside up, over the rolled rim, down inside
+    prof = [(0.93, 0.85, 0.0, 0, 0.86, 0.13), (1.03, 0.94, 0.05, 0, 0.92, 0.24), (1.08, 0.985, 0.14, 0, 0.95, 0.28), (1.12, 1.02, 0.25, 0, 0.97, 0.23), (1.145, 1.045, 0.38, 0, 0.98, 0.1),
+            (1.16, 1.06, 0.58, 0, 1.0, 0.02), (1.15, 1.05, 0.83, 0, 1.0, 0), (1.1, 1.01, 1.06, 0.008, 1.0, 0), (1.01, 0.925, 1.27, 0.035, 1.0, 0), (0.89, 0.82, 1.45, 0.075, 1.0, 0),
+            (0.76, 0.7, 1.59, 0.115, 0.95, 0), (0.655, 0.605, 1.69, 0.1, 0.84, 0), (0.62, 0.57, 1.75, 0.04, 0.76, 0),
+            (0.71, 0.66, 1.77, 0.01, 0.9, 0), (0.81, 0.75, 1.81, 0, 1.0, 0), (0.86, 0.8, 1.9, 0, 1.04, 0), (0.855, 0.795, 2.01, 0, 1.06, 0), (0.8, 0.74, 2.11, 0, 1.08, 0), (0.72, 0.66, 2.15, 0, 1.08, 0),
+            (0.63, 0.58, 2.11, 0, 1.0, 0), (0.59, 0.54, 2.0, 0, 0.88, 0), (0.58, 0.53, 1.8, 0, 0.72, 0)]
+    rows = []
+    for i, (rx, ry, z, fd, t, lobe) in enumerate(prof):
+        row = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            w = 0.5 + 0.5 * math.cos(8 * a + 0.9 * math.sin(2 * a))                                                     # 8 uneven folds
+            q = 1.0 - fd * 2 * (1 - w)
+            wob = 0.03 * math.cos(2 * a) + 0.015 * math.sin(3 * a + 0.6) if i >= 15 else 0.0                           # the rim is not flat: a little higher at the sides
+            tt = t * (1.0 - 2.2 * fd * (1 - w))
+            q += max(math.exp(-(math.remainder(a - c, 2 * math.pi) / 0.14) ** 2) for c in (-0.36, math.pi + 0.36)) * lobe      # pinched corner at the foot
+            row.append(p.vert((rx * q * math.cos(a), ry * q * math.sin(a), z + wob), (tt, tt * 0.99, tt * 0.97)))
+        rows.append(row)
+    for a, b in zip(rows, rows[1:]):
+        for k in range(n):
+            j = (k + 1) % n
+            p.face((a[k], a[j], b[j], b[k]), "cp sack")
+    p.poly([p.co[i] for i in rows[0]], "cp sack", V((0, 0, -1)), (0.8, 0.79, 0.77))
+    blob(p, 0, 0, 1.82, 0.59, 0.54, 0.14, "cp grain", 20, 8)                                                            # grain
+    pts = [Vector((rx * math.cos(2 * math.pi * k / 12), ry * math.sin(2 * math.pi * k / 12), z)) for rx, ry, z in ((1.03, 0.94, 0.0), (1.16, 1.06, 0.5), (1.1, 1.01, 1.06), (0.86, 0.8, 1.95), (0.76, 0.7, 2.15))
+           for k in range(12)]
+    return [p], dict(hull=[("body", pts)], note="one Hull proxy (12-gon rings, the neck is filled); the pinched corners at the foot do not collide; not a loot container")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
-            "market-stall": make_market_stall, "well": make_well}
+            "market-stall": make_market_stall, "well": make_well,
+            "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack}

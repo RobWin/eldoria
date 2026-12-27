@@ -193,7 +193,7 @@ local cases: { Case } = {
 			for _, status in ipairs({ "pending", "active", "ready", "done" }) do
 				checkKey(loc, "quests.status." .. status)
 			end
-			for _, verb in ipairs({ "kill", "craft", "gather", "use", "build", "other" }) do
+			for _, verb in ipairs({ "kill", "craft", "gather", "use", "build", "clear", "other" }) do
 				checkKey(loc, "quests.verb." .. verb)
 			end
 			for _, stage in ipairs({ "campfire", "tent", "house" }) do

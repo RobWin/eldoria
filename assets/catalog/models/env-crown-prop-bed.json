@@ -15,7 +15,13 @@
     "toy",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "92474509391989",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat floor indoors",
     "maxSlopeDeg": 3,
@@ -28,5 +34,10 @@
       "env-crown-prop-fireplace"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bed.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: mattress and blanket sit higher (mattress z 1.15..2.05, blanket bottom 1.25 above the rail tops 1.05, so it hangs over the sides without touching the rails), pillow and sheet fold raised, frame collision box 4.6 x 7.4 x 2.4. Built 4.68 x 8.08 x 3.0 studs, 932 triangles. Differs from the sheet: flat shading, no blanket folds, flat-faced head board, the white sheet strip at the foot is thinner than on the sheet. Built only: not uploaded, not placed, not walk-tested."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-bed.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: mattress and blanket sit higher (mattress z 1.15..2.05, blanket bottom 1.25 above the rail tops 1.05, so it hangs over the sides without touching the rails), pillow and sheet fold raised, frame collision box 4.6 x 7.4 x 2.4. Built 4.68 x 8.08 x 3.0 studs, 932 triangles. Differs from the sheet: flat shading, no blanket folds, flat-faced head board, the white sheet strip at the foot is thinner than on the sheet. Uploaded 2026-12-27 by the owner account 12232298137 (Model id 92474509391989, moderation Approved). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published), village_muehlfurt.Props: inside town house b32_env-crown-townhouse, in the wing: house-local (-34, 2.3), yaw 180. Studio coordinates are relative to the house pivot with the door side at +Z, so z = -plan_y of the Blender plan frame (+y north). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts, not the spec collision proxies (the uploaded asset has no collision; the collision GLB was not uploaded). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (a walk test with hand-built stand-in parts was done earlier in a blank local Studio place only). Effect on b32 loot untested. Not published.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v137, not published), village_muehlfurt.Props",
+    "date": "2026-12-27",
+    "evidence": "Placed as one of the models p067..p073; inside town house b32_env-crown-townhouse, in the wing: house-local (-34, 2.3), yaw 180. Checked on screenshots of a Studio playtest; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts; effect on b32 loot untested."
+  }
 }

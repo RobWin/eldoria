@@ -14,7 +14,13 @@
     "water",
     "well"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "120875780891149",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat ground in a village square",
     "maxSlopeDeg": 5,
@@ -27,5 +33,10 @@
       "per100x100": 1
     }
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-well.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: the bucket is a crown-shaped bright golden bucket (palette cp gold bright) with six points, a band and bright gold handle arms. Built 8.08 x 8.11 x 8.7 studs, 4276 triangles. Differs from the sheet: flat shading, the crown bucket is small with six plain points and reads a duller gold in the roof shade, roof tiles are plain chamfered slabs. Built only: not uploaded, not placed, not walk-tested."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-well.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: the bucket is a crown-shaped bright golden bucket (palette cp gold bright) with six points, a band and bright gold handle arms. Built 8.08 x 8.11 x 8.7 studs, 4276 triangles. Differs from the sheet: flat shading, the crown bucket is small with six plain points and reads a duller gold in the roof shade, roof tiles are plain chamfered slabs. Uploaded 2026-12-27 by the owner account 12232298137 (Model id 120875780891149, moderation Approved). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published), village_muehlfurt.Props: outdoors in the village: relative to the house pivot (14, 30), yaw 0. Studio coordinates are relative to the house pivot with the door side at +Z, so z = -plan_y of the Blender plan frame (+y north). No approval of the design is recorded. In the place: MeshPart.Color white; collision is hand-set invisible stand-in Parts, not the spec collision proxies (the uploaded asset has no collision; the collision GLB was not uploaded). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (a walk test with hand-built stand-in parts was done earlier in a blank local Studio place only). Effect on b32 loot untested. Not published.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v137, not published), village_muehlfurt.Props",
+    "date": "2026-12-27",
+    "evidence": "Placed as one of the models p067..p073; outdoors in the village: relative to the house pivot (14, 30), yaw 0. Checked on screenshots of a Studio playtest; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts; effect on b32 loot untested."
+  }
 }

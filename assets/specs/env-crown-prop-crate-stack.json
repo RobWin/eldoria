@@ -1,0 +1,135 @@
+{
+  "id": "env-crown-prop-crate-stack",
+  "category": "environment",
+  "description": "Crown crate stack: four closed warm-wood crates with light frames, darker recessed panels and diagonal braces: a big one, a somewhat smaller one in front, a small one on top and a narrow one behind.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    5.206,
+    4.216,
+    5.0
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): side with the small crate standing in front at the right (+X); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "crates-large",
+      "role": "prop",
+      "triangles": 1584,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        5.21,
+        4.22,
+        2.92
+      ]
+    },
+    {
+      "name": "crates-small",
+      "role": "prop",
+      "triangles": 1496,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.8,
+        2.12,
+        5.0
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-crate-stack-collision.glb",
+    "proxies": [
+      {
+        "name": "COL big crate",
+        "module": "crates-large",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL front crate",
+        "module": "crates-large",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL top crate",
+        "module": "crates-large",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL back crate",
+        "module": "crates-large",
+        "fidelity": "Box",
+        "triangles": 12
+      }
+    ],
+    "note": "one axis-aligned Box per crate (the crates are turned by at most 7 degrees); the crates are solid and closed, not a loot container"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-crate-stack.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    5.2,
+    4.2,
+    5.0
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp crate",
+      "cp crate in",
+      "cp crate light"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour, Neon glass and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+}

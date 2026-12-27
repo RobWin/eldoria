@@ -1,6 +1,6 @@
-"""Crown props (env-crown-prop-*): seven toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
+"""Crown props (env-crown-prop-*): twelve toy-style village and interior props for the Vier Reiche human settlements, built from the owner's
 private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung", "Stadt-Dekoration & Kleinteile") as style reference only:
-bed, table, chair, fireplace, barrel, market stall, well. Notes, commands and the review record: docs/CROWN-PROPS.md.
+bed, table, chair, fireplace, barrel, market stall, well, handcart, street lantern, crate stack, goods crate, grain sack. Notes, commands and the review record: docs/CROWN-PROPS.md.
 
   blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- [--only name,name] [--replace] [--list]
   node tools/assets.mjs prepare env-crown-prop-<name>
@@ -39,6 +39,11 @@ DESC = {
     "barrel": "Crown barrel: stubby bright warm-wood stave barrel with a fat bulge, dark stave seams, two narrow blue-grey hoops set towards the ends and a shallow lid in a contrasting lighter wood tone with plank seams inside a rim",
     "market-stall": "Crown market stall: warm-wood posts with a crossbeam, rafters and corner braces under a low shallow pitched blue and white striped canopy (long shallow front slope, short back slope, straight flat stripes, short scalloped valance), over a framed counter with a thick front rail",
     "well": "Crown well: low wide light grey stone ring (diameter about 0.9 of the total height) of three tight block courses with a rim course and dark water, two wooden posts with a gable truss, a blue tiled roof, windlass, rope and a crown-shaped bright golden bucket",
+    "handcart": "Crown handcart: warm orange-wood two-wheeled cart with one short thick drawbar, a long framed bed with recessed side boards and corner posts, open towards the drawbar, and two big eight-spoke wheels with a dark tyre and a light metal hub cap",
+    "street-lantern": "Crown street lantern: square warm grey-brown metal street lamp with a stepped foot, a chamfered post with a collar, a wide flared glowing orange-yellow glass (separate Neon mesh) between four corner bars, a hipped roof and a ball on top",
+    "crate-stack": "Crown crate stack: four closed warm-wood crates with light frames, darker recessed panels and diagonal braces: a big one, a somewhat smaller one in front, a small one on top and a narrow one behind",
+    "goods-crate": "Crown goods crate: open warm-wood crate with a thick light rim, corner posts, dark recessed panels and one broad diagonal brace per side, heaped with eleven red, orange and yellow fruits",
+    "grain-sack": "Crown grain sack: squat plump light tan cloth sack, widest near the foot, with a pinched folded neck, a thick rolled rim, golden grain inside and two pinched corners at the foot",
 }
 
 
@@ -76,19 +81,21 @@ def build(name, replace):
     spec["realm"] = "human"
     spec["targetSizeStuds"] = list(size)
     spec["collision"]["note"] = info.get("note", "")
-    spec["front"] = DEF.FRONT + "; static geometry, no animation, anchored"
+    spec["front"] = DEF.front(name) + DEF.FRONT_SUFFIX
     spec["colour"] = {
         "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = "
                   "sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
         "material": "Crown | flat colour (white, no texture)", "glowMeshes": [q.name for q in parts if q.glow],
         "palette": sorted({f[1] for q in parts for f in q.faces if f[1]}),
-        "studioStatus": "not uploaded; whether Studio applies COLOR_0 on a plain material is unverified",
+        "studioStatus": DEF.studio_status(name),
     }
     spec["exportVertexColor"] = True
     spec["provenance"] = ("procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, "
                           "nothing copied, traced or embedded)")
     spec["group"] = "props"
-    spec["reviewStatus"] = "not uploaded, not placed, not walk-tested; renders reviewed by the building agent (docs/CROWN-PROPS.md)"
+    # NOTE: the seven props in DEF.MODEL_IDS were uploaded 2026-12-27 and placed in the draft; a rebuild with changed geometry needs a new upload and new ids.
+    spec["reviewStatus"] = DEF.review_status(name)
+    spec["approval"] = DEF.approval(name)                                                                                  # overrides the gv_lib default
     sp.write_text(json.dumps(spec, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return rep["dimensions_studs"], total, [(q.name, q.tris()) for q in parts]
 
@@ -104,8 +111,7 @@ def sidecar(name):
             "tags": sorted({"crown", "toy", "prop", "village", *tags}), "ids": [],
             "placement": PLACEMENT[name],
             "notes": (f"Pivot, front and collision: assets/specs/{asset_id}.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the "
-                      f"owner approves; nothing removed). Review: renders opened and compared with the design sheet crop by the building agent, 2026-12-26. "
-                      f"Built only: not uploaded, not placed.")}
+                      f"owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded.")}         # the review record is added by hand, after the review
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -117,6 +123,11 @@ PLACEMENT = {
     "barrel": {"ground": "flat ground or floor", "maxSlopeDeg": 15, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-well"]},
     "market-stall": {"ground": "flat paved ground in a village square", "maxSlopeDeg": 5, "clearanceStuds": 4, "goesWith": ["env-crown-prop-barrel"], "density": {"per100x100": 2}},
     "well": {"ground": "flat ground in a village square", "maxSlopeDeg": 5, "clearanceStuds": 4, "goesWith": ["env-crown-prop-barrel", "env-crown-prop-market-stall"], "density": {"per100x100": 1}},
+    "handcart": {"ground": "flat ground at a village street or market", "maxSlopeDeg": 5, "clearanceStuds": 3, "goesWith": ["env-crown-prop-crate-stack", "env-crown-prop-grain-sack", "env-crown-prop-market-stall"], "density": {"per100x100": 1}},
+    "street-lantern": {"ground": "flat ground beside a street or square", "maxSlopeDeg": 5, "clearanceStuds": 2, "goesWith": ["env-crown-prop-well", "env-crown-prop-market-stall"], "density": {"per100x100": 4}},
+    "crate-stack": {"ground": "flat ground or floor", "maxSlopeDeg": 5, "clearanceStuds": 1, "goesWith": ["env-crown-prop-barrel", "env-crown-prop-market-stall", "env-crown-prop-handcart"], "density": {"per100x100": 2}},
+    "goods-crate": {"ground": "flat ground or floor", "maxSlopeDeg": 5, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-crate-stack"]},
+    "grain-sack": {"ground": "flat ground or floor", "maxSlopeDeg": 10, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-handcart", "env-crown-prop-crate-stack"]},
 }
 
 

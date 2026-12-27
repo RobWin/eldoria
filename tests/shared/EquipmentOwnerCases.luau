@@ -1,7 +1,6 @@
 --!strict
--- Tests for slice S2b-2a: src/server/EquipmentOwner.luau (pure equipment owner, NOT wired) on the REAL
--- vendor Inventory, capacity gate and grants (G3a helper pattern), plus the takeEntry undo guard in
--- the grants module. Subject: { equip, core, gate, owner, grid, grants, items, newVendor, read }.
+-- Tests for src/server/EquipmentOwner.luau on the REAL vendor Inventory, capacity gate, item ledger and grants
+-- (G3a helper pattern). Subject: { equip, core, gate, owner, grid, grants, items, newVendor, read }.
 -- The ledger invariant (vendor getQty == grid total for every catalog id) and "no instance both
 -- equipped and in the grid" are checked after EVERY operation.
 type Case = { name: string, run: (any) -> () }
@@ -42,11 +41,14 @@ local function ctxFor(s: any, width: number?, height: number?, overrides: { [str
 end
 
 -- opts: width, height, cfg (EquipmentCore.create opts), footprints ({ [itemId] = def override for the
--- grid only}), wrapGrants(grants) -> grants proxy, wrapGate(gate) -> gate proxy (owner only).
+-- grid only}), wrapGate(gate) -> gate proxy (owner only). e.fault = "refuse" or "raise" breaks the commit.
 local function env(s: any, opts: any?): any
 	local o = opts or {}
 	local inv, newPlayer = s.newVendor()
-	local gate = s.gate.new(ctxFor(s, o.width, o.height, o.footprints))
+	local core = s.core.create(o.cfg)
+	local ctx = ctxFor(s, o.width, o.height, o.footprints)
+	ctx.equipmentCore = core
+	local gate = s.gate.new(ctx)
 	inv.setCapacityGate(gate)
 	local grants = s.grants.new({
 		inventory = inv,
@@ -58,8 +60,7 @@ local function env(s: any, opts: any?): any
 	local p = newPlayer(64)
 	local world = { loaded = true, alive = true, held = nil :: string?, mode = "normal", starters = {} }
 	local warnings: { string } = {}
-	local core = s.core.create(o.cfg)
-	local ownerGrants = if o.wrapGrants then o.wrapGrants(grants) else grants
+	local e: any = {}
 	local ownerGate = if o.wrapGate then o.wrapGate(gate) else gate
 	-- S5b: onChanged calls are counted in changes (o.noHook omits the hook, o.hookRaises raises).
 	local changes = { n = 0 }
@@ -72,27 +73,17 @@ local function env(s: any, opts: any?): any
 			end
 		end
 	end
-	-- ADR 0027 slice 3a: the pieces the observer was told about; e.check compares them with the slots.
-	local told: { [string]: any } = {}
-	local parked = { n = 0 }
 	local eq = s.equip.new({
-		observer = {
-			worn = function(_: any, _kind: string, deltas: { [string]: number })
-				for itemId, delta in deltas do
-					local n = (told[itemId] or 0) + delta
-					told[itemId] = if n ~= 0 then n else nil
-				end
-				if o.hookRaises then
-					error("observer boom")
-				end
-			end,
-			limbo = function(_: any, _itemId: string)
-				parked.n += 1
-			end,
-		},
 		onChanged = hook,
-		grants = ownerGrants,
 		gate = ownerGate,
+		commit = function(player: any, planned: any): (boolean, string?)
+			if e.fault == "raise" then
+				error("commit boom")
+			elseif e.fault == "refuse" then
+				return false, "stale"
+			end
+			return inv.commitPlanned(player, planned)
+		end,
 		defs = s.items,
 		equipmentCore = core,
 		isLoaded = function(_)
@@ -115,30 +106,14 @@ local function env(s: any, opts: any?): any
 		end,
 	})
 	local ids = allIds(s)
-	local e: any = {
-		inv = inv,
-		gate = gate,
-		grants = grants,
-		p = p,
-		world = world,
-		warnings = warnings,
-		eq = eq,
-		changes = changes,
-	}
+	e.inv, e.gate, e.grants, e.p, e.eq = inv, gate, grants, p, eq
+	e.world, e.warnings, e.changes = world, warnings, changes
 	-- Ledger invariant plus "never equipped and in the grid at once".
 	function e.check(label: string)
 		local ok = gate.checkInvariant(p, function(id: string)
 			return inv.getQty(p, id)
 		end, ids)
 		expect(ok, label .. ": vendor count differs from the grid total")
-		local left = table.clone(told)
-		for _, v in eq.view(p) do
-			left[v.itemId] = (left[v.itemId] or 0) - 1
-		end
-		for itemId, n in left do
-			expect(n == 0, label .. ": the observer misses a change of " .. itemId)
-		end
-		expect(parked.n >= #eq.limbo(p), label .. ": the observer misses a limbo entry")
 		for _, v in eq.view(p) do
 			expect(
 				gate.stackOf(p, v.instanceId) == nil,
@@ -158,6 +133,21 @@ local function env(s: any, opts: any?): any
 			end
 		end
 		error("no new stack for " .. itemId)
+	end
+	-- A piece with extras, as an import will bring them: granted into the first free cell of the row.
+	function e.seed(instanceId: string, itemId: string, extras: any)
+		gate.seed(p, {
+			{
+				instanceId = instanceId,
+				itemId = itemId,
+				quantity = 1,
+				secured = false,
+				x = 7,
+				y = 1,
+				attributes = extras,
+			},
+		})
+		expect(inv.reproject(p), "projection")
 	end
 	function e.slot(slot: string): string?
 		for _, v in eq.view(p) do
@@ -193,8 +183,8 @@ local cases: { Case } = {
 		run = function(s)
 			local e = env(s)
 			local full: any = {
-				grants = e.grants,
 				gate = e.gate,
+				commit = e.inv.commitPlanned,
 				defs = s.items,
 				equipmentCore = s.core.create(nil),
 				isLoaded = function()
@@ -220,12 +210,7 @@ local cases: { Case } = {
 				partial[key] = nil
 				expect(not pcall(s.equip.new, partial), "missing " .. key .. " must assert")
 			end
-			for _, name in { "takeEntry", "insertEntry" } do
-				local partial = table.clone(full)
-				partial.grants = proxy(e.grants, { [name] = false })
-				expect(not pcall(s.equip.new, partial), "missing grants." .. name)
-			end
-			for _, name in { "stackOf", "canSwap", "touch", "snapshot", "restore" } do
+			for _, name in { "stackOf", "worn", "planEquipment" } do
 				local partial = table.clone(full)
 				partial.gate = proxy(e.gate, { [name] = false })
 				expect(not pcall(s.equip.new, partial), "missing gate." .. name)
@@ -423,13 +408,7 @@ local cases: { Case } = {
 		run = function(s)
 			local e = env(s)
 			local p, eq = e.p, e.eq
-			expect(
-				e.grants.insertEntry(
-					p,
-					{ instanceId = "x1", itemId = "SpearHuman", quantity = 1, secured = false, wear = 3 }
-				),
-				"with extras"
-			)
+			e.seed("x1", "SpearHuman", { wear = 3 })
 			expect(eq.equip(p, "x1", "weapon1"), "worn")
 			local ok, code = eq.takeWorn(p, "x1")
 			expect(ok == false and code == "not_allowed" and e.slot("weapon1") == "x1", "extras")
@@ -490,17 +469,11 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S2b-2a swap: displaced piece returns with the same id and extras; state written last",
+		name = "S2b-2a swap: displaced piece returns with the same id and extras",
 		run = function(s)
 			local e = env(s)
-			local p, eq, gate, grants = e.p, e.eq, e.gate, e.grants
-			expect(
-				grants.insertEntry(
-					p,
-					{ instanceId = "capX", itemId = "LeatherCap", quantity = 1, secured = false, wear = 3 }
-				),
-				"seed cap with extras"
-			)
+			local p, eq, gate = e.p, e.eq, e.gate
+			e.seed("capX", "LeatherCap", { wear = 3 })
 			local helm = e.add("IronHelm")
 			e.check("seed")
 			expect(eq.equip(p, "capX"), "cap on")
@@ -544,137 +517,79 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S2b-2a swap rollback: displaced insert fails or raises -> target re-inserted, snapshot restored",
+		name = "S2b-2a faults: a refusing or raising plan or commit changes nothing, answers a code and never notifies",
 		run = function(s)
-			for _, mode in { "fail", "raise" } do
-				local fired, armed = false, false
-				local e = env(s, {
-					wrapGrants = function(g: any)
-						return proxy(g, {
-							insertEntry = function(player: any, entry: any)
-								if entry.itemId == "LeatherCap" and not fired and armed then
-									fired = true
-									if mode == "raise" then
-										error("boom")
-									end
-									return false, "unavailable"
-								end
-								return g.insertEntry(player, entry)
-							end,
-						})
-					end,
-				})
-				local p, eq, gate = e.p, e.eq, e.gate
-				local cap = e.add("LeatherCap")
-				local helm = e.add("IronHelm")
-				expect(eq.equip(p, cap), mode .. ": cap on")
-				e.check(mode .. ": cap on")
-				local before = gate.view(p)
-				armed = true
-				local a, b = eq.equip(p, helm)
-				armed = false
-				expect(fired, mode .. ": fault injected")
-				expect(a == false and b == "unavailable", mode .. ": unavailable, got " .. tostring(b))
-				e.check(mode .. ": rolled back")
-				expect(e.slot("head") == cap, mode .. ": cap still equipped (state not written)")
-				expect(
-					gate.stackOf(p, helm) ~= nil and e.inv.getQty(p, "IronHelm") == 1,
-					mode .. ": helm back"
-				)
-				local after = gate.view(p)
-				expect(
-					#after.stacks == #before.stacks
-						and after.stacks[1].x == before.stacks[1].x
-						and after.stacks[1].y == before.stacks[1].y,
-					mode .. ": layout restored"
-				)
-				expect(#eq.limbo(p) == 0, mode .. ": no limbo")
+			local mode: string? = nil
+			local e = env(s, {
+				wrapGate = function(gate: any)
+					return proxy(gate, {
+						planEquipment = function(player: any, request: any): ...any
+							if mode == "plan-raise" then
+								error("plan boom")
+							elseif mode ~= nil then
+								return nil, mode
+							end
+							return gate.planEquipment(player, request)
+						end,
+					})
+				end,
+			})
+			local p, eq, gate = e.p, e.eq, e.gate
+			local cap, helm, ring = e.add("LeatherCap"), e.add("IronHelm"), e.add("CopperRing")
+			expect(eq.equip(p, cap), "cap on")
+			e.world.mode = "hardcore"
+			local record, slots, notified = gate.mark(p), e.inv.getSlots(p), e.changes.n
+			local calls: { [string]: () -> ...any } = {
+				equip = function()
+					return eq.equip(p, ring)
+				end,
+				swap = function()
+					return eq.equip(p, helm)
+				end,
+				arrived = function()
+					return eq.equipArrived(p, ring, "ring1")
+				end,
+				unequip = function()
+					return eq.unequip(p, "head")
+				end,
+				takeWorn = function()
+					return eq.takeWorn(p, cap)
+				end,
+				death = function()
+					return next(eq.deathDrop(p)) ~= nil, "unavailable"
+				end,
+				detach = function()
+					return #eq.reconcileReplace(p) > 0, "unavailable"
+				end,
+			}
+			for _, fault in { "plan-raise", "full", "duplicate-id", "bad-entry", "refuse", "raise" } do
+				if fault == "refuse" or fault == "raise" then
+					e.fault = fault
+				else
+					mode = fault
+				end
+				for name, call in calls do
+					local label = fault .. " " .. name
+					local before = #e.warnings
+					local ok, code = call()
+					local want = if fault == "full"
+							and name ~= "takeWorn"
+							and name ~= "death"
+							and name ~= "detach"
+						then "full"
+						else "unavailable"
+					expect(ok == false and code == want, label .. ": got " .. tostring(code))
+					expect(want == "full" or #e.warnings > before or fault == "full", label .. ": warned")
+					expect(gate.mark(p) == record, label .. ": the ledger is as before")
+					local now = e.inv.getSlots(p)
+					expect(#now == #slots, label .. ": slots")
+					expect(e.changes.n == notified, label .. ": no notification")
+					e.check(label)
+				end
+				mode, e.fault = nil, nil
 			end
-		end,
-	},
-	{
-		name = "S2b-2a double failure: target kept in limbo with an UNKNOWN warning, never discarded",
-		run = function(s)
-			local armed = false
-			local e = env(s, {
-				wrapGrants = function(g: any)
-					return proxy(g, {
-						insertEntry = function(player: any, entry: any)
-							if armed then
-								return false, "unavailable"
-							end
-							return g.insertEntry(player, entry)
-						end,
-					})
-				end,
-			})
-			local p, eq, gate = e.p, e.eq, e.gate
-			local cap = e.add("LeatherCap")
-			local helm = e.add("IronHelm")
-			expect(eq.equip(p, cap), "cap on")
-			armed = true
-			local a, b = eq.equip(p, helm)
-			armed = false
-			expect(a == false and b == "unavailable", "unavailable, got " .. tostring(b))
-			-- The snapshot must NOT be restored (the vendor no longer holds the helm).
-			e.check("after double failure")
-			expect(gate.stackOf(p, helm) == nil and e.inv.getQty(p, "IronHelm") == 0, "helm out of the grid")
-			expect(e.slot("head") == cap, "cap still equipped")
-			expect(e.warned("UNKNOWN"), "UNKNOWN warning")
-			local limbo = eq.limbo(p)
-			expect(
-				#limbo == 1 and limbo[1].instanceId == helm and limbo[1].itemId == "IronHelm",
-				"helm in limbo"
-			)
-			local taken = eq.takeLimbo(p)
-			expect(#taken == 1 and #eq.limbo(p) == 0, "takeLimbo hands it on once")
-		end,
-	},
-	{
-		name = "S2b-2a raises: take raising after removal is undone; unequip raising after insert takes it back",
-		run = function(s)
-			local armTake, armInsert = false, false
-			local e = env(s, {
-				wrapGrants = function(g: any)
-					return proxy(g, {
-						takeEntry = function(player: any, id: any)
-							local r, c = g.takeEntry(player, id)
-							if armTake then
-								error("take boom")
-							end
-							return r, c
-						end,
-						insertEntry = function(player: any, entry: any)
-							local r, c = g.insertEntry(player, entry)
-							if armInsert then
-								error("insert boom")
-							end
-							return r, c
-						end,
-					})
-				end,
-			})
-			local p, eq, gate = e.p, e.eq, e.gate
-			local cap = e.add("LeatherCap")
-			armTake = true
-			local a, b = eq.equip(p, cap)
-			armTake = false
-			expect(a == false and b == "unavailable", "take raise -> unavailable, got " .. tostring(b))
-			e.check("take raise")
-			expect(
-				gate.stackOf(p, cap) ~= nil and e.slot("head") == nil,
-				"cap back in the grid, not equipped"
-			)
-			expect(e.changes.n == 0, "S5b: take-raise rollback does not notify")
-			expect(eq.equip(p, cap), "cap on")
-			e.check("cap on")
-			armInsert = true
-			a, b = eq.unequip(p, "head")
-			armInsert = false
-			expect(a == false and b == "unavailable", "insert raise -> unavailable, got " .. tostring(b))
-			e.check("unequip raise")
-			expect(e.slot("head") == cap and gate.stackOf(p, cap) == nil, "cap still equipped only")
-			expect(e.changes.n == 1, "S5b: unequip-raise undo does not notify, got " .. e.changes.n)
+			expect(eq.equip(p, helm) and e.slot("head") == helm, "works again")
+			expect(gate.stackOf(p, cap) ~= nil, "the cap came back")
 		end,
 	},
 	{
@@ -696,14 +611,8 @@ local cases: { Case } = {
 		name = "S2b-2a death hardcore: non-starter pieces dropped, starter kept, idempotent, works while dead",
 		run = function(s)
 			local e = env(s)
-			local p, eq, world, grants = e.p, e.eq, e.world, e.grants
-			expect(
-				grants.insertEntry(
-					p,
-					{ instanceId = "glv", itemId = "LeatherGloves", quantity = 1, secured = false, wear = 2 }
-				),
-				"gloves with extras"
-			)
+			local p, eq, world = e.p, e.eq, e.world
+			e.seed("glv", "LeatherGloves", { wear = 2 })
 			local cap = e.add("LeatherCap")
 			expect(
 				eq.equip(p, cap) and eq.equip(p, e.add("LeatherJerkin")) and eq.equip(p, "glv"),
@@ -725,7 +634,7 @@ local cases: { Case } = {
 			end
 			expect(count == 2, "only two ids")
 			expect(#eq.view(p) == 1 and e.slot("head") == cap, "starter cap kept")
-			expect(e.gate.revision(p) > rev, "touched")
+			expect(e.gate.revision(p) > rev, "a new revision")
 			expect(e.warned("extras"), "extras stripped with a warning")
 			e.check("hardcore death")
 			rev = e.gate.revision(p)
@@ -735,7 +644,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S2b-2a reconcileReplace returns every piece and clears; forget clears state and limbo",
+		name = "S2b-2a reconcileReplace returns every piece and clears; without a record nothing is worn",
 		run = function(s)
 			local e = env(s)
 			local p, eq = e.p, e.eq
@@ -751,230 +660,10 @@ local cases: { Case } = {
 			expect(#eq.view(p) == 0 and #eq.reconcileReplace(p) == 0, "cleared")
 			expect(eq.equip(p, e.add("TravelBoots")), "boots")
 			eq.forget(p)
-			expect(#eq.view(p) == 0 and #eq.limbo(p) == 0, "forgotten")
-		end,
-	},
-	{
-		name = "S2b-2a grants.takeEntry: a failed count check restores the grid only if putBack succeeded",
-		run = function(s)
-			local function fakeEnv(addOk: boolean)
-				local log = { restores = 0, warnings = {} :: { string } }
-				local inventory = {
-					add = function()
-						return addOk
-					end,
-					-- The vendor "removes" but the count does not move: the count check fails.
-					remove = function()
-						return true
-					end,
-					getQty = function()
-						return 1
-					end,
-					clearAll = function() end,
-					canAccept = function()
-						return true
-					end,
-				}
-				local gate = {
-					fitCount = function()
-						return 0
-					end,
-					canAcceptBasket = function()
-						return true
-					end,
-					addOrder = function()
-						return {}
-					end,
-					loadSplit = function()
-						return {}, {}
-					end,
-					snapshot = function()
-						return {}
-					end,
-					restore = function()
-						log.restores += 1
-					end,
-					checkInvariant = function()
-						return true, {}
-					end,
-					stackOf = function()
-						return { itemId = "LeatherCap", quantity = 1, secured = false, extras = {} }
-					end,
-				}
-				local grants = s.grants.new({
-					inventory = inventory,
-					gate = gate,
-					itemKnown = function()
-						return true
-					end,
-					warn = function(t: string)
-						table.insert(log.warnings, t)
-					end,
-				})
-				return grants, log
-			end
-			local g1, log1 = fakeEnv(false)
-			local r1, c1 = g1.takeEntry({}, "c1")
-			expect(r1 == false and c1 == "unavailable", "unavailable")
-			expect(log1.restores == 0, "no restore when putBack failed")
-			local unknown = false
-			for _, w in log1.warnings do
-				unknown = unknown or string.find(w, "UNKNOWN", 1, true) ~= nil
-			end
-			expect(unknown, "UNKNOWN warning")
-			local g2, log2 = fakeEnv(true)
-			local r2, c2 = g2.takeEntry({}, "c1")
-			expect(r2 == false and c2 == "unavailable", "unavailable (control)")
-			expect(log2.restores == 1, "restore after a successful putBack")
-		end,
-	},
-	{
-		name = "S2b-2b fix: a displaced insert refused as duplicate never takes the other grid stack back out",
-		run = function(s)
-			local e = env(s, {
-				wrapGate = function(gate: any)
-					return proxy(gate, {
-						canSwap = function()
-							return true
-						end,
-					})
-				end,
-			})
-			local p, eq, gate, grants, inv = e.p, e.eq, e.gate, e.grants, e.inv
-			local function cap(): any
-				return { instanceId = "dup", itemId = "LeatherCap", quantity = 1, secured = false }
-			end
-			expect(grants.insertEntry(p, cap()), "seed cap dup")
-			expect(eq.equip(p, "dup"), "cap dup on")
-			-- Inconsistent world on purpose: another grid stack carries the equipped id.
-			expect(grants.insertEntry(p, cap()), "second cap with the same id in the grid")
-			local helm = e.add("IronHelm")
-			local a, b = eq.equip(p, helm)
-			expect(a == false and b == "unavailable", "duplicate -> unavailable, got " .. tostring(b))
-			expect(
-				gate.stackOf(p, "dup") ~= nil and inv.getQty(p, "LeatherCap") == 1,
-				"grid stack dup untouched"
-			)
-			expect(gate.stackOf(p, helm) ~= nil and inv.getQty(p, "IronHelm") == 1, "helm back in the grid")
-			expect(e.slot("head") == "dup" and #eq.limbo(p) == 0, "cap still equipped, no limbo")
-			local ok = gate.checkInvariant(p, function(id: string)
-				return inv.getQty(p, id)
-			end, allIds(s))
-			expect(ok, "ledger invariant")
-		end,
-	},
-	{
-		name = "S2b-2b fix: swap precheck maps only capacity codes to full; duplicate-id/bad-entry -> unavailable",
-		run = function(s)
-			local wanted: { [string]: string } =
-				{ ["duplicate-id"] = "unavailable", ["bad-entry"] = "unavailable", full = "full" }
-			for code: string, want: string in wanted do
-				local e = env(s, {
-					wrapGate = function(gate: any)
-						return proxy(gate, {
-							canSwap = function()
-								return false, code
-							end,
-						})
-					end,
-				})
-				local p, eq, gate = e.p, e.eq, e.gate
-				local cap = e.add("LeatherCap")
-				local helm = e.add("IronHelm")
-				expect(eq.equip(p, cap), code .. ": cap on")
-				local rev = gate.revision(p)
-				local a, b = eq.equip(p, helm)
-				expect(a == false and b == want, code .. ": want " .. want .. ", got " .. tostring(b))
-				e.check(code)
-				expect(gate.revision(p) == rev and e.slot("head") == cap, code .. ": nothing moved")
-				expect(gate.stackOf(p, helm) ~= nil, code .. ": helm in the grid")
-				if want == "unavailable" then
-					expect(e.warned(code), code .. ": warned")
-				end
-			end
-		end,
-	},
-	{
-		name = "S2b-2b fix: take raising with an unreadable grid parks the entry in limbo (UNKNOWN)",
-		run = function(s)
-			local broken = false
-			local e = env(s, {
-				wrapGrants = function(g: any)
-					return proxy(g, {
-						takeEntry = function(player: any, id: any)
-							local r, c = g.takeEntry(player, id)
-							if r ~= false then
-								broken = true
-								error("take boom")
-							end
-							return r, c
-						end,
-					})
-				end,
-				wrapGate = function(gate: any)
-					return proxy(gate, {
-						stackOf = function(player: any, id: string)
-							if broken then
-								error("grid unreadable")
-							end
-							return gate.stackOf(player, id)
-						end,
-					})
-				end,
-			})
-			local p, eq, gate = e.p, e.eq, e.gate
-			local cap = e.add("LeatherCap")
-			local a, b = eq.equip(p, cap)
-			broken = false
-			expect(a == false and b == "unavailable", "unavailable, got " .. tostring(b))
-			e.check("after take raise")
-			expect(gate.stackOf(p, cap) == nil and e.slot("head") == nil, "cap in neither place")
-			local limbo = eq.limbo(p)
-			expect(#limbo == 1 and limbo[1].instanceId == cap, "cap parked in limbo")
-			expect(e.warned("UNKNOWN"), "UNKNOWN warning")
-		end,
-	},
-	{
-		name = "S2b-2b fix: unequip raising with an unreadable grid parks the piece in limbo",
-		run = function(s)
-			local armed = false
-			local e = env(s, {
-				wrapGrants = function(g: any)
-					return proxy(g, {
-						insertEntry = function(player: any, entry: any)
-							if armed then
-								error("insert boom")
-							end
-							return g.insertEntry(player, entry)
-						end,
-					})
-				end,
-				wrapGate = function(gate: any)
-					return proxy(gate, {
-						stackOf = function(player: any, id: string)
-							if armed then
-								error("grid unreadable")
-							end
-							return gate.stackOf(player, id)
-						end,
-					})
-				end,
-			})
-			local p, eq, gate = e.p, e.eq, e.gate
-			local cap = e.add("LeatherCap")
-			expect(eq.equip(p, cap), "cap on")
-			armed = true
-			local a, b = eq.unequip(p, "head")
-			armed = false
-			expect(a == false and b == "unavailable", "unavailable, got " .. tostring(b))
-			e.check("after unequip raise")
-			expect(
-				e.slot("head") == nil and gate.stackOf(p, cap) == nil,
-				"cap left the slot, not in the grid"
-			)
-			local limbo = eq.limbo(p)
-			expect(#limbo == 1 and limbo[1].instanceId == cap, "cap parked in limbo")
-			expect(e.warned("UNKNOWN"), "UNKNOWN warning")
+			e.gate.leave(p) -- the Port drops the record
+			expect(#eq.view(p) == 0 and eq.totalArmor(p) == 0, "gone")
+			expect(select(2, eq.unequip(p, "feet")) == "not_found", "no write without a record")
+			expect(#eq.reconcileReplace(p) == 0 and next(eq.deathDrop(p)) == nil, "nothing to hand out")
 		end,
 	},
 	{
@@ -1007,8 +696,14 @@ local cases: { Case } = {
 			end
 			local warned = 0
 			local raising = s.equip.new({
-				grants = { takeEntry = noop, insertEntry = noop },
-				gate = { stackOf = noop, canSwap = noop, touch = noop, snapshot = noop, restore = noop },
+				commit = noop,
+				gate = {
+					stackOf = noop,
+					planEquipment = noop,
+					worn = function(): any
+						return {}
+					end,
+				},
 				defs = {},
 				equipmentCore = {
 					new = function(): any
@@ -1129,8 +824,14 @@ local cases: { Case } = {
 			for _, bad in { "raise", "nan", "negative", "string" } do
 				local warned = 0
 				local owner = s.equip.new({
-					grants = { takeEntry = noop, insertEntry = noop },
-					gate = { stackOf = noop, canSwap = noop, touch = noop, snapshot = noop, restore = noop },
+					commit = noop,
+					gate = {
+						stackOf = noop,
+						planEquipment = noop,
+						worn = function(): any
+							return {}
+						end,
+					},
 					defs = {},
 					equipmentCore = {
 						new = function(): any
@@ -1211,70 +912,6 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "S5b onChanged: never on rollbacks; once on the unequip raise path that writes the state",
-		run = function(s)
-			-- Swap rollback (displaced insert fails): state not written, no call.
-			local armed = false
-			local e = env(s, {
-				wrapGrants = function(g: any)
-					return proxy(g, {
-						insertEntry = function(player: any, entry: any)
-							if armed and entry.itemId == "LeatherCap" then
-								return false, "unavailable"
-							end
-							return g.insertEntry(player, entry)
-						end,
-					})
-				end,
-			})
-			local p, eq = e.p, e.eq
-			local cap = e.add("LeatherCap")
-			local helm = e.add("IronHelm")
-			expect(eq.equip(p, cap), "cap on")
-			expect(e.changes.n == 1, "one call")
-			armed = true
-			local a = eq.equip(p, helm)
-			armed = false
-			expect(a == false and e.slot("head") == cap, "swap rolled back")
-			expect(e.changes.n == 1, "rollback -> unchanged, got " .. e.changes.n)
-			e.check("rollback")
-
-			-- Unequip raise with an unreadable grid: the forward write at the raise path notifies once.
-			local armed2 = false
-			local e2 = env(s, {
-				wrapGrants = function(g: any)
-					return proxy(g, {
-						insertEntry = function(player: any, entry: any)
-							if armed2 then
-								error("insert boom")
-							end
-							return g.insertEntry(player, entry)
-						end,
-					})
-				end,
-				wrapGate = function(gate: any)
-					return proxy(gate, {
-						stackOf = function(player: any, id: string)
-							if armed2 then
-								error("grid unreadable")
-							end
-							return gate.stackOf(player, id)
-						end,
-					})
-				end,
-			})
-			local cap2 = e2.add("LeatherCap")
-			expect(e2.eq.equip(e2.p, cap2), "cap on")
-			expect(e2.changes.n == 1, "one call")
-			armed2 = true
-			local b = e2.eq.unequip(e2.p, "head")
-			armed2 = false
-			expect(b == false and e2.slot("head") == nil, "slot cleared on the raise path")
-			expect(e2.changes.n == 2, "raise-path write -> 2, got " .. e2.changes.n)
-			e2.check("raise path")
-		end,
-	},
-	{
 		name = "S5b onChanged: a raising hook is warned and changes no result; absent is fine; non-function asserts",
 		run = function(s)
 			local e = env(s, { hookRaises = true })
@@ -1300,8 +937,14 @@ local cases: { Case } = {
 				return nil
 			end
 			local base: any = {
-				grants = { takeEntry = noop, insertEntry = noop },
-				gate = { stackOf = noop, canSwap = noop, touch = noop, snapshot = noop, restore = noop },
+				commit = noop,
+				gate = {
+					stackOf = noop,
+					planEquipment = noop,
+					worn = function(): any
+						return {}
+					end,
+				},
 				defs = {},
 				equipmentCore = {
 					new = noop,

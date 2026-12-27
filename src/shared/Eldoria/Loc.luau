@@ -469,9 +469,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["quests.verb.gather"] = { en = "Gather {target}", de = "{target} sammeln" },
 	["quests.verb.use"] = { en = "Use {target}", de = "{target} benutzen" },
 	["quests.verb.build"] = { en = "Build {target}", de = "{target} bauen" },
+	["quests.verb.clear"] = { en = "Defeat {target}", de = "{target} besiegen" },
 	["quests.verb.other"] = { en = "Do {target}", de = "{target} erledigen" },
 	["quests.target.Goblin"] = { en = "Goblin", de = "Goblins" },
 	["quests.target.Campfire"] = { en = "Campfire", de = "Lagerfeuer" },
+	["quests.target.torfestung"] = { en = "Bandits at the gate fortress", de = "Banditen der Torfestung" },
 	["quests.goblin_trouble.name"] = { en = "Goblin Trouble", de = "Goblin-Ärger" },
 	["quests.goblin_trouble.desc"] = {
 		en = "Goblins raid the Greenvale paths. Defeat three of them.",
@@ -496,6 +498,11 @@ local CATALOG: { [string]: { [string]: string } } = {
 	["quests.make_camp.desc"] = {
 		en = "Build a campfire on your hideout plot in the settlement. A tent or a house counts too.",
 		de = "Baue ein Lagerfeuer auf deinem Grundstück in der Siedlung. Ein Zelt oder ein Haus zählt auch.",
+	},
+	["quests.torfestung.name"] = { en = "Gate of Bandits", de = "Die Torfestung" },
+	["quests.torfestung.desc"] = {
+		en = "Bandits hold the gate fortress in Vier Reiche. Travel there and defeat four of them.",
+		de = "Banditen halten die Torfestung in Vier Reiche. Reise dorthin und besiege vier von ihnen.",
 	},
 
 	-- Item names (display only; the id stays the key everywhere else). Without an entry the ItemData name is shown.

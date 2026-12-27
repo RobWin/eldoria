@@ -1,26 +1,31 @@
 # Crown props (env-crown-prop-*)
 
-Seven toy-style village and interior props for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
+Twelve toy-style village and interior props for the Crown (human) realm, built from code in the flat-colour style of the Crown townhouse (docs/CROWN-KIT.md): no texture,
 colour = vertex attribute `Col` (COLOR_0), material "Crown | flat colour". Style reference is the owner's private design sheet (rows "Markt & Handel", "Dekoration & Innenausstattung",
 "Stadt-Dekoration & Kleinteile"); nothing of it is copied, traced or stored in the repository.
 
 These are intended replacements for the older `env-furniture-human-*`, `env-surprise-hum-*` (cottage bed, table, hearth, old well) and town kit (`env-townkit-*`) items once the owner approves.
-Nothing is removed or changed in those; the new ids sit beside them. Status of every prop: built only, not uploaded, not placed, not walk-tested.
+Nothing is removed or changed in those; the new ids sit beside them. There are two groups with different status:
+
+- **Built only** (added 2026-12-27): handcart, street-lantern, crate-stack, goods-crate, grain-sack. Not uploaded, not placed, never opened in Studio. See "The five built-only props" below.
+- **Uploaded and placed**: bed, table, chair, fireplace, barrel, market-stall, well. The rest of this paragraph is about these seven.
+
+Status of the seven: uploaded 2026-12-27 by the owner account 12232298137 (all moderation Approved; Model ids in assets/catalog/roblox-model-ids-crown.md and the sidecars), then placed the same day in the Vier Reiche draft (see Placement), not published. In Studio the sizes match the specs, the meshes import grey and unanchored (set MeshPart.Color white, anchor; fire-glow Neon) and the front faces -Z. The uploaded assets contain no collision (the collision GLBs were not uploaded); an earlier walk test with hand-built stand-in parts (not stored in the repo), in a blank local test place only, stopped the character at fireplace, barrel and well and let it climb onto bed, table and chair. In the draft the collision is hand-set invisible stand-in Parts; the spec collision proxies themselves are untested. No walk test in Vier Reiche. No approval of the design is recorded. A rebuild with changed geometry needs a new upload.
 
 ```
-blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- --replace [--only bed,well]
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_props.py -- --replace --only handcart,grain-sack      # always name the props: without --only all twelve .blend files and specs are rewritten
 node tools/assets.mjs prepare env-crown-prop-<name>          # GLB with COLOR_0 (its own renders are plain white: the colour lives in Col)
 node tools/scrub-blend-paths.mjs                             # after saving .blend files
 py -I tools/gen/crown_props_defs.py --check                  # fireplace fits the townhouse main room
 blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_props_preview.py -- --crop-sheet <sheet.webp> --sheet-crops <dir>   # once, private crops
-blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_props_preview.py -- [--out DIR] [--only bed,well] [--samples 48]
+blender --background --factory-startup --python-exit-code 1 --python tools/gen/crown_props_preview.py -- [--out DIR] [--only bed,well] [--samples 48] [--overview FILE.png]
 node --test tests/crown-props.test.mjs
 ```
 
-Files: `crown_props.py` (build, spec and sidecar), `crown_props_items.py` (the seven builders), `crown_props_pal.py` (palette, registers the `cp ` keys in `crown_kit_geo.LIN` and `EG.CELL` at import), `crown_props_geo.py`
+Files: `crown_props.py` (build, spec and sidecar), `crown_props_items.py` (the twelve builders), `crown_props_pal.py` (palette, registers the `cp ` keys in `crown_kit_geo.LIN` and `EG.CELL` at import), `crown_props_geo.py`
 (chamfered box `bb`, revolve `rev`, cloth sheet `cloth`), `crown_props_defs.py` (item table, plan fit, bpy-free), `crown_props_preview.py`. `crown_kit*.py` are only imported, never edited.
 
-Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (glTF +Z). Specs: `assets/specs/<id>.json` (pivot, front, collision proxies and note); sidecars `assets/catalog/models/<id>.json`.
+Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (glTF +Z); what the front shows is in the spec (`FRONT` for the seven, `FRONTS` for the five, in `crown_props_defs.py`). Specs: `assets/specs/<id>.json` (pivot, front, collision proxies and note); sidecars `assets/catalog/models/<id>.json`.
 
 | Id | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
 | --- | --- | --- | --- | --- |
@@ -34,14 +39,63 @@ Pivot: middle of the footprint on the floor (lowest point z = 0), front = -Y (gl
 
 The targets and the 8 percent tolerance are asserted by the test. The targets are the original brief adjusted to the design sheet on 2026-12-27 (fireplace 8.4 x 4 x 7.2, wide and low, market stall height 7.8 for the lower canopy, well ring diameter about 0.9 of its height, table 6 x 4 x 2.8, chair 2.4 x 2.4 x 4.1, barrel 2.8 x 2.8 x 3.1); the barrel's bulge reaches radius 1.40, so the hoops stay inside it.
 
-Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check`.
+Fireplace in the townhouse: footprint x -0.7..7.7, y 12..16 against the back wall (where the old hearth stands), top z 7.7 below the ceiling beams (14.2); checked by `crown_props_defs.py --check` (which also compares the status and front strings of all twelve specs with `crown_props_defs.py`, the single source for `MODEL_IDS`, `approval()`, `review_status()`, `front()` and `studio_status()`; a prop is in the uploaded group exactly when it has an entry in `MODEL_IDS`).
+
+## The five built-only props
+
+Added 2026-12-27 from single drawings of the same sheet. This is a selection, not the complete sheet: other drawings of its rows have no prop here.
+
+| Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-handcart` | Wagen (Handkarren) | long side with a wheel; drawbar and open bed end at -X | 8 x 4 x 3.9 | 8.0 x 4.08 x 3.94 | 3464 (cart 1144, wheels 2320) | Box floor, 2 Box sides, Box rear, Box drawbar, 2 Hull wheels |
+| `env-crown-prop-street-lantern` | Laterne (Straße) | all four sides identical | 2.1 x 2.1 x 10 | 2.1 x 2.1 x 10.0 | 652 (lantern 644, lantern-glow 8) | Box foot, Box post, Box lamp head |
+| `env-crown-prop-crate-stack` | Kistenstapel | side with the small crate in front at the right | 5.2 x 4.2 x 5 | 5.21 x 4.22 x 5.0 | 3080 (crates-large 1584, crates-small 1496) | 4 Box (one per crate) |
+| `env-crown-prop-goods-crate` | Warenkiste (offen) | one crate side, no functional front | 3 x 3 x 2.8 | 2.96 x 2.96 x 2.78 | 2596 (crate 748, fruit 1848) | Box crate, Hull fruit heap |
+| `env-crown-prop-grain-sack` | Sack (Getreide) | broad side, pinched corners at -X and +X | 2.6 x 2.2 x 2.2 | 2.52 x 2.12 x 2.19 | 2342 | Hull |
+
+`lantern-glow` is the glass as a separate Neon mesh (material `Crown | glow lantern_Neon`, #FFAE2B, warm orange-yellow); it carries no light source. The crates, the goods crate and the sack are decoration: no loot container, no openable part.
+
+Overlap with older assets. Nothing is removed or replaced; the older ones stay valid until the owner decides:
+
+| New | Older asset | Difference |
+| --- | --- | --- |
+| handcart | `env-townkit-handcart` (13.6 x 5.9 x 7.95, loaded with sacks and a barrel) | textured town kit, larger, loaded, handles towards -X; the new cart is empty |
+| handcart | `env-woodhouse-hay-cart` (7.2 x 11.7 x 7.0, hay load) | farm cart with a hay load, shafts towards the front; other purpose |
+| street-lantern | `env-townkit-lamp-post` (5.7 x 3.0 x 13.7) | iron post with a bracket arm; the new one is a straight post lantern without an arm |
+| crate-stack | `env-surprise-hum-crate-stack` (7.2 x 4.0 x 4.7, uploaded) | that one is a loot container variant with sacks; the new one is not and must not replace it as a container |
+| goods-crate | `env-furniture-human-crate` (1.8 x 1.8 x 1.8) | that one has a hinged lid and is openable; the new one is an open display crate |
+
+## Placement (Vier Reiche draft)
+
+Only the seven uploaded props; none of the five built-only props is placed.
+
+
+Placed 2026-12-27 in the place "Vier Reiche" 76842038277632, draft version 137, not published: village Muehlfurt, models p067..p073 in `village_muehlfurt.Props`. Positions are Studio coordinates relative to the pivot of the town house `b32_env-crown-townhouse` (door side +Z). This frame differs from the Blender plan frame above (+y = north): z = -plan_y.
+
+| Prop | Position (x, z) | Yaw |
+| --- | --- | --- |
+| fireplace (in the house) | (3.5, -13.9) | 180 |
+| table (in the house) | (8, 3) | 0 |
+| chair (in the house) | (8, 6.3) | 0 |
+| bed (in the house, in the wing) | (-34, 2.3) | 180 |
+| barrel (outdoors) | (-10, 19) | 0 |
+| market stall (outdoors) | (-22, 30) | 180 |
+| well (outdoors) | (14, 30) | 0 |
+
+No visible furniture stood in the house before; nothing was removed. In the place: MeshPart.Color white, fire-glow Neon orange (255,140,40), a PointLight on the fireplace (colour 255,170,90, range 26, brightness 1.6). Collision is hand-set invisible stand-in Parts, not the spec collision proxies. Checked on screenshots of a Studio playtest; there is no walk test in Vier Reiche.
+
+Loot: `HouseContainers` skips spots under CanCollide parts and its seed is random per start. All non-door, non-window `EldoriaOpenable` instances game-wide were counted: 187 in one start without the props and 187 in one start with them; b32 had none of them in both starts. That is inconclusive (one start each): effect on b32 loot untested.
 
 ## Review
 
 Renders (front, side, rear, three-quarter, a compare image per item with the sheet crop on the left, and `overview.png`) are written outside the repo, to
 `Documents/EldoriaBackup/crown-props-review/`. All renders (four standard views and compare images) use one neutral light rig (white ambient, key and fill sun, Standard view transform, no look, exposure 0), calibrated so that an unoccluded face looking into the key light with tint 1 renders about its palette value; compare images use a camera elevation, azimuth and 85 mm lens matched to each sheet drawing and a dark navy background.
-Review record 2026-12-27 (building agent Claude, final pass). All seven props were rebuilt, prepared (`assets prepare`) and re-rendered with the preview script, and I opened the front, side, rear and three-quarter render and the compare image (sheet crop left, render right) of every prop. Earlier records in this file and in the sidecars that claimed views or compare images were opened (2026-12-26 and the earlier 2026-12-27 rounds, some listed only a subset of views) are superseded and corrected by this one; their change lists (rounder shapes, palette, arched bed head, striped canopy, voussoir arch, flames in separate meshes) still describe the geometry. Changes in this pass: fireplace 8.4 x 4 x 7.2 wide and low with one row of flat slabs each for base and mantel, a lower chimney, a taller arch opening and larger flames (only in `fire`/`fire-glow`); stall canopy lower and shallower (height target 7.8); table top half as thick with legs and aprons up to z 2.4; chair slimmer (legs 0.42 wide, seat 0.5); barrel with narrow hoops and a shallow lid in a lighter wood tone with plank seams; bed with higher mattress and blanket hanging clear of the rails; well with a crown-shaped bright golden bucket. No second human review yet; nothing uploaded, placed or walk-tested.
+Review record 2026-12-27 (building agent Claude, final pass). All seven props were rebuilt, prepared (`assets prepare`) and re-rendered with the preview script, and I opened the front, side, rear and three-quarter render and the compare image (sheet crop left, render right) of every prop. Earlier records in this file and in the sidecars that claimed views or compare images were opened (2026-12-26 and the earlier 2026-12-27 rounds, some listed only a subset of views) are superseded and corrected by this one; their change lists (rounder shapes, palette, arched bed head, striped canopy, voussoir arch, flames in separate meshes) still describe the geometry. Changes in this pass: fireplace 8.4 x 4 x 7.2 wide and low with one row of flat slabs each for base and mantel, a lower chimney, a taller arch opening and larger flames (only in `fire`/`fire-glow`); stall canopy lower and shallower (height target 7.8); table top half as thick with legs and aprons up to z 2.4; chair slimmer (legs 0.42 wide, seat 0.5); barrel with narrow hoops and a shallow lid in a lighter wood tone with plank seams; bed with higher mattress and blanket hanging clear of the rails; well with a crown-shaped bright golden bucket. No second human review yet; the props were uploaded and placed in the Vier Reiche draft on 2026-12-27 (see the status above and Placement); the spec collision proxies are untested.
 
-Remaining differences to the sheet (current state): flat shading with chamfers instead of painted soft shapes and no wood grain on any prop; fireplace flames are faceted red tongues instead of a soft fire, its blocks are larger than the sheet's and have no per-block colour noise; the bed has no blanket folds and a flat-faced head board; the chair legs are 0.175 of the chair width (sheet about 0.14); table legs and aprons are chunkier than the sheet's; barrel staves are facets with tint seams, its hoops are narrower than the sheet's, and the lid is only visible from above; the stall has a small black patch at the left end of the valance in front-left views (cloth edge artifact, not fixed), boxy posts and a straight flat canopy; the well bucket is small and reads a duller gold in the roof shade, roof tiles are plain slabs; everything is unverified in Studio (not uploaded, not placed, not walk-tested).
+Remaining differences to the sheet (current state): flat shading with chamfers instead of painted soft shapes and no wood grain on any prop; fireplace flames are faceted red tongues instead of a soft fire, its blocks are larger than the sheet's and have no per-block colour noise; the bed has no blanket folds and a flat-faced head board; the chair legs are 0.175 of the chair width (sheet about 0.14); table legs and aprons are chunkier than the sheet's; barrel staves are facets with tint seams, its hoops are narrower than the sheet's, and the lid is only visible from above; the stall had a black patch at the left end of the valance (coplanar end caps), fixed by insetting the valance 0.05 studs at both ends; it still has boxy posts and a straight flat canopy; the well bucket is small and reads a duller gold in the roof shade, roof tiles are plain slabs; the uploaded assets were checked in a blank Studio place (size, import colour, front, stand-in collision walk test) and on screenshots of a playtest in the Vier Reiche draft (no walk test there); spec collision proxies untested.
+
+Review record of the five built-only props, 2026-12-27 (building agent, second round): handcart, street lantern, crate stack and grain sack were rebuilt after a comparison with the sheet, prepared (`assets prepare`) and re-rendered; I opened the front, side, rear and three-quarter render of each of these four and the overview with the sheet crop beside a render at the sheet angle (`overview-new-five.png`, same private folder). The goods crate is unchanged since the first round. Changes in the second round: handcart with a longer, narrower bed (5.5 long, side walls 1.93 high at the post tops, 3 wide), a shorter and thicker drawbar, front posts leaning towards the drawbar and the bed underside above the wheel centre; sack squat and widest in the lower half (height 2.2 instead of 2.8) with longer foot corners; lantern head and foot wider; front crate of the stack larger and further forward. Fixed in the first round: light showing through the plank gaps of the handcart, a hovering top crate, yellowish wood, fruit covering the whole crate rim. The preview shows the lantern glass at emission strength 1 so that its own colour is visible. No second human review of the second round, no Studio check.
+
+Remaining differences of the five to the sheet: flat colours with chamfers, no wood grain, no painted edge highlights; the handcart boards show a hard dark seam instead of grain, its front posts are a little heavier than drawn and there are no bolts (the wheel is about 1.75 times the side wall height, chosen so that it looks as large as in the drawing); the sack has softer and fewer folds under the neck and a thicker, smoother rim; the lantern glass is one flat colour without the bright core and halo and its post is plainer; in the crate stack all four crates have braces on every visible side and the piece behind, unclear in the drawing, is read as a narrow crate; the fruits are plain spheres without leaves or stalks.
 
 Budget: at most 3000 triangles per mesh, at most 6000 per prop and at most 4 meshes per prop; the spec `maxTriangles` is set to 6000 after `gv_lib.finalize` (both asserted by `tests/crown-props.test.mjs`).

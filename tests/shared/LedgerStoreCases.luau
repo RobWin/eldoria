@@ -1,5 +1,5 @@
 --!strict
--- Tests for src/server/LedgerStore.luau (issue #12, ADR 0027 slice 3b part A; pure, UNWIRED). Subject: see
+-- Tests for src/server/LedgerStore.luau (issue #12, ADR 0027 slice 3b; pure). Subject: see
 -- ledgerStoreSubject in tests/run.luau.
 type Case = { name: string, run: (any) -> () }
 
@@ -276,39 +276,106 @@ add("wrong deps are found at the start", function(s)
 	end
 end)
 
-add("source guard: pure, and nothing under src/ uses the slice 3b modules yet", function(s)
-	local own: { [string]: boolean } = {
-		["src/shared/Eldoria/ItemLedger.luau"] = true, -- its header names them
-		["src/server/LedgerStore.luau"] = true,
-		["src/server/LedgerGridOps.luau"] = true,
-	}
-	local seen, scanned = 0, 0
-	for _, path in ipairs(s.listAll("src")) do
-		scanned += 1
+local PURE = {
+	"src/shared/Eldoria/ItemLedger.luau",
+	"src/server/LedgerStore.luau",
+	"src/server/LedgerGridOps.luau",
+	"src/shared/Eldoria/InventoryGate.luau",
+	"src/server/EquipmentOwner.luau",
+}
+
+add("source guard: the ledger modules and what stands on them are pure", function(s)
+	for _, path in ipairs(PURE) do
 		local text = s.read(path)
-		if own[path] then
-			seen += 1
-			for _, needle in ipairs({
-				"require(",
-				"game:",
-				"GetService",
-				"DataStore",
-				"Async",
-				"task.",
-				"Instance.new",
-				"math.random",
-				"os.clock",
-				"os.time",
-			}) do
-				expect(not string.find(text, needle, 1, true), path .. " must not contain " .. needle)
-			end
-		else
-			for _, name in ipairs({ "LedgerStore", "LedgerGridOps" }) do
-				expect(not string.find(text, name, 1, true), path .. " names " .. name)
-			end
+		for _, needle in ipairs({
+			"require(",
+			"game:",
+			"GetService",
+			"DataStore",
+			"Async",
+			"task.",
+			"Instance.new",
+			"math.random",
+			"os.clock",
+			"os.time",
+		}) do
+			expect(not string.find(text, needle, 1, true), path .. " must not contain " .. needle)
 		end
 	end
-	expect(seen == 3 and scanned > 50, "scan covered src")
 end)
+
+local function count(text: string, needle: string): number
+	local n, at = 0, 1
+	while true do
+		local from, to = string.find(text, needle, at, true)
+		if from == nil then
+			return n
+		end
+		n, at = n + 1, (to :: number) + 1
+	end
+	return n
+end
+
+add(
+	"source guard: one writable item store - built once, written once, no second place for a piece",
+	function(s)
+		local PORT = "src/server/EldoriaSurvivorCorePort.luau"
+		local GATE = "src/shared/Eldoria/InventoryGate.luau"
+		local STORE = "src/server/LedgerStore.luau"
+		local scanned = 0
+		for _, path in ipairs(s.listAll("src")) do
+			scanned += 1
+			local text = s.read(path)
+			if
+				path ~= PORT
+				and path ~= GATE
+				and path ~= STORE
+				and not string.find(path, "ItemLedger", 1, true)
+			then
+				expect(not string.find(text, "LedgerStore", 1, true), path .. " names LedgerStore")
+			end
+			for _, gone in ipairs({
+				"LedgerShadow",
+				"takeLimbo",
+				"limbo",
+				"takeEntry(player",
+				"gate.restore(",
+			}) do
+				local bags = path == "src/server/GroundBagService.luau"
+					or path == "src/server/EldoriaServer.server.luau"
+				if not (bags and gone == "takeEntry(player") then
+					expect(not string.find(text, gone, 1, true), path .. " contains " .. gone)
+				end
+			end
+		end
+		expect(
+			scanned > 50 and not table.find(s.listAll("src"), "src/server/LedgerShadow.luau"),
+			"scan covered src"
+		)
+
+		local port, gate = s.read(PORT), s.read(GATE)
+		expect(count(port, "store.restore(") == 1, "one creation, in join")
+		expect(
+			count(port, "store.commit(") == 0 and count(port, "store.plan(") == 0,
+			"the Port writes through the gate"
+		)
+		expect(count(gate, "store.commit(") == 1, "one commit")
+		expect(
+			count(gate, "store.restore(") == 0 and count(gate, "store.forget(") == 0,
+			"the gate creates nothing"
+		)
+		-- State per player: the gate has only a cache by record, the owner has none.
+		expect(count(gate, "setmetatable({}") == 1 and count(gate, '__mode = "k"') == 1, "one weak cache")
+		local owner = s.read("src/server/EquipmentOwner.luau")
+		expect(count(owner, "[player] =") == 0 and count(gate, "[player] =") == 0, "no table by player")
+		-- The Port keeps tables by player, none of them an owned item. loadRests is the named exception: what the last
+		-- load could NOT place (overflow, quarantine). It is not owned, nothing reads it as items, the server spills it.
+		expect(count(port, "loadRests[player] = {") == 1, "written by the load only")
+		expect(count(port, "loadRests[player] = nil") == 1, "dropped with the player")
+		-- Only the vendor inventory writes the slot attributes, and with a gate only from a ledger plan.
+		local vendor = s.read("src/shared/SurvivorCore/systems/Inventory.luau")
+		expect(count(vendor, "gate.commit(") == 1, "one commit in the vendor")
+	end
+)
 
 return cases

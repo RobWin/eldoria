@@ -7,6 +7,7 @@ The generator (crown_props.py), the tests (tests/crown-props.test.mjs) and this 
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -14,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crown_kit_layout as LY  # noqa: E402  (bpy-free, read-only)
 
 PREFIX = "env-crown-prop-"
+FRONT_SUFFIX = "; static geometry, no animation, anchored"
 PIVOT = "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)"
 FRONT = "-Y in Blender (+Z in glTF): bed foot, chair seat front, fireplace opening, market stall counter, well gable side faces +/-X"
 
@@ -26,7 +28,64 @@ ITEMS = {
     "barrel": ("Barrel", (2.8, 2.8, 3.1), "Fass", ("barrel", "storage", "market", "outdoor"), ("env-crown-prop-market-stall",)),
     "market-stall": ("Market stall", (10.0, 6.0, 7.8), "Marktstand", ("market", "stall", "trade", "outdoor"), ("env-crown-prop-barrel",)),
     "well": ("Well", (8.0, 8.0, 8.7), "Brunnen", ("well", "village", "water", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
+    "handcart": ("Handcart", (8.0, 4.0, 3.9), "Wagen (Handkarren)", ("cart", "transport", "market", "outdoor"), ("env-crown-prop-crate-stack", "env-crown-prop-grain-sack")),
+    "street-lantern": ("Street lantern", (2.1, 2.1, 10.0), "Laterne (Straße)", ("lantern", "lamp", "light", "street", "outdoor"), ("env-crown-prop-well",)),
+    "crate-stack": ("Crate stack", (5.2, 4.2, 5.0), "Kistenstapel", ("crate", "storage", "market", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
+    "goods-crate": ("Goods crate", (3.0, 3.0, 2.8), "Warenkiste (offen)", ("crate", "fruit", "food", "market", "outdoor"), ("env-crown-prop-market-stall",)),
+    "grain-sack": ("Grain sack", (2.6, 2.2, 2.2), "Sack (Getreide)", ("sack", "grain", "storage", "market"), ("env-crown-prop-market-stall", "env-crown-prop-handcart")),
 }
+
+# front of the five props added after the first seven (FRONT above stays the string of the seven and is not changed)
+FRONTS = {
+    "handcart": "-Y in Blender (+Z in glTF): long side with a wheel; the drawbar and the open bed end point to -X, the closed rear end to +X",
+    "street-lantern": "-Y in Blender (+Z in glTF): square lantern, all four sides are identical",
+    "crate-stack": "-Y in Blender (+Z in glTF): side with the small crate standing in front at the right (+X)",
+    "goods-crate": "-Y in Blender (+Z in glTF): crate side with the brace rising to the right; the rear is identical, no functional front",
+    "grain-sack": "-Y in Blender (+Z in glTF): broad side, pinched foot corners at -X and +X; no functional front",
+}
+
+
+# Roblox Model ids (assets/catalog/roblox-model-ids-crown.md), uploaded 2026-12-27
+MODEL_IDS = {
+    "bed": "92474509391989", "table": "137188061709943", "chair": "70954399715413", "fireplace": "117113786569609",
+    "barrel": "97523117695885", "market-stall": "73308315382660", "well": "120875780891149",
+}
+
+# Status strings written into the specs by crown_props.py build() and compared with the committed specs by --check.
+# "placed" = in the unpublished Vier Reiche draft; no owner approval of the design is implied anywhere.
+APPROVAL = ("candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft (v137, not published); "
+            "no approval of the design is recorded")
+REVIEW_STATUS = ("uploaded 2026-12-27, placed in the Vier Reiche draft v137 (not published), checked on screenshots of a Studio playtest, "
+                 "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
+
+
+# the props without a Roblox id (everything in ITEMS that is not in MODEL_IDS): built only
+APPROVAL_BUILT = "candidate - built, not uploaded, not placed; no approval of the design is recorded"
+REVIEW_STATUS_BUILT = "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour, Neon glass and collision proxies untested)"
+
+
+def uploaded(name):
+    return name in MODEL_IDS
+
+
+def approval(name):
+    return APPROVAL if uploaded(name) else APPROVAL_BUILT
+
+
+def review_status(name):
+    return REVIEW_STATUS if uploaded(name) else REVIEW_STATUS_BUILT
+
+
+def front(name):
+    return FRONTS.get(name, FRONT)
+
+
+def studio_status(name):
+    if not uploaded(name):
+        return STUDIO_STATUS_BUILT
+    return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft v137 (not published); in Studio the vertex colour imports grey: "
+            "set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)")
 
 
 def asset_id(name):
@@ -41,8 +100,22 @@ def fireplace_rect():
     return (cx - w / 2, cy - d / 2, cx + w / 2, cy + d / 2, LY.FLOOR, LY.FLOOR + h)
 
 
-def check():
+def check_specs():
     errs = []
+    root = Path(__file__).resolve().parents[2]
+    for n in ITEMS:
+        f = root / "assets/specs" / f"{asset_id(n)}.json"
+        sp = json.loads(f.read_text(encoding="utf-8"))
+        for label, got, want in (("approval", sp.get("approval"), approval(n)), ("reviewStatus", sp.get("reviewStatus"), review_status(n)),
+                                 ("colour.studioStatus", sp.get("colour", {}).get("studioStatus"), studio_status(n)),
+                                 ("front", sp.get("front"), front(n) + FRONT_SUFFIX)):
+            if got != want:
+                errs.append(f"{f.name}: {label} differs from tools/gen/crown_props_defs.py")
+    return errs
+
+
+def check():
+    errs = check_specs()
     x0, y0, x1, y1, z0, z1 = fireplace_rect()
     mi = LY.MAIN_IN
     if not (mi[0] <= x0 and x1 <= mi[2] and mi[1] <= y0 and y1 <= mi[3]):

@@ -1,0 +1,157 @@
+{
+  "id": "env-crown-prop-handcart",
+  "category": "environment",
+  "description": "Crown handcart: warm orange-wood two-wheeled cart with one short thick drawbar, a long framed bed with recessed side boards and corner posts, open towards the drawbar, and two big eight-spoke wheels with a dark tyre and a light metal hub cap.",
+  "maxTriangles": 6000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "at most 3000 triangles per mesh, 6000 per prop, 4 meshes (docs/CROWN-PROPS.md)",
+  "dimensions": [
+    8.0,
+    4.08,
+    3.941
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the footprint on the floor (x = y = 0, z = 0 is the lowest point); front = -Y in Blender (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF): long side with a wheel; the drawbar and the open bed end point to -X, the closed rear end to +X; static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "cart",
+      "role": "prop",
+      "triangles": 1144,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        8.0,
+        3.16,
+        2.44
+      ]
+    },
+    {
+      "name": "wheels",
+      "role": "prop",
+      "triangles": 2320,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        3.4,
+        4.08,
+        3.4
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crown-prop-handcart-collision.glb",
+    "proxies": [
+      {
+        "name": "COL floor",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side front",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL side back",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL rear",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL drawbar",
+        "module": "cart",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL wheel front",
+        "module": "cart",
+        "fidelity": "Hull",
+        "triangles": 60
+      },
+      {
+        "name": "COL wheel back",
+        "module": "cart",
+        "fidelity": "Hull",
+        "triangles": 60
+      }
+    ],
+    "note": "Box for the bed floor, both side walls, the rear wall and the drawbar (the bed stays open on top and at -X), one 16-gon Hull per wheel; axle and spokes are not separate, the slight lean of the front posts is ignored"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crown-prop-handcart.blend",
+  "generator": "tools/gen/crown_props.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the owner's design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - built, not uploaded, not placed; no approval of the design is recorded",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Notes and review record: docs/CROWN-PROPS.md.",
+  "subcategory": "prop",
+  "realm": "human",
+  "targetSizeStuds": [
+    8.0,
+    4.0,
+    3.9
+  ],
+  "colour": {
+    "method": "flat palette colour per face cell name (tools/gen/crown_props_pal.py registers the `cp ` keys in crown_kit_geo.LIN); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0 (Roblox reads COLOR_0 as sRGB)",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "cp crate",
+      "cp crate light",
+      "cp lamp light",
+      "cp tyre",
+      "cp wheel",
+      "cp wood dark",
+      "cp wood deep"
+    ],
+    "studioStatus": "built, not uploaded, not placed; never opened in Studio (import colour, Neon glass and collision proxies untested)"
+  },
+  "exportVertexColor": true,
+  "group": "props",
+  "reviewStatus": "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+}

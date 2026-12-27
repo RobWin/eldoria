@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-handcart",
+  "summary": "Crown handcart: warm orange-wood two-wheeled cart with one short thick drawbar, a long framed bed with recessed side boards and corner posts, open towards the drawbar, and two big eight-spoke wheels with a dark tyre and a light metal hub cap.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "cart",
+    "crown",
+    "market",
+    "outdoor",
+    "prop",
+    "toy",
+    "transport",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground at a village street or market",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 3,
+    "goesWith": [
+      "env-crown-prop-crate-stack",
+      "env-crown-prop-grain-sack",
+      "env-crown-prop-market-stall"
+    ],
+    "density": {
+      "per100x100": 1
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-handcart.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent, second round): rebuilt closer to the design sheet drawing; the front, side, rear and three-quarter renders were opened and compared with it. Differs from the sheet: no wood grain, no bolts, hard dark plank seams, front posts a little heavier than drawn."
+}

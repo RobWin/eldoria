@@ -1,6 +1,6 @@
 # ADR 0027: Keep every owned item in one ledger
 
-**Status:** Proposed. The direction is the owner's choice (chat, 2026-12-25): player items move straight to the final bookkeeping, and that bookkeeping is the only item authority before saving is enabled. Slices 1 (the pure module) and 2 (the profile envelope holds it) are implemented and tested with Lune only. Slice 3a runs the ledger as a shadow beside the live inventory, in Studio only; it decides nothing. Slice 3b is split: part A (the store and the grid translator) is built and tested with Lune, but unwired; part B, the switch, is open. The running game still uses the old bookkeeping. Saves stay OFF.
+**Status:** Proposed. The direction is the owner's choice (chat, 2026-12-25): player items move straight to the final bookkeeping, and that bookkeeping is the only item authority before saving is enabled. Slices 1 (the pure module) and 2 (the profile envelope holds it) are implemented and tested with Lune only. Slice 3 is implemented: the ledger is the only writable authority for carried and worn items (3b), after a time as a Studio-only shadow (3a, removed). Slice 3b is tested with Lune; its Studio play evidence is still open. Slices 4 and 5 are open. Saves stay OFF.
 
 ## Context
 
@@ -21,7 +21,7 @@ FR-005, FR-112; QR-001 (conserve items), QR-002 (recover), QR-005 (reject unauth
 5. **Rules are injected.** `GridInventory`, `EquipmentCore` and `ItemRules` stay the only owners of their rules. A rule that fails refuses the batch.
 6. **The ledger has no operation keys, no replay list, no journal and no escrow.** These belong to the transaction core.
 
-This amends ADR 0022: from slice 3 on the vendor count ledger is no longer canonical, it becomes a projection. Until then ADR 0022 describes the running game.
+This amends ADR 0022: since slice 3 the vendor count ledger is no longer canonical, it is a projection.
 
 ## What is journaled
 
@@ -53,11 +53,11 @@ Both are new operations with their own rules. A caller must not imitate them wit
 
 | Part | Fate |
 | --- | --- |
-| Vendor `Inventory` | count projection of the ledger from slice 3 |
+| Vendor `Inventory` | count projection of the ledger (slice 3) |
 | `GridInventory` (BB-059) | stays pure geometry |
-| `GridOwner`, `InventoryGate` (BB-059) | projection of the carried entries from slice 3 |
+| `GridOwner`, `InventoryGate` (BB-059) | rules and view of the carried entries, no state (slice 3) |
 | `EquipmentCore` | stays the slot rules |
-| `EquipmentOwner` | projection of the worn entries from slice 3 |
+| `EquipmentOwner` | rules of the worn entries, no state (slice 3) |
 | Settlement operation list | stays until slice 4 folds it into the journal |
 | `ExpeditionStash`, `GroundBagCore` and its service | custody of owned items moves onto the ledger in slice 4; a bag in the world stays session-only (ADR 0021) |
 | `InventorySchema` v2 | only a source for the import of old data |
@@ -70,11 +70,20 @@ Both are new operations with their own rules. A caller must not imitate them wit
 1. The pure ledger with tests. Done.
 2. The profile envelope holds the ledger and imports the old inventory and stash into it. Done, unwired. The profile field is `Items`. A profile with a second item authority (`Inventory`, `EquippedTools`, `Value` or an instance in the camp stash) is refused. A load checks only the structure, so a changed catalog locks nobody out. The import keeps every unit: what does not fit the entry limit stays in one oversized stack, and data the ledger cannot hold unchanged refuses the import. No slot is guessed from the old tool list, and the starter-kit clamp is not applied. Details: [TRANSACTION-SPEC](../evaluation/TRANSACTION-SPEC.md) 7.4.
 3. The live port changes items only through the ledger. This includes the vendor systems that call the vendor inventory directly: crafting, harvesting, combat and quests.
-   - **3a, shadow (done, Studio only, no authority).** `LedgerShadow` (`src/server/LedgerShadow.luau`) keeps an `ItemLedger` record and an independent count map per player beside the live inventory. Both are fed by the observed operations: the vendor inventory (its transaction and its clear), every state write of `EquipmentOwner`, and the hand-over of the load overflow. After each change they are compared with the vendor counts and with the grid, each plus worn pieces, overflow and quarantine. A difference is warned as `[ledger-parity]` and followed by a counted reseed. `Port.replace` is not observed, it ends with a new seed. The shadow decides nothing, saves nothing, and its errors stay inside. It compares totals only: places, slots, `secured`, attributes and stack identity are not shadowed. Goal: evidence about every mutation path before the switch.
-   - **3b, part A, building blocks (done, unwired, Lune only).** Nothing under `src/` requires the two modules, and the game behaves as before.
+   - **3a, shadow (done, removed by 3b).** `LedgerShadow` kept an `ItemLedger` record and an independent count map per player beside the live inventory. Both were fed by the observed operations: the vendor inventory (its transaction and its clear), every state write of `EquipmentOwner`, and the hand-over of the load overflow. After each change they were compared with the vendor counts and with the grid, each plus worn pieces, overflow and quarantine. A difference was warned as `[ledger-parity]` and followed by a counted reseed. It compared totals only: places, slots, `secured`, attributes and stack identity were not shadowed.
+   - **3b, part A, building blocks (done).**
      - `LedgerStore` (`src/server/LedgerStore.luau`) holds one frozen record per player. `plan` answers a token bound to the player, the generation of the player and the record table. `commit` needs all three, otherwise it refuses and changes nothing. A forget and a restore raise the generation.
      - `LedgerGridOps` (`src/server/LedgerGridOps.luau`) turns the next carried grid into one batch. The caller must declare what it did: all units created and all units destroyed per item (gross, not the difference) and every transfer by id: equip, unequip into a named cell, or the removal of a worn piece that does not pass the grid. Units or ids that the declaration does not explain refuse the change. A piece that is put on or taken off keeps its entry. The flat extra fields of a grid stack and the attributes of an entry convert both ways; a value the ledger cannot hold refuses.
-   - **3b, part B, switch.** Open. It needs clean summaries from Studio play and a measurement of the cost in the engine first.
+   - **3b, part B, switch (done in code, Lune only; the Studio play evidence is still open).** The ledger is the only writable authority for carried and worn items. The stash, the weapon records and the bags follow in slice 4. Nothing is saved.
+     - Evidence before the switch. The shadow of 3a in Studio play: 329 player summaries, 0 mismatches, 0 errors, 0 `[ledger-parity]` warnings. Cost in Studio (Edit mode) of `LedgerStore` plan plus commit, a grant into the carried grid, p95 at 10/30/60/300/1023 entries: 0.18/0.31/0.34/0.94/2.71 ms.
+     - `InventoryGate` holds no state. It derives grid, totals and worn pieces from the record and turns every change into one batch. The vendor slots, the weight and the hotbar are a projection.
+     - Order of every change: plan, write the projection, commit, then the events, without a yield in between. After any failure `Inventory.reproject` rebuilds the slots from the ledger. There is no rollback of the ledger.
+     - A craft, a basket and an equip with a swap are one batch each. `EquipmentOwner` holds no state, and there is no list of pieces in limbo any more.
+     - The Port owns the life of a record. `Port.replace` creates it, `Port.forget` ends it for good. Without a record every read is empty and every write refuses. A late `Port.replace` answers nil.
+     - `Port.replace` is a full reseed in steps, not one batch: clear, add, then the worn pieces leave. Units are conserved at every step.
+     - The Port keeps the overflow and quarantine of the last load (`loadRests`). These are leftovers to hand on, not owned items.
+     - Instance ids are a GUID of the server plus a counter.
+     - `LedgerShadow` is deleted. In Studio the Port compares the slots with the ledger after each changing call, warns `[ledger-parity]` and repairs the slots.
 4. Stash, weapon records, ground bags and the loss of a run move onto the ledger.
 5. ProfileStore persistence, the fault matrix, Studio tests approved by the owner. Only then are saves turned on.
 
@@ -89,13 +98,13 @@ No slice may leave two writable item authorities behind.
 ## Consequences and limits
 
 - At most 1024 entries, 16 operations per batch by default and 256 for a live change, 1,000,000,000 units per item and 1,310,720 JSON characters per record. The size is half of what the profile limit leaves beside the transaction section. 1024 entries without attributes always fit; attributes share the rest.
-- The caller supplies ids. The ledger refuses an id that is present or was used earlier in the same batch. It cannot know an id that was consumed long ago, so the id source of slice 3 must never repeat one.
+- The caller supplies ids. The ledger refuses an id that is present or was used earlier in the same batch. It cannot know an id that was consumed long ago, so the id source must never repeat one.
 - The ledger does not check who asks, distance, rate or the revision a client saw. The port does.
 - The hash of a transaction binds counts, not instance ids. Before repair or enchant is journaled, its terms must name the entry.
 - A stash that is already overfull stays legal and can only shrink, like the overflow of the camp record.
-- Every batch copies and checks the whole record. The cost was not measured in the engine. Part B of slice 3b must measure it before looting uses it. The tests print timings for 30, 60, 300 and 1024 entries, but only from Lune.
+- Every batch copies and checks the whole record. The engine measurement of slice 3b covers plan and commit of the store, not the whole way through the grid and the slots. The tests print that way too, but only from Lune.
 - The translator sees units, not reasons. Units that were destroyed and created inside one surviving stack cannot be seen in the grid. It accepts them up to what the surviving stacks can hide.
 
 ## Verification
 
-`tests/shared/ItemLedgerCases.luau` runs with the real `GridInventory`, `EquipmentCore`, `ItemRules`, item catalog and transaction core: every operation, refusals that leave the input unchanged, a seeded conservation test, limits, garbage input and a guard that nothing under `src/` except the Studio shadow and the two unwired modules of slice 3b names the module. `tests/shared/LedgerStoreCases.luau` and `tests/shared/LedgerGridOpsCases.luau` cover slice 3b part A: seeded play over the real gate, grants, vendor inventory, crafting and `EquipmentOwner`, where every step must give exactly the next grid and the worn pieces; refusals; stale, forgotten and restored plans; and a guard that nothing under `src/` uses the two modules. `tests/shared/PortBehaviourCases.luau` covers slice 3a on the real port with fakes: seeded random play without a difference, a change that bypasses the observers is found, and a missing, raising or yielding shadow leaves every answer and the final state unchanged. `tests/shared/ProfileEnvelopeCases.luau` covers slice 2 with the real ledger: refusals, a seeded import without loss, id collisions, limits and the size of a full profile. No Studio run, no save and no fault injection.
+`tests/shared/ItemLedgerCases.luau` runs with the real `GridInventory`, `EquipmentCore`, `ItemRules`, item catalog and transaction core: every operation, refusals that leave the input unchanged, a seeded conservation test, limits, garbage input and a guard that only the store, the translator, the gate and the Port name the module. `tests/shared/LedgerStoreCases.luau` and `tests/shared/LedgerGridOpsCases.luau` cover the store and the translator: seeded play on the real grid; refusals; stale, forgotten and restored plans; and guards that there is one creation, one commit and no second place for an item. `tests/shared/PortBehaviourCases.luau` covers the switch on the real Port with fakes: a recorded play whose answers, counts, cells and worn pieces are equal before and after the switch; faults in the plan, the commit and the slot writes for every change; the life of a record with the real vendor setup of a player; every item in every slot; and the largest batches (61 of 256 operations). `tests/shared/ProfileEnvelopeCases.luau` covers slice 2 with the real ledger: refusals, a seeded import without loss, id collisions, limits and the size of a full profile. No Studio run of slice 3b and no save.

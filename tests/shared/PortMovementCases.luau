@@ -37,6 +37,7 @@ local ELDORIA = {
 	"GridInventory",
 	"GridOwner",
 	"InventoryGate",
+	"ItemLedger",
 	"InventoryGrants",
 	"InventoryProtocol",
 	"EnemyAttackProfiles",
@@ -341,7 +342,9 @@ local function harness(s: any, opts: any?): any
 	for key, module in pairs(vendor) do
 		map["SurvivorCore/" .. key] = module
 	end
-	map["ServerScriptService/EquipmentOwner"] = load("src/server/EquipmentOwner.luau")
+	for _, name in ipairs({ "EquipmentOwner", "LedgerStore", "LedgerGridOps", "ItemRules" }) do
+		map["ServerScriptService/" .. name] = load("src/server/" .. name .. ".luau")
+	end
 	map["ServerScriptService/HandTools"] = load("src/server/HandTools.luau")
 	map["ServerScriptService/EquipmentVisuals"] = {
 		start = function(): any
@@ -2964,6 +2967,82 @@ local cases: { Case } = {
 			zero.startChain()
 			zero.port.buildStage(player, "campfire")
 			expect(#zero.payouts == 0, "no payout without quests events")
+		end,
+	},
+	{
+		name = "site quest: four bandits of the torfestung complete it once; other sites, enemies and players do not count",
+		run = function(s)
+			local h = harness(s, { realQuests = true })
+			local player = s.fakes.newPlayer("raider")
+			h.port.siteEnemyDefeated(player, "torfestung", "Bandit") -- before the start: ignored, no error
+			local seen: { [string]: number } = {}
+			h.startChain()
+			h.vendor["systems/Progression"].onProgress(
+				function(who: any, kind: string, target: string?, n: number)
+					local key = who.Name .. ":" .. kind .. ":" .. tostring(target)
+					seen[key] = (seen[key] or 0) + n
+				end
+			)
+			h.players:join(player)
+			local other = s.fakes.newPlayer("other")
+			h.players:join(other)
+			local quests = h.vendor["systems/Quests"]
+			local bridge = h.vendor["foundation/EventBridge"]
+			-- One death as in the game: the vendor counts the kill, EldoriaServer reports the site.
+			local function defeat(who: any, site: any, template: string)
+				bridge.fire("mob:died", who, { mobType = template })
+				h.port.siteEnemyDefeated(who, site, template)
+			end
+			local function paid(): number
+				local n = 0
+				for _, line in ipairs(h.payouts) do
+					n += if line == "torfestung:paid" or line == "torfestung:partial" then 1 else 0
+				end
+				return n
+			end
+			expect(quests.isActive(player, "torfestung"), "auto-started")
+			for _ = 1, 5 do
+				defeat(player, nil, "Bandit")
+				defeat(player, "Torfestung", "Bandit")
+				defeat(player, "elsewhere", "Bandit")
+				defeat(player, "torfestung", "Wolf")
+			end
+			expect(seen["raider:clear:torfestung"] == nil, "nothing of this counts")
+			for _ = 1, 3 do
+				defeat(player, "torfestung", "Bandit")
+			end
+			defeat(other, "torfestung", "Bandit")
+			expect(not quests.isCompleted(player, "torfestung") and paid() == 0, "three are not enough")
+			defeat(player, "torfestung", "Bandit")
+			expect(quests.isCompleted(player, "torfestung") and paid() == 1, "the fourth completes it")
+			expect(not quests.isCompleted(other, "torfestung"), "progress is per player")
+			for _ = 1, 5 do
+				defeat(player, "torfestung", "Bandit")
+			end
+			expect(paid() == 1, "paid once: " .. table.concat(h.payouts, ","))
+			expect(seen["raider:clear:torfestung"] == 9, "one per bandit of the site")
+			-- 15 bandits elsewhere and 9 here: every death is one kill, never two.
+			expect(seen["raider:kill:Bandit"] == 24, "kills, got " .. tostring(seen["raider:kill:Bandit"]))
+		end,
+	},
+	{
+		name = "site quest: the enemy death reports its site guarded, before the corpse is marked Dead",
+		run = function(s)
+			local server = s.read("src/server/EldoriaServer.server.luau")
+			local call = string.find(
+				server,
+				"if post and post%.site then%s+local okSite, siteErr =%s+pcall%(SurvivorCorePort%.siteEnemyDefeated, killer, post%.site, config%.Template%)"
+			)
+			local dead = string.find(server, 'model:SetAttribute("Dead", true)', 1, true)
+			local killer =
+				string.find(server, "local killer = killerId and Players:GetPlayerByUserId", 1, true)
+			expect(call ~= nil and dead ~= nil and killer ~= nil, "the call is there, in a pcall")
+			expect(
+				(killer :: number) < (call :: number) and (call :: number) < (dead :: number),
+				"inside the death handler"
+			)
+			local _, count = string.gsub(server, "siteEnemyDefeated", "")
+			expect(count == 1, "one call site")
 		end,
 	},
 }
