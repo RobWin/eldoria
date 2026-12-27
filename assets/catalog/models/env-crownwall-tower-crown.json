@@ -13,6 +13,12 @@
     "modular",
     "tower"
   ],
-  "ids": [],
-  "notes": "Pivot: centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (tower-roof: the top of the crown); stack at multiples of 16 studs with the yaw of the base. Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121278465452980",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: centre of the 16 x 16 cell, z = 0 is the top of the own floor slab (tower-roof: the top of the crown); stack at multiples of 16 studs with the yaw of the base. Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Uploaded 2026-12-27 (moderation Approved); not yet placed or tested in Studio. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md."
 }

@@ -19,3 +19,16 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crown-watchtower-top | 124923720992064 |
 | env-crown-watchtower-yard | 106377449866331 |
 | env-crown-watchtower-door | 138416260148182 |
+
+## Castle modules (uploaded 2026-12-27, moderation Approved; not yet placed)
+
+| Module | Asset id |
+| --- | --- |
+| env-crownwall-wall | 76627094273104 |
+| env-crownwall-corner | 76229370948156 |
+| env-crownwall-gate | 109552535963752 |
+| env-crownwall-stair | 135120439331268 |
+| env-crownwall-tower-base | 131776719458081 |
+| env-crownwall-tower-mid | 107484724777992 |
+| env-crownwall-tower-crown | 121278465452980 |
+| env-crownwall-tower-roof | 85272304693235 |
