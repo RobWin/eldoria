@@ -558,5 +558,37 @@
    ],
    "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
   }
+ },
+ "enemy-orc-warrior-v1": {
+  "design": {
+   "file": "enemy-sheets/ork-krieger-a.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    420,
+    80,
+    1116,
+    330
+   ],
+   "caption": "Ork-Krieger (R15), Rundumansicht"
+  }
+ },
+ "enemy-skeleton-warrior-v1": {
+  "design": {
+   "file": "enemy-sheets/skelettkrieger.webp",
+   "sheetSize": [
+    1536,
+    1024
+   ],
+   "crop": [
+    474,
+    30,
+    1282,
+    340
+   ],
+   "caption": "Skelettkrieger, Basis-Variante"
+  }
  }
 }

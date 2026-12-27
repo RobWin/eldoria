@@ -459,3 +459,17 @@ Uploaded 2026-12-27. Two assets, both loaded by `FigureLibrary` (`ROBELIOR_BASE_
 | Robelior human m knight (29 MeshParts) | Model | 120238810024187 | Approved | `b5d9398fb70a6cafe811fefb0d938c4238fcc8a7e76ecfe75e0cb587e7d5f8a9` |
 
 Names and sizes checked against the manifests in a local Studio place. Not yet verified in game.
+
+## Enemy models v1 (2026-12-28)
+
+Static multi-mesh Models with vertex colours (Open Cloud upload, all moderation Approved). Exporter: `tools/gen/characters/export_enemy_glb.py` at commit 99e17bc6. No joints or animation yet.
+
+| Preset | Model id | GLB sha256 (first 16) |
+| --- | --- | --- |
+| orc_warrior_common | 101740304507239 | 33cca745b533b77e |
+| orc_warrior_rare | 97349662982492 | 49ffb3d9653a0016 |
+| orc_raider_light | 138826422996702 | ee5b0e23ba6526e2 |
+| skeleton_warrior_common | 71987929023874 | 62a92c83d1176732 |
+| skeleton_warrior_uncommon | 132746075766364 | a0a05fde5f495890 |
+| skeleton_warrior_rare | 130906289356708 | 99a3a47be0db87f9 |
+| skeleton_warrior_legendary | 94095695732453 | 3cb6f9e08e8697ed |
