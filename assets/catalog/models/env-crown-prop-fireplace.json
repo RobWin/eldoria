@@ -16,7 +16,13 @@
     "toy",
     "village"
   ],
-  "ids": [],
+  "ids": [
+    {
+      "type": "Model",
+      "id": "117113786569609",
+      "state": "current"
+    }
+  ],
   "placement": {
     "ground": "flat floor against a back wall",
     "maxSlopeDeg": 3,
@@ -29,5 +35,10 @@
       "env-crown-prop-bed"
     ]
   },
-  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-fireplace.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: wide and low, 8.4 x 4 x 7.2 (footprint x -0.7..7.7, y 12..16, top z 7.7 in the townhouse main room), one row of flat wide base slabs and one row of flat wide mantel slabs, lower two-tier chimney, taller arch opening (spring 2.5, rise 1.0, width 4.0) with larger flames still only in the meshes fire and fire-glow (no baked AO); collision 8.4 x 4 x 5.1 and 5.2 x 3.2 x 2.1. Built 8.36 x 3.98 x 7.18 studs, 3981 triangles. Differs from the sheet: flames are faceted red tongues instead of a soft painted fire, blocks are still larger than the sheet's and have no per-block colour noise, the slabs are chamfered boxes. Built only: not uploaded, not placed, not walk-tested."
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-fireplace.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Review 2026-12-27 (building agent Claude, final pass): the front, side, rear and three-quarter renders and the compare image of this prop were opened and compared with the design sheet crop. Earlier records in this file that claimed views were opened are superseded by this one. Change in this pass: wide and low, 8.4 x 4 x 7.2 (footprint x -0.7..7.7, y 12..16, top z 7.7 in the townhouse main room), one row of flat wide base slabs and one row of flat wide mantel slabs, lower two-tier chimney, taller arch opening (spring 2.5, rise 1.0, width 4.0) with larger flames still only in the meshes fire and fire-glow (no baked AO); collision 8.4 x 4 x 5.1 and 5.2 x 3.2 x 2.1. Built 8.36 x 3.98 x 7.18 studs, 3981 triangles. Differs from the sheet: flames are faceted red tongues instead of a soft painted fire, blocks are still larger than the sheet's and have no per-block colour noise, the slabs are chamfered boxes. Uploaded 2026-12-27 by the owner account 12232298137 (Model id 117113786569609, moderation Approved). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published), village_muehlfurt.Props: inside town house b32_env-crown-townhouse: house-local (3.5, -13.9), yaw 180, with a PointLight (colour 255,170,90, range 26, brightness 1.6). Studio coordinates are relative to the house pivot with the door side at +Z, so z = -plan_y of the Blender plan frame (+y north). No approval of the design is recorded. In the place: MeshPart.Color white, fire-glow Neon orange (255,140,40); collision is hand-set invisible stand-in Parts, not the spec collision proxies (the uploaded asset has no collision; the collision GLB was not uploaded). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (a walk test with hand-built stand-in parts was done earlier in a blank local Studio place only). Effect on b32 loot untested. Not published.",
+  "placed": {
+    "place": "Vier Reiche 76842038277632 (draft v137, not published), village_muehlfurt.Props",
+    "date": "2026-12-27",
+    "evidence": "Placed as one of the models p067..p073; inside town house b32_env-crown-townhouse: house-local (3.5, -13.9), yaw 180, with a PointLight (colour 255,170,90, range 26, brightness 1.6). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche; collision is hand-set invisible stand-in Parts; effect on b32 loot untested."
+  }
 }

@@ -21,10 +21,10 @@ local function entries(rules: any): { any }
 	return list
 end
 
-add("Human has the uploaded asset and the target height", function(ctx)
+add("Human has the uploaded asset and no per-version height", function(ctx)
 	local row = ctx.rules.get("Human")
 	assert(row.assetId == 138255623344970, "asset id")
-	assert(row.heightStuds == 6.3262, "height")
+	assert(row.heightStuds == nil, "no stored height")
 	assert(
 		ctx.rules.get("Elf") == nil and ctx.rules.get("Dwarf") == nil and ctx.rules.get("Orc") == nil,
 		"only Human"
@@ -55,18 +55,77 @@ add("validateParts rejects missing, duplicate, extra and non-mesh parts", functi
 	assert(not rules.validateParts(nil) and not rules.validateParts({}), "empty")
 end)
 
-add("scaleFor gives the imported 0.28 figure about 3.57 and rejects bad numbers", function(ctx)
+add("validateParts accepts splits <base>__N (N 2 to 4), each once, and rejects bad ones", function(ctx)
 	local rules = ctx.rules
-	local measured = 6.3262 / 3.5714
-	local scale = rules.scaleFor(6.3262, measured)
-	assert(scale and math.abs(scale - 3.5714) < 1e-6, "scale")
-	for _, bad in { 0, -1, 0 / 0, math.huge } do
-		assert(rules.scaleFor(6.3262, bad) == nil, "measured " .. tostring(bad))
-		assert(rules.scaleFor(bad, 2) == nil, "height " .. tostring(bad))
+	local function with(...: string)
+		local list = entries(rules)
+		for _, name in { ... } do
+			table.insert(list, { name = name, isMeshPart = true })
+		end
+		return list
 	end
-	assert(rules.scaleFor(6.3262, 1e-9) == nil, "scale far too big")
-	assert(rules.scaleFor(0.001, 100) == nil, "scale far too small")
-	assert(rules.scaleFor("x", 2) == nil, "type")
+	assert(rules.validateParts(with("Head__2")), "Head__2")
+	assert(rules.validateParts(with("Head__2", "Head__3", "Head__4", "LeftHand__2")), "several")
+	for _, bad in
+		{ "Head__1", "Head__5", "Head__02", "Head__", "Head__x", "Hat__2", "Head_2", "__2", "Head__2__2" }
+	do
+		assert(not rules.validateParts(with(bad)), "rejected " .. bad)
+	end
+	assert(not rules.validateParts(with("Head__2", "Head__2")), "duplicate split")
+	local noBase = with("Head__2")
+	table.remove(noBase, 1) -- Head itself
+	assert(not rules.validateParts(noBase), "split without base")
+	local plain = with("Head__2")
+	plain[16].isMeshPart = false
+	assert(not rules.validateParts(plain), "split not a MeshPart")
+end)
+
+add("expectedCount accepts only integers from 15 to 60", function(ctx)
+	local rules = ctx.rules
+	assert(
+		rules.expectedCount(15) == 15 and rules.expectedCount(16) == 16 and rules.expectedCount(60) == 60,
+		"ok"
+	)
+	local badValues: { any } = { 14, 61, 15.5, 0 / 0, math.huge, "16", true }
+	for _, bad in badValues do
+		assert(rules.expectedCount(bad) == nil, "bad " .. tostring(bad))
+	end
+	assert(rules.expectedCount(nil) == nil, "missing")
+end)
+
+local function measure(height: number, left: number, right: number, headY: number?): any
+	return {
+		height = height,
+		headY = headY or height * 0.8,
+		footY = height * 0.05,
+		leftFootX = left,
+		rightFootX = right,
+	}
+end
+
+add("fit picks the import factor that gives 4 to 9 studs", function(ctx)
+	local rules = ctx.rules
+	local v2 = rules.fit(measure(6.3262 * 0.28, -0.163, 0.163))
+	assert(v2 and math.abs(v2.scale - 1 / 0.28) < 1e-9 and v2.rotate == false, "v2 at 0.28")
+	local v3 = rules.fit(measure(6.3797 * 0.28, -0.163, 0.163))
+	assert(v3 and math.abs(v3.scale * 6.3797 * 0.28 - 6.3797) < 1e-9, "v3 at 0.28")
+	local unit = rules.fit(measure(6.3262, -0.5, 0.5))
+	assert(unit and unit.scale == 1, "import at scale 1")
+	for _, bad in { 0, -1, 0 / 0, math.huge, 3.9, 9.1, 1.0, 20, 1e-9 } do
+		assert(rules.fit(measure(bad, -0.2, 0.2)) == nil, "height " .. tostring(bad))
+	end
+	assert(rules.fit(nil) == nil and rules.fit({}) == nil, "no measurement")
+end)
+
+add("fit: foot order decides the turn, sideways and lying figures are rejected", function(ctx)
+	local rules = ctx.rules
+	local turned = rules.fit(measure(6, 0.163, -0.163))
+	assert(turned and turned.rotate == true, "left foot at +x: turn")
+	assert(rules.fit(measure(6, 0.005, -0.005)) == nil, "sideways")
+	assert(rules.fit(measure(6, 0.01, 0)) == nil, "exactly the epsilon is sideways")
+	assert(rules.fit(measure(6, -0.011, 0)) ~= nil, "just beyond the epsilon")
+	assert(rules.fit(measure(6, -0.2, 0.2, 6 * 0.05 + 2.99)) == nil, "head below half the height")
+	assert(rules.fit(measure(6, -0.2, 0.2, 6 * 0.05 + 3)) ~= nil, "head at half the height")
 end)
 
 add("server hook: publisher is started in a pcall, the script keeps running", function(ctx)

@@ -124,6 +124,7 @@ function RealmEnemies.roster(
 			enemy.post = {
 				group = index,
 				index = n, -- its duty follows from it (EnemyHost)
+				site = camp.guard, -- GuardSite, for site quests (Port.siteEnemyDefeated); nil without one
 				x = camp.x,
 				y = camp.y,
 				z = camp.z,

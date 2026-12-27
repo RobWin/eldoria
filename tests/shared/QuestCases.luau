@@ -581,6 +581,36 @@ local cases: { Case } = {
 			assert(rows[1].objectives[1].label == "Build Campfire", rows[1].objectives[1].label)
 		end,
 	},
+	{
+		name = "QC clear objective: only a listed site passes; the torfestung quest needs four bandits and pays items",
+		run = function(ctx)
+			local function with(kind: string, target: string): string?
+				local def = valid()
+				def.objectives = { { type = kind, target = target, count = 4 } }
+				return rejectReason(ctx, def)
+			end
+			assert(with("clear", "torfestung") == nil, "listed site")
+			for _, target in ipairs({ "Torfestung", "Bandit", "elsewhere" }) do
+				assert(startsWith(with("clear", target), "unknown-objective-target"), target)
+			end
+			assert(startsWith(with("kill", "torfestung"), "unknown-objective-target"), "kind")
+			local vocab = ctx.adapter.counterVocabulary(ctx.items, ctx.recipes, ctx.adapter.ENEMY_TEMPLATES)
+			assert(vocab.clears_total and vocab.clears_torfestung, "clear counters")
+			local clear: any = ctx.adapter.clearTarget
+			assert(clear("torfestung", "Bandit") == "torfestung", "bandit of the site")
+			assert(clear("torfestung", "Wolf") == nil and clear("torfestung", nil) == nil, "other enemy")
+			assert(clear("elsewhere", "Bandit") == nil and clear("elsewhere", nil) == nil, "other site")
+			assert(clear(nil, "Bandit") == nil and clear(5, "Bandit") == nil, "no site")
+			for site, template in pairs(ctx.adapter.CLEAR_SITES) do
+				assert(table.find(ctx.adapter.ENEMY_TEMPLATES, template), site .. " template")
+			end
+			local def = ctx.quests.get(ctx.quests.Defs, "torfestung")
+			assert(#def.objectives == 1 and def.objectives[1].type == "clear", "one clear objective")
+			assert(def.objectives[1].target == "torfestung" and def.objectives[1].count == 4, "four")
+			assert(ctx.quests.rewardText(def.rewards) == "2x Healing Salve, 3x Iron Ore", "reward")
+			assert(string.find(def.description, "Vier Reiche", 1, true), "says where")
+		end,
+	},
 }
 
 return cases

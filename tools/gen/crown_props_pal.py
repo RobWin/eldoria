@@ -29,11 +29,17 @@ PROPS_PAL = {
     "cp iron": "#565E7C", "cp gold": "#F2B72E", "cp gold bright": "#FFD23A", "cp rope": "#B68E52", "cp water": "#1F3860",
     # fire
     "cp fire": "#FF8A1F", "cp fire yellow": "#FFD540", "cp fire red": "#E5481B", "cp coal": "#2A1B15", "cp hearth in": "#A04D1E",
+    # handcart wheels, lantern metal (warm grey-brown), crate panels, sack cloth and grain, fruit
+    "cp wheel": "#A8622C", "cp tyre": "#6B5148", "cp lamp": "#84614F", "cp lamp light": "#A38C94", "cp lamp warm": "#8A5030",
+    "cp crate": "#D07A38", "cp crate light": "#E48F4B", "cp crate in": "#A0592B", "cp sack": "#F6BC80", "cp grain": "#D9962F",
+    "cp fruit red": "#EC4327", "cp fruit orange": "#F8782B", "cp fruit yellow": "#FBC22C", "cp fruit lime": "#D8D22E",
 }
 
 for _k, _h in PROPS_PAL.items():
     KG.PAL.setdefault(_k, _h)
     KG.LIN[_k] = tuple(KG.s2l(c) for c in KG._rgb(_h))
     EG.CELL.setdefault(_k, len(EG.CELL))
+
+KG.GLOW_HEX.setdefault("lantern", "#FFAE2B")        # Neon glass of the street lantern (more orange than "amber")
 
 FLAT_MATERIAL = KG.FLAT_MATERIAL

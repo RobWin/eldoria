@@ -1,0 +1,30 @@
+{
+  "id": "env-crown-prop-grain-sack",
+  "summary": "Crown grain sack: squat plump light tan cloth sack, widest near the foot, with a pinched folded neck, a thick rolled rim, golden grain inside and two pinched corners at the foot.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "grain",
+    "market",
+    "prop",
+    "sack",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground or floor",
+    "maxSlopeDeg": 10,
+    "clearanceStuds": 0.5,
+    "goesWith": [
+      "env-crown-prop-market-stall",
+      "env-crown-prop-handcart",
+      "env-crown-prop-crate-stack"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-grain-sack.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent, second round): rebuilt closer to the design sheet drawing; the front, side, rear and three-quarter renders were opened and compared with it. Differs from the sheet: softer and fewer folds, thicker and smoother rim; not a loot container."
+}

@@ -1,0 +1,33 @@
+{
+  "id": "env-crown-prop-street-lantern",
+  "summary": "Crown street lantern: square warm grey-brown metal street lamp with a stepped foot, a chamfered post with a collar, a wide flared glowing orange-yellow glass (separate Neon mesh) between four corner bars, a hipped roof and a ball on top.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "lamp",
+    "lantern",
+    "light",
+    "outdoor",
+    "prop",
+    "street",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat ground beside a street or square",
+    "maxSlopeDeg": 5,
+    "clearanceStuds": 2,
+    "goesWith": [
+      "env-crown-prop-well",
+      "env-crown-prop-market-stall"
+    ],
+    "density": {
+      "per100x100": 4
+    }
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-street-lantern.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent, second round): rebuilt closer to the design sheet drawing; the front, side, rear and three-quarter renders were opened and compared with it. Differs from the sheet: flat glass colour without bright core and halo, plainer post; the glass is the Neon mesh lantern-glow, no light source included."
+}
