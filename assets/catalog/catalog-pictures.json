@@ -558,5 +558,21 @@
    ],
    "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
   }
+ },
+ "env-crown-prop-shelf": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    830,
+    745,
+    895,
+    815
+   ],
+   "caption": "Crownguard-Menschen, Regal (Beispiel)"
+  }
  }
 }

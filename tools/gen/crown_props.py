@@ -44,6 +44,7 @@ DESC = {
     "crate-stack": "Crown crate stack: four closed warm-wood crates with light frames, darker recessed panels and diagonal braces: a big one, a somewhat smaller one in front, a small one on top and a narrow one behind",
     "goods-crate": "Crown goods crate: open warm-wood crate with a thick light rim, corner posts, dark recessed panels and one broad diagonal brace per side, heaped with eleven red, orange and yellow fruits",
     "grain-sack": "Crown grain sack: squat plump light tan cloth sack, widest near the foot, with a pinched folded neck, a thick rolled rim, golden grain inside and two pinched corners at the foot",
+    "shelf": "Crown shelf: low open warm-wood shelf with a thick top board, two shelf boards, dark back, full-height side panels between square posts, and three coloured bottles, a flask and a bowl as goods",
 }
 
 
@@ -128,6 +129,7 @@ PLACEMENT = {
     "crate-stack": {"ground": "flat ground or floor", "maxSlopeDeg": 5, "clearanceStuds": 1, "goesWith": ["env-crown-prop-barrel", "env-crown-prop-market-stall", "env-crown-prop-handcart"], "density": {"per100x100": 2}},
     "goods-crate": {"ground": "flat ground or floor", "maxSlopeDeg": 5, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-crate-stack"]},
     "grain-sack": {"ground": "flat ground or floor", "maxSlopeDeg": 10, "clearanceStuds": 0.5, "goesWith": ["env-crown-prop-market-stall", "env-crown-prop-handcart", "env-crown-prop-crate-stack"]},
+    "shelf": {"ground": "flat floor indoors against a wall", "maxSlopeDeg": 3, "clearanceStuds": 1.5, "goesWith": ["env-crown-prop-table"]},
 }
 
 

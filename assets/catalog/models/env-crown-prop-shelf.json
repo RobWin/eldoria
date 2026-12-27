@@ -1,0 +1,28 @@
+{
+  "id": "env-crown-prop-shelf",
+  "summary": "Crown shelf: low open warm-wood shelf with a thick top board, two shelf boards, dark back, full-height side panels between square posts, and three coloured bottles, a flask and a bowl as goods.",
+  "category": "prop",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "furniture",
+    "interior",
+    "prop",
+    "shelf",
+    "storage",
+    "toy",
+    "village"
+  ],
+  "ids": [],
+  "placement": {
+    "ground": "flat floor indoors against a wall",
+    "maxSlopeDeg": 3,
+    "clearanceStuds": 1.5,
+    "goesWith": [
+      "env-crown-prop-table"
+    ]
+  },
+  "notes": "Pivot, front and collision: assets/specs/env-crown-prop-shelf.json. Notes: docs/CROWN-PROPS.md (intended replacement for older furniture and town kit items once the owner approves; nothing removed). Built only: not uploaded, not placed. No approval of the design is recorded. Review 2026-12-27 (building agent): the front, side, rear and three-quarter renders and the compare image with the sheet drawing were opened. Differs from the sheet: flat shading with chamfers instead of painted soft shapes and no wood grain; the posts are chunkier than drawn, the bottles are simpler faceted flasks with plain caps, no small block on the top board."
+}

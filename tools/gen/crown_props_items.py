@@ -513,6 +513,39 @@ def make_grain_sack():
     return [p], dict(hull=[("body", pts)], note="one Hull proxy (12-gon rings, the neck is filled); the pinched corners at the foot do not collide; not a loot container")
 
 
+# ================================================================ interior shelves: shelf, bookcase, barrel rack, bench
+def bottle(p, x, y, z, r, h, cell):
+    """Flask (radius r, height h): round body, narrow neck and a light cork cap."""
+    n = 0.3 * r
+    rev(p, [(0.0, 0.0), (0.85 * r, 0.0), (r, 0.07 * h), (r, 0.4 * h), (0.45 * r, 0.58 * h), (n, 0.64 * h), (n, 0.9 * h), (0.0, 0.9 * h)], 20, cell, m=Tr(x, y, z))
+    rev(p, [(0.0, 0.9 * h), (1.3 * n, 0.9 * h), (1.3 * n, h), (0.0, h)], 12, "cp wood light", m=Tr(x, y, z))
+
+
+def make_shelf():
+    """3.4 x 1.5 x 3.8 studs: low open shelf with a thick top board, two shelf boards, a dark back, full-height side panels between square front and back posts with a notch under them,
+    and three bottles, a green flask and a bowl as goods. Meshes: shelf (wood) and goods."""
+    rng = random.Random(41)
+    p = CP("shelf", seed=41)
+    g = CP("goods", seed=42)
+    bb(p, -1.7, 1.7, -0.75, 0.75, 3.3, 3.8, "cp wood light", 0.1, jit(rng, 0.98, 1.02))                                  # thick top board with a small overhang
+    for sx in (-1, 1):
+        xa, xb = (1.3, 1.62) if sx > 0 else (-1.62, -1.3)
+        bb(p, xa, xb, -0.62, 0.62, 0.55, 3.32, "cp wood dark", 0.05, jit(rng, 0.95, 1.0))                                # side panel, sits between the posts
+        for y0, y1 in ((-0.7, -0.38), (0.38, 0.7)):
+            bb(p, xa - 0.04 if sx < 0 else xa - 0.1, xb + 0.1 if sx < 0 else xb + 0.04, y0, y1, 0.0, 3.3, "cp wood", 0.08, jit(rng, 0.94, 1.0))    # square posts down to the floor
+    bb(p, -1.3, 1.3, 0.5, 0.68, 0.55, 3.32, "cp wood deep", 0.03)                                                       # dark back
+    for z0, z1 in ((0.55, 0.85), (1.95, 2.25)):
+        bb(p, -1.32, 1.32, -0.66, 0.56, z0, z1, "cp wood light", 0.06, jit(rng, 0.97, 1.03))                             # shelf boards
+    gl = ("cp glass green", "cp glass yellow", "cp glass blue")
+    for x, c, r, h in ((-0.8, gl[0], 0.34, 0.8), (0.0, gl[1], 0.3, 0.72), (0.8, gl[2], 0.3, 0.7)):
+        bottle(g, x, 0.0, 2.25, r, h, c)                                                                                 # upper compartment
+    bottle(g, -0.85, 0.0, 0.85, 0.34, 0.8, "cp glass lime")
+    rev(g, [(0.0, 0.0), (0.28, 0.0), (0.4, 0.12), (0.5, 0.24), (0.5, 0.3), (0.4, 0.3), (0.3, 0.12), (0.0, 0.12)], 20, "cp bowl", m=Tr(0.55, 0.0, 0.85))
+    return [p, g], dict(col=[("body", (3.4, 1.5, 3.8), (0, 0, 1.9))],
+                        note="one Box proxy for the whole shelf (3.4 x 1.5 x 3.8): the compartments and the notch under the side panels are filled; bottles and bowl are decoration, not pickable items")
+
+
 BUILDERS = {"bed": make_bed, "table": make_table, "chair": make_chair, "fireplace": make_fireplace, "barrel": make_barrel,
             "market-stall": make_market_stall, "well": make_well,
-            "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack}
+            "handcart": make_handcart, "street-lantern": make_street_lantern, "crate-stack": make_crate_stack, "goods-crate": make_goods_crate, "grain-sack": make_grain_sack,
+            "shelf": make_shelf}

@@ -33,6 +33,7 @@ ITEMS = {
     "crate-stack": ("Crate stack", (5.2, 4.2, 5.0), "Kistenstapel", ("crate", "storage", "market", "outdoor"), ("env-crown-prop-barrel", "env-crown-prop-market-stall")),
     "goods-crate": ("Goods crate", (3.0, 3.0, 2.8), "Warenkiste (offen)", ("crate", "fruit", "food", "market", "outdoor"), ("env-crown-prop-market-stall",)),
     "grain-sack": ("Grain sack", (2.6, 2.2, 2.2), "Sack (Getreide)", ("sack", "grain", "storage", "market"), ("env-crown-prop-market-stall", "env-crown-prop-handcart")),
+    "shelf": ("Shelf", (3.4, 1.5, 3.8), "Regal", ("furniture", "shelf", "storage", "interior"), ("env-crown-prop-table")),
 }
 
 # front of the five props added after the first seven (FRONT above stays the string of the seven and is not changed)
@@ -42,6 +43,7 @@ FRONTS = {
     "crate-stack": "-Y in Blender (+Z in glTF): side with the small crate standing in front at the right (+X)",
     "goods-crate": "-Y in Blender (+Z in glTF): crate side with the brace rising to the right; the rear is identical, no functional front",
     "grain-sack": "-Y in Blender (+Z in glTF): broad side, pinched foot corners at -X and +X; no functional front",
+    "shelf": "-Y in Blender (+Z in glTF): open shelf side with the boards and goods; the closed back faces +Y and stands against a wall",
 }
 
 
@@ -52,6 +54,11 @@ MODEL_IDS = {
     "handcart": "91278565464695", "street-lantern": "114990229756773", "crate-stack": "101009175764765",
     "goods-crate": "115955219263191", "grain-sack": "70392320597886",
 }
+
+# the props without a Roblox id (everything in ITEMS that is not in MODEL_IDS): built only
+APPROVAL_BUILT = "candidate - built, not uploaded, not placed; no approval of the design is recorded"
+REVIEW_STATUS_BUILT = "built, not uploaded, not placed; renders reviewed by the building agent 2026-12-27 (docs/CROWN-PROPS.md)"
+STUDIO_STATUS_BUILT = "built, not uploaded, not placed; never opened in Studio (import colour and collision proxies untested)"
 
 # Vier Reiche draft version in which each prop was placed (the first seven in v137, the other five in v141)
 DRAFT = {n: "v137" for n in ("bed", "table", "chair", "fireplace", "barrel", "market-stall", "well")}
@@ -67,10 +74,14 @@ def uploaded(name):
 
 
 def approval(name):
+    if not uploaded(name):
+        return APPROVAL_BUILT
     return f"candidate - uploaded 2026-12-27 and placed in the Vier Reiche draft ({DRAFT[name]}, not published); no approval of the design is recorded"
 
 
 def review_status(name):
+    if not uploaded(name):
+        return REVIEW_STATUS_BUILT
     shots = "checked on screenshots of a Studio playtest" if name != "crate-stack" else "checked on screenshots from the Studio edit view (moved after the playtest)"
     return (f"uploaded 2026-12-27, placed in the Vier Reiche draft {DRAFT[name]} (not published), {shots}, "
             "no walk test in Vier Reiche; renders reviewed by the building agent (docs/CROWN-PROPS.md)")
@@ -81,6 +92,8 @@ def front(name):
 
 
 def studio_status(name):
+    if not uploaded(name):
+        return STUDIO_STATUS_BUILT
     return (f"uploaded 2026-12-27 (Model {MODEL_IDS[name]}); placed in the Vier Reiche draft {DRAFT[name]} (not published); in Studio the vertex colour imports grey: "
             "set MeshPart.Color to white; no collision in the uploaded asset (placed with hand-set invisible stand-in collision Parts, not the spec collision proxies)")
 

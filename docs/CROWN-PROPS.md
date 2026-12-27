@@ -65,6 +65,14 @@ Overlap with older assets. Nothing is removed or replaced; the older ones stay v
 | crate-stack | `env-surprise-hum-crate-stack` (7.2 x 4.0 x 4.7, uploaded) | that one is a loot container variant with sacks; the new one is not and must not replace it as a container |
 | goods-crate | `env-furniture-human-crate` (1.8 x 1.8 x 1.8) | that one has a hinged lid and is openable; the new one is an open display crate |
 
+## The four interior props (built only)
+
+Added 2026-12-27 from single drawings of the row "Dekoration & Innenausstattung" (shelf, bookcase, barrel rack) and "Dekoration" (bench). Built only: not uploaded, not placed, never opened in Studio, no Roblox ids; their specs and sidecars say so and the test asserts it. Sizes in studs, front -Y.
+
+| Id | Sheet drawing | Front (-Y) | Target w x d x h (studs) | Built w x d x h | Triangles | Collision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `env-crown-prop-shelf` | Regal | open shelf side, closed back at +Y | 3.4 x 1.5 x 3.8 | 3.4 x 1.5 x 3.8 | 1832 (shelf 440, goods 1392) | Box (compartments filled) |
+
 ## Placement (Vier Reiche draft)
 
 All twelve props are placed, none is published. The first seven in draft v137, the five later ones in draft v141 (below).
