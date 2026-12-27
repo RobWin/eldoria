@@ -13,6 +13,12 @@
     "tower",
     "watchtower"
   ],
-  "ids": [],
-  "notes": "Pivot: base centre of the tower footprint, ground z = 0, door at -Y (glTF +Z); shell, top and yard share this origin and are placed at the identity. Plan, collision data and placement rules: docs/CROWN-KIT.md (Watchtower), tools/studio/crown_tower_data.luau. Built only: not imported, uploaded or placed. Ladder climb untested in Studio; NPCs cannot reach the lookout platform. Reviewed by Claude worker 2026-12-26 on renders (front, side, rear, three-quarter, top cutaway, sheet comparison); see docs/CROWN-KIT.md Watchtower. Front render was black (camera inside a preview tree); re-rendered and reviewed 2026-12-27."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "121960955206407",
+      "state": "current"
+    }
+  ],
+  "notes": "Pivot: base centre of the tower footprint, ground z = 0, door at -Y (glTF +Z); shell, top and yard share this origin and are placed at the identity. Plan, collision data and placement rules: docs/CROWN-KIT.md (Watchtower), tools/studio/crown_tower_data.luau. Built only: uploaded 2026-12-27 (moderation Approved), not yet imported or placed. Ladder climb untested in Studio; NPCs cannot reach the lookout platform. Reviewed by Claude worker 2026-12-26 on renders (front, side, rear, three-quarter, top cutaway, sheet comparison); see docs/CROWN-KIT.md Watchtower. Front render was black (camera inside a preview tree); re-rendered and reviewed 2026-12-27."
 }
