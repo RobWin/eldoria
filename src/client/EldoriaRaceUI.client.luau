@@ -22,6 +22,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContentProvider = game:GetService("ContentProvider")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -38,6 +39,7 @@ local EquipmentVisualDefs = require(ReplicatedStorage.Eldoria.EquipmentVisualDef
 local RaceSelectLayout = require(ReplicatedStorage.Eldoria.RaceSelectLayout)
 local UiTheme = require(ReplicatedStorage.Eldoria.UiTheme)
 local NavigationIcons = require(ReplicatedStorage.Eldoria.NavigationIcons)
+local PreviewFigures = require(ReplicatedStorage.Eldoria.PreviewFigures)
 local Remotes = ReplicatedStorage.Eldoria.Remotes
 
 -- The hall is decoration: without it the screen still works on a plain dark backdrop.
@@ -724,6 +726,8 @@ local templates: { [string]: Model } = {} -- dressed rigs, never parented: portr
 local failed: { [string]: boolean } = {}
 local figures: { [string]: { model: Model, height: number } } = {}
 local figureShown: Model? = nil
+local portraitModels: { [string]: Model } = {} -- the clone shown in each card's portrait
+local humanModelApplied = false -- the uploaded Human model replaced the rig; a later rig result must not overwrite it
 
 local function currentRace(): any
 	return player:GetAttribute(LoadReadiness.RACE_ATTRIBUTE)
@@ -953,11 +957,88 @@ end
 -- Visibility
 ---------------------------------------------------------------------------------------------------
 
+-- Mitigation (cause unproven): on a cold first run the uploaded Human model could stay invisible in the ViewportFrames.
+-- One client-local warm clone sits in workspace for a few seconds and the viewport children are re-parented at fixed
+-- times. Every refresh resolves its state at fire time; nothing is captured earlier.
+local HUMAN_REFRESH_AT = { 2, 6, 15 } -- seconds after the start
+local HUMAN_WARM_HEIGHT = 500
+local humanRefreshThread: thread? = nil
+local humanWarmClone: Model? = nil
+
+local function stopHumanRefresh()
+	local thread = humanRefreshThread
+	humanRefreshThread = nil
+	if thread then
+		task.cancel(thread)
+	end
+	local warm = humanWarmClone
+	humanWarmClone = nil
+	if warm then
+		warm:Destroy() -- a cancelled thread runs no cleanup
+	end
+end
+
+local function reparentInPlace(item: Instance)
+	local parent = item.Parent
+	if parent then
+		item.Parent = nil
+		item.Parent = parent
+	end
+end
+
+local function startHumanRefresh()
+	stopHumanRefresh()
+	local template = templates.Human
+	if not template or not gui.Parent then
+		return
+	end
+	local warm = template:Clone()
+	for _, part in warm:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.CastShadow = false
+		end
+	end
+	warm:PivotTo(CFrame.new(0, HUMAN_WARM_HEIGHT, 0))
+	warm.Parent = workspace
+	humanWarmClone = warm
+	humanRefreshThread = task.spawn(function()
+		local last = 0
+		for _, at in HUMAN_REFRESH_AT do
+			task.wait(at - last)
+			last = at
+			if shown and gui.Parent then
+				local figure = figures.Human
+				if figure and figureShown == figure.model then
+					reparentInPlace(figure.model)
+				end
+				local portrait = portraitModels.Human
+				local card = cards.Human
+				if portrait and card and portrait.Parent == card.portrait then
+					reparentInPlace(portrait)
+				end
+			end
+		end
+		humanRefreshThread = nil
+		local done = humanWarmClone
+		humanWarmClone = nil
+		if done then
+			done:Destroy()
+		end
+	end)
+end
+
 local function setShown(visible: boolean, keepBackdrop: boolean?)
 	if visible == shown then
 		return
 	end
 	shown = visible
+	if not visible then
+		stopHumanRefresh()
+	end
 	if visible then
 		confirming = false
 		if Hall and not hallBuilt then
@@ -978,6 +1059,9 @@ local function setShown(visible: boolean, keepBackdrop: boolean?)
 		applyNavigation()
 		setPick(pick)
 		focusForGamepad()
+		if humanModelApplied then
+			startHumanRefresh()
+		end
 	else
 		overlay.Visible = false
 		backdrop.Enabled = keepBackdrop == true
@@ -1176,11 +1260,19 @@ for raceId, card in cards do
 		if not gui.Parent then
 			return
 		end
+		if raceId == "Human" and humanModelApplied then
+			-- The uploaded model arrived first: it stays, whatever the rig build did.
+			if ok and rig then
+				rig:Destroy()
+			end
+			return
+		end
 		if ok and rig then
 			templates[raceId] = rig
 			local clone = rig:Clone()
 			framePortrait(card, clone)
 			clone.Parent = card.portrait
+			portraitModels[raceId] = clone
 			card.placeholder:Destroy()
 			if raceId == pick then
 				showFigure()
@@ -1211,6 +1303,182 @@ for raceId, card in cards do
 end
 
 ---------------------------------------------------------------------------------------------------
+-- Uploaded Human figure: replaces the generated rig once it has replicated and preloaded. The rig above is the
+-- immediate fallback; no appearance, dressing, toy face or clothing hiding is applied to this model.
+---------------------------------------------------------------------------------------------------
+
+local function previewEntries(model: Instance): { any }
+	local entries = {}
+	for _, child in model:GetChildren() do
+		table.insert(entries, { name = child.Name, isMeshPart = child:IsA("MeshPart") })
+	end
+	return entries
+end
+
+local function applyPreviewModel(raceId: string, model: Model)
+	local card = cards[raceId]
+	if not card or not gui.Parent then
+		return
+	end
+	humanModelApplied = true
+	failed[raceId] = nil
+	local oldPortrait = portraitModels[raceId]
+	if oldPortrait then
+		portraitModels[raceId] = nil
+		oldPortrait:Destroy()
+	end
+	local icon = card.portrait:FindFirstChild("RaceIcon")
+	if icon then
+		icon:Destroy()
+	end
+	card.placeholder:Destroy()
+	local oldTemplate = templates[raceId]
+	templates[raceId] = model
+	local clone = model:Clone()
+	framePortrait(card, clone)
+	clone.Parent = card.portrait
+	portraitModels[raceId] = clone
+	local oldFigure = figures[raceId]
+	figures[raceId] = nil
+	if raceId == pick then
+		showFigure() -- builds the new large figure and takes the old one off the stage
+	end
+	if oldFigure then
+		if figureShown == oldFigure.model then
+			figureShown = nil
+		end
+		oldFigure.model:Destroy()
+	end
+	if oldTemplate then
+		oldTemplate:Destroy()
+	end
+	if shown then
+		startHumanRefresh()
+	end
+end
+
+-- Waits event-driven (and bounded) until the model holds exactly its parts, then calls onReady(model).
+local function whenPreviewComplete(model: Model, onReady: (Model) -> ())
+	local finished = false
+	local connection: RBXScriptConnection? = nil
+	local timer: thread? = nil
+	local function finish(good: boolean, problem: string?)
+		if finished then
+			return
+		end
+		finished = true
+		if connection then
+			connection:Disconnect()
+		end
+		if timer then
+			task.cancel(timer)
+			timer = nil
+		end
+		if good then
+			onReady(model)
+		else
+			warn("[RaceUI] uploaded figure kept out: " .. tostring(problem))
+		end
+	end
+	timer = task.delay(PreviewFigures.CLIENT_WAIT_SECONDS, function()
+		timer = nil
+		local complete, problem = PreviewFigures.validateParts(previewEntries(model))
+		finish(complete, problem)
+	end)
+	connection = model.ChildAdded:Connect(function()
+		if PreviewFigures.validateParts(previewEntries(model)) then
+			finish(true, nil)
+		end
+	end)
+	table.insert(connections, connection)
+	if PreviewFigures.validateParts(previewEntries(model)) then
+		finish(true, nil)
+	end
+end
+
+-- Re-validates, preloads the meshes (bounded; any failure keeps the rig) and swaps the model in.
+local function adoptPreviewModel(raceId: string, source: Model)
+	local complete, problem = PreviewFigures.validateParts(previewEntries(source))
+	if not complete then
+		warn("[RaceUI] uploaded figure invalid: " .. tostring(problem))
+		return
+	end
+	local template = source:Clone()
+	local decided = false
+	local timeout: thread? = nil
+	local function decide(good: boolean)
+		if decided then
+			return
+		end
+		decided = true
+		if timeout then
+			task.cancel(timeout)
+			timeout = nil
+		end
+		if good and gui.Parent then
+			applyPreviewModel(raceId, template)
+		else
+			template:Destroy()
+			if gui.Parent then
+				warn("[RaceUI] uploaded figure did not preload, the generated rig stays")
+			end
+		end
+	end
+	timeout = task.delay(PreviewFigures.PRELOAD_SECONDS, function()
+		timeout = nil
+		decide(false)
+	end)
+	task.spawn(function()
+		local allGood = true
+		local ok = pcall(function()
+			ContentProvider:PreloadAsync(template:GetChildren(), function(_, status)
+				if status ~= Enum.AssetFetchStatus.Success then
+					allGood = false
+				end
+			end)
+		end)
+		decide(ok and allGood)
+	end)
+end
+
+do
+	local handled: { [string]: boolean } = {}
+	local function watchFolder(folder: Instance)
+		local function consider(child: Instance)
+			local row = PreviewFigures.get(child.Name)
+			if not row or handled[child.Name] or not child:IsA("Model") then
+				return
+			end
+			handled[child.Name] = true
+			whenPreviewComplete(child, function(model)
+				if gui.Parent then
+					adoptPreviewModel(child.Name, model)
+				end
+			end)
+		end
+		table.insert(connections, folder.ChildAdded:Connect(consider))
+		for _, child in folder:GetChildren() do
+			consider(child)
+		end
+	end
+	local existing = ReplicatedStorage:FindFirstChild(PreviewFigures.FOLDER_NAME)
+	if existing then
+		watchFolder(existing)
+	else
+		local rootConnection: RBXScriptConnection? = nil
+		rootConnection = ReplicatedStorage.ChildAdded:Connect(function(child)
+			if child.Name == PreviewFigures.FOLDER_NAME then
+				if rootConnection then
+					rootConnection:Disconnect()
+				end
+				watchFolder(child)
+			end
+		end)
+		table.insert(connections, rootConnection)
+	end
+end
+
+---------------------------------------------------------------------------------------------------
 -- Connections and clean-up
 ---------------------------------------------------------------------------------------------------
 
@@ -1225,6 +1493,7 @@ gui.Destroying:Connect(function()
 		task.cancel(fadeThread)
 		fadeThread = nil
 	end
+	stopHumanRefresh()
 	if actionBound then
 		actionBound = false
 		ContextActionService:UnbindAction(CLOSE_ACTION)
