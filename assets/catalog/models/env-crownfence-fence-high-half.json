@@ -1,0 +1,19 @@
+{
+  "id": "env-crownfence-fence-high-half",
+  "summary": "Crown high plank fence, one 8 stud segment (half of the 16 wide piece): vertical boards on two rails between two pointed posts, 15 high.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "fence",
+    "high",
+    "kit",
+    "modular",
+    "plank",
+    "wood"
+  ],
+  "ids": [],
+  "notes": "Pivot: centre of the bounding rectangle of the occupied 8 stud segments, ground z = 0; outside at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Fences and walls), tools/studio/crown_fence_data.luau. Not uploaded, not placed, not tested in Studio. Renders front, side, rear and three-quarter reviewed by Claude 2026-12-27."
+}

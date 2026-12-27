@@ -2,7 +2,7 @@
 -- Crown fence kit on an 8 stud segment grid (half the 16 stud castle cell). Frame: x right, y up, front (outside) = +Z, studs, module pivot = centre of its occupied segments at y = 0.
 -- Place a module: CFrame.new(position) * CFrame.Angles(0, math.rad(yaw), 0), then every box / openable relative to it.
 -- (A GLB import may carry its own part yaw of 180 degrees: see assets/catalog/roblox-model-ids-crown.md. This yaw is only the module yaw.)
--- boxes: collision parts, visual meshes never collide. A fence is ONE box per segment. Gates: exactly ONE openable record per model; its collider is the closed leaf and
+-- boxes: collision parts, visual meshes never collide. A straight fence is ONE box, the fence corner TWO (one per arm). Gates: exactly ONE openable record per model; its collider is the closed leaf and
 -- is removed (CanCollide/CanQuery false) while open. The leaves are the meshes named Leaf1 (and Leaf2 for the double gate) inside the gate asset: the mesh pivot is the hinge foot,
 -- position = hinge in the module frame, runsX = +1 / -1 is the direction the leaf extends from the hinge axis (leafBack lies behind it), hingeSign as in vr_orchouse_data.luau.
 -- jump: heights derived from the JumpMult values of RaceData.luau and the 1.2 cap. kind low: every collider top <= lowLimit; high: every collider top >= highMin.
@@ -111,6 +111,27 @@ return {
 				{ name = "post right", position = { 7, 7.5, 0 }, size = { 2, 15, 3.4 } },
 			},
 		},
+		["fence-high-half"] = {
+			asset = "env-crownfence-fence-high-half",
+			cells = { { 0, 0 } },
+			kind = "high",
+			colliderTop = 15,
+			edges = { { cell = { 0, 0 }, side = "x-" }, { cell = { 0, 0 }, side = "x+" } },
+			boxes = {
+				{ name = "fence body", position = { 0, 7.5, 0 }, size = { 8, 15, 1.6 } },
+			},
+		},
+		["fence-corner"] = {
+			asset = "env-crownfence-fence-corner",
+			cells = { { 0, 0 }, { 1, 0 }, { 1, -1 } },
+			kind = "high",
+			colliderTop = 15,
+			edges = { { cell = { 0, 0 }, side = "x-" }, { cell = { 1, -1 }, side = "back" } },
+			boxes = {
+				{ name = "fence body a", position = { -1.6, 7.5, 4 }, size = { 12.8, 15, 1.6 } },
+				{ name = "fence body b", position = { 4, 7.5, -2.4 }, size = { 1.6, 15, 11.2 } },
+			},
+		},
 	},
 	compositions = {
 		yard = {
@@ -132,6 +153,19 @@ return {
 				{ module = "fence-high", position = { 24, 0, -4 }, yaw = 0, cell = { 2, 0 } },
 				{ module = "gate", position = { 40, 0, -4 }, yaw = 0, cell = { 4, 0 } },
 				{ module = "wall-high", position = { 56, 0, -4 }, yaw = 0, cell = { 6, 0 } },
+			},
+		},
+		yardWood = {
+			placements = {
+				{ module = "fence-corner", position = { 40, 0, -8 }, yaw = 0, cell = { 4, 0 } },
+				{ module = "fence-corner", position = { 40, 0, -40 }, yaw = 90, cell = { 4, -4 } },
+				{ module = "fence-corner", position = { 8, 0, -40 }, yaw = 180, cell = { 0, -4 } },
+				{ module = "fence-corner", position = { 8, 0, -8 }, yaw = 270, cell = { 0, 0 } },
+				{ module = "fence-high-half", position = { 20, 0, -4 }, yaw = 0, cell = { 2, 0 } },
+				{ module = "fence-high-half", position = { 28, 0, -4 }, yaw = 0, cell = { 3, 0 } },
+				{ module = "fence-high", position = { 44, 0, -24 }, yaw = 90, cell = { 5, -2 } },
+				{ module = "fence-high", position = { 4, 0, -24 }, yaw = 270, cell = { 0, -2 } },
+				{ module = "gate", position = { 24, 0, -44 }, yaw = 180, cell = { 2, -5 } },
 			},
 		},
 	},

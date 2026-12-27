@@ -1,0 +1,18 @@
+{
+  "id": "env-crownhouse-gable-end",
+  "summary": "Crown house gable end for the 16 stud deep roof: half-timbered cream triangle with the blue shingle overhang and dark barge boards.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "gable",
+    "house",
+    "kit",
+    "modular",
+    "roof"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the end line of the house; z = 0 is the wall top (place at 14); outside at -Y (glTF +Z). Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+}

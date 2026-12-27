@@ -1,0 +1,177 @@
+{
+  "id": "env-crownhouse-gable-end",
+  "category": "environment",
+  "description": "Crown house gable end for the 16 stud deep roof: half-timbered cream triangle with the blue shingle overhang and dark barge boards.",
+  "maxTriangles": 9000,
+  "maxTrianglesPerMesh": 3000,
+  "budgetBasis": "hero budget 3000 per module x 3 modules (docs/WORLD-DESIGN.md)",
+  "dimensions": [
+    20.321,
+    2.761,
+    9.971
+  ],
+  "units": "studs (1 Blender unit = 1 stud = 0.28 m; GLB numbers are studs). ASSUMPTION, unverified in Studio: the importer must read 1 file unit as 1 stud; if it reads glTF as metres the asset arrives 3.57x too large. The older ENV kit uses metre FBX with Mesh Scale Unit = Meter (docs/ENVIRONMENT-SLICE-CATALOG.md): two conventions coexist until Studio import settles one.",
+  "scale": {
+    "authoredIn": "metres",
+    "scaledByOnSave": 3.571429,
+    "sceneUnitScale": 0.28
+  },
+  "pivot": "middle of the end line of the house; z = 0 is the wall top (place at 14); outside at -Y (glTF +Z)",
+  "front": "-Y in Blender (+Z in glTF); static geometry, no animation, anchored",
+  "streaming": "every module extent < 64 studs (checked at generation)",
+  "modules": [
+    {
+      "name": "plaster",
+      "role": "wall",
+      "triangles": 8,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        17.18,
+        0.84,
+        7.73
+      ]
+    },
+    {
+      "name": "timber",
+      "role": "wall",
+      "triangles": 336,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        20.32,
+        2.76,
+        9.97
+      ]
+    },
+    {
+      "name": "tiles",
+      "role": "wall",
+      "triangles": 152,
+      "cell_origin_m": [
+        0,
+        0,
+        0
+      ],
+      "cell_modules": [
+        1,
+        1,
+        1
+      ],
+      "materials": [
+        "Crown | flat colour"
+      ],
+      "note": "",
+      "extentStuds": [
+        19.54,
+        1.6,
+        8.87
+      ]
+    }
+  ],
+  "lods": {},
+  "collision": {
+    "export": "assets/export/env-crownhouse-gable-end-collision.glb",
+    "proxies": [
+      {
+        "name": "COL gable 1",
+        "module": "plaster",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable 2",
+        "module": "plaster",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable 3",
+        "module": "plaster",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL gable 4",
+        "module": "plaster",
+        "fidelity": "Box",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 5",
+        "module": "plaster",
+        "fidelity": "Hull",
+        "triangles": 12
+      },
+      {
+        "name": "COL roof 6",
+        "module": "plaster",
+        "fidelity": "Hull",
+        "triangles": 12
+      }
+    ],
+    "note": "four stacked boxes for the triangle (none named wall) and two tilted slabs for the roof overhang"
+  },
+  "materials": [
+    "Crown | flat colour"
+  ],
+  "textures": null,
+  "source": "assets/source/env-crownhouse-gable-end.blend",
+  "generator": "tools/gen/crown_house.py",
+  "provenance": "procedural (generated from code; no third-party meshes or textures; the design sheet was used as private style reference only, nothing copied, traced or embedded)",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "reuseDecision": "built on tools/gen/common.py (reuse); no external asset or dependency added",
+  "approval": "candidate - not imported, not uploaded, not checked in Roblox Studio",
+  "notes": "Flat-colour toy style; the colour is the vertex attribute Col (sRGB), no texture. Grid, collision and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau.",
+  "colour": {
+    "method": "flat palette colour per face cell name in tools/gen/crown_kit_geo.py (PAL) and crown_house.py (KIT_PAL); vertex colour attribute Col = sRGB(colour x simple AO x tint), exported as COLOR_0",
+    "material": "Crown | flat colour (white, no texture)",
+    "glowMeshes": [],
+    "palette": [
+      "oak",
+      "oak dark",
+      "oak light",
+      "plank",
+      "plaster",
+      "roof blue",
+      "roof blue dark"
+    ],
+    "studioStatus": "not uploaded; vertex colours were confirmed in Studio for sibling kits only (MeshPart.Color must be white)"
+  },
+  "exportVertexColor": true,
+  "group": "building",
+  "collisionData": "tools/studio/crown_house_data.luau (generated by tools/gen/crown_house_layout.py)",
+  "grid": {
+    "cellStuds": 8.0,
+    "segments": [
+      2,
+      1
+    ],
+    "houseDepthStuds": 16.0,
+    "yaw": "multiples of 90 degrees"
+  }
+}

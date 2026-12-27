@@ -558,5 +558,213 @@
    ],
    "caption": "Crownguard-Menschen, Sack (Getreide) (Beispiel)"
   }
+ },
+ "env-crownfence-fence-high-half": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1172,
+    345,
+    1248,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Zaeune & Mauern: Holzzaun (hoch), halbe Laenge"
+  }
+ },
+ "env-crownfence-fence-corner": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    1172,
+    345,
+    1248,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Zaeune & Mauern: Holzzaun (hoch), als Ecke"
+  }
+ },
+ "env-crownhouse-wall-stone": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    12,
+    350,
+    90,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Steinwand"
+  }
+ },
+ "env-crownhouse-wall-plaster": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    180,
+    350,
+    260,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Putzwand"
+  }
+ },
+ "env-crownhouse-wall-timber": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    262,
+    350,
+    338,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Fachwerk (gerade)"
+  }
+ },
+ "env-crownhouse-wall-timber-brace": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    340,
+    350,
+    415,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Fachwerk (mit Strebe)"
+  }
+ },
+ "env-crownhouse-wall-window": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    565,
+    350,
+    640,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Wand mit Fenster"
+  }
+ },
+ "env-crownhouse-wall-door": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    642,
+    350,
+    718,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Wand mit Tuer"
+  }
+ },
+ "env-crownhouse-wall-open": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    368,
+    625,
+    435,
+    722
+   ],
+   "caption": "Crownguard-Menschen, Treppen & Anbauten: Veranda"
+  }
+ },
+ "env-crownhouse-corner-post": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    418,
+    350,
+    492,
+    455
+   ],
+   "caption": "Crownguard-Menschen, Waende & Fassaden: Eckwand"
+  }
+ },
+ "env-crownhouse-roof-bay": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    12,
+    495,
+    105,
+    585
+   ],
+   "caption": "Crownguard-Menschen, Daecher: Dach (gerade)"
+  }
+ },
+ "env-crownhouse-gable-end": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    350,
+    495,
+    440,
+    585
+   ],
+   "caption": "Crownguard-Menschen, Daecher: Dach (Endstueck)"
+  }
+ },
+ "env-crownhouse-floor": {
+  "design": {
+   "file": "robelior-design/buildings-human.webp",
+   "sheetSize": [
+    1448,
+    1086
+   ],
+   "crop": [
+    188,
+    96,
+    505,
+    283
+   ],
+   "caption": "Crownguard-Menschen, Stadthaus (Beispiel)"
+  }
  }
 }

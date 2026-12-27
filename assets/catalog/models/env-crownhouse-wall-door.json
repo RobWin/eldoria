@@ -1,0 +1,19 @@
+{
+  "id": "env-crownhouse-wall-door",
+  "summary": "Crown house wall with door, two 8 stud segments (16 wide), 14 high: 9 x 12 stud doorway, one plank leaf with iron straps that opens outwards.",
+  "category": "structure",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "crown",
+    "door",
+    "house",
+    "kit",
+    "modular",
+    "openable",
+    "wall"
+  ],
+  "ids": [],
+  "notes": "Pivot: middle of the 16 stud wall line, ground z = 0; outside at -Y (glTF +Z); Leaf1 has its own pivot at the hinge foot. Grid, collision data and floor plans: docs/CROWN-HOUSE-KIT.md, tools/studio/crown_house_data.luau. Not uploaded, not placed, not tested in Studio. Reviewed by Claude worker 2026-12-27 on renders; see docs/CROWN-HOUSE-KIT.md."
+}
