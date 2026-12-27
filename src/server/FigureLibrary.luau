@@ -18,7 +18,8 @@
 	  FigureLibrary.wearPlan(id)                     -- plan, template for CharacterKitWear.wear; nil while not built
 	  FigureLibrary.kitId(raceId, body?)             -- KITS id of that race and body (LookData.kitChoice().body), or nil;
 	                                                 -- a male human gets Human_m_robelior (two assets) once it is built
-	  FigureLibrary.kitReady(raceId, body?)          -- that modular kit is built; without a body: any kit of the race
+	  FigureLibrary.kitReady(raceId, body?)          -- that modular kit is built; without a body: any kit of the race;
+	                                                 -- false for a male human while Human_m_robelior is loading
 	  FigureLibrary.kitPlan(raceId, choice)          -- plan, library for CharacterKitWear.wear; nil while not built.
 	                                                 -- choice: LookData.kitChoice,
 	                                                 -- its body picks the kit
@@ -721,14 +722,22 @@ function FigureLibrary.kitId(raceId: any, body: any?): string?
 	return id
 end
 
+-- The built kit of that race and body and its id. nil also while the preferred Robelior kit is still loading, although
+-- Human_m is built: wearing the fallback then would keep an early joiner in it until the next respawn.
+local function wearableKit(raceId: any, body: any?): (any, string?)
+	local id = FigureLibrary.kitId(raceId, body)
+	if not id or (id == "Human_m" and not FigureLibrary.settled("kit_" .. ROBELIOR)) then
+		return nil, nil
+	end
+	return kits[id], id
+end
+
 function FigureLibrary.kitReady(raceId: any, body: any?): boolean
 	if body ~= nil then
-		local id = FigureLibrary.kitId(raceId, body)
-		return id ~= nil and kits[id] ~= nil
+		return wearableKit(raceId, body) ~= nil
 	end
 	for bodyName in FigureLibrary.RACE_KITS[raceId] or {} do
-		local id = FigureLibrary.kitId(raceId, bodyName)
-		if id and kits[id] then
+		if wearableKit(raceId, bodyName) then
 			return true
 		end
 	end
@@ -736,8 +745,7 @@ function FigureLibrary.kitReady(raceId: any, body: any?): boolean
 end
 
 function FigureLibrary.kitPlan(raceId: any, choice: any): (any, any)
-	local id = FigureLibrary.kitId(raceId, choice.body)
-	local kit = id and kits[id]
+	local kit, id = wearableKit(raceId, choice.body)
 	if not kit then
 		return nil, nil
 	end

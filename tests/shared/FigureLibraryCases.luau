@@ -866,6 +866,68 @@ local cases: { Case } = {
 		end,
 	},
 	{
+		name = "robelior kit: while it is loading a built Human_m is not worn; then Robelior, or Human_m if it failed",
+		run = function(s)
+			for _, mode in { "built", "failed" } do
+				local library = s.load()
+				local robelior = library.KITS.Human_m_robelior
+				check(robelior.assetId ~= 0 and robelior.knightAssetId ~= 0, "both Robelior ids are set")
+				local choice = s.lookData.kitChoice("Human", { kitBody = "m" })
+				local waiting: { thread } = {}
+				local released = false
+				library.start({
+					assets = s.roblox.Instance.new("Folder"),
+					loadAsset = function(id: number): any
+						local race = raceOf(library, id)
+						if race == "robelior_base_kit" or race == "robelior_knight_kit" then
+							while not released do
+								coroutine.yield()
+							end
+							if mode == "failed" then
+								error("no access")
+							end
+						end
+						return fakeAsset(s, library, race)
+					end,
+					spawn = function(fn: () -> ())
+						local co = coroutine.create(fn)
+						local ok, err = coroutine.resume(co)
+						assert(ok, err)
+						if coroutine.status(co) == "suspended" then
+							table.insert(waiting, co)
+						end
+					end,
+					wait = function()
+						coroutine.yield()
+					end,
+					warn = function() end,
+				})
+				check(#waiting > 0 and not library.librarySettled(), mode .. ": Robelior is loading")
+				check(library.settled("kit_Human_m"), mode .. ": Human_m is settled")
+				check(library.kitId("Human", "m") == "Human_m", mode .. ": kitId is unchanged")
+				check(not library.kitReady("Human", "m"), mode .. ": man not ready")
+				check(library.kitPlan("Human", choice) == nil, mode .. ": no plan, so the caller waits")
+				check(library.kitReady("Human", "f") and library.kitReady("Dwarf"), mode .. ": others ready")
+
+				released = true
+				for _ = 1, 10 do
+					for _, co in table.clone(waiting) do
+						if coroutine.status(co) == "suspended" then
+							local ok, err = coroutine.resume(co)
+							assert(ok, err)
+						end
+					end
+				end
+				check(library.librarySettled(), mode .. ": settled")
+				local expected = if mode == "built" then "Human_m_robelior" else "Human_m"
+				check(library.kitId("Human", "m") == expected, mode .. ": kitId")
+				check(library.kitReady("Human", "m"), mode .. ": man ready")
+				local plan, folder = library.kitPlan("Human", choice)
+				check(plan and folder and folder.Name == "Kit" .. expected, mode .. ": plan")
+			end
+		end,
+	},
+	{
 		name = "robelior kit: every male look id and every worn-clothes id plans on the Robelior kit",
 		run = function(s)
 			local library = s.load()
