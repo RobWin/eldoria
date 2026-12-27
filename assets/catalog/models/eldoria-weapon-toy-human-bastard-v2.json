@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-human-bastard-v2",
-  "summary": "Human bastard sword retraced after the two-handed human sword of the RobelioR weapon kit (replaces row SwordHumanBastard): long straight flat steel blade 0.14 m wide with one slanted chisel cut across the point and a dark inlay line, gold ricasso sleeve, chunky crossguard with drooping ends and a teal gem, long diagonal-wrapped grip with gold ferrule, flat wheel pommel with a red gem. Painted vertex-colour gradients, no textures. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Human bastard sword retraced after the two-handed human sword of the RobelioR weapon kit (replaces row SwordHumanBastard): long straight flat steel blade 0.14 m wide with one slanted chisel cut across the point and a dark inlay line, gold ricasso sleeve, chunky crossguard with drooping ends and a teal gem, long diagonal-wrapped grip with gold ferrule, flat wheel pommel with a red gem. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
   "category": "weapon",
   "realms": [
     "human"
@@ -15,6 +15,17 @@
     "hand-and-a-half",
     "two-handed-on-sheet"
   ],
-  "ids": [],
-  "notes": "Local candidate (tools/gen/build_traced_sword.py --only eldoria-weapon-toy-human-bastard-v2, module tools/gen/traced/human_bastard_v2.py, helpers _kit_human.py). Y extents identical to eldoria-weapon-bastard-sword-v3 (-0.2146 / 0.989 m); width and thickness differ, so meshSizeStuds must change at wiring. Not uploaded, not imported, not placed, not walk-tested; Studio orientation and vertex colours unverified. Retraced after a reviewer rejected the first version. The sheet drawing is the third (tallest) sword of the top Menschen row, only about 15 x 60 px at source (viewed on a 10x upscale; it is the 2H sword, not the 1H crop the arming sword uses). It shows only: long straight flat blade, one slanted chisel cut at the top, straight crossbar with drooping ends and a small gem, short brown grip, round pommel; no further detail is legible, so the inlay line, ricasso sleeve, ferrule and red pommel gem are original additions. Hand-and-a-half grip; the sheet calls it two-handed, hence no one-handed tag. Front, side, rear and three-quarter renders (Claude, 2026-12-27; not uploaded, not in Studio.) show the chisel point, the straight parallel blade, drooping-end guard with gem, wrapped grip and wheel pommel. Comparison: assets/previews/eldoria-weapon-toy-human-bastard-v2/vergleich.png (local only). Remaining mismatches: the sheet blade is a little wider relative to its length and the sheet grip is shorter (v3 Y extents fixed, grip stretched), the sheet pommel is a plain ball, guard ends are rounder here; thickness estimated. Collision: none authored, not verified (the spec lists collision under notVerified). Owner has not accepted the look."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "107087790692028",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "80167699514992",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py --only eldoria-weapon-toy-human-bastard-v2, module tools/gen/traced/human_bastard_v2.py, helpers _kit_human.py). Y extents identical to eldoria-weapon-bastard-sword-v3 (-0.2146 / 0.989 m); width and thickness differ, so meshSizeStuds must change at wiring. Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game, not walk-tested; orientation and vertex colours in-game not verified beyond that view. Retraced after a reviewer rejected the first version. The sheet drawing is the third (tallest) sword of the top Menschen row, only about 15 x 60 px at source (viewed on a 10x upscale; it is the 2H sword, not the 1H crop the arming sword uses). It shows only: long straight flat blade, one slanted chisel cut at the top, straight crossbar with drooping ends and a small gem, short brown grip, round pommel; no further detail is legible, so the inlay line, ricasso sleeve, ferrule and red pommel gem are original additions. Hand-and-a-half grip; the sheet calls it two-handed, hence no one-handed tag. Front, side, rear and three-quarter renders (Claude, 2026-12-27; local renders before upload.) show the chisel point, the straight parallel blade, drooping-end guard with gem, wrapped grip and wheel pommel. Comparison: assets/previews/eldoria-weapon-toy-human-bastard-v2/vergleich.png (local only). Remaining mismatches: the sheet blade is a little wider relative to its length and the sheet grip is shorter (v3 Y extents fixed, grip stretched), the sheet pommel is a plain ball, guard ends are rounder here; thickness estimated. Collision: none authored, not verified (the spec lists collision under notVerified). Owner has not accepted the look."
 }

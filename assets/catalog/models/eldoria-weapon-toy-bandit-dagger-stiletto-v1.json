@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-bandit-dagger-stiletto-v1",
-  "summary": "Bandit-style slim triangular needle stiletto, thin disc guard with bar quillon, turned dark wooden grip with brass rings, steel ball pommel. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Bandit-style slim triangular needle stiletto, thin disc guard with bar quillon, turned dark wooden grip with brass rings, steel ball pommel. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
   "category": "weapon",
   "realms": [],
   "tags": [
@@ -9,6 +9,17 @@
     "bandit",
     "dagger"
   ],
-  "ids": [],
-  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_dagger_stiletto_v1.py) replacing Studio row DaggerBanditStiletto; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-dagger-stiletto-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 76 x 476 x 104 mm (X thickness, Y length, Z width), 526 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "137817589570716",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "83309734517784",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py, module tools/gen/traced/bandit_dagger_stiletto_v1.py) replacing Studio row DaggerBanditStiletto; the old mesh and its sidecar stay as they are. meshSizeStuds must change at wiring (see spec). Original design in the traced toy style (no design sheet consulted). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-27; assets/previews/eldoria-weapon-toy-bandit-dagger-stiletto-v1/four-view.png, local only; overview assets/previews/bandit-weapons-overview.png) reviewed: size 76 x 476 x 104 mm (X thickness, Y length, Z width), 526 triangles; front is +X, pivot is the grip at the origin, blade/shaft along +Y. Collision: none authored, not verified. Owner has not judged the look."
 }

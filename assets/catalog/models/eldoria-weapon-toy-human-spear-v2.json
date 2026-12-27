@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-human-spear-v2",
+  "summary": "Human spear: tall straight-edged diamond steel head with two upswept side blades (winged partisan), gold-banded socket, blue cloth tassel, warm ash haft, leather grip, gold-ringed steel butt. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "human"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "spear",
+    "human",
+    "one-handed"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing Studio row SpearHuman (tools/gen/build_traced_sword.py, module tools/gen/traced/human_spear_v2.py with the shared helper _spear.py); the old mesh and its sidecar stay as they are. Y extents -0.112 / 1.232 m from the row (length 4.8 studs, grip offset 2.0). No arsenalId (the arsenal spear rows are claimed elsewhere). Original design in the traced toy style; the owner's weapons-race-kit sheet was looked at only for the general race-spear idea, no pixel used. meshSizeStuds must change at wiring (see spec). Spear points have no single cutting side: every head is double-edged, symmetric in X and Z (edge_build_axis not used). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-human-spear-v2/four-view.png, local only; overview assets/previews/spears-overview.png) reviewed: size 78 x 1344 x 184 mm (X thickness, Y length, Z width), 1106 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

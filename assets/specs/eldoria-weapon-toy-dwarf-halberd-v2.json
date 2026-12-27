@@ -1,0 +1,145 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-halberd-v2",
+  "kind": "WEAPON",
+  "name": "Dwarf toy halberd v2 (traced style, original design)",
+  "category": "weapon",
+  "weaponType": "spear",
+  "race": "dwarf",
+  "replacesRow": "SpearHalberd",
+  "status": "candidate - not uploaded, not in Studio",
+  "approval": "candidate - not uploaded",
+  "source": "assets/source/eldoria-weapon-toy-dwarf-halberd-v2.blend",
+  "generator": "tools/gen/build_traced_sword.py",
+  "license": "First-party, Eldoria Source-Available License; AI-assisted, ownership chain not legally reviewed (see docs/ENVIRONMENT-SLICE-CATALOG.md)",
+  "provenance": "original design in the owner-accepted traced toy style (chunky shapes, painted vertex-colour gradients); not redrawn after one design sheet: the owner's weapons-race-kit sheet was looked at only for the general idea of a race spear (plain leaf head for humans, leaf-green head for elves, rugged for dwarves, crude for orcs); no pixel of it is used",
+  "provenanceNote": "outlines and gradient stops traced by eye into numeric tables; the build never reads the private sheet and no pixel of it is in the repo",
+  "blenderVersion": "5.2.5 LTS",
+  "units": "1 Blender unit = 1 m; studs = m / 0.28 (unverified); raw FBX vertices are centimetres",
+  "origin": "grip (hand grip at the Blender origin)",
+  "frame": "haft along Blender +Y (point up), width along Z, thickness along X; Y extents from the WeaponDefs row; CUTTING EDGE of the axe blade on build +Z (left in the front view; WeaponGrips SpearHalberd gripRollDeg 180 depends on it), back hook on build -Z; two-handed, second hand 0.308 m ahead of the grip on plain haft",
+  "triangles": 1074,
+  "maxTriangles": 2999,
+  "meshSha256": "f59ac9678f4c6a6600b181e85b6ff5035f415840029c3f898b64534656e26532",
+  "materials": 1,
+  "materialNames": [
+    "Toy | painted"
+  ],
+  "colour": "painted vertex colours (one BYTE_COLOR/CORNER layer, linear values, per-corner gradients); no texture, no bake; light and shade are painted in",
+  "bbox": {
+    "min": [
+      -0.0345,
+      -0.112,
+      -0.124
+    ],
+    "max": [
+      0.0345,
+      1.232,
+      0.178
+    ],
+    "sizeM": [
+      0.069,
+      1.344,
+      0.302
+    ]
+  },
+  "dimensionsStuds": [
+    0.246,
+    4.8,
+    1.079
+  ],
+  "widthCapM": 0.448,
+  "meshSizeStudsAtWiring": {
+    "x": 0.246,
+    "y": 1.079,
+    "z": 4.8
+  },
+  "wiringNote": "width and thickness differ from the old mesh: meshSizeStuds in WeaponDefs.luau must change at wiring; WeaponGrips byItem SpearHalberd gripRollDeg 180 stays valid",
+  "qa": {
+    "ok": true,
+    "issues": []
+  },
+  "orientation": {
+    "status": "same export recipe as the toy longsword v1, Studio-unverified",
+    "exportRotation": "export copy only: Matrix.Rotation(pi, 'Z'), bake_space_transform=True"
+  },
+  "exports": {
+    "vertexColourFbx": {
+      "path": "assets/export/handoff/eldoria-weapon-toy-dwarf-halberd-v2/eldoria-weapon-toy-dwarf-halberd-v2.fbx",
+      "rawBboxMinCm": [
+        -3.45,
+        -12.4,
+        -11.2
+      ],
+      "rawBboxMaxCm": [
+        3.45,
+        17.8,
+        123.2
+      ],
+      "models": [
+        "Handle"
+      ],
+      "colourLayers": 1,
+      "bboxWorstDeviationCm": 1e-05,
+      "errors": []
+    }
+  },
+  "colourGate": {
+    "stopsCompared": 557,
+    "cornersCompared": 3222,
+    "worstSrgbDeviation": 0.00204,
+    "tolerance": 0.00588,
+    "errors": []
+  },
+  "dimensionGates": {
+    "axes": "blade Y, width Z, thickness X, metres",
+    "fistBoxHalfY": 0.077,
+    "handHalfZ": 0.087,
+    "gripHalfWidthLimit": 0.06,
+    "gripHalfWidth": 0.0195,
+    "widthM": 0.302,
+    "zCentred": false,
+    "twoHanded": false,
+    "pommelIntrusion": {
+      "fist": {
+        "vertices": 0
+      }
+    },
+    "partVertices": {
+      "blade": 79,
+      "guard": 142,
+      "grip": 276,
+      "pommel": 60
+    },
+    "gripPosY": {
+      "studs": -0.096,
+      "predicted": true,
+      "note": "grip origin relative to the bbox centre along rendered Y (= build Z), studs = m/0.28; predicted, not Studio-verified; 0 for a Z-centred blade; cutting edge of a single-edged blade is on build +Z"
+    },
+    "errors": []
+  },
+  "notVerified": [
+    "Studio import / rendering (orientation, scale, pivot, vertex colours)",
+    "collision",
+    "owner approval of the look"
+  ],
+  "notDone": [
+    "upload",
+    "Studio",
+    "Grip data",
+    "src/ changes",
+    "WeaponDefs.luau wiring",
+    "glow around the blade (runtime effect, not in the mesh)"
+  ],
+  "hands": 2,
+  "arsenalIdNote": "no arsenalId: the arsenal spear rows are claimed elsewhere",
+  "edgeBuildAxis": "+Z",
+  "edgeNote": "axe blade cutting edge on build +Z, back hook on build -Z: same sides as the old halberd model (generator build_halberd: blade +Z, hook -Z; spec of claude/model-spear-68757f) and as the cleaver v3 for which WeaponGrips byItem has gripRollDeg 180; SpearHalberd gripRollDeg 180 relies on it. Predicted from the model specs, not seen in Studio",
+  "twoHandedNote": "hands = 2 is carried here by extra_spec, not by Config.two_handed: that flag demands a grip behind the second-hand centre of a sword (y -0.14), a spear's second hand is AHEAD",
+  "secondHand": {
+    "centreYM": 0.308,
+    "halfYM": 0.077,
+    "studs": 1.1,
+    "source": "docs/MELEE-ANIMATION.md spear2h",
+    "content": "plain haft only (grip part, radius <= haft radius), asserted at build time"
+  }
+}

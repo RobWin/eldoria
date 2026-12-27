@@ -1,6 +1,6 @@
 {
   "id": "eldoria-weapon-toy-dwarf-broadsword-v2",
-  "summary": "Dwarf broadsword in the RobelioR toy style: broad near-parallel blade (narrower ricasso step at the guard) with lavender lit bevel, warm shaded bevel and a dark inlay channel with angular orange rune glyphs (closed prisms standing proud of the floor), arrowhead step before a pyramid tip, flat gold bar guard with steel rivet, wrapped leather grip, flat gold cap pommel. Painted vertex-colour gradients, no textures. Built in Blender, not uploaded, not in Studio.",
+  "summary": "Dwarf broadsword in the RobelioR toy style: broad near-parallel blade (narrower ricasso step at the guard) with lavender lit bevel, warm shaded bevel and a dark inlay channel with angular orange rune glyphs (closed prisms standing proud of the floor), arrowhead step before a pyramid tip, flat gold bar guard with steel rivet, wrapped leather grip, flat gold cap pommel. Painted vertex-colour gradients, no textures. Built in Blender, uploaded to Roblox 2026-12-27 and viewed in Studio, not wired into the game, not walk-tested.",
   "category": "weapon",
   "realms": [
     "dwarf"
@@ -11,6 +11,17 @@
     "vertex-colour",
     "broadsword"
   ],
-  "ids": [],
-  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordDwarfBroad. meshSizeStuds must change at wiring (see spec). Not uploaded, not imported, not placed, not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26 (comparison with the sheet crop: assets/previews/eldoria-weapon-toy-dwarf-broadsword-v2/vergleich.png, local only): Silhouette, inlay, rivet guard and cap pommel read in all four views; the sheet shows one dwarf sword only, so this is that drawing scaled up and made broader (deviation); runes are six angular glyphs modelled as closed prisms (revised 2026-12-26, Claude); Painted light washes colours out in the rear view (check in Studio). Owner has not yet judged the look. OPEN sheet mismatch: the sheet inlay is a wide orange band, here a dark channel with orange glyphs; glyph shapes are invented, not readable lettering. Collision: none authored, not verified (the spec lists collision under notVerified)."
+  "ids": [
+    {
+      "type": "Model",
+      "id": "91941339002007",
+      "state": "current"
+    },
+    {
+      "type": "Mesh",
+      "id": "130047241190209",
+      "state": "current"
+    }
+  ],
+  "notes": "Local candidate (tools/gen/build_traced_sword.py) replacing Studio row SwordDwarfBroad. meshSizeStuds must change at wiring (see spec). Uploaded 2026-12-27 (moderation Approved) and viewed in Studio; not placed, not wired into the game, not walk-tested. Front, side, rear and three-quarter renders reviewed by Claude on 2026-12-26 (comparison with the sheet crop: assets/previews/eldoria-weapon-toy-dwarf-broadsword-v2/vergleich.png, local only): Silhouette, inlay, rivet guard and cap pommel read in all four views; the sheet shows one dwarf sword only, so this is that drawing scaled up and made broader (deviation); runes are six angular glyphs modelled as closed prisms (revised 2026-12-26, Claude); Painted light washes colours out in the rear view (check in Studio). Owner has not yet judged the look. OPEN sheet mismatch: the sheet inlay is a wide orange band, here a dark channel with orange glyphs; glyph shapes are invented, not readable lettering. Collision: none authored, not verified (the spec lists collision under notVerified)."
 }

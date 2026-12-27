@@ -1,0 +1,17 @@
+{
+  "id": "eldoria-weapon-toy-dwarf-halberd-v2",
+  "summary": "Dwarf halberd (two-handed): long steel spike, broad axe blade with the cutting edge on build +Z, downswept back hook on build -Z, iron socket with brass bands and long langets, dark haft with plain stretch where the second hand holds, leather grip, brass butt cap. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [
+    "dwarf"
+  ],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "spear",
+    "halberd",
+    "two-handed"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing Studio row SpearHalberd (tools/gen/build_traced_sword.py, module tools/gen/traced/dwarf_halberd_v2.py with the shared helper _spear.py); the old mesh and its sidecar stay as they are. Y extents -0.112 / 1.232 m from the row (length 4.8 studs, grip offset 2.0). No arsenalId (the arsenal spear rows are claimed elsewhere). Original design in the traced toy style; the owner's weapons-race-kit sheet was looked at only for the general race-spear idea, no pixel used. meshSizeStuds must change at wiring (see spec). CUTTING EDGE of the axe blade ON BUILD +Z (left in the front view), back hook on build -Z, same sides as the old halberd model (generator build_halberd) and as the cleaver v3; WeaponGrips SpearHalberd gripRollDeg = 180 relies on it (predicted from the specs, not seen in Studio). Two-handed (hands 2, carried by extra_spec): the second hand sits 0.308 m ahead (+Y) of the grip; y 0.231..0.385 holds plain haft only (grip part, radius <= haft radius), asserted in the build. Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-dwarf-halberd-v2/four-view.png, local only; overview assets/previews/spears-overview.png) reviewed: size 69 x 1344 x 302 mm (X thickness, Y length, Z width), 1074 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}

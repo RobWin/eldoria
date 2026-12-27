@@ -1,0 +1,15 @@
+{
+  "id": "eldoria-weapon-toy-goblin-bone-spear-v2",
+  "summary": "Goblin bone spear: thick serrated head carved from a bone shard, twine lashings and green rag strips, knobbly crooked haft with rag-wrapped grip, small bone knob. Traced toy style (painted vertex colours, no textures), original design. Built in Blender, not uploaded, not in Studio.",
+  "category": "weapon",
+  "realms": [],
+  "tags": [
+    "toy-style",
+    "vertex-colour",
+    "spear",
+    "goblin",
+    "one-handed"
+  ],
+  "ids": [],
+  "notes": "Local candidate replacing Studio row SpearGoblin (tools/gen/build_traced_sword.py, module tools/gen/traced/goblin_bone_spear_v2.py with the shared helper _spear.py); the old mesh and its sidecar stay as they are. Y extents -0.112 / 1.232 m from the row (length 4.8 studs, grip offset 2.0). No arsenalId (the arsenal spear rows are claimed elsewhere). Original design in the traced toy style; the owner's weapons-race-kit sheet was looked at only for the general race-spear idea, no pixel used. meshSizeStuds must change at wiring (see spec). Spear points have no single cutting side: every head is double-edged, symmetric in X and Z (edge_build_axis not used). Not uploaded, not imported, not placed, not walk-tested. Front (+X broad face), side, rear and three-quarter renders (Claude, 2026-12-28; assets/previews/eldoria-weapon-toy-goblin-bone-spear-v2/four-view.png, local only; overview assets/previews/spears-overview.png) reviewed: size 83 x 1344 x 84 mm (X thickness, Y length, Z width), 1326 triangles; front is +X, pivot is the grip at the origin, haft along +Y. Collision: none authored, not verified. Owner has not judged the look."
+}
