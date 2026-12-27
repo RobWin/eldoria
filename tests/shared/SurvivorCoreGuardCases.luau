@@ -165,7 +165,7 @@ local cases: { Case } = {
 			assert(not string.find(server, "combatActive", 1, true), "no combat state switch")
 			-- The port requires SurvivorCore modules only inside Port.start(), never at module load.
 			local port = io.read(PORT)
-			local startAt = string.find(port, "function Port.start()", 1, true)
+			local startAt = string.find(port, "function Port.start(", 1, true)
 			local firstVendor = string.find(port, "require(root.", 1, true)
 			assert(
 				startAt and firstVendor and firstVendor > startAt,
@@ -196,7 +196,7 @@ local cases: { Case } = {
 		name = "SurvivorCore combat boots only Mobs + Combat with the damage wrapper",
 		run = function(io)
 			local port = io.read(PORT)
-			local startAt = string.find(port, "function Port.start()", 1, true)
+			local startAt = string.find(port, "function Port.start(", 1, true)
 			local combatAt = string.find(port, "function Port.startCombat()", 1, true)
 			assert(startAt and combatAt and combatAt > startAt, "startCombat must follow Port.start")
 			assert(string.find(port, "require(root.systems.Mobs)", combatAt, true), "Mobs not booted")
@@ -724,7 +724,7 @@ local cases: { Case } = {
 			assert(string.find(fn, "sync.changed(player)", 1, true), "listener must only mark dirty")
 			assert(not string.find(fn, "callback(", 1, true), "listener must not push directly")
 			assert(
-				string.find(fn, "if ledgers[player] == nil or player.Parent == nil then", 1, true),
+				string.find(fn, "if not hasInventory(player) or player.Parent == nil then", 1, true),
 				"players without an inventory must be skipped"
 			)
 			-- Replace suppression and cleanup.

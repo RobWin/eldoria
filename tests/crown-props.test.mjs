@@ -10,6 +10,7 @@ const names = ['bed', 'table', 'chair', 'fireplace', 'barrel', 'market-stall', '
 const ids = names.map(n => `env-crown-prop-${n}`);
 // target sizes in studs (w x d x h): the original brief, adjusted to the design sheet on 2026-12-27 (table, chair, barrel, fireplace 8.4 x 4 x 7.2, market stall height 7.8, well); the built bounding box must stay within 8 percent of each side
 const target = {bed: [4.6, 8, 3], table: [6, 4, 2.8], chair: [2.4, 2.4, 4.1], fireplace: [8.4, 4, 7.2], barrel: [2.8, 2.8, 3.1], 'market-stall': [10, 6, 7.8], well: [8, 8, 8.7]};
+const MODEL_IDS = {'env-crown-prop-bed': '92474509391989', 'env-crown-prop-table': '137188061709943', 'env-crown-prop-chair': '70954399715413', 'env-crown-prop-fireplace': '117113786569609', 'env-crown-prop-barrel': '97523117695885', 'env-crown-prop-market-stall': '73308315382660', 'env-crown-prop-well': '120875780891149'};
 const PLACEMENT_KEYS = ['ground', 'maxSlopeDeg', 'clearanceStuds', 'goesWith', 'avoidWith', 'density'];
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
@@ -40,7 +41,12 @@ for (const [i, id] of ids.entries()) {
     assert.deepEqual(s.materials.filter(m => !/_Neon$/.test(m)), ['Crown | flat colour'], `${id}: materials ${s.materials}`);
     assert.equal(s.exportVertexColor, true);
     assert.equal(s.textures, null);
-    assert.match(s.reviewStatus, /not uploaded, not placed/);
+    assert.match(s.reviewStatus, /uploaded 2026-12-27, placed in the Vier Reiche draft v137 \(not published\)/);
+    assert.match(s.reviewStatus, /no walk test in Vier Reiche/);
+    assert.doesNotMatch(s.reviewStatus, /walk-tested/);
+    assert.doesNotMatch(s.reviewStatus, /not placed/);
+    assert.match(s.approval, /no approval of the design is recorded/);
+    assert.doesNotMatch(s.approval, /not imported|not uploaded/);
   });
 
   test(`${id}: sidecar uses only the allowed keys and states the review status`, () => {
@@ -50,12 +56,19 @@ for (const [i, id] of ids.entries()) {
     assert.equal(s.category, 'prop');
     assert.deepEqual(s.realms, ['human']);
     assert.ok(Array.isArray(s.tags) && s.tags.length >= 3 && s.tags.every(x => x === x.toLowerCase()));
-    assert.deepEqual(s.ids, []);
+    assert.deepEqual(s.ids, [{type: 'Model', id: MODEL_IDS[id], state: 'current'}]);
     assert.ok(s.placement && Object.keys(s.placement).length > 0);
     for (const k of Object.keys(s.placement)) assert.ok(PLACEMENT_KEYS.includes(k), `${id}: placement key ${k}`);
-    for (const k of ['collision', 'usage', 'placed']) assert.ok(!(k in s), `${id}: sidecar must not have ${k}`);
+    for (const k of ['collision', 'usage']) assert.ok(!(k in s), `${id}: sidecar must not have ${k}`);
     assert.match(s.notes, new RegExp(`assets/specs/${id}\\.json`));
-    assert.match(s.notes, /not uploaded, not placed/);
+    assert.match(s.notes, /Uploaded 2026-12-27/);
+    assert.match(s.notes, /no walk test in Vier Reiche/);
+    assert.match(s.notes, /Effect on b32 loot untested/);
+    assert.doesNotMatch(s.notes, /Not placed|not placed|walk-tested|loot unaffected/);
+    assert.equal(s.placed.date, '2026-12-27');
+    assert.match(s.placed.place, /Vier Reiche 76842038277632 \(draft v137, not published\)/);
+    assert.match(s.placed.evidence, /no walk test in Vier Reiche/);
+    assert.match(s.placed.evidence, /effect on b32 loot untested/);
     for (const g of [...(s.placement.goesWith ?? []), ...(s.placement.avoidWith ?? [])]) assert.ok(ids.includes(g), `${id}: unknown placement partner ${g}`);
   });
 }

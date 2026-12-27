@@ -33,6 +33,21 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crownwall-tower-crown | 121278465452980 |
 | env-crownwall-tower-roof | 85272304693235 |
 
+## Props (uploaded 2026-12-27, moderation Approved; owner account 12232298137, at the owner's request; placed in the Vier Reiche draft v137 (village_muehlfurt, not published), no walk test in Vier Reiche)
+
+Import notes: the meshes import grey and unanchored (set MeshPart.Color to white, anchor; the fire-glow part is Neon); sizes match the specs (1 unit = 1 stud); the front faces -Z in Studio after import.
+The uploaded assets contain NO collision (assets/export/*-collision.glb was not uploaded). Placed 2026-12-27 in the Vier Reiche draft (place 76842038277632, v137, not published) as models p067..p073 in village_muehlfurt.Props: MeshPart.Color white, fire-glow Neon, a PointLight on the fireplace, collision as hand-set invisible stand-in Parts (not the spec collision proxies). Checked on screenshots of a Studio playtest; no walk test in Vier Reiche (an earlier walk test with hand-built stand-in parts, not stored in the repo, was done in a blank local test place only). Positions and loot note: docs/CROWN-PROPS.md.
+
+| Prop | Asset id |
+| --- | --- |
+| env-crown-prop-bed | 92474509391989 |
+| env-crown-prop-table | 137188061709943 |
+| env-crown-prop-chair | 70954399715413 |
+| env-crown-prop-fireplace | 117113786569609 |
+| env-crown-prop-barrel | 97523117695885 |
+| env-crown-prop-market-stall | 73308315382660 |
+| env-crown-prop-well | 120875780891149 |
+
 ## Fences, walls and fence gates (uploaded 2026-12-27, moderation Approved; only viewed in a blank Studio place, not placed or walk-tested)
 
 | Module | Asset id |

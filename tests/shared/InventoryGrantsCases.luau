@@ -95,7 +95,7 @@ local function env(s: any, inventoryOverride: ((any) -> any)?): any
 		warnings = warnings,
 		crafting = loadCrafting(RECIPES),
 		state = function(): any
-			return { slots = inv.getSlots(p), grid = gate.snapshot(p) }
+			return { slots = inv.getSlots(p), grid = gate.mark(p) }
 		end,
 		consistent = function(): boolean
 			local ok = gate.checkInvariant(p, function(id: string)
@@ -167,7 +167,7 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "grants.addBasket: whole basket or nothing; a mid-basket failure rolls back slots and grid",
+		name = "grants.addBasket: whole basket or nothing; one ledger batch, a refusal or an error leaves slots and grid",
 		run = function(s)
 			local e = env(s)
 			expect(e.grants.addBasket(e.p, { OldSword = 1, Wood = 5, Herb = 3 }) == true, "basket fits")
@@ -179,26 +179,19 @@ local cases: { Case } = {
 			local okBad, bad = e.grants.addBasket(e.p, { NoSuchItem = 1, Wood = 1 })
 			expect(okBad == false and bad == "invalid" and same(e.state(), before), "invalid basket")
 			expect(select(2, e.grants.addBasket(e.p, "x")) == "invalid", "non-table")
-			-- Rollback: the second vendor add fails after the first landed.
-			local calls = 0
-			local r = env(s, function(inv: any): any
-				local wrapped = table.clone(inv)
-				wrapped.add = function(player: any, itemId: string, n: number): boolean
-					calls += 1
-					if calls == 3 then
-						return false
-					end
-					return inv.add(player, itemId, n)
-				end
-				return wrapped
-			end)
-			expect(r.grants.add(r.p, "Herb", 2), "existing herb")
-			local snap = r.state()
-			local okR, codeR = r.grants.addBasket(r.p, { OldSword = 1, Wood = 4, Herb = 1 })
-			expect(okR == false and codeR == "full", "mid-basket refusal")
-			expect(same(r.state(), snap), "slots and grid snapshot restored")
-			expect(r.inv.getQty(r.p, "OldSword") == 0 and r.inv.getQty(r.p, "Herb") == 2, "nothing kept")
-			expect(r.consistent(), "invariant after rollback")
+			-- The ledger refuses, or the projection cannot be written: nothing landed, whatever came first.
+			expect(e.grants.add(e.p, "Bread", 2), "one more item")
+			local held = e.state()
+			e.gate.refuse.container = function(): (boolean, string)
+				return false, "test"
+			end
+			local okR, codeR = e.grants.addBasket(e.p, { Wood = 4, Herb = 1, WolfPelt = 1 })
+			expect(okR == false and codeR == "unavailable", "refused by the ledger: " .. tostring(codeR))
+			e.gate.refuse.container = nil
+			expect(same(e.state(), held) and e.consistent(), "nothing kept")
+			local rev = e.gate.revision(e.p)
+			expect(e.grants.addBasket(e.p, { Wood = 4, Herb = 1, WolfPelt = 1 }) == true, "now it fits")
+			expect(e.gate.revision(e.p) == rev + 1, "one batch")
 		end,
 	},
 	{
@@ -241,7 +234,7 @@ local cases: { Case } = {
 			local e = env(s)
 			fragmented(e)
 			local q = {}
-			e.gate.restore(q, e.gate.snapshot(e.p))
+			expect(e.gate.store.restore(q, e.gate.store.record(e.p)), "the same grid")
 			local function apply(kind: string, id: string): boolean
 				local planned = e.gate.plan(q, { kind = kind, itemId = id, n = 1 })
 				return planned ~= nil and (e.gate.commit(q, planned))
@@ -303,30 +296,22 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "gate minors: frozen shared empty layout, plans bound to their player, forget makes plans stale",
+		name = "gate minors: frozen plans, plans bound to their player, leaving makes plans stale",
 		run = function(s)
 			local e = env(s)
-			local empty = e.gate.snapshot({})
-			expect(
-				table.isfrozen(empty) and table.isfrozen(empty.grid) and table.isfrozen(empty.grid.items),
-				"frozen"
-			)
-			expect(not pcall(function()
-				empty.grid.items.x = 1
-			end), "cannot mutate the shared layout")
 			local a, b = {}, {}
 			local planned = e.gate.plan(a, { kind = "add", itemId = "Wood", n = 2 })
+			expect(table.isfrozen(planned) and table.isfrozen(planned.changes), "frozen")
 			local ok, code = e.gate.commit(b, planned)
 			expect(
 				ok == false and code == "stale" and next(e.gate.totals(b)) == nil,
 				"A's plan cannot commit for B"
 			)
 			local p2 = e.gate.plan(a, { kind = "add", itemId = "Wood", n = 2 })
-			e.gate.forget(a)
+			e.gate.leave(a)
 			local ok2, code2 = e.gate.commit(a, p2)
 			expect(ok2 == false and code2 == "stale", "plan, forget, commit is stale")
-			local p3 = e.gate.plan(a, { kind = "add", itemId = "Wood", n = 2 })
-			expect(e.gate.commit(a, p3) == true, "a fresh plan after forget commits")
+			expect(e.gate.plan(a, { kind = "add", itemId = "Wood", n = 2 }) == nil, "and there is no new one")
 			-- GridInventory.merge validates entries before comparing extras (cyclic entry).
 			local g = s.grid.new(4, 4)
 			local cyc: any = { instanceId = "c", itemId = "Herb", quantity = 1, secured = false }

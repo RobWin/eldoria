@@ -35,13 +35,12 @@
 	                                                         (n nil = whole entry, else exactly n units)
 	  lootTakeAll(player, bagId) -> code                     optional (G3c-2) GroundBagService:takeAll
 	  lootClose(player, bagId)                               optional (G3c-2) GroundBagService:closeViewer
-	  equip(player, id, slot?) -> (ok, code, limboBasket)    optional (S2b-2b) Port.equip
-	  unequip(player, slot) -> (ok, code, limboBasket)       optional (S2b-2b) Port.unequip
+	  equip(player, id, slot?) -> (ok, code)                 optional (S2b-2b) Port.equip
+	  unequip(player, slot) -> (ok, code)                    optional (S2b-2b) Port.unequip
 
 	Equipment ops (S2b-2b) carry a rev: after the stale check they call the dep under pcall; a
 	non-ok code is forwarded only when it is in protocol.REJECT_CODES (else 'unavailable'); a raise
-	or a missing dep answers 'unavailable'; a non-empty limbo basket goes to `spill`; ALWAYS one
-	resync.
+	or a missing dep answers 'unavailable'; ALWAYS one resync.
 
 	API: InventoryCommands.new(deps) -> { handle(player, raw), forget(player), canDropWorn(player, instanceId),
 	dropWornAt(player, instanceId, position, details?) }. The last two are for server code (a thrown spear), take no
@@ -337,37 +336,19 @@ function InventoryCommands.new(deps: any)
 			resync(player)
 			return
 		end
-		local okCall: boolean, ok: any, code: any, limbo: any
+		local okCall: boolean, ok: any, code: any
 		if cmd.op == "equip" then
-			okCall, ok, code, limbo = pcall(fn, player, cmd.id, cmd.slot)
+			okCall, ok, code = pcall(fn, player, cmd.id, cmd.slot)
 		else
-			okCall, ok, code, limbo = pcall(fn, player, cmd.slot)
+			okCall, ok, code = pcall(fn, player, cmd.slot)
 		end
 		if not okCall then
 			report(cmd.op .. " raised: " .. text(ok))
 			reject(player, "unavailable")
-		else
-			if type(limbo) == "table" and next(limbo) ~= nil then
-				local basket: { [string]: number } = {}
-				for id, n in limbo do
-					if type(id) == "string" and isCount(n) then
-						basket[id] = n
-					else
-						report(cmd.op .. " returned a malformed limbo entry")
-					end
-				end
-				if next(basket) ~= nil then
-					local okSpill, err = pcall(deps.spill, player, basket)
-					if not okSpill then
-						report(cmd.op .. " limbo spill failed: " .. text(err))
-					end
-				end
-			end
-			if ok ~= true then
-				local codes = protocol.REJECT_CODES
-				local known = type(code) == "string" and type(codes) == "table" and codes[code] == true
-				reject(player, if known then code else "unavailable")
-			end
+		elseif ok ~= true then
+			local codes = protocol.REJECT_CODES
+			local known = type(code) == "string" and type(codes) == "table" and codes[code] == true
+			reject(player, if known then code else "unavailable")
 		end
 		resync(player)
 	end

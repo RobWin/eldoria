@@ -98,7 +98,7 @@ local cases: { Case } = {
 			for _ = 1, 7 do
 				expect(add(gate, p, "OldSword", 1), "seven swords fit (56 of 60 cells)")
 			end
-			local before = gate.snapshot(p)
+			local before = gate.mark(p)
 			local planned, code = gate.plan(p, { kind = "add", itemId = "OldSword", n = 1 })
 			expect(planned == nil and code == "full", "eighth sword: full, got " .. tostring(code))
 			local _, c2 = gate.plan(p, { kind = "remove", itemId = "OldSword", n = 8 })
@@ -113,7 +113,7 @@ local cases: { Case } = {
 			end
 			local _, c5 = gate.plan(p, { kind = "add", itemId = "NoSuchItem", n = 1 })
 			expect(c5 == "unknown-item", "unknown item, got " .. tostring(c5))
-			expect(gate.snapshot(p) == before, "state identity unchanged after refusals")
+			expect(gate.mark(p) == before, "state identity unchanged after refusals")
 			expect(gate.totals(p).OldSword == 7, "totals unchanged")
 		end,
 	},
@@ -157,43 +157,40 @@ local cases: { Case } = {
 		end,
 	},
 	{
-		name = "rebuild returns the overflow (largest footprints first), keeps nothing hidden",
-		run = function(s)
-			local gate = makeGate(s)
-			local p = {}
-			local overflow, code = gate.rebuild(p, { OldSword = 8, Wood = 10, NoSuchItem = 2 })
-			expect(code == nil, "rebuild code")
-			expect(overflow.OldSword == 1, "one sword of eight does not fit: " .. tostring(overflow.OldSword))
-			expect(overflow.NoSuchItem == 2, "unknown ids are returned, not dropped")
-			expect(overflow.Wood == nil, "Wood (smaller footprint, placed after) fits in the gap")
-			local totals = gate.totals(p)
-			expect(totals.OldSword == 7 and totals.Wood == 10, "placed totals")
-			-- Conservation: placed + overflow == input.
-			expect(totals.OldSword + overflow.OldSword == 8, "swords conserved")
-			-- Malformed ledger: state unchanged, code reported.
-			local snap = gate.snapshot(p)
-			local o2, c2 = gate.rebuild(p, { Wood = -1 })
-			expect(c2 ~= nil and next(o2) == nil, "bad ledger reports a code")
-			expect(gate.snapshot(p) == snap, "bad ledger leaves the state unchanged")
-		end,
-	},
-	{
-		name = "snapshot, restore, reset and forget; players are independent",
+		name = "clear and leave; players are independent; nobody but the Port brings a player back",
 		run = function(s)
 			local gate = makeGate(s)
 			local a, b = {}, {}
-			expect(add(gate, a, "Wood", 5), "a")
-			local snap = gate.snapshot(a)
-			expect(add(gate, a, "Herb", 3), "a2")
+			expect(add(gate, a, "Wood", 5) and add(gate, a, "Herb", 3), "a")
 			expect(add(gate, b, "OldSword", 1), "b")
-			gate.restore(a, snap)
-			expect(gate.totals(a).Herb == nil and gate.totals(a).Wood == 5, "restored")
-			expect(gate.totals(b).OldSword == 1 and gate.totals(b).Wood == nil, "other player untouched")
-			gate.reset(a)
-			expect(next(gate.totals(a)) == nil, "reset empties")
-			expect(gate.totals(b).OldSword == 1, "reset is per player")
-			gate.forget(b)
-			expect(next(gate.totals(b)) == nil, "forgotten player starts empty")
+			local rev = gate.revision(a)
+			local planned = gate.planClear(a)
+			expect(planned ~= nil and #planned.changes == 2, "both items go")
+			expect(planned.changes[1].delta < 0 and gate.totals(a).Wood == 5, "a plan changes nothing")
+			expect(gate.commit(a, planned) and next(gate.totals(a)) == nil, "cleared")
+			expect(gate.revision(a) == rev + 1, "one batch")
+			expect(gate.totals(b).OldSword == 1, "clear is per player")
+			local empty = gate.planClear(a)
+			expect(empty ~= nil and empty.token == nil and gate.commit(a, empty), "empty: nothing to commit")
+			expect(gate.revision(a) == rev + 1, "and no new revision")
+			local late = gate.plan(b, { kind = "add", itemId = "Wood", n = 1 })
+			gate.leave(b)
+			local ok, code = gate.commit(b, late)
+			expect(ok == false and code == "stale", "a late commit is refused")
+			expect(next(gate.totals(b)) == nil and gate.revision(b) == 0, "reads empty")
+			for _, plan in
+				{
+					gate.plan(b, { kind = "add", itemId = "Wood", n = 1 }) or "none",
+					gate.planExchange(b, {}, { Wood = 1 }) or "none",
+					gate.planClear(b) or "none",
+					gate.planEquipment(b, {}) or "none",
+				}
+			do
+				expect(plan == "none", "no plan without a record")
+			end
+			expect(select(2, gate.plan(b, { kind = "add", itemId = "Wood", n = 1 })) == "unavailable", "code")
+			expect(select(2, gate.layout(b, { kind = "rotate", id = "g1" })) == "unavailable", "layout")
+			expect(gate.store.record(b) == nil, "no record came back")
 		end,
 	},
 	{
@@ -297,39 +294,36 @@ local cases: { Case } = {
 				"nothing written, nothing committed"
 			)
 
-			-- 2. commit throws: slots restored, error re-raised.
-			local inv2, newPlayer2 = s.newVendor()
-			local real = makeGate(s)
-			local failing = {
-				plan = real.plan,
-				fitCount = real.fitCount,
-				reset = real.reset,
-				commit = function()
-					error("boom")
-				end,
-			}
-			inv2.setCapacityGate(failing)
-			local p2 = newPlayer2(8)
-			local ok, err = pcall(inv2.add, p2, "Wood", 5)
-			expect(ok == false and string.find(tostring(err), "boom", 1, true) ~= nil, "error propagates")
-			expect(inv2.getQty(p2, "Wood") == 0, "slots restored after the error")
-
-			-- 3. commit says stale (false): treated as a refusal, slots restored.
-			local inv3, newPlayer3 = s.newVendor()
-			inv3.setCapacityGate({
-				plan = real.plan,
-				fitCount = real.fitCount,
-				reset = real.reset,
-				commit = function()
-					return false, "stale"
-				end,
-			})
-			local p3 = newPlayer3(8)
-			expect(
-				inv3.add(p3, "Wood", 5) == false and inv3.getQty(p3, "Wood") == 0,
-				"stale commit = refusal"
-			)
-			expect(inv3.remove(p3, "Wood", 1) == false, "nothing to remove")
+			-- 2. commit raises: refused, slots rebuilt from the ledger.
+			for _, commit in
+				{
+					function(): any
+						error("boom")
+					end,
+					function(): any
+						return false, "stale"
+					end,
+				} :: { any }
+			do
+				local inv2, newPlayer2 = s.newVendor()
+				local real = makeGate(s)
+				local failing = table.clone(real)
+				inv2.setCapacityGate(failing)
+				local p2 = newPlayer2(8)
+				expect(inv2.add(p2, "Wood", 12) and inv2.add(p2, "Herb", 1), "before")
+				failing.commit = commit
+				local record = real.store.record(p2)
+				local ok, code = inv2.add(p2, "Wood", 5)
+				expect(ok == false and code == "unavailable", "refused: " .. tostring(code))
+				expect(inv2.remove(p2, "Wood", 3) == false, "remove too")
+				expect(
+					select(2, inv2.exchange(p2, { Wood = 2 }, { Bread = 1 })) == "unavailable",
+					"exchange too"
+				)
+				expect(not pcall(inv2.clearAll, p2), "a clear that is refused raises")
+				expect(inv2.getQty(p2, "Wood") == 12 and inv2.getQty(p2, "Herb") == 1, "slots as before")
+				expect(inv2.getQty(p2, "Bread") == 0 and real.store.record(p2) == record, "ledger as before")
+			end
 		end,
 	},
 	{
@@ -384,7 +378,7 @@ local cases: { Case } = {
 					return inv.getQty(p, id)
 				end
 				local function snapshotState(): any
-					return { slots = inv.getSlots(p), grid = gate.snapshot(p) }
+					return { slots = inv.getSlots(p), grid = gate.mark(p) }
 				end
 				local function check(label: string)
 					for _, id in PLAYER_IDS do
@@ -493,12 +487,12 @@ local cases: { Case } = {
 		run = function(s)
 			local gate = makeGate(s)
 			local p = {}
-			local before = gate.snapshot(p)
+			local before = gate.mark(p)
 			expect(gate.canAcceptBasket(p, { OldSword = 1, Wood = 3, Herb = 2 }) == true, "empty grid fits")
 			expect(gate.canAcceptBasket(p, { OldSword = 8 }) == false, "eight swords are 64 cells")
 			expect(gate.canAcceptBasket(p, { NoSuchItem = 1 }) == false, "unknown item")
 			expect(gate.canAcceptBasket(p, { Wood = 0 }) == false, "bad ledger")
-			expect(gate.snapshot(p) == before and next(gate.totals(p)) == nil, "nothing mutated")
+			expect(gate.mark(p) == before and next(gate.totals(p)) == nil, "nothing mutated")
 			local order = gate.addOrder({ Herb = 1, Wood = 1, OldSword = 1, Bread = 1, StoneAxe = 1 })
 			expect(
 				table.concat(order, ",") == "OldSword,StoneAxe,Wood,Bread,Herb",
@@ -520,7 +514,7 @@ local cases: { Case } = {
 			local gate = makeGate(s)
 			local p = {}
 			expect(add(gate, p, "Herb", 3), "existing state")
-			local before = gate.snapshot(p)
+			local before = gate.mark(p)
 			local counts: { [string]: number } = { OldSword = 9, Wood = 40, Herb = 2, NoSuchItem = 4 }
 			local fitting, overflow, code = gate.loadSplit(counts)
 			expect(code == nil, "no code")
@@ -528,10 +522,7 @@ local cases: { Case } = {
 				expect((fitting[id] or 0) + (overflow[id] or 0) == n, "conserved " .. id)
 			end
 			expect((overflow.OldSword or 0) >= 1 and overflow.NoSuchItem == 4, "overflow and unknown")
-			expect(gate.snapshot(p) == before and gate.totals(p).Herb == 3, "player state untouched")
-			-- same split as the real rebuild
-			local rebuildOverflow = gate.rebuild({}, counts)
-			expect(deepEq(rebuildOverflow, overflow), "same overflow as rebuild")
+			expect(gate.mark(p) == before and gate.totals(p).Herb == 3, "player state untouched")
 			local _, _, bad = gate.loadSplit({ Wood = -1 })
 			expect(bad ~= nil, "malformed ledger reports a code")
 		end,
@@ -562,9 +553,9 @@ local cases: { Case } = {
 						end
 					end
 				end
-				local snap = gate.snapshot(p)
+				local snap = gate.mark(p)
 				local predicted = gate.canAcceptBasket(p, basket, removing)
-				expect(gate.snapshot(p) == snap, "trial " .. trial .. ": the check mutated")
+				expect(gate.mark(p) == snap, "trial " .. trial .. ": the check mutated")
 				if removing ~= nil then
 					for id, n in removing do
 						local planned = gate.plan(p, { kind = "remove", itemId = id, n = n })
@@ -584,7 +575,6 @@ local cases: { Case } = {
 					no += 1
 					expect(refused >= 1, "trial " .. trial .. ": predicted no fit but every add succeeded")
 				end
-				gate.restore(p, snap)
 			end
 			expect(yes > 30 and no > 30, "both outcomes occur: " .. yes .. "/" .. no)
 		end,
@@ -611,17 +601,12 @@ local cases: { Case } = {
 			)
 			expect(inv.canAccept(p, { Wood = 3 }) == true, "small item fits")
 			expect(inv.canAccept(p, { NoSuchItem = 1 }) == false, "unknown item")
-			local before = gate.snapshot(p)
+			local before = gate.mark(p)
 			inv.canAccept(p, { Wood = 3 })
-			expect(gate.snapshot(p) == before, "pre-flight mutates nothing")
-			-- A gate without canAcceptBasket (older table) leaves canAccept as before.
-			inv.setCapacityGate({
-				plan = gate.plan,
-				commit = gate.commit,
-				fitCount = gate.fitCount,
-				reset = gate.reset,
-			})
-			expect(inv.canAccept(p, { OldSword = 1 }) == true, "legacy gate table: vendor-only answer")
+			expect(gate.mark(p) == before, "pre-flight mutates nothing")
+			local partial = table.clone(gate)
+			partial.planExchange = nil
+			expect(not pcall(inv.setCapacityGate, partial), "an incomplete gate is not accepted")
 			inv.setCapacityGate(nil)
 			expect(inv.canAccept(p, { OldSword = 1 }) == true, "no gate: unchanged vendor answer")
 		end,
@@ -815,7 +800,7 @@ local cases: { Case } = {
 			local gateAt = string.find(text, "if capacityGate ~= nil then", unequipAt, true) :: number
 			local clearsAt = string.find(text, "player:SetAttribute(attr, nil)", unequipAt, true) :: number
 			expect(gateAt < clearsAt, "unequip checks the gate before it can clear the equip attribute")
-			expect(string.find(text, "capacityGate.reset(player)", 1, true), "clearAll resets the grid")
+			expect(string.find(text, 'askGate("planClear", player)', 1, true), "clearAll asks the ledger")
 			expect(
 				string.find(text, "gate.fitCount(player, id, want)", 1, true),
 				"addUpTo asks the gate once"
@@ -842,6 +827,11 @@ local cases: { Case } = {
 					path == GATE
 						or path == PORT
 						or path == GRANTS
+						-- These name it in their header only (the source guard of LedgerStoreCases bans requires).
+						or path == "src/server/EquipmentOwner.luau"
+						or path == "src/server/LedgerStore.luau"
+						or path == "src/server/LedgerGridOps.luau"
+						or path == "src/shared/Eldoria/ItemLedger.luau"
 						or not string.find(text, "InventoryGate", 1, true),
 					path .. " references InventoryGate"
 				)
@@ -857,11 +847,13 @@ local cases: { Case } = {
 				string.find(port, "inventory.setCapacityGate(newGate)\n\t\tinventory.start()", 1, true),
 				"gate before start"
 			)
-			expect(string.find(port, "gate.forget(player)", 1, true), "Port.forget forgets the grid")
+			expect(string.find(port, "store.forget(player)", 1, true), "Port.forget drops the record")
 			-- "overflow" may appear in the Port only on the load path (replaceBody, takeLoadOverflow).
 			local regions = {}
 			for _, anchors in ipairs({
+				{ "-- What the last load could not place", "local loadRests" },
 				{ "-- The load path (G2b-2b-1)", "local function replaceBody(" },
+				{ "-- { overflow, quarantine } of the last load", "function Port.loadRest(" },
 				{
 					"-- Returns the load overflow of the last Port.replace",
 					"function Port.takeLoadOverflow(",
@@ -921,27 +913,24 @@ local cases: { Case } = {
 					return "g" .. counter
 				end,
 			})
-			local baseline = news
 			local p = {}
 			expect(add(gate, p, "Wood", 5), "add")
-			gate.forget(p)
+			gate.leave(p)
 			local after = news
 			for _ = 1, 10 do
 				gate.canAcceptBasket(p, { Wood = 1 })
 				gate.fitCount(p, "Wood", 3)
 				gate.plan(p, { kind = "add", itemId = "Wood", n = 1 })
 				gate.totals(p)
-				gate.snapshot(p)
+				gate.mark(p)
 				gate.checkInvariant(p, function()
 					return 0
 				end)
 			end
-			expect(news == after and after == baseline, "reads never allocate a layout")
+			expect(news == after, "reads never allocate a layout")
 			expect(next(gate.totals(p)) == nil, "forgotten player reads as empty")
-			expect(gate.fitCount(p, "Wood", 3) == 3, "and can still be planned against")
-			local planned = gate.plan(p, { kind = "add", itemId = "Wood", n = 2 })
-			expect(planned ~= nil and gate.commit(p, planned), "commit writes the state")
-			expect(gate.totals(p).Wood == 2, "committed")
+			expect(gate.fitCount(p, "Wood", 3) == 3, "an empty grid has room")
+			expect(gate.store.record(p) == nil, "but nothing was created")
 		end,
 	},
 	{
@@ -950,33 +939,36 @@ local cases: { Case } = {
 			local inv, newPlayer = s.newVendor()
 			local p = newPlayer(64)
 			local gate = makeGate(s)
-			inv.setCapacityGate({
-				plan = gate.plan,
-				commit = gate.commit,
-				fitCount = gate.fitCount,
-				reset = gate.reset,
-				canAcceptBasket = function()
-					error("gate boom")
-				end,
-			})
+			gate.canAcceptBasket = function()
+				error("gate boom")
+			end
+			inv.setCapacityGate(gate)
 			expect(inv.canAccept(p, { Wood = 1 }) == false, "throwing gate: refused, no error")
 			inv.setCapacityGate(nil)
 			expect(inv.canAccept(p, { Wood = 1 }) == true, "no gate: unchanged")
 		end,
 	},
 	{
-		name = "marked stacks in the gate: oracle consistency (property, 300 trials)",
+		name = "marked stacks in GridOwner: oracle consistency (property, 300 trials)",
 		run = function(s)
 			local yes, no, marked = 0, 0, 0
 			for trial = 1, 300 do
 				local rng = newRng(trial * 6151)
-				local gate = makeGate(s)
-				local p = {}
+				local counter = 0
+				local state: any = s.owner.new(10, 6, {
+					gridInventory = s.grid,
+					defs = function(itemId: string): any
+						return s.items[itemId]
+					end,
+					newId = function(): string
+						counter += 1
+						return "g" .. counter
+					end,
+				})
 				for _ = 1, rng(10) - 1 do
-					add(gate, p, PLAYER_IDS[rng(#PLAYER_IDS)], rng(30))
+					state = s.owner.add(state, PLAYER_IDS[rng(#PLAYER_IDS)], rng(30))
 				end
 				-- mark about half of the stacks with a per-unit extra
-				local state: any = gate.snapshot(p)
 				local items = table.clone(state.grid.items)
 				for id, placement in state.grid.items do
 					if rng(2) == 1 then
@@ -990,7 +982,7 @@ local cases: { Case } = {
 				end
 				local grid = table.clone(state.grid)
 				grid.items = items
-				gate.restore(p, { grid = grid, ctx = state.ctx })
+				state = { grid = grid, ctx = state.ctx }
 				local basket: { [string]: number } = {}
 				for _ = 1, rng(3) do
 					local id = PLAYER_IDS[rng(#PLAYER_IDS)]
@@ -998,24 +990,26 @@ local cases: { Case } = {
 				end
 				local removing: { [string]: number }? = nil
 				if rng(2) == 1 then
-					for id, n in gate.totals(p) do
+					for id, n in s.owner.totals(state) do
 						if rng(2) == 1 then
 							removing = removing or {}
 							(removing :: any)[id] = rng(n)
 						end
 					end
 				end
-				local snap = gate.snapshot(p)
-				local predicted = gate.canAcceptBasket(p, basket, removing)
+				local predicted = s.owner.canAcceptBasket(state, basket, removing)
 				if removing ~= nil then
 					for id, n in removing do
-						local planned = gate.plan(p, { kind = "remove", itemId = id, n = n })
-						expect(planned ~= nil and gate.commit(p, planned), "trial " .. trial .. ": removal")
+						local nextState, removed = s.owner.remove(state, id, n)
+						expect(removed == n, "trial " .. trial .. ": removal")
+						state = nextState
 					end
 				end
 				local refused = 0
-				for _, id in gate.addOrder(basket) do
-					if not add(gate, p, id, basket[id]) then
+				for _, id in s.owner.addOrder(basket, state.ctx) do
+					local nextState, added = s.owner.add(state, id, basket[id])
+					state = nextState
+					if added == 0 then
 						refused += 1
 					end
 				end
@@ -1026,7 +1020,6 @@ local cases: { Case } = {
 					no += 1
 					expect(refused >= 1, "trial " .. trial .. ": predicted no fit but every add succeeded")
 				end
-				gate.restore(p, snap)
 			end
 			expect(marked > 100, "marked stacks occur: " .. marked)
 			expect(yes > 30 and no > 30, "both outcomes occur: " .. yes .. "/" .. no)
