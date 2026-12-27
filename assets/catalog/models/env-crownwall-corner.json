@@ -21,5 +21,5 @@
       "state": "current"
     }
   ],
-  "notes": "Pivot: centre of the 16 x 16 cell, ground z = 0; outside of the castle at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Uploaded 2026-12-27 (moderation Approved); not yet placed or tested in Studio. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md."
+  "notes": "Pivot: centre of the 16 x 16 cell, ground z = 0; outside of the castle at -Y (glTF +Z). Grid, collision data and composition rules: docs/CROWN-KIT.md (Castle walls), tools/studio/crown_wall_data.luau. Uploaded 2026-12-27 (moderation Approved); viewed in a blank Studio place, not placed or walk-tested. Reviewed by Claude worker 2026-12-27 on renders (front, side, rear, three-quarter, composed castle); see docs/CROWN-KIT.md."
 }

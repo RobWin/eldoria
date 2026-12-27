@@ -20,7 +20,7 @@ Import notes: MeshPart.Color must be white for the vertex colours; module positi
 | env-crown-watchtower-yard | 106377449866331 |
 | env-crown-watchtower-door | 138416260148182 |
 
-## Castle modules (uploaded 2026-12-27, moderation Approved; not yet placed)
+## Castle modules (uploaded 2026-12-27, moderation Approved; wall, gate and the four tower modules placed in the Vier Reiche draft v121 as b34_env-crownwall-gateline, not published, partly walk-tested; corner and stair viewed in a blank Studio place only, not placed or walk-tested)
 
 | Module | Asset id |
 | --- | --- |
