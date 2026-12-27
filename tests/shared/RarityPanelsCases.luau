@@ -2,7 +2,7 @@
 -- Tests for the rarity look of rolled weapons outside grid and hotbar (docs/WEAPON-ITEMS.md "Weapon condition"):
 -- UiKit.shownRarity, the character sheet with the crafting panel, the loot window behind the real grid, and the
 -- settlement chest panel. The real modules run over the real UiKit with fake Instances and services, plus source pins.
--- Lune only: nothing is rendered.
+-- The quest window (read-only) runs in the same fake client. Lune only: nothing is rendered.
 -- subject = { view, theme, layout, weaponDefs, shieldDefs, inventoryProtocol, itemData, itemIcons, raceData, gameMode, adapter,
 -- equipmentCore, equipmentView, characterStats, settlementSession, read, load }.
 type Case = { name: string, run: (any) -> () }
@@ -13,6 +13,8 @@ local GRID = "src/client/EldoriaInventoryGrid.luau"
 local LOOT = "src/client/EldoriaLootPanel.luau"
 local EQUIPMENT = "src/client/EldoriaEquipmentPanel.luau"
 local SETTLEMENT = "src/client/EldoriaSettlement.client.luau"
+local QUESTS = "src/client/EldoriaQuests.client.luau"
+local FRAMES = "src/client/UiFrames.luau"
 local DAGGER = "DaggerBanditBoot"
 local SWORD = "SwordHumanArming"
 local LEGACY = "IronSword" -- not rolled, Uncommon
@@ -141,6 +143,7 @@ local function newInstance(className: string): any
 					or className == "TextLabel"
 					or className == "TextButton"
 					or className == "ScrollingFrame"
+					or className == "ImageLabel"
 				)
 			)
 	end
@@ -260,6 +263,9 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 		GameMode = s.gameMode,
 		SurvivorCoreAdapter = s.adapter,
 		SettlementSession = s.settlementSession,
+		Settlement = s.load(s.read("src/shared/Eldoria/Settlement.luau"), {}),
+		UiFrameImages = s.load(s.read("src/shared/Eldoria/UiFrameImages.luau"), {}),
+		QuestDefs = s.load(s.read("src/shared/Eldoria/QuestDefs.luau"), {}),
 		Hideout = s.hideout,
 		Loc = s.loc,
 		LoadReadiness = s.loadReadiness,
@@ -334,6 +340,10 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 			GenerateGUID = function(): string
 				return "op" .. (#w.sent + 1)
 			end,
+			-- The quest log decodes to whatever the test put into w.questLog.
+			JSONDecode = function(): any
+				return w.questLog
+			end,
 		},
 		Workspace = {},
 	}
@@ -382,6 +392,11 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 			end
 		end,
 		Instance = { new = newInstance },
+		Rect = {
+			new = function(x0: number, y0: number, x1: number, y1: number): any
+				return { Min = { X = x0, Y = y0 }, Max = { X = x1, Y = y1 } }
+			end,
+		},
 		NumberSequence = { new = function() end },
 		Color3 = {
 			new = function() end,
@@ -420,6 +435,7 @@ local function newWorld(s: any, pause: boolean?, queued: { any }?): any
 	end
 	w.kit = w.run(KIT)
 	clientModules.UiKit = w.kit
+	clientModules.UiFrames = w.run(FRAMES)
 	clientModules.WeaponConditionClient = w.client
 	clientModules.EldoriaLootPanel = w.run(LOOT)
 	-- Lets the waiting condition load go on.
@@ -1048,6 +1064,223 @@ local cases: { Case } = {
 				"the grid passes its resolver"
 			)
 			check(has(grid, "lootPanel.refreshOwnRarity()"), "and forwards changes")
+		end,
+	},
+	{
+		name = "settlement window: tabs toggle sibling Visible only; lists hold rows only; old rows are removed",
+		run = function(s)
+			local w = newChest(s)
+			w.player.LocaleId = "de-de"
+			w.message("open", { units("Wood", 3) }, { units("Wood", 2), units("Stone", 1) })
+			local content = w.panel.Content
+			for _, name in ipairs({ "Stash", "Depositable", "StashGrid" }) do
+				local frame = content:FindFirstChild(name)
+				check(frame ~= nil, name .. " is a direct child of Content")
+				for _, child in ipairs(frame:GetChildren()) do
+					check(child.ClassName ~= "ImageLabel", name .. ": no frame image inside a list")
+				end
+			end
+			eq(#content.Depositable:GetChildren(), 3, "two rows plus the layout")
+			eq(content.Depositable.Wood.Store.Text, "Einlagern", "German first")
+			check(content.Depositable.Wood.StoreFrame ~= nil, "the frame image sits next to the button")
+			check(content.Depositable.Wood.StoreFrame.ClassName == "ImageLabel", "as an ImageLabel behind it")
+			check(content.Depositable.Wood.Store.ClassName == "TextButton", "the button stays a TextButton")
+			for _ = 1, 3 do
+				w.message("state", { units("Wood", 3) }, { units("Wood", 2), units("Stone", 1) })
+			end
+			eq(#content.Depositable:GetChildren(), 3, "re-rendered rows replace the old ones")
+			w.message("state", {}, {})
+			eq(#content.Depositable:GetChildren(), 2, "empty list: the layout and the hint")
+			check(content.Depositable.Empty ~= nil, "empty text")
+			w.message("state", {}, { units("Wood", 1) })
+			check(content.Depositable.Empty == nil and content.Depositable.Wood ~= nil, "hint gone, row back")
+			eq(content.Stash.Visible, true, "chest tab")
+			eq(content.Level.Visible, false, "bench hidden")
+			eq(content.HideoutBuy.Visible, false, "hideout hidden")
+			content.Tabbench.Activated.fire()
+			eq(content.Stash.Visible, false, "bench tab hides the lists")
+			eq(content.Depositable.Visible, false, "also the bag")
+			eq(content.Level.Visible, true, "bench shown")
+			eq(content.Upgrade.Visible, true, "upgrade button shown")
+			check(
+				content.Message.Visible ~= false and content.TestNotice.Visible ~= false,
+				"message on every tab"
+			)
+			content.Tabhideout.Activated.fire()
+			eq(content.Level.Visible, false, "bench hidden again")
+			eq(content.HideoutBuy.Visible, true, "hideout shown")
+			check(
+				content.Message.Visible ~= false and content.TestNotice.Visible ~= false,
+				"message on every tab"
+			)
+			content.Tabstash.Activated.fire()
+			eq(content.Stash.Visible, true, "back to the chest")
+			-- The grid mode keeps the same rule.
+			w.updateRemote.OnClientEvent.fire({
+				kind = "state",
+				state = {
+					revision = 2,
+					workbenchLevel = 1,
+					maxLevel = 3,
+					stash = {},
+					stacks = 0,
+					capacity = 150,
+					depositable = {},
+					depositEnabled = true,
+					stashGrid = { width = 10, height = 15, cells = {}, unplaced = {} },
+				},
+			})
+			eq(content.Stash.Visible, false, "grid mode: list hidden")
+			eq(content.StashGrid.Visible, true, "grid mode: grid shown")
+			check(content.StashGrid:FindFirstChild("LineV0") ~= nil, "grid lines")
+		end,
+	},
+	{
+		name = "settlement window: cost chips show have/need with check or cross only where the server supplies have",
+		run = function(s)
+			local w = newChest(s)
+			w.player.LocaleId = "de-de"
+			local state: any = {
+				revision = 1,
+				workbenchLevel = 1,
+				maxLevel = 3,
+				cost = {
+					{ itemId = "Wood", count = 10, have = 10 },
+					{ itemId = "Stone", count = 5, have = 2 },
+				},
+				stash = {},
+				stacks = 0,
+				capacity = 10,
+				depositable = {},
+				depositEnabled = true,
+				hideout = {
+					stage = "none",
+					revision = 0,
+					canPurchase = true,
+					cost = {
+						{ itemId = "Wood", count = 6, have = 6 },
+						{ itemId = "Stone", count = 3, have = 0 },
+					},
+				},
+			}
+			w.updateRemote.OnClientEvent.fire({ kind = "open", state = state })
+			local content = w.panel.Content
+			local bench, hideout = content.BenchCards, content.HideoutCards
+			eq(bench.Cost1Count.Text, "✓ 10 / 10", "enough")
+			eq(bench.Cost2Count.Text, "× 2 / 5", "short")
+			eq(bench.Cost1Name.Text, "Holz", "German item name")
+			eq(content.Cost.Text, "Ausbau auf Stufe 2", "next level title")
+			eq(bench.Level2Status.Text, "Als Nächstes", "next level card")
+			eq(bench.Level1Status.Text, "✓ freigeschaltet", "unlocked card")
+			eq(bench.Level3Status.Text, "Gesperrt", "locked card")
+			check(
+				bench.Level2Recipe1 ~= nil and bench.Level2Recipe1.Text == "Eisenhelm",
+				"level 2 unlocks from the recipes"
+			)
+			check(bench.Level3Recipe2 ~= nil, "level 3 lists its recipes")
+			eq(hideout.Stage1Chip1Count.Text, "✓ 6 / 6", "next stage: have and need")
+			eq(hideout.Stage1Chip2Count.Text, "× 0 / 3", "next stage: short")
+			eq(hideout.Stage2Chip1Count.Text, "x4", "later stage: cost without a count")
+			check(not string.find(hideout.Stage3Chip1Count.Text, "/", 1, true), "later stage: no have")
+			eq(content.HideoutCost.Text, "Es fehlt: Stein 3", "the missing line")
+			content.Tabhideout.Activated.fire()
+			eq(content.HideoutCost.Visible, true, "missing line visible on the hideout tab")
+			check(content.HideoutCost.ZIndex > content.HideoutCards.ZIndex, "missing line above the cards")
+			check(
+				content.HideoutCost.Position.Y.Offset + content.HideoutCost.Size.Y.Offset
+					<= content.HideoutHint.Position.Y.Offset,
+				"missing line ends above the hint"
+			)
+			eq(content.HideoutBuy.Text, "Lagerfeuer bauen", "button text")
+			eq(content.HideoutBuy:GetAttribute("Next"), "campfire", "next stage")
+			content.HideoutBuy.Activated.fire()
+			eq(#w.sent, 1, "one request")
+			eq(w.sent[1].kind .. " " .. w.sent[1].toStage, "purchase campfire", "intent")
+			-- A rebuild replaces the cards instead of adding to them.
+			local before = #bench:GetChildren()
+			w.updateRemote.OnClientEvent.fire({ kind = "state", state = state })
+			eq(#bench:GetChildren(), before, "same number of card instances after a redraw")
+		end,
+	},
+	{
+		name = "quest window: read-only cards in German, progress, rewards, L toggles, a redraw leaves no old cards",
+		run = function(s)
+			local w = newWorld(s)
+			w.player.LocaleId = "de-de"
+			w.questLog = {
+				v = 1,
+				active = { gathering_supplies = { p = { 6, 5 } } },
+				ready = {},
+				done = { goblin_trouble = true },
+			}
+			w.player:SetAttribute("QuestLog", "{}")
+			w.run(QUESTS)
+			local defs = w.run("src/shared/Eldoria/QuestDefs.luau").Defs
+			local panel = w.playerGui.EldoriaQuests.QuestPanel
+			eq(panel.Visible, false, "closed at the start")
+			local function cards(): number
+				local n = 0
+				for _, child in ipairs(w.playerGui.EldoriaQuests.QuestPanel.QuestList:GetChildren()) do
+					if child.ClassName == "Frame" then
+						n += 1
+					end
+				end
+				return n
+			end
+			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			eq(panel.Visible, true, "L opens")
+			eq(cards(), #defs, "one card per quest")
+			local list = panel.QuestList
+			eq(list.Card_goblin_trouble.QuestName.Text, "✓ Goblin-Ärger", "done quest, German")
+			eq(list.Card_gathering_supplies.Objective1.Text, "Holz sammeln", "objective verb and item name")
+			eq(list.Card_gathering_supplies.Count1.Text, "6/10", "progress")
+			eq(list.Card_gathering_supplies.Count2.Text, "5/5", "second objective")
+			check(list.Card_gathering_supplies.Track1.Fill ~= nil, "progress bar")
+			eq(list.Card_gathering_supplies.Track1.BackgroundColor3, "222,200,150", "light track colour")
+			local trackStroke = list.Card_gathering_supplies.Track1:FindFirstChildOfClass("UIStroke")
+			check(trackStroke ~= nil, "track outline")
+			eq(trackStroke.Color, "70,50,30", "dark brown outline")
+			eq(trackStroke.Thickness, 1, "one pixel outline")
+			check(
+				list.Card_goblin_trouble.RewardSlot1 ~= nil and list.Card_goblin_trouble.RewardSlot2 ~= nil,
+				"reward icons"
+			)
+			eq(list.Card_goblin_trouble.RewardAmount2.Text, "x5", "reward amount")
+			eq(panel.Title.Text, "Aufgaben (1/5)", "title with the count")
+			w.player:SetAttribute("QuestLog", "{ }")
+			w.player:GetAttributeChangedSignal("QuestLog").fire()
+			eq(cards(), #defs, "a redraw removes every old card")
+			panel.Close.Activated.fire()
+			eq(panel.Visible, false, "the close button closes")
+			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			eq(panel.Visible, false, "L toggles")
+			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, true)
+			eq(panel.Visible, false, "a processed key is ignored")
+			w.player.LocaleId = "en-us"
+			w.input.InputBegan.fire({ KeyCode = "KeyCode.L" }, false)
+			eq(list.Card_goblin_trouble.QuestName.Text, "✓ Goblin Trouble", "English fallback language")
+			eq(#w.sent, 0, "read-only: nothing is sent")
+		end,
+	},
+	{
+		name = "quest window: closes while the chest panel is open and L is blocked until it closes",
+		run = function(s)
+			local w = newWorld(s)
+			w.run(QUESTS)
+			local panel = w.playerGui.EldoriaQuests.QuestPanel
+			local keyL = { KeyCode = "KeyCode.L" }
+			w.input.InputBegan.fire(keyL, false)
+			eq(panel.Visible, true, "L opens")
+			w.player:SetAttribute("EldoriaChestPanelOpen", true)
+			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
+			eq(panel.Visible, false, "an open window closes when the chest opens")
+			w.input.InputBegan.fire(keyL, false)
+			eq(panel.Visible, false, "L is blocked while the chest is open")
+			w.player:SetAttribute("EldoriaChestPanelOpen", false)
+			w.player:GetAttributeChangedSignal("EldoriaChestPanelOpen").fire()
+			w.input.InputBegan.fire(keyL, false)
+			eq(panel.Visible, true, "L works after the chest closed")
 		end,
 	},
 }
