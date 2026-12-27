@@ -72,4 +72,5 @@ test('tools/studio/crown_tower_data.luau is current (regenerate: py -I tools/gen
   assert.match(text, /Do not edit by hand/);
   assert.match(text, /hingeSign = -1/);
   assert.match(text, /name = "nocontainer_ladder"[^\n]*canCollide = false[^\n]*canQuery = false/);
+  assert.match(text, /ladders = \{ \{ position = \{ 0, 18\.05, -7 \}, size = \{ 2, 34\.9, 2 \} \} \}/); // climb volume ends at 35.5, 0.5 above the deck, below the railing top (38.5)
 });

@@ -20,7 +20,7 @@ return {
 			doorPoint = { 0, 0, 12.5 },
 			chestSpot = { -4.4, 0.6, -3.8 },
 			lootSpots = {},
-			ladders = { { position = { 0, 19.55, -7 }, size = { 2, 37.9, 2 } } },
+			ladders = { { position = { 0, 18.05, -7 }, size = { 2, 34.9, 2 } } },
 			openables = {
 				{
 					id = "door-1", label = "Door", openAngle = 90, openSeconds = 0.6,

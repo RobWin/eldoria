@@ -43,7 +43,8 @@ BANNER = dict(x=4.2, w=7.0, h=14.0, top=27.9, point=3.2)
 DECK = dict(half=11.0, z0=34.0, t=1.0)   # 22 x 22, slab 34..35
 DECK_TOP = DECK["z0"] + DECK["t"]
 HATCH = dict(x0=-3.0, x1=3.0, y0=2.0, y1=7.0)           # 6 wide x 5 deep, ends at the back wall inner face
-TRUSS = dict(x=0.0, y=IN, size=2.0, z0=FLOOR, z1=DECK_TOP + 3.5)   # 2 x 2, half sunk into the back wall, 3.5 above the deck
+TRUSS = dict(x=0.0, y=IN, size=2.0, z0=FLOOR, z1=DECK_TOP + 0.5)   # 2 x 2, half sunk into the back wall; the climb volume ends 0.5 above the deck (a taller one lets a player climb over the railing)
+LADDER_TOP = DECK_TOP + 3.5               # top of the visual ladder and of the keep-out columns (railing height); not the climb volume
 RAIL = dict(h=3.5, t=0.6, off=10.7)      # railing boxes 3.5 high, centre line at |x|,|y| = 10.7
 POST = 10.2                              # corner / mid posts (visual)
 EAVE_Z, EAVE_HALF, PEAK_Z = 45.6, 12.6, 55.2
@@ -205,7 +206,7 @@ def dressing(variant=None):
         d.append((f"brace back {k + 1}", (x - 0.6, HALF - 0.2, 28.4, x + 0.6, DECK["half"], 34.0)))
         d.append((f"brace left {k + 1}", (-DECK["half"], x - 0.6, 28.4, -HALF + 0.2, x + 0.6, 34.0)))
         d.append((f"brace right {k + 1}", (HALF - 0.2, x - 0.6, 28.4, DECK["half"], x + 0.6, 34.0)))
-    d.append(("ladder (visual)", (-LADDER_VIS["x"], LADDER_VIS["y0"], FLOOR, LADDER_VIS["x"], LADDER_VIS["y1"], TRUSS["z1"] + 0.4)))
+    d.append(("ladder (visual)", (-LADDER_VIS["x"], LADDER_VIS["y0"], FLOOR, LADDER_VIS["x"], LADDER_VIS["y1"], LADDER_TOP + 0.4)))
     for k, x in enumerate((-9.8, -7.6, -5.4, -3.7, 3.7, 5.4, 7.6, 9.8)):
         d.append((f"joist {k + 1}", (x - 0.5, -10.4, 32.7, x + 0.5, 10.4, 34.0)))
     for x in (-1.5, 1.5):
@@ -257,8 +258,8 @@ def swing_zone(door=None):
 def free_volumes(door=None):
     """(name, AABB, applies to) : 'both' = no collider and no dressing, 'solid' = no collider (dressing allowed)."""
     dw = DOOR["w"] / 2
-    return [("climb column", (-CLIMB["x"], CLIMB["y0"], FLOOR, CLIMB["x"], CLIMB["y1"], TRUSS["z1"]), "both"),
-            ("hatch (up to the ladder rails)", (HATCH["x0"], HATCH["y0"], FLOOR, HATCH["x1"], LADDER_VIS["y0"], TRUSS["z1"]), "both"),
+    return [("climb column", (-CLIMB["x"], CLIMB["y0"], FLOOR, CLIMB["x"], CLIMB["y1"], LADDER_TOP), "both"),
+            ("hatch (up to the ladder rails)", (HATCH["x0"], HATCH["y0"], FLOOR, HATCH["x1"], LADDER_VIS["y0"], LADDER_TOP), "both"),
             ("doorway", (-dw, -HALF, FLOOR, dw, -IN, DOOR_ZTOP), "both"),
             ("door apron inside", (-dw, -IN, FLOOR, dw, -IN + 4.0, DOOR_ZTOP), "both"),
             ("door swing", swing_zone(door), "both"),
@@ -314,12 +315,12 @@ def check(variant=None):
         errs.append(f"roof collider underside {low:.2f} < 45")
     if EAVE_Z - DECK_TOP < 10.5:
         errs.append("clear height under the roof posts below 10.5")
-    # --- truss: 2 x 2, half sunk into the back wall (centre on the inner face), floor to 3.5 above the deck
+    # --- truss: 2 x 2, half sunk into the back wall (centre on the inner face), floor to at most 0.6 above the deck (a taller volume lets a player climb over the railing)
     t = TRUSS
     if abs(t["size"] - 2.0) > 1e-9 or abs(t["y"] - IN) > 1e-9:
         errs.append("truss must be 2 x 2 with its centre on the back wall inner face")
-    if abs((t["z1"] - DECK_TOP) - 3.5) > 1e-9 or t["z0"] > FLOOR + 1e-9:
-        errs.append("truss must run from the floor to 3.5 above the deck")
+    if not (0.0 < t["z1"] - DECK_TOP <= 0.6 + 1e-9) or t["z1"] >= DECK_TOP + RAIL["h"] - 1.0 or t["z0"] > FLOOR + 1e-9:
+        errs.append("truss must run from the floor to at most 0.6 above the deck and clearly below the railing top")
     # --- deck coverage: solid on both sides of the hatch, only hatch and truss notch open
     deck = [b for b in solid if b.name.startswith("deck")]
     area = sum(b.size[0] * b.size[1] for b in deck)

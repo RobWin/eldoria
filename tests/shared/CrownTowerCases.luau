@@ -98,12 +98,18 @@ local cases: { Case } = {
 			check(#tower.ladders == 1, "one ladder")
 			local truss = tower.ladders[1]
 			check(truss.size[1] == 2 and truss.size[3] == 2, "truss is 2 x 2")
-			-- Half sunk into the back wall: its centre lies on the inner face (z = -7), it runs from the floor to 3.5 above the deck.
+			-- Half sunk into the back wall: its centre lies on the inner face (z = -7), it runs from the floor to 0.5 above the deck.
 			check(math.abs(truss.position[3] + 7) < 0.001, "truss centre on the back wall inner face")
 			check(math.abs(truss.position[2] - truss.size[2] / 2 - 0.6) < 0.001, "truss starts at the floor")
 			check(
-				math.abs(truss.position[2] + truss.size[2] / 2 - 38.5) < 0.001,
-				"truss ends 3.5 above the deck"
+				math.abs(truss.position[2] + truss.size[2] / 2 - 35.5) < 0.001,
+				"truss ends 0.5 above the deck"
+			)
+			-- Regression: a climb volume reaching the railing top (38.5) let a player climb over the rail and fall.
+			local trussTop = truss.position[2] + truss.size[2] / 2
+			check(
+				trussTop - 35 <= 0.6 and trussTop < 38.5 - 1,
+				"truss top at most 0.6 above the deck, clearly below the railing top"
 			)
 			local leaf = tower.openables[1].leaves[1]
 			check(leaf.hingeSign == -1, "the leaf opens outward")

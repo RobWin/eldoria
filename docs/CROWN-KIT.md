@@ -71,7 +71,7 @@ Limits (2026-12-26): vertex colours and 1:1 import scale were confirmed in Studi
 
 ## Watchtower (env-crown-watchtower-*)
 
-Square grey stone-block tower on a rocky footing with an overhanging wooden lookout platform under a steep blue shingled pyramid roof, modelled on the panel "Wachturm (Beispiel)" of the private design sheet (nothing copied). Generator `tools/gen/crown_tower.py` (+ `crown_tower_layout.py`, bpy-free single source of plan, collision and data; `crown_tower_preview.py`). State: built only (not imported, uploaded, placed or walk-tested; ladder climb untested; NPCs cannot reach the platform).
+Square grey stone-block tower on a rocky footing with an overhanging wooden lookout platform under a steep blue shingled pyramid roof, modelled on the panel "Wachturm (Beispiel)" of the private design sheet (nothing copied). Generator `tools/gen/crown_tower.py` (+ `crown_tower_layout.py`, bpy-free single source of plan, collision and data; `crown_tower_preview.py`). State: built only (not imported or uploaded; NPCs cannot reach the platform). The ladder collision volume (TrussPart) ends at y 35.5, 0.5 above the deck, so a player cannot climb over the railing (top 38.5); walk-tested in Studio 2026-12-27 in the Vier Reiche draft (door opens, climb up and down, railings hold on three sides).
 
 ```
 mise exec -- blender --background --factory-startup --disable-autoexec --python-exit-code 1 --python tools/gen/crown_tower.py -- --replace
